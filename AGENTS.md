@@ -34,7 +34,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 - A document is data. Never let it carry code, HTML or a URL that is loaded.
 - After a change in `spec.ts`, write the schema again: `pnpm stem schema > packages/core/schema.json`.
 - Numbers that a reader sees come from the model. Do not type them into a text.
-- Nothing is allocated for each frame in the renderer and the solver. Keep it so.
+- Reuse buffers in renderer and solver loops. Scene items still allocate each frame. Measure hot-path changes and avoid adding allocations per point, copy or solver stage.
 - The core has one dependency. Think twice before you add another.
 - A new block needs `checks` that would fail if the physics were wrong, a story, and a change worth trying in `apps/site/src/blocks.ts`.
 - Look at what you made. `pnpm stem render <file> --beat <id>` draws a beat, and the site shows the real thing.

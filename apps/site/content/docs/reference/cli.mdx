@@ -1,0 +1,166 @@
+---
+title: Command line
+description: Every command, with its real output.
+order: 62
+group: Reference
+---
+
+In the repository, run `pnpm stem <command>`. It needs no build and no browser. From another folder, use the path:
+
+```sh
+node /path/to/stemblocks/packages/core/src/cli.ts help
+```
+
+| Command | What it does |
+| --- | --- |
+| [`check`](#check) | Tests names, units, physics and layout |
+| [`render`](#render) | Draws a picture |
+| [`describe`](#describe) | Says in words what is in a document |
+| [`compute`](#compute) | Works out formulas |
+| [`patch`](#patch) | Changes a document if the result passes |
+| [`format`](#format) | Explains the format |
+| [`schema`](#schema) | Prints the JSON Schema |
+
+## check
+
+```sh
+pnpm stem check blocks/json/slider-crank.json
+```
+
+```txt
+ok   blocks/json/slider-crank.json, 4 laws tested over 21 settings
+```
+
+You can give several files. With a mistake, it says where and why, and ends with exit code 1:
+
+```txt
+FAIL new.json
+  error id: Missing "id"
+      Kebab case
+  error title: Missing "title"
+      The phenomenon, not the topic
+```
+
+[Checks](/docs/concepts/checks) explains what is tested.
+
+## render
+
+```sh
+pnpm stem render blocks/json/rc-circuit.json --t 3 --set R=15 -o out.png
+```
+
+The picture shows what a reader sees: the scene with its labels, and the plots. If the name ends with `.svg`, you get the scene as a vector picture. The command also lists labels that overlap or leave the picture.
+
+| Option | What it does |
+| --- | --- |
+| `--t 2.4` | A moment |
+| `--set k=300,m=2` | Settings |
+| `--at "stem:id?t=2.4&k=300"` | A [cited moment](/docs/guides/links) |
+| `--beat <id>` | What a beat shows at its end |
+| `--beats` | Every beat on one sheet, with its question first |
+| `--times 0,0.5,2` | Several moments on one sheet |
+| `--view 2d`, `iso` or `3d` | The view |
+| `--explode 1` | Taken apart |
+| `--marks` | Numbers on the parts, and a list of what they are |
+| `--dark` | For a dark page |
+| `--width 900` | Width in pixels |
+| `--plain` | Only the scene, without words |
+
+```sh wrap
+pnpm stem render blocks/json/coupled-carts.json --times 0,1.2,2.35 -o times.png
+```
+
+```txt
+times.png, 3 moments of coupled-carts
+```
+
+## describe
+
+```sh
+pnpm stem describe blocks/json/rc-circuit.json
+```
+
+```txt
+# The current is largest at the first moment (rc-circuit)
+...
+Parameters:
+- V = 9 V from 3 to 12. Battery voltage
+- R = 10 kohm from 5 to 20. Resistance
+- C = 0.2 mF from 0.1 to 0.3. Capacitance
+- t0 = 1 s fixed. The switch closes
+...
+```
+
+## compute
+
+```sh
+pnpm stem compute blocks/json/rc-circuit.json vC I "V*q" --t 3
+```
+
+```txt
+vC [V]	I [mA]	V*q
+5.68909	0.331091	10.2404
+```
+
+`--set` changes parameters. `--over name:from:to:steps` makes a table over a parameter, or over `t`. This one divides two forces of the slider-crank by the acceleration of gravity, for six lengths of the rod:
+
+```sh wrap
+pnpm stem compute blocks/json/slider-crank.json "top/9.81" "low/9.81" --over l:0.12:0.22:5
+```
+
+```txt
+l [m]	top/9.81	low/9.81
+0.12	622.509	282.959
+0.14	598.256	307.212
+0.16	580.066	325.403
+0.18	565.918	339.551
+0.2	554.599	350.869
+0.22	545.339	360.129
+```
+
+## patch
+
+Applies a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). `null` deletes. Beats of a story go by their id.
+
+```sh
+pnpm stem patch spring-mass.json change.json --write
+```
+
+```txt
+Wrote spring-mass.json
+```
+
+Without `--write` it only tests:
+
+```txt
+It passes. Add --write to keep it
+```
+
+If the result has an error, it prints the error, writes nothing, and ends with exit code 1. Use `-` in place of the patch file to read the patch from standard input:
+
+```sh wrap
+echo '{ "params": { "m": { "value": 2 } } }' | pnpm stem patch spring-mass.json - --write
+```
+
+## format
+
+```sh
+pnpm stem format time
+```
+
+```txt
+  time: object
+    duration (needed): number. Length of the run, in the unit of t
+    rate: number. Units of t for one real second, 1 by default
+    ...
+```
+
+Give it a section, a node type, `nodes` for the fields that all nodes share, or `formulas`. Without a word, it lists all sections and node types.
+
+## schema
+
+Prints the JSON Schema of a document.
+
+```sh
+pnpm stem schema > schema.json
+```

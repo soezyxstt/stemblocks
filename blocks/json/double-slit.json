@@ -3,13 +3,16 @@
   "stem": 1,
   "id": "double-slit",
   "title": "Electrons arrive one by one, and still make stripes",
-  "about": "Each electron leaves one dot at a place nobody can predict. After many of them the dots form stripes, because a wave that went through both slits decides where a dot is likely. If you find out which slit an electron took, the stripes are gone.",
+  "about": "Each electron leaves one dot at a place nobody can predict. After many of them the dots form stripes, because a wave that went through both slits decides where a dot is likely. And what if a detector finds out which slit an electron took?",
   "topics": ["modern physics", "wave-particle duality", "interference", "de Broglie wavelength"],
 
   "params": {
     "E": { "value": 600, "min": 300, "max": 1500, "step": 50, "label": "Energy of the electrons", "tex": "E", "unit": "eV" },
     "d": { "value": 272, "min": 160, "max": 400, "step": 8, "label": "Distance between the slits", "tex": "d", "unit": "nm" },
     "watch": { "value": 0, "label": "Detector at the slits", "options": [{ "value": 0, "label": "Off" }, { "value": 1, "label": "On" }] },
+    "showEye": { "value": 0, "hidden": true, "about": "1 shows the detector while the question waits" },
+    "was": { "value": 0, "hidden": true, "about": "1 marks where the stripes are at the energy E0" },
+    "E0": { "value": 600, "hidden": true, "unit": "eV", "about": "Energy of the slower electrons, for the marks" },
     "h2m": { "value": 1504120, "hidden": true, "unit": "eV*pm^2", "about": "Planck's constant squared over twice the mass of an electron" },
     "lam0": { "value": 50.07, "hidden": true, "unit": "pm", "about": "Wavelength that is drawn 0.32 long" },
     "d0": { "value": 272, "hidden": true, "unit": "nm" },
@@ -46,7 +49,7 @@
     "high": { "args": ["i"], "expr": "0.06 + 1.2*rand(i, 2)" },
     "sinc": { "args": ["q"], "expr": "abs(q) < 0.0001 ? 1 : sin(q)/q" }
   },
-  "time": { "duration": 24 },
+  "time": { "duration": 24, "rate": 2 },
   "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.75, "yaw": 50, "pitch": 30, "flat": { "yaw": 0, "pitch": 90 } },
 
   "nodes": {
@@ -64,8 +67,9 @@
     "screen": { "type": "box", "at": ["xp + R + 0.03", 0.66, 0], "size": [0.05, 1.4, 4.7], "round": 0.01, "material": "white", "about": "The screen, seen from behind. It lights up where an electron hits it, and the dot stays." },
     "dots": { "type": "sphere", "repeat": { "i": "N" }, "at": ["xp + R + 0.06", "high(i)", "land(i)"], "r": "0.024 + 0.06*exp(-0.02*(came - i))", "material": "copper", "show": "i < came", "about": "Where electrons have landed. A dot is always whole." },
     "curve": { "type": "line", "curve": { "over": { "z": [-2.3, 2.3, 160] }, "at": ["xp + R + 0.2 + 0.75*chance(z)/best", -0.03, "z"] }, "tone": "accent", "width": 2.5, "about": "The chance to land at each place." },
-    "curveName": { "type": "label", "at": ["xp + R + 1.15", -0.03, 1.7], "text": "chance to land", "tone": "accent" },
-    "eye": { "type": "group", "at": ["xp + 0.12", 1.6, 0], "show": "watch", "about": "The detector. It tells which slit the electron took." },
+    "curveName": { "type": "label", "at": ["xp + R + 0.6", -0.03, 2.75], "text": "chance to land", "tone": "accent" },
+    "old": { "type": "box", "repeat": { "i": 3 }, "let": { "n": "i - 1", "l": "0.32*sqrt(h2m/E0)/lam0" }, "at": ["xp + R + 0.03", 1.47, "n*l/2*sqrt(1 + 4*R^2/(ds^2 - (n*l)^2))"], "size": [0.09, 0.2, 0.05], "tone": "ink", "show": "was", "about": "Marks above the stripes that the slower electrons make." },
+    "eye": { "type": "group", "at": ["xp + 0.12", 1.6, 0], "show": "watch || showEye", "about": "The detector. It tells which slit the electron took." },
     "lens": { "type": "cylinder", "in": "eye", "axis": "x", "at": [0, 0, 0], "h": 0.3, "r": 0.16, "material": "graphite" },
     "glow": { "type": "sphere", "in": "eye", "at": [0.16, 0, 0], "r": 0.1, "tone": "field" },
     "seen": { "type": "sphere", "at": ["xp + 0.02", 0.62, "slit(one)*ds/2"], "r": 0.1, "tone": "field", "show": "watch*(0.35 + 0.65*(fract(t/1.4) < 0.4))", "about": "This electron was seen here." },
@@ -84,11 +88,11 @@
   },
 
   "story": [
-    { "id": "one", "title": "One dot at a time", "say": "The [gun](gun) sends electrons one after the other. Each one makes a single whole [dot](dots) on the screen, and nobody can say where the next one will be.", "set": { "E": 600, "d": 272, "watch": 0 }, "at": 0, "until": 7, "focus": ["gun", "body", "nose", "foot", "screen", "dots", "middle", "sides", "lintel", "table"] },
-    { "id": "many", "title": "Wait, and stripes appear", "say": "With more electrons the dots are not spread evenly. There are places where they often land, and places between them where almost none do.", "at": 6, "until": 24, "focus": ["screen", "dots", "curve", "gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "curveName"] },
-    { "id": "wave", "title": "A wave through both slits", "say": "A [wave](after) goes through both slits and sets the pattern. Where two crests arrive together the chance is high. Where a crest meets a trough they weaken each other or cancel, and few electrons land or none. The picture is stretched: the real waves are only {lam:3} long.", "at": 12, "until": 24, "view": { "mode": "2d" } },
-    { "id": "look", "title": "Now find out which slit", "say": "A [detector](eye) finds each electron at one slit. Follow one of them: it was [seen here](seen), its wave comes from that slit only, and it [landed there](followed). There is no second wave to meet, so the stripes are gone. Nobody has to read the detector. It is enough that it records which slit the electron took.", "set": { "watch": 1 }, "at": 0, "until": 24, "view": { "mode": "3d" } },
-    { "id": "fast", "title": "Faster electrons, finer stripes", "say": "At {E:4|eV} the wavelength is only {lam:3}, and the stripes lie {gap:3} apart. The wavelength of a flying football is so short that its stripes would lie far too close together to be seen.", "set": { "watch": 0, "E": 1400 }, "at": 8, "until": 24 }
+    { "id": "one", "title": "One dot at a time", "say": "The [gun](gun) sends electrons at a plate with two slits, one after the other. Each electron makes one whole [dot](dots) on the screen. Nobody can say where the next dot will be.", "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 0}, "at": 0, "until": 7, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots"], "show": []},
+    { "id": "many", "title": "Wait, and stripes appear", "say": "With more and more electrons a pattern grows. There are stripes where many dots land, and gaps between them where almost none do. The [copper curve](curve) on the table shows the chance to land at each place.", "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 0}, "at": 6, "until": 24, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots", "curve", "curveName"], "show": []},
+    { "id": "wave", "title": "A wave through both slits", "say": "Now look from above: a [wave](after) passes through both slits, with orange crests and blue troughs. Where two crests meet, many electrons land; where a crest meets a trough, they cancel. Every moving electron has a wavelength $\\lambda = h/p$, so faster electrons have a shorter wavelength. Here the real wavelength is only {lam:3} (drawn stretched so you can see it).", "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 0}, "at": 12, "until": 24, "view": { "mode": "2d"}, "show": ["broglie"]},
+    { "id": "look", "title": "Now find out which slit", "ask": { "question": "A [detector](eye) at the slits now records which slit each electron takes. We start again with an empty screen. What will many dots look like?", "options": [{ "text": "The same stripes as before", "reply": "Looking changes nothing for a football, so this is a fair guess. But stripes need a wave from both slits. The detector finds the electron at one slit, and then a wave comes from that slit only."}, { "text": "Two stripes, one behind each slit", "reply": "Small balls would do that. But the wave from one slit spreads out over the whole screen, and the two wide patterns lie on top of each other."}, { "text": "One wide band without stripes", "right": true, "reply": "Each electron now has a wave from one slit only. This wave spreads widely, and there is no second one to cancel it."}], "set": { "E": 600, "d": 272, "watch": 0, "showEye": 1, "was": 0}}, "say": "The stripes are gone. The [detector](eye) finds each electron at one slit. Follow the blue one: it was [seen here](seen), its wave comes from this slit only, and it [landed there](followed). There is no second wave to meet, so nothing cancels. Nobody has to read the detector. It is enough that it records the slit.", "set": { "E": 600, "d": 272, "watch": 1, "showEye": 1, "was": 0}, "at": 0, "until": 24, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots", "eye", "lens", "glow", "seen", "followed", "halo", "after", "before"], "show": []},
+    { "id": "fast", "title": "Faster electrons, finer stripes", "ask": { "question": "The detector is off again. The [marks](old) above the screen show where the stripes are. Now we send faster electrons. What happens to the stripes?", "options": [{ "text": "They move further apart", "reply": "Faster electrons hit harder, so it sounds as if they should spread more. But the wave sets the pattern, and faster electrons have a shorter wave."}, { "text": "They move closer together", "right": true, "reply": "Faster electrons have a shorter wave, and a shorter wave makes finer stripes."}, { "text": "They stay at the marks", "reply": "The slits are the same, so this is a fair guess. But the length of the wave also counts, and it changes with the speed."}], "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 1}}, "say": "The new stripes are closer together than the [marks](old) above the screen. Faster electrons have a shorter wave: {lam:3} instead of {sqrt(h2m/E0):3|pm}. Then a short way to the side is enough to go from crest on crest to crest on trough. A flying football has a wave too. But it is so short that its stripes are far too close together to be seen.", "set": { "E": 1400, "d": 272, "watch": 0, "showEye": 0, "was": 1}, "at": 18, "until": 24, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots", "old", "curve", "after", "before"], "show": ["E"]}
   ],
 
   "checks": [

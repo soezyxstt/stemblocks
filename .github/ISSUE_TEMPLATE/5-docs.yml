@@ -1,0 +1,22 @@
+name: Documentation
+description: Something is missing, wrong or hard to understand
+labels: ["type: docs", "area: docs", "status: needs review"]
+body:
+  - type: input
+    id: place
+    attributes:
+      label: Where?
+      description: A link, or the file and the heading.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: What did you look for, and what did you find?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would be better?

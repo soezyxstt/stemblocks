@@ -1,0 +1,69 @@
+---
+title: Installation
+description: Get StemBlocks from the repository and use it in your own React project.
+order: 2
+group: Get started
+---
+
+You need Git, Node 22.18 or later and [pnpm](https://pnpm.io/installation). The browser needs WebGL2 for the full picture. Without it, a simpler vector picture is drawn.
+
+## Run it from the repository
+
+```sh
+git clone https://github.com/soezyxstt/stemblocks
+cd stemblocks
+pnpm install
+pnpm dev
+```
+
+This opens the site with all blocks. The command line works at once, without a build:
+
+```sh
+pnpm stem check blocks/json/rc-circuit.json
+```
+
+```txt
+ok   blocks/json/rc-circuit.json, 5 laws tested over 22 settings
+```
+
+## Add it to your project
+
+<Install />
+
+## The packages
+
+| Package | What is in it |
+| --- | --- |
+| `@stemblocks/core` | The engine, the checker, the tools for assistants and the command line |
+| `@stemblocks/react` | Components for React 19 |
+| `@stemblocks/blocks` | The finished blocks, as JSON files |
+| `@stemblocks/mcp` | A server for assistants that speak MCP. See [MCP server](/docs/agents/mcp) |
+
+`@stemblocks/react` needs React 19 and [UI SDK](https://ui-sdk.dev), which draws the buttons and sliders. UI SDK is in beta, so keep the version that the command above names.
+
+## Show a block
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/slider-crank.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} />;
+}
+```
+
+Import the CSS file once. The colours follow your shadcn/ui variables if you have them. [Theme it](/docs/guides/theme) lists all of them.
+
+## Get help while you type
+
+Put the address of the schema on the first line of a document. An editor such as VS Code then completes the fields and marks mistakes.
+
+```json {2} wrap
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1
+}
+```
+
+Next: [write your first block](/docs/first-block), or set up [Next.js](/docs/next) or [Vite](/docs/vite).

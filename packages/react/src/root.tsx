@@ -9,6 +9,8 @@ export type Ask = { stem: Stem; /** A link back to this moment */ cite: string; 
 /** Words of the interface. Replace them to translate it. */
 export const strings = {
   play: "Play", pause: "Pause", time: "Time", restart: "Start again", speed: "Speed", view: "View", flat: "2D", iso: "2.5D", deep: "3D", apart: "Take apart", together: "Put back together",
+  predict: "What do you expect?", skip: "Show me without choosing", right: "Right.", wrong: "Not this one.", chosen: "Your choice",
+  more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations",
   walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", settings: "Settings", broken: "This block has an error", keys: "Space plays or pauses. The arrow keys step through time. Shift with an arrow key turns the scene.",
 };
 export type Strings = typeof strings;
@@ -37,7 +39,7 @@ export function StemRoot({ doc: any, locale = "en", strings: own, onAsk, onDocCh
   const doc = any as StemDoc;
   const [made] = useState(() => {
     try {
-      return { stem: new Stem(doc, { locale }), issues: [] as Issue[] };
+      return { stem: new Stem(doc, { locale, lazy: true }), issues: [] as Issue[] };
     } catch (e) {
       if (!(e instanceof StemError)) throw e;
       return { stem: null, issues: e.issues };
@@ -115,19 +117,45 @@ export function useStem(id?: string): Stem | undefined {
   }
   return near?.id === id ? near : (all.find((s) => s.id === id) ?? stemById(id));
 }
-/** What changes at a click: settings, view, story, selection. Not the time. */
-export function useSnap(stem: Stem): Snap {
-  const get = useCallback(() => stem.snap, [stem]);
+/**
+ * What changes at a click: settings, view, story, selection. Not the time. Give `pick` to render
+ * only when that part changes; it returns something the snapshot holds, or a plain value.
+ */
+export function useSnap(stem: Stem): Snap;
+export function useSnap<T>(stem: Stem, pick: (s: Snap) => T): T;
+export function useSnap<T>(stem: Stem, pick?: (s: Snap) => T): T | Snap {
+  const get = () => (pick ? pick(stem.snap) : stem.snap);
   return useSyncExternalStore(stem.subscribe, get, get);
 }
 const never = () => () => {};
-export function useMaybeSnap(stem: Stem | undefined): Snap | undefined {
-  const get = () => stem?.snap;
+export function useMaybeSnap<T>(stem: Stem | undefined, pick: (s: Snap) => T): T | undefined {
+  const get = () => stem && pick(stem.snap);
   return useSyncExternalStore(stem?.subscribe ?? never, get, get);
 }
+const watched = new WeakMap<Element, (e: IntersectionObserverEntry) => void>();
+let sight: IntersectionObserver | undefined;
 /**
- * Runs `f` while the block moves, straight on the element and without a render. `every` keeps
- * numbers slow enough to read, in milliseconds.
+ * Tells when an element comes within half a screen of what the reader sees, and when it leaves.
+ * What is on the screen comes first: the rest is told a moment later, one by one.
+ */
+export function near(el: Element, f: (on: boolean) => void): () => void {
+  let late: ReturnType<typeof setTimeout> | undefined;
+  sight ??= new IntersectionObserver((all) => all.forEach((e) => watched.get(e.target)?.(e)), { rootMargin: "50% 0px" });
+  watched.set(el, ({ isIntersecting: on, boundingClientRect: r }) => {
+    clearTimeout(late);
+    if (on && (r.bottom < 0 || r.top > innerHeight)) late = setTimeout(() => f(true), 120);
+    else f(on);
+  });
+  sight.observe(el);
+  return () => {
+    clearTimeout(late);
+    watched.delete(el);
+    sight!.unobserve(el);
+  };
+}
+/**
+ * Runs `f` while the block moves and the element is near the screen, straight on the element and
+ * without a render. `every` keeps numbers slow enough to read, in milliseconds.
  */
 export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, stem: Stem) => void, every = 0): (el: E | null) => (() => void) | undefined {
   const run = useRef(f);
@@ -142,16 +170,30 @@ export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, st
         late = undefined;
         run.current(el, stem);
       };
-      const off = stem.onFrame(() => {
-        const wait = last + every - performance.now();
-        if (wait <= 0) go();
-        else late ??= setTimeout(go, wait);
-      });
-      stem.sim.at(stem.t);
-      go();
+      let off: (() => void) | undefined;
+      const live = (on: boolean) => {
+        if (on === !!off) return;
+        if (on) {
+          off = stem.onFrame(() => {
+            const wait = last + every - performance.now();
+            if (wait <= 0) go();
+            else late ??= setTimeout(go, wait);
+          });
+          stem.sim.at(stem.t);
+          go();
+        } else {
+          off!();
+          off = undefined;
+          clearTimeout(late);
+          late = undefined;
+        }
+      };
+      // A block that runs already has its values, so they are here from the first moment
+      if (stem.started) live(true);
+      const gone = near(el, live);
       return () => {
-        off();
-        clearTimeout(late);
+        gone();
+        live(false);
       };
     },
     [stem, every],

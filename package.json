@@ -1,21 +1,36 @@
 {
   "name": "stemblocks-monorepo",
   "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git" },
+  "homepage": "https://github.com/soezyxstt/stemblocks#readme",
+  "bugs": "https://github.com/soezyxstt/stemblocks/issues",
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "pnpm --filter @stemblocks/site dev",
-    "test": "node --test \"packages/core/test/*.test.ts\"",
+    "test": "node --test \"packages/*/test/*.test.ts\" \"apps/site/src/studio/test/*.test.ts\"",
     "check": "node packages/core/src/cli.ts check blocks/json/*.json",
     "stem": "node packages/core/src/cli.ts",
     "typecheck": "tsc --noEmit",
-    "build": "pnpm --filter \"./packages/*\" build"
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "build": "pnpm --filter \"./packages/*\" build",
+    "build:site": "pnpm --filter @stemblocks/site build",
+    "check:docs": "node scripts/check-docs.mjs",
+    "pack:all": "pnpm --filter \"./packages/*\" --filter ./blocks exec pnpm pack --pack-destination",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@types/node": "^22.19.0",
     "@types/react": "^19.2.10",
     "@types/react-dom": "^19.2.3",
+    "oxlint": "^1.99.0",
+    "pkg-pr-new": "^0.0.96",
     "typescript": "^7.1.2"
   }
 }

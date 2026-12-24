@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+  "changelog": ["@changesets/changelog-github", { "repo": "soezyxstt/stemblocks" }],
+  "access": "public",
+  "baseBranch": "main",
+  "fixed": [["@stemblocks/!(site)"]],
+  "updateInternalDependencies": "patch",
+  "privatePackages": false,
+  "format": false
+}

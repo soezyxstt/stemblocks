@@ -20,7 +20,7 @@ export type Ast =
 export type BinOp = "+" | "-" | "*" | "/" | "%" | "^" | "<" | ">" | "<=" | ">=" | "==" | "!=" | "&&" | "||";
 
 /** The values of every symbol, addressed by slot, and the fields that go with them. */
-export type Env = Float64Array & { fields?: Solved[] };
+export type Env = Float64Array & { fields?: Solved[]; work?: number };
 export type Fn = (e: Env) => number;
 
 export class ExprError extends Error {
@@ -30,6 +30,31 @@ export class ExprError extends Error {
     super(message);
     this.pos = pos;
     this.hint = hint;
+  }
+}
+
+// A standalone expression, a solver run and a drawing each have a finite allowance.
+export const LIMIT = 1_000_000;
+export function spend(e: Env, n: number) {
+  e.work = (e.work ?? LIMIT) - n;
+  if (!(e.work >= 0)) throw new ExprError("Work limit exceeded. Reduce the number of samples or repetitions", 0);
+}
+
+function literal(n: Ast): number | undefined {
+  const v = n.k === "num" ? n.v : n.k === "un" && n.op === "-" && n.a.k === "num" ? -n.a.v : undefined;
+  if (v !== undefined && !Number.isSafeInteger(v)) throw new ExprError("sum limits must be safe integers", 0);
+  return v;
+}
+
+function terms(from: number, to: number) {
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) throw new ExprError("sum limits must be safe integers", 0);
+  return Math.max(0, to - from + 1);
+}
+
+export function finish<T>(steps: Generator<void, T>): T {
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
   }
 }
 
@@ -154,6 +179,7 @@ const LEVEL: Record<string, number> = {
 export function parse(src: string | number): Ast {
   if (typeof src === "number") return { k: "num", v: src };
   const toks = lex(src);
+  if (toks.length > 1024) throw new ExprError("Too many terms", 0);
   let p = 0;
   let depth = 0;
   const fail = (want: string): never => {
@@ -232,7 +258,7 @@ export function parse(src: string | number): Ast {
 // ------------------------------------------------------------------ compiling
 
 /** A function the document defines. Its arguments have slots of their own. */
-export type UserFn = { args: string[]; slots: number[]; body: Fn; ast: Ast; deps: Set<number>; /** Not a formula: it reads a field */ native?: boolean };
+export type UserFn = { args: string[]; slots: number[]; body: Fn; cost?: number; ast: Ast; deps: Set<number>; /** Not a formula: it reads a field */ native?: boolean };
 
 export class Scope {
   readonly slots: Map<string, number>;
@@ -241,13 +267,13 @@ export class Scope {
   readonly rows: Map<string, { slot: number; n: number }>;
   readonly parent?: Scope;
   /** Shared by the whole document, so that every symbol has a slot of its own */
-  readonly size: { n: number };
-  constructor(parent?: Scope) {
+  readonly size: { n: number; left: number };
+  constructor(parent?: Scope, separate = false) {
     this.parent = parent;
     this.slots = new Map();
     this.fns = parent ? parent.fns : new Map();
     this.rows = parent ? parent.rows : new Map();
-    this.size = parent ? parent.size : { n: 0 };
+    this.size = parent && !separate ? parent.size : { n: parent?.size.n ?? 0, left: 4 * LIMIT };
   }
   add(name: string): number {
     const slot = this.size.n++;
@@ -282,7 +308,7 @@ export function nearest(name: string, all: Iterable<string>): string | undefined
   return best;
 }
 function distance(a: string, b: string): number {
-  if (Math.abs(a.length - b.length) > 4) return 99;
+  if (Math.abs(a.length - b.length) > 4 || a.length > 128) return 99;
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
@@ -292,14 +318,19 @@ function distance(a: string, b: string): number {
   return row[b.length];
 }
 
-export type Compiled = { f: Fn; deps: Set<number>; ast: Ast; constant: boolean };
+export type Compiled = { f: Fn; deps: Set<number>; ast: Ast; cost: number; constant: boolean };
 
 export function compile(src: string | number | Ast, scope: Scope): Compiled {
   const ast = typeof src === "object" ? src : parse(src);
   const deps = new Set<number>();
   let pure = true;
+  let cost = 0;
+  let nodes = 0;
+  let loops = false;
 
   const go = (n: Ast, s: Scope, bound: ReadonlySet<number>): Fn => {
+    cost++;
+    nodes++;
     switch (n.k) {
       case "num": {
         const v = n.v;
@@ -367,22 +398,34 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       const [lo, hi] = [go(a, s, bound), go(b, s, bound)];
       const inner = new Scope(s);
       const slot = inner.add(v.name);
+      loops = true;
+      const before = cost;
+      const start = nodes;
       const f = go(body, inner, new Set([...bound, slot]));
+      const weight = nodes - start;
+      let count = five ? CELLS : 64;
+      if (n.fn === "sum") {
+        const from = literal(a), to = literal(b);
+        count = from !== undefined && to !== undefined ? terms(from, to) : 1;
+      }
+      cost += Math.max(0, count - 1) * (cost - before);
       if (n.fn === "sum") {
         return (e) => {
-          const from = Math.round(lo(e));
-          const to = Math.min(Math.round(hi(e)), from + 2000);
+          const from = lo(e);
+          const n = terms(from, hi(e));
+          spend(e, n * weight);
           let total = 0;
-          for (let i = from; i <= to; i++) {
-            e[slot] = i;
+          for (let i = 0; i < n; i++) {
+            e[slot] = from + i;
             total += f(e);
           }
           return total;
         };
       }
-      if (five) return draw(slot, lo, hi, f, go(share, s, bound), [...reads([a, b], s), ...reads([body], inner).filter((q) => q !== slot)]);
+      if (five) return draw(slot, weight, lo, hi, f, go(share, s, bound), [...reads([a, b], s), ...reads([body], inner).filter((q) => q !== slot)]);
       return (e) => {
         const from = lo(e);
+        spend(e, 64 * weight);
         const width = hi(e) - from;
         let total = 0;
         for (let i = 0; i < 64; i++) {
@@ -396,6 +439,8 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     const user = s.fns.get(n.fn);
     if (user) {
       if (args.length !== user.args.length) throw new ExprError(`${n.fn} takes ${user.args.length} argument${user.args.length === 1 ? "" : "s"}, not ${args.length}`, n.pos, `${n.fn}(${user.args.join(", ")})`);
+      cost += user.cost ?? 1;
+      loops ||= !user.native;
       user.deps.forEach((d) => deps.add(d));
       if (user.deps.size) pure = false;
       const { slots, body } = user;
@@ -411,15 +456,16 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         const [a, b] = args;
         const [s0, s1] = slots;
         return (e) => {
-          const [x, y] = [a(e), b(e)];
+          const x = a(e), y = b(e);
           e[s0] = x;
           e[s1] = y;
           return body(e);
         };
       }
+      const v = new Float64Array(args.length);
       return (e) => {
         // All arguments first: one of them may call the same function
-        const v = args.map((a) => a(e));
+        for (let i = 0; i < v.length; i++) v[i] = args[i](e);
         for (let i = 0; i < v.length; i++) e[slots[i]] = v[i];
         return body(e);
       };
@@ -438,10 +484,33 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     return (e) => f(...args.map((a) => a(e)));
   };
 
-  const f = go(ast, scope, new Set());
-  if (!pure) return { f, deps, ast, constant: false };
-  const v = f(new Float64Array(scope.size.n + 8));
-  return { f: () => v, deps, ast, constant: true };
+  const raw = go(ast, scope, new Set());
+  if (cost > LIMIT) throw new ExprError("Formula exceeds the work limit", 0);
+  const charge = Math.ceil(nodes / 32);
+  const f: Fn = !loops && nodes < 64 ? raw : (e) => {
+    const own = e.work === undefined;
+    if (!own) {
+      spend(e, charge);
+      return raw(e);
+    }
+    e.work = LIMIT;
+    try {
+      return raw(e);
+    } finally {
+      e.work = undefined;
+    }
+  };
+  if (!pure) return { f, deps, ast, cost, constant: false };
+  const allowance = Math.min(LIMIT, scope.size.left);
+  if (cost > allowance) throw new ExprError("Constant formulas exceed the work limit", 0);
+  const scratch: Env = new Float64Array(scope.size.n + 8);
+  scratch.work = allowance;
+  try {
+    const v = f(scratch);
+    return { f: () => v, deps, ast, cost: 1, constant: true };
+  } finally {
+    scope.size.left -= Math.max(cost, allowance - scratch.work);
+  }
 }
 
 /** Every slot that some formulas read. */
@@ -459,7 +528,7 @@ function reads(asts: Ast[], s: Scope): number[] {
 }
 const CELLS = 400;
 /** The running sum of a density is worked out once, and again only when something in it changes. */
-function draw(slot: number, lo: Fn, hi: Fn, f: Fn, share: Fn, needs: number[]): Fn {
+function draw(slot: number, weight: number, lo: Fn, hi: Fn, f: Fn, share: Fn, needs: number[]): Fn {
   const total = new Float64Array(CELLS + 1);
   const seen = new Float64Array(needs.length).fill(NaN);
   let [from, cell] = [0, 0];
@@ -471,12 +540,15 @@ function draw(slot: number, lo: Fn, hi: Fn, f: Fn, share: Fn, needs: number[]): 
       fresh = false;
     }
     if (!fresh || !cell) {
+      cell = 0;
+      spend(e, CELLS * weight);
       from = lo(e);
-      cell = (hi(e) - from) / CELLS;
+      const width = (hi(e) - from) / CELLS;
       for (let i = 0; i < CELLS; i++) {
-        e[slot] = from + (i + 0.5) * cell;
+        e[slot] = from + (i + 0.5) * width;
         total[i + 1] = total[i] + Math.max(0, f(e));
       }
+      cell = width;
     }
     const want = u * total[CELLS];
     if (!(total[CELLS] > 0) || !(u >= 0 && u <= 1)) return NaN;

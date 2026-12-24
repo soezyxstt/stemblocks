@@ -1,0 +1,29 @@
+name: Preview packages
+
+# Builds the packages of a pull request and puts them on pkg.pr.new, without npm and without a secret.
+# It needs the GitHub app of pkg.pr.new. Set the repository variable PREVIEW_PACKAGES to "true" after you install it.
+on:
+  pull_request:
+    paths: ["packages/**", "blocks/**", "pnpm-lock.yaml"]
+
+permissions: {}
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Preview
+    if: vars.PREVIEW_PACKAGES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - run: pnpm exec pkg-pr-new publish --pnpm --no-template './packages/*' './blocks'

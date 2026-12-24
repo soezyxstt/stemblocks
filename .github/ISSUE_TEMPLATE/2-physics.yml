@@ -1,0 +1,44 @@
+name: Physics error in a block
+description: A number, a motion, a picture or a sentence in a block is wrong
+labels: ["type: physics", "area: blocks", "status: needs review"]
+body:
+  - type: input
+    id: block
+    attributes:
+      label: Which block?
+      placeholder: heat-exchanger
+    validations:
+      required: true
+  - type: input
+    id: moment
+    attributes:
+      label: At which moment and settings?
+      description: A step of the story, or an address such as `stem:heat-exchanger?t=2.4&flow=-1`.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What does the block say or show?
+      description: Copy the sentence or the number, or add a picture.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What is right, and why?
+      description: The law, a short calculation or a source that we can look up.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of error is it?
+      options:
+        - The model gives a wrong value
+        - The model leaves out something that matters here
+        - The picture gives a wrong idea
+        - The words are wrong or easy to misunderstand
+        - I am not sure
+    validations:
+      required: true

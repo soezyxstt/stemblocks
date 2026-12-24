@@ -56,6 +56,7 @@ export const COMMON: Fields = {
   aim: vec("Turns the local x axis towards this direction"),
   scale: f("expr", "Size factor, or one for each axis", { or: vec() }),
   show: expr("0 hides, 1 shows, values between fade"),
+  only: one(["2d", "3d"], "Drawn only in the flat view (2d), or only in the others (3d). For a bench under a circuit, or a name that one view needs"),
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
   let: map(expr(), "Helper values for each copy, in order"),
   explode: vec("How far it moves when the reader takes the model apart"),
@@ -67,6 +68,14 @@ export const COMMON: Fields = {
     gain: f("number", "Change of the parameter for one unit of distance, 1 by default"),
   }, "Lets the reader move it by hand"),
 };
+
+const PART: Fields = {
+  ...ENDS,
+  side: one(["left", "right", "top", "bottom"], "Where its label sits. Above a part that lies and right of one that stands, by default"),
+  tone: one(TONES, "Of the label, and of the symbol in the flat view"),
+  opacity: expr("0 to 1"),
+};
+const SHADE: Fields = { color: PAINT.color, map: PAINT.map, range: PAINT.range, key: PAINT.key };
 
 export const NODES: Record<string, { doc: string; fields: Fields }> = {
   group: { doc: "Moves, turns and repeats what is `in` it.", fields: {} },
@@ -118,6 +127,21 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   },
   spring: { doc: "A coil spring between two points.", fields: { ...ENDS, r: expr("Radius of the coil"), wire: expr("Radius of the wire"), turns: f("number", "8 by default"), ...PAINT } },
   damper: { doc: "A dashpot between two points: cylinder, piston and rod.", fields: { ...ENDS, r: expr("Radius of the cylinder"), ...PAINT } },
+  wire: {
+    doc: "A wire of a circuit. It turns at right angles: between two points it goes along x first, then y, then z.",
+    fields: { points: req(list(vec(), "Where it starts, passes and ends", { min: 2 })), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
+  },
+  resistor: { doc: "A resistor. The circuit parts are real things in 3d and IEC symbols in 2d.", fields: { ...PART, size: expr("Its thickness"), value: expr("Resistance in ohms. Paints the colour bands for it"), ...SHADE } },
+  capacitor: { doc: "A capacitor with two plates.", fields: { ...PART, size: expr("Width of the plates"), gap: expr("Between the plates"), charge: expr("How full the plates are, -1 to 1. Above 0 the plate at `from` is positive") } },
+  inductor: { doc: "A coil on an iron core.", fields: { ...PART, size: expr("Diameter of the coil"), turns: f("number", "9 by default, in 3d"), ...SHADE } },
+  source: { doc: "A source of voltage. Its minus end is `from`, its plus end is `to`.", fields: { ...PART, size: expr("Its thickness"), kind: one(["battery", "dc", "ac"], "battery by default. dc and ac are supplies, drawn as a circle") } },
+  switch: { doc: "A switch with a blade that turns.", fields: { ...PART, size: expr("Its thickness"), on: req(expr("1 closed, 0 open. The blade turns in between")) } },
+  lamp: { doc: "A lamp with a filament.", fields: { ...PART, size: expr("Diameter of the glass"), light: expr("How bright it is, 0 to 1") } },
+  ground: { doc: "A connection to earth. `from` is on the circuit, `to` is in the ground.", fields: { ...PART, size: expr("Its width") } },
+  flow: {
+    doc: "Charge that moves along a path, as beads. Its speed follows the current, and it goes back when the current does. End the path at a gap that charge cannot cross.",
+    fields: { points: list(vec(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
+  },
   line: { doc: "A thin line, always as wide on screen.", fields: { points: list(vec(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: f("bool"), closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() } },
   trail: { doc: "Where a point has been: the path of `at` over the last `last` seconds.", fields: { last: expr("Seconds, everything since the start by default"), width: f("number"), dash: f("bool"), tone: one(TONES), opacity: expr() } },
   stream: {
@@ -187,6 +211,16 @@ export const DOC: Fields = {
   equations: map(obj({ tex: req(f("string", "\\sym{k} links a symbol to the model")), about: text() })),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
+    ask: obj({
+      question: req(text("What the reader predicts before the scene runs. It must be answerable from the picture")),
+      options: req(list(obj({
+        text: req(text("What the reader may expect")),
+        reply: req(text("Shown after this choice. For a wrong one: the idea it comes from, and what the scene shows instead")),
+        right: f("bool", "True for exactly one option"),
+      }), 'The choices, as { "text", "reply" }. The right one also has "right": true', { min: 2, max: 4 })),
+      set: map(f("number"), "Parameters while the question waits. Those in the beat's own `set` come after the choice"),
+    }, "Asks first. The scene waits at `at`, or at 0, and plays on once the reader has chosen or skipped"),
+    show: list(f("string"), "Plots, equations, parameters and readouts to show during this beat, by name. A readout goes by its formula. Without `show`: the controls of the parameters that the beat changes"),
     set: map(f("number"), "Parameters move to these values"),
     at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops"), play: f("bool"),
     view: obj({ mode: one(["2d", "iso", "3d"]), at: f("string", "Node to look at, for this beat"), zoom: f("number", "How much closer than the full view, for this beat"), yaw: f("number"), pitch: f("number"), center: list(f("number"), undefined, { min: 3, max: 3 }), width: f("number") }),
@@ -282,7 +316,7 @@ export function validateNode(v: unknown, path: string, out: Issue[]): void {
     if (has.length > 1) out.push({ level: "error", path: `${path}.${has[1]}`, message: `Has ${has.join(" and ")}, which say the same thing twice`, hint: `Keep one. In a patch, set the other to null` });
   }
 }
-const ONE_OF: Record<string, string[][]> = { extrude: [["points", "curve", "link", "rect", "disc"]], line: [["points", "curve"]], tube: [["points", "curve"]], cylinder: [["h", "from"], ["axis", "from"]] };
+const ONE_OF: Record<string, string[][]> = { extrude: [["points", "curve", "link", "rect", "disc"]], line: [["points", "curve"]], flow: [["points", "curve"]], tube: [["points", "curve"]], cylinder: [["h", "from"], ["axis", "from"]] };
 
 // ------------------------------------------------------------------ JSON Schema
 

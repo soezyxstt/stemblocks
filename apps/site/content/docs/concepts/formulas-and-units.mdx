@@ -1,0 +1,81 @@
+---
+title: Formulas and units
+description: How to write a formula, and how units find mistakes in it.
+order: 12
+group: Concepts
+---
+
+Almost every number in a document can be a formula. A formula is a string:
+
+```json
+{ "vars": { "E": { "expr": "m*v^2/2 + k*x^2/2", "unit": "J" } } }
+```
+
+## Rules
+
+- **A product needs its `*`.** Write `2*x`, not `2x`.
+- **Powers use `^`.** They group to the right: `2^3^2` is 2⁹.
+- **Angles are in radians.** For a parameter in degrees, write `sin(a*pi/180)`.
+- **A choice is `c ? a : b`.** Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`, and join with `&&` and `||`.
+- **Some names are taken.** You cannot name something `t`, `pi`, `tau`, `none`, `px`, `py`, `pz`, or after a function.
+- **`none` is a value that does not exist.** A readout then shows a dash, and a curve has a gap.
+- **Order does not matter.** A variable may use one that comes later in the file. A circle of variables is an error.
+
+[Formula functions](/docs/reference/formulas) lists all functions, with `sum`, `integral` and `quantile`.
+
+## Functions of your own
+
+`fns` holds functions. They are useful for shapes and curves:
+
+```json
+{
+  "fns": { "sag": { "args": ["x"], "expr": "F*x^2*(3*L - x)/(6*E*I)" } }
+}
+```
+
+Now `sag(L)` works in every formula. A function cannot call itself. Use `sum` or `integral` instead.
+
+## Units
+
+Give each parameter, state and variable a `unit`. The checker then walks through every formula. If you forget to divide by the mass in Newton's law, it says so:
+
+```txt wrap
+error states.v.rate: The rate of "v" is in m·s^-2, but the formula gives N
+```
+
+It also finds values in the wrong scale, such as millimetres in a formula for metres:
+
+```txt wrap
+error vars.d.expr: The formula is off by a factor of 0.001: its units are scaled differently
+      Convert in the formula
+```
+
+**How to write them.** `N/m`, `kg*m^2`, `W/(m^2*K)`. Prefixes from `f` to `T` work: `kN`, `mA`, `kohm`. Readers see `m/s^2` as m/s².
+
+| Kind | Units |
+| --- | --- |
+| Base | `m` `g` `s` `A` `K` `mol` `cd` |
+| Derived | `N` `Pa` `J` `W` `Hz` `C` `V` `F` `ohm` `S` `Wb` `T` `H` |
+| Others | `L` `bar` `atm` `eV` `t` `min` `h` `degC` |
+| Without a dimension | `rad` `deg` `rev` `%` `1` and `rpm`, which is one over time |
+
+**What it cannot see:**
+
+- A bare number fits any unit in a sum. So `x + 0.06` passes, whatever the unit of `x` is.
+- A bare number as a factor turns off the test of the scale. It could be your conversion, as in `w/1000`. So `2*w` in millimetres passes for metres. The units are still compared.
+- `degC` is checked like a difference of temperatures. For a gas law, add 273.15 yourself.
+- A variable without a `unit` gets the one that follows from its formula. A parameter or state without a `unit` is not checked.
+
+## Values in a text
+
+In the text of a story, a label or an `about`, put a formula in braces:
+
+| You write | Reader sees |
+| --- | --- |
+| `{v}` | The value with three digits and its unit |
+| `{v:4}` | Four digits |
+| `{60*f:4\|rpm}` | Any formula, with a unit that you name |
+| `$\omega^2 r$` | Maths |
+| `[the rod](rod)` | Words that point at the node or the quantity `rod` |
+
+A value inside the square brackets is not filled in. Keep it outside.

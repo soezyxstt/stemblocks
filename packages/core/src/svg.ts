@@ -38,7 +38,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
         const at = (x: number, y: number) => hex(neutral(shade(s.base!, 0, s.look!, unit([0, 1, 2].map((i) => cam.right[i] * x + cam.up[i] * y + cam.dir[i] * Math.sqrt(Math.max(0, 1 - x * x - y * y))) as [number, number, number]), cam.dir, cam.light)));
         defs.set(id, `<radialGradient id="${id}" cx=".37" cy=".3" r=".78"><stop offset="0" stop-color="${at(-0.26, 0.4)}"/><stop offset=".45" stop-color="${at(0.1, 0)}"/><stop offset="1" stop-color="${at(0.55, -0.75)}"/></radialGradient>`);
       }
-      return `<circle cx="${n1(s.p[0][0][0])}" cy="${n1(s.p[0][0][1])}" r="${n1(Math.max(s.r, 0.6))}" fill="${s.r > 2.5 ? `url(#${id})` : c}"${op(s.alpha)}/>`;
+      return `<circle cx="${n1(s.p[0][0][0])}" cy="${n1(s.p[0][0][1])}" r="${n1(Math.max(s.r, 0.6))}" fill="${s.r > 2.5 ? `url(#${id})` : c}"${s.glass ? ' stroke="#8a9296" stroke-width="3"' : ""}${op(s.glass ? s.alpha * 1.6 : s.alpha)}/>`;
     }
     return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
   };

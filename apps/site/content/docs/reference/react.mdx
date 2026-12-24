@@ -1,0 +1,120 @@
+---
+title: React components and hooks
+description: Everything that @stemblocks/react exports, with its props.
+order: 63
+group: Reference
+---
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+```
+
+React 19 is needed. All parts are client components, and a [server](/docs/guides/server) renders their first picture.
+
+Except for `StemRoot` and `StemIssues`, each component also takes the props of the HTML element that it renders, such as `className`.
+
+## StemBlock
+
+A whole block from one document. It takes the props of [`StemRoot`](#stemroot) except `children`, and the props of a `<figure>`.
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/gyroscope.json";
+
+export const Page = () => <StemBlock doc={doc} heading={2} hide={["equations"]} />;
+```
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `hide` | `StemPart[]` | Leaves parts out: `title`, `views`, `keys`, `player`, `story`, `controls`, `readouts`, `plots`, `equations` |
+| `heading` | `1` to `6` | Makes the title a heading of this level |
+
+## StemRoot
+
+Makes a block and gives it to the parts inside. It renders no element itself. Use it for [your own layout](/docs/guides/theme#your-own-layout).
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `doc` | `AnyDoc` | The document. If it changes, the old scene turns into the new one |
+| `locale` | `string` | Language of the texts and numbers. `"en"` by default |
+| `strings` | `Partial<Strings>` | [Words of the interface](/docs/guides/translate#words-of-the-interface) |
+| `onAsk` | `(ask: Ask) => void` | Shows the [ask buttons](/docs/agents#give-a-moment-to-an-assistant) |
+| `onDocChange` | `(doc: StemDoc) => void` | Runs after an edit, so that you can save the document |
+| `renderTex` | `(src: string) => string` | Turns TeX into HTML in place of the built-in MathML. The result goes into the page as HTML, so use a renderer that you trust |
+| `fallback` | `(issues: Issue[]) => ReactNode` | Shown when the document cannot run |
+
+`Ask` holds `context` (the moment in words), `cite` (its address), `selected` (the marked part or `null`) and `stem`.
+
+## Parts of a block
+
+They must stand inside `StemRoot` or `StemBlock`.
+
+| Component | What it shows | Own props |
+| --- | --- | --- |
+| `StemStage` | The scene | |
+| `StemViews` | Buttons for 2D, 2.5D, 3D and "Take apart" | |
+| `StemKeys` | What the colours mean | |
+| `StemPlayer` | Play, time and speed | |
+| `StemStory` | The story and its questions | |
+| `StemControls` | Sliders and options | `only`: names of parameters |
+| `StemReset` | A button that goes back to the start | |
+| `StemReadouts` | Values | `only`: entries of `readouts` |
+| `StemPlots` | Plots | `only`: names of plots |
+| `StemEquations` | Equations with their values | `only`: names of equations |
+
+## Parts for your text
+
+| Component | What it does | Own props |
+| --- | --- | --- |
+| `StemLink` | A link to a [moment](/docs/guides/links). Works anywhere on the page | `href`: a `stem:` address, or a normal one |
+| `StemRef` | Words that light up a part | `to`: node or quantity. `of`: id of the block, if it is not around it |
+| `StemValue` | A value that changes with the block | `name`, `of`, `digits` (3 by default), `unit` |
+| `StemTex` | Maths from TeX | `children`: the TeX |
+| `StemIssues` | A list of mistakes in a document | `title`, `issues` |
+
+## Hooks
+
+### useStem
+
+```tsx
+"use client";
+import { useSnap, useStem } from "@stemblocks/react";
+
+/** Inside StemRoot */
+export function PlayButton() {
+  const stem = useStem();
+  const playing = useSnap(stem, (s) => s.playing);
+  return <button onClick={() => stem.toggle()}>{playing ? "Pause" : "Play"}</button>;
+}
+```
+
+`useStem()` gives the [`Stem`](/docs/reference/core#stem) around the component. `useStem("gyroscope")` finds a block anywhere on the page, and gives `undefined` until it is there.
+
+### useSnap
+
+`useSnap(stem, pick)` renders again when the picked part changes. The snapshot holds what changes at a click: `params`, `playing`, `speed`, `mode`, `explode`, `beat`, `answers`, `selected`, `focus`, `canUndo` and `doc`. The time is not in it, because it changes with every picture.
+
+### useLive
+
+`useLive(stem, run, every)` is for what follows the time. It gives a `ref`. `run` gets the element and writes into it directly, so React does not render for each picture. `every` is the shortest pause in milliseconds.
+
+```tsx
+"use client";
+import { useLive, useStem } from "@stemblocks/react";
+
+/** Inside StemRoot */
+export function Clock() {
+  const stem = useStem();
+  const ref = useLive<HTMLSpanElement>(stem, (el, s) => { el.textContent = s.t.toFixed(1); }, 100);
+  return <span ref={ref} />;
+}
+```
+
+## askOf
+
+`askOf(stem)` gives the same `Ask` as `onAsk`, for a button of your own.
+
+## Types
+
+`StemBlockProps`, `StemRootProps`, `StemPart`, `Ask`, `Strings`, `StemDoc` and `AnyDoc`. `AnyDoc` is what TypeScript makes of an imported JSON file. `strings` holds the English words.

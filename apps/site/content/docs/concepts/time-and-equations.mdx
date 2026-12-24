@@ -1,0 +1,132 @@
+---
+title: Time and equations
+description: States, events and fields, and how to choose between them.
+order: 11
+group: Concepts
+---
+
+There are four ways to make something move. Take the first one that fits.
+
+| You know | Use |
+| --- | --- |
+| A formula for the value at time `t` | `vars` |
+| How fast the value changes | `states` |
+| That something jumps at a certain moment | `events` |
+| How values along a line change | `fields` |
+
+All of them need `time`:
+
+```json
+{ "time": { "duration": 4, "rate": 0.5 } }
+```
+
+`duration` is the length of the run, in the unit of `t`. That is seconds unless you set `unit`. `rate` says how many units of `t` pass in one real second. Here the block runs in slow motion, and the run lasts eight real seconds.
+
+## Formulas of t
+
+If you know the answer, write it as a formula. The [slider-crank](/blocks/slider-crank) block has no differential equation at all: the crank angle follows from `t`, and the rest follows from the angle.
+
+## States
+
+A state has a start value and a rate. For a second-order equation such as Newton's law, use two states: the position, and the speed.
+
+```json
+{
+  "states": {
+    "x": { "init": "A", "rate": "v", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "unit": "m/s" }
+  }
+}
+```
+
+- `rate` may use any parameter, variable or state, and `t`.
+- `init` may use parameters. It may not use `t` or a state.
+- The solver picks its own steps (Dormand-Prince 5(4), relative tolerance 10⁻⁸). You do not set a step size.
+
+**Many alike.** `count` makes a row of values, for example the masses of a chain. Inside `init` and `rate`, `i` is the number of the value. Read one value as `T[3]`.
+
+**A flow that never jumps.** With `"live": true` a state adds up while the block plays, and keeps its value when a parameter changes. Use it for the place of beads in a flow.
+
+## Events
+
+An event acts when a formula crosses zero. It gives states new values. This ball loses speed each time it meets the floor:
+
+```json live title="ball.json" wrap
+{
+  "stem": 1,
+  "id": "docs-ball",
+  "title": "Each bounce is lower than the one before",
+  "about": "A ball falls on a floor and jumps up again. At each impact it loses a part of its speed.",
+  "params": {
+    "h": { "value": 1, "min": 0.4, "max": 1.4, "step": 0.1, "label": "Start height", "unit": "m" },
+    "e": { "value": 0.8, "min": 0.3, "max": 0.95, "step": 0.05, "label": "Speed that is left after an impact" },
+    "g": { "value": 9.81, "hidden": true, "unit": "m/s^2" }
+  },
+  "states": {
+    "y": { "init": "h", "rate": "v", "label": "Height", "unit": "m" },
+    "v": { "init": 0, "rate": "-g", "label": "Velocity", "unit": "m/s" }
+  },
+  "events": [{ "when": "y", "dir": "down", "set": { "v": "-e*v" }, "about": "The ball meets the floor" }],
+  "time": { "duration": 3, "rate": 0.7 },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.8 },
+  "nodes": {
+    "floor": { "type": "box", "at": [0, -0.03, 0], "size": [1.6, 0.06, 0.6], "material": "concrete", "about": "The floor." },
+    "ball": { "type": "sphere", "at": [0, "y + 0.08", 0], "r": 0.08, "material": "copper", "about": "The ball." }
+  },
+  "plots": { "height": { "title": "Height", "y": ["y"] } },
+  "checks": [
+    { "about": "The ball never has more energy than at the start", "expr": "v^2/2 + g*y <= 1.000001*g*h" },
+    { "about": "The first impact comes after the time of a free fall", "expr": "y", "equals": "0*h", "scale": "h", "at": 0.45152, "with": { "h": 1 } }
+  ]
+}
+```
+
+- `when` is the formula that crosses zero. The solver finds the exact moment.
+- `dir` is the direction of the crossing. It is `down` if you leave it out. Take `up` for something that starts, as in `"when": "t - t0"`.
+- `set` can change states only. To switch something on, make a state with the rate 0, as the [rc-circuit](/blocks/rc-circuit) block does.
+
+## Fields
+
+A field is a value at every point of a line: the temperature in a wall, the shape of a string, a quantum wave. You give the material, the start and the ends, and the library solves it.
+
+```json live title="bar.json" wrap
+{
+  "stem": 1,
+  "id": "docs-bar",
+  "title": "Heat fills a bar until its temperature is a straight line",
+  "about": "A cold bar is held hot at its left end and cold at its right end. The heat moves in from the left.",
+  "params": {
+    "a": { "value": 0.0001, "min": 0.00005, "max": 0.0002, "step": 0.00001, "label": "Diffusivity", "unit": "m^2/s" },
+    "hot": { "value": 80, "min": 40, "max": 100, "step": 5, "label": "Left end", "unit": "degC" },
+    "cold": { "value": 20, "hidden": true, "unit": "degC" },
+    "L": { "value": 0.2, "hidden": true, "unit": "m" }
+  },
+  "fields": {
+    "T": { "kind": "heat", "over": { "x": [0, "L"] }, "n": 80, "c": "a", "start": "cold", "left": { "value": "hot" }, "right": { "value": "cold" }, "label": "Temperature", "unit": "degC" }
+  },
+  "time": { "duration": 600, "rate": 60 },
+  "view": { "mode": "iso", "aspect": 2.4 },
+  "nodes": {
+    "bar": { "type": "sweep", "path": { "over": { "s": [0, "L", 60] }, "at": ["s", 0, 0] }, "rect": { "w": 0.02, "h": 0.02 }, "color": "T(s)", "map": "thermal", "range": ["cold", "hot"], "key": ["{cold}", "{hot}"], "about": "The bar. Its colour is its temperature." }
+  },
+  "plots": { "along": { "title": "Temperature along the bar", "over": { "s": [0, "L"] }, "xLabel": "Place", "xUnit": "m", "y": ["T(s)"], "range": [0, 100], "yUnit": "degC" } },
+  "checks": [{ "about": "In the end the temperature is a straight line", "expr": "T(L/4)", "equals": "hot - (hot - cold)/4", "at": 600, "tol": 0.01 }]
+}
+```
+
+| `kind` | Equation | How to read it |
+| --- | --- | --- |
+| `heat` | `du/dt = d/dx(c du/dx) + v` | `T(x)`, and its slope `T_x(x)` |
+| `wave` | `d2u/dt2 = c^2 d2u/dx2 + v - damp du/dt` | `u(x)`, `u_x(x)`, and its rate `u_t(x)` |
+| `quantum` | `i dpsi/dt = -c/2 d2psi/dx2 + v psi` | `psi_re(x)`, `psi_im(x)`, and the chance per length `psi_p(x)` |
+
+An end without a setting is held at 0. The other choices are in [the reference](/docs/reference/document#fields). A document can have 8 fields.
+
+## When it does not work
+
+| Message | What to do |
+| --- | --- |
+| `Runs away to infinity at t = ...` | Look for a wrong sign first |
+| `Needs more than 40000 steps` | The run is long compared with its fastest motion. Shorten `duration` |
+| An event is missed | It is over in less than a thousandth of the run. Set `time.maxStep` |
+| `A starting value cannot depend on t or on a state` | Use parameters in `init` |

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "rc-circuit",
+  "title": "The current is largest at the first moment",
+  "about": "A battery charges a capacitor through a resistor. The current is largest just after the switch closes. As charge gathers on the plates, the capacitor pushes back harder. The current stops when its voltage equals that of the battery.",
+  "topics": ["electric circuits", "capacitor", "RC circuit", "time constant"],
+
+  "params": {
+    "V": { "value": 9, "min": 3, "max": 12, "step": 0.5, "label": "Battery voltage", "tex": "V", "unit": "V" },
+    "R": { "value": 10, "min": 5, "max": 20, "step": 1, "label": "Resistance", "tex": "R", "unit": "kohm" },
+    "C": { "value": 0.2, "min": 0.1, "max": 0.3, "step": 0.02, "label": "Capacitance", "tex": "C", "unit": "mF" },
+    "t0": { "value": 1, "hidden": true, "label": "The switch closes", "tex": "t_0", "unit": "s" }
+  },
+
+  "states": {
+    "closed": { "init": 0, "rate": "0/t0", "label": "The switch: 0 open, 1 closed" },
+    "q": { "init": 0, "rate": "I", "label": "Charge on the capacitor", "tex": "q", "unit": "mC" },
+    "heat": { "init": 0, "rate": "I^2*R", "label": "Heat from the resistor", "tex": "Q", "unit": "mJ" }
+  },
+
+  "events": [
+    { "when": "t - t0", "dir": "up", "set": { "closed": 1 }, "about": "The switch closes" }
+  ],
+
+  "vars": {
+    "vC": { "expr": "q/C", "label": "Capacitor", "tex": "v_C", "unit": "V", "about": "Voltage between the two plates" },
+    "vR": { "expr": "closed*(V - vC)", "label": "Resistor", "tex": "v_R", "unit": "V", "about": "What the battery has left for the resistor" },
+    "I": { "expr": "vR/R", "label": "Current", "tex": "I", "unit": "mA" },
+    "tc": { "expr": "R*C", "label": "Time constant", "tex": "\\tau", "unit": "s", "about": "After this time the capacitor has 63 percent of the battery voltage" },
+    "since": { "expr": "max(0*t0, t - t0)", "label": "Time since the switch closed", "unit": "s" }
+  },
+  "time": { "duration": 12, "loop": true },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "yaw": -20, "pitch": 40, "flat": { "pitch": 90 }, "ground": -0.66 },
+
+  "nodes": {
+    "bench": { "type": "group", "rot": ["-pi/2", 0, 0], "about": "The circuit lies on a board" },
+    "board": { "type": "box", "in": "bench", "only": "3d", "at": [0, -0.2, -0.54], "size": [7, 4.3, 0.24], "round": 0.04, "material": "wood", "about": "A wooden board that holds the parts" },
+    "posts": { "type": "cylinder", "in": "bench", "only": "3d", "repeat": { "i": 2, "j": 2 }, "at": ["-2.8 + 5.6*i", "-1.4 + 2.8*j", 0], "from": [0, 0, -0.42], "to": [0, 0, 0.06], "r": 0.07, "material": "brass", "about": "Posts that hold the wire" },
+    "battery": { "type": "source", "in": "bench", "from": [-2.8, -0.75, 0], "to": [-2.8, 0.75, 0], "size": 0.84, "side": "left", "about": "The battery. The voltage between its ends stays the same, whatever the current is" },
+    "switch": { "type": "switch", "in": "bench", "from": [-2.1, 1.4, 0], "to": [-0.6, 1.4, 0], "size": 0.62, "on": "clamp((t - t0)/0.25 + 1, 0, 1)", "about": "The switch. While it is open, there is no closed loop and no current" },
+    "resistor": { "type": "resistor", "in": "bench", "from": [0.4, 1.4, 0], "to": [1.9, 1.4, 0], "size": 0.46, "value": "1000*R", "about": "The resistor. It limits the current. The coloured bands give its resistance" },
+    "capacitor": { "type": "capacitor", "in": "bench", "from": [2, -1.4, 0], "to": [0.6, -1.4, 0], "size": 1.25, "gap": 0.6, "charge": "q/3.6", "about": "The capacitor: two metal plates that do not touch. Charge gathers on them but cannot cross the gap" },
+    "wires": { "type": "wire", "in": "bench", "points": [[-2.8, 0.75, 0], [-2.8, 1.4, 0], [-2.1, 1.4, 0]], "about": "Wire from the plus end of the battery to the switch" },
+    "wire2": { "type": "wire", "in": "bench", "points": [[-0.6, 1.4, 0], [0.4, 1.4, 0]], "about": "Wire from the switch to the resistor" },
+    "wire3": { "type": "wire", "in": "bench", "points": [[1.9, 1.4, 0], [2.8, 1.4, 0], [2.8, -1.4, 0], [2, -1.4, 0]], "about": "Wire from the resistor to the first plate" },
+    "wire4": { "type": "wire", "in": "bench", "points": [[0.6, -1.4, 0], [-2.8, -1.4, 0], [-2.8, -0.75, 0]], "about": "Wire from the second plate back to the minus end of the battery" },
+    "charge": { "type": "flow", "in": "bench", "points": [[0.96, -1.4, 0], [-2.8, -1.4, 0], [-2.8, 1.4, 0], [2.8, 1.4, 0], [2.8, -1.4, 0], [1.64, -1.4, 0]], "moved": "0.1 + 2.2*q", "gap": 0.52, "r": 0.085, "size": "py > 1 && abs(px + 1.35) < 0.62 ? clamp((t - t0)/0.25 + 1, 0, 1) : 1", "about": "Positive charge that moves round the circuit. Its speed is the current. It never crosses the gap between the plates" },
+    "current": { "type": "arrow", "in": "bench", "at": [-0.1, -1.72, 0], "vec": ["-I", 0, 0], "len": 1.1, "r": 0.045, "tone": "current", "about": "The current. Twice the length means twice the current" },
+    "batteryName": { "type": "label", "in": "bench", "at": [-2.25, 0, 0], "side": "right", "text": "Battery {V:2}", "about": "Voltage of the battery" },
+    "resistorName": { "type": "label", "in": "bench", "at": [1.15, 1.72, 0], "side": "top", "text": "Resistor {vR:2}", "about": "Voltage across the resistor" },
+    "capacitorName": { "type": "label", "in": "bench", "at": [1.3, -0.72, 0.66], "side": "top", "text": "Capacitor {vC:2}", "about": "Voltage of the capacitor" },
+    "currentName": { "type": "label", "in": "bench", "at": [-0.65, -1.86, 0], "side": "bottom", "tone": "current", "text": "Current {I:2}", "about": "The current in every part of the circuit" }
+  },
+
+  "plots": {
+    "voltage": { "title": "The capacitor catches up", "y": [{ "expr": "vC", "tone": "field" }, { "expr": "V", "tone": "ink", "dash": true, "label": "Battery" }], "range": [0, "1.12*V"], "about": "The voltage of the capacitor rises fast at first and then ever more slowly, up to the voltage of the battery" },
+    "current": { "title": "The current dies away", "y": [{ "expr": "I", "tone": "current", "fill": true }], "range": [0, "1.12*V/R"], "about": "The current jumps to its largest value when the switch closes, and then falls to zero" }
+  },
+  "readouts": ["I", "vC", "q", "tc"],
+
+  "equations": {
+    "loop": { "tex": "\\sym{V} = \\sym{I}\\,\\sym{R} + \\frac{\\sym{q}}{\\sym{C}}", "about": "The battery voltage is shared between the resistor and the capacitor." },
+    "current": { "tex": "\\sym{I} = \\frac{\\sym{V} - \\sym{vC}}{\\sym{R}}", "about": "The current follows the difference between the two voltages. No difference, no current." },
+    "tau": { "tex": "\\sym{tc} = \\sym{R}\\,\\sym{C}", "about": "A larger resistor or a larger capacitor makes charging slower." }
+  },
+
+  "story": [
+    { "id": "open", "title": "No loop, no current", "say": "The battery has {V:2}, but the [switch](switch) is open. There is no closed path, so no charge moves. The [plates](capacitor) are empty.", "set": { "V": 9, "R": 10, "C": 0.2 }, "at": 0, "show": [] },
+    { "id": "first", "title": "The first moment", "say": "The switch closes. The empty [capacitor](capacitor) has almost no voltage yet, so nearly the whole {V:2} of the battery drives charge through the [resistor](resistor). The current is at its largest: {V/R:2|mA}.", "set": { "V": 9, "R": 10, "C": 0.2 }, "at": 0, "until": 1.02, "show": ["current"] },
+    { "id": "back", "title": "The capacitor pushes back", "say": "Each charge that arrives on a plate makes it harder for the next one. After one time constant ({tc:2}, which is $R\\,C$), the capacitor has {vC:2}, and only {vR:2} are left for the resistor. The [charge](charge) moves more slowly.", "set": { "V": 9, "R": 10, "C": 0.2 }, "at": 1, "until": 3, "view": { "at": "capacitor", "zoom": 1.7, "yaw": -32, "pitch": 34 }, "show": ["voltage"] },
+    { "id": "equal", "title": "Equal voltages, no current", "say": "The capacitor now has nearly the same voltage as the battery. Nothing is left to drive charge through the resistor, so almost no current is left. The switch is still closed.", "set": { "V": 9, "R": 10, "C": 0.2 }, "at": 3, "until": 12, "view": { "yaw": -20, "pitch": 40 }, "show": ["voltage", "loop"] },
+    { "id": "slower", "title": "A larger resistor only takes longer", "say": "With {R:2} the first current is smaller: {V/R:2|mA}. So the plates fill more slowly. But current flows until the [capacitor](capacitor) has the voltage of the battery. The resistor sets the speed, the battery sets the end.", "set": { "V": 9, "R": 15, "C": 0.2 }, "at": 0, "until": 12, "show": ["voltage"], "ask": { "question": "We start again, with a larger [resistor](resistor). What voltage does the [capacitor](capacitor) reach in the end?", "options": [{ "text": "A lower one, because the resistor keeps a part", "reply": "The resistor has a voltage only while current flows through it. As the current dies away, that part shrinks to nothing, and the capacitor gets it all." }, { "text": "The same one, but later", "right": true, "reply": "Current flows until nothing is left to drive it. That is the case only when the capacitor has the full voltage of the battery." }, { "text": "The same one, just as fast", "reply": "The end is the same, but a larger resistor lets less charge through each second. The plates need more time to fill." }], "set": { "V": 9, "R": 10, "C": 0.2 } } }
+  ],
+
+  "checks": [
+    { "about": "The capacitor voltage rises as 1 - exp(-t/RC) from the moment the switch closes", "expr": "vC", "equals": "V*(1 - exp(-since/(R*C)))", "scale": "V" },
+    { "about": "The first current is V/R, as if the capacitor were a wire", "expr": "I", "equals": "V/R", "at": 1.0001, "tol": 0.002 },
+    { "about": "The current never rises above that of the first moment", "expr": "I <= V/R*1.000001 && I >= -0.000001*V/R" },
+    { "about": "The current stops when the voltages are equal", "expr": "V - vC", "equals": "0*V", "scale": "V", "with": { "R": 5, "C": 0.1 }, "at": 12 },
+    { "about": "The work of the battery is the energy in the capacitor and the heat from the resistor", "expr": "V*q", "equals": "q^2/(2*C) + heat", "scale": "C*V^2" }
+  ]
+}

@@ -1,0 +1,44 @@
+---
+title: Performance
+description: What a block costs, what the library does by itself, and what you can do.
+order: 26
+group: Guides
+---
+
+## What happens by itself
+
+- **Off the screen, a block rests.** It is solved and drawn when the reader comes within half a screen of it.
+- **A still scene is not drawn again.** A new picture is drawn only when something changed.
+- **At most 60 pictures a second,** also on a faster screen.
+- **Less sharp before less smooth.** If a device cannot keep up, the scene gets fewer pixels, in two steps. It goes back when there is time again.
+- **One solution for each setting.** The scene, the frame and the plots share it. The last three are kept.
+
+So a long article can hold many blocks.
+
+## What costs time
+
+**Moving a slider** solves the equations again. That is fast for a few states. It takes longer with:
+
+- a long run with fast motion. The solver needs many small steps.
+- a `count` of hundreds of states
+- a field with many points `n`. Halve `n` and see if the picture changes.
+- `sum` and `integral` inside a `rate`. `integral` takes 64 samples, every time.
+
+**Each picture** costs more with many parts:
+
+- `repeat` with hundreds of copies. The checker warns above 6000 drawn parts, because phones slow down there.
+- `surface`, `sweep` and `stream` with many steps. A few dozen are enough for a smooth curve.
+- a shape that changes. A `lathe` with fixed numbers is made once. If its profile has a formula of `t`, it is made again for each picture. Move or turn a fixed shape with a `group` where you can.
+
+## Make it lighter
+
+1. Count the parts. `pnpm stem check` warns if there are too many.
+2. Shorten `time.duration` to what the reader needs to see. One period is often enough, because the run repeats.
+3. Do not set `time.maxStep` unless an event is missed.
+4. Load a large document [when it is needed](/docs/vite#keep-a-large-document-out-of-the-first-load).
+
+## Limits
+
+A document that asks for too much is refused with a message, so that the page does not hang. The numbers are in [Safety of untrusted documents](/docs/agents/untrusted#limits).
+
+We have not yet measured the speed on a wide range of slow phones. If a block stutters on yours, [please tell us](https://github.com/soezyxstt/stemblocks/issues).

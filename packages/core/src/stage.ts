@@ -11,6 +11,12 @@ import type { Stem } from "./stem.ts";
 import { math, partText } from "./text.ts";
 import { painter } from "./webgl.ts";
 
+/** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
+export function gesture(dx: number, dy: number, panY: boolean): "wait" | "scroll" | "drag" {
+  if (Math.hypot(dx, dy) < 5) return "wait";
+  return panY && Math.abs(dy) >= Math.abs(dx) ? "scroll" : "drag";
+}
+
 export type StageOptions = {
   /** Turns TeX into HTML, in place of the built-in MathML */
   tex?: (src: string) => string;
@@ -68,6 +74,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   let [w, h] = [host.clientWidth, host.clientHeight];
   let quality = 1;
   let slow = 0;
+  let fast = 0;
+  let retry = 0;
   let last = 0;
   let items: Item[] = [];
   let cam: Camera = stem.camera();
@@ -91,6 +99,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       gl.paint(ctx, pw, ph, { items, cam, theme, ground: stem.block.doc.view?.ground, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       adapt();
     } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    else return; // Keep the waiting picture until the vector painter is ready.
     words();
     host.dataset.live = "";
   };
@@ -100,10 +109,16 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const gap = t - last;
     last = t;
     if (!stem.snap.playing || gap > 250) return;
+    fast = gap < 21 ? fast + 1 : Math.max(0, fast - 5);
+    if (fast > 180 && quality < 1 && t >= retry) {
+      quality = quality < 0.7 ? 0.7 : 1;
+      fast = slow = 0;
+    }
     slow = Math.max(0, slow + (gap > 27 ? 1 : -0.35));
     if (slow > 24 && quality > 0.5) {
       quality = quality > 0.7 ? 0.7 : 0.5;
-      slow = 0;
+      fast = slow = 0;
+      retry = t + 15000;
     }
   };
 
@@ -193,7 +208,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- hands
 
-  type Grab = { x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean } };
+  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean } };
   let grab: Grab | null = null;
   let hoverAt = 0;
   const spot = (e: PointerEvent): [number, number] => {
@@ -209,7 +224,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const [x, y] = spot(e);
     const knob = (e.target as HTMLElement).closest<HTMLElement>('[data-slot="stem-handle"]')?.dataset.node;
     const hit = knob ? { node: knob, at: stem.handles().find((q) => q.node === knob)!.at } : pickAt(items, cam, x, y, w, h);
-    grab = { x: e.clientX, y: e.clientY, moved: false, node: hit?.node ?? null, at: hit?.at ?? null, drag: null };
+    grab = { panY: e.pointerType === "touch" && !knob, x: e.clientX, y: e.clientY, moved: false, node: hit?.node ?? null, at: hit?.at ?? null, drag: null };
     const id = dragOf(grab.node);
     if (id && grab.at) {
       const d = stem.block.doc.nodes[id].drag as { param: string; along?: string; gain?: number };
@@ -223,10 +238,6 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const mid: [number, number] = [o0[0] * w, o0[1] * h];
       const hold = stem.shapesStart(d.param);
       grab.drag = { param: d.param, value: stem.snap.params[d.param], along, gain: d.gain ?? 1, axis: [((b[0] - a[0]) * w) / small, ((b[1] - a[1]) * h) / small], mid, angle: Math.atan2(mid[1] - y * h, x * w - mid[0]), hold, was: stem.snap.playing };
-      if (hold) {
-        stem.pause();
-        stem.seek(0);
-      }
     }
     host.setPointerCapture(e.pointerId);
   };
@@ -239,8 +250,19 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       return;
     }
     const [dx, dy] = [e.clientX - grab.x, e.clientY - grab.y];
-    if (!grab.moved && Math.hypot(dx, dy) < 5) return;
-    grab.moved = true;
+    if (!grab.moved) {
+      const intent = gesture(dx, dy, grab.panY);
+      if (intent === "wait") return;
+      if (intent === "scroll") {
+        grab = null;
+        return;
+      }
+      grab.moved = true;
+      if (grab.drag?.hold) {
+        stem.pause();
+        stem.seek(0);
+      }
+    }
     const { drag } = grab;
     if (!drag) {
       stem.orbit((dx / w) * 3.4, (dy / h) * 1.8);
@@ -260,12 +282,12 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.set({ [drag.param]: drag.value + by * drag.gain });
     if (drag.hold) stem.seek(0);
   };
-  const up = () => {
+  const up = (e: PointerEvent) => {
     if (!grab) return;
     const { moved, drag, node } = grab;
     grab = null;
-    if (!moved) stem.select(node === stem.snap.selected ? null : node);
-    if (drag?.hold && (moved || drag.was)) stem.play();
+    if (!moved && e.type === "pointerup") stem.select(node === stem.snap.selected ? null : node);
+    if (drag?.hold && moved && (e.type === "pointerup" || drag.was)) stem.play();
   };
   const wheel = (e: WheelEvent) => {
     // Pinching a trackpad. A plain scroll belongs to the page
@@ -299,14 +321,30 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- the page around it
 
-  const off = stem.onFrame(paint);
+  // By way of the next frame, which a tab in the background does not have
+  const again = () => stem.touch();
+  gl?.restored.add(again);
+  let pending = 0;
+  let due = 0;
+  const draw = (t: number) => {
+    if (pending) cancelAnimationFrame(pending);
+    pending = 0;
+    if (t + 0.5 < due) {
+      pending = requestAnimationFrame(draw);
+      return;
+    }
+    due = Math.max(due, t - 8) + 1000 / 60;
+    paint();
+  };
+  const off = stem.onFrame(() => draw(performance.now()));
   const size = new ResizeObserver(() => {
     [w, h] = [host.clientWidth, host.clientHeight];
     paint();
   });
   size.observe(host);
   let met = false;
-  const sight = new IntersectionObserver(([e]) => {
+  const sight = new IntersectionObserver((entries) => {
+    const e = entries[entries.length - 1];
     if (e.isIntersecting === visible) return;
     visible = e.isIntersecting;
     stem.show(visible);
@@ -329,6 +367,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   return () => {
     off();
+    gl?.restored.delete(again);
+    if (pending) cancelAnimationFrame(pending);
     size.disconnect();
     sight.disconnect();
     attrs.disconnect();

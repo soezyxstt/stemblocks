@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: If you use StemBlocks in teaching or research, please cite it like this.
+title: "StemBlocks: physics models from JSON documents"
+type: software
+authors:
+  - family-names: Nursyam
+    given-names: Adi Haditya
+version: 0.1.0
+date-released: "2026-12-24"
+license: MIT
+repository-code: https://github.com/soezyxstt/stemblocks
+abstract: >-
+  StemBlocks turns a JSON document into a physics model that a reader can play, turn, take apart and change.
+  It solves the equations of the model, checks their units and physical laws, and draws the scene.
+keywords:
+  - physics
+  - simulation
+  - engineering education
+  - WebGL
+  - React

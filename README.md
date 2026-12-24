@@ -5,20 +5,35 @@
   </picture>
 </h1>
 
-Working physics models for engineering students, as React components.
+Physics models that students can play, turn, take apart and change. Each one is a single JSON document.
 
-You can play a block, turn it around, take it apart and change it. Its numbers come from equations that run in the page, so you can stop at any moment and ask about it. An AI assistant can read the same model, calculate with it, point at a part and edit it while the student watches.
+[![CI](https://github.com/soezyxstt/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soezyxstt/stemblocks/actions/workflows/ci.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
 ![A shell and tube heat exchanger, cut open, with hot water in the tubes and cold water around them](docs/heat-exchanger.png)
 
+## What it is
+
+A block is a working model with a scene, plots and a story. Its numbers come from equations that run in the page, so you can stop at any moment and ask about it. Many stories ask the student to predict what will happen, and then show it.
+
+- **For students:** play it, turn it around, open it, change a value and see what follows.
+- **For teachers and authors:** write one JSON document. The library solves it, draws it in 2D and 3D and makes the controls.
+- **For developers:** put a block in a React page with one component.
+- **For AI assistants:** read the model, calculate with it, point at a part, or edit it while the student watches.
+
+Before a block runs, it is checked: names, units, labels that overlap, and the laws of physics that the author wrote down.
+
 | | |
 | --- | --- |
-| ![A spinning wheel that moves around a post](docs/gyroscope.png) | ![A piston engine, cut open, with arrows for speed and acceleration](docs/slider-crank.png) |
-| ![Two carts between three springs](docs/coupled-carts.png) | ![The cage rotor of an induction motor, with the current and the push on each bar](docs/induction-motor.png) |
+| ![A circuit on a wooden board: a battery, a switch, a resistor and a capacitor that charges](docs/rc-circuit.png) | ![A piston engine, cut open, with arrows for speed and acceleration](docs/slider-crank.png) |
+| ![The cage rotor of an induction motor, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that moves around a post](docs/gyroscope.png) |
 
-## Status
+## Quick start
 
-Version 0.1, not on npm yet. The document format can still change. To try it, run the site from this repository:
+> [!NOTE]
+> StemBlocks is at version 0.1 and **not on npm yet**. Today you use it from this repository. The document format can still change.
+
+You need Git, Node 22.18 or later and [pnpm](https://pnpm.io/installation). The browser needs WebGL2.
 
 ```sh
 git clone https://github.com/soezyxstt/stemblocks
@@ -27,11 +42,52 @@ pnpm install
 pnpm dev
 ```
 
-You need Node 22.18 or later and pnpm. The browser needs WebGL2.
+This opens the site with all blocks.
+
+### In your own React project
+
+Until the packages are on npm, build them and install the files:
+
+```sh
+# in the stemblocks folder
+pnpm build
+pnpm pack:all ~/stemblocks-packs
+
+# in your project
+npm install ~/stemblocks-packs/stemblocks-{core,react,blocks}-*.tgz @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26
+```
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/slider-crank.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} />;
+}
+```
+
+It needs React 19. The controls are built on [UI SDK](https://ui-sdk.dev), and the colours come from your shadcn/ui variables where you have them. A server sends the first picture as SVG, so there is something to see before any script runs.
+
+You can also place the parts yourself:
+
+```tsx
+import { StemLink, StemPlayer, StemRoot, StemStage, StemValue } from "@stemblocks/react";
+
+<StemRoot doc={doc}>
+  <div data-slot="stem">
+    <StemStage />
+    <StemPlayer />
+    <p>
+      The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, at <StemValue name="v" />.
+    </p>
+  </div>
+</StemRoot>;
+```
 
 ## A block is one JSON document
 
-It holds the model, the scene, the plots and the story, and no code. This one is complete:
+It holds data and formulas, and no code. This one is complete:
 
 ```json
 {
@@ -60,37 +116,40 @@ It holds the model, the scene, the plots and the story, and no code. This one is
 }
 ```
 
-The library solves the equations, frames the scene, draws it in 2D and 3D, makes the controls and writes the numbers. Before a document runs, it is checked: names, units, values that are not numbers, words that cover each other, and the physical laws under `checks`, which are tested over many settings.
+`checks` holds a law that must be true. The checker tests it over many settings, so a wrong sign in an equation does not reach a student.
 
-## Use it in React
+## With an AI agent
 
-```tsx
-import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/slider-crank.json";
+### Write blocks from a terminal
 
-export default function Page() {
-  return <StemBlock doc={doc} />;
+A coding agent can write a block and look at it without a browser. [The skill](skills/stemblocks/SKILL.md) teaches it how.
+
+```sh
+pnpm stem format                                    # the format, one piece at a time
+pnpm stem check my-block.json                       # names, units, physics, layout
+pnpm stem render my-block.json --beats -o out.png   # a picture of every step of the story
+pnpm stem compute my-block.json "m*v^2/2" --t 1.2   # values of the model
+pnpm stem patch my-block.json edit.json --write     # an edit, if the result passes
+```
+
+### MCP server
+
+`@stemblocks/mcp` gives the same abilities to every assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io). It is new and still changing, and it is not on npm yet. Run it from this repository, after `pnpm install`. Most assistants take a configuration like this one:
+
+```json
+{
+  "mcpServers": {
+    "stemblocks": {
+      "command": "node",
+      "args": ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "/path/to/your/blocks"]
+    }
+  }
 }
 ```
 
-React 19 is required. The controls are built on [UI SDK](https://ui-sdk.dev), and the colours come from your shadcn/ui variables where you have them. You can also place the parts yourself:
+The server reads documents inside `--root`. It changes files only if you add `--write`.
 
-```tsx
-import { StemLink, StemPlayer, StemRoot, StemStage, StemValue } from "@stemblocks/react";
-
-<StemRoot doc={doc}>
-  <StemStage />
-  <StemPlayer />
-  <p>
-    The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, at <StemValue name="v" />.
-  </p>
-</StemRoot>;
-```
-
-A server sends the first picture as SVG, so there is something to see before any script runs.
-
-## Let an assistant use it
+### Beside a block on your page
 
 ```ts
 import { stemTools } from "@stemblocks/core/agent";
@@ -105,60 +164,61 @@ const tools = stemTools(); // each has name, description, inputSchema and execut
 | `stem_control` | Moves a parameter, goes to a moment, plays, changes the view, takes the model apart |
 | `stem_patch` | Edits the document. The scene turns into the new one, or nothing changes and the errors say why |
 
-The tools run in the browser, next to the block. `registerStemTools()` offers them to a browser that supports WebMCP. In its answer, an assistant can link to a moment, a setting or a part: `[about two seconds later](stem:coupled-carts?t=2.24)`. Render such links with `StemLink`.
+The tools run in the browser. `registerStemTools()` offers them to a browser that supports WebMCP. In an answer, an assistant can link to a moment, a setting or a part, as in `[two seconds later](stem:coupled-carts?t=2.24)`. Show such links with `StemLink`.
 
-`onAsk` on `StemBlock` adds an "Ask about this moment" button and gives you the moment in words and numbers, to send with the question.
-
-## Without a browser
-
-A coding agent can write and check blocks from a terminal:
-
-```sh
-pnpm stem check my-block.json                       # names, units, physics, layout
-pnpm stem render my-block.json -o out.png --t 1.2   # a picture with numbered parts
-pnpm stem compute my-block.json "m*v^2/2" --t 1.2   # values of the model
-pnpm stem patch my-block.json edit.json --write     # applies an edit if it passes
-pnpm stem format spring                             # the format, one piece at a time
-```
-
-[skills/stemblocks/SKILL.md](skills/stemblocks/SKILL.md) teaches an agent to write a good block.
+`onAsk` on `StemBlock` adds the button "Ask about this moment". It gives you the moment in words and numbers, to send with the question.
 
 ## The blocks
 
 | Block | Topic |
 | --- | --- |
-| [Why hot and cold water should flow opposite ways](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
-| [Why a spinning wheel turns sideways and does not fall](blocks/json/gyroscope.json) | dynamics, gyroscope |
+| [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
+| [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
 | [Where a beam sags, and where its stress peaks](blocks/json/beam-deflection.json) | mechanics of materials, bending |
-| [Two carts trade their energy](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
+| [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
-| [A double integral stacks columns into slices, and slices into a volume](blocks/json/double-integral.json) | multivariable calculus, double integrals |
-| [Smooth pucks only push along one line](blocks/json/collision.json) | dynamics, impact |
-| [Turn a cut, and its stress moves around a circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
+| [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |
+| [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
+| [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
+| [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
-| [An electron can get past a wall it cannot climb](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
+| [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
+
+Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
+
+## Documentation
+
+| | |
+| --- | --- |
+| [Write a block](skills/stemblocks/SKILL.md) | The model, the scene, the story, and how to check them |
+| [Design](DESIGN.md) | How blocks look and speak, and why |
+| [Contributing](CONTRIBUTING.md) | Set up, a map of the repository, new blocks and node types |
+| [Roadmap](ROADMAP.md) | What exists, and what comes next |
+| [Changelog](CHANGELOG.md) | What changed |
+| [Security](SECURITY.md) | What you can expect when a document comes from a stranger |
+| [Support](SUPPORT.md) | Where to ask |
 
 ## How it is built
 
 - `packages/core`: the formula language, units, solver, scene, renderer, checker, agent tools and the command line. It has one small dependency, for cutting outlines into triangles.
 - `packages/react`: the React components.
+- `packages/mcp`: the MCP server.
 - `blocks`: the documents.
 - `apps/site`: the site.
 
 The renderer is written for this library and draws with WebGL2. Formulas become closures over typed arrays. A scene that does not move is not drawn again, and a block that is off the screen does not run.
 
-## Contribute
+## Contributing
 
-New blocks are welcome. A block should explain one thing that students often get wrong. Read [AGENTS.md](AGENTS.md) for the commands and [DESIGN.md](DESIGN.md) for the look and the words. Then run:
+New blocks, corrections to the physics and clearer words are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you see wrong physics in a block, please [tell us](https://github.com/soezyxstt/stemblocks/issues/new?template=2-physics.yml).
 
-```sh
-pnpm check
-pnpm test
-```
+## Sponsor
+
+StemBlocks is free and made by one person. If it helps you or your students, you can [sponsor the work](https://github.com/sponsors/soezyxstt).
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Outlines of characters in the command line come from two fonts with [licences of their own](packages/core/THIRD-PARTY.md).

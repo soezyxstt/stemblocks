@@ -1,0 +1,79 @@
+---
+title: Write a block that teaches
+description: Choose one wrong idea, build the thing that shows it, and ask before you tell.
+order: 28
+group: Guides
+---
+
+A correct model is not yet a good explanation. This page is about the part that no checker can do.
+
+## Before you write
+
+Answer four questions, in one line each. This is how the [rc-circuit](/blocks/rc-circuit) block could answer them:
+
+| Question | Answer |
+| --- | --- |
+| What do students get wrong? | They think a larger resistor leaves the capacitor with a lower voltage |
+| Which real object shows it? | A battery, a switch, a resistor and a capacitor on a board |
+| Which quantity must be visible? | The current, as moving charge in the wire |
+| Which law would fail if the model were wrong? | The work of the battery equals the stored energy and the heat |
+
+The answers become the title, the scene, the arrows and the checks.
+
+## The title says what the reader will understand
+
+| Topic | Better |
+| --- | --- |
+| RC circuit | The current is largest at the first moment |
+| Slider-crank mechanism | Why the piston turns around faster at the top |
+| Coupled oscillators | Every motion of two joined carts is a mix of two |
+
+If the story asks a question, make sure that the title does not answer it.
+
+## Build the machine, not a diagram
+
+Students find it hard to connect a drawing with a thing. So show the thing, with its bearings, bolts and marks. Then let them change to the 2D view and find the same parts there.
+
+Leave out what does not help. Copper marks what matters. If five parts are copper, none is.
+
+## Four to six beats
+
+One idea in each. A good order:
+
+1. **What is this?** Name the parts and let it run.
+2. **What happens?** Look at one thing.
+3. **Predict.** Ask about the wrong idea.
+4. **Why?** Show the plot or the equation that explains it.
+5. **What if?** Change one parameter.
+
+## Ask about a real mistake
+
+Each wrong option should be something that a student would really say. The reply then says where the idea comes from, and what the scene shows instead:
+
+```json wrap
+{
+  "text": "A lower one, because the resistor keeps a part",
+  "reply": "The resistor has a voltage only while current flows through it. As the current dies away, that part shrinks to nothing, and the capacitor gets it all."
+}
+```
+
+- The reader must be able to answer from the picture, without a calculation.
+- The scene must show the answer. If the reader has to compare two places, draw a mark at the old one.
+- Do not scold. A wrong guess is a good start.
+
+## Write for a second language
+
+- Short sentences, and one idea in each.
+- Name the thing: "the rod", not "it".
+- Common words. "Gets slower", not "decelerates", unless the term is the lesson.
+- Numbers come from the model, as `{v:2}`.
+
+## Read it as a student
+
+```sh
+pnpm stem render block.json --beats -o story.png
+```
+
+Read each picture and ask: do I see what the text says? Then give the block to one person who does not know the subject, and watch without helping.
+
+[Stories and questions](/docs/concepts/stories) has all the fields, and [Contributing](/docs/project/contributing) says how to add your block to the library.

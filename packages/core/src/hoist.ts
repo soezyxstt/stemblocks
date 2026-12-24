@@ -32,7 +32,11 @@ export class Keep {
     this.tick++;
     if (!this.held.length) return;
     const { slots, vals } = this;
-    if (vals && mode === this.mode && slots.every((s, i) => vals[i] === e[s])) return;
+    if (vals && mode === this.mode) {
+      let i = 0;
+      while (i < slots.length && vals[i] === e[slots[i]]) i++;
+      if (i === slots.length) return;
+    }
     this.mode = mode;
     this.vals = Float64Array.from(slots, (s) => e[s]);
     for (const h of this.held) h.v.fill(NaN);
@@ -105,6 +109,8 @@ const WORTH = 3;
 export function hoist(src: Ast, scope: Scope, moves: Moves, keep: Keep): Ast {
   let size = 0;
   let fresh = 0;
+  // Substitution shares subtrees, but the next walk visits every copy.
+  let copies = 1;
   const uses = (n: Ast, name: string): number => {
     switch (n.k) {
       case "num": return 0;
@@ -138,6 +144,11 @@ export function hoist(src: Ast, scope: Scope, moves: Moves, keep: Keep): Ast {
         if (!u || u.native || u.args.length !== args.length) return { ...n, args };
         // An argument that changes all the time and is read twice would be worked out twice
         if (args.some((a, i) => a.k !== "num" && a.k !== "sym" && moving(a, scope, moves) && uses(u.ast, u.args[i]) > 1)) return { ...n, args };
+        for (let i = 0; i < args.length; i++) {
+          if (args[i].k === "sym" || args[i].k === "num") continue;
+          copies *= Math.max(1, uses(u.ast, u.args[i]));
+          if (copies > 128) throw MOST;
+        }
         const body = inline(u.ast, new Map(u.args.map((a, i) => [a, args[i]])));
         return n.fn.length && !loose(args) && moving(body, scope, moves) ? { k: "keep", a: body, keep, same: `${n.fn}(${JSON.stringify(args, (k, v) => (k === "keep" || k === "pos" ? undefined : v))})` } : body;
       }

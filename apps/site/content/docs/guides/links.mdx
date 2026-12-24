@@ -1,0 +1,91 @@
+---
+title: Link text to a moment
+description: Let words in your article move the block, with StemLink.
+order: 22
+group: Guides
+---
+
+A block has an address for every moment. Click a link in this sentence: the piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, and with a <StemLink href="stem:slider-crank?t=0.207&l=0.22">longer rod</StemLink> it looks like this. Its speed now is <StemValue of="slider-crank" name="v" />.
+
+<Block id="slider-crank" hide={["story", "controls", "plots", "equations", "readouts"]} />
+
+```tsx
+import { StemBlock, StemLink, StemValue } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/slider-crank.json";
+
+export function Article() {
+  return (
+    <>
+      <p>
+        The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>. Its speed now is{" "}
+        <StemValue of="slider-crank" name="v" />.
+      </p>
+      <StemBlock doc={doc} />
+    </>
+  );
+}
+```
+
+The link finds the block by its `id`, anywhere on the page. If the block is off the screen, the page scrolls to it.
+
+## The address
+
+```txt
+stem:<block id>?t=2.4&k=300&view=2d&sel=spring&beat=trade
+```
+
+| Part | Meaning |
+| --- | --- |
+| `t` | Time. The block pauses there |
+| `k=300` | Any parameter by its name. Those that are not named go back to their start value |
+| `view` | `2d`, `iso` or `3d` |
+| `sel` | Marks a part |
+| `beat` | Opens a step of the story |
+
+You do not have to write an address by hand. `stem.cite()` gives the one of this moment:
+
+```tsx
+"use client";
+import { useStem } from "@stemblocks/react";
+
+/** Put this inside StemRoot. */
+export function CopyMoment() {
+  const stem = useStem();
+  return <button onClick={() => navigator.clipboard.writeText(stem.cite())}>Copy this moment</button>;
+}
+```
+
+## In Markdown
+
+Give `StemLink` to your Markdown renderer as the component for links. A normal address stays a normal link.
+
+```tsx
+import { StemLink } from "@stemblocks/react";
+import Markdown, { defaultUrlTransform } from "react-markdown";
+
+export function Answer({ text }: { text: string }) {
+  return (
+    <Markdown components={{ a: StemLink }} urlTransform={(url) => (url.startsWith("stem:") ? url : defaultUrlTransform(url))}>
+      {text}
+    </Markdown>
+  );
+}
+```
+
+`react-markdown` removes addresses that it does not know, so `urlTransform` must let `stem:` through. Now `[two seconds later](stem:coupled-carts?t=2.24)` in the text of an author or an [assistant](/docs/agents) moves the block.
+
+## Point at a part
+
+`StemRef` lets the other parts fade while the reader points at the words. A click marks the part.
+
+```tsx
+import { StemRef } from "@stemblocks/react";
+
+export const Hint = () => (
+  <p>
+    Look at the <StemRef of="slider-crank" to="beam">connecting rod</StemRef>.
+  </p>
+);
+```
+
+`to` is the id of a node, or the name of a quantity. For a quantity, the parts that use it stay bright.

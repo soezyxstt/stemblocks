@@ -1,0 +1,131 @@
+/**
+ * A small scene for each element, with one or two things to change. `main` is the element itself. In the
+ * snippet beside it, a value that is the name of a parameter is written as the number it has now.
+ */
+import type { StemDoc } from "@stemblocks/core";
+
+export type Pick = { field: string; label: string; values: (string | number | boolean)[] };
+export type Demo = { main: string; say: string; doc: Omit<Partial<StemDoc>, "nodes"> & { nodes: Record<string, unknown> }; pick?: Pick[] };
+
+const p = (value: number, min: number, max: number, step: number, label: string) => ({ value, min, max, step, label });
+const METALS: Pick = { field: "material", label: "Material", values: ["aluminium", "steel", "copper", "brass", "graphite", "glass", "wood"] };
+const both: StemDoc["view"] = { mode: "3d", modes: ["2d", "3d"] };
+const PLATE = { type: "box", at: [0, -0.62, 0], size: [2.4, 0.08, 0.9], material: "graphite" };
+const wires = (half: number) => ({ left: { type: "wire", points: [[-1.5, 0, 0], [-half, 0, 0]] }, right: { type: "wire", points: [[half, 0, 0], [1.5, 0, 0]] } });
+
+export const DEMOS: Record<string, Demo> = {
+  box: {
+    main: "block", pick: [METALS], say: "A beam, a table, a cart or a wall. The rounded edges catch the light, so a box never looks like cardboard.",
+    doc: { params: { w: p(1.5, 0.5, 2, 0.05, "Width"), h: p(0.8, 0.3, 1.4, 0.05, "Height"), q: p(0.06, 0, 0.15, 0.01, "Edge radius") }, nodes: { block: { type: "box", size: ["w", "h", 0.8], round: "q", material: "aluminium" } } },
+  },
+  sphere: {
+    main: "ball", pick: [METALS], say: "A ball bearing, a bob or a planet. With repeat it becomes the bead of a flow, a cloud of electrons or a gas.",
+    doc: { params: { r: p(0.6, 0.25, 0.9, 0.05, "Radius") }, nodes: { ball: { type: "sphere", r: "r", material: "copper" } } },
+  },
+  cylinder: {
+    main: "pipe", pick: [METALS], say: "A shaft, a disc or a pipe. Give two ends, or a height. An inner radius makes it hollow, and an arc leaves it open.",
+    doc: { params: { h: p(1.4, 0.2, 2, 0.05, "Height"), r: p(0.6, 0.4, 0.9, 0.02, "Radius"), b: p(0.34, 0, 0.38, 0.02, "Radius of the bore"), a: p(4.7, 1, 6.28, 0.05, "Sweep in radians") }, nodes: { pipe: { type: "cylinder", h: "h", r: "r", inner: "b", arc: [0.3, "a"], material: "steel" } } },
+  },
+  lathe: {
+    main: "nozzle", pick: [METALS], say: "Anything that comes from a lathe: pistons, flanges, nozzles, domes. Draw half of the section, and it turns around the axis.",
+    doc: { params: { n: p(0.24, 0.14, 0.45, 0.01, "Radius of the throat"), m: p(0.55, 0.3, 0.8, 0.01, "Radius of the mouth"), a: p(4.4, 1, 6.28, 0.05, "Sweep in radians") }, nodes: { nozzle: { type: "lathe", profile: [[0.42, 0], [0.75, 0], [0.75, 0.12], [0.5, 0.12], [0.46, 0.4], ["n", 0.75], ["m", 1.5], ["m - 0.06", 1.5], ["n - 0.06", 0.75], [0.4, 0.4]], arc: [0.2, "a"], material: "copper" } } },
+  },
+  extrude: {
+    main: "link", pick: [METALS], say: "A flat outline with a thickness: links, plates, gears, brackets. The outline can be corners, a curve, a rectangle, a disc or a link with two eyes.",
+    doc: { params: { L: p(1.5, 0.9, 2, 0.05, "Between the eyes"), d: p(0.22, 0.05, 0.5, 0.01, "Thickness"), e: p(0.2, 0.08, 0.28, 0.01, "Radius of the hole") }, nodes: { link: { type: "extrude", link: { length: "L", r0: 0.42, r1: 0.26 }, holes: [{ r: "e" }, { at: ["L", 0], r: 0.13 }], depth: "d", material: "steel" } } },
+  },
+  sweep: {
+    main: "beam", pick: [METALS], say: "An outline that follows a path: a beam that bends, a rail, a duct. The colour may show a stress on every point of the section.",
+    doc: { params: { f: p(0.35, 0, 0.6, 0.01, "Sag"), k: p(0, 0, 1.6, 0.05, "Twist in radians") }, nodes: { beam: { type: "sweep", path: { over: { s: [0, 1, 40] }, at: ["2.6*s - 1.3", "-4*f*s*(1 - s)", 0] }, points: [[-0.2, -0.24], [0.2, -0.24], [0.2, -0.17], [0.04, -0.17], [0.04, 0.17], [0.2, 0.17], [0.2, 0.24], [-0.2, 0.24], [-0.2, 0.17], [-0.04, 0.17], [-0.04, -0.17], [-0.2, -0.17]], twist: "k*s", material: "steel" } } },
+  },
+  tube: {
+    main: "pipe", pick: [METALS], say: "A round wire or pipe along any path: a coil, a handle, a hose, a winding.",
+    doc: { params: { n: p(3, 1, 6, 0.25, "Turns"), r: p(0.07, 0.02, 0.12, 0.005, "Radius") }, nodes: { pipe: { type: "tube", curve: { over: { s: [0, 1, 160] }, at: ["0.55*cos(tau*n*s)", "1.4*s - 0.7", "0.55*sin(tau*n*s)"] }, r: "r", material: "copper" } } },
+  },
+  spring: {
+    main: "spring", pick: [{ field: "turns", label: "Turns", values: [5, 8, 12] }], say: "Give it two ends. When they move, the coil stretches and keeps its number of turns.",
+    doc: { params: { L: p(1.5, 0.8, 2.4, 0.02, "Length"), r: p(0.24, 0.12, 0.34, 0.01, "Radius of the coil") }, nodes: { spring: { type: "spring", from: [-1.2, 0, 0], to: ["L - 1.2", 0, 0], r: "r", wire: 0.03, turns: 8, material: "steel" }, wall: { type: "box", at: [-1.26, 0, 0], size: [0.12, 0.9, 0.9], material: "graphite" }, cart: { type: "box", at: ["L - 1.2 + 0.3", 0, 0], size: [0.6, 0.6, 0.6], material: "copper", drag: { param: "L", along: "x" } } } },
+  },
+  damper: {
+    main: "damper", say: "A cylinder with a piston in oil. The rod slides out of the cylinder when the two ends move apart.",
+    doc: { params: { L: p(1.6, 1.1, 2.1, 0.02, "Length"), r: p(0.16, 0.1, 0.26, 0.01, "Radius of the cylinder") }, nodes: { damper: { type: "damper", from: [-1.2, 0, 0], to: ["L - 1.2", 0, 0], r: "r", material: "aluminium" }, wall: { type: "box", at: [-1.26, 0, 0], size: [0.12, 0.9, 0.9], material: "graphite" }, cart: { type: "box", at: ["L - 1.2 + 0.3", 0, 0], size: [0.6, 0.6, 0.6], material: "copper", drag: { param: "L", along: "x" } } } },
+  },
+  wire: {
+    main: "wire", pick: [{ field: "dots", label: "Dots", values: ["start", "end", "both"] }], say: "It turns at right angles by itself: along x first, then y, then z. A dot shows where wires meet.",
+    doc: { view: both, params: { x: p(1.1, 0.2, 1.4, 0.05, "End, across"), y: p(0.7, -0.7, 0.9, 0.05, "End, up") }, nodes: { wire: { type: "wire", points: [[-1.2, -0.3, 0], ["x", "y", 0]], dots: "both", r: 0.035 } } },
+  },
+  resistor: {
+    main: "resistor", say: "In 3D the colour bands follow the resistance. In the flat view it is the usual rectangle.",
+    doc: { view: both, params: { R: { value: 4700, label: "Resistance", unit: "ohm", options: [{ value: 220, label: "220 Ω" }, { value: 4700, label: "4.7 kΩ" }, { value: 1000000, label: "1 MΩ" }] } }, nodes: { resistor: { type: "resistor", from: [-0.7, 0, 0], to: [0.7, 0, 0], value: "R", label: "$R$" }, ...wires(0.7) } },
+  },
+  capacitor: {
+    main: "capacitor", say: "The plates show how much charge they hold, and which plate is positive.",
+    doc: { view: both, params: { q: p(0.7, -1, 1, 0.05, "Charge"), g: p(0.3, 0.12, 0.5, 0.01, "Gap") }, nodes: { capacitor: { type: "capacitor", from: [-0.7, 0, 0], to: [0.7, 0, 0], gap: "g", size: 0.9, charge: "q", label: "$C$" }, ...wires(0.7) } },
+  },
+  inductor: {
+    main: "coil", pick: [{ field: "turns", label: "Turns", values: [5, 9, 14] }], say: "A coil on an iron core. In the flat view it is a row of arcs.",
+    doc: { view: both, params: { d: p(0.45, 0.25, 0.6, 0.01, "Diameter") }, nodes: { coil: { type: "inductor", from: [-0.8, 0, 0], to: [0.8, 0, 0], size: "d", turns: 9, label: "$L$" }, ...wires(0.8) } },
+  },
+  source: {
+    main: "source", pick: [{ field: "kind", label: "Kind", values: ["battery", "dc", "ac"] }], say: "A battery or a supply. The plus end is `to`, so the current leaves there.",
+    doc: { view: both, params: { z: p(0.42, 0.25, 0.6, 0.01, "Size") }, nodes: { source: { type: "source", from: [-0.7, 0, 0], to: [0.7, 0, 0], kind: "battery", size: "z", label: "$U$" }, ...wires(0.7) } },
+  },
+  switch: {
+    main: "switch", say: "The blade turns between open and closed. Connect `on` to an event, and the circuit reacts.",
+    doc: { view: both, params: { k: p(0.35, 0, 1, 0.01, "Closed") }, nodes: { switch: { type: "switch", from: [-0.7, 0, 0], to: [0.7, 0, 0], on: "k" }, ...wires(0.7) } },
+  },
+  lamp: {
+    main: "lamp", say: "Tie `light` to the power in the lamp, and it is as bright as the model says.",
+    doc: { view: both, params: { k: p(0.7, 0, 1, 0.01, "Light") }, nodes: { lamp: { type: "lamp", from: [-0.7, 0, 0], to: [0.7, 0, 0], light: "k", size: 0.7 }, ...wires(0.7) } },
+  },
+  ground: {
+    main: "ground", say: "The place where the voltage is zero.",
+    doc: { view: both, params: { z: p(0.6, 0.3, 0.9, 0.02, "Width") }, nodes: { ground: { type: "ground", from: [0, 0.2, 0], to: [0, -0.4, 0], size: "z" }, line: { type: "wire", points: [[-1.2, 0.2, 0], [1.2, 0.2, 0]] } } },
+  },
+  flow: {
+    main: "charge", say: "Beads that move as far as the charge has moved. They slow down, stop and turn around with the current.",
+    doc: { view: both, time: { duration: 60 }, states: { q: { init: 0, rate: "i", live: true } }, params: { i: p(0.5, -1, 1, 0.05, "Current") }, nodes: { charge: { type: "flow", points: [[-1.1, -0.6, 0], [1.1, -0.6, 0], [1.1, 0.6, 0], [-1.1, 0.6, 0]], closed: true, moved: "q", gap: 0.3, r: 0.055 }, loop: { type: "wire", points: [[-1.1, -0.6, 0], [1.1, -0.6, 0], [1.1, 0.6, 0], [-1.1, 0.6, 0], [-1.1, -0.6, 0]], opacity: 0.45 } } },
+  },
+  arrow: {
+    main: "push", pick: [{ field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
+    doc: { params: { x: p(1.1, -1.4, 1.4, 0.05, "To the right"), y: p(0.7, -0.6, 1.2, 0.05, "Up") }, nodes: { push: { type: "arrow", at: [0, 0, 0], vec: ["x", "y", 0], tone: "force", r: 0.045, label: "$F$" }, ball: { type: "sphere", r: 0.22, material: "graphite" } } },
+  },
+  angle: {
+    main: "turn", pick: [{ field: "arrow", label: "Arrowhead", values: [true, false] }], say: "Shows an angle, or a turning moment when it has an arrowhead.",
+    doc: { params: { a: p(0.9, 0.1, 5.5, 0.05, "Angle in radians") }, nodes: { turn: { type: "angle", from: 0, to: "a", r: 0.75, arrow: true, tone: "accent", label: "$\\theta$" }, base: { type: "line", points: [[0, 0, 0], [1.4, 0, 0]], tone: "muted" }, arm: { type: "cylinder", from: [0, 0, 0], to: ["1.3*cos(a)", "1.3*sin(a)", 0], r: 0.045, material: "steel" }, hub: { type: "sphere", r: 0.1, material: "graphite" } } },
+  },
+  dimension: {
+    main: "size", say: "A measuring line as on a drawing. `offset` moves it away from the part.",
+    doc: { params: { L: { ...p(1.6, 0.6, 2.2, 0.05, "Length"), tex: "L", unit: "m" } }, view: both, nodes: { size: { type: "dimension", from: ["-L/2", 0.3, 0.3], to: ["L/2", 0.3, 0.3], offset: [0, 0.35, 0], label: "$L$ = {L}" }, part: { type: "box", size: ["L", 0.6, 0.6], material: "aluminium" } } },
+  },
+  label: {
+    main: "note", pick: [{ field: "side", label: "Side", values: ["left", "right", "top", "bottom"] }], say: "A name, a symbol or a live value. It stays upright and readable from every side.",
+    doc: { params: { m: { ...p(2, 0.5, 5, 0.1, "Mass"), unit: "kg" } }, nodes: { note: { type: "label", at: [0, 0.65, 0], text: "$m$ = {m}", side: "top" }, load: { type: "cylinder", h: 0.9, r: "0.3 + 0.06*m", material: "brass" } } },
+  },
+  line: {
+    main: "wave", pick: [{ field: "dash", label: "Dashed", values: [false, true] }], say: "It has the same width on the screen at every distance. Use it for axes, paths and graphs in space.",
+    doc: { params: { A: p(0.45, 0.05, 0.8, 0.01, "Height"), n: p(2, 0.5, 5, 0.1, "Waves") }, nodes: { wave: { type: "line", curve: { over: { s: [0, 1, 200] }, at: ["2.8*s - 1.4", "A*sin(tau*n*s)", 0] }, width: 3, dash: false, tone: "accent" }, axis: { type: "line", points: [[-1.5, 0, 0], [1.5, 0, 0]], tone: "muted" } } },
+  },
+  trail: {
+    main: "path", say: "Draws where a point has been. A short trail shows speed, a long one shows the whole path.",
+    doc: { time: { duration: 12.566 }, params: { s: p(2.5, 0.3, 6, 0.1, "Seconds it lasts"), k: { value: 3, label: "Pattern", options: [{ value: 2, label: "2 to 1" }, { value: 3, label: "3 to 1" }, { value: 1.5, label: "3 to 2" }] } }, view: { center: [0, 0, 0], width: 3.2 }, nodes: { path: { type: "trail", at: ["1.2*cos(t)", "0.7*sin(k*t)", 0], last: "s", width: 3, tone: "accent" }, ball: { type: "sphere", at: ["1.2*cos(t)", "0.7*sin(k*t)", 0], r: 0.1, material: "copper" } } },
+  },
+  stream: {
+    main: "lines", say: "Follows a field from a starting point, here water around a pillar. The beads travel along the line.",
+    doc: { time: { duration: 40 }, params: { v: p(0.6, 0, 1.6, 0.05, "Speed of the beads"), R: p(0.5, 0.1, 0.7, 0.01, "Radius of the pillar") }, view: { yaw: -18, pitch: 26 }, nodes: { lines: { type: "stream", repeat: { i: 9 }, at: [-1.7, "(i - 4)*0.22 + 0.01", 0], field: ["1 - R^2*(px^2 - py^2)/(px^2 + py^2)^2", "-2*R^2*px*py/(px^2 + py^2)^2", 0], length: 3.4, beads: 5, speed: "v", r: 0.03, tone: "field" }, pillar: { type: "cylinder", axis: "z", h: 0.5, r: "R", material: "aluminium" } } },
+  },
+  surface: {
+    main: "sheet", pick: [{ field: "map", label: "Colours", values: ["signed", "thermal", "depth", "phase"] }], say: "A sheet over two variables: a graph, a membrane, a potential. The colour can show the height or any other value.",
+    doc: { time: { duration: 6.283 }, params: { A: p(0.32, 0, 0.6, 0.01, "Height"), n: p(2, 1, 4, 0.1, "Waves") }, view: { yaw: -35, pitch: 28 }, nodes: { sheet: { type: "surface", over: { x: [-1.2, 1.2, 40], z: [-1.2, 1.2, 40] }, point: ["x", "A*sin(n*hypot(x, z)*2.6 - t)", "z"], color: "sin(n*hypot(x, z)*2.6 - t)", map: "signed", range: [-1, 1], grid: true } } },
+  },
+  group: {
+    main: "arm", say: "Moves and turns everything that is `in` it, also other groups. This is how a robot arm or an engine is built.",
+    doc: { params: { a: p(0.6, -0.4, 1.4, 0.02, "Turn of the arm"), b: p(-0.9, -2, 0.4, 0.02, "Turn of the hand") }, nodes: { arm: { type: "group", rot: [0, 0, "a"] }, upper: { type: "extrude", in: "arm", link: { length: 1.1, r0: 0.2, r1: 0.15 }, depth: 0.16, material: "aluminium" }, hand: { type: "group", in: "arm", at: [1.1, 0, 0], rot: [0, 0, "b"] }, lower: { type: "extrude", in: "hand", at: [0, 0, 0.16], link: { length: 0.8, r0: 0.15, r1: 0.09 }, depth: 0.12, material: "copper" }, pin: { type: "cylinder", in: "hand", axis: "z", at: [0, 0, 0.08], h: 0.4, r: 0.06, material: "steel" }, foot: { type: "cylinder", axis: "z", h: 0.4, r: 0.09, material: "steel" }, stand: { ...PLATE, at: [0, -0.32, 0], size: [0.9, 0.2, 0.5] } } },
+  },
+};
+/** The demo as a whole document. */
+export function demoOf(type: string): StemDoc | null {
+  const d = DEMOS[type];
+  if (!d) return null;
+  return { stem: 1, id: `el-${type}`, title: `The element ${type}`, about: d.say.replace(/`/g, ""), ...d.doc, view: { aspect: 1.5, yaw: -28, pitch: 16, ...d.doc.view } } as unknown as StemDoc;
+}

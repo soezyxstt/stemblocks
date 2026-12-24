@@ -1,0 +1,64 @@
+---
+title: Server rendering
+description: Send a picture before any script runs, or make one for a book or a preview.
+order: 25
+group: Guides
+---
+
+## With React
+
+You do not have to do anything. When a server renders `StemBlock`, the HTML already holds the title, the text, the controls and a picture of the first moment, as SVG. The live scene replaces it when the reader comes near.
+
+The packages choose the right code by themselves: a server gets the painter for SVG, and a browser does not load it. If a page is built without a server, as in a plain [Vite](/docs/vite) app, there is no first picture.
+
+## A picture without React
+
+On a server, make a `Stem`, bring it to a moment, and draw it:
+
+```ts title="picture.ts"
+import { Stem, type StemDoc } from "@stemblocks/core";
+import { toSvg } from "@stemblocks/core/svg";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;
+const stem = new Stem(doc, { calm: true });
+stem.set({ m: 4 });
+stem.seek(0.5);
+stem.sim.at(stem.t);
+
+writeFileSync("spring.svg", toSvg(stem.items(true), stem.camera(), { env: stem.env, width: 900 }));
+```
+
+`calm: true` means that nothing glides: a change is there at once. `stem.sim.at(stem.t)` puts the values of that moment into the model before you draw.
+
+`toSvg` takes `width`, `theme` (`light` or `dark` from `@stemblocks/core`), `title`, `background`, `locale` and `labels`.
+
+## A PNG, with plots
+
+The entry `@stemblocks/core/node` draws what a reader sees, as pixels:
+
+```ts title="preview.ts"
+import { Stem, type StemDoc } from "@stemblocks/core";
+import { aim, draw, png, type Shot } from "@stemblocks/core/node";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;
+const stem = new Stem(doc, { calm: true });
+const shot: Shot = { t: 0.5, set: { m: 4 }, width: 1200, plain: true };
+aim(stem, shot);
+writeFileSync("spring.png", png(draw(stem, shot).picture));
+```
+
+`plain` leaves out the words and plots, which is good for a preview image. This entry uses `node:zlib`, so it does not run in a browser.
+
+## From the command line
+
+```sh
+pnpm stem render spring-mass.json --t 0.5 --set m=4 -o spring.svg
+```
+
+The [CLI](/docs/reference/cli#render) can also draw a beat of the story, or several moments on one sheet.
+
+<Note title="Documents from strangers" kind="care">
+Solving a document costs time. On a server, use a separate process with a time limit. See [Safety of untrusted documents](/docs/agents/untrusted).
+</Note>

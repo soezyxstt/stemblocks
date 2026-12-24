@@ -3,7 +3,7 @@
  * shape of a string, a quantum wave. Formulas give the start, the material and the ends; the
  * solving is done here on flat arrays, once for a run, so that playing it only reads.
  */
-import type { Env, Fn } from "./expr.ts";
+import { finish, spend, type Env, type Fn } from "./expr.ts";
 import type { Field } from "./types.ts";
 
 export type End = { kind: "value" | "slope" | "open"; f: Fn } | { kind: "to"; f: Fn; by: Fn };
@@ -85,6 +85,10 @@ const FEWEST = 24;
 
 /** `to(t)` puts a moment into the environment, for ends and sources that change. */
 export function solveField(p: FieldProgram, e: Env, T: number, to: (t: number) => void, n = p.n): Solved {
+  return finish(fieldSteps(p, e, T, to, n));
+}
+
+export function* fieldSteps(p: FieldProgram, e: Env, T: number, to: (t: number) => void, n = p.n): Generator<void, Solved> {
   to(0);
   const [x0, x1] = [p.span[0](e), p.span[1](e)];
   const dx = (x1 - x0) / (n - 1);
@@ -102,10 +106,10 @@ export function solveField(p: FieldProgram, e: Env, T: number, to: (t: number) =
     const top = over(p.c).reduce((a, b) => Math.max(a, Math.abs(b)), 0);
     const work = (n * T * top) / (0.96 * dx);
     const few = Math.max(FEWEST, Math.floor(n * Math.sqrt(WORK / work)) - 1);
-    if (work > WORK) return n > FEWEST ? { ...solveField(p, e, T, to, few), rough: true } : { data: [0, 1].map(() => new Float32Array(2 * n).fill(NaN)), rows: 2, n, from: x0, per: 1 / dx, every: T, lost: true };
+    if (work > WORK) return n > FEWEST ? { ...(yield* fieldSteps(p, e, T, to, few)), rough: true } : { data: [0, 1].map(() => new Float32Array(2 * n).fill(NaN)), rows: 2, n, from: x0, per: 1 / dx, every: T, lost: true };
   }
   const go = { heat, wave, quantum }[p.kind];
-  return go({ p, e, T, n, dx, x0, over, to });
+  return yield* go({ p, e, T, n, dx, x0, over, to });
 }
 type Job = { p: FieldProgram; e: Env; T: number; n: number; dx: number; x0: number; over: (f: Fn, half?: number) => Float64Array; to: (t: number) => void };
 
@@ -115,12 +119,13 @@ function plan(j: Job, dt: number, parts: number, bound = false) {
   const wish = bound ? need : Math.min(need, Math.ceil(WORK / j.n));
   const skip = Math.max(1, Math.floor(wish / ROWS));
   const steps = Math.ceil(wish / skip) * skip;
+  spend(j.e, Math.ceil(steps * j.n / 4));
   const rows = steps / skip + 1;
   const s: Solved = { data: Array.from({ length: parts }, () => new Float32Array(rows * j.n)), rows, n: j.n, from: j.x0, per: 1 / j.dx, every: (skip * j.T) / steps, rough: wish < need };
   return { s, steps, skip, dt: j.T / steps };
 }
 
-function heat(job: Job): Solved {
+function* heat(job: Job): Generator<void, Solved> {
   const { p, e, n, dx, over, to } = job;
   const u = over(p.start[0]);
   const d = over(p.c, 0.5);
@@ -169,6 +174,7 @@ function heat(job: Job): Solved {
   };
   s.data[0].set(u);
   for (let i = 1; i <= steps; i++) {
+    if (!(i % 32)) yield;
     to((i - 0.5) * dt);
     if (p.busy) q = over(p.v!);
     // A sudden start rings with the exact method, so the first steps are two plain ones each
@@ -189,7 +195,7 @@ function heat(job: Job): Solved {
   return s;
 }
 
-function wave(job: Job): Solved {
+function* wave(job: Job): Generator<void, Solved> {
   const { p, e, n, dx, over, to } = job;
   const c = over(p.c);
   const top = c.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
@@ -215,6 +221,7 @@ function wave(job: Job): Solved {
   p.ends.forEach((end, i) => end.kind === "value" && (u[near[i]] = old[near[i]] = end.f(e)));
   // One step past the end, because the speed is measured across two steps
   for (let i = 1; i <= steps + 1; i++) {
+    if (!(i % 32)) yield;
     to((i - 1) * dt);
     if (p.busy) q = over(p.v!);
     for (let j = 1; j < n - 1; j++) {
@@ -249,7 +256,7 @@ function wave(job: Job): Solved {
  * Crank-Nicolson keeps the total chance at exactly 1. The second derivative is the compact one of
  * fourth order (Numerov), so a dozen points for each wavelength are enough. The walls are hard.
  */
-function quantum(job: Job): Solved {
+function* quantum(job: Job): Generator<void, Solved> {
   const { p, e, n, dx, x0, over } = job;
   const c = over(p.c)[0];
   const v = new Float64Array(n);
@@ -295,6 +302,7 @@ function quantum(job: Job): Solved {
   s.data[0].set(re);
   s.data[1].set(im);
   for (let i = 1; i <= steps; i++) {
+    if (!(i % 32)) yield;
     for (let j = 1; j < n - 1; j++) {
       const r = 2 * m * (re[j - 1] + 10 * re[j] + re[j + 1]) - (m * yr[j - 1] - oi[j - 1] * yi[j - 1]);
       const q = 2 * m * (im[j - 1] + 10 * im[j] + im[j + 1]) - (m * yi[j - 1] + oi[j - 1] * yr[j - 1]);

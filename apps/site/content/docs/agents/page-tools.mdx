@@ -1,0 +1,108 @@
+---
+title: Tools in the page
+description: Four tools with which an assistant reads, moves, calculates and edits a block.
+order: 41
+group: AI agents
+---
+
+`stemTools()` gives four tools for the blocks on this page. They work with any model that can call tools.
+
+```ts title="tools.ts"
+import { stemTools } from "@stemblocks/core/agent";
+
+for (const tool of stemTools()) console.log(tool.name, tool.description, tool.inputSchema);
+```
+
+Each one has a `name`, a `description` and an `inputSchema` (JSON Schema) for the model, and `execute(args)`, which returns a text. [A chat with a model](/docs/agents/chat) puts them together.
+
+If the page has more than one block, the call also needs `block`, the id.
+
+## stem_read
+
+`what` says how much to read:
+
+| `what` | Gives |
+| --- | --- |
+| `moment` | What the reader sees now, with all values |
+| `model` | Parameters, equations, parts and story in words |
+| `document` | The JSON, which the assistant needs before an edit |
+
+## stem_control
+
+Shows the reader something. All changes glide there.
+
+```json
+{ "set": { "R": 15 }, "t": 3 }
+```
+
+```txt
+Done. The reader is on the way to stem:rc-circuit?t=3&R=15
+```
+
+| Field | What it does |
+| --- | --- |
+| `set` | Moves parameters |
+| `t`, `play`, `until`, `speed` | Goes to a time, plays, stops at a time, slows down |
+| `view`, `explode` | `2d`, `iso` or `3d`; 1 takes the model apart |
+| `focus`, `select` | Parts that stay bright; the part to mark |
+| `beat` | Opens a step of the story |
+| `reset` | Back to the start |
+
+## stem_compute
+
+Works out formulas, and the reader sees nothing of it. `over` makes a table.
+
+```json wrap
+{ "exprs": ["vC", "I"], "t": 3, "over": { "name": "R", "from": 5, "to": 20, "steps": 3 } }
+```
+
+```txt
+R [kohm] | vC [V] | I [mA]
+5 | 7.782 | 0.2436
+10 | 5.6891 | 0.33109
+15 | 4.3792 | 0.30805
+20 | 3.5412 | 0.27294
+```
+
+Tell the model to use it for every number in an answer.
+
+## stem_patch
+
+Edits the block with a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396): only what changes, and `null` deletes. Beats of a story go by their id.
+
+```json
+{ "patch": { "vars": { "I": { "expr": "q/R" } } } }
+```
+
+Names, units and physics are checked first. This edit is wrong, so nothing changes:
+
+```txt wrap
+Nothing changed. Fix these first:
+error at vars.I.expr: "I" is in A, but the formula gives m^-2·kg^-1·s^4·A^3
+error at checks.1: Does not hold: The first current is V/R, as if the capacitor were a wire. At t = 1: 0 against 0.75. With V = 9, R = 12, C = 0.2
+...
+```
+
+`{ "undo": true }` takes back the last edit. To keep an edit after the page closes, save the document in `onDocChange` of [`StemBlock`](/docs/reference/react#stemblock).
+
+If readers should not change the block, leave this tool out:
+
+```ts
+import { stemTools } from "@stemblocks/core/agent";
+
+const tools = stemTools().filter((t) => t.name !== "stem_patch");
+```
+
+## Without a page
+
+Give `stemTools` your own list of blocks. This runs in Node:
+
+```ts title="node.ts"
+import { Stem, type StemDoc } from "@stemblocks/core";
+import { stemTools } from "@stemblocks/core/agent";
+import doc from "@stemblocks/blocks/rc-circuit.json" with { type: "json" };
+
+const stem = new Stem(doc as unknown as StemDoc, { calm: true });
+const compute = stemTools(() => [stem]).find((t) => t.name === "stem_compute")!;
+console.log(await compute.execute({ exprs: ["vC", "I"], t: 3 }));
+```

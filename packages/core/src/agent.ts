@@ -3,13 +3,13 @@
  * if" from its own equations, points at its parts, and takes edits that are checked first.
  */
 import { infoOf, inLocale, type Block } from "./block.ts";
-import { check } from "./check.ts";
 import { compile, ExprError, Scope } from "./expr.ts";
 import { READS } from "./field.ts";
 import { Sim, varOf } from "./model.ts";
-import { applyPatch, type Patch } from "./patch.ts";
+import type { Patch } from "./patch.ts";
 import { stems } from "./registry.ts";
 import type { Stem } from "./stem.ts";
+import { askLine } from "./story.ts";
 import { pick, plain } from "./text.ts";
 import type { Issue } from "./types.ts";
 
@@ -29,7 +29,7 @@ export function describe(b: Block, locale = "en"): string {
   if (doc.time) out.push("", `Time runs from 0 to ${doc.time.duration} ${doc.time.unit ?? "s"}.`);
   list("Parts in the scene", Object.entries(doc.nodes).map(([id, n]) => `${id} (${n.type}${n.in ? ` in ${n.in}` : ""}) ${pick(n.about, locale)}`.trim()));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
-  list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map((q) => (q.t === "value" ? `{${q.src}}` : q.s)).join("")}`));
+  list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map((q) => (q.t === "value" ? `{${q.src}}` : q.s)).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ")}` : ""}`));
   return out.join("\n");
 }
 
@@ -46,6 +46,8 @@ export function moment(s: Stem): string {
   const out = [`The reader looks at "${pick(doc.title, locale)}" at ${s.cite()}, ${snap.playing ? "playing" : "paused"}, in the ${snap.mode} view.`];
   const beat = b.say.find((x) => x.beat.id === snap.beat);
   if (beat) out.push(`Story beat "${pick(beat.beat.title, locale)}": ${plain(inLocale(beat.words, locale), s.env, locale)}`);
+  const ask = askLine(s);
+  if (ask) out.push(ask);
   if (snap.selected) {
     const n = doc.nodes[snap.selected];
     out.push(`Selected part: ${snap.selected} (${n.type}). ${pick(n.about, locale)} Definition: ${JSON.stringify(n)}`);
@@ -59,7 +61,8 @@ export type Question = { exprs: string[]; set?: Record<string, number>; t?: numb
 export function compute(s: Stem, q: Question): { columns: string[]; rows: number[][]; units: (string | undefined)[] } {
   const { program: p, doc } = s.block;
   // Names inside a question are the names of the model, nothing is declared
-  const scope = new Scope(p.scope);
+  if (q.exprs.length > 64) throw new ExprError("Ask for at most 64 formulas at once", 0);
+  const scope = new Scope(p.scope, true);
   const fs = q.exprs.map((e) => compile(e, scope).f);
   const sim = new Sim(p);
   for (const [n, v] of Object.entries({ ...s.snap.params, ...q.set })) sim.set(n, v);
@@ -95,9 +98,9 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
     if (!s) throw new Error(all.length ? `There is no block "${String(id)}". On the page: ${all.map((x) => x.id).join(", ")}` : "There is no block on the page");
     return s;
   };
-  const guard = (f: (a: Record<string, unknown>) => string) => async (a: Record<string, unknown>) => {
+  const guard = (f: (a: Record<string, unknown>) => string | Promise<string>) => async (a: Record<string, unknown>) => {
     try {
-      return f(a ?? {});
+      return await f(a ?? {});
     } catch (e) {
       return `Failed: ${(e as Error).message}${e instanceof ExprError && e.hint ? `. ${e.hint}` : ""}`;
     }
@@ -160,19 +163,13 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
       name: "stem_patch",
       description: "Edits the block with a JSON Merge Patch: only what changes, null deletes, story beats go by id ({\"story\":{\"beat-id\":{...}}}), other lists by position. Names, units and physics are checked first; with an error nothing changes. The reader sees the old scene turn into the new one. Read the document before the first edit. undo takes back the last edit.",
       inputSchema: obj({ block: BLOCK, patch: { type: "object" }, undo: { type: "boolean" } }),
-      execute: guard((a) => {
+      execute: guard(async (a) => {
         const s = find(a.block);
         if (a.undo) return s.undo() ? "Undone" : "There is nothing to undo";
         if (typeof a.patch !== "object" || !a.patch) return "Failed: give a patch";
-        const next = applyPatch(s.block.doc, a.patch as Patch);
-        const r = check(next);
-        // Faults that were there before the edit are not the fault of the edit
-        const old = r.ok ? new Set<string>() : new Set(check(s.block.doc).issues.map(line));
-        const errors = r.issues.filter((i) => i.level === "error" && !old.has(line(i)));
-        if (errors.length) return `Nothing changed. Fix these first:\n${errors.map(line).join("\n")}`;
-        const e = s.replace(next);
+        const e = await s.patchChecked(a.patch as Patch);
         if (!e.ok) return `Nothing changed. Fix these first:\n${e.issues.map(line).join("\n")}`;
-        const warn = r.issues.filter((i) => i.level === "warning");
+        const warn = e.issues.filter((i) => i.level === "warning");
         return `Done.${warn.length ? `\n${warn.map(line).join("\n")}` : ""}`;
       }),
     },
@@ -182,10 +179,12 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
 /** Gives the tools to the agent of the browser through WebMCP, where there is one. */
 export function registerStemTools(tools = stemTools()): () => void {
   type Ctx = { registerTool?: (t: unknown, o?: { signal: AbortSignal }) => unknown };
-  const ctx = (typeof document === "undefined" ? undefined : (document as unknown as { modelContext?: Ctx }).modelContext) ?? (typeof navigator === "undefined" ? undefined : (navigator as unknown as { modelContext?: Ctx }).modelContext);
+  // The draft moved: window.toolManager is the newest name, the others are in older browsers
+  const g = globalThis as unknown as { toolManager?: Ctx; document?: { modelContext?: Ctx }; navigator?: { modelContext?: Ctx } };
+  const ctx = g.toolManager ?? g.document?.modelContext ?? g.navigator?.modelContext;
   if (!ctx?.registerTool) return () => {};
   const stop = new AbortController();
-  for (const t of tools) ctx.registerTool({ ...t, execute: async (a: Record<string, unknown>) => ({ content: [{ type: "text", text: await t.execute(a) }] }) }, { signal: stop.signal });
+  for (const t of tools) void Promise.resolve(ctx.registerTool({ ...t, execute: async (a: Record<string, unknown>) => ({ content: [{ type: "text", text: await t.execute(a) }] }) }, { signal: stop.signal })).catch((e: unknown) => console.warn(`stemblocks: ${t.name} was not registered`, e));
   return () => stop.abort();
 }
-export { check, type Report } from "./check.ts";
+export { check, checkAsync, type Report } from "./check.ts";

@@ -1,0 +1,62 @@
+---
+title: How a block works
+description: What happens between a JSON document and the picture on the screen.
+order: 10
+group: Concepts
+---
+
+A document goes through four steps before a reader sees it.
+
+1. **Read.** Every field is compared with the format. An unknown field is an error, with a hint such as `Did you mean "init"?`.
+2. **Compile.** Formulas become small functions. Names are looked up, and formulas are put in the right order.
+3. **Solve.** The equations are solved for the whole run, once for each setting of the parameters.
+4. **Draw.** For each moment, the values go into the scene, and the scene is drawn.
+
+The run is solved ahead of time. That is why a reader can drag the time slider in both directions, and why each moment looks the same every time.
+
+## The sections
+
+| Section | What it does |
+| --- | --- |
+| `params` | What the reader can change |
+| `states`, `events`, `fields`, `time` | What changes by itself. See [Time and equations](/docs/concepts/time-and-equations) |
+| `vars`, `fns` | Named [formulas](/docs/concepts/formulas-and-units) |
+| `checks` | [Laws that must hold](/docs/concepts/checks) |
+| `nodes`, `view` | The scene and [how it is seen](/docs/concepts/views) |
+| `plots`, `readouts`, `equations` | What can stand next to the scene |
+| `story` | The [explanation, step by step](/docs/concepts/stories) |
+
+Only `stem`, `id`, `title`, `about` and `nodes` are needed. [Document format](/docs/reference/document) lists every field.
+
+## The scene
+
+`nodes` is an object. Each key is the id of a part, and each value has a `type`:
+
+```json live title="wheel.json" wrap
+{
+  "stem": 1,
+  "id": "docs-wheel",
+  "title": "One group turns six spokes",
+  "about": "A wheel turns at a steady speed. All of its parts sit in one group, and only the group turns.",
+  "vars": { "a": { "expr": "tau*t/6", "about": "Angle of the wheel" } },
+  "time": { "duration": 6, "unit": "1" },
+  "view": { "yaw": -30, "pitch": 15 },
+  "nodes": {
+    "wheel": { "type": "group", "rot": [0, 0, "-a"] },
+    "rim": { "type": "cylinder", "in": "wheel", "axis": "z", "r": 1, "inner": 0.88, "h": 0.2, "material": "rubber", "about": "The rim." },
+    "spokes": { "type": "cylinder", "in": "wheel", "repeat": { "i": 6 }, "from": [0, 0, 0], "to": ["0.9*cos(i*tau/6)", "0.9*sin(i*tau/6)", 0], "r": 0.035, "material": "steel", "about": "Six spokes from one node." },
+    "hub": { "type": "cylinder", "in": "wheel", "axis": "z", "r": 0.16, "h": 0.3, "material": "copper", "about": "The hub." }
+  },
+  "checks": [{ "about": "One full turn in a run", "expr": "a", "equals": "tau", "at": 6 }]
+}
+```
+
+- **Groups.** A `group` moves, turns and scales what is `in` it. Put moving parts in a group, so that only the group needs a formula.
+- **Copies.** `repeat` draws a part many times. Here `i` runs from 0 to 5.
+- **Material and tone.** `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `hot` and so on.
+
+The [elements](/elements) section shows every type with a live example.
+
+## One block, many users
+
+A running block is an object, the `Stem`. It holds the time, the parameters, the view and the story. The buttons on the page, a [link in your text](/docs/guides/links) and an [AI assistant](/docs/agents) all call the same methods. So whatever a reader can do, an assistant can do, and the reader can watch it.

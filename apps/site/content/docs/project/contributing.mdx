@@ -1,0 +1,55 @@
+---
+title: Contributing
+description: How to correct something, or add a block.
+order: 80
+group: Project
+---
+
+You do not need to be a programmer. A correction to the physics or a clearer sentence helps as much as code.
+
+| You have | Do this |
+| --- | --- |
+| A question | [Discussions](https://github.com/soezyxstt/stemblocks/discussions) |
+| A mistake or an idea | [Open an issue](https://github.com/soezyxstt/stemblocks/issues/new/choose) |
+| A small correction | Send a pull request |
+| A new block, node type or feature | Open an issue first, so that nobody works for nothing |
+| A security problem | [Report it in private](https://github.com/soezyxstt/stemblocks/security/advisories/new) |
+
+## Set up
+
+```sh
+git clone https://github.com/soezyxstt/stemblocks
+cd stemblocks
+pnpm install
+pnpm dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `pnpm check` | Checks all blocks |
+| `pnpm test` | The tests |
+| `pnpm typecheck` | TypeScript for the whole repository |
+| `pnpm lint` | Finds likely mistakes |
+| `pnpm check:docs` | Checks links in the Markdown files |
+
+## Add a block
+
+1. Read [Write a block that teaches](/docs/guides/teach).
+2. Write `blocks/json/my-block.json`. The `id` is the name of the file.
+3. Run `pnpm stem check blocks/json/my-block.json` until it passes.
+4. Break an equation on purpose. If the check still passes, it proves nothing: find a better law.
+5. Look at every beat: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
+6. Put it on the site, in `FIRST` and `TRY` in `apps/site/src/blocks.ts`, and add a row to the table in the README.
+7. Run `pnpm changeset`, and choose `@stemblocks/blocks`.
+
+Use your own words and pictures, and not those of a book or a website. If values matter, name their source in the pull request.
+
+## Correct these docs
+
+Each page has the link "Edit this page on GitHub" at its end. The pages are MDX files in `apps/site/content/docs`. Every example must work: run the command, or check the document, before you send it.
+
+## With an AI assistant
+
+You may use one. You must understand every line, and check the physics yourself.
+
+The [full guide](https://github.com/soezyxstt/stemblocks/blob/main/CONTRIBUTING.md) is in the repository. It also explains node types, tests, and how a review goes. The [roadmap](https://github.com/soezyxstt/stemblocks/blob/main/ROADMAP.md) says what is planned.

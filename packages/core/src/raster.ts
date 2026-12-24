@@ -11,7 +11,7 @@ import type { Item } from "./scene.ts";
 
 export type Mark = { n: number; node: string; at: V3 };
 
-export function toPixels(items: readonly Item[], cam: Camera, o: { width: number; theme: Theme; background: string; fade?: (n: string) => number; marks?: Mark[] }): { width: number; height: number; data: Uint8Array } {
+export function toPixels(items: readonly Item[], cam: Camera, o: { width: number; theme: Theme; background: string; fade?: (n: string) => number; marks?: Mark[]; /** How many times as thick lines are, 1 by default */ stroke?: number }): { width: number; height: number; data: Uint8Array } {
   const SS = 2;
   const [W, H] = [o.width, Math.round(o.width / cam.aspect)];
   const [w, h] = [W * SS, H * SS];
@@ -27,17 +27,19 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
   const rest = flat.filter((s) => s.glass || s.alpha <= 0.985).sort((a, b) => b.z - a.z);
   for (const s of [...solid, ...rest]) {
     const last = s.alpha > 0.985 && !s.glass;
-    const t = s.k === "line" ? { ...s, r: Math.max(s.r, 1) * SS } : s;
+    const t = s.k === "line" ? { ...s, r: Math.max(s.r * (o.stroke ?? 1), 1) * SS } : s;
     cover(t, w, h, 1, (i, iw, x, y) => {
       if (iw <= near[i] * (1 + 1e-9)) return;
-      let col = s.c;
+      let [col, a] = [s.c, s.alpha];
       if (s.k === "ball" && s.r > 3) {
         const [nx, ny] = [(x - s.p[0][0][0]) / s.r, (s.p[0][0][1] - y) / s.r];
         const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
         col = neutral(shade(s.base!, 0, s.look!, unit([0, 1, 2].map((q) => cam.right[q] * nx + cam.up[q] * ny + cam.dir[q] * nz) as V3), cam.dir, cam.light));
+        // Glass is seen at its rim
+        if (s.glass) [col, a] = [col.map((v) => v * (0.35 + 0.65 * nz)) as typeof col, Math.min(0.75, a + 0.7 * (1 - nz) ** 2)];
       }
       if (last) near[i] = iw;
-      put(i, col, s.alpha);
+      put(i, col, a);
     });
   }
   const data = new Uint8Array(W * H * 4);

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+
+pnpm-lock.yaml linguist-generated=true
+packages/core/schema.json linguist-generated=true
+packages/core/src/glyphs.ts linguist-generated=true

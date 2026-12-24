@@ -1,0 +1,60 @@
+---
+title: Overview
+description: The ways in which an assistant can write, read and change a block.
+order: 40
+group: AI agents
+---
+
+A block is data with a checker. So an assistant can write one, see what is wrong, and repair it. On a page, it can show the reader something instead of only telling it.
+
+| You want | Use |
+| --- | --- |
+| A coding agent that writes blocks in your project | [Skill](/docs/agents/skills) with the [CLI](/docs/reference/cli) |
+| The same in an app without a terminal | [MCP server](/docs/agents/mcp) |
+| A chat beside a block, which moves it and answers with its numbers | [Tools in the page](/docs/agents/page-tools), and [a full chat](/docs/agents/chat) |
+| The assistant that is built into a browser | [WebMCP](/docs/agents/webmcp), still an experiment |
+
+## Why it works
+
+**Errors say what to do.** An assistant writes a wrong unit, and reads:
+
+```txt wrap
+error at vars.I.expr: "I" is in A, but the formula gives m^-2·kg^-1·s^4·A^3
+```
+
+**Physics is tested.** A flipped sign breaks a law that the author wrote down, with the settings where it fails. See [Checks](/docs/concepts/checks).
+
+**It can look.** The CLI and the MCP server draw a moment as a picture, with numbers on the parts if needed.
+
+**An edit is small.** A patch holds only what changes. The reader sees the old scene turn into the new one.
+
+**Numbers come from the model.** `stem_compute` works them out, so the assistant does not have to guess them.
+
+## Give a moment to an assistant
+
+With `onAsk`, a block shows the button "Ask about this moment":
+
+```tsx title="ask.tsx"
+"use client";
+import { StemBlock, type AnyDoc } from "@stemblocks/react";
+
+export const Lesson = ({ doc, send }: { doc: AnyDoc; send: (text: string) => void }) => (
+  <StemBlock doc={doc} onAsk={({ context, cite }) => send(`${context}\n\nMy question is about ${cite}: `)} />
+);
+```
+
+`context` is this moment in words, with all values:
+
+```txt wrap
+The reader looks at "The current is largest at the first moment" at stem:rc-circuit?t=0, paused, in the 3d view.
+t = 0 s
+V = 9 V (Battery voltage)
+R = 10 kohm (Resistance)
+...
+```
+
+`cite` is an [address](/docs/guides/links). If the answer links to such an address, the reader clicks it and the block goes there.
+
+## What an assistant cannot do for you
+
+It can write a model that passes every check and still explains the wrong thing. Read the story, look at the scene, and ask someone who knows the subject.

@@ -14,6 +14,7 @@
     "./svg": "./src/svg.ts",
     "./still": { "browser": "./src/still.browser.ts", "default": "./src/still.ts" },
     "./agent": "./src/agent.ts",
+    "./node": "./src/node.ts",
     "./schema.json": "./schema.json"
   },
   "publishConfig": {
@@ -25,11 +26,12 @@
       "./svg": { "types": "./dist/svg.d.mts", "default": "./dist/svg.mjs" },
       "./still": { "types": "./dist/still.d.mts", "browser": "./dist/still.browser.mjs", "default": "./dist/still.mjs" },
       "./agent": { "types": "./dist/agent.d.mts", "default": "./dist/agent.mjs" },
+      "./node": { "types": "./dist/node.d.mts", "default": "./dist/node.mjs" },
       "./schema.json": "./schema.json"
     }
   },
-  "files": ["dist", "schema.json"],
-  "scripts": { "build": "tsdown src/index.ts src/webgl.ts src/svg.ts src/still.ts src/still.browser.ts src/agent.ts src/cli.ts --format esm --dts" },
+  "files": ["dist", "schema.json", "THIRD-PARTY.md"],
+  "scripts": { "build": "tsdown src/index.ts src/webgl.ts src/svg.ts src/still.ts src/still.browser.ts src/agent.ts src/node.ts src/cli.ts --format esm --dts" },
   "dependencies": { "earcut": "^3.0.2" },
   "devDependencies": { "@types/earcut": "^3.0.0", "tsdown": "^0.23.12" }
 }

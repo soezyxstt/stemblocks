@@ -2,88 +2,105 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "tunnelling",
-  "title": "An electron can get past a wall it cannot climb",
-  "about": "A ball without enough energy always rolls back from a hill. An electron is described by a wave, and a wave does not stop at the wall. It fades inside, and if the wall is thin, a part of it comes out on the other side.",
+  "title": "What an electron does at a wall that is too high",
+  "about": "An electron moves towards a wall. Its energy is lower than the wall. A ball with too little energy rolls back from a hill. The model shows what happens to an electron, which is described by a wave.",
   "topics": ["quantum mechanics", "tunnelling", "Schrödinger equation", "tunnel diode", "scanning tunnelling microscope"],
-
   "params": {
-    "E": { "value": 0.5, "min": 0.3, "max": 0.9, "step": 0.05, "label": "Energy of the electron, on average", "tex": "E", "unit": "eV" },
-    "V": { "value": 0.7, "min": 0.3, "max": 1.2, "step": 0.05, "label": "Height of the wall", "tex": "V", "unit": "eV" },
-    "w": { "value": 0.4, "min": 0.1, "max": 1.2, "step": 0.05, "label": "Thickness of the wall", "tex": "w", "unit": "nm" },
-    "see": { "value": 0, "label": "Show", "options": [{ "value": 0, "label": "Chance to find the electron" }, { "value": 1, "label": "The wave itself" }] },
-    "hm": { "value": 0.115768, "hidden": true, "unit": "nm^2/fs", "about": "Planck's constant over 2 pi and the mass of an electron" },
-    "perh": { "value": 1.519267, "hidden": true, "unit": "1/(eV*fs)", "about": "One over Planck's constant over 2 pi" },
-    "x0": { "value": -9, "hidden": true, "unit": "nm" },
-    "s": { "value": 1.7, "hidden": true, "unit": "nm", "about": "Width of the packet at the start" },
-    "far": { "value": 26, "hidden": true, "unit": "nm" },
-    "u": { "value": 0.14, "hidden": true, "about": "Length in the scene for 1 nm" },
-    "up": { "value": 1.7, "hidden": true, "about": "Height in the scene for 1 eV" }
+    "E": {"value": 0.5, "min": 0.3, "max": 0.9, "step": 0.05, "label": "Energy of the electron, on average", "tex": "E", "unit": "eV"},
+    "V": {"value": 0.7, "min": 0.3, "max": 1.2, "step": 0.05, "label": "Height of the wall", "tex": "V", "unit": "eV"},
+    "w": {"value": 0.4, "min": 0.1, "max": 1.2, "step": 0.05, "label": "Thickness of the wall", "tex": "w", "unit": "nm"},
+    "see": {"value": 0, "label": "Lower picture", "options": [{"value": 0, "label": "Chance to find the electron"}, {"value": 1, "label": "The wave itself"}]},
+    "hm": {"value": 0.115768, "hidden": true, "unit": "nm^2/fs", "about": "Planck's constant over 2 pi and the mass of an electron"},
+    "perh": {"value": 1.519267, "hidden": true, "unit": "1/(eV*fs)", "about": "One over Planck's constant over 2 pi"},
+    "x0": {"value": -9, "hidden": true, "unit": "nm"},
+    "s": {"value": 1.7, "hidden": true, "unit": "nm", "about": "Width of the packet at the start"},
+    "far": {"value": 26, "hidden": true, "unit": "nm"},
+    "u": {"value": 0.14, "hidden": true, "about": "Length in the scene for 1 nm"},
+    "up": {"value": 1.25, "hidden": true, "about": "Height in the scene for 1 eV"},
+    "low": {"value": -1.75, "hidden": true, "about": "Height in the scene of the axis of the lower picture"},
+    "tall": {"value": 3.2, "hidden": true, "unit": "nm", "about": "Height in the scene for a chance of 1 in each nanometre"},
+    "graph": {"value": 1, "hidden": true, "about": "1 draws the lower picture, 2 without its numbers"}
   },
-
   "vars": {
-    "k": { "expr": "sqrt(2*E*perh/hm)", "unit": "1/nm", "label": "Wave number", "tex": "k" },
-    "v": { "expr": "hm*k", "unit": "nm/fs", "label": "Speed", "tex": "v" },
-    "lam": { "expr": "tau/k", "unit": "nm", "label": "Wavelength", "tex": "\\lambda" },
-    "through": { "expr": "integral(q, w, far, psi_p(q))", "label": "Chance past the wall" },
-    "inside": { "expr": "integral(q, 0, w, psi_p(q))" },
-    "exact": { "expr": "share(k)", "label": "Chance past the wall, single energy", "tex": "T" },
-    "run": { "expr": "x0 + v*t", "unit": "nm", "about": "How far a free ball would have come" },
-    "slow": { "expr": "sqrt(max(E - V, 1e-6)/E)", "about": "Speed over the wall, as a share of the speed outside" },
-    "ball": { "expr": "run < 0 ? run : abs(E - V) < 1e-6 ? 0 : E < V ? -run : run*slow < w ? run*slow : run - w/slow + w", "unit": "nm", "about": "Where a ball with this energy would be" },
-    "level": { "expr": "up*E", "about": "Height of its energy in the scene" }
+    "k": {"expr": "sqrt(2*E*perh/hm)", "unit": "1/nm", "label": "Wave number", "tex": "k"},
+    "v": {"expr": "hm*k", "unit": "nm/fs", "label": "Speed", "tex": "v"},
+    "lam": {"expr": "tau/k", "unit": "nm", "label": "Wavelength", "tex": "\\lambda"},
+    "through": {"expr": "integral(q, w, far, psi_p(q))", "label": "Chance behind the wall"},
+    "inside": {"expr": "integral(q, 0, w, psi_p(q))"},
+    "exact": {"expr": "share(k)", "label": "Chance behind the wall, one exact energy", "tex": "T"},
+    "run": {"expr": "x0 + v*t", "unit": "nm", "about": "How far a free ball would have come"},
+    "slow": {"expr": "sqrt(max(E - V, 1e-6)/E)", "about": "Speed over the wall, as a share of the speed outside"},
+    "ball": {"expr": "run < 0 ? run : abs(E - V) < 1e-6 ? 0 : E < V ? -run : run*slow < w ? run*slow : run - w/slow + w", "unit": "nm", "about": "Where a ball with this energy would be"},
+    "left": {"expr": "integral(q, -far, -6, psi_p(q)) + integral(q, -6, 0, psi_p(q))", "label": "Chance before the wall"},
+    "thin": {"expr": "integral(q, k - 2.5/s, k + 2.5/s, layer(q, w/2)*s*sqrt(4/tau)*exp(-2*s^2*(q - k)^2))", "about": "Chance behind a wall half as thick, from the energies in the wave"},
+    "mid": {"expr": "u*w/2", "about": "Middle of the wall in the scene"},
+    "base": {"expr": "see ? low + 0.45 : low", "about": "The wave turns around its axis, so the axis stands higher"},
+    "level": {"expr": "up*E", "about": "Height of the energy in the scene"}
   },
-
   "fns": {
-    "g": { "args": ["x"], "expr": "(tau*s^2)^(-0.25)*exp(-(x - x0)^2/(4*s^2))", "about": "Shape of the packet at the start" },
-    "share": { "args": ["q"], "expr": "1/(1 + V^2*sinc2(q)/(4*en(q)*off(q)))", "about": "Part of a wave with wave number q that gets through a wall" },
-    "en": { "args": ["q"], "expr": "hm*q^2/(2*perh)", "about": "Energy for a wave number, in eV" },
-    "off": { "args": ["q"], "expr": "max(abs(V - en(q)), 1e-6)", "about": "Distance of the energy from the top of the wall, never quite 0, so that the formula also holds there" },
-    "sinc2": { "args": ["q"], "expr": "en(q) < V ? sinh(sqrt(2*perh*off(q)/hm)*w)^2 : sin(sqrt(2*perh*off(q)/hm)*w)^2" }
+    "g": {"args": ["x"], "expr": "(tau*s^2)^(-0.25)*exp(-(x - x0)^2/(4*s^2))", "about": "Shape of the packet at the start"},
+    "share": {"args": ["q"], "expr": "layer(q, w)", "about": "Part of a wave with wave number q that gets through a wall"},
+    "en": {"args": ["q"], "expr": "hm*q^2/(2*perh)", "about": "Energy for a wave number, in eV"},
+    "off": {"args": ["q"], "expr": "max(abs(V - en(q)), 1e-6)", "about": "Distance of the energy from the top of the wall, never quite 0, so that the formula also holds there"},
+    "sinc2": {"args": ["q", "d"], "expr": "en(q) < V ? sinh(sqrt(2*perh*off(q)/hm)*d)^2 : sin(sqrt(2*perh*off(q)/hm)*d)^2"},
+    "layer": {"args": ["q", "d"], "expr": "1/(1 + V^2*sinc2(q, d)/(4*en(q)*off(q)))", "about": "The same for a wall of thickness d"}
   },
-
   "fields": {
-    "psi": { "kind": "quantum", "over": { "x": ["-far", "far"] }, "n": 800, "c": "hm", "v": "x > 0 && x < w ? V*perh : 0", "start": ["g(x)*cos(k*x)", "g(x)*sin(k*x)"], "label": "Wave of the electron", "tex": "\\psi", "about": "The square of its length is the chance, for each nanometre, to find the electron at a place." }
+    "psi": {"kind": "quantum", "over": {"x": ["-far", "far"]}, "n": 800, "c": "hm", "v": "x > 0 && x < w ? V*perh : 0", "start": ["g(x)*cos(k*x)", "g(x)*sin(k*x)"], "label": "Wave of the electron", "tex": "\\psi", "about": "The square of its length is the chance, for each nanometre, to find the electron at a place."}
   },
-  "time": { "duration": 48, "rate": 6, "unit": "fs" },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.9, "yaw": -16, "pitch": 15, "ground": -0.1 },
-
+  "time": {
+    "duration": 48,
+    "rate": 6,
+    "unit": "fs"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.5,
+    "yaw": -24,
+    "pitch": 16
+  },
   "nodes": {
-    "rail": { "type": "box", "at": [0.15, -0.05, 0.05], "size": [5.6, 0.1, 1.9], "round": 0.02, "material": "aluminium", "about": "The ground: energy 0. Height in this picture is energy." },
-    "wall": { "type": "box", "at": ["u*w/2", "up*V/2", 0.05], "size": ["u*w", "up*V", 1.9], "tone": "accent", "opacity": 0.22, "about": "The wall. Inside it the potential energy is higher." },
-    "wallEdge": { "type": "line", "points": [[0, 0.002, 1], [0, "up*V", 1], ["u*w", "up*V", 1], ["u*w", 0.002, 1]], "tone": "accent", "width": 2 },
-    "top": { "type": "label", "at": ["u*w/2", -0.2, 1], "text": "wall, {V:2|eV}", "tone": "accent", "side": "center" },
-    "energy": { "type": "line", "points": [[-2.65, "level", 0.72], [2.95, "level", 0.72]], "tone": "velocity", "dash": true, "width": 1.5, "about": "The energy of the electron, and of the ball." },
-    "energyName": { "type": "label", "at": [-2.65, "level - 0.14", 0.72], "text": "energy, {E:2|eV}", "tone": "velocity", "side": "right" },
-    "ball": { "type": "sphere", "at": ["u*clamp(ball, -18.4, 20.6) - (ball < 0 && ball > -0.7 ? 0.09 : 0)", "level", 0.72], "r": 0.09, "material": "steel", "about": "An ordinary ball with the same energy and speed. It always comes back from a wall that is higher." },
-    "axis": { "type": "line", "points": [["-18.9*u", "level", 0], ["21*u", "level", 0]], "tone": "muted", "about": "The path of the electron, at the height of its energy." },
-    "chance": { "type": "surface", "over": { "x": [-18.9, 21, 440], "q": [0, "tau", 20] }, "point": ["u*x", "level + 0.62*psi_p(x)*cos(q)", "0.62*psi_p(x)*sin(q)"], "material": "copper", "show": "1 - see", "about": "The radius at each place shows the probability density. Added up along the line it is always 1." },
-    "coil": { "type": "tube", "curve": { "over": { "x": [-18.9, 21, 420] }, "at": ["u*x", "level + 0.7*psi_im(x)", "0.7*psi_re(x)"] }, "r": 0.016, "material": "copper", "show": "see", "about": "The wave: a complex number at each place, drawn as a distance from the line and an angle. The square of the distance is the chance." }
+    "ground": {"type": "box", "at": [0.147, -0.03, 0], "size": [5.6, 0.06, 0.5], "round": 0.01, "material": "graphite", "about": "Energy 0. In the upper picture height means energy."},
+    "wall": {"type": "box", "at": ["mid", "up*V/2", 0], "size": ["u*w", "up*V", 0.5], "tone": "accent", "opacity": 0.45, "about": "The wall. An electric field makes such a wall for an electron. To stand on top of it, a ball needs {V:2|eV}."},
+    "wallName": {"type": "label", "at": ["mid", "up*V + 0.04", 0], "text": "wall {V:2|eV}", "tone": "accent", "side": "top"},
+    "energy": {"type": "line", "points": [[-2.65, "level", 0], [2.94, "level", 0]], "tone": "velocity", "dash": true, "width": 2, "about": "The energy of the ball and the mean energy of the electron. It stays the same on both sides of the wall."},
+    "energyName": {"type": "label", "at": [2.1, "level + 0.03", 0], "text": "energy {E:2|eV}", "tone": "velocity", "side": "top"},
+    "ball": {"type": "sphere", "at": ["u*clamp(ball, -18.4, 20.6) - (ball < 0 && ball > -0.7 ? 0.09 : 0)", "level", 0.1], "r": 0.09, "material": "steel", "about": "An ordinary ball with the same energy and speed as the electron."},
+    "wallBelow": {"type": "box", "at": ["mid", "low + 0.5", 0.02], "size": ["u*w", 1, 0.01], "tone": "accent", "opacity": 0.25, "show": "graph", "about": "The place of the wall in the lower picture. Its height means nothing here."},
+    "wallSides": {"type": "line", "repeat": {"i": 2}, "points": [["u*w*i", "low", 0.03], ["u*w*i", "low + 1", 0.03]], "tone": "accent", "width": 1.5, "show": "graph && !see"},
+    "axis": {"type": "line", "points": [["-18.9*u", "base", 0], ["21*u", "base", 0]], "tone": "muted", "show": "graph", "about": "The same places as in the upper picture."},
+    "chance": {"type": "surface", "over": {"x": [-18.9, 21, 560], "q": [0, 1, 1]}, "point": ["u*x", "low + tall*psi_p(x)*q", 0], "material": "copper", "show": "graph && !see", "about": "The higher the copper at a place, the more likely the electron is found near there. The whole copper area is always 1."},
+    "coil": {"type": "tube", "curve": {"over": {"x": [-18.9, 21, 420]}, "at": ["u*x", "base + 0.8*psi_im(x)", "0.8*psi_re(x)"]}, "r": 0.016, "material": "copper", "show": "graph && see", "about": "The wave. At each place it has a distance from the line and a direction around the line. The square of the distance gives the chance."},
+    "axIm": {"type": "arrow", "at": ["-18.9*u", "base", 0], "vec": [0, 0.75, 0], "r": 0.016, "tone": "velocity", "label": "Im", "show": "graph && see", "about": "Imaginary part of the wave."},
+    "axRe": {"type": "arrow", "at": ["-18.9*u", "base", 0], "vec": [0, 0, 0.75], "r": 0.016, "tone": "force", "label": "Re", "show": "graph && see", "about": "Real part of the wave."},
+    "leftName": {"type": "label", "at": [-1.35, "low - 0.06", 0], "text": "before {round(100*left):1}%", "side": "bottom", "show": "graph == 1 && !see", "about": "Chance to find the electron before the wall. 100% means certain."},
+    "rightName": {"type": "label", "at": [1.5, "low - 0.06", 0], "text": "behind {round(100*through):1}%", "side": "bottom", "show": "graph == 1 && !see", "about": "Chance to find the electron behind the wall. 100% means certain."}
   },
-
   "plots": {
-    "got": { "title": "Chance past the wall", "y": [{ "expr": "through", "tone": "accent", "fill": true }], "range": [0, 1] },
-    "thick": { "title": "Chance past the wall at a single energy, by its thickness", "over": { "w": [0.1, 1.2] }, "y": [{ "expr": "exact", "tone": "accent" }], "range": [0, 1] }
+    "got": {"title": "Chance behind the wall", "y": [{"expr": "through", "tone": "accent", "fill": true}], "range": [0, 1]},
+    "thick": {"title": "Chance behind a thicker wall", "over": {"w": [0.1, 1.2]}, "y": [{"expr": "exact", "tone": "accent"}], "range": [0, 1], "about": "For one exact energy. The electron here has a mix of energies around it, so its chance differs a little."}
   },
-  "readouts": ["through", "exact", "lam"],
-
+  "readouts": ["through", "left", "lam"],
   "equations": {
-    "schroedinger": { "tex": "j\\hbar\\,\\frac{\\partial\\sym{psi}}{\\partial t} = -\\frac{\\hbar^2}{2m}\\,\\frac{\\partial^2\\sym{psi}}{\\partial x^2} + \\sym{V}\\,\\sym{psi}", "about": "Solved here for the whole wave, wall and all. Nothing about tunnelling was put in by hand." },
-    "fade": { "tex": "\\sym{exact} \\approx \\frac{16\\,\\sym{E}\\,(\\sym{V} - \\sym{E})}{\\sym{V}^2}\\,e^{-2\\kappa\\sym{w}}, \\quad \\kappa = \\frac{\\sqrt{2m(\\sym{V} - \\sym{E})}}{\\hbar}", "about": "For an energy below the wall, and a wall that is thick. The thickness sits in the exponent, so a little more wall makes a large difference." }
+    "schroedinger": {"tex": "j\\hbar\\,\\frac{\\partial\\sym{psi}}{\\partial t} = -\\frac{\\hbar^2}{2m}\\,\\frac{\\partial^2\\sym{psi}}{\\partial x^2} + \\sym{V}\\,\\sym{psi}", "about": "The law that moves the wave. The letter j is the imaginary unit, with j² = -1. It makes the wave turn around its axis. The model solves this law for the whole wave."},
+    "fade": {"tex": "\\sym{exact} \\approx \\frac{16\\,\\sym{E}\\,(\\sym{V} - \\sym{E})}{\\sym{V}^2}\\,e^{-2\\kappa\\sym{w}}, \\quad \\kappa = \\frac{\\sqrt{2m(\\sym{V} - \\sym{E})}}{\\hbar}", "about": "For an energy below the wall, and a thick wall. The thickness $\\sym{w}$ is in the exponent. So a little more wall makes the chance much smaller."}
   },
-
   "story": [
-    { "id": "ball", "title": "A ball turns back", "say": "Height in this picture is energy. The [ball](ball) has {E:2|eV} and the [wall](wall) needs {V:2|eV}. That is not enough, so it turns back. Always.", "set": { "E": 0.5, "V": 0.7, "w": 0.4, "see": 0 }, "at": 0, "until": 34, "focus": ["ball", "rail", "wall", "wallEdge", "top", "energy", "energyName"] },
-    { "id": "wave", "title": "An electron is not a small ball", "say": "The [copper cloud](chance) shows where the electron is likely to be found: the wider it is at a place, the higher the probability density there. It is a packet of many energies around {E:2|eV}, and its middle moves as fast as the ball. Where it meets its own reflection it breaks up into beads.", "at": 0, "until": 22 },
-    { "id": "in", "title": "The wave reaches inside the wall", "say": "Inside the wall the wave does not drop to zero immediately. It fades with depth, and here the wall ends before the wave has died out.", "at": 21, "until": 24, "view": { "at": "wall", "zoom": 2 }, "focus": ["chance", "axis", "wall", "wallEdge", "top", "rail"] },
-    { "id": "out", "title": "A part comes out", "say": "The chance to find the electron past the wall is now {through:2}. The electron does not split. A measurement finds one whole electron at one place, and that can even be inside the wall.", "at": 24, "until": 48 },
-    { "id": "thick", "title": "Twice as thick, far less gets through", "say": "Now the wall is {w:2|nm} thick. Watch the chance past it rise towards its final value: right now it is {through:2}. A single energy would give {exact:2}. The packet holds many energies, and the higher ones get through more easily. A microscope that feels single atoms uses this: a tiny change in distance changes the current a lot.", "set": { "w": 0.8 }, "at": 10, "until": 48 },
-    { "id": "over", "title": "Even above the wall some comes back", "say": "With {E:2|eV} the electron is above a wall of {V:2|eV}, and a ball would always pass. The wave still sends a part back, as light does at a window.", "set": { "E": 0.8, "V": 0.6, "w": 0.4 }, "at": 0, "until": 40 },
-    { "id": "coil", "title": "What the wave looks like", "say": "The wave itself is a complex number at every place, and drawn like that it is a [coil](coil). Tight turns mean a short wavelength and a fast electron.", "set": { "E": 0.5, "V": 0.7, "see": 1 }, "at": 0, "until": 40 }
+    {"id": "ball", "title": "A ball without enough energy turns back", "say": "In this picture height means energy. The [ball](ball) has {E:2|eV}. To get over the [wall](wall) it needs {V:2|eV}. So the ball turns back, every time.", "set": {"E": 0.5, "V": 0.7, "w": 0.4, "see": 0, "graph": 0}, "at": 0, "until": 34, "view": {"mode": "2d"}, "show": []},
+    {"id": "graph", "title": "For an electron we can only give a chance", "say": "The electron has the same energy as the ball. The [lower picture](chance) shows where we may find it: the higher the copper, the more likely the place. The number below is the chance to find it before the wall. It is {round(100*left):1}%, so that is certain for now.", "set": {"E": 0.5, "V": 0.7, "w": 0.4, "see": 0, "graph": 1}, "at": 0, "until": 9, "view": {"mode": "2d"}, "show": []},
+    {"id": "meet", "title": "A part gets through", "ask": {"question": "The electron has {E:2|eV}, the [wall](wall) needs {V:2|eV}. Where can we find the electron after it has met the wall?", "options": [{"text": "Only before the wall, like the ball", "reply": "That is what a ball does. But an electron is described by a wave, and a part of the wave gets through a thin wall. So there is copper [behind the wall](rightName) too."}, {"text": "Only behind the wall, but with less energy", "reply": "Many people think that the electron pays with energy to get through. It does not. The energy is the same on both sides. And there is copper [before the wall](leftName) too."}, {"text": "Either before or behind the wall", "right": true, "reply": "One part of the wave turns back and one part gets through. Each part gives a chance."}], "set": {"E": 0.5, "V": 0.7, "w": 0.4, "see": 0, "graph": 1}}, "say": "The chance to find the electron behind the wall is now {round(100*through):1}%. This is called tunnelling. The electron does not break into two. When we look, we find one whole electron, on one side or the other.", "set": {"E": 0.5, "V": 0.7, "w": 0.4, "see": 0, "graph": 1}, "at": 9, "until": 44, "view": {"mode": "2d"}, "show": []},
+    {"id": "inside", "title": "The wave fades inside the wall", "say": "Outside the wall the wave swings to and fro. Inside the wall, where the wall needs more energy than the electron has, the wave cannot swing any more and can only shrink, by the same factor in every further tenth of a nanometre. Because the wall of {w:2} ends before the wave shrinks to zero, a part continues [behind it](chance). Each extra layer therefore cuts what is left by a factor, not by a fixed amount.", "set": {"E": 0.5, "V": 0.7, "w": 0.6, "see": 0, "graph": 2}, "at": 13, "until": 18, "view": {"mode": "2d", "center": [-0.1, -1.02, 0], "width": 2.5}, "show": []},
+    {"id": "thick", "title": "Twice as thick, much less than half", "ask": {"question": "With a wall of {w/2:2|nm} the chance behind the wall was {round(100*thin):1}%. Now the wall is twice as thick. What is the chance in the end?", "options": [{"text": "The same, because the energy is the same", "reply": "The energy is the same, that is true. But the wave now has a longer way to fade inside the wall."}, {"text": "About half", "reply": "Twice the wall, half the chance: this would be true if each layer took away the same amount. But each layer takes away the same share of what is left."}, {"text": "Much less than half", "right": true, "reply": "Each layer of the wall takes away a share of what is left. So the chance drops quickly."}], "set": {"E": 0.5, "V": 0.7, "w": 0.8, "see": 0, "graph": 1}}, "say": "The chance is now only {round(100*through):1}%. A microscope uses this to feel single atoms: a tiny change in distance changes the current through the gap a lot.", "set": {"E": 0.5, "V": 0.7, "w": 0.8, "see": 0, "graph": 1}, "at": 0, "until": 46, "view": {"mode": "2d"}, "show": ["thick"]},
+    {"id": "coil", "title": "Behind the chance there is a wave", "say": "Switch to the wave itself: a [coil](coil) turning around the line of position. Like a turning arrow, at every place the wave has two parts, real ([Re](axRe)) and imaginary ([Im](axIm)). Where the coil is wide, the electron is more likely to be found: the chance is the square of its radius. Tighter turns along the line mean a faster electron.", "set": {"E": 0.5, "V": 0.7, "w": 0.4, "see": 1, "graph": 1}, "at": 0, "until": 12, "view": {"mode": "3d"}, "show": ["see"]}
   ],
-
   "checks": [
-    { "about": "The electron is always somewhere", "expr": "sum(i, 0, 799, psi_p(-far + i*2*far/799))*2*far/799", "equals": "1", "tol": 0.0005 },
-    { "about": "The share that gets through is the one of its energies, taken together", "expr": "through + inside", "equals": "integral(q, k - 2.5/s, k + 2.5/s, share(q)*s*sqrt(4/tau)*exp(-2*s^2*(q - k)^2))", "scale": 1, "tol": 0.025, "at": 48 },
-    { "about": "At the very top of the wall the formula has the value it must have there", "expr": "share(sqrt(2*V*perh/hm))", "equals": "1/(1 + V*perh*w^2/(2*hm))" }
+    {"about": "The electron is always somewhere", "expr": "sum(i, 0, 799, psi_p(-far + i*2*far/799))*2*far/799", "equals": "1", "tol": 0.0005},
+    {"about": "The share that gets through is the one of its energies, taken together", "expr": "through + inside", "equals": "integral(q, k - 2.5/s, k + 2.5/s, share(q)*s*sqrt(4/tau)*exp(-2*s^2*(q - k)^2))", "scale": 1, "tol": 0.025, "at": 48},
+    {"about": "At the very top of the wall the formula has the value it must have there", "expr": "share(sqrt(2*V*perh/hm))", "equals": "1/(1 + V*perh*w^2/(2*hm))"},
+    {"about": "What is before, inside and behind the wall adds up to one electron", "expr": "left + inside + through", "equals": "1", "tol": 0.02},
+    {"about": "A wall twice as thick lets through much less than half", "with": {"E": 0.5, "V": 0.7, "w": 0.8}, "at": 48, "expr": "through < 0.13 && through > 0.05"},
+    {"about": "An electron with less energy than the wall is found behind it", "with": {"E": 0.5, "V": 0.7, "w": 0.4}, "at": 48, "expr": "through > 0.3 && through < 0.5"},
+    {"about": "The formula for a wall half as thick agrees with the wave itself", "with": {"E": 0.5, "V": 0.7, "w": 0.8}, "at": 48, "expr": "thin", "equals": 0.43, "tol": 0.03}
   ]
 }

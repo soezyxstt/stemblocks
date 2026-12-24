@@ -1,0 +1,55 @@
+# The labels of this repository. The workflow "Labels" creates and updates them. It does not delete any.
+# Names with a colon and a space need quotes. Descriptions have at most 100 characters.
+
+# What it is
+- { name: "type: bug", color: "b3261e", description: "Something does not work" }
+- { name: "type: physics", color: "b3261e", description: "A model shows or says something wrong" }
+- { name: "type: feature", color: "2b6cb0", description: "Something new" }
+- { name: "type: block", color: "2b6cb0", description: "A new block, or an idea for one" }
+- { name: "type: docs", color: "2b6cb0", description: "Words in the documentation" }
+- { name: "type: question", color: "2b6cb0", description: "Belongs in Discussions" }
+- { name: "type: dependencies", color: "566066", description: "Updates of packages and actions" }
+
+# Where it is
+- { name: "area: core", color: "c4491b", description: "Formulas, units, solver, scene, painters, checker" }
+- { name: "area: react", color: "c4491b", description: "The React components" }
+- { name: "area: mcp", color: "c4491b", description: "The MCP server" }
+- { name: "area: cli", color: "c4491b", description: "The command line" }
+- { name: "area: blocks", color: "c4491b", description: "The documents in blocks/json" }
+- { name: "area: site", color: "c4491b", description: "The website" }
+- { name: "area: studio", color: "c4491b", description: "Writing and editing blocks on the site" }
+- { name: "area: docs", color: "c4491b", description: "Guides, skills and README files" }
+- { name: "area: repository", color: "c4491b", description: "Workflows, scripts and settings" }
+
+# What a block is about
+- { name: "topic: mechanics", color: "9ba7ab", description: "Forces, motion, machines" }
+- { name: "topic: materials", color: "9ba7ab", description: "Stress, strain, bending" }
+- { name: "topic: circuits", color: "9ba7ab", description: "Electric circuits" }
+- { name: "topic: machines", color: "9ba7ab", description: "Motors, generators, transformers" }
+- { name: "topic: fields", color: "9ba7ab", description: "Electric and magnetic fields" }
+- { name: "topic: heat", color: "9ba7ab", description: "Heat transfer and thermodynamics" }
+- { name: "topic: fluids", color: "9ba7ab", description: "Liquids and gases that flow" }
+- { name: "topic: waves", color: "9ba7ab", description: "Vibration, sound, light" }
+- { name: "topic: quantum", color: "9ba7ab", description: "Quantum and modern physics" }
+- { name: "topic: maths", color: "9ba7ab", description: "Calculus, algebra, complex numbers" }
+- { name: "topic: control", color: "9ba7ab", description: "Signals, feedback, control" }
+
+# What happens next
+- { name: "status: needs review", color: "e0b84c", description: "Nobody has looked at it yet" }
+- { name: "status: needs information", color: "e0b84c", description: "Waits for an answer from the author" }
+- { name: "status: accepted", color: "2f7d4f", description: "Agreed. Someone can start" }
+- { name: "status: in progress", color: "2f7d4f", description: "Someone works on it" }
+- { name: "status: blocked", color: "e0b84c", description: "Waits for something else" }
+- { name: "status: stale", color: "d3d8d6", description: "Waited long for an answer and closes soon" }
+- { name: "status: duplicate", color: "d3d8d6", description: "There is another issue for this" }
+- { name: "status: not planned", color: "d3d8d6", description: "The project will not do this" }
+
+- { name: "priority: high", color: "b3261e", description: "Wrong physics, a crash or a security problem" }
+- { name: "priority: medium", color: "e0b84c", description: "Worth doing soon" }
+- { name: "priority: low", color: "d3d8d6", description: "Nice to have" }
+
+- { name: "good first issue", color: "7057ff", description: "Small and well described. Good for a first contribution" }
+- { name: "help wanted", color: "008672", description: "The project would like someone to take this" }
+- { name: "accessibility", color: "7057ff", description: "Keyboard, screen readers, contrast, reduced motion" }
+- { name: "breaking change", color: "b3261e", description: "Old documents or code need a change" }
+- { name: "release", color: "1c2123", description: "Versions, changelogs and publishing" }

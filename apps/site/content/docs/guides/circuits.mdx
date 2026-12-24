@@ -1,0 +1,82 @@
+---
+title: Build a circuit
+description: Wire up a battery, a switch and a lamp, and let charge flow.
+order: 20
+group: Guides
+---
+
+Circuit parts are solid things in 3D and symbols in 2D. You give each part two ends, `from` and `to`, and join them with wires.
+
+This circuit has a battery, a switch and a lamp. Use the control to open the switch, and change to the 2D view.
+
+```json live title="lamp.json" wrap
+{
+  "stem": 1,
+  "id": "docs-lamp",
+  "title": "A lamp needs a closed loop",
+  "about": "A battery, a switch and a lamp in one loop. The lamp shines only while the switch is closed.",
+  "params": {
+    "V": { "value": 6, "min": 1, "max": 9, "step": 0.5, "label": "Battery voltage", "unit": "V" },
+    "R": { "value": 12, "min": 6, "max": 24, "step": 1, "label": "Resistance of the lamp", "unit": "ohm" },
+    "on": { "value": 1, "label": "Switch", "options": [{ "value": 0, "label": "Open" }, { "value": 1, "label": "Closed" }] },
+    "Pmax": { "value": 6, "hidden": true, "unit": "W" }
+  },
+  "vars": {
+    "I": { "expr": "on*V/R", "label": "Current", "unit": "A" },
+    "P": { "expr": "V*I", "label": "Power of the lamp", "unit": "W" }
+  },
+  "states": { "q": { "init": 0, "rate": "I", "live": true, "label": "Charge that has passed", "unit": "C" } },
+  "time": { "duration": 10 },
+  "view": { "modes": ["2d", "3d"], "yaw": -20, "pitch": 30, "aspect": 1.9 },
+  "nodes": {
+    "battery": { "type": "source", "from": [-2, -0.6, 0], "to": [-2, 0.6, 0], "label": "Battery", "about": "The battery. Its minus end is below." },
+    "switch": { "type": "switch", "from": [-0.7, 1.2, 0], "to": [0.7, 1.2, 0], "on": "on", "about": "The switch." },
+    "lamp": { "type": "lamp", "from": [2, 0.6, 0], "to": [2, -0.6, 0], "light": "P/Pmax", "label": "Lamp", "about": "The lamp. It is brighter with more power." },
+    "w1": { "type": "wire", "points": [[-2, 0.6, 0], [-2, 1.2, 0], [-0.7, 1.2, 0]] },
+    "w2": { "type": "wire", "points": [[0.7, 1.2, 0], [2, 1.2, 0], [2, 0.6, 0]] },
+    "w3": { "type": "wire", "points": [[2, -0.6, 0], [2, -1.2, 0], [-2, -1.2, 0], [-2, -0.6, 0]] },
+    "charge": { "type": "flow", "points": [[-2, -1.2, 0], [-2, 1.2, 0], [2, 1.2, 0], [2, -1.2, 0], [-2, -1.2, 0]], "closed": true, "moved": "1.5*q", "gap": 0.5, "show": "on", "about": "Charge that moves round the loop." }
+  },
+  "readouts": ["I", "P"],
+  "checks": [{ "about": "The power is also the current squared times the resistance", "expr": "P", "equals": "I^2*R" }]
+}
+```
+
+## The parts
+
+| Part | Its own fields |
+| --- | --- |
+| [`source`](/elements/source) | `from` is minus, `to` is plus. `kind` is `battery`, `dc` or `ac` |
+| [`resistor`](/elements/resistor) | `value` in ohms paints the colour bands |
+| [`capacitor`](/elements/capacitor) | `charge` from -1 to 1 shows how full the plates are |
+| [`inductor`](/elements/inductor) | `turns` |
+| [`switch`](/elements/switch) | `on`: 0 open, 1 closed |
+| [`lamp`](/elements/lamp) | `light` from 0 to 1 |
+| [`ground`](/elements/ground) | `to` is in the earth |
+
+[`wire`](/elements/wire) goes along x first, then y, then z. You only give the points where it starts, passes and ends. Add `"dots": "start"` or `"end"` where it meets another wire.
+
+## The parts do not calculate
+
+The library draws the circuit, but it does not find the current for you. You write the equations: Ohm's law, Kirchhoff's laws, and a state for each capacitor and inductor. Then you give each part the value that it shows.
+
+For a capacitor, the state is its charge:
+
+```json
+{
+  "states": { "q": { "init": 0, "rate": "(V - q/C)/R", "unit": "C" } }
+}
+```
+
+## Let charge flow
+
+[`flow`](/elements/flow) moves beads along a path. `moved` is how far they have gone, so give it the **integral** of the current and not the current itself. Then the beads slow down with the current, and go back when it does.
+
+- A state with `"live": true` keeps the beads in place when the reader moves a slider.
+- Charge does not cross the gap of a capacitor. End the path at its plates, and leave `closed` out.
+
+The finished [rc-circuit](/blocks/rc-circuit) block does all of this, with a switch that closes after one second.
+
+## Lay it on a table
+
+The parts are drawn upright, in x and y. To lay the circuit on a bench, put everything in a group with `"rot": ["-pi/2", 0, 0]`, and look at it from above in 2D with `"flat": { "pitch": 90 }`.

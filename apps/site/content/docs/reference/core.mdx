@@ -1,0 +1,110 @@
+---
+title: Core API
+description: The engine without React.
+order: 64
+group: Reference
+---
+
+`@stemblocks/core` has no React in it. Use it for another framework, a server or a script.
+
+| Entry | What is in it |
+| --- | --- |
+| `@stemblocks/core` | A running block, patches, and the scene in the browser |
+| `@stemblocks/core/agent` | [Tools for an assistant](/docs/agents/page-tools), and the checker |
+| `@stemblocks/core/svg` | A moment as SVG |
+| `@stemblocks/core/node` | A moment as PNG, the checker, and the format in words. For Node only |
+| `@stemblocks/core/schema.json` | The JSON Schema |
+
+`./still` and `./webgl` are for the library itself. They can change without notice.
+
+## Put a scene on a page
+
+```ts title="main.ts"
+import { mountStage, register, Stem, type StemDoc } from "@stemblocks/core";
+import doc from "@stemblocks/blocks/gyroscope.json";
+
+const stem = new Stem(doc as unknown as StemDoc);
+const remove = mountStage(stem, document.querySelector<HTMLElement>("#scene")!);
+const forget = register(stem); // links and tools can now find it
+stem.play();
+```
+
+The element needs a height. `remove()` takes the scene away, and `forget()` takes the block off the list. You get the scene with its words, but no player, story or plots: those are in the React package.
+
+## Stem
+
+A block that runs. `new Stem(doc, options)` throws a `StemError` with `issues` if the document cannot run. Options: `locale`, and `calm` to change at once in place of gliding.
+
+### Read
+
+| Member | What it is |
+| --- | --- |
+| `t`, `duration` | The time now, and the length of the run |
+| `snap` | What changes at a click: `params`, `playing`, `mode`, `beat`, `selected`, `doc` and more |
+| `beats` | The story |
+| `asking` | The question that waits for an answer, or `null` |
+| `cite()` | The [address](/docs/guides/links) of this moment |
+| `subscribe(f)` | Runs `f` when `snap` changes. Returns what stops it |
+| `onFrame(f)` | Runs `f(t)` when something visible moved. Returns what stops it |
+
+### Move
+
+| Method | What it does |
+| --- | --- |
+| `play(until?)`, `pause()`, `toggle()` | The player |
+| `seek(t)`, `setSpeed(speed)` | A moment; 0.25 is slow motion |
+| `set(values, ms?)` | Parameters. With `ms`, they glide |
+| `reset()` | Back to the start values |
+| `look(mode, ms?)` | `"2d"`, `"iso"` or `"3d"` |
+| `orbit(dx, dy)`, `zoom(k)` | Turns the camera, in radians; comes closer |
+| `explode(k, ms?)` | 0 together, 1 apart |
+| `focus(ids)`, `select(id)` | Parts that stay bright; the marked part |
+| `goto(beat)`, `next()`, `tour()` | The story: a beat, the next one, all of it |
+| `answer(choice)` | The number of the option from 0, or `"skipped"` |
+| `go(cite)` | Goes to an address |
+
+### Edit
+
+| Method | What it does |
+| --- | --- |
+| `patchChecked(patch)` | Tests names, units and laws first. Returns a promise of `{ ok, issues }` |
+| `patch(patch)` | Tests only the form, the names and the formulas |
+| `replace(doc)` | The same, for a whole document |
+| `undo()` | Takes back the last edit |
+
+If `ok` is false, nothing has changed.
+
+## Patches
+
+```ts
+import { applyPatch, diff, print, type StemDoc } from "@stemblocks/core";
+
+declare const before: StemDoc;
+const after = applyPatch(before, { params: { m: { value: 2 } } });
+console.log(diff(before, after)); // the patch that turns one into the other
+console.log(print(after)); // JSON in the layout of the repository
+```
+
+## Check
+
+```ts
+import { check, checkAsync } from "@stemblocks/core/agent";
+
+declare const doc: unknown;
+const { ok, issues, laws } = check(doc);
+const same = await checkAsync(doc); // leaves room for other work in between
+```
+
+An issue has a `level`, a `path`, a `message`, and often a `hint`. `laws` lists what was tested, over how many settings, and the largest error.
+
+## Pictures
+
+[Server rendering](/docs/guides/server) has examples of `toSvg`, `draw` and `png`.
+
+## Blocks on the page
+
+`stems()` lists them, `stemById(id)` finds one, and `onStems(f)` tells when the list changes. The React components register themselves.
+
+## The rest
+
+`compileBlock`, `validateDoc`, `parseCite`, `fmt`, `math`, `samplePlot` and other small functions are exported because the React package uses them. The types say how they work. While the version is 0.x, they can change.

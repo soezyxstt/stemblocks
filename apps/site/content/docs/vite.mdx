@@ -1,0 +1,50 @@
+---
+title: Vite
+description: Show a block in a React app made with Vite.
+order: 5
+group: Get started
+---
+
+First [install the packages](/docs/installation). No plugin is needed besides the one for React.
+
+```tsx title="src/main.tsx"
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/coupled-carts.json";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <StemBlock doc={doc} />
+  </StrictMode>,
+);
+```
+
+TypeScript reads the JSON file if `resolveJsonModule` is on. It is on by default with `"moduleResolution": "bundler"`.
+
+## Keep a large document out of the first load
+
+A bundled document is about 10 kB of JSON. Load it later if the block is far down the page:
+
+```tsx title="src/lesson.tsx"
+import { lazy, Suspense } from "react";
+import { StemBlock } from "@stemblocks/react";
+
+const Carts = lazy(async () => {
+  const { default: doc } = await import("@stemblocks/blocks/coupled-carts.json");
+  return { default: () => <StemBlock doc={doc} /> };
+});
+
+export function Lesson() {
+  return (
+    <Suspense fallback={<p>Loading the model</p>}>
+      <Carts />
+    </Suspense>
+  );
+}
+```
+
+## What the reader sees first
+
+A page without a server has no first picture. The place of the scene is empty until the script runs, but it already has its height, so nothing jumps. If you want a picture there from the start, see [Server rendering](/docs/guides/server).

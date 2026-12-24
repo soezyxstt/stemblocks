@@ -2,8 +2,8 @@
  * The model: parameters, formulas and differential equations, compiled once. A run is solved
  * ahead of time and kept, so a reader can go to any moment, in both directions, at no cost.
  */
-import { BINDERS, BUILTINS, compile, CONSTANTS, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
-import { READS, solveField, type End, type FieldProgram, type Solved } from "./field.ts";
+import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
+import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
 import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
 
 type Slot = { name: string; slot: number };
@@ -121,7 +121,7 @@ export function compileModel(doc: StemDoc): Program {
     state.set(name, "done");
     if (!c) return;
     const deps = new Set([...c.deps].filter((s) => !slots.includes(s)));
-    scope.fns.set(name, { args: d.args, slots, body: c.f, ast: c.ast, deps });
+    scope.fns.set(name, { args: d.args, slots, body: c.f, cost: c.cost, ast: c.ast, deps });
   };
   Object.keys(fns).forEach(addFn);
 
@@ -171,6 +171,7 @@ export function compileModel(doc: StemDoc): Program {
     if (init && [...init.deps].some((d) => moving.has(d) || bySlot.get(d)?.moves)) err(`states.${name}.init`, "A starting value cannot depend on t or on a state");
     init?.deps.forEach(begin);
     if (!init || !rate) return [];
+    if ((init.cost + rate.cost) * (row?.n ?? 1) > LIMIT) err(`states.${name}`, "The row exceeds the work limit");
     const one = { live: !!s.live, deps: rate.deps, of: name };
     if (!row) return [{ ...one, name, slot: stateSlots[i], init: init.f, rate: rate.f }];
     const fix = (f: Fn, k: number): Fn => (e) => {
@@ -326,6 +327,10 @@ const MAX_STEPS = 40000;
 const LOOKS = 4;
 
 export function solve(p: Program, e: Env, duration: number, tol = 1e-8): Run {
+  return finish(solveSteps(p, e, duration, tol));
+}
+
+function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generator<void, Run> {
   const run = new Run();
   const S = p.states.filter((s) => !s.live);
   const n = S.length;
@@ -351,6 +356,8 @@ export function solve(p: Program, e: Env, duration: number, tol = 1e-8): Run {
   const hits = p.events.map(() => -Infinity);
   let quick = 0;
   for (let steps = 0; t < duration * (1 - 1e-12); steps++) {
+    if (!(steps % 16)) yield;
+    spend(e, 6 * (n + p.rateVars.length + p.events.length));
     if (steps > MAX_STEPS || !y.every(Number.isFinite)) {
       run.trouble = steps > MAX_STEPS ? `Needs more than ${MAX_STEPS} steps; it stopped at t = ${t.toPrecision(4)}` : `Runs away to infinity at t = ${t.toPrecision(4)}`;
       break;
@@ -471,12 +478,22 @@ export function solve(p: Program, e: Env, duration: number, tol = 1e-8): Run {
  * model for themselves, but with the same settings there is only one solution.
  */
 const solved = new WeakMap<object, Map<string, unknown>>();
-function recall<T>(of: object, key: string, work: () => T): T {
+/** Only for an edit known to leave the equations and slot order unchanged. */
+export function reuseSolutions(from: Program, to: Program) {
+  const copy = (a: object, b: object) => {
+    const cache = solved.get(a);
+    if (cache) solved.set(b, new Map(cache));
+  };
+  copy(from, to);
+  from.fields.forEach((f, i) => copy(f, to.fields[i]));
+}
+
+function* recall<T>(of: object, key: string, work: () => Generator<void, T>): Generator<void, T> {
   let m = solved.get(of) as Map<string, T> | undefined;
   if (!m) solved.set(of, (m = new Map()));
   let v = m.get(key);
   if (v === undefined) {
-    v = work();
+    v = yield* work();
     if (m.size >= 3) m.delete(m.keys().next().value!);
   } else m.delete(key);
   m.set(key, v);
@@ -505,8 +522,10 @@ export class Sim {
   readonly duration: number;
   private readonly y: Float64Array;
   private dirty = true;
+  private readonly phases: boolean;
   constructor(p: Program) {
     this.p = p;
+    this.phases = p.states.some((s) => s.live);
     this.e = new Float64Array(p.scope.size.n + 8);
     this.duration = p.doc.time?.duration ?? 0;
     this.y = new Float64Array(p.states.filter((s) => !s.live).length);
@@ -524,26 +543,34 @@ export class Sim {
   }
   /** Solves again if a parameter changed since the last time. */
   ready(): void {
+    if (this.dirty) finish(this.prepare());
+  }
+  *prepare(): Generator<void, void> {
     if (!this.dirty) return;
-    this.dirty = false;
     const { p, e } = this;
-    if (!p.states.length && !p.fields.length) return;
+    if (!p.states.length && !p.fields.length) {
+      this.dirty = false;
+      return;
+    }
+    e.work = 12 * LIMIT;
     e[p.t] = 0;
     for (const v of p.vars) if (!v.moves) e[v.slot] = v.f(e);
-    this.fields = p.fields.map((f) =>
-      recall(f, [...f.deps].map((s) => e[s]).join(), () =>
-        solveField(f, e, this.duration, (t) => {
-          e[p.t] = t;
-          for (const v of p.fieldVars) e[v.slot] = v.f(e);
-        }),
-      ),
-    );
+    this.fields = [];
+    for (const f of p.fields) {
+      const key = [...f.deps].map((s) => e[s]).join();
+      this.fields.push(yield* recall(f, key, () => fieldSteps(f, e, this.duration, (t) => {
+        e[p.t] = t;
+        for (const v of p.fieldVars) e[v.slot] = v.f(e);
+      })));
+    }
     e[p.t] = 0;
     e.fields = this.fields;
-    this.run = this.y.length ? recall(p, p.params.map((s) => e[s.slot]).join(), () => solve(this.p, this.e, this.duration)) : null;
+    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration)) : null;
+    this.dirty = false;
   }
   at(t: number): Env {
     this.ready();
+    this.e.work = LIMIT;
     return this.fill(this.e, t);
   }
   /** Fills any environment with the model at time t. */
@@ -556,11 +583,12 @@ export class Sim {
       let i = 0;
       for (const s of p.states) if (!s.live) e[s.slot] = this.y[i++];
     }
-    p.states.forEach((s, i) => {
+    if (this.phases) for (let i = 0; i < p.states.length; i++) {
+      const s = p.states[i];
       if (s.live) e[s.slot] = this.live ? this.live[i] : 0;
-    });
+    }
     for (const v of p.vars) e[v.slot] = v.f(e);
-    if (!this.live) {
+    if (this.phases && !this.live) {
       // Nobody plays it: the phase it would have if this setting had always been on
       p.states.forEach((s) => {
         if (s.live) e[s.slot] = s.init(e) + s.rate(e) * t;
@@ -572,7 +600,7 @@ export class Sim {
   /** Moves the phases of flows on by dt, which may be negative. */
   advance(dt: number): void {
     const { p, e } = this;
-    if (!p.states.some((s) => s.live)) return;
+    if (!this.phases) return;
     if (!this.live) this.live = Float64Array.from(p.states, (s) => (s.live ? s.init(e) + s.rate(e) * e[p.t] : 0));
     p.states.forEach((s, i) => {
       if (s.live) this.live![i] += s.rate(e) * dt;

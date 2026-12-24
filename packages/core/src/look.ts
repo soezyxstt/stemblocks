@@ -23,7 +23,7 @@ export const materials: Record<MaterialName, Material> = {
 /** Black metal is lost on a dark page, so there it is a little lighter. */
 export function onDark(c: RGB): RGB {
   const l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
-  return l < 0.1 ? (c.map((v) => (v * (0.045 + 0.55 * l)) / l) as RGB) : c;
+  return l < 0.1 ? (c.map((v) => (v * (0.08 + 0.2 * l)) / l) as RGB) : c;
 }
 export const painted: Surface = { rough: 0.48, metal: 0, glow: 0.3 };
 

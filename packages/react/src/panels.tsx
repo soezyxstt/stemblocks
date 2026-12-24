@@ -10,8 +10,8 @@ import { light, Rich, StemTex, symbolOf, unlight } from "./words.tsx";
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
 export function StemControls({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
   const { stem, words } = useBlock();
-  const snap = useSnap(stem);
-  const all = Object.entries(snap.doc.params ?? {}).filter(([n, p]) => !p.hidden && (!only || only.includes(n)));
+  const doc = useSnap(stem, (s) => s.doc);
+  const all = Object.entries(doc.params ?? {}).filter(([n, p]) => !p.hidden && (!only || only.includes(n)));
   if (!all.length) return null;
   return (
     <div data-slot="stem-controls" role="group" aria-label={words.settings} {...props}>
@@ -22,15 +22,14 @@ export function StemControls({ only, ...props }: { only?: readonly string[] } & 
 /** Puts every parameter back where the document has it. */
 export function StemReset(props: ComponentProps<typeof Button>) {
   const { stem, words } = useBlock();
-  const { doc, params } = useSnap(stem);
-  const all = Object.entries(doc.params ?? {});
-  return <Button data-kind="reset" disabled={all.every(([n, p]) => params[n] === p.value)} onClick={() => stem.set(Object.fromEntries(all.map(([n, p]) => [n, p.value])), 400)} {...props}>{words.reset}</Button>;
+  const same = useSnap(stem, (s) => Object.entries(s.doc.params ?? {}).every(([n, p]) => s.params[n] === p.value));
+  const all = Object.entries(stem.block.doc.params ?? {});
+  return <Button data-kind="reset" disabled={same} onClick={() => stem.set(Object.fromEntries(all.map(([n, p]) => [n, p.value])), 400)} {...props}>{words.reset}</Button>;
 }
 function Control({ name, p }: { name: string; p: Param }) {
   const { stem } = useBlock();
-  const { params } = useSnap(stem);
+  const value = useSnap(stem, (s) => s.params[name]);
   const id = useId();
-  const value = params[name];
   const label = said(stem, p.label) || name;
   if (p.options) {
     return (
@@ -57,11 +56,11 @@ function Control({ name, p }: { name: string; p: Param }) {
   );
 }
 
-/** The numbers that matter, live. */
-export function StemReadouts(props: ComponentProps<"dl">) {
+/** The numbers that matter, live. All of them, or the ones named in `only` by their formula. */
+export function StemReadouts({ only, ...props }: { only?: readonly string[] } & ComponentProps<"dl">) {
   const { stem } = useBlock();
-  useSnap(stem);
-  const { readouts } = stem.block;
+  useSnap(stem, (s) => s.version);
+  const readouts = stem.block.readouts.filter((r) => !only || only.includes(r.id));
   if (!readouts.length) return null;
   return (
     <dl data-slot="stem-readouts" {...props}>
@@ -81,7 +80,7 @@ function Readout({ f, digits, unit }: { f: (e: Float64Array) => number; digits: 
   const text = () => {
     const v = f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return withUnit(fmt(v, digits, stem.locale, top.current), unit);
+    return withUnit(fmt(v, top.current || !Number.isFinite(v) ? digits : 1, stem.locale, top.current), unit);
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
@@ -91,10 +90,10 @@ function Readout({ f, digits, unit }: { f: (e: Float64Array) => number; digits: 
 }
 
 /** The equations. Point at a symbol to see its value and where it is in the scene. */
-export function StemEquations(props: ComponentProps<"div">) {
+export function StemEquations({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
   const { stem } = useBlock();
-  useSnap(stem);
-  const { equations } = stem.block;
+  useSnap(stem, (s) => s.version);
+  const equations = stem.block.equations.filter((q) => !only || only.includes(q.id));
   const [hot, setHot] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const over = (e: PointerEvent) => {
@@ -132,7 +131,7 @@ function Named({ name, unit }: { name: string; unit?: string }) {
 /** The plots of the block. */
 export function StemPlots({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
   const { stem } = useBlock();
-  const { version } = useSnap(stem);
+  const version = useSnap(stem, (s) => s.version);
   const plots = stem.block.plots.filter((p) => !only || only.includes(p.id));
   if (!plots.length) return null;
   return <div data-slot="stem-plots" {...props}>{plots.map((p) => <PlotView key={`${p.id}${version}`} plot={p} />)}</div>;
@@ -142,7 +141,7 @@ const PAD = { l: 44, r: 10, t: 8, b: 24 };
 function PlotView({ plot }: { plot: CPlot }) {
   const { stem } = useBlock();
   // The hand on the slider comes first, the curves follow when there is time
-  const params = useDeferredValue(useSnap(stem).params);
+  const params = useDeferredValue(useSnap(stem, (s) => s.params));
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(420);
   const [, again] = useState(0);
@@ -176,26 +175,40 @@ function PlotView({ plot }: { plot: CPlot }) {
     }
     return d;
   }), [curves, w, height]);
+  // What a frame may move, and what each of them says now: only a change is written
   const vals = useRef<(HTMLElement | null)[]>([]);
-  const root = useLive<SVGSVGElement>(stem, (svg, s) => {
+  const dots = useRef<(SVGCircleElement | null)[]>([]);
+  const [mark, rule, past] = [useRef<SVGGElement>(null), useRef<SVGLineElement>(null), useRef<SVGRectElement>(null)];
+  const wrote = useRef(new Map<Element, string>());
+  const put = (el: Element | null | undefined, name: string, v: string) => {
+    if (!el || wrote.current.get(el) === v) return;
+    wrote.current.set(el, v);
+    if (name) el.setAttribute(name, v);
+    else el.textContent = v;
+  };
+  const read = useRef(-Infinity);
+  const root = useLive<SVGSVGElement>(stem, (_, s) => {
     if (plot.kind === "local" ? key() !== inputs.current : false) again((n) => n + 1);
     const m = markerOf(plot, s.sim, scratch);
     s.sim.at(s.t);
-    const g = svg.querySelector<SVGGElement>("[data-now]")!;
-    g.style.display = m && Number.isFinite(m.x) ? "" : "none";
+    put(mark.current, "visibility", m && Number.isFinite(m.x) ? "visible" : "hidden");
     if (!m) return;
     const x = X(m.x);
-    g.querySelector("line")!.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
-    g.querySelectorAll("circle").forEach((c, i) => {
-      const y = Y(m.y[i]);
-      c.setAttribute("transform", `translate(${x.toFixed(1)} ${Number.isFinite(y) ? y.toFixed(1) : -99})`);
-    });
-    if (plot.kind === "time") svg.querySelector("[data-past]")?.setAttribute("width", Math.max(0, x).toFixed(1));
+    put(rule.current, "transform", `translate(${x.toFixed(1)} 0)`);
     m.y.forEach((v, i) => {
-      const el = vals.current[i];
-      if (el) el.textContent = withUnit(fmt(v, 3, s.locale, Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]))), plot.y[i].unit);
+      const y = Y(v);
+      put(dots.current[i], "transform", `translate(${x.toFixed(1)} ${Number.isFinite(y) ? y.toFixed(1) : -99})`);
     });
+    put(past.current, "width", Math.max(0, x).toFixed(1));
+    // Numbers that run are read ten times a second at most. At rest they are exact
+    const now = performance.now();
+    if (s.snap.playing && now - read.current < 100) return;
+    read.current = now;
+    const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
+    m.y.forEach((v, i) => put(vals.current[i], "", withUnit(fmt(v, 3, s.locale, top), plot.y[i].unit)));
   });
+  // Another size or another curve moves the marker, also at rest
+  useEffect(() => stem.touch(), [stem, paths]);
   // The plot is a control too: pull the marker to go to that moment or that setting
   const own = plot.raw.x !== undefined ? undefined : plot.kind === "param" && plot.raw.now === undefined ? plot.name : plot.kind === "local" ? String(plot.raw.now) : undefined;
   const param = own === undefined ? undefined : stem.block.doc.params?.[own];
@@ -231,7 +244,7 @@ function PlotView({ plot }: { plot: CPlot }) {
         ))}
       </div>
       <svg ref={root} width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} onPointerDown={pull} onPointerMove={pull}>
-        {plot.kind === "time" && <clipPath id={clip}><rect data-past="" x={0} y={0} width={0} height={height} /></clipPath>}
+        {plot.kind === "time" && <clipPath id={clip}><rect ref={past} x={0} y={0} width={0} height={height} /></clipPath>}
         <g data-slot="stem-plot-grid">
           {yt.map((v) => <g key={v}><line x1={PAD.l} x2={w - PAD.r} y1={Y(v)} y2={Y(v)} data-zero={(zero && v === 0) || undefined} /><text x={PAD.l - 7} y={Y(v)} dy="0.34em" textAnchor="end">{num(v, yt)}</text></g>)}
           {xt.map((v) => <text key={v} x={X(v)} y={height - 7} textAnchor={X(v) > w - PAD.r - 12 ? "end" : "middle"}>{num(v, xt)}</text>)}
@@ -244,9 +257,9 @@ function PlotView({ plot }: { plot: CPlot }) {
             {plot.whole && !s.dash && curves.xs.length <= 60 && [...curves.xs].map((x, k) => <circle key={x} cx={X(x)} cy={Y(curves.ys[i][k])} r={2.2} data-point="" />)}
           </g>
         ))}
-        <g data-now="">
-          <line y1={PAD.t} y2={height - PAD.b} />
-          {plot.y.map((s, i) => <circle key={i} r={4} data-tone={s.tone} />)}
+        <g ref={mark} data-now="">
+          <line ref={rule} y1={PAD.t} y2={height - PAD.b} />
+          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (dots.current[i] = el)} r={4} data-tone={s.tone} />)}
         </g>
       </svg>
       {(xName || plot.xUnit) && <span data-slot="stem-plot-x">{xName}{plot.xUnit && plot.xUnit !== "1" ? ` (${unitText(plot.xUnit)})` : ""}</span>}

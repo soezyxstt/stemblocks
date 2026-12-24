@@ -205,11 +205,13 @@ export class Painter {
   private map!: WebGLTexture;
   private geos = new Map<object, Buffers>();
   private frame = 0;
+  private strokeData = new Float32Array(0);
+  readonly restored = new Set<() => void>();
   private data = new Float32Array(STRIDE * 256);
   lost = false;
   constructor() {
     this.canvas = document.createElement("canvas");
-    const gl = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
+    const gl = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
     if (!gl) throw new Error("WebGL2 is not available");
     this.gl = gl;
     this.canvas.addEventListener("webglcontextlost", (e) => {
@@ -220,6 +222,7 @@ export class Painter {
       this.geos.clear();
       this.setup();
       this.lost = false;
+      for (const repaint of this.restored) repaint();
     });
     this.setup();
   }
@@ -482,18 +485,20 @@ export class Painter {
     const scale = this.dpr;
     for (const l of ls) {
       const n = l.p.length / 3 - 1;
-      const d = new Float32Array(n * 14);
+      if (this.strokeData.length < n * 14) this.strokeData = new Float32Array(n * 21);
+      const d = this.strokeData;
       let s = 0;
       for (let i = 0; i < n; i++) {
         const o = i * 14;
-        d.set(l.p.subarray(i * 3, i * 3 + 6), o);
-        if (l.col) d.set(l.col.subarray(i * 3, i * 3 + 6), o + 6);
-        else for (let j = 0; j < 6; j++) d[o + 6 + j] = l.c[j % 3];
+        for (let j = 0; j < 6; j++) {
+          d[o + j] = l.p[i * 3 + j];
+          d[o + 6 + j] = l.col ? l.col[i * 3 + j] : l.c[j % 3];
+        }
         d[o + 12] = s;
         s += Math.hypot(d[o + 3] - d[o], d[o + 4] - d[o + 1], d[o + 5] - d[o + 2]);
         d[o + 13] = s;
       }
-      gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW, 0, n * 14);
       gl.uniform1f(this.lines.u.uW, l.width * scale);
       gl.uniform1f(this.lines.u.uA, l.c[3] * fade(l.node));
       gl.uniform1f(this.lines.u.uDash, l.dash ? f.cam.width * 0.016 : 0);

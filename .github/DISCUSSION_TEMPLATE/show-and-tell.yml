@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    id: made
+    attributes:
+      label: What did you make?
+      description: A picture says a lot. Add a link or the document if others may use it.
+    validations:
+      required: true
+  - type: textarea
+    id: learned
+    attributes:
+      label: What worked, and what was hard?

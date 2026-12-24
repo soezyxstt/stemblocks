@@ -5,15 +5,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { deflateSync } from "node:zlib";
 import { compute, describe } from "./agent.ts";
 import { check } from "./check.ts";
-import { dark, light } from "./look.ts";
+import { formatList, formatOf, noFormat } from "./format.ts";
 import { applyPatch, print, type Patch } from "./patch.ts";
-import { marksOf, toPixels } from "./raster.ts";
-import { BINDERS, BUILTINS, CONSTANTS } from "./expr.ts";
-import { COMMON, DOC, docSchema, NODES, type Field } from "./spec.ts";
-import { parseCite, Stem } from "./stem.ts";
+import { aim, draw, fadeOf, png, widthOf, type Shot } from "./render.ts";
+import { docSchema } from "./spec.ts";
+import { Stem } from "./stem.ts";
 import { toSvg } from "./svg.ts";
 import { pick } from "./text.ts";
 import type { Issue, Mode, StemDoc } from "./types.ts";
@@ -21,10 +19,14 @@ import type { Issue, Mode, StemDoc } from "./types.ts";
 const HELP = `stemblocks <command>
 
   check <files...>                 Names, units, numbers, physics and layout. Exits with 1 on an error
-  render <file> [-o out.png]       A picture. PNG with numbers on the parts and a legend, or SVG
+  render <file> [-o out.png]       What a reader sees: the scene with its words, and the plots. PNG, or the scene as SVG.
+                                   Lists words that cover each other or leave the picture
       --t 2.4  --set k=300,m=2     A moment and settings
-      --beat <id>                  What a story beat shows
-      --view 2d|iso|3d  --explode 1  --dark  --width 900  --plain (no numbers)
+      --beat <id>                  What a story beat shows at its end
+      --beats                      Every beat on one sheet, with its question first if it has one
+      --times 0,0.5,2              Several moments on one sheet
+      --marks                      Numbers on the parts instead, and a list of what they are
+      --view 2d|iso|3d  --explode 1  --dark  --width 900  --plain (only the scene, no words)
       --at "stem:id?t=2.4&k=300"   A cited moment
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
@@ -55,7 +57,7 @@ const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: {
     out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string" }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
-    dark: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    dark: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
 });
 const [cmd, file, ...rest] = positionals;
@@ -85,36 +87,30 @@ switch (o.help ? "help" : cmd) {
   case "render": {
     const s = open();
     const { doc } = s.block;
-    if (o.at) {
-      const c = parseCite(o.at);
-      if (!c || !s.go({ ...c, id: s.id })) fail(`"${o.at}" is not an address of this block`);
+    const sheet = !!(o.beats || o.times);
+    const shot: Shot = {
+      at: o.at, beat: o.beat, set: numbers(o.set), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
+      width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats,
+    };
+    try {
+      aim(s, shot);
+      const out = o.out ?? `${s.id}.png`;
+      if (out.endsWith(".svg")) {
+        if (sheet || o.marks) fail("A sheet and numbers on the parts need a PNG");
+        s.sim.at(s.t);
+        writeFileSync(out, toSvg(s.items(true), s.camera(), { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
+        say(`${out}, ${s.cite()}`);
+        break;
+      }
+      if (o.times) shot.times = o.times.split(",").filter(Boolean).map((t) => (Number.isFinite(+t) ? +t : fail(`--times wants numbers, not "${t}"`)));
+      const r = draw(s, shot);
+      writeFileSync(out, png(r.picture));
+      for (const m of r.marks) say(`${String(m.n).padStart(3)}  ${m.node} (${m.type}) ${m.about}`.trimEnd());
+      r.trouble.forEach((q) => say(`  ${q}`));
+      say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
+    } catch (e) {
+      fail((e as Error).message);
     }
-    if (o.beat) {
-      const b = s.beats.find((x) => x.id === o.beat) ?? fail(`Beats: ${s.beats.map((x) => x.id).join(", ")}`);
-      s.goto(b.id);
-      s.seek(b.until ?? b.at ?? 0);
-    }
-    const unknown = Object.keys(numbers(o.set)).filter((n) => !doc.params?.[n]);
-    if (unknown.length) fail(`No parameter ${unknown.join(", ")}. There is ${Object.keys(doc.params ?? {}).join(", ")}`);
-    if (o.set) s.set(numbers(o.set));
-    if (o.view) s.look(o.view as Mode);
-    if (o.explode) s.explode(+o.explode);
-    if (o.t) s.seek(+o.t);
-    s.theme = o.dark ? dark : light;
-    s.sim.at(s.t);
-    const on = new Set(s.snap.focus);
-    const fade = (id: string) => (!on.size || s.block.scene.byId.get(id)!.chain.some((c) => on.has(c.id)) ? 1 : 0.13);
-    const out = o.out ?? `${s.id}.png`;
-    const width = Math.min(2400, Math.max(200, +(o.width ?? 900)));
-    const background = o.dark ? "#16181a" : "#ffffff";
-    if (out.endsWith(".svg")) writeFileSync(out, toSvg(s.items(true), s.camera(), { env: s.env, width, theme: s.theme, fade, title: pick(doc.title, "en") }));
-    else {
-      const items = s.items();
-      const marks = o.plain ? [] : marksOf(items);
-      writeFileSync(out, png(toPixels(items, s.camera(), { width, theme: s.theme, background, fade, marks })));
-      for (const m of marks) say(`${String(m.n).padStart(3)}  ${m.node} (${doc.nodes[m.node].type}) ${pick(doc.nodes[m.node].about, "en")}`.trimEnd());
-    }
-    say(`${out}, ${s.cite()}`);
     break;
   }
   case "describe":
@@ -143,39 +139,10 @@ switch (o.help ? "help" : cmd) {
     say(o.write ? `Wrote ${file}` : "It passes. Add --write to keep it");
     break;
   }
-  case "format": {
-    const words = (f: Field): string => {
-      const t = f.t === "expr" ? "number or formula" : f.t === "vec" ? "[x, y, z]" : f.t === "point" ? "[x, y]" : f.t === "span" ? "[from, to]" : f.t === "enum" ? f.values!.join(" | ") : f.t === "list" ? `list of ${f.of ? words(f.of) : "values"}` : f.t === "map" ? "object by name" : f.t;
-      return f.or ? `${t}, or ${words(f.or)}` : t;
-    };
-    const table = (fs: Record<string, Field>, pad = "  ") => {
-      for (const [k, f] of Object.entries(fs)) {
-        say(`${pad}${k}${f.req ? " (needed)" : ""}: ${words(f)}${f.doc ? `. ${f.doc}` : ""}`);
-        const inner = f.fields ?? (f.t === "map" || f.t === "list" ? f.of?.fields : undefined);
-        if (inner && pad.length < 6) table(inner, pad + "  ");
-      }
-    };
-    if (!file) {
-      say("Sections of a document:");
-      for (const [k, f] of Object.entries(DOC)) say(`  ${k}${f.req ? " (needed)" : ""}: ${f.doc ?? words(f)}`);
-      say("\nNode types:");
-      for (const [k, n] of Object.entries(NODES)) say(`  ${k}: ${n.doc}`);
-      say("\nMore: stemblocks format <section or node type>, format nodes for what every node takes, format formulas for the functions");
-    } else if (NODES[file]) {
-      say(`${file}: ${NODES[file].doc}`);
-      table(NODES[file].fields);
-      say(`Like every node it also takes ${Object.keys(COMMON).join(", ")}. See: format nodes`);
-    } else if (file === "nodes") {
-      say("What every node takes:");
-      table(COMMON);
-    } else if (file === "formulas") {
-      say(`A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians.\nFunctions:`);
-      for (const [k, b] of Object.entries(BUILTINS)) say(`  ${b.doc.startsWith(`${k}(`) ? b.doc : `${k}: ${b.doc}`}`);
-      for (const b of Object.values(BINDERS)) say(`  ${b}`);
-    } else if (DOC[file]) table({ [file]: DOC[file] });
-    else fail(`There is no "${file}". Sections: ${Object.keys(DOC).join(", ")}. Nodes: ${Object.keys(NODES).join(", ")}`);
+  case "format":
+    if (!file) say(`${formatList()}\n\nMore: stemblocks format <section or node type>, format nodes for what every node takes, format formulas for the functions`);
+    else say(formatOf(file) ?? fail(noFormat(file)));
     break;
-  }
   case "schema":
     say(JSON.stringify(docSchema()));
     break;
@@ -184,30 +151,4 @@ switch (o.help ? "help" : cmd) {
     break;
   default:
     fail(`There is no command "${cmd}"\n\n${HELP}`);
-}
-
-/** The smallest PNG writer: one filter, one stream. */
-function png(p: { width: number; height: number; data: Uint8Array }): Buffer {
-  const table = Array.from({ length: 256 }, (_, n) => {
-    for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
-    return n >>> 0;
-  });
-  const chunk = (type: string, d: Uint8Array) => {
-    const b = Buffer.concat([Buffer.from(type), d]);
-    let c = ~0;
-    for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8);
-    const out = Buffer.alloc(b.length + 8);
-    out.writeUInt32BE(d.length);
-    b.copy(out, 4);
-    out.writeUInt32BE(~c >>> 0, b.length + 4);
-    return out;
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(p.width);
-  head.writeUInt32BE(p.height, 4);
-  head.set([8, 6, 0, 0, 0], 8);
-  const row = p.width * 4;
-  const raw = Buffer.alloc(p.height * (row + 1));
-  for (let y = 0; y < p.height; y++) raw.set(p.data.subarray(y * row, (y + 1) * row), y * (row + 1) + 1);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }

@@ -13,7 +13,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { framesOf, holds, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item } from "./scene.ts";
 import { plain } from "./text.ts";
-import type { Beat, Issue, Mode, StemDoc, View } from "./types.ts";
+import type { Beat, BeatAsk, Issue, Mode, StemDoc, View } from "./types.ts";
 
 /** What changes at a click, not at every frame. A new object each time. */
 export type Snap = {
@@ -27,6 +27,8 @@ export type Snap = {
   mode: Mode;
   explode: number;
   beat: string | null;
+  /** What the reader chose at each question of the story: the number of the option, from 0 */
+  answers: Readonly<Record<string, Answer>>;
   /** The story moves on by itself */
   touring: boolean;
   focus: readonly string[];
@@ -34,12 +36,15 @@ export type Snap = {
   canUndo: boolean;
 };
 export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string };
+export type Answer = number | "skipped";
 export type Edit = { ok: boolean; issues: Issue[] };
 type Tween = { key: string; from: number; ms: number; step: (s: number) => void; done?: () => void };
 
 const now = () => (typeof performance === "undefined" ? 0 : performance.now());
 /** How long a setting has to stand still, in milliseconds. */
 const REST = 140;
+/** Opacity of parts outside the focus of a beat or a pointer. */
+export const UNFOCUSED = 0.32;
 
 // ------------------------------------------------------------------ one clock for the page
 
@@ -63,18 +68,20 @@ function wake(s: Stem) {
 
 export class Stem {
   block!: Block;
-  sim!: Sim;
+  private model!: Sim;
   snap: Snap;
   t = 0;
   theme: Theme = light;
   locale: string;
   /** No motion that the reader did not ask for */
   calm = false;
-  pose!: Pose;
+  private place!: Pose;
   private runner!: SceneRunner;
   private view!: View;
   private goal!: Pose;
   private boom = 0;
+  /** How far the scene is a flat drawing: circuits show symbols there */
+  private plan = 0;
   private readonly tweens = new Map<string, Tween>();
   private readonly fades = new Map<string, number>();
   private old: { items: Item[]; s: number } | null = null;
@@ -91,14 +98,40 @@ export class Stem {
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
 
-  constructor(doc: StemDoc, o: { locale?: string; calm?: boolean } = {}) {
+  /** With `lazy` the document is compiled now, and the rest waits until somebody looks. See `start`. */
+  constructor(doc: StemDoc, o: { locale?: string; calm?: boolean; lazy?: boolean } = {}) {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, touring: false, focus: [], selected: null, canUndo: false };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, touring: false, focus: [], selected: null, canUndo: false };
     this.load(doc, {});
-    this.pose = this.goal = poseOf(this.view, mode, this.frame(mode));
-    this.sim.at(0);
+    this.plan = +(mode === "2d");
+    if (!o.lazy) this.start();
+  }
+  /** The model is solved and the camera has its place. */
+  started = false;
+  /**
+   * Solves the model and measures the scene, which is most of the work of a new block. It happens by
+   * itself as soon as a value, a picture or a change is wanted.
+   */
+  start(): void {
+    if (this.started) return;
+    const { mode } = this.snap;
+    this.place = this.goal = poseOf(this.view, mode, this.frame(mode));
+    this.model.at(this.t);
+    this.started = true;
+  }
+  get sim(): Sim {
+    this.start();
+    return this.model;
+  }
+  get pose(): Pose {
+    this.start();
+    return this.place;
+  }
+  set pose(p: Pose) {
+    this.start();
+    this.place = p;
   }
   get id(): string {
     return this.block.doc.id;
@@ -107,7 +140,7 @@ export class Stem {
     return this.sim.e;
   }
   get duration(): number {
-    return this.sim.duration;
+    return this.model.duration;
   }
 
   // ---------------------------------------------------------------- listening
@@ -143,12 +176,11 @@ export class Stem {
 
   // ---------------------------------------------------------------- loading
 
-  private load(doc: StemDoc, values: Readonly<Record<string, number>>): Issue[] {
-    const b = compileBlock(doc);
+  private load(doc: StemDoc, values: Readonly<Record<string, number>>, b = compileBlock(doc)): Issue[] {
     if (!compiled(b)) throw new StemError(b.issues);
     this.block = b;
-    this.sim = new Sim(b.program);
-    this.runner = new SceneRunner(b.scene, this.sim);
+    this.model = new Sim(b.program);
+    this.runner = new SceneRunner(b.scene, this.model);
     this.view = doc.view ?? {};
     this.reach = 0;
     const params: Record<string, number> = {};
@@ -156,10 +188,13 @@ export class Stem {
       const v = values[n];
       const fits = v !== undefined && (p.options ? p.options.some((o) => o.value === v) : v >= (p.min ?? -Infinity) && v <= (p.max ?? Infinity));
       params[n] = fits ? v : p.value;
-      this.sim.set(n, params[n]);
+      this.model.set(n, params[n]);
     }
     this.seat = params;
-    this.snap = { ...this.snap, doc, params };
+    // An answer belongs to the question as it was asked
+    const asked = (d: StemDoc, id: string) => JSON.stringify(d.story?.find((x) => x.id === id)?.ask);
+    const answers = Object.fromEntries(Object.entries(this.snap.answers).filter(([id]) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id)));
+    this.snap = { ...this.snap, doc, params, answers };
     return b.issues;
   }
 
@@ -170,6 +205,15 @@ export class Stem {
   play(until?: number): void {
     this.begun = true;
     if (!this.duration) return;
+    // Whoever presses play wants to see what happens
+    if (this.asking) {
+      this.answer("skipped");
+      if (until === undefined && this.snap.playing) return;
+      if (until === undefined) {
+        this.jump(this.point);
+        until = this.beat?.until;
+      }
+    }
     const end = this.duration * (1 - 1e-9);
     if (this.t >= end || (until !== undefined && this.t >= until)) this.seek(0);
     this.stop = until ?? null;
@@ -181,10 +225,14 @@ export class Stem {
     this.emit({ playing: false, touring: false });
   }
   toggle(): void {
-    if (this.snap.playing || this.snap.touring) this.pause();
+    if (!this.asking && (this.snap.playing || this.snap.touring)) this.pause();
     else this.play();
   }
+  /** Goes to a moment. While a question waits, no further than the moment it asks about. */
   seek(t: number): void {
+    this.jump(this.asking ? Math.min(t, this.point) : t);
+  }
+  private jump(t: number): void {
     this.begun = true;
     this.t = clamp(t, 0, this.duration);
     this.touch();
@@ -197,6 +245,7 @@ export class Stem {
 
   /** Moves parameters. Unknown names are ignored, values are kept inside their limits. */
   set(values: Record<string, number>, ms = 0): void {
+    this.start();
     const params = { ...this.snap.params };
     // Under a hand on a slider the camera waits until the hand rests
     let wait = this.shown > 0 && ms === 0;
@@ -233,19 +282,30 @@ export class Stem {
     this.seek(0);
     this.explode(0);
     this.look(this.view.mode ?? "3d");
-    this.emit({ beat: null, touring: false, focus: [], selected: null, speed: 1 });
+    this.emit({ beat: null, answers: {}, touring: false, focus: [], selected: null, speed: 1 });
   }
 
   // ---------------------------------------------------------------- view
 
   look(mode: Mode, ms = 900): void {
+    this.start();
     // A setting that made no difference from the front may well do so from the side
     this.seat = this.snap.params;
     this.fly(poseOf(this.view, mode, this.frame(mode)), ms);
+    this.flatten(mode, ms);
     this.emit({ mode });
   }
   private frame(mode: Mode = this.snap.mode): Frame {
-    return framesOf(this.block, this.snap.explode > 0.5, this.seat)[mode];
+    const k = this.block.scene.explodes ? this.snap.explode : 0;
+    const whole = framesOf(this.block, false, this.seat)[mode];
+    if (k <= 0) return whole;
+    const apart = framesOf(this.block, true, this.seat)[mode];
+    if (k >= 1) return apart;
+    return {
+      center: whole.center.map((c, i) => mix(c, apart.center[i], k)) as V3,
+      width: mix(whole.width, apart.width, k),
+      span: mix(whole.span, apart.span, k),
+    };
   }
   /** Turns the camera by hand, in radians. */
   orbit(dx: number, dy: number): void {
@@ -255,6 +315,7 @@ export class Stem {
     this.touch();
   }
   zoom(k: number): void {
+    this.start();
     const full = this.frame().width;
     const w = clamp(this.goal.width * k, full * 0.2, full * 2);
     this.fly({ ...this.goal, width: w }, 160);
@@ -266,20 +327,29 @@ export class Stem {
     this.goal = { ...to, yaw };
     this.tween("pose", ms, (s) => (this.pose = lerpPose(from, this.goal, s)));
   }
+  private flatten(mode: Mode, ms: number): void {
+    const [from, to] = [this.plan, +(mode === "2d")];
+    if (this.block.scene.twofold && from !== to) this.tween("plan", ms, (s) => (this.plan = mix(from, to, s)));
+    else {
+      this.tweens.delete("plan");
+      this.plan = to;
+    }
+  }
   explode(k: number, ms = 900): void {
     const from = this.boom;
     const to = clamp(k, 0, 1);
     this.tween("explode", ms, (s) => (this.boom = mix(from, to, s)));
-    this.reframe(() => this.emit({ explode: to }), ms);
+    this.reframe(() => this.emit({ explode: to }), ms, true);
   }
   /** Steps back or closer when a change needs another picture, but keeps the direction the reader chose. */
-  private reframe(change: () => void, ms: number): void {
+  private reframe(change: () => void, ms: number, exact = false): void {
+    this.start();
     const was = this.frame();
     const { seat } = this;
     change();
     const now = this.frame();
     if (now === was) return;
-    if (holds(was, now)) return void (this.seat = seat);
+    if (!exact && holds(was, now)) return void (this.seat = seat);
     const { center, width, span } = poseOf(this.view, this.snap.mode, now);
     this.fly({ ...this.goal, center, span, width: (width * this.goal.width) / was.width }, ms);
   }
@@ -296,10 +366,31 @@ export class Stem {
   get beats(): readonly Beat[] {
     return this.block.doc.story ?? [];
   }
+  private get beat(): Beat | undefined {
+    return this.snap.beat === null ? undefined : this.beats.find((b) => b.id === this.snap.beat);
+  }
+  /** The moment that the question of this beat asks about. */
+  private get point(): number {
+    return this.beat?.at ?? 0;
+  }
+  /** The question of this beat while it waits for an answer. */
+  get asking(): BeatAsk | null {
+    const { beat } = this;
+    return (beat && !Object.hasOwn(this.snap.answers, beat.id) && beat.ask) || null;
+  }
+  /** Takes the choice of the reader and runs the beat from the question on. They may choose again. */
+  answer(choice: Answer): boolean {
+    const { beat } = this;
+    if (!beat?.ask || (choice !== "skipped" && !beat.ask.options[choice])) return false;
+    this.emit({ answers: { ...this.snap.answers, [beat.id]: choice } });
+    this.goto(beat.id, this.snap.touring);
+    return true;
+  }
   /** Goes to a beat. What it shows does not depend on how the reader got there. */
   goto(id: string | null, tour = false): void {
     const at = this.beats.findIndex((b) => b.id === id);
-    if (at < 0) return this.emit({ beat: null, touring: false, focus: [] });
+    if (at < 0) return this.emit({ beat: null, answers: {}, touring: false, focus: [] });
+    this.start();
     const { doc } = this.block;
     const beat = this.beats[at];
     let view: View & Beat["view"] = { ...doc.view };
@@ -310,20 +401,27 @@ export class Stem {
       const { at: _, zoom: __, center: ___, width: ____, ...rest } = view;
       view = { ...rest, center: doc.view?.center, width: doc.view?.width, ...b.view };
     }
+    // A question comes first: the scene is set up, and the rest waits for the choice
+    const waits = !!beat.ask && !Object.hasOwn(this.snap.answers, beat.id);
+    if (waits) Object.assign(values, beat.ask!.set);
     this.view = view;
     const ms = this.snap.beat === null && at === 0 ? 500 : 800;
     this.set(values, ms);
     this.seat = this.snap.params;
-    if (beat.at !== undefined) this.seek(beat.at);
-    this.explode(beat.explode ?? 0, ms + 200);
+    // Without motion the end of the run answers the question
+    const still = this.calm && !!beat.ask && !waits;
+    const from = still ? (beat.until ?? beat.at) : beat.at;
+    if (from !== undefined || beat.ask) this.jump(from ?? 0);
+    this.explode(waits ? 0 : (beat.explode ?? 0), ms + 200);
     const mode = view.mode ?? "3d";
     const pose = poseOf(view, mode, this.frame(mode));
     if (view.zoom) pose.width = this.frame(mode).width / view.zoom;
     pose.center = (view.at && this.placeOf(view.at)) || pose.center;
     this.fly(pose, ms + 200);
+    this.flatten(mode, ms + 200);
     this.stop = beat.until ?? null;
     this.spent = 0;
-    const moves = !!this.duration && (beat.play ?? (beat.until !== undefined || this.snap.playing || tour));
+    const moves = !!this.duration && !waits && !still && (beat.play ?? (!!beat.ask || beat.until !== undefined || this.snap.playing || tour));
     this.emit({ beat: beat.id, touring: tour, mode, focus: beat.focus ?? [], selected: null, playing: moves && !(this.calm && !tour) });
   }
   /** Plays the whole story, from this beat or from the start. */
@@ -331,7 +429,10 @@ export class Stem {
     const b = this.beats;
     if (!b.length) return this.play();
     const at = b.findIndex((x) => x.id === this.snap.beat);
-    this.goto(b[at < 0 || at === b.length - 1 ? 0 : at].id, true);
+    const from = at < 0 || at === b.length - 1 ? 0 : at;
+    // From the start the questions are new again
+    if (!from) this.emit({ answers: {} });
+    this.goto(b[from].id, true);
   }
   next(by = 1): void {
     const at = this.beats.findIndex((x) => x.id === this.snap.beat);
@@ -340,24 +441,45 @@ export class Stem {
   }
   /** How long a beat needs to be read, in seconds. */
   private reading(b: Beat): number {
-    const w = this.block.say.find((s) => s.beat === b)?.words ?? {};
-    return Math.max(b.hold ?? 0, 1.2 + plain(inLocale(w, this.locale), this.env, this.locale).split(/\s+/).length / 3.1);
+    const said = this.block.say.find((s) => s.beat === b);
+    const chosen = this.snap.answers[b.id];
+    const all = [said?.words ?? {}, ...(typeof chosen === "number" && said?.ask ? [said.ask.options[chosen].reply] : [])];
+    const words = all.reduce((n, w) => n + plain(inLocale(w, this.locale), this.env, this.locale).split(/\s+/).length, 0);
+    return Math.max(b.hold ?? 0, 1.2 + words / 3.1);
   }
 
   // ---------------------------------------------------------------- edits
 
-  /** Applies a merge patch. If anything is wrong with the result, nothing changes. */
+  /** Check units, composition and changed physics before applying. Reject new errors and stale edits. */
+  async patchChecked(p: Patch): Promise<Edit> {
+    const { block } = this;
+    const doc = structuredClone(applyPatch(block.doc, p));
+    const { checkEdit } = await import("./check.ts");
+    const next = compileBlock(doc);
+    if (!compiled(next)) return { ok: false, issues: next.issues };
+    const issues = await checkEdit(block, next);
+    if (this.block !== block) return { ok: false, issues: [{ level: "error", path: "", message: "The document changed during the check. Read it again and retry the edit" }] };
+    if (issues.some((i) => i.level === "error")) return { ok: false, issues };
+    this.install(next);
+    return { ok: true, issues };
+  }
+
+  /** Compile only. Use patchChecked to test units and laws as well. */
   patch(p: Patch): Edit {
     return this.replace(applyPatch(this.block.doc, p));
   }
+  /** Replace after compilation only, without testing units or laws. */
   replace(doc: StemDoc): Edit {
-    const was = this.block.doc;
     const b = compileBlock(doc);
     if (!compiled(b)) return { ok: false, issues: b.issues };
+    this.install(b);
+    return { ok: true, issues: b.issues };
+  }
+  private install(b: Block) {
+    const was = this.block.doc;
     this.history.push(was);
     if (this.history.length > 50) this.history.shift();
-    this.swap(doc, was);
-    return { ok: true, issues: b.issues };
+    this.swap(b.doc, was, b);
   }
   undo(): boolean {
     const doc = this.history.pop();
@@ -365,7 +487,7 @@ export class Stem {
     this.swap(doc, this.block.doc);
     return true;
   }
-  private swap(doc: StemDoc, was: StemDoc) {
+  private swap(doc: StemDoc, was: StemDoc, block?: Block) {
     // The model it belongs to is not touched again, so its values can be read as they are
     const items = left(this.items(), this.sim.e);
     const full = this.frame().width;
@@ -373,8 +495,8 @@ export class Stem {
     const keep = Object.fromEntries(Object.entries(this.snap.params).filter(([n]) => was.params?.[n]?.value === doc.params?.[n]?.value));
     const live = this.sim.live && new Map(this.block.program.states.map((s, i) => [s.name, this.sim.live![i]]));
     // The camera and the parts that are on their way still have to arrive
-    for (const k of this.tweens.keys()) if (k !== "pose" && k !== "explode") this.tweens.delete(k);
-    this.load(doc, keep);
+    for (const k of this.tweens.keys()) if (k !== "pose" && k !== "explode" && k !== "plan") this.tweens.delete(k);
+    this.load(doc, keep, block);
     this.t = Math.min(this.t, this.duration);
     this.sim.at(this.t);
     if (live) {
@@ -392,6 +514,8 @@ export class Stem {
     const moved = Math.abs(this.frame().width / full - 1) > 0.06;
     if (moved || JSON.stringify(was.view) !== JSON.stringify(doc.view)) this.look(was.view?.mode === doc.view?.mode ? this.snap.mode : (doc.view?.mode ?? this.snap.mode), other ? 500 : 900);
     this.emit({ version: this.snap.version + 1, canUndo: this.history.length > 0, selected: has(this.snap.selected), beat, focus: this.snap.focus.filter((f) => doc.nodes[f]), playing: this.snap.playing && this.duration > 0 });
+    // The edit put a question before the beat that is open
+    if (this.asking && this.t > this.point) this.goto(beat);
   }
 
   // ---------------------------------------------------------------- moments
@@ -413,6 +537,8 @@ export class Stem {
     const c = typeof cite === "string" ? parseCite(cite) : cite;
     if (!c || c.id !== this.id) return false;
     if (c.beat) this.goto(c.beat);
+    // A link to a later moment of a beat has gone past its question
+    if (c.t !== undefined && this.asking && c.t > this.point + 1e-3) this.answer("skipped");
     if (Object.keys(c.params).length) this.set({ ...(c.beat ? {} : Object.fromEntries(Object.entries(this.block.doc.params ?? {}).map(([n, p]) => [n, p.value]))), ...c.params }, 500);
     if (c.mode) this.look(c.mode);
     if (c.t !== undefined) {
@@ -462,7 +588,7 @@ export class Stem {
       }
       busy = true;
     }
-    if (touring && seen) {
+    if (touring && seen && !this.asking) {
       this.spent += dt;
       const at = this.beats.findIndex((b) => b.id === this.snap.beat);
       const b = this.beats[at];
@@ -492,7 +618,7 @@ export class Stem {
     const on = new Set(focus);
     let busy = false;
     for (const n of this.block.scene.nodes) {
-      const to = !on.size || n.chain.some((c) => on.has(c.id)) ? 1 : 0.13;
+      const to = !on.size || n.chain.some((c) => on.has(c.id)) ? 1 : UNFOCUSED;
       const v = this.fades.get(n.id) ?? 1;
       if (v === to) continue;
       const k = this.calm ? 1 : 1 - Math.exp(-dt * 9);
@@ -507,7 +633,8 @@ export class Stem {
 
   /** What to draw now. */
   items(coarse = false): Item[] {
-    const items = this.runner.items({ theme: this.theme, explode: this.boom, coarse, draft: this.hasty, locale: this.locale, width: this.frame().width });
+    this.start();
+    const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, width: this.frame().width });
     return this.old ? blend(this.old.items, items, this.old.s) : items;
   }
   /** The shape of the picture the author had in mind. */
@@ -522,6 +649,7 @@ export class Stem {
   }
   /** Nodes a reader can move by hand, and where to take hold of them. */
   handles(): { node: string; param: string; at: V3 }[] {
+    this.start();
     return this.block.scene.nodes.flatMap((n) => {
       const d = n.p.drag as { param: string; handle?: Fn[] } | undefined;
       const at = d && this.runner.placeOf(n.id, d.handle);
@@ -529,6 +657,7 @@ export class Stem {
     });
   }
   placeOf(node: string): V3 | null {
+    this.start();
     return this.runner.placeOf(node);
   }
   /** A parameter that sets how a run begins. */

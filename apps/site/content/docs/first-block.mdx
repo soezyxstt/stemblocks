@@ -1,0 +1,305 @@
+---
+title: Your first block
+description: From an empty file to a mass on a spring, with a check, a scene, a plot and a question.
+order: 3
+group: Get started
+---
+
+In this tutorial you write a block about a mass on a spring. You add one part at a time and see the result after each step. You need the [repository](/docs/installation) and a text editor.
+
+This is where you will arrive:
+
+<Tutorial step={5} />
+
+## 1. Write the model
+
+Make a file `spring-mass.json` in the `stemblocks` folder:
+
+```json title="spring-mass.json" wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "nodes": {}
+}
+```
+
+- `params` are the values a reader can change. Each one gets a slider from `min` to `max`.
+- `states` follow a differential equation. `init` is the value at the start, and `rate` is how fast it changes. Here `rate` of `v` is the acceleration: the force of the spring divided by the mass.
+- `time` says how long a run lasts, in seconds.
+- `nodes` will hold the scene. It must be there, but it can be empty for now.
+
+Check it:
+
+```sh
+pnpm stem check spring-mass.json
+```
+
+```txt wrap
+ok   spring-mass.json
+  warning checks: No physics is checked
+      State a law that must hold for every setting, such as conservation of energy or a balance of forces
+```
+
+The equations can be solved. But nothing says yet that they are right.
+
+## 2. Add a law that must hold
+
+Add `vars` and `checks` to `spring-mass.json` (the highlighted lines are new):
+
+```json title="spring-mass.json" {17-24} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "nodes": {},
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ]
+}
+```
+
+- `vars` are formulas with a name. `tau` is $2\pi$, one full turn in radians.
+- `checks` are laws. The first says that the energy stays the same during a run. The second compares the solution with the known answer.
+- `scale` sets the size to compare the error against when a value passes through zero (here `A`), so a tiny difference near zero does not look like a huge relative error.
+
+Check it again:
+
+```sh
+pnpm stem check spring-mass.json
+```
+
+```txt
+ok   spring-mass.json, 2 laws tested over 21 settings
+```
+
+The checker tried the start values, both ends of every slider and some settings in between.
+
+**See a check fail.** A check is only useful if it finds a mistake. Remove the minus sign in the rate of `v`, so that the spring pushes the block away, and check again:
+
+```txt wrap
+FAIL spring-mass.json, 2 laws tested over 21 settings
+  error checks.0: Does not hold: No energy is lost. At t = 0.25: 0.2 became 2.36667
+      With m = 1, k = 40, A = 0.1
+  error checks.1: Does not hold: The motion is a cosine. At t = 0.25: 0.253311 against -0.00103423
+      With m = 1, k = 40, A = 0.1
+```
+
+Put the minus sign back.
+
+## 3. Build the scene
+
+Replace the empty `nodes` and add `view`:
+
+```json title="spring-mass.json" {16-23} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.2 },
+  "nodes": {
+    "table": { "type": "box", "at": [0, -0.02, 0], "size": [0.86, 0.04, 0.24], "material": "wood", "about": "The table. It is so smooth that friction does not matter." },
+    "wall": { "type": "box", "at": [-0.41, 0.07, 0], "size": [0.04, 0.14, 0.24], "material": "graphite", "about": "The wall holds one end of the spring." },
+    "block": { "type": "box", "at": ["x + 0.06", 0.05, 0], "size": [0.12, 0.1, 0.12], "material": "aluminium", "about": "The block. It moves without friction.", "drag": { "param": "A", "along": "x" } },
+    "spring": { "type": "spring", "from": [-0.39, 0.05, 0], "to": ["x", 0.05, 0], "r": 0.025, "material": "steel", "about": "The spring. It pulls when it is long and pushes when it is short." },
+    "force": { "type": "arrow", "at": ["x + 0.06", 0.13, 0], "vec": ["-k*x", 0], "len": 0.025, "tone": "force", "label": "force", "about": "The force of the spring on the block. It always points to the middle." }
+  },
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ]
+}
+```
+
+In a scene, x is right, y is up and z points at the reader. Every number can also be a formula. So `"x + 0.06"` moves the block with the model.
+
+- [`spring`](/elements/spring) goes from one point to another, and stretches when they move apart.
+- [`arrow`](/elements/arrow) shows the force. `len` says how long the arrow is for one newton.
+- `drag` lets the reader pull the block to a new start position.
+- `about` says what a part is. Readers see it when they click the part, and assistants read it.
+
+You do not set a camera. The library measures the whole run and frames it.
+
+<Tutorial step={3} />
+
+Without a browser, look at a picture:
+
+```sh
+pnpm stem render spring-mass.json --t 0.3 --view 2d -o spring.png
+```
+
+## 4. Add a plot and a value
+
+Add `plots` and `readouts` before the closing brace:
+
+```json title="spring-mass.json" {32-35} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.2 },
+  "nodes": {
+    "table": { "type": "box", "at": [0, -0.02, 0], "size": [0.86, 0.04, 0.24], "material": "wood", "about": "The table. It is so smooth that friction does not matter." },
+    "wall": { "type": "box", "at": [-0.41, 0.07, 0], "size": [0.04, 0.14, 0.24], "material": "graphite", "about": "The wall holds one end of the spring." },
+    "block": { "type": "box", "at": ["x + 0.06", 0.05, 0], "size": [0.12, 0.1, 0.12], "material": "aluminium", "about": "The block. It moves without friction.", "drag": { "param": "A", "along": "x" } },
+    "spring": { "type": "spring", "from": [-0.39, 0.05, 0], "to": ["x", 0.05, 0], "r": 0.025, "material": "steel", "about": "The spring. It pulls when it is long and pushes when it is short." },
+    "force": { "type": "arrow", "at": ["x + 0.06", 0.13, 0], "vec": ["-k*x", 0], "len": 0.025, "tone": "force", "label": "force", "about": "The force of the spring on the block. It always points to the middle." }
+  },
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ],
+  "plots": {
+    "motion": { "title": "Position", "y": ["x"] }
+  },
+  "readouts": ["T"]
+}
+```
+
+A name is enough. The label and the unit come from the model. Readers find plots and values behind "Show values and plots".
+
+<Tutorial step={4} />
+
+## 5. Tell the story
+
+A story is a list of steps, called beats. Four to six are normal. Two are enough here:
+
+```json title="spring-mass.json" {36-39} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.2 },
+  "nodes": {
+    "table": { "type": "box", "at": [0, -0.02, 0], "size": [0.86, 0.04, 0.24], "material": "wood", "about": "The table. It is so smooth that friction does not matter." },
+    "wall": { "type": "box", "at": [-0.41, 0.07, 0], "size": [0.04, 0.14, 0.24], "material": "graphite", "about": "The wall holds one end of the spring." },
+    "block": { "type": "box", "at": ["x + 0.06", 0.05, 0], "size": [0.12, 0.1, 0.12], "material": "aluminium", "about": "The block. It moves without friction.", "drag": { "param": "A", "along": "x" } },
+    "spring": { "type": "spring", "from": [-0.39, 0.05, 0], "to": ["x", 0.05, 0], "r": 0.025, "material": "steel", "about": "The spring. It pulls when it is long and pushes when it is short." },
+    "force": { "type": "arrow", "at": ["x + 0.06", 0.13, 0], "vec": ["-k*x", 0], "len": 0.025, "tone": "force", "label": "force", "about": "The force of the spring on the block. It always points to the middle." }
+  },
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ],
+  "plots": {
+    "motion": { "title": "Position", "y": ["x"] }
+  },
+  "readouts": ["T"],
+  "story": [
+    { "id": "pull", "title": "The force points to the middle", "say": "The [spring](spring) pulls the [block](block) back. In the middle the force is zero, but the block is fast, so it goes on to the other side.", "set": { "m": 1 }, "at": 0, "until": 2, "show": ["motion"] },
+    { "id": "heavy", "title": "Four times the mass, twice the time", "ask": { "question": "One swing takes {T:2} now. We make the [block](block) four times as heavy. How long does one swing take then?", "options": [{ "text": "The same time", "reply": "The spring pulls with the same force. But the block is heavier, so it gains speed more slowly." }, { "text": "Twice as long", "right": true, "reply": "The time follows the square root of the mass, and the square root of four is two." }, { "text": "Four times as long", "reply": "The block gains speed four times as slowly. But the time follows the square root of the mass." }], "set": { "m": 1 } }, "say": "Now one swing takes {T:2}.", "set": { "m": 4 }, "at": 0, "until": 6, "show": ["motion", "T"] }
+  ]
+}
+```
+
+- `[spring](spring)` points at a part of the scene.
+- `{T:2}` is a live value with two digits. Never type a result by hand: it would be wrong as soon as the reader moves a slider.
+- `at` and `until` play a stretch of time. `set` moves parameters.
+- `ask` puts a question before the beat. The scene waits, and the title stays hidden, until the reader has chosen.
+- `show` names what stands next to the scene in this beat.
+
+Look at the whole story on one sheet:
+
+```sh
+pnpm stem render spring-mass.json --beats -o story.png
+```
+
+```txt
+story.png, 3 beats of spring-mass
+```
+
+There are three pictures, because the question gets one of its own.
+
+<Tutorial step={5} />
+
+## 6. Put it on a page
+
+In a React 19 project with `@stemblocks/core`, `@stemblocks/react` and `@ui-sdk/core` / `@ui-sdk/react` installed (see [Installation](/docs/installation)), import `StemBlock`, its stylesheet and your JSON file:
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "./spring-mass.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} />;
+}
+```
+
+## Next steps
+
+- Add friction: a new parameter `c`, and the term `- c*v/m` in the rate of `v`. Now the energy is not constant. Which law holds instead? [Checks](/docs/concepts/checks) has the answer.
+- Read about [time and equations](/docs/concepts/time-and-equations) and [formulas and units](/docs/concepts/formulas-and-units).
+- See [how to write a block that teaches](/docs/guides/teach).

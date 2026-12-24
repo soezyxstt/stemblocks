@@ -1,0 +1,27 @@
+# Labels for pull requests, by the files that they change
+"area: core":
+  - changed-files:
+      - any-glob-to-any-file: ["packages/core/**"]
+"area: cli":
+  - changed-files:
+      - any-glob-to-any-file: ["packages/core/src/cli.ts", "packages/core/src/preview.ts"]
+"area: react":
+  - changed-files:
+      - any-glob-to-any-file: ["packages/react/**"]
+"area: mcp":
+  - changed-files:
+      - any-glob-to-any-file: ["packages/mcp/**"]
+"area: blocks":
+  - changed-files:
+      - any-glob-to-any-file: ["blocks/**"]
+"area: site":
+  - changed-files:
+      - any-glob-to-any-file: ["apps/site/**"]
+"area: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md", "docs/**", "skills/**"]
+"area: repository":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", ".changeset/config.json", ".vscode/**", "scripts/**", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", ".oxlintrc.json"]
+release:
+  - head-branch: ["^changeset-release/"]

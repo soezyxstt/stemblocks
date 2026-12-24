@@ -1,0 +1,75 @@
+---
+title: Take a machine apart
+description: Cut a machine open, and let the reader pull its parts away from each other.
+order: 21
+group: Guides
+---
+
+Press "Take apart":
+
+```json live title="bearing.json" wrap
+{
+  "stem": 1,
+  "id": "docs-bearing",
+  "title": "What holds a shaft",
+  "about": "A shaft turns in a brass bush, which sits in a housing. The housing and the bush are cut open.",
+  "vars": { "a": { "expr": "tau*t/4", "about": "Angle of the shaft" } },
+  "time": { "duration": 4, "unit": "1" },
+  "view": { "yaw": -35, "pitch": 22, "aspect": 1.8 },
+  "nodes": {
+    "shaft": { "type": "group", "rot": ["a", 0, 0], "explode": [3.6, 0, 0] },
+    "rod": { "type": "cylinder", "in": "shaft", "axis": "x", "r": 0.3, "h": 2.4, "material": "steel", "about": "The shaft. It is the only part that turns." },
+    "key": { "type": "box", "in": "shaft", "at": [1.05, 0.3, 0], "size": [0.3, 0.12, 0.12], "material": "copper", "about": "The key. It passes the turning moment to a wheel." },
+    "bush": { "type": "cylinder", "axis": "x", "r": 0.42, "inner": 0.31, "h": 1.2, "material": "brass", "cut": { "at": [0, 0, 0], "normal": [0, 0, -1] }, "explode": [1.5, 0, 0], "about": "The bush. It is softer than the shaft, so it wears first." },
+    "housing": { "type": "cylinder", "axis": "x", "r": 0.75, "inner": 0.42, "h": 1, "material": "iron", "cut": { "at": [0, 0, 0], "normal": [0, 0, -1] }, "about": "The housing." }
+  },
+  "checks": [{ "about": "One turn in a run", "expr": "a", "equals": "tau", "at": 4 }]
+}
+```
+
+## Pull the parts away
+
+`explode` is a vector: how far the part moves when the model is apart. The button appears as soon as one node has it.
+
+- Give it to the group if several parts leave together. The shaft and its key do.
+- Leave it out for the part that stays, here the housing.
+- Move parts in the direction in which a person would take them out.
+- The camera steps back for the wider picture by itself.
+
+In a copied part, `explode` can use the running name. So two halves can move to both sides: `[0, 0, "(k - 0.5)*0.07"]`.
+
+## Cut it open
+
+`cut` is a plane. `at` is a point on it, and `normal` points to the side that **stays**. The cut above removes everything in front of the middle, because z points at the reader.
+
+- The plane stays where it is when the part moves away. So pull a cut part **along** the plane, as the bush above. If it moves to the side that is cut off, it disappears.
+- A group passes its cut on to the parts in it.
+- The cut face of a solid part is copper, so that the reader sees where the material is.
+- Do not cut the part that moves inside. A whole piston in an open cylinder is easier to read.
+
+## In a story
+
+A beat with `"explode": 1` takes the model apart. Stop the time first, so that nothing moves while the parts leave:
+
+```json wrap
+{
+  "id": "parts",
+  "title": "What is inside",
+  "say": "The [shaft](rod) turns in the [bush](bush). The [housing](housing) holds both.",
+  "at": 0,
+  "play": false,
+  "explode": 1,
+  "show": []
+}
+```
+
+Links in the text, such as `[bush](bush)`, let the rest fade while the reader points at the word.
+
+## See how the parts lie
+
+```sh
+pnpm stem render bearing.json --explode 1 -o apart.png
+pnpm stem render bearing.json --marks -o marks.png
+```
+
+The second command puts a number on each part and lists what it is. The numbers help an agent, or you, to find a node in the picture.

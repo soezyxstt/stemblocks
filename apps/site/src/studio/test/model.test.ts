@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { check } from "../../../../../packages/core/src/check.ts";
+import { compileBlock } from "../../../../../packages/core/src/block.ts";
+import { DOC, NODES, print, type StemDoc } from "../model/core.ts";
+import { History } from "../model/history.ts";
+import { pathAt, rangeOf, readJson } from "../model/json.ts";
+import { compare } from "../model/lines.ts";
+import { badName, rename, renameIn } from "../model/names.ts";
+import { addEntry, addNode, duplicateEntry, duplicateNode, moveNode, removeEntry, removeNode, retype, stepNode, treeOf } from "../model/ops.ts";
+import { PALETTE } from "../model/parts.ts";
+import { get, put } from "../model/paths.ts";
+import { fromHash, linkTo, pack, unpack } from "../model/share.ts";
+import { EMPTY, TEMPLATES } from "../model/templates.ts";
+
+const dir = new URL("../../../../../blocks/json/", import.meta.url);
+const blocks: StemDoc[] = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+const errors = (d: StemDoc) => {
+  const b = compileBlock(d);
+  return b.issues.filter((i) => i.level === "error").map((i) => `${i.path}: ${i.message}`);
+};
+
+test("every name in every bundled block can be renamed, and the block still compiles", () => {
+  for (const doc of blocks) {
+    assert.deepEqual(errors(doc), [], doc.id);
+    for (const section of ["params", "vars", "fns", "states", "fields", "nodes", "plots", "equations"]) {
+      for (const name of Object.keys((doc as unknown as Record<string, object>)[section] ?? {})) {
+        const to = `renamed_${name.replaceAll("-", "_")}`;
+        const next = rename(doc, section, name, to);
+        assert.deepEqual(errors(next), [], `${doc.id}: ${section}.${name}`);
+        // And back again: nothing else has changed
+        if (badName(next, section, name)) continue;
+        assert.deepEqual(rename(next, section, to, name), doc, `${doc.id}: ${section}.${name} and back`);
+      }
+    }
+  }
+});
+test("a rename leaves the running name of a sum alone, and finds names in unfinished formulas", () => {
+  const to = (n: string) => (n === "k" ? "stiff" : undefined);
+  assert.equal(renameIn("sum(k, 1, k, k*a) + k + kk", to), "sum(k, 1, stiff, k*a) + stiff + kk");
+  assert.equal(renameIn("a*k +", to), "a*stiff +");
+  assert.equal(renameIn("2*k", to, new Set(["k"])), "2*k");
+});
+test("a rename reaches texts, links, equations, the story and the lists of names", () => {
+  const doc: StemDoc = {
+    ...EMPTY, params: { k: { value: 1, min: 0, max: 2 } }, states: { x: { init: "k", rate: "-k*x" } }, time: { duration: 1 },
+    nodes: { g: { type: "group" }, ball: { type: "sphere", in: "g", r: 0.1, at: ["k", 0, 0], drag: { param: "k" }, label: "{k:2|N} and $\\sym{k}$ and ${k}$" } },
+    events: [{ when: "x - k", set: { x: "k" } }], equations: { law: { tex: "\\sym{x} = \\sym{k}" } }, readouts: ["k", { expr: "2*k" }], plots: { p: { over: { k: [0, "k"] }, y: ["k*x"] } },
+    story: [{ id: "a", title: "T", say: "[Ball](ball) has [stiffness](k) {k > 0 ? k : 1:3}.", set: { k: 1 }, focus: ["ball"], show: ["k", "2*k", "p"], view: { at: "ball" } }],
+    checks: [{ about: "c", expr: "k == k", with: { k: 1 } }],
+  };
+  const d = rename(rename(rename(doc, "params", "k", "s"), "nodes", "ball", "bob"), "nodes", "g", "swing");
+  assert.equal(d.nodes.bob.label, "{s:2|N} and $\\sym{s}$ and ${k}$");
+  assert.deepEqual([d.nodes.bob.in, (d.nodes.bob.drag as { param: string }).param], ["swing", "s"]);
+  assert.equal(d.story![0].say, "[Ball](bob) has [stiffness](s) {s > 0 ? s : 1:3}.");
+  assert.deepEqual([d.story![0].show, d.story![0].focus, d.story![0].view, d.story![0].set], [["s", "2*s", "p"], ["bob"], { at: "bob" }, { s: 1 }]);
+  assert.deepEqual([d.events, d.readouts, d.plots!.p.over, d.checks![0].with], [[{ when: "x - s", set: { x: "s" } }], ["s", { expr: "2*s" }], { s: [0, "s"] }, { s: 1 }]);
+  assert.deepEqual(d.plots!.p.y, ["s*x"]);
+  assert.equal(d.equations!.law.tex, "\\sym{x} = \\sym{s}");
+});
+test("a name that is taken, reserved or counting somewhere is refused", () => {
+  const d: StemDoc = { ...EMPTY, params: { a: { value: 1 } }, vars: { b: "sum(q, 0, 3, q)" }, nodes: { c: { type: "sphere", r: 1, repeat: { i: 3 } } } };
+  for (const n of ["b", "t", "pi", "sin", "sum", "i", "q", "1a", "", "a-b", "constructor"]) assert.ok(badName(d, "params", n), n);
+  assert.equal(badName(d, "params", "mass"), null);
+  assert.equal(badName(d, "nodes", "a-b"), null);
+  assert.throws(() => rename(d, "params", "a", "b"), /already used/);
+});
+
+test("every part of the palette starts as something that passes and is drawn", () => {
+  assert.deepEqual(PALETTE.flatMap((g) => g.types).sort(), Object.keys(NODES).sort());
+  for (const type of Object.keys(NODES)) {
+    const { doc, at } = addNode(EMPTY, type);
+    const r = check(doc);
+    assert.deepEqual(r.issues.filter((i) => !["about", "checks", "view"].includes(i.path)), [], type);
+    assert.equal(at, `nodes.${type}`);
+    for (const other of ["box", "spring", "wire"]) assert.deepEqual(errors(retype(doc, type, other)), [], `${type} to ${other}`);
+  }
+});
+test("a new entry in every section compiles, can be copied and taken away", () => {
+  for (const [section, f] of Object.entries(DOC)) {
+    if (section === "nodes" || section === "topics" || (f.t !== "map" && f.t !== "list")) continue;
+    for (const base of [EMPTY, TEMPLATES[1].doc]) {
+      const a = addEntry(base, section);
+      assert.deepEqual(errors(a.doc), [], section);
+      const b = duplicateEntry(a.doc, a.at);
+      assert.notEqual(b.at, a.at);
+      assert.deepEqual(errors(b.doc), [], `${section} twice`);
+      assert.deepEqual(removeEntry(b.doc, b.at), a.doc);
+    }
+  }
+});
+test("templates pass the checker without a warning", () => {
+  for (const t of TEMPLATES) assert.deepEqual(check(t.doc).issues, [], t.id);
+});
+test("groups: move in and out, no loops, copy and delete with what is inside", () => {
+  let d: StemDoc = { ...EMPTY, nodes: { a: { type: "box", size: [1, 1, 1] }, g: { type: "group" }, h: { type: "group", in: "g" }, b: { type: "box", size: [1, 1, 1], in: "h" }, c: { type: "sphere", r: 1 } } };
+  d = moveNode(d, "a", { in: "h", before: "b" });
+  assert.deepEqual(Object.keys(d.nodes), ["g", "h", "a", "b", "c"]);
+  assert.equal(moveNode(d, "g", { in: "h" }), d);
+  assert.deepEqual(treeOf(d.nodes).map((b) => b.id), ["g", "c"]);
+  assert.deepEqual(Object.keys(stepNode(d, "b", -1).nodes), ["g", "h", "b", "a", "c"]);
+  assert.deepEqual(Object.keys(stepNode(d, "a", 1).nodes), ["g", "h", "b", "a", "c"]);
+  const two = duplicateNode(d, "g");
+  assert.equal(two.at, "nodes.g2");
+  assert.deepEqual([two.doc.nodes.h2.in, two.doc.nodes.b2.in, Object.keys(two.doc.nodes).length], ["g2", "h2", 9]);
+  const told = { ...d, story: [{ id: "s", title: "T", say: "See [the box](b) and [ball](c).", focus: ["b", "c"], view: { at: "b", zoom: 2, yaw: 3 } }] };
+  const left = removeNode(told, "g");
+  assert.deepEqual(Object.keys(left.nodes), ["c"]);
+  assert.deepEqual(left.story, [{ id: "s", title: "T", say: "See the box and [ball](c).", focus: ["c"], view: { yaw: 3 } }]);
+  // A document that is already broken does not hang the tree
+  assert.equal(treeOf({ x: { type: "group", in: "y" }, y: { type: "group", in: "x" } }).length, 2);
+});
+test("a place can be read and written, and the order stays", () => {
+  const d = { a: { x: [1, 2, 3] }, b: 1 };
+  assert.deepEqual(put(d, "a.x.1", 9), { a: { x: [1, 9, 3] }, b: 1 });
+  assert.deepEqual(put(d, "a.x.1", undefined), { a: { x: [1, 3] }, b: 1 });
+  assert.deepEqual(Object.keys(put(d, "a.y.z", 1)), ["a", "b"]);
+  assert.equal(get(d, "a.x.2"), 3);
+  assert.equal(get(d, "constructor"), undefined);
+});
+
+test("history: typing is one step, an answer is one step, redo ends with a new edit", () => {
+  const h = new History("0");
+  h.push("1", "Edit k", { key: "k", at: 1000 });
+  h.push("12", "Edit k", { key: "k", at: 1500 });
+  h.push("123", "Edit k", { key: "k", at: 9000 });
+  assert.equal(h.undo(), "12");
+  assert.equal(h.redo(), "123");
+  h.push("a", "Assistant", { key: "ai", at: 10_000, lasting: true });
+  h.push("b", "Assistant", { key: "ai", at: 99_000, lasting: true });
+  assert.equal(h.before, "123");
+  assert.equal(h.undo(), "123");
+  assert.equal(h.redoLabel, "Assistant");
+  h.push("c", "Edit", {});
+  assert.equal(h.redo(), null);
+  assert.deepEqual([h.undo(), h.undo(), h.undo(), h.undo()], ["123", "12", "0", null]);
+  h.push("1", "Edit k", { key: "k", at: 1 });
+  assert.equal(h.undo(), "0");
+});
+
+test("JSON: errors have a place and say what to do; a place has an entry", () => {
+  const text = print(TEMPLATES[1].doc);
+  const r = readJson(text);
+  assert.deepEqual(r.value, TEMPLATES[1].doc);
+  assert.equal(pathAt(r.places, text.indexOf('"copper"') + 2), "nodes.spring.material");
+  assert.equal(text.slice(r.places.get("params.k.value")!.value, r.places.get("params.k.value")!.to), "40");
+  assert.equal(rangeOf(r.places, "nodes.spring.nothing.0"), r.places.get("nodes.spring"));
+  const slip = (s: string) => readJson(s).slip;
+  assert.deepEqual([slip('{\n "a": 1,\n}')!.line, slip('{\n "a": 1,\n}')!.message], [2, 'There is a comma before the "}". Take the comma out']);
+  assert.match(slip('{"a": k*x}')!.message, /formula in quotes/);
+  assert.match(slip('{"a": 1 "b": 2}')!.message, /Expected a ","/);
+  assert.match(slip('{"a": 1, "a": 2}')!.message, /twice/);
+  assert.match(slip('{"a": [1, 2')!.message, /missing at the end/);
+  assert.match(slip('{"a": "x')!.message, /not closed/);
+  assert.ok(slip("[".repeat(5000)));
+  for (const s of ['{"a":01}', '{"a":1.}', "", "{} x", '{"a":"\\q"}', '{"__proto__": 1}', "nul"]) assert.ok(slip(s), s);
+  for (const d of blocks) assert.deepEqual(readJson(print(d)).value, d);
+});
+
+test("share link: comes back whole, and refuses what is damaged or too large", async () => {
+  for (const d of blocks) assert.deepEqual(await unpack(await pack(d)), d);
+  const link = await linkTo(TEMPLATES[0].doc, "https://example.org/studio?block=x#old");
+  assert.ok(link.startsWith("https://example.org/studio#doc=1."));
+  assert.deepEqual(await unpack(fromHash(new URL(link).hash)!), TEMPLATES[0].doc);
+  const s = await pack(TEMPLATES[0].doc);
+  await assert.rejects(unpack(s.slice(0, -40)), /damaged|no StemBlocks/);
+  await assert.rejects(unpack("2.abc"), /not complete/);
+  await assert.rejects(unpack(await pack([1])), /no StemBlocks/);
+  // A small link that unfolds into something huge
+  const bomb = new Uint8Array(await new Response(new Blob([new Uint8Array(20_000_000)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  await assert.rejects(unpack(`1.${Buffer.from(bomb).toString("base64url")}`), /too large/);
+});
+
+test("the difference shows only the lines and the words that changed", () => {
+  const a = TEMPLATES[1].doc;
+  const c = compare(print(a), print(put(a, "params.k.value", 90)));
+  assert.deepEqual([c.added, c.removed, c.lines.length], [1, 1, 2]);
+  assert.deepEqual(c.lines[1].bits.filter((b) => b.on).map((b) => b.s), ["90"]);
+  const n = compare(print(a), print(addNode(a, "spring").doc));
+  assert.equal(n.added - n.removed, 1);
+  assert.deepEqual(compare("a", "a").lines, []);
+});

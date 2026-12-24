@@ -1,0 +1,59 @@
+---
+title: Skills
+description: Teach your coding agent how to write a block.
+order: 44
+group: AI agents
+---
+
+A skill is a folder with instructions that a coding agent reads when it needs them. The one of StemBlocks says in which order to work, how to choose checks, and how to tell a story. [Read it here](/skills).
+
+## In the StemBlocks repository
+
+Ask your agent to read it:
+
+> Read skills/stemblocks/SKILL.md, then write a block about why a spinning wheel does not fall over.
+
+## In your own project
+
+Copy the folder to the place where your agent looks. Run this in your project, with the path of your clone:
+
+<TabGroup label="Agent">
+<Tab name="Claude Code">
+
+```sh
+mkdir -p .claude/skills
+cp -r /path/to/stemblocks/skills/stemblocks .claude/skills/
+```
+
+Call it with `/stemblocks`, or describe the task and let Claude find it. In `~/.claude/skills` it works in all your projects.
+
+</Tab>
+<Tab name="Codex">
+
+```sh
+mkdir -p .agents/skills
+cp -r /path/to/stemblocks/skills/stemblocks .agents/skills/
+```
+
+Call it with `$stemblocks`, or describe the task. In `~/.agents/skills` it works in all your projects.
+
+</Tab>
+</TabGroup>
+
+The skill uses the command line to check and to draw. The packages are not on npm yet, so `npx` cannot get it. Tell the agent where the clone is:
+
+> Use `node /path/to/stemblocks/packages/core/src/cli.ts` as the command line of StemBlocks.
+
+Or give it the [MCP server](/docs/agents/mcp), which needs no terminal.
+
+## What to ask for
+
+A good request names the wrong idea, and not only the topic:
+
+| Weak | Better |
+| --- | --- |
+| Make a block about torque | Students think a longer spanner makes the same force stronger. Show what really grows |
+| Improve this block | Read the story as a first-year student. Which beat shows less than it says? |
+| Fix the physics | Break the sign in the rate of `v` and run the check. If it still passes, find a better law |
+
+Always ask it to look at the pictures. A block can pass the check and still be hard to see.

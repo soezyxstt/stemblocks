@@ -1,0 +1,100 @@
+---
+title: Theme it
+description: Colours, corners and fonts, in light and dark.
+order: 23
+group: Guides
+---
+
+A block takes its colours from the variables of [shadcn/ui](https://ui.shadcn.com/docs/theming). If your project has them, you do not have to do anything. The font comes from the page.
+
+## The interface
+
+| Variable of the block | Comes from | Used for |
+| --- | --- | --- |
+| `--stem-text` | `--foreground` | Text |
+| `--stem-soft` | `--muted-foreground` | Second text |
+| `--stem-page` | `--background` | The page, and the outline around words in the scene |
+| `--stem-line` | `--border` | Thin lines |
+| `--stem-fill` | `--muted` | Filled boxes |
+| `--stem-main` | `--primary` | The main button |
+| `--stem-on-main` | `--primary-foreground` | Text on the main button |
+| `--stem-ring` | `--ring` | The line around what has the focus |
+| `--stem-corner` | `--radius` | Corners |
+| `--stem-touch` | | The underline of words that move the block |
+
+Set them on the block itself. A value on `:root` has no effect, because the block sets its own again:
+
+```css
+[data-slot="stem"] {
+  --stem-main: #0b5fff;
+  --stem-on-main: #ffffff;
+  --stem-corner: 4px;
+}
+```
+
+The styles of the library are in the cascade layer `components`. So your CSS without a layer always wins.
+
+## Light and dark
+
+There is no setting for it. The block looks at the colour of the text around it: light text means a dark page. It looks again when the class, the style, `data-theme` or `data-mode` of `<html>` or `<body>` changes, and when the system changes. So a theme switch such as `next-themes` works.
+
+A block on a dark page has `data-scheme="dark"`:
+
+```css
+[data-slot="stem"][data-scheme="dark"] {
+  --stem-main: #7aa7ff;
+  --stem-on-main: #0b1020;
+}
+```
+
+## Colours with a meaning
+
+In a scene, a tone such as `force` or `hot` has a meaning. If you change one, change it in two places: once for the words and plots, and once for the scene.
+
+```css
+[data-slot="stem"] {
+  /* words and plots */
+  --velocity: #6d28d9;
+  /* arrows and parts in the scene: six digits, #rrggbb */
+  --stem-tone-velocity: #6d28d9;
+}
+```
+
+The tones are `ink`, `muted`, `accent`, `force`, `reaction`, `velocity`, `acceleration`, `moment`, `field`, `current`, `hot`, `cold`, `ok` and `warn`. For words and plots, `muted` and `accent` are called `--muted-tone` and `--accent-tone`.
+
+Materials such as steel and copper always look the same.
+
+## Leave parts out
+
+`hide` removes parts of the interface, for a small figure in a text:
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/gyroscope.json";
+
+export const Figure = () => <StemBlock doc={doc} hide={["title", "story", "controls", "plots", "equations", "readouts"]} />;
+```
+
+## Your own layout
+
+Use `StemRoot` and place the parts yourself. Put a box with `data-slot="stem"` around them: the colours are set there. `data-stem` lets a [link](/docs/guides/links) scroll to it.
+
+```tsx
+"use client";
+import { StemControls, StemPlayer, StemRoot, StemStage, StemStory, type AnyDoc } from "@stemblocks/react";
+
+export function Lesson({ doc }: { doc: AnyDoc }) {
+  return (
+    <StemRoot doc={doc}>
+      <div data-slot="stem" data-stem={doc.id}>
+        <StemStage />
+        <StemPlayer />
+        <StemStory />
+        <StemControls />
+      </div>
+    </StemRoot>
+  );
+}
+```
+
+[React components](/docs/reference/react) lists all parts. Each one has a `data-slot` that you can use in your CSS.

@@ -1,0 +1,70 @@
+---
+title: Next.js
+description: Show a block in a Next.js app with the App Router.
+order: 4
+group: Get started
+---
+
+First [install the packages](/docs/installation). Then import the CSS in your layout:
+
+```tsx title="app/layout.tsx" {1}
+import "@stemblocks/react/styles.css";
+import type { ReactNode } from "react";
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+And show a block on a page:
+
+```tsx title="app/page.tsx"
+import { StemBlock } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/rc-circuit.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} heading={1} />;
+}
+```
+
+The page can stay a server component. `StemBlock` is a client component, and the document is plain data, so it can cross that border.
+
+## What the server sends
+
+The HTML holds the title, the text, the controls and a picture of the first moment as SVG. The reader sees the block before any script runs. The live scene takes the place of the picture when the reader comes near it.
+
+## Functions need a client component
+
+A server component cannot pass a function as a prop. So put `onAsk`, `onDocChange`, `renderTex` and `fallback` in a file of your own:
+
+```tsx title="app/lesson.tsx" {1}
+"use client";
+import { StemBlock, type AnyDoc } from "@stemblocks/react";
+
+export function Lesson({ doc }: { doc: AnyDoc }) {
+  return <StemBlock doc={doc} onAsk={(ask) => console.log(ask.context)} />;
+}
+```
+
+## Load a document while the page runs
+
+A document can also come from a file or a database. Type it as `StemDoc`:
+
+```tsx title="app/lesson/[id]/page.tsx"
+import { StemBlock, type StemDoc } from "@stemblocks/react";
+import { readFile } from "node:fs/promises";
+import { notFound } from "next/navigation";
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[a-z0-9-]+$/.test(id)) notFound();
+  const doc = JSON.parse(await readFile(`lessons/${id}.json`, "utf8")) as StemDoc;
+  return <StemBlock doc={doc} />;
+}
+```
+
+If the document has an error, the block shows a list of what is wrong instead of the scene. If strangers can write these documents, read [Safety of untrusted documents](/docs/agents/untrusted) first.

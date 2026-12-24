@@ -1,0 +1,42 @@
+name: Feature
+description: Suggest something new for the engine, the components, the tools or the site
+labels: ["type: feature", "status: needs review"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do, and what stops you?
+      description: Describe the need before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would solve it?
+      description: For a new node type or field, show how it would look in a document.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do today instead?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it belong?
+      options:
+        - The document format
+        - The engine (@stemblocks/core)
+        - The React components
+        - The command line
+        - The MCP server or the agent tools
+        - The site
+        - I am not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your part
+      options:
+        - label: I would like to work on this

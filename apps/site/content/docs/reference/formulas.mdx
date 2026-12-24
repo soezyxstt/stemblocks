@@ -1,0 +1,50 @@
+---
+title: Formula functions
+description: Operators, constants and functions of the formula language.
+order: 61
+group: Reference
+---
+
+A formula is a text such as `"A*cos(w*t) + (x > 0 ? 1 : 0)"`. It can use `t`, and every name in `params`, `vars`, `states`, `fns` and `fields`. [Formulas and units](/docs/concepts/formulas-and-units) explains how units are checked.
+
+## Operators
+
+| Operator | Meaning |
+| --- | --- |
+| `+` `-` `*` `/` | A product needs its `*`: `2*x`, not `2x` |
+| `%` | Remainder |
+| `^` | Power |
+| `<` `>` `<=` `>=` `==` `!=` | Compare. The result is 1 or 0 |
+| `&&` `\|\|` `!` | And, or, not |
+| `c ? a : b` | `a` if `c` is true, else `b` |
+| `T[i]` | One value of a state with `count` |
+
+## Constants
+
+| Name | Value |
+| --- | --- |
+| `pi` | 3.14159… |
+| `tau` | One full turn, 2·pi |
+| `none` | No value: leaves a gap in a plot, or a label out |
+
+## Functions
+
+Angles are in radians. To use degrees, write `a*pi/180`.
+
+<Functions />
+
+## Over a range
+
+The first word is the name of the running variable.
+
+<Binders />
+
+For example, the first five terms of a square wave:
+
+```json wrap
+{
+  "fns": { "square": { "args": ["x"], "expr": "4/pi*sum(n, 1, 5, sin((2*n - 1)*x)/(2*n - 1))" } }
+}
+```
+
+`sum` and `integral` do their work each time the formula is read. Inside a `rate`, that is very often. See [Performance](/docs/guides/performance).

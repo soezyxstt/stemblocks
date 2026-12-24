@@ -1,0 +1,66 @@
+---
+title: Compared with other tools
+description: When another tool is the better choice, and when a block is.
+order: 82
+group: Project
+---
+
+StemBlocks does one thing: a physics model on a web page that a reader can play, turn and change, written as data. Many tools are older, larger and better tested. These notes were checked in December 2026. If something is wrong, please [tell us](https://github.com/soezyxstt/stemblocks/issues).
+
+| You want | Look at |
+| --- | --- |
+| A film with exact animations | [Manim](#manim) |
+| Geometry and algebra, and lessons that teachers already know | [GeoGebra](#geogebra) |
+| A finished simulation for a class today | [PhET](#phet) |
+| Graphs of functions | [Desmos](#desmos) |
+| Full control of a 3D scene | [three.js](#three-js-and-react-three-fiber) |
+| A small model in an article, with checked physics, that an assistant can write and edit | StemBlocks |
+
+## Manim
+
+[Manim Community](https://www.manim.community) is a Python library for mathematical animations. The result is a video.
+
+**It is better** for a film: you control each movement and each formula on the screen, and the video plays everywhere. It can animate anything that you can program.
+
+**A block is better** if the reader should change a value and see what happens. In a video, the author has chosen all values.
+
+## GeoGebra
+
+[GeoGebra](https://www.geogebra.org) has geometry, algebra, spreadsheets, graphs, statistics, calculus and a 3D calculator. It is free for non-commercial use, and [commercial use needs an agreement](https://www.geogebra.org/license).
+
+**It is better** for mathematics, for students who construct something themselves, and for teachers: there is a large collection of finished material, and no code is needed.
+
+**A block is better** for machines and circuits that look like the real thing, for equations over time with checked units, and for a page of your own with your own design. It is MIT, including commercial use.
+
+## PhET
+
+[PhET](https://phet.colorado.edu) makes free simulations at the University of Colorado Boulder. They are designed with research on how students learn, and tested with students. Many are translated into a lot of languages.
+
+**It is better** for a class. If PhET has a simulation of your topic, start there. Our blocks have not been tested in classrooms, and they are in English only.
+
+**A block is better** if you need a topic that is not there, or a small change: a block is one JSON file that you can edit. PhET is open source too, but each simulation is a program.
+
+## Desmos
+
+[Desmos](https://www.desmos.com) has fast graphing calculators, also in 3D, which a site can embed through an [API with a key](https://www.desmos.com/api). It has put a lot of work into [accessibility](https://www.desmos.com/accessibility), including screen readers and braille.
+
+**It is better** for graphs, for students who type their own functions, and for readers who cannot see the picture.
+
+**A block is better** if the curve belongs to a thing that moves, and both should stay together.
+
+## three.js and react-three-fiber
+
+[three.js](https://threejs.org) is a general library for 3D in the browser. [react-three-fiber](https://r3f.docs.pmnd.rs) is a React renderer for it.
+
+**They are better** for everything that a block has no part for: loaded models, textures, shadows of your choice, games, and scenes with your own shaders. The community is very large.
+
+**A block is better** if you do not want to write the solver, the units, the player, the plots, the labels and the 2D view yourself. A block is also data, so you can take one from a stranger or a model without running their code.
+
+You can use both on one page.
+
+## What StemBlocks does not do
+
+- Exact engineering simulation. It does not replace software for finite elements or fluid dynamics.
+- Collisions of many free bodies. You write the equations and the impacts yourself.
+- Models from CAD files.
+- Accounts, scores or homework.

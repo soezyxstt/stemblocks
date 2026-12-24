@@ -1,0 +1,88 @@
+---
+title: MCP server
+description: Let any assistant that speaks MCP write, check and draw blocks.
+order: 43
+group: AI agents
+---
+
+`@stemblocks/mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). The assistant gets tools to write a document, check its physics, look at it and change it.
+
+A first version is in the repository. It is **not on npm yet**, so run it from a clone. You need Node 22.18 or later and pnpm.
+
+```sh
+git clone https://github.com/soezyxstt/stemblocks.git
+cd stemblocks
+pnpm install
+```
+
+## Add it to your assistant
+
+Replace `/path/to/stemblocks` with the folder of the clone, and `/path/to/documents` with the folder for your blocks. Use full paths.
+
+<TabGroup label="Assistant">
+<Tab name="Claude Code">
+
+```sh wrap
+claude mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --root /path/to/documents
+```
+
+</Tab>
+<Tab name="Codex">
+
+```sh wrap
+codex mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --root /path/to/documents
+```
+
+</Tab>
+<Tab name="VS Code">
+
+```json title=".mcp.json" wrap
+{
+  "mcpServers": {
+    "stemblocks": {
+      "command": "node",
+      "args": ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "/path/to/documents"]
+    }
+  }
+}
+```
+
+</Tab>
+</TabGroup>
+
+The [README of the package](https://github.com/soezyxstt/stemblocks/blob/main/packages/mcp/README.md) has more apps. Then ask for something:
+
+> Make a block that shows why a heavy ball and a light ball fall equally fast. Check it, and look at every beat of the story.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `stem_guide` | Explains the format: a section, a node type, formulas |
+| `stem_blocks` | Finds a bundled block by topic, and reads one |
+| `stem_check` | Checks names, units, physics and layout |
+| `stem_render` | Draws a moment, a beat, the whole story, or several moments |
+| `stem_describe` | Says in words what a document holds |
+| `stem_compute` | Works out formulas, for any time and parameters |
+| `stem_patch` | Changes a document, if the result passes |
+
+A tool takes the document as a `path`, as the JSON itself (`document`), or as the id of a bundled block (`block`).
+
+There are two prompts, `explain_phenomenon` and `review_block`. The resources are `stemblocks://skill`, `stemblocks://schema` and `stemblocks://blocks/<id>`.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--root <folder>` | The server may read documents inside this folder. You can give it more than once. Without it, that is the folder where the server starts |
+| `--write` | Lets `stem_patch` write files inside these folders, when the call asks for it |
+| `--http <port>` | Streamable HTTP at `http://127.0.0.1:<port>/mcp` instead of stdio |
+| `--timeout <s>` | Maximum seconds for each document, 20 by default |
+
+Without `--write`, the assistant gets the new document back as text. A coding agent then writes the file itself.
+
+## What it can reach
+
+It reads only `.json` files inside the folders that you give, and it opens no connection to the internet. Over HTTP it listens on this machine only, but it has no password: other programs on the machine can use it while it runs.
+
+Give it a folder that holds nothing private.

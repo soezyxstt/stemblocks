@@ -1,0 +1,30 @@
+---
+title: Studio
+description: Write and edit a block in the browser.
+order: 65
+group: Reference
+---
+
+The [studio](/studio) is an editor for documents in the browser, without an installation. It is new and still changing.
+
+- **Start** from an empty document, a small complete model, or a [bundled block](/blocks).
+- **Edit** the parts in a list, or the JSON itself. The scene follows.
+- **Check** as you work: the studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check).
+
+## Where your work is
+
+Your browser keeps the drafts. They are not on a server, and another browser or computer does not have them. Clearing the data of the site deletes them, so save the JSON of work that matters.
+
+A link that you share holds the whole document, after the `#`. A browser does not send that part to a server. Long links can be cut by mail and chat programs: send the file then.
+
+## The assistant
+
+The assistant in the studio connects straight from your browser to Claude, OpenAI (the models used by Codex), Google Gemini (the models used by Antigravity), OpenRouter, xAI, DeepSeek, Mistral, Groq, Moonshot Kimi, Qwen, or another OpenAI-compatible address such as Ollama.
+
+It needs an API key for the provider you pick. A ChatGPT or Google AI subscription cannot be used on a web page. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
+
+To use your Claude Code, Codex or Antigravity sign-in instead, connect the [MCP server](/docs/agents/skills) in your editor or terminal. The setup tabs in the Studio show the config for each client.
+
+## Use the document
+
+Save the JSON in your project and give it to [`StemBlock`](/docs/reference/react#stemblock). To add it to the library, see [Contributing](/docs/project/contributing).

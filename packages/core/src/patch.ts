@@ -37,6 +37,8 @@ function mergeList(list: readonly unknown[], patch: Record<string, unknown>): un
 /** Lists that may be missing from a document and still be patched by key. */
 const LISTS = ["story", "events", "checks", "readouts"];
 export const applyPatch = (doc: StemDoc, patch: Patch): StemDoc => {
+  const error = tooLarge(patch);
+  if (error) throw new Error(error);
   const base: Record<string, unknown> = { ...doc };
   for (const k of LISTS) if (isObj(patch[k]) && base[k] === undefined) base[k] = [];
   return merge(base, patch) as StemDoc;
@@ -78,4 +80,49 @@ export function print(doc: object): string {
     out.push(`${list && out.length ? "\n" : ""}  ${JSON.stringify(k)}: ${list ? `${"[{"[+!Array.isArray(v)]}\n${rows.join(",\n")}\n  ${"]}"[+!Array.isArray(v)]}` : flat(v)}`);
   }
   return `{\n${out.join(",\n")}\n}\n`;
+}
+
+/** Bound the walk before validation or merge descends into untrusted JSON. */
+export function tooLarge(value: unknown): string | undefined {
+  let left = 512_000;
+  let entries = 32_000;
+  function fits(v: unknown, depth: number): boolean {
+    if (depth > 40 || --entries < 0) return false;
+    if (typeof v === "string") left -= v.length;
+    if (left < 0) return false;
+    if (v && typeof v === "object") {
+      if (Array.isArray(v) && v.length > entries) return false;
+      for (const k in v) if (Object.hasOwn(v, k)) {
+        left -= k.length;
+        if (!fits((v as Patch)[k], depth + 1)) return false;
+      }
+    }
+    return true;
+  }
+  if (!fits(value, 0)) return "Document too large or nested too deeply";
+}
+
+export function documentLimit(doc: StemDoc): string | undefined {
+  const size = tooLarge(doc);
+  if (size) return size;
+  const nodes = doc.nodes ?? {};
+  if (Object.keys(nodes).length > 512) return "A document can have at most 512 nodes";
+  for (const node of Object.values(nodes)) {
+    let count = 1, depth = 0;
+    for (let n: typeof node | undefined = node; n; n = n.in && Object.hasOwn(nodes, n.in) ? nodes[n.in] : undefined) {
+      if (++depth > 32) return "Groups are nested too deeply or form a cycle";
+      for (const x of Object.values(n.repeat ?? {})) {
+        if (++depth > 32) return "Repeats are nested too deeply";
+        if (typeof x === "number") count *= Math.max(1, Math.round(x));
+        if (count > 12000) return "Node repeats exceed the work limit of 12000 copies";
+      }
+    }
+  }
+  for (const group of [doc.params, doc.fns, doc.vars, doc.checks, doc.events, doc.story]) {
+    if (Object.keys(group ?? {}).length > 256) return "Too many entries in a document section (maximum 256)";
+  }
+  if (Object.keys(doc.fields ?? {}).length > 8) return "Too many fields (maximum 8)";
+  let states = 0;
+  for (const s of Object.values(doc.states ?? {})) states += Math.max(1, Number(s?.count) || 1);
+  if (states > 1200) return "Too many state values (maximum 1200)";
 }

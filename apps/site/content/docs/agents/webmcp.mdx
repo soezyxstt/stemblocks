@@ -1,0 +1,40 @@
+---
+title: WebMCP
+description: Offer the tools of a block to the assistant of the browser. An experiment.
+order: 45
+group: AI agents
+---
+
+[WebMCP](https://github.com/webmachinelearning/webmcp) is a proposal: a page offers tools, and an assistant in the browser can use them. No chat of your own is needed.
+
+<Note title="This can break at any time" kind="care">
+WebMCP is a draft of a community group, and not a W3C standard. Its interface has already changed and will change again. Do not build something on it that readers need.
+</Note>
+
+```tsx title="tools-for-the-browser.tsx"
+"use client";
+import { registerStemTools } from "@stemblocks/core/agent";
+import { useEffect } from "react";
+
+/** Put it on the page once. */
+export function ToolsForTheBrowser() {
+  useEffect(() => registerStemTools(), []);
+  return null;
+}
+```
+
+It registers the [four tools](/docs/agents/page-tools), and returns a function that takes them away. In a browser without WebMCP it does nothing, so it is safe to leave it in.
+
+To offer fewer tools, pass them yourself:
+
+```ts
+import { registerStemTools, stemTools } from "@stemblocks/core/agent";
+
+const stop = registerStemTools(stemTools().filter((t) => t.name !== "stem_patch"));
+```
+
+## Try it
+
+In Chrome, turn on `chrome://flags/#enable-webmcp-testing` and start the browser again. [Chrome's page about WebMCP](https://developer.chrome.com/docs/ai/webmcp) says which versions have it, and how a site can take part in the trial.
+
+StemBlocks looks for `window.toolManager`, the name in the newest draft. If it is missing, it tries the older names `document.modelContext` and `navigator.modelContext`.

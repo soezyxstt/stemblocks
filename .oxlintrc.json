@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "react", "oxc"],
+  "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "off" },
+  "env": { "browser": true, "node": true, "es2024": true },
+  "ignorePatterns": ["**/dist/**", "**/*.d.ts"],
+  "rules": {
+    "eslint/no-unused-vars": ["warn", { "args": "none", "caughtErrors": "none", "ignoreRestSiblings": true, "varsIgnorePattern": "^_" }],
+    "eslint/no-unused-expressions": "off",
+    "unicorn/no-useless-spread": "off",
+    "react/exhaustive-deps": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off"
+  }
+}

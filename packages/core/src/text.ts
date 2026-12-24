@@ -23,7 +23,7 @@ export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
     return `${fmt(v / 10 ** p, digits, locale)}×10${[...String(p)].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")}`;
   }
   // The number of decimals follows the size, and stays put while the value moves inside it
-  const d = Math.max(0, Math.min(6, digits - 1 - Math.floor(Math.log10(Math.max(a, 10 ** (1 - digits)) * 1.0000001))));
+  const d = a === 0 ? 0 : Math.max(0, Math.min(6, digits - 1 - Math.floor(Math.log10(a * 1.0000001))));
   const key = `${locale}|${d}`;
   let f = formats.get(key);
   if (!f) formats.set(key, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: a >= 1e4 })));
@@ -31,7 +31,7 @@ export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
 }
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
-  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\bohm\b/g, "Ω").replace(/\bdegC\b/g, "°C").replace(/\bdeg\b/g, "°");
+  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bdegC\b/g, "°C").replace(/\bdeg\b/g, "°");
 export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
 
 // ------------------------------------------------------------------ rich text

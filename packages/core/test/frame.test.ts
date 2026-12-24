@@ -26,7 +26,7 @@ for (const f of readdirSync(dir)) test(`${f}: every moment lies inside the pictu
   for (let k = 0; k <= 12; k++) {
     sim.at((sim.duration * k) / 12.01);
     for (const mode of ["2d", "iso", "3d"] as Mode[]) {
-      const box = boxOf(run.items({ theme: light, coarse: true, width: frames[mode].width }), cameraOf(poseOf(b.doc.view ?? {}, mode, frames[mode]), b.doc.view?.aspect ?? 1.6));
+      const box = boxOf(run.items({ theme: light, coarse: true, width: frames[mode].width, flat: +(mode === "2d") }), cameraOf(poseOf(b.doc.view ?? {}, mode, frames[mode]), b.doc.view?.aspect ?? 1.6));
       assert.ok(Math.min(box[0], box[1]) > -0.01 && Math.max(box[2], box[3]) < 1.01, `${mode} at ${k}: ${box.map((v) => v.toFixed(3))}`);
     }
   }
@@ -64,6 +64,30 @@ test("a patch that comes while the camera moves does not stop it half way", () =
   s.show(false);
   const there = framesOf(s.block)["3d"].width;
   assert.ok(Math.abs(s.pose.width / there - 1) < 0.01, `${s.pose.width} is not ${there}`);
+});
+
+test("explode frames smoothly across k without jumping at 0.5", () => {
+  const doc = tiny({
+    nodes: {
+      a: { type: "box", at: [0, 0, 0], size: [1, 1, 1] },
+      b: { type: "box", at: [0, 1, 0], size: [1, 1, 1], explode: [0, 4, 0] },
+    },
+  } as Partial<StemDoc>);
+  const s = new Stem(doc);
+  const w0 = s.pose.width;
+  s.explode(1, 0);
+  const w1 = s.pose.width;
+  assert.ok(w1 > w0 * 1.4, `expected wider apart frame: ${w0} -> ${w1}`);
+  s.explode(0, 0);
+  let prev = s.pose.width;
+  for (let i = 1; i <= 10; i++) {
+    const k = i / 10;
+    s.explode(k, 0);
+    const expected = w0 + (w1 - w0) * k;
+    assert.ok(Math.abs(s.pose.width - expected) < 1e-6, `at k=${k}: ${s.pose.width} != ${expected}`);
+    assert.ok(s.pose.width > prev, `at k=${k}: width did not grow`);
+    prev = s.pose.width;
+  }
 });
 
 for (const f of readdirSync(dir)) test(`${f}: a tall picture comes closer and still shows all of it`, () => {

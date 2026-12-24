@@ -2,7 +2,8 @@
  * The scene: nodes with formulas in, things to draw out. A node is worked out again only when a
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
-import { compile, nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { drawPart, PARTS, route } from "./circuit.ts";
 import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
 import { colorAt, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
@@ -27,8 +28,10 @@ export type CNode = {
   id: string; type: string; raw: SceneNode; parent?: CNode; chain: CNode[]; scope: Scope;
   loops: { slot: number; count: Fn }[]; lets: { slot: number; f: Fn }[];
   p: Props; deps: number[]; keep: Keep; /** Local names whose value belongs to the copy or the point, whatever the time */ fixed: Set<number>; label?: Record<string, Part[]>; moves: boolean;
+  /** Looks different in the flat view: a circuit part, or something that only one view shows */
+  twofold: boolean; only?: "2d" | "3d";
 };
-export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** Slots of the parameters */ settings: number[] };
+export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[] };
 
 const MAX_COPIES = 12000;
 
@@ -134,7 +137,7 @@ export function compileScene(p: Program): SceneProgram {
       }
     }
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
-    if (raw.type === "stream") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
+    if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, ...rest } = raw;
     const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
     const words = (type === "label" ? text : label) as Text | undefined;
@@ -154,10 +157,12 @@ export function compileScene(p: Program): SceneProgram {
     if (type === "sweep" && !["points", "curve", "rect", "disc"].some((k) => k in raw)) err(path, "A sweep needs an outline", "Give it points, curve, rect or disc");
     if (type === "surface" && Object.keys((raw.over ?? {}) as object).length !== 2) err(`${path}.over`, "A surface runs over two variables");
     if (type === "cylinder" && !(raw.from && raw.to) && raw.h === undefined) err(path, "A cylinder needs from and to, or h");
+    if (type === "flow" && !raw.points && !raw.curve) err(path, "A flow needs points or a curve");
     if ((type === "tube" || type === "line") && !raw.points && !raw.curve) err(path, `A ${type} needs points or a curve`);
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
-    const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, moves: false };
+    const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
+    node.twofold = PARTS.has(type) || !!node.only;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -172,7 +177,7 @@ export function compileScene(p: Program): SceneProgram {
     n.moves = n.deps.some((d) => active.has(d));
     n.keep.watch(n.deps.filter((d) => !active.has(d)));
   }
-  return { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), settings: p.params.map((q) => q.slot) };
+  return { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), twofold: nodes.some((n) => n.twofold && n.type !== "group"), settings: p.params.map((q) => q.slot) };
 }
 
 // ------------------------------------------------------------------ batches
@@ -211,6 +216,8 @@ export type SceneOptions = {
   theme: Theme;
   /** 0 assembled, 1 apart */
   explode?: number;
+  /** 1 shows circuits as symbols, as the flat view does. Between 0 and 1 on the way there */
+  flat?: number;
   /** Fewer sides, for the vector painter */
   coarse?: boolean;
   /** Sheets get fewer cells, because a setting is being changed and everything is worked out again */
@@ -232,12 +239,13 @@ export class SceneRunner {
   /** Everything to draw, at the values that are in the environment now. */
   items(o: SceneOptions): Item[] {
     const e = this.sim.e;
+    e.work = 4 * LIMIT;
     const out: Item[] = [];
     const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.width}`;
     for (const node of this.s.nodes) {
-      if (node.type === "group") continue;
+      if (node.type === "group" || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
       let m = this.memo.get(node.id);
-      const own = o.draft && node.type === "surface" ? `${sig}|draft` : sig;
+      const own = o.draft && node.type === "surface" ? `${sig}|draft` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
       if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {
         m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.draw(node, e, o) };
         this.memo.set(node.id, m);
@@ -283,7 +291,7 @@ export class SceneRunner {
         m = m.slice() as M4;
         for (let i = 8; i < 11; i++) m[i] = -m[i];
       }
-      const key = `${s === look ? "" : s.rough + "," + s.metal}`;
+      const key = `${s === look ? "" : [s.rough, s.metal, s.glow, see]}|`;
       let b = batches.get(key + geoId(geo));
       if (!b) {
         b = Object.assign(new Batch(geo), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
@@ -342,7 +350,6 @@ export class SceneRunner {
     const one = (m: M4, alpha: number) => {
       if (p.range) [lo, hi] = span(p.range as Fn[], [0, 1]);
       const a = alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
-      const many = node.loops.length ? total : 1;
       switch (type) {
         case "box": {
           const s = v3(p.size).map(Math.abs) as V3;
@@ -393,6 +400,7 @@ export class SceneRunner {
             const r = h.r(e);
             const [x, y] = h.at ? [h.at[0](e), h.at[1](e)] : [0, 0];
             const n = h.count ? Math.round(h.count(e)) : 1;
+            spend(e, Math.max(0, n) * 4096);
             const R = h.ring ? h.ring(e) : 0;
             return Array.from({ length: n }, (_, k) => G.circle(x + Math.cos((k / n) * Math.PI * 2) * R, y + Math.sin((k / n) * Math.PI * 2) * R, r, round(12, 40, r)));
           });
@@ -454,6 +462,7 @@ export class SceneRunner {
             const many = Math.floor(most / few);
             [nu, nv] = nu < nv ? [few, Math.min(nv, many)] : [Math.min(nu, many), few];
           }
+          spend(e, (nu + 1) * (nv + 1) * 8);
           const pos = new Float32Array((nu + 1) * (nv + 1) * 3);
           const col = p.color ? new Float32Array(pos.length) : undefined;
           const [a0, a1, b0, b1] = [A.from(e), A.to(e), B.from(e), B.to(e)];
@@ -547,6 +556,7 @@ export class SceneRunner {
           const [s, f, r] = [(p.from as Fn)(e), (p.to as Fn)(e), (p.r as Fn)(e)];
           const n = Math.max(2, Math.ceil(Math.abs(f - s) / 0.08));
           if (!Number.isFinite(n) || Math.abs(f - s) < 1e-4) return;
+          spend(e, n * 32);
           const at = (t: number): V3 => [Math.cos(t) * r, Math.sin(t) * r, 0];
           const back = raw.arrow ? Math.sign(f - s) * Math.min(Math.abs(f - s) * 0.5, (u * 3) / r) : 0;
           measure(Array.from({ length: n + 1 }, (_, k) => apply(m, ...at(s + ((f - back - s) * k) / n))).flat(), a, (raw.width as number) ?? 2.5, toneName ?? "ink");
@@ -576,7 +586,51 @@ export class SceneRunner {
           return words(m, [0, 0, 0], alpha, "center");
         case "stream":
           return stream(m, a, alpha);
+        case "flow":
+          return flow(m, a);
+        default:
+          drawPart(type, p, raw, {
+            e, m, theme, u, sides, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0, shade: p.color ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
+            put: (geo, w, alpha_, edge, s, color, see) => put(geo, w, alpha_, edge, s, color, see),
+            line: (pts, alpha_, w, tone) => {
+              const q: number[] = [];
+              for (let k = 0; k < pts.length; k += 3) q.push(...apply(m, pts[k], pts[k + 1], pts[k + 2]));
+              line(q, alpha_, w, false, tone);
+            },
+            words: (at, side) => words(m, at, a, side),
+          });
       }
+    };
+    /** Beads along a path, as far on as `moved` says. They go back when it falls. */
+    const flow = (m: M4, a: number) => {
+      const way = p.points ? route((p.points as Fn[][]).map(v3)) : (curve(p.curve as Curve, 3) as V3[]);
+      if (raw.closed && !near(way[0], way.at(-1)!)) way.push(way[0]);
+      const [sx, sy, sz] = ["px", "py", "pz"].map((n) => node.scope.slots.get(n)!);
+      const run = (p.moved as Fn)(e);
+      const far = [0];
+      for (let k = 1; k < way.length; k++) far.push(far[k - 1] + len(sub(way[k], way[k - 1])));
+      const S = far.at(-1)!;
+      const r = p.r ? (p.r as Fn)(e) : u * 0.95;
+      const gap = p.gap ? (p.gap as Fn)(e) : r * 6;
+      if (!(S > 0) || !(r > 0) || !(gap > 0) || !Number.isFinite(S + run)) return;
+      const n = Math.max(1, Math.min(600, Math.round(S / gap)));
+      spend(e, n * 64);
+      for (let k = 0, i = 0; k < n; k++) {
+        let s = (k / n) * S + run;
+        s -= Math.floor(s / S) * S;
+        // On an open path they come out of one end and go into the other
+        let size = 2 * r * (raw.closed ? 1 : clamp(Math.min(s, S - s) / (r * 1.5), 0, 1));
+        if (s < far[i]) i = 0;
+        while (i + 2 < far.length && far[i + 1] < s) i++;
+        const w = (s - far[i]) / (far[i + 1] - far[i] || 1);
+        const q = way[i].map((v, c) => v + (way[i + 1][c] - v) * w) as V3;
+        if (p.size) {
+          [e[sx], e[sy], e[sz]] = q;
+          size *= clamp((p.size as Fn)(e), 0, 10);
+        }
+        if (size > r * 0.05) put(G.ball(sides(10, 18)), mul(m, compose(q, [0, 0, 0], [size, size, size])), a, 0, painted, theme.tones[toneName ?? "current"]);
+      }
+      words(m, way[way.length >> 1], a);
     };
     const stream = (m: M4, a: number, alpha: number) => {
       const [sx, sy, sz] = ["px", "py", "pz"].map((n) => node.scope.slots.get(n)!);
@@ -611,6 +665,7 @@ export class SceneRunner {
       line(pts.flat(), a * (raw.beads ? 0.45 : 1), (raw.width as number) ?? 1.5, false, toneName ?? "field", col);
       const beads = (raw.beads as number) ?? 0;
       if (!beads || pts.length < 3) return;
+      spend(e, Math.max(0, beads) * 64);
       const whole = (pts.length - 1) * h;
       const r = p.r ? (p.r as Fn)(e) : u * 0.7;
       const run = (p.speed ? (p.speed as Fn)(e) : 1) * e[this.sim.p.t];
@@ -626,14 +681,12 @@ export class SceneRunner {
       }
     };
 
-    let total = 1;
     if (type === "trail") this.trail(node, e, o, line);
     else {
       const k = o.explode ?? 0;
-      total = node.loops.reduce((n, l) => n * Math.max(0, Math.round(l.count(e))), 1);
       eachCopy(node, e, k, (m, alpha) => {
-        if (++copies > MAX_COPIES) return false;
-        one(m, alpha);
+        if (++copies > MAX_COPIES) throw new ExprError("Node repeats exceed the work limit of 12000 copies", 0);
+        one(m, node.only ? alpha * (node.only === "2d" ? (o.flat ?? 0) : 1 - (o.flat ?? 0)) : alpha);
       });
     }
     const cut = [...node.chain].reverse().find((n) => n.p.cut)?.p.cut as { at: Fn[]; normal: Fn[] } | undefined;
@@ -646,12 +699,14 @@ export class SceneRunner {
     return out;
   }
 
-  /** Where a point of a node is, for its first copy. */
+  /** Where a point of a node is, for its first copy. What lies between two ends is in their middle. */
   placeOf(id: string, local?: readonly Fn[]): V3 | null {
     const node = this.s.byId.get(id);
     let out: V3 | null = null;
     if (node) eachCopy(node, this.sim.e, 0, (m) => {
-      out = apply(m, ...((local ? local.map((f) => f(this.sim.e)) : [0, 0, 0]) as V3));
+      const { from, to } = node.p as { from?: Fn[]; to?: Fn[] };
+      const { e } = this.sim;
+      out = apply(m, ...((local ? local.map((f) => f(e)) : from?.length === 3 && to?.length === 3 ? from.map((f, i) => (f(e) + to[i](e)) / 2) : [0, 0, 0]) as V3));
       return false;
     });
     return out;
@@ -729,7 +784,9 @@ function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number
     const { p } = c;
     const loop = (k: number, own_: number) => {
       if (k < c.loops.length) {
-        const n = Math.min(MAX_COPIES, Math.round(c.loops[k].count(e)));
+        const n = Math.round(c.loops[k].count(e));
+        if (!Number.isSafeInteger(n) || n > MAX_COPIES) throw new ExprError("Node repeats exceed the work limit of 12000 copies", 0);
+        spend(e, Math.max(0, n) * 32);
         for (let i = 0; i < n && going; i++) {
           e[c.loops[k].slot] = i;
           loop(k + 1, own_ * n + i);

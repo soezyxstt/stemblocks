@@ -1,0 +1,122 @@
+/*
+ * The page of the project: neutral grey, so that copper and the colours of the models stand out on it.
+ * A copper underline marks words that move a figure. A copper button is the main action of the page.
+ * Space is in steps of 4 px (0.25rem). Words are in B612, drawn for the screens of a cockpit.
+ */
+@layer ui-sdk, base, components, site;
+
+@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url("@fontsource/b612/files/b612-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url("@fontsource/b612/files/b612-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 400; font-style: italic; font-display: swap; src: url("@fontsource/b612/files/b612-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+/* As wide as B612, so lines do not break in another place when the font arrives */
+@font-face { font-family: "B612 wait"; src: local("Arial"), local("Liberation Sans"); size-adjust: 111%; ascent-override: 88%; descent-override: 23%; }
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --background: light-dark(#f6f6f6, #1b1b1c);
+    --foreground: light-dark(#1c1c1e, #f1f1f1);
+    --muted-foreground: light-dark(#5a5a5e, #b0b0b4);
+    --border: light-dark(#d2d2d4, #464649);
+    --muted: light-dark(#e8e8e9, #2d2d2f);
+    --raised: light-dark(#ffffff, #242425);
+    --primary: light-dark(#b93f17, #ff9361);
+    --primary-foreground: light-dark(#ffffff, #201007);
+    --ring: var(--foreground);
+    --radius: 0.375rem;
+    /* Words that move a figure may stand outside its block */
+    --stem-ring: var(--ring);
+    --stem-touch: light-dark(#c4491b, #ff9361);
+    --wrong: light-dark(#a93112, #ff9d7c);
+
+    /* Code: steel, patina and brass on the grey of a filled box */
+    --code-key: light-dark(#255a86, #8fbfe3);
+    --code-string: light-dark(#14655a, #7cc9b8);
+    --code-number: light-dark(#7d5200, #dcb765);
+    --code-word: light-dark(#74406e, #d3a3cc);
+    --code-name: light-dark(#1c1c1e, #f7f7f7);
+    --code-soft: light-dark(#5c5c60, #a8a8ac);
+    --code-add: light-dark(#d3e4dc, #25433b);
+    --code-del: light-dark(#f0d9cf, #4c322a);
+    --code-hl: light-dark(#d6d6d8, #3e3e41);
+
+    /* Motion: things that answer a hand are quick, things that move in space take their time */
+    --quick: 0.14s;
+    --step: 0.26s;
+    --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --both: cubic-bezier(0.6, 0, 0.25, 1);
+
+    --edge: clamp(1rem, 4vw, 4rem);
+    --gap: clamp(1.5rem, 4vw, 4rem);
+    --rest: clamp(5rem, 11vw, 11rem);
+    --bar: 3.5rem;
+    font: 400 1rem/1.6 "B612", "B612 wait", system-ui, sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--bar) + 1.5rem);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  *, ::before, ::after { box-sizing: border-box; }
+  body { margin: 0; overflow-x: clip; }
+  :is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, fieldset) { margin: 0; }
+  :is(p, li, small, figcaption, dd) { text-wrap: pretty; }
+  :is(h1, h2, h3) { text-wrap: balance; }
+  h1 { font-size: clamp(2.25rem, 1.5rem + 3vw, 4.25rem); font-weight: 400; line-height: 1.05; letter-spacing: -0.035em; }
+  h2 { font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.75rem); font-weight: 400; line-height: 1.12; letter-spacing: -0.028em; }
+  h3 { font-size: 1.0625rem; line-height: 1.35; }
+  a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  img { display: block; max-width: 100%; height: auto; }
+  button { font: inherit; color: inherit; }
+  :is(a, button, textarea, input, summary, pre, select, [tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 3px; }
+  main:focus { outline: none; }
+  code, pre, textarea, kbd { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  ::selection { background: light-dark(#cfcfd1, #4b4b4e); }
+  ::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.6, 0, 0.25, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+  /* A new theme comes in behind a moving edge, so neither picture may fade */
+  [data-turning]::view-transition-old(root), [data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+}
+
+@layer site {
+  main { display: block; min-height: 80vh; }
+  .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .skip { position: fixed; z-index: 60; top: 0.5rem; left: 0.5rem; padding: 0.5rem 1rem; background: var(--foreground); color: var(--background); border-radius: var(--radius); translate: 0 -200%; }
+  .skip:focus { translate: 0; }
+  .page { padding: clamp(2rem, 5vw, 4.5rem) var(--edge) var(--rest); }
+  .page-head { display: grid; gap: 1rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+  .page-head > p { max-width: 58ch; font-size: 1.125rem; color: var(--muted-foreground); }
+
+  /* Buttons of the page itself */
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.125rem; border: 0; border-radius: var(--radius);
+    background: var(--muted); color: var(--foreground); font-size: 0.9375rem; line-height: 1.25; text-decoration: none; cursor: pointer; transition: background var(--quick), scale var(--quick);
+  }
+  .button:hover { background: var(--border); }
+  .button:active { scale: 0.97; }
+  .button.main { background: var(--primary); color: var(--primary-foreground); }
+  .button.main:hover { background: color-mix(in oklab, var(--primary) 84%, var(--background)); }
+  .button.quiet { background: transparent; }
+  .button.quiet:hover { background: var(--muted); }
+  .button:disabled { opacity: 0.4; cursor: default; }
+  .button .icon { margin-left: -0.125rem; }
+  .icon { width: 1.125rem; height: 1.125rem; flex: none; }
+}
+@layer site {
+  .still { position: relative; display: block; overflow: hidden; }
+  .still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  :root:not([data-theme="dark"]) .still [data-on="dark"], [data-theme="dark"] .still [data-on="light"] { display: none; }
+}
+@layer site {
+  .ways { list-style: none; padding: 0; }
+  .ways li { border-top: 1px solid var(--border); }
+  .ways a { display: block; padding: 0.875rem 0; font-size: 1.375rem; letter-spacing: -0.015em; text-decoration-color: transparent; }
+  .ways a:hover { text-decoration-color: currentColor; }
+}

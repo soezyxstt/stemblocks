@@ -1,0 +1,142 @@
+---
+title: A chat with a model
+description: A full example with the AI SDK. The assistant moves the block while it explains.
+order: 42
+group: AI agents
+---
+
+This example puts a chat next to a block. The reader asks "What if the resistor is twice as large?". The assistant calculates it, moves the slider, and links to the moment in its answer.
+
+It uses [Next.js](/docs/next), version 7 of the [AI SDK](https://ai-sdk.dev), and Claude. The AI SDK has providers for other models too: change the import and the model in the route.
+
+<Steps>
+<Step title="Install">
+
+Install [StemBlocks](/docs/installation) first. Then:
+
+```sh pm
+pnpm add ai @ai-sdk/react @ai-sdk/anthropic react-markdown
+```
+
+Put your key in the variable `ANTHROPIC_API_KEY` of the server. It must never reach the browser.
+
+</Step>
+<Step title="Send the question to the model">
+
+The model runs on the server, and the block is in the browser. So the route only **names** the tools. It does not give them an `execute`.
+
+```ts title="app/api/chat/route.ts" {15-17}
+import { anthropic } from "@ai-sdk/anthropic";
+import { stemTools } from "@stemblocks/core/agent";
+import { convertToModelMessages, createUIMessageStreamResponse, jsonSchema, streamText, tool, toUIMessageStream, type UIMessage } from "ai";
+
+const system = `You help a student with the physics block on this page.
+Read the moment first. Take every number from stem_compute.
+Show what you explain with stem_control. Keep answers under 100 words.
+Link to moments as the tools give them: [words](stem:block-id?t=2.4).`;
+
+export async function POST(request: Request) {
+  const { messages }: { messages: UIMessage[] } = await request.json();
+  const result = streamText({
+    model: anthropic("claude-opus-5-6"),
+    system,
+    tools: Object.fromEntries(
+      stemTools().map((t) => [t.name, tool({ description: t.description, inputSchema: jsonSchema<Record<string, unknown>>(t.inputSchema) })]),
+    ),
+    messages: await convertToModelMessages(messages),
+  });
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+}
+```
+
+</Step>
+<Step title="Run the tools in the browser">
+
+`onToolCall` runs the tool on the block and sends the text back. `sendAutomaticallyWhen` then lets the model go on.
+
+```tsx title="app/chat.tsx" {14-23}
+"use client";
+import { useChat } from "@ai-sdk/react";
+import { stemTools } from "@stemblocks/core/agent";
+import { StemLink } from "@stemblocks/react";
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
+import { useState } from "react";
+import Markdown, { defaultUrlTransform } from "react-markdown";
+
+export function Chat() {
+  const [text, setText] = useState("");
+  const { messages, sendMessage, addToolOutput, status, error } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    async onToolCall({ toolCall }) {
+      if (toolCall.dynamic) return;
+      const { toolName: tool, toolCallId, input } = toolCall;
+      try {
+        const output = await stemTools().find((t) => t.name === tool)!.execute(input as Record<string, unknown>);
+        void addToolOutput({ tool, toolCallId, output });
+      } catch (e) {
+        void addToolOutput({ tool, toolCallId, state: "output-error", errorText: String(e) });
+      }
+    },
+  });
+
+  return (
+    <section aria-label="Assistant">
+      <div aria-live="polite">
+        {messages.map((m) => (
+          <div key={m.id}>
+            <strong>{m.role === "user" ? "You" : "Assistant"}</strong>
+            {m.parts.map((p, i) =>
+              p.type === "text" ? (
+                <Markdown key={i} components={{ a: StemLink }} urlTransform={(u) => (u.startsWith("stem:") ? u : defaultUrlTransform(u))}>
+                  {p.text}
+                </Markdown>
+              ) : null,
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p role="alert">The assistant could not answer. Try again.</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          void sendMessage({ text });
+          setText("");
+        }}
+      >
+        <input aria-label="Your question" value={text} onChange={(e) => setText(e.target.value)} />
+        <button disabled={status !== "ready"}>Ask</button>
+      </form>
+    </section>
+  );
+}
+```
+
+</Step>
+<Step title="Put them on a page">
+
+```tsx title="app/page.tsx"
+import doc from "@stemblocks/blocks/rc-circuit.json";
+import { StemBlock } from "@stemblocks/react";
+import { Chat } from "./chat";
+
+export default function Page() {
+  return (
+    <main>
+      <StemBlock doc={doc} />
+      <Chat />
+    </main>
+  );
+}
+```
+
+</Step>
+</Steps>
+
+## Before real readers use it
+
+- **Protect the route.** Anyone who finds it can spend your money. Ask for a login, and limit how often a person can call it.
+- **Limit the steps.** A model can call tools again and again. Count the tool calls in `sendAutomaticallyWhen`, and stop after ten or so.
+- **Leave out `stem_patch`** if the assistant should explain, but not edit. Do it in the route and in the browser.
+- **Do not trust the document** if a stranger wrote it. Its text reaches the model. See [Safety of untrusted documents](/docs/agents/untrusted).

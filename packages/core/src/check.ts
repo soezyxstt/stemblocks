@@ -4,11 +4,11 @@
  */
 import { compileBlock, compiled, type Block } from "./block.ts";
 import { cameraOf, poseOf } from "./camera.ts";
-import { parse, rand } from "./expr.ts";
+import { ExprError, finish, parse, rand } from "./expr.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
-import { Sim, snapped, tryCompile, varOf } from "./model.ts";
-import { boxOf, framesOf, wordBox } from "./frame.ts";
+import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
+import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { SceneRunner, type LabelItem } from "./scene.ts";
 import { pick } from "./text.ts";
 import type { Issue, StemDoc } from "./types.ts";
@@ -17,12 +17,49 @@ import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./uni
 export type Report = { ok: boolean; issues: Issue[]; /** Physics that was tested */ laws: { about: string; settings: number; worst: number }[] };
 
 export function check(input: unknown): Report {
-  const b = compileBlock(input as StemDoc);
+  const report = finish(review(input, true));
+  if (input && typeof input === "object") reports.set(input as StemDoc, report);
+  return report;
+}
+
+function* review(input: unknown, full: boolean, block?: Block): Generator<void, Report> {
+  try {
+    return yield* inspect(input, full, block);
+  } catch (e) {
+    if (!(e instanceof ExprError)) throw e;
+    return { ok: false, issues: [{ level: "error", path: "", message: e.message }], laws: [] };
+  }
+}
+
+/** Yield between small batches of solver steps, samples and drawings. */
+export async function checkAsync(input: unknown): Promise<Report> {
+  const report = await sliced(review(input, true));
+  if (input && typeof input === "object") reports.set(input as StemDoc, report);
+  return report;
+}
+
+async function sliced(steps: Generator<void, Report>): Promise<Report> {
+  let start = performance.now();
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+    if (performance.now() - start >= 5) {
+      await new Promise<void>((done) => setTimeout(done, 0));
+      start = performance.now();
+    }
+  }
+}
+
+function* inspect(input: unknown, full: boolean, block?: Block): Generator<void, Report> {
+  const b = block ?? compileBlock(input as StemDoc);
+  yield;
   if (!compiled(b)) return { ok: false, issues: b.issues, laws: [] };
   const issues = [...b.issues];
   units(b, issues);
-  const laws = physics(b, issues);
-  composition(b, issues);
+  yield;
+  yield* frameSteps(b);
+  const laws = full ? yield* physics(b, issues) : [];
+  yield* composition(b, issues);
   const seen = new Set<string>();
   const once = issues.filter((i) => !seen.has(i.path + i.message) && seen.add(i.path + i.message));
   return { ok: !once.some((i) => i.level === "error"), issues: once, laws };
@@ -45,7 +82,9 @@ function units(b: Block, out: Issue[]) {
   for (const [n, s] of Object.entries(doc.states ?? {})) declare(n, s.unit, `states.${n}`);
   for (const [n, f] of Object.entries(doc.fields ?? {})) declare(n, f.unit, `fields.${n}`);
   for (const [n, v] of Object.entries(doc.vars ?? {})) if (varOf(v).unit !== undefined) declare(n, varOf(v).unit, `vars.${n}`);
+  let calls = 0;
   const fn = (name: string) => {
+    if (++calls > 50000) throw new ExprError("Unit checks exceed the work limit", 0);
     const d = doc.fns?.[name];
     // A field gives its own unit; its slope and its parts take any
     const r = !d && b.program.scope.fns.get(name);
@@ -106,12 +145,16 @@ function units(b: Block, out: Issue[]) {
 /** The defaults, both ends of every slider, every option, and settings from all over the range. */
 export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
   const ps = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden);
+  if (ps.reduce((n, [, p]) => n + (p.options?.length ?? 2), 0) > 1024) throw new ExprError("Too many settings to check", 0);
   const base = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
   const out = [base];
   for (const [n, p] of ps) for (const v of p.options ? p.options.map((o) => o.value) : [p.min!, p.max!]) if (v !== p.value) out.push({ ...base, [n]: v });
   // What the story shows has to be right as well
   const told = { ...base };
-  for (const b of doc.story ?? []) if (b.set) out.push({ ...Object.assign(told, b.set) });
+  for (const b of doc.story ?? []) {
+    if (b.set) out.push({ ...Object.assign(told, b.set) });
+    if (b.ask?.set) out.push({ ...told, ...b.ask.set });
+  }
   if (ps.length > 1) {
     for (let i = 0; i < extra; i++) {
       out.push({ ...base, ...Object.fromEntries(ps.map(([n, p], k) => [n, p.options ? p.options[Math.floor(rand(i, k) * p.options.length)].value : snapped(p, p.min! + rand(i, k) * (p.max! - p.min!))])) });
@@ -122,7 +165,7 @@ export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
 }
 const show = (doc: StemDoc, s: Record<string, number>) => Object.entries(s).filter(([k]) => !doc.params![k].hidden).map(([k, v]) => `${k} = ${+v.toPrecision(4)}`).join(", ") || "the defaults";
 
-function physics(b: Block, out: Issue[]): Report["laws"] {
+function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   const { doc, program: p } = b;
   const issues: Issue[] = [];
   const checks = (doc.checks ?? []).map((raw, i) => ({
@@ -141,15 +184,19 @@ function physics(b: Block, out: Issue[]): Report["laws"] {
   // A law under a condition gets runs of its own, with that condition on
   const held = [...new Set(checks.map((c) => JSON.stringify(c.raw.with ?? {})))].filter((w) => w !== "{}");
   const every = settings(doc).map((s) => ({ s, w: "{}" }));
+  if (every.length * (held.length + 1) > 1024) throw new ExprError("Too many combinations of settings to check", 0);
   for (const w of held) for (const { s } of every.filter((x) => x.w === "{}")) every.push({ s: { ...s, ...JSON.parse(w) }, w });
-  every.forEach(({ s, w }, k) => {
+  for (const [k, { s, w }] of every.entries()) {
+    yield;
     for (const n in s) sim.set(n, s[n]);
+    yield* sim.prepare();
     sim.at(0);
-    doc.fields && Object.keys(doc.fields).forEach((n, i) => {
+    for (const [i, n] of Object.keys(doc.fields ?? {}).entries()) {
       const f = sim.fields[i];
       if (f.lost) {
         if (!bad.has(n)) out.push({ level: "error", path: `fields.${n}`, message: "The wave would cross the line too many times to be solved", hint: `Shorten time.duration, or lower the speed c. With ${show(doc, s)}` });
-        return void bad.add(n);
+        bad.add(n);
+        continue;
       }
       if (f.rough && !bad.has(`rough:${n}`)) {
         bad.add(`rough:${n}`);
@@ -160,18 +207,28 @@ function physics(b: Block, out: Issue[]): Report["laws"] {
         bad.add(`wall:${n}`);
         out.push({ level: "warning", path: `fields.${n}.over`, message: `The wave reaches the end of the line at t = ${+hit.toPrecision(3)} and comes back from it`, hint: `Make the line longer, or the run shorter. With ${show(doc, s)}` });
       }
-      if (bad.has(n) || f.data.every((d) => d.every(Number.isFinite))) return;
+      if (bad.has(n)) continue;
+      let finite = true;
+      for (const d of f.data) {
+        yield;
+        for (let j = 0; j < d.length; j++) if (!Number.isFinite(d[j])) {
+          finite = false;
+          break;
+        }
+      }
+      if (finite) continue;
       bad.add(n);
       out.push({ level: "error", path: `fields.${n}`, message: "Its values run away or are not numbers", hint: `With ${show(doc, s)}` });
-    });
+    }
     if (sim.run?.trouble && !bad.has("run")) {
       bad.add("run");
       out.push({ level: "error", path: "states", message: `The equations cannot be solved: ${sim.run.trouble}`, hint: `With ${show(doc, s)}` });
-      return;
+      continue;
     }
     const first = checks.map(() => NaN);
     const size = checks.map(() => 0);
     for (const t of times) {
+      yield;
       sim.at(t);
       for (const v of [...p.vars, ...p.states]) {
         if (Number.isFinite(sim.e[v.slot]) || bad.has(v.name)) continue;
@@ -212,10 +269,11 @@ function physics(b: Block, out: Issue[]): Report["laws"] {
     }
     for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
     // The scene only at a few moments, it is the slowest part
-    if (k > 18) return;
+    if (k > 18) continue;
     for (const t of T ? [0, T * 0.37] : [0]) {
+      yield;
       sim.at(t);
-      const items = run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width });
+      const items = (b.scene.twofold ? [0, 1] : [0]).flatMap((flat) => run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width, flat }));
       const drawn = new Set(items.map((i) => i.node));
       const n = items.reduce((q, i) => q + (i.t === "mesh" ? i.n : 0), 0);
       if (n > 6000 && !bad.has("many")) {
@@ -230,7 +288,7 @@ function physics(b: Block, out: Issue[]): Report["laws"] {
       }
       drawn.forEach((d) => bad.add(`drawn:${d}`));
     }
-  });
+  }
   for (const n of b.scene.nodes) {
     if (n.type === "group" || n.type === "trail" || bad.has(`drawn:${n.id}`)) continue;
     out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings that were tried", hint: "Its size, opacity or `show` may be 0" });
@@ -253,10 +311,11 @@ function touches(f: Solved): number | null {
 // ------------------------------------------------------------------ composition
 
 /** Is the scene in the picture, large enough, and can the words be read? */
-function composition(b: Block, out: Issue[]) {
+function* composition(b: Block, out: Issue[]) {
   const { doc } = b;
   const sim = new Sim(b.program);
   const run = new SceneRunner(b.scene, sim);
+  yield* sim.prepare();
   const view = doc.view ?? {};
   const aspect = view.aspect ?? 1.6;
   const modes = view.modes ?? [view.mode ?? "3d"];
@@ -267,8 +326,9 @@ function composition(b: Block, out: Issue[]) {
     const { width } = framesOf(b)[mode];
     const pose = poseOf(view, mode, framesOf(b)[mode]);
     for (const t of T ? [0, T * 0.21, T * 0.55] : [0]) {
+      yield;
       sim.at(t);
-      const items = run.items({ theme: light, coarse: true, width });
+      const items = run.items({ theme: light, coarse: true, width, flat: +(mode === "2d") });
       const cam = cameraOf(pose, aspect);
       const box = boxOf(items, cam);
       if (Number.isFinite(box[0]) && !said.has("size")) {
@@ -303,4 +363,41 @@ function composition(b: Block, out: Issue[]) {
   // Someone who cannot see the picture depends on these
   if (pick(doc.about).length < 30) out.push({ level: "warning", path: "about", message: "Says little", hint: "Screen readers read this instead of the picture" });
   if (!doc.checks?.length) out.push({ level: "warning", path: "checks", message: "No physics is checked", hint: "State a law that must hold for every setting, such as conservation of energy or a balance of forces" });
+}
+
+// Ignore prose only at known positions. A model may have a variable named "label".
+function inputs(d: StemDoc) {
+  const values = (rows?: object) => Object.entries(rows ?? {}).map(([name, v]) => {
+    if (!v || typeof v !== "object") return [name, v];
+    const { about, label, tex, options, ...rest } = v;
+    return [name, rest, options?.map((o: { value: number }) => o.value)];
+  });
+  return JSON.stringify([values({ time: d.time }), values(d.params), values(d.vars), values(d.states), values(d.fields),
+    values(d.fns), values(d.events), values(d.checks), d.story?.flatMap((b) => [b.set, b.ask?.set]).filter(Boolean),
+    Object.entries(d.nodes).map(([id, { about, label, text, ...node }]) => [id, node])]);
+}
+
+const reports = new WeakMap<StemDoc, Report>();
+const partial = new WeakMap<StemDoc, Report>();
+
+/** Check an edit against the same tests on the original. Existing faults may be fixed in stages. */
+export async function checkEdit(previous: Block, block: Block): Promise<Issue[]> {
+  const was = previous.doc, next = block.doc;
+  const full = inputs(was) !== inputs(next);
+  if (!full) reuseSolutions(previous.program, block.program);
+  await new Promise<void>((done) => setTimeout(done, 0));
+  const report = await sliced(review(next, full, block));
+  const cache = full ? reports : partial;
+  cache.set(next, report);
+  if (report.ok) {
+    if (!full && reports.get(was)?.ok) reports.set(next, report);
+    return report.issues;
+  }
+  let before = reports.get(was) ?? cache.get(was);
+  if (!before) {
+    before = await sliced(review(was, full));
+    cache.set(was, before);
+  }
+  const old = new Set(before.issues.map((i) => JSON.stringify(i)));
+  return report.issues.filter((i) => i.level !== "error" || !i.path || !old.has(JSON.stringify(i)));
 }

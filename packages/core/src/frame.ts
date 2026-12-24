@@ -4,7 +4,7 @@
  */
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera, type Pose } from "./camera.ts";
-import type { Env } from "./expr.ts";
+import { finish, type Env } from "./expr.ts";
 import { light } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
@@ -138,6 +138,9 @@ const known = new WeakMap<Block, Map<string, Record<Mode, Frame>>>();
  * instead of two supports, a longer rod), so each combination of settings has its own.
  */
 export function framesOf(b: Block, apart = false, params: Readonly<Record<string, number>> = {}): Record<Mode, Frame> {
+  return finish(frameSteps(b, apart, params));
+}
+export function* frameSteps(b: Block, apart = false, params: Readonly<Record<string, number>> = {}): Generator<void, Record<Mode, Frame>> {
   const boom = apart && b.scene.explodes;
   const picks = Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, params[n] ?? p.value] as const);
   const key = `${boom}|${picks.map((p) => p[1]).join()}`;
@@ -146,7 +149,7 @@ export function framesOf(b: Block, apart = false, params: Readonly<Record<string
   let f = map.get(key);
   if (!f) {
     if (map.size > 30) map.delete(map.keys().next().value!);
-    map.set(key, (f = measure(b, boom, picks)));
+    map.set(key, (f = yield* measure(b, boom, picks)));
   }
   return f;
 }
@@ -155,37 +158,44 @@ export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
 // Uneven, so that a part that turns is not always met on the same side
 const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
-function measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[]): Record<Mode, Frame> {
+function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[]): Generator<void, Record<Mode, Frame>> {
   const view = b.doc.view ?? {};
   const own = { center: view.center as V3, width: view.width!, span: 1 };
   if (view.center && view.width) return { "2d": own, iso: own, "3d": own };
   const sim = new Sim(b.program);
   for (const [n, v] of picks) sim.set(n, v);
+  yield* sim.prepare();
   const run = new SceneRunner(b.scene, sim);
   const aspect = view.aspect ?? 1.6;
   const poses = MODES.map((mode) => poseOf(view, mode));
-  let hull!: Hull;
-  let words: { l: LabelItem; s: string }[] = [];
+  /** What the flat view shows can be another picture than the rest */
+  const looks = b.scene.twofold ? [0, 1] : [0];
+  let hulls: Hull[] = [];
+  let words: { l: LabelItem; s: string }[][] = [];
   let width = 6;
   const start = () => {
-    hull = new Hull(poses.map((p) => cameraOf(p, aspect)));
-    words = [];
+    hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
+    words = looks.map(() => []);
   };
   const look = (s: number) => {
     sim.at(sim.duration * s);
-    const items = run.items({ theme: light, coarse: true, width, explode: +apart });
-    hull.add(items);
-    for (const l of items) if (l.t === "label" && l.alpha > 0.3) words.push({ l, s: plain(l.text, l.values ?? sim.e) });
+    for (const flat of looks) {
+      const items = run.items({ theme: light, coarse: true, width, explode: +apart, flat });
+      hulls[flat].add(items);
+      for (const l of items) if (l.t === "label" && l.alpha > 0.3) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
+    }
   };
   const fit = (first: Pose, flat: boolean): Frame => {
-    const { lo, hi, points } = hull;
+    const look = flat ? hulls.length - 1 : 0;
+    const { lo, hi, points } = hulls[look];
+    if (!Number.isFinite(lo[0])) return NOWHERE;
     const pose = { ...first, center: view.center ? ([...view.center] as V3) : (lo.map((v, i) => (v + hi[i]) / 2) as V3), width: view.width ?? Math.hypot(...lo.map((v, i) => hi[i] - v)) };
     let box!: Box;
     for (let k = 0; k < 7; k++) {
       const cam = cameraOf(pose, aspect);
       box = empty();
       for (let i = 0; i < points.length; i += 3) grow(box, project(cam, points[i], points[i + 1], points[i + 2]));
-      for (const { l, s } of words) {
+      for (const { l, s } of words[look]) {
         const w = place(l, s, cam);
         grow(box, w);
         grow(box, [w[2], w[3]]);
@@ -203,8 +213,9 @@ function measure(b: Block, apart: boolean, picks: readonly (readonly [string, nu
   };
   start();
   look(0);
+  yield;
   // Arrows and gaps that have no size of their own follow the width of the picture
-  if (Number.isFinite(hull.lo[0])) {
+  if (Number.isFinite(hulls[0].lo[0])) {
     const rough = fit(poses[2], false).width;
     if (Math.abs(rough / width - 1) > 0.3) {
       width = rough;
@@ -212,8 +223,10 @@ function measure(b: Block, apart: boolean, picks: readonly (readonly [string, nu
       look(0);
     }
   }
-  if (sim.duration && !apart) MOMENTS.slice(1).forEach(look);
-  if (!Number.isFinite(hull.lo[0])) return { "2d": NOWHERE, iso: NOWHERE, "3d": NOWHERE };
+  if (sim.duration && !apart) for (const t of MOMENTS.slice(1)) {
+    yield;
+    look(t);
+  }
   return Object.fromEntries(MODES.map((mode, i) => [mode, fit(poses[i], mode === "2d")])) as Record<Mode, Frame>;
 }
 const NOWHERE: Frame = { center: [0, 0, 0], width: 6, span: 1 };

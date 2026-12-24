@@ -75,10 +75,20 @@ export type Plot = {
 };
 export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number };
 export type Equation = { tex: string; about?: Text };
+/** A question that comes before a beat runs. */
+export type BeatAsk = {
+  question: Text;
+  options: { text: Text; reply: Text; right?: boolean }[];
+  /** Parameters while the question waits */
+  set?: Record<string, number>;
+};
 export type Beat = {
   id: string;
   title: Text;
   say: Text;
+  ask?: BeatAsk;
+  /** Plots, equations, parameters and readouts that stand beside the scene during this beat */
+  show?: string[];
   set?: Record<string, number>;
   at?: number;
   until?: number;

@@ -1,7 +1,7 @@
 "use client";
-import { fmt, infoOf, inLocale, math, parseCite, partText, withUnit, type Part, type Stem } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, parseCite, partText, plain, withUnit, type Answer, type CAsk, type Part, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { Fragment, useMemo, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Icon } from "./icons.tsx";
 
@@ -36,12 +36,12 @@ function LivePart({ p }: { p: Part & { t: "value" } }) {
 /** Points at a part of the scene, or at a name in the model. The rest steps back while it is pointed at. */
 export function StemRef({ to, of, children, ...props }: { to: string; of?: string } & ComponentProps<"button">) {
   const stem = useStem(of as string);
-  const snap = useMaybeSnap(stem);
+  const marked = useMaybeSnap(stem, (s) => s.selected === to);
   const on = () => stem && light(stem, to);
   const off = () => stem && unlight(stem);
   return (
-    <button type="button" data-slot="stem-ref" data-on={snap?.selected === to || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && on()} onPointerLeave={off} onFocus={on} onBlur={off}
-      onClick={() => stem?.select(snap?.selected === to || !stem.block.doc.nodes[to] ? null : to)} {...props}>
+    <button type="button" data-slot="stem-ref" data-on={marked || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && on()} onPointerLeave={off} onFocus={on} onBlur={off}
+      onClick={() => stem?.select(marked || !stem.block.doc.nodes[to] ? null : to)} {...props}>
       {children}
     </button>
   );
@@ -65,12 +65,11 @@ export function unlight(stem: Stem): void {
   stem.focus(was);
 }
 
-/** Text with live values, maths and pointers, as `say` and `about` have it. */
-export function Rich({ parts, still = false }: { parts: readonly Part[]; still?: boolean }): ReactNode {
-  const { stem } = useBlock();
+/** Text with live values, maths and pointers, as `say` and `about` have it. In a button, `flat` leaves the pointers as words. */
+export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: boolean }): ReactNode {
   return parts.map((p, i) => (
     <Fragment key={i}>
-      {p.t === "text" ? p.s : p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.t === "ref" ? still ? p.s : <StemRef to={p.to}>{p.s}</StemRef> : still ? partText(p, stem.env, stem.locale) : <LivePart p={p} />}
+      {p.t === "text" ? p.s : p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.t === "ref" ? flat ? p.s : <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />}
     </Fragment>
   ));
 }
@@ -87,44 +86,127 @@ export function StemLink({ href = "", children, onClick, ...props }: ComponentPr
     onClick?.(e);
     e.preventDefault();
     if (!stem || !stem.go(cite)) return;
+    // Beside a figure without its story the text itself says what to see
+    if (!tellers.get(stem)) stem.answer("skipped");
     const el = document.querySelector(`[data-stem="${CSS.escape(cite.id)}"]`);
     if (el && !stem.visible) el.scrollIntoView({ block: "start", behavior: stem.calm ? "auto" : "smooth" });
   };
   return <a data-slot="stem-link" href={`#${cite.id}`} data-missing={!stem || undefined} onClick={go} {...props}>{children}</a>;
 }
 
+/** How many stories are on the page for a block. Without one nobody can answer its questions. */
+const tellers = new WeakMap<Stem, number>();
+
 /** The words of the block: what it shows, the beat of the story, or the part that was picked. */
 export function StemStory(props: ComponentProps<"div">) {
   const { stem, words, onAsk } = useBlock();
-  const snap = useSnap(stem);
+  useSnap(stem, (s) => s.version);
+  const picked = useSnap(stem, (s) => s.selected);
+  const beat = useSnap(stem, (s) => s.beat);
+  const waits = useSnap(stem, () => !!stem.asking);
+  const chosen = useSnap(stem, (s) => (beat === null ? undefined : s.answers[beat]));
   const { block, beats } = stem;
-  const at = beats.findIndex((b) => b.id === snap.beat);
-  const part = snap.selected ? block.doc.nodes[snap.selected] : undefined;
-  const about = part && partAbout(stem, snap.selected!);
-  const now = part ? "part" : at >= 0 ? beats[at].id : "";
-  const panel = (key: string, body: ReactNode) => (
-    <div key={key} data-slot="stem-panel" data-now={now === key || undefined} aria-hidden={now !== key || undefined} inert={now !== key}>{body}</div>
+  const at = beats.findIndex((b) => b.id === beat);
+  const now = at < 0 ? undefined : block.say[at];
+  const part = picked ? block.doc.nodes[picked] : undefined;
+  const about = part && partAbout(stem, picked!);
+  const text = (w: Parameters<typeof inLocale>[0]) => plain(inLocale(w, stem.locale), stem.env, stem.locale);
+  const reply = now?.ask && typeof chosen === "number" ? now.ask.options[chosen] : undefined;
+
+  useEffect(() => {
+    tellers.set(stem, (tellers.get(stem) ?? 0) + 1);
+    return () => void tellers.set(stem, tellers.get(stem)! - 1);
+  }, [stem]);
+  // A button that goes away hands the focus to the one that takes its place
+  const box = useRef<HTMLDivElement>(null);
+  // Keep the controls outside the clipping area. The inner panel stays at
+  // its natural height, even when a new answer interrupts the transition.
+  const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const frame = stage.current!;
+    const panel = frame.firstElementChild!;
+    const measure = () => {
+      frame.style.height = panel.getBoundingClientRect().height + "px";
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [beat, picked, chosen]);
+  const held = useRef(false);
+  const steps = part ? "part" : at < 0 ? "start" : "story";
+  useEffect(() => {
+    if (held.current && !box.current!.contains(document.activeElement)) box.current!.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+    held.current = false;
+  }, [steps, waits]);
+  const keep = () => {
+    held.current = true;
+  };
+  // On a small screen what a click brings can lie below the edge: the question, the reply or the words
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current) return;
+    asked.current = false;
+    const all = ["ask", "reply", "say"].map((x) => box.current!.querySelector(`[data-slot="stem-${x}"]`));
+    (waits ? all[0] : (all[1] ?? all[2]))?.scrollIntoView({ block: "nearest", behavior: stem.calm ? "auto" : "smooth" });
+  }, [stem, beat, chosen, waits]);
+
+  const bar = (
+    <div data-slot="stem-steps">
+      {part ? <Button data-first="" onClick={() => { keep(); stem.select(null); }}>{words.close}</Button>
+        : now ? (
+          <>
+            <Button disabled={at === 0} focusableWhenDisabled onClick={() => stem.next(-1)}>{words.back}</Button>
+            <Button data-first="" data-kind={waits ? undefined : "main"} disabled={at === beats.length - 1} focusableWhenDisabled onClick={() => stem.next()}>{words.next}</Button>
+            <span data-slot="stem-count">{at + 1} {words.of} {beats.length}</span>
+            <Button onClick={() => { keep(); stem.goto(null); }}>{words.close}</Button>
+          </>
+        ) : beats.length > 0 && <Button data-first="" data-kind="main" onClick={() => { keep(); stem.tour(); }}><Icon name="play" />{words.walk}</Button>}
+      {onAsk && <Button onClick={() => onAsk(askOf(stem))}><Icon name="ask" />{part ? words.askPart : words.ask}</Button>}
+    </div>
   );
   return (
-    <div data-slot="stem-story" {...props}>
-      <div data-slot="stem-panels">
-        {panel("", <p><Rich parts={inLocale(block.about, stem.locale)} still={now !== ""} /></p>)}
-        {block.say.map(({ beat, words: w }) => panel(beat.id, <><p data-slot="stem-panel-title">{said(stem, beat.title)}</p><p><Rich parts={inLocale(w, stem.locale)} still={now !== beat.id} /></p></>))}
-        {part && panel("part", <><p data-slot="stem-panel-title">{partName(stem, snap.selected!)}</p><p>{about}</p></>)}
-      </div>
-      <div data-slot="stem-steps">
-        {part ? <Button onClick={() => stem.select(null)}>{words.close}</Button>
-          : at >= 0 ? (
+    <div data-slot="stem-story" ref={box} onClickCapture={() => void (asked.current = true)} {...props}>
+      {/* In the story the steps stand above the words, so that they stay in place whatever the length of a text */}
+      {(part || now) && bar}
+      <div data-slot="stem-story-stage" ref={stage}>
+      <div key={part ? "part" : (beat ?? "")} data-slot="stem-panel">
+        {part ? <><p data-slot="stem-panel-title">{partName(stem, picked!)}</p><p>{about}</p></>
+          : !now ? <p><Rich parts={inLocale(block.about, stem.locale)} /></p>
+          : (
             <>
-              <Button disabled={at === 0} onClick={() => stem.next(-1)}>{words.back}</Button>
-              <Button data-kind="main" disabled={at === beats.length - 1} onClick={() => stem.next()}>{words.next}</Button>
-              <span data-slot="stem-count">{at + 1} {words.of} {beats.length}</span>
-              <Button onClick={() => stem.goto(null)}>{words.close}</Button>
+              {now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
+              {/* The title says what the reader will understand, so it comes after the choice */}
+              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title">{said(stem, now.beat.title)}</p><p><Rich parts={inLocale(now.words, stem.locale)} /></p></div>}
             </>
-          ) : beats.length > 0 && <Button data-kind="main" onClick={() => stem.tour()}><Icon name="play" />{words.walk}</Button>}
-        {onAsk && <Button onClick={() => onAsk(askOf(stem))}><Icon name="ask" />{part ? words.askPart : words.ask}</Button>}
+          )}
       </div>
-      <span data-slot="stem-said" aria-live="polite">{part ? about : at >= 0 ? `${said(stem, beats[at].title)}. ${inLocale(block.say[at].words, stem.locale).map((p) => partText(p, stem.env, stem.locale)).join("")}` : ""}</span>
+      </div>
+      {!part && !now && bar}
+      <span data-slot="stem-said" aria-live="polite">
+        {part ? about : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? words.right : words.wrong} ${text(reply.reply)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`}
+      </span>
+    </div>
+  );
+}
+/** The question before a beat. After the choice it stays, with the reply, and another option can be tried. */
+function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined; skip: () => void }) {
+  const { stem, words } = useBlock();
+  const id = useId();
+  const reply = typeof chosen === "number" ? ask.options[chosen] : undefined;
+  return (
+    <div data-slot="stem-ask" role="group" aria-labelledby={id}>
+      <p id={id} data-slot="stem-question"><small>{words.predict}</small> <Rich parts={inLocale(ask.question, stem.locale)} /></p>
+      <div data-slot="stem-options">
+        {ask.options.map((o, i) => (
+          <button key={i} type="button" data-slot="stem-option" aria-pressed={chosen === i} onClick={() => stem.answer(i)}>
+            <span><Rich parts={inLocale(o.text, stem.locale)} flat /></span>
+            {chosen === i && <small aria-hidden="true">{words.chosen}</small>}
+          </button>
+        ))}
+      </div>
+      {chosen === undefined && <Button data-kind="skip" onClick={skip}>{words.skip}</Button>}
+      {reply && <p key={chosen} data-slot="stem-reply"><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
     </div>
   );
 }

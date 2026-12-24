@@ -1,0 +1,121 @@
+---
+title: Document format
+description: Every section and field of a document. Made from the code that validates it.
+order: 60
+group: Reference
+---
+
+A document is a JSON object. Only `stem`, `id`, `title`, `about` and `nodes` are needed. Unknown fields are errors, so a spelling mistake does not stay hidden.
+
+[How a block works](/docs/concepts/how-a-block-works) shows how the sections belong together. The same list is in the terminal:
+
+```sh
+pnpm stem format           # sections and node types
+pnpm stem format states    # one section
+pnpm stem format spring    # one node type
+```
+
+## How to read the tables
+
+- **number or formula**: a number, or a text such as `"A*cos(w*t)"`. See [Formula functions](/docs/reference/formulas).
+- **text**: a string, or one string for each language: `{ "en": "Speed", "es": "Velocidad" }`. It can hold values such as `{v:2}`, maths between `$` signs, and links to parts such as `[the rod](rod)`.
+- **[x, y, z]**: three numbers or formulas. x is right, y is up, and z points at the reader.
+
+## The head of a document
+
+| Field | What it is |
+| --- | --- |
+| `$schema` | Address of the schema, for your editor |
+| `stem` | Version of the format: 1 |
+| `id` | Name for links, in lower case with hyphens |
+| `title` | What the reader will understand |
+| `about` | What it shows, in one or two sentences. Screen readers say it |
+| `topics` | Words to find it by |
+| `readouts` | Names or formulas whose values stand next to the scene |
+
+## params
+
+What a reader can change. The key is the name in formulas.
+
+<Fields section="params" />
+
+## vars
+
+Named formulas. Their order does not matter.
+
+<Fields section="vars" />
+
+## fns
+
+Functions of your own, for shapes and curves.
+
+<Fields section="fns" />
+
+## states
+
+Quantities that follow a differential equation. See [Time and equations](/docs/concepts/time-and-equations).
+
+<Fields section="states" />
+
+## events
+
+Impacts, switches and stops.
+
+<Fields section="events" />
+
+## fields
+
+Values along a line that change with time: heat, waves, and quantum waves.
+
+<Fields section="fields" />
+
+## time
+
+Without `time`, the block has no player and stands still.
+
+<Fields section="time" />
+
+## view
+
+See [Views and framing](/docs/concepts/views).
+
+<Fields section="view" />
+
+## nodes
+
+The parts of the scene. Each type has its own page in [Elements](/elements), with a live example. These are the fields that all types share:
+
+<Fields common />
+
+## plots
+
+<Fields section="plots" />
+
+## equations
+
+<Fields section="equations" />
+
+## story
+
+A list of beats. See [Stories and questions](/docs/concepts/stories).
+
+<Fields section="story" />
+
+## checks
+
+Laws that must hold for every setting. See [Checks](/docs/concepts/checks).
+
+<Fields section="checks" />
+
+## JSON Schema
+
+The schema is in the package as `@stemblocks/core/schema.json`, and in the repository as [schema.json](https://github.com/soezyxstt/stemblocks/blob/main/packages/core/schema.json). With it, an editor completes field names and marks mistakes:
+
+```json wrap
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1
+}
+```
+
+It knows the form only. Names, units and laws need `pnpm stem check`.

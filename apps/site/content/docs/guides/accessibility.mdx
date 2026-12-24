@@ -1,0 +1,51 @@
+---
+title: Accessibility
+description: What a block does for keyboards, screen readers and less motion, and what you must write yourself.
+order: 27
+group: Guides
+---
+
+## Keyboard
+
+Move to the scene with the Tab key. Then:
+
+| Key | What it does |
+| --- | --- |
+| Space | Plays or pauses |
+| Left and right arrow | Steps through time |
+| Shift with an arrow | Turns the scene |
+| Home | Goes to the start |
+| `+` and `-` | Comes closer or steps back |
+| Escape | Lets go of a marked part |
+
+All buttons, sliders and options work with the keyboard too. In a story, the focus stays in place when a button is replaced by another.
+
+## Screen readers
+
+The picture itself is hidden from a screen reader. Instead, it hears:
+
+- the `title` of the block as the name of the scene, and its `about` as the description
+- the keys that it can use
+- each beat of the story, when it opens: the question, the reply and the text, with the values of that moment
+
+Numbers that run are not read out all the time.
+
+## Less motion
+
+If the system asks for less motion, a block does not start by itself, and nothing glides. A beat with a question shows the end of its run after the choice, because the end answers the question. The reader can still press play.
+
+## What you write
+
+The library cannot invent a good description. An author should:
+
+- **Write `about` for someone who cannot see the picture.** Say what is there and what happens. The checker warns if it is very short.
+- **Give every important part an `about`.** It is shown and read when the part is marked.
+- **Not use colour alone.** Add a label or a `key` that says what the colours mean.
+- **Say what happens in the text of a beat.** `The blue arrow is longer now` is not enough. `The speed has doubled, to {v:2}` is.
+
+## Known gaps
+
+- A screen reader hears only the title of a plot, not its curve. Put the important values in `readouts` and in the story.
+- Handles that a reader drags in the scene do not work with the keyboard. Leave the control of that parameter visible, so that there is a slider for it.
+- Parts can only be marked with a pointer, or through a link in the text.
+- We have not tested with a range of screen readers yet. It is on the [roadmap](https://github.com/soezyxstt/stemblocks/blob/main/ROADMAP.md). If something does not work for you, [please tell us](https://github.com/soezyxstt/stemblocks/issues).

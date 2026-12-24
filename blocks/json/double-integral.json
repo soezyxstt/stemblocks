@@ -2,91 +2,100 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "double-integral",
-  "title": "A double integral stacks columns into slices, and slices into a volume",
-  "about": "A roof stands over a curved floor. To find the volume under the roof, add columns along one direction to build a slice, then add slices until they fill the space. The inner integral gives the area of one slice, and the outer integral adds the slices.",
+  "title": "A double integral adds columns, one row at a time",
+  "about": "A curved roof stands over a floor with three corners. To find the volume below the roof, fill the space with columns. A row of columns makes a slice, and all slices together make the volume.",
   "topics": ["multivariable calculus", "double integrals", "Fubini's theorem", "limits of integration"],
-
   "params": {
-    "n": { "value": 10, "min": 3, "max": 24, "step": 1, "label": "Number of slices", "tex": "n" },
-    "order": { "value": 0, "label": "Columns run along", "options": [{ "value": 0, "label": "y first" }, { "value": 1, "label": "x first" }] },
-    "H": { "value": 2, "min": 1.4, "max": 2.4, "step": 0.1, "label": "Height at the corner", "tex": "H" },
-    "a": { "value": 3, "hidden": true },
-    "b": { "value": 2, "hidden": true },
-    "p": { "value": 0.08, "hidden": true },
-    "r": { "value": 0.14, "hidden": true },
-    "names": { "value": 0, "hidden": true, "about": "1 shows the sizes of a slice and a column" }
+    "n": {"value": 6, "min": 4, "max": 24, "step": 2, "label": "Number of slices", "tex": "n"},
+    "order": {"value": 0, "label": "The columns of a slice run along", "options": [{"value": 0, "label": "y"}, {"value": 1, "label": "x"}]},
+    "H": {"value": 3, "min": 2.6, "max": 3.4, "step": 0.1, "label": "Height at the corner", "tex": "H", "unit": "m"},
+    "a": {"value": 4, "hidden": true, "unit": "m", "about": "Length of the floor along x"},
+    "b": {"value": 2, "hidden": true, "unit": "m", "about": "Length of the floor along y"},
+    "p": {"value": 0.125, "hidden": true, "unit": "1/m"},
+    "r": {"value": 0.25, "hidden": true, "unit": "1/m"},
+    "solo": {"value": 0, "hidden": true, "about": "1 shows only the slice that is being filled"},
+    "sizes": {"value": 0, "hidden": true, "about": "1 shows the sizes of the columns"},
+    "corners": {"value": 0, "hidden": true, "about": "1 shows the height of the roof at the corners"},
+    "edgeOn": {"value": 0, "hidden": true, "about": "1 shows the formula of the slanted edge"}
   },
-
   "fns": {
-    "place": { "args": ["i"], "expr": "order ? W - (i + 0.5)*d : (i + 0.5)*d", "about": "Where slice i stands. They are filled in so that the new one is always in front" },
-    "f": { "args": ["x", "y"], "expr": "H - p*x^2 - r*y^2", "about": "Height of the roof" },
-    "far": { "args": ["c"], "expr": "order ? a*sqrt(max(0, 1 - (c/b)^2)) : b*sqrt(max(0, 1 - (c/a)^2))", "about": "Where the slice at c ends: the inner limit" },
-    "roof": { "args": ["c", "s"], "expr": "order ? f(s, c) : f(c, s)", "about": "Height of the slice at c, a way s along it" },
-    "part": { "args": ["c", "s"], "expr": "order ? (H - r*c^2)*s - p*s^3/3 : (H - p*c^2)*s - r*s^3/3", "about": "Area of the slice at c, filled up to s" },
-    "area": { "args": ["c"], "expr": "part(c, far(c))", "about": "Area of the slice at c: the inner integral" },
-    "roofX": { "args": ["q"], "expr": "a*(q < 1 ? q : q < 2 ? cos((q - 1)*pi/2) : 0)" },
-    "roofY": { "args": ["q"], "expr": "b*(q < 1 ? 0 : q < 2 ? sin((q - 1)*pi/2) : 3 - q)" }
+    "f": {"args": ["x", "y"], "expr": "H - p*x^2 - r*y^2", "about": "Height of the roof above the point (x, y)"},
+    "far": {"args": ["c"], "expr": "max(0*a, order ? a*(1 - c/b) : b*(1 - c/a))", "about": "How far the slice at c runs: from 0 to the slanted edge"},
+    "roof": {"args": ["c", "s"], "expr": "order ? f(s, c) : f(c, s)", "about": "Height of the roof above the slice at c, a way s along it"},
+    "place": {"args": ["i"], "expr": "order ? W - (i + 0.5)*d : (i + 0.5)*d", "about": "Where slice i stands. A new slice always stands in front of the others"},
+    "tall": {"args": ["i", "j"], "expr": "roof(place(i), (j + 0.5)*far(place(i))/m)", "about": "Height of column j of slice i: the roof at its middle"},
+    "row": {"args": ["i", "q"], "expr": "sum(j, 0, q - 1, tall(i, j))*far(place(i))/m", "about": "Area of the first q columns of slice i, seen from the side"},
+    "area": {"args": ["c"], "expr": "integral(s, 0*a, far(c), roof(c, s))", "about": "Area of the slice at c with ever thinner columns: the inner integral"},
+    "rx": {"args": ["q"], "expr": "a*(q < 1 ? q : q < 2 ? 2 - q : 0)"},
+    "ry": {"args": ["q"], "expr": "b*(q < 1 ? 0 : q < 2 ? q - 1 : 3 - q)"}
   },
-
   "vars": {
-    "W": { "expr": "order ? b : a", "about": "How far the slices reach" },
-    "d": { "expr": "W/n", "about": "Thickness of a slice" },
-    "k": { "expr": "min(n - 1, floor(n*t/8))", "about": "The slice that is being filled" },
-    "c": { "expr": "place(k)", "about": "Where it stands" },
-    "m": { "expr": "8", "about": "Columns in a slice" },
-    "full": { "expr": "min(m, floor(m*1.25*(n*t/8 - k)) + (t >= 7.999 ? m : 0))", "about": "Columns that stand already" },
-    "now": { "expr": "sum(i, 0, k - 1, area(place(i))*d) + part(c, far(c)*full/m)*d", "label": "Volume so far" },
-    "S": { "expr": "sum(i, 0, n - 1, area(place(i))*d)", "label": "All slices together", "tex": "S_n" },
-    "V": { "expr": "pi*a*b/4*(H - p*a^2/4 - r*b^2/4)", "label": "Exact volume", "tex": "V" },
-    "Ac": { "expr": "area(c)", "label": "Area of this slice", "tex": "A" }
+    "W": {"expr": "order ? b : a", "unit": "m", "about": "How far the slices reach"},
+    "d": {"expr": "W/n", "unit": "m", "label": "Thickness of a slice"},
+    "m": {"expr": "max(2, round(n/2))", "label": "Columns in a slice"},
+    "k": {"expr": "min(n - 1, floor(n*t/8 + 0.000001))", "about": "The slice that is being filled"},
+    "c": {"expr": "place(k)", "unit": "m", "about": "Where this slice stands"},
+    "e": {"expr": "far(c)/m", "unit": "m", "label": "Width of a column"},
+    "done": {"expr": "t >= 7.999 ? 1 : 0"},
+    "full": {"expr": "done ? m : min(m, floor(m*1.25*(n*t/8 - k) + 0.000001))", "about": "Columns of this slice that stand already"},
+    "A": {"expr": "row(k, m)", "unit": "m^2", "label": "Area of this slice", "tex": "A"},
+    "now": {"expr": "(sum(i, 0, k - 1, row(i, m)) + row(k, full))*d", "unit": "m^3", "label": "Volume of the columns so far"},
+    "S": {"expr": "sum(i, 0, n - 1, row(i, m))*d", "unit": "m^3", "label": "All columns together", "tex": "S"},
+    "V": {"expr": "a*b/2*(H - p*a^2/6 - r*b^2/6)", "unit": "m^3", "label": "Exact volume", "tex": "V"}
   },
-  "time": { "duration": 8, "label": "Progress", "unit": "1" },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.6, "yaw": 38, "pitch": 27, "flat": { "yaw": 0, "pitch": 90 }, "ground": -0.08 },
-
+  "time": {"duration": 8, "label": "Progress", "unit": "1"},
+  "view": {"mode": "iso", "modes": ["2d", "iso", "3d"], "aspect": 1.2, "yaw": -35, "pitch": 28, "flat": {"yaw": -90, "pitch": 90}, "ground": -0.06},
   "nodes": {
-    "floor": { "type": "box", "at": [1.7, -0.05, -1.5], "size": [4.2, 0.06, 3.8], "round": 0.015, "material": "white", "about": "The floor, with x to the right and y away from you." },
-    "region": { "type": "surface", "over": { "u": [0, 1, 40], "v": [0, 1, 6] }, "point": ["a*u", -0.012, "-v*b*sqrt(max(0, 1 - u^2))"], "material": "concrete", "about": "The area to integrate over. Its edge is curved, so the inner limit depends on where the slice stands." },
-    "edge": { "type": "line", "curve": { "over": { "q": [0, "pi/2", 60] }, "at": ["a*cos(q)", 0.004, "-b*sin(q)"] }, "tone": "accent", "width": 2.5, "about": "The curved edge. It sets the limits of the inner integral." },
-    "edgeName": { "type": "label", "at": ["a*cos(0.62) + 0.12", 0.01, "-b*sin(0.62) - 0.08"], "text": "$y = g(x)$", "tone": "accent", "side": "right" },
-    "regionName": { "type": "label", "at": ["a*0.62", 0.01, "-b*0.3"], "text": "region $D$", "tone": "ink", "show": "1 - names" },
-    "roofName": { "type": "label", "at": ["a*0.45", "H + 0.22", "-b*0.6"], "text": "$z = f(x, y)$", "tone": "ink", "side": "right" },
-    "axX": { "type": "arrow", "at": [-0.013, 0.006, 0.013], "vec": [3.5, 0, 0], "r": 0.012, "tone": "ink", "label": "$x$" },
-    "axY": { "type": "arrow", "at": [-0.013, 0.006, 0.013], "vec": [0, 0, -3.3], "r": 0.012, "tone": "ink", "label": "$y$" },
-    "axZ": { "type": "arrow", "at": [-0.013, 0.006, 0.013], "vec": [0, "H + 0.5", 0], "r": 0.012, "tone": "ink", "label": "$z$" },
-    "roof": { "type": "surface", "over": { "u": [0, 1, 36], "v": [0, 1, 24] }, "point": ["a*u", "f(a*u, v*b*sqrt(max(0, 1 - u^2)))", "-v*b*sqrt(max(0, 1 - u^2))"], "material": "glass", "grid": true, "about": "The roof: the height above every point of the floor." },
-    "rim": { "type": "line", "curve": { "over": { "q": [0, 3, 120] }, "at": ["roofX(q)", "f(roofX(q), roofY(q))", "-roofY(q)"] }, "tone": "muted", "about": "The rim of the roof." },
-    "slices": { "type": "extrude", "repeat": { "i": "n" }, "let": { "q0": "place(i)", "L": "max(far(q0), 0.001)" }, "at": ["order ? 0 : q0", 0, "order ? -q0 : 0"], "rot": [0, "order ? 0 : pi/2", 0], "curve": { "over": { "q": [0, 1, 40] }, "at": ["L*clamp((q - 0.03)/0.94, 0, 1)", "q < 0.01 || q > 0.99 ? 0 : roof(q0, L*clamp((q - 0.03)/0.94, 0, 1))"] }, "depth": "d*0.94", "material": "aluminium", "show": "i < k || full >= m && i == k", "about": "Finished slices. Each one is the inner integral at its own place, times its thickness." },
-    "columns": { "type": "box", "repeat": { "j": "m" }, "let": { "L": "far(c)", "s": "(j + 0.5)*L/m", "h": "roof(c, s)" }, "at": ["order ? s : c", "h/2", "order ? -c : -s"], "size": ["order ? L/m*0.88 : d*0.94", "h", "order ? d*0.94 : L/m*0.88"], "round": 0.012, "material": "copper", "show": "j < full && full < m", "about": "Columns. Each one reaches the roof at its middle. Narrower ones would follow the curve more closely." },
-    "limit": { "type": "line", "points": [["order ? 0 : c", 0.01, "order ? -c : 0"], ["order ? far(c) : c", 0.01, "order ? -c : -far(c)"]], "tone": "accent", "width": 3, "about": "The path of the inner integral: from the axis to the curved edge." },
-    "ends": { "type": "line", "repeat": { "i": 2 }, "points": [["c + (i - 0.5)*d", 0.02, 0], ["c + (i - 0.5)*d", 0.02, 0.42]], "tone": "ink", "width": 1, "show": "names && !order" },
-    "ends2": { "type": "line", "repeat": { "i": 2 }, "points": [["c + d/2", 0.02, "-(3 + i)*far(c)/m"], ["c + d/2 + 0.34", 0.02, "-(3 + i)*far(c)/m"]], "tone": "ink", "width": 1, "show": "names && !order" },
-    "dx": { "type": "dimension", "from": ["c - d/2", 0.02, 0.34], "to": ["c + d/2", 0.02, 0.34], "tone": "ink", "label": "$\\Delta x$", "show": "names && !order" },
-    "dy": { "type": "dimension", "from": ["c + d/2 + 0.26", 0.02, "-3*far(c)/m"], "to": ["c + d/2 + 0.26", 0.02, "-4*far(c)/m"], "tone": "ink", "label": "$\\Delta y$", "show": "names && !order" }
+    "region": {"type": "surface", "over": {"u": [0, 1, 12], "v": [0, 1, 6]}, "point": ["v*b*(1 - u)", -0.01, "a*u"], "material": "concrete", "about": "The floor. It ends at a slanted edge, so it is not the same width everywhere."},
+    "edge": {"type": "line", "points": [["b", 0.01, 0], [0, 0.01, "a"]], "tone": "accent", "width": 3, "about": "The slanted edge of the floor. Each slice stops here."},
+    "edgeName": {"type": "label", "at": ["b*0.75 + 0.35", 0, "a*0.25 + 0.6"], "side": "right", "text": "$y = 2 - \\frac{x}{2}$", "tone": "accent", "show": "edgeOn*(order < 0.5)"},
+    "edgeName2": {"type": "label", "at": ["b*0.1 + 0.2", 0, "a*0.9 + 0.1"], "side": "right", "text": "$x = 4 - 2y$", "tone": "accent", "show": "edgeOn*(order > 0.5)"},
+    "axX": {"type": "arrow", "at": [-0.02, 0.01, 0], "vec": [0, 0, "a + 0.6"], "r": 0.018, "tone": "ink", "label": "$x$", "about": "x runs along the long side of the floor."},
+    "axY": {"type": "arrow", "at": [0, 0.01, -0.02], "vec": ["b + 0.6", 0, 0], "r": 0.018, "tone": "ink", "label": "$y$", "about": "y runs along the short side of the floor."},
+    "ticksX": {"type": "line", "only": "2d", "repeat": {"i": 4}, "points": [[0, 0.02, "i + 1"], [-0.14, 0.02, "i + 1"]], "tone": "ink"},
+    "numsX": {"type": "label", "only": "2d", "repeat": {"i": 4}, "at": [-0.28, 0.02, "i + 1"], "text": "{i + 1:1}", "tone": "ink"},
+    "ticksY": {"type": "line", "only": "2d", "repeat": {"i": 2}, "points": [["i + 1", 0.02, 0], ["i + 1", 0.02, -0.14]], "tone": "ink"},
+    "numsY": {"type": "label", "only": "2d", "repeat": {"i": 2}, "at": ["i + 1", 0.02, -0.28], "text": "{i + 1:1}", "tone": "ink"},
+    "roof": {"type": "surface", "only": "3d", "over": {"u": [0, 1, 24], "v": [0, 1, 16]}, "point": ["v*b*(1 - u)", "f(a*u, v*b*(1 - u))", "a*u"], "material": "glass", "grid": true, "about": "The roof. Its height is different above every point of the floor."},
+    "rim": {"type": "line", "only": "3d", "curve": {"over": {"q": [0, 3, 90]}, "at": ["ry(q)", "f(rx(q), ry(q))", "rx(q)"]}, "tone": "ink", "about": "The rim of the roof."},
+    "posts": {"type": "line", "only": "3d", "repeat": {"i": 3}, "let": {"X": "i == 1 ? a : 0*a", "Y": "i == 2 ? b : 0*b"}, "points": [["Y", 0, "X"], ["Y", "f(X, Y)", "X"]], "tone": "ink", "about": "The corners of the space."},
+    "top0": {"type": "label", "at": [0, "H", 0], "side": "top", "text": "{H:2}", "tone": "ink", "show": "corners"},
+    "top1": {"type": "label", "at": [0, "f(a, 0*b)", "a"], "side": "right", "text": "{f(a, 0*b):2|m}", "tone": "ink", "show": "corners"},
+    "top2": {"type": "label", "at": ["b", "f(0*a, b)", 0], "side": "right", "text": "{f(0*a, b):2|m}", "tone": "ink", "show": "corners"},
+    "slices": {"type": "box", "repeat": {"i": "n", "j": "m"}, "let": {"q": "place(i)", "w": "far(q)/m", "s": "(j + 0.5)*w", "h": "tall(i, j)"}, "at": ["order ? q : s", "h/2", "order ? s : q"], "size": ["order ? d*0.9 : w*0.88", "h", "order ? w*0.88 : d*0.9"], "round": 0.008, "material": "aluminium", "show": "(1 - solo)*(i < k || done)*(i % 2 == 0)", "about": "Finished slices. Each one is a row of columns."},
+    "slices2": {"type": "box", "repeat": {"i": "n", "j": "m"}, "let": {"q": "place(i)", "w": "far(q)/m", "s": "(j + 0.5)*w", "h": "tall(i, j)"}, "at": ["order ? q : s", "h/2", "order ? s : q"], "size": ["order ? d*0.9 : w*0.88", "h", "order ? w*0.88 : d*0.9"], "round": 0.008, "material": "white", "show": "(1 - solo)*(i < k || done)*(i % 2 == 1)", "about": "Finished slices. Each one is a row of columns."},
+    "columns": {"type": "box", "repeat": {"j": "m"}, "let": {"s": "(j + 0.5)*e", "h": "tall(k, j)"}, "at": ["order ? c : s", "h/2", "order ? s : c"], "size": ["order ? d*0.9 : e*0.88", "h", "order ? e*0.88 : d*0.9"], "round": 0.008, "material": "copper", "show": "j < full && !(done && solo < 0.5)", "about": "The columns of this slice. Each one is as tall as the roof above its middle."},
+    "heights": {"type": "label", "repeat": {"j": "m"}, "at": ["(j + 0.5)*e", "tall(k, j)*0.8 - 0.55*j", "c + d/2"], "text": "{tall(k, j):3|m}", "tone": "ink", "show": "sizes*(j <= full)", "about": "Height of each column."},
+    "wide": {"type": "dimension", "from": [0, 0.02, "c + d/2 + 0.3"], "to": ["e", 0.02, "c + d/2 + 0.3"], "tone": "ink", "show": "sizes", "about": "Width of one column."},
+    "wideName": {"type": "label", "at": ["e/2", 0, "c + d/2 + 0.42"], "side": "bottom", "text": "{e:2|m} wide", "tone": "ink", "show": "sizes"},
+    "limit": {"type": "line", "points": [["order ? c : 0", 0.03, "order ? 0 : c"], ["order ? c : far(c)", 0.03, "order ? far(c) : c"]], "tone": "accent", "width": 4, "only": "3d", "show": "edgeOn", "about": "How far the slice runs: from the axis to the slanted edge."},
+    "reach": {"type": "line", "only": "2d", "points": [["order ? c : 0", "H + 0.1", "order ? 0 : c"], ["order ? c : far(c)", "H + 0.1", "order ? far(c) : c"]], "tone": "ink", "width": 4, "show": "solo", "about": "How far the slice runs: from the axis to the slanted edge."},
+    "reachName": {"type": "label", "only": "2d", "at": ["order ? c : far(c)", "H + 0.1", "order ? far(c) : c"], "side": "right", "text": "{far(c):2|m}", "tone": "ink", "show": "solo"}
   },
-
   "plots": {
-    "areas": { "title": "Area of each slice", "over": { "q": [0, "W"] }, "xLabel": "Where the slice stands", "y": [{ "expr": "area(q)", "tex": "A", "tone": "accent", "fill": true }], "now": "c" },
-    "error": { "title": "More slices, closer to the exact volume", "over": { "n": [3, 24] }, "y": [{ "expr": "S", "tone": "accent" }, { "expr": "V", "tone": "ink", "dash": true }] }
+    "areas": {"title": "Area of each slice", "over": {"q": [0, "W"]}, "xLabel": "Where the slice stands", "xUnit": "m", "y": [{"expr": "area(q)", "tex": "A", "unit": "m^2", "tone": "accent", "fill": true}], "now": "c"},
+    "error": {"title": "More slices, closer to the exact volume", "over": {"n": [4, 24]}, "y": [{"expr": "S", "unit": "m^3", "tone": "accent"}, {"expr": "V", "unit": "m^3", "tone": "ink", "dash": true}]}
   },
-  "readouts": ["now", "S", "V"],
-
+  "readouts": [{"expr": "now", "digits": 4}, {"expr": "S", "digits": 4}, {"expr": "V", "digits": 4}, "A"],
   "equations": {
-    "iterated": { "tex": "\\sym{V} = \\int_0^a \\left(\\int_0^{b\\sqrt{1 - x^2/a^2}} f(x,y)\\,dy\\right) dx", "about": "The inner integral holds $x$ still and runs along $y$, up to the curved edge. It gives the area of one slice. The outer one adds the slices." },
-    "swapped": { "tex": "\\sym{V} = \\int_0^b \\left(\\int_0^{a\\sqrt{1 - y^2/b^2}} f(x,y)\\,dx\\right) dy", "about": "The other way round, the limits change, but the volume does not." }
+    "inner": {"tex": "\\sym{A} = \\int_0^{2 - x/2} f(x,y)\\,dy", "about": "The inner integral. $x$ stays the same, and the columns along $y$ become ever thinner."},
+    "iterated": {"tex": "\\sym{V} = \\int_0^4 \\left(\\int_0^{2 - x/2} f(x,y)\\,dy\\right) dx", "about": "First along $y$, from the axis to the slanted edge. Then along $x$, over all slices."},
+    "swapped": {"tex": "\\sym{V} = \\int_0^2 \\left(\\int_0^{4 - 2y} f(x,y)\\,dx\\right) dy", "about": "First along $x$, from the axis to the slanted edge. Then along $y$, over all slices."}
   },
-
   "story": [
-    { "id": "ask", "title": "How much space is under the roof?", "say": "The [roof](roof) changes its height as you move across the floor, and the floor has a [curved edge](edge). So there is no single height and no single width to multiply. Instead we build the volume from pieces.", "set": { "n": 10, "order": 0, "H": 2 }, "at": 0, "play": false },
-    { "id": "inner", "title": "Hold x fixed and add along y", "say": "This is the inner integral. Stay at one $x$ and add [columns](columns) along $y$ until you reach the edge. That stop is the upper limit $g(x)$, and it is different for every slice. The columns only show the idea. The numbers use the curved roof between them.", "at": 1.6, "until": 2.2, "focus": ["columns", "limit", "edge", "region", "axX", "axY", "slices", "rim", "axZ", "edgeName", "ends", "ends2", "dx", "dy"], "set": { "names": 1 } },
-    { "id": "outer", "title": "Move along x and add the slices", "say": "This is the outer integral. Take the next $x$ and build a slice again. The slices get shorter towards the end, because the edge comes closer. Each slice takes the shape of the roof at its middle. That gives {S:4}, and the exact volume is {V:4}.", "at": 0, "until": 8, "set": { "names": 0 } },
-    { "id": "above", "title": "Look from above to find the limits", "say": "From above you see only the floor. The [orange line](limit) shows where the inner integral runs. Its end lies on the curve, so the limit is a function of $x$ and not a number.", "at": 0, "until": 8, "view": { "mode": "2d" }, "focus": ["limit", "edge", "region", "axX", "axY", "edgeName"] },
-    { "id": "swap", "title": "Swap the order", "say": "Fill along $x$ first instead. The slices now stand the other way, starting at the back, and the limits are different, but the space is the same, and so is the volume: {V:4}.", "set": { "order": 1 }, "at": 0, "until": 8, "view": { "mode": "3d" } },
-    { "id": "fine", "title": "Thinner slices", "say": "With {n:2} slices the steps at the edge almost disappear, and the sum is {S:5}. The exact volume is {V:5}. The integral is the value that the sum approaches as the slices become thinner and thinner.", "set": { "order": 0, "n": 24 }, "at": 7.99, "play": false }
+    {"id": "space", "title": "There is no single height", "say": "How much air is under this [roof](roof)? For a box we multiply the floor area by the height. But this roof is {H:2} high at one corner and {f(a, 0):2|m} at another. So we fill the space with pieces that are simple.", "set": {"n": 6, "order": 0, "H": 3, "solo": 1, "sizes": 0, "corners": 1, "edgeOn": 0}, "at": 0, "play": false, "focus": ["region", "edge", "roof", "rim", "posts", "top0", "top1", "top2", "axX", "axY"], "show": []},
+    {"id": "slice", "title": "A row of columns makes one slice", "say": "Stay at $x$ = {c:2|m} and put [columns](columns) in a row along $y$. Seen from the side, their front faces are rectangles of width {e:2} and heights {tall(k, 0):3|m}, {tall(k, 1):3|m} and {tall(k, 2):3|m}. Together those front faces have an area of {A:3} (we will multiply by the slice thickness next). With ever thinner columns that side area becomes {area(c):3|m^2}, which is the inner integral.", "set": {"solo": 1, "sizes": 1, "corners": 0, "edgeOn": 0}, "at": 1.9, "until": 2.6, "focus": ["region", "edge", "rim", "posts", "axX", "axY", "columns", "heights", "wide", "wideName"], "show": ["A"]},
+    {"id": "limit", "title": "The edge of the floor sets the limit", "ask": {"question": "We look at the floor from above. The slice at $x$ = {a/4:2|m} runs along $y$ from 0 to {3*b/4:2|m}. Now we move the slice to $x$ = {3*a/4:2|m}. How far does it run?", "options": [{"text": "To $y$ = {b:2}, the largest $y$ of the floor", "reply": "The floor reaches {b:2} only at $x$ = 0. A slice that long would stick out over the [slanted edge](edge). Each slice stops at the edge."}, {"text": "To $y$ = {3*b/4:2|m}, as before", "reply": "The floor becomes narrower as $x$ grows. A slice of the same length would stick out over the [slanted edge](edge)."}, {"text": "To $y$ = {b/4:2|m}", "right": true, "reply": "The slice stops at the [slanted edge](edge), and at $x$ = {3*a/4:2|m} the floor is that narrow."}], "set": {"solo": 1, "sizes": 0, "corners": 0, "edgeOn": 0}}, "say": "The slice stops at $y$ = {far(c):2|m}. The upper limit of the inner integral is not one number. It is the edge itself, $y = 2 - x/2$, and it depends on $x$.", "set": {"solo": 1, "sizes": 0, "corners": 0, "edgeOn": 1}, "at": 2.6, "until": 6.6, "view": {"mode": "2d"}, "show": ["inner"]},
+    {"id": "add", "title": "All slices together make the volume", "say": "Now build slice after slice along $x$. This is the outer integral. Each slice has a thickness of {d:3}, so its volume is its area times {d:3}. The columns you see have {S:4} together. The exact volume is {V:3}.", "set": {"solo": 0, "sizes": 0, "corners": 0, "edgeOn": 0}, "at": 0, "until": 8, "view": {"mode": "iso"}, "show": ["now", "V"]},
+    {"id": "swap", "title": "Another order, the same volume", "ask": {"question": "Now we lay the slices the other way: the columns of a slice run along $x$, and the slices follow each other along $y$. What happens to the limits and to the volume?", "options": [{"text": "The volume is the same, and so are the limits", "reply": "The space is the same, so the volume is the same. But a slice now runs along $x$, up to $x = 4 - 2y$. If you keep the old limits, you describe another floor."}, {"text": "The volume is the same, but the limits are new", "right": true, "reply": "The space has not changed. But a slice now runs along $x$, so we ask how far $x$ goes: up to $x = 4 - 2y$."}, {"text": "The volume changes, because the slices are longer", "reply": "The slices are longer, but there is less room for them side by side: {b:2} instead of {a:2}. They fill the same space."}], "set": {"solo": 0, "sizes": 0, "corners": 0, "edgeOn": 0, "order": 0}}, "say": "The slanted edge is the same line, now read the other way: $x = 4 - 2y$ instead of $y = 2 - x/2$. The columns come to {S:4}, the exact volume is still {V:3}.", "set": {"solo": 0, "sizes": 0, "corners": 0, "edgeOn": 1, "order": 1}, "at": 0, "until": 8, "show": ["swapped"]},
+    {"id": "fine", "title": "Thinner pieces, no gaps", "say": "With {n:2} slices the steps almost disappear, and the columns come to {S:5}. The double integral is the value that this sum comes closer to, as the pieces become thinner and thinner: {V:3}.", "set": {"solo": 0, "sizes": 0, "corners": 0, "edgeOn": 0, "order": 0, "n": 24}, "at": 8, "play": false, "show": ["n", "error"]}
   ],
-
   "checks": [
-    { "about": "Both orders give the exact volume", "expr": "integral(q, 0, W, area(q))", "equals": "V", "tol": 0.004 },
-    { "about": "The area of a slice is the integral along it", "expr": "area(c)", "equals": "integral(s, 0, far(c), roof(c, s))", "tol": 0.0001 },
-    { "about": "The slices come close to the exact volume", "expr": "abs(S - V) < 0.035*V" }
+    {"about": "Both orders give the exact volume", "expr": "integral(q, 0*a, W, area(q))", "equals": "V", "tol": 0.0001},
+    {"about": "At the end the columns that stand add up to all columns", "at": 8, "expr": "now", "equals": "S"},
+    {"about": "The columns of a slice come close to the inner integral", "expr": "row(k, m)", "equals": "area(c)", "tol": 0.03},
+    {"about": "The columns come close to the exact volume", "expr": "S", "equals": "V", "tol": 0.05},
+    {"about": "With many thin columns the sum is the volume", "with": {"n": 24}, "expr": "S", "equals": "V", "tol": 0.001},
+    {"about": "Each slice ends on the slanted edge x/a + y/b = 1", "expr": "c/W + far(c)/(a*b/W)", "equals": "1"}
   ]
 }

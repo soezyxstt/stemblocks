@@ -1,0 +1,54 @@
+name: Changed blocks
+
+# Checks the blocks that a pull request changes, and draws every beat of their stories.
+# It runs code and documents of the pull request, so it has a read-only token and no secret.
+on:
+  pull_request:
+    paths: ["blocks/json/**"]
+
+permissions: {}
+
+concurrency:
+  group: blocks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Check and draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge commit and its first parent, which is the base
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - id: draw
+        run: node scripts/draw-changed-blocks.mjs HEAD^1 "$RUNNER_TEMP/pictures"
+      - id: page
+        if: "!cancelled() && steps.draw.outputs.drawn == 'true'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/pictures/blocks.html
+          archive: false
+          retention-days: 30
+      - id: files
+        if: "!cancelled() && steps.draw.outputs.drawn == 'true'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: block-pictures
+          path: ${{ runner.temp }}/pictures/*.png
+          retention-days: 30
+      - name: Link the pictures
+        if: "!cancelled() && steps.draw.outputs.drawn == 'true'"
+        env:
+          PAGE: ${{ steps.page.outputs.artifact-url }}
+          FILES: ${{ steps.files.outputs.artifact-url }}
+        run: |
+          {
+            echo
+            echo "**[See the pictures]($PAGE)** or [download them]($FILES). Every beat is there, with its question first if it has one."
+          } >> "$GITHUB_STEP_SUMMARY"

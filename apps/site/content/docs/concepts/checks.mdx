@@ -1,0 +1,76 @@
+---
+title: Checks
+description: State the laws that must hold, and let the checker test them.
+order: 13
+group: Concepts
+---
+
+A check is a law that you write into the document. The checker tests it over many settings of the parameters. If a law fails, the document has an error.
+
+```json wrap
+{
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The rod keeps its length", "expr": "hypot(cx, x - cy)", "equals": "l" },
+    { "about": "The current never turns back", "expr": "I >= 0" }
+  ]
+}
+```
+
+There are three kinds:
+
+- `constant`: the value does not change during a run.
+- `equals`: two formulas give the same value.
+- Neither: the formula must be true.
+
+## Run them
+
+```sh
+pnpm stem check blocks/json/coupled-carts.json
+```
+
+```txt
+ok   blocks/json/coupled-carts.json, 3 laws tested over 27 settings
+```
+
+The checker tries the start values, both ends of every slider, every option, every setting that the story uses, and 14 mixed settings. In each of them it looks at 25 moments of the run.
+
+## Details
+
+| Field | Use it when |
+| --- | --- |
+| `tol` | The error may be larger. It is relative, and 0.001 by default |
+| `scale` | The value goes through zero. The error is then compared with this size |
+| `at` | The law holds at one moment only |
+| `with` | The law needs a condition, such as `{ "c": 0 }` for no friction |
+
+**A value that goes through zero needs `scale`.** The position of a spring is zero twice in every swing. A tiny error is then infinitely large compared with it. With `"scale": "A"` it is compared with the size of the swing.
+
+## Find a law that proves something
+
+A check that repeats your formula proves nothing. Compare two ways to the same answer:
+
+- **A balance.** Energy, momentum or charge. With friction, add up what is lost in a state of its own, and check that the sum stays constant: `"expr": "E + lost"`.
+- **A known solution** of a simple case, with `with`.
+- **A rate against its integral.** The slider-crank block adds up its velocity and compares the sum with the position.
+- **A limit.** After a long time, the capacitor has the voltage of the battery.
+
+Then test the check: break an equation on purpose. If the document still passes, find a better law.
+
+## What else is checked
+
+`check` also reports:
+
+- names that do not exist, and fields that are not in the format
+- [units](/docs/concepts/formulas-and-units#units) that do not fit
+- values that are not numbers
+- parts that leave the picture, and labels that overlap
+- a scene with more than 6000 parts
+
+Errors stop a document. Warnings do not, but fix those that a reader would see.
+
+<Note title="A passed check is not a proof">
+It tests what you wrote down, at the settings that were tried. A block can pass and still teach something wrong.
+</Note>
+
+On a page, `StemBlock` reads and compiles a document, but it does not test the laws. Run `check` before you publish. [Core API](/docs/reference/core) shows how to call it from code.

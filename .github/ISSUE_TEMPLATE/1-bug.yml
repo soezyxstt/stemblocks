@@ -1,0 +1,61 @@
+name: Bug
+description: Something crashes, looks broken or does not do what the documentation says
+labels: ["type: bug", "status: needs review"]
+body:
+  - type: markdown
+    attributes:
+      value: If a model shows wrong physics, use the form "Physics error in a block".
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is it?
+      options:
+        - A block on the site
+        - The React components
+        - The engine (@stemblocks/core)
+        - The command line
+        - The MCP server or the agent tools
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: happens
+    attributes:
+      label: What happens?
+      description: Say also what you expected. A picture or a short recording helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: The steps, one on each line. Start from a page or from a command.
+      placeholder: |
+        1. Open the slider-crank block
+        2. Set the length of the rod to 0.22
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: document
+    attributes:
+      label: The block
+      description: The smallest document that shows the problem, or an edit to a block of this repository. Leave it out if every block does it.
+      render: json
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: The commit or version of StemBlocks, the browser with its version, the system, and Node if you used the command line.
+      placeholder: |
+        StemBlocks: commit 981e86f
+        Browser: Firefox 140
+        System: Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages
+      description: From the browser console or the terminal.
+      render: text

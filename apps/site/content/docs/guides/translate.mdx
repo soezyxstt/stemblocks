@@ -1,0 +1,70 @@
+---
+title: Translate a block
+description: Give a text in several languages, and set the words of the interface.
+order: 24
+group: Guides
+---
+
+Every text of a document can be one string, or one string for each language:
+
+```json wrap
+{
+  "title": { "en": "The spring always pulls to the middle", "es": "El resorte siempre tira hacia el centro" }
+}
+```
+
+Then choose the language with `locale`. Numbers follow it too: `0,99 s` in Spanish.
+
+<Spanish />
+
+```tsx
+import { StemBlock, type AnyDoc } from "@stemblocks/react";
+
+const words = {
+  play: "Reproducir",
+  pause: "Pausa",
+  reset: "Restablecer",
+  speed: "Velocidad",
+  restart: "Empezar de nuevo",
+  time: "Tiempo",
+  settings: "Ajustes",
+};
+
+export const Page = ({ doc }: { doc: AnyDoc }) => <StemBlock doc={doc} locale="es" strings={words} />;
+```
+
+## Texts of the document
+
+You can translate `title`, `about`, the texts of the story with its questions, and every `label`, plot title and `key`. [Document format](/docs/reference/document) marks these fields as "text".
+
+Values and links work in each language. Keep the names inside the brackets as they are:
+
+```json wrap
+{
+  "id": "pull",
+  "title": { "en": "The force", "es": "La fuerza" },
+  "say": { "en": "The [spring](spring) pulls with {k*A:2|N}.", "es": "El [resorte](spring) tira con {k*A:2|N}." }
+}
+```
+
+If a language is missing, the block takes the general one (`es` for `es-MX`), then `en`, then the first one it finds. So a half-translated block still works.
+
+## Words of the interface
+
+`strings` replaces words such as "Play" and "Take apart". Words that you leave out stay English. This prints them all:
+
+```ts
+import { strings } from "@stemblocks/react";
+
+console.log(strings);
+```
+
+Translate `keys` as well. It tells people with a screen reader which keys they can press.
+
+## What stays in one language
+
+- `topics`, and the `about` of a check. Readers do not see them.
+- `tex`. If a symbol contains a word, such as `a_{top}`, choose a symbol without one.
+- The direction of the page. Blocks have not been tested in languages that run from right to left.
+
+All bundled blocks are in English only. The parts of the format and the messages of the checker are too.

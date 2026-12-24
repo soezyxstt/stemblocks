@@ -12,6 +12,7 @@
     "a": { "value": 1.3, "min": 0.2, "max": 2.8, "step": 0.05, "label": "Load position", "tex": "a", "unit": "m" },
     "h": { "value": 0.2, "min": 0.14, "max": 0.32, "step": 0.01, "label": "Height of the beam", "tex": "h", "unit": "m" },
     "zoom": { "value": 60, "min": 1, "max": 90, "step": 1, "label": "Bending drawn larger", "about": "1 is true to scale. Real beams bend too little to see. A beam fixed in a wall bends much more, so there the enlargement is 8 times smaller." },
+    "guess": { "value": 0, "hidden": true, "about": "1 marks the middle of the beam and hides the lowest point, 2 shows both" },
     "L": { "value": 3, "hidden": true, "unit": "m", "tex": "L", "label": "Length" },
     "E": { "value": 210e9, "hidden": true, "unit": "Pa", "tex": "E", "label": "Stiffness of steel" },
     "wide": { "value": 0.18, "hidden": true, "unit": "m" },
@@ -19,7 +20,7 @@
     "tw": { "value": 0.014, "hidden": true, "unit": "m" }
   },
   "vars": {
-    "I": { "expr": "(wide*h^3 - (wide - tw)*(h - 2*tf)^3)/12", "unit": "m^4", "tex": "I", "label": "Shape of the section", "about": "Second moment of area. Steel far from the middle counts most." },
+    "I": { "expr": "shape(h)", "unit": "m^4", "tex": "I", "label": "Shape of the section", "about": "Second moment of area. Steel far from the middle counts most." },
     "b": { "expr": "L - a", "unit": "m" },
     "big": { "expr": "hold ? zoom/8 : zoom", "about": "How much larger than life the bending is drawn" },
     "R0": { "expr": "hold ? P : P*b/L", "unit": "N", "tex": "R_A", "label": "Left support force" },
@@ -35,6 +36,7 @@
     "ymax": { "expr": "y(sag)", "unit": "m" }
   },
   "fns": {
+    "shape": { "args": ["q"], "expr": "(wide*q^3 - (wide - tw)*(q - 2*tf)^3)/12", "about": "Second moment of area of a beam with the height q" },
     "V": { "args": ["x"], "expr": "x < a ? R0 : R0 - P", "about": "Shear force" },
     "M": { "args": ["x"], "expr": "M0 + R0*x - P*max(x - a, 0)", "about": "Bending moment" },
     "y": { "args": ["x"], "expr": "(M0*x^2/2 + R0*x^3/6 - P*max(x - a, 0)^3/6 + (hold ? 0 : (P*b^3/6 - R0*L^3/6)/L)*x)/(E*I)", "about": "Deflection, up is positive" },
@@ -68,8 +70,10 @@
     "momentZero": { "type": "line", "points": [["X(0)", "base", -0.35], ["X(L)", "base", -0.35]], "tone": "muted" },
     "momentT": { "type": "label", "at": ["X(L) + 0.06", "base", -0.35], "text": "$M$", "side": "right", "tone": "moment" },
     "scale": { "type": "label", "at": ["X(L/2)", -0.6, 0.12], "text": "bending drawn {big:2} times larger", "tone": "muted" },
-    "lowest": { "type": "line", "points": [["X(sag)", 0, 0.12], ["X(sag)", "big*ymax", 0.12]], "tone": "ink", "width": 2 },
-    "lowestT": { "type": "label", "at": ["X(sag) + 0.03", "big*ymax - h/2 - 0.09", 0.12], "text": "{-ymax*1000:3|mm}", "tone": "ink", "show": "P > 0" }
+    "lowest": { "type": "line", "points": [["X(sag)", 0, 0.12], ["X(sag)", "big*ymax", 0.12]], "tone": "ink", "width": 2.5, "show": "guess != 1", "about": "The lowest point of the beam." },
+    "halfway": { "type": "line", "points": [["X(L/2)", 0.15, 0.12], ["X(L/2)", 0.27, 0.12]], "tone": "muted", "width": 2, "show": "guess > 0", "about": "The middle of the beam." },
+    "halfwayT": { "type": "label", "at": ["X(L/2)", 0.33, 0.12], "text": "middle", "side": "right", "tone": "muted", "show": "guess > 0" },
+    "lowestT": { "type": "label", "at": ["X(sag) + 0.03", "big*ymax - h/2 - 0.09", 0.12], "text": "{-ymax*1000:3|mm}", "tone": "ink", "show": "P > 0 && guess != 1" }
   },
 
   "plots": {
@@ -86,12 +90,12 @@
     "stress": { "tex": "\\sigma = -\\frac{M\\,y}{\\sym{I}}, \\quad \\sym{I} = \\int y^2\\,dA", "about": "$y$ is the height above the middle layer. Stress grows with it, and a taller beam has much more $I$." }
   },
   "story": [
-    { "id": "load", "title": "One load, two supports", "say": "The [copper weight](mass) presses down with {P}. The [left](pushA) and [right](pushB) supports push back with {R0} and {R1}. The closer one carries more.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2 } },
-    { "id": "fibres", "title": "Pulled below, squeezed above", "say": "The lower edge has to get longer, so its steel is pulled. The upper edge gets shorter and is squeezed. Between them lies a layer that keeps its length. There the steel is neither pulled nor squeezed.", "focus": ["beam"], "view": { "at": "weight", "zoom": 2.4 } },
-    { "id": "moment", "title": "The moment peaks under the load", "say": "The [band behind the beam](momentRibbon) is the bending moment. It climbs in a straight line up to the load and falls again. The strongest colour in the beam sits exactly under its peak.", "focus": ["beam", "momentRibbon", "momentLine", "momentT", "mass"] },
-    { "id": "sag", "title": "The deepest sag is not under the load", "say": "Slide the load towards one end. The stress stays highest under the load, yet the deepest point, {-ymax*1000:3|mm}, stays close to the middle.", "set": { "a": 2.5 }, "focus": ["beam", "mass", "lowest", "lowestT", "still"] },
-    { "id": "tall", "title": "A taller beam is much stiffer", "say": "Make the beam taller. The steel far from the middle works hardest, so $I$ jumps to {I:2} and the deflection drops to {-ymax*1000:3|mm}.", "set": { "a": 1.3, "h": 0.3 } },
-    { "id": "wall", "title": "Held at one end only", "say": "Fixed in a wall, the beam bends much more under the same load. Now the top is pulled. The wall must push up and also [turn the beam back](couple), so moment and stress are largest there.", "set": { "hold": 1, "h": 0.2, "a": 2.4 } }
+    { "id": "load", "title": "One load, two supports", "say": "The [copper weight](mass) presses the beam down with {P/1000:3|kN}. That is the weight of about {P/9810:2} tonnes. The [left](pushA) and the [right](pushB) support push back with {R0/1000:3|kN} and {R1/1000:3|kN}. The support closer to the load carries more. The real beam bends too little to see, so the bending is drawn {big:2} times larger.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 60, "guess": 0}, "focus": ["beam", "mass", "hook", "load", "loadT", "pushA", "pushB", "wedges", "plinths", "scale"], "view": { "mode": "3d"}, "show": []},
+    { "id": "fibres", "title": "Pulled below, squeezed above", "say": "The beam bends, so its lower edge gets longer. The steel there is pulled (orange). The upper edge gets shorter, and the steel there is squeezed (blue). Between them lies a layer that keeps its length. There the steel is neither pulled nor squeezed (grey).", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 60}, "focus": ["beam"], "view": { "mode": "3d", "at": "weight", "zoom": 2.4}, "show": []},
+    { "id": "moment", "title": "The beam works hardest under the load", "say": "At any cut along the beam, the forces on one side try to bend it like a lever. That turning action is called the bending moment. The [band above the beam](momentRibbon) shows how large it is at each place. It peaks at the load, and the [thin line](guide) shows that the colour of the beam is strongest there too.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 60}, "focus": ["beam", "momentRibbon", "momentLine", "momentZero", "momentT", "guide", "mass", "hook"], "view": { "mode": "2d"}, "show": []},
+    { "id": "sag", "title": "The deepest sag is not under the load", "ask": { "question": "The [weight](mass) moves from here to a place near the right support. Where is the beam lowest then?", "options": [{ "text": "Under the load", "reply": "The load presses there, so this sounds right. But close to a support the beam can hardly go down. The [lowest point](lowest) is far to the left of the load."}, { "text": "Close to the middle", "right": true, "reply": "Near a support the beam cannot go down much. In the middle it is far from both supports, so it sinks most near there."}, { "text": "Halfway between the middle and the load", "reply": "This is a fair compromise, but the supports matter more than you think. The [lowest point](lowest) moves only a little away from the [middle](halfway)."}], "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 90, "guess": 1}}, "say": "The load stands far to the right, but the beam is lowest at the [short line](lowest), close to the middle. It has gone down by {-ymax*1000:3|mm} there. The colour is still strongest under the load. So a beam can sag most in one place and be stressed most in another.", "set": { "hold": 0, "a": 2.5, "P": 40000, "h": 0.2, "zoom": 90, "guess": 2}, "focus": ["beam", "mass", "hook", "load", "loadT", "lowest", "lowestT", "halfway", "halfwayT", "still", "wedges", "plinths"], "view": { "mode": "2d"}, "show": []},
+    { "id": "tall", "title": "A taller beam is much stiffer", "say": "The load is back at its first place, and the beam is now {h*100:2|cm} tall instead of {20:2|cm}. It goes down by only {-ymax*1000:3|mm}. The lower beam went down by {-ymax*1000*I/shape(0.2):3|mm}. Steel far from the grey layer resists bending best, and in a taller beam the top and bottom are further away from that layer. Change the height and watch the beam.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.3, "zoom": 60, "guess": 0}, "view": { "mode": "2d"}, "focus": ["beam", "mass", "hook", "load", "loadT", "lowest", "lowestT", "still", "wedges", "plinths", "scale"], "show": ["h"]},
+    { "id": "wall", "title": "Held at one end only", "ask": { "question": "This [beam](beam) is fixed in a [wall](wall) and has no other support. We put the load near the free end. Where does the steel work hardest?", "options": [{ "text": "Under the load", "reply": "With two supports it was like that. But here nothing holds the free end, so the steel beyond the load is not bent at all. The colour is strongest at the wall."}, { "text": "At the wall", "right": true, "reply": "The further from the load, the longer the lever. At the wall the lever is longest, so the steel there works hardest."}, { "text": "It is the same everywhere", "reply": "The load is the same for the whole beam, but its lever is not. Close to the load the beam is almost grey, and at the wall the colour is strong."}], "set": { "hold": 1, "a": 2.4, "P": 0, "h": 0.2, "zoom": 60, "guess": 0}}, "say": "The colour is strongest at the wall, far away from the load. The load is far out, so it tries to turn the beam down like a long lever. The wall must push up and also [turn the beam back](couple); the curved arrow $M_A$ is that wall moment ({abs(M0)/1000:3|kN*m}). Now the top of the beam is pulled and the bottom is squeezed.", "set": { "hold": 1, "a": 2.4, "P": 40000, "h": 0.2, "zoom": 60, "guess": 0}, "view": { "mode": "2d"}, "focus": ["beam", "mass", "hook", "load", "loadT", "couple", "pushA", "wall", "still", "momentRibbon", "momentLine", "momentZero", "momentT"], "show": []}
   ],
   "checks": [
     { "about": "The supports carry the load", "expr": "R0 + R1", "equals": "P" },

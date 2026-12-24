@@ -1,0 +1,70 @@
+name: New block
+description: Suggest a block that explains something students get wrong
+title: "New block: "
+labels: ["type: block", "area: blocks", "status: needs review"]
+body:
+  - type: markdown
+    attributes:
+      value: You do not have to write the block. A clear answer to these questions is already half of the work.
+  - type: textarea
+    id: mistake
+    attributes:
+      label: What do students get wrong today?
+      description: One wrong idea, in the words of a student.
+      placeholder: '"The current goes through the capacitor, so it stays the same all the time."'
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: What will they understand after it?
+      description: This becomes the title. It says what is true, not what the topic is.
+      placeholder: The current is largest at the first moment
+    validations:
+      required: true
+  - type: textarea
+    id: object
+    attributes:
+      label: Which real object shows it?
+      description: A machine or a thing that one could put on a table. Say what moves and what the reader can change.
+    validations:
+      required: true
+  - type: textarea
+    id: law
+    attributes:
+      label: Which law checks it?
+      description: A quantity that must stay the same, or two ways to calculate one value. It would fail if the model were wrong.
+      placeholder: The voltages around the loop add up to zero at every moment.
+    validations:
+      required: true
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Mechanics
+        - Mechanics of materials
+        - Electric circuits
+        - Electric machines
+        - Electric and magnetic fields
+        - Heat and thermodynamics
+        - Fluids
+        - Waves and vibration
+        - Quantum and modern physics
+        - Mathematics
+        - Signals and control
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: A chapter of a textbook, equations, typical values.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your part
+      options:
+        - label: I would like to write this block
+        - label: I can check the physics

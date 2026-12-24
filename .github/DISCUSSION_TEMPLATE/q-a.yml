@@ -1,0 +1,19 @@
+labels: ["type: question"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Add the part of the document or the code, and the message that you get.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit

@@ -8,30 +8,61 @@ A block is a machine on a workbench with its drawing beside it. The model is the
 
 ## Rules
 
-1. **The model carries the colour.** The page and the controls use the ground, ink and one step of grey between them. No coloured buttons, no tinted cards, no gradients, no glow, no soft shadows.
-2. **A copper underline moves the figure.** Words with it take the model to a moment, a setting or a part. Nothing else on the page is copper, and no ordinary link has it.
+1. **The model carries the colour.** The page is neutral grey without a tint, in clear steps: ground, raised, filled box, hairline. The one main action is a copper button, and all other controls use the ground and ink. No tinted cards, no gradients, no glow, no soft shadows.
+2. **A copper underline moves the figure.** Words with it take the model to a moment, a setting or a part. No ordinary link has it. The only other copper on the page is the main button.
 3. **Colour in a model has a meaning.** Copper marks what matters and what is cut. Hot, cold, force, velocity, acceleration, moment, field and current each have a tone of their own (`tone` in the document). Do not use a tone as decoration.
 4. **Size makes the order, not weight.** Headings are regular weight. Bold is for measured values, names in the scene and the short titles above a paragraph.
 5. **Names and measuring lines are cased.** A crisp outline in the colour of the page keeps them readable on metal, as on a map.
-6. **Motion shows a change.** The model moves because time runs, a setting changed or a part came off. The page itself does not move.
+6. **Motion shows a change.** The model moves because time runs, a setting changed or a part came off. Around a block nothing else moves. The site has more freedom: see [Motion on the site](#motion-on-the-site).
 7. **No cards.** Space and a hairline separate things. A filled box holds something to operate or code, nothing else.
+
+## One thing at a time
+
+The reader has weak basics and finds pictures in space hard. So the screen holds what is needed now, and the rest is one click away.
+
+- **At rest** a block shows the scene, the player, what it is about and the controls. Values, plots and equations are behind one line of text below them.
+- **In the story** the words are on the left, and on the right stands only what the beat names in `show`. On a phone it comes below the words. The steps (Back, Next, Close) are above the words, so they stay in place whatever the length of a text.
+- **A question comes first** where a beat has an `ask`. The scene stands still, and the title and all that could answer it are out of sight. The options are plain filled boxes, all alike. Next is always open, but it is quiet while a question waits.
+- **After the choice** the scene runs. The chosen option gets an outline in ink and the words "Your choice", the reply begins with "Right." or "Not this one.", and the text of the beat follows. No green, no red, no score: a wrong guess is a good start.
+- New things appear below or beside what is there. Nothing that the reader is using moves.
 
 ## Values
 
 | | Light | Dark |
 | --- | --- | --- |
-| Ground | `#f2f3f1` | `#15191a` |
-| Ink | `#1c2123` | `#e6eaea` |
-| Second text | `#566066` | `#9ba7ab` |
-| Hairline | `#d3d8d6` | `#333b3e` |
-| Filled box | `#e6e9e6` | `#20272a` |
-| Copper underline | `#c4491b` | `#ff8a5c` |
+| Ground | `#f6f6f6` | `#1b1b1c` |
+| Ink | `#1c1c1e` | `#f1f1f1` |
+| Second text | `#5a5a5e` | `#b0b0b4` |
+| Hairline | `#d2d2d4` | `#464649` |
+| Filled box | `#e8e8e9` | `#2d2d2f` |
+| Main button | `#b93f17` | `#ff9361` |
+| Copper underline | `#c4491b` | `#ff9361` |
 
-- Type: B612 and B612 Mono, drawn for the screens of a cockpit. Formulas are in STIX Two or the nearest serif.
+- Type: B612, drawn for the screens of a cockpit. Code is in IBM Plex Mono (latin, weight 400, ligatures off), because B612 Mono draws round and square brackets almost alike. Formulas are in STIX Two or the nearest serif.
 - Space: steps of 4 px, and 2 px inside a control. Corners: 6 px, less inside.
 - Text on its ground has a contrast of at least 4.5 to 1.
 
 The block takes its colours from the names shadcn/ui uses (`--background`, `--foreground`, `--primary` and so on), so in your project it looks like your project. The values above are those of this site.
+
+## Motion on the site
+
+What moves on the site is the subject itself: a machine, its text, or the place of a picture. Nothing fades in only because it was scrolled to.
+
+- **The drawing comes from the model.** Trace the separated engine at build time. On first visit the pen works up from shaft to head, then marks the centre line. The first painted frame brings the metal up in the same order within 220 ms. Without scripts or with reduced motion show the complete drawing. Elsewhere show the starting instant, even when the gallery uses a later one.
+- **Scrolling takes over from assembly.** Keep the displayed camera, turn by the shortest angle and stop automatic playback while the parts are open. Only a deliberate pointer move or a pause in scrolling chooses a detail. Respect the reader's player controls.
+- **One great moment on each page.** On the first page the engine comes together on load, scrolling takes it apart, and an edit types itself and changes it. In the gallery a picture wakes when it is pointed at. From the gallery to a block the picture travels to its new place.
+- **One live scene at a time** where there are many pictures. The others are stills that `apps/site/scripts/stills.ts` draws.
+- **The reader has priority.** Scrolling, dragging and clicking always win over a motion that runs by itself, and a scene that plays has its pause button beside it.
+- **Two speeds.** `--quick` (0.14 s) answers a hand: hover, press, focus. `--step` (0.26 s) moves something to a new place. `--out` is for things that arrive, `--both` for things that go from one place to another. Longer motion belongs to the models only.
+- Animate `transform`, `translate`, `scale` and `opacity`. Keep the room for what comes later, so nothing jumps.
+- With `prefers-reduced-motion` there are no journeys: the engine is whole from the start, edits appear at once, and pictures stay still until somebody presses play.
+- The theme changes behind an edge in the shape of the wave in the logo.
+
+## Code on the site
+
+Colours of code come from metals, not from an editor: steel for names of fields, patina for texts, brass for numbers, a quiet violet for words of the language. All of them are at least 4.5 to 1 on a filled box. They are the `--code-*` names in `apps/site/src/styles/base.css`. A line that belongs to a part on the screen gets a bar in ink and one step of grey, never copper. Shiki colours code when the site is built. JSON that changes while the page runs uses the same classes (`apps/site/src/ui/json.ts`).
+
+The largest type of the site is the first line of a page, up to 160 px. It is regular weight, like every heading.
 
 ## Logo
 

@@ -1,0 +1,7 @@
+{
+  "json.schemas": [{ "fileMatch": ["/blocks/json/*.json"], "url": "./packages/core/schema.json" }],
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.preferences.importModuleSpecifierEnding": "js",
+  "editor.formatOnSave": false,
+  "files.exclude": { "**/dist": true }
+}

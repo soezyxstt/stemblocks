@@ -1,0 +1,58 @@
+---
+title: FAQ
+description: Short answers, with links to the long ones.
+order: 83
+group: Project
+---
+
+## Can I use it now?
+
+Yes, from the repository. The packages are not on npm yet, and the format can still change before version 1.0. [Installation](/docs/installation) shows how.
+
+## Does it cost anything?
+
+No. The code and the blocks are under the [MIT licence](https://github.com/soezyxstt/stemblocks/blob/main/LICENSE), including commercial use. Keep the licence text with your copy.
+
+## Do I need React?
+
+For the player, the story, the controls and the plots, yes. The scene alone also works [without React](/docs/reference/core#put-a-scene-on-a-page).
+
+## Do I have to write JSON by hand?
+
+No. You can start in the [studio](/studio), or ask a coding agent with the [skill](/docs/agents/skills). It still helps to know [how a block works](/docs/concepts/how-a-block-works), because you must judge the result.
+
+## Is the physics correct?
+
+The checker tests units and the laws that the author wrote, for many settings. That finds many mistakes, but not all. No teacher has reviewed the blocks yet. If you see an error, please [open an issue](https://github.com/soezyxstt/stemblocks/issues/new/choose).
+
+## How exact is the solver?
+
+It is an adaptive method of order 5(4) with a relative tolerance of 1e-8. That is far more than an explanation needs. Fields such as heat are as exact as their number of points. See [Time and equations](/docs/concepts/time-and-equations).
+
+## Why can I not put code into a document?
+
+So that a block is safe to open, whoever wrote it. It also lets the checker and an assistant read all of it. If a formula is missing, [tell us](https://github.com/soezyxstt/stemblocks/issues).
+
+## Can I load my own 3D model?
+
+No. A scene is made of the [elements](/elements): boxes, turned profiles, outlines with thickness, sweeps and surfaces. So every part can follow a formula, and nothing is loaded from another place.
+
+## Can readers save their changes?
+
+Not by themselves. An address keeps the parameters and the moment: see [Link text to a moment](/docs/guides/links). To keep an edited document, save what `onDocChange` gives you.
+
+## Does it work offline?
+
+Yes, once the page is loaded. The library asks no server for anything, and it collects no data.
+
+## Which browsers work?
+
+Those with WebGL2, which all current browsers have. Without it, a simpler vector picture is drawn.
+
+## How do I print a block, or put it into a PDF?
+
+Make a picture with [`pnpm stem render`](/docs/reference/cli#render). As SVG, it stays sharp at any size.
+
+## My block shows an error. What now?
+
+Run `pnpm stem check` on the file. Each message names the place and what to do. [Checks](/docs/concepts/checks) explains the common ones.

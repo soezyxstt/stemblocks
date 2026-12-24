@@ -1,0 +1,81 @@
+---
+title: Stories and questions
+description: Explain a model in short steps, and let the reader predict first.
+order: 15
+group: Concepts
+---
+
+A story is a guided run through the block. Each step is a **beat** with one idea. Press "Explain step by step":
+
+<Block id="coupled-carts" />
+
+## A beat
+
+```json wrap
+{
+  "id": "back",
+  "title": "The capacitor pushes back",
+  "say": "After {tc:2} the capacitor has {vC:2}, and only {vR:2} are left for the [resistor](resistor).",
+  "set": { "R": 10 },
+  "at": 1,
+  "until": 3,
+  "focus": ["capacitor", "resistor"],
+  "show": ["voltage"]
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `say` | The text. `{name}` is a live value, `[words](node)` points at a part |
+| `set` | Moves parameters |
+| `at`, `until` | Jumps to a time, and plays to another |
+| `view` | Turns the scene or comes closer |
+| `focus` | These parts stay bright, and the rest fades |
+| `explode` | 1 takes the model apart |
+| `show` | Plots, equations, controls and values next to the scene |
+
+**Set every parameter that the text relies on.** What a beat shows does not depend on the path of the reader: the parameters start from the document, and then the `set` of each beat up to this one is applied.
+
+**Name only what is needed in `show`.** Without it, the reader gets the controls of the parameters that the beat changes. `[]` shows nothing.
+
+## Ask before you show
+
+A student who only watches learns little. With `ask`, the scene stands still until the reader has chosen:
+
+```json wrap
+{
+  "ask": {
+    "question": "We start again, with a larger [resistor](resistor). What voltage does the capacitor reach in the end?",
+    "options": [
+      { "text": "A lower one", "reply": "The resistor has a voltage only while current flows. In the end none flows." },
+      { "text": "The same one, but later", "right": true, "reply": "Current flows until nothing is left to drive it." }
+    ],
+    "set": { "R": 10 }
+  },
+  "set": { "R": 15 }
+}
+```
+
+1. The question appears. The title, the text and everything in `show` stay hidden.
+2. The reader chooses, or presses "Show me without choosing". Nobody has to answer.
+3. The scene runs, and the reply appears. The reader can try another option.
+
+There are two to four options, and exactly one has `"right": true`. `ask.set` holds the parameters while the question waits. The `set` of the beat comes after the choice.
+
+## Do not give the answer away
+
+The block hides what belongs to the beat. You look after the rest:
+
+- a live value in the question
+- a label or an arrow that already shows the result
+- the `title` and `about` of the whole block
+
+The checker finds two cases by itself: a question that names only the right option, and a beat where nothing changes after the choice.
+
+Look at the question and the answer next to each other:
+
+```sh
+pnpm stem render block.json --beats -o story.png
+```
+
+[Write a block that teaches](/docs/guides/teach) is about choosing the question.

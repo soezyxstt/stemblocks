@@ -1,35 +1,55 @@
-import type { StemDoc } from "@stemblocks/react";
+import type { StemDoc } from "@stemblocks/core";
 import list from "virtual:blocks";
+import { heroDoc } from "./home/engine.ts";
+import { keep } from "./ui/keep.ts";
 
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
 /** In the order in which they are shown. New ones come last until they get a place here. */
-const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "double-integral", "collision", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "slider-crank"];
+const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling"];
 const rank = (id: string) => FIRST.indexOf(id) + 1 || 99;
 export const entries = list.toSorted((a, b) => rank(a.id) - rank(b.id));
-export const titleOf = (id: string) => entries.find((e) => e.id === id)?.title ?? id;
+export const entryOf = (id: string) => entries.find((e) => e.id === id);
+export const titleOf = (id: string) => entryOf(id)?.title ?? id;
+
+/** Fields of engineering, for the filter of the gallery. The first one that fits a topic counts. */
+const FIELDS: [string, RegExp][] = [
+  ["Mechanics", /dynamics|vibration|materials|kinematic|gyroscope|impact|bending/],
+  ["Electricity", /electric|circuit|motor|three-phase|field/],
+  ["Heat", /heat|thermo/],
+  ["Modern physics", /quantum|modern|wave-particle|tunnel/],
+  ["Mathematics", /calculus|complex|integral|euler/],
+];
+export const fieldOf = (id: string) => {
+  const words = entryOf(id)?.topics.join(" ").toLowerCase() ?? "";
+  return FIELDS.find(([, r]) => r.test(words))?.[0] ?? "Other";
+};
+export const fields = [...FIELDS.map(([n]) => n), "Other"].filter((n) => entries.some((e) => fieldOf(e.id) === n));
 
 const got = new Map<string, Promise<StemDoc>>();
 /** The same promise each time, so that React can wait for it. */
 export function docOf(id: string): Promise<StemDoc> {
   const p = got.get(id) ?? files[`../../../blocks/json/${id}.json`]?.() ?? Promise.reject(new Error(`There is no block "${id}"`));
   got.set(id, p);
-  return p;
+  return keep(p);
 }
+let engine: Promise<StemDoc> | undefined;
+export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 
-/** One change worth trying in each block, and what to expect from it. */
+/** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
-  "heat-exchanger": { say: "Send both streams the same way. Now the cold water can never leave warmer than the hot water.", patch: { params: { flow: { value: -1 } } } },
-  "beam-deflection": { say: "Make the beam 32 cm tall instead of 20. It sags about a third as much.", patch: { params: { h: { value: 0.32 } } } },
-  "coupled-carts": { say: "Make the middle spring four times as stiff. The energy crosses over and returns in 1.3 seconds instead of 4.5.", patch: { params: { kc: { value: 120 } } } },
-  collision: { say: "Make the copper puck twice as heavy. After the hit it keeps more of its speed.", patch: { params: { m1: { value: 2 } } } },
-  "double-integral": { say: "Cut the volume into 24 slices. The steps along the edge almost disappear.", patch: { params: { n: { value: 24 } } } },
-  "rotating-field": { say: "Swap two of the three wires. The field rotates the other way.", patch: { params: { swap: { value: 1 } } } },
-  "complex-exponential": { say: "Let the arrow shrink while it turns. The coil becomes a narrowing spiral.", patch: { params: { s: { value: -0.3 } } } },
-  "double-slit": { say: "Move the slits closer together. The stripes move further apart.", patch: { params: { d: { value: 170 } } } },
-  tunnelling: { say: "Make the wall twice as thick. Only about a fifth as much gets through.", patch: { params: { w: { value: 0.8 } } } },
-  "mohr-circle": { say: "Take the pull away and leave only the shear. The circle moves to the middle of the axes.", patch: { params: { sx: { value: 0 }, sy: { value: 0 } } } },
-  gyroscope: { say: "Let the wheel spin only 5 times a second. It drops further, wobbles more and goes around the post faster.", patch: { params: { spin: { value: 5 } } } },
-  "induction-motor": { say: "Give the bars five times the resistance. The motor starts with 30 N·m instead of 11.5, but under load it runs at about 2200 rpm instead of 2840.", patch: { params: { Rr: { value: 2 } } } },
-  "slider-crank": { say: "Give the engine a longer rod. The two turning points of the piston become more alike.", patch: { params: { l: { value: 0.22 } } } },
+  "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },
+  "beam-deflection": { say: "Make the beam 32 cm tall instead of 20 cm and watch how much less it sags.", patch: { params: { h: { value: 0.32 } } } },
+  "coupled-carts": { say: "Make the middle spring four times as stiff and watch how the rhythm of the two carts changes.", patch: { params: { kc: { value: 120 } } } },
+  collision: { say: "Make the copper puck twice as heavy and watch how much speed it keeps after the hit.", patch: { params: { m1: { value: 2 } } } },
+  "double-integral": { say: "Cut the space into 24 slices instead of 6 and watch the columns follow the surface.", patch: { params: { n: { value: 24 } } } },
+  "rotating-field": { say: "Swap two of the three wires and watch how the turning field responds.", patch: { params: { swap: { value: 1 } } } },
+  "complex-exponential": { say: "Let the arrow shrink while it turns and watch the path its tip traces.", patch: { params: { s: { value: -0.3 } } } },
+  "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },
+  tunnelling: { say: "Give the electron more energy than the wall needs and watch what happens at the barrier.", patch: { params: { E: { value: 0.8 }, V: { value: 0.6 } } } },
+  "mohr-circle": { say: "Remove the pull and push, leaving only shear, and see where the centre of the circle moves.", patch: { params: { sx: { value: 0 }, sy: { value: 0 } } } },
+  gyroscope: { say: "Let the wheel spin the other way and watch how the axle responds.", patch: { params: { spin: { value: -9 } } } },
+  "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },
+  "rc-circuit": { say: "Halve the capacitance and see how quickly the capacitor fills.", patch: { params: { C: { value: 0.1 } } } },
+  "slider-crank": { say: "Give the engine a longer rod and compare the piston motion at top and bottom.", patch: { params: { l: { value: 0.22 } } } },
 };

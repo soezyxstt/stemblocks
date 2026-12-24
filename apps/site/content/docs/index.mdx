@@ -1,0 +1,47 @@
+---
+title: Introduction
+description: What StemBlocks is, who it is for, and what it does not do.
+order: 1
+group: Get started
+---
+
+StemBlocks turns one JSON document into a physics model that a reader can play, turn, take apart and change. We call such a model a **block**.
+
+This is a block. Press play, drag to turn it, or click a part to see its name.
+
+<Block id="slider-crank" hide={["story"]} />
+
+## What is in a document
+
+One document holds everything the block needs:
+
+- **A model.** Parameters, formulas and differential equations.
+- **Checks.** Laws that must hold, such as "no energy is lost". The checker tests them over many settings.
+- **A scene.** Solid parts, arrows and labels. Their places come from the model.
+- **Plots, values and equations.**
+- **A story.** Short steps that explain the model. A step can ask the reader for a prediction first.
+
+A document holds no code. So an AI agent can write one, a person can read it, and your page can show it. [How a block works](/docs/concepts/how-a-block-works) follows a document from file to screen.
+
+## Who it is for
+
+- **Developers of learning sites.** You add a block to a React page with one component.
+- **Teachers and authors.** You write the document, or ask an agent to write it, and look at the result.
+- **People who build AI tutors.** The assistant can read the model, calculate with it, move it and edit it. See [AI agents](/docs/agents).
+
+The bundled blocks are made for engineering and science students.
+
+## What it is not
+
+- **Not a tool for exact engineering.** A block explains an idea. It does not replace software for finite elements or fluid dynamics.
+- **Not a free drawing tool.** A scene is built from the [elements](/elements) that exist. You cannot add your own shader or script.
+- **Not a course system.** There are no accounts, scores or tracking.
+- **Not finished.** This is version 0.1. The document format can still change, and the packages are not on npm yet.
+
+[Compared with other tools](/docs/project/compare) says when another tool is the better choice.
+
+## Where to go next
+
+- [Install it](/docs/installation) and run the site on your computer.
+- [Write your first block](/docs/first-block), a mass on a spring.
+- [Look at the finished blocks](/blocks).

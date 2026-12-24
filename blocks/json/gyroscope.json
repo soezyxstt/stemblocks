@@ -2,97 +2,117 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "gyroscope",
-  "title": "Why a spinning wheel turns sideways and does not fall",
-  "about": "A wheel hangs on one end of its axle. When it does not spin, it falls. When it spins fast, it moves around the post instead. Its weight pulls down in both cases. The difference is the angular momentum that the wheel already has.",
+  "title": "Spin changes what the weight does to a wheel",
+  "about": "A wheel hangs on one end of its axle, and the other end is free. The weight pulls the wheel straight down. Let the wheel go without spin, then with spin, and see what the same weight does.",
   "topics": ["dynamics", "gyroscope", "angular momentum", "precession", "nutation"],
-
   "params": {
-    "spin": { "value": 9, "min": -14, "max": 14, "step": 1, "label": "Spin of the wheel", "unit": "rev/s", "about": "Turns in one second. With a minus sign it spins the other way." },
-    "r": { "value": 0.2, "min": 0.14, "max": 0.3, "step": 0.01, "label": "Distance from post to wheel", "tex": "r", "unit": "m" },
-    "push": { "value": 0, "label": "How it starts", "options": [{ "value": 0, "label": "Let go" }, { "value": 1, "label": "Push to the right speed" }] },
-    "m": { "value": 2, "hidden": true, "unit": "kg" },
-    "a": { "value": 0.17, "hidden": true, "unit": "m", "about": "Radius of the rim" },
-    "g": { "value": 9.81, "hidden": true, "unit": "m/s^2" },
-    "damp": { "value": 1.6, "hidden": true, "unit": "1/s", "about": "Friction in the joint. It lets the wobble die away" },
-    "add": { "value": 0, "hidden": true, "about": "1 shows how the torque changes the angular momentum" }
+    "spin": {"value": 9, "min": -14, "max": 14, "step": 1, "label": "Spin of the wheel", "unit": "rev/s", "about": "Turns in one second. With a minus sign the wheel spins the other way."},
+    "r": {"value": 0.2, "min": 0.14, "max": 0.3, "step": 0.01, "label": "Distance from post to wheel", "tex": "r", "unit": "m"},
+    "push": {"value": 0, "hidden": true, "about": "1 gives the wheel a small push sideways at the start, so that it does not wobble"},
+    "m": {"value": 2, "hidden": true, "unit": "kg"},
+    "a": {"value": 0.17, "hidden": true, "unit": "m", "about": "Radius of the rim"},
+    "g": {"value": 9.81, "hidden": true, "unit": "m/s^2"},
+    "damp": {"value": 1.6, "hidden": true, "unit": "1/s", "about": "Friction in the joint. It lets the wobble die away"},
+    "ph0": {"value": -2.65, "hidden": true, "unit": "rad", "about": "Where the axle points at the start"},
+    "dt": {"value": 0.25, "hidden": true, "unit": "s", "about": "Length of one step in the picture of the sum"},
+    "n0": {"value": 9, "hidden": true, "unit": "rev/s", "about": "Spin of the wheel that the dark ball stands for"},
+    "stage": {"value": 0, "hidden": true, "about": "What the story draws: 0 the free model, 1 the fall, 2 the question, 3 the spin arrow, 4 the tipping, 5 the sum, 6 the race"}
   },
-
   "vars": {
-    "w": { "expr": "spin*tau", "unit": "rad/s", "tex": "\\omega", "about": "Speed of the spin" },
-    "I": { "expr": "0.85*m*a^2", "unit": "kg*m^2", "about": "Resistance to a change of the spin" },
-    "A": { "expr": "I/2 + m*r^2", "unit": "kg*m^2", "about": "Resistance to tilting about the post" },
-    "L": { "expr": "I*w", "unit": "kg*m^2/s", "tex": "L", "label": "Angular momentum of the spin" },
-    "T": { "expr": "m*g*r*sin(th)", "unit": "N*m", "tex": "\\tau", "label": "Torque of the weight" },
-    "W": { "expr": "abs(spin) > 0.1 ? m*g*r/L : 0", "unit": "rad/s", "tex": "\\Omega", "label": "Steady speed around the post" },
-    "Lz": { "expr": "push ? A*W : 0", "unit": "kg*m^2/s", "about": "Angular momentum about the post. Nothing can change it" },
-    "dph": { "expr": "(Lz - L*cos(th))/(A*max(sin(th)^2, 0.01))", "unit": "rad/s", "label": "Speed around the post now" },
-    "dip": { "expr": "(th - pi/2)*180/pi", "unit": "deg", "label": "How far the axle has dropped" },
-    "al": { "expr": "(A*dph^2*cos(th) - L*dph + m*g*r)*sin(th)/A - damp*om", "unit": "rad/s^2", "about": "How fast the tilting speeds up" },
-    "bl": { "expr": "om*(L - 2*A*cos(th)*dph)/(A*sin(th))", "unit": "rad/s^2", "about": "How fast the turning speeds up" },
-    "out": { "expr": "m*r*(cos(th)*al - sin(th)*(om^2 + dph^2))", "unit": "N", "about": "Push of the stand along the axle, seen from above" },
-    "aside": { "expr": "m*r*(sin(th)*bl + 2*cos(th)*om*dph)", "unit": "N", "about": "Push of the stand to the side" },
-    "ux": "sin(th)*cos(ph)", "uy": "cos(th)", "uz": "-sin(th)*sin(ph)"
+    "w": {"expr": "spin*tau", "unit": "rad/s", "tex": "\\omega", "about": "Speed of the spin"},
+    "I": {"expr": "0.85*m*a^2", "unit": "kg*m^2", "about": "Resistance to a change of the spin"},
+    "A": {"expr": "I/2 + m*r^2", "unit": "kg*m^2", "about": "Resistance to tilting about the post"},
+    "L": {"expr": "I*w", "unit": "kg*m^2/s", "tex": "L", "label": "Angular momentum of the spin"},
+    "T": {"expr": "m*g*r*sin(th)", "unit": "N*m", "tex": "\\tau", "label": "Torque of the weight", "about": "How strongly the weight turns the axle about the joint"},
+    "W": {"expr": "abs(spin) > 0.1 ? m*g*r/L : 0", "unit": "rad/s", "tex": "\\Omega", "label": "Steady speed around the post"},
+    "Lz": {"expr": "push ? A*W : 0", "unit": "kg*m^2/s", "about": "Angular momentum about the post. Nothing can change it"},
+    "dph": {"expr": "(Lz - L*cos(th))/(A*max(sin(th)^2, 0.01))", "unit": "rad/s", "label": "Speed around the post now"},
+    "dip": {"expr": "(th - pi/2)*180/pi", "unit": "deg", "label": "How far the axle has dropped"},
+    "al": {"expr": "(A*dph^2*cos(th) - L*dph + m*g*r)*sin(th)/A - damp*om", "unit": "rad/s^2", "about": "How fast the tilting speeds up"},
+    "bl": {"expr": "om*(L - 2*A*cos(th)*dph)/(A*sin(th))", "unit": "rad/s^2", "about": "How fast the turning speeds up"},
+    "ux": "sin(th)*cos(ph)",
+    "uy": "cos(th)",
+    "uz": "-sin(th)*sin(ph)",
+    "lap": {"expr": "abs(W) > 0 ? abs(tau/W) : none", "unit": "s", "label": "Time for one way around the post"},
+    "W0": {"expr": "m*g*r/(I*n0*tau)", "unit": "rad/s", "about": "Steady speed around the post of the wheel that the dark ball stands for"},
+    "lap0": {"expr": "tau/W0", "unit": "s"},
+    "pace": {"expr": "ph0 + W0*t", "unit": "rad", "about": "Where the dark ball is"}
   },
   "states": {
-    "th": { "init": "pi/2", "rate": "free*om", "unit": "rad", "about": "Angle of the axle from the vertical" },
-    "om": { "init": 0, "rate": "free*al", "unit": "rad/s" },
-    "ph": { "init": -0.6, "rate": "free*dph", "unit": "rad", "about": "Angle around the post" },
-    "ps": { "init": 0, "rate": "free*(w - dph*cos(th))", "unit": "rad", "about": "Angle of the wheel on its axle" },
-    "free": { "init": 1, "rate": 0, "about": "0 when the wheel has struck the stand" }
+    "th": {"init": "pi/2", "rate": "free*om", "unit": "rad", "about": "Angle of the axle from the vertical"},
+    "om": {"init": 0, "rate": "free*al", "unit": "rad/s"},
+    "ph": {"init": "ph0", "rate": "free*dph", "unit": "rad", "about": "Angle around the post"},
+    "ps": {"init": 0, "rate": "free*(w - dph*cos(th))", "unit": "rad", "about": "Angle of the wheel on its axle"},
+    "free": {"init": 1, "rate": 0, "about": "0 when the wheel has struck the stand"}
   },
   "events": [
-    { "about": "The wheel strikes the stand", "when": "th - 2.45", "dir": "up", "set": { "free": 0, "om": 0 } }
+    {"about": "The wheel strikes the stand", "when": "th - 2.45", "dir": "up", "set": {"free": 0, "om": 0}}
   ],
-  "time": { "duration": 8, "rate": 0.5 },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.45, "yaw": -20, "pitch": 24, "flat": { "yaw": 0, "pitch": 90 }, "ground": -0.42 },
-
+  "time": {
+    "duration": 8,
+    "rate": 0.5
+  },
+  "view": {
+    "mode": "3d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.25,
+    "yaw": -20,
+    "pitch": 26,
+    "flat": {"yaw": 0, "pitch": 90},
+    "ground": -0.42
+  },
   "nodes": {
-    "stand": { "type": "lathe", "profile": [[0, -0.42], [0.13, -0.42], [0.135, -0.412], [0.135, -0.4], [0.12, -0.39], [0.03, -0.375], [0.018, -0.35], [0.013, -0.3], [0.013, -0.03], [0.009, -0.02], [0, -0.018]], "material": "graphite", "about": "The stand. It carries one end of the axle." },
-    "ball": { "type": "sphere", "r": 0.018, "material": "brass", "about": "The joint. It lets the axle turn in every direction." },
-    "turn": { "type": "group", "rot": [0, "ph", 0] },
-    "tilt": { "type": "group", "in": "turn", "rot": [0, 0, "pi/2 - th"] },
-    "axle": { "type": "cylinder", "in": "tilt", "from": [0, 0, 0], "to": ["r + 0.05", 0, 0], "r": 0.007, "material": "steel", "about": "The axle. Only its inner end is held." },
-    "wheel": { "type": "group", "in": "tilt", "at": ["r", 0, 0], "rot": [0, "pi/2", 0] },
-    "spun": { "type": "group", "in": "wheel", "rot": [0, 0, "ps"] },
-    "rim": { "type": "lathe", "in": "spun", "axis": "z", "profile": [["a - 0.026", -0.014], ["a - 0.004", -0.016], ["a", -0.012], ["a", 0.012], ["a - 0.004", 0.016], ["a - 0.026", 0.014], ["a - 0.026", -0.014]], "material": "steel", "about": "The rim. Most of the mass is here, so the wheel has much angular momentum." },
-    "spokes": { "type": "box", "in": "spun", "repeat": { "i": 3 }, "rot": [0, 0, "i*tau/3"], "at": ["(a - 0.01)/2*cos(i*tau/3)", "(a - 0.01)/2*sin(i*tau/3)", 0], "size": ["a - 0.03", 0.018, 0.01], "round": 0.003, "material": "aluminium" },
-    "hub": { "type": "cylinder", "in": "spun", "axis": "z", "h": 0.05, "r": 0.022, "material": "aluminium" },
-    "mark": { "type": "extrude", "in": "spun", "curve": { "over": { "q": [0, 1, 24] }, "at": ["(a + 0.0015 - (q > 0.5 ? 0.029 : 0))*cos((q > 0.5 ? 1 - q : q)*0.7 - 0.175)", "(a + 0.0015 - (q > 0.5 ? 0.029 : 0))*sin((q > 0.5 ? 1 - q : q)*0.7 - 0.175)"] }, "depth": 0.034, "material": "copper", "about": "A painted mark. It shows how fast the wheel spins." },
-    "sense": { "type": "angle", "in": "wheel", "at": [0, 0, 0.03], "from": "spin > 0 ? 0.4 : 2.7", "to": "spin > 0 ? 2.7 : 0.4", "r": 0.115, "arrow": true, "width": 2.5, "tone": "ink", "show": "abs(spin) > 0.5", "about": "The way the wheel spins." },
-
-    "ring": { "type": "line", "curve": { "over": { "q": [0, "tau", 100] }, "at": ["r*cos(q)", -0.415, "r*sin(q)"] }, "tone": "muted", "dash": true, "about": "The way around the post, on the floor." },
-    "path": { "type": "trail", "at": ["r*ux", "r*uy", "r*uz"], "last": 3, "width": 3, "tone": "accent", "about": "The path of the middle of the wheel. Just after the start you can see it wobble." },
-    "weight": { "type": "arrow", "at": ["r*ux", "r*uy", "r*uz"], "vec": [0, "-m*g", 0], "len": 0.0105, "r": 0.0075, "tone": "force", "label": "$mg$", "about": "The weight. It always pulls straight down." },
-    "hold": { "type": "arrow", "at": [0, 0.02, 0], "vec": ["out*cos(ph) - aside*sin(ph)", "m*g - m*r*(cos(th)*om^2 + sin(th)*al)", "-out*sin(ph) - aside*cos(ph)"], "len": 0.0105, "r": 0.0075, "tone": "reaction", "show": "free", "about": "The push of the stand on the end of the axle. It carries the weight and keeps the wheel on its way around. While the wheel falls, it is smaller than the weight." },
-    "mom": { "type": "arrow", "at": ["(L > 0 ? r + 0.05 : -0.02)*ux", "(L > 0 ? r + 0.05 : -0.02)*uy", "(L > 0 ? r + 0.05 : -0.02)*uz"], "vec": ["L*ux", "L*uy", "L*uz"], "len": 0.07, "r": 0.0085, "tone": "velocity", "show": "abs(spin) > 0.5", "about": "The angular momentum of the spin. It points along the axle. Curl the fingers of your right hand the way the wheel spins, and your thumb shows its direction." },
-    "nameL": { "type": "label", "at": ["((L > 0 ? r + 0.05 : -0.02) + 0.04*L)*ux + 0.04*sin(ph)", "((L > 0 ? r + 0.05 : -0.02) + 0.04*L)*uy + 0.03", "((L > 0 ? r + 0.05 : -0.02) + 0.04*L)*uz + 0.04*cos(ph)"], "text": "$L$", "tone": "velocity", "show": "abs(spin) > 0.5" },
-    "tor": { "type": "arrow", "at": ["(L > 0 ? r + 0.05 : -0.02)*ux + 0.07*L*ux", "(L > 0 ? r + 0.05 : -0.02)*uy + 0.07*L*uy", "(L > 0 ? r + 0.05 : -0.02)*uz + 0.07*L*uz"], "vec": ["-T*sin(ph)", 0, "-T*cos(ph)"], "len": 0.026, "r": 0.0075, "tone": "moment", "label": "$\\tau$", "show": "abs(spin) > 0.5", "about": "The torque of the weight. It is horizontal and at a right angle to the axle." },
-    "next": { "type": "line", "repeat": { "i": 3 }, "let": { "e": "(i + 1)*0.16*sign(L)", "n": "L > 0 ? r + 0.05 + 0.07*L : 0.02 - 0.07*L", "s": "sign(L)" }, "points": [[0, "uy*n*s", 0], ["n*s*cos(ph + e)", "uy*n*s", "-n*s*sin(ph + e)"]], "tone": "velocity", "dash": true, "show": "add", "opacity": "0.75 - 0.2*i", "about": "Where L points a little later." }
+    "stand": {"type": "lathe", "profile": [[0, -0.42], [0.13, -0.42], [0.135, -0.412], [0.135, -0.4], [0.12, -0.39], [0.03, -0.375], [0.018, -0.35], [0.013, -0.3], [0.013, -0.03], [0.009, -0.02], [0, -0.018]], "material": "graphite", "about": "The stand. It holds one end of the axle and carries the weight of the wheel."},
+    "ball": {"type": "sphere", "r": 0.018, "material": "brass", "about": "The joint. It lets the axle turn in every direction."},
+    "turn": {"type": "group", "rot": [0, "ph", 0]},
+    "tilt": {"type": "group", "in": "turn", "rot": [0, 0, "pi/2 - th"]},
+    "axle": {"type": "cylinder", "in": "tilt", "from": [0, 0, 0], "to": ["r + 0.05", 0, 0], "r": 0.007, "material": "steel", "about": "The axle. Only its inner end is held."},
+    "wheel": {"type": "group", "in": "tilt", "at": ["r", 0, 0], "rot": [0, "pi/2", 0]},
+    "spun": {"type": "group", "in": "wheel", "rot": [0, 0, "ps"]},
+    "rim": {"type": "lathe", "in": "spun", "axis": "z", "profile": [["a - 0.026", -0.014], ["a - 0.004", -0.016], ["a", -0.012], ["a", 0.012], ["a - 0.004", 0.016], ["a - 0.026", 0.014], ["a - 0.026", -0.014]], "material": "steel", "about": "The rim. Most of the mass is here, so a spinning wheel has much angular momentum."},
+    "spokes": {"type": "box", "in": "spun", "repeat": {"i": 3}, "rot": [0, 0, "i*tau/3"], "at": ["(a - 0.01)/2*cos(i*tau/3)", "(a - 0.01)/2*sin(i*tau/3)", 0], "size": ["a - 0.03", 0.018, 0.01], "round": 0.003, "material": "aluminium"},
+    "hub": {"type": "cylinder", "in": "spun", "axis": "z", "h": 0.05, "r": 0.022, "material": "aluminium"},
+    "mark": {"type": "extrude", "in": "spun", "curve": {"over": {"q": [0, 1, 24]}, "at": ["(a + 0.0015 - (q > 0.5 ? 0.029 : 0))*cos((q > 0.5 ? 1 - q : q)*0.7 - 0.175)", "(a + 0.0015 - (q > 0.5 ? 0.029 : 0))*sin((q > 0.5 ? 1 - q : q)*0.7 - 0.175)"]}, "depth": 0.034, "material": "copper", "about": "A painted mark. It shows how fast the wheel spins."},
+    "sense": {"type": "angle", "in": "wheel", "at": [0, 0, 0.03], "from": "spin > 0 ? 0.4 : 2.7", "to": "spin > 0 ? 2.7 : 0.4", "r": 0.115, "arrow": true, "width": 3, "tone": "ink", "show": "abs(spin) > 0.5 && (stage == 0 || stage == 3)", "about": "The way the wheel spins."},
+    "path": {"type": "trail", "at": ["r*ux", "r*uy", "r*uz"], "last": 3, "width": 3, "tone": "accent", "about": "The path of the middle of the wheel.", "show": "stage == 0 || stage == 1 || stage == 2"},
+    "weight": {"type": "arrow", "at": ["r*ux", "r*uy", "r*uz"], "vec": [0, "-m*g", 0], "len": 0.0125, "r": 0.0075, "tone": "force", "label": "weight", "about": "The weight. It always pulls straight down.", "show": "stage < 5"},
+    "mom": {"type": "arrow", "vec": ["L*ux", "L*uy", "L*uz"], "len": 0.11, "r": 0.011, "tone": "velocity", "show": "abs(spin) > 0.5 && stage != 2", "about": "The angular momentum L of the spin. Its direction is the axis of the spin. Its length says how much spin there is. Curl the fingers of your right hand the way the wheel spins: your thumb points along this arrow."},
+    "tor": {"type": "arrow", "vec": ["-T*sin(ph)", 0, "-T*cos(ph)"], "len": 0.075, "r": 0.0095, "tone": "moment", "label": "$\\tau$", "show": "stage == 4", "about": "The torque of the weight. It lies along the axis about which the weight tips the axle, like the pin of a hinge. So it is horizontal, although the weight points down."},
+    "nameL": {"type": "label", "at": ["(0.11*L + 0.045*sign(L))*ux", "(0.11*L + 0.045*sign(L))*uy", "(0.11*L + 0.045*sign(L))*uz"], "text": "$L$", "tone": "velocity", "show": "abs(spin) > 0.5 && stage != 2 && stage != 6"},
+    "tip": {"type": "angle", "in": "turn", "from": 0, "to": -0.75, "r": 0.29, "arrow": true, "width": 4, "tone": "force", "show": "stage == 4", "about": "The way the weight tries to tip the axle."},
+    "pin": {"type": "line", "points": [["0.2*sin(ph)", 0, "0.2*cos(ph)"], ["-0.2*sin(ph)", 0, "-0.2*cos(ph)"]], "tone": "moment", "dash": true, "width": 2, "show": "stage == 4", "about": "The axis of the tipping. It goes through the joint, across the axle."},
+    "before": {"type": "line", "repeat": {"i": 8}, "let": {"b": "ph0 + W*dt*i"}, "points": [[0, 0, 0], ["0.11*L*cos(b)", 0, "-0.11*L*sin(b)"]], "tone": "velocity", "width": 2, "opacity": 0.45, "show": "stage == 5 && t > (i + 0.99)*dt", "about": "Where L pointed before."},
+    "piece": {"type": "arrow", "repeat": {"i": 8}, "let": {"b": "ph0 + W*dt*i", "c": "ph0 + W*dt*(i + 1)"}, "at": ["0.11*L*cos(b)", 0, "-0.11*L*sin(b)"], "vec": ["L*(cos(c) - cos(b))", 0, "-L*(sin(c) - sin(b))"], "len": 0.11, "r": 0.0095, "tone": "moment", "show": "stage == 5 && t > (i + 0.99)*dt", "about": "What the torque of the weight adds to L in a quarter of a second. It is drawn to the same scale as L."},
+    "pacer": {"type": "sphere", "at": ["0.52*cos(pace)", 0, "-0.52*sin(pace)"], "r": 0.022, "material": "graphite", "show": "stage == 6", "about": "This ball goes around as fast as a wheel with a spin of {n0:1} would."},
+    "pacerLine": {"type": "line", "points": [[0, 0, 0], ["0.52*cos(pace)", 0, "-0.52*sin(pace)"]], "tone": "ink", "dash": true, "show": "stage == 6"},
+    "pacerName": {"type": "label", "at": ["0.6*cos(pace)", 0, "-0.6*sin(pace)"], "text": "{n0:1}", "show": "stage == 6"}
   },
-
   "plots": {
-    "speed": { "title": "Speed around the post", "y": [{ "expr": "dph", "tone": "accent", "label": "now" }, { "expr": "W", "tone": "ink", "dash": true, "label": "steady" }] },
-    "drop": { "title": "How far the axle has dropped", "y": [{ "expr": "dip", "tone": "accent" }] }
+    "drop": {"title": "How far the axle has dropped", "y": [{"expr": "dip", "tone": "accent"}], "range": [0, 90]},
+    "speed": {"title": "Speed around the post", "y": [{"expr": "dph", "tone": "accent", "label": "now"}, {"expr": "W", "tone": "ink", "dash": true, "label": "steady"}], "range": ["min(0, 2*W)", "max(0.1, 2*W)"]},
+    "slow": {"title": "Time for one way around", "over": {"spin": [3, 14]}, "y": [{"expr": "lap", "tone": "accent"}], "range": [0, 8], "about": "More spin makes the way around the post take longer."}
   },
-  "readouts": ["L", "T", "W", { "expr": "abs(W) > 0 ? abs(tau/W) : none", "label": "Time for one steady turn around the post", "unit": "s" }],
-
+  "readouts": ["L", "T", "W", "lap"],
   "equations": {
-    "law": { "tex": "\\frac{d\\vec{L}}{dt} = \\vec{\\tau} = \\vec{r} \\times m\\vec{g}", "about": "A torque does not say where the wheel moves. It says how the angular momentum changes. Friction in the joint adds a small torque, which is left out here. It makes the wobble die away." },
-    "steady": { "tex": "\\sym{W} \\approx \\frac{m g \\sym{r}}{I\\,\\omega}", "about": "The faster the wheel spins, the slower it goes around the post. This holds when the spin is much faster than the turning." }
+    "law": {"tex": "\\Delta\\vec{L} = \\vec{\\tau}\\,\\Delta t", "about": "In a short time the torque adds a small piece to L. The piece points along the torque. Friction in the joint adds a small torque, which is left out here. It makes the wobble die away."},
+    "steady": {"tex": "\\sym{W} \\approx \\frac{\\sym{T}}{\\sym{L}}", "about": "The torque of the weight stays the same. The longer L is, the more slowly it turns. This holds when the spin is much faster than the way around the post."}
   },
-
   "story": [
-    { "id": "fall", "title": "Without spin it falls", "say": "Hold the wheel level and let go. It does not spin, so its [weight](weight) swings it down until it strikes the stand. This is what you expect.", "set": { "spin": 0, "push": 0, "add": 0, "r": 0.2 }, "at": 0, "until": 1.2, "view": { "mode": "3d" } },
-    { "id": "spin", "title": "With spin it goes around", "say": "Now spin the wheel and let go again. It drops only a little, wobbles, and then moves [around the post](path). The weight still pulls straight down, and the stand only holds one end of the axle.", "set": { "spin": 9, "push": 0, "add": 0, "r": 0.2 }, "at": 0, "play": true, "view": { "mode": "3d" } },
-    { "id": "arrows", "title": "Two arrows explain it", "say": "The blue arrow [L](mom) is the angular momentum of the spin, {L}. It points along the axle. The weight makes a torque about the joint, {T}. The gold arrow [τ](tor) shows its direction: horizontal, and at a right angle to the axle.", "set": { "spin": 9, "push": 1, "add": 0, "r": 0.2 }, "at": 0.1, "play": false, "view": { "mode": "3d" }, "focus": ["mom", "nameL", "tor", "weight", "hold", "axle", "rim", "spokes", "hub", "mark", "ball"] },
-    { "id": "above", "title": "The torque turns L", "say": "Look from above. In a short time the torque changes L a little, in the direction of the [gold arrow](tor). This change is at a right angle to L, so L does not get longer. It only [turns](next), and the axle turns with it.", "set": { "spin": 9, "push": 1, "add": 1, "r": 0.2 }, "at": 0.6, "until": 3.4, "view": { "mode": "2d", "zoom": 0.88 }, "focus": ["mom", "nameL", "tor", "next", "axle", "rim", "path", "ring", "ball", "hub", "spokes"] },
-    { "id": "fast", "title": "More spin, slower turning", "say": "At 14 turns in a second L is longer. The same torque needs more time to turn it, so one turn around the post now takes {abs(tau/W):3|s}. The other way round, a wheel that loses spin goes around the post faster.", "set": { "spin": 14, "push": 1, "add": 0, "r": 0.2 }, "at": 0, "play": true, "view": { "mode": "3d" } },
-    { "id": "back", "title": "Spin it the other way", "say": "Now L points the other way, but the torque of the weight is the same. So the wheel goes around the post in the opposite direction.", "set": { "spin": -9, "push": 1, "add": 1, "r": 0.2 }, "at": 0, "play": true, "view": { "mode": "2d", "zoom": 0.88 }, "focus": ["mom", "nameL", "tor", "next", "axle", "rim", "path", "ring", "ball", "hub", "spokes", "sense"] }
+    {"id": "fall", "title": "Without spin the wheel falls", "say": "Hold the wheel level and let go. The wheel does not spin. Its [weight](weight) swings it down until it hits the stand.", "set": {"r": 0.2, "spin": 0, "push": 0, "stage": 1}, "at": 0, "until": 1.2, "view": {"mode": "3d", "yaw": -20, "pitch": 26}, "show": []},
+    {"id": "spin", "title": "With spin it goes around the post", "ask": {"question": "Now the wheel spins fast. Again we hold it level and let go. Only the [joint](ball) holds the axle. What does the wheel do?", "options": [{"text": "It falls, only more slowly", "reply": "The weight is the same, so this sounds right. The wheel does drop a little at first. Then it stops dropping and moves sideways, [around the post](path)."}, {"text": "It stays where it is, because the spin holds it up", "reply": "The spin does stop the fall. But the wheel does not stay in its place. It moves sideways, [around the post](path)."}, {"text": "It moves sideways, around the post", "right": true, "reply": "The wheel drops only a little, and then its middle follows [this path](path)."}], "set": {"r": 0.2, "spin": 9, "push": 0, "stage": 2}}, "say": "The [weight](weight) still pulls straight down, and no hand pushes the wheel sideways. The next steps show where this motion comes from.", "set": {"r": 0.2, "spin": 9, "push": 0, "stage": 2}, "at": 0, "until": 4, "view": {"mode": "3d", "yaw": -20, "pitch": 26}, "show": []},
+    {"id": "arrow", "title": "An arrow can stand for a spin", "say": "Curl the fingers of your right hand [the way the wheel spins](sense). Your thumb points along the axle. The blue [arrow L](mom) points the same way. L is the angular momentum of the wheel: more spin, longer arrow.", "set": {"r": 0.2, "spin": 9, "push": 1, "stage": 3}, "at": 0, "play": false, "view": {"mode": "3d", "yaw": -20, "pitch": 26}, "show": ["spin"]},
+    {"id": "tip", "title": "The weight pulls down, but its torque points sideways", "say": "The weight tries to [tip the axle down](tip). A door turns about its hinge. The axle would tip about [this dashed line](pin), which lies across it. Curl your right hand the way of the red arc: your thumb points along the gold [arrow τ](tor). This is the torque of the weight. The arrow shows the axis of the tipping, not a push.", "set": {"r": 0.2, "spin": 9, "push": 1, "stage": 4}, "at": 0, "play": false, "view": {"mode": "3d", "yaw": -20, "pitch": 26}, "show": []},
+    {"id": "add", "title": "Each small piece turns L sideways", "say": "Look from above. Here a small push is used only so that the wheel starts without wobble. Torque is the rate of change of $L$, just as force is the rate of change of momentum. So in every {dt:2} the torque adds a [gold piece](piece) to [L](mom) in the direction of the torque, across $L$.", "set": {"r": 0.2, "spin": 9, "push": 1, "stage": 5}, "at": 0, "until": 2.02, "view": {"mode": "2d"}, "show": ["law"]},
+    {"id": "follow", "title": "The axle follows L", "say": "Because each gold piece lies across $L$, the arrow $L$ turns sideways instead of pointing down. The wheel spins fast about its axle, so $L$ lies along the axle. As $L$ turns, the axle must turn with it. Without spin there is no $L$ to turn, so the same torque simply tips the wheel down.", "set": {"r": 0.2, "spin": 9, "push": 1, "stage": 5}, "at": 2.02, "play": false, "view": {"mode": "2d"}, "show": ["law"]},
+    {"id": "fast", "title": "More spin, slower around the post", "ask": {"question": "The [dark ball](pacer) goes around as fast as our wheel did with a spin of {n0:1}. Now the wheel has a spin of {spin:2}. Where is the wheel after a short time?", "options": [{"text": "Ahead of the ball", "reply": "More spin sounds like more speed everywhere. But the spin and the way around the post are two different motions. The faster wheel stays behind the ball."}, {"text": "Next to the ball", "reply": "The weight and its torque are the same, that is true. But now the same torque has to turn a longer L. The wheel stays behind the ball."}, {"text": "Behind the ball", "right": true, "reply": "The torque is the same, but the arrow L is longer. A long arrow turns more slowly."}], "set": {"r": 0.2, "spin": 14, "push": 1, "stage": 6}}, "say": "The weight adds the same gold piece in each step. At the tip of a longer L this piece makes a smaller angle. One way around takes {lap:3}. For the ball it takes {lap0:3}.", "set": {"r": 0.2, "spin": 14, "push": 1, "stage": 6}, "at": 0, "until": 2.4, "view": {"mode": "2d"}, "show": ["slow"]}
   ],
-
   "checks": [
-    { "about": "At the steady speed the axle stays level", "with": { "push": 1, "spin": 9 }, "expr": "cos(th)", "equals": 0, "scale": 1 },
-    { "about": "The torque is the rate at which L turns", "with": { "push": 1, "spin": 9 }, "expr": "L*dph", "equals": "T" },
-    { "about": "Without friction no energy is lost", "with": { "damp": 0, "push": 0, "spin": 9 }, "expr": "A*om^2/2 + A*(dph*sin(th))^2/2 + m*g*r*cos(th)", "constant": true, "scale": "m*g*r" }
+    {"about": "At the steady speed the axle stays level", "with": {"push": 1, "spin": 9}, "expr": "cos(th)", "equals": 0, "scale": 1},
+    {"about": "The torque is the rate at which L turns", "with": {"push": 1, "spin": 9}, "expr": "L*dph", "equals": "T"},
+    {"about": "The gold pieces add up to the turn that the wheel really makes", "with": {"push": 1, "spin": 9}, "at": 2, "expr": "ph", "equals": "ph0 + 8*2*asin(T*dt/(2*L))", "scale": "tau", "tol": 0.01},
+    {"about": "With the opposite spin the wheel goes around the other way", "with": {"push": 1, "spin": -9}, "expr": "dph", "equals": "-W0"},
+    {"about": "After the wobble the axle has dropped only a little", "with": {"push": 0, "spin": 9, "r": 0.2}, "at": 8, "expr": "dip > 0 && dip < 6"},
+    {"about": "A wheel without spin falls straight down and does not go around", "with": {"push": 0, "spin": 0}, "at": 1.2, "expr": "dip > 45 && abs(ph - ph0) < 1e-6"},
+    {"about": "Without friction no energy is lost", "with": {"damp": 0, "push": 0, "spin": 9}, "expr": "A*om^2/2 + A*(dph*sin(th))^2/2 + m*g*r*cos(th)", "constant": true, "scale": "m*g*r"}
   ]
 }

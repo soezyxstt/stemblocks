@@ -1,10 +1,12 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { nearest, Scope, type Fn } from "./expr.ts";
 import { gradientOf, type MapName } from "./look.ts";
+import { documentLimit } from "./patch.ts";
 import { compileModel, tryCompile, type Program } from "./model.ts";
 import { compilePlots, type CPlot } from "./plot.ts";
 import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
+import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
 import { richText, type Part } from "./text.ts";
 import type { Beat, Equation, Issue, Readout, StemDoc, Text } from "./types.ts";
 
@@ -16,7 +18,7 @@ export type Block = {
   scene: SceneProgram;
   plots: CPlot[];
   readouts: CReadout[];
-  say: { beat: Beat; words: Words }[];
+  say: { beat: Beat; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: { id: string; raw: Equation; words: Words }[];
   /** What the colours in the scene mean */
@@ -49,6 +51,8 @@ export class StemError extends Error {
 export function validateDoc(doc: unknown): Issue[] {
   const out: Issue[] = [];
   if (typeof doc !== "object" || doc === null || Array.isArray(doc)) return [{ level: "error", path: "", message: "A document is a JSON object" }];
+  const limit = documentLimit(doc as StemDoc);
+  if (limit) return [{ level: "error", path: "", message: limit }];
   fields(doc as Record<string, unknown>, DOC, "", out);
   const d = doc as StemDoc;
   if (d.stem !== undefined && d.stem !== 1) out.push({ level: "error", path: "stem", message: `Version ${d.stem} is not known`, hint: "This library reads version 1" });
@@ -99,12 +103,12 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const path = `story.${i}`;
     if (seen.has(beat.id)) err(`${path}.id`, `There are two beats with the id "${beat.id}"`);
     seen.add(beat.id);
-    for (const [k, v] of Object.entries(beat.set ?? {})) {
+    for (const [at, k, v] of [...Object.entries(beat.set ?? {}).map((e) => ["set", ...e] as const), ...Object.entries(beat.ask?.set ?? {}).map((e) => ["ask.set", ...e] as const)]) {
       const p = doc.params?.[k];
       if (!p) {
         const near = nearest(k, Object.keys(doc.params ?? {}));
-        err(`${path}.set.${k}`, `"${k}" is not a parameter`, near && `Did you mean "${near}"?`);
-      } else if (p.options ? !p.options.some((o) => o.value === v) : v < (p.min ?? -Infinity) || v > (p.max ?? Infinity)) err(`${path}.set.${k}`, p.options ? `${v} is not one of the options` : `${v} is outside ${p.min} to ${p.max}`);
+        err(`${path}.${at}.${k}`, `"${k}" is not a parameter`, near && `Did you mean "${near}"?`);
+      } else if (p.options ? !p.options.some((o) => o.value === v) : v < (p.min ?? -Infinity) || v > (p.max ?? Infinity)) err(`${path}.${at}.${k}`, p.options ? `${v} is not one of the options` : `${v} is outside ${p.min} to ${p.max}`);
     }
     for (const id of beat.focus ?? []) {
       if (doc.nodes[id]) continue;
@@ -119,7 +123,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document");
     for (const k of ["at", "until"] as const) if (doc.time && beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > doc.time.duration)) err(`${path}.${k}`, `${beat[k]} is outside the run of ${doc.time.duration}`);
     if (beat.until !== undefined && beat.at !== undefined && beat.until <= beat.at) err(`${path}.until`, "Must come after `at`");
-    return { beat, words: words(beat.say, `${path}.say`) };
+    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time, words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
   return { doc, program, scene, plots, readouts, say, about, equations, keys, issues };

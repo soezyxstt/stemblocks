@@ -1,0 +1,56 @@
+---
+title: Views and framing
+description: The flat, isometric and 3D views, and how a scene gets its place in the picture.
+order: 14
+group: Concepts
+---
+
+A block can offer up to three views of the same scene.
+
+| View | On the button | Good for |
+| --- | --- | --- |
+| `2d` | 2D | A drawing from the front. Lengths and angles are true |
+| `iso` | 2.5D | A view from a corner, without perspective |
+| `3d` | 3D | The real thing, with perspective. The reader can turn it |
+
+```json wrap
+{ "view": { "mode": "3d", "modes": ["2d", "3d"], "yaw": -34, "pitch": 14 } }
+```
+
+`mode` is the view at the start. `modes` are the ones on offer. With one mode there are no buttons.
+
+Try the buttons on this circuit. In 3D it is a board with real parts, and in 2D it is a circuit diagram.
+
+<Block id="rc-circuit" hide={["story", "controls"]} />
+
+## You do not place the camera
+
+Leave out `center` and `width`. The library measures the scene over the whole run, with its words, and picks a frame that holds all of it. When a setting makes the machine larger, the camera steps back.
+
+What you may want to set:
+
+- `yaw` and `pitch`: the direction, in degrees. Turn the scene until the important part is in front.
+- `aspect`: width over height, 1.6 by default. Take 2 or more for something long and flat.
+- `ground`: the height of a floor that catches shadows.
+- `flat`: the direction of the 2D view. A board that lies on a table needs `{ "pitch": 90 }`.
+
+## Things for one view only
+
+`"only": "3d"` leaves a node out of the 2D view, such as the wooden board above. `"only": "2d"` does the opposite.
+
+## Come closer in a story
+
+A [beat](/docs/concepts/stories) can turn the scene or go near a part. The direction stays for the next beats. The closer look does not.
+
+```json wrap
+{ "id": "back", "title": "Closer", "say": "Look at the plates.", "view": { "at": "capacitor", "zoom": 1.7, "yaw": -32, "pitch": 34 } }
+```
+
+## Look at all of them
+
+```sh
+pnpm stem render block.json --view 2d -o flat.png
+pnpm stem render block.json --view 3d --t 1.2 -o deep.png
+```
+
+Look at every view that you offer, at the first, a middle and the last moment. The command also lists labels that overlap or leave the picture. A label that names a part belongs next to it, with a thin [`line`](/elements/line) to it if there is no room.

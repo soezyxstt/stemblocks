@@ -1,0 +1,67 @@
+/** What a new part looks like before anybody has touched it. Sizes are for a scene about 1 wide. */
+import { NODES, type Field, type SceneNode } from "./core.ts";
+import type { Obj } from "./paths.ts";
+
+/** The palette, in groups. A type that is not named here still shows, in the last one. */
+const GROUPS: [string, string[]][] = [
+  ["Solids", ["box", "sphere", "cylinder", "lathe", "extrude", "sweep", "tube", "surface"]],
+  ["Machine parts", ["spring", "damper"]],
+  ["Marks", ["arrow", "angle", "dimension", "label", "line"]],
+  ["Motion and fields", ["trail", "stream", "flow"]],
+  ["Circuit", ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]],
+  ["Structure", ["group"]],
+];
+const known = new Set(GROUPS.flatMap(([, t]) => t));
+export const PALETTE: { group: string; types: string[] }[] = [...GROUPS.map(([group, types]) => ({ group, types: types.filter((t) => Object.hasOwn(NODES, t)) })), { group: "More", types: Object.keys(NODES).filter((t) => !known.has(t)) }].filter((g) => g.types.length);
+
+const ENDS: Obj = { from: [-0.2, 0, 0], to: [0.2, 0, 0] };
+/** Only where the smallest valid part, made from the format, would not be a good start. */
+const START: Record<string, Obj> = {
+  group: { at: [0, 0, 0] },
+  box: { size: [0.3, 0.2, 0.2], round: 0.012, material: "aluminium" },
+  sphere: { r: 0.1, material: "steel" },
+  cylinder: { r: 0.06, h: 0.3, material: "steel" },
+  lathe: { profile: [[0, -0.12], [0.14, -0.12], [0.14, -0.06], [0.06, -0.02], [0.06, 0.12], [0, 0.12]], material: "steel" },
+  extrude: { rect: { w: 0.4, h: 0.2, round: 0.02 }, depth: 0.03, material: "aluminium" },
+  sweep: { path: { over: { s: [0, 1, 30] }, at: ["(s - 0.5)*0.5", "0.06*sin(pi*s)", 0] }, rect: { w: 0.06, h: 0.04 }, material: "steel" },
+  tube: { points: [[-0.2, 0, 0], [0, 0.1, 0], [0.2, 0, 0]], r: 0.015, material: "copper" },
+  surface: { over: { u: [-0.25, 0.25, 24], w: [-0.25, 0.25, 24] }, point: ["u", "0.05*cos(12*hypot(u, w))", "w"], grid: true, material: "white" },
+  arrow: { vec: [0.25, 0, 0], tone: "force" },
+  angle: { from: 0, to: "pi/3", r: 0.2, tone: "moment", arrow: true },
+  dimension: { ...ENDS, offset: [0, -0.08, 0], tone: "muted" },
+  label: { text: "Name", tone: "ink" },
+  line: { points: [[-0.2, 0, 0], [0.2, 0, 0]], tone: "muted" },
+  trail: { at: ["0.2*cos(t)", "0.2*sin(t)", 0], last: 2, tone: "accent" },
+  stream: { field: [1, "0.4*cos(12*px)", 0], length: 0.5, at: [-0.25, 0, 0], tone: "field" },
+  spring: { ...ENDS, r: 0.035, wire: 0.005, turns: 8, material: "steel" },
+  damper: { ...ENDS, r: 0.03, material: "aluminium" },
+  wire: { points: [[-0.2, 0, 0], [0.2, 0, 0]] },
+  switch: { ...ENDS, on: 0 },
+  lamp: { ...ENDS, light: 1 },
+  ground: { from: [0, 0, 0], to: [0, -0.08, 0] },
+  flow: { points: [[-0.2, 0, 0], [0.2, 0, 0]], moved: 0, gap: 0.05, r: 0.008 },
+};
+export function starter(type: string): SceneNode {
+  const { fields } = NODES[type];
+  const needed: Obj = {};
+  for (const [k, f] of Object.entries(fields)) if (f.req) needed[k] = blank(f, k);
+  return { type, ...needed, ...structuredClone(START[type] ?? {}) };
+}
+
+/** The smallest value that a field accepts. */
+export function blank(f: Field, name = ""): unknown {
+  switch (f.t) {
+    case "expr": return name === "expr" || name === "init" || name === "rate" ? 0 : 0.1;
+    case "vec": return ENDS[name] ?? [0, 0, 0];
+    case "point": return [0, 0];
+    case "span": return [0, 1];
+    case "text": case "string": return "";
+    case "number": return f.min ?? 1;
+    case "bool": return true;
+    case "enum": return f.values![0];
+    case "list": return Array.from({ length: f.min ?? 0 }, (_, i) => blank(f.of!, String(i)));
+    case "map": return f.min ? { s: blank(f.of!) } : {};
+    case "object": return Object.fromEntries(Object.entries(f.fields!).filter(([, x]) => x.req).map(([k, x]) => [k, blank(x, k)]));
+    case "any": return {};
+  }
+}
