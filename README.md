@@ -190,6 +190,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [Divergence counts what leaves a box](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
 | [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Why must a steam engine give heat away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |

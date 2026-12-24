@@ -4,7 +4,9 @@
   .wake-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.375rem 0.75rem; }
   .wake-head small { flex: none; font-size: 0.8125rem; color: var(--muted-foreground); white-space: nowrap; }
   .wake-show { position: relative; display: block; margin-bottom: 0.25rem; }
-  .wake-show > figure { position: absolute; inset: 0; pointer-events: none; }
+  .wake-show > figure { position: absolute; inset: 0; pointer-events: none; container-type: size; }
+  /* Words shrink with the scene, as they do in the picture that they replace */
+  .wake-show > figure [data-slot="stem-labels"] { font-size: min(0.9375rem, 3.7cqh); }
   .wake-show > figure :is([data-slot="stem-stage"], [data-slot="stem-scene"]) { height: 100%; aspect-ratio: auto; border-radius: 0; }
   .wake-show > figure [data-slot="stem-handle"] { display: none; }
   /* The picture leaves when the scene has drawn itself */
