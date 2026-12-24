@@ -1,0 +1,835 @@
+{
+  "stem": 1,
+  "id": "truss",
+  "title": "A bridge brace can switch from pushing to pulling",
+  "about": "A load moves between the inner deck joints. Each joint takes a share in proportion to the distance from the opposite joint. Thicker bars carry more force. The upward arrows show the support reactions.",
+  "topics": [
+    "civil engineering",
+    "trusses",
+    "statics"
+  ],
+  "params": {
+    "start": {
+      "label": "Load starts at",
+      "unit": "1",
+      "value": 0,
+      "options": [
+        {
+          "label": "Left joint",
+          "value": 0
+        },
+        {
+          "label": "Middle",
+          "value": 0.25
+        },
+        {
+          "label": "Right joint",
+          "value": 0.5
+        }
+      ]
+    },
+    "load": {
+      "label": "Moving load",
+      "value": 60,
+      "unit": "kN",
+      "min": 30,
+      "max": 90,
+      "step": 5
+    },
+    "bay": {
+      "label": "Panel length and height",
+      "value": 4,
+      "unit": "m",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "u": {
+      "label": "Fraction across the middle panel",
+      "expr": "(1-cos((t+start)*tau))/2",
+      "unit": "1"
+    },
+    "place": {
+      "label": "Distance from pin",
+      "expr": "bay*(1+u)",
+      "unit": "m"
+    },
+    "left": {
+      "label": "Pin reaction",
+      "expr": "load*(1-place/(3*bay))",
+      "unit": "kN"
+    },
+    "right": {
+      "label": "Roller reaction",
+      "expr": "load*place/(3*bay)",
+      "unit": "kN"
+    },
+    "near": {
+      "label": "Left joint load",
+      "expr": "load*(1-u)",
+      "unit": "kN"
+    },
+    "far": {
+      "label": "Right joint load",
+      "expr": "load*u",
+      "unit": "kN"
+    },
+    "brace": {
+      "label": "Middle diagonal",
+      "expr": "sqrt(2)*(left-near)",
+      "unit": "kN"
+    },
+    "westForce": {
+      "label": "west axial force",
+      "expr": "-sqrt(2)*left",
+      "unit": "kN"
+    },
+    "eastForce": {
+      "label": "east axial force",
+      "expr": "-sqrt(2)*right",
+      "unit": "kN"
+    },
+    "topForce": {
+      "label": "top axial force",
+      "expr": "-right",
+      "unit": "kN"
+    },
+    "lowerLeftForce": {
+      "label": "lowerLeft axial force",
+      "expr": "left",
+      "unit": "kN"
+    },
+    "lowerMiddleForce": {
+      "label": "lowerMiddle axial force",
+      "expr": "left",
+      "unit": "kN"
+    },
+    "lowerRightForce": {
+      "label": "lowerRight axial force",
+      "expr": "right",
+      "unit": "kN"
+    },
+    "postForce": {
+      "label": "post axial force",
+      "expr": "near",
+      "unit": "kN"
+    },
+    "uprightForce": {
+      "label": "upright axial force",
+      "expr": "right",
+      "unit": "kN"
+    }
+  },
+  "nodes": {
+    "west": {
+      "type": "tube",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          4,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(westForce)",
+      "color": "max(-1,min(1,100*westForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "westMark": {
+      "type": "label",
+      "at": [
+        1.45,
+        2.4,
+        0.35
+      ],
+      "text": "C",
+      "side": "center"
+    },
+    "east": {
+      "type": "tube",
+      "points": [
+        [
+          8,
+          4,
+          0
+        ],
+        [
+          12,
+          0,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(eastForce)",
+      "color": "max(-1,min(1,100*eastForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "eastMark": {
+      "type": "label",
+      "at": [
+        10.55,
+        2.4,
+        0.35
+      ],
+      "text": "C",
+      "side": "center"
+    },
+    "top": {
+      "type": "tube",
+      "points": [
+        [
+          4,
+          4,
+          0
+        ],
+        [
+          8,
+          4,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(topForce)",
+      "color": "max(-1,min(1,100*topForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "topMark": {
+      "type": "label",
+      "at": [
+        6,
+        4.57,
+        0.35
+      ],
+      "text": "C",
+      "side": "center"
+    },
+    "lowerLeft": {
+      "type": "tube",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(lowerLeftForce)",
+      "color": "max(-1,min(1,100*lowerLeftForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "lowerLeftMark": {
+      "type": "label",
+      "at": [
+        2,
+        -0.55,
+        0.35
+      ],
+      "text": "T",
+      "side": "center"
+    },
+    "lowerMiddle": {
+      "type": "tube",
+      "points": [
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(lowerMiddleForce)",
+      "color": "max(-1,min(1,100*lowerMiddleForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "lowerMiddleMark": {
+      "type": "label",
+      "at": [
+        6,
+        0.55,
+        0.35
+      ],
+      "text": "T",
+      "side": "center"
+    },
+    "lowerRight": {
+      "type": "tube",
+      "points": [
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(lowerRightForce)",
+      "color": "max(-1,min(1,100*lowerRightForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "lowerRightMark": {
+      "type": "label",
+      "at": [
+        10,
+        -0.55,
+        0.35
+      ],
+      "text": "T",
+      "side": "center"
+    },
+    "post": {
+      "type": "tube",
+      "points": [
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          4,
+          4,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(postForce)",
+      "color": "max(-1,min(1,100*postForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "postMark0": {
+      "type": "label",
+      "at": [
+        3.43,
+        1.52,
+        0.35
+      ],
+      "text": "T",
+      "side": "center",
+      "show": "postForce>0.00001"
+    },
+    "postMark1": {
+      "type": "label",
+      "at": [
+        3.43,
+        1.52,
+        0.35
+      ],
+      "text": "0",
+      "side": "center",
+      "show": "abs(postForce)<=0.00001"
+    },
+    "upright": {
+      "type": "tube",
+      "points": [
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          8,
+          4,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(uprightForce)",
+      "color": "max(-1,min(1,100*uprightForce))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "uprightMark": {
+      "type": "label",
+      "at": [
+        8.57,
+        1.52,
+        0.35
+      ],
+      "text": "T",
+      "side": "center"
+    },
+    "diagonal": {
+      "type": "tube",
+      "points": [
+        [
+          4,
+          4,
+          0
+        ],
+        [
+          8,
+          0,
+          0
+        ]
+      ],
+      "r": ".045+.002*abs(brace)",
+      "color": "max(-1,min(1,100*brace))",
+      "map": "signed",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "diagonalMark0": {
+      "type": "label",
+      "at": [
+        6.55,
+        2.5,
+        0.35
+      ],
+      "text": "T",
+      "side": "center",
+      "show": "brace>0.00001"
+    },
+    "diagonalMark1": {
+      "type": "label",
+      "at": [
+        6.55,
+        2.5,
+        0.35
+      ],
+      "text": "0",
+      "side": "center",
+      "show": "abs(brace)<=0.00001"
+    },
+    "diagonalMark2": {
+      "type": "label",
+      "at": [
+        6.55,
+        2.5,
+        0.35
+      ],
+      "text": "C",
+      "side": "center",
+      "show": "brace< -0.00001"
+    },
+    "joint0": {
+      "type": "sphere",
+      "at": [
+        0,
+        0,
+        0.13
+      ],
+      "r": 0.23,
+      "material": "steel"
+    },
+    "joint1": {
+      "type": "sphere",
+      "at": [
+        4,
+        0,
+        0.13
+      ],
+      "r": 0.23,
+      "material": "steel"
+    },
+    "joint2": {
+      "type": "sphere",
+      "at": [
+        8,
+        0,
+        0.13
+      ],
+      "r": 0.23,
+      "material": "steel"
+    },
+    "joint3": {
+      "type": "sphere",
+      "at": [
+        12,
+        0,
+        0.13
+      ],
+      "r": 0.23,
+      "material": "steel"
+    },
+    "joint4": {
+      "type": "sphere",
+      "at": [
+        4,
+        4,
+        0.13
+      ],
+      "r": 0.23,
+      "material": "steel"
+    },
+    "joint5": {
+      "type": "sphere",
+      "at": [
+        8,
+        4,
+        0.13
+      ],
+      "r": 0.23,
+      "material": "steel"
+    },
+    "leftSupport": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          -0.15
+        ],
+        [
+          -0.48,
+          -0.8
+        ],
+        [
+          0.48,
+          -0.8
+        ],
+        [
+          0,
+          -0.15
+        ]
+      ],
+      "width": 2,
+      "tone": "ink"
+    },
+    "leftArrow": {
+      "type": "arrow",
+      "at": [
+        0,
+        -1.2
+      ],
+      "head": true,
+      "vec": [
+        0,
+        ".05*left"
+      ],
+      "r": 0.08,
+      "tone": "reaction"
+    },
+    "leftName": {
+      "type": "label",
+      "at": [
+        1.55,
+        -1.95,
+        0.35
+      ],
+      "text": "Pin",
+      "side": "center"
+    },
+    "leftValue": {
+      "type": "label",
+      "at": [
+        1.55,
+        -2.67,
+        0.35
+      ],
+      "text": "{left:3}",
+      "side": "center"
+    },
+    "rightSupport": {
+      "type": "line",
+      "points": [
+        [
+          12,
+          -0.15
+        ],
+        [
+          11.52,
+          -0.8
+        ],
+        [
+          12.48,
+          -0.8
+        ],
+        [
+          12,
+          -0.15
+        ]
+      ],
+      "width": 2,
+      "tone": "ink"
+    },
+    "rightArrow": {
+      "type": "arrow",
+      "at": [
+        12,
+        -1.2
+      ],
+      "head": true,
+      "vec": [
+        0,
+        ".05*right"
+      ],
+      "r": 0.08,
+      "tone": "reaction"
+    },
+    "rightName": {
+      "type": "label",
+      "at": [
+        10.45,
+        -1.95,
+        0.35
+      ],
+      "text": "Roller",
+      "side": "center"
+    },
+    "rightValue": {
+      "type": "label",
+      "at": [
+        10.45,
+        -2.67,
+        0.35
+      ],
+      "text": "{right:3}",
+      "side": "center"
+    },
+    "wheels": {
+      "type": "sphere",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "11.7+.6*i",
+        -1
+      ],
+      "r": 0.16,
+      "tone": "ink"
+    },
+    "weight": {
+      "type": "arrow",
+      "at": [
+        "place",
+        -0.27,
+        0.3
+      ],
+      "vec": [
+        0,
+        "-.016*load-1.85"
+      ],
+      "r": 0.1,
+      "tone": "force"
+    },
+    "loadName": {
+      "type": "label",
+      "at": [
+        "place",
+        "-2.7-.016*load",
+        0.35
+      ],
+      "text": "{load}",
+      "side": "center",
+      "tone": "force"
+    },
+    "keyT": {
+      "type": "label",
+      "at": [
+        1.9,
+        5.64,
+        0.35
+      ],
+      "text": "T tension",
+      "side": "center",
+      "tone": "hot"
+    },
+    "keyC": {
+      "type": "label",
+      "at": [
+        6.1,
+        5.64,
+        0.35
+      ],
+      "text": "C compression",
+      "side": "center",
+      "tone": "cold"
+    },
+    "key0": {
+      "type": "label",
+      "at": [
+        10.2,
+        5.64,
+        0.35
+      ],
+      "text": "0 idle",
+      "side": "center",
+      "tone": "muted"
+    }
+  },
+  "checks": [
+    {
+      "about": "Vertical support balance",
+      "expr": "left+right",
+      "equals": "load"
+    },
+    {
+      "about": "Moment about pin",
+      "expr": "right*3*bay",
+      "equals": "load*place"
+    },
+    {
+      "about": "Vertical balance at the right deck joint",
+      "expr": "uprightForce+brace/sqrt(2)",
+      "equals": "far",
+      "scale": "load"
+    },
+    {
+      "about": "Horizontal balance at the same joint",
+      "expr": "lowerRightForce-brace/sqrt(2)",
+      "equals": "lowerMiddleForce"
+    },
+    {
+      "about": "Unloaded left post",
+      "expr": "postForce",
+      "equals": 0,
+      "at": 0.5,
+      "with": {
+        "start": 0
+      }
+    },
+    {
+      "about": "Zero shear at midspan",
+      "expr": "brace",
+      "equals": 0,
+      "at": 0.25,
+      "with": {
+        "start": 0
+      }
+    },
+    {
+      "about": "Brace in compression",
+      "expr": "brace<0",
+      "at": 0,
+      "with": {
+        "start": 0
+      }
+    },
+    {
+      "about": "Brace in tension",
+      "expr": "brace>0",
+      "at": 0.5,
+      "with": {
+        "start": 0
+      }
+    }
+  ],
+  "story": [
+    {
+      "id": "start",
+      "title": "Follow the load",
+      "set": {
+        "start": 0
+      },
+      "say": "The load hangs from the deck. The nearer joint takes the larger share. Each support pushes up. Together they carry {load}.",
+      "at": 0,
+      "show": [],
+      "until": 0.19
+    },
+    {
+      "id": "middle",
+      "title": "The diagonal goes idle",
+      "set": {
+        "start": 0
+      },
+      "say": "The load is halfway between the joints. Each upward reaction now balances the load on its side. No force needs to cross the middle panel vertically.",
+      "at": 0.19,
+      "show": [],
+      "until": 0.25
+    },
+    {
+      "id": "switch",
+      "title": "The diagonal pulls",
+      "set": {
+        "start": 0
+      },
+      "say": "The right joint now needs extra upward force. The diagonal pulls it towards the upper left joint.",
+      "at": 0.25,
+      "show": [],
+      "until": 0.44,
+      "ask": {
+        "question": "As the load moves farther right, what will the middle diagonal do?",
+        "options": [
+          {
+            "text": "Push again",
+            "reply": "A push would point down at the right joint and add to the load."
+          },
+          {
+            "text": "Pull",
+            "reply": "A pull lifts the right joint.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "post",
+      "title": "Look at the left post",
+      "set": {
+        "start": 0
+      },
+      "say": "The whole load now acts on the right joint. At the left joint both deck bars are horizontal. A vertical force in the post would have nothing to balance it.",
+      "at": 0.5,
+      "show": []
+    }
+  ],
+  "time": {
+    "duration": 1,
+    "unit": "1",
+    "rate": 0.1,
+    "label": "Fraction of round trip"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.28,
+    "width": 15.6,
+    "center": [
+      6,
+      0.85,
+      0
+    ]
+  },
+  "readouts": [
+    "place",
+    "near",
+    "far",
+    "brace",
+    "left",
+    "right"
+  ]
+}

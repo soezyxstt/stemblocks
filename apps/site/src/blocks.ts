@@ -6,7 +6,7 @@ import { keep } from "./ui/keep.ts";
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
 /** In the order in which they are shown. New ones come last until they get a place here. */
-const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "diffusion", "bond-energy", "film-boiling"];
+const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "diffusion", "bond-energy", "film-boiling", "truss", "contours"];
 const rank = (id: string) => FIRST.indexOf(id) + 1 || 99;
 export const entries = list.toSorted((a, b) => rank(a.id) - rank(b.id));
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
@@ -14,6 +14,7 @@ export const titleOf = (id: string) => entryOf(id)?.title ?? id;
 
 /** Fields of engineering, for the filter of the gallery. The first one that fits a topic counts. */
 const FIELDS: [string, RegExp][] = [
+  ["Civil and Earth", /civil engineering|geomatics/],
   ["Mechanics", /\bdynamics|mechanical vibration|materials|kinematic|gyroscope|impact|bending/],
   ["Electricity", /electric|circuit|motor|three-phase|field/],
   ["Heat", /heat|thermo/],
@@ -41,6 +42,8 @@ export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 export const TRY: Record<string, { say: string; patch: unknown }> = {
   "bond-energy": { say: "Give the atoms a stronger kick and watch for a turn.", patch: { params: { kick: { value: 5.5 } } } },
   "film-boiling": { say: "Raise the wall superheat and compare the bubbles with the peak.", patch: { params: { heat: { value: 35 } } } },
+  truss: { say: "Start at the middle and watch the diagonal as the load moves right.", patch: { params: { start: { value: 0.25 } } } },
+  contours: { say: "Move the survey point south and compare the bend in the water path.", patch: { params: { south: { value: 0.65 } } } },
   divergence: { say: "Turn the top and bottom arrows outwards and add the face values again.", patch: { params: { flowType: { value: 1 } } } },
   curl: { say: "Switch to straight streams and watch the marked paddle as the wheel travels.", patch: { params: { flowType: { value: 2 } } } },
   diffusion: { say: "Lower the diffusion coefficient and compare the width at the same time.", patch: { params: { D: { value: 0.06 } } } },

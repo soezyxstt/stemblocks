@@ -1,0 +1,492 @@
+{
+  "stem": 1,
+  "id": "contours",
+  "title": "Why does water turn as it runs downhill?",
+  "about": "Move the copper survey point on the hill and its map. The arrow shows the steepest way down. The blue drop traces the route from that point.",
+  "topics": [
+    "geomatics",
+    "contour maps",
+    "gradient"
+  ],
+  "params": {
+    "east": {
+      "label": "East of summit",
+      "value": 2,
+      "unit": "m",
+      "min": 2,
+      "max": 3,
+      "step": 0.25
+    },
+    "south": {
+      "label": "South of summit",
+      "value": 0.35,
+      "unit": "m",
+      "min": 0.2,
+      "max": 0.65,
+      "step": 0.05
+    },
+    "length": {
+      "label": "East radius",
+      "value": 6,
+      "unit": "m",
+      "hidden": true
+    },
+    "rise": {
+      "label": "Summit height",
+      "value": 3,
+      "unit": "m",
+      "hidden": true
+    },
+    "stepH": {
+      "label": "Contour interval",
+      "value": 0.5,
+      "unit": "m",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "height": {
+      "label": "Water elevation",
+      "expr": "rise*(1-(X^2+4*Z^2)/length^2)",
+      "unit": "m"
+    },
+    "gx": {
+      "label": "Eastward fall per metre",
+      "expr": "2*rise*east/length^2",
+      "unit": "1"
+    },
+    "gz": {
+      "label": "Southward fall per metre",
+      "expr": "8*rise*south/length^2",
+      "unit": "1"
+    },
+    "grade": {
+      "label": "Slope at survey point",
+      "expr": "sqrt(gx^2+gz^2)",
+      "unit": "1"
+    },
+    "top": {
+      "label": "Survey elevation",
+      "expr": "rise*(1-(east^2+4*south^2)/length^2)",
+      "unit": "m"
+    },
+    "outer": {
+      "label": "East radius at the foot",
+      "expr": "length",
+      "unit": "m"
+    },
+    "inner": {
+      "label": "Next contour radius",
+      "expr": "length*sqrt(1-stepH/rise)",
+      "unit": "m"
+    },
+    "spacing": {
+      "label": "Outer gap due east",
+      "expr": "outer-inner",
+      "unit": "m"
+    },
+    "mean": {
+      "label": "Slope halfway across gap",
+      "expr": "rise*(inner+outer)/length^2",
+      "unit": "1"
+    }
+  },
+  "nodes": {
+    "map": {
+      "type": "group",
+      "at": [
+        0,
+        -6.55,
+        0
+      ],
+      "rot": [
+        "55*pi/180",
+        0,
+        0
+      ]
+    },
+    "hill": {
+      "type": "surface",
+      "over": {
+        "q": [
+          0,
+          1,
+          16
+        ],
+        "a": [
+          0,
+          "tau",
+          64
+        ]
+      },
+      "point": [
+        "edge(a)*q",
+        "rise*(1-q^2)",
+        "3*q*sin(a)"
+      ],
+      "color": "1-q^2",
+      "map": "depth",
+      "range": [
+        0,
+        1
+      ]
+    },
+    "landLevels": {
+      "type": "line",
+      "repeat": {
+        "i": 6
+      },
+      "let": {
+        "h": "i*stepH",
+        "r0": "sqrt(1-h/rise)"
+      },
+      "curve": {
+        "over": {
+          "a": [
+            0,
+            "tau",
+            96
+          ]
+        },
+        "at": [
+          "edge(a)*r0",
+          "h+.035",
+          "3*r0*sin(a)"
+        ]
+      },
+      "tone": "ink",
+      "opacity": 0.65,
+      "width": 1.6
+    },
+    "landPath": {
+      "type": "trail",
+      "at": [
+        "X",
+        "height+.07",
+        "Z"
+      ],
+      "tone": "cold",
+      "width": 4
+    },
+    "landDrop": {
+      "type": "sphere",
+      "at": [
+        "X",
+        "height+.16",
+        "Z"
+      ],
+      "tone": "cold",
+      "r": 0.17
+    },
+    "landSurvey": {
+      "type": "sphere",
+      "at": [
+        "east",
+        "top+.14",
+        "south"
+      ],
+      "tone": "accent",
+      "r": 0.19
+    },
+    "planLevels": {
+      "type": "line",
+      "repeat": {
+        "i": 6
+      },
+      "let": {
+        "h": "i*stepH",
+        "r0": "sqrt(1-h/rise)"
+      },
+      "curve": {
+        "over": {
+          "a": [
+            0,
+            "tau",
+            96
+          ]
+        },
+        "at": [
+          "edge(a)*r0",
+          0,
+          "3*r0*sin(a)"
+        ]
+      },
+      "tone": "ink",
+      "opacity": 0.65,
+      "width": 1.6,
+      "in": "map"
+    },
+    "planPath": {
+      "type": "trail",
+      "at": [
+        "X",
+        0.06,
+        "Z"
+      ],
+      "tone": "cold",
+      "width": 4,
+      "in": "map"
+    },
+    "planDrop": {
+      "type": "sphere",
+      "at": [
+        "X",
+        0.15,
+        "Z"
+      ],
+      "tone": "cold",
+      "r": 0.17,
+      "in": "map"
+    },
+    "planSurvey": {
+      "type": "sphere",
+      "at": [
+        "east",
+        0.15,
+        "south"
+      ],
+      "tone": "accent",
+      "r": 0.19,
+      "in": "map"
+    },
+    "down": {
+      "type": "arrow",
+      "at": [
+        "east",
+        0.11,
+        "south"
+      ],
+      "vec": [
+        "1.35*gx/grade",
+        0,
+        "1.35*gz/grade"
+      ],
+      "r": 0.065,
+      "tone": "accent",
+      "in": "map"
+    },
+    "levelHere": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "a": [
+            0,
+            "tau",
+            96
+          ]
+        },
+        "at": [
+          "edge(a)*sqrt(1-top/rise)",
+          0.04,
+          "3*sqrt(1-top/rise)*sin(a)"
+        ]
+      },
+      "tone": "accent",
+      "width": 2,
+      "in": "map"
+    },
+    "downName": {
+      "type": "label",
+      "at": [
+        "east+1.35*gx/grade+0.15",
+        0.2,
+        "south+1.35*gz/grade-0.1"
+      ],
+      "text": "Downhill",
+      "side": "right",
+      "in": "map",
+      "tone": "accent"
+    },
+    "staff": {
+      "type": "line",
+      "points": [
+        [
+          "east",
+          "top",
+          "south"
+        ],
+        [
+          "east",
+          "3.37+south*0.7",
+          "south"
+        ]
+      ],
+      "tone": "accent"
+    },
+    "pointName": {
+      "type": "label",
+      "at": [
+        "east",
+        "3.67+south*0.7",
+        "south"
+      ],
+      "text": "{top:3}",
+      "side": "center",
+      "tone": "accent"
+    },
+    "interval": {
+      "type": "label",
+      "at": [
+        1,
+        -11.25,
+        0
+      ],
+      "text": "Map · {stepH} per line",
+      "side": "center"
+    }
+  },
+  "checks": [
+    {
+      "about": "Downhill is normal to the level ellipse",
+      "expr": "gx*(-4*south)+gz*east",
+      "equals": 0,
+      "scale": "length"
+    },
+    {
+      "about": "Water never climbs",
+      "expr": "-2*rise*moving*(X^2+16*Z^2)/length^2<=0"
+    },
+    {
+      "about": "Integrated path follows the gradient",
+      "expr": "Z/south",
+      "equals": "(X/east)^4"
+    },
+    {
+      "about": "Water reaches the foot",
+      "expr": "height",
+      "equals": 0,
+      "scale": "rise",
+      "at": 0.75
+    },
+    {
+      "about": "Midpoint slope equals interval over gap",
+      "expr": "mean",
+      "equals": "stepH/spacing"
+    }
+  ],
+  "story": [
+    {
+      "id": "match",
+      "title": "Find the same point twice",
+      "set": {
+        "east": 2,
+        "south": 0.35
+      },
+      "say": "The copper dots mark one survey point. Follow its contour on the map. Every place on that loop has the same elevation, {top}.",
+      "at": 0,
+      "show": []
+    },
+    {
+      "id": "turn",
+      "title": "The water turns",
+      "set": {
+        "east": 2,
+        "south": 0.35
+      },
+      "say": "The steepest direction crosses each contour at a right angle. As the contour turns, the downhill direction turns too.",
+      "at": 0,
+      "show": [],
+      "until": 0.6,
+      "ask": {
+        "question": "Will water keep going in the direction of the first arrow?",
+        "options": [
+          {
+            "text": "Yes, in a straight line",
+            "reply": "The arrow gives the steepest direction only at the start."
+          },
+          {
+            "text": "No, the path bends",
+            "reply": "The southern slope steepens faster than the eastern slope.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "gap",
+      "title": "Look near the foot",
+      "set": {
+        "east": 2,
+        "south": 0.35
+      },
+      "say": "The outer lines crowd together where the land is lowest. Every gap still represents a fall of {stepH}. Less ground for the same fall means a steeper slope.",
+      "at": 0.6,
+      "show": []
+    },
+    {
+      "id": "measure",
+      "title": "Measure east of the summit",
+      "set": {
+        "east": 2,
+        "south": 0.35
+      },
+      "say": "Due east, the last two lines are {spacing} apart. Divide the fall by that gap. The average slope is {mean} metres down per metre across.",
+      "at": 0.6,
+      "show": []
+    }
+  ],
+  "states": {
+    "X": {
+      "init": "east",
+      "rate": "moving*X",
+      "unit": "m",
+      "label": "Water east"
+    },
+    "Z": {
+      "init": "south",
+      "rate": "4*moving*Z",
+      "unit": "m",
+      "label": "Water south"
+    },
+    "moving": {
+      "init": 1,
+      "rate": 0,
+      "unit": "1",
+      "label": "Above the foot"
+    }
+  },
+  "events": [
+    {
+      "when": "height",
+      "set": {
+        "moving": 0
+      }
+    }
+  ],
+  "fns": {
+    "edge": {
+      "args": [
+        "a"
+      ],
+      "expr": "cos(a)*(cos(a)<0 ? 4 : 6)"
+    }
+  },
+  "time": {
+    "duration": 0.75,
+    "unit": "1",
+    "rate": 0.085,
+    "label": "Flow progress"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "pitch": 35,
+    "yaw": 0,
+    "width": 13,
+    "center": [
+      1,
+      -3,
+      0
+    ],
+    "aspect": 0.96
+  },
+  "readouts": [
+    "top",
+    "height",
+    "grade",
+    "spacing",
+    "mean"
+  ]
+}
