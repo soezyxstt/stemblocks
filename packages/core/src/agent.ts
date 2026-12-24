@@ -1,0 +1,191 @@
+/**
+ * What an agent sees and does. A block tells about itself in words and numbers, answers "what
+ * if" from its own equations, points at its parts, and takes edits that are checked first.
+ */
+import { infoOf, inLocale, type Block } from "./block.ts";
+import { check } from "./check.ts";
+import { compile, ExprError, Scope } from "./expr.ts";
+import { READS } from "./field.ts";
+import { Sim, varOf } from "./model.ts";
+import { applyPatch, type Patch } from "./patch.ts";
+import { stems } from "./registry.ts";
+import type { Stem } from "./stem.ts";
+import { pick, plain } from "./text.ts";
+import type { Issue } from "./types.ts";
+
+const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
+const num = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(5)) : "not a number");
+
+/** The document in words: what it is, what can change, what is in the picture. */
+export function describe(b: Block, locale = "en"): string {
+  const { doc } = b;
+  const out: string[] = [`# ${pick(doc.title, locale)} (${doc.id})`, pick(doc.about, locale)];
+  const list = (head: string, rows: string[]) => rows.length && out.push("", `${head}:`, ...rows.map((r) => `- ${r}`));
+  const say = (x: { label?: unknown; about?: unknown } | undefined) => [pick(x?.label as string, locale), pick(x?.about as string, locale)].filter(Boolean).join(". ");
+  list("Parameters", Object.entries(doc.params ?? {}).map(([n, p]) => `${n} = ${p.value}${p.unit ? " " + p.unit : ""}${p.options ? ` one of ${p.options.map((o) => `${o.value} (${pick(o.label, locale)})`).join(", ")}` : p.hidden ? " fixed" : ` from ${p.min} to ${p.max}`}. ${say(p)}`));
+  list("Follow from equations over time", Object.entries(doc.states ?? {}).map(([n, s]) => `d(${n})/dt = ${s.rate}, starts at ${s.init}${s.unit ? `, in ${s.unit}` : ""}. ${say(s)}`));
+  list("Fields along a line", Object.entries(doc.fields ?? {}).map(([n, f]) => `${n}, ${f.kind} over ${Object.entries(f.over).map(([x, [a, z]]) => `${x} from ${a} to ${z}`)}${f.unit ? `, in ${f.unit}` : ""}, read as ${READS[f.kind].map((r) => `${n}${r.end}(x)`).join(", ")}. ${say(f)}`));
+  list("Formulas", Object.entries(doc.vars ?? {}).map(([n, v]) => `${n} = ${varOf(v).expr}${varOf(v).unit ? ` in ${varOf(v).unit}` : ""}. ${say(varOf(v))}`));
+  if (doc.time) out.push("", `Time runs from 0 to ${doc.time.duration} ${doc.time.unit ?? "s"}.`);
+  list("Parts in the scene", Object.entries(doc.nodes).map(([id, n]) => `${id} (${n.type}${n.in ? ` in ${n.in}` : ""}) ${pick(n.about, locale)}`.trim()));
+  list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
+  list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map((q) => (q.t === "value" ? `{${q.src}}` : q.s)).join("")}`));
+  return out.join("\n");
+}
+
+/** Where the reader is now, with the numbers of this moment. */
+export function moment(s: Stem): string {
+  const { block: b, snap, locale } = s;
+  s.sim.at(s.t);
+  const { doc } = b;
+  const row = (n: string) => {
+    const i = infoOf(doc, n);
+    const label = pick(i?.label, locale);
+    return `${n} = ${num(s.sim.get(n))}${i?.unit ? " " + i.unit : ""}${label ? ` (${label})` : ""}`;
+  };
+  const out = [`The reader looks at "${pick(doc.title, locale)}" at ${s.cite()}, ${snap.playing ? "playing" : "paused"}, in the ${snap.mode} view.`];
+  const beat = b.say.find((x) => x.beat.id === snap.beat);
+  if (beat) out.push(`Story beat "${pick(beat.beat.title, locale)}": ${plain(inLocale(beat.words, locale), s.env, locale)}`);
+  if (snap.selected) {
+    const n = doc.nodes[snap.selected];
+    out.push(`Selected part: ${snap.selected} (${n.type}). ${pick(n.about, locale)} Definition: ${JSON.stringify(n)}`);
+  }
+  out.push(...(s.duration ? [`t = ${num(s.t)} ${doc.time?.unit ?? "s"}`] : []), ...[...Object.keys(doc.params ?? {}), ...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {})].map(row));
+  return out.join("\n");
+}
+
+export type Question = { exprs: string[]; set?: Record<string, number>; t?: number; over?: { name: string; from: number; to: number; steps?: number } };
+/** Works out formulas of the model for any setting, without touching what the reader sees. */
+export function compute(s: Stem, q: Question): { columns: string[]; rows: number[][]; units: (string | undefined)[] } {
+  const { program: p, doc } = s.block;
+  // Names inside a question are the names of the model, nothing is declared
+  const scope = new Scope(p.scope);
+  const fs = q.exprs.map((e) => compile(e, scope).f);
+  const sim = new Sim(p);
+  for (const [n, v] of Object.entries({ ...s.snap.params, ...q.set })) sim.set(n, v);
+  const at = q.t ?? s.t;
+  const rows: number[][] = [];
+  if (q.over) {
+    const { name, from, to } = q.over;
+    if (name !== "t" && !doc.params?.[name]) throw new ExprError(`"${name}" is not a parameter or t`, 0);
+    const n = Math.max(1, Math.min(200, Math.round(q.over.steps ?? 10)));
+    for (let i = 0; i <= n; i++) {
+      const v = from + ((to - from) * i) / n;
+      if (name !== "t") sim.set(name, v);
+      const e = sim.at(name === "t" ? v : at);
+      rows.push([v, ...fs.map((f) => f(e))]);
+    }
+  } else {
+    const e = sim.at(at);
+    rows.push(fs.map((f) => f(e)));
+  }
+  return { columns: [...(q.over ? [q.over.name] : []), ...q.exprs], rows, units: [...(q.over ? [infoOf(doc, q.over.name)?.unit] : []), ...q.exprs.map((e) => infoOf(doc, e)?.unit)] };
+}
+
+export type StemTool = { name: string; description: string; inputSchema: Record<string, unknown>; execute: (args: Record<string, unknown>) => Promise<string> };
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
+const BLOCK = { type: "string", description: "Id of the block. Not needed when the page has one" };
+const NUMBERS = { type: "object", additionalProperties: { type: "number" } };
+
+/** Tools for a model, in the shape that AI SDK, MCP and WebMCP share. */
+export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
+  const find = (id: unknown): Stem => {
+    const all = source();
+    const s = id === undefined ? (all.length === 1 ? all[0] : (all.find((x) => x.visible) ?? all[0])) : all.find((x) => x.id === id);
+    if (!s) throw new Error(all.length ? `There is no block "${String(id)}". On the page: ${all.map((x) => x.id).join(", ")}` : "There is no block on the page");
+    return s;
+  };
+  const guard = (f: (a: Record<string, unknown>) => string) => async (a: Record<string, unknown>) => {
+    try {
+      return f(a ?? {});
+    } catch (e) {
+      return `Failed: ${(e as Error).message}${e instanceof ExprError && e.hint ? `. ${e.hint}` : ""}`;
+    }
+  };
+  return [
+    {
+      name: "stem_read",
+      description: "Reads an interactive physics block on the page. what: moment (what the reader sees now, with all values), model (parameters, equations, parts and story in words), document (its JSON, before an edit). To point the reader at a moment or a part, link to its address in your answer: [words](stem:block-id?t=2.4&k=300&sel=part-id).",
+      inputSchema: obj({ block: BLOCK, what: { type: "string", enum: ["moment", "model", "document"] } }, ["what"]),
+      execute: guard((a) => {
+        const s = find(a.block);
+        return a.what === "document" ? JSON.stringify(s.block.doc) : a.what === "model" ? describe(s.block, s.locale) : `${moment(s)}${source().length > 1 ? `\nOther blocks on the page: ${source().filter((x) => x !== s).map((x) => x.id).join(", ")}` : ""}`;
+      }),
+    },
+    {
+      name: "stem_control",
+      description: "Shows the reader something: moves parameters, goes to a time, plays, changes the view, takes the model apart, points at parts, or opens a story beat. Everything glides there while the reader watches.",
+      inputSchema: obj({
+        block: BLOCK, set: { ...NUMBERS, description: "Parameters and their new values" }, t: { type: "number", description: "Time to go to" }, play: { type: "boolean" }, until: { type: "number", description: "Plays to this time and stops" }, speed: { type: "number", description: "0.25 is slow motion" },
+        view: { type: "string", enum: ["2d", "iso", "3d"] }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" }, reset: { type: "boolean" },
+      }),
+      execute: guard((a) => {
+        const s = find(a.block);
+        const unknown = [...Object.keys((a.set ?? {}) as object).filter((n) => !s.block.doc.params?.[n]).map((n) => `parameter ${n}`), ...((a.focus ?? []) as string[]).concat((a.select as string) ?? []).filter((n) => !s.block.doc.nodes[n]).map((n) => `part ${n}`)];
+        if (unknown.length) return `Failed: there is no ${unknown.join(", ")}. Parameters: ${Object.keys(s.block.doc.params ?? {}).join(", ")}. Parts: ${Object.keys(s.block.doc.nodes).join(", ")}`;
+        if (a.reset) s.reset();
+        if (a.beat !== undefined) {
+          if (!s.beats.some((b) => b.id === a.beat)) return `Failed: beats are ${s.beats.map((b) => b.id).join(", ")}`;
+          s.goto(a.beat as string);
+        }
+        if (a.set) s.set(a.set as Record<string, number>, 700);
+        if (a.view) s.look(a.view as "2d");
+        if (a.explode !== undefined) s.explode(a.explode as number);
+        if (a.focus) s.focus(a.focus as string[]);
+        if (a.select !== undefined) s.select(a.select as string);
+        if (a.speed !== undefined) s.setSpeed(Math.min(4, Math.max(0.05, a.speed as number)));
+        if (a.t !== undefined) {
+          s.pause();
+          s.seek(a.t as number);
+        }
+        if (a.play || a.until !== undefined) s.play(a.until as number | undefined);
+        else if (a.play === false) s.pause();
+        return `Done. The reader is on the way to ${s.cite()}`;
+      }),
+    },
+    {
+      name: "stem_compute",
+      description: "Works out formulas from the model of the block, for any parameters and any time, without changing what the reader sees. Use it for every number in an answer. `over` gives a table over t or over a parameter.",
+      inputSchema: obj({
+        block: BLOCK, exprs: { type: "array", items: { type: "string" }, minItems: 1, description: 'Names or formulas of the model, as in "x1" or "m*v^2/2"' }, set: { ...NUMBERS, description: "Parameters for this question only" }, t: { type: "number", description: "The moment the reader is at, by default" },
+        over: obj({ name: { type: "string" }, from: { type: "number" }, to: { type: "number" }, steps: { type: "number" } }, ["name", "from", "to"]),
+      }, ["exprs"]),
+      execute: guard((a) => {
+        const r = compute(find(a.block), a as unknown as Question);
+        const head = r.columns.map((c, i) => (r.units[i] ? `${c} [${r.units[i]}]` : c)).join(" | ");
+        return [head, ...r.rows.map((x) => x.map(num).join(" | "))].join("\n");
+      }),
+    },
+    {
+      name: "stem_patch",
+      description: "Edits the block with a JSON Merge Patch: only what changes, null deletes, story beats go by id ({\"story\":{\"beat-id\":{...}}}), other lists by position. Names, units and physics are checked first; with an error nothing changes. The reader sees the old scene turn into the new one. Read the document before the first edit. undo takes back the last edit.",
+      inputSchema: obj({ block: BLOCK, patch: { type: "object" }, undo: { type: "boolean" } }),
+      execute: guard((a) => {
+        const s = find(a.block);
+        if (a.undo) return s.undo() ? "Undone" : "There is nothing to undo";
+        if (typeof a.patch !== "object" || !a.patch) return "Failed: give a patch";
+        const next = applyPatch(s.block.doc, a.patch as Patch);
+        const r = check(next);
+        // Faults that were there before the edit are not the fault of the edit
+        const old = r.ok ? new Set<string>() : new Set(check(s.block.doc).issues.map(line));
+        const errors = r.issues.filter((i) => i.level === "error" && !old.has(line(i)));
+        if (errors.length) return `Nothing changed. Fix these first:\n${errors.map(line).join("\n")}`;
+        const e = s.replace(next);
+        if (!e.ok) return `Nothing changed. Fix these first:\n${e.issues.map(line).join("\n")}`;
+        const warn = r.issues.filter((i) => i.level === "warning");
+        return `Done.${warn.length ? `\n${warn.map(line).join("\n")}` : ""}`;
+      }),
+    },
+  ];
+}
+
+/** Gives the tools to the agent of the browser through WebMCP, where there is one. */
+export function registerStemTools(tools = stemTools()): () => void {
+  type Ctx = { registerTool?: (t: unknown, o?: { signal: AbortSignal }) => unknown };
+  const ctx = (typeof document === "undefined" ? undefined : (document as unknown as { modelContext?: Ctx }).modelContext) ?? (typeof navigator === "undefined" ? undefined : (navigator as unknown as { modelContext?: Ctx }).modelContext);
+  if (!ctx?.registerTool) return () => {};
+  const stop = new AbortController();
+  for (const t of tools) ctx.registerTool({ ...t, execute: async (a: Record<string, unknown>) => ({ content: [{ type: "text", text: await t.execute(a) }] }) }, { signal: stop.signal });
+  return () => stop.abort();
+}
+export { check, type Report } from "./check.ts";

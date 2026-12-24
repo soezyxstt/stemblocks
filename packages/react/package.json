@@ -1,0 +1,19 @@
+{
+  "name": "@stemblocks/react",
+  "version": "0.1.0",
+  "description": "React 19 components for StemBlocks, with controls built on UI SDK.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/react" },
+  "exports": { ".": "./src/index.tsx", "./styles.css": "./src/styles.css" },
+  "publishConfig": {
+    "access": "public",
+    "exports": { ".": { "types": "./dist/index.d.mts", "default": "./dist/index.mjs" }, "./styles.css": "./dist/styles.css" }
+  },
+  "files": ["dist"],
+  "scripts": { "build": "tsdown src/index.tsx --format esm --dts && cp src/styles.css dist/styles.css" },
+  "dependencies": { "@stemblocks/core": "workspace:^" },
+  "peerDependencies": { "@ui-sdk/core": ">=0.1.0-beta.26 <0.2.0", "@ui-sdk/react": ">=0.1.0-beta.26 <0.2.0", "react": ">=19", "react-dom": ">=19" },
+  "devDependencies": { "@ui-sdk/core": "0.1.0-beta.26", "@ui-sdk/react": "0.1.0-beta.26", "react": "^19.3.1", "react-dom": "^19.3.1", "tsdown": "^0.23.12" }
+}

@@ -1,0 +1,343 @@
+/**
+ * A block on a page: a canvas, its labels, and what hands can do with them. No framework here;
+ * the React package wraps it, and a plain page can use it as it is.
+ */
+import { project, type Camera } from "./camera.ts";
+import type { Env } from "./expr.ts";
+import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
+import type { V3 } from "./math.ts";
+import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
+import type { Stem } from "./stem.ts";
+import { math, partText } from "./text.ts";
+import { painter } from "./webgl.ts";
+
+export type StageOptions = {
+  /** Turns TeX into HTML, in place of the built-in MathML */
+  tex?: (src: string) => string;
+  /** A handle in the scene, in the language of the reader */
+  handleLabel?: (param: string) => string;
+};
+
+/** Dark or light, from the colour of the text around the block. Works with any theme system. */
+function themeOf(el: HTMLElement): Theme {
+  const css = getComputedStyle(el);
+  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  let base = light;
+  if (c) {
+    c.fillStyle = css.color;
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+    if (0.3 * r + 0.59 * g + 0.11 * b > 140) base = dark;
+  }
+  const own: Partial<Theme["tones"]> = {};
+  let id = base.id;
+  for (const t of Object.keys(base.tones) as Tone[]) {
+    const v = css.getPropertyValue(`--stem-tone-${t}`).trim();
+    if (/^#[0-9a-f]{6}$/i.test(v)) {
+      own[t] = rgb(v);
+      id += v;
+    }
+  }
+  return id === base.id ? base : { ...base, id, tones: { ...base.tones, ...own } };
+}
+
+const SIDE: Record<string, string> = { left: "translate(calc(-100% - 9px), -50%)", right: "translate(9px, -50%)", top: "translate(-50%, calc(-100% - 6px))", bottom: "translate(-50%, 7px)", center: "translate(-50%, -50%)" };
+
+/** Puts a block into an element. Returns what takes it away again. */
+export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}): () => void {
+  const canvas = document.createElement("canvas");
+  canvas.dataset.slot = "stem-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  const layer = document.createElement("div");
+  layer.dataset.slot = "stem-labels";
+  layer.setAttribute("aria-hidden", "true");
+  host.append(canvas, layer);
+  const gl = painter();
+  const ctx = canvas.getContext("2d");
+  // Without WebGL the vector painter takes over. It is only loaded when it is needed
+  const still = gl ? null : host.appendChild(document.createElement("div"));
+  let svg: typeof import("./svg.ts") | null = null;
+  if (still) {
+    still.dataset.slot = "stem-still";
+    void import("./svg.ts").then((m) => {
+      svg = m;
+      stem.touch();
+    });
+  }
+
+  let [w, h] = [host.clientWidth, host.clientHeight];
+  let quality = 1;
+  let slow = 0;
+  let last = 0;
+  let items: Item[] = [];
+  let cam: Camera = stem.camera();
+  let theme = themeOf(host);
+  const frame = host.closest<HTMLElement>('[data-slot="stem"]') ?? host;
+  frame.dataset.scheme = theme.dark ? "dark" : "light";
+  let visible = false;
+
+  const paint = () => {
+    if (!w || !h || !visible) return;
+    stem.theme = theme;
+    items = stem.items(!gl);
+    cam = stem.camera(w / h);
+    const focus = stem.snap.focus.length > 0;
+    if (gl && ctx) {
+      // Sharp when it stands still; nobody sees the difference while it moves
+      const dpr = Math.min(window.devicePixelRatio || 1, stem.snap.playing ? 1.6 : 2) * quality;
+      const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
+      if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
+      gl.dpr = dpr;
+      gl.paint(ctx, pw, ph, { items, cam, theme, ground: stem.block.doc.view?.ground, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      adapt();
+    } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    words();
+    host.dataset.live = "";
+  };
+  /** A device that cannot keep up gets fewer pixels, not fewer frames. */
+  const adapt = () => {
+    const t = performance.now();
+    const gap = t - last;
+    last = t;
+    if (!stem.snap.playing || gap > 250) return;
+    slow = Math.max(0, slow + (gap > 27 ? 1 : -0.35));
+    if (slow > 24 && quality > 0.5) {
+      quality = quality > 0.7 ? 0.7 : 0.5;
+      slow = 0;
+    }
+  };
+
+  // ---------------------------------------------------------------- words
+
+  type Word = { el: HTMLElement; src: unknown; live: { at: Text; k: number }[]; seen: number };
+  const pool = new Map<string, Word>();
+  let round = 0;
+  const put = (at: V3): [number, number] | null => {
+    const p = project(cam, ...at);
+    return p[2] > 0 && p[0] > -0.1 && p[0] < 1.1 && p[1] > -0.1 && p[1] < 1.1 ? [p[0] * w, p[1] * h] : null;
+  };
+  const build = (l: LabelItem): Word => {
+    const el = document.createElement("span");
+    el.dataset.slot = "stem-label";
+    el.dataset.tone = l.tone;
+    el.dataset.node = l.node;
+    const live: Word["live"] = [];
+    l.text.forEach((q, k) => {
+      if (q.t === "tex") {
+        const s = el.appendChild(document.createElement("span"));
+        s.innerHTML = o.tex ? o.tex(q.s) : math(q.s, (n) => stem.block.doc.params?.[n]?.tex);
+      } else {
+        const at = el.appendChild(document.createTextNode(""));
+        if (q.t === "value") live.push({ at, k });
+        else at.data = q.s;
+      }
+    });
+    layer.append(el);
+    return { el, src: l.text, live, seen: 0 };
+  };
+  const words = () => {
+    round++;
+    for (const l of items) {
+      if (l.t !== "label") continue;
+      let q = pool.get(l.key);
+      if (q && q.src !== l.text) {
+        q.el.remove();
+        q = undefined;
+      }
+      if (!q) pool.set(l.key, (q = build(l)));
+      q.seen = round;
+      const env: Env = l.values ?? stem.env;
+      for (const { at, k } of q.live) {
+        const s = partText(l.text[k], env, stem.locale);
+        if (at.data !== s) at.data = s;
+      }
+      const p = put(l.at);
+      const a = l.alpha * stem.fade(l.node);
+      q.el.style.opacity = p && a > 0.2 ? String(Math.round(a * 100) / 100) : "0";
+      if (p) q.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) ${SIDE[l.side] ?? SIDE.right}`;
+    }
+    for (const [k, q] of pool) {
+      if (q.seen === round) continue;
+      q.el.remove();
+      pool.delete(k);
+    }
+    grips();
+  };
+
+  // ---------------------------------------------------------------- handles
+
+  const knobs = new Map<string, HTMLElement>();
+  const grips = () => {
+    const all = stem.handles();
+    for (const { node, param, at } of all) {
+      let el = knobs.get(node);
+      if (!el) {
+        el = document.createElement("span");
+        el.dataset.slot = "stem-handle";
+        el.dataset.node = node;
+        el.dataset.along = String((stem.block.doc.nodes[node].drag as { along?: string }).along ?? "x");
+        el.title = o.handleLabel?.(param) ?? "";
+        layer.append(el);
+        knobs.set(node, el);
+      }
+      const p = put(at);
+      el.style.opacity = p && !stem.snap.focus.length ? "" : "0";
+      if (p) el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
+    }
+    for (const [id, el] of knobs) {
+      if (all.some((a) => a.node === id)) continue;
+      el.remove();
+      knobs.delete(id);
+    }
+  };
+
+  // ---------------------------------------------------------------- hands
+
+  type Grab = { x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean } };
+  let grab: Grab | null = null;
+  let hoverAt = 0;
+  const spot = (e: PointerEvent): [number, number] => {
+    const r = host.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+  };
+  const dragOf = (id: string | null): string | null => {
+    for (let n = id; n; n = stem.block.doc.nodes[n]?.in ?? null) if (stem.block.doc.nodes[n]?.drag) return n;
+    return null;
+  };
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, input")) return;
+    const [x, y] = spot(e);
+    const knob = (e.target as HTMLElement).closest<HTMLElement>('[data-slot="stem-handle"]')?.dataset.node;
+    const hit = knob ? { node: knob, at: stem.handles().find((q) => q.node === knob)!.at } : pickAt(items, cam, x, y, w, h);
+    grab = { x: e.clientX, y: e.clientY, moved: false, node: hit?.node ?? null, at: hit?.at ?? null, drag: null };
+    const id = dragOf(grab.node);
+    if (id && grab.at) {
+      const d = stem.block.doc.nodes[id].drag as { param: string; along?: string; gain?: number };
+      const along = d.along ?? "x";
+      const a = project(cam, ...grab.at);
+      const [ax, ay, az] = grab.at;
+      const [ux, uy, uz] = along === "y" ? [0, 1, 0] : along === "z" ? [0, 0, 1] : [1, 0, 0];
+      const small = cam.width * 0.01;
+      const b = project(cam, ax + ux * small, ay + uy * small, az + uz * small);
+      const o0 = project(cam, ...(stem.placeOf(id) ?? grab.at));
+      const mid: [number, number] = [o0[0] * w, o0[1] * h];
+      const hold = stem.shapesStart(d.param);
+      grab.drag = { param: d.param, value: stem.snap.params[d.param], along, gain: d.gain ?? 1, axis: [((b[0] - a[0]) * w) / small, ((b[1] - a[1]) * h) / small], mid, angle: Math.atan2(mid[1] - y * h, x * w - mid[0]), hold, was: stem.snap.playing };
+      if (hold) {
+        stem.pause();
+        stem.seek(0);
+      }
+    }
+    host.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    if (!grab) {
+      if (e.pointerType !== "mouse" || performance.now() - hoverAt < 60) return;
+      hoverAt = performance.now();
+      const hit = pickAt(items, cam, ...spot(e), w, h);
+      host.dataset.over = hit ? (dragOf(hit.node) ? "drag" : "part") : "";
+      return;
+    }
+    const [dx, dy] = [e.clientX - grab.x, e.clientY - grab.y];
+    if (!grab.moved && Math.hypot(dx, dy) < 5) return;
+    grab.moved = true;
+    const { drag } = grab;
+    if (!drag) {
+      stem.orbit((dx / w) * 3.4, (dy / h) * 1.8);
+      [grab.x, grab.y] = [e.clientX, e.clientY];
+      return;
+    }
+    let by: number;
+    if (drag.along === "turn") {
+      const [x, y] = spot(e);
+      let a = Math.atan2(drag.mid[1] - y * h, x * w - drag.mid[0]) - drag.angle;
+      a -= Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+      by = a * (cam.dir[2] < 0 ? -1 : 1);
+    } else {
+      const [ax, ay] = drag.axis;
+      by = (dx * ax + dy * ay) / Math.max(ax * ax + ay * ay, 1);
+    }
+    stem.set({ [drag.param]: drag.value + by * drag.gain });
+    if (drag.hold) stem.seek(0);
+  };
+  const up = () => {
+    if (!grab) return;
+    const { moved, drag, node } = grab;
+    grab = null;
+    if (!moved) stem.select(node === stem.snap.selected ? null : node);
+    if (drag?.hold && (moved || drag.was)) stem.play();
+  };
+  const wheel = (e: WheelEvent) => {
+    // Pinching a trackpad. A plain scroll belongs to the page
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    stem.zoom(Math.exp(e.deltaY * 0.012));
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.target !== host || e.altKey || e.ctrlKey || e.metaKey) return;
+    const d = stem.duration;
+    const side = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    const rise = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+    if (e.key === " ") stem.toggle();
+    else if (e.shiftKey && (side || rise)) stem.orbit(side * 0.12, rise * 0.09);
+    else if (side && d) {
+      stem.pause();
+      stem.seek(stem.t + (side * d) / 80);
+    } else if (e.key === "Home" && d) stem.seek(0);
+    else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
+    else if (e.key === "-") stem.zoom(1.18);
+    else if (e.key === "Escape") stem.select(null);
+    else return;
+    e.preventDefault();
+  };
+  host.addEventListener("pointerdown", down);
+  host.addEventListener("pointermove", move);
+  host.addEventListener("pointerup", up);
+  host.addEventListener("pointercancel", up);
+  host.addEventListener("wheel", wheel, { passive: false });
+  host.addEventListener("keydown", key);
+
+  // ---------------------------------------------------------------- the page around it
+
+  const off = stem.onFrame(paint);
+  const size = new ResizeObserver(() => {
+    [w, h] = [host.clientWidth, host.clientHeight];
+    paint();
+  });
+  size.observe(host);
+  let met = false;
+  const sight = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting === visible) return;
+    visible = e.isIntersecting;
+    stem.show(visible);
+    if (!visible || met) return;
+    met = true;
+    if (!stem.begun && !stem.calm && stem.block.doc.time && stem.block.doc.time.autoplay !== false && !stem.snap.touring) stem.play();
+  }, { rootMargin: "80px" });
+  sight.observe(host);
+  const retheme = () => {
+    const t = themeOf(host);
+    if (t.id === theme.id) return;
+    theme = t;
+    frame.dataset.scheme = theme.dark ? "dark" : "light";
+    stem.touch();
+  };
+  const media = matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", retheme);
+  const attrs = new MutationObserver(() => requestAnimationFrame(retheme));
+  for (const el of [document.documentElement, document.body]) attrs.observe(el, { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-mode"] });
+
+  return () => {
+    off();
+    size.disconnect();
+    sight.disconnect();
+    attrs.disconnect();
+    media.removeEventListener("change", retheme);
+    if (visible) stem.show(false);
+    for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
+    canvas.remove();
+    layer.remove();
+    still?.remove();
+    delete host.dataset.live;
+  };
+}

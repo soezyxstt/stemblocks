@@ -1,0 +1,859 @@
+/**
+ * The scene: nodes with formulas in, things to draw out. A node is worked out again only when a
+ * value it uses has changed, so a still machine around a moving flow costs nothing.
+ */
+import { compile, nearest, Scope, type Env, type Fn } from "./expr.ts";
+import * as G from "./geo.ts";
+import { hoist, Keep, moving, ROOM } from "./hoist.ts";
+import { colorAt, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
+import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
+import { tryCompile, type Program, type Sim } from "./model.ts";
+import { project, ray, type Camera } from "./camera.ts";
+import { COMMON, NODES, type Field, type Fields } from "./spec.ts";
+import { richText, type Part } from "./text.ts";
+import type { Issue, SceneNode, Text } from "./types.ts";
+
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean };
+export type LabelItem = { t: "label"; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
+export type Item = MeshItem | LineItem | LabelItem;
+
+type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
+type Curve = { over: Range[]; at: Fn[] };
+/** The fields of a node, with every formula compiled. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Props = Record<string, any>;
+export type CNode = {
+  id: string; type: string; raw: SceneNode; parent?: CNode; chain: CNode[]; scope: Scope;
+  loops: { slot: number; count: Fn }[]; lets: { slot: number; f: Fn }[];
+  p: Props; deps: number[]; keep: Keep; /** Local names whose value belongs to the copy or the point, whatever the time */ fixed: Set<number>; label?: Record<string, Part[]>; moves: boolean;
+};
+export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** Slots of the parameters */ settings: number[] };
+
+const MAX_COPIES = 12000;
+
+export function compileScene(p: Program): SceneProgram {
+  const { doc, scope } = p;
+  const issues: Issue[] = [];
+  const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
+  const unitOf = (name: string) => {
+    const v = doc.vars?.[name];
+    return name === "t" ? (doc.time?.unit ?? "s") : (doc.params?.[name]?.unit ?? doc.states?.[name]?.unit ?? (typeof v === "object" ? v.unit : undefined));
+  };
+  const byId = new Map<string, CNode>();
+  const room = { left: ROOM };
+  const active = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
+  const known = new Set([...active, ...p.params.map((q) => q.slot), ...p.vars.map((v) => v.slot)]);
+  const busy = new Set<string>();
+
+  const make = (id: string): CNode | undefined => {
+    const old = byId.get(id);
+    if (old) return old;
+    const raw = doc.nodes[id];
+    if (!raw || !Object.hasOwn(NODES, raw.type)) return undefined;
+    const path = `nodes.${id}`;
+    if (busy.has(id)) return void err(`${path}.in`, "A group cannot be inside itself");
+    busy.add(id);
+    let parent: CNode | undefined;
+    if (raw.in !== undefined) {
+      if (doc.nodes[raw.in] && doc.nodes[raw.in].type !== "group") err(`${path}.in`, `"${raw.in}" is not a group`);
+      else if (!doc.nodes[raw.in]) {
+        const near = nearest(raw.in, Object.keys(doc.nodes));
+        err(`${path}.in`, `There is no node "${raw.in}"`, near && `Did you mean "${near}"?`);
+      } else parent = make(raw.in);
+    }
+    const own = new Scope(parent?.scope ?? scope);
+    const deps = new Set<number>();
+    const local = new Set<number>();
+    const bind = (name: string, at: string): number => {
+      if (own.has(name) || name in { t: 1, pi: 1, tau: 1, none: 1, px: 1, py: 1, pz: 1 }) err(at, `"${name}" already means something else here`, "Pick another name for the running variable");
+      const s = own.add(name);
+      local.add(s);
+      return s;
+    };
+    const keep = new Keep(room);
+    const fixed = new Set(parent?.fixed);
+    const moves = (s: number) => active.has(s) || (!known.has(s) && !fixed.has(s));
+    const c = (src: unknown, at: string, s: Scope = own): Fn => {
+      const x = tryCompile(src, s, at, issues);
+      if (!x) return () => NaN;
+      x.deps.forEach((d) => deps.add(d));
+      return x.constant ? x.f : compile(hoist(x.ast, s, moves, keep), s).f;
+    };
+    /** True if a running variable takes the same values at any time */
+    const still = (xs: unknown[]) => xs.every((x) => {
+      const q = tryCompile(x, own, "", []);
+      return !!q && !moving(q.ast, own, moves);
+    });
+    const field = (x: Field, v: unknown, at: string): unknown => {
+      if (x.or) {
+        const main = x.t === "expr" ? !Array.isArray(v) && typeof v !== "object" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
+        return field(main ? { ...x, or: undefined } : x.or, v, at);
+      }
+      const list = v as unknown[];
+      switch (x.t) {
+        case "expr": return c(v, at);
+        case "vec": return [0, 1, 2].map((i) => (i < list.length ? c(list[i], `${at}.${i}`) : () => 0));
+        case "point": case "span": return list.map((e, i) => c(e, `${at}.${i}`));
+        case "list": return list.map((e, i) => field(x.of!, e, `${at}.${i}`));
+        case "object": return fields(x.fields!, v as Record<string, unknown>, at);
+        default: return v;
+      }
+    };
+    const fields = (xs: Fields, v: Record<string, unknown>, at: string): Props => {
+      const out: Props = {};
+      for (const k in v) {
+        if (!Object.hasOwn(xs, k)) continue;
+        if (k === "over") {
+          out.over = Object.entries(v.over as Record<string, unknown[]>).map(([name, r]): Range => ({
+            slot: own.slots.get(name)!, from: c(r[0], `${at}.over.${name}.0`), to: c(r[1], `${at}.over.${name}.1`), n: r[2] === undefined ? undefined : c(r[2], `${at}.over.${name}.2`),
+          }));
+        } else out[k] = field(xs[k], v[k], `${at}.${k}`);
+      }
+      return out;
+    };
+    const loops = Object.entries((raw.repeat ?? {}) as Record<string, unknown>).map(([name, n]) => {
+      const one = { count: c(n, `${path}.repeat.${name}`), slot: bind(name, `${path}.repeat.${name}`) };
+      if (still([n])) fixed.add(one.slot);
+      return one;
+    });
+    // One count that changes moves all the numbers after it
+    if (!loops.every((l) => fixed.has(l.slot))) fixed.clear();
+    const lets = Object.entries((raw.let ?? {}) as Record<string, unknown>).map(([name, x]) => {
+      const f = c(x, `${path}.let.${name}`);
+      const one = { f, slot: bind(name, `${path}.let.${name}`) };
+      if (still([x])) fixed.add(one.slot);
+      return one;
+    });
+    // The running variable of a curve is also known to the colour of the node
+    for (const [k, v] of Object.entries({ "": raw, ".curve": raw.curve, ".profile": raw.profile, ".path": raw.path })) {
+      const o = (v as { over?: Record<string, unknown> } | undefined)?.over;
+      if (o && typeof o === "object") for (const name in o) {
+        const slot = bind(name, `${path}${k}.over.${name}`);
+        if (Array.isArray(o[name]) && still(o[name] as unknown[])) fixed.add(slot);
+      }
+    }
+    if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
+    if (raw.type === "stream") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
+    const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, ...rest } = raw;
+    const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
+    const words = (type === "label" ? text : label) as Text | undefined;
+    const parts = words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {
+      const ps = richText(s, own, unitOf, `${path}.${type === "label" ? "text" : "label"}`, issues);
+      for (const q of ps) if (q.t === "value") q.deps.forEach((d) => deps.add(d));
+      return [l, ps];
+    }));
+    if (raw.drag) {
+      const d = raw.drag as { param: string };
+      if (!doc.params?.[d.param]) {
+        const near = nearest(String(d.param), Object.keys(doc.params ?? {}));
+        err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
+      }
+    }
+    if (type === "extrude" && !["points", "curve", "link", "rect", "disc"].some((k) => k in raw)) err(path, "An extrude needs an outline", "Give it points, curve, link, rect or disc");
+    if (type === "sweep" && !["points", "curve", "rect", "disc"].some((k) => k in raw)) err(path, "A sweep needs an outline", "Give it points, curve, rect or disc");
+    if (type === "surface" && Object.keys((raw.over ?? {}) as object).length !== 2) err(`${path}.over`, "A surface runs over two variables");
+    if (type === "cylinder" && !(raw.from && raw.to) && raw.h === undefined) err(path, "A cylinder needs from and to, or h");
+    if ((type === "tube" || type === "line") && !raw.points && !raw.curve) err(path, `A ${type} needs points or a curve`);
+    local.forEach((s) => deps.delete(s));
+    parent?.deps.forEach((d) => deps.add(d));
+    const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, moves: false };
+    node.chain = [...(parent?.chain ?? []), node];
+    byId.set(id, node);
+    busy.delete(id);
+    return node;
+  };
+  Object.keys(doc.nodes).forEach(make);
+  // Slots that belong to a parent's own loops are not inputs either
+  const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
+  const nodes = [...byId.values()];
+  for (const n of nodes) {
+    n.deps = n.deps.filter((d) => inputs.has(d));
+    n.moves = n.deps.some((d) => active.has(d));
+    n.keep.watch(n.deps.filter((d) => !active.has(d)));
+  }
+  return { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), settings: p.params.map((q) => q.slot) };
+}
+
+// ------------------------------------------------------------------ batches
+
+class Batch {
+  n = 0;
+  m = new Float32Array(16 * 4);
+  c = new Float32Array(4 * 4);
+  b = new Float32Array(4);
+  readonly geo: G.Geo;
+  constructor(geo: G.Geo) {
+    this.geo = geo;
+  }
+  add(m: M4, r: number, g: number, b: number, a: number, edge: number) {
+    if (this.n === this.b.length) {
+      const grow = (x: Float32Array) => {
+        const o = new Float32Array(x.length * 2);
+        o.set(x);
+        return o;
+      };
+      this.m = grow(this.m) as Float32Array<ArrayBuffer>;
+      this.c = grow(this.c) as Float32Array<ArrayBuffer>;
+      this.b = grow(this.b) as Float32Array<ArrayBuffer>;
+    }
+    this.m.set(m, this.n * 16);
+    const k = this.n * 4;
+    this.c[k] = r;
+    this.c[k + 1] = g;
+    this.c[k + 2] = b;
+    this.c[k + 3] = a;
+    this.b[this.n++] = edge;
+  }
+}
+
+export type SceneOptions = {
+  theme: Theme;
+  /** 0 assembled, 1 apart */
+  explode?: number;
+  /** Fewer sides, for the vector painter */
+  coarse?: boolean;
+  /** Sheets get fewer cells, because a setting is being changed and everything is worked out again */
+  draft?: boolean;
+  locale?: string;
+  /** Scene units across the picture; sets sizes that are not given */
+  width: number;
+};
+
+export class SceneRunner {
+  readonly s: SceneProgram;
+  readonly sim: Sim;
+  private readonly memo = new Map<string, { sig: string; vals: Float64Array; items: Item[] }>();
+  private probe: Env | null = null;
+  constructor(s: SceneProgram, sim: Sim) {
+    this.s = s;
+    this.sim = sim;
+  }
+  /** Everything to draw, at the values that are in the environment now. */
+  items(o: SceneOptions): Item[] {
+    const e = this.sim.e;
+    const out: Item[] = [];
+    const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.width}`;
+    for (const node of this.s.nodes) {
+      if (node.type === "group") continue;
+      let m = this.memo.get(node.id);
+      const own = o.draft && node.type === "surface" ? `${sig}|draft` : sig;
+      if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {
+        m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.draw(node, e, o) };
+        this.memo.set(node.id, m);
+      }
+      for (const it of m.items) out.push(it);
+    }
+    return out;
+  }
+
+  private draw(node: CNode, e: Env, o: SceneOptions): Item[] {
+    const out: Item[] = [];
+    const { p, type, raw, keep } = node;
+    const { theme, coarse } = o;
+    keep.begin(e, coarse ? 1 : o.draft ? 2 : 0);
+    const u = o.width / 100;
+    const batches = new Map<string, Batch & { look: Surface; glass: boolean }>();
+    const matName = raw.material as MaterialName | undefined;
+    const toneName = raw.tone as Tone | undefined;
+    const map = (raw.map as MapName | undefined) ?? "thermal";
+    const vector = type === "arrow" || type === "angle";
+    const own = !matName && (toneName || p.color || vector);
+    const mat = materials[matName ?? (type === "spring" ? "steel" : "aluminium")];
+    const look: Surface = own ? painted : mat;
+    const plainTone = toneName ?? (vector ? "force" : "ink");
+    const base: RGB = own ? theme.tones[plainTone] : theme.dark ? onDark(mat.color) : mat.color;
+    const baseAlpha = own ? 1 : mat.alpha;
+    let [lo, hi] = [0, 1];
+    const shade = (v: number, c: Float32Array | number[], at = 0) => colorAt(map, (v - lo) / (hi - lo || 1), c, at);
+    const sides = (few: number, many: number) => (coarse ? few : many);
+    /** Sides of something round: a screw head needs fewer than a tank. */
+    const round = (few: number, many: number, r: number) => {
+      if (coarse) return few;
+      const want = many * Math.sqrt(Math.abs(r) / (o.width * 0.05));
+      return Math.min(many, [8, 12, 16, 24, 32, 40, 56].find((q) => q >= want) ?? many);
+    };
+    let copies = 0;
+    const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
+
+    const put = (geo: G.Geo, m: M4, alpha: number, edge = 0, s: Surface = look, color?: RGB, see = false) => {
+      if (alpha < 0.004) return;
+      if (det3(m) < 0) {
+        geo = G.mirrored(geo);
+        m = m.slice() as M4;
+        for (let i = 8; i < 11; i++) m[i] = -m[i];
+      }
+      const key = `${s === look ? "" : s.rough + "," + s.metal}`;
+      let b = batches.get(key + geoId(geo));
+      if (!b) {
+        b = Object.assign(new Batch(geo), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
+        batches.set(key + geoId(geo), b);
+      }
+      let c: RGB = color ?? base;
+      if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
+      b.add(m, c[0], c[1], c[2], alpha, edge);
+    };
+    const line = (pts: number[], alpha: number, w: number, dash: boolean, tone: Tone, col?: Float32Array) => {
+      if (pts.length < 6 || alpha < 0.004 || !pts.every(Number.isFinite)) return;
+      const c = theme.tones[tone];
+      out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
+    };
+    /** Lines that measure something run across parts of any colour, so they are cased like the words. */
+    const measure = (pts: number[], alpha: number, w: number, tone: Tone) => {
+      line(pts, alpha * 0.9, w + 3, false, tone, Float32Array.from(pts, () => (theme.dark ? 0.01 : 0.9)));
+      line(pts, alpha, w, false, tone);
+    };
+    const words = (m: M4, at: V3, alpha: number, side = "right") => {
+      if (!node.label || alpha < 0.02) return;
+      const parts = node.label[""] ?? node.label[o.locale ?? "en"] ?? node.label.en ?? Object.values(node.label)[0];
+      // Copies keep the values of their own loop
+      const own_ = node.scope.slots.size || node.parent ? e.slice() : null;
+      out.push({ t: "label", node: node.id, key: `${node.id}#${copies}`, at: apply(m, ...at), text: parts, tone: toneName ?? (vector ? "force" : "ink"), side: (raw.side as string) ?? side, alpha: Math.min(1, alpha), values: own_ });
+    };
+    const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
+      const r = c.over[0];
+      const n = Math.max(1, Math.min(800, Math.round(r.n ? r.n(e) : sides(few, many))));
+      const [a, b] = [r.from(e), r.to(e)];
+      const copy = keep.at;
+      const out = Array.from({ length: n + 1 }, (_, k) => {
+        keep.at = copy * (n + 1) + k;
+        e[r.slot] = a + ((b - a) * k) / n;
+        const q = [c.at[0](e), c.at[1](e)];
+        if (dim === 3) q.push(c.at[2] ? c.at[2](e) : 0);
+        return q;
+      });
+      keep.at = copy;
+      return out;
+    };
+    const home = () => {
+      const key = `${node.id}#${copies}${coarse ? "c" : ""}`;
+      let h = this.homes.get(key);
+      if (!h) this.homes.set(key, (h = {}));
+      return h;
+    };
+    const flat2 = (seg: number, most: number) => (p.points ? (p.points as Fn[][]).map((q) => [q[0](e), q[1](e)])
+      : p.curve ? dropLast(curve(p.curve as Curve, 2, 48, 160))
+      : p.link ? G.link(p.link.length(e), p.link.r0(e), p.link.r1(e), seg)
+      : p.rect ? G.rect(p.rect.w(e), p.rect.h(e), p.rect.round ? p.rect.round(e) : 0, seg / 4)
+      : G.circle(0, 0, (p.disc as Fn)(e), round(28, most, (p.disc as Fn)(e)))) as [number, number][];
+    const path3 = (): V3[] => (p.points ? (p.points as Fn[][]).map(v3) : (curve(p.curve as Curve, 3) as V3[]));
+    const span = (f: Fn[] | undefined, d: [number, number]): [number, number] => (f ? [f[0](e), f[1](e)] : d);
+
+    const one = (m: M4, alpha: number) => {
+      if (p.range) [lo, hi] = span(p.range as Fn[], [0, 1]);
+      const a = alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
+      const many = node.loops.length ? total : 1;
+      switch (type) {
+        case "box": {
+          const s = v3(p.size).map(Math.abs) as V3;
+          if (Math.min(...s) < 1e-7) return;
+          const edge = Math.min(p.round ? (p.round as Fn)(e) : Math.min(...s) * 0.08, Math.min(...s) * 0.499);
+          put(G.box(), scaled(m, s[0], s[1], s[2]), a, edge);
+          return words(m, [s[0] / 2, 0, 0], a);
+        }
+        case "sphere": {
+          const r = (p.r as Fn)(e);
+          if (!(r > 1e-7)) return;
+          put(G.ball(round(12, 48, r)), scaled(m, 2 * r, 2 * r, 2 * r), a);
+          return words(m, [r, 0, 0], a);
+        }
+        case "cylinder": {
+          const r = (p.r as Fn)(e);
+          const h0 = p.h ? (p.h as Fn)(e) : 0;
+          const ax = AXES[(raw.axis as string) ?? "y"];
+          const [from, to]: [V3, V3] = p.from ? [v3(p.from), v3(p.to)] : [ax.map((x) => (-x * h0) / 2) as V3, ax.map((x) => (x * h0) / 2) as V3];
+          const d = sub(to, from);
+          const h = len(d);
+          if (!(r > 1e-7) || !(h > 1e-7)) return;
+          const mid = from.map((x, i) => (x + to[i]) / 2) as V3;
+          const seg = round(20, 56, r);
+          if (p.inner || p.arc) {
+            const q = p.inner ? (p.inner as Fn)(e) : 0;
+            const [s, w] = arcOf(span(p.arc, [0, Math.PI * 2]), d);
+            const k = coarse ? 0 : Math.min((r - q) * 0.2, h * 0.1, u * 0.25);
+            const prof: [number, number][] = q > 0
+              ? [[q, -h / 2], [r - k, -h / 2], [r, -h / 2 + k], [r, h / 2 - k], [r - k, h / 2], [q, h / 2], [q, -h / 2]]
+              : [[0, -h / 2], [r - k, -h / 2], [r, -h / 2 + k], [r, h / 2 - k], [r - k, h / 2], [0, h / 2]];
+            put(G.lathe(k ? prof : prof.filter((v, i) => !i || v[0] !== prof[i - 1][0] || v[1] !== prof[i - 1][1]), s, w, seg), mul(m, along(mid, d, 1, [1, 1, 1])), a);
+          } else put(G.rod(seg), mul(m, along(mid, d, 1, [2 * r, h, 2 * r])), a, Math.min(r, h) * 0.08);
+          return words(m, [mid[0] + r, mid[1], mid[2]], a);
+        }
+        case "lathe": {
+          const prof = (Array.isArray(p.profile) ? (p.profile as Fn[][]).map((q) => [q[0](e), q[1](e)]) : curve(p.profile as Curve, 2)) as [number, number][];
+          if (!prof.flat().every(Number.isFinite)) return;
+          const d = AXES[(raw.axis as string) ?? "y"];
+          const [s, w] = arcOf(span(p.arc, [0, Math.PI * 2]), d);
+          put(G.lathe(prof, s, w, round(20, 72, Math.max(...prof.map((q) => q[0])))), mul(m, along([0, 0, 0], d, 1, [1, 1, 1])), a);
+          return words(m, [0, 0, 0], a);
+        }
+        case "extrude": {
+          const seg = sides(8, 24);
+          const outline = flat2(seg, 96);
+          const holes = ((p.holes ?? []) as Props[]).flatMap((h) => {
+            const r = h.r(e);
+            const [x, y] = h.at ? [h.at[0](e), h.at[1](e)] : [0, 0];
+            const n = h.count ? Math.round(h.count(e)) : 1;
+            const R = h.ring ? h.ring(e) : 0;
+            return Array.from({ length: n }, (_, k) => G.circle(x + Math.cos((k / n) * Math.PI * 2) * R, y + Math.sin((k / n) * Math.PI * 2) * R, r, round(12, 40, r)));
+          });
+          const depth = (p.depth as Fn)(e);
+          if (!(depth > 0) || !outline.flat().every(Number.isFinite)) return;
+          put(G.extrude(outline, holes, depth), m, a);
+          return words(m, [0, 0, depth / 2], a);
+        }
+        case "sweep": {
+          const way = p.path as Curve;
+          const plain = flat2(sides(8, 16), 40);
+          // Colours are mixed between corners, so a long side that changes colour needs more of them
+          const outline = p.color ? G.refine(plain, coarse ? 5 : 12) : plain;
+          const pts: V3[] = [];
+          const [spin, size]: number[][] = [[], []];
+          const at: number[] = [];
+          const r = way.over[0];
+          const n = Math.max(1, Math.min(coarse ? 24 : 300, Math.round(r.n ? r.n(e) : 60)));
+          const [a0, a1] = [r.from(e), r.to(e)];
+          const copy = keep.at;
+          for (let k = 0; k <= n; k++) {
+            keep.at = copy * (n + 1) + k;
+            at.push((e[r.slot] = a0 + ((a1 - a0) * k) / n));
+            pts.push([way.at[0](e), way.at[1](e), way.at[2] ? way.at[2](e) : 0]);
+            spin.push(p.twist ? (p.twist as Fn)(e) : 0);
+            size.push(p.size ? (p.size as Fn)(e) : 1);
+          }
+          keep.at = copy;
+          if (pts.length < 2 || !pts.flat().every(Number.isFinite) || !outline.flat().every(Number.isFinite)) return;
+          const [sx, sy] = ["px", "py"].map((q) => node.scope.slots.get(q)!);
+          const paint = p.color && ((k: number, x: number, y: number, c: Float32Array, i: number) => {
+            keep.at = copy * (n + 1) + k;
+            e[r.slot] = at[k];
+            [e[sx], e[sy]] = [x, y];
+            shade((p.color as Fn)(e), c, i);
+          });
+          const geo = G.sweep(outline, pts, spin, size, paint as undefined);
+          keep.at = copy;
+          geo.home = home();
+          put(geo, m, a, 0, look, paint ? [1, 1, 1] : undefined);
+          return words(m, pts[pts.length >> 1], a);
+        }
+        case "tube": {
+          const pts = path3();
+          const r = (p.r as Fn)(e);
+          if (!pts.flat().every(Number.isFinite) || !(r > 0)) return;
+          const key = `tube${coarse ? 0 : 1},${r.toFixed(4)},${raw.closed ? 1 : 0}|${pts.map((q) => q.map((x) => x.toFixed(4)).join()).join(";")}`;
+          put(G.shape(key, () => G.wire(raw.closed ? pts.slice(0, near(pts[0], pts.at(-1)!) ? -1 : undefined) : pts, sides(6, 14), r, !!raw.closed)), m, a);
+          return words(m, pts[pts.length >> 1], a);
+        }
+        case "surface": {
+          const [A, B] = p.over as Range[];
+          let [nu, nv] = [A, B].map((r) => Math.max(1, Math.min(600, Math.round(r.n ? r.n(e) : 32))));
+          // A strip may be long, a wide sheet is kept within what a phone can turn in a frame
+          const most = coarse ? 400 : o.draft ? 2800 : 24000;
+          if (nu * nv > most) {
+            const k = Math.sqrt(most / (nu * nv));
+            const few = Math.max(1, Math.round(Math.min(nu, nv) * k));
+            const many = Math.floor(most / few);
+            [nu, nv] = nu < nv ? [few, Math.min(nv, many)] : [Math.min(nu, many), few];
+          }
+          const pos = new Float32Array((nu + 1) * (nv + 1) * 3);
+          const col = p.color ? new Float32Array(pos.length) : undefined;
+          const [a0, a1, b0, b1] = [A.from(e), A.to(e), B.from(e), B.to(e)];
+          const copy = keep.at;
+          for (let j = 0, k = 0; j <= nv; j++) {
+            for (let i = 0; i <= nu; i++, k += 3) {
+              keep.at = (copy * pos.length + k) / 3;
+              e[A.slot] = a0 + ((a1 - a0) * i) / nu;
+              e[B.slot] = b0 + ((b1 - b0) * j) / nv;
+              for (let q = 0; q < 3; q++) pos[k + q] = (p.point as Fn[])[q](e);
+              if (col) shade((p.color as Fn)(e), col, k);
+            }
+          }
+          keep.at = copy;
+          if (!pos.every(Number.isFinite)) return;
+          const geo = G.sheet(pos, nu, nv, col);
+          geo.home = home();
+          put(geo, m, a, 0, look, col ? [1, 1, 1] : undefined);
+          if (raw.grid) {
+            const at = (i: number, j: number) => apply(m, pos[(j * (nu + 1) + i) * 3], pos[(j * (nu + 1) + i) * 3 + 1], pos[(j * (nu + 1) + i) * 3 + 2]);
+            for (let i = 0; i <= nu; i += Math.max(1, Math.round(nu / 12))) line(Array.from({ length: nv + 1 }, (_, j) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
+            for (let j = 0; j <= nv; j += Math.max(1, Math.round(nv / 12))) line(Array.from({ length: nu + 1 }, (_, i) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
+          }
+          return words(m, [pos[0], pos[1], pos[2]], a);
+        }
+        case "arrow": {
+          const d = v3(p.vec).map((x) => x * (p.len ? (p.len as Fn)(e) : 1)) as V3;
+          const L = len(d);
+          const r = p.r ? (p.r as Fn)(e) : u * 0.55;
+          if (!(L > r * 0.6) || !Number.isFinite(L)) return;
+          const h = Math.min(r * 6.5, L * 0.6);
+          const w = Math.min(r * 2.5, h * 0.42) * 2;
+          const tail: V3 = raw.head ? (d.map((x) => -x) as V3) : [0, 0, 0];
+          const dir = unit(d);
+          const neck = tail.map((x, i) => x + dir[i] * (L - h)) as V3;
+          const mid = tail.map((x, i) => (x + neck[i]) / 2) as V3;
+          if (L - h > 1e-6) put(G.rod(sides(8, 20)), mul(m, along(mid, d, 1, [2 * r, L - h, 2 * r])), a);
+          put(G.cone(sides(10, 28)), mul(m, along(neck, d, 1, [w, h, w])), a);
+          return words(m, tail.map((x, i) => x + d[i] + dir[i] * u * 1.2) as V3, a, d[0] < -0.4 * L ? "left" : Math.abs(d[1]) > 0.9 * L ? (d[1] > 0 ? "top" : "bottom") : "right");
+        }
+        case "spring": {
+          const [from, to] = [v3(p.from), v3(p.to)];
+          const d = sub(to, from);
+          const L = len(d);
+          const r = p.r ? (p.r as Fn)(e) : u * 2.6;
+          if (!(L > 1e-6)) return;
+          const mid = from.map((x, i) => (x + to[i]) / 2) as V3;
+          put(G.coil((raw.turns as number) ?? 8, sides(4, 9), sides(10, 26)), mul(m, along(mid, d, 1, [2 * r, L, 2 * r])), a, p.wire ? (p.wire as Fn)(e) : r * 0.17);
+          return words(m, [mid[0], mid[1] + (Math.abs(d[1]) > L * 0.7 ? 0 : r * 1.5), mid[2]], a, Math.abs(d[1]) > L * 0.7 ? "right" : "top");
+        }
+        case "damper": {
+          const [from, to] = [v3(p.from), v3(p.to)];
+          const d = sub(to, from);
+          const L = len(d);
+          const r = p.r ? (p.r as Fn)(e) : u * 2.2;
+          if (!(L > r)) return;
+          const at = (s: number) => from.map((x, i) => x + (d[i] / L) * s) as V3;
+          const piece = (s0: number, s1: number, w: number, name: MaterialName) => {
+            const q = materials[name];
+            if (s1 - s0 > 1e-6) put(G.rod(sides(14, 40)), mul(m, along(at((s0 + s1) / 2), d, 1, [2 * w, s1 - s0, 2 * w])), alpha * q.alpha, Math.min(w, s1 - s0) * 0.12, q, q.color, q.alpha < 0.5);
+          };
+          const body = Math.min(4.5 * r, L * 0.8);
+          const head = clamp(L - 4.2 * r, r * 0.35, body - r * 0.3);
+          piece(0, r * 0.3, r, "iron");
+          piece(r * 0.3, body, r, "glass");
+          piece(body, body + r * 0.14, r, "aluminium");
+          piece(head - r * 0.16, head + r * 0.16, r * 0.9, "graphite");
+          piece(head, L, r * 0.24, "steel");
+          return words(m, [at(L / 2)[0], at(L / 2)[1] + (Math.abs(d[1]) > L * 0.7 ? 0 : r * 1.5), at(L / 2)[2]], a, Math.abs(d[1]) > L * 0.7 ? "right" : "top");
+        }
+        case "line": {
+          const c = p.curve as Curve | undefined;
+          const pts = path3();
+          let col: Float32Array | undefined;
+          if (p.color) {
+            col = new Float32Array(pts.length * 3);
+            const r = c?.over[0];
+            const copy = keep.at;
+            pts.forEach((_, k) => {
+              keep.at = copy * pts.length + k;
+              if (r) e[r.slot] = r.from(e) + ((r.to(e) - r.from(e)) * k) / (pts.length - 1);
+              shade((p.color as Fn)(e), col!, k * 3);
+            });
+            keep.at = copy;
+          }
+          if (raw.closed) pts.push(pts[0]);
+          line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, !!raw.dash, toneName ?? "ink", col);
+          return words(m, pts[pts.length >> 1], a);
+        }
+        case "angle": {
+          const [s, f, r] = [(p.from as Fn)(e), (p.to as Fn)(e), (p.r as Fn)(e)];
+          const n = Math.max(2, Math.ceil(Math.abs(f - s) / 0.08));
+          if (!Number.isFinite(n) || Math.abs(f - s) < 1e-4) return;
+          const at = (t: number): V3 => [Math.cos(t) * r, Math.sin(t) * r, 0];
+          const back = raw.arrow ? Math.sign(f - s) * Math.min(Math.abs(f - s) * 0.5, (u * 3) / r) : 0;
+          measure(Array.from({ length: n + 1 }, (_, k) => apply(m, ...at(s + ((f - back - s) * k) / n))).flat(), a, (raw.width as number) ?? 2.5, toneName ?? "ink");
+          if (raw.arrow) {
+            const [q, tip] = [at(f - back), at(f)];
+            put(G.cone(sides(10, 24)), mul(m, along(q, sub(tip, q), 1, [u * 2.2, len(sub(tip, q)), u * 2.2])), a, 0, painted, theme.tones[toneName ?? "ink"]);
+          }
+          const mid = (s + f) / 2;
+          return words(m, [Math.cos(mid) * r * 1.12, Math.sin(mid) * r * 1.12, 0], a, Math.cos(mid) < -0.3 ? "left" : "right");
+        }
+        case "dimension": {
+          const off = p.offset ? v3(p.offset) : ([0, 0, 0] as V3);
+          const [f, g] = [v3(p.from), v3(p.to)];
+          const [x, y] = [f, g].map((q) => q.map((v, i) => v + off[i]) as V3);
+          const d = unit(sub(y, x));
+          const aside = unit(len(off) > 1e-6 ? off : cross(Math.abs(d[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], d));
+          const tick = aside.map((v) => v * u * 1.3) as V3;
+          const tone = toneName ?? "muted";
+          for (const q of [x, y]) measure([...apply(m, q[0] - tick[0], q[1] - tick[1], q[2] - tick[2]), ...apply(m, q[0] + tick[0], q[1] + tick[1], q[2] + tick[2])], a, 1.25, tone);
+          measure([...apply(m, ...x), ...apply(m, ...y)], a, 1.25, tone);
+          if (len(off) > 1e-6) for (const [q, w] of [[f, x], [g, y]]) line([...apply(m, ...q), ...apply(m, ...w)], a * 0.45, 1, true, tone);
+          // The words stand in the line, or beside it when they would cover it
+          const by = len(sub(y, x)) < u * 16 ? u * (len(off) > 1e-6 ? 5 : -5) : 0;
+          return words(m, x.map((v, i) => (v + y[i]) / 2 + aside[i] * by) as V3, a, "center");
+        }
+        case "label":
+          return words(m, [0, 0, 0], alpha, "center");
+        case "stream":
+          return stream(m, a, alpha);
+      }
+    };
+    const stream = (m: M4, a: number, alpha: number) => {
+      const [sx, sy, sz] = ["px", "py", "pz"].map((n) => node.scope.slots.get(n)!);
+      const f = p.field as Fn[];
+      const n = Math.max(8, Math.min(600, (raw.steps as number) ?? (coarse ? 40 : 80)));
+      const L = (p.length as Fn)(e);
+      const h = L / n;
+      const start: V3 = [m[12], m[13], m[14]];
+      const dir = (q: V3): V3 | null => {
+        [e[sx], e[sy], e[sz]] = q;
+        const d = v3(f);
+        const l = len(d);
+        return l > 1e-12 && Number.isFinite(l) ? [d[0] / l, d[1] / l, d[2] / l] : null;
+      };
+      const pts: V3[] = [start];
+      for (let k = 0; k < n; k++) {
+        const q = pts[k];
+        const d = dir(q);
+        const g = d && dir([q[0] + (d[0] * h) / 2, q[1] + (d[1] * h) / 2, q[2] + (d[2] * h) / 2]);
+        if (!g) break;
+        const w: V3 = [q[0] + g[0] * h, q[1] + g[1] * h, q[2] + g[2] * h];
+        [e[sx], e[sy], e[sz]] = w;
+        if (p.stop && (p.stop as Fn)(e)) break;
+        pts.push(w);
+      }
+      const tint = (q: V3, c: Float32Array | number[], at = 0) => {
+        [e[sx], e[sy], e[sz]] = q;
+        return shade((p.color as Fn)(e), c, at);
+      };
+      const col = p.color ? new Float32Array(pts.length * 3) : undefined;
+      if (col) pts.forEach((q, k) => tint(q, col, k * 3));
+      line(pts.flat(), a * (raw.beads ? 0.45 : 1), (raw.width as number) ?? 1.5, false, toneName ?? "field", col);
+      const beads = (raw.beads as number) ?? 0;
+      if (!beads || pts.length < 3) return;
+      const whole = (pts.length - 1) * h;
+      const r = p.r ? (p.r as Fn)(e) : u * 0.7;
+      const run = (p.speed ? (p.speed as Fn)(e) : 1) * e[this.sim.p.t];
+      for (let k = 0; k < beads; k++) {
+        let s = (k / beads) * L + run + (copies * 0.618 * L) / beads;
+        s -= Math.floor(s / L) * L;
+        if (s >= whole) continue;
+        const i = Math.floor(s / h);
+        const w = s / h - i;
+        const q = pts[i].map((v, c) => v + (pts[i + 1][c] - v) * w) as V3;
+        const size = 2 * r * Math.min(1, (s / L) * 14, ((whole - s) / L) * 14);
+        put(G.ball(sides(10, 14)), compose(q, [0, 0, 0], [size, size, size]), alpha, 0, painted, p.color ? ([...tint(q, [0, 0, 0])] as RGB) : theme.tones[toneName ?? "field"]);
+      }
+    };
+
+    let total = 1;
+    if (type === "trail") this.trail(node, e, o, line);
+    else {
+      const k = o.explode ?? 0;
+      total = node.loops.reduce((n, l) => n * Math.max(0, Math.round(l.count(e))), 1);
+      eachCopy(node, e, k, (m, alpha) => {
+        if (++copies > MAX_COPIES) return false;
+        one(m, alpha);
+      });
+    }
+    const cut = [...node.chain].reverse().find((n) => n.p.cut)?.p.cut as { at: Fn[]; normal: Fn[] } | undefined;
+    let plane: MeshItem["cut"];
+    if (cut) {
+      const n = unit(v3(cut.normal));
+      plane = [n[0], n[1], n[2], -dot(n, v3(cut.at))];
+    }
+    for (const b of batches.values()) out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: plane, glass: b.glass });
+    return out;
+  }
+
+  /** Where a point of a node is, for its first copy. */
+  placeOf(id: string, local?: readonly Fn[]): V3 | null {
+    const node = this.s.byId.get(id);
+    let out: V3 | null = null;
+    if (node) eachCopy(node, this.sim.e, 0, (m) => {
+      out = apply(m, ...((local ? local.map((f) => f(this.sim.e)) : [0, 0, 0]) as V3));
+      return false;
+    });
+    return out;
+  }
+
+  /** Follows a point through the past of the run. */
+  private trail(node: CNode, e: Env, o: SceneOptions, line: (p: number[], a: number, w: number, d: boolean, t: Tone) => void) {
+    const { sim } = this;
+    const now = e[sim.p.t];
+    const last = node.p.last ? (node.p.last as Fn)(e) : Infinity;
+    const from = Math.max(0, now - last);
+    const at = (t: number, out: number[] | Float32Array, k: number) => {
+      const probe = (this.probe ??= new Float64Array(e.length));
+      probe.set(e);
+      sim.fill(probe, t);
+      eachCopy(node, probe, o.explode ?? 0, (m) => {
+        for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
+        return false;
+      });
+    };
+    // The way of the whole run is known; only the settings change it. Measured once, then cut to length
+    const sig = `${o.explode ?? 0}|${this.s.settings.map((q) => e[q]).join()}`;
+    const n = 480;
+    const gap = sim.duration / n || 1;
+    let way = this.ways.get(node.id);
+    if (way?.sig !== sig) {
+      way = { sig, p: new Float32Array((n + 1) * 3).fill(NaN) };
+      this.ways.set(node.id, way);
+    }
+    const pts: number[] = [];
+    at(from, pts, 0);
+    for (let k = Math.floor(from / gap) + 1; k * gap < now && k <= n; k++) {
+      if (Number.isNaN(way.p[k * 3])) at(k * gap, way.p, k * 3);
+      pts.push(way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2]);
+    }
+    if (now > from) at(now, pts, pts.length);
+    const alpha = node.p.opacity ? clamp((node.p.opacity as Fn)(e), 0, 1) : 1;
+    line(pts, alpha * (node.p.show ? clamp((node.p.show as Fn)(e), 0, 1) : 1), (node.raw.width as number) ?? 2, !!node.raw.dash, (node.raw.tone as Tone) ?? "velocity");
+  }
+  private readonly homes = new Map<string, object>();
+  private readonly ways = new Map<string, { sig: string; p: Float32Array }>();
+}
+
+const AXES: Record<string, V3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+/**
+ * An opening is given as seen by the author: from the reader's side (z) for axes x and y, going
+ * up or right, and from x towards y for axis z.
+ */
+function arcOf([from, sweep]: [number, number], d: V3): [number, number] {
+  if (Math.abs(d[0]) >= Math.abs(d[1]) && Math.abs(d[0]) >= Math.abs(d[2])) return [-(from + sweep), sweep];
+  if (Math.abs(d[2]) > Math.abs(d[1])) return [from - Math.PI / 2, sweep];
+  return [from, sweep];
+}
+const near = (a: V3, b: V3) => len(sub(a, b)) < 1e-6;
+const dropLast = (p: number[][]) => (Math.hypot(p[0][0] - p.at(-1)![0], p[0][1] - p.at(-1)![1]) < 1e-6 ? p.slice(0, -1) : p);
+const ids = new WeakMap<G.Geo, number>();
+let nextId = 1;
+export const geoId = (g: G.Geo) => {
+  let i = ids.get(g);
+  if (!i) ids.set(g, (i = nextId++));
+  return i;
+};
+
+/** Runs through every copy of a node, with the loops and places of its groups. */
+function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number) => void | false): void {
+  const { chain } = node;
+  let going = true;
+  for (const c of chain) c.keep.begin(e);
+  const walk = (d: number, m: M4, alpha: number, copy: number) => {
+    if (d === chain.length) {
+      if (f(m, alpha) === false) going = false;
+      return;
+    }
+    const c = chain[d];
+    const { p } = c;
+    const loop = (k: number, own_: number) => {
+      if (k < c.loops.length) {
+        const n = Math.min(MAX_COPIES, Math.round(c.loops[k].count(e)));
+        for (let i = 0; i < n && going; i++) {
+          e[c.loops[k].slot] = i;
+          loop(k + 1, own_ * n + i);
+        }
+        return;
+      }
+      c.keep.at = own_;
+      for (const l of c.lets) e[l.slot] = l.f(e);
+      const show = p.show ? clamp((p.show as Fn)(e), 0, 1) : 1;
+      if (!(show > 0.003)) return;
+      const at: V3 = p.at ? [p.at[0](e), p.at[1](e), p.at[2](e)] : [0, 0, 0];
+      if (explode && p.explode) for (let i = 0; i < 3; i++) at[i] += (p.explode as Fn[])[i](e) * explode;
+      let own: M4 | null = null;
+      if (p.aim || p.rot || p.scale) {
+        const s: V3 = !p.scale ? [1, 1, 1] : Array.isArray(p.scale) ? [p.scale[0](e), p.scale[1](e), p.scale[2](e)] : [p.scale(e), p.scale(e), p.scale(e)];
+        const r: V3 = p.rot ? [p.rot[0](e), p.rot[1](e), p.rot[2](e)] : [0, 0, 0];
+        own = p.aim ? mul(along(at, [p.aim[0](e), p.aim[1](e), p.aim[2](e)], 0, [1, 1, 1]), compose([0, 0, 0], r, s)) : compose(at, r, s);
+      } else if (at[0] || at[1] || at[2]) {
+        own = ident();
+        own[12] = at[0];
+        own[13] = at[1];
+        own[14] = at[2];
+      }
+      if (own && !Number.isFinite(own[0] + own[5] + own[10] + own[12] + own[13] + own[14])) return;
+      walk(d + 1, own ? (d ? mul(m, own) : own) : m, alpha * show, own_);
+    };
+    loop(0, copy);
+  };
+  walk(0, ident(), 1, 0);
+  for (const c of chain) c.keep.at = -1;
+}
+
+// ------------------------------------------------------------------ measuring and picking
+
+/** The sphere around everything that is drawn. */
+export function boundsOf(items: readonly Item[]): { c: V3; r: number } {
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const it of items) {
+    if (it.t !== "mesh") continue;
+    for (let k = 0; k < it.n; k++) {
+      const m = it.m.subarray(k * 16, k * 16 + 16);
+      const s = it.geo.r * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10]));
+      const tight = it.geo.inset ? 0.58 : 1;
+      for (let i = 0; i < 3; i++) {
+        lo[i] = Math.min(lo[i], m[12 + i] - s * tight);
+        hi[i] = Math.max(hi[i], m[12 + i] + s * tight);
+      }
+    }
+  }
+  if (!Number.isFinite(lo[0])) return { c: [0, 0, 0], r: 1 };
+  return { c: lo.map((v, i) => (v + hi[i]) / 2) as V3, r: Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2 };
+}
+
+/** What is under a point of the picture (0 to 1), and where. */
+export function pick(items: readonly Item[], cam: Camera, x: number, y: number, w: number, h: number): { node: string; at: V3 } | null {
+  let best: { node: string; at: V3 } | null = null;
+  let low = Infinity;
+  const { from, dir } = ray(cam, x, y);
+  for (const it of items) {
+    if (it.t === "mesh") {
+      if (it.glass) continue;
+      for (let k = 0; k < it.n; k++) {
+        if (it.c[k * 4 + 3] < 0.2) continue;
+        const m = Float64Array.from(it.m.subarray(k * 16, k * 16 + 16));
+        const at: V3 = [m[12], m[13], m[14]];
+        const R = it.geo.r * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])) + it.b[k];
+        const oc = sub(from, at);
+        const b = dot(oc, dir);
+        if (b * b - dot(oc, oc) + R * R < 0) continue;
+        const inv = invert(m);
+        const t = hit(it.geo, apply(inv, ...from), turn(inv, ...dir));
+        if (t === null || t >= low) continue;
+        const p: V3 = [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
+        if (it.cut && it.cut[0] * p[0] + it.cut[1] * p[1] + it.cut[2] * p[2] + it.cut[3] < 0) continue;
+        low = t;
+        best = { node: it.node, at: p };
+      }
+    } else if (it.t === "line") {
+      for (let k = 0; k + 5 < it.p.length; k += 3) {
+        const [a, b] = [project(cam, it.p[k], it.p[k + 1], it.p[k + 2]), project(cam, it.p[k + 3], it.p[k + 4], it.p[k + 5])];
+        const [ax, ay, bx, by] = [a[0] * w, a[1] * h, b[0] * w, b[1] * h];
+        const [dx, dy] = [bx - ax, by - ay];
+        const s = clamp(((x * w - ax) * dx + (y * h - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+        if (Math.hypot(x * w - ax - dx * s, y * h - ay - dy * s) > 7) continue;
+        const t = a[2] + (b[2] - a[2]) * s;
+        if (t < low) [low, best] = [t, { node: it.node, at: [0, 1, 2].map((i) => it.p[k + i] + (it.p[k + 3 + i] - it.p[k + i]) * s) as V3 }];
+      }
+    }
+  }
+  return best;
+}
+/** Distance along a ray to a shape, in the space of the shape. */
+function hit(g: G.Geo, o: V3, d: V3): number | null {
+  if (g.round === "sphere") {
+    const [a, b, c] = [dot(d, d), dot(o, d), dot(o, o) - 0.25];
+    const q = b * b - a * c;
+    return q < 0 ? null : (-b - Math.sqrt(q)) / a;
+  }
+  if (g.inset || g.hull) {
+    let [lo, hi] = [-Infinity, Infinity];
+    for (let i = 0; i < 3; i++) {
+      const [s, e] = [(-0.5 - o[i]) / d[i], (0.5 - o[i]) / d[i]];
+      lo = Math.max(lo, Math.min(s, e));
+      hi = Math.min(hi, Math.max(s, e));
+    }
+    return lo <= hi ? lo : null;
+  }
+  let best = Infinity;
+  for (let k = 0; k < g.i.length; k += 3) {
+    const [a, b, c] = [g.i[k] * 3, g.i[k + 1] * 3, g.i[k + 2] * 3];
+    const [ux, uy, uz] = [g.c[b] - g.c[a], g.c[b + 1] - g.c[a + 1], g.c[b + 2] - g.c[a + 2]];
+    const [vx, vy, vz] = [g.c[c] - g.c[a], g.c[c + 1] - g.c[a + 1], g.c[c + 2] - g.c[a + 2]];
+    const [px, py, pz] = [d[1] * vz - d[2] * vy, d[2] * vx - d[0] * vz, d[0] * vy - d[1] * vx];
+    const det = ux * px + uy * py + uz * pz;
+    if (Math.abs(det) < 1e-14) continue;
+    const [tx, ty, tz] = [o[0] - g.c[a], o[1] - g.c[a + 1], o[2] - g.c[a + 2]];
+    const s = (tx * px + ty * py + tz * pz) / det;
+    if (s < 0 || s > 1) continue;
+    const [qx, qy, qz] = [ty * uz - tz * uy, tz * ux - tx * uz, tx * uy - ty * ux];
+    const w = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
+    if (w < 0 || s + w > 1) continue;
+    const t = (vx * qx + vy * qy + vz * qz) / det;
+    if (t > 0 && t < best) best = t;
+  }
+  return best < Infinity ? best : null;
+}

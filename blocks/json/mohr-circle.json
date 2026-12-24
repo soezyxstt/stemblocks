@@ -1,0 +1,104 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mohr-circle",
+  "title": "Turn a cut, and its stress moves around a circle",
+  "about": "A plate is pulled and sheared. Cut it at a different angle and the stress on the cut is different, although the load is the same. Draw the two parts of that stress as one point, and the points of all cuts lie on one circle: Mohr's circle. All cuts here stand upright on the plate.",
+  "topics": ["mechanics of materials", "stress transformation", "Mohr's circle", "principal stress"],
+
+  "params": {
+    "sx": { "value": 90, "min": 0, "max": 120, "step": 5, "label": "Pull in x", "tex": "\\sigma_x", "unit": "MPa" },
+    "sy": { "value": 30, "min": -20, "max": 80, "step": 5, "label": "Pull in y", "tex": "\\sigma_y", "unit": "MPa" },
+    "txy": { "value": 40, "min": -50, "max": 50, "step": 5, "label": "Shear", "tex": "\\tau_{xy}", "unit": "MPa" },
+    "k": { "value": 0.0066, "hidden": true, "about": "Length of an arrow for one megapascal" },
+    "q": { "value": 0.02, "hidden": true, "about": "Length on the axes of the circle for one megapascal" },
+    "h": { "value": 0.66, "hidden": true, "about": "Half the side of the piece" },
+    "ox": { "value": 1.5, "hidden": true, "about": "Where the axes of the circle cross" },
+    "ex": { "value": -2.3, "hidden": true, "about": "Middle of the plate" }
+  },
+
+  "vars": {
+    "th": { "expr": "t*pi/180", "unit": "rad", "tex": "\\theta" },
+    "C": { "expr": "(sx + sy)/2", "unit": "MPa", "tex": "C", "label": "Centre of the circle" },
+    "D": { "expr": "(sx - sy)/2", "unit": "MPa" },
+    "R": { "expr": "hypot(D, txy)", "unit": "MPa", "tex": "R", "label": "Largest shear, the radius" },
+    "sn": { "expr": "C + D*cos(2*th) + txy*sin(2*th)", "unit": "MPa", "tex": "\\sigma", "label": "Pull on the copper face" },
+    "tn": { "expr": "-D*sin(2*th) + txy*cos(2*th)", "unit": "MPa", "tex": "\\tau", "label": "Shear on the copper face" },
+    "sm": { "expr": "C - D*cos(2*th) - txy*sin(2*th)", "unit": "MPa", "label": "Pull on the blue face" },
+    "s1": { "expr": "C + R", "unit": "MPa", "tex": "\\sigma_1", "label": "Largest pull" },
+    "s2": { "expr": "C - R", "unit": "MPa", "tex": "\\sigma_2", "label": "Smallest pull, or push if negative" },
+    "ph": { "expr": "atan2(txy, D)", "unit": "rad", "about": "Angle on the circle from the point of the first cut to the largest pull" },
+    "thp": { "expr": "ph/2*180/pi", "unit": "deg", "tex": "\\theta_p", "label": "Angle of the cut with the largest pull" },
+    "ax": "ox + q*sn", "ay": "-q*tn",
+    "bx": "ox + q*sm", "by": "q*tn",
+    "mx": "ox + q*C"
+  },
+  "time": { "duration": 180, "rate": 18, "label": "Angle of the cut", "tex": "\\theta", "unit": "deg" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.75, "yaw": -18, "pitch": 14 },
+
+  "nodes": {
+    "plate": { "type": "extrude", "rect": { "w": 2.5, "h": 2.5, "round": 0.04 }, "depth": 0.34, "at": ["ex", 0, -0.12], "material": "glass", "about": "The plate. Its load stays the same all the time." },
+    "plateEdge": { "type": "line", "points": [["ex - 1.25", -1.25, 0.05], ["ex + 1.25", -1.25, 0.05], ["ex + 1.25", 1.25, 0.05], ["ex - 1.25", 1.25, 0.05]], "closed": true, "tone": "muted" },
+    "loadX": { "type": "arrow", "repeat": { "i": 2 }, "let": { "s": "i ? 1 : -1" }, "at": ["ex + s*(1.44 + max(0, -sx)*k)", 0, 0], "vec": ["s*sx", 0], "len": "k", "r": 0.03, "tone": "muted", "about": "The pull on the plate in x." },
+    "loadY": { "type": "arrow", "repeat": { "i": 2 }, "let": { "s": "i ? 1 : -1" }, "at": ["ex", "s*(1.44 + max(0, -sy)*k)", 0], "vec": [0, "s*sy"], "len": "k", "r": 0.03, "tone": "muted", "about": "The pull on the plate in y." },
+    "loadT": { "type": "arrow", "repeat": { "i": 2 }, "let": { "s": "i ? 1 : -1" }, "at": ["ex + s*1.36", "-s*txy*k/2", 0], "vec": [0, "s*txy"], "len": "k", "r": 0.024, "tone": "muted", "about": "The shear on the plate." },
+    "loadU": { "type": "arrow", "repeat": { "i": 2 }, "let": { "s": "i ? 1 : -1" }, "at": ["ex - s*txy*k/2", "s*1.36", 0], "vec": ["s*txy", 0], "len": "k", "r": 0.024, "tone": "muted", "about": "The same shear on the other two sides. Without it the plate would start to turn." },
+
+    "cut": { "type": "group", "at": ["ex", 0, 0.12], "rot": [0, 0, "th"] },
+    "piece": { "type": "box", "in": "cut", "size": ["2*h - 0.1", "2*h - 0.1", 0.42], "round": 0.02, "material": "aluminium", "about": "A small square piece of the plate, cut free at the angle θ." },
+    "faceA": { "type": "box", "in": "cut", "repeat": { "i": 2 }, "at": ["(i ? -1 : 1)*(h - 0.025)", 0, 0], "size": [0.05, "2*h - 0.1", 0.42], "tone": "accent", "opacity": "i ? 0.45 : 1", "about": "The copper face. Its stress is point A on the circle." },
+    "faceB": { "type": "box", "in": "cut", "repeat": { "i": 2 }, "at": [0, "(i ? -1 : 1)*(h - 0.025)", 0], "size": ["2*h - 0.1", 0.05, 0.42], "tone": "velocity", "opacity": "i ? 0.45 : 1", "about": "The blue face, at a right angle to the copper one. Its stress is point B." },
+    "sigA": { "type": "arrow", "in": "cut", "at": ["h + 0.13 + max(0, -sn)*k", 0, 0], "vec": ["sn", 0], "len": "k", "r": 0.034, "tone": "accent", "label": "$\\sigma$", "about": "The part of the stress that pulls straight out of the copper face." },
+    "tauA": { "type": "arrow", "in": "cut", "at": ["h + 0.07", "-tn*k/2", 0], "vec": [0, "tn"], "len": "k", "r": 0.024, "tone": "accent", "about": "The part of the stress that slides along the copper face." },
+    "nameT": { "type": "label", "in": "cut", "at": ["h + 0.2", 0.24, 0], "text": "$\\tau$", "tone": "accent", "show": "abs(tn) > 0.5" },
+    "sigB": { "type": "arrow", "in": "cut", "at": [0, "h + 0.13 + max(0, -sm)*k", 0], "vec": [0, "sm"], "len": "k", "r": 0.034, "tone": "velocity", "about": "The pull on the blue face." },
+    "tauB": { "type": "arrow", "in": "cut", "at": ["-tn*k/2", "h + 0.07", 0], "vec": ["tn", 0], "len": "k", "r": 0.024, "tone": "velocity", "about": "The shear on the blue face. It is always as strong as on the copper one." },
+    "nameA": { "type": "label", "in": "cut", "at": ["h - 0.15", "0.12 - h", 0.24], "text": "A", "tone": "accent" },
+    "nameB": { "type": "label", "in": "cut", "at": ["0.12 - h", "h - 0.15", 0.24], "text": "B", "tone": "velocity" },
+    "normal": { "type": "line", "points": [["ex", 0, 0.36], ["ex + h*cos(th)", "h*sin(th)", 0.36]], "tone": "ink", "dash": true, "show": "t > 4" },
+    "first": { "type": "line", "points": [["ex", 0, 0.36], ["ex + 1.02", 0, 0.36]], "tone": "ink", "dash": true, "show": "t > 4", "about": "The direction at a right angle to the copper face, before the cut turns." },
+    "turn": { "type": "angle", "at": ["ex", 0, 0.36], "from": 0, "to": "th", "r": 0.25, "width": 2.5, "tone": "ink", "label": "$\\theta$", "show": "t > 4", "about": "The angle of the cut, in the metal." },
+
+    "axS": { "type": "arrow", "at": ["ox - 1.25", 0, 0], "vec": [4.6, 0], "r": 0.011, "tone": "ink", "label": "$\\sigma$", "about": "Pull on the face. Points on the right are pulled harder." },
+    "axT": { "type": "arrow", "at": ["ox", 2.05, 0], "vec": [0, -4.1], "r": 0.011, "tone": "ink", "label": "$\\tau$", "about": "Shear on the face. This axis points down, so that the point turns the same way as the cut." },
+    "circle": { "type": "line", "curve": { "over": { "a": [0, "tau", 120] }, "at": ["mx + q*R*cos(a)", "q*R*sin(a)", 0.01] }, "closed": true, "tone": "ink", "width": 2.5, "about": "Mohr's circle. Every cut through this place in the plate is one point on it." },
+    "path": { "type": "line", "curve": { "over": { "a": [0, 1, 90] }, "at": ["mx + q*R*cos(2*th*a - ph)", "q*R*sin(2*th*a - ph)", 0.03] }, "tone": "accent", "width": 4.5, "show": "t > 1", "about": "The way point A has gone since the first cut." },
+    "across": { "type": "line", "points": [["ax", "ay", 0.02], ["bx", "by", 0.02]], "tone": "ink", "width": 1.5, "about": "Faces at a right angle lie at opposite ends of the circle." },
+    "start": { "type": "line", "points": [["mx", 0, 0.02], ["mx + q*R*cos(ph)", "-q*R*sin(ph)", 0.02]], "tone": "muted", "dash": true, "show": "t > 4" },
+    "twice": { "type": "angle", "at": ["mx", 0, 0.03], "from": "-ph", "to": "2*th - ph", "r": 0.4, "width": 2.5, "tone": "ink", "label": "$2\\theta$", "show": "t > 4", "about": "On the circle the angle is twice as large as in the metal." },
+    "right": { "type": "label", "at": ["mx + q*R + 0.2", -0.16, 0.02], "text": "$\\sigma_1$", "tone": "ink", "about": "The largest pull on any cut." },
+    "left": { "type": "label", "at": ["mx - q*R + 0.2", -0.15, 0.02], "text": "$\\sigma_2$", "tone": "ink", "about": "The smallest normal stress. A negative value means that the cut is pressed together." },
+    "dropS": { "type": "line", "points": [["ax", "ay", 0.02], ["ax", 0, 0.02]], "tone": "accent", "dash": true, "about": "The shear on the copper face." },
+    "centre": { "type": "sphere", "at": ["mx", 0, 0.02], "r": 0.035, "tone": "ink", "about": "The centre: the mean of the two pulls. It does not move when the cut turns." },
+    "dotA": { "type": "sphere", "at": ["ax", "ay", 0.05], "r": 0.085, "tone": "accent", "about": "Point A: the pull and the shear on the copper face." },
+    "dotB": { "type": "sphere", "at": ["bx", "by", 0.05], "r": 0.085, "tone": "velocity", "about": "Point B: the pull and the shear on the blue face." },
+    "tagA": { "type": "label", "at": ["mx + (q*R + 0.24)*cos(2*th - ph)", "(q*R + 0.24)*sin(2*th - ph)", 0.05], "text": "A", "tone": "accent" },
+    "tagB": { "type": "label", "at": ["mx - (q*R + 0.24)*cos(2*th - ph)", "-(q*R + 0.24)*sin(2*th - ph)", 0.05], "text": "B", "tone": "velocity" }
+  },
+
+  "plots": {
+    "parts": { "title": "Stress on the copper face", "y": [{ "expr": "sn", "tone": "accent" }, { "expr": "tn", "tone": "ink", "dash": true }], "xLabel": "Angle of the cut" }
+  },
+  "readouts": ["sn", "tn", "s1", "s2", "R", "thp"],
+
+  "equations": {
+    "pull": { "tex": "\\sym{sn} = \\sym{C} + \\frac{\\sigma_x - \\sigma_y}{2}\\cos 2\\theta + \\tau_{xy}\\sin 2\\theta", "about": "The angle appears doubled, so the stress is back where it began after half a turn of the cut." },
+    "radius": { "tex": "\\sym{R} = \\sqrt{\\left(\\frac{\\sigma_x - \\sigma_y}{2}\\right)^2 + \\tau_{xy}^2}", "about": "The radius depends only on the load. No cut has more shear than this." }
+  },
+
+  "story": [
+    { "id": "face", "title": "One load, many cuts", "say": "The [load](loadX) on the plate never changes. We cut a small [piece](piece) free and look at its [copper face](faceA). The stress on it has two parts. One pulls [straight out](sigA): {sn}. The other slides [along the face](tauA): {tn}.", "set": { "sx": 90, "sy": 30, "txy": 40 }, "at": 0, "play": false, "view": { "mode": "3d" }, "focus": ["plate", "plateEdge", "loadX", "loadY", "loadT", "loadU", "piece", "faceA", "faceB", "sigA", "tauA", "nameT", "nameA"] },
+    { "id": "point", "title": "Two numbers make one point", "say": "Draw the pull to the right and the shear downwards. The copper face becomes [point A](dotA). The blue face, at a right angle to it, becomes [point B](dotB). Both have the same shear, but on opposite sides of the axis.", "set": { "sx": 90, "sy": 30, "txy": 40 }, "at": 0, "play": false, "view": { "mode": "2d" }, "focus": ["axS", "axT", "dotA", "dotB", "tagA", "tagB", "dropS", "across", "centre", "faceA", "faceB", "nameA", "nameB", "sigA", "tauA", "nameT", "sigB", "tauB", "piece"] },
+    { "id": "turn", "title": "Turn the cut", "say": "Now turn the cut. Point A runs around [a circle](circle), in the same direction but [twice as far](twice). Turn the cut by 90° and point A has gone 180°, to the old place of point B. That is right: the copper face is now where the blue face was.", "set": { "sx": 90, "sy": 30, "txy": 40 }, "at": 0, "until": 90 },
+    { "id": "principal", "title": "The cut with the largest pull", "say": "At {thp:3} point A reaches the right end of the circle. The pull is {s1:3}, the largest of all cuts, and the shear is zero. Read the angle in the metal: the cut turns by {thp:3}, not by the {2*thp:3|deg} you see on the circle.", "set": { "sx": 90, "sy": 30, "txy": 40 }, "at": 0, "until": 26.565 },
+    { "id": "shear", "title": "The cut with the largest shear", "say": "Turn 45° further and the point has gone a quarter of the way round, to the lowest or highest place. The shear on the copper face is now {tn:3}. Its size, {R:3}, is the largest of all these cuts. The pull is not zero there: it is {C:3}, the centre of the circle.", "set": { "sx": 90, "sy": 30, "txy": 40 }, "at": 26.565, "until": 71.565 },
+    { "id": "pure", "title": "Only shear", "say": "Set both pulls to zero and keep only the shear. The centre of the circle is now where the axes cross. A cut at 45° feels only pull, {s1:3}, and no shear. This is why a piece of chalk breaks along a spiral when you twist it.", "set": { "sx": 0, "sy": 0, "txy": 40 }, "at": 0, "until": 45 }
+  ],
+
+  "checks": [
+    { "about": "The pull on a cut follows from the balance of a small wedge", "expr": "sn", "equals": "sx*cos(th)^2 + sy*sin(th)^2 + 2*txy*sin(th)*cos(th)", "scale": "abs(C) + R + 1" },
+    { "about": "Every cut lies on the circle", "expr": "(sn - C)^2 + tn^2", "equals": "R^2", "scale": "R^2 + 1" },
+    { "about": "Two cuts at a right angle always share the same sum", "expr": "sn + sm", "equals": "sx + sy", "scale": "abs(C) + R + 1" },
+    { "about": "There is no shear on the cut with the largest pull", "expr": "-D*sin(thp*pi/90) + txy*cos(thp*pi/90)", "equals": "0*R", "scale": "R + 1" }
+  ]
+}

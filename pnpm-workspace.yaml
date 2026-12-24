@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - blocks
+  - apps/*
+minimumReleaseAgeExclude:
+  - tsdown@0.23.12
+  - vite@8.4.6

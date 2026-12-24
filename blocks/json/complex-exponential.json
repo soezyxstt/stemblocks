@@ -1,0 +1,85 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "complex-exponential",
+  "title": "Cosine and sine are two shadows of one turning arrow",
+  "about": "An arrow turns in the complex plane while time runs to the right, so its tip draws a coil. Seen from above the coil is a cosine, seen from the front it is a sine. Both come from one simple motion.",
+  "topics": ["complex numbers", "Euler's formula", "phasors", "signals", "damped vibration"],
+
+  "params": {
+    "w": { "value": 3, "min": 1, "max": 6, "step": 0.25, "label": "How fast it turns", "tex": "\\omega", "unit": "rad/s" },
+    "s": { "value": 0, "min": -0.5, "max": 0.04, "step": 0.01, "label": "Growing or shrinking", "tex": "\\sigma", "unit": "1/s", "about": "Below zero the arrow gets shorter, as when a vibration dies out. Above zero it gets longer." },
+    "p": { "value": 0, "min": 0, "max": 360, "step": 15, "label": "Angle at the start", "tex": "\\varphi", "unit": "deg" },
+    "rate": { "value": 0, "hidden": true, "about": "1 shows the velocity of the tip" },
+    "u": { "value": 0.72, "hidden": true, "about": "Length in the scene for one second" }
+  },
+
+  "fns": {
+    "A": { "args": ["q"], "expr": "exp(s*q)", "about": "Length of the arrow at time q" },
+    "Re": { "args": ["q"], "expr": "A(q)*cos(w*q + p*pi/180)", "about": "Real part at time q" },
+    "Im": { "args": ["q"], "expr": "A(q)*sin(w*q + p*pi/180)", "about": "Imaginary part at time q" },
+    "X": { "args": ["q"], "expr": "u*q - 2.9" }
+  },
+
+  "vars": {
+    "re": { "expr": "Re(t)", "label": "Real part", "tex": "\\operatorname{Re}z" },
+    "im": { "expr": "Im(t)", "label": "Imaginary part", "tex": "\\operatorname{Im}z" },
+    "len": { "expr": "A(t)", "label": "Length of the arrow", "tex": "|z|" },
+    "angle": { "expr": "360*fract((w*t + p*pi/180)/tau)", "unit": "deg", "label": "Its angle", "tex": "\\theta" },
+    "T": { "expr": "tau/w", "unit": "s", "label": "Time for one turn", "tex": "T" }
+  },
+  "time": { "duration": 8 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.85, "yaw": -31, "pitch": 21, "flat": { "yaw": -90, "pitch": 0 } },
+
+  "nodes": {
+    "floor": { "type": "box", "at": [0.15, -1.5, 0], "size": [6.3, 0.04, 2.9], "round": 0.01, "material": "white", "about": "The floor catches the shadow seen from above: the real part." },
+    "wall": { "type": "box", "at": [0.15, 0, -1.5], "size": [6.3, 2.96, 0.04], "round": 0.01, "material": "white", "about": "The wall catches the shadow seen from the front: the imaginary part." },
+    "zeroF": { "type": "line", "points": [["X(0)", -1.475, 0], ["X(8)", -1.475, 0]], "tone": "muted" },
+    "zeroW": { "type": "line", "points": [["X(0)", 0, -1.475], ["X(8)", 0, -1.475]], "tone": "muted" },
+    "disc": { "type": "cylinder", "axis": "x", "at": ["X(0) - 0.03", 0, 0], "h": 0.03, "r": 1.4, "material": "glass", "about": "The complex plane. Real numbers lie across, imaginary numbers up." },
+    "unit": { "type": "line", "curve": { "over": { "q": [0, "tau", 90] }, "at": ["X(0)", "sin(q)", "cos(q)"] }, "tone": "muted", "about": "All numbers of length 1." },
+    "axisRe": { "type": "line", "points": [["X(0)", 0, -1.3], ["X(0)", 0, 1.3]], "tone": "ink" },
+    "axisIm": { "type": "line", "points": [["X(0)", -1.3, 0], ["X(0)", 1.3, 0]], "tone": "ink" },
+    "nameRe": { "type": "label", "at": ["X(0)", 0, 1.52], "text": "Re", "tone": "force" },
+    "nameIm": { "type": "label", "at": ["X(0)", 1.5, 0], "text": "Im", "tone": "velocity" },
+    "middle": { "type": "line", "points": [["X(0)", 0, 0], ["X(8)", 0, 0]], "tone": "muted", "about": "The middle of the coil, where the number would be 0." },
+    "axisT": { "type": "arrow", "at": ["X(0)", -1.48, 1.62], "vec": ["8.4*u", 0, 0], "r": 0.012, "tone": "ink", "label": "$t$", "about": "Time runs to the right." },
+    "nameF": { "type": "label", "at": ["X(8) + 0.12", -1.46, 0], "text": "real part", "tone": "force", "side": "right" },
+    "nameW": { "type": "label", "at": ["X(8) - 0.5", 1.2, -1.46], "text": "imaginary part", "tone": "velocity", "side": "center" },
+    "whole": { "type": "line", "curve": { "over": { "q": [0, 8, 400] }, "at": ["X(q)", "Im(q)", "Re(q)"] }, "tone": "muted", "opacity": 0.5 },
+    "coil": { "type": "tube", "curve": { "over": { "q": [0, "max(t, 0.01)", 220] }, "at": ["X(q)", "Im(q)", "Re(q)"] }, "r": 0.028, "material": "copper", "about": "The path of the tip. It turns and moves on in time, and that makes a coil." },
+    "cosine": { "type": "line", "curve": { "over": { "q": [0, "max(t, 0.01)", 300] }, "at": ["X(q)", -1.472, "Re(q)"] }, "tone": "force", "width": 3, "about": "Shadow on the floor: a cosine." },
+    "sine": { "type": "line", "curve": { "over": { "q": [0, "max(t, 0.01)", 300] }, "at": ["X(q)", "Im(q)", -1.472] }, "tone": "velocity", "width": 3, "about": "Shadow on the wall: a sine." },
+    "arrow": { "type": "arrow", "at": ["X(t)", 0, 0], "vec": [0, "im", "re"], "r": 0.035, "tone": "ink", "about": "The number at this moment. It has a length and an angle." },
+    "tip": { "type": "sphere", "at": ["X(t)", "im", "re"], "r": 0.06, "material": "copper" },
+    "down": { "type": "line", "points": [["X(t)", "im", "re"], ["X(t)", -1.47, "re"]], "tone": "force", "dash": true },
+    "back": { "type": "line", "points": [["X(t)", "im", "re"], ["X(t)", "im", -1.47]], "tone": "velocity", "dash": true },
+    "dotF": { "type": "sphere", "at": ["X(t)", -1.45, "re"], "r": 0.05, "tone": "force" },
+    "dotW": { "type": "sphere", "at": ["X(t)", "im", -1.45], "r": 0.05, "tone": "velocity" },
+    "speed": { "type": "arrow", "at": ["X(t)", "im", "re"], "vec": [0, "(s*im + w*re)/w", "(s*re - w*im)/w"], "len": 0.8, "r": 0.03, "tone": "acceleration", "show": "rate", "about": "Where the tip is heading. While the arrow keeps its length, this is always at a right angle to it. It is drawn divided by ω so that it fits into the picture." }
+  },
+
+  "plots": {
+    "parts": { "title": "The two shadows", "y": [{ "expr": "re", "label": "Real part", "tone": "force" }, { "expr": "im", "label": "Imaginary part", "tone": "velocity" }], "range": [-1.6, 1.6] }
+  },
+  "readouts": ["angle", "len", "T"],
+
+  "equations": {
+    "euler": { "tex": "e^{j\\sym{w}t} = \\cos\\sym{w}t + j\\,\\sin\\sym{w}t", "about": "The left side is the arrow that turns. The right side names its two shadows." },
+    "general": { "tex": "z(t) = e^{\\sym{s}t + j(\\sym{w}t + \\sym{p})}, \\quad \\frac{dz}{dt} = (\\sym{s} + j\\sym{w})\\,z", "about": "Differentiating only multiplies. This is why engineers write vibrations and alternating currents this way." }
+  },
+
+  "story": [
+    { "id": "turn", "title": "A number that turns", "say": "A complex number is an [arrow](arrow) in a plane. $e^{j\\omega t}$ is the simplest one that moves: its length stays 1 and it turns at a steady speed.", "set": { "s": 0, "w": 3, "p": 0, "rate": 0 }, "at": 0, "until": 4.2, "view": { "mode": "2d" }, "focus": ["arrow", "unit", "axisRe", "axisIm", "nameRe", "nameIm", "disc", "tip"] },
+    { "id": "coil", "title": "Now let time run to the side", "say": "Stretch the picture along the time axis. The arrow still only turns, but its [tip](coil) now draws a coil.", "at": 0, "until": 6, "view": { "mode": "3d" }, "focus": ["arrow", "coil", "tip", "axisT", "middle", "disc", "unit", "axisRe", "axisIm", "nameRe", "nameIm", "whole"] },
+    { "id": "shadows", "title": "Two shadows", "say": "Light from above casts the shadow of the coil on the [floor](cosine), and that is a cosine. Light from the front casts it on the [wall](sine), and that is a sine. Both show the same motion, seen from two sides.", "at": 0, "until": 8, "focus": ["arrow", "coil", "tip", "cosine", "sine", "dotF", "dotW", "down", "back", "floor", "wall", "zeroF", "zeroW", "nameF", "nameW"] },
+    { "id": "decay", "title": "Shrinking while it turns", "say": "With $\\sigma$ below zero the arrow gets shorter on every turn. Its shadows are now a vibration that dies out, as in a spring with a little friction.", "set": { "s": -0.35 }, "at": 0, "until": 8, "focus": [] },
+    { "id": "rate", "title": "At constant length, the derivative is a quarter turn", "say": "The [pink arrow](speed) shows where the tip is heading. As long as the length stays the same, it stands at a right angle to the black one. Differentiating means multiplying by $j\\omega$, and multiplying by $j$ is a quarter turn.", "set": { "s": 0, "rate": 1, "w": 2 }, "at": 0, "until": 6, "focus": ["arrow", "tip", "speed", "coil", "unit", "axisRe", "axisIm", "disc", "nameRe", "nameIm"], "view": { "mode": "2d" } }
+  ],
+
+  "checks": [
+    { "about": "The length only follows the growth", "expr": "hypot(re, im)", "equals": "exp(s*t)" },
+    { "about": "The rate of the real part is what the formula says", "expr": "re - Re(0)", "equals": "integral(q, 0, t, s*Re(q) - w*Im(q))", "scale": 1, "tol": 0.002 },
+    { "about": "The rate of the imaginary part is what the formula says", "expr": "im - Im(0)", "equals": "integral(q, 0, t, s*Im(q) + w*Re(q))", "scale": 1, "tol": 0.002 }
+  ]
+}

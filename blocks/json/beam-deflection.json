@@ -1,0 +1,104 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "beam-deflection",
+  "title": "Where a beam sags, and where its stress peaks",
+  "about": "A steel beam carries one load. The bending is drawn larger than it is, and the colour shows how hard the steel is pulled or squeezed at every place. Move the load along the beam.",
+  "topics": ["mechanics of materials", "bending", "deflection", "stress", "shear and moment diagrams"],
+
+  "params": {
+    "hold": { "value": 0, "label": "Support type", "options": [{ "value": 0, "label": "On two supports" }, { "value": 1, "label": "Fixed in a wall" }] },
+    "P": { "value": 40000, "min": 0, "max": 60000, "step": 1000, "label": "Load", "tex": "P", "unit": "N" },
+    "a": { "value": 1.3, "min": 0.2, "max": 2.8, "step": 0.05, "label": "Load position", "tex": "a", "unit": "m" },
+    "h": { "value": 0.2, "min": 0.14, "max": 0.32, "step": 0.01, "label": "Height of the beam", "tex": "h", "unit": "m" },
+    "zoom": { "value": 60, "min": 1, "max": 90, "step": 1, "label": "Bending drawn larger", "about": "1 is true to scale. Real beams bend too little to see. A beam fixed in a wall bends much more, so there the enlargement is 8 times smaller." },
+    "L": { "value": 3, "hidden": true, "unit": "m", "tex": "L", "label": "Length" },
+    "E": { "value": 210e9, "hidden": true, "unit": "Pa", "tex": "E", "label": "Stiffness of steel" },
+    "wide": { "value": 0.18, "hidden": true, "unit": "m" },
+    "tf": { "value": 0.018, "hidden": true, "unit": "m" },
+    "tw": { "value": 0.014, "hidden": true, "unit": "m" }
+  },
+  "vars": {
+    "I": { "expr": "(wide*h^3 - (wide - tw)*(h - 2*tf)^3)/12", "unit": "m^4", "tex": "I", "label": "Shape of the section", "about": "Second moment of area. Steel far from the middle counts most." },
+    "b": { "expr": "L - a", "unit": "m" },
+    "big": { "expr": "hold ? zoom/8 : zoom", "about": "How much larger than life the bending is drawn" },
+    "R0": { "expr": "hold ? P : P*b/L", "unit": "N", "tex": "R_A", "label": "Left support force" },
+    "R1": { "expr": "hold ? 0*P : P*a/L", "unit": "N", "tex": "R_B", "label": "Right support force" },
+    "M0": { "expr": "hold ? -P*a : 0*P*a", "unit": "N*m", "tex": "M_A", "label": "Moment in the wall" },
+    "tall": { "expr": "0.08 + 0.2*P/60000", "about": "Height of the weight in the picture" },
+    "Mmax": { "expr": "hold ? P*a : P*a*b/L", "unit": "N*m", "tex": "M_{max}", "label": "Largest bending moment" },
+    "base": { "expr": "hold ? 1.35 : 0.62", "about": "Height of the zero line of the moment" },
+    "peak": { "expr": "hold ? 0*L : a", "unit": "m", "about": "Where the moment is largest" },
+    "tallM": "hold ? 0.000005 : 0.000014",
+    "smax": { "expr": "Mmax*h/2/I", "unit": "Pa" },
+    "sag": { "expr": "hold ? L : (a > b ? sqrt((L^2 - b^2)/3) : L - sqrt((L^2 - a^2)/3))", "unit": "m", "about": "Where it bends most" },
+    "ymax": { "expr": "y(sag)", "unit": "m" }
+  },
+  "fns": {
+    "V": { "args": ["x"], "expr": "x < a ? R0 : R0 - P", "about": "Shear force" },
+    "M": { "args": ["x"], "expr": "M0 + R0*x - P*max(x - a, 0)", "about": "Bending moment" },
+    "y": { "args": ["x"], "expr": "(M0*x^2/2 + R0*x^3/6 - P*max(x - a, 0)^3/6 + (hold ? 0 : (P*b^3/6 - R0*L^3/6)/L)*x)/(E*I)", "about": "Deflection, up is positive" },
+    "slope": { "args": ["x"], "expr": "(M0*x + R0*x^2/2 - P*max(x - a, 0)^2/2 + (hold ? 0 : (P*b^3/6 - R0*L^3/6)/L))/(E*I)" },
+    "X": { "args": ["x"], "expr": "x - L/2" }
+  },
+
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.75, "yaw": -22, "pitch": 16, "ground": -0.72 },
+  "nodes": {
+    "beam": { "type": "sweep", "path": { "over": { "x": [0, "L", 64] }, "at": ["X(x)", "big*y(x)"] }, "points": [["-wide/2", "-h/2"], ["wide/2", "-h/2"], ["wide/2", "tf - h/2"], ["tw/2", "tf - h/2"], ["tw/2", "h/2 - tf"], ["wide/2", "h/2 - tf"], ["wide/2", "h/2"], ["-wide/2", "h/2"], ["-wide/2", "h/2 - tf"], ["-tw/2", "h/2 - tf"], ["-tw/2", "tf - h/2"], ["-wide/2", "tf - h/2"]], "color": "-M(x)*py/I", "map": "signed", "range": [-90e6, 90e6], "key": ["Squeezed, −90 MPa", "Pulled, 90 MPa"], "about": "The beam. Orange steel is pulled, blue steel is squeezed. The grey layer in the middle is neither pulled nor squeezed." },
+    "still": { "type": "line", "points": [["X(0)", 0, 0], ["X(L)", 0, 0]], "dash": true, "tone": "muted", "about": "The beam without a load." },
+
+    "weight": { "type": "group", "at": ["X(a)", "big*y(a) + h/2", 0], "drag": { "param": "a", "along": "x", "handle": [0, 0.2, 0.13] } },
+    "hook": { "type": "extrude", "in": "weight", "rect": { "w": 0.24, "h": 0.03, "round": 0.006 }, "depth": 0.2, "at": [0, 0.017, 0], "material": "graphite" },
+    "mass": { "type": "cylinder", "in": "weight", "h": "tall", "r": 0.13, "at": [0, "0.034 + tall/2", 0], "material": "copper", "show": "P > 0", "about": "The load. It presses on one place only." },
+    "load": { "type": "arrow", "in": "weight", "at": [0, "tall + 0.05 + P*0.000006", 0], "vec": [0, "-P"], "len": 0.000006, "r": 0.018, "tone": "force" },
+    "loadT": { "type": "label", "in": "weight", "at": [0.06, "tall + 0.06 + P*0.000004", 0], "text": "$P$", "side": "right", "tone": "force", "show": "P > 0" },
+
+    "stands": { "type": "group", "show": "1 - hold" },
+    "wedges": { "type": "extrude", "in": "stands", "repeat": { "k": 2 }, "at": ["(k - 0.5)*L", "-h/2", 0], "points": [[0, 0], [0.1, -0.17], [-0.1, -0.17]], "depth": 0.22, "material": "graphite", "about": "Supports. The beam can turn on them, but it cannot go down." },
+    "plinths": { "type": "box", "in": "stands", "repeat": { "k": 2 }, "at": ["(k - 0.5)*L", "-h/2 - 0.17 - (0.45 - h/2)/2", 0], "size": [0.32, "0.45 - h/2", 0.34], "round": 0.012, "material": "aluminium" },
+    "wall": { "type": "box", "at": ["X(0) - 0.14", 0, 0], "size": [0.3, 1.24, 0.8], "round": 0.015, "material": "concrete", "show": "hold", "about": "The wall holds the end so firmly that it can neither move nor turn." },
+
+    "couple": { "type": "angle", "at": ["X(0) + 0.02", 0, 0.42], "from": "-1.9", "to": 1.9, "r": 0.3, "arrow": true, "tone": "moment", "show": "hold*(P > 0)", "label": "$M_A$", "about": "The wall also turns the beam back. Without this turning moment the beam would swing down." },
+    "pushA": { "type": "arrow", "at": ["X(0) + (hold ? 0.09 : 0)", "-h/2 - (hold ? 0.02 : 0)", 0.2], "head": true, "vec": [0, "R0"], "len": 0.000009, "r": 0.018, "tone": "reaction", "about": "The push of the left support." },
+    "pushB": { "type": "arrow", "at": ["X(L)", "-h/2", 0.2], "head": true, "vec": [0, "R1"], "len": 0.000009, "r": 0.018, "tone": "reaction", "about": "The push of the right support." },
+
+    "momentRibbon": { "type": "surface", "over": { "x": [0, "L", 80], "v": [0, 1, 1] }, "point": ["X(x)", "base + v*M(x)*tallM", -0.35], "tone": "moment", "opacity": 0.55, "about": "Bending moment along the beam. Where it is largest, the steel is pulled and squeezed most." },
+    "guide": { "type": "line", "points": [["X(peak)", "base + M(peak)*tallM", -0.35], ["X(peak)", "base", -0.35], ["X(peak)", "big*y(peak) + h/2", 0]], "tone": "moment", "dash": true, "show": "P > 0", "about": "The largest moment and the strongest colour are at the same place." },
+    "momentLine": { "type": "line", "curve": { "over": { "x": [0, "L", 160] }, "at": ["X(x)", "base + M(x)*tallM", -0.35] }, "tone": "moment", "width": 2.5 },
+    "momentZero": { "type": "line", "points": [["X(0)", "base", -0.35], ["X(L)", "base", -0.35]], "tone": "muted" },
+    "momentT": { "type": "label", "at": ["X(L) + 0.06", "base", -0.35], "text": "$M$", "side": "right", "tone": "moment" },
+    "scale": { "type": "label", "at": ["X(L/2)", -0.6, 0.12], "text": "bending drawn {big:2} times larger", "tone": "muted" },
+    "lowest": { "type": "line", "points": [["X(sag)", 0, 0.12], ["X(sag)", "big*ymax", 0.12]], "tone": "ink", "width": 2 },
+    "lowestT": { "type": "label", "at": ["X(sag) + 0.03", "big*ymax - h/2 - 0.09", 0.12], "text": "{-ymax*1000:3|mm}", "tone": "ink", "show": "P > 0" }
+  },
+
+  "plots": {
+    "shear": { "title": "Shear force", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "V(x)/1000", "tex": "V", "tone": "reaction", "fill": true, "unit": "kN" }], "now": "a" },
+    "moment": { "title": "Bending moment", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "M(x)/1000", "tex": "M", "tone": "moment", "fill": true, "unit": "kN*m" }], "now": "a" }
+  },
+  "readouts": [
+    { "expr": "-ymax*1000", "label": "Largest deflection", "unit": "mm" },
+    { "expr": "smax/1000000", "label": "Largest stress", "tex": "\\sigma_{max}", "unit": "MPa" },
+    { "expr": "Mmax/1000", "label": "Largest bending moment", "tex": "M_{max}", "unit": "kN*m" }
+  ],
+  "equations": {
+    "curve": { "tex": "\\sym{E}\\,\\sym{I}\\,\\frac{d^2w}{dx^2} = M(x)", "about": "$w$ is how far the beam moves up or down. The moment sets how sharply it curves at each place." },
+    "stress": { "tex": "\\sigma = -\\frac{M\\,y}{\\sym{I}}, \\quad \\sym{I} = \\int y^2\\,dA", "about": "$y$ is the height above the middle layer. Stress grows with it, and a taller beam has much more $I$." }
+  },
+  "story": [
+    { "id": "load", "title": "One load, two supports", "say": "The [copper weight](mass) presses down with {P}. The [left](pushA) and [right](pushB) supports push back with {R0} and {R1}. The closer one carries more.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2 } },
+    { "id": "fibres", "title": "Pulled below, squeezed above", "say": "The lower edge has to get longer, so its steel is pulled. The upper edge gets shorter and is squeezed. Between them lies a layer that keeps its length. There the steel is neither pulled nor squeezed.", "focus": ["beam"], "view": { "at": "weight", "zoom": 2.4 } },
+    { "id": "moment", "title": "The moment peaks under the load", "say": "The [band behind the beam](momentRibbon) is the bending moment. It climbs in a straight line up to the load and falls again. The strongest colour in the beam sits exactly under its peak.", "focus": ["beam", "momentRibbon", "momentLine", "momentT", "mass"] },
+    { "id": "sag", "title": "The deepest sag is not under the load", "say": "Slide the load towards one end. The stress stays highest under the load, yet the deepest point, {-ymax*1000:3|mm}, stays close to the middle.", "set": { "a": 2.5 }, "focus": ["beam", "mass", "lowest", "lowestT", "still"] },
+    { "id": "tall", "title": "A taller beam is much stiffer", "say": "Make the beam taller. The steel far from the middle works hardest, so $I$ jumps to {I:2} and the deflection drops to {-ymax*1000:3|mm}.", "set": { "a": 1.3, "h": 0.3 } },
+    { "id": "wall", "title": "Held at one end only", "say": "Fixed in a wall, the beam bends much more under the same load. Now the top is pulled. The wall must push up and also [turn the beam back](couple), so moment and stress are largest there.", "set": { "hold": 1, "h": 0.2, "a": 2.4 } }
+  ],
+  "checks": [
+    { "about": "The supports carry the load", "expr": "R0 + R1", "equals": "P" },
+    { "about": "The moments about the left end balance", "expr": "R1*L - M0", "equals": "P*a" },
+    { "about": "The curve of the beam follows from the moment", "expr": "slope(L) - slope(0)", "equals": "integral(x, 0, L, M(x))/(E*I)", "scale": "P*L^2/(E*I)", "tol": 0.001 },
+    { "about": "The deflection follows from the slope", "expr": "y(L) - y(0)", "equals": "integral(x, 0, L, slope(x))", "scale": "P*L^3/(E*I)", "tol": 0.001 },
+    { "about": "The beam rests on its supports", "with": { "hold": 0 }, "expr": "y(L)", "equals": "0*L", "scale": "P*L^3/(48*E*I)" },
+    { "about": "It is lowest where the picture says", "with": { "hold": 0 }, "expr": "slope(sag)", "equals": 0, "scale": "P*L^2/(16*E*I)" }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "heat-exchanger",
+  "title": "Why hot and cold water should flow opposite ways",
+  "about": "Hot water runs through seven tubes while cold water winds around them. Every bead carries the temperature of the water at that place. Slide the ring along the tubes to compare the two streams, and turn the cold one around.",
+  "topics": ["heat transfer", "heat exchangers", "effectiveness", "energy balance"],
+
+  "params": {
+    "flow": { "value": 1, "label": "Direction of the cold stream", "options": [{ "value": 1, "label": "Opposite to the hot one" }, { "value": -1, "label": "Same as the hot one" }] },
+    "mh": { "value": 0.3, "min": 0.1, "max": 0.8, "step": 0.02, "label": "Hot water", "tex": "\\dot{m}_h", "unit": "kg/s" },
+    "mc": { "value": 0.34, "min": 0.1, "max": 0.8, "step": 0.02, "label": "Cold water", "tex": "\\dot{m}_c", "unit": "kg/s" },
+    "UA": { "value": 2400, "min": 200, "max": 5000, "step": 100, "label": "How well the tubes pass heat", "tex": "UA", "unit": "W/K", "about": "Wall area times how easily heat crosses it. More tubes make it larger. Mineral buildup on them (scale) makes it smaller." },
+    "z0": { "value": 0.3, "min": 0, "max": 1, "step": 0.01, "label": "Ring position", "tex": "z", "about": "0 is the hot inlet, 1 is the other end" },
+    "Thi": { "value": 90, "hidden": true, "unit": "degC", "tex": "T_{h,in}", "label": "Hot water going in" },
+    "Tci": { "value": 15, "hidden": true, "unit": "degC", "tex": "T_{c,in}", "label": "Cold water going in" },
+    "cp": { "value": 4180, "hidden": true, "unit": "J/(kg*K)", "tex": "c_p", "label": "Heat capacity of water" },
+    "len": { "value": 7, "hidden": true }
+  },
+  "vars": {
+    "Nh": { "expr": "UA/(mh*cp)", "tex": "N_h" },
+    "Nc": { "expr": "UA/(mc*cp)", "tex": "N_c" },
+    "a": { "expr": "Nh - flow*Nc", "about": "How fast the temperature difference shrinks along the tubes" },
+    "D0": { "expr": "flow > 0 ? (Thi - Tci)/(exp(-a) + Nh*grow(a, 1)) : Thi - Tci", "label": "Temperature difference at the hot inlet", "tex": "\\Delta T_0", "unit": "K" },
+    "D1": { "expr": "D0*exp(-a)", "label": "Temperature difference at the other end", "tex": "\\Delta T_1", "unit": "K" },
+    "Tho": { "expr": "Th(1)", "label": "Hot water leaves at", "tex": "T_{h,out}", "unit": "degC" },
+    "Tco": { "expr": "flow > 0 ? Tc(0) : Tc(1)", "label": "Cold water leaves at", "tex": "T_{c,out}", "unit": "degC" },
+    "Q": { "expr": "mh*cp*(Thi - Tho)", "label": "Heat passed on", "tex": "\\dot{Q}", "unit": "W" },
+    "gap": { "expr": "Th(z0) - Tc(z0)", "label": "Temperature difference at the ring", "tex": "\\Delta T", "unit": "K" },
+    "eff": { "expr": "Q/(min(mh, mc)*cp*(Thi - Tci))", "label": "Share of the maximum possible heat", "tex": "\\varepsilon" }
+  },
+  "fns": {
+    "grow": { "args": ["k", "z"], "expr": "abs(k*z) < 0.000001 ? z : (1 - exp(-k*z))/k" },
+    "Th": { "args": ["z"], "expr": "Thi - Nh*D0*grow(a, z)", "about": "Temperature of the hot water at z, from 0 at the hot inlet to 1" },
+    "Tc": { "args": ["z"], "expr": "Th(z) - D0*exp(-a*z)", "about": "Temperature of the cold water at z" },
+    "X": { "args": ["z"], "expr": "(z - 0.5)*len" },
+    "wind": { "args": ["z"], "expr": "-0.86*cos(5*pi*z)", "about": "Height of the middle of the cold stream, up and down through the openings of the baffles" }
+  },
+  "states": {
+    "ph": { "init": 0, "rate": "mh/3", "live": true },
+    "pc": { "init": 0, "rate": "mc/6", "live": true }
+  },
+  "time": { "duration": 20 },
+
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.95, "yaw": -24, "pitch": 18, "ground": -2.1 },
+  "nodes": {
+    "cold": { "type": "sphere", "repeat": { "i": 190 }, "let": { "s": "fract(rand(i, 1) + pc)", "z": "flow > 0 ? 1 - s : s", "w": "0.94*(rand(i, 2) - 0.5)" }, "at": ["X(z)", "wind(z) + 0.42*w*(1.5 - abs(wind(z)))", "(1.2*rand(i, 3) - 0.75)*(1 - 0.5*abs(wind(z)))"], "r": 0.066, "show": "smooth(0, 0.03, s)*smooth(1, 0.97, s)", "color": "Tc(z)", "map": "thermal", "range": ["Tci", "Thi"], "about": "Cold water. It has to wind around the baffles, so it crosses the tubes again and again." },
+    "hot": { "type": "sphere", "repeat": { "k": 7, "j": 26 }, "let": { "z": "fract((j + rand(j, k))/26 + ph)", "q": "k*tau/6" }, "at": ["X(z)", "k == 6 ? 0 : 0.55*sin(q)", "k == 6 ? 0 : 0.55*cos(q)"], "r": 0.082, "color": "Th(z)", "map": "thermal", "range": ["Tci", "Thi"], "key": ["{Tci:2}", "{Thi:2}"], "about": "Hot water in the tubes. It cools down on its way because its heat goes through the wall." },
+    "tubes": { "type": "cylinder", "repeat": { "k": 7 }, "let": { "q": "k*tau/6" }, "axis": "x", "h": "len + 0.5", "r": 0.13, "inner": 0.112, "at": [0, "k == 6 ? 0 : 0.55*sin(q)", "k == 6 ? 0 : 0.55*cos(q)"], "material": "glass", "about": "Seven tubes. In a real exchanger they are copper or steel; these are glass so you can see inside." },
+    "baffles": { "type": "extrude", "repeat": { "n": 4 }, "at": ["X((n + 1)/5)", 0, 0], "rot": [0, "pi/2", 0], "curve": { "over": { "v": [0, 1, 60] }, "at": ["1.05*cos(-0.7 + v*(pi + 1.4))", "(n % 2 == 0 ? -1 : 1)*1.05*sin(-0.7 + v*(pi + 1.4))"] }, "holes": [{ "r": 0.14 }, { "r": 0.14, "count": 6, "ring": 0.55, "at": [0, 0] }], "depth": 0.05, "material": "steel", "explode": [0, 0, 0], "about": "Baffles. Each one leaves an opening, once at the top and once at the bottom, so the cold water cannot take the short way." },
+
+    "look": { "type": "group", "at": ["X(z0)", 0, 0], "drag": { "param": "z0", "along": "x", "gain": 0.142857, "handle": [0, -1.45, 0.4] } },
+    "ring": { "type": "tube", "in": "look", "curve": { "over": { "q": [0, "tau", 64] }, "at": [0, "1.32*sin(q)", "1.32*cos(q)"] }, "closed": true, "r": 0.03, "tone": "ink", "about": "The place you look at. Slide it along the tubes." },
+    "cross": { "type": "arrow", "in": "look", "repeat": { "n": 2 }, "at": [0, "(n == 0 ? 1 : -1)*0.14", 0.02], "vec": [0, "(n == 0 ? 1 : -1)*gap"], "len": 0.017, "r": 0.05, "tone": "hot", "about": "Heat crossing the tube wall here. The larger the temperature difference, the more heat crosses." },
+    "lookT": { "type": "label", "in": "look", "at": [0, 1.78, 0], "text": "{Th(z0):2|°C} hot, {Tc(z0):2|°C} cold", "tone": "ink" },
+    "body": { "type": "group", "explode": [0, 2.5, 0], "cut": { "at": [0, 0, 0.02], "normal": [0, 0, -1] } },
+    "shell": { "type": "cylinder", "in": "body", "axis": "x", "h": "len", "r": 1.2, "inner": 1.08, "material": "aluminium", "about": "The shell keeps the cold water around the tubes. The front half is cut away." },
+    "nozzleTop": { "type": "cylinder", "in": "body", "from": ["X(0.955)", 1.12, 0], "to": ["X(0.955)", 1.75, 0], "r": 0.27, "inner": 0.2, "material": "aluminium" },
+    "rimTop": { "type": "cylinder", "in": "body", "at": ["X(0.955)", 1.72, 0], "h": 0.1, "r": 0.42, "inner": 0.2, "material": "steel" },
+    "nozzleLow": { "type": "cylinder", "in": "body", "from": ["X(0.045)", -1.12, 0], "to": ["X(0.045)", -1.75, 0], "r": 0.27, "inner": 0.2, "material": "aluminium" },
+    "rimLow": { "type": "cylinder", "in": "body", "at": ["X(0.045)", -1.72, 0], "h": 0.1, "r": 0.42, "inner": 0.2, "material": "steel" },
+
+    "sheets": { "type": "extrude", "repeat": { "n": 2 }, "at": ["(n - 0.5)*(len + 0.14)", 0, 0], "rot": [0, "pi/2", 0], "disc": 1.5, "holes": [{ "r": 0.13 }, { "r": 0.13, "count": 6, "ring": 0.55 }, { "r": 0.07, "count": 12, "ring": 1.36 }], "depth": 0.14, "material": "graphite", "explode": ["(n - 0.5)*0.5", 0, 0], "about": "Tube sheets. They hold the tubes and keep the two water streams apart." },
+    "caps": { "type": "lathe", "repeat": { "n": 2 }, "axis": "x", "scale": ["n == 0 ? -1 : 1", 1, 1], "at": ["(n - 0.5)*(len + 0.3)", 0, 0], "profile": [[1.0, 0], [1.5, 0], [1.5, 0.12], [1.16, 0.12], [1.1, 0.42], [0.8, 0.7], [0.34, 0.84], [0.34, 1.12], [0.24, 1.12], [0.24, 0.76], [0.72, 0.62], [1.0, 0.38], [1.0, 0]], "cut": { "at": [0, 0, 0.02], "normal": [0, 0, -1] }, "material": "aluminium", "explode": ["(n - 0.5)*3", 0, 0], "about": "End caps. They spread the hot water over the tubes and collect it again." },
+    "bolts": { "type": "cylinder", "repeat": { "n": 2, "k": 12 }, "axis": "x", "h": 0.5, "r": 0.055, "at": ["(n - 0.5)*(len + 0.24)", "1.36*sin(k*tau/12)", "1.36*cos(k*tau/12)"], "material": "steel", "explode": ["(n - 0.5)*5.4", 0, 0] },
+    "nuts": { "type": "extrude", "repeat": { "n": 2, "k": 12, "e": 2 }, "at": ["(n - 0.5)*(len + 0.24) + (e - 0.5)*0.42", "1.36*sin(k*tau/12)", "1.36*cos(k*tau/12)"], "rot": [0, "pi/2", 0], "curve": { "over": { "v": [0, 1, 6] }, "at": ["0.105*cos(v*tau)", "0.105*sin(v*tau)"] }, "depth": 0.09, "material": "steel", "explode": ["(n - 0.5)*5.4", 0, 0] },
+
+    "hotIn": { "type": "arrow", "at": ["X(0) - 2.45", 0, 0], "vec": [1, 0], "len": 0.85, "r": 0.06, "tone": "hot", "about": "Hot water goes in here." },
+    "hotInT": { "type": "label", "at": ["X(0) - 2", 0.36, 0], "text": "{Thi:2}", "tone": "hot" },
+    "hotOutT": { "type": "label", "at": ["X(1) + 1.98", 0.36, 0], "text": "{Tho:3}", "tone": "hot" },
+    "hotOut": { "type": "arrow", "at": ["X(1) + 1.6", 0, 0], "vec": [1, 0], "len": 0.85, "r": 0.06, "tone": "hot" },
+    "coldA": { "type": "arrow", "at": ["X(0.955)", "flow > 0 ? 2.65 : 1.85", 0], "vec": [0, "-flow"], "len": 0.8, "r": 0.06, "tone": "cold" },
+    "coldAT": { "type": "label", "at": ["X(0.955) + 0.25", 2.25, 0], "side": "right", "text": "{(flow > 0 ? Tci : Tco):3|degC}", "tone": "cold" },
+    "coldB": { "type": "arrow", "at": ["X(0.045)", "flow > 0 ? -1.85 : -2.65", 0], "vec": [0, "-flow"], "len": 0.8, "r": 0.06, "tone": "cold" },
+    "coldBT": { "type": "label", "at": ["X(0.045) + 0.25", -2.25, 0], "side": "right", "text": "{(flow > 0 ? Tco : Tci):3|degC}", "tone": "cold" }
+  },
+
+  "plots": {
+    "along": { "title": "Temperature along the tubes", "over": { "z": [0, 1] }, "xLabel": "From the hot inlet to the other end", "y": [{ "expr": "Th(z)", "label": "Hot", "tone": "hot", "unit": "degC" }, { "expr": "Tc(z)", "label": "Cold", "tone": "cold", "unit": "degC" }], "range": [0, 100], "now": "z0" },
+    "size": { "title": "Larger exchangers pass on more heat", "over": { "UA": [200, 5000] }, "y": [{ "expr": "eff", "tone": "accent" }], "range": [0, 1] }
+  },
+  "readouts": ["gap", { "expr": "Q/1000", "label": "Heat passed on", "tex": "\\dot{Q}", "unit": "kW" }, "Tho", "Tco", "eff"],
+  "equations": {
+    "balance": { "tex": "\\sym{Q} = \\sym{mh}\\,c_p\\,(\\sym{Thi}-\\sym{Tho}) = \\sym{mc}\\,c_p\\,(\\sym{Tco}-\\sym{Tci})", "about": "What one stream loses, the other one gains." },
+    "drive": { "tex": "\\sym{Q} = \\sym{UA}\\,\\frac{\\sym{D0}-\\sym{D1}}{\\ln(\\sym{D0}/\\sym{D1})}", "about": "The temperature difference drives the heat. The fraction is its mean along the tubes. When the difference is the same at both ends, that value is the mean." }
+  },
+  "story": [
+    { "id": "two", "title": "Two streams that never mix", "say": "Hot water comes in on the left at {Thi:2} and runs through the [tubes](tubes). Cold water comes in through the [shell](shell) and winds around them. Heat crosses the tube walls, water does not.", "set": { "flow": 1 }, "play": true },
+    { "id": "along", "title": "First, let them run together", "say": "Now both streams enter on the left. At first the temperature difference is large and the colours change fast. Further along, the two temperatures nearly match, and hardly any heat crosses. Slide the [ring](ring) to the right to see it. The cold water leaves at {Tco:3}.", "set": { "flow": -1 }, "play": true, "focus": ["hot", "cold", "tubes", "coldAT", "hotOutT", "ring", "cross", "lookT"] },
+    { "id": "against", "title": "Then turn the cold stream around", "say": "The coldest water now meets the coolest part of the hot stream, and a clear difference remains all the way. The cold water leaves at {Tco:3}, although the hot water leaves at only {Tho:3}. No heat runs backwards: at every place the hot stream is still the warmer one. Check it with the [ring](ring).", "set": { "flow": 1 }, "play": true, "focus": ["hot", "cold", "tubes", "coldBT", "hotOutT", "ring", "cross", "lookT"] },
+    { "id": "baffles", "title": "Why the baffles are there", "say": "Without the [baffles](baffles) the cold water would run straight from one nozzle to the other. Each baffle leaves one opening, so the water has to cross the tubes five times. The curves here treat it as running straight along the tubes, which is close to the truth with this many crossings.", "play": true, "focus": ["baffles", "cold", "tubes"] },
+    { "id": "parts", "title": "How it comes apart", "say": "The [caps](caps) and the [shell](shell) come off, so the tubes can be cleaned. Mineral buildup on the tubes, called scale, makes $UA$ smaller, and the exchanger passes on less and less heat.", "play": true, "explode": 1 }
+  ],
+  "checks": [
+    { "about": "The heat one stream loses is the heat the other one gains", "expr": "mh*cp*(Thi - Tho)", "equals": "mc*cp*(Tco - Tci)" },
+    { "about": "The heat is what crosses the wall, place by place", "expr": "Q", "equals": "UA*integral(z, 0, 1, Th(z) - Tc(z))", "tol": 0.002 },
+    { "about": "No exchanger passes on more than is possible", "expr": "eff > 0 && eff < 1" }
+  ]
+}

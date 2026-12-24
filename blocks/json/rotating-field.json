@@ -1,0 +1,96 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "rotating-field",
+  "title": "Three still coils make a field that turns",
+  "about": "No coil in this motor moves. The field of each coil only grows, shrinks and reverses along one fixed line. Because the coils take turns, the three fields add up to one that rotates at a steady strength, and the rotor follows it.",
+  "topics": ["electric machines", "three-phase", "rotating magnetic field", "synchronous motor"],
+
+  "params": {
+    "phases": { "value": 3, "label": "Coils in use", "options": [{ "value": 1, "label": "One" }, { "value": 2, "label": "Two" }, { "value": 3, "label": "All three" }] },
+    "swap": { "value": 0, "label": "Wires B and C", "options": [{ "value": 0, "label": "Normal" }, { "value": 1, "label": "Swapped" }] },
+    "I0": { "value": 10, "min": 2, "max": 14, "step": 1, "label": "Current", "tex": "I", "unit": "A" },
+    "load": { "value": 15, "min": 0, "max": 60, "step": 5, "label": "Rotor lag behind the field", "tex": "\\delta", "unit": "deg", "about": "Angle between the field and the rotor while the motor runs steadily. A heavier load makes it larger" },
+    "kB": { "value": 0.05, "hidden": true, "unit": "T/A" },
+    "f": { "value": 50, "hidden": true, "unit": "Hz" }
+  },
+
+  "vars": {
+    "wt": { "expr": "tau*t", "tex": "\\omega t" },
+    "way": "swap ? -1 : 1",
+    "iA": { "expr": "I0*cos(wt)", "unit": "A", "tex": "i_A", "label": "Current in coil A" },
+    "iB": { "expr": "phases > 1.5 ? I0*cos(wt - way*tau/3) : 0", "unit": "A", "tex": "i_B", "label": "Current in coil B" },
+    "iC": { "expr": "phases > 2.5 ? I0*cos(wt + way*tau/3) : 0", "unit": "A", "tex": "i_C", "label": "Current in coil C" },
+    "Bx": { "expr": "kB*(iA + iB*cos(tau/3) + iC*cos(2*tau/3))", "unit": "T" },
+    "By": { "expr": "kB*(iB*sin(tau/3) + iC*sin(2*tau/3))", "unit": "T" },
+    "B": { "expr": "hypot(Bx, By)", "unit": "T", "tex": "B", "label": "Strength of the whole field" },
+    "turn": { "expr": "atan2(By, Bx)", "unit": "rad" },
+    "follow": { "expr": "way*(wt - load*pi/180)", "unit": "rad", "about": "Angle of the rotor" },
+    "scale": { "expr": "1.24", "unit": "1/T", "about": "Length in the picture for one tesla" }
+  },
+
+  "fns": {
+    "cur": { "args": ["k"], "expr": "k % 3 == 0 ? iA : k % 3 == 1 ? iB : iC", "about": "Current of coil k" },
+    "ang": { "args": ["k"], "expr": "k*tau/3" }
+  },
+  "time": { "duration": 3, "rate": 0.25, "label": "Turns of the field", "unit": "1" },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.4, "yaw": -30, "pitch": 20, "ground": -1.75 },
+
+  "nodes": {
+    "stator": { "type": "extrude", "disc": 1.62, "holes": [{ "r": 1.24 }], "depth": 0.9, "at": [0, 0, -0.08], "material": "iron", "explode": [0, 0, -1.6], "about": "The stator ring. It is iron and leads the field from one pole to the next. It stands still." },
+    "poles": { "type": "extrude", "repeat": { "k": 6 }, "rot": [0, 0, "k*tau/6"], "at": [0, 0, -0.08], "points": [[0.84, -0.26], [0.92, -0.17], [1.26, -0.17], [1.26, 0.17], [0.92, 0.17], [0.84, 0.26], [0.8, 0.14], [0.79, 0], [0.8, -0.14]], "depth": 0.8, "material": "iron", "explode": [0, 0, -1.6], "about": "Poles. Two opposite ones belong to one coil." },
+    "coils": { "type": "extrude", "repeat": { "k": 6 }, "rot": [0, 0, "k*tau/6"], "at": [0, 0, -0.08], "points": [[0.95, -0.3], [1.2, -0.3], [1.2, -0.175], [0.95, -0.175]], "depth": 0.98, "color": "cur(k)*(k % 2 == 0 ? 1 : -1)", "map": "signed", "range": [-14, 14], "explode": [0, 0, -1.6], "about": "One side of each winding. The colour shows which way the current runs and how strong it is." },
+    "coils2": { "type": "extrude", "repeat": { "k": 6 }, "rot": [0, 0, "k*tau/6"], "at": [0, 0, -0.08], "points": [[0.95, 0.175], [1.2, 0.175], [1.2, 0.3], [0.95, 0.3]], "depth": 0.98, "color": "-cur(k)*(k % 2 == 0 ? 1 : -1)", "map": "signed", "range": [-14, 14], "explode": [0, 0, -1.6], "about": "The other side of each winding. Here the current comes back." },
+    "nameA": { "type": "label", "at": [1.84, 0, 0.35], "text": "Coil A", "tone": "force" },
+    "nameB": { "type": "label", "at": ["1.84*cos(tau/3)", "1.84*sin(tau/3)", 0.35], "text": "Coil B", "tone": "moment", "show": "phases > 1.5 ? 1 : 0.25" },
+    "nameC": { "type": "label", "at": ["1.84*cos(2*tau/3)", "1.84*sin(2*tau/3)", 0.35], "text": "Coil C", "tone": "reaction", "show": "phases > 2.5 ? 1 : 0.25" },
+    "leads": { "type": "line", "repeat": { "k": 3 }, "points": [["1.76*cos(k*tau/3)", "1.76*sin(k*tau/3)", 0.38], ["1.08*cos(k*tau/3) - 0.24*sin(k*tau/3)", "1.08*sin(k*tau/3) + 0.24*cos(k*tau/3)", 0.42]], "tone": "muted", "show": "k < phases ? 1 : 0.2" },
+    "rotor": { "type": "group", "rot": [0, 0, "follow"], "explode": [0, 0, 1], "show": "phases > 2.5" },
+    "north": { "type": "extrude", "in": "rotor", "curve": { "over": { "q": [0, 1, 36] }, "at": ["0.7*cos((q - 0.5)*2.5)", "0.7*sin((q - 0.5)*2.5)"] }, "depth": 0.78, "at": [0, 0, -0.08], "material": "copper", "about": "North end of the rotor magnet. It is pulled along by the field." },
+    "south": { "type": "extrude", "in": "rotor", "curve": { "over": { "q": [0, 1, 36] }, "at": ["-0.7*cos((q - 0.5)*2.5)", "0.7*sin((q - 0.5)*2.5)"] }, "depth": 0.78, "at": [0, 0, -0.08], "material": "steel", "about": "South end of the rotor magnet." },
+    "core": { "type": "extrude", "in": "rotor", "rect": { "w": 0.5, "h": 0.8, "round": 0.05 }, "depth": 0.74, "at": [0, 0, -0.08], "material": "graphite" },
+    "axle": { "type": "cylinder", "in": "rotor", "axis": "z", "h": 2.1, "r": 0.11, "at": [0, 0, -0.35], "material": "steel", "about": "The shaft carries the turning force out of the motor." },
+    "nameN": { "type": "label", "in": "rotor", "at": [0.42, "-0.3*way", 0.36], "text": "N", "tone": "ink" },
+    "nameS": { "type": "label", "in": "rotor", "at": [-0.52, 0, 0.36], "text": "S", "tone": "ink" },
+    "axis": { "type": "line", "in": "rotor", "points": [[0, 0, 0.74], [1.06, 0, 0.74]], "tone": "ink", "dash": true, "width": 2.5, "about": "The direction in which the north pole of the rotor points." },
+    "axisName": { "type": "label", "in": "rotor", "at": [1.14, "-0.28*way", 0.74], "text": "rotor", "tone": "ink" },
+    "lag": { "type": "angle", "at": [0, 0, 0.74], "from": "follow", "to": "way*wt", "r": 0.66, "width": 3, "tone": "ink", "show": "phases > 2.5 && load > 4", "about": "How far the rotor stays behind the field." },
+    "lagName": { "type": "label", "at": ["0.8*cos(way*wt - way*load*pi/360)", "0.8*sin(way*wt - way*load*pi/360)", 0.74], "text": "$\\delta$", "tone": "ink", "show": "phases > 2.5 && load > 4 && load < 25" },
+    "lagValue": { "type": "label", "at": ["0.82*cos(way*wt - way*load*pi/360)", "0.82*sin(way*wt - way*load*pi/360)", 0.74], "text": "$\\delta$ = {load:2}", "tone": "ink", "show": "phases > 2.5 && load >= 25" },
+    "sumRing": { "type": "line", "curve": { "over": { "q": [0, "tau", 90] }, "at": ["1.5*kB*I0*scale*cos(q)", "1.5*kB*I0*scale*sin(q)", 0.72] }, "tone": "muted", "dash": true, "show": "phases > 2.5", "about": "The tip of the whole field stays on this circle." },
+    "partA": { "type": "arrow", "at": [0, 0, 0.62], "vec": ["kB*iA", 0], "len": "scale", "r": 0.032, "tone": "force", "about": "Field of coil A. It only moves along its own line." },
+    "partB": { "type": "arrow", "at": ["scale*kB*iA", 0, 0.62], "vec": ["kB*iB*cos(tau/3)", "kB*iB*sin(tau/3)"], "len": "scale", "r": 0.032, "tone": "moment", "about": "Field of coil B, added to the tip of A." },
+    "partC": { "type": "arrow", "at": ["scale*kB*(iA + iB*cos(tau/3))", "scale*kB*iB*sin(tau/3)", 0.62], "vec": ["kB*iC*cos(2*tau/3)", "kB*iC*sin(2*tau/3)"], "len": "scale", "r": 0.032, "tone": "reaction", "about": "Field of coil C, added to the tip of B." },
+    "whole": { "type": "arrow", "at": [0, 0, 0.74], "vec": ["Bx", "By"], "len": "scale", "r": 0.05, "tone": "field", "label": "field", "about": "The whole field: the three parts, tip to tail." }
+  },
+
+  "plots": {
+    "currents": { "title": "Three currents that take turns", "y": [{ "expr": "iA", "tone": "force" }, { "expr": "iB", "tone": "moment" }, { "expr": "iC", "tone": "reaction" }] },
+    "field": { "title": "Strength of the whole field", "y": [{ "expr": "B", "tone": "field", "fill": true, "unit": "T" }], "range": [0, 1.2] }
+  },
+
+  "readouts": [
+    "B",
+    { "expr": "f*60", "label": "Steady speed at 50 Hz, three coils", "unit": "rpm" },
+    { "expr": "sin(load*pi/180)", "label": "Torque, as a share of the maximum", "tex": "\\sin\\delta" }
+  ],
+
+  "equations": {
+    "sum": { "tex": "\\vec{B} = \\vec{B}_A + \\vec{B}_B + \\vec{B}_C", "about": "Three fields along three fixed lines, 120° apart in space and in time." },
+    "steady": { "tex": "\\sym{B} = \\frac{3}{2}\\,k\\,\\sym{I0}", "about": "With three equal currents, each a third of a period after the last, the whole field keeps its strength while it turns." }
+  },
+
+  "story": [
+    { "id": "one", "title": "One coil cannot rotate its field", "say": "Coil A alone makes a field that grows, shrinks and reverses. It always stays on [one line](partA), so nothing rotates.", "set": { "phases": 1, "swap": 0 }, "play": true, "focus": ["partA", "whole", "coils", "coils2", "poles", "nameA", "leads"] },
+    { "id": "two", "title": "A second one, a little later", "say": "Coil B does the same along its own line, a third of a period later. The sum now rotates, but its strength changes all the time: {B} at this moment.", "set": { "phases": 2 }, "play": true, "focus": ["partA", "partB", "whole", "coils", "coils2", "poles", "nameA", "nameB", "leads"] },
+    { "id": "three", "title": "With three the strength is steady", "say": "Add the third. The coloured arrows still only grow and shrink, but [their sum](whole) now stays on the [circle](sumRing), always {B} strong.", "set": { "phases": 3 }, "play": true, "focus": ["partA", "partB", "partC", "whole", "sumRing", "coils", "coils2", "poles", "nameA", "nameB", "nameC", "leads"], "view": { "mode": "2d" } },
+    { "id": "rotor", "title": "The rotor follows the field", "say": "The blue arrow is the field. The rotor is a magnet, and its [north pole](north) follows the field at the same speed, but [stays behind](lag) by {load:2}. The heavier the load, the further it falls back. With 50 periods in a second that makes {f*60:4|rpm}.", "set": { "load": 40 }, "play": true, "view": { "mode": "3d" }, "focus": ["rotor", "lag", "lagName", "lagValue", "whole", "sumRing", "stator", "poles", "coils", "coils2", "nameA", "nameB", "nameC", "leads"] },
+    { "id": "swap", "title": "Swap two wires", "say": "Swap B and C, and the coils take turns in the opposite order, so the field rotates backwards. A real rotor cannot reverse immediately and may fall out of step. Here you see it after it has settled in the new direction.", "set": { "swap": 1, "load": 15 }, "play": true }
+  ],
+
+  "checks": [
+    { "about": "Three equal phases give a field of steady strength", "with": { "phases": 3 }, "expr": "B", "equals": "1.5*kB*I0" },
+    { "about": "The three currents add up to nothing, so no return wire is needed", "with": { "phases": 3 }, "expr": "iA + iB + iC", "equals": "0*I0", "scale": "I0" },
+    { "about": "The field turns once in one period", "with": { "phases": 3 }, "expr": "cos(turn - way*wt)", "equals": 1 }
+  ]
+}

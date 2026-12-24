@@ -1,0 +1,129 @@
+/** A document, compiled as a whole, with everything that is wrong with it. */
+import { nearest, Scope, type Fn } from "./expr.ts";
+import { gradientOf, type MapName } from "./look.ts";
+import { compileModel, tryCompile, type Program } from "./model.ts";
+import { compilePlots, type CPlot } from "./plot.ts";
+import { compileScene, type SceneProgram } from "./scene.ts";
+import { DOC, fields, validateNode } from "./spec.ts";
+import { richText, type Part } from "./text.ts";
+import type { Beat, Equation, Issue, Readout, StemDoc, Text } from "./types.ts";
+
+export type Words = Record<string, Part[]>;
+export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; digits: number };
+export type Block = {
+  doc: StemDoc;
+  program: Program;
+  scene: SceneProgram;
+  plots: CPlot[];
+  readouts: CReadout[];
+  say: { beat: Beat; words: Words }[];
+  about: Words;
+  equations: { id: string; raw: Equation; words: Words }[];
+  /** What the colours in the scene mean */
+  keys: { id: string; paint: string; ends: Words[] }[];
+  issues: Issue[];
+};
+export type Info = { name: string; kind: "param" | "var" | "state" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text };
+
+/** What the document says about a name, or about one value of a row, as in T[3]. */
+export function infoOf(doc: StemDoc, full: string): Info | undefined {
+  const name = /^([A-Za-z_]\w*)\[[^\]]*\]$/.exec(full)?.[1] ?? full;
+  const pick = (kind: Info["kind"], x: Omit<Info, "name" | "kind"> | undefined): Info => ({ name, kind, label: x?.label, tex: x?.tex, unit: x?.unit, about: x?.about });
+  if (name === "t") return { ...pick("time", doc.time), tex: doc.time?.tex ?? "t", unit: doc.time?.unit ?? "s", label: doc.time?.label ?? "Time" };
+  const has = <T,>(m: Record<string, T> | undefined) => (m && Object.hasOwn(m, name) ? m[name] : undefined);
+  const [p, s, f, v] = [has(doc.params), has(doc.states), has(doc.fields), has(doc.vars)];
+  if (p) return pick("param", p);
+  if (s) return pick("state", s);
+  if (f) return pick("field", f);
+  return v === undefined ? undefined : pick("var", typeof v === "object" ? v : undefined);
+}
+
+export class StemError extends Error {
+  readonly issues: Issue[];
+  constructor(issues: Issue[]) {
+    super(issues.map((i) => `${i.path}: ${i.message}${i.hint ? ` (${i.hint})` : ""}`).join("\n"));
+    this.issues = issues;
+  }
+}
+
+export function validateDoc(doc: unknown): Issue[] {
+  const out: Issue[] = [];
+  if (typeof doc !== "object" || doc === null || Array.isArray(doc)) return [{ level: "error", path: "", message: "A document is a JSON object" }];
+  fields(doc as Record<string, unknown>, DOC, "", out);
+  const d = doc as StemDoc;
+  if (d.stem !== undefined && d.stem !== 1) out.push({ level: "error", path: "stem", message: `Version ${d.stem} is not known`, hint: "This library reads version 1" });
+  if (typeof d.nodes === "object" && d.nodes) for (const id in d.nodes) validateNode(d.nodes[id], `nodes.${id}`, out);
+  return out;
+}
+
+/** Compiles a document. Check `issues`: with an error in it, the block cannot run. */
+export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
+  const shape = validateDoc(doc);
+  if (shape.length) return { issues: shape, doc };
+  const program = compileModel(doc);
+  const scene = compileScene(program);
+  const { plots, issues: plotIssues } = compilePlots(program);
+  const issues = [...program.issues, ...scene.issues, ...plotIssues];
+  const { scope } = program;
+  const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
+  const unitOf = (n: string) => infoOf(doc, n)?.unit;
+  const nodeIds = Object.keys(doc.nodes);
+  const refs = (ps: Part[], path: string) => {
+    for (const p of ps) {
+      if (p.t !== "ref" || doc.nodes[p.to] || infoOf(doc, p.to)) continue;
+      const near = nearest(p.to, [...nodeIds, ...scope.names()]);
+      err(path, `[${p.s}](${p.to}) points at nothing`, near ? `Did you mean "${near}"?` : "Use the id of a node, or the name of a parameter or variable");
+    }
+    return ps;
+  };
+  const words = (x: Text | undefined, path: string): Words => Object.fromEntries(Object.entries(typeof x === "object" ? x : { "": x ?? "" }).map(([l, s]) => [l, refs(richText(s, scope, unitOf, path, issues), path)]));
+
+  const about = words(doc.about, "about");
+  const readouts = (doc.readouts ?? []).flatMap((r, i): CReadout[] => {
+    const q: Readout = typeof r === "string" ? { expr: r } : r;
+    const known = infoOf(doc, String(q.expr));
+    const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
+    return c ? [{ id: String(q.expr), f: c.f, src: String(q.expr), label: q.label ?? known?.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, digits: q.digits ?? 3 }] : [];
+  });
+  const equations = Object.entries(doc.equations ?? {}).map(([id, raw]) => {
+    for (const m of raw.tex.matchAll(/\\sym\{([^{}]*)\}/g)) {
+      if (infoOf(doc, m[1]) || doc.nodes[m[1]]) continue;
+      const near = nearest(m[1], scope.names());
+      err(`equations.${id}.tex`, `\\sym{${m[1]}} is not in the model`, near && `Did you mean "${near}"?`);
+    }
+    return { id, raw, words: words(raw.about, `equations.${id}.about`) };
+  });
+  const keys = Object.entries(doc.nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
+  const seen = new Set<string>();
+  const say = (doc.story ?? []).map((beat, i) => {
+    const path = `story.${i}`;
+    if (seen.has(beat.id)) err(`${path}.id`, `There are two beats with the id "${beat.id}"`);
+    seen.add(beat.id);
+    for (const [k, v] of Object.entries(beat.set ?? {})) {
+      const p = doc.params?.[k];
+      if (!p) {
+        const near = nearest(k, Object.keys(doc.params ?? {}));
+        err(`${path}.set.${k}`, `"${k}" is not a parameter`, near && `Did you mean "${near}"?`);
+      } else if (p.options ? !p.options.some((o) => o.value === v) : v < (p.min ?? -Infinity) || v > (p.max ?? Infinity)) err(`${path}.set.${k}`, p.options ? `${v} is not one of the options` : `${v} is outside ${p.min} to ${p.max}`);
+    }
+    for (const id of beat.focus ?? []) {
+      if (doc.nodes[id]) continue;
+      const near = nearest(id, nodeIds);
+      err(`${path}.focus`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
+    }
+    const at = beat.view?.at;
+    if (at !== undefined && !doc.nodes[at]) {
+      const near = nearest(at, nodeIds);
+      err(`${path}.view.at`, `There is no node "${at}"`, near && `Did you mean "${near}"?`);
+    }
+    if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document");
+    for (const k of ["at", "until"] as const) if (doc.time && beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > doc.time.duration)) err(`${path}.${k}`, `${beat[k]} is outside the run of ${doc.time.duration}`);
+    if (beat.until !== undefined && beat.at !== undefined && beat.until <= beat.at) err(`${path}.until`, "Must come after `at`");
+    return { beat, words: words(beat.say, `${path}.say`) };
+  });
+  for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
+  return { doc, program, scene, plots, readouts, say, about, equations, keys, issues };
+}
+export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
+
+export const inLocale = (w: Words, locale: string): Part[] => w[""] ?? w[locale] ?? w[locale.split("-")[0]] ?? w.en ?? Object.values(w)[0] ?? [];

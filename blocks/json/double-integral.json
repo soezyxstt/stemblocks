@@ -1,0 +1,92 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "double-integral",
+  "title": "A double integral stacks columns into slices, and slices into a volume",
+  "about": "A roof stands over a curved floor. To find the volume under the roof, add columns along one direction to build a slice, then add slices until they fill the space. The inner integral gives the area of one slice, and the outer integral adds the slices.",
+  "topics": ["multivariable calculus", "double integrals", "Fubini's theorem", "limits of integration"],
+
+  "params": {
+    "n": { "value": 10, "min": 3, "max": 24, "step": 1, "label": "Number of slices", "tex": "n" },
+    "order": { "value": 0, "label": "Columns run along", "options": [{ "value": 0, "label": "y first" }, { "value": 1, "label": "x first" }] },
+    "H": { "value": 2, "min": 1.4, "max": 2.4, "step": 0.1, "label": "Height at the corner", "tex": "H" },
+    "a": { "value": 3, "hidden": true },
+    "b": { "value": 2, "hidden": true },
+    "p": { "value": 0.08, "hidden": true },
+    "r": { "value": 0.14, "hidden": true },
+    "names": { "value": 0, "hidden": true, "about": "1 shows the sizes of a slice and a column" }
+  },
+
+  "fns": {
+    "place": { "args": ["i"], "expr": "order ? W - (i + 0.5)*d : (i + 0.5)*d", "about": "Where slice i stands. They are filled in so that the new one is always in front" },
+    "f": { "args": ["x", "y"], "expr": "H - p*x^2 - r*y^2", "about": "Height of the roof" },
+    "far": { "args": ["c"], "expr": "order ? a*sqrt(max(0, 1 - (c/b)^2)) : b*sqrt(max(0, 1 - (c/a)^2))", "about": "Where the slice at c ends: the inner limit" },
+    "roof": { "args": ["c", "s"], "expr": "order ? f(s, c) : f(c, s)", "about": "Height of the slice at c, a way s along it" },
+    "part": { "args": ["c", "s"], "expr": "order ? (H - r*c^2)*s - p*s^3/3 : (H - p*c^2)*s - r*s^3/3", "about": "Area of the slice at c, filled up to s" },
+    "area": { "args": ["c"], "expr": "part(c, far(c))", "about": "Area of the slice at c: the inner integral" },
+    "roofX": { "args": ["q"], "expr": "a*(q < 1 ? q : q < 2 ? cos((q - 1)*pi/2) : 0)" },
+    "roofY": { "args": ["q"], "expr": "b*(q < 1 ? 0 : q < 2 ? sin((q - 1)*pi/2) : 3 - q)" }
+  },
+
+  "vars": {
+    "W": { "expr": "order ? b : a", "about": "How far the slices reach" },
+    "d": { "expr": "W/n", "about": "Thickness of a slice" },
+    "k": { "expr": "min(n - 1, floor(n*t/8))", "about": "The slice that is being filled" },
+    "c": { "expr": "place(k)", "about": "Where it stands" },
+    "m": { "expr": "8", "about": "Columns in a slice" },
+    "full": { "expr": "min(m, floor(m*1.25*(n*t/8 - k)) + (t >= 7.999 ? m : 0))", "about": "Columns that stand already" },
+    "now": { "expr": "sum(i, 0, k - 1, area(place(i))*d) + part(c, far(c)*full/m)*d", "label": "Volume so far" },
+    "S": { "expr": "sum(i, 0, n - 1, area(place(i))*d)", "label": "All slices together", "tex": "S_n" },
+    "V": { "expr": "pi*a*b/4*(H - p*a^2/4 - r*b^2/4)", "label": "Exact volume", "tex": "V" },
+    "Ac": { "expr": "area(c)", "label": "Area of this slice", "tex": "A" }
+  },
+  "time": { "duration": 8, "label": "Progress", "unit": "1" },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.6, "yaw": 38, "pitch": 27, "flat": { "yaw": 0, "pitch": 90 }, "ground": -0.08 },
+
+  "nodes": {
+    "floor": { "type": "box", "at": [1.7, -0.05, -1.5], "size": [4.2, 0.06, 3.8], "round": 0.015, "material": "white", "about": "The floor, with x to the right and y away from you." },
+    "region": { "type": "surface", "over": { "u": [0, 1, 40], "v": [0, 1, 6] }, "point": ["a*u", -0.012, "-v*b*sqrt(max(0, 1 - u^2))"], "material": "concrete", "about": "The area to integrate over. Its edge is curved, so the inner limit depends on where the slice stands." },
+    "edge": { "type": "line", "curve": { "over": { "q": [0, "pi/2", 60] }, "at": ["a*cos(q)", 0.004, "-b*sin(q)"] }, "tone": "accent", "width": 2.5, "about": "The curved edge. It sets the limits of the inner integral." },
+    "edgeName": { "type": "label", "at": ["a*cos(0.62) + 0.12", 0.01, "-b*sin(0.62) - 0.08"], "text": "$y = g(x)$", "tone": "accent", "side": "right" },
+    "regionName": { "type": "label", "at": ["a*0.62", 0.01, "-b*0.3"], "text": "region $D$", "tone": "ink", "show": "1 - names" },
+    "roofName": { "type": "label", "at": ["a*0.45", "H + 0.22", "-b*0.6"], "text": "$z = f(x, y)$", "tone": "ink", "side": "right" },
+    "axX": { "type": "arrow", "at": [-0.013, 0.006, 0.013], "vec": [3.5, 0, 0], "r": 0.012, "tone": "ink", "label": "$x$" },
+    "axY": { "type": "arrow", "at": [-0.013, 0.006, 0.013], "vec": [0, 0, -3.3], "r": 0.012, "tone": "ink", "label": "$y$" },
+    "axZ": { "type": "arrow", "at": [-0.013, 0.006, 0.013], "vec": [0, "H + 0.5", 0], "r": 0.012, "tone": "ink", "label": "$z$" },
+    "roof": { "type": "surface", "over": { "u": [0, 1, 36], "v": [0, 1, 24] }, "point": ["a*u", "f(a*u, v*b*sqrt(max(0, 1 - u^2)))", "-v*b*sqrt(max(0, 1 - u^2))"], "material": "glass", "grid": true, "about": "The roof: the height above every point of the floor." },
+    "rim": { "type": "line", "curve": { "over": { "q": [0, 3, 120] }, "at": ["roofX(q)", "f(roofX(q), roofY(q))", "-roofY(q)"] }, "tone": "muted", "about": "The rim of the roof." },
+    "slices": { "type": "extrude", "repeat": { "i": "n" }, "let": { "q0": "place(i)", "L": "max(far(q0), 0.001)" }, "at": ["order ? 0 : q0", 0, "order ? -q0 : 0"], "rot": [0, "order ? 0 : pi/2", 0], "curve": { "over": { "q": [0, 1, 40] }, "at": ["L*clamp((q - 0.03)/0.94, 0, 1)", "q < 0.01 || q > 0.99 ? 0 : roof(q0, L*clamp((q - 0.03)/0.94, 0, 1))"] }, "depth": "d*0.94", "material": "aluminium", "show": "i < k || full >= m && i == k", "about": "Finished slices. Each one is the inner integral at its own place, times its thickness." },
+    "columns": { "type": "box", "repeat": { "j": "m" }, "let": { "L": "far(c)", "s": "(j + 0.5)*L/m", "h": "roof(c, s)" }, "at": ["order ? s : c", "h/2", "order ? -c : -s"], "size": ["order ? L/m*0.88 : d*0.94", "h", "order ? d*0.94 : L/m*0.88"], "round": 0.012, "material": "copper", "show": "j < full && full < m", "about": "Columns. Each one reaches the roof at its middle. Narrower ones would follow the curve more closely." },
+    "limit": { "type": "line", "points": [["order ? 0 : c", 0.01, "order ? -c : 0"], ["order ? far(c) : c", 0.01, "order ? -c : -far(c)"]], "tone": "accent", "width": 3, "about": "The path of the inner integral: from the axis to the curved edge." },
+    "ends": { "type": "line", "repeat": { "i": 2 }, "points": [["c + (i - 0.5)*d", 0.02, 0], ["c + (i - 0.5)*d", 0.02, 0.42]], "tone": "ink", "width": 1, "show": "names && !order" },
+    "ends2": { "type": "line", "repeat": { "i": 2 }, "points": [["c + d/2", 0.02, "-(3 + i)*far(c)/m"], ["c + d/2 + 0.34", 0.02, "-(3 + i)*far(c)/m"]], "tone": "ink", "width": 1, "show": "names && !order" },
+    "dx": { "type": "dimension", "from": ["c - d/2", 0.02, 0.34], "to": ["c + d/2", 0.02, 0.34], "tone": "ink", "label": "$\\Delta x$", "show": "names && !order" },
+    "dy": { "type": "dimension", "from": ["c + d/2 + 0.26", 0.02, "-3*far(c)/m"], "to": ["c + d/2 + 0.26", 0.02, "-4*far(c)/m"], "tone": "ink", "label": "$\\Delta y$", "show": "names && !order" }
+  },
+
+  "plots": {
+    "areas": { "title": "Area of each slice", "over": { "q": [0, "W"] }, "xLabel": "Where the slice stands", "y": [{ "expr": "area(q)", "tex": "A", "tone": "accent", "fill": true }], "now": "c" },
+    "error": { "title": "More slices, closer to the exact volume", "over": { "n": [3, 24] }, "y": [{ "expr": "S", "tone": "accent" }, { "expr": "V", "tone": "ink", "dash": true }] }
+  },
+  "readouts": ["now", "S", "V"],
+
+  "equations": {
+    "iterated": { "tex": "\\sym{V} = \\int_0^a \\left(\\int_0^{b\\sqrt{1 - x^2/a^2}} f(x,y)\\,dy\\right) dx", "about": "The inner integral holds $x$ still and runs along $y$, up to the curved edge. It gives the area of one slice. The outer one adds the slices." },
+    "swapped": { "tex": "\\sym{V} = \\int_0^b \\left(\\int_0^{a\\sqrt{1 - y^2/b^2}} f(x,y)\\,dx\\right) dy", "about": "The other way round, the limits change, but the volume does not." }
+  },
+
+  "story": [
+    { "id": "ask", "title": "How much space is under the roof?", "say": "The [roof](roof) changes its height as you move across the floor, and the floor has a [curved edge](edge). So there is no single height and no single width to multiply. Instead we build the volume from pieces.", "set": { "n": 10, "order": 0, "H": 2 }, "at": 0, "play": false },
+    { "id": "inner", "title": "Hold x fixed and add along y", "say": "This is the inner integral. Stay at one $x$ and add [columns](columns) along $y$ until you reach the edge. That stop is the upper limit $g(x)$, and it is different for every slice. The columns only show the idea. The numbers use the curved roof between them.", "at": 1.6, "until": 2.2, "focus": ["columns", "limit", "edge", "region", "axX", "axY", "slices", "rim", "axZ", "edgeName", "ends", "ends2", "dx", "dy"], "set": { "names": 1 } },
+    { "id": "outer", "title": "Move along x and add the slices", "say": "This is the outer integral. Take the next $x$ and build a slice again. The slices get shorter towards the end, because the edge comes closer. Each slice takes the shape of the roof at its middle. That gives {S:4}, and the exact volume is {V:4}.", "at": 0, "until": 8, "set": { "names": 0 } },
+    { "id": "above", "title": "Look from above to find the limits", "say": "From above you see only the floor. The [orange line](limit) shows where the inner integral runs. Its end lies on the curve, so the limit is a function of $x$ and not a number.", "at": 0, "until": 8, "view": { "mode": "2d" }, "focus": ["limit", "edge", "region", "axX", "axY", "edgeName"] },
+    { "id": "swap", "title": "Swap the order", "say": "Fill along $x$ first instead. The slices now stand the other way, starting at the back, and the limits are different, but the space is the same, and so is the volume: {V:4}.", "set": { "order": 1 }, "at": 0, "until": 8, "view": { "mode": "3d" } },
+    { "id": "fine", "title": "Thinner slices", "say": "With {n:2} slices the steps at the edge almost disappear, and the sum is {S:5}. The exact volume is {V:5}. The integral is the value that the sum approaches as the slices become thinner and thinner.", "set": { "order": 0, "n": 24 }, "at": 7.99, "play": false }
+  ],
+
+  "checks": [
+    { "about": "Both orders give the exact volume", "expr": "integral(q, 0, W, area(q))", "equals": "V", "tol": 0.004 },
+    { "about": "The area of a slice is the integral along it", "expr": "area(c)", "equals": "integral(s, 0, far(c), roof(c, s))", "tol": 0.0001 },
+    { "about": "The slices come close to the exact volume", "expr": "abs(S - V) < 0.035*V" }
+  ]
+}

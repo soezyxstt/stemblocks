@@ -1,0 +1,35 @@
+{
+  "name": "@stemblocks/core",
+  "version": "0.1.0",
+  "description": "Physics you can read, play, take apart and patch. The engine behind StemBlocks: a JSON document with a model, a 3D scene, plots and a story.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/core" },
+  "keywords": ["stem", "physics", "simulation", "webgl", "education", "engineering", "agents", "json"],
+  "bin": { "stemblocks": "./src/cli.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./webgl": "./src/webgl.ts",
+    "./svg": "./src/svg.ts",
+    "./still": { "browser": "./src/still.browser.ts", "default": "./src/still.ts" },
+    "./agent": "./src/agent.ts",
+    "./schema.json": "./schema.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "bin": { "stemblocks": "./dist/cli.mjs" },
+    "exports": {
+      ".": { "types": "./dist/index.d.mts", "default": "./dist/index.mjs" },
+      "./webgl": { "types": "./dist/webgl.d.mts", "default": "./dist/webgl.mjs" },
+      "./svg": { "types": "./dist/svg.d.mts", "default": "./dist/svg.mjs" },
+      "./still": { "types": "./dist/still.d.mts", "browser": "./dist/still.browser.mjs", "default": "./dist/still.mjs" },
+      "./agent": { "types": "./dist/agent.d.mts", "default": "./dist/agent.mjs" },
+      "./schema.json": "./schema.json"
+    }
+  },
+  "files": ["dist", "schema.json"],
+  "scripts": { "build": "tsdown src/index.ts src/webgl.ts src/svg.ts src/still.ts src/still.browser.ts src/agent.ts src/cli.ts --format esm --dts" },
+  "dependencies": { "earcut": "^3.0.2" },
+  "devDependencies": { "@types/earcut": "^3.0.0", "tsdown": "^0.23.12" }
+}

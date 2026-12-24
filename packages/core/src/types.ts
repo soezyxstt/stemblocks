@@ -1,0 +1,134 @@
+/** A number, or a formula over the names the document declares. */
+export type Expr = number | string;
+/** Plain text, or one text for each language. */
+export type Text = string | Record<string, string>;
+export type Vec = [Expr, Expr] | [Expr, Expr, Expr];
+
+export type Param = {
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** A choice instead of a slider */
+  options?: { value: number; label: Text }[];
+  label?: Text;
+  tex?: string;
+  unit?: string;
+  about?: Text;
+  /** Usable in formulas, without a control of its own */
+  hidden?: boolean;
+};
+export type Var = { expr: Expr; label?: Text; tex?: string; unit?: string; about?: Text };
+export type UserFunction = { args: string[]; expr: Expr; about?: Text };
+export type State = { init: Expr; rate: Expr; count?: number; index?: string; live?: boolean; label?: Text; tex?: string; unit?: string; about?: Text };
+/** What happens at one end: held at a value, given a slope, coupled to something around it, or open. */
+export type FieldEnd = { value: Expr } | { slope: Expr } | { to: Expr; by: Expr } | { open: true };
+export type Field = {
+  kind: "heat" | "wave" | "quantum";
+  over: Record<string, [Expr, Expr]>;
+  n?: number;
+  c: Expr;
+  v?: Expr;
+  damp?: Expr;
+  start: Expr | [Expr, Expr];
+  left?: FieldEnd;
+  right?: FieldEnd;
+  label?: Text;
+  tex?: string;
+  unit?: string;
+  about?: Text;
+};
+export type StemEvent = { when: string; dir?: "up" | "down" | "any"; set: Record<string, Expr>; about?: Text };
+export type Time = { duration: number; rate?: number; maxStep?: number; loop?: boolean; autoplay?: boolean; label?: Text; tex?: string; unit?: string };
+
+export type Mode = "2d" | "iso" | "3d";
+export type View = {
+  mode?: Mode;
+  /** The views a reader can switch between */
+  modes?: Mode[];
+  center?: [number, number, number];
+  width?: number;
+  aspect?: number;
+  yaw?: number;
+  pitch?: number;
+  /** Direction of the flat view */
+  flat?: { yaw?: number; pitch?: number };
+  ground?: number;
+};
+
+export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
+
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean };
+export type Plot = {
+  title?: Text;
+  over?: Record<string, [Expr, Expr]>;
+  x?: Expr;
+  xLabel?: Text;
+  xUnit?: string;
+  y: (string | Series)[];
+  yLabel?: Text;
+  yUnit?: string;
+  now?: Expr;
+  range?: [Expr, Expr];
+  equal?: boolean;
+  about?: Text;
+};
+export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number };
+export type Equation = { tex: string; about?: Text };
+export type Beat = {
+  id: string;
+  title: Text;
+  say: Text;
+  set?: Record<string, number>;
+  at?: number;
+  until?: number;
+  play?: boolean;
+  view?: Partial<Pick<View, "mode" | "center" | "width" | "yaw" | "pitch">> & { at?: string; zoom?: number };
+  focus?: string[];
+  explode?: number;
+  hold?: number;
+};
+export type Check = {
+  about: string;
+  expr: Expr;
+  equals?: Expr;
+  constant?: boolean;
+  scale?: Expr;
+  tol?: number;
+  with?: Record<string, number>;
+  at?: number;
+};
+
+/** A document from a JSON file. TypeScript widens every value in such a file, so its details are checked when it runs. */
+export type AnyDoc = StemDoc | { stem: number; id: string; title: unknown; about: unknown; nodes: object };
+
+export type StemDoc = {
+  $schema?: string;
+  stem: 1;
+  id: string;
+  title: Text;
+  about: Text;
+  topics?: string[];
+  params?: Record<string, Param>;
+  vars?: Record<string, Expr | Var>;
+  fns?: Record<string, UserFunction>;
+  states?: Record<string, State>;
+  fields?: Record<string, Field>;
+  events?: StemEvent[];
+  time?: Time;
+  view?: View;
+  nodes: Record<string, SceneNode>;
+  plots?: Record<string, Plot>;
+  readouts?: (string | Readout)[];
+  equations?: Record<string, Equation>;
+  story?: Beat[];
+  checks?: Check[];
+};
+
+export type Issue = {
+  level: "error" | "warning";
+  /** Where, as in "nodes.spring.from.0" */
+  path: string;
+  message: string;
+  hint?: string;
+};

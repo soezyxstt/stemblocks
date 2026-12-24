@@ -1,0 +1,256 @@
+"use client";
+import { fmt, infoOf, markerOf, samplePlot, ticks, unitText, withUnit, type CPlot, type Param } from "@stemblocks/core";
+import { Button } from "@ui-sdk/react/button";
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
+import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { inLocale, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { light, Rich, StemTex, symbolOf, unlight } from "./words.tsx";
+
+/** A control for every parameter the reader may change, or for the ones named in `only`. */
+export function StemControls({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
+  const { stem, words } = useBlock();
+  const snap = useSnap(stem);
+  const all = Object.entries(snap.doc.params ?? {}).filter(([n, p]) => !p.hidden && (!only || only.includes(n)));
+  if (!all.length) return null;
+  return (
+    <div data-slot="stem-controls" role="group" aria-label={words.settings} {...props}>
+      {all.map(([n, p]) => <Control key={n} name={n} p={p} />)}
+    </div>
+  );
+}
+/** Puts every parameter back where the document has it. */
+export function StemReset(props: ComponentProps<typeof Button>) {
+  const { stem, words } = useBlock();
+  const { doc, params } = useSnap(stem);
+  const all = Object.entries(doc.params ?? {});
+  return <Button data-kind="reset" disabled={all.every(([n, p]) => params[n] === p.value)} onClick={() => stem.set(Object.fromEntries(all.map(([n, p]) => [n, p.value])), 400)} {...props}>{words.reset}</Button>;
+}
+function Control({ name, p }: { name: string; p: Param }) {
+  const { stem } = useBlock();
+  const { params } = useSnap(stem);
+  const id = useId();
+  const value = params[name];
+  const label = said(stem, p.label) || name;
+  if (p.options) {
+    return (
+      <div data-slot="stem-control">
+        <span data-slot="stem-control-label" id={id}>{label}</span>
+        <SegmentedControl aria-labelledby={id} value={String(value)} onValueChange={(v) => { if (v === null) return; stem.set({ [name]: +v }); if (stem.shapesStart(name)) { stem.seek(0); stem.play(); } }}>
+          <SegmentedControlIndicator />
+          {p.options.map((o) => <SegmentedControlItem key={o.value} value={String(o.value)}>{said(stem, o.label)}</SegmentedControlItem>)}
+        </SegmentedControl>
+      </div>
+    );
+  }
+  const step = p.step ?? (p.max! - p.min!) / 100;
+  const digits = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
+  const text = (v: number) => withUnit(new Intl.NumberFormat(stem.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v), p.unit);
+  return (
+    <div data-slot="stem-control" onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
+      <span data-slot="stem-control-label" id={id}>{label} {p.tex && <StemTex>{p.tex}</StemTex>}</span>
+      <output data-slot="stem-control-value">{text(value)}</output>
+      <Slider min={p.min} max={p.max} step={step} value={value} format={text} onValueChange={(v: number) => stem.set({ [name]: v })}>
+        <SliderControl><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
+      </Slider>
+    </div>
+  );
+}
+
+/** The numbers that matter, live. */
+export function StemReadouts(props: ComponentProps<"dl">) {
+  const { stem } = useBlock();
+  useSnap(stem);
+  const { readouts } = stem.block;
+  if (!readouts.length) return null;
+  return (
+    <dl data-slot="stem-readouts" {...props}>
+      {readouts.map((r) => (
+        <div key={r.id} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
+          <dt>{said(stem, r.label)} {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
+          <Readout f={r.f} digits={r.digits} unit={r.unit} />
+        </div>
+      ))}
+    </dl>
+  );
+}
+function Readout({ f, digits, unit }: { f: (e: Float64Array) => number; digits: number; unit?: string }) {
+  const { stem } = useBlock();
+  // Decimals follow the largest value so far, so a number that swings through zero stays still
+  const top = useRef(0);
+  const text = () => {
+    const v = f(stem.env);
+    top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
+    return withUnit(fmt(v, digits, stem.locale, top.current), unit);
+  };
+  const ref = useLive<HTMLElement>(stem, (el) => {
+    const s = text();
+    if (el.textContent !== s) el.textContent = s;
+  }, 100);
+  return <dd ref={ref} suppressHydrationWarning>{text()}</dd>;
+}
+
+/** The equations. Point at a symbol to see its value and where it is in the scene. */
+export function StemEquations(props: ComponentProps<"div">) {
+  const { stem } = useBlock();
+  useSnap(stem);
+  const { equations } = stem.block;
+  const [hot, setHot] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const over = (e: PointerEvent) => {
+    const el = (e.target as Element).closest?.("[data-stem-ref]");
+    const name = el?.getAttribute("data-stem-ref") ?? null;
+    if (name === hot) return;
+    setHot(name);
+    if (name) light(stem, name);
+    else unlight(stem);
+  };
+  useEffect(() => {
+    box.current?.querySelectorAll("[data-stem-ref]").forEach((el) => el.toggleAttribute("data-hot", el.getAttribute("data-stem-ref") === hot));
+  }, [hot]);
+  if (!equations.length) return null;
+  const info = hot ? infoOf(stem.block.doc, hot) : undefined;
+  return (
+    <div data-slot="stem-equations" ref={box} onPointerOver={over} onPointerDown={over} onPointerLeave={() => { setHot(null); unlight(stem); }} {...props}>
+      {equations.map((q) => (
+        <div key={q.id} data-slot="stem-equation">
+          <StemTex>{q.raw.tex}</StemTex>
+          {q.raw.about && <p><Rich parts={inLocale(q.words, stem.locale)} /></p>}
+        </div>
+      ))}
+      <p data-slot="stem-symbol" data-empty={!hot || undefined}>
+        {hot && <><StemTex>{symbolOf(stem, hot)}</StemTex> = <Named name={hot} unit={info?.unit} /> {said(stem, info?.label)}</>}
+      </p>
+    </div>
+  );
+}
+function Named({ name, unit }: { name: string; unit?: string }) {
+  const { stem } = useBlock();
+  return <Readout f={() => stem.sim.get(name)} digits={3} unit={unit} />;
+}
+
+/** The plots of the block. */
+export function StemPlots({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
+  const { stem } = useBlock();
+  const { version } = useSnap(stem);
+  const plots = stem.block.plots.filter((p) => !only || only.includes(p.id));
+  if (!plots.length) return null;
+  return <div data-slot="stem-plots" {...props}>{plots.map((p) => <PlotView key={`${p.id}${version}`} plot={p} />)}</div>;
+}
+const H = 148;
+const PAD = { l: 44, r: 10, t: 8, b: 24 };
+function PlotView({ plot }: { plot: CPlot }) {
+  const { stem } = useBlock();
+  // The hand on the slider comes first, the curves follow when there is time
+  const params = useDeferredValue(useSnap(stem).params);
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(420);
+  const [, again] = useState(0);
+  const clip = useId();
+  const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plot]);
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setW(Math.max(180, Math.round(e.contentRect.width))));
+    o.observe(box.current!);
+    return () => o.disconnect();
+  }, []);
+  // The curves depend on settings, and those over a place also on the moment
+  const inputs = useRef("");
+  const key = () => plot.deps.map((d) => stem.env[d]).join();
+  const curves = useMemo(() => {
+    stem.sim.at(stem.t);
+    inputs.current = key();
+    const c = samplePlot(plot, stem.sim, scratch);
+    stem.sim.at(stem.t);
+    return c;
+  }, [plot, stem, scratch, params, inputs.current]);
+  const height = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((curves.y[1] - curves.y[0]) / (curves.x[1] - curves.x[0])) + PAD.t + PAD.b) : H;
+  const X = (v: number) => PAD.l + ((v - curves.x[0]) / (curves.x[1] - curves.x[0])) * (w - PAD.l - PAD.r);
+  const Y = (v: number) => height - PAD.b - ((v - curves.y[0]) / (curves.y[1] - curves.y[0])) * (height - PAD.t - PAD.b);
+  const paths = useMemo(() => curves.ys.map((ys) => {
+    let d = "";
+    let open = false;
+    for (let i = 0; i < ys.length; i++) {
+      const ok = Number.isFinite(ys[i]) && Number.isFinite(curves.xs[i]);
+      if (ok) d += `${open ? "L" : "M"}${X(curves.xs[i]).toFixed(1)} ${Y(ys[i]).toFixed(1)}`;
+      open = ok;
+    }
+    return d;
+  }), [curves, w, height]);
+  const vals = useRef<(HTMLElement | null)[]>([]);
+  const root = useLive<SVGSVGElement>(stem, (svg, s) => {
+    if (plot.kind === "local" ? key() !== inputs.current : false) again((n) => n + 1);
+    const m = markerOf(plot, s.sim, scratch);
+    s.sim.at(s.t);
+    const g = svg.querySelector<SVGGElement>("[data-now]")!;
+    g.style.display = m && Number.isFinite(m.x) ? "" : "none";
+    if (!m) return;
+    const x = X(m.x);
+    g.querySelector("line")!.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+    g.querySelectorAll("circle").forEach((c, i) => {
+      const y = Y(m.y[i]);
+      c.setAttribute("transform", `translate(${x.toFixed(1)} ${Number.isFinite(y) ? y.toFixed(1) : -99})`);
+    });
+    if (plot.kind === "time") svg.querySelector("[data-past]")?.setAttribute("width", Math.max(0, x).toFixed(1));
+    m.y.forEach((v, i) => {
+      const el = vals.current[i];
+      if (el) el.textContent = withUnit(fmt(v, 3, s.locale, Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]))), plot.y[i].unit);
+    });
+  });
+  // The plot is a control too: pull the marker to go to that moment or that setting
+  const own = plot.raw.x !== undefined ? undefined : plot.kind === "param" && plot.raw.now === undefined ? plot.name : plot.kind === "local" ? String(plot.raw.now) : undefined;
+  const param = own === undefined ? undefined : stem.block.doc.params?.[own];
+  const range = snapParam(param);
+  const pulls = (plot.kind === "time" && plot.raw.x === undefined) || !!param;
+  const pull = (e: PointerEvent<SVGSVGElement>) => {
+    if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
+    if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
+    const r = e.currentTarget.getBoundingClientRect();
+    const v = curves.x[0] + ((e.clientX - r.left - PAD.l) / (w - PAD.l - PAD.r)) * (curves.x[1] - curves.x[0]);
+    if (plot.kind === "time") {
+      stem.pause();
+      stem.seek(v);
+    } else stem.set({ [own!]: range ? range(v) : v });
+  };
+  const [xt, yt] = [ticks(curves.x[0], curves.x[1], w < 300 ? 3 : 5), ticks(curves.y[0], curves.y[1], 3)];
+  const zero = curves.y[0] < 0 && curves.y[1] > 0;
+  const num = (v: number, all: number[]) => {
+    const step = Math.abs((all[1] ?? 1) - (all[0] ?? 0)) || 1;
+    return Math.abs(v) >= 1e5 || (v && Math.abs(v) < 1e-3) ? fmt(v, 2, stem.locale) : v.toLocaleString(stem.locale, { maximumFractionDigits: Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(step)))) }).replace("-", "−");
+  };
+  const title = said(stem, plot.raw.title);
+  const xName = said(stem, plot.raw.xLabel) || said(stem, infoOf(stem.block.doc, plot.raw.x === undefined ? plot.name : String(plot.raw.x))?.label);
+  return (
+    <div data-slot="stem-plot" ref={box}>
+      <div data-slot="stem-plot-head">
+        {title && <span data-slot="stem-plot-title">{title}</span>}
+        {plot.y.map((s, i) => (
+          <span key={i} data-slot="stem-plot-key" data-tone={s.tone}>
+            <i aria-hidden="true" data-dash={s.dash || undefined} />
+            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} <b ref={(el) => void (vals.current[i] = el)} />
+          </span>
+        ))}
+      </div>
+      <svg ref={root} width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} onPointerDown={pull} onPointerMove={pull}>
+        {plot.kind === "time" && <clipPath id={clip}><rect data-past="" x={0} y={0} width={0} height={height} /></clipPath>}
+        <g data-slot="stem-plot-grid">
+          {yt.map((v) => <g key={v}><line x1={PAD.l} x2={w - PAD.r} y1={Y(v)} y2={Y(v)} data-zero={(zero && v === 0) || undefined} /><text x={PAD.l - 7} y={Y(v)} dy="0.34em" textAnchor="end">{num(v, yt)}</text></g>)}
+          {xt.map((v) => <text key={v} x={X(v)} y={height - 7} textAnchor={X(v) > w - PAD.r - 12 ? "end" : "middle"}>{num(v, xt)}</text>)}
+        </g>
+        {plot.y.map((s, i) => (
+          <g key={i} data-tone={s.tone}>
+            {s.fill && <path d={`${paths[i]}L${X(curves.xs.at(-1)!).toFixed(1)} ${Y(Math.max(0, curves.y[0])).toFixed(1)}L${X(curves.xs[0]).toFixed(1)} ${Y(Math.max(0, curves.y[0])).toFixed(1)}Z`} data-fill="" clipPath={plot.kind === "time" ? `url(#${clip})` : undefined} />}
+            {plot.kind === "time" && <path d={paths[i]} data-future="" />}
+            <path d={paths[i]} data-curve="" data-dash={s.dash || undefined} clipPath={plot.kind === "time" ? `url(#${clip})` : undefined} />
+            {plot.whole && !s.dash && curves.xs.length <= 60 && [...curves.xs].map((x, k) => <circle key={x} cx={X(x)} cy={Y(curves.ys[i][k])} r={2.2} data-point="" />)}
+          </g>
+        ))}
+        <g data-now="">
+          <line y1={PAD.t} y2={height - PAD.b} />
+          {plot.y.map((s, i) => <circle key={i} r={4} data-tone={s.tone} />)}
+        </g>
+      </svg>
+      {(xName || plot.xUnit) && <span data-slot="stem-plot-x">{xName}{plot.xUnit && plot.xUnit !== "1" ? ` (${unitText(plot.xUnit)})` : ""}</span>}
+    </div>
+  );
+}
+const snapParam = (p?: Param) => (p?.step ? (v: number) => Math.round((v - (p.min ?? 0)) / p.step!) * p.step! + (p.min ?? 0) : null);

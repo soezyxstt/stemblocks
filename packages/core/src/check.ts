@@ -1,0 +1,306 @@
+/**
+ * The checker: names, units, numbers, physics and composition. It answers what an author who
+ * cannot see the picture needs to know: is it right for every setting, and can it be read?
+ */
+import { compileBlock, compiled, type Block } from "./block.ts";
+import { cameraOf, poseOf } from "./camera.ts";
+import { parse, rand } from "./expr.ts";
+import { light } from "./look.ts";
+import type { Solved } from "./field.ts";
+import { Sim, snapped, tryCompile, varOf } from "./model.ts";
+import { boxOf, framesOf, wordBox } from "./frame.ts";
+import { SceneRunner, type LabelItem } from "./scene.ts";
+import { pick } from "./text.ts";
+import type { Issue, StemDoc } from "./types.ts";
+import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
+
+export type Report = { ok: boolean; issues: Issue[]; /** Physics that was tested */ laws: { about: string; settings: number; worst: number }[] };
+
+export function check(input: unknown): Report {
+  const b = compileBlock(input as StemDoc);
+  if (!compiled(b)) return { ok: false, issues: b.issues, laws: [] };
+  const issues = [...b.issues];
+  units(b, issues);
+  const laws = physics(b, issues);
+  composition(b, issues);
+  const seen = new Set<string>();
+  const once = issues.filter((i) => !seen.has(i.path + i.message) && seen.add(i.path + i.message));
+  return { ok: !once.some((i) => i.level === "error"), issues: once, laws };
+}
+
+// ------------------------------------------------------------------ units
+
+function units(b: Block, out: Issue[]) {
+  const { doc } = b;
+  const table = new Map<string, Known>();
+  const say = (path: string, message: string, hint?: string) => out.push({ level: "error", path, message, hint });
+  const declare = (name: string, unit: string | undefined, path: string) => {
+    if (unit === undefined) return void table.set(name, null);
+    const u = parseUnit(unit);
+    if (!u) say(`${path}.unit`, `The unit "${unit}" is not known`, "Write it like N/m, kg*m^2, W/(m^2*K), or leave it out");
+    table.set(name, u ? { d: u.d, f: u.f } : null);
+  };
+  declare("t", doc.time?.unit ?? "s", "time");
+  for (const [n, p] of Object.entries(doc.params ?? {})) declare(n, p.unit, `params.${n}`);
+  for (const [n, s] of Object.entries(doc.states ?? {})) declare(n, s.unit, `states.${n}`);
+  for (const [n, f] of Object.entries(doc.fields ?? {})) declare(n, f.unit, `fields.${n}`);
+  for (const [n, v] of Object.entries(doc.vars ?? {})) if (varOf(v).unit !== undefined) declare(n, varOf(v).unit, `vars.${n}`);
+  const fn = (name: string) => {
+    const d = doc.fns?.[name];
+    // A field gives its own unit; its slope and its parts take any
+    const r = !d && b.program.scope.fns.get(name);
+    if (r) return { args: r.args, ast: { k: "sym" as const, name: Object.hasOwn(doc.fields ?? {}, name) ? name : "none", pos: 0 } };
+    const f = b.program.scope.fns.get(name);
+    return d && f ? { args: d.args, ast: f.ast } : undefined;
+  };
+  const busy = new Set<string>();
+  // A variable without a unit gets the one that follows from its formula
+  const sym = (name: string): Known | undefined => {
+    if (table.has(name)) return table.get(name);
+    const v = doc.vars?.[name];
+    if (v === undefined || busy.has(name)) return undefined;
+    busy.add(name);
+    let k: Known = null;
+    try {
+      k = infer(parse(varOf(v).expr), sym, fn);
+    } catch (e) {
+      if (!(e instanceof UnitError)) throw e;
+    }
+    busy.delete(name);
+    // A bare number has no unit of its own; whoever uses it decides
+    table.set(name, k && !k.lit ? { d: k.d, f: k.f } : null);
+    return table.get(name);
+  };
+  const test = (src: string | number, want: Known | undefined, path: string, what: string) => {
+    try {
+      const k = infer(parse(src), sym, fn);
+      if (!want || !k || k.lit) return;
+      if (!sameDim(k.d, want.d)) say(path, `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`);
+      else if (k.f !== null && want.f !== null && Math.abs(k.f / want.f - 1) > 1e-6) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
+    } catch (e) {
+      if (!(e instanceof UnitError)) throw e;
+      say(path, e.message);
+    }
+  };
+  for (const [n, v] of Object.entries(doc.vars ?? {})) test(varOf(v).expr, varOf(v).unit === undefined ? undefined : table.get(n), typeof v === "object" ? `vars.${n}.expr` : `vars.${n}`, `"${n}"`);
+  const t = table.get("t")!;
+  for (const [n, s] of Object.entries(doc.states ?? {})) {
+    const k = table.get(n);
+    test(s.init, k, `states.${n}.init`, `"${n}"`);
+    test(s.rate, k && t && { d: k.d.map((x, i) => x - t.d[i]), f: k.f === null || t.f === null ? null : k.f / t.f }, `states.${n}.rate`, `The rate of "${n}"`);
+  }
+  for (const [i, c] of (doc.checks ?? []).entries()) {
+    const src = c.equals === undefined ? c.expr : `(${c.expr}) - (${c.equals})`;
+    test(src, undefined, `checks.${i}`, "The check");
+  }
+  for (const [i, r] of (doc.readouts ?? []).entries()) {
+    if (typeof r === "string" || r.unit === undefined) continue;
+    const u = parseUnit(r.unit);
+    if (!u) say(`readouts.${i}.unit`, `The unit "${r.unit}" is not known`);
+    else test(r.expr, { d: u.d, f: u.f }, `readouts.${i}`, "The readout");
+  }
+}
+
+// ------------------------------------------------------------------ numbers and physics
+
+/** The defaults, both ends of every slider, every option, and settings from all over the range. */
+export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
+  const ps = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden);
+  const base = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
+  const out = [base];
+  for (const [n, p] of ps) for (const v of p.options ? p.options.map((o) => o.value) : [p.min!, p.max!]) if (v !== p.value) out.push({ ...base, [n]: v });
+  // What the story shows has to be right as well
+  const told = { ...base };
+  for (const b of doc.story ?? []) if (b.set) out.push({ ...Object.assign(told, b.set) });
+  if (ps.length > 1) {
+    for (let i = 0; i < extra; i++) {
+      out.push({ ...base, ...Object.fromEntries(ps.map(([n, p], k) => [n, p.options ? p.options[Math.floor(rand(i, k) * p.options.length)].value : snapped(p, p.min! + rand(i, k) * (p.max! - p.min!))])) });
+    }
+  }
+  const seen = new Set<string>();
+  return out.filter((s) => !seen.has(JSON.stringify(s)) && seen.add(JSON.stringify(s)));
+}
+const show = (doc: StemDoc, s: Record<string, number>) => Object.entries(s).filter(([k]) => !doc.params![k].hidden).map(([k, v]) => `${k} = ${+v.toPrecision(4)}`).join(", ") || "the defaults";
+
+function physics(b: Block, out: Issue[]): Report["laws"] {
+  const { doc, program: p } = b;
+  const issues: Issue[] = [];
+  const checks = (doc.checks ?? []).map((raw, i) => ({
+    raw, path: `checks.${i}`, f: tryCompile(raw.expr, p.scope, `checks.${i}.expr`, issues)?.f,
+    g: raw.equals === undefined ? undefined : tryCompile(raw.equals, p.scope, `checks.${i}.equals`, issues)?.f,
+    s: raw.scale === undefined ? undefined : tryCompile(raw.scale, p.scope, `checks.${i}.scale`, issues)?.f,
+    worst: 0, runs: 0, failed: false,
+  }));
+  out.push(...issues);
+  if (issues.length) return [];
+  const sim = new Sim(p);
+  const run = new SceneRunner(b.scene, sim);
+  const T = sim.duration;
+  const times = T ? Array.from({ length: 25 }, (_, i) => (T * i) / 24) : [0];
+  const bad = new Set<string>();
+  // A law under a condition gets runs of its own, with that condition on
+  const held = [...new Set(checks.map((c) => JSON.stringify(c.raw.with ?? {})))].filter((w) => w !== "{}");
+  const every = settings(doc).map((s) => ({ s, w: "{}" }));
+  for (const w of held) for (const { s } of every.filter((x) => x.w === "{}")) every.push({ s: { ...s, ...JSON.parse(w) }, w });
+  every.forEach(({ s, w }, k) => {
+    for (const n in s) sim.set(n, s[n]);
+    sim.at(0);
+    doc.fields && Object.keys(doc.fields).forEach((n, i) => {
+      const f = sim.fields[i];
+      if (f.lost) {
+        if (!bad.has(n)) out.push({ level: "error", path: `fields.${n}`, message: "The wave would cross the line too many times to be solved", hint: `Shorten time.duration, or lower the speed c. With ${show(doc, s)}` });
+        return void bad.add(n);
+      }
+      if (f.rough && !bad.has(`rough:${n}`)) {
+        bad.add(`rough:${n}`);
+        out.push({ level: "warning", path: `fields.${n}`, message: `The run is too long for ${doc.fields![n].n ?? 200} points, so it is solved more roughly`, hint: `Shorten time.duration, or lower n or the speed. With ${show(doc, s)}` });
+      }
+      const hit = doc.fields![n].kind === "quantum" && !bad.has(`wall:${n}`) ? touches(f) : null;
+      if (hit !== null) {
+        bad.add(`wall:${n}`);
+        out.push({ level: "warning", path: `fields.${n}.over`, message: `The wave reaches the end of the line at t = ${+hit.toPrecision(3)} and comes back from it`, hint: `Make the line longer, or the run shorter. With ${show(doc, s)}` });
+      }
+      if (bad.has(n) || f.data.every((d) => d.every(Number.isFinite))) return;
+      bad.add(n);
+      out.push({ level: "error", path: `fields.${n}`, message: "Its values run away or are not numbers", hint: `With ${show(doc, s)}` });
+    });
+    if (sim.run?.trouble && !bad.has("run")) {
+      bad.add("run");
+      out.push({ level: "error", path: "states", message: `The equations cannot be solved: ${sim.run.trouble}`, hint: `With ${show(doc, s)}` });
+      return;
+    }
+    const first = checks.map(() => NaN);
+    const size = checks.map(() => 0);
+    for (const t of times) {
+      sim.at(t);
+      for (const v of [...p.vars, ...p.states]) {
+        if (Number.isFinite(sim.e[v.slot]) || bad.has(v.name)) continue;
+        bad.add(v.name);
+        const src = doc.vars?.[v.name];
+        if (/\bnone\b/.test(String(typeof src === "object" ? src.expr : src))) continue;
+        const kind = doc.states?.[v.name] ? "states" : "vars";
+        out.push({ level: "error", path: `${kind}.${v.name}`, message: `Is not a number at t = ${+t.toPrecision(3)}`, hint: `With ${show(doc, s)}` });
+      }
+      checks.forEach((c, i) => {
+        if (c.failed || !c.f) return;
+        if (JSON.stringify(c.raw.with ?? {}) !== w) return;
+        if (c.raw.at !== undefined && t !== times[0]) return;
+        if (c.raw.at !== undefined) sim.at(c.raw.at);
+        const v = c.f(sim.e);
+        const tol = c.raw.tol ?? 1e-3;
+        let err: number;
+        let text: string;
+        if (c.g) {
+          const w = c.g(sim.e);
+          err = Math.abs(v - w) / Math.max(c.s ? Math.abs(c.s(sim.e)) : Math.max(Math.abs(v), Math.abs(w)), 1e-12);
+          text = `${+v.toPrecision(6)} against ${+w.toPrecision(6)}`;
+        } else if (c.raw.constant) {
+          if (Number.isNaN(first[i])) first[i] = v;
+          size[i] = Math.max(size[i], c.s ? Math.abs(c.s(sim.e)) : Math.abs(first[i]), 1e-12);
+          err = Math.abs(v - first[i]) / size[i];
+          text = `${+first[i].toPrecision(6)} became ${+v.toPrecision(6)}`;
+        } else {
+          err = v ? 0 : Infinity;
+          text = "it is false";
+        }
+        if (c.raw.at !== undefined) sim.at(t);
+        c.worst = Math.max(c.worst, Number.isNaN(err) ? Infinity : err);
+        if (err <= tol) return;
+        c.failed = true;
+        out.push({ level: "error", path: c.path, message: `Does not hold: ${c.raw.about}. At t = ${+(c.raw.at ?? t).toPrecision(3)}: ${text}`, hint: `With ${show(doc, s)}` });
+      });
+    }
+    for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
+    // The scene only at a few moments, it is the slowest part
+    if (k > 18) return;
+    for (const t of T ? [0, T * 0.37] : [0]) {
+      sim.at(t);
+      const items = run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width });
+      const drawn = new Set(items.map((i) => i.node));
+      const n = items.reduce((q, i) => q + (i.t === "mesh" ? i.n : 0), 0);
+      if (n > 6000 && !bad.has("many")) {
+        bad.add("many");
+        out.push({ level: "warning", path: "nodes", message: `Draws ${n} parts`, hint: "Phones slow down above 6000" });
+      }
+      for (const it of items) {
+        if (it.t === "mesh" && !it.m.subarray(0, it.n * 16).every(Number.isFinite) && !bad.has(`n${it.node}`)) {
+          bad.add(`n${it.node}`);
+          out.push({ level: "error", path: `nodes.${it.node}`, message: "Its place or size is not a number", hint: `With ${show(doc, s)}` });
+        }
+      }
+      drawn.forEach((d) => bad.add(`drawn:${d}`));
+    }
+  });
+  for (const n of b.scene.nodes) {
+    if (n.type === "group" || n.type === "trail" || bad.has(`drawn:${n.id}`)) continue;
+    out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings that were tried", hint: "Its size, opacity or `show` may be 0" });
+  }
+  return checks.map((c) => ({ about: c.raw.about, settings: c.runs, worst: c.worst }));
+}
+
+/** When a quantum wave first meets one of the hard ends of its line, or null. */
+function touches(f: Solved): number | null {
+  const [re, im] = f.data;
+  const near = Math.max(2, Math.round(f.n * 0.01));
+  for (let r = 1; r < f.rows; r++) {
+    let sum = 0;
+    for (let j = 0; j < near; j++) for (const i of [r * f.n + j, (r + 1) * f.n - 1 - j]) sum += re[i] ** 2 + im[i] ** 2;
+    if (sum / f.per > 1e-3) return r * f.every;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ composition
+
+/** Is the scene in the picture, large enough, and can the words be read? */
+function composition(b: Block, out: Issue[]) {
+  const { doc } = b;
+  const sim = new Sim(b.program);
+  const run = new SceneRunner(b.scene, sim);
+  const view = doc.view ?? {};
+  const aspect = view.aspect ?? 1.6;
+  const modes = view.modes ?? [view.mode ?? "3d"];
+  if (view.mode && !modes.includes(view.mode)) out.push({ level: "error", path: "view.modes", message: `The opening view "${view.mode}" is not among the views on offer` });
+  const T = sim.duration;
+  const said = new Set<string>();
+  for (const mode of modes) {
+    const { width } = framesOf(b)[mode];
+    const pose = poseOf(view, mode, framesOf(b)[mode]);
+    for (const t of T ? [0, T * 0.21, T * 0.55] : [0]) {
+      sim.at(t);
+      const items = run.items({ theme: light, coarse: true, width });
+      const cam = cameraOf(pose, aspect);
+      const box = boxOf(items, cam);
+      if (Number.isFinite(box[0]) && !said.has("size")) {
+        const [x0, y0, x1, y1] = box;
+        const pct = (v: number) => `${Math.round(v * 100)}%`;
+        const need = Math.max(x1 - 0.5, 0.5 - x0, y1 - 0.5, 0.5 - y0) * 2;
+        if (need > 1.06) {
+          said.add("size");
+          out.push({ level: "warning", path: "view", message: `Parts leave the picture in the ${mode} view at t = ${+t.toPrecision(3)}: the scene spans ${pct(x0)} to ${pct(x1)} across and ${pct(y0)} to ${pct(y1)} down`, hint: `Leave out view.center and view.width to have it framed, or try width ${+(width * need * 1.04).toPrecision(3)}` });
+        } else if (Math.max(x1 - x0, y1 - y0) < 0.5) {
+          said.add("size");
+          out.push({ level: "warning", path: "view", message: `The scene fills only ${pct(x1 - x0)} by ${pct(y1 - y0)} of the picture`, hint: `Try width ${+(width * Math.max(x1 - x0, y1 - y0) * 1.2).toPrecision(3)}` });
+        }
+      }
+      const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e) }));
+      labels.forEach((l, i) => {
+        const [x0, y0, x1, y1] = l.box;
+        if ((x0 < -0.01 || x1 > 1.01 || y0 < 0 || y1 > 1) && !said.has(l.id)) {
+          said.add(l.id);
+          out.push({ level: "warning", path: `nodes.${l.id}`, message: `Its words "${l.s}" leave the picture in the ${mode} view`, hint: "Set side, or widen the view" });
+        }
+        for (const o of labels.slice(i + 1)) {
+          const over = Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]) > 0.008 && Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]) > 0.008;
+          const key = `${l.id}/${o.id}`;
+          if (!over || said.has(key)) continue;
+          said.add(key);
+          out.push({ level: "warning", path: `nodes.${o.id}`, message: `Its words "${o.s}" cover "${l.s}" of ${l.id} in the ${mode} view at t = ${+t.toPrecision(3)}`, hint: "Set side on one of them, or move it" });
+        }
+      });
+    }
+  }
+  // Someone who cannot see the picture depends on these
+  if (pick(doc.about).length < 30) out.push({ level: "warning", path: "about", message: "Says little", hint: "Screen readers read this instead of the picture" });
+  if (!doc.checks?.length) out.push({ level: "warning", path: "checks", message: "No physics is checked", hint: "State a law that must hold for every setting, such as conservation of energy or a balance of forces" });
+}
