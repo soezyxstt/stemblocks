@@ -33,6 +33,15 @@ A block is a machine on a workbench with its drawing beside it. The model is the
 
 The block takes its colours from the names shadcn/ui uses (`--background`, `--foreground`, `--primary` and so on), so in your project it looks like your project. The values above are those of this site.
 
+## Logo
+
+A block with rounded edges, cut in two by one sine wave, with the upper half lifted off. The wave crosses the whole block, and the gap reads as an S on its side. The cut face is copper, as in every model.
+
+- `docs/logo-light.svg` and `docs/logo-dark.svg` hold the mark and the name, in B612 Bold.
+- `apps/site/public/favicon.svg` has a wider gap and a higher wave. Use it at 32 px and below.
+- On the page of the site the mark is grey (`apps/site/src/mark.tsx`), because copper has another meaning there.
+- Do not turn it, close the gap, or put it in a box.
+
 ## Words
 
 - Write for a student who reads English as a second language. Short sentences, common words, one idea in each.

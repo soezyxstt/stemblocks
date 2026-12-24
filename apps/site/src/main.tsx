@@ -5,6 +5,7 @@ import "./site.css";
 import "@stemblocks/react/styles.css";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
+import { Mark } from "./mark.tsx";
 
 const Home = lazy(() => import("./home.tsx"));
 const BlockPage = lazy(() => import("./page.tsx"));
@@ -13,7 +14,7 @@ const id = new URLSearchParams(location.search).get("b");
 createRoot(document.getElementById("root")!).render(
   <>
     <header className="bar">
-      <a className="mark" href="./">StemBlocks</a>
+      <a className="mark" href="./"><Mark />StemBlocks</a>
       <nav aria-label="Site">
         <a href="./#blocks">Blocks</a>
         <a href="./#text">Linked text</a>

@@ -53,6 +53,9 @@
   .bar a { padding-block: 0.25rem; text-decoration: none; }
   .bar nav a:hover { text-decoration: underline; }
   .mark { font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .mark svg { height: 1.75rem; margin-inline-end: 0.5rem; vertical-align: -0.5rem; fill: var(--foreground); }
+  .mark [data-face="top"] { fill: var(--muted-foreground); }
+  .mark [data-face="cut"] { fill: light-dark(#a9b2b5, #5f6b70); }
   .foot { padding-block: 2rem 3rem; color: var(--muted-foreground); }
 
   /* Buttons of the page itself */

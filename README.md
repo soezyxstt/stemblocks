@@ -1,4 +1,9 @@
-# StemBlocks
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg" />
+    <img src="docs/logo-light.svg" alt="StemBlocks" height="56" />
+  </picture>
+</h1>
 
 Working physics models for engineering students, as React components.
 
