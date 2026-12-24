@@ -1,0 +1,618 @@
+{
+  "stem": 1,
+  "id": "film-boiling",
+  "title": "How does a hot wall boil water?",
+  "about": "Water at its boiling point on polished steel, at one atmosphere. Superheat is how much hotter the wall is than the boiling point. Both axes rise tenfold at each step. Bubbles and vapour patches are schematic. The peak and the minimum come from Zuber's formulas and the rise from Rohsenow's. The fall between them is interpolated, and radiation is left out.",
+  "topics": [
+    "heat transfer",
+    "boiling",
+    "Leidenfrost effect"
+  ],
+  "params": {
+    "heat": {
+      "label": "Wall superheat",
+      "value": 12,
+      "unit": "K",
+      "min": 1,
+      "max": 600,
+      "step": 1
+    },
+    "peak": {
+      "label": "peak",
+      "value": 1110.674,
+      "unit": "kW/m^2",
+      "hidden": true
+    },
+    "low": {
+      "label": "low",
+      "value": 19.09138,
+      "unit": "kW/m^2",
+      "hidden": true
+    },
+    "start": {
+      "label": "start",
+      "value": 120,
+      "unit": "K",
+      "hidden": true
+    },
+    "critical": {
+      "label": "critical",
+      "value": 19.90724,
+      "unit": "K",
+      "hidden": true
+    },
+    "kelvin": {
+      "label": "Kelvin",
+      "value": 1,
+      "unit": "K",
+      "hidden": true
+    },
+    "fluxUnit": {
+      "label": "Flux unit",
+      "value": 1,
+      "unit": "kW/m^2",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "flow": {
+      "expr": "flux(heat/kelvin)*fluxUnit",
+      "unit": "kW/m^2",
+      "label": "Heat flux"
+    },
+    "cover": {
+      "expr": "max(0,min(1,ln(heat/critical)/ln(start/critical)))",
+      "unit": "1",
+      "label": "cover"
+    }
+  },
+  "fns": {
+    "flux": {
+      "args": [
+        "x"
+      ],
+      "expr": "x<5 ? 0.140784*125*(x/5)^(4/3) : x<(critical/kelvin) ? 0.140784*x^3 : x<(start/kelvin) ? (peak/fluxUnit)*((low/fluxUnit)/(peak/fluxUnit))^(ln(x/(critical/kelvin))/ln((start/kelvin)/(critical/kelvin))) : (low/fluxUnit)*(x/(start/kelvin))^0.75"
+    },
+    "across": {
+      "args": [
+        "x"
+      ],
+      "expr": "3*log10(x)"
+    },
+    "height": {
+      "args": [
+        "x"
+      ],
+      "expr": "1.14*log10(x)"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.13
+  },
+  "nodes": {
+    "wall": {
+      "type": "box",
+      "at": [
+        4.2,
+        4.57,
+        0
+      ],
+      "size": [
+        8.5,
+        0.32,
+        0.2
+      ],
+      "tone": "hot"
+    },
+    "water": {
+      "type": "box",
+      "at": [
+        4.2,
+        5.55,
+        -0.4
+      ],
+      "size": [
+        8.5,
+        1.66,
+        0.1
+      ],
+      "tone": "cold",
+      "opacity": 0.22
+    },
+    "film": {
+      "type": "box",
+      "repeat": {
+        "i": 5
+      },
+      "let": {
+        "w": "1.7*cover"
+      },
+      "at": [
+        "0.8+1.7*i",
+        "4.73+0.13+0.1*cover",
+        0
+      ],
+      "size": [
+        "w",
+        "0.26+0.2*cover",
+        0.1
+      ],
+      "tone": "muted",
+      "round": 0.12,
+      "show": "cover>0.03",
+      "about": "Vapour that covers the wall. Patches grow until they join."
+    },
+    "steam": {
+      "type": "label",
+      "at": [
+        4.2,
+        4.98,
+        0.6
+      ],
+      "text": "Vapour",
+      "side": "center",
+      "tone": "ink",
+      "show": "cover>0.6"
+    },
+    "circulation": {
+      "type": "arrow",
+      "repeat": {
+        "i": 3,
+        "j": 4
+      },
+      "let": {
+        "a": "(i%2 ? -1 : 1)*(t*tau/4+j*tau/4)",
+        "s": "i%2 ? -1 : 1"
+      },
+      "at": [
+        "1.4+2.8*i+0.97*cos(a)",
+        "5.55+0.54*sin(a)",
+        0.3
+      ],
+      "vec": [
+        "-0.45*s*sin(a)",
+        "0.3*s*cos(a)"
+      ],
+      "r": 0.03,
+      "tone": "velocity",
+      "show": "heat<5",
+      "about": "Arrows trace rising and sinking water before bubbles form."
+    },
+    "bubbles": {
+      "type": "sphere",
+      "at": [
+        "0.27+i*0.49+0.07*sin(phase*tau)",
+        "4.83+0.51*wet+phase*(1.28-0.51*wet)",
+        0.3
+      ],
+      "r": "(0.08+0.14*phase)*(1-0.55*phase^8)",
+      "tone": "cold",
+      "repeat": {
+        "i": 17
+      },
+      "let": {
+        "wet": "cover>0.03 && abs((0.27+i*0.49-0.8)-1.7*round((0.27+i*0.49-0.8)/1.7))<0.85*cover",
+        "phase": "fract(t*(wet ? 0.5 : 1)+i*0.618)"
+      },
+      "show": "heat>=5 && (wet ? i%4==0 : i%5<heat/4)",
+      "about": "Steam bubbles. Their number and size are schematic."
+    },
+    "stage0": {
+      "type": "label",
+      "at": [
+        4.2,
+        6.83,
+        0.6
+      ],
+      "text": "Natural convection",
+      "side": "center",
+      "show": "heat<5"
+    },
+    "stage1": {
+      "type": "label",
+      "at": [
+        4.2,
+        6.83,
+        0.6
+      ],
+      "text": "Nucleate boiling",
+      "side": "center",
+      "show": "heat>=5 && heat<=critical"
+    },
+    "stage2": {
+      "type": "label",
+      "at": [
+        4.2,
+        6.83,
+        0.6
+      ],
+      "text": "Transition boiling",
+      "side": "center",
+      "show": "heat>critical && heat<start"
+    },
+    "stage3": {
+      "type": "label",
+      "at": [
+        4.2,
+        6.83,
+        0.6
+      ],
+      "text": "Stable film boiling",
+      "side": "center",
+      "show": "heat>=start"
+    },
+    "rate": {
+      "type": "label",
+      "at": [
+        4.2,
+        4.05,
+        0.6
+      ],
+      "text": "Heat flux  {flow:3}",
+      "side": "center"
+    },
+    "grid0": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.0,
+          0
+        ],
+        [
+          8.35,
+          0.0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "opacity": 0.35
+    },
+    "tick0": {
+      "type": "label",
+      "at": [
+        -0.82,
+        0.0,
+        0.6
+      ],
+      "text": "1",
+      "side": "center"
+    },
+    "grid1": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          1.14,
+          0
+        ],
+        [
+          8.35,
+          1.14,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "opacity": 0.35
+    },
+    "tick1": {
+      "type": "label",
+      "at": [
+        -0.82,
+        1.14,
+        0.6
+      ],
+      "text": "10",
+      "side": "center"
+    },
+    "grid2": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          2.28,
+          0
+        ],
+        [
+          8.35,
+          2.28,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "opacity": 0.35
+    },
+    "tick2": {
+      "type": "label",
+      "at": [
+        -0.82,
+        2.28,
+        0.6
+      ],
+      "text": "100",
+      "side": "center"
+    },
+    "grid3": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          3.42,
+          0
+        ],
+        [
+          8.35,
+          3.42,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "opacity": 0.35
+    },
+    "tick3": {
+      "type": "label",
+      "at": [
+        -0.82,
+        3.42,
+        0.6
+      ],
+      "text": "1000",
+      "side": "center"
+    },
+    "temp0": {
+      "type": "label",
+      "at": [
+        0,
+        -0.49,
+        0.6
+      ],
+      "text": "1",
+      "side": "center"
+    },
+    "temp1": {
+      "type": "label",
+      "at": [
+        3,
+        -0.49,
+        0.6
+      ],
+      "text": "10",
+      "side": "center"
+    },
+    "temp2": {
+      "type": "label",
+      "at": [
+        6,
+        -0.49,
+        0.6
+      ],
+      "text": "100",
+      "side": "center"
+    },
+    "axis": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3.55,
+          0
+        ]
+      ],
+      "tone": "muted"
+    },
+    "unit": {
+      "type": "label",
+      "at": [
+        4,
+        -1.05,
+        0.6
+      ],
+      "text": "Wall superheat  (K)",
+      "side": "center"
+    },
+    "curve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            8.335,
+            320
+          ]
+        },
+        "at": [
+          "s",
+          "height(flux(10^(s/3)))",
+          0.1
+        ]
+      },
+      "tone": "ink",
+      "width": 2.5
+    },
+    "top": {
+      "type": "label",
+      "at": [
+        4.95,
+        3.08,
+        0.6
+      ],
+      "text": "Peak",
+      "side": "center"
+    },
+    "bottom": {
+      "type": "label",
+      "at": [
+        6.25,
+        0.8,
+        0.6
+      ],
+      "text": "Minimum",
+      "side": "center"
+    },
+    "dot": {
+      "type": "sphere",
+      "at": [
+        "across(heat)",
+        "height(flow)",
+        0.3
+      ],
+      "r": 0.16,
+      "tone": "accent"
+    },
+    "waterName": {
+      "type": "label",
+      "text": "Water",
+      "at": [
+        -0.75,
+        5.55,
+        0.6
+      ],
+      "side": "center",
+      "tone": "cold"
+    },
+    "wallName": {
+      "type": "label",
+      "text": "Hot wall",
+      "at": [
+        -0.95,
+        4.57,
+        0.6
+      ],
+      "side": "center",
+      "tone": "hot"
+    }
+  },
+  "story": [
+    {
+      "id": "warm",
+      "title": "Water moves without bubbles",
+      "say": "Warm water rises from the wall. Cooler water takes its place. Heat flux measures how much energy crosses each square metre each second.",
+      "set": {
+        "heat": 2
+      },
+      "show": [
+        "heat"
+      ]
+    },
+    {
+      "id": "sites",
+      "title": "Bubbles carry energy away",
+      "say": "Bubbles grow at spots on the wall. As they leave, fresh water reaches the hot surface. Follow the steep rise to the peak.",
+      "set": {
+        "heat": 12
+      },
+      "show": [
+        "heat"
+      ]
+    },
+    {
+      "id": "peak",
+      "title": "The wall starts to dry",
+      "say": "Near {critical:3} of superheat, the critical heat flux is {peak:4}. Vapour patches begin to join.",
+      "set": {
+        "heat": 20
+      },
+      "show": [
+        "heat"
+      ]
+    },
+    {
+      "id": "dry",
+      "title": "Vapour blocks contact",
+      "say": "Less liquid touches the wall. Heat flux falls to {flow}. The line through transition boiling is an interpolation.",
+      "set": {
+        "heat": 65
+      },
+      "show": [
+        "heat"
+      ],
+      "ask": {
+        "question": "What happens to heat flux as the wall gets hotter from the current setting?",
+        "set": {
+          "heat": 20
+        },
+        "options": [
+          {
+            "text": "It rises",
+            "reply": "More superheat helps while water still wets the wall. Vapour now covers more of it."
+          },
+          {
+            "text": "It falls",
+            "reply": "The growing vapour layer insulates the wall.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "film",
+      "title": "A blanket of vapour",
+      "say": "At the Leidenfrost minimum a continuous film separates water and wall. Raise superheat again. More heat now passes through the film.",
+      "set": {
+        "heat": 120
+      },
+      "show": [
+        "heat"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Rohsenow at ten kelvin",
+      "expr": "flow",
+      "equals": 140.784,
+      "with": {
+        "heat": 10
+      },
+      "at": 0
+    },
+    {
+      "about": "Critical flux",
+      "expr": "flux(critical/kelvin)",
+      "equals": 1110.674,
+      "with": {},
+      "at": 0
+    },
+    {
+      "about": "Transition loses flux",
+      "expr": "flux(60)<flux(30)",
+      "equals": 1,
+      "with": {},
+      "at": 0
+    },
+    {
+      "about": "Minimum flux",
+      "expr": "flow",
+      "equals": 19.09138,
+      "with": {
+        "heat": 120
+      },
+      "at": 0
+    },
+    {
+      "about": "Film slope",
+      "expr": "flux(480)/flux(120)",
+      "equals": 2.82843,
+      "with": {},
+      "at": 0
+    }
+  ],
+  "readouts": [
+    "flow",
+    "peak",
+    "low"
+  ]
+}

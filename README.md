@@ -191,6 +191,8 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
 | [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
+| [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
+| [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 

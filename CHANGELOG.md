@@ -14,6 +14,6 @@ The first version. Not on npm yet.
 - Circuits: eight parts that are solid in 3D and IEC symbols in 2D, and `flow` for moving charge.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: nineteen blocks about mechanics, heat, circuits, electric machines, mathematics, chemistry and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: twenty-one blocks about mechanics, heat, circuits, electric machines, mathematics, chemistry and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.
