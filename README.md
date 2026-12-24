@@ -186,6 +186,11 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
+| [Some arrows keep their direction as the grid stretches](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
+| [Divergence counts what leaves a box](blocks/json/divergence.json) | vector calculus, divergence |
+| [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
+| [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
