@@ -6,7 +6,7 @@ import { keep } from "./ui/keep.ts";
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
 /** In the order in which they are shown. New ones come last until they get a place here. */
-const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling"];
+const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "diffusion"];
 const rank = (id: string) => FIRST.indexOf(id) + 1 || 99;
 export const entries = list.toSorted((a, b) => rank(a.id) - rank(b.id));
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
@@ -14,11 +14,12 @@ export const titleOf = (id: string) => entryOf(id)?.title ?? id;
 
 /** Fields of engineering, for the filter of the gallery. The first one that fits a topic counts. */
 const FIELDS: [string, RegExp][] = [
-  ["Mechanics", /dynamics|vibration|materials|kinematic|gyroscope|impact|bending/],
+  ["Mechanics", /\bdynamics|mechanical vibration|materials|kinematic|gyroscope|impact|bending/],
   ["Electricity", /electric|circuit|motor|three-phase|field/],
   ["Heat", /heat|thermo/],
+  ["Chemistry", /chemistry|diffusion/],
   ["Modern physics", /quantum|modern|wave-particle|tunnel/],
-  ["Mathematics", /calculus|complex|integral|euler/],
+  ["Mathematics", /calculus|complex|integral|euler|eigen/],
 ];
 export const fieldOf = (id: string) => {
   const words = entryOf(id)?.topics.join(" ").toLowerCase() ?? "";
@@ -38,6 +39,11 @@ export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
+  divergence: { say: "Turn the top and bottom arrows outwards and add the face values again.", patch: { params: { flowType: { value: 1 } } } },
+  curl: { say: "Switch to straight streams and watch the marked paddle as the wheel travels.", patch: { params: { flowType: { value: 2 } } } },
+  diffusion: { say: "Lower the diffusion coefficient and compare the width at the same time.", patch: { params: { D: { value: 0.06 } } } },
+  "otto-cycle": { say: "Add less heat and compare the loop area and efficiency.", patch: { params: { q: { value: 360 } } } },
+  eigenvectors: { say: "Give the diagonal entries different values and track the copper arrows.", patch: { params: { a: { value: 1.2 }, d: { value: 0.9 } } } },
   "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },
   "beam-deflection": { say: "Make the beam 32 cm tall instead of 20 cm and watch how much less it sags.", patch: { params: { h: { value: 0.32 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and watch how the rhythm of the two carts changes.", patch: { params: { kc: { value: 120 } } } },

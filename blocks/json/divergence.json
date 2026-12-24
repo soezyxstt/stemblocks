@@ -1,0 +1,483 @@
+{
+  "stem": 1,
+  "id": "divergence",
+  "title": "Divergence counts what leaves a box",
+  "about": "Dots drift with the flow. Every arrow through a face shows fluid crossing it. Out counts as positive and in as negative, in cubic metres per second. Move the box to the right, where the flow is faster, and add up the six faces.",
+  "topics": [
+    "vector calculus",
+    "divergence",
+    "fluid flow"
+  ],
+  "params": {
+    "flowType": {
+      "label": "Flow",
+      "value": 0,
+      "unit": "1",
+      "options": [
+        {
+          "label": "Side squeeze",
+          "value": 0
+        },
+        {
+          "label": "Uniform source",
+          "value": 1
+        }
+      ]
+    },
+    "place": {
+      "label": "Box centre",
+      "value": 2,
+      "min": 1.5,
+      "max": 3.5,
+      "step": 0.5,
+      "unit": "m"
+    },
+    "half": {
+      "label": "Half side",
+      "value": 1,
+      "hidden": true,
+      "unit": "m"
+    },
+    "rate": {
+      "label": "Horizontal velocity gradient",
+      "value": 1,
+      "hidden": true,
+      "unit": "1/s"
+    }
+  },
+  "vars": {
+    "area": {
+      "expr": "4*half^2",
+      "label": "Face area",
+      "unit": "m^2"
+    },
+    "left": {
+      "expr": "-(place-half)*rate*area",
+      "label": "Left flux",
+      "unit": "m^3/s"
+    },
+    "right": {
+      "expr": "(place+half)*rate*area",
+      "label": "Right flux",
+      "unit": "m^3/s"
+    },
+    "top": {
+      "expr": "(2*flowType-1)*half*rate*area",
+      "label": "Top flux",
+      "unit": "m^3/s"
+    },
+    "bottom": {
+      "expr": "(2*flowType-1)*half*rate*area",
+      "label": "Bottom flux",
+      "unit": "m^3/s"
+    },
+    "front": {
+      "expr": "0*half*rate*area",
+      "label": "Front flux",
+      "unit": "m^3/s"
+    },
+    "back": {
+      "expr": "0*half*rate*area",
+      "label": "Back flux",
+      "unit": "m^3/s"
+    },
+    "net": {
+      "expr": "left+right+top+bottom+front+back",
+      "label": "Net outflow",
+      "unit": "m^3/s"
+    },
+    "div": {
+      "expr": "net/(8*half^3)",
+      "label": "Divergence",
+      "unit": "1/s"
+    },
+    "X": {
+      "expr": "place/half",
+      "label": "Box centre in the drawing",
+      "unit": "1"
+    },
+    "dir": {
+      "expr": "2*flowType-1",
+      "label": "Out or in at the top and bottom",
+      "unit": "1"
+    }
+  },
+  "view": {
+    "mode": "iso",
+    "modes": [
+      "2d",
+      "iso",
+      "3d"
+    ],
+    "aspect": 1.25,
+    "yaw": -24,
+    "pitch": 16,
+    "center": [
+      2.6,
+      0,
+      0
+    ],
+    "width": 7.8
+  },
+  "nodes": {
+    "field": {
+      "type": "arrow",
+      "repeat": {
+        "i": 6,
+        "j": 5
+      },
+      "let": {
+        "x": "i*0.9+0.3",
+        "y": "(j-2)*0.8"
+      },
+      "at": [
+        "x",
+        "y",
+        0
+      ],
+      "vec": [
+        "0.13*x",
+        "0.13*y*dir",
+        0
+      ],
+      "tone": "muted",
+      "r": 0.012,
+      "about": "Velocity of the fluid. It grows to the right, and away from the middle line."
+    },
+    "drops": {
+      "type": "sphere",
+      "repeat": {
+        "i": 8,
+        "j": 6
+      },
+      "let": {
+        "s": "2.2*fract(t/4+i/8+0.37*j)",
+        "y0": "(j<3 ? -1 : 1)*(0.35+0.65*(j%3))"
+      },
+      "at": [
+        "0.55*exp(s)",
+        "flowType==0 ? 1.7*y0*exp(-s) : 0.35*y0*exp(s)",
+        0
+      ],
+      "r": 0.035,
+      "tone": "velocity",
+      "show": "flowType==0 || abs(0.35*y0*exp(s))<1.9",
+      "about": "Dots carried by the flow"
+    },
+    "box": {
+      "type": "box",
+      "at": [
+        "X",
+        0,
+        0
+      ],
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "material": "glass",
+      "opacity": 0.16,
+      "round": 0.01,
+      "about": "The closed box, 2 m wide. Fluid passes through its faces."
+    },
+    "rim0": {
+      "type": "line",
+      "points": [
+        [
+          "X-1",
+          -1,
+          1
+        ],
+        [
+          "X+1",
+          -1,
+          1
+        ],
+        [
+          "X+1",
+          1,
+          1
+        ],
+        [
+          "X-1",
+          1,
+          1
+        ]
+      ],
+      "closed": true,
+      "width": 2,
+      "tone": "ink"
+    },
+    "rim1": {
+      "type": "line",
+      "points": [
+        [
+          "X-1",
+          -1,
+          -1
+        ],
+        [
+          "X+1",
+          -1,
+          -1
+        ],
+        [
+          "X+1",
+          1,
+          -1
+        ],
+        [
+          "X-1",
+          1,
+          -1
+        ]
+      ],
+      "closed": true,
+      "width": 2,
+      "tone": "ink"
+    },
+    "edges": {
+      "type": "line",
+      "repeat": {
+        "i": 4
+      },
+      "let": {
+        "x": "(i%2)*2-1",
+        "y": "i<2 ? -1 : 1"
+      },
+      "points": [
+        [
+          "X+x",
+          "y",
+          -1
+        ],
+        [
+          "X+x",
+          "y",
+          1
+        ]
+      ],
+      "width": 2,
+      "tone": "ink"
+    },
+    "leftFlow": {
+      "type": "arrow",
+      "at": [
+        "X-1-(-1*sign(left)*(0.3+0.04*abs(left)/(rate*area*half)*4))/2",
+        0,
+        0
+      ],
+      "vec": [
+        "-1*sign(left)*(0.3+0.04*abs(left)/(rate*area*half)*4)",
+        0,
+        0
+      ],
+      "tone": "force",
+      "r": 0.05,
+      "about": "Fluid crossing the left face"
+    },
+    "leftName": {
+      "type": "label",
+      "text": "Left {left:2|1}",
+      "at": [
+        "X-2.05",
+        0.4,
+        0.05
+      ],
+      "tone": "force"
+    },
+    "rightFlow": {
+      "type": "arrow",
+      "at": [
+        "X+1-(1*sign(right)*(0.3+0.04*abs(right)/(rate*area*half)*4))/2",
+        0,
+        0
+      ],
+      "vec": [
+        "1*sign(right)*(0.3+0.04*abs(right)/(rate*area*half)*4)",
+        0,
+        0
+      ],
+      "tone": "force",
+      "r": 0.05,
+      "about": "Fluid crossing the right face"
+    },
+    "rightName": {
+      "type": "label",
+      "text": "Right {right:2|1}",
+      "at": [
+        "X+1.95",
+        0.75,
+        0.05
+      ],
+      "tone": "force"
+    },
+    "topFlow": {
+      "type": "arrow",
+      "at": [
+        "X",
+        "1-(1*sign(top)*(0.3+0.04*abs(top)/(rate*area*half)*4))/2",
+        0
+      ],
+      "vec": [
+        0,
+        "1*sign(top)*(0.3+0.04*abs(top)/(rate*area*half)*4)",
+        0
+      ],
+      "tone": "force",
+      "r": 0.05,
+      "about": "Fluid crossing the top face"
+    },
+    "topName": {
+      "type": "label",
+      "text": "Top {top:2|1}",
+      "at": [
+        "X",
+        2.05,
+        0
+      ],
+      "tone": "force"
+    },
+    "bottomFlow": {
+      "type": "arrow",
+      "at": [
+        "X",
+        "-1-(-1*sign(bottom)*(0.3+0.04*abs(bottom)/(rate*area*half)*4))/2",
+        0
+      ],
+      "vec": [
+        0,
+        "-1*sign(bottom)*(0.3+0.04*abs(bottom)/(rate*area*half)*4)",
+        0
+      ],
+      "tone": "force",
+      "r": 0.05,
+      "about": "Fluid crossing the bottom face"
+    },
+    "bottomName": {
+      "type": "label",
+      "text": "Bottom {bottom:2|1}",
+      "at": [
+        "X",
+        -2.05,
+        0
+      ],
+      "tone": "force"
+    },
+    "total": {
+      "type": "label",
+      "text": "Net {net:2}",
+      "at": [
+        "X",
+        0.35,
+        1
+      ],
+      "tone": "ink"
+    }
+  },
+  "readouts": [
+    "net",
+    "div"
+  ],
+  "story": [
+    {
+      "id": "sign",
+      "title": "Follow the arrows",
+      "say": "The left face takes in {-left} m³/s. The right face lets out {right}. The top and bottom take in the rest. No flow crosses the front or back.",
+      "set": {
+        "flowType": 0,
+        "place": 2
+      },
+      "show": []
+    },
+    {
+      "id": "move",
+      "title": "Faster flow can still balance",
+      "say": "The extra flow comes in through the top and bottom. Add all the faces. The net flow is {net}.",
+      "set": {
+        "flowType": 0,
+        "place": 3.5
+      },
+      "show": [
+        "place"
+      ],
+      "ask": {
+        "question": "Move the box farther right. What happens to net outflow?",
+        "options": [
+          {
+            "text": "It increases",
+            "reply": "More leaves on the right, but more enters on the left too."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The two horizontal flows grow by the same amount.",
+            "right": true
+          }
+        ],
+        "set": {
+          "place": 2,
+          "flowType": 0
+        }
+      }
+    },
+    {
+      "id": "source",
+      "title": "Turn the squeeze outwards",
+      "say": "Now the top and bottom let fluid out. A source spread through the box supplies {net}.",
+      "set": {
+        "flowType": 1,
+        "place": 2
+      },
+      "show": [
+        "net"
+      ]
+    },
+    {
+      "id": "volume",
+      "title": "Divide by the volume",
+      "say": "Net outflow per cubic metre gives the average divergence. Here the velocity slopes are constant, so every smaller box gives the same result.",
+      "set": {
+        "flowType": 1,
+        "place": 2
+      },
+      "show": [
+        "div",
+        "place",
+        "flowType"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Squeeze balances horizontal acceleration",
+      "expr": "net",
+      "equals": "0*rate*half^3",
+      "with": {
+        "flowType": 0
+      }
+    },
+    {
+      "about": "Two expanding directions",
+      "expr": "div",
+      "equals": "2*rate",
+      "with": {
+        "flowType": 1
+      }
+    },
+    {
+      "about": "Inflow at the far setting",
+      "expr": "left",
+      "equals": "-10*rate*half^3",
+      "with": {
+        "flowType": 0,
+        "place": 3.5
+      }
+    }
+  ],
+  "time": {
+    "duration": 4,
+    "loop": true,
+    "label": "Time"
+  }
+}

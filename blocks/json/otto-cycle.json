@@ -1,0 +1,454 @@
+{
+  "stem": 1,
+  "id": "otto-cycle",
+  "title": "More compression turns a larger share of heat into work",
+  "about": "In the ideal Otto cycle a piston squeezes air and the hot air pushes back. The dot shows pressure against volume. Both axes start at zero.",
+  "topics": [
+    "heat engines",
+    "thermodynamics",
+    "Otto cycle"
+  ],
+  "params": {
+    "r": {
+      "label": "Compression ratio",
+      "value": 6,
+      "min": 4,
+      "max": 10,
+      "step": 1,
+      "unit": "1"
+    },
+    "q": {
+      "label": "Heat added per kilogram",
+      "value": 720,
+      "min": 360,
+      "max": 900,
+      "step": 60,
+      "unit": "kJ/kg"
+    },
+    "k": {
+      "value": 1.4,
+      "unit": "1",
+      "label": "Heat capacity ratio",
+      "hidden": true
+    },
+    "cv": {
+      "value": 0.72,
+      "unit": "kJ/kg/K",
+      "label": "Heat capacity at fixed volume",
+      "hidden": true
+    },
+    "cold": {
+      "value": 300,
+      "unit": "K",
+      "label": "Initial temperature",
+      "hidden": true
+    },
+    "paths": {
+      "value": 1,
+      "hidden": true,
+      "label": "Show the cycle"
+    }
+  },
+  "vars": {
+    "g": {
+      "expr": "r^(k-1)",
+      "label": "g",
+      "unit": "1"
+    },
+    "V": {
+      "expr": "1-(1-1/r)*min(t,1)+(1-1/r)*min(max(t-2,0),1)",
+      "label": "V",
+      "unit": "1"
+    },
+    "h": {
+      "expr": "min(max(t-1,0),1)-max(t-3,0)",
+      "label": "h",
+      "unit": "1"
+    },
+    "boost": {
+      "expr": "q/(cv*cold*g)",
+      "label": "boost",
+      "unit": "1"
+    },
+    "peak": {
+      "expr": "(1+boost)*r^k",
+      "label": "peak",
+      "unit": "1"
+    },
+    "P": {
+      "expr": "T/cold/V",
+      "label": "P",
+      "unit": "1"
+    },
+    "T": {
+      "expr": "cold*(1+boost*h)*V^(1-k)",
+      "label": "Air temperature",
+      "unit": "K"
+    },
+    "work": {
+      "expr": "q-cv*cold*boost",
+      "label": "Net work per kilogram",
+      "unit": "kJ/kg"
+    },
+    "eff": {
+      "expr": "100*(1-r^(1-k))",
+      "label": "Efficiency in per cent",
+      "unit": "1"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "loop": true,
+    "unit": "1",
+    "rate": 0.4,
+    "label": "Cycle stage"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35
+  },
+  "nodes": {
+    "gas": {
+      "type": "box",
+      "at": [
+        -1.6,
+        "1.3*V",
+        0
+      ],
+      "size": [
+        1.3,
+        "2.6*V",
+        0.1
+      ],
+      "color": "T",
+      "range": [
+        300,
+        2050
+      ],
+      "map": "thermal",
+      "key": [
+        "Cool",
+        "Hot"
+      ]
+    },
+    "piston": {
+      "type": "box",
+      "at": [
+        -1.6,
+        "2.6*V+.1",
+        0
+      ],
+      "size": [
+        1.3,
+        0.2,
+        0.2
+      ],
+      "material": "steel"
+    },
+    "walls": {
+      "type": "line",
+      "points": [
+        [
+          -2.3,
+          3,
+          0
+        ],
+        [
+          -2.3,
+          0,
+          0
+        ],
+        [
+          -0.9,
+          0,
+          0
+        ],
+        [
+          -0.9,
+          3,
+          0
+        ]
+      ],
+      "width": 4
+    },
+    "axes": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          3.6,
+          0,
+          0
+        ]
+      ]
+    },
+    "Pressure": {
+      "type": "label",
+      "text": "Pressure",
+      "at": [
+        0,
+        3.2,
+        0
+      ]
+    },
+    "Volume": {
+      "type": "label",
+      "text": "Volume",
+      "at": [
+        2,
+        -0.25,
+        0
+      ]
+    },
+    "stroke0": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "z": [
+            "1/r",
+            1,
+            96
+          ]
+        },
+        "at": [
+          "3.4*z",
+          "2.8*1/(peak*z^k)",
+          0
+        ]
+      },
+      "tone": "cold",
+      "width": 3,
+      "show": "paths"
+    },
+    "heat0": {
+      "type": "line",
+      "points": [
+        [
+          "3.4/r",
+          "2.8*r^k*1/peak",
+          0
+        ],
+        [
+          "3.4/r",
+          "2.8*r^k*(1+boost)/peak",
+          0
+        ]
+      ],
+      "width": 3,
+      "tone": "accent",
+      "show": "paths"
+    },
+    "stroke1": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "z": [
+            "1/r",
+            1,
+            96
+          ]
+        },
+        "at": [
+          "3.4*z",
+          "2.8*(1+boost)/(peak*z^k)",
+          0
+        ]
+      },
+      "tone": "hot",
+      "width": 3,
+      "show": "paths"
+    },
+    "heat1": {
+      "type": "line",
+      "points": [
+        [
+          "3.4/1",
+          "2.8*1^k*1/peak",
+          0
+        ],
+        [
+          "3.4/1",
+          "2.8*1^k*(1+boost)/peak",
+          0
+        ]
+      ],
+      "width": 3,
+      "tone": "accent",
+      "show": "paths"
+    },
+    "point": {
+      "type": "sphere",
+      "at": [
+        "3.4*V",
+        "2.8*P/peak",
+        0.1
+      ],
+      "r": 0.085,
+      "tone": "accent"
+    },
+    "phase0": {
+      "type": "label",
+      "text": "Compression",
+      "at": [
+        -1.6,
+        -0.3,
+        0.4
+      ],
+      "tone": "ink",
+      "show": "t<=1"
+    },
+    "phase1": {
+      "type": "label",
+      "text": "Heat in",
+      "at": [
+        -1.6,
+        -0.3,
+        0.4
+      ],
+      "tone": "ink",
+      "show": "t>1 ? t<=2 : 0"
+    },
+    "phase2": {
+      "type": "label",
+      "text": "Expansion",
+      "at": [
+        -1.6,
+        -0.3,
+        0.4
+      ],
+      "tone": "ink",
+      "show": "t>2 ? t<=3 : 0"
+    },
+    "phase3": {
+      "type": "label",
+      "text": "Heat out",
+      "at": [
+        -1.6,
+        -0.3,
+        0.4
+      ],
+      "tone": "ink",
+      "show": "t>3"
+    }
+  },
+  "story": [
+    {
+      "id": "squeeze",
+      "title": "Compression heats the air",
+      "say": "The piston moves down and the volume falls. The dot moves left and rises as pressure builds. No heat crosses the walls during this ideal stroke.",
+      "at": 0,
+      "show": [
+        "T"
+      ],
+      "until": 1
+    },
+    {
+      "id": "burn",
+      "title": "Heat raises pressure at fixed volume",
+      "say": "Burning fuel is modelled by adding heat. The piston holds still, so the dot goes straight up.",
+      "at": 1,
+      "show": [
+        "T"
+      ],
+      "ask": {
+        "question": "Heat enters while the piston stays still. Which way does the dot move?",
+        "options": [
+          {
+            "text": "To the right",
+            "reply": "Moving right would need more space."
+          },
+          {
+            "text": "Straight up",
+            "right": true,
+            "reply": "Hotter air pushes harder in the same space."
+          }
+        ],
+        "set": {
+          "paths": 0
+        }
+      },
+      "until": 2,
+      "set": {
+        "paths": 1
+      }
+    },
+    {
+      "id": "push",
+      "title": "Hot air gives back more work",
+      "say": "The air expands without exchanging heat. At each volume the hot air pushes harder than the cooler air did on the way in. The area between the paths gives the net work per cycle.",
+      "at": 2,
+      "show": [
+        "work"
+      ],
+      "until": 3
+    },
+    {
+      "id": "cool",
+      "title": "Cooling closes the loop",
+      "say": "Heat leaves at fixed volume and the pressure falls. A real engine expels exhaust and draws in a fresh charge, while this ideal cycle cools the same air instead.",
+      "at": 3,
+      "show": [],
+      "until": 4
+    },
+    {
+      "id": "share",
+      "title": "Compression sets the share",
+      "say": "The compression ratio $r$ is the largest volume divided by the smallest. For air the ratio of heat capacities is $k$, here {k}. The fraction of heat converted to work is $1-r^{1-k}$. Raise the compression ratio, then change the heat input and compare the percentages.",
+      "at": 4,
+      "show": [
+        "r",
+        "q",
+        "eff"
+      ],
+      "play": false
+    }
+  ],
+  "checks": [
+    {
+      "about": "Isentropic compression",
+      "expr": "P*V^k",
+      "equals": 1,
+      "at": 0.7
+    },
+    {
+      "about": "Heat at fixed volume",
+      "expr": "cv*(T-cold*g)",
+      "equals": "q",
+      "at": 2
+    },
+    {
+      "about": "Loop area equals the heat balance",
+      "expr": "cv*(k-1)*cold*integral(z,1/r,1,boost*z^(-k))",
+      "equals": "work",
+      "tol": 0.001
+    },
+    {
+      "about": "Work fraction",
+      "expr": "work/q",
+      "equals": "eff/100"
+    },
+    {
+      "about": "Pressure returns to its starting value",
+      "expr": "P",
+      "equals": 1,
+      "at": 4
+    }
+  ],
+  "readouts": [
+    "T",
+    "work",
+    "eff"
+  ]
+}

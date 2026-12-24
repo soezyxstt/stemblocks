@@ -1,0 +1,432 @@
+{
+  "stem": 1,
+  "id": "curl",
+  "title": "Curl measures the spin of a tiny wheel",
+  "about": "Follow the dot on one paddle. Compare its direction with the path of the hub. The wheel is drawn large so you can see the spin. The arrows show fluid velocity.",
+  "topics": [
+    "vector calculus",
+    "curl",
+    "fluid flow"
+  ],
+  "params": {
+    "flowType": {
+      "label": "Flow",
+      "value": 0,
+      "unit": "1",
+      "options": [
+        {
+          "label": "Free vortex",
+          "value": 0
+        },
+        {
+          "label": "Rigid rotation",
+          "value": 1
+        },
+        {
+          "label": "Straight shear",
+          "value": 2
+        }
+      ]
+    },
+    "speed": {
+      "value": 1,
+      "unit": "1/s",
+      "hidden": true,
+      "label": "Rate scale"
+    }
+  },
+  "vars": {
+    "phase": {
+      "expr": "speed*t",
+      "label": "Orbit angle",
+      "unit": "1"
+    },
+    "power": {
+      "expr": "flowType==0 ? -1 : 1",
+      "label": "Power of radius in tangential speed",
+      "unit": "1"
+    },
+    "slope": {
+      "expr": "flowType==2 ? 0*speed : power*speed",
+      "label": "Radial speed gradient at the wheel",
+      "unit": "1/s"
+    },
+    "curlZ": {
+      "expr": "slope+speed",
+      "label": "Curl out of the page",
+      "unit": "1/s"
+    },
+    "spin": {
+      "expr": "curlZ/2",
+      "label": "Wheel spin",
+      "unit": "1/s"
+    },
+    "turn": {
+      "expr": "spin*t",
+      "label": "Paddle angle",
+      "unit": "1"
+    },
+    "cx": {
+      "expr": "flowType==2 ? 1.26-0.4*phase : 1.21*cos(phase)",
+      "label": "Hub across",
+      "unit": "1"
+    },
+    "cy": {
+      "expr": "flowType==2 ? 0.4 : 1.21*sin(phase)",
+      "label": "Hub height",
+      "unit": "1"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.15,
+    "width": 5.75,
+    "center": [
+      0,
+      0,
+      0
+    ]
+  },
+  "nodes": {
+    "ring0": {
+      "type": "angle",
+      "at": [
+        0,
+        0
+      ],
+      "r": 0.58,
+      "from": 0,
+      "to": "tau",
+      "width": 1,
+      "tone": "muted",
+      "show": "flowType!=2"
+    },
+    "flow0": {
+      "type": "arrow",
+      "repeat": {
+        "i": 4
+      },
+      "let": {
+        "a": "i*pi/2",
+        "v": "1.21*(0.58/1.21)^power"
+      },
+      "at": [
+        "0.58*cos(a)+0.19*v*sin(a)",
+        "0.58*sin(a)-0.19*v*cos(a)",
+        0.08
+      ],
+      "vec": [
+        "-0.38*v*sin(a)",
+        "0.38*v*cos(a)"
+      ],
+      "tone": "velocity",
+      "r": 0.03,
+      "show": "flowType!=2"
+    },
+    "ring1": {
+      "type": "angle",
+      "at": [
+        0,
+        0
+      ],
+      "r": 1.21,
+      "from": 0,
+      "to": "tau",
+      "width": 1,
+      "tone": "muted",
+      "show": "flowType!=2"
+    },
+    "flow1": {
+      "type": "arrow",
+      "repeat": {
+        "i": 8
+      },
+      "let": {
+        "a": "i*pi/4",
+        "v": "1.21*(1.21/1.21)^power"
+      },
+      "at": [
+        "1.21*cos(a)+0.19*v*sin(a)",
+        "1.21*sin(a)-0.19*v*cos(a)",
+        0.08
+      ],
+      "vec": [
+        "-0.38*v*sin(a)",
+        "0.38*v*cos(a)"
+      ],
+      "tone": "velocity",
+      "r": 0.03,
+      "show": "flowType!=2 && cos(a-phase)<0.89"
+    },
+    "ring2": {
+      "type": "angle",
+      "at": [
+        0,
+        0
+      ],
+      "r": 1.93,
+      "from": 0,
+      "to": "tau",
+      "width": 1,
+      "tone": "muted",
+      "show": "flowType!=2"
+    },
+    "flow2": {
+      "type": "arrow",
+      "repeat": {
+        "i": 8
+      },
+      "let": {
+        "a": "i*pi/4",
+        "v": "1.21*(1.93/1.21)^power"
+      },
+      "at": [
+        "1.93*cos(a)+0.19*v*sin(a)",
+        "1.93*sin(a)-0.19*v*cos(a)",
+        0.08
+      ],
+      "vec": [
+        "-0.38*v*sin(a)",
+        "0.38*v*cos(a)"
+      ],
+      "tone": "velocity",
+      "r": 0.03,
+      "show": "flowType!=2"
+    },
+    "stream": {
+      "type": "line",
+      "repeat": {
+        "i": 5
+      },
+      "points": [
+        [
+          -2,
+          "(i-2)*0.8"
+        ],
+        [
+          2,
+          "(i-2)*0.8"
+        ]
+      ],
+      "tone": "muted",
+      "show": "flowType==2"
+    },
+    "straight": {
+      "type": "arrow",
+      "repeat": {
+        "i": 5,
+        "j": 4
+      },
+      "at": [
+        "(j-1.5)*1.03+0.21*(i-2)",
+        "(i-2)*0.8",
+        0.08
+      ],
+      "vec": [
+        "-0.42*(i-2)",
+        0
+      ],
+      "tone": "velocity",
+      "r": 0.03,
+      "show": "flowType==2 && i!=2"
+    },
+    "paddles": {
+      "type": "box",
+      "repeat": {
+        "i": 4
+      },
+      "let": {
+        "a": "turn+i*pi/2"
+      },
+      "at": [
+        "cx+0.19*cos(a)",
+        "cy+0.19*sin(a)",
+        0.15
+      ],
+      "size": [
+        0.38,
+        0.11,
+        0.08
+      ],
+      "rot": [
+        0,
+        0,
+        "a"
+      ],
+      "material": "copper"
+    },
+    "dot": {
+      "type": "sphere",
+      "at": [
+        "cx+.34*cos(turn)",
+        "cy+.34*sin(turn)",
+        0.26
+      ],
+      "r": 0.072,
+      "tone": "ink"
+    },
+    "hub": {
+      "type": "sphere",
+      "at": [
+        "cx",
+        "cy",
+        0.22
+      ],
+      "r": 0.1,
+      "material": "steel"
+    },
+    "key": {
+      "type": "label",
+      "text": "Flow velocity",
+      "at": [
+        -0.35,
+        2.3,
+        0.4
+      ],
+      "side": "right",
+      "tone": "velocity"
+    },
+    "mark": {
+      "type": "label",
+      "text": "Marks one paddle",
+      "at": [
+        -0.65,
+        -2.35,
+        0.4
+      ],
+      "side": "right",
+      "tone": "ink"
+    },
+    "keyArrow": {
+      "type": "arrow",
+      "at": [
+        -0.9,
+        2.3,
+        0.1
+      ],
+      "vec": [
+        0.5,
+        0
+      ],
+      "r": 0.03,
+      "tone": "velocity"
+    },
+    "keyDot": {
+      "type": "sphere",
+      "at": [
+        -0.8,
+        -2.35,
+        0.26
+      ],
+      "r": 0.072,
+      "tone": "ink"
+    }
+  },
+  "readouts": [
+    "curlZ",
+    "spin"
+  ],
+  "story": [
+    {
+      "id": "start",
+      "title": "Watch the dot",
+      "say": "The hub follows a circle. The dot marks one paddle. Follow the hub first, then compare the paddle with the edge of the page.",
+      "set": {
+        "flowType": 0
+      },
+      "show": [],
+      "at": 0
+    },
+    {
+      "id": "orbit",
+      "title": "The dot stays on the right",
+      "say": "In a free vortex the inner stream moves faster. That speed difference cancels the spin from following the bend. The wheel stays away from the core.",
+      "set": {
+        "flowType": 0
+      },
+      "show": [
+        "spin"
+      ],
+      "at": 0,
+      "until": 3.14,
+      "ask": {
+        "question": "After half an orbit, where will the dot be?",
+        "options": [
+          {
+            "text": "On the left",
+            "reply": "That would happen if the wheel turned with the path. Watch the dot stay on the right."
+          },
+          {
+            "text": "On the right",
+            "reply": "The hub moves around the core while the paddle keeps its direction.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rigid",
+      "title": "Now the whole flow turns together",
+      "say": "The outer stream moves faster. The wheel turns with the flow like a mark on a spinning plate.",
+      "set": {
+        "flowType": 1
+      },
+      "show": [
+        "spin"
+      ],
+      "at": 0,
+      "until": 3.14
+    },
+    {
+      "id": "shear",
+      "title": "Straight streams can turn the wheel",
+      "say": "The top moves left faster than the bottom. The wheel turns anticlockwise. Its spin is half the curl out of the page.",
+      "set": {
+        "flowType": 2
+      },
+      "show": [
+        "curlZ",
+        "spin"
+      ],
+      "at": 0,
+      "until": 6.28
+    }
+  ],
+  "checks": [
+    {
+      "about": "Free vortex preserves orientation",
+      "expr": "turn",
+      "equals": "0",
+      "with": {
+        "flowType": 0
+      },
+      "at": 3
+    },
+    {
+      "about": "Rigid spin follows orbit",
+      "expr": "turn",
+      "equals": "phase",
+      "with": {
+        "flowType": 1
+      },
+      "at": 2
+    },
+    {
+      "about": "Shear spin is half the gradient",
+      "expr": "spin",
+      "equals": "speed/2",
+      "with": {
+        "flowType": 2
+      }
+    }
+  ],
+  "time": {
+    "duration": 6.28,
+    "loop": false,
+    "rate": 0.7,
+    "autoplay": false
+  }
+}

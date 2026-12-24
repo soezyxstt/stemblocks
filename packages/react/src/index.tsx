@@ -31,6 +31,7 @@ function Layout({ hide, heading, ...props }: Pick<StemBlockProps, "heading"> & {
   const doc = useSnap(stem, (s) => s.doc);
   const has = (p: StemPart) => !hide.includes(p);
   const title = useId();
+  const beat = useSnap(stem, (s) => s.beat);
   const Title = heading ? (`h${heading}` as const) : "div";
   return (
     <figure data-slot="stem" data-stem={doc.id} id={doc.id} aria-labelledby={has("title") ? title : undefined} {...props}>
@@ -46,6 +47,7 @@ function Layout({ hide, heading, ...props }: Pick<StemBlockProps, "heading"> & {
         </div>
         <Desk has={has} />
       </div>
+      {(!has("story") || beat === null) && <More has={has} />}
     </figure>
   );
 }
@@ -75,15 +77,12 @@ function Desk({ has }: { has: (p: StemPart) => boolean }) {
     );
   }
   return (
-    <>
-      {(has("story") || controls) && (
-        <div data-slot="stem-desk" data-side={(has("story") && controls) || undefined}>
-          {has("story") && <StemStory />}
-          {controls && <div data-slot="stem-side"><StemControls /><StemReset /></div>}
-        </div>
-      )}
-      <More has={has} />
-    </>
+    (has("story") || controls) ? (
+      <div data-slot="stem-desk" data-side={(has("story") && controls) || undefined}>
+        {has("story") && <StemStory />}
+        {controls && <div data-slot="stem-side"><StemControls /><StemReset /></div>}
+      </div>
+    ) : null
   );
 }
 /** Values, plots and equations, one click away. */

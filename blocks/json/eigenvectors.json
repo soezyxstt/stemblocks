@@ -1,0 +1,527 @@
+{
+  "stem": 1,
+  "id": "eigenvectors",
+  "title": "Some arrows keep their direction as the grid stretches",
+  "about": "The matrix moves every point of the grid. The ordinary blue arrow turns. Each copper arrow stays on its dashed line and only changes length. Such an arrow is an eigenvector, and its stretch is the eigenvalue. Thin grey arrows mark the starts.",
+  "topics": [
+    "linear algebra",
+    "eigenvectors"
+  ],
+  "params": {
+    "a": {
+      "label": "Top left",
+      "value": 1,
+      "min": 0.9,
+      "max": 1.2,
+      "step": 0.05,
+      "unit": "1"
+    },
+    "b": {
+      "label": "Both off-diagonal entries",
+      "value": 0.45,
+      "min": 0.25,
+      "max": 0.6,
+      "step": 0.05,
+      "unit": "1"
+    },
+    "d": {
+      "label": "Bottom right",
+      "value": 1,
+      "min": 0.9,
+      "max": 1.2,
+      "step": 0.05,
+      "unit": "1"
+    }
+  },
+  "vars": {
+    "A": {
+      "expr": "1+t*(a-1)",
+      "label": "A",
+      "unit": "1"
+    },
+    "B": {
+      "expr": "t*b",
+      "label": "B",
+      "unit": "1"
+    },
+    "C": {
+      "expr": "1+t*(d-1)",
+      "label": "C",
+      "unit": "1"
+    },
+    "angle": {
+      "expr": "gap==0 ? 0 : atan2(2*b,a-d)/2",
+      "label": "angle",
+      "unit": "1"
+    },
+    "gap": {
+      "expr": "sqrt((a-d)^2+4*b^2)",
+      "label": "gap",
+      "unit": "1"
+    },
+    "large": {
+      "expr": "(a+d+gap)/2",
+      "label": "Greater eigenvalue",
+      "unit": "1"
+    },
+    "small": {
+      "expr": "(a+d-gap)/2",
+      "label": "Lesser eigenvalue",
+      "unit": "1"
+    }
+  },
+  "time": {
+    "duration": 1,
+    "loop": false,
+    "unit": "1",
+    "rate": 0.2,
+    "label": "Fraction of the transformation"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35
+  },
+  "nodes": {
+    "grid0": {
+      "type": "line",
+      "repeat": {
+        "i": 9
+      },
+      "let": {
+        "u": "(i-4)/4"
+      },
+      "points": [
+        [
+          "A*(u)+B*(-1)",
+          "B*(u)+C*(-1)",
+          0
+        ],
+        [
+          "A*(u)+B*(1)",
+          "B*(u)+C*(1)",
+          0
+        ]
+      ],
+      "tone": "muted",
+      "show": 0.35
+    },
+    "grid1": {
+      "type": "line",
+      "repeat": {
+        "i": 9
+      },
+      "let": {
+        "u": "(i-4)/4"
+      },
+      "points": [
+        [
+          "A*(-1)+B*(u)",
+          "B*(-1)+C*(u)",
+          0
+        ],
+        [
+          "A*(1)+B*(u)",
+          "B*(1)+C*(u)",
+          0
+        ]
+      ],
+      "tone": "muted",
+      "show": 0.35
+    },
+    "before": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "vec": [
+        1,
+        0
+      ],
+      "tone": "muted",
+      "r": 0.009,
+      "show": 1
+    },
+    "after": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.04
+      ],
+      "vec": [
+        "A",
+        "B"
+      ],
+      "tone": "velocity",
+      "r": 0.019,
+      "show": 1
+    },
+    "fixed": {
+      "type": "arrow",
+      "repeat": {
+        "i": 2
+      },
+      "let": {
+        "w": "angle+i*pi/2",
+        "x": "cos(w)",
+        "y": "sin(w)"
+      },
+      "at": [
+        0,
+        0,
+        0.08
+      ],
+      "vec": [
+        "A*x+B*y",
+        "B*x+C*y"
+      ],
+      "tone": "accent",
+      "r": 0.019,
+      "show": "t>0"
+    },
+    "initial": {
+      "type": "arrow",
+      "repeat": {
+        "i": 2
+      },
+      "let": {
+        "w": "angle+i*pi/2",
+        "x": "cos(w)",
+        "y": "sin(w)"
+      },
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "vec": [
+        "x",
+        "y"
+      ],
+      "tone": "muted",
+      "r": 0.009,
+      "show": 1
+    },
+    "line1": {
+      "type": "line",
+      "points": [
+        [
+          "-(1.42*large+0.15)*cos(angle)",
+          "-(1.42*large+0.15)*sin(angle)",
+          0.02
+        ],
+        [
+          "(1.42*large+0.15)*cos(angle)",
+          "(1.42*large+0.15)*sin(angle)",
+          0.02
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "dash": true,
+      "show": "t>0"
+    },
+    "line2": {
+      "type": "line",
+      "points": [
+        [
+          "0.95*sin(angle)",
+          "-0.95*cos(angle)",
+          0.02
+        ],
+        [
+          "-1.75*sin(angle)",
+          "1.75*cos(angle)",
+          0.02
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "dash": true,
+      "show": "t>0"
+    },
+    "name1": {
+      "type": "label",
+      "text": "Eigenvector",
+      "at": [
+        "(1.42*large+0.15)*cos(angle)",
+        "(1.42*large+0.15)*sin(angle)+0.45",
+        0.4
+      ],
+      "tone": "accent",
+      "show": "t>0"
+    },
+    "value1": {
+      "type": "label",
+      "text": "eigenvalue {large}",
+      "at": [
+        "(1.42*large+0.15)*cos(angle)",
+        "(1.42*large+0.15)*sin(angle)+0.2",
+        0.4
+      ],
+      "tone": "accent",
+      "show": "t>0"
+    },
+    "name2": {
+      "type": "label",
+      "text": "Eigenvector",
+      "at": [
+        "-1.75*sin(angle)-0.25",
+        "1.75*cos(angle)+0.45",
+        0.4
+      ],
+      "tone": "accent",
+      "show": "t>0"
+    },
+    "value2": {
+      "type": "label",
+      "text": "eigenvalue {small:2}",
+      "at": [
+        "-1.75*sin(angle)-0.25",
+        "1.75*cos(angle)+0.2",
+        0.4
+      ],
+      "tone": "accent",
+      "show": "t>0"
+    },
+    "start": {
+      "type": "label",
+      "text": "Start",
+      "at": [
+        1.08,
+        -0.14,
+        0.4
+      ],
+      "tone": "muted",
+      "side": "right"
+    },
+    "result": {
+      "type": "label",
+      "text": "Turned",
+      "at": [
+        "A+0.08",
+        "B+0.06",
+        0.4
+      ],
+      "tone": "velocity",
+      "side": "right",
+      "show": "t>0.4"
+    },
+    "matrixName": {
+      "type": "label",
+      "text": "Matrix",
+      "at": [
+        1.75,
+        -0.8300000000000001,
+        0.4
+      ],
+      "tone": "muted"
+    },
+    "ma": {
+      "type": "label",
+      "text": "{a}",
+      "at": [
+        1.45,
+        -1.18,
+        0.4
+      ],
+      "tone": "ink"
+    },
+    "mb": {
+      "type": "label",
+      "text": "{b:2}",
+      "at": [
+        2.05,
+        -1.18,
+        0.4
+      ],
+      "tone": "ink"
+    },
+    "mb2": {
+      "type": "label",
+      "text": "{b:2}",
+      "at": [
+        1.45,
+        -1.52,
+        0.4
+      ],
+      "tone": "ink"
+    },
+    "md": {
+      "type": "label",
+      "text": "{d}",
+      "at": [
+        2.05,
+        -1.52,
+        0.4
+      ],
+      "tone": "ink"
+    },
+    "bracketL": {
+      "type": "line",
+      "points": [
+        [
+          1.25,
+          -1.0,
+          0.3
+        ],
+        [
+          1.15,
+          -1.0,
+          0.3
+        ],
+        [
+          1.15,
+          -1.7000000000000002,
+          0.3
+        ],
+        [
+          1.25,
+          -1.7000000000000002,
+          0.3
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "bracketR": {
+      "type": "line",
+      "points": [
+        [
+          2.25,
+          -1.0,
+          0.3
+        ],
+        [
+          2.35,
+          -1.0,
+          0.3
+        ],
+        [
+          2.35,
+          -1.7000000000000002,
+          0.3
+        ],
+        [
+          2.25,
+          -1.7000000000000002,
+          0.3
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    }
+  },
+  "story": [
+    {
+      "id": "turn",
+      "title": "The diagonal keeps its direction",
+      "say": "Follow the arrow pointing right as its tip rises. The arrow halfway between right and up grows along its own line.",
+      "at": 0,
+      "show": [],
+      "ask": {
+        "question": "Each point gains {b} times its height to the right and {b} times its horizontal position upwards. Which arrow keeps its direction?",
+        "options": [
+          {
+            "text": "The one pointing right",
+            "reply": "A point on the right gains height."
+          },
+          {
+            "text": "The one halfway between right and up",
+            "right": true,
+            "reply": "Equal coordinates get equal additions."
+          }
+        ]
+      },
+      "set": {
+        "a": 1,
+        "b": 0.45,
+        "d": 1
+      },
+      "until": 1
+    },
+    {
+      "id": "lines",
+      "title": "Look along the other diagonal",
+      "say": "The other copper arrow points up and left. Its tip moves closer to the centre. Any non-zero arrow on either copper line is an eigenvector of this matrix.",
+      "at": 0,
+      "show": [],
+      "set": {
+        "a": 1,
+        "b": 0.45,
+        "d": 1
+      },
+      "until": 1
+    },
+    {
+      "id": "factor",
+      "title": "The length factor is the eigenvalue",
+      "say": "The starting arrows have unit length. The longer copper arrow now measures {large} and the shorter one {small}. These factors are the eigenvalues.",
+      "at": 1,
+      "show": [
+        "large",
+        "small"
+      ],
+      "set": {
+        "a": 1,
+        "b": 0.45,
+        "d": 1
+      },
+      "play": false
+    },
+    {
+      "id": "change",
+      "title": "The special lines can move",
+      "say": "The top row gives the weights for the new horizontal position. The bottom row gives the weights for the new height. The matching off-diagonal entries keep the matrix symmetric. Change the top left entry and follow the copper lines.",
+      "at": 1,
+      "show": [
+        "a",
+        "b",
+        "d"
+      ],
+      "set": {
+        "a": 1.2,
+        "b": 0.45,
+        "d": 1
+      },
+      "play": false
+    }
+  ],
+  "checks": [
+    {
+      "about": "The long direction scales without turning",
+      "expr": "A*cos(angle)+B*sin(angle)",
+      "equals": "large*cos(angle)",
+      "at": 1,
+      "with": {
+        "a": 1.2,
+        "d": 0.9
+      }
+    },
+    {
+      "about": "The short direction scales without turning",
+      "expr": "C*cos(angle)-B*sin(angle)",
+      "equals": "small*cos(angle)",
+      "at": 1,
+      "with": {
+        "a": 0.9,
+        "d": 1.2
+      }
+    },
+    {
+      "about": "The identity preserves area",
+      "expr": "A*C-B^2",
+      "equals": 1,
+      "at": 0
+    }
+  ],
+  "readouts": [
+    "large",
+    "small"
+  ]
+}

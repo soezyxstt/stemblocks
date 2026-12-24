@@ -271,7 +271,6 @@
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: sticky; top: calc(var(--stem-top, 0px) + 0.5rem); }
     [data-slot="stem-body"] [data-slot="stem-scene"] { max-height: calc(100svh - 11rem); }
     [data-slot="stem-body"] > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
-    [data-slot="stem-body"] > [data-slot="stem-more"] { grid-column: 1 / -1; }
   }
   @container stem (width < 860px) {
     /* What gets the focus, or is brought into sight, must not hide under the scene */

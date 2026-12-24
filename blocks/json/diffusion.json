@@ -1,0 +1,342 @@
+{
+  "stem": 1,
+  "id": "diffusion",
+  "title": "Random steps spread a drop through still water",
+  "about": "Follow the copper particle among the blue ones. Each bar counts particles directly above it. The smooth line predicts the average count in a narrow slice.",
+  "topics": [
+    "chemistry",
+    "diffusion",
+    "Fick’s law"
+  ],
+  "params": {
+    "D": {
+      "label": "Diffusion coefficient",
+      "value": 0.1,
+      "min": 0.06,
+      "max": 0.14,
+      "step": 0.01,
+      "unit": "mm^2/s"
+    },
+    "period": {
+      "value": 8,
+      "unit": "s",
+      "hidden": true,
+      "label": "period"
+    },
+    "mm": {
+      "value": 1,
+      "unit": "mm",
+      "hidden": true,
+      "label": "mm"
+    },
+    "N": {
+      "value": 240,
+      "unit": "1",
+      "hidden": true,
+      "label": "N"
+    }
+  },
+  "vars": {
+    "u": {
+      "expr": "t/period",
+      "label": "Fraction of the walk",
+      "unit": "1"
+    },
+    "spread": {
+      "expr": "sqrt(2*D*t)",
+      "label": "Predicted horizontal width",
+      "unit": "mm"
+    },
+    "scaleX": {
+      "expr": "sqrt(2*D*period)/mm",
+      "label": "scaleX",
+      "unit": "1"
+    },
+    "w": {
+      "expr": "max(.001,spread/mm)",
+      "label": "w",
+      "unit": "1"
+    },
+    "sample": {
+      "expr": "mm*sqrt(sum(j,0,N-1,walk(j)^2)/N)",
+      "label": "Measured root mean square distance along the horizontal",
+      "unit": "mm"
+    }
+  },
+  "time": {
+    "duration": 8,
+    "loop": false
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35
+  },
+  "nodes": {
+    "drop": {
+      "type": "sphere",
+      "repeat": {
+        "i": "N"
+      },
+      "at": [
+        "walk(i)",
+        "3.4+walk(i+N)",
+        0
+      ],
+      "r": 0.065,
+      "tone": "velocity"
+    },
+    "tracer": {
+      "type": "sphere",
+      "at": [
+        "walk(0)",
+        "3.4+walk(N)",
+        0.2
+      ],
+      "r": 0.11,
+      "tone": "accent"
+    },
+    "base": {
+      "type": "line",
+      "points": [
+        [
+          -5,
+          -6,
+          0
+        ],
+        [
+          5,
+          -6,
+          0
+        ]
+      ],
+      "tone": "muted"
+    },
+    "bars": {
+      "type": "box",
+      "repeat": {
+        "i": 25
+      },
+      "let": {
+        "x": "(i-12)*0.4",
+        "height": "0.03*sum(j,0,N-1,round(walk(j)/0.4)==i-12)"
+      },
+      "at": [
+        "x",
+        "-6+height/2",
+        0
+      ],
+      "size": [
+        0.36,
+        "max(.001,height)",
+        0.05
+      ],
+      "tone": "velocity",
+      "show": "u>=0.125"
+    },
+    "prediction": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "z": [
+            -5,
+            5,
+            160
+          ]
+        },
+        "at": [
+          "z",
+          "-6+0.03*density(z)",
+          0.1
+        ]
+      },
+      "tone": "accent",
+      "width": 3,
+      "show": "u>=0.125"
+    },
+    "caption": {
+      "type": "label",
+      "text": "Particles per slice",
+      "at": [
+        0,
+        -6.7,
+        0
+      ],
+      "show": "u>=0.125"
+    },
+    "tracked": {
+      "type": "label",
+      "text": "Tracked particle",
+      "at": [
+        0,
+        8,
+        0.4
+      ],
+      "tone": "accent",
+      "show": 1
+    },
+    "trackedGuide": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          7.5,
+          0.3
+        ],
+        [
+          "walk(0)",
+          "3.4+walk(N)",
+          0.3
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "show": 1
+    },
+    "expected": {
+      "type": "label",
+      "text": "Prediction",
+      "at": [
+        3,
+        -1.6,
+        0.4
+      ],
+      "tone": "accent",
+      "show": "u>=0.125"
+    },
+    "expectedGuide": {
+      "type": "line",
+      "points": [
+        [
+          3,
+          -2.1,
+          0.3
+        ],
+        [
+          "w",
+          "-6+0.03*density(w)",
+          0.3
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "show": "u>=0.125"
+    }
+  },
+  "story": [
+    {
+      "id": "drop",
+      "title": "A drop spreads without a current",
+      "say": "Water molecules knock each particle in changing directions. Follow the copper particle. Its next step can take it back towards the centre.",
+      "at": 0,
+      "show": [],
+      "ask": {
+        "question": "The water is still. Which way does a particle near the edge tend to step?",
+        "options": [
+          {
+            "text": "Away from the centre",
+            "reply": "The whole drop spreads, but a single particle has no outward bias."
+          },
+          {
+            "text": "Either way is equally likely",
+            "right": true,
+            "reply": "The knocks have no preferred direction."
+          }
+        ]
+      },
+      "until": 1
+    },
+    {
+      "id": "crowd",
+      "title": "More particles leave the crowded side",
+      "say": "Imagine a line between a crowded slice and a nearly empty one. Each nearby particle has the same chance to cross as one equally close on the other side. More start on the crowded side, so on average more cross from there.",
+      "at": 1,
+      "show": [],
+      "until": 2
+    },
+    {
+      "id": "curve",
+      "title": "A smooth prediction for a noisy count",
+      "say": "Each bar counts the particles in the vertical slice above it. The copper curve comes from Fick’s law of diffusion. The law says that the steeper the fall in concentration, the larger the average flow towards the dilute side.",
+      "at": 2,
+      "show": [],
+      "until": 4
+    },
+    {
+      "id": "width",
+      "title": "Twice the distance takes four times as long",
+      "say": "Width here means the root mean square horizontal distance from the start. After time $t$ the predicted width is $\\sqrt{2Dt}$, where $D$ measures how quickly particles diffuse. Watch the prediction double while the measured width fluctuates around it.",
+      "at": 2,
+      "show": [
+        "spread",
+        "sample"
+      ],
+      "until": 8
+    }
+  ],
+  "checks": [
+    {
+      "about": "The measured second moment follows diffusion",
+      "expr": "sample^2",
+      "equals": "2*D*t",
+      "at": 1,
+      "tol": 0.22
+    },
+    {
+      "about": "The measured second moment follows diffusion",
+      "expr": "sample^2",
+      "equals": "2*D*t",
+      "at": 2,
+      "tol": 0.22
+    },
+    {
+      "about": "The measured second moment follows diffusion",
+      "expr": "sample^2",
+      "equals": "2*D*t",
+      "at": 4,
+      "tol": 0.22
+    },
+    {
+      "about": "The measured second moment follows diffusion",
+      "expr": "sample^2",
+      "equals": "2*D*t",
+      "at": 8,
+      "tol": 0.22
+    },
+    {
+      "about": "The predicted counts sum to the release",
+      "expr": "integral(z,-5,5,density(z))/0.4",
+      "equals": "N",
+      "at": 8,
+      "tol": 0.003
+    }
+  ],
+  "fns": {
+    "normal": {
+      "args": [
+        "j",
+        "m"
+      ],
+      "expr": "sqrt(-2*ln(max(1e-12,rand(17*j+73,2*m))))*cos(tau*rand(17*j+73,2*m+1))"
+    },
+    "walk": {
+      "args": [
+        "j"
+      ],
+      "expr": "scaleX*(u*normal(j,0)+sum(l,0,6,normal(j,2^l+floor(u*2^l))*min(fract(u*2^l),1-fract(u*2^l))/sqrt(2^l)))",
+      "about": "Independent Gaussian midpoint displacements on a dyadic time grid. Straight segments join consecutive samples."
+    },
+    "density": {
+      "args": [
+        "z"
+      ],
+      "expr": "N*0.4*exp(-0.5*(z/w)^2)/(sqrt(tau)*w)"
+    }
+  },
+  "readouts": [
+    "spread",
+    "sample"
+  ]
+}
