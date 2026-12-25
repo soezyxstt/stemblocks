@@ -22,6 +22,7 @@ export const STILL: Record<string, number> = {
   "gauss-shell-field": 5.5,
   "planetary-gear-ratios": 7,
   "sorting-work": 13.4,
+  "mosfet-pinch-off-saturation": 5,
 };
 /**
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.
