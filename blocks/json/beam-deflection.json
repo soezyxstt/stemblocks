@@ -2,110 +2,410 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "beam-deflection",
-  "title": "Where a beam sags, and where its stress peaks",
-  "about": "A steel beam carries one load. The bending is drawn larger than it is, and the colour shows how hard the steel is pulled or squeezed at every place. Move the load along the beam.",
-  "topics": ["mechanics of materials", "bending", "deflection", "stress", "shear and moment diagrams"],
-
+  "title": "Why does a pile break the plank?",
+  "about": "Two equal wooden planks get the same sandbags, one after the other. On the upper plank they go on one pile, on the lower one they lie spread out. The planks bend as real ones would, nothing is enlarged. The colour shows how hard the wood is pulled or squeezed, and a plank breaks when the wood reaches its strength.",
+  "topics": ["mechanics of materials", "civil engineering", "bending", "deflection", "stress"],
+  "tones": {
+    "sack": { "light": "#a87838", "dark": "#d3a868" }
+  },
   "params": {
-    "hold": { "value": 0, "label": "Support type", "options": [{ "value": 0, "label": "On two supports" }, { "value": 1, "label": "Fixed in a wall" }] },
-    "P": { "value": 40000, "min": 0, "max": 60000, "step": 1000, "label": "Load", "tex": "P", "unit": "N" },
-    "a": { "value": 1.3, "min": 0.2, "max": 2.8, "step": 0.05, "label": "Load position", "tex": "a", "unit": "m" },
-    "h": { "value": 0.2, "min": 0.14, "max": 0.32, "step": 0.01, "label": "Height of the beam", "tex": "h", "unit": "m" },
-    "zoom": { "value": 60, "min": 1, "max": 90, "step": 1, "label": "Bending drawn larger", "about": "1 is true to scale. Real beams bend too little to see. A beam fixed in a wall bends much more, so there the enlargement is 8 times smaller." },
-    "guess": { "value": 0, "hidden": true, "about": "1 marks the middle of the beam and hides the lowest point, 2 shows both" },
-    "L": { "value": 3, "hidden": true, "unit": "m", "tex": "L", "label": "Length" },
-    "E": { "value": 210e9, "hidden": true, "unit": "Pa", "tex": "E", "label": "Stiffness of steel" },
-    "wide": { "value": 0.18, "hidden": true, "unit": "m" },
-    "tf": { "value": 0.018, "hidden": true, "unit": "m" },
-    "tw": { "value": 0.014, "hidden": true, "unit": "m" },
-    "yield": { "value": 250000000, "hidden": true, "unit": "Pa", "about": "Ordinary structural steel stays bent above about this stress" }
+    "a": { "value": 2, "min": 0.5, "max": 2, "step": 0.25, "unit": "m", "hidden": true, "label": "Pile, from the left support", "tex": "a" },
+    "h": { "value": 0.04, "min": 0.03, "max": 0.055, "step": 0.005, "unit": "m", "hidden": true, "label": "Thickness of both planks", "tex": "h" },
+    "L": { "value": 4, "unit": "m", "hidden": true, "label": "Length", "tex": "L" },
+    "wide": { "value": 0.25, "unit": "m", "hidden": true, "about": "Width of a plank" },
+    "c": { "value": 0.5, "unit": "m", "hidden": true, "about": "Length of a bag" },
+    "E": { "value": 11000000000, "unit": "Pa", "hidden": true, "label": "Stiffness of the wood", "tex": "E" },
+    "strong": { "value": 40000000, "unit": "Pa", "hidden": true, "label": "Strength of the wood", "about": "Bending stress at which this spruce breaks" },
+    "rho": { "value": 450, "unit": "kg/m^3", "hidden": true, "about": "Density of spruce" },
+    "bag": { "value": 25, "unit": "kg", "hidden": true, "label": "One bag" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true },
+    "high": { "value": 0.45, "unit": "m", "hidden": true, "about": "Height of the supports" },
+    "beat": { "value": 0.7, "unit": "s", "hidden": true, "about": "Time from one bag to the next" },
+    "m1": { "value": 1, "unit": "m", "hidden": true, "about": "One metre" },
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second" }
   },
   "vars": {
-    "I": { "expr": "shape(h)", "unit": "m^4", "tex": "I", "label": "Shape of the section", "about": "Second moment of area. Steel far from the middle counts most." },
-    "b": { "expr": "L - a", "unit": "m" },
-    "big": { "expr": "hold ? zoom/8 : zoom", "about": "How much larger than life the bending is drawn" },
-    "R0": { "expr": "hold ? P : P*b/L", "unit": "N", "tex": "R_A", "label": "Left support force" },
-    "R1": { "expr": "hold ? 0*P : P*a/L", "unit": "N", "tex": "R_B", "label": "Right support force" },
-    "M0": { "expr": "hold ? -P*a : 0*P*a", "unit": "N*m", "tex": "M_A", "label": "Moment in the wall" },
-    "tall": { "expr": "0.08 + 0.2*P/60000", "about": "Height of the weight in the picture" },
-    "Mmax": { "expr": "hold ? P*a : P*a*b/L", "unit": "N*m", "tex": "M_{max}", "label": "Largest bending moment" },
-    "base": { "expr": "hold ? 1.35 : 0.62", "about": "Height of the zero line of the moment" },
-    "peak": { "expr": "hold ? 0*L : a", "unit": "m", "about": "Where the moment is largest" },
-    "tallM": "hold ? 0.000005 : 0.000014",
-    "smax": { "expr": "Mmax*h/2/I", "unit": "Pa" },
-    "sag": { "expr": "hold ? L : (a > b ? sqrt((L^2 - b^2)/3) : L - sqrt((L^2 - a^2)/3))", "unit": "m", "about": "Where it bends most" },
-    "ymax": { "expr": "y(sag)", "unit": "m" }
+    "shape": { "expr": "wide*h^3/12", "unit": "m^4", "label": "Shape of the section", "tex": "I" },
+    "W": { "expr": "bag*g", "unit": "N", "label": "Weight of one bag" },
+    "most": { "expr": "strong*shape/(h/2)", "unit": "N*m", "label": "Bending moment that breaks it" },
+    "xP": { "expr": "a - c/2 + c*(L - a)/L", "unit": "m", "about": "Where the upper plank bends hardest" },
+    "bagsP": { "expr": "sum(i, 0, 23, on(i, min(t, brokeP)))", "about": "Bags that the upper plank carries" },
+    "bagsS": { "expr": "sum(i, 0, 23, on(i, min(t, brokeS)))", "about": "Bags that the lower plank carries" },
+    "countP": { "expr": "ceil(bagsP - 0.01)", "label": "Bags in the pile" },
+    "countS": { "expr": "ceil(bagsS - 0.01)", "label": "Bags spread out" },
+    "useP": { "expr": "bendP(xP)/most", "label": "Load on the wood, pile" },
+    "useS": { "expr": "bendS(L/2)/most", "label": "Load on the wood, spread" }
   },
   "fns": {
-    "shape": { "args": ["q"], "expr": "(wide*q^3 - (wide - tw)*(q - 2*tf)^3)/12", "about": "Second moment of area of a beam with the height q" },
-    "V": { "args": ["x"], "expr": "x < a ? R0 : R0 - P", "about": "Shear force" },
-    "M": { "args": ["x"], "expr": "M0 + R0*x - P*max(x - a, 0)", "about": "Bending moment" },
-    "y": { "args": ["x"], "expr": "(M0*x^2/2 + R0*x^3/6 - P*max(x - a, 0)^3/6 + (hold ? 0 : (P*b^3/6 - R0*L^3/6)/L)*x)/(E*I)", "about": "Deflection, up is positive" },
-    "slope": { "args": ["x"], "expr": "(M0*x + R0*x^2/2 - P*max(x - a, 0)^2/2 + (hold ? 0 : (P*b^3/6 - R0*L^3/6)/L))/(E*I)" },
-    "X": { "args": ["x"], "expr": "x - L/2" }
+    "on": {
+      "args": ["i", "q"],
+      "expr": "smooth((i + 1)*beat - 0.1*sec, (i + 1)*beat + 0.1*sec, q)",
+      "about": "Share of bag i that the plank carries at the time q"
+    },
+    "spot": {
+      "args": ["i"],
+      "expr": "i%2 == 0 ? (i%8)/2 : 7 - (i%8 - 1)/2",
+      "about": "Place of bag i on the lower plank: from both ends to the middle, layer after layer"
+    },
+    "heap": { "args": ["j"], "expr": "sum(n, 0, 2, on((j < 4 ? 2*j : 15 - 2*j) + 8*n, min(t, brokeS)))", "about": "Bags on place j of the lower plank" },
+    "pos": { "args": ["x"], "expr": "max(x, 0*m1)" },
+    "one": {
+      "args": ["x", "s"],
+      "expr": "(L - s - c/2)/L*x - (pos(x - s)^2 - pos(x - s - c)^2)/(2*c)",
+      "about": "Bending moment at x for each newton in a bag that starts at s: the support force times its arm, less what the bag itself takes back"
+    },
+    "self": { "args": ["x"], "expr": "rho*g*wide*h*x*(L - x)/2", "about": "Bending moment of the plank's own weight" },
+    "bendP": { "args": ["x"], "expr": "self(x) + W*bagsP*one(x, a - c/2)", "about": "Bending moment in the upper plank" },
+    "bendS": { "args": ["x"], "expr": "self(x) + W*sum(j, 0, 7, heap(j)*one(x, j*c))", "about": "Bending moment in the lower plank" },
+    "raw": { "args": ["x", "s"], "expr": "(L - s - c/2)/L*x^3/6 - (pos(x - s)^4 - pos(x - s - c)^4)/(24*c)" },
+    "dip": { "args": ["x", "s"], "expr": "raw(x, s) - raw(L, s)*x/L", "about": "The moment of one bag added up twice, with both ends held" },
+    "dipSelf": { "args": ["x"], "expr": "rho*g*wide*h*(L*x^3/12 - x^4/24 - L^3*x/24)" },
+    "yP": { "args": ["x"], "expr": "(dipSelf(x) + W*bagsP*dip(x, a - c/2))/(E*shape)", "about": "Bend of the upper plank, up is positive" },
+    "yS": { "args": ["x"], "expr": "(dipSelf(x) + W*sum(j, 0, 7, heap(j)*dip(x, j*c)))/(E*shape)", "about": "Bend of the lower plank" },
+    "len": { "args": ["i"], "expr": "i == 0 ? xP : i == 1 ? L - xP : L/2", "about": "Length of a broken half" },
+    "tilt": {
+      "args": ["i"],
+      "expr": "min(-(i < 2 ? yP(xP) : yS(L/2))/len(i) + th[i], asin(min(1, high/len(i))))",
+      "about": "Slope of a broken half, until its end lies on the floor"
+    }
   },
-
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.75, "yaw": -22, "pitch": 16, "ground": -0.72 },
-  "nodes": {
-    "beam": { "type": "sweep", "path": { "over": { "x": [0, "L", 64] }, "at": ["X(x)", "big*y(x)"] }, "points": [["-wide/2", "-h/2"], ["wide/2", "-h/2"], ["wide/2", "tf - h/2"], ["tw/2", "tf - h/2"], ["tw/2", "h/2 - tf"], ["wide/2", "h/2 - tf"], ["wide/2", "h/2"], ["-wide/2", "h/2"], ["-wide/2", "h/2 - tf"], ["-tw/2", "h/2 - tf"], ["-tw/2", "tf - h/2"], ["-wide/2", "tf - h/2"]], "color": "-M(x)*py/I", "map": "signed", "range": [-90e6, 90e6], "key": ["Squeezed, 90 MPa or more", "Pulled, 90 MPa or more"], "about": "The beam. Orange steel is pulled, blue steel is squeezed. The grey layer in the middle is neither pulled nor squeezed." },
-    "still": { "type": "line", "points": [["X(0)", 0, 0], ["X(L)", 0, 0]], "dash": true, "tone": "muted", "about": "The beam without a load." },
-
-    "weight": { "type": "group", "at": ["X(a)", "big*y(a) + h/2", 0], "drag": { "param": "a", "along": "x", "handle": [0, 0.2, 0.13] } },
-    "hook": { "type": "extrude", "in": "weight", "rect": { "w": 0.24, "h": 0.03, "round": 0.006 }, "depth": 0.2, "at": [0, 0.017, 0], "material": "graphite" },
-    "mass": { "type": "cylinder", "in": "weight", "h": "tall", "r": 0.13, "at": [0, "0.034 + tall/2", 0], "material": "copper", "show": "P > 0", "about": "The load. It presses on one place only. It is drawn small: a real block of copper with this weight would be much bigger." },
-    "load": { "type": "arrow", "in": "weight", "at": [0, "tall + 0.05 + P*0.000006", 0], "vec": [0, "-P"], "len": 0.000006, "r": 0.018, "tone": "force" },
-    "loadT": { "type": "label", "in": "weight", "at": [0.06, "tall + 0.06 + P*0.000004", 0], "text": "$P$", "side": "right", "tone": "force", "show": "P > 0" },
-
-    "stands": { "type": "group", "show": "1 - hold" },
-    "wedges": { "type": "extrude", "in": "stands", "repeat": { "k": 2 }, "at": ["(k - 0.5)*L", "-h/2", 0], "points": [[0, 0], [0.1, -0.17], [-0.1, -0.17]], "depth": 0.22, "material": "graphite", "about": "Supports. The beam can turn on them, but it cannot go down." },
-    "plinths": { "type": "box", "in": "stands", "repeat": { "k": 2 }, "at": ["(k - 0.5)*L", "-h/2 - 0.17 - (0.45 - h/2)/2", 0], "size": [0.32, "0.45 - h/2", 0.34], "round": 0.012, "material": "aluminium" },
-    "wall": { "type": "box", "at": ["X(0) - 0.14", 0, 0], "size": [0.3, 1.24, 0.8], "round": 0.015, "material": "concrete", "show": "hold", "about": "The wall holds the end so firmly that it can neither move nor turn." },
-
-    "couple": { "type": "angle", "at": ["X(0) + 0.02", 0, 0.42], "from": "-1.9", "to": 1.9, "r": 0.3, "arrow": true, "tone": "moment", "show": "hold*(P > 0)", "label": "$M_A$", "about": "The wall also turns the beam back. Without this turning moment the beam would swing down." },
-    "pushA": { "type": "arrow", "at": ["X(0) + (hold ? 0.09 : 0)", "-h/2 - (hold ? 0.02 : 0)", 0.2], "head": true, "vec": [0, "R0"], "len": 0.000006, "r": 0.018, "tone": "reaction", "about": "The push of the left support." },
-    "pushB": { "type": "arrow", "at": ["X(L)", "-h/2", 0.2], "head": true, "vec": [0, "R1"], "len": 0.000006, "r": 0.018, "tone": "reaction", "about": "The push of the right support." },
-
-    "momentRibbon": { "type": "surface", "over": { "x": [0, "L", 80], "v": [0, 1, 1] }, "point": ["X(x)", "base + v*M(x)*tallM", -0.35], "tone": "moment", "opacity": 0.55, "about": "Bending moment along the beam. The band has a smaller scale for the beam in a wall. Where it is largest, the steel is pulled and squeezed most." },
-    "guide": { "type": "line", "points": [["X(peak)", "base + M(peak)*tallM", -0.35], ["X(peak)", "base", -0.35], ["X(peak)", "big*y(peak) + h/2", 0]], "tone": "moment", "dash": true, "show": "P > 0", "about": "The largest moment and the strongest colour are at the same place." },
-    "momentLine": { "type": "line", "curve": { "over": { "x": [0, "L", 160] }, "at": ["X(x)", "base + M(x)*tallM", -0.35] }, "tone": "moment", "width": 2.5 },
-    "momentZero": { "type": "line", "points": [["X(0)", "base", -0.35], ["X(L)", "base", -0.35]], "tone": "muted" },
-    "momentT": { "type": "label", "at": ["X(L) + 0.06", "base", -0.35], "text": "$M$", "side": "right", "tone": "moment" },
-    "scale": { "type": "label", "at": ["X(L/2)", -0.6, 0.12], "text": "bending drawn {big:2} times larger", "tone": "muted" },
-    "lowest": { "type": "line", "points": [["X(sag)", 0, 0.12], ["X(sag)", "big*ymax", 0.12]], "tone": "ink", "width": 2.5, "show": "guess != 1", "about": "The lowest point of the beam." },
-    "halfway": { "type": "line", "points": [["X(L/2)", 0.15, 0.12], ["X(L/2)", 0.27, 0.12]], "tone": "muted", "width": 2, "show": "guess > 0", "about": "The middle of the beam." },
-    "halfwayT": { "type": "label", "at": ["X(L/2)", 0.33, 0.12], "text": "middle", "side": "right", "tone": "muted", "show": "guess > 0" },
-    "lowestT": { "type": "label", "at": ["X(sag) + 0.03", "big*ymax - h/2 - 0.09", 0.12], "text": "{-ymax*1000:3|mm}", "tone": "ink", "show": "P > 0 && guess != 1" },
-    "tooMuch": { "type": "label", "at": ["X(L/2)", -0.76, 0.12], "text": "{smax/1000000:3|MPa}: real steel would stay bent", "tone": "warn", "show": "smax > yield", "about": "The model is elastic: it has no steel that yields." }
+  "states": {
+    "brokeP": { "init": 999, "rate": 0, "unit": "s", "about": "Moment when the upper plank broke" },
+    "brokeS": { "init": 999, "rate": 0, "unit": "s", "about": "Moment when the lower plank broke" },
+    "om": {
+      "count": 4,
+      "init": 0,
+      "unit": "rad/s",
+      "rate": "t > (i < 2 ? brokeP : brokeS) ? 1.5*g/len(i)*cos(th[i]) : 0*g/len(i)",
+      "about": "A loaded half that falls about its support"
+    },
+    "th": { "count": 4, "init": 0, "unit": "rad", "rate": "th[i] < 1.3 ? om[i] : 0*om[i]" }
   },
-
-  "plots": {
-    "shear": { "title": "Shear force", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "V(x)/1000", "tex": "V", "tone": "reaction", "fill": true, "unit": "kN" }], "now": "a" },
-    "moment": { "under": "shear", "title": "Bending moment", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "M(x)/1000", "tex": "M", "tone": "moment", "fill": true, "unit": "kN*m" }], "now": "a" }
-  },
-  "readouts": [
-    { "expr": "-ymax*1000", "label": "Largest deflection", "unit": "mm" },
-    { "expr": "smax/1000000", "label": "Largest stress", "tex": "\\sigma_{max}", "unit": "MPa" },
-    { "expr": "Mmax/1000", "label": "Largest bending moment", "tex": "M_{max}", "unit": "kN*m" }
+  "events": [
+    { "when": "useP - 1", "dir": "up", "set": { "brokeP": "t" }, "about": "The upper plank breaks" },
+    { "when": "useS - 1", "dir": "up", "set": { "brokeS": "t" }, "about": "The lower plank breaks" }
   ],
+  "time": {
+    "duration": 18
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.05,
+    "yaw": -20,
+    "pitch": 12
+  },
+  "nodes": {
+    "up": { "type": "group", "at": [0, 0, 0] },
+    "upfloor": {
+      "type": "line",
+      "in": "up",
+      "points": [["-L/2 - 0.35*m1", "-high - h/2", 0], ["L/2 + 0.35*m1", "-high - h/2", 0]],
+      "width": 2,
+      "tone": "muted",
+      "about": "The floor."
+    },
+    "upstand": {
+      "type": "box",
+      "in": "up",
+      "repeat": { "s": 2 },
+      "at": ["(s - 0.5)*(L + 0.06*m1)", "-h/2 - high/2", 0],
+      "size": [0.14, "high", 0.4],
+      "round": 0.01,
+      "material": "concrete",
+      "about": "Supports. The plank lies on them and can turn."
+    },
+    "upplank": {
+      "type": "sweep",
+      "in": "up",
+      "path": { "over": { "x": [0, "L", 48] }, "at": ["x - L/2", "yP(x)"] },
+      "rect": { "w": "wide", "h": "h" },
+      "color": "-bendP(x)*py/shape",
+      "map": "signed",
+      "range": ["-strong/2", "strong/2"],
+      "key": ["Squeezed", "Pulled"],
+      "show": "t <= brokeP",
+      "about": "The plank, at its true bend. Blue wood is squeezed, orange wood is pulled."
+    },
+    "uphalf0": {
+      "type": "extrude",
+      "in": "up",
+      "at": ["-L/2", 0, 0],
+      "rot": [0, 0, "-tilt(0)"],
+      "points": [
+        [0, "-h/2"],
+        ["(len(0) + 0.05*m1)", "-h/2"],
+        ["(len(0) - 0.06*m1)", "-h/6"],
+        ["(len(0) + 0.03*m1)", 0],
+        ["(len(0) - 0.08*m1)", "h/4"],
+        ["len(0)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeP",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "uphalf1": {
+      "type": "extrude",
+      "in": "up",
+      "at": ["L/2", 0, 0],
+      "rot": [0, 0, "tilt(1)"],
+      "points": [
+        [0, "-h/2"],
+        ["-(len(1) + 0.05*m1)", "-h/2"],
+        ["-(len(1) - 0.06*m1)", "-h/6"],
+        ["-(len(1) + 0.03*m1)", 0],
+        ["-(len(1) - 0.08*m1)", "h/4"],
+        ["-len(1)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeP",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "low": { "type": "group", "at": [0, -1.75, 0] },
+    "lowfloor": {
+      "type": "line",
+      "in": "low",
+      "points": [["-L/2 - 0.35*m1", "-high - h/2", 0], ["L/2 + 0.35*m1", "-high - h/2", 0]],
+      "width": 2,
+      "tone": "muted",
+      "about": "The floor."
+    },
+    "lowstand": {
+      "type": "box",
+      "in": "low",
+      "repeat": { "s": 2 },
+      "at": ["(s - 0.5)*(L + 0.06*m1)", "-h/2 - high/2", 0],
+      "size": [0.14, "high", 0.4],
+      "round": 0.01,
+      "material": "concrete",
+      "about": "Supports. The plank lies on them and can turn."
+    },
+    "lowplank": {
+      "type": "sweep",
+      "in": "low",
+      "path": { "over": { "x": [0, "L", 48] }, "at": ["x - L/2", "yS(x)"] },
+      "rect": { "w": "wide", "h": "h" },
+      "color": "-bendS(x)*py/shape",
+      "map": "signed",
+      "range": ["-strong/2", "strong/2"],
+      "key": ["Squeezed", "Pulled"],
+      "show": "t <= brokeS",
+      "about": "The plank, at its true bend. Blue wood is squeezed, orange wood is pulled."
+    },
+    "lowhalf0": {
+      "type": "extrude",
+      "in": "low",
+      "at": ["-L/2", 0, 0],
+      "rot": [0, 0, "-tilt(2)"],
+      "points": [
+        [0, "-h/2"],
+        ["(len(2) + 0.05*m1)", "-h/2"],
+        ["(len(2) - 0.06*m1)", "-h/6"],
+        ["(len(2) + 0.03*m1)", 0],
+        ["(len(2) - 0.08*m1)", "h/4"],
+        ["len(2)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeS",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "lowhalf1": {
+      "type": "extrude",
+      "in": "low",
+      "at": ["L/2", 0, 0],
+      "rot": [0, 0, "tilt(3)"],
+      "points": [
+        [0, "-h/2"],
+        ["-(len(3) + 0.05*m1)", "-h/2"],
+        ["-(len(3) - 0.06*m1)", "-h/6"],
+        ["-(len(3) + 0.03*m1)", 0],
+        ["-(len(3) - 0.08*m1)", "h/4"],
+        ["-len(3)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeS",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "pile": {
+      "type": "box",
+      "in": "up",
+      "repeat": { "i": 24 },
+      "let": { "due": "(i + 1)*beat", "way": "max(0, (due - t)/(0.55*sec))" },
+      "at": ["a - L/2", "max(yP(a) - (t > brokeP ? g*(t - brokeP)^2/2 : 0*m1), -high) + h/2 + 0.04*m1 + 0.08*i*m1 + 0.5*way*m1", 0],
+      "size": [0.48, 0.076, 0.38],
+      "round": 0.03,
+      "tone": "sack",
+      "show": "due > brokeP + 0.1*sec ? 0 : clamp(3*(1 - way), 0, 1)",
+      "about": "Bags of sand, 25 kg each, set down gently one after the other."
+    },
+    "layer": {
+      "type": "box",
+      "in": "low",
+      "repeat": { "i": 24 },
+      "let": {
+        "due": "(i + 1)*beat",
+        "way": "max(0, (due - t)/(0.55*sec))",
+        "x": "(spot(i) + 0.5)*c",
+        "side": "x > L/2 ? 1 : 0",
+        "r": "side > 0.5 ? L - x : x",
+        "up": "h/2 + 0.04*m1 + 0.08*floor(i/8)*m1",
+        "turn": "t > brokeS ? tilt(2 + side) : 0"
+      },
+      "at": ["t > brokeS ? (2*side - 1)*(L/2 - r*cos(turn) - up*sin(turn)) : x - L/2", "(t > brokeS ? up*cos(turn) - r*sin(turn) : yS(x) + up) + 0.5*way*m1", 0],
+      "rot": [0, 0, "t > brokeS ? (2*side - 1)*turn : atan((yS(x + 0.1*m1) - yS(x - 0.1*m1))/(0.2*m1))"],
+      "size": [0.48, 0.076, 0.38],
+      "round": 0.03,
+      "tone": "sack",
+      "show": "due > brokeS + 0.1*sec ? 0 : clamp(3*(1 - way), 0, 1)",
+      "about": "The same bags, spread over the whole plank."
+    },
+    "upname": { "type": "label", "in": "up", "at": [1.45, 1.15, 0], "text": "In one pile: {countP:1} bags", "labelSize": 1.15, "tone": "ink" },
+    "upsnap": { "type": "label", "in": "up", "at": [1.45, 0.85, 0], "text": "broken", "tone": "warn", "show": "t > brokeP" },
+    "lowname": { "type": "label", "in": "low", "at": [0, 0.72, 0], "text": "Spread out: {countS:1} bags", "labelSize": 1.15, "tone": "ink" },
+    "lowsnap": { "type": "label", "in": "low", "at": [0, -0.75, 0], "text": "broken", "tone": "warn", "show": "t > brokeS" }
+  },
+  "legend": [],
+  "readouts": ["useP", "useS", "most"],
+  "plots": {
+    "bend": {
+      "title": "Bending moment along each plank",
+      "over": { "x": [0, "L"] },
+      "xLabel": "Along the plank",
+      "xUnit": "m",
+      "yLabel": "Share of what breaks it",
+      "yUnit": "%",
+      "range": [0, 110],
+      "high": 170,
+      "y": [
+        { "expr": "100*bendP(x)/most", "label": "In one pile", "tone": "accent", "fill": true },
+        { "expr": "100*bendS(x)/most", "label": "Spread out", "tone": "cold", "fill": true },
+        { "expr": "100", "label": "Breaks", "tone": "warn", "dash": true, "mark": false }
+      ]
+    }
+  },
   "equations": {
-    "curve": { "tex": "\\sym{E}\\,\\sym{I}\\,\\frac{d^2w}{dx^2} = M(x)", "about": "$w$ is how far the beam moves up or down. The moment sets how sharply it curves at each place." },
-    "stress": { "tex": "\\sigma = -\\frac{M\\,y}{\\sym{I}}, \\quad \\sym{I} = \\int y^2\\,dA", "about": "$y$ is the height above the middle layer. Stress grows with it, and a taller beam has much more $I$." }
+    "arm": {
+      "tex": "M_{pile} = \\frac{n W \\sym{L}}{4}, \\quad M_{spread} = \\frac{n W \\sym{L}}{8}",
+      "about": "Largest bending moment of n bags of weight W, if the pile were a single point. Half the arm gives half the moment."
+    },
+    "stress": {
+      "tex": "\\sigma = \\frac{6 M}{b\\,\\sym{h}^2}",
+      "about": "Stress at the top and the bottom of a plank of width b. The thickness counts twice."
+    }
   },
   "story": [
-    { "id": "load", "title": "One load, two supports", "say": "The [copper weight](mass) presses the beam down with {P/1000:3|kN}. That is the weight of about {P/9810:2} tonnes. The [left](pushA) and the [right](pushB) support push back with {R0/1000:3|kN} and {R1/1000:3|kN}. The support closer to the load carries more. The real beam bends too little to see, so the bending is drawn {big:2} times larger.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 60, "guess": 0}, "focus": ["beam", "mass", "hook", "load", "loadT", "pushA", "pushB", "wedges", "plinths", "scale"], "view": { "mode": "3d"}, "show": []},
-    { "id": "fibres", "title": "Pulled below, squeezed above", "say": "The beam bends, so its lower edge gets longer. The steel there is pulled (orange). The upper edge gets shorter, and the steel there is squeezed (blue). Between them lies a layer that keeps its length. There the steel is neither pulled nor squeezed (grey).", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 60}, "focus": ["beam"], "view": { "mode": "3d", "at": "weight", "zoom": 2.4}, "show": []},
-    { "id": "moment", "title": "The beam works hardest under the load", "say": "At any cut along the beam, the forces on one side try to bend it like a lever. That turning action is called the bending moment. The [band above the beam](momentRibbon) shows how large it is at each place. It peaks at the load, and the [thin line](guide) shows that the colour of the beam is strongest there too.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 60}, "focus": ["beam", "momentRibbon", "momentLine", "momentZero", "momentT", "guide", "mass", "hook"], "view": { "mode": "2d"}, "show": []},
-    { "id": "sag", "title": "The deepest sag is not under the load", "ask": { "question": "The [weight](mass) moves from here to a place near the right support. Where is the beam lowest then?", "options": [{ "text": "Under the load", "reply": "The load presses there, so this sounds right. But close to a support the beam can hardly go down. The [lowest point](lowest) is far to the left of the load."}, { "text": "Close to the middle", "right": true, "reply": "Near a support the beam cannot go down much. In the middle it is far from both supports, so it sinks most near there."}, { "text": "Halfway between the middle and the load", "reply": "This is a fair compromise, but the supports matter more than you think. The [lowest point](lowest) moves only a little away from the [middle](halfway)."}], "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.2, "zoom": 90, "guess": 1}}, "say": "The load stands far to the right, but the beam is lowest at the [short line](lowest), close to the middle. It has gone down by {-ymax*1000:3|mm} there. The colour is still strongest under the load. So a beam can sag most in one place and be stressed most in another.", "set": { "hold": 0, "a": 2.5, "P": 40000, "h": 0.2, "zoom": 90, "guess": 2}, "focus": ["beam", "mass", "hook", "load", "loadT", "lowest", "lowestT", "halfway", "halfwayT", "still", "wedges", "plinths"], "view": { "mode": "2d"}, "show": []},
-    { "id": "tall", "title": "A taller beam is much stiffer", "say": "The load is back at its first place, and the beam is now {h*100:2|cm} tall instead of {20:2|cm}. It goes down by only {-ymax*1000:3|mm}. The lower beam went down by {-ymax*1000*I/shape(0.2):3|mm}. Steel far from the grey layer resists bending best, and in a taller beam the top and bottom are further away from that layer. Change the height and watch the beam.", "set": { "hold": 0, "a": 1.3, "P": 40000, "h": 0.3, "zoom": 60, "guess": 0}, "view": { "mode": "2d"}, "focus": ["beam", "mass", "hook", "load", "loadT", "lowest", "lowestT", "still", "wedges", "plinths", "scale"], "show": ["h"]},
-    { "id": "wall", "title": "Held at one end only", "ask": { "question": "This [beam](beam) is fixed in a [wall](wall) and has no other support. We put the load near the free end. Where does the steel work hardest?", "options": [{ "text": "Under the load", "reply": "With two supports it was like that. But here nothing holds the free end, so the steel beyond the load is not bent at all. The colour is strongest at the wall."}, { "text": "At the wall", "right": true, "reply": "The further from the load, the longer the lever. At the wall the lever is longest, so the steel there works hardest."}, { "text": "It is the same everywhere", "reply": "The load is the same for the whole beam, but its lever is not. Close to the load the beam is almost grey, and at the wall the colour is strong."}], "set": { "hold": 1, "a": 2.4, "P": 0, "h": 0.2, "zoom": 60, "guess": 0}}, "say": "The colour is strongest at the wall, far away from the load. The load is far out, so it tries to turn the beam down like a long lever. The wall must push up and also [turn the beam back](couple); the curved arrow $M_A$ is that wall moment ({abs(M0)/1000:3|kN*m}). Now the top of the beam is pulled and the bottom is squeezed.", "set": { "hold": 1, "a": 2.4, "P": 40000, "h": 0.2, "zoom": 60, "guess": 0}, "view": { "mode": "2d"}, "focus": ["beam", "mass", "hook", "load", "loadT", "couple", "pushA", "wall", "still", "momentRibbon", "momentLine", "momentZero", "momentT"], "show": []}
+    {
+      "id": "load",
+      "title": "The same bags on two planks",
+      "ask": {
+        "question": "Bags of sand are put on two equal planks, one at a time. On the upper plank they all go on one pile in the middle. It will break at the 12th bag. On the lower plank they are spread out. How many bags does it take?",
+        "set": { "a": 2, "h": 0.04 },
+        "options": [
+          {
+            "text": "Also 12, the weight is the same",
+            "reply": "The supports do feel the same weight. But what breaks wood is how hard it is bent."
+          },
+          { "text": "Two or three more", "reply": "It is much more than that. Count the bags." },
+          { "text": "About twice as many", "right": true, "reply": "Spread out, the same bags bend the plank only half as hard." }
+        ]
+      },
+      "say": "The pile broke its plank with bag {countP:1}. The other plank held until bag {countS:1}, which is {countS*bag/(1000*1):2|t}. Both are the same wood. So weight alone does not tell you if a plank holds. It matters where the weight lies.",
+      "set": { "a": 2, "h": 0.04 },
+      "at": 0,
+      "until": 18,
+      "play": true,
+      "show": []
+    },
+    {
+      "id": "why",
+      "title": "It breaks where it bends most",
+      "say": "Look at the wood in the middle. The lower side is pulled (orange) and the upper side is squeezed (blue). With {countP:1} bags the pile has used up {100*useP:2|%} of the strength, the spread bags only {100*useS:2|%}. Each support pushes up with half the weight and bends the plank like a lever. Spread bags sit on that lever and push half of the turning back.",
+      "set": { "a": 2, "h": 0.04 },
+      "at": 0,
+      "until": 8.1,
+      "play": true,
+      "view": { "at": "upplank", "zoom": 1.6 },
+      "show": ["bend", "arm"]
+    },
+    {
+      "id": "where",
+      "title": "The pile can win",
+      "say": "Now the pile stands {a:2} from the left support. All {countP:1} bags lie on it and it holds, while the spread load has broken its plank. Close to a support the lever is short. Move the pile and find where it starts to break the plank.",
+      "set": { "a": 0.5, "h": 0.04 },
+      "at": 0,
+      "until": 18,
+      "play": true,
+      "show": ["bend", "a"]
+    },
+    {
+      "id": "thick",
+      "title": "A little more wood",
+      "say": "The pile is back in the middle, and both planks are {1000*h/m1:2|mm} thick instead of 40 mm. That is a quarter more wood, but it takes {countP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
+      "set": { "a": 2, "h": 0.05 },
+      "at": 0,
+      "until": 18,
+      "play": true,
+      "show": ["stress", "h"]
+    }
   ],
   "checks": [
-    { "about": "The supports carry the load", "expr": "R0 + R1", "equals": "P" },
-    { "about": "The moments about the left end balance", "expr": "R1*L - M0", "equals": "P*a" },
-    { "about": "The curve of the beam follows from the moment", "expr": "slope(L) - slope(0)", "equals": "integral(x, 0, L, M(x))/(E*I)", "scale": "P*L^2/(E*I)", "tol": 0.001 },
-    { "about": "The deflection follows from the slope", "expr": "y(L) - y(0)", "equals": "integral(x, 0, L, slope(x))", "scale": "P*L^3/(E*I)", "tol": 0.001 },
-    { "about": "The beam rests on its supports", "with": { "hold": 0 }, "expr": "y(L)", "equals": "0*L", "scale": "P*L^3/(48*E*I)" },
-    { "about": "It is lowest where the picture says", "with": { "hold": 0 }, "expr": "slope(sag)", "equals": 0, "scale": "P*L^2/(16*E*I)" },
-    { "about": "In the story the steel stays elastic, as the model takes it to be", "expr": "smax < yield", "with": { "hold": 1, "a": 2.4, "P": 40000, "h": 0.2 } }
+    {
+      "about": "The bend curves as the moment says: added up twice, it gives the sag.",
+      "expr": "yP(L/2)*E*shape",
+      "equals": "-(integral(x, 0, L/2, x*bendP(x)) + integral(x, L/2, L, (L - x)*bendP(x)))/2",
+      "at": 8,
+      "tol": 0.001
+    },
+    {
+      "about": "The same for the spread bags.",
+      "expr": "yS(L/2)*E*shape",
+      "equals": "-(integral(x, 0, L/2, x*bendS(x)) + integral(x, L/2, L, (L - x)*bendS(x)))/2",
+      "at": 8,
+      "tol": 0.001
+    },
+    {
+      "about": "Both planks touch their supports.",
+      "expr": "abs(yP(L)) + abs(yS(L)) + abs(yP(0*m1)) + abs(yS(0*m1))",
+      "equals": "0*m1",
+      "scale": "m1",
+      "at": 8
+    },
+    {
+      "about": "Two full layers bend the plank as an even load does: wL²/8.",
+      "expr": "bendS(L/2) - self(L/2)",
+      "equals": "16*W*L/8",
+      "at": 11.5,
+      "with": { "h": 0.055 },
+      "tol": 0.001
+    },
+    {
+      "about": "No other place of the upper plank bends harder than where it breaks.",
+      "expr": "bendP(xP) >= 0.998*max(max(bendP(xP - 0.05*m1), bendP(xP + 0.05*m1)), max(bendP(xP - 0.3*m1), bendP(xP + 0.3*m1)))",
+      "equals": 1,
+      "at": 8
+    },
+    {
+      "about": "Nor of the lower plank.",
+      "expr": "bendS(L/2) >= 0.98*max(max(bendS(L/2 - 0.1*m1), bendS(L/2 + 0.1*m1)), max(bendS(L/2 - 0.4*m1), bendS(L/2 + 0.4*m1)))",
+      "equals": 1,
+      "at": 14
+    },
+    { "about": "The pile breaks the plank at bag 12.", "expr": "round(bagsP + 0.49)", "equals": 12, "at": 18, "with": { "a": 2, "h": 0.04 } },
+    { "about": "The spread bags break it at bag 23.", "expr": "round(bagsS + 0.49)", "equals": 23, "at": 18, "with": { "h": 0.04 } },
+    {
+      "about": "Close to the support the pile never breaks it.",
+      "expr": "useP < 1 && bagsP > 23.9",
+      "equals": 1,
+      "at": 18,
+      "with": { "a": 0.5, "h": 0.04 }
+    }
   ]
 }

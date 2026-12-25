@@ -1,70 +1,91 @@
 {
-  "$schema": "../../packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "confined-artesian-theis",
-  "title": "What happens in a deep aquifer when a well pumps?",
-  "about": "A well takes water from sand between two tight layers. Two pipes show the water pressure at different distances, so that you can see where the pressure changes, how fast, and where the pumped water comes from. In the picture heights are drawn about nine times larger than distances, and the pipes are far too wide.",
-  "topics": ["groundwater", "wells", "confined aquifer", "Theis equation", "storage"],
+  "title": "Can your neighbour's pump dry up your well?",
+  "about": "A farm starts a strong pump in a deep layer of sand. A neighbour hundreds of metres away takes water from the same sand through a short pipe. The pressure in the sand falls as Theis calculated it, and the water in the sand moves at its true speed. Heights are drawn about 19 times larger than distances, and the wells are far too wide.",
+  "topics": ["groundwater", "wells", "confined aquifer", "Theis equation"],
+  "maps": {
+    "home": ["#c8321e", "#b05a8a", "#2467c8"],
+    "wet": ["#dfeaf5", "#a9cdea"]
+  },
   "params": {
-    "Q": { "value": 80, "min": 0, "max": 120, "step": 5, "label": "Pumping rate", "tex": "Q", "unit": "m^3/h" },
+    "Q": { "value": 80, "min": 20, "max": 100, "step": 10, "hidden": true, "label": "The farm pumps", "tex": "Q", "unit": "m^3/h" },
+    "far": { "value": 240, "min": 80, "max": 320, "step": 20, "hidden": true, "label": "Distance to the neighbour", "tex": "r", "unit": "m" },
     "T": {
       "value": 12,
-      "min": 9,
+      "min": 12,
       "max": 40,
-      "step": 1,
-      "label": "Transmissivity",
+      "step": 4,
+      "hidden": true,
+      "label": "How easily the sand lets water through",
       "tex": "T",
       "unit": "m^2/h",
-      "about": "How easily the whole layer lets water through: its conductivity times its thickness"
+      "about": "Transmissivity: the conductivity of the sand times its thickness"
     },
     "S": {
-      "value": 0.001,
-      "min": 0.0002,
-      "max": 0.005,
-      "step": 0.0002,
-      "label": "Storativity",
-      "tex": "S",
+      "value": 0.0004,
       "unit": "1",
-      "about": "Water that a column of the layer gives per area when its water level drops by one metre, in metres"
+      "hidden": true,
+      "tex": "S",
+      "about": "Storativity: water that a column of the layer gives per area when its water level drops by one metre, in metres"
     },
-    "rw": { "value": 0.2, "unit": "m", "hidden": true, "about": "Radius of the well" },
-    "r1": { "value": 60, "unit": "m", "hidden": true, "about": "Distance of the near pipe" },
-    "r2": { "value": 240, "unit": "m", "hidden": true, "about": "Distance of the far pipe" },
-    "top": { "value": 24, "unit": "m", "hidden": true, "about": "Depth of the top of the sand" },
-    "bs": { "value": 12, "unit": "m", "hidden": true, "about": "Thickness of the sand" },
-    "h0": { "value": 3, "unit": "m", "hidden": true, "about": "Depth of the water level in the pipes before pumping" },
-    "por": { "value": 0.3, "unit": "1", "hidden": true, "about": "Porosity: share of the sand that is gaps. A usual value for sand" },
+    "hang": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true,
+      "label": "The neighbour's pipe reaches below the water",
+      "about": "Depth of its end below the water level before pumping"
+    },
+    "rw": { "value": 0.2, "unit": "m", "hidden": true, "about": "Radius of the farm's well" },
+    "top": { "value": 15, "unit": "m", "hidden": true, "about": "Depth of the top of the sand" },
+    "bs": { "value": 8, "unit": "m", "hidden": true, "about": "Thickness of the sand" },
+    "h0": { "value": 2, "unit": "m", "hidden": true, "about": "Depth of the water level before pumping" },
+    "por": { "value": 0.3, "unit": "1", "hidden": true, "about": "Share of the sand that is gaps" },
     "sx": { "value": 0.016, "unit": "1/m", "hidden": true, "about": "Scene units for one metre along the ground" },
-    "sy": { "value": 0.15, "unit": "1/m", "hidden": true, "about": "Scene units for one metre of height" },
-    "flowOn": { "value": 0, "hidden": true, "about": "Shows marks in the water of the sand" },
-    "t1": { "value": 1, "unit": "h", "hidden": true, "about": "One hour, to compare with" },
-    "dr": { "value": 12, "unit": "m", "hidden": true, "about": "Distance between two marks at the start" }
+    "sy": { "value": 0.3, "unit": "1/m", "hidden": true, "about": "Scene units for one metre of height" },
+    "m1": { "value": 1, "unit": "m", "hidden": true, "about": "One metre" },
+    "near": { "value": 0, "hidden": true, "about": "1 marks how far the farm's water came" },
+    "hr": { "value": 1, "unit": "h", "hidden": true, "about": "One hour" }
   },
   "vars": {
-    "sw": { "expr": "s(rw, t)", "unit": "m", "label": "Drop in the well", "tex": "s_w" },
-    "s1": { "expr": "s(r1, t)", "unit": "m", "label": "Drop at 60 m", "tex": "s_1" },
-    "s2": { "expr": "s(r2, t)", "unit": "m", "label": "Drop at 240 m", "tex": "s_2" },
+    "sw": { "expr": "s(rw, t)", "unit": "m", "label": "Drop in the farm's well" },
+    "sn": { "expr": "s(far, t)", "unit": "m", "label": "Drop at the neighbour", "tex": "s" },
     "V": { "expr": "Q*t", "unit": "m^3", "label": "Water pumped", "tex": "V" },
-    "give": { "expr": "S*sw", "unit": "m", "label": "Given per area beside the well" },
-    "full": { "expr": "por*bs", "unit": "m", "label": "Water in the gaps per area" },
-    "dec": { "expr": "ln(10)*Q/(4*pi*T)", "unit": "m", "label": "Drop for ten times the time" },
-    "over": { "expr": "top - h0 - sw", "unit": "m", "label": "Water level above the sand" },
-    "taken": { "expr": "sqrt(V/(pi*bs*por))", "unit": "m", "label": "Water from this ring has reached the well" }
+    "taken": { "expr": "sqrt(V/(pi*bs*por))", "unit": "m", "label": "The farm's water came from within" },
+    "runs": { "expr": "sn < hang ? 1 : 0", "about": "1 while the neighbour's pipe reaches the water" },
+    "xn": { "expr": "sx*far" }
   },
   "fns": {
     "uu": { "args": ["r", "q"], "expr": "r^2*S/(4*T*q)" },
-    "s": { "args": ["r", "q"], "expr": "q > 0 ? Q/(4*pi*T)*expint(uu(r, q)) : 0", "about": "Drop of the water level at the distance r after the time q, by Theis. expint is the well function" },
-    "jacob": {
+    "s": {
       "args": ["r", "q"],
-      "expr": "Q/(4*pi*T)*(-0.5772156649 - ln(uu(r, q)))",
-      "about": "Cooper and Jacob: the straight line that Theis comes to when u is small"
+      "expr": "q > 0 ? Q/(4*pi*T)*expint(uu(r, q)) : 0",
+      "about": "Drop of the water level at the distance r after the time q, by Theis. expint is the well function"
     },
-    "Y": { "args": ["x"], "expr": "-sy*(h0 + s(max(abs(x)/sx, rw), t))", "about": "Water level in the scene" },
-    "through": { "args": ["r", "q"], "expr": "q > 0 ? Q*(q*exp(-uu(r, q)) - r^2*S/(4*T)*expint(uu(r, q))) : 0", "about": "Water that has passed the distance r on its way to the well after the time q: the flow of Theis, Q exp(-u), added up over time" },
-    "place": { "args": ["r", "q"], "expr": "sqrt(max(0, r^2 - through(r, q)/(pi*bs*por)))", "about": "Where the water is now that was at the distance r at the start" }
+    "through": {
+      "args": ["r", "q"],
+      "expr": "q > 0 ? Q*(q*exp(-uu(r, q)) - r^2*S/(4*T)*expint(uu(r, q))) : 0",
+      "about": "Water that has passed the distance r on its way to the farm: the flow of Theis, Q exp(-u), added up over time"
+    },
+    "place": {
+      "args": ["r", "q"],
+      "expr": "sqrt(max(0, r^2 - through(r, q)/(pi*bs*por)))",
+      "about": "Where the water is now that was at the distance r at the start"
+    }
   },
-  "time": { "duration": 24, "rate": 3, "unit": "h", "loop": false },
-  "view": { "mode": "2d", "modes": ["2d"] },
+  "time": {
+    "duration": 24,
+    "rate": 2,
+    "unit": "h",
+    "label": "Time since the pump started"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.35,
+    "phone": 1.1
+  },
   "nodes": {
     "clay": {
       "type": "stratum",
@@ -87,10 +108,9 @@
       "map": "wet",
       "range": [0, 1],
       "label": "Sand full of water",
-      "about": "The aquifer. All gaps between the grains are full of water."
+      "about": "All gaps between the grains are full of water, and stay full. The water is under pressure, so it rises in a pipe."
     },
-    "rock": { "type": "stratum", "kind": "rock", "under": "sand", "thick": 0.7, "side": "left", "label": "Tight rock" },
-    "move": { "type": "sphere", "repeat": { "i": 24, "j": 2, "k": 3 }, "let": { "now": "place((i + 1)*dr, t)" }, "at": ["(2*j - 1)*sx*now", "-sy*(top + bs*(k + 0.8)/4)", 1.05], "r": 0.045, "tone": "cold", "show": "flowOn*(now > 0)", "about": "Marks that move with the water in the sand, at their true speed. They stood in even steps of 12 m. The pressure drops hundreds of metres away, but the water itself creeps." },
+    "rock": { "type": "stratum", "kind": "rock", "under": "sand", "thick": 0.5, "side": "left", "about": "Tight rock." },
     "before": {
       "type": "water",
       "kind": "pressure",
@@ -99,162 +119,268 @@
       "dash": true,
       "tone": "ink",
       "line": 1.5,
-      "about": "Water level in the pipes before pumping."
+      "about": "Water level in every pipe before the pump started."
     },
     "cone": {
       "type": "water",
       "kind": "pressure",
       "across": "sand",
-      "level": "Y(x)",
-      "label": "Pressure level",
-      "mark": -4.2,
-      "side": "bottom",
-      "about": "Pressure level: how high the water would stand in a pipe at that place."
+      "level": "-sy*(h0 + s(max(abs(x)/sx, rw), t))",
+      "about": "How high the water would stand in a pipe at that place. It shows the pressure in the sand."
     },
-    "well": { "type": "well", "from": "clay", "to": "sand", "into": 0.9, "open": "0.8*sy*bs", "r": 0.13, "reads": "cone", "flow": "0.00375*V", "on": "Q", "side": "left", "label": "Well" },
-    "p1": {
-      "type": "piezometer",
-      "x": "sx*r1",
+    "drop": {
+      "type": "sphere",
+      "repeat": { "i": 44, "j": 2, "k": 5 },
+      "let": { "r0": "(i + 0.3 + 0.7*rand(i + 50*k, j + 1))*8*m1", "now": "place(r0, t)" },
+      "at": ["(2*j - 1)*sx*now", "-sy*(top + bs*(k + 0.25 + 0.7*rand(i + 50*k, j + 3))/5.2)", 1.05],
+      "r": 0.035,
+      "color": "r0",
+      "map": "home",
+      "range": ["8*m1", "50*m1"],
+      "key": ["Started near the farm", "50 m away or more"],
+      "show": "now > 0 && sx*now < 5.9",
+      "about": "Drops in the sand, at their true speed. Most of them hardly move."
+    },
+    "edge": {
+      "type": "line",
+      "repeat": { "j": 2 },
+      "points": [["(2*j - 1)*sx*taken", "-sy*top", 1.2], ["(2*j - 1)*sx*taken", "-sy*(top + bs)", 1.2]],
+      "dash": true,
+      "width": 2.5,
+      "tone": "ink",
+      "show": "near",
+      "about": "The water that the farm has pumped so far filled the sand up to here."
+    },
+    "edgename": {
+      "type": "label",
+      "at": ["sx*taken + 0.05", "-sy*top + 0.25", 1.2],
+      "side": "right",
+      "text": "{taken:2}",
+      "tone": "ink",
+      "show": "near*(t > 0.5*hr)"
+    },
+    "well": {
+      "type": "well",
+      "from": "clay",
       "to": "sand",
-      "into": 0.33,
+      "into": 0.9,
+      "open": "0.8*sy*bs",
+      "r": 0.14,
       "reads": "cone",
-      "label": "60 m",
-      "about": "Pipe that is open at the bottom. The water in it stands as high as the pressure in the sand lifts it."
+      "flow": "0.006*V",
+      "on": "Q",
+      "about": "The farm's well. Its pump takes the water up."
     },
-    "p2": { "type": "piezometer", "x": "sx*r2", "to": "sand", "into": 0.33, "reads": "cone", "label": "Pipe at 240 m" }
+    "farm": { "type": "label", "at": [0, 1.7, 1.2], "text": "Farm", "labelSize": 1.1, "tone": "ink" },
+    "spout": {
+      "type": "line",
+      "points": [[0, 0.15, 1], [0, 0.95, 1], [-0.85, 0.95, 1]],
+      "width": 7,
+      "tone": "ink",
+      "about": "Pipe from the pump to the basin."
+    },
+    "basin": {
+      "type": "line",
+      "points": [[-2.7, 0.75, 1], [-2.7, 0.02, 1], [-0.55, 0.02, 1], [-0.55, 0.75, 1]],
+      "width": 4,
+      "tone": "ink",
+      "about": "The farm's basin."
+    },
+    "pool": {
+      "type": "box",
+      "at": [-1.625, "0.02 + 0.7*V/(2400*m1^3)/2", 0.95],
+      "size": [2.1, "0.001 + 0.7*V/(2400*m1^3)", 0.1],
+      "round": 0.001,
+      "tone": "cold",
+      "about": "Water pumped so far. A full basin holds 2400 m³."
+    },
+    "jet": {
+      "type": "sphere",
+      "repeat": { "i": 9 },
+      "let": { "f": "fract(i/9 + 2.5*t/hr)" },
+      "at": ["-0.87 - 0.12*f", "0.93 - 0.85*f^2", 1],
+      "r": 0.06,
+      "tone": "cold",
+      "show": "t > 0.01*hr && 0.93 - 0.85*f^2 > 0.05 + 0.7*V/(2400*m1^3) ? 1 : 0",
+      "about": "Water from the farm's pump."
+    },
+    "hole": {
+      "type": "piezometer",
+      "x": "xn",
+      "to": "sand",
+      "into": 0.4,
+      "reads": "cone",
+      "r": 0.17,
+      "height": 0.1,
+      "about": "The neighbour's well. The water in it stands as high as the pressure in the sand lifts it."
+    },
+    "suck": {
+      "type": "line",
+      "points": [["xn", "-sy*(h0 + hang)", 1.3], ["xn", 0.62, 1.3], ["xn + 0.5", 0.62, 1.3], ["xn + 0.5", 0.5, 1.3]],
+      "width": 5,
+      "tone": "hot",
+      "about": "The neighbour's pipe. It ends 1 m below the old water level. When the water drops below its end, it sucks air."
+    },
+    "tip": { "type": "sphere", "at": ["xn", "-sy*(h0 + hang)", 1.35], "r": 0.075, "tone": "hot", "about": "End of the neighbour's pipe." },
+    "tap": {
+      "type": "sphere",
+      "repeat": { "i": 5 },
+      "let": { "f": "fract(i/5 + 2*t/hr)" },
+      "at": ["xn + 0.5", "0.48 - 0.44*f^2", 1.3],
+      "r": 0.05,
+      "tone": "cold",
+      "show": "runs",
+      "about": "The neighbour's water. The well takes so little that the model leaves it out."
+    },
+    "bucket": {
+      "type": "line",
+      "points": [["xn + 0.3", 0.27, 1.3], ["xn + 0.36", 0.02, 1.3], ["xn + 0.64", 0.02, 1.3], ["xn + 0.7", 0.27, 1.3]],
+      "width": 3,
+      "tone": "ink",
+      "about": "The neighbour's bucket."
+    },
+    "home": { "type": "label", "at": ["xn", 1.7, 1.2], "text": "Neighbour, {far:3}", "labelSize": 1.1, "tone": "ink" },
+    "dry": { "type": "label", "at": ["xn + 0.2", 1, 1.2], "text": "no water", "tone": "warn", "show": "1 - runs" }
   },
-  "maps": { "wet": ["#dfeaf5", "#8fbfe6"] },
+  "legend": [],
+  "readouts": ["sn", "sw", "V", "taken"],
   "plots": {
+    "fall": {
+      "title": "Water level in the neighbour's well",
+      "yLabel": "Against the start",
+      "yUnit": "m",
+      "range": [-3, 0],
+      "y": [
+        { "expr": "-s(far, t)", "label": "Water", "tone": "cold" },
+        { "expr": "-hang", "label": "End of the pipe", "tone": "hot", "dash": true, "mark": false }
+      ]
+    },
     "dist": {
-      "title": "Drop of the water level",
-      "over": { "r": [1, 500] },
-      "xLabel": "Distance from the well",
+      "title": "Drop of the level at each distance",
+      "over": { "r": [1, 400] },
+      "now": "far",
+      "xLabel": "Distance from the farm",
       "xUnit": "m",
       "yLabel": "Drop",
       "yUnit": "m",
+      "range": [0, 8],
       "y": [
-        { "expr": "s(r, t)", "label": "Now", "tone": "accent" },
-        { "expr": "s(r, t1)", "label": "After 1 h", "tone": "muted", "dash": true, "mark": false }
-      ]
-    },
-    "line": {
-      "title": "Drop at 60 m",
-      "over": { "q": [0.01, 24] },
-      "log": "x",
-      "now": "t",
-      "xLabel": "Time",
-      "xUnit": "h",
-      "yLabel": "Drop",
-      "yUnit": "m",
-      "y": [
-        { "expr": "s(r1, q)", "label": "Theis", "tone": "accent" },
-        { "expr": "q > 0.08 ? jacob(r1, q) : none", "label": "Cooper-Jacob", "tone": "field", "dash": true }
+        { "expr": "s(r, t)", "label": "Water level", "tone": "cold" },
+        { "expr": "hang", "label": "Neighbour runs dry", "tone": "hot", "dash": true, "mark": false }
       ]
     }
   },
-  "readouts": ["sw", "s1", "s2", "V", "dec"],
-  "legend": [
-    { "value": "s1", "label": "Drop at 60 m", "tone": "accent", "sign": "line" },
-    { "value": "s2", "label": "Drop at 240 m", "tone": "muted", "sign": "line" },
-    { "value": "V", "tone": "cold", "sign": "area" }
-  ],
   "equations": {
-    "theis": { "tex": "\\sym{s1} = \\frac{\\sym{Q}}{4\\pi \\sym{T}} \\int_u^\\infty \\frac{e^{-x}}{x}\\,dx", "about": "Theis, with u = r^2 S / (4 T t)" }
+    "theis": {
+      "tex": "s = \\frac{\\sym{Q}}{4\\pi \\sym{T}} \\int_u^\\infty \\frac{e^{-x}}{x}\\,dx, \\quad u = \\frac{\\sym{far}^2 \\sym{S}}{4 \\sym{T} t}",
+      "about": "Theis. The drop is proportional to the pumping. Distance and time only count together, as r²/t."
+    }
   },
   "story": [
     {
-      "id": "rest",
-      "title": "Water under pressure",
-      "say": "The [sand](sand) lies between two tight layers. The water in it is squeezed, so it rises in every pipe to the same [level](before), {over:2} above the sand. This level shows the pressure. It is not the top of the water in the sand.",
-      "set": { "Q": 0, "T": 12, "S": 0.001, "flowOn": 0 },
-      "at": 0,
-      "until": 0,
-      "show": []
-    },
-    {
       "id": "start",
-      "title": "The pressure drops, the sand stays full",
-      "at": 0,
-      "until": 2,
+      "title": "The farm turns on its pump",
       "ask": {
-        "question": "The pump starts and runs for two hours. What happens in the sand near the well?",
-        "set": { "Q": 0, "T": 12, "S": 0.001, "flowOn": 0 },
+        "question": "The farm starts to pump. The neighbour lives 240 m away and has a pipe that ends 1 m below the water level. The same sand feeds both wells. What happens to the neighbour's water?",
+        "set": { "Q": 80, "far": 240, "T": 12 },
         "options": [
           {
-            "text": "The sand beside the well runs empty, like a glass",
-            "reply": "In a glass the water surface sinks. But here the water level stays {over:2} above the sand, even in the well. The gaps stay full."
+            "text": "Nothing, the water there is much too far away",
+            "reply": "The water there does stay. But the pressure that lifts it into the well does not."
           },
           {
-            "text": "The sand stays full, and the level in the pipes drops",
+            "text": "It stops, but only after months, when the water has flowed over to the farm",
+            "reply": "It does not have to flow over. The pressure falls long before."
+          },
+          {
+            "text": "It stops within the same day",
             "right": true,
-            "reply": "The pump lowers the pressure. The gaps stay full of water, and only the level in the pipes sinks."
-          },
-          {
-            "text": "Nothing changes 60 m away, because water is only taken at the well",
-            "reply": "The near pipe stands 60 m away and has already dropped by {s1:2}. The change of pressure travels through the sand quickly."
+            "reply": "The drop in pressure runs through the sand much faster than the water."
           }
         ]
       },
-      "say": "The [pressure level](cone) bends down to the well. It is called the cone of depression. The level dropped by {sw:3} in the well and by {s1:2} at 60 m.",
-      "set": { "Q": 80, "T": 12, "S": 0.001, "flowOn": 0 },
-      "show": ["sw", "s1"]
-    },
-    {
-      "id": "spread",
-      "title": "The cone grows outwards",
-      "say": "Pumping goes on. The cone gets wider and wider. The far pipe had moved by only {s(r2, t1):1|m} after one hour, and now it is down by {s2:2}. Close to the well the level still sinks, but more and more slowly.",
-      "set": { "Q": 80, "T": 12, "S": 0.001, "flowOn": 0 },
+      "say": "The neighbour's tap ran dry after about 5 hours. Look at the [level](cone): it sinks around the farm's well, and the hollow grows outwards. At the neighbour it is now {sn:2} lower, and the pipe hangs in the air. Yet the sand is as full of water as before.",
+      "set": { "Q": 80, "far": 240, "T": 12, "near": 0 },
       "at": 0,
       "until": 24,
-      "show": ["dist"]
+      "play": true,
+      "show": ["fall"]
     },
     {
-      "id": "source",
-      "title": "Where the water comes from",
-      "say": "{V:4} have been pumped. No sand ran dry. When the pressure drops, the water expands a little and the grains move closer. Beside the well this frees a layer of only {1000*give:2|mm}, out of {full:2} of water in the gaps. The cone covers a huge area, so that is enough. The water itself creeps: after {t:2} only the [marks](move) from the nearest {taken:2} have reached the well.",
-      "set": { "Q": 80, "T": 12, "S": 0.001, "flowOn": 1 },
-      "at": 12,
-      "until": 24,
-      "show": ["V"]
-    },
-    {
-      "id": "jacob",
-      "title": "Ten times longer, the same step",
-      "say": "On a time axis in powers of ten, the curve becomes a straight line after a short start. From then on, each time the pumping lasts ten times longer, the level drops by the same {dec:3}. Engineers measure this step in a pipe and find from it how well the sand lets water through.",
-      "set": { "Q": 80, "T": 12, "S": 0.001, "flowOn": 0 },
+      "id": "creep",
+      "title": "The water itself hardly moves",
+      "say": "Here is the sand close to the farm's well. The [drops](drop) move at their true speed. The red ones near the well go up the pump. After {t:2} the farm has only taken the water that stood within {taken:2}, between the [dashed lines](edge). So no water came from the neighbour. The pressure fell there, the water expanded a little and the grains moved closer, and that was enough to feed the pump.",
+      "set": { "Q": 80, "far": 240, "T": 12, "near": 1 },
       "at": 0,
       "until": 24,
-      "show": ["line", "dec"]
+      "play": true,
+      "view": { "center": [0, -5.2, 0], "zoom": 3.2 },
+      "show": ["taken", "V"]
+    },
+    {
+      "id": "far",
+      "title": "How far away is safe?",
+      "say": "Move the neighbour. Even at {far:3} the level drops by {sn:2} in a day, and the limit is 1 m. The curve falls steeply near the farm and then goes on and on, so distance helps only slowly. Looser sand lets water through more easily. There the hollow is flatter, and the neighbour can keep water.",
+      "set": { "Q": 80, "far": 320, "T": 12, "near": 0 },
+      "at": 0,
+      "until": 24,
+      "play": true,
+      "show": ["dist", "far", "T"]
+    },
+    {
+      "id": "less",
+      "title": "Or pump less",
+      "say": "The neighbour is back at 240 m, and the farm pumps {Q:2} in place of 80. Half the pumping gives half the drop, everywhere and at every moment. After a day the level is down by {sn:2}, and the tap still runs. If the farm goes on for another day, it will stop too. Find how much the farm may take.",
+      "set": { "Q": 40, "far": 240, "T": 12, "near": 0 },
+      "at": 0,
+      "until": 24,
+      "play": true,
+      "show": ["fall", "theis", "Q"]
     }
   ],
   "checks": [
     {
-      "about": "Balance of water: what the pump took is what the whole cone gave",
+      "about": "What the pump took is what the whole hollow gave.",
       "expr": "integral(y, 0, ln(sqrt(80*T*t/S)/rw), S*s(rw*exp(y), t)*2*pi*rw^2*exp(2*y))",
       "equals": "Q*t",
       "tol": 0.002,
       "at": 12
     },
     {
-      "about": "Darcy: all pumped water flows through a ring close to the well",
+      "about": "Darcy: all pumped water flows through a ring close to the well.",
       "expr": "-2*pi*T*(s(rw*1.01, t) - s(rw, t))/ln(1.01)",
       "equals": "Q",
       "tol": 0.002,
       "at": 24
     },
-    { "about": "A value of the published table: W(0.01) = 4.0379", "expr": "expint(0.01)", "equals": 4.0379, "tol": 0.0001 },
+    { "about": "A value of the published table: W(0.01) = 4.0379.", "expr": "expint(0.01)", "equals": 4.0379, "tol": 0.0001 },
     {
-      "about": "Cooper-Jacob limit: after a day the drop in the well lies on the straight line",
-      "expr": "sw",
-      "equals": "jacob(rw, t)",
-      "tol": 0.0001,
-      "at": 24
+      "about": "What passes the neighbour is the pumped water less what the sand nearer to the farm gave.",
+      "expr": "through(far, t)",
+      "equals": "Q*t - integral(y, 0, ln(far/rw), S*s(rw*exp(y), t)*2*pi*rw^2*exp(2*y))",
+      "tol": 0.002,
+      "at": 12
     },
-    { "about": "Ten times the time adds one equal step", "expr": "s(rw, 20*t1) - s(rw, 2*t1)", "equals": "dec", "tol": 0.0001 },
-    { "about": "The level stays above the sand, so the aquifer stays full", "expr": "over > 0", "with": { "Q": 80, "T": 12 } },
-    { "about": "The drop is larger close to the well", "expr": "sw >= s1 && s1 >= s2" },
-    { "about": "What passes a ring at 240 m is the pumped water less what the sand inside the ring gave", "expr": "through(r2, t)", "equals": "Q*t - integral(y, 0, ln(r2/rw), S*s(rw*exp(y), t)*2*pi*rw^2*exp(2*y))", "tol": 0.002, "at": 12 },
-    { "about": "The marks move as fast as the water in the gaps of the sand", "expr": "(place(r1, t) - place(r1, t + 0.01*t1))/(0.01*t1)", "equals": "Q*exp(-uu(r1, t))/(2*pi*place(r1, t)*bs*por)", "tol": 0.002, "at": 12 },
-    { "about": "The strongest pumping in the tightest sand still leaves the level above the sand", "expr": "over > 0", "at": 24, "with": { "Q": 120, "T": 9, "S": 0.0002 } }
+    {
+      "about": "The drops move as fast as the water in the gaps of the sand.",
+      "expr": "(place(60*m1, t) - place(60*m1, t + 0.01*hr))/(0.01*hr)",
+      "equals": "Q*exp(-uu(60*m1, t))/(2*pi*place(60*m1, t)*bs*por)",
+      "tol": 0.002,
+      "at": 12
+    },
+    {
+      "about": "The strongest pumping in the tightest sand leaves the level above the sand, so the sand stays full.",
+      "expr": "top - h0 - sw > 0*m1",
+      "equals": 1,
+      "at": 24,
+      "with": { "Q": 100, "T": 12 }
+    },
+    {
+      "about": "The neighbour runs dry between 5 and 6 hours.",
+      "expr": "s(far, 5*hr) < hang && s(far, 6*hr) > hang",
+      "equals": 1,
+      "with": { "Q": 80, "far": 240, "T": 12 }
+    },
+    { "about": "With half the pumping the tap runs all day.", "expr": "runs", "equals": 1, "at": 24, "with": { "Q": 40, "far": 240, "T": 12 } }
   ]
 }

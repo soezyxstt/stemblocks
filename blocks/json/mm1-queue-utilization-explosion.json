@@ -2,81 +2,426 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mm1-queue-utilization-explosion",
-  "title": "A desk that is always busy has a line that never ends",
-  "about": "People come to a service desk at random times. The desk can serve 60 people an hour. Let more of them come and watch the line. The desk uses its time a little better, and the wait grows without limit.",
+  "title": "Why does a busy desk have such a long line?",
+  "about": "Two shops, each with one clerk who serves a person in one minute on average. The same people come to both, only closer together in the front shop. Watch both lines through one afternoon. People turn from blue to red while they wait.",
   "topics": ["industrial engineering", "operations research", "queueing theory", "Little's law"],
-
+  "maps": {
+    "patience": ["#2f6fd0", "#8a7fb0", "#d98a2b", "#c8321e"],
+    "clerk": ["#2f9e62", "#4a4f57"]
+  },
   "params": {
-    "come": { "value": 36, "min": 12, "max": 57, "step": 3, "unit": "1/h", "label": "People who come", "tex": "\\lambda" },
-    "desks": { "value": 1, "options": [{ "value": 1, "label": "One desk" }, { "value": 2, "label": "Two desks" }], "label": "Desks" },
-    "luck": { "value": 1, "options": [{ "value": 1, "label": "At random" }, { "value": 0, "label": "Like clockwork" }], "label": "Arrivals and service" },
-    "able": { "value": 60, "hidden": true, "unit": "1/h", "label": "People that one desk can serve", "tex": "\\mu" },
-    "pct": { "value": 100, "hidden": true, "unit": "%" },
+    "come": { "value": 57, "min": 30, "max": 57, "step": 3, "unit": "1/h", "hidden": true, "label": "People an hour, front shop", "tex": "\\lambda" },
+    "luck": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "hidden": true,
+      "options": [{ "value": 1, "label": "At random" }, { "value": 0, "label": "Like clockwork" }],
+      "label": "How people come"
+    },
+    "back": { "value": 45, "unit": "1/h", "hidden": true, "label": "People an hour, back shop" },
+    "able": { "value": 60, "hidden": true, "unit": "1/h", "label": "People that a clerk can serve", "tex": "\\mu" },
+    "h1": { "value": 1, "hidden": true, "unit": "h", "about": "One hour" },
     "hour": { "value": 60, "hidden": true, "unit": "min/h" },
     "day": { "value": 32, "hidden": true, "about": "Picks the day: who comes when, and how long each one takes" }
   },
   "fns": {
-    "wait1": { "args": ["r"], "expr": "hour/able*r/(1 - r)", "about": "Mean wait at one desk, for the busy share r" },
-    "wait2": { "args": ["r"], "expr": "hour/able*r^2/(1 - r^2)", "about": "The same for two desks with one line, where r is the busy share of each" }
+    "along": {
+      "args": ["p"],
+      "expr": "across(p)/0.9%2 < 0.5 ? 2.6 - 0.85*(p%12) : 2.6 - 0.85*(11 - p%12)",
+      "about": "Place p of the line, which turns after every 12 people"
+    },
+    "across": { "args": ["p"], "expr": "0.9*floor(p/12)" },
+    "mean": { "args": ["r"], "expr": "luck*hour/able*r/(1 - r)", "about": "Mean wait over many days for the busy share r" }
   },
   "vars": {
-    "rho": "come/(able*desks)",
-    "busy": { "expr": "rho*pct", "unit": "%", "label": "Desk is busy", "tex": "\\rho" },
-    "wait": { "expr": "luck*(desks > 1 ? wait2(rho) : wait1(rho))", "unit": "min", "label": "Mean wait over many days", "tex": "W" },
-    "today": { "expr": "desk_mean_wait(t)", "unit": "min", "label": "Mean wait today, so far" },
-    "line": { "expr": "desk_waiting(t)", "label": "People waiting now" }
+    "gone_calm": { "expr": "calm_arrived(t) - calm_waiting(t)", "about": "People who have left the line" },
+    "last_calm": { "expr": "gone_calm - 1 - (calm_busy(t) > 0.5 ? 1 : 0)", "about": "Number of the last person who was served" },
+    "stepped_calm": {
+      "expr": "gone_calm > 0 ? 1 - smooth(0, 0.5, t - calm_start(gone_calm - 1)) : 0",
+      "about": "The line moves up when the first one goes to the desk"
+    },
+    "gone_full": { "expr": "full_arrived(t) - full_waiting(t)", "about": "People who have left the line" },
+    "last_full": { "expr": "gone_full - 1 - (full_busy(t) > 0.5 ? 1 : 0)", "about": "Number of the last person who was served" },
+    "stepped_full": {
+      "expr": "gone_full > 0 ? 1 - smooth(0, 0.5, t - full_start(gone_full - 1)) : 0",
+      "about": "The line moves up when the first one goes to the desk"
+    },
+    "rho": { "expr": "come/able", "label": "Share of the time that the front clerk works", "tex": "\\rho" },
+    "wait": { "expr": "mean(rho)", "unit": "min", "label": "Mean wait over many days, front", "tex": "W" },
+    "waitB": { "expr": "mean(back/able)", "unit": "min", "label": "Mean wait over many days, back" },
+    "freeB": { "expr": "t - calm_use(t)*t", "unit": "min", "label": "Free minutes so far, back clerk" },
+    "freeF": { "expr": "t - full_use(t)*t", "unit": "min", "label": "Free minutes so far, front clerk" }
   },
-  "time": { "duration": 240, "rate": 8, "unit": "min", "label": "Time since opening" },
-
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2, "phone": 1.5, "yaw": -16, "pitch": 16 },
+  "time": {
+    "duration": 240,
+    "rate": 8,
+    "unit": "min",
+    "label": "Time since opening"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": ["3d"],
+    "aspect": 2.1,
+    "phone": 1.6,
+    "yaw": -3,
+    "pitch": 33
+  },
   "nodes": {
-    "desk": { "type": "queue", "arrive": "come/hour", "work": "able/hour", "servers": "desks", "spread": "luck", "seed": "day", "columns": 12, "rows": 3, "label": "{line:1} waiting", "about": "The line and the desk. A green frame is a desk at work, and its bar shows how far it is with this person.", "legend": "none" }
-  },
-  "plots": {
-    "line": { "title": "People waiting", "y": [{ "expr": "desk_waiting(t)", "label": "In the line", "tone": "velocity", "fill": true }], "high": 130, "range": [0, 35] },
-    "curve": {
-      "title": "Mean wait over many days", "high": 220, "over": { "r": [0, 97] }, "now": "busy", "xLabel": "Desk is busy", "xUnit": "%", "yLabel": "Mean wait", "range": [0, 24],
-      "y": [
-        { "expr": "wait1(r/100)", "label": "One desk", "unit": "min", "tone": "velocity", "mark": false },
-        { "expr": "wait2(r/100)", "label": "Two desks, one line", "unit": "min", "tone": "reaction", "dash": true, "mark": false }
-      ],
-      "points": { "now": { "x": "busy", "y": "wait", "label": "Now" } }
+    "calm": {
+      "type": "queue",
+      "arrive": "back/hour",
+      "work": "able/hour",
+      "spread": "luck",
+      "seed": "day",
+      "columns": 12,
+      "rows": 3,
+      "scale": 0.01,
+      "at": [4.3, 0.3, -3.7],
+      "about": "Works out who comes, waits and is served.",
+      "legend": "none"
+    },
+    "calmfloor": {
+      "type": "box",
+      "at": [-1.6, -0.04, "-3.7 + 0"],
+      "size": [14.4, 0.05, 1.4],
+      "round": 0.02,
+      "tone": "muted",
+      "opacity": 0.22,
+      "about": "Floor of the shop. People come in on the left."
+    },
+    "calmcounter": {
+      "type": "box",
+      "at": [4.3, 0.32, -3.7],
+      "size": [0.4, 0.64, 1.1],
+      "round": 0.03,
+      "material": "wood",
+      "about": "The desk. It serves one person in one minute on average."
+    },
+    "calmclerkbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": [5, 0, -3.7],
+      "color": "calm_busy(t)",
+      "map": "clerk",
+      "range": [0, 1],
+      "about": "The clerk. Green while free, dark while at work."
+    },
+    "calmclerkhead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": [5, "0.86", -3.7],
+      "color": "calm_busy(t)",
+      "map": "clerk",
+      "range": [0, 1],
+      "about": "The clerk. Green while free, dark while at work."
+    },
+    "calmwaitbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": ["mix(-8.6, along(n + stepped_calm), smooth(0, 1.2, t - calm_arrive(gone_calm + n)))", 0, "-3.7 + across(n + stepped_calm)"],
+      "repeat": { "n": 36 },
+      "show": "n < calm_waiting(t) ? 1 : 0",
+      "color": "t - calm_arrive(gone_calm + n)",
+      "map": "patience",
+      "range": [0, 20],
+      "key": ["Just came", "20 min in the line"],
+      "about": "People who wait. The colour shows how long this person has stood there."
+    },
+    "calmwaithead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": ["mix(-8.6, along(n + stepped_calm), smooth(0, 1.2, t - calm_arrive(gone_calm + n)))", "0.86", "-3.7 + across(n + stepped_calm)"],
+      "repeat": { "n": 36 },
+      "show": "n < calm_waiting(t) ? 1 : 0",
+      "color": "t - calm_arrive(gone_calm + n)",
+      "map": "patience",
+      "range": [0, 20],
+      "key": ["Just came", "20 min in the line"],
+      "about": "People who wait. The colour shows how long this person has stood there."
+    },
+    "calmnowbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": ["mix(along(0), 3.55, smooth(0, 0.5, t - calm_start(gone_calm - 1)))", 0, -3.7],
+      "show": "calm_busy(t) > 0.5 ? 1 : 0",
+      "color": "gone_calm > 0 ? calm_start(gone_calm - 1) - calm_arrive(gone_calm - 1) : 0",
+      "map": "patience",
+      "range": [0, 20],
+      "about": "The person who is served now."
+    },
+    "calmnowhead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": ["mix(along(0), 3.55, smooth(0, 0.5, t - calm_start(gone_calm - 1)))", "0.86", -3.7],
+      "show": "calm_busy(t) > 0.5 ? 1 : 0",
+      "color": "gone_calm > 0 ? calm_start(gone_calm - 1) - calm_arrive(gone_calm - 1) : 0",
+      "map": "patience",
+      "range": [0, 20],
+      "about": "The person who is served now."
+    },
+    "calmoutbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": ["3.55 + 2.2*(t - calm_leave(last_calm))/1.5", 0, "-3.7 + 1*min(1, (t - calm_leave(last_calm))/0.4)"],
+      "show": "last_calm >= 0 && t > calm_leave(last_calm) ? clamp(1.5 - (t - calm_leave(last_calm)), 0, 1) : 0",
+      "tone": "muted",
+      "about": "Served, and on the way out."
+    },
+    "calmouthead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": ["3.55 + 2.2*(t - calm_leave(last_calm))/1.5", "0.86", "-3.7 + 1*min(1, (t - calm_leave(last_calm))/0.4)"],
+      "show": "last_calm >= 0 && t > calm_leave(last_calm) ? clamp(1.5 - (t - calm_leave(last_calm)), 0, 1) : 0",
+      "tone": "muted",
+      "about": "Served, and on the way out."
+    },
+    "calmname": {
+      "type": "label",
+      "at": [-8.7, 1.25, "-3.7 - 0.7"],
+      "side": "right",
+      "text": "{back*h1:2} an hour: {calm_waiting(t):1} waiting",
+      "labelSize": 1.15,
+      "tone": "ink"
+    },
+    "full": {
+      "type": "queue",
+      "arrive": "come/hour",
+      "work": "able/hour",
+      "spread": "luck",
+      "seed": "day",
+      "columns": 12,
+      "rows": 3,
+      "scale": 0.01,
+      "at": [4.3, 0.3, 0],
+      "about": "Works out who comes, waits and is served.",
+      "legend": "none"
+    },
+    "fullfloor": {
+      "type": "box",
+      "at": [-1.6, -0.04, "0 + 0.9"],
+      "size": [14.4, 0.05, 3.2],
+      "round": 0.02,
+      "tone": "muted",
+      "opacity": 0.22,
+      "about": "Floor of the shop. People come in on the left."
+    },
+    "fullcounter": {
+      "type": "box",
+      "at": [4.3, 0.32, 0],
+      "size": [0.4, 0.64, 1.1],
+      "round": 0.03,
+      "material": "wood",
+      "about": "The desk. It serves one person in one minute on average."
+    },
+    "fullclerkbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": [5, 0, 0],
+      "color": "full_busy(t)",
+      "map": "clerk",
+      "range": [0, 1],
+      "about": "The clerk. Green while free, dark while at work."
+    },
+    "fullclerkhead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": [5, "0.86", 0],
+      "color": "full_busy(t)",
+      "map": "clerk",
+      "range": [0, 1],
+      "about": "The clerk. Green while free, dark while at work."
+    },
+    "fullwaitbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": ["mix(-8.6, along(n + stepped_full), smooth(0, 1.2, t - full_arrive(gone_full + n)))", 0, "0 + across(n + stepped_full)"],
+      "repeat": { "n": 36 },
+      "show": "n < full_waiting(t) ? 1 : 0",
+      "color": "t - full_arrive(gone_full + n)",
+      "map": "patience",
+      "range": [0, 20],
+      "key": ["Just came", "20 min in the line"],
+      "about": "People who wait. The colour shows how long this person has stood there."
+    },
+    "fullwaithead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": ["mix(-8.6, along(n + stepped_full), smooth(0, 1.2, t - full_arrive(gone_full + n)))", "0.86", "0 + across(n + stepped_full)"],
+      "repeat": { "n": 36 },
+      "show": "n < full_waiting(t) ? 1 : 0",
+      "color": "t - full_arrive(gone_full + n)",
+      "map": "patience",
+      "range": [0, 20],
+      "key": ["Just came", "20 min in the line"],
+      "about": "People who wait. The colour shows how long this person has stood there."
+    },
+    "fullnowbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": ["mix(along(0), 3.55, smooth(0, 0.5, t - full_start(gone_full - 1)))", 0, 0],
+      "show": "full_busy(t) > 0.5 ? 1 : 0",
+      "color": "gone_full > 0 ? full_start(gone_full - 1) - full_arrive(gone_full - 1) : 0",
+      "map": "patience",
+      "range": [0, 20],
+      "about": "The person who is served now."
+    },
+    "fullnowhead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": ["mix(along(0), 3.55, smooth(0, 0.5, t - full_start(gone_full - 1)))", "0.86", 0],
+      "show": "full_busy(t) > 0.5 ? 1 : 0",
+      "color": "gone_full > 0 ? full_start(gone_full - 1) - full_arrive(gone_full - 1) : 0",
+      "map": "patience",
+      "range": [0, 20],
+      "about": "The person who is served now."
+    },
+    "fulloutbody": {
+      "type": "lathe",
+      "profile": [[0, 0], [0.2, 0], [0.24, 0.35], [0.2, 0.62], [0.09, 0.72], [0, 0.72]],
+      "at": ["3.55 + 2.2*(t - full_leave(last_full))/1.5", 0, "0 + 1*min(1, (t - full_leave(last_full))/0.4)"],
+      "show": "last_full >= 0 && t > full_leave(last_full) ? clamp(1.5 - (t - full_leave(last_full)), 0, 1) : 0",
+      "tone": "muted",
+      "about": "Served, and on the way out."
+    },
+    "fullouthead": {
+      "type": "sphere",
+      "r": 0.15,
+      "at": ["3.55 + 2.2*(t - full_leave(last_full))/1.5", "0.86", "0 + 1*min(1, (t - full_leave(last_full))/0.4)"],
+      "show": "last_full >= 0 && t > full_leave(last_full) ? clamp(1.5 - (t - full_leave(last_full)), 0, 1) : 0",
+      "tone": "muted",
+      "about": "Served, and on the way out."
+    },
+    "fullname": {
+      "type": "label",
+      "at": [-8.7, 1.25, "0 - 0.7"],
+      "side": "right",
+      "text": "{come*h1:2} an hour: {full_waiting(t):1} waiting",
+      "labelSize": 1.15,
+      "tone": "ink"
     }
   },
-  "readouts": ["busy", "today", "wait"],
-  "equations": {
-    "wait": { "tex": "\\sym{wait} = \\frac{1}{\\sym{able}} \\cdot \\frac{\\sym{busy}}{1 - \\sym{busy}}", "about": "For one desk with random arrivals and random service. What counts is the free share of the time, below the line. It goes to zero." },
-    "little": { "tex": "L = \\sym{come} \\cdot W", "about": "Little's law: the mean number of people in the line is the arrival rate times the mean wait." }
-  },
-
-  "story": [
-    { "id": "calm", "title": "A desk with time to spare", "say": "People come at random, and some take longer than others. [The desk](desk) serves one in 1 minute on average, so it could serve 60 an hour. Only {come*1:2} come. The desk is busy for {busy:2|%} of the time. Still, a short line builds now and then, because some people come close together.", "set": { "come": 36, "desks": 1, "luck": 1 }, "at": 0, "until": 52, "show": ["line"] },
-    { "id": "three", "title": "Busy for three quarters of the time", "say": "Now {come*1:2} people come each hour. A manager may say that the desk still wastes a quarter of its time. Over many days the mean wait is {wait:2|min}. The line comes and goes: in the free minutes the desk catches up.", "set": { "come": 45, "desks": 1, "luck": 1 }, "at": 0, "until": 53, "show": ["line", "wait"] },
-    {
-      "id": "full", "title": "The last free minutes are worth the most",
-      "ask": {
-        "question": "The desk is busy for 75% of the time, and people wait 3 minutes on average. Now 57 people come each hour in place of 45, so it is busy for 95%. How long do they wait on average, over many days?",
-        "options": [
-          { "text": "About 4 minutes, a quarter longer", "reply": "A quarter more people come, so a quarter more waiting seems fair. But the wait does not follow the number of people. It follows the free time that is left." },
-          { "text": "About 6 minutes, twice as long", "reply": "It is worse than that. The free time does not halve, it falls from 25% to 5%." },
-          { "text": "About 19 minutes, six times as long", "right": true, "reply": "The free time falls to a fifth, and it is only in free time that a line gets shorter." }
-        ],
-        "set": { "come": 45, "desks": 1, "luck": 1 }
-      },
-      "say": "The line grows and hardly ever empties: {line:1} people wait now. Over many days the mean wait is {wait:2|min}. The desk can only catch up in its free time, and just {100 - busy:1|%} is left. A single day may be better or worse. Today it is {today:2|min} so far.",
-      "set": { "come": 57, "desks": 1, "luck": 1 }, "at": 0, "until": 200, "show": ["line", "today", "wait"]
+  "legend": [],
+  "plots": {
+    "line": {
+      "title": "People waiting",
+      "range": [0, 36],
+      "y": [
+        { "expr": "calm_waiting(t)", "label": "Back", "tone": "muted" },
+        { "expr": "full_waiting(t)", "label": "Front", "tone": "accent", "fill": true }
+      ]
     },
-    { "id": "curve", "title": "The curve has a wall at 100%", "say": "From 60% to 75% busy costs little. From 90% on each step costs more than all steps before it. The wait is the busy share over the free share, so it has no limit at 100%. Move the slider and compare the point with [the line](desk).", "set": { "come": 54, "desks": 1, "luck": 1 }, "at": 0, "until": 160, "show": ["curve", "come"] },
-    { "id": "clock", "title": "Chance makes the line", "say": "The same {come*1:2} people an hour, but now they come at equal times and each takes exactly 1 minute. The desk is busy for {busy:2|%}, and nobody waits. So the line does not come from too much work alone. It comes from chance: a minute without a customer is lost and cannot be saved for later.", "set": { "come": 57, "desks": 1, "luck": 0 }, "at": 0, "until": 60.5, "show": ["line", "luck"] },
-    { "id": "pool", "title": "A second desk brings back free time", "say": "Chance is back, and so are the 57 people an hour. A second desk takes from the same line. Each is busy for only {busy:2|%}, and the mean wait falls to {wait:1|min}. That is far less than half. To shorten a line, look at the free time and not at the busy time.", "set": { "come": 57, "desks": 2, "luck": 1 }, "at": 0, "until": 110, "show": ["line", "curve", "desks"] }
+    "curve": {
+      "title": "Mean wait over many days",
+      "high": 190,
+      "over": { "r": [0, 97] },
+      "now": "100*rho",
+      "xLabel": "Clerk works",
+      "xUnit": "%",
+      "yUnit": "min",
+      "range": [0, 24],
+      "y": [{ "expr": "mean(r/100)", "label": "One clerk", "unit": "min", "tone": "accent", "mark": false }],
+      "points": { "back": { "x": "100*back/able", "y": "waitB", "label": "Back" }, "front": { "x": "100*rho", "y": "wait", "label": "Front", "side": "left" } }
+    }
+  },
+  "readouts": ["freeB", "freeF", "wait"],
+  "equations": {
+    "wait": {
+      "tex": "\\sym{wait} = \\frac{1}{\\sym{able}} \\cdot \\frac{\\sym{rho}}{1 - \\sym{rho}}",
+      "about": "Below the line stands the free share of the time. When it goes to zero, the wait has no limit."
+    }
+  },
+  "story": [
+    {
+      "id": "both",
+      "title": "One quarter more people",
+      "ask": {
+        "question": "Each clerk can serve 60 people an hour. 45 an hour come to the back shop, and 57 to the front shop. Both clerks can cope. How will the lines compare?",
+        "set": { "come": 57, "luck": 1 },
+        "options": [
+          {
+            "text": "The front line is about a quarter longer",
+            "reply": "A quarter more people, a quarter more line: it sounds fair. But run it and look."
+          },
+          { "text": "The front line is about twice as long", "reply": "It is far worse than twice." },
+          { "text": "The front line is many times longer", "right": true, "reply": "The front clerk has almost no free time left to catch up." }
+        ]
+      },
+      "say": "{full_waiting(t):1} people stand in the front shop and {calm_waiting(t):1} in the back shop. Red people have waited about 20 minutes. Yet no clerk is too slow: both can serve more people than come. This is one afternoon, and other days differ. Over many days the mean wait is {wait:2|min} in front and {waitB:1|min} at the back.",
+      "set": { "come": 57, "luck": 1 },
+      "at": 0,
+      "until": 200,
+      "play": true,
+      "show": ["line"]
+    },
+    {
+      "id": "free",
+      "title": "Lines shrink only in free time",
+      "say": "Watch the clerks. A clerk who is free turns green. People come in bunches, so a line builds in both shops. The back clerk clears it soon and had {freeB:2|min} without a customer. The front clerk had only {freeF:1|min}, so one line is still there when the next bunch comes.",
+      "set": { "come": 57, "luck": 1 },
+      "at": 0,
+      "until": 120,
+      "play": true,
+      "show": ["freeB", "freeF"]
+    },
+    {
+      "id": "curve",
+      "title": "The last few percent cost the most",
+      "say": "With {come*h1:2} people an hour the front clerk works {100*rho:2|%} of the time, and the mean wait falls to {wait:2|min}. Going from 45 to 54 people adds 6 minutes. Going from 54 to 57 adds 10 more. At 100% there is no end to it. Change the number of people and watch the line.",
+      "set": { "come": 54, "luck": 1 },
+      "at": 0,
+      "until": 200,
+      "play": true,
+      "show": ["curve", "wait", "come"]
+    },
+    {
+      "id": "clock",
+      "title": "Chance makes the line",
+      "say": "The same 57 people an hour, but now one comes every {3600/(come*h1):2} seconds, and each takes exactly one minute. The front clerk still works {100*rho:2|%} of the time, and nobody waits. So a clerk can be this busy without a line, but only if nothing is left to chance. Where people come as they like, free time is not wasted.",
+      "set": { "come": 57, "luck": 0 },
+      "at": 0,
+      "until": 60.5,
+      "play": true,
+      "show": ["line", "luck"]
+    }
   ],
-
   "checks": [
-    { "about": "Little's law for this day: people in the line, summed over time, are all the waiting that they did. Those who still wait at the end count until then", "expr": "desk_mean_waiting(240)*240", "equals": "sum(i, 0, 299, desk_arrive(i) <= 240 ? (desk_start(i) <= 240 ? desk_start(i) : 240) - desk_arrive(i) : 0)", "at": 240, "tol": 0.000001, "scale": 1 },
-    { "about": "One desk: the chance of k people is (1 - rho) rho^k. The mean line from it, over the arrival rate, is the mean wait", "with": { "desks": 1, "luck": 1 }, "expr": "sum(k, 1, 900, (k - 1)*(1 - rho)*rho^k)/(come/hour)", "equals": "wait", "tol": 0.001 },
-    { "about": "Two desks: the balance of rates gives the chance of each number of people, and from it the same mean wait", "with": { "desks": 2, "luck": 1 }, "expr": "sum(k, 3, 400, (k - 2)*2*rho^k)*(1 - rho)/(1 + rho)/(come/hour)", "equals": "wait", "tol": 0.001 },
-    { "about": "From 75% to 95% busy the wait is 19/3 times as long", "expr": "wait1(0.95)/wait1(0.75)", "equals": "19/3", "tol": 0.000001 },
-    { "about": "Nobody waits when everything goes like clockwork", "with": { "luck": 0 }, "expr": "desk_mean_wait(t) < 0.000001" },
-    { "about": "The desk is busy for about the share that the rates say", "with": { "come": 36, "desks": 1, "luck": 1 }, "expr": "desk_use(240)", "equals": 0.6, "at": 240, "tol": 0.2 }
+    {
+      "about": "Little's law for this day: people in the line, summed over time, are all the waiting that they did.",
+      "expr": "full_mean_waiting(240)*240",
+      "equals": "sum(i, 0, 299, full_arrive(i) <= 240 ? (full_start(i) <= 240 ? full_start(i) : 240) - full_arrive(i) : 0)",
+      "at": 240,
+      "tol": 0.000001,
+      "scale": 1
+    },
+    {
+      "about": "The chance of k people is (1 - rho) rho^k. The mean line from it, over the arrival rate, is the mean wait.",
+      "with": { "luck": 1 },
+      "expr": "sum(k, 1, 900, (k - 1)*(1 - rho)*rho^k)/(come/hour)",
+      "equals": "wait",
+      "tol": 0.001
+    },
+    {
+      "about": "From 75 % to 95 % busy the wait is 19/3 times as long.",
+      "expr": "mean(0.95)/mean(0.75)",
+      "equals": "19/3",
+      "tol": 0.000001,
+      "with": { "luck": 1 }
+    },
+    { "about": "Nobody waits when everything goes like clockwork.", "with": { "luck": 0 }, "expr": "full_mean_wait(t) < 0.000001" },
+    {
+      "about": "The picture stands in order: the first in the line came before the last.",
+      "expr": "full_waiting(t) < 2 || full_arrive(gone_full) < full_arrive(gone_full + full_waiting(t) - 1)",
+      "equals": 1,
+      "at": 200
+    },
+    {
+      "about": "The back clerk works for about the share that the rates say.",
+      "with": { "luck": 1 },
+      "expr": "calm_use(240)",
+      "equals": 0.75,
+      "at": 240,
+      "tol": 0.2
+    }
   ]
 }

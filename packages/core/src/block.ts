@@ -128,7 +128,9 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   for (const k of ["params", "vars", "states", "lists", "fields", "equations", "readouts", "legend"] as const) symbols(doc[k] as Record<string, unknown> | undefined, k);
   if (doc.time?.tex) checkTex(doc.time.tex, "time.tex", issues);
   for (const [id, q] of Object.entries(doc.plots ?? {})) symbols(q.y, `plots.${id}.y`);
-  const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
+  const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []))
+    // Parts that share their colours and words share one key
+    .filter((k, i, all) => all.findIndex((o) => o.paint === k.paint && String(nodes[o.id].key) === String(nodes[k.id].key)) === i);
   const legend = compileLegend(flat, program, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own

@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are ninety-six. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are ninety-five. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -182,7 +182,7 @@ There are ninety-six. They use ready-made parts for structures, circuits, electr
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
 | [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Seasons come from the lean of the Earth, not from its distance to the Sun](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
-| [Where a beam sags, and where its stress peaks](blocks/json/beam-deflection.json) | mechanics of materials, bending |
+| [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [What changes as a truck crosses a marked section?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
@@ -204,7 +204,7 @@ There are ninety-six. They use ready-made parts for structures, circuits, electr
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [Does a coil waste energy like a resistor?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
-| [Does peak power to the load mean high efficiency?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
+| [The heater that takes the most current does not get the most heat](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Why are drive shafts hollow?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
@@ -216,7 +216,7 @@ There are ninety-six. They use ready-made parts for structures, circuits, electr
 | [Convolution slides a flipped response across the input](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Half a lens still throws the whole picture](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
-| [Why can light stay trapped inside a bent glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
+| [Bend a glass fibre too tightly, and its light runs out through the wall](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
@@ -243,22 +243,21 @@ There are ninety-six. They use ready-made parts for structures, circuits, electr
 | [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Why does a slope that stood for years slide after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
-| [What happens in a deep aquifer when a well pumps?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
+| [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
-| [A stricter alarm rings less often, also when it should ring](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
+| [A stricter alarm misses more real faults](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [Why does the pressure drop when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [Two atoms alone cannot bond](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [A little more power, and boiling water stops cooling](blocks/json/film-boiling.json) | heat transfer, boiling |
-| [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
-| [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
+| [Why bridge panels carry two crossed cables](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
 | [Which first road leads to the cheapest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [Why can one misplaced value cost so much?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
-| [A desk that is always busy has a line that never ends](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
+| [Why does a busy desk have such a long line?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [The best plan sits on a corner](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Where air is squeezed, its pressure falls](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
@@ -270,8 +269,8 @@ There are ninety-six. They use ready-made parts for structures, circuits, electr
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [A pinched channel still carries its full current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
-| [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
-| [Lone electron pairs claim more space and squeeze bond angles smaller](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
+| [A bent molecule follows the field, a straight one does not](blocks/json/water-polarity.json) | chemistry, molecular polarity |
+| [Water is bent by electrons that hold no atom](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
