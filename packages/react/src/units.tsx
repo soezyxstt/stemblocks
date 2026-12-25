@@ -23,7 +23,8 @@ export function StemUnits(props: ComponentProps<"div">) {
             {r.choices.length > 0 && (
               <SegmentedControl aria-label={words.unitOf.replace("{unit}", own)} value={unitText(units[own] ?? r.unit)} onValueChange={(v) => { if (v !== null) stem.showUnit(r.unit, v); }}>
                 <SegmentedControlIndicator />
-                {[r.unit, ...r.choices].map((u) => <SegmentedControlItem key={u} value={unitText(u)}>{unitText(u)}</SegmentedControlItem>)}
+                {/* A lone ° is hard to see and to press */}
+                {[r.unit, ...r.choices].map((u) => <SegmentedControlItem key={u} value={unitText(u)}>{unitText(u) === "°" ? "deg" : unitText(u)}</SegmentedControlItem>)}
               </SegmentedControl>
             )}
             {r.made && <span data-slot="stem-unit-made">{r.made}</span>}
