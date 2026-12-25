@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are eighty-five. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are eighty-nine. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -235,6 +235,7 @@ There are eighty-five. They use ready-made parts for structures, circuits, elect
 | [Why can a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [At equilibrium, forward and reverse reactions keep running at equal speed](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [The same volume cleans far better as a tube than as a stirred tank](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
+| [Less reflux saves heat, but below a limit no number of trays is enough](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
@@ -246,6 +247,7 @@ There are eighty-five. They use ready-made parts for structures, circuits, elect
 | [What does friction take from water in a long pipe?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Where is fluid friction strongest inside a pipe?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
+| [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |
 | [What holds a crate on a ramp?](blocks/json/static-friction.json) | statics, friction |
@@ -257,6 +259,8 @@ There are eighty-five. They use ready-made parts for structures, circuits, elect
 | [Where air is squeezed, its pressure falls](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [Why a drug leaves the blood in two stages](blocks/json/drug-compartments.json) | biomedical engineering, pharmacokinetics |
+| [A stronger push does not make a taller nerve spike](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
+| [More substrate can beat one inhibitor, but not the other](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
