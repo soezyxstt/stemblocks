@@ -478,13 +478,13 @@
     },
     "trackC": {
       "type": "line",
-      "points": [[0.85, -3.55, 0], [3.05, -3.55, 0]],
+      "points": [[0.85, -3.92, 0], [3.05, -3.92, 0]],
       "width": 2.6,
       "tone": "muted"
     },
     "dragC": {
       "type": "box",
-      "at": ["dragCX", -3.55, 0.14],
+      "at": ["dragCX", -3.92, 0.14],
       "size": [0.34, 0.22, 0.1],
       "round": 0.06,
       "tone": "accent",
@@ -497,7 +497,7 @@
     },
     "lblDragC": {
       "type": "label",
-      "at": [1.95, -3.96, 0.1],
+      "at": [1.95, -4.34, 0.1],
       "side": "bottom",
       "text": "Buffer supply: {c:2}",
       "tone": "accent"
