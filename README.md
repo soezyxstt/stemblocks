@@ -252,7 +252,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [Does a drop of solder freeze all at once?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
-| [The same lye drips into water and into a buffer. What happens?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
+| [The same drops fall into two green liquids. Which one turns blue?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [Why does a building on clay go on sinking for years?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
 | [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
