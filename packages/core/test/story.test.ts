@@ -161,3 +161,20 @@ test("a hidden parameter with a range has a control in the beats that name it", 
   assert.equal(with_({ min: 0, max: 2 }).length, 0);
   assert.equal(with_({}).length, 1);
 });
+
+test("who draws from the settings hears of it when they have arrived, not only when they set off", () => {
+  const s = new Stem(doc);
+  s.show(true);
+  const heard: number[] = [];
+  let last = s.snap.params;
+  s.subscribe(() => {
+    if (s.snap.params !== last) heard.push(s.sim.get("a"));
+    last = s.snap.params;
+  });
+  s.set({ a: 8 }, 600);
+  for (let i = 0; i < 40; i++) s.step(0.05);
+  s.show(false);
+  assert.equal(s.snap.params.a, 8);
+  assert.equal(heard.at(-1), 8, `heard at ${heard.join()}`);
+  assert.ok(heard.length <= 3, "once at the end, not in each frame");
+});

@@ -1,0 +1,854 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mass-spectrometer-isotopes",
+  "title": "Pure lithium lands in two places",
+  "about": "Hot lithium gives off single ions. A voltage pulls them through a slit, and a magnet bends their way onto a plate, all in a vacuum. The run is two million times slower than reality.",
+  "topics": [
+    "electromagnetism",
+    "magnetic force",
+    "mass spectrometry"
+  ],
+  "params": {
+    "B": {
+      "label": "Magnet",
+      "tex": "B",
+      "value": 100,
+      "min": 90,
+      "max": 110,
+      "step": 0.5,
+      "unit": "mT",
+      "about": "Strength of the magnetic field. It points towards you."
+    },
+    "U": {
+      "label": "Voltage between the plates",
+      "tex": "U",
+      "value": 1000,
+      "min": 800,
+      "max": 1200,
+      "step": 50,
+      "unit": "V"
+    },
+    "A7": {
+      "value": 7.016,
+      "hidden": true,
+      "about": "Mass of lithium-7 in atomic mass units"
+    },
+    "A6": {
+      "value": 6.0151,
+      "hidden": true,
+      "about": "Mass of lithium-6 in atomic mass units"
+    },
+    "share": {
+      "value": 0.076,
+      "hidden": true,
+      "about": "Share of lithium-6 in natural lithium"
+    },
+    "em": {
+      "value": 9.64853e-05,
+      "unit": "m^2/V/us^2",
+      "hidden": true,
+      "about": "Elementary charge over the atomic mass unit, 9.64853e7 C/kg"
+    },
+    "per": {
+      "value": 1000,
+      "unit": "V*us/m^2/mT",
+      "hidden": true,
+      "about": "One millitesla in volts, microseconds and metres"
+    },
+    "gap": {
+      "value": 0.03,
+      "unit": "m",
+      "hidden": true,
+      "about": "Distance between the plates"
+    },
+    "each": {
+      "value": 0.13,
+      "unit": "us",
+      "hidden": true,
+      "about": "Time between two ions"
+    },
+    "S": {
+      "value": 36,
+      "unit": "1/m",
+      "hidden": true,
+      "about": "Scale of the picture"
+    },
+    "slit": {
+      "value": 0.2413,
+      "unit": "m",
+      "hidden": true,
+      "about": "Place of the slit"
+    },
+    "beam": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the stream of ions"
+    },
+    "solo7": {
+      "value": 0,
+      "hidden": true
+    },
+    "solo6": {
+      "value": 0,
+      "hidden": true
+    },
+    "hole": {
+      "value": 0,
+      "hidden": true
+    }
+  },
+  "lists": {
+    "light": {
+      "count": 78,
+      "expr": "hash01(i, 4) < share ? 1 : 0",
+      "about": "1 for the ions that are lithium-6, drawn at random"
+    },
+    "rank": {
+      "count": 78,
+      "expr": "sum(k, 0, i, light[k] == light[i] ? 1 : 0) - 1",
+      "about": "How many of the same kind came before"
+    }
+  },
+  "fns": {
+    "into": {
+      "args": [
+        "m"
+      ],
+      "expr": "abs(2*rad(m) - slit)*S < 0.17 ? 1 : 0",
+      "about": "1 if this mass comes down on the slit"
+    },
+    "acc": {
+      "args": [
+        "m"
+      ],
+      "expr": "em/m*U/gap",
+      "about": "Acceleration between the plates"
+    },
+    "vel": {
+      "args": [
+        "m"
+      ],
+      "expr": "sqrt(2*em/m*U)",
+      "about": "Speed when they leave the plates"
+    },
+    "rad": {
+      "args": [
+        "m"
+      ],
+      "expr": "vel(m)/(em/m*Bs)",
+      "about": "Radius of the way in the magnet"
+    },
+    "wait": {
+      "args": [
+        "m"
+      ],
+      "expr": "2*gap/vel(m)",
+      "about": "Time between the plates"
+    },
+    "turn": {
+      "args": [
+        "m",
+        "s"
+      ],
+      "expr": "clamp((s - wait(m))*em/m*Bs, 0, pi)",
+      "about": "Angle turned at the time s after the start"
+    },
+    "px_": {
+      "args": [
+        "m",
+        "s"
+      ],
+      "expr": "rad(m)*(1 - cos(turn(m, s)))"
+    },
+    "py_": {
+      "args": [
+        "m",
+        "s"
+      ],
+      "expr": "s < wait(m) ? -gap + acc(m)*s^2/2 : rad(m)*sin(turn(m, s))"
+    }
+  },
+  "vars": {
+    "Bs": {
+      "expr": "B*per",
+      "unit": "V*us/m^2"
+    },
+    "v7": {
+      "expr": "hypot(vx7, vy7)",
+      "unit": "m/us",
+      "label": "Speed of lithium-7"
+    },
+    "v6": {
+      "expr": "hypot(vx6, vy6)",
+      "unit": "m/us",
+      "label": "Speed of lithium-6"
+    },
+    "gone7": {
+      "expr": "sum(k, 0, 77, light[k] < 0.5 && t > k*each + wait(A7) + pi*rad(A7)/vel(A7) ? 1 : 0)",
+      "label": "Lithium-7 on the plate"
+    },
+    "gone6": {
+      "expr": "sum(k, 0, 77, light[k] > 0.5 && t > k*each + wait(A6) + pi*rad(A6)/vel(A6) ? 1 : 0)",
+      "label": "Lithium-6 on the plate"
+    },
+    "hits": {
+      "expr": "gone7*into(A7) + gone6*into(A6)",
+      "label": "Ions behind the slit"
+    },
+    "land7": {
+      "expr": "2*rad(A7)",
+      "unit": "m",
+      "label": "Lithium-7 lands at"
+    },
+    "land6": {
+      "expr": "2*rad(A6)",
+      "unit": "m",
+      "label": "Lithium-6 lands at"
+    }
+  },
+  "states": {
+    "x7": {
+      "init": 0,
+      "rate": "vx7",
+      "unit": "m"
+    },
+    "y7": {
+      "init": "-gap",
+      "rate": "vy7",
+      "unit": "m"
+    },
+    "vx7": {
+      "init": 0,
+      "rate": "go7 > 0.5 && go7 < 1.5 ? em/A7*Bs*vy7 : 0*acc(A7)",
+      "unit": "m/us"
+    },
+    "vy7": {
+      "init": 0,
+      "rate": "go7 < 0.5 ? acc(A7) : go7 < 1.5 ? -em/A7*Bs*vx7 : 0*acc(A7)",
+      "unit": "m/us"
+    },
+    "go7": {
+      "init": 0,
+      "rate": 0,
+      "label": "0 between the plates, 1 in the magnet, 2 has landed"
+    },
+    "x6": {
+      "init": 0,
+      "rate": "vx6",
+      "unit": "m"
+    },
+    "y6": {
+      "init": "-gap",
+      "rate": "vy6",
+      "unit": "m"
+    },
+    "vx6": {
+      "init": 0,
+      "rate": "go6 > 0.5 && go6 < 1.5 ? em/A6*Bs*vy6 : 0*acc(A6)",
+      "unit": "m/us"
+    },
+    "vy6": {
+      "init": 0,
+      "rate": "go6 < 0.5 ? acc(A6) : go6 < 1.5 ? -em/A6*Bs*vx6 : 0*acc(A6)",
+      "unit": "m/us"
+    },
+    "go6": {
+      "init": 0,
+      "rate": 0,
+      "label": "0 between the plates, 1 in the magnet, 2 has landed"
+    }
+  },
+  "events": [
+    {
+      "when": "y7",
+      "dir": "up",
+      "label": "Into the magnet",
+      "set": {
+        "go7": 1
+      },
+      "about": "Lithium-7 leaves the plates. From here on only the magnet acts on it."
+    },
+    {
+      "when": "y7 + 0*gap",
+      "dir": "down",
+      "label": "Lands",
+      "set": {
+        "go7": 2,
+        "vx7": 0,
+        "vy7": 0
+      },
+      "about": "Lithium-7 hits the plate."
+    },
+    {
+      "when": "y6",
+      "dir": "up",
+      "label": "Into the magnet",
+      "set": {
+        "go6": 1
+      },
+      "about": "Lithium-6 leaves the plates. From here on only the magnet acts on it."
+    },
+    {
+      "when": "y6 + 0*gap",
+      "dir": "down",
+      "label": "Lands",
+      "set": {
+        "go6": 2,
+        "vx6": 0,
+        "vy6": 0
+      },
+      "about": "Lithium-6 hits the plate."
+    }
+  ],
+  "time": {
+    "duration": 10,
+    "rate": 0.5,
+    "unit": "us",
+    "loop": false
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5,
+    "yaw": -20,
+    "pitch": 18
+  },
+  "nodes": {
+    "magnet": {
+      "type": "extrude",
+      "at": [
+        0,
+        0,
+        -0.5
+      ],
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            "pi",
+            48
+          ]
+        },
+        "at": [
+          "5.1 + 5.75*cos(q)",
+          "5.75*sin(q)"
+        ]
+      },
+      "depth": 0.12,
+      "tone": "muted",
+      "opacity": 0.2,
+      "about": "One pole of the magnet, behind the ions. The other one, in front, is left out. Its field points towards you."
+    },
+    "dots": {
+      "type": "sphere",
+      "repeat": {
+        "i": 11,
+        "j": 6
+      },
+      "let": {
+        "X": "0.1 + i",
+        "Y": "0.6 + j"
+      },
+      "at": [
+        "X",
+        "Y",
+        -0.35
+      ],
+      "r": 0.045,
+      "tone": "muted",
+      "show": "hypot(X - 5.1, Y) < 5.4 && hypot(X - 5.1, Y - 2.1) > 1.1 ? 0.7 : 0",
+      "legend": "none",
+      "about": "Tips of the field lines. They come towards you."
+    },
+    "magnetT": {
+      "type": "label",
+      "at": [
+        5.1,
+        2.1,
+        0
+      ],
+      "text": "Magnet {B:3}",
+      "tone": "muted"
+    },
+    "strip": {
+      "type": "box",
+      "at": [
+        0,
+        "-gap*S - 0.28",
+        0
+      ],
+      "size": [
+        0.7,
+        0.26,
+        0.5
+      ],
+      "tone": "hot",
+      "about": "A strip with hot lithium. Each atom that leaves it has lost one electron."
+    },
+    "stripT": {
+      "type": "label",
+      "at": [
+        0,
+        "-gap*S - 0.55",
+        0
+      ],
+      "side": "bottom",
+      "text": "Hot lithium"
+    },
+    "low": {
+      "type": "box",
+      "repeat": {
+        "q": 2
+      },
+      "at": [
+        "q < 0.5 ? -0.55 : 0.55",
+        "-gap*S",
+        0
+      ],
+      "size": [
+        0.75,
+        0.1,
+        0.8
+      ],
+      "material": "copper",
+      "about": "The first plate. It pushes the ions away."
+    },
+    "wall": {
+      "type": "box",
+      "at": [
+        -0.6,
+        0,
+        0
+      ],
+      "size": [
+        0.86,
+        0.1,
+        0.8
+      ],
+      "material": "steel",
+      "about": "The second plate, with a slit. The voltage lies between the two plates."
+    },
+    "plate": {
+      "type": "box",
+      "repeat": {
+        "q": 2
+      },
+      "let": {
+        "a": "q < 0.5 ? 0.17 : slit*S + 0.18*hole",
+        "b": "q < 0.5 ? slit*S - 0.18*hole : 11"
+      },
+      "at": [
+        "(a + b)/2",
+        0,
+        0
+      ],
+      "size": [
+        "b - a",
+        0.1,
+        0.8
+      ],
+      "material": "steel",
+      "about": "The plate on which the ions land."
+    },
+    "hole": {
+      "type": "bucket",
+      "at": [
+        "slit*S",
+        -1.25,
+        0
+      ],
+      "size": [
+        1,
+        1.9
+      ],
+      "level": 0,
+      "show": "hole",
+      "about": "A cup under a slit in the plate. It catches only the ions that come down just here."
+    },
+    "holeT": {
+      "type": "label",
+      "at": [
+        "slit*S",
+        -2.45,
+        0
+      ],
+      "side": "bottom",
+      "text": "In the cup: {hits:0}",
+      "show": "hole"
+    },
+    "volt": {
+      "type": "label",
+      "at": [
+        1.1,
+        "-gap*S/2",
+        0
+      ],
+      "side": "right",
+      "text": "{U:4}"
+    },
+    "ions": {
+      "type": "sphere",
+      "repeat": {
+        "i": 78
+      },
+      "let": {
+        "m": "light[i] > 0.5 ? A6 : A7",
+        "s": "t - i*each"
+      },
+      "at": [
+        "S*px_(m, s)",
+        "S*py_(m, max(s, 0*each))",
+        0
+      ],
+      "r": 0.09,
+      "tone": "light[i] > 0.5 ? accent : field",
+      "show": "beam > 0.5 && s > 0 && turn(m, s) < pi ? 1 : 0",
+      "about": "Ions on their way. Each has the same charge."
+    },
+    "pile": {
+      "type": "sphere",
+      "repeat": {
+        "i": 78
+      },
+      "let": {
+        "m": "light[i] > 0.5 ? A6 : A7",
+        "s": "t - i*each"
+      },
+      "at": [
+        "hole > 0.5 ? S*slit + 0.17*(rank[i]%5 - 2) : S*2*rad(m) + 0.17*(rank[i]%3 - 1)",
+        "hole > 0.5 ? -2.08 + 0.17*floor(rank[i]/5) : -0.18 - 0.17*floor(rank[i]/3)",
+        0
+      ],
+      "r": 0.075,
+      "tone": "light[i] > 0.5 ? accent : field",
+      "show": "beam > 0.5 && turn(m, s) >= pi && (hole < 0.5 || into(m) > 0.5) ? 1 : 0",
+      "about": "The dots under the plate count the ions that have landed, one for each."
+    },
+    "name7": {
+      "type": "label",
+      "at": [
+        "S*land7 + 0.42",
+        -1.35,
+        0
+      ],
+      "side": "right",
+      "text": "Lithium-7: {gone7:2}",
+      "tone": "field",
+      "show": "beam > 0.5 && gone7 > 0 && hole < 0.5"
+    },
+    "name6": {
+      "type": "label",
+      "at": [
+        "S*land6 - 0.42",
+        -1.35,
+        0
+      ],
+      "side": "left",
+      "text": "Lithium-6: {gone6:1}",
+      "tone": "accent",
+      "show": "beam > 0.5 && gone6 > 0 && hole < 0.5"
+    },
+    "way7": {
+      "type": "trail",
+      "at": [
+        "S*x7",
+        "S*y7",
+        0
+      ],
+      "width": 3,
+      "tone": "field",
+      "show": "solo7"
+    },
+    "way6": {
+      "type": "trail",
+      "at": [
+        "S*x6",
+        "S*y6",
+        0
+      ],
+      "width": 3,
+      "tone": "accent",
+      "show": "solo6"
+    },
+    "one7": {
+      "type": "sphere",
+      "at": [
+        "S*x7",
+        "S*y7",
+        0
+      ],
+      "r": 0.17,
+      "tone": "field",
+      "show": "solo7",
+      "about": "One lithium-7 ion."
+    },
+    "one6": {
+      "type": "sphere",
+      "at": [
+        "S*x6",
+        "S*y6",
+        0
+      ],
+      "r": 0.15,
+      "tone": "accent",
+      "show": "solo6",
+      "about": "One lithium-6 ion. It has one neutron less."
+    },
+    "push": {
+      "type": "arrow",
+      "at": [
+        "S*x7",
+        "S*y7",
+        0.6
+      ],
+      "vec": [
+        "em/A7*Bs*vy7",
+        "-em/A7*Bs*vx7",
+        0
+      ],
+      "len": 7.5,
+      "r": 0.06,
+      "tone": "force",
+      "label": "Push",
+      "show": "solo7 > 0.5 && solo6 < 0.5 && go7 > 0.5 && go7 < 1.5",
+      "legend": "none",
+      "about": "Push of the magnet. It always points across the way of the ion."
+    },
+    "fast": {
+      "type": "arrow",
+      "at": [
+        "S*x7",
+        "S*y7",
+        0.6
+      ],
+      "vec": [
+        "vx7",
+        "vy7",
+        0
+      ],
+      "len": 11,
+      "r": 0.06,
+      "tone": "velocity",
+      "label": "Speed",
+      "show": "solo7 > 0.5 && solo6 < 0.5 && v7 > 0.02 && go7 < 1.5",
+      "legend": "none",
+      "about": "Direction and speed of the ion."
+    }
+  },
+  "readouts": [
+    "land7",
+    "land6"
+  ],
+  "plots": {
+    "speed": {
+      "title": "Speed of the ion",
+      "range": [
+        0,
+        320
+      ],
+      "y": [
+        {
+          "expr": "go7 < 1.5 ? 1000*v7 : none",
+          "label": "Lithium-7",
+          "unit": "km/s",
+          "tone": "velocity"
+        }
+      ]
+    }
+  },
+  "equations": {
+    "radius": {
+      "tex": "r = \\frac{m\\,v}{q\\,\\sym{B}}, \\qquad v = \\sqrt{\\frac{2\\,q\\,\\sym{U}}{m}}",
+      "about": "Radius of the way. The heavy ion is slower, but only by the root of the mass, so its product m v is still larger."
+    }
+  },
+  "story": [
+    {
+      "id": "spots",
+      "title": "Two kinds of lithium",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "B": 100,
+        "U": 1000,
+        "beam": 1,
+        "solo7": 0,
+        "solo6": 0,
+        "hole": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "This is pure lithium, no other element. Each ion has lost one electron and passes the same voltage. Then the [magnet](magnet) bends its way onto the [plate](plate). Where do the ions land?",
+        "options": [
+          {
+            "text": "All in one place",
+            "reply": "The same element, the same charge and the same voltage: one place would be fair. But atoms of one element do not all have the same mass."
+          },
+          {
+            "text": "Spread out along the plate",
+            "reply": "That would happen if each ion started with its own speed. Here all get the same energy from the voltage, so there is no spread between the two places."
+          },
+          {
+            "text": "In two places",
+            "right": true,
+            "reply": "There are two kinds of lithium atoms. They differ only in mass, and the magnet sorts them."
+          }
+        ]
+      },
+      "say": "Of {gone7 + gone6:2} ions, {gone6:1} landed closer. They are lithium-6, with one neutron less than lithium-7. In a chemical reaction the two behave almost alike. A machine like this one weighs them."
+    },
+    {
+      "id": "push",
+      "title": "The magnet turns the ion, but never speeds it up",
+      "at": 0.37,
+      "until": 2.6,
+      "set": {
+        "B": 100,
+        "U": 1000,
+        "beam": 0,
+        "solo7": 1,
+        "solo6": 0,
+        "hole": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "One ion. Between the plates the voltage has made it fast. Now it enters the [magnet](magnet), which pushes it without a break until it lands. Draw its speed.",
+        "sketch": {
+          "plot": "speed"
+        },
+        "replies": [
+          {
+            "when": "my_end > 1.15*my_start",
+            "text": "A push that never stops should make it faster and faster. That holds for a push from behind. This one comes from the side at every moment, so it can only turn the ion."
+          },
+          {
+            "when": "my_end < 0.85*my_start",
+            "text": "In a bend a car needs grip and may lose speed. But the magnet does not rub. Its push comes exactly from the side, so it neither drives nor brakes."
+          },
+          {
+            "when": "my_max - my_min > 0.25*my_start",
+            "text": "It ends as fast as it began, that is right. In between nothing changes either: the push comes from the side at each point of the way."
+          },
+          {
+            "right": true,
+            "text": "The push is large, but it always comes from the side. It changes the direction and nothing else."
+          }
+        ]
+      },
+      "say": "The [push](push) stands across the way at every point. So it does no work, and the ion keeps its {1000*vel(A7):3|km/s}. All of its energy came from the voltage."
+    },
+    {
+      "id": "race",
+      "title": "The heavy one is slower, and still harder to turn",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "B": 100,
+        "U": 1000,
+        "beam": 0,
+        "solo7": 1,
+        "solo6": 1,
+        "hole": 0
+      },
+      "show": [
+        "radius"
+      ],
+      "say": "Both get the same energy. So [lithium-7](one7) leaves with {1000*vel(A7):3|km/s} and the lighter [lithium-6](one6) with {1000*vel(A6):3|km/s}. A slow ion is easier to turn, a heavy one is harder. The mass wins: the circles have radii of {1000*rad(A7):3|mm} and {1000*rad(A6):3|mm}."
+    },
+    {
+      "id": "slit",
+      "title": "Choose the atoms with the magnet",
+      "at": 7,
+      "until": 10,
+      "set": {
+        "B": 92.5,
+        "U": 1000,
+        "beam": 1,
+        "solo7": 0,
+        "solo6": 0,
+        "hole": 1
+      },
+      "show": [
+        "B",
+        "U"
+      ],
+      "ask": {
+        "question": "Now lithium-7 falls through a slit into the [cup](hole). We want lithium-6 there instead. It lands too close. How must we change the magnet?",
+        "set": {
+          "B": 100
+        },
+        "options": [
+          {
+            "text": "Make it stronger",
+            "reply": "More push sounds like more reach. But the push only bends the way. A stronger magnet makes the circle smaller, and the ions land even closer."
+          },
+          {
+            "text": "Make it weaker",
+            "right": true,
+            "reply": "Less push bends the way less. The circle grows until lithium-6 reaches the slit."
+          }
+        ]
+      },
+      "say": "With {B:3} the few light ions fall into the cup, and lithium-7 lands behind it. Many real machines work like this: the slit stays, the magnet changes, and one mass after the other is counted. Bring lithium-7 back with the voltage alone."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The solved way of lithium-7 is a half circle: it lands two radii away.",
+      "expr": "x7",
+      "at": 4,
+      "equals": "2*sqrt(2*A7*U/em)/Bs",
+      "tol": 0.001
+    },
+    {
+      "about": "The same for lithium-6.",
+      "expr": "x6",
+      "at": 4,
+      "equals": "2*sqrt(2*A6*U/em)/Bs",
+      "tol": 0.001
+    },
+    {
+      "about": "The magnet does no work: in the magnet the ion has just the energy from the voltage.",
+      "expr": "v7^2/(2*em)*A7",
+      "at": 1.6,
+      "equals": "U",
+      "tol": 0.001
+    },
+    {
+      "about": "The ions of the stream follow the solved way.",
+      "expr": "hypot(px_(A7, t) - x7, py_(A7, t) - y7) < 0.0001*rad(A7) ? 1 : 0",
+      "at": 1.3,
+      "equals": 1
+    },
+    {
+      "about": "Landing places differ by the root of the masses.",
+      "expr": "x7/x6",
+      "at": 4,
+      "equals": "sqrt(A7/A6)",
+      "tol": 0.001
+    },
+    {
+      "about": "At 10 microseconds 57 ions have landed.",
+      "expr": "gone7 + gone6",
+      "at": 10,
+      "equals": 57,
+      "with": {
+        "B": 100,
+        "U": 1000
+      }
+    },
+    {
+      "about": "With 92.5 mT lithium-6 meets the slit.",
+      "expr": "abs(land6 - slit) < 0.002 ? 1 : 0",
+      "equals": 1,
+      "with": {
+        "B": 92.5,
+        "U": 1000
+      }
+    }
+  ]
+}
