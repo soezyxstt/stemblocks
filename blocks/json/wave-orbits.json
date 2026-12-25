@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "wave-orbits",
   "title": "Ocean waves move water in circles that shrink with depth",
-  "about": "Watch water particles and a floating hull as a progressive surface wave passes from left to right. Change the water depth and wavelength to see deep-water circles decay with depth and flatten into ellipses near the seabed.",
+  "about": "Watch water particles and a floating hull as a progressive surface wave passes from left to right. Change the water depth and wavelength to see deep-water circles decay with depth and flatten into ellipses near the seabed. This is the theory of small waves. In a real wave the water also drifts a little forward.",
   "topics": [
     "ocean engineering",
     "coastal engineering",
@@ -11,7 +11,7 @@
     "fluid mechanics"
   ],
   "time": {
-    "duration": 6,
+    "duration": "tEnd",
     "rate": 1,
     "unit": "s"
   },
@@ -24,10 +24,11 @@
     "aspect": 1.6
   },
   "params": {
+    "run": { "value": 6.5, "unit": "s", "hidden": true, "about": "About how long the run lasts" },
     "A": {
-      "value": 0.5,
+      "value": 0.4,
       "min": 0.15,
-      "max": 0.65,
+      "max": 0.4,
       "step": 0.05,
       "unit": "m",
       "tex": "A",
@@ -35,8 +36,8 @@
     },
     "L": {
       "value": 9,
-      "min": 4,
-      "max": 14,
+      "min": 8,
+      "max": 13,
       "step": 0.5,
       "unit": "m",
       "tex": "\\lambda",
@@ -59,6 +60,7 @@
     }
   },
   "vars": {
+    "tEnd": { "expr": "T*max(1, round(run/T))", "unit": "s", "about": "Whole periods, so that the run starts again where it ends" },
     "k": {
       "expr": "tau / L",
       "unit": "1/m",
@@ -176,16 +178,16 @@
       "draft": 0.42,
       "heel": "boatHeel",
       "cg": 0.48,
-      "cb": [
-        "0.22*sin(boatHeel)",
-        0.21
-      ],
+      "cb": 0.21,
       "shape": "ship",
       "label": "Hull",
       "about": "A floating hull riding the wave. It traces a closed loop with the surface water instead of travelling forward."
     }
   },
   "checks": [
+    { "about": "The loop ends where it begins", "expr": "cos(w*tEnd)", "equals": 1 },
+    { "about": "The wave is small enough for this theory: the Ursell number stays below 26", "expr": "2*A*L^2/H^3 < 26" },
+    { "about": "The wave is lower than one that would break (Miche), also in shallow water", "expr": "2*A/(0.142*L*tanh(kH)) < 0.9 && 2*A/H < 0.78" },
     {
       "about": "Airy linear wave dispersion relation holds",
       "expr": "w^2",
@@ -211,7 +213,7 @@
       "expr": "A*cosh(k*(H - L/2))/sinh(k*H) < 0.05*A",
       "with": {
         "H": 6.5,
-        "L": 4
+        "L": 8
       }
     },
     {
@@ -311,7 +313,7 @@
       "at": 0,
       "until": 2.4,
       "set": {
-        "A": 0.5,
+        "A": 0.4,
         "L": 9,
         "H": 5.5
       },
@@ -327,8 +329,8 @@
       "at": 0.6,
       "until": 3.0,
       "set": {
-        "A": 0.5,
-        "L": 7,
+        "A": 0.4,
+        "L": 8,
         "H": 5.8
       },
       "show": [
@@ -403,7 +405,7 @@
       "at": 0,
       "until": 6,
       "set": {
-        "A": 0.5,
+        "A": 0.4,
         "L": 9,
         "H": 3.6
       },
