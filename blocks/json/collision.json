@@ -71,7 +71,7 @@
     "would": { "type": "line", "points": [["x1", 0.003, "-y1"], [1.6, 0.003, "-y1"]], "dash": true, "tone": "muted", "show": "1 - met", "opacity": 0.6 },
 
     "straight": { "type": "line", "points": [["xr", 0.004, 0], [0.6, 0.004, 0]], "dash": true, "tone": "ink", "width": 2, "show": "ahead", "about": "Straight ahead: the direction in which the copper puck came." },
-    "straightT": { "type": "label", "at": [0.64, 0.004, 0], "text": "straight ahead", "side": "right", "tone": "ink", "show": "ahead" },
+    "straightT": { "type": "label", "at": [0.64, 0.004, 0.13], "text": "straight ahead", "side": "right", "tone": "ink", "show": "ahead" },
     "corner": { "type": "line", "points": [["xr - 2*R*ax + 0.13*ax", 0.007, "2*R*ay - 0.13*ay"], ["xr - 2*R*ax + 0.13*ax - 0.13*ay*side", 0.007, "2*R*ay - 0.13*ay - 0.13*ax*side"], ["xr - 2*R*ax - 0.13*ay*side", 0.007, "2*R*ay - 0.13*ax*side"]], "tone": "ink", "width": 2.5, "show": "square", "about": "A right angle between the two paths." },
 
     "puck1": { "type": "group", "at": ["x1", 0.012, "-y1"], "drag": { "param": "b", "along": "z", "gain": -1, "handle": [-0.32, 0.02, 0] } },
