@@ -5,6 +5,7 @@
 import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { drawPart, PARTS, route, type Kit } from "./circuit.ts";
 import * as G from "./geo.ts";
+import { prepareStructures, STRUCTURES, drawStructure, structurePlace, structurePorts } from "./structure.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
 import { colorAt, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
@@ -111,7 +112,7 @@ export function compileScene(p: Program): SceneProgram {
       if (busy.has(name)) return err(at, `"${id}" and "${name}" take their place from each other`), [none, none, none];
       const to = make(name);
       if (!to) return [none, none, none];
-      const ports = PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : [];
+      const ports = structurePorts(to.type) ?? (PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : []);
       if (port && !ports.includes(port as never)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
       if ([...to.chain, ...(parent?.chain ?? [])].some((c) => c.loops.length)) return err(at, "A node that is repeated has no single place", "Write the place as [x, y, z]"), [none, none, none];
       to.deps.forEach((d) => deps.add(d));
@@ -169,10 +170,27 @@ export function compileScene(p: Program): SceneProgram {
         if (Array.isArray(o[name]) && still(o[name] as unknown[])) fixed.add(slot);
       }
     }
+    if (raw.type === "member" || raw.type === "load" || raw.type === "diagram") local.add(own.add("px"));
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
+    if (type === "diagram") {
+      const beam = String(raw.member);
+      if (doc.nodes[beam]?.type !== "member") err(path + ".member", "Name a member to draw the diagram along");
+      else {
+        props.from = ref(beam + ".from", path + ".member");
+        props.to = ref(beam + ".to", path + ".member");
+        props.row ??= 1 + [...byId.values()].filter(n => n.type === "diagram" && n.raw.member === beam).length;
+      }
+    }
+    if (type === "cable") for (const end of ["from", "to"]) {
+      const [wheel, side] = String(raw[end]).split(".");
+      if (doc.nodes[wheel]?.type === "pulley" && (side === "left" || side === "right")) {
+        props[end + "Wheel"] = ref(wheel, path + "." + end);
+        props[end + "Side"] = side === "left" ? -1 : 1;
+      }
+    }
     const words = (type === "label" ? text : label) as Text | undefined;
     const say = (words: Text | undefined, key: string) => words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {
       const ps = richText(s, own, unitOf, `${path}.${key}`, issues);
@@ -204,7 +222,7 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    node.twofold = PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
+    node.twofold = STRUCTURES.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -214,6 +232,7 @@ export function compileScene(p: Program): SceneProgram {
   // Slots that belong to a parent's own loops are not inputs either
   const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
   const nodes = [...byId.values()];
+  prepareStructures(nodes, p, unitOf);
   // One scale for all energies of a plant, so each arrow depends on all of them
   const powered = nodes.filter((n) => n.tells);
   const energy = new Map(powered.map((n) => [n, n.deps]));
@@ -655,6 +674,12 @@ export class SceneRunner {
             },
             words: (at, side) => words(m, at, a, side),
           };
+          if (STRUCTURES.has(type)) return drawStructure(type, p, kit, node.scope.slots.get("px"), (key, at, side, tone, name, value, unit) => {
+            const title = p[key + "Label"] ?? name;
+            const parts: Part[] = title ? [{ t: "text", s: title + " " }] : [];
+            parts.push({ t: "value", f: () => value, src: key, unit, digits: 3, deps: new Set() });
+            words(m, at, a, side, { "": parts }, tone, key);
+          });
           if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
           if (!PLANT[type]) return drawPart(type, p, raw, kit);
           const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
@@ -908,7 +933,8 @@ function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode): E
   const { p, type, raw } = node;
   const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
   let here: End = { at: [0, 0, 0] };
-  if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
+  if (structurePorts(type)) here.at = structurePlace(type, p, port, e, node.scope.slots.get("px"));
+  else if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
   else if (p.from && p.to) {
     if (port === "from" || port === "to") here = { at: v3(p[port]) };
     else if (type === "pipe") {

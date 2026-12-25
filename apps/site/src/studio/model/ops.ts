@@ -97,6 +97,11 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   // What moves needs a clock
   const time = (type === "trail" || type === "tracer") && !doc.time ? { time: { duration: 6 } } : {};
   const extra: Record<string, SceneNode> = {};
+  if (type === "diagram") {
+    const member = (near && nodes[near]?.type === "member" ? near : Object.keys(nodes).find(n => nodes[n].type === "member" && nodes[n].in === up)) ?? freeName(n => has(nodes, n), "beam");
+    if (!has(nodes, member)) extra[member] = { ...starter("member"), ...(up !== undefined && { in: up }) };
+    node.member = member;
+  }
   if (type === "tracer") {
     // It goes round a loop, so there has to be one
     const loop = Object.keys(nodes).find((n) => nodes[n].type === "group" && nodes[n].layout) ?? freeName((n) => has(nodes, n), "loop");
