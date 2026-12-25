@@ -46,7 +46,7 @@ export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
-  "planetary-gear-ratios": { say: "Take a sun with 12 teeth and count how often it turns for one turn of the carrier.", patch: { params: { Ns: { value: 12 } } } },
+  "planetary-gear-ratios": { say: "Put in a middle gear with 12 teeth. How often must the engine turn now for one turn at the wheels?", patch: { params: { Ns: { value: 12 } } } },
   "bond-energy": { say: "Put a helium atom beside the meeting point and see whether the two stay together.", patch: { params: { he: { value: 1 } } } },
   "film-boiling": { say: "Take a little less power, 1100 in place of 1200, and see how hot the strip gets.", patch: { params: { P: { value: 1100 } } } },
   "meatball-biot-number": { say: "Take the ball out three minutes later, and see if its middle still gets to 70 °C.", patch: { params: { out: { value: 28 } } } },
