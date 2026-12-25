@@ -655,6 +655,11 @@
     "sideS",
     "yieldLoad"
   ],
+  "log": [
+    "L",
+    "K",
+    { "expr": "limit", "label": "Buckling load", "unit": "N", "digits": 3 }
+  ],
   "story": [
     {
       "id": "pair",
@@ -769,7 +774,7 @@
     {
       "id": "free",
       "title": "A free top gives way early",
-      "say": "The foot is clamped and the top is free, like a flagpole with a weight on it. {P} is enough to bring down the long bar. Its buckling load is only {limit:3}. Compare the three kinds of support.",
+      "say": "The foot is clamped and the top is free, like a flagpole with a weight on it. {P} is enough to bring down the long bar. Its buckling load is only {limit:3}. Open Trials and save all three supports at the same length, then halve the length: look at the ratios between the buckling loads.",
       "set": {
         "L": 2,
         "crook": 0.004,
@@ -781,6 +786,7 @@
       "until": 12,
       "show": [
         "K",
+        "L",
         "P"
       ]
     }

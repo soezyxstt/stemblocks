@@ -324,6 +324,11 @@
     { "expr": "xLand", "label": "Horizontal distance", "tex": "x", "unit": "m", "digits": 4 },
     { "expr": "tLand", "label": "Flight time", "tex": "t", "unit": "s", "digits": 3 }
   ],
+  "log": [
+    "theta",
+    { "expr": "xFlight", "label": "Range", "unit": "m", "digits": 3 },
+    { "expr": "tFlight", "label": "Flight time", "unit": "s", "digits": 3 }
+  ],
 
   "equations": {
     "horiz": {
@@ -392,7 +397,7 @@
       "at": 0,
       "until": 2.95,
       "show": ["theta", "v0", "h0"],
-      "say": "From flat ground at {v0:3|m/s} and {theta:2|deg}, the [copper ball](ball) lands at {xLand:4|m}. Try changing the angle to 30 or 60 degrees: both give the same shorter range, because one trades flight time for sideways speed and the other does the reverse."
+      "say": "From flat ground at {v0:3|m/s} and {theta:2|deg}, the [copper ball](ball) lands at {xLand:4|m}. Try changing the angle to 30 or 60 degrees: both give the same shorter range, because one trades flight time for sideways speed and the other does the reverse. Open Trials, raise the launch height above zero, and save several angles: does the farthest angle stay at 45 degrees or shift?"
     }
   ],
 

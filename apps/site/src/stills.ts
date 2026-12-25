@@ -1,4 +1,16 @@
 /** The moment that shows a block best while it stands still. The live model starts there too. */
 export const STILL: Record<string, number> = {
   "heat-exchanger": 2, gyroscope: 1.2, "coupled-carts": 1.1, "induction-motor": 0.4, collision: 0.9, "rc-circuit": 1.5, "rotating-field": 0.12, "complex-exponential": 1.6, "double-slit": 4, tunnelling: 2.2, "slider-crank": 0.17,
+  "ac-reactive-power-slosh": 18, "acid-base-buffer-curve": 6, "angle-of-repose": 1.2, "archimedes-buoyancy-depth": 0.6, "bayes-base-rate-updating": 7.8,
+  "beam-deflection": 5.4, "binary-eutectic-lever-rule": 7.6, "blackbody-radiation-wien-stefan": 9.6, "center-of-mass-throw": 1, "central-limit-theorem-skewed": 13.3,
+  "critical-insulation-radius": 9.6, "cstr-vs-pfr-decay": 1.7, diffusion: 4.8, dijkstra: 8.1, "double-integral": 4.8,
+  eigenvectors: 3.6, "euler-column-buckling": 7.2, "faraday-lenz-induction": 1.8, "film-boiling": 270, "hodgkin-huxley-action-potential": 7.5,
+  "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 9.3, "kitchen-scale-bridge": 54, "laminar-pipe-velocity-shear-profile": 9.8, "limiting-reagent-stoichiometry": 2.4,
+  "linear-programming-feasible-corner": 5.7, "lti-convolution-overlap": 2.7, "mass-spectrometer-isotopes": 9.5, "maxwell-arrhenius-tail": 6.6, "meatball-biot-number": 21,
+  "mm1-queue-utilization-explosion": 144, "mohr-circle": 9.5, "otto-cycle": 0.72, "pharmacokinetics-two-compartment-dosing": 43, "pid-terms-windup-tradeoff": 6,
+  "projectile-independence": 1.9, "rain-random-clumps": 9.4, rectifier: 24, "riemann-sum-signed-area": 10.4, "rlc-resonance-voltage-gain": 47.1,
+  "rolling-vs-sliding-ramp": 1.26, "rolling-without-slipping": 2.4, "simpsons-paradox": 4.8, "solid-of-revolution-washer": 8.2, "static-friction": 5.8,
+  "svd-photo-few-numbers": 9.5, "terzaghi-consolidation-lag": 432, "thevenin-maximum-power": 570, "total-internal-reflection-fibre": 5.4, truss: 7.2,
+  "unit-circle-trig-waves": 9.5, "variance-bessel-correction": 11.4, "vector-dot-projection-3d": 1.44, "michaelis-menten-enzyme-inhibition": 12, "isothermal-vs-adiabatic": 4.8,
+  "shaft-torsion-shear": 5.4, "guitar-string-touch": 49,
 };

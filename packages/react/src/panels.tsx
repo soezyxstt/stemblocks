@@ -1,5 +1,5 @@
 "use client";
-import { alike, askedOf, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, trialDots, withTrialRange, type Chart, type CPlot, type Param, type Side, type Stem, type TrialDot } from "@stemblocks/core";
+import { alike, askedOf, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -7,7 +7,7 @@ import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
-import { TrialDots } from "./trials.tsx";
+import { TrialCurves, TrialDots } from "./trials.tsx";
 import { said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
@@ -231,9 +231,10 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const pin = useSnap(stem, () => stem.pinned);
   const trials = useSnap(stem, () => stem.trials);
   const dots = useMemo(() => plots.map((plot) => trialDots(stem.block, plot, trials)), [stem, plots, trials]);
+  const timeCurves = useMemo(() => plots.map((plot) => trialTimeCurves(plot, trials)), [plots, trials]);
   const held = useMemo(() => pin && plots.map((plot, i) => pin.curves(plot, stem.t, settingsOf(pin.sim) === made ? curves[i] : undefined)), [pin, plots, stem, curves, made]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(held ? wide(curves[i], held[i]) : curves[i], plot, dots[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, held, dots, w, ahead, stem, sketching, end]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(held ? wide(curves[i], held[i]) : curves[i], plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, held, dots, timeCurves, w, ahead, stem, sketching, end]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -304,7 +305,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   }, [root]);
   return (
     <div data-slot="stem-plot-stack" ref={hold}>
-      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} dots={dots[k]} shut={shuts(c)} at={parts.current[k]} />)}
+      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} dots={dots[k]} timeCurves={timeCurves[k]} shut={shuts(c)} at={parts.current[k]} />)}
     </div>
   );
 }
@@ -362,10 +363,10 @@ function Round({ round }: { round: NonNullable<Chart["round"]> }) {
     </>
   );
 }
-function PlotView({ c, pale, dots, shut, at }: { c: Chart; pale?: Chart; dots: readonly TrialDot[]; shut: boolean; at: Moving }) {
+function PlotView({ c, pale, dots, timeCurves, shut, at }: { c: Chart; pale?: Chart; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
-  const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale);
+  const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;
@@ -446,6 +447,7 @@ function PlotView({ c, pale, dots, shut, at }: { c: Chart; pale?: Chart; dots: r
             <path d={bandPath(c, i)} data-band="" clipPath={time && !roams(plot, i) ? `url(#${clip})` : undefined} />
           </g>
         ))}
+        <TrialCurves c={c} curves={timeCurves} pale={pale} covered={covered} shut={shut} />
         {pale && plot.y.map((s, i) => !s.band && s.as !== "boxes" && !(shut && (roams(plot, i) || s.as !== "line")) && !alike(c.curves, pale.curves, i) && (
           <g key={`p${i}`} data-pinned="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
         ))}

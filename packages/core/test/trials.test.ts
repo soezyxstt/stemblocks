@@ -6,7 +6,7 @@ import { check } from "../src/check.ts";
 import { applyPatch } from "../src/patch.ts";
 import { samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
-import { MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, withTrialRange } from "../src/trials.ts";
+import { MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialCurveAlike, trialDots, trialLayout, trialTimeCurves, trialUsesTime, withTrialRange } from "../src/trials.ts";
 import type { StemDoc } from "../src/types.ts";
 import { uiOf } from "../src/ui.ts";
 
@@ -71,7 +71,7 @@ test("trials save only on demand, hold changed settings and readouts, and restor
   assert.equal(t1.t, 1.5);
   assert.ok(Math.abs(t1.values.omega - Math.sqrt(20)) < 1e-6);
 
-  s.set({ k: 80, m: 4 });
+  s.set({ k: 80, m: 1 });
   s.seek(0.25);
   const t2 = s.saveTrial();
   assert.ok(t2);
@@ -248,4 +248,123 @@ test("applying a trial restores t even when duration depends on parameters", () 
   assert.equal(dyn.applyTrial(t1.id), true);
   assert.equal(dyn.snap.params.v, 1);
   assert.equal(dyn.t, 6);
+});
+
+test("without log, from two rows on equal readouts are omitted, keeping one if all are equal", () => {
+  const mixed = new Stem({
+    stem: 1,
+    id: "mixed",
+    title: "Mixed readouts",
+    about: "Some readouts change and some stay constant.",
+    params: { a: { label: "A", value: 1, min: 1, max: 5 }, b: { label: "B", value: 2, min: 1, max: 5 } },
+    vars: { fixed1: "10", fixed2: "20", varied: "a*3", varied2: "a*5" },
+    nodes: { box: { type: "box", size: ["a", 1, 1] } },
+    readouts: ["fixed1", "fixed2", "varied", "varied2"],
+  }, { calm: true });
+  mixed.set({ a: 2 });
+  mixed.saveTrial();
+  // One row: up to 3 readouts shown as usual
+  assert.deepEqual(trialColumns(mixed.block, mixed.trials).map((c) => c.key), ["a", "fixed1", "fixed2", "varied"]);
+  mixed.set({ a: 4 });
+  mixed.saveTrial();
+  // From two rows on: fixed1 and fixed2 are equal across rows, so only varied and varied2 remain
+  assert.deepEqual(trialColumns(mixed.block, mixed.trials).map((c) => c.key), ["a", "varied", "varied2"]);
+
+  // If all readouts are equal across rows, keep the first one
+  const flat = new Stem({
+    stem: 1,
+    id: "flat",
+    title: "Constant readouts",
+    about: "Readouts do not change when the parameter moves.",
+    params: { a: { label: "A", value: 1, min: 1, max: 5 } },
+    vars: { c1: "10", c2: "20" },
+    nodes: { box: { type: "box", size: ["a", 1, 1] } },
+    readouts: ["c1", "c2"],
+  }, { calm: true });
+  flat.set({ a: 2 });
+  flat.saveTrial();
+  flat.set({ a: 4 });
+  flat.saveTrial();
+  assert.deepEqual(trialColumns(flat.block, flat.trials).map((c) => c.key), ["a", "c1"]);
+});
+
+test("trialUsesTime distinguishes time-dependent models from static log columns", () => {
+  const s = made();
+  assert.equal(trialUsesTime(s.block), true);
+  const staticLog = made({ log: ["k", "omega"] });
+  assert.equal(trialUsesTime(staticLog.block), false);
+  const dynamicLog = made({ log: ["k", "x"] });
+  assert.equal(trialUsesTime(dynamicLog.block), true);
+});
+
+test("trialLayout shows differing columns first and lifts constant parameters and time into same", () => {
+  const s = made();
+  // Change both k and m from defaults, keep m constant across trials while varying k
+  s.set({ k: 20, m: 4 });
+  s.seek(1);
+  s.saveTrial();
+  s.set({ k: 60, m: 4 });
+  s.seek(1);
+  s.saveTrial();
+
+  const lay = trialLayout(s.block, s.trials);
+  assert.deepEqual(lay.columns.map((c) => c.key), ["k", "omega", "x"]);
+  assert.deepEqual(lay.same.map((c) => c.key), ["m", "t"]);
+
+  // Parameter-axis dots still appear even when a constant parameter is lifted into same
+  const sSameK = made({ log: ["k", "m", "omega"] });
+  sSameK.set({ k: 40, m: 1 });
+  sSameK.saveTrial();
+  sSameK.set({ k: 40, m: 4 });
+  sSameK.saveTrial();
+  const layLog = trialLayout(sSameK.block, sSameK.trials);
+  assert.deepEqual(layLog.columns.map((c) => c.key), ["m", "omega"]);
+  assert.deepEqual(layLog.same.map((c) => c.key), ["k"]);
+  const sweep = sSameK.block.plots.find((p) => p.id === "sweep")!;
+  assert.equal(trialDots(sSameK.block, sweep, sSameK.trials).length, 2);
+});
+
+test("time-axis plots capture pale curves once on save, deduplicate by settings, and widen axis range", () => {
+  const s = made();
+  const motion = s.block.plots.find((p) => p.id === "motion")!;
+  const sweep = s.block.plots.find((p) => p.id === "sweep")!;
+
+  s.set({ k: 20, m: 2 });
+  s.seek(0.5);
+  s.saveTrial();
+  // Same settings at a later moment: should not produce a duplicate pale curve
+  s.seek(2.0);
+  s.saveTrial();
+  // Different settings: produces a second distinct pale curve
+  s.set({ k: 80, m: 1 });
+  s.seek(1.0);
+  s.saveTrial();
+
+  assert.equal(trialTimeCurves(sweep, s.trials).length, 0, "parameter plots get no pale time curves");
+  const tcs = trialTimeCurves(motion, s.trials);
+  assert.equal(tcs.length, 2, "two distinct parameter settings yield two pale time curves");
+
+  const live = samplePlot(motion, s.sim, new Float64Array(s.sim.e.length));
+  assert.equal(trialCurveAlike(live, tcs[1].curve, 0), true, "matches live setting");
+  assert.equal(trialCurveAlike(live, tcs[0].curve, 0), false, "differs from earlier setting");
+
+  // Axis range widens when an earlier trial had a larger amplitude
+  const scaled = new Stem({
+    stem: 1,
+    id: "amp",
+    title: "Amplitude",
+    about: "Scaled oscillation.",
+    params: { a: { label: "Amplitude", value: 1, min: 1, max: 5 } },
+    vars: { y: "a*sin(t)" },
+    time: { duration: 4, unit: "s" },
+    nodes: { b: { type: "box", at: [0, "y", 0], size: [0.3, 0.3, 0.3] } },
+    plots: { wave: { title: "Wave", y: ["y"] } },
+  }, { calm: true });
+  scaled.set({ a: 5 });
+  scaled.saveTrial();
+  scaled.set({ a: 1 });
+  const wave = scaled.block.plots[0];
+  const small = samplePlot(wave, scaled.sim, new Float64Array(scaled.sim.e.length));
+  const widened = withTrialRange(small, wave, [], trialTimeCurves(wave, scaled.trials));
+  assert.ok(widened.y[1] > 4.5, "y axis expands for pale trial curve");
 });
