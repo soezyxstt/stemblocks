@@ -29,7 +29,9 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `structure.ts`, `graph.ts` | Joints, supports and loads; graphs, arrays and their algorithms |
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
-| `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows, streamlines and probes |
+| `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows and streamlines |
+| `probe.ts` | Probes and sensors: what they read, their looks, and how a hand moves them |
+| `cut.ts` | Cutaways: planes and wedges, the closed face and its hatching. `webgl.ts` does the same for each pixel |
 | `marks.ts` | Ghosts, centre of mass, pivots and nodes, projections and free-body diagrams |
 | `axes.ts` | Systems of coordinates, points in them, the complex plane and phasors |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |

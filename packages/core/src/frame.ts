@@ -226,6 +226,14 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       look(0);
     }
   }
+  // What is as large on every screen makes a small scene wider, and then it grows with the picture
+  if (b.scene.nodes.some((n) => n.vocab?.screen?.(n))) for (let k = 0; k < 4; k++) {
+    const now = looks.map((k) => fit(poses[k ? 0 : 2], !!k).width);
+    if (now.every((w, k) => Math.abs(w / widths[k] - 1) < 0.02)) break;
+    widths = now;
+    start();
+    look(0);
+  }
   if (sim.duration && !apart) for (const t of MOMENTS.slice(1)) {
     yield;
     look(t);

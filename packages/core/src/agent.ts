@@ -29,6 +29,7 @@ export function describe(b: Block, locale = "en"): string {
   if (doc.time) out.push("", `Time runs from 0 to ${doc.time.duration} ${doc.time.unit ?? "s"}.`);
   list("Parts in the scene", Object.entries(doc.nodes).map(([id, n]) => `${id} (${n.type}${n.in ? ` in ${n.in}` : ""}) ${pick(n.about, locale)}`.trim()));
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
+  list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
   list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map((q) => (q.t === "value" ? `{${q.src}}` : q.s)).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ")}` : ""}`));
   return out.join("\n");
@@ -54,6 +55,11 @@ export function moment(s: Stem): string {
     out.push(`Selected part: ${snap.selected} (${n.type}). ${pick(n.about, locale)} Definition: ${JSON.stringify(n)}`);
   }
   out.push(...(s.duration ? [`t = ${num(s.t)} ${doc.time?.unit ?? "s"}`] : []), ...[...Object.keys(doc.params ?? {}), ...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {})].map(row));
+  const read = b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => ({ ...r, id: n.id })));
+  for (const r of read) {
+    const v = r.secret && s.asking ? "hidden until the reader has answered" : `${num(compile(r.src, new Scope(b.program.scope, true)).f(s.sim.e))}${r.unit ? ` ${r.unit}` : ""}`;
+    out.push(`Probe ${r.id}: ${r.src} = ${v}`);
+  }
   return out.join("\n");
 }
 

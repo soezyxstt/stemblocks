@@ -1,6 +1,6 @@
 /**
  * Maps of a quantity over a plane region: colours with a scale, contour lines with their values,
- * arrows, streamlines, and a probe that reads one place. The map lies flat in a drawing and can rise
+ * arrows, streamlines, and the ring of a probe on it. The map lies flat in a drawing and can rise
  * as a surface in the round; what is `on` it rises with it.
  *
  * A map is a mesh of triangles that is cut along the edge of its shape once. After that only its values
@@ -11,12 +11,11 @@ import * as G from "./geo.ts";
 import type { Keep } from "./hoist.ts";
 import { colorAt, light, painted, type MapName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { clamp, type M4, type V3 } from "./math.ts";
-import { expr, f, list, MAPS, node, obj, one, req, SHADE, side, text, TONES, vec, type Fields } from "./form.ts";
+import { expr, f, list, MAPS, node, obj, one, req, SHADE, TONES, vec, type Fields } from "./form.ts";
 import type { Sim } from "./model.ts";
 import type { Item } from "./scene.ts";
-import type { Pull, Vocab } from "./vocab.ts";
+import type { Vocab } from "./vocab.ts";
 import { fmt, unitText, type Part } from "./text.ts";
-import type { StemDoc } from "./types.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Props = Record<string, any>;
@@ -1035,27 +1034,12 @@ function drawProbe(n: FieldNode, r: Region, kit: FieldKit): void {
   e[n.scope.slots.get("py")!] = y;
   // Towards the side with more room
   const right = toRight(x, y, r, kit);
-  kit.words([right ? R : -R, 0, z + lift], right ? "right" : "left", n.label ?? (p.reads as Words | undefined), a / kit.alpha);
+  kit.words([right ? R : -R, 0, z + lift], right ? "right" : "left", undefined, a / kit.alpha);
 }
-/** The words of a probe that has none of its own: the value of the map at its place. */
-export function readsOf(map: FieldNode, own: Scope): Words {
-  const [sx, sy, x, y] = [map.scope.slots.get("px")!, map.scope.slots.get("py")!, own.slots.get("px")!, own.slots.get("py")!];
-  const f = map.p.value as Fn;
-  const w = map.p.where as Fn | undefined;
-  return { "": [{ t: "value", src: String(map.raw.value), unit: map.raw.unit as string | undefined, digits: 3, deps: new Set<number>(), f: (e) => {
-    e[sx] = e[x];
-    e[sy] = e[y];
-    return w && !(w(e) > 0) ? NaN : f(e);
-  } }] };
-}
-
-// ------------------------------------------------------------------ hands
-
-/** A probe that stands at two parameters follows the hand in both directions. */
-export function pullsOf(doc: StemDoc, id: string): Pull[] {
-  const n = doc.nodes[id];
-  if (n?.type !== "probe" || !Array.isArray(n.at)) return [];
-  return n.at.slice(0, 2).flatMap((v, i) => (typeof v === "string" && doc.params?.[v.trim()] ? [{ param: v.trim(), along: "xy"[i], gain: 1 }] : []));
+/** What is under a probe: how high the map stands there. 0 off a map. */
+export function fieldAt(n: FieldNode, kit: FieldKit, [x, y]: V3): { z: number } {
+  const r = n.parent?.type === "fieldmap" ? regionOf(n, kit.e) : null;
+  return { z: r?.inside(x, y) ? (heightOf(r.on, r, kit)?.(x, y) ?? 0) + kit.u * 0.4 : 0 };
 }
 
 // ------------------------------------------------------------------ the vocabulary
@@ -1107,11 +1091,6 @@ export const maps: Vocab = {
       },
       locals: ["px", "py"], start: { x: [-0.4, 0.4], y: [-0.25, 0.25], field: [1, "cos(8*px)"], tone: "field" }, words: "flow lines field lines",
     },
-    probe: {
-      doc: "A mark that reads a map at its place. When `at` is made of two parameters, as in [\"qx\", \"qy\"], a reader can drag it over the map. Without a label it shows the value of the map.",
-      fields: { label: text("Words next to it. $...$ is maths, {name} is a value. px and py are its place"), on: req(node(["fieldmap"], "The `fieldmap` that it reads")), tone: one(TONES, "accent by default"), side: side("Where its words stand"), opacity: expr("0 to 1") },
-      locals: ["px", "py"], start: { on: "map", at: [0.1, 0.05] }, with: { map: { type: "fieldmap", x: [-0.4, 0.4], y: [-0.25, 0.25], value: "sin(6*px)*cos(8*py)", map: "signed" } }, words: "read value point sensor",
-    },
   },
   // What lies on a map moves, turns and shows with it
   carrier: ({ on }, c) => {
@@ -1133,11 +1112,6 @@ export const maps: Vocab = {
     const all = free([raw.x, raw.y, raw.where, raw.value, raw.field, ...(map ? [map.raw.x, map.raw.y, map.raw.where] : [])]).filter((s) => s !== c.program.t);
     me.rules = all.every((s) => c.known(s) && !c.active(s)) ? all : undefined;
     me.uses = [...new Set([...((n.parent as FieldNode | undefined)?.shape ?? me.shape), ...free([raw.field, typeof raw.from === "string" ? undefined : raw.from])])];
-    if (type !== "probe" || !map) return;
-    n.p.reads = readsOf(map, scope);
-    // The hand takes hold of it where it stands on the map
-    const [pull] = pullsOf(c.doc, n.id);
-    if (pull) n.p.drag ??= { param: pull.param };
   },
   link: (nodes) => {
     // The numbers on a map make room for its probes
@@ -1147,7 +1121,4 @@ export const maps: Vocab = {
     }
   },
   draw: (n, kit) => drawField(n as FieldNode, { ...kit, settings: kit.scene.settings, alpha: kit.fade, words: (at, side, own, opacity = 1) => kit.say(at, side, own, { alpha: kit.fade * opacity }) }),
-  // A probe rises with its map
-  hold: (n, stay) => [0, 0, n.type === "probe" ? ((stay(`${n.id}#1`) as { z?: number } | undefined)?.z ?? 0) : 0],
-  pulls: pullsOf,
 };

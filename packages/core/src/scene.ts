@@ -4,6 +4,7 @@
  */
 import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { route } from "./circuit.ts";
+import { exit, faceOf, gone, lowest, wedge, type Cut } from "./cut.ts";
 import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
@@ -20,7 +21,7 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 
 export type { CNode } from "./vocab.ts";
 
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean; /** Not one line but many pieces: each two points belong together */ pieces?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
 export type Item = MeshItem | LineItem | LabelItem;
@@ -210,7 +211,7 @@ export function compileScene(p: Program): SceneProgram {
             if (!doc.nodes[to]) {
               const near = nearest(to, Object.keys(doc.nodes));
               err(`${path}.${k}`, `There is no node "${to}"`, near && `Did you mean "${near}"?`);
-            } else if (x.node.length && !x.node.includes(doc.nodes[to].type)) err(`${path}.${k}`, `"${to}" is a ${doc.nodes[to].type}, not ${x.node.join(" or ")}`);
+            } else if (x.node.length && !x.node.includes(doc.nodes[to].type)) err(`${path}.${k}`, `"${to}" is a ${doc.nodes[to].type}, not ${x.node.join(" or ")}`, `Such parts here: ${Object.keys(doc.nodes).filter((n) => x.node!.includes(doc.nodes[n].type)).join(", ") || "none yet"}`);
             else if (busy.has(to)) err(`${path}.${k}`, `"${id}" and "${to}" depend on each other`);
             else follow(to);
           }
@@ -223,6 +224,11 @@ export function compileScene(p: Program): SceneProgram {
         const near = nearest(String(d.param), Object.keys(doc.params ?? {}));
         err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
       }
+    }
+    if (raw.cut && typeof raw.cut === "object") {
+      const q = raw.cut as { at?: unknown; local?: boolean; axis?: string; wedge?: unknown };
+      if ((q.local || !q.at) && (loops.length || parent?.chain.some((n) => n.loops.length))) err(`${path}.cut`, "A node that is repeated has no single place to cut", q.local ? "Leave out local, and give `at` in the scene" : "Give the cut `at`, a place in the scene");
+      if (q.axis && q.wedge === undefined) err(`${path}.cut.axis`, "`axis` is the edge of a wedge", 'Give the cut `wedge`, such as "pi/2", or use `normal` for a plane');
     }
     if (type === "extrude" && !["points", "curve", "link", "rect", "disc"].some((k) => k in raw)) err(path, "An extrude needs an outline", "Give it points, curve, link, rect or disc");
     if (type === "sweep" && !["points", "curve", "rect", "disc"].some((k) => k in raw)) err(path, "A sweep needs an outline", "Give it points, curve, rect or disc");
@@ -299,6 +305,8 @@ export type SceneOptions = {
   locale?: string;
   /** On a phone, where words take more of the picture */
   small?: boolean;
+  /** A question waits, so what would answer it stays hidden */
+  asking?: boolean;
   /** Scene units across the picture; sets sizes that are not given */
   width: number;
 };
@@ -322,7 +330,7 @@ export class SceneRunner {
     e.work = 4 * LIMIT;
     e.flat = o.flat ?? 0;
     const out: Item[] = [];
-    const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.small ? 1 : 0}|${o.width}`;
+    const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.small ? 1 : 0}|${o.asking ? 1 : 0}|${o.width}`;
     for (const node of this.s.nodes) {
       if (node.type === "group" || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
       let m = this.memo.get(node.id);
@@ -333,6 +341,7 @@ export class SceneRunner {
       }
       for (const it of m.items) out.push(it);
     }
+    slide(out);
     if (!this.postVocabs.length) return out;
     let cur: Item[] = out;
     for (const v of this.postVocabs) cur = v.post!(this.s.nodes, cur, e, { width: o.width, flat: o.flat ?? 0 });
@@ -675,7 +684,7 @@ export class SceneRunner {
         default: {
           const kit: Draw = {
             e, m, theme, u, sides, scene: this.s, sim: this.sim, out, fade: alpha, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0,
-            width: o.width, small: !!o.small, coarse: !!coarse, locale: o.locale ?? "en", copy: copies, shade: p.color && !node.vocab!.frozen ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
+            width: o.width, small: !!o.small, asking: !!o.asking, coarse: !!coarse, locale: o.locale ?? "en", copy: copies, shade: p.color && !node.vocab!.frozen ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
             put: (geo, w, alpha_, edge, s, color, see) => put(geo, w, alpha_, edge, s, color, see),
             stroke: (pts, alpha_, w, tone, dash = false, color) => {
               const q: number[] = [];
@@ -705,6 +714,7 @@ export class SceneRunner {
                   if (!sub || sub.type === "group" || (sub.only && !(sub.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
                   for (const it of this.draw(sub, env, o)) if (it.t !== "label") res.push(it);
                 }
+                slide(res);
                 return res;
               } finally {
                 this.sampling = false;
@@ -824,13 +834,8 @@ export class SceneRunner {
         one(m, node.only ? alpha * (node.only === "2d" ? (o.flat ?? 0) : 1 - (o.flat ?? 0)) : alpha);
       });
     }
-    const cut = [...node.chain].reverse().find((n) => n.p.cut)?.p.cut as { at: Fn[]; normal: Fn[] } | undefined;
-    let plane: MeshItem["cut"];
-    if (cut) {
-      const n = unit(v3(cut.normal));
-      plane = [n[0], n[1], n[2], -dot(n, v3(cut.at))];
-    }
-    for (const b of batches.values()) out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: plane, glass: b.glass });
+    const cut = batches.size ? cutOf(node, e, o) : undefined;
+    for (const b of batches.values()) out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass });
     return out;
   }
 
@@ -854,7 +859,7 @@ export class SceneRunner {
     if (!node?.vocab?.reach) return null;
     const { e, p } = this.sim;
     const back = invert(matrixOf(node, e));
-    return node.vocab.reach(p.doc, node, apply(back, ...from), turn(back, ...dir), e);
+    return node.vocab.reach(p.doc, node, apply(back, ...from), turn(back, ...dir), e, (env) => void this.sim.fill(env, env[p.t]));
   }
 
   /** Follows a point through the past (and optionally future) of the run. */
@@ -1005,6 +1010,57 @@ export const geoId = (g: G.Geo) => {
   return i;
 };
 
+type CutProps = { at?: Fn[]; normal?: Fn[]; wedge?: Fn; axis?: string; amount?: Fn; local?: boolean; face?: string; tone?: Tone; gap?: Fn; angle?: Fn };
+/** Which way a wedge opens when nothing is said: towards the reader */
+const OPENS: Record<string, V3> = { x: [0, 1, 1], y: [-1, 0, 1], z: [-1, 1, 0] };
+/** The cut through a node, from the nearest group that has one. Gives it for a part of some colour. */
+function cutOf(node: CNode, e: Env, o: SceneOptions): ((own: ArrayLike<number>) => Cut) | undefined {
+  const owner = node.chain.findLast((n) => n.p.cut);
+  const p = owner?.p.cut as CutProps | "none" | undefined;
+  if (!owner || !p || typeof p === "string") return undefined;
+  const amount = p.amount ? clamp(p.amount(e), 0, 1) : 1;
+  const angle = p.wedge ? p.wedge(e) * amount : 0;
+  if (!(amount > 0) || (p.wedge && !(angle > 1e-6))) return undefined;
+  let m = ident();
+  if (p.local || !p.at) for (const n of owner.chain) {
+    const w = own(n.p, e, o.explode ?? 0);
+    if (w) m = mul(m, w);
+  }
+  const at: V3 = !p.at ? [m[12], m[13], m[14]] : p.local ? apply(m, ...v3Of(p.at, e)) : v3Of(p.at, e);
+  const turned = (v: V3) => unit(p.local ? turn(m, ...v) : v);
+  let planes: Pick<Cut, "a" | "b" | "either" | "way">;
+  if (p.wedge) {
+    const axis = turned(AXES[p.axis ?? "y"]);
+    const out = p.normal ? (v3Of(p.normal, e).map((v) => -v) as V3) : OPENS[p.axis ?? "y"];
+    const d = turned(out);
+    const k = dot(d, axis);
+    planes = wedge(at, axis, unit(d.map((v, i) => v - axis[i] * k) as V3), angle);
+  } else {
+    const n = turned(p.normal ? v3Of(p.normal, e) : [0, 0, -1]);
+    const w = -dot(n, at);
+    planes = { a: [...n, w], way: amount < 1 ? { owner: owner.id, amount, w } : undefined };
+  }
+  const look = { face: p.face, tone: p.tone, gap: p.gap?.(e), angle: p.angle?.(e) };
+  const nth = node.all.size ? [...node.all.keys()].indexOf(node.id) : 0;
+  return (c) => ({ ...planes, a: [...planes.a], ...faceOf(look, o.theme, [c[0], c[1], c[2]], nth) });
+}
+const v3Of = (f: Fn[], e: Env): V3 => [f[0](e), f[1](e), f[2](e)];
+/** A plane that is on its way starts at the outer edge of everything that it cuts. */
+function slide(items: readonly Item[]): void {
+  let edge: Map<string, number> | undefined;
+  for (const it of items) if (it.t === "mesh" && it.cut?.way) {
+    const { way, a } = it.cut;
+    let low = (edge ??= new Map()).get(way.owner) ?? Infinity;
+    for (let k = 0; k < it.n; k++) low = Math.min(low, lowest(it.geo, it.m, k * 16, a) - it.b[k] * (it.geo.inset ? 0 : 1));
+    edge.set(way.owner, low);
+  }
+  if (edge) for (const it of items) if (it.t === "mesh" && it.cut?.way) {
+    const { way, a } = it.cut;
+    const from = -edge.get(way.owner)!;
+    a[3] = from + (way.w - from) * way.amount;
+  }
+}
+
 /** Runs through every copy of a node, with the loops and places of its groups. */
 function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number) => void | false): void {
   const { chain } = node;
@@ -1081,10 +1137,12 @@ export function pick(items: readonly Item[], cam: Camera, x: number, y: number, 
         const b = dot(oc, dir);
         if (b * b - dot(oc, oc) + R * R < 0) continue;
         const inv = invert(m);
-        const t = hit(it.geo, apply(inv, ...from), turn(inv, ...dir));
+        const { cut } = it;
+        const [o, d] = [apply(inv, ...from), turn(inv, ...dir)];
+        const on = (t: number): V3 => [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
+        const t = cut ? opened(it.geo, o, d, cut, from, on) : hit(it.geo, o, d);
         if (t === null || t >= low) continue;
-        const p: V3 = [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
-        if (it.cut && it.cut[0] * p[0] + it.cut[1] * p[1] + it.cut[2] * p[2] + it.cut[3] < 0) continue;
+        const p = on(t);
         low = t;
         best = { node: it.node, at: p };
       }
@@ -1118,7 +1176,19 @@ function hit(g: G.Geo, o: V3, d: V3): number | null {
     }
     return lo <= hi ? lo : null;
   }
+  const best = corners(g, o, d, () => true).t;
+  return best < Infinity ? best : null;
+}
+/** The same for a shape that is cut: a face that is left, or the face of the cut. */
+function opened(g: G.Geo, o: V3, d: V3, cut: Cut, from: V3, on: (t: number) => V3): number | null {
+  const { t, back } = corners(g, o, d, (t) => !gone(cut, on(t)));
+  if (t === Infinity) return null;
+  // Seen from inside: the line of sight met the face of the cut first
+  return back && g.solid ? t * (exit(cut, from, on(t)) ?? 1) : t;
+}
+function corners(g: G.Geo, o: V3, d: V3, ok: (t: number) => boolean): { t: number; back: boolean } {
   let best = Infinity;
+  let back = false;
   for (let k = 0; k < g.i.length; k += 3) {
     const [a, b, c] = [g.i[k] * 3, g.i[k + 1] * 3, g.i[k + 2] * 3];
     const [ux, uy, uz] = [g.c[b] - g.c[a], g.c[b + 1] - g.c[a + 1], g.c[b + 2] - g.c[a + 2]];
@@ -1133,7 +1203,7 @@ function hit(g: G.Geo, o: V3, d: V3): number | null {
     const w = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
     if (w < 0 || s + w > 1) continue;
     const t = (vx * qx + vy * qy + vz * qz) / det;
-    if (t > 0 && t < best) best = t;
+    if (t > 0 && t < best && ok(t)) [best, back] = [t, det < 0];
   }
-  return best < Infinity ? best : null;
+  return { t: best, back };
 }

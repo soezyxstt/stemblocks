@@ -667,7 +667,7 @@ export class Stem {
   /** What to draw now. */
   items(coarse = false): Item[] {
     this.start();
-    const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, width: this.frame().width });
+    const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width });
     return this.old ? blend(this.old.items, items, this.old.s) : items;
   }
   /** The shape of the picture the author had in mind. */

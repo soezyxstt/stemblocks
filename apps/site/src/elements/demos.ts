@@ -36,8 +36,8 @@ export const DEMOS: Record<string, Demo> = {
     doc: { params: { h: p(1.4, 0.2, 2, 0.05, "Height"), r: p(0.6, 0.4, 0.9, 0.02, "Radius"), b: p(0.34, 0, 0.38, 0.02, "Radius of the bore"), a: p(4.7, 1, 6.28, 0.05, "Sweep in radians") }, nodes: { pipe: { type: "cylinder", h: "h", r: "r", inner: "b", arc: [0.3, "a"], material: "steel" } } },
   },
   lathe: {
-    main: "nozzle", pick: [METALS], say: "Anything that comes from a lathe: pistons, flanges, nozzles, domes. Draw half of the section, and it turns around the axis.",
-    doc: { params: { n: p(0.24, 0.14, 0.45, 0.01, "Radius of the throat"), m: p(0.55, 0.3, 0.8, 0.01, "Radius of the mouth"), a: p(4.4, 1, 6.28, 0.05, "Sweep in radians") }, nodes: { nozzle: { type: "lathe", profile: [[0.42, 0], [0.75, 0], [0.75, 0.12], [0.5, 0.12], [0.46, 0.4], ["n", 0.75], ["m", 1.5], ["m - 0.06", 1.5], ["n - 0.06", 0.75], [0.4, 0.4]], arc: [0.2, "a"], material: "copper" } } },
+    main: "nozzle", pick: [METALS], say: "Anything that comes from a lathe: pistons, flanges, nozzles, domes. Draw half of the section, and it turns around the axis. The cut takes a slice out, so you see how thick the wall is.",
+    doc: { params: { n: p(0.24, 0.14, 0.45, 0.01, "Radius of the throat"), m: p(0.55, 0.3, 0.8, 0.01, "Radius of the mouth"), c: p(1, 0, 1, 0.02, "How far it is cut open") }, nodes: { nozzle: { type: "lathe", profile: [[0.42, 0], [0.75, 0], [0.75, 0.12], [0.5, 0.12], [0.46, 0.4], ["n", 0.75], ["m", 1.5], ["m - 0.06", 1.5], ["n - 0.06", 0.75], [0.4, 0.4], [0.42, 0]], cut: { wedge: "2*pi/3", amount: "c" }, material: "steel" } } },
   },
   extrude: {
     main: "link", pick: [METALS], say: "A flat outline with a thickness: links, plates, gears, brackets. The outline can be corners, a curve, a rectangle, a disc or a link with two eyes.",
@@ -223,8 +223,11 @@ export const DEMOS: Record<string, Demo> = {
     doc: { view: flat, time: { duration: 20 }, params: { R: p(0.8, 0.3, 1.3, 0.05, "Radius of the pillar"), g: p(0.32, 0.2, 0.6, 0.02, "Distance of the lines") }, nodes: { lines: { type: "streamlines", x: [-3, 3], y: [-2, 2], where: "hypot(px, py) > R", field: ["1 - R^2*(px^2 - py^2)/(px^2 + py^2)^2", "-2*R^2*px*py/(px^2 + py^2)^2"], from: "left", gap: "g", run: "t", tone: "field" }, pillar: { type: "cylinder", axis: "z", h: 0.1, r: "R", material: "aluminium" } } },
   },
   probe: {
-    main: "probe", say: "Reads the map at one place. When it stands at two parameters, a reader can drag it over the map.",
-    doc: { view: table, params: { x: p(-0.4, -2.8, 2.8, 0.05, "Place, to the right"), y: p(0.8, -1.8, 1.8, 0.05, "Place, up") }, fns: { V: { args: ["x", "y"], expr: "1/hypot(x + 1.2, y) - 1/hypot(x - 1.2, y)" } }, nodes: { probe: { type: "probe", on: "map", at: ["x", "y"] }, stand: { type: "group", layout: "table" }, map: { type: "fieldmap", in: "stand", x: [-3, 3], y: [-2, 2], value: "V(px, py)", range: [-3, 3], height: 0.4, map: "signed", unit: "V", label: "Potential" } } },
+    main: "probe", pick: [{ field: "look", label: "Look", values: ["thermometer", "gauge", "ring"] }], say: "An instrument that reads one place. Drag it along the rod. It also shows the difference with the mark at the cold end.",
+    doc: {
+      view: both, params: { x: p(-0.8, -1.8, 1.4, 0.05, "Place on the rod"), k: p(0.8, 0.2, 2, 0.1, "How fast the rod cools") }, fns: { T: { args: ["x"], expr: "20 + 60*exp(-k*(x + 2))" } },
+      nodes: { probe: { type: "probe", label: "Rod", value: "T(px)", unit: "°C", look: "thermometer", at: ["x", 0.14, 0], slide: "x", range: [0, 100], minus: "end" }, end: { type: "probe", label: "End", value: "T(px)", unit: "°C", at: [2, 0.14, 0], tone: "ink", side: "right" }, rod: { type: "cylinder", axis: "x", h: 4, r: 0.14, material: "steel" }, fire: { type: "box", at: [-2.25, 0, 0], size: [0.5, 0.7, 0.7], round: 0.04, tone: "hot" } },
+    },
   },
   axes: {
     main: "frame", pick: [{ field: "system", label: "System", values: ["spherical", "cylindrical", "polar", "cartesian", "complex"] }], say: "Axes with names, ticks and a grid that suit the system. In a group they turn with a body. Points and phasors stand on them.",

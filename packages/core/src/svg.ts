@@ -40,7 +40,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
       }
       return `<circle cx="${n1(s.p[0][0][0])}" cy="${n1(s.p[0][0][1])}" r="${n1(Math.max(s.r, 0.6))}" fill="${s.r > 2.5 ? `url(#${id})` : c}"${s.glass ? ' stroke="#8a9296" stroke-width="3"' : ""}${op(s.glass ? s.alpha * 1.6 : s.alpha)}/>`;
     }
-    return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
+    return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 && !s.thin ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
   };
   const shapes = order(flatten(items, cam, W, H, { theme, fade: o.fade, wires: true }), W, H).map(write).join("");
   const words = o.labels === false ? "" : items.filter((i): i is LabelItem => i.t === "label").map((l) => {
