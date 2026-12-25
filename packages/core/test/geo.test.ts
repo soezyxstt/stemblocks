@@ -90,3 +90,23 @@ test("a mirrored shape is the same shape in the mirror", () => {
   assert.ok(outward(g) && outward(m));
   assert.equal(G.mirrored(g), m);
 });
+
+test("the faces of a closed shape cover it and look outwards", () => {
+  const shapes = { ball: G.ball(14), rod: G.rod(12), wire: G.wire([[0, 0, 0], [1, 0, 0], [2, 1, 0]], 8, 0.1, false), ring: G.wire([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], 8, 0.1, true) };
+  for (const [name, g] of Object.entries(shapes)) {
+    const sum = [0, 0, 0];
+    let volume = 0;
+    for (const [loop] of g.faces) {
+      const p = loop.map((i) => [g.c[i * 3], g.c[i * 3 + 1], g.c[i * 3 + 2]]);
+      p.forEach((a, i) => {
+        const b = p[(i + 1) % p.length];
+        const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        n.forEach((v, k) => { sum[k] += v / 2; });
+        volume += (n[0] * p[0][0] + n[1] * p[0][1] + n[2] * p[0][2]) / 6;
+      });
+    }
+    // The areas of a shape without a hole add up to nothing
+    assert.ok(Math.hypot(...sum) < 1e-4, `${name} is open: ${sum}`);
+    assert.ok(volume > 0, `${name} is turned inside out`);
+  }
+});

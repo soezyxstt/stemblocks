@@ -153,7 +153,8 @@ export const ball = (seg: number) => shape(`ball${seg}`, () => {
       return b.add(n.map((v) => v / 2), n);
     });
   });
-  b.skin(rows);
+  // A ball that is stretched is drawn from its faces
+  b.skin(rows, () => true);
   return b.done({ round: "sphere" });
 });
 
@@ -221,6 +222,7 @@ export function wire(path: readonly V3[], sides: number, r: number, closed: bool
       const hub = b.add(path[k], d);
       const rim = rows[k].map((j) => b.add(b.c.slice(j * 3, j * 3 + 3), d));
       for (let q = 0; q < sides; q++) s > 0 ? b.tri(hub, rim[q], rim[q + 1]) : b.tri(hub, rim[q + 1], rim[q]);
+      b.faces.push([s > 0 ? rim.slice(0, -1) : rim.slice(0, -1).reverse()]);
     }
   }
   return b.done({ path: closed ? [...path, path[0]] : path, pipe: r });
