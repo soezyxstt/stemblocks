@@ -226,6 +226,18 @@ export const DEMOS: Record<string, Demo> = {
     main: "probe", say: "Reads the map at one place. When it stands at two parameters, a reader can drag it over the map.",
     doc: { view: table, params: { x: p(-0.4, -2.8, 2.8, 0.05, "Place, to the right"), y: p(0.8, -1.8, 1.8, 0.05, "Place, up") }, fns: { V: { args: ["x", "y"], expr: "1/hypot(x + 1.2, y) - 1/hypot(x - 1.2, y)" } }, nodes: { probe: { type: "probe", on: "map", at: ["x", "y"] }, stand: { type: "group", layout: "table" }, map: { type: "fieldmap", in: "stand", x: [-3, 3], y: [-2, 2], value: "V(px, py)", range: [-3, 3], height: 0.4, map: "signed", unit: "V", label: "Potential" } } },
   },
+  axes: {
+    main: "frame", pick: [{ field: "system", label: "System", values: ["cartesian", "polar", "cylindrical", "spherical", "complex"] }], say: "Axes with names, ticks and a grid that suit the system. In a group they turn with a body. Points and phasors stand on them.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { r: p(2, 1, 4, 0.5, "Range"), q: p(0, -1.5, 1.5, 0.05, "Turned by") }, nodes: { frame: { type: "axes", system: "cartesian", x: ["-r", "r"], y: ["-r", "r"], r: "r", size: 3, rot: [0, 0, "q"] } } },
+  },
+  point: {
+    main: "P", pick: [{ field: "drop", label: "Projections", values: ["foot", "axes", "box", "none"] }], say: "Give the coordinates in the system of the axes. The point draws its angles, its projections and the unit vectors there. Drag it.",
+    doc: { view: { mode: "3d", modes: ["3d", "2d"], yaw: 24, pitch: 22 }, params: { th: p(50, 5, 175, 1, "Angle from the pole in degrees"), ph: p(60, 0, 360, 1, "Angle around in degrees"), l: p(0.35, 0, 0.6, 0.05, "Unit vectors") }, nodes: { frame: { type: "axes", system: "spherical", grid: true }, P: { type: "point", on: "frame", at: [1, "th*pi/180", "ph*pi/180"], drop: "foot", basis: "l", label: "$P$" } } },
+  },
+  phasor: {
+    main: "sum", pick: [{ field: "work", label: "Show how", values: [true, false] }], say: "A complex number by its size and angle, or made from others: a sum, a product, a conjugate or a root. The axes turn all of them and draw their waves.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 8 }, params: { f: p(1.2, -3.1, 3.1, 0.05, "Angle between them"), V: p(0.8, 0.2, 1.2, 0.05, "Size of the second") }, nodes: { plane: { type: "axes", system: "complex", r: 2, circle: 0, turn: "pi/2*t", wave: 5 }, a: { type: "phasor", on: "plane", polar: [1, 0], label: "$V_1$" }, b: { type: "phasor", on: "plane", polar: ["V", "f"], tone: "field", label: "$V_2$" }, sum: { type: "phasor", on: "plane", sum: ["a", "b"], work: true, label: "$V$" } } },
+  },
   group: {
     main: "arm", say: "Moves and turns everything that is `in` it, also other groups. This is how a robot arm or an engine is built.",
     doc: { params: { a: p(0.6, -0.4, 1.4, 0.02, "Turn of the arm"), b: p(-0.9, -2, 0.4, 0.02, "Turn of the hand") }, nodes: { arm: { type: "group", rot: [0, 0, "a"] }, upper: { type: "extrude", in: "arm", link: { length: 1.1, r0: 0.2, r1: 0.15 }, depth: 0.16, material: "aluminium" }, hand: { type: "group", in: "arm", at: [1.1, 0, 0], rot: [0, 0, "b"] }, lower: { type: "extrude", in: "hand", at: [0, 0, 0.16], link: { length: 0.8, r0: 0.15, r1: 0.09 }, depth: 0.12, material: "copper" }, pin: { type: "cylinder", in: "hand", axis: "z", at: [0, 0, 0.08], h: 0.4, r: 0.06, material: "steel" }, foot: { type: "cylinder", axis: "z", h: 0.4, r: 0.09, material: "steel" }, stand: { ...PLATE, at: [0, -0.32, 0], size: [0.9, 0.2, 0.5] } } },

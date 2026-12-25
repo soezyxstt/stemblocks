@@ -12,7 +12,7 @@ import { levelsOf, nice, said } from "./fieldmap.ts";
 import { expr, f, list, node, obj, one, place, req, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { painted, type RGB, type Tone } from "./look.ts";
-import { along, clamp, dot, invert, len, mul, scaled, sub, turn, unit, type V3 } from "./math.ts";
+import { along, clamp, cross, dot, invert, len, mul, scaled, sub, turn, unit, type V3 } from "./math.ts";
 import { texText, unitText, type Part } from "./text.ts";
 import type { StemDoc, Text } from "./types.ts";
 import type { CNode, Draw, Maker, Vocab, Words } from "./vocab.ts";
@@ -157,6 +157,8 @@ const letter = (kit: Draw) => (kit.small ? 2.06 : 1.17) * kit.u;
 const row = (kit: Draw) => (kit.small ? 4.7 : 2.8) * kit.u;
 const wordsOf = (w: Words | undefined, kit: Draw): readonly Part[] => (w ? (w[""] ?? w[kit.locale] ?? w.en ?? Object.values(w)[0]) : []);
 const lettersIn = (ps: readonly Part[]) => ps.reduce((s, q) => s + (q.t === "value" ? 5 + (q.unit?.length ?? 0) : q.t === "tex" ? texText(q.s).replace(/[_^()]/g, "").length : q.s.length), 0);
+/** Phasors that turn would run over the numbers, so these are left out there. */
+const numbered = (raw: CNode["raw"]) => (raw.numbers as boolean | undefined) ?? raw.turn === undefined;
 class Pen {
   readonly kit: Draw;
   readonly eye: Eye;
@@ -174,16 +176,17 @@ class Pen {
   free(taken: readonly V3[]): V3 {
     const used = taken.map((d) => this.seen(d)).filter((q) => Math.hypot(q[0], q[1]) > 0.15).map((q) => Math.atan2(q[1], q[0]));
     let [best, most] = [PI / 4, -1];
+    // The corners first: words there stand clear of what lies level or upright
     for (let k = 0; k < 8; k++) {
-      const a = PI / 4 + (k * PI) / 4;
+      const a = (k < 4 ? PI / 4 : 0) + (k * PI) / 2;
       const room = Math.min(PI, ...used.map((b) => Math.abs(((((a - b) % TAU) + TAU + PI) % TAU) - PI)));
       if (room > most + 0.1) [best, most] = [a, room];
     }
     this.back ??= invert(this.kit.m);
     return turn(this.back, ...(this.eye.right.map((r, j) => r * Math.cos(best) + this.eye.up[j] * Math.sin(best)) as V3));
   }
-  /** The middle of words that stand beside a place, in the direction d, and do not touch it. */
-  beside(at: V3, d: V3, letters: number, gap: number, size = 1): V3 {
+  /** The middle of words that stand beside a place, in the direction d, and do not touch it, or the line across d there. */
+  beside(at: V3, d: V3, letters: number, gap: number, size = 1, line = false): V3 {
     const { kit } = this;
     const [w, h] = [Math.max(1, letters) * letter(kit) * 0.5 * size, row(kit) * 0.5 * size];
     let [x, y] = this.seen(d);
@@ -196,13 +199,14 @@ class Pen {
       const far = gap + Math.min(w / 0.8, h / 0.6);
       return at.map((v, i) => v + turn(this.back!, ...(this.eye.right.map((r, j) => (r * x + this.eye.up[j] * y) * far) as V3))[i]) as V3;
     }
-    const far = (gap + Math.min(w / Math.max(1e-3, Math.abs(x / l)), h / Math.max(1e-3, Math.abs(y / l)))) / Math.max(l, 0.45) / s;
+    const reach = line ? w * Math.abs(x / l) + h * Math.abs(y / l) : Math.min(w / Math.max(1e-3, Math.abs(x / l)), h / Math.max(1e-3, Math.abs(y / l)));
+    const far = (gap + reach) / Math.max(l, 0.45) / s;
     const g = unit(d);
     return at.map((v, i) => v + g[i] * far) as V3;
   }
-  name(at: V3, d: V3, w: Words | string, key: string, o: { tone?: Tone; gap?: number; alpha?: number; size?: number } = {}): void {
+  name(at: V3, d: V3, w: Words | string, key: string, o: { tone?: Tone; gap?: number; alpha?: number; size?: number; line?: boolean } = {}): void {
     const n = typeof w === "string" ? w.length : lettersIn(wordsOf(w, this.kit));
-    if (n) this.kit.say(this.beside(at, d, n, o.gap ?? this.kit.u * 0.9, o.size), "center", w, { key, tone: o.tone, alpha: o.alpha, size: o.size });
+    if (n) this.kit.say(this.beside(at, d, n, o.gap ?? this.kit.u * 0.9, o.size, o.line), "center", w, { key, tone: o.tone, alpha: o.alpha, size: o.size });
   }
   /** An arrow of a given thickness. */
   arrow(from: V3, to: V3, r: number, color: RGB, alpha: number): void {
@@ -320,7 +324,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     if (own) return Math.max(own(e), (hi[i] - lo[i]) / 200) || 0;
     const want = p.ticks ? (p.ticks as Fn)(e) : 10;
     let s = nice((hi[i] - lo[i]) / Math.max(1, want || 8));
-    if (raw.numbers === false) return s;
+    if (!numbered(raw)) return s;
     // Numbers must not touch each other
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     const [x, y] = look[i].map(Math.abs);
@@ -419,7 +423,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     const list = inner(i).filter((v) => (Math.abs(v - c[i]) > steps[i] * 1e-3 || (Math.abs(c[i]) > steps[i] * 1e-3 && c[i] <= lo[i])) && !(system === "polar" && v <= 0));
     const half = u * 0.6;
     still(kit, n.id, `ticks${i}`, `${net},${by.join()}`, () => list.flatMap((v) => [-half, half].flatMap((q) => at((v - c[i]) * k[i]).map((x, w) => x + by[w] * q))), 1.25, tone, a * 0.9);
-    if (raw.numbers === false) continue;
+    if (!numbered(raw)) continue;
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     for (const v of list) pen.name(at((v - c[i]) * k[i]), by, said(v, steps[i], top, locale), `t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
   }
@@ -428,7 +432,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     // A title stands above all of it
     const top = Math.max(...to.map((q, i) => (i < F.n && on[i] ? q * Math.max(0, look[i][1]) : 0)));
     const high = d.reduce((b, _, i) => (i < (F.solid ? 3 : 2) && Math.abs(look[i][1]) > Math.abs(look[b][1]) ? i : b), 0);
-    pen.name(d[high].map((x) => x * (top + h * 1.25 + (names.some(Boolean) ? row(kit) * 1.2 : 0))) as V3, d[high], n.label, "", { tone: "ink", alpha: a, gap: u * 0.6 });
+    pen.name(d[high].map((x) => x * (top + h * (kit.small ? 1 : 1.25) + (names.some(Boolean) ? row(kit) * (kit.small ? 1 : 1.2) : 0))) as V3, d[high], n.label, "", { tone: "ink", alpha: a, gap: u * (kit.small ? 0.3 : 0.6) });
   }
 
   // A circle to compare with
@@ -511,13 +515,12 @@ function drawPoint(n: CNode, kit: Draw): void {
         dash(top, feet[rise], 0.6);
       }
       const marks = p.feet as Words[] | undefined;
-      const { numbers, ticks } = n.parent!.raw;
-      const numbered = numbers !== false && ticks !== 0;
+      const beside = numbered(n.parent!.raw) && n.parent!.raw.ticks !== 0;
       feet.forEach((s, i) => {
         pen.dot(s, u * (small ? 0.7 : 0.45), color, a);
         if (marks?.[i]) {
           const other = F.solid ? (i === rise ? lying[0] : rise) : 1 - i;
-          pen.name(s, F.d[other].map((x) => x * (v[other] - F.c[other] >= 0 ? -1 : 1)) as V3, marks[i], `f${i}`, { tone, alpha: a, gap: u * 1.2 + (numbered ? (Math.abs(pen.seen(F.d[i])[0]) > 0.7 ? row(kit) * 0.8 : letter(kit) * 3) : 0) });
+          pen.name(s, F.d[other].map((x) => x * (v[other] - F.c[other] >= 0 ? -1 : 1)) as V3, marks[i], `f${i}`, { tone, alpha: a, gap: u * 1.2 + (beside ? (Math.abs(pen.seen(F.d[i])[0]) > 0.7 ? row(kit) * 0.8 : letter(kit) * 3) : 0) });
         }
       });
     }
@@ -531,11 +534,12 @@ function drawPoint(n: CNode, kit: Draw): void {
     const R = (raw.arcR !== undefined ? (p.arcR as Fn)(e) : Math.max(reach * 0.32, u * 5));
     const X = toward(F, [1, 0, 0]);
     const Y = toward(F, [0, 1, 0]);
-    const show = (r: { at: V3; out: V3 }, w: Words | undefined, key: string) => w && pen.name(r.at, r.out, w, key, { tone, alpha: a, gap: u * 0.7 });
+    // Seen from its edge, an arc is a line on the arrow, and its name would lie on both
+    const show = (r: { at: V3; out: V3 }, w: Words | undefined, key: string, x = X, y = Y) => w && Math.abs(pen.seen(cross(unit(x), unit(y)))[2]) > 0.12 && pen.name(r.at, r.out, w, key, { tone, alpha: a, gap: u * 0.7 });
     if (F.system === "spherical") {
       const Z = toward(F, [0, 0, 1]);
       const out = X.map((x, i) => x * Math.cos(q[2]) + Y[i] * Math.sin(q[2])) as V3;
-      if (Math.abs(q[1]) > 0.02) show(pen.arc(zero, Z, out, q[1], Math.min(R, reach * 0.9), 2, tone, a, true), own[0], "a0");
+      if (Math.abs(q[1]) > 0.02) show(pen.arc(zero, Z, out, q[1], Math.min(R, reach * 0.9), 2, tone, a, true), own[0], "a0", Z, out);
       if (Math.abs(q[2]) > 0.02 && len(sub(floor, zero)) > u * 0.5) show(pen.arc(zero, X, Y, q[2], R, 2, tone, a, true), own[1], "a1");
     } else {
       const t = F.system === "cartesian" || F.system === "complex" ? Math.atan2(v[1], v[0]) : q[1];
@@ -553,7 +557,7 @@ function drawPoint(n: CNode, kit: Draw): void {
     const w = (p.basisWords as (Words | undefined)[])[i];
     if (!w) return;
     // One that points at the reader has its name beside it
-    const hidden = Math.hypot(...pen.seen(t).slice(0, 2)) < 0.4;
+    const hidden = Math.hypot(...pen.seen(t).slice(0, 2)) < 0.6;
     const way = hidden ? pen.free(arms) : t;
     if (hidden) arms.push(way);
     pen.name(hidden ? at : tip, way, w, `b${i}`, { tone: ink, alpha: a, gap: u * (hidden ? 1.6 : 0.5) });
@@ -675,7 +679,7 @@ function drawPhasor(n: CNode, kit: Draw): void {
   pen.arrow(A, B, r, color, a);
   if (n.label) {
     // Where another one goes on from its tip its name stands beside it
-    if (raw.after || p.leads) pen.name(A.map((x, i) => x + (B[i] - x) * 0.55) as V3, F.d[0].map((x, i) => x * across[0] + F.d[1][i] * across[1]) as V3, n.label, "", { tone, alpha: a, gap: r * 2.6 + u * 0.5 });
+    if (raw.after || p.leads) pen.name(A.map((x, i) => x + (B[i] - x) * 0.55) as V3, F.d[0].map((x, i) => x * across[0] + F.d[1][i] * across[1]) as V3, n.label, "", { tone, alpha: a, gap: r * 2.6 + u * 0.3, line: true });
     else {
       // Close to an axis it goes to the side where the axis has no numbers
       const quarter = Math.round(arg / (PI / 2));
@@ -806,10 +810,10 @@ export const axes: Vocab = {
         up: one(["y", "z"], "Which axis points up in 3D. z for cylindrical and spherical: then x comes to the reader and y goes right, as in most books. y for cartesian: x right, z to the reader. Always right-handed"),
         origin: f("vec", "Values at which cartesian axes cross, 0 by default, or the end that is nearest to 0"),
         names: list(text(), 'Words at the ends of the axes: ["$x$", "$y$", "$z$"], ["Re", "Im"]. An empty text leaves one out'),
-        unit: f("string", "Unit of the values, written after each name"),
+        unit: f("string", "One unit for all axes, written after each name. When they differ, write it in the names: \"$F$ [N]\""),
         ticks: expr("About how many ticks on an axis. As many as fit by default, none in 3D round systems. 0 draws none"),
         step: { ...expr("Distance from one tick to the next, in place of `ticks`"), or: { t: "vec", doc: "One for each axis" } },
-        numbers: f("bool", "false: ticks without numbers"),
+        numbers: f("bool", "false: ticks without numbers. false by default when `turn` is set, because phasors would run over them"),
         grid: { ...list(one(PLANES), 'The planes that get a grid: ["xy", "xz"]'), or: f("bool", "On for flat cartesian and polar axes. true on a sphere draws its circles") },
         rays: expr("Lines around the pole in a round grid, 12 by default"),
         angle: one(["deg", "rad"], "How angles are written at the ticks, deg by default"),
