@@ -53,7 +53,7 @@ export function Inspector() {
   const title = nameOf(v.doc, at);
   const node = section === "nodes" && isObj(value) ? (value as Obj) : null;
   const type = node ? typeIn(v.doc, node.type) : undefined;
-  const of: Field = section === "nodes" ? { t: "object", fields: { ...type?.fields, ...COMMON } } : at === "block" ? { t: "object", fields: TOP } : section === "styles" ? { t: "object", fields: styleFields(v.doc, key) } : DOC[section].of!;
+  const of: Field = section === "nodes" ? { t: "object", fields: { ...COMMON, ...type?.fields } } : at === "block" ? { t: "object", fields: TOP } : section === "styles" ? { t: "object", fields: styleFields(v.doc, key) } : DOC[section].of!;
   const shape = shapeOf(of, value);
   // Errors about the entry as a whole, or about something that has no row yet
   const loose = issues.filter((i) => i.path === (at === "block" ? "" : at) || (isObj(value) && at !== "block" && i.path !== at && !Object.hasOwn(value, split(i.path)[2]) && !shape.fields?.[split(i.path)[2]]?.req));

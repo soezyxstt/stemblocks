@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } fro
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Icon } from "./icons.tsx";
+import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
 import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Rich, StemTex, toned, unlight } from "./words.tsx";
 
@@ -127,8 +128,10 @@ export function StemPlayer(props: ComponentProps<"div">) {
     <div data-slot="stem-player" {...props}>
       <Button data-kind="round" aria-label={on ? words.pause : words.play} onClick={() => stem.toggle()}><Icon name={on ? "pause" : "play"} /></Button>
       <TimeSlider />
+      <SlowNote />
       <Button data-kind="quiet" aria-label={`${words.speed} ${speed}`} onClick={() => stem.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1)}>{`${speed}×`}</Button>
       <Button data-kind="round" aria-label={words.restart} onClick={() => { stem.seek(0); stem.play(); }}><Icon name="restart" /></Button>
+      <MomentBar />
     </div>
   );
 }
@@ -163,7 +166,10 @@ function TimeSlider() {
   }, 30);
   return (
     <div data-slot="stem-time" ref={root}>
-      <input ref={slider} type="range" data-slot="stem-range" min={0} max={STEPS} step={1} defaultValue={0} disabled={waits} aria-label={words.time} onChange={(e) => { stem.pause(); stem.seek((+e.currentTarget.value / STEPS) * stem.duration); }} />
+      <div data-slot="stem-track">
+        <MomentMarks />
+        <input ref={slider} type="range" data-slot="stem-range" min={0} max={STEPS} step={1} defaultValue={0} disabled={waits} aria-label={words.time} onKeyDown={(e) => onMomentKey(e, stem)} onChange={(e) => { stem.pause(); stem.seek((+e.currentTarget.value / STEPS) * stem.duration); }} />
+      </div>
       <output ref={clock} data-slot="stem-clock" aria-live="off" suppressHydrationWarning>{text()}</output>
     </div>
   );

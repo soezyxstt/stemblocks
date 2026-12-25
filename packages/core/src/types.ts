@@ -43,10 +43,14 @@ export type Field = {
   unit?: string;
   about?: Text;
 };
-export type StemEvent = { when: string; dir?: "up" | "down" | "any"; set: Record<string, Expr>; about?: Text };
+export type StemEvent = { when: string; dir?: "up" | "down" | "any"; set: Record<string, Expr>; label?: Text; slow?: boolean | number; about?: Text };
 /** Numbers worked out once for each setting, such as 500 random draws. */
 export type List = { count: number; index?: string; expr: Expr; label?: Text; tex?: string; unit?: string; about?: Text };
-export type Time = { duration: Expr; rate?: number; maxStep?: number; loop?: boolean; autoplay?: boolean; label?: Text; tex?: string; unit?: string };
+/** Settings for automatic slow motion around events and moments. */
+export type TimeSlow = { factor?: number; span?: number; before?: number; after?: number; events?: boolean };
+/** A named moment on the time bar. */
+export type TimeMoment = { at: Expr; label: Text; slow?: boolean | number; span?: number; before?: number; after?: number; about?: Text };
+export type Time = { duration: Expr; rate?: number; maxStep?: number; tol?: number; loop?: boolean; autoplay?: boolean; slow?: boolean | number | TimeSlow; moments?: TimeMoment[]; label?: Text; tex?: string; unit?: string };
 
 export type Mode = "2d" | "iso" | "3d";
 export type View = {

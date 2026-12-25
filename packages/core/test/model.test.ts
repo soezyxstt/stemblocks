@@ -105,3 +105,20 @@ test("a function from a table", () => {
     assert.match(compileModel(bad).issues[0].message, /A table needs/);
   assert.match(compileModel(doc({ fns: { f: { args: ["x"] } } })).issues[0].message, /expr or table/);
 });
+
+test("a looser accuracy takes fewer steps and stays within it, and without it nothing changes", () => {
+  const run = (tol?: number) => {
+    let calls = 0;
+    const p = compileModel(doc({ states: { x: { init: 1, rate: "v" }, v: { init: 0, rate: "-x" } }, time: { duration: 60, ...(tol === undefined ? {} : { tol }) } }));
+    const rate = p.states[0].rate;
+    p.states[0].rate = (e) => (calls++, rate(e));
+    const s = new Sim(p);
+    s.at(60);
+    return { calls, off: Math.abs(s.get("x") - Math.cos(60)), x: s.get("x") };
+  };
+  const [exact, loose] = [run(), run(0.001)];
+  assert.ok(loose.calls < exact.calls / 3, `${loose.calls} against ${exact.calls}`);
+  assert.ok(loose.off < 0.05 && exact.off < 1e-6, `${loose.off} and ${exact.off}`);
+  // What makes no sense is not taken
+  for (const tol of [0, -1]) assert.equal(run(tol).x, exact.x);
+});

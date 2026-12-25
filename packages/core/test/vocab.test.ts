@@ -4,7 +4,8 @@ import { compileBlock, type Block } from "../src/block.ts";
 import type { CLegend } from "../src/legend.ts";
 import { Sim } from "../src/model.ts";
 import { placeOf, portsOf } from "../src/place.ts";
-import { NODES } from "../src/spec.ts";
+import { formatOf } from "../src/format.ts";
+import { COMMON, isCommon, NODES } from "../src/spec.ts";
 import type { StemDoc } from "../src/types.ts";
 import { VOCABS, vocabOf } from "../src/vocabularies.ts";
 
@@ -69,4 +70,12 @@ test("no more than six rows make themselves", () => {
   const params = Object.fromEntries(Array.from({ length: 9 }, (_, k) => [`F${k}`, { value: k + 1, unit: "N", min: 0, max: 9, label: `Force ${k}` }]));
   const nodes = Object.fromEntries(Array.from({ length: 9 }, (_, k) => [`s${k}`, { type: "support", kind: "pin", at: [k, 0], ry: `F${k}` }]));
   assert.equal(block(nodes, { params }).legend.length, 6);
+});
+
+test("a type that uses a common name for something of its own is read that way", () => {
+  const own = Object.entries(NODES).flatMap(([type, n]) => Object.keys(n.fields).filter((k) => k in COMMON && !isCommon(type, k)).map((k) => `${type}.${k}`));
+  // A new one here is worth a thought: the parts of the core that read the common field must leave it alone
+  assert.deepEqual(own.sort(), ["fieldmap.scale", "grains.drag"]);
+  for (const k of Object.keys(COMMON)) assert.ok(isCommon("box", k));
+  assert.match(formatOf("fieldmap")!, /it also takes in, about, at, rot, aim, legend/);
 });

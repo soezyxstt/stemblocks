@@ -530,7 +530,7 @@ function drawMap(n: FieldNode, r: Region, kit: FieldKit): void {
   // The scale
   const top = Math.max(Math.abs(lo), Math.abs(hi));
   const title = !n.label && !raw.unit ? undefined : (s.title ??= Object.fromEntries(Object.entries(n.label ?? { "": [] }).map(([l, ps]) => [l, raw.unit ? [...ps, { t: "text" as const, s: ps.length ? ` (${unitText(raw.unit as string)})` : unitText(raw.unit as string) }] : ps])));
-  const place = (raw.scale as string | undefined) ?? (kit.small ? "bottom" : "right");
+  const place = (raw.scale as string | undefined) ?? (kit.small || rise ? "bottom" : "right");
   if (place === "none") {
     if (title) kit.words([r.x1, above(r, kit), 0], "left", title, own);
     return;
@@ -570,7 +570,9 @@ function drawMap(n: FieldNode, r: Region, kit: FieldKit): void {
     const inner = levelsOf(low, high, kit.small ? 1 : 3);
     inner.at.filter((z) => Math.abs((z - lo) / span - 0.5) < 0.38).forEach((z, k) => say(z, said(z, inner.step, top, kit.locale), `m${k}`));
   }
-  if (title) kit.words([place === "right" ? ox + wide : r.x1, above(r, kit), 0], "left", title, own);
+  // A raised map hides what stands behind it, so there the title goes below a scale that lies in front
+  if (title && lies && rise) kit.words([q.cx, oy - wide / 2 - u * (kit.small ? 5 : 3.4), 0], "bottom", title, own);
+  else if (title) kit.words([place === "right" ? ox + wide : r.x1, above(r, kit), 0], "left", title, own);
 }
 const bars = new Map<MapName, G.Geo>();
 /** The colours of a map from 0 to 1 along y, 1 wide. */
@@ -1063,7 +1065,7 @@ export const maps: Vocab = {
         range: f("span", "Values at both ends of the colours. Found from the whole run by default, and then it changes with the settings. Give it when readers compare settings"),
         levels: { ...expr("About how many contour lines, 8 by default. 0 draws none"), or: list(expr(), "The values that get a line") },
         values: f("bool", "false: no numbers on the lines"),
-        scale: one(["right", "left", "bottom", "none"], "Where the scale stands. Right by default, and below the map on a phone. The label of the map is its title"),
+        scale: one(["right", "left", "bottom", "none"], "Where the scale stands. Right by default, and below the map on a phone or when it rises. The label of the map is its title"),
         height: expr("How far the map rises in 3d for one unit of the value. Put it in a group with the layout `table`"),
         n: f("number", "Cells across, 80 by default, at most 200"), opacity: expr("0 to 1"),
       },

@@ -203,3 +203,9 @@ test("the picture has every grain, its water and its forces, in both views", () 
     assert.ok(items.every((i) => i.t !== "mesh" || i.m.subarray(0, i.n * 16).every(Number.isFinite)));
   }
 });
+
+test("the drag on grains is a friction, not a handle", () => {
+  const doc = { stem: 1, id: "x", title: "Sand", about: "Only here for a test.", time: { duration: 1 }, nodes: { s: { type: "grains", count: 20, fill: [-1, 1], top: 1, drag: 2 }, floor: { type: "box", size: [4, 0.1, 1] } } } as unknown as StemDoc;
+  assert.deepEqual(check(doc).issues.filter((i) => i.level === "error"), []);
+  assert.deepEqual(new Stem(doc).handles(), []);
+});

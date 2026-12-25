@@ -55,9 +55,9 @@
     "yc": { "expr": "(m1*y1 + m2*y2)/(m1 + m2)", "unit": "m" }
   },
   "events": [
-    { "about": "The pucks touch", "when": "(x2 - x1)^2 + (y2 - y1)^2 - 4*R^2", "set": { "u1": "u1 - J*nx/m1", "w1": "w1 - J*ny/m1", "u2": "u2 + J*nx/m2", "w2": "w2 + J*ny/m2", "hit": "t", "Jx": "J*nx", "Jy": "J*ny" } }
+    { "label": "Contact", "about": "The pucks touch", "when": "(x2 - x1)^2 + (y2 - y1)^2 - 4*R^2", "set": { "u1": "u1 - J*nx/m1", "w1": "w1 - J*ny/m1", "u2": "u2 + J*nx/m2", "w2": "w2 + J*ny/m2", "hit": "t", "Jx": "J*nx", "Jy": "J*ny" } }
   ],
-  "time": { "duration": 1.4, "rate": 0.4 },
+  "time": { "duration": 1.4, "rate": 0.4, "slow": { "factor": 0.15, "before": 0.04, "after": 0.18 } },
 
   "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.7, "yaw": -14, "pitch": 56, "flat": { "yaw": 0, "pitch": 90 }, "ground": -0.16 },
   "nodes": {
