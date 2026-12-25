@@ -1,0 +1,610 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "vector-dot-projection-3d",
+  "title": "How does the angle change the dot product?",
+  "about": "Two vectors share an origin, and a perpendicular drop casts the shadow of u onto v. Turning u changes both the shadow along v and the dot product u dot v.",
+  "topics": [
+    "linear algebra",
+    "vectors",
+    "dot product",
+    "projection"
+  ],
+  "params": {
+    "uAng": {
+      "label": "Angle of u",
+      "tex": "\\phi_u",
+      "unit": "deg",
+      "value": 60,
+      "min": 0,
+      "max": 180,
+      "step": 5,
+      "about": "Direction of vector u in the horizontal plane."
+    },
+    "uLen": {
+      "label": "Horizontal length of u",
+      "tex": "r_u",
+      "unit": "1",
+      "value": 5,
+      "min": 1,
+      "max": 6,
+      "step": 0.5,
+      "about": "Length of vector u in the horizontal plane."
+    },
+    "vAng": {
+      "label": "Angle of v",
+      "tex": "\\phi_v",
+      "unit": "deg",
+      "value": 0,
+      "min": -45,
+      "max": 90,
+      "step": 5,
+      "about": "Direction of reference vector v in the horizontal plane."
+    },
+    "vLen": {
+      "label": "Length of v",
+      "tex": "|\\vec{v}|",
+      "unit": "1",
+      "value": 4,
+      "min": 1,
+      "max": 6,
+      "step": 0.5,
+      "about": "Length of vector v."
+    },
+    "uz": {
+      "label": "Vertical height of u",
+      "tex": "u_z",
+      "unit": "1",
+      "value": 0,
+      "min": 0,
+      "max": 4,
+      "step": 0.5,
+      "about": "Vertical z-component lifting vector u out of the xy-plane into 3D."
+    },
+    "vz": {
+      "label": "Vertical height of v",
+      "tex": "v_z",
+      "unit": "1",
+      "value": 0,
+      "min": 0,
+      "max": 3,
+      "step": 0.5,
+      "about": "Vertical z-component lifting vector v out of the xy-plane into 3D."
+    }
+  },
+  "fns": {
+    "dotOf": {
+      "args": ["a"],
+      "expr": "uMag * vMag * cos(a * pi / 180)",
+      "about": "Dot product for the current vector lengths at angle a degrees."
+    }
+  },
+  "vars": {
+    "uRad": {
+      "expr": "uAng * pi / 180",
+      "unit": "rad"
+    },
+    "vRad": {
+      "expr": "vAng * pi / 180",
+      "unit": "rad"
+    },
+    "ux": {
+      "expr": "uLen * cos(uRad)",
+      "unit": "1"
+    },
+    "uy": {
+      "expr": "uLen * sin(uRad)",
+      "unit": "1"
+    },
+    "vx": {
+      "expr": "vLen * cos(vRad)",
+      "unit": "1"
+    },
+    "vy": {
+      "expr": "vLen * sin(vRad)",
+      "unit": "1"
+    },
+    "uMag": {
+      "expr": "sqrt(ux^2 + uy^2 + uz^2)",
+      "unit": "1",
+      "label": "Length of u",
+      "tex": "|\\vec{u}|"
+    },
+    "vMag": {
+      "expr": "sqrt(vx^2 + vy^2 + vz^2)",
+      "unit": "1",
+      "label": "Length of v",
+      "tex": "|\\vec{v}|"
+    },
+    "dotVal": {
+      "expr": "ux * vx + uy * vy + uz * vz",
+      "unit": "1",
+      "label": "Dot product",
+      "tex": "\\vec{u}\\cdot\\vec{v}"
+    },
+    "cosTh": {
+      "expr": "clamp(dotVal / (uMag * vMag), -1, 1)",
+      "unit": "1"
+    },
+    "theta": {
+      "expr": "acos(cosTh)",
+      "unit": "rad",
+      "about": "Angle between u and v in 3D space."
+    },
+    "thetaDeg": {
+      "expr": "theta * 180 / pi",
+      "unit": "deg",
+      "label": "Angle between u and v",
+      "tex": "\\theta"
+    },
+    "shadow": {
+      "expr": "dotVal / vMag",
+      "unit": "1",
+      "label": "Signed shadow",
+      "tex": "u_{\\parallel}"
+    },
+    "vhx": {
+      "expr": "vx / vMag",
+      "unit": "1"
+    },
+    "vhy": {
+      "expr": "vy / vMag",
+      "unit": "1"
+    },
+    "vhz": {
+      "expr": "vz / vMag",
+      "unit": "1"
+    },
+    "px0": {
+      "expr": "shadow * vhx",
+      "unit": "1"
+    },
+    "py0": {
+      "expr": "shadow * vhy",
+      "unit": "1"
+    },
+    "pz0": {
+      "expr": "shadow * vhz",
+      "unit": "1"
+    },
+    "wx": {
+      "expr": "ux - px0",
+      "unit": "1"
+    },
+    "wy": {
+      "expr": "uy - py0",
+      "unit": "1"
+    },
+    "wz": {
+      "expr": "uz - pz0",
+      "unit": "1"
+    },
+    "wMag": {
+      "expr": "sqrt(wx^2 + wy^2 + wz^2)",
+      "unit": "1",
+      "label": "Perpendicular height",
+      "tex": "u_{\\perp}"
+    },
+    "whx": {
+      "expr": "wx / max(0.0001, wMag)",
+      "unit": "1"
+    },
+    "why": {
+      "expr": "wy / max(0.0001, wMag)",
+      "unit": "1"
+    },
+    "whz": {
+      "expr": "wz / max(0.0001, wMag)",
+      "unit": "1"
+    },
+    "sgn": {
+      "expr": "shadow >= 0 ? -1 : 1",
+      "unit": "1"
+    },
+    "sq": {
+      "expr": "0.38",
+      "unit": "1"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.55,
+    "yaw": -28,
+    "pitch": 26,
+    "flat": {
+      "yaw": 0,
+      "pitch": 90
+    }
+  },
+  "nodes": {
+    "space": {
+      "type": "group",
+      "rot": ["-pi/2", 0, 0],
+      "about": "Coordinate frame with the xy-plane horizontal in 3D and flat on screen in 2D."
+    },
+    "gridX": {
+      "type": "line",
+      "in": "space",
+      "repeat": { "i": 11 },
+      "let": { "g": "i - 4" },
+      "points": [
+        ["g", -1.5, -0.02],
+        ["g", 5.5, -0.02]
+      ],
+      "tone": "muted",
+      "opacity": 0.2,
+      "width": 1
+    },
+    "gridY": {
+      "type": "line",
+      "in": "space",
+      "repeat": { "i": 8 },
+      "let": { "g": "i - 1" },
+      "points": [
+        [-4.5, "g", -0.02],
+        [6.5, "g", -0.02]
+      ],
+      "tone": "muted",
+      "opacity": 0.2,
+      "width": 1
+    },
+    "axX": {
+      "type": "arrow",
+      "in": "space",
+      "legend": "none",
+      "at": [-4.4, 0, -0.01],
+      "vec": [12.0, 0, 0],
+      "r": 0.022,
+      "tone": "muted",
+      "label": "$x$",
+      "about": "Horizontal x-axis."
+    },
+    "axY": {
+      "type": "arrow",
+      "in": "space",
+      "legend": "none",
+      "at": [0, -1.4, -0.01],
+      "vec": [0, 7.8, 0],
+      "r": 0.022,
+      "tone": "muted",
+      "label": "$y$",
+      "about": "Horizontal y-axis."
+    },
+    "axZ": {
+      "type": "arrow",
+      "in": "space",
+      "only": "3d",
+      "legend": "none",
+      "at": [0, 0, 0],
+      "vec": [0, 0, 5.0],
+      "r": 0.022,
+      "tone": "muted",
+      "label": "$z$",
+      "about": "Vertical z-axis in 3D."
+    },
+    "vLine": {
+      "type": "line",
+      "in": "space",
+      "points": [
+        ["-4.2 * vhx", "-4.2 * vhy", "-4.2 * vhz"],
+        ["6.2 * vhx", "6.2 * vhy", "6.2 * vhz"]
+      ],
+      "dash": true,
+      "tone": "velocity",
+      "opacity": 0.45,
+      "width": 1.6,
+      "about": "Line of vector v extending forwards and backwards to catch positive or negative shadows."
+    },
+    "vecV": {
+      "type": "arrow",
+      "in": "space",
+      "at": [0, 0, 0],
+      "vec": ["vx", "vy", "vz"],
+      "r": 0.068,
+      "tone": "velocity",
+      "label": "$\\vec{v}$",
+      "legend": { "value": "vMag", "label": "Vector v" },
+      "about": "Reference vector v onto which u is projected."
+    },
+    "vecU": {
+      "type": "arrow",
+      "in": "space",
+      "at": [0, 0, 0],
+      "vec": ["ux", "uy", "uz"],
+      "r": 0.068,
+      "tone": "reaction",
+      "label": "$\\vec{u}$",
+      "legend": { "value": "uMag", "label": "Vector u" },
+      "about": "Vector u whose shadow is dropped onto v."
+    },
+    "projVec": {
+      "type": "arrow",
+      "in": "space",
+      "at": [0, 0, 0.03],
+      "vec": ["px0", "py0", "pz0"],
+      "r": 0.088,
+      "tone": "accent",
+      "show": "abs(shadow) > 0.12",
+      "legend": { "value": "shadow", "label": "Signed shadow" },
+      "about": "Projection shadow. Points backwards along the dashed line when the angle exceeds 90 degrees."
+    },
+    "projDot": {
+      "type": "sphere",
+      "in": "space",
+      "at": ["px0", "py0", "pz0 + 0.03"],
+      "r": 0.11,
+      "tone": "accent",
+      "about": "Foot of the perpendicular drop from u onto the line of v."
+    },
+    "dropLine": {
+      "type": "line",
+      "in": "space",
+      "points": [
+        ["ux", "uy", "uz"],
+        ["px0", "py0", "pz0"]
+      ],
+      "dash": true,
+      "tone": "ink",
+      "width": 2.2,
+      "show": "wMag > 0.12",
+      "about": "Perpendicular drop line from the tip of u straight to the line of v."
+    },
+    "floorDropU": {
+      "type": "line",
+      "in": "space",
+      "only": "3d",
+      "points": [
+        ["ux", "uy", "uz"],
+        ["ux", "uy", 0],
+        [0, 0, 0]
+      ],
+      "dash": true,
+      "tone": "muted",
+      "width": 1.3,
+      "show": "uz > 0.1",
+      "about": "Vertical helper showing the height of u above the xy-floor in 3D."
+    },
+    "floorDropV": {
+      "type": "line",
+      "in": "space",
+      "only": "3d",
+      "points": [
+        ["vx", "vy", "vz"],
+        ["vx", "vy", 0],
+        [0, 0, 0]
+      ],
+      "dash": true,
+      "tone": "muted",
+      "width": 1.3,
+      "show": "vz > 0.1",
+      "about": "Vertical helper showing the height of v above the xy-floor in 3D."
+    },
+    "rightAngle": {
+      "type": "line",
+      "in": "space",
+      "points": [
+        ["px0 + sq * sgn * vhx", "py0 + sq * sgn * vhy", "pz0 + sq * sgn * vhz"],
+        ["px0 + sq * sgn * vhx + sq * whx", "py0 + sq * sgn * vhy + sq * why", "pz0 + sq * sgn * vhz + sq * whz"],
+        ["px0 + sq * whx", "py0 + sq * why", "pz0 + sq * whz"]
+      ],
+      "tone": "ink",
+      "width": 2.0,
+      "show": "wMag > 0.45 && abs(shadow) > 0.45",
+      "about": "Right-angle mark showing that the drop meets the line of v at 90 degrees."
+    },
+    "thetaArc": {
+      "type": "line",
+      "in": "space",
+      "curve": {
+        "over": { "s": [0, 1, 28] },
+        "at": [
+          "1.05 * (cos(s * theta) * vhx + sin(s * theta) * whx)",
+          "1.05 * (cos(s * theta) * vhy + sin(s * theta) * why)",
+          "1.05 * (cos(s * theta) * vhz + sin(s * theta) * whz)"
+        ]
+      },
+      "tone": "ink",
+      "width": 2.0,
+      "show": "thetaDeg > 5 && thetaDeg < 175",
+      "about": "Angle theta between vectors u and v."
+    },
+    "thetaLab": {
+      "type": "label",
+      "in": "space",
+      "at": [
+        "1.75 * (cos(0.5 * theta) * vhx + sin(0.5 * theta) * whx)",
+        "1.75 * (cos(0.5 * theta) * vhy + sin(0.5 * theta) * why)",
+        "1.75 * (cos(0.5 * theta) * vhz + sin(0.5 * theta) * whz)"
+      ],
+      "text": "{thetaDeg:3}",
+      "tone": "ink",
+      "show": "thetaDeg > 12 && thetaDeg < 168"
+    },
+    "shadowVal": {
+      "type": "label",
+      "in": "space",
+      "at": [
+        "px0 * 0.5 + 0.82 * vhy",
+        "py0 * 0.5 - 0.82 * vhx",
+        "pz0 * 0.5 - 0.12"
+      ],
+      "side": "bottom",
+      "text": "$u_{\\parallel}$ = {shadow:3}",
+      "tone": "accent",
+      "show": "abs(shadow) > 0.6"
+    },
+    "zeroBadge": {
+      "type": "label",
+      "in": "space",
+      "at": [0.35, -0.58, 0.08],
+      "side": "bottom",
+      "text": "Shadow = 0",
+      "tone": "accent",
+      "show": "abs(shadow) <= 0.12"
+    }
+  },
+  "plots": {
+    "dotPlot": {
+      "title": "Dot product versus angle between u and v",
+      "over": { "a": [0, 180] },
+      "now": "thetaDeg",
+      "xLabel": "Angle",
+      "xUnit": "deg",
+      "yLabel": "u dot v",
+      "range": ["-1.12 * uMag * vMag", "1.12 * uMag * vMag"],
+      "y": [
+        {
+          "expr": "dotOf(a)",
+          "label": "Dot product",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "expr": "0",
+          "label": "Zero at 90 deg",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "uMag",
+    "vMag",
+    "thetaDeg",
+    "shadow",
+    "dotVal"
+  ],
+  "equations": {
+    "dotEq": {
+      "tex": "\\sym{dotVal} = |\\vec{u}|\\,|\\vec{v}|\\cos\\theta = u_{\\parallel}\\,|\\vec{v}|",
+      "about": "The dot product multiplies the signed shadow of u along v by the length of v."
+    },
+    "coordEq": {
+      "tex": "\\sym{dotVal} = u_x v_x + u_y v_y + u_z v_z",
+      "about": "Multiplying matching coordinates and adding them gives the exact same scalar in 2D and 3D."
+    }
+  },
+  "story": [
+    {
+      "id": "shadow",
+      "title": "Drop a straight shadow onto v",
+      "say": "Drop a [perpendicular line](dropLine) from the tip of [vector u](vecU) straight down onto [vector v](vecV). That casts the [copper shadow](projVec) of length {shadow:3}. Multiplying that shadow by $|\\vec{v}|$ = {vMag:2} gives one plain number, the dot product {dotVal:3}.",
+      "set": { "uAng": 60, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
+      "view": { "mode": "2d" },
+      "show": ["dotVal"]
+    },
+    {
+      "id": "scale",
+      "title": "Stretching v scales the dot product",
+      "say": "Keep [vector u](vecU) fixed at {thetaDeg:3}, and stretch [vector v](vecV) to length {vMag:2}. The [shadow](projVec) of u does not move from {shadow:3}, yet the dot product climbs to {dotVal:3} because it multiplies the shadow by the full length of v.",
+      "set": { "uAng": 60, "uLen": 5, "vAng": 0, "vLen": 6, "uz": 0, "vz": 0 },
+      "view": { "mode": "2d" },
+      "show": ["dotVal"]
+    },
+    {
+      "id": "obtuse",
+      "title": "Past 90 degrees the shadow flips backwards",
+      "ask": {
+        "question": "Both vectors keep fixed lengths ($|\\vec{u}|$ = {uMag:2} and $|\\vec{v}|$ = {vMag:2}). We swing [vector u](vecU) past a right angle to 120 degrees from [vector v](vecV). What happens to the dot product of u and v?",
+        "set": { "uAng": 60, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
+        "options": [
+          {
+            "text": "It turns negative, because the shadow now points opposite to v",
+            "right": true,
+            "reply": "Past 90 degrees, u leans backwards against v. Its shadow falls onto the dashed backward line with length {shadow:3}, giving dot product {dotVal:3}."
+          },
+          {
+            "text": "It stays positive, because two lengths multiplied together cannot be negative",
+            "reply": "Both lengths stay positive, so this is a natural guess. The cosine factor tracks direction too: past 90 degrees the shadow points opposite to v, turning the product to {dotVal:3}."
+          },
+          {
+            "text": "It becomes a vector pointing backwards along v",
+            "reply": "The copper arrow is the projection vector, which does flip backwards. The dot product itself is always a single signed number ({dotVal:3}), never a vector."
+          }
+        ]
+      },
+      "say": "At {thetaDeg:3}, the [shadow](projVec) lands behind the origin at {shadow:3}. Because u opposes v, the dot product is negative ({dotVal:3}), following the cosine curve below zero.",
+      "set": { "uAng": 120, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
+      "view": { "mode": "2d" },
+      "show": ["dotPlot", "dotEq"]
+    },
+    {
+      "id": "right",
+      "title": "At a right angle the shadow vanishes",
+      "say": "Place [vector u](vecU) straight up at {thetaDeg:3} to [vector v](vecV). The [drop line](dropLine) lands right on the origin, leaving zero shadow and dot product {dotVal:2} regardless of how long either vector is.",
+      "set": { "uAng": 90, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
+      "view": { "mode": "2d" },
+      "show": ["dotPlot", "dotVal"]
+    },
+    {
+      "id": "space3d",
+      "title": "The exact same drop works in 3D space",
+      "say": "Lift both vectors out of the floor ($u_z$ = {uz:2}, $v_z$ = {vz:2}). The [perpendicular drop](dropLine) still meets [vector v](vecV) at 90 degrees, and adding the three coordinate products gives the exact same scalar {dotVal:3} as $|\\vec{u}||\\vec{v}|\\cos\\theta$.",
+      "set": { "uAng": 40, "uLen": 4.5, "vAng": -15, "vLen": 5, "uz": 3.0, "vz": 1.5 },
+      "view": { "mode": "3d" },
+      "show": ["uAng", "uz", "vz", "coordEq"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Coordinate sum equals geometric length-times-cosine formula in 2D and 3D",
+      "expr": "ux*vx + uy*vy + uz*vz",
+      "equals": "uMag * vMag * cos(theta)",
+      "scale": "uMag * vMag",
+      "tol": 0.0001
+    },
+    {
+      "about": "Law of cosines: |u - v|^2 equals |u|^2 + |v|^2 - 2*(u dot v)",
+      "expr": "(ux - vx)^2 + (uy - vy)^2 + (uz - vz)^2",
+      "equals": "uMag^2 + vMag^2 - 2 * dotVal",
+      "scale": "uMag^2 + vMag^2",
+      "tol": 0.0001
+    },
+    {
+      "about": "Perpendicular drop vector (u - proj) is orthogonal to v in 3D",
+      "expr": "wx * vx + wy * vy + wz * vz",
+      "equals": 0,
+      "scale": "uMag * vMag",
+      "tol": 0.0001
+    },
+    {
+      "about": "Pythagoras holds on the projection right triangle",
+      "expr": "shadow^2 + wMag^2",
+      "equals": "uMag^2",
+      "scale": "uMag^2",
+      "tol": 0.0001
+    },
+    {
+      "about": "Stewart textbook check: u = (3, 4, 0) and v = (4, 0, 0) give dot product 12",
+      "with": { "uLen": 5, "uAng": 53.13010235, "vLen": 4, "vAng": 0, "uz": 0, "vz": 0 },
+      "expr": "dotVal",
+      "equals": 12,
+      "tol": 0.001
+    },
+    {
+      "about": "Stewart textbook check: proj_v(u) x-component equals 3 for u = (3, 4, 0) onto v = (4, 0, 0)",
+      "with": { "uLen": 5, "uAng": 53.13010235, "vLen": 4, "vAng": 0, "uz": 0, "vz": 0 },
+      "expr": "px0",
+      "equals": 3,
+      "tol": 0.001
+    },
+    {
+      "about": "Full 3D check: u = (3, 4, 2) and v = (4, 0, 3) give dot product 18",
+      "with": { "uLen": 5, "uAng": 53.13010235, "vLen": 4, "vAng": 0, "uz": 2, "vz": 3 },
+      "expr": "dotVal",
+      "equals": 18,
+      "tol": 0.001
+    },
+    {
+      "about": "At 90 degrees the dot product is strictly zero regardless of vector lengths",
+      "with": { "uAng": 90, "vAng": 0, "uLen": 6, "vLen": 5, "uz": 3, "vz": 0 },
+      "expr": "dotVal",
+      "equals": 0,
+      "scale": "30",
+      "tol": 0.0001
+    }
+  ]
+}
