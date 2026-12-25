@@ -255,11 +255,17 @@ export class Stem {
   fold(part: UiPart, open: boolean): void {
     this.emit({ folds: { ...this.snap.folds, [part]: open } });
   }
-  /** The rows of the legend with their values now. Empty while a question waits: they could answer it. */
-  rows(): (CLegend & { value: number; seen: boolean })[] {
-    if (this.asking) return [];
-    const flat = this.snap.mode === "2d";
-    return this.block.legend.map((r) => ({ ...r, value: r.f(this.env), seen: r.on(this.env, flat) }));
+  /**
+   * The rows of the legend with their values now. A question must not be answered here: while it waits
+   * there are no values (`told` is false), and a part that is not in the picture gives no row (`away`)
+   * until the last question is answered. Its place stays free, so that nothing jumps.
+   */
+  rows(): (CLegend & { value: number; seen: boolean; told: boolean; away: boolean })[] {
+    const [flat, told, ahead] = [this.snap.mode === "2d", !this.asking, this.ahead];
+    return this.block.legend.map((r) => {
+      const seen = r.on(this.env, flat);
+      return { ...r, value: told ? r.f(this.env) : NaN, seen, told, away: ahead && !seen };
+    });
   }
   setSpeed(speed: number): void {
     this.emit({ speed });

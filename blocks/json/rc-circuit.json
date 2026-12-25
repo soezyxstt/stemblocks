@@ -55,7 +55,7 @@
 
   "plots": {
     "voltage": { "title": "The capacitor catches up", "y": [{ "expr": "vC", "tone": "field" }, { "expr": "V", "tone": "ink", "dash": true, "label": "Battery" }], "range": [0, "1.12*V"], "about": "The voltage of the capacitor rises fast at first and then ever more slowly, up to the voltage of the battery" },
-    "current": { "title": "The current dies away", "y": [{ "expr": "I", "tone": "current", "fill": true }], "range": [0, "1.12*V/R"], "about": "The current jumps to its largest value when the switch closes, and then falls to zero" }
+    "current": { "under": "voltage", "title": "The current dies away", "y": [{ "expr": "I", "tone": "current", "fill": true }], "range": [0, "1.12*V/R"], "about": "The current jumps to its largest value when the switch closes, and then falls to zero" }
   },
   "readouts": ["I", "vC", "q", "tc"],
 

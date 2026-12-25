@@ -458,7 +458,7 @@
     },
     "burn2Arrow": {
       "type": "arrow",
-      "at": ["-r2s - 0.10", 0, 0],
+      "at": ["-r2s", "-0.15*va", 0],
       "vec": [0, "-dv2", 0],
       "len": 0.15,
       "r": 0.038,
@@ -481,8 +481,8 @@
         { "expr": "vc2", "label": "Outer orbit", "tone": "accent", "dash": true, "mark": false, "unit": "km/s" }
       ],
       "points": {
-        "b1": { "x": 0.4, "y": "vp", "label": "Burn 1", "side": "right" },
-        "b2": { "x": 1.4, "y": "va", "label": "Burn 2", "side": "right" }
+        "b1": { "x": 0.4, "y": "vp", "label": "Burn 1" },
+        "b2": { "x": 1.4, "y": "va", "label": "Burn 2" }
       }
     },
     "energy": {

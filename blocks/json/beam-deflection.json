@@ -78,7 +78,7 @@
 
   "plots": {
     "shear": { "title": "Shear force", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "V(x)/1000", "tex": "V", "tone": "reaction", "fill": true, "unit": "kN" }], "now": "a" },
-    "moment": { "title": "Bending moment", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "M(x)/1000", "tex": "M", "tone": "moment", "fill": true, "unit": "kN*m" }], "now": "a" }
+    "moment": { "under": "shear", "title": "Bending moment", "over": { "x": [0, "L"] }, "xLabel": "Along the beam", "xUnit": "m", "y": [{ "expr": "M(x)/1000", "tex": "M", "tone": "moment", "fill": true, "unit": "kN*m" }], "now": "a" }
   },
   "readouts": [
     { "expr": "-ymax*1000", "label": "Largest deflection", "unit": "mm" },

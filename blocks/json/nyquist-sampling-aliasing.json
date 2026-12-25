@@ -21,7 +21,7 @@
     "xRec": { "args": ["u"], "expr": "isHalf ? cos(phi)*cos(pi*fs*u) : cos(tau*fSigned*u + phi)", "about": "Ideal low-pass reconstructed baseband wave at time u" },
     "xSinc": { "args": ["u"], "expr": "sum(k, -24, 24, xTrue(k/fs)*sinc(pi*(fs*u - k)))", "about": "Whittaker-Shannon sinc interpolation from 49 samples" },
     "aliasOf": { "args": ["freq"], "expr": "abs(freq - fs*round(freq/fs))", "about": "Folded baseband frequency for any input frequency" },
-    "spike": { "args": ["freq", "centre"], "expr": "exp(-((freq - centre)/0.22)^2)", "about": "Narrow spectral line centred at centre" }
+    "tone": { "args": ["freq", "at"], "expr": "abs(freq - at) < 0.1 ? 1 : none", "about": "A pure tone has one line in its spectrum" }
   },
 
   "vars": {
@@ -82,18 +82,18 @@
   "plots": {
     "spectrum": {
       "title": "True frequency against seen frequency",
-      "over": { "freq": [0, 14] },
+      "over": { "freq": [0, 14, 28] },
       "now": "fNyq",
       "xLabel": "Frequency",
       "xUnit": "Hz",
       "high": 165,
-      "range": [0, 1.2],
+      "range": [0, 1.3],
       "y": [
-        { "expr": "spike(freq, f0)", "label": "True tone", "tone": "velocity", "fill": true, "mark": false },
-        { "expr": "spike(freq, fAlias)", "label": "Seen tone", "tone": "accent", "fill": true, "mark": false }
+        { "expr": "tone(freq, f0)", "as": "stems", "width": 5, "label": "True tone", "tone": "velocity", "mark": false },
+        { "expr": "tone(freq, fAlias)", "as": "stems", "width": 2.5, "label": "Seen tone", "tone": "accent", "mark": false }
       ],
       "points": {
-        "nyq": { "x": "fNyq", "y": 1.05, "label": "Nyquist", "side": "top" }
+        "nyq": { "x": "fNyq", "y": 1.05, "label": "Nyquist" }
       },
       "about": "Any true tone to the right of the Nyquist line folds back to the left as a lower alias"
     },

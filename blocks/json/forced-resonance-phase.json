@@ -339,6 +339,7 @@
       "xLabel": "Frequency ratio"
     },
     "delayPlot": {
+      "under": "response",
       "title": "How far the mass trails",
       "y": [
         {

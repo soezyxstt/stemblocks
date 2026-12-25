@@ -487,7 +487,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     const b = BUILTINS[n.fn];
     if (!b) {
       const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
-      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, n.fn === "log" ? "Use ln for the natural logarithm or log10 for base 10" : near ? `Did you mean "${near}"?` : "Define it in fns");
+      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : n.fn === "log" ? "Use ln for the natural logarithm or log10 for base 10" : near ? `Did you mean "${near}"?` : "Define it in fns");
     }
     if (args.length < b.n[0] || args.length > b.n[1]) throw new ExprError(`${n.fn} takes ${b.n[0] === b.n[1] ? b.n[0] : b.n.join(" to ")} arguments, not ${args.length}`, n.pos, b.doc);
     const f = b.f;

@@ -5,10 +5,11 @@
 import { compileBlock, compiled, type Block } from "./block.ts";
 import { cameraOf, poseOf } from "./camera.ts";
 import { arrange } from "./dodge.ts";
-import { ExprError, finish, parse, rand } from "./expr.ts";
+import { copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
+import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { SceneRunner, type LabelItem } from "./scene.ts";
 import { NODES } from "./spec.ts";
@@ -294,7 +295,9 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
     // The scene only at a few moments, it is the slowest part
     if (k > 18) continue;
-    for (const t of T ? [0, T * 0.37] : [0]) {
+    // A part may show for a short while only, so more moments are tried while one is still missing
+    for (const t of T ? [0, T * 0.37, ...MOMENTS.map((q) => q * T)] : [0]) {
+      if (t > 0 && t !== T * 0.37 && b.scene.nodes.every((q) => !appears(q) || bad.has(`drawn:${q.id}`))) break;
       yield;
       sim.at(t);
       const items = (b.scene.twofold ? [0, 1] : [0]).flatMap((flat) => run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width, flat }));
@@ -313,12 +316,25 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       drawn.forEach((d) => bad.add(`drawn:${d}`));
     }
   }
+  for (const c of b.plots) if (c.log.x || c.log.y) {
+    // Nothing at or below zero has a place on an axis in powers of ten
+    const plain = new Sim(p);
+    plain.at(plain.duration * 0.37);
+    const q = samplePlot(c, plain, copyEnv(plain.e));
+    const none = (vs: readonly ArrayLike<number>[]) => vs.every((v) => Array.from(v).every((x) => !(x > 0)));
+    for (const [axis, on, vs] of [["x", c.log.x, q.xss], ["y", c.log.y, q.ys]] as const) {
+      if (on && vs.length && none(vs)) out.push({ level: "warning", path: `plots.${b.plots.indexOf(c)}.log`, message: `Nothing on the ${axis} axis is above 0, so it cannot be drawn in powers of ten`, hint: "Leave `log` out for this axis, or plot the size with abs()" });
+    }
+  }
   for (const n of b.scene.nodes) {
-    if (n.type === "group" || n.type === "trail" || bad.has(`drawn:${n.id}`)) continue;
-    out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings that were tried", hint: "Its size, opacity or `show` may be 0" });
+    if (!appears(n) || bad.has(`drawn:${n.id}`)) continue;
+    out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings and at the moments that were tried", hint: "Its size, opacity or `show` may be 0" });
   }
   return checks.map((c) => ({ about: c.raw.about, settings: c.runs, worst: c.worst }));
 }
+
+const MOMENTS = [0.05, 0.12, 0.2, 0.28, 0.45, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94, 1];
+const appears = (n: { type: string }) => n.type !== "group" && n.type !== "trail";
 
 /** When a quantum wave first meets one of the hard ends of its line, or null. */
 function touches(f: Solved): number | null {

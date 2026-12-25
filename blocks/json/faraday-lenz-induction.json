@@ -388,6 +388,7 @@
       ]
     },
     "emfPlot": {
+      "under": "fluxPlot",
       "title": "Induced voltage",
       "y": [
         {

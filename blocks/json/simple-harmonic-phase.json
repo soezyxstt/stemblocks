@@ -300,6 +300,7 @@
       "about": "All three waves plotted on one scale so the quarter-cycle phase shift is aligned."
     },
     "vel": {
+      "under": "phase",
       "title": "Velocity v(t)",
       "yLabel": "v",
       "yUnit": "m/s",
@@ -310,6 +311,7 @@
       "about": "Velocity shifts a quarter cycle ahead of position."
     },
     "acc": {
+      "under": "vel",
       "title": "Acceleration a(t)",
       "yLabel": "a",
       "yUnit": "m/s^2",

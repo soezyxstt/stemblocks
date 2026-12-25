@@ -244,10 +244,10 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
   const own = uiOf(s.block.doc, "legend");
   const shows = own.place !== "none" && (s.snap.folds.legend ?? own.open) !== false;
   const all = shows ? s.rows() : [];
-  if (!all.length) return null;
+  if (all.every((r) => r.away)) return null;
   const items = all.map((r) => ({
     r, name: typeset([{ t: "text", s: `${pick(r.label, s.locale)} ` }, ...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
-    value: line(withUnit(fmt(r.value, r.digits, s.locale), r.unit), 13.5 * k, true),
+    value: line(r.told ? (r.most?.now ? "≤ " : "") + withUnit(fmt(r.value, r.digits, s.locale), r.unit) : "", 13.5 * k, true),
   }));
   const gap = 22 * k;
   const need = Math.max(...items.map((q) => 26 * k + q.name.w + 10 * k + q.value.w));
@@ -255,6 +255,7 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
   const wide = (w - gap * (cols - 1)) / cols;
   const cv = new Canvas(w, Math.ceil(items.length / cols) * 23 * k + 6 * k, background);
   items.forEach((q, i) => {
+    if (q.r.away) return;
     const [x, y] = [(i % cols) * (wide + gap), (Math.floor(i / cols) * 23 + 17) * k];
     const [tone, a] = [ink(s.theme.tones[q.r.tone]), q.r.seen ? 1 : 0.4];
     const m = y - 4.5 * k;

@@ -222,6 +222,14 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
       hi += pad;
     }
   }
+  // The name of a point at the top needs room above it, and one that has to stand below needs room there
+  if (!c.range && !c.log.y && hi > lo) for (const q of points) {
+    if (Number.isFinite(q.y) && (typeof q.label === "string" ? q.label : Object.values(q.label).some(Boolean)) && q.side !== "left" && q.side !== "right") {
+      const room = ((hi - lo) * 20) / Math.max(60, c.high - 40);
+      if (q.side === "bottom") lo = Math.min(lo, q.y - room);
+      else hi = Math.max(hi, q.y + room);
+    }
+  }
   if (c.log.y && !(lo > 0)) lo = hi > 0 ? hi * 1e-4 : ((hi = 10), 1);
   let [x0, x1] = [Infinity, -Infinity];
   // A place that no curve uses, such as the running number of a cycle, does not stretch the axis
@@ -276,9 +284,11 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
   return place(c, scratch);
 }
 /** Ticks along the bottom of a chart `w` pixels wide, few enough that long numbers keep apart. */
-export function ticksAcross(lo: number, hi: number, w: number): number[] {
+export function ticksAcross(lo: number, hi: number, w: number, whole = false): number[] {
   for (let n = w < 300 ? 3 : 5; ; n--) {
-    const at = ticks(lo, hi, n);
+    let at = ticks(lo, hi, n);
+    // Between the third and the fourth there is nothing to point at
+    if (whole && at.some((v) => v % 1)) at = at.filter((v) => !(v % 1));
     const long = Math.max(...at.map((v) => (+v.toPrecision(4)).toLocaleString("en").length));
     if (n < 3 || (at.length * (long * 7.5 + 10)) <= w * 0.85) return at;
   }

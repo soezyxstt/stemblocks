@@ -126,7 +126,7 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
   // A power of ten in the name leaves short numbers, and room for more of them
   const far = Math.max(Math.abs(x[0]), Math.abs(x[1]));
   const k = !log && (far >= 1e5 || far < 1e-3) ? 10 ** Math.floor(flat(far)) : 1;
-  const xAll = log ? ticksLog(...x, w < 300 ? 4 : 6) : k === 1 ? ticksAcross(...x, w) : ticksAcross(x[0] / k, x[1] / k, w).map((v) => v * k);
+  const xAll = log ? ticksLog(...x, w < 300 ? 4 : 6) : k === 1 ? ticksAcross(...x, w, all.every((q) => q.curves.xss.every((xs) => xs.every((v) => !(v % 1))))) : ticksAcross(x[0] / k, x[1] / k, w).map((v) => v * k);
   const xn = numbers(xAll, log, locale);
   return rows.map(({ plot, curves, sides, last, yAt, n, yName }) => {
     const { raw } = plot;
@@ -210,7 +210,10 @@ function place(c: Chart, locale: string, measure: Measure, sides?: Map<string, S
     curves.ys[k].forEach((v, i) => {
       const p: P2 = [c.X(curves.xss[k][i]), inside(c, v)];
       if (!Number.isFinite(p[0] + p[1])) return void (last = null);
-      if (s.as !== "line") return void lines.push([s.as === "stems" ? [p[0], c.base] : p, p]);
+      if (s.as !== "line") {
+        if (s.as === "stems") lines.push([[p[0], c.base], p]);
+        return void lines.push([[p[0] - 4, p[1]], [p[0] + 4, p[1]]]);
+      }
       if (!last) last = p;
       else if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 2.5) {
         lines.push([last, p]);

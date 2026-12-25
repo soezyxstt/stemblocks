@@ -36,7 +36,7 @@ const cover = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[
  * The line of a measure is broken where its words stand, just as wide as they are from here. Where the
  * line is too short for them it stays whole, and they stand beside it.
  */
-function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLike<number>) => [number, number, number], half: number, up: number): void {
+function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLike<number>) => [number, number, number], half: number, up: number, w: number, h: number): void {
   const [a, b, c] = [at(s.from), at(s.to), at(s.aside)];
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   const long = Math.hypot(dx, dy);
@@ -44,11 +44,13 @@ function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLik
   const reach = long > 1e-6 ? Math.min((half * long) / Math.max(Math.abs(dx), 1e-9), (up * long) / Math.max(Math.abs(dy), 1e-9)) / long : 1;
   const beside = reach > 0.4;
   if (beside) {
-    const [ax, ay] = [c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2];
+    let [ax, ay] = [c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2];
     // Across the line in the picture, whatever the direction in space
     const flat = Math.abs(dx) > Math.abs(dy);
+    const out = flat ? (ay > 0 ? c[1] + 5 + up * 2 > h : c[1] - 5 - up * 2 < 0) : ax < 0 ? c[0] - 8 - half * 2 < 0 : c[0] + 8 + half * 2 > w;
+    if (out) [ax, ay] = [-ax, -ay];
     l.side = flat ? (ay > 0 ? "bottom" : "top") : ax < 0 ? "left" : "right";
-    l.at = s.aside;
+    l.at = out ? (s.aside.map((v, i) => 2 * s.middle[i] - v) as LabelItem["at"]) : s.aside;
   } else [l.side, l.at] = ["center", s.middle];
   const cut = beside ? 0 : reach;
   for (let i = 0; i < 3; i++) {
@@ -77,7 +79,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
     return (n * letter + 2) * (l.size ?? 1);
   };
-  for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, row * (l.size ?? 1) * 0.5 + 1);
+  for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, row * (l.size ?? 1) * 0.5 + 1, w, h);
   // What stands where it is: lines, and the shafts of arrows with a name
   let n = 0;
   const add = (a: readonly number[], b: readonly number[]) => {
@@ -116,7 +118,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       // Out of the picture nobody can read it
       let c = 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
       for (const t of taken) c += cover(box, t) * 0.5;
-      const core: Box = [box[0] + 2, box[1] + high * 0.2, box[2] - 2, box[3] - high * 0.15];
+      const core: Box = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
       for (let k = 0; k < n; k++) c += through(core, [segs[k * 4], segs[k * 4 + 1]], [segs[k * 4 + 2], segs[k * 4 + 3]]);
       return c;
     };
@@ -124,7 +126,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const was = memory?.get(l.key);
     let side = was && was.first === first ? was.side : first;
     let c = cost(side);
-    if (c > high * 0.7) for (const s of side === first ? NEXT[first] : [first, ...NEXT[first]]) {
+    if (c > high * 0.3) for (const s of side === first ? NEXT[first] : [first, ...NEXT[first]]) {
       const d = cost(s);
       if (d < c * 0.35) [side, c] = [s, d];
     }

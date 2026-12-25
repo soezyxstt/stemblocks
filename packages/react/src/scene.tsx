@@ -54,8 +54,7 @@ export function StemKeys(props: ComponentProps<"div">) {
 export function StemLegend(props: ComponentProps<"dl">) {
   const { stem } = useBlock();
   useSnap(stem, (s) => s.version);
-  const waits = useSnap(stem, () => !!stem.asking);
-  if (waits || !stem.block.legend.length) return null;
+  if (!stem.block.legend.length) return null;
   return (
     <dl data-slot="stem-legend" {...props}>
       {stem.block.legend.map((r, i) => <LegendRow key={`${r.node}${i}`} row={r} />)}
@@ -67,19 +66,23 @@ function LegendRow({ row }: { row: CLegend }) {
   // Decimals follow the largest value so far, so that the number does not jump about
   const top = useRef(0);
   const text = () => {
+    if (stem.asking) return "";
     const v = row.f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
+    return (row.most?.now ? "≤ " : "") + withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
   };
   const seen = () => row.on(stem.env, stem.snap.mode === "2d");
+  // While a question lies ahead, a part that is not in the picture has no name yet. Its place stays free
+  const away = () => stem.ahead && !seen();
   const ref = useLive<HTMLDivElement>(stem, (el) => {
     const s = text();
     const value = el.lastElementChild!;
     if (value.textContent !== s) value.textContent = s;
     el.toggleAttribute("data-off", !seen());
+    el.toggleAttribute("data-away", away());
   }, 100);
   return (
-    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen() ? undefined : ""} suppressHydrationWarning data-tone={row.tone}>
+    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen() ? undefined : ""} data-away={away() ? "" : undefined} suppressHydrationWarning data-tone={row.tone}>
       <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
       <dd suppressHydrationWarning>{text()}</dd>
     </div>

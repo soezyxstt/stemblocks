@@ -452,9 +452,9 @@
         }
       ],
       "points": {
-        "pEmf": { "x": 1.2, "y": "V", "label": "EMF", "side": "top" },
-        "pTerm": { "x": 2.3, "y": "Vterm", "label": "Lamps", "side": "top" },
-        "pRet": { "x": 3.6, "y": "0*V", "label": "Return", "side": "top" }
+        "pEmf": { "x": 1.2, "y": "V", "label": "EMF" },
+        "pTerm": { "x": 2.3, "y": "Vterm", "label": "Lamps" },
+        "pRet": { "x": 3.6, "y": "0*V", "label": "Return" }
       }
     }
   },
