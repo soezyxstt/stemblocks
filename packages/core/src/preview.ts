@@ -6,7 +6,7 @@ import { inLocale, infoOf } from "./block.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { bars, inside, layout, open, sizeOf, type Chart } from "./chart.ts";
+import { bars, edges, inside, layout, open, seen, sizeOf, stretches, type Chart, type Stretch } from "./chart.ts";
 import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
@@ -196,27 +196,31 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
       if (!Number.isFinite(x + z) || (late(n) && shut)) return;
       const a = late(n) ? 0.25 : 1;
       if (y.as === "stems") cv.stroke([at(x, c.base), at(x, z)], size * k, tone, a);
-      cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
-    });
-    // A value that does not exist leaves a gap
-    const runs: { p: P2[]; from: number }[] = [{ p: [], from: 0 }];
-    ys.forEach((v, n) => {
-      const q = at(c.X(xs[n]), inside(c, v));
-      if (Number.isFinite(q[0] + q[1])) runs.at(-1)!.p.push(q);
-      else runs.push({ p: [], from: n + 1 });
-      if (runs.at(-1)!.p.length === 1) runs.at(-1)!.from = n;
+      if (Number.isFinite(seen(c, v))) cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
     });
     const dash = y.dash ? ([5 * k, 5 * k] as const) : undefined;
-    for (const { p: run, from } of runs.filter((r) => r.p.length > 1)) {
-      // A curve that goes back and forth is cut where time is now, any other at the place of the marker
-      const past = !time ? run : free || y.x ? run.filter((_, n) => !late(from + n)) : before(run, now ? c.X(now.x) * k : 0);
-      if (time && now && (free || y.x) && past.length && past.length < run.length) past.push(at(c.X(now.xs[i]), inside(c, now.y[i])));
-      if (y.inside && run.length > 2 && !shut) cv.fill([run], tone, 0.12);
-      if (y.fill && past.length > 1) cv.fill([[...past, [past.at(-1)![0], at(0, c.base)[1]], [past[0][0], at(0, c.base)[1]]]], tone, 0.12);
-      if (time && !shut) cv.stroke(run, size * k, tone, 0.25, dash);
+    const goes = free || !!y.x;
+    /** What has been until now. A curve that goes back and forth is cut where time is, any other at the place of the marker */
+    const until = ({ p, at: when }: Stretch): P2[] => {
+      const run = p.map(([x, y]) => at(x, y));
+      if (!time) return run;
+      if (!goes) return before(run, now ? c.X(now.x) * k : 0);
+      const past = run.filter((_, n) => curves.run[Math.ceil(when[n])] <= s.t + 1e-9 * curves.run.at(-1)!);
+      const [mx, my] = now ? [c.X(now.xs[i]), seen(c, now.y[i])] : [NaN, NaN];
+      if (Number.isFinite(mx + my) && past.length && past.length < run.length) past.push(at(mx, my));
+      return past;
+    };
+    for (const run of edges(c, i).filter((r) => (y.fill || y.inside) && r.p.length > 1)) {
+      if (y.inside && run.p.length > 2 && !shut) cv.fill([run.p.map(([x, y]) => at(x, y))], tone, 0.12);
+      const past = y.fill ? until(run) : [];
+      if (past.length > 1) cv.fill([[...past, [past.at(-1)![0], at(0, c.base)[1]], [past[0][0], at(0, c.base)[1]]]], tone, 0.12);
+    }
+    for (const run of stretches(c, i).filter((r) => r.p.length > 1)) {
+      const past = until(run);
+      if (time && !shut) cv.stroke(run.p.map(([x, y]) => at(x, y)), size * k, tone, 0.25, dash);
       if (past.length > 1) cv.stroke(past, size * k, tone, 1, dash);
     }
-    if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => Number.isFinite(ys[n]) && cv.circle(...at(c.X(v), inside(c, ys[n])), 2.2 * k, tone));
+    if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => Number.isFinite(seen(c, ys[n])) && cv.circle(...at(c.X(v), seen(c, ys[n])), 2.2 * k, tone));
   });
   for (const q of c.points) {
     // A point that lies ahead would tell where the run goes
@@ -231,7 +235,7 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
   if (now && now.xs.some(Number.isFinite)) {
     if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke([at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
     now.y.forEach((v, i) => {
-      const [x, y] = at(c.X(now.xs[i]), inside(c, v));
+      const [x, y] = at(c.X(now.xs[i]), seen(c, v));
       if (!Number.isFinite(x + y)) return;
       cv.circle(x, y, (plot.y[i].x ? 7 : 5) * k, page);
       cv.circle(x, y, (plot.y[i].x ? 5.4 : 3.4) * k, ink(theme.tones[plot.y[i].tone]));

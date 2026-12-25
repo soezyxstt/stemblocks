@@ -9,7 +9,7 @@ import { ENDS, expr, f, list, node, one, place, req, SHADE, side, text, TONES, t
 import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, dot, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
-import { endOf, lengthOf, matrixOf, onWay, placeOf, wayOf } from "./place.ts";
+import { endOf, lengthOf, loopPlaces, matrixOf, onWay, placeOf, wayOf } from "./place.ts";
 import { valuesOf, type Part } from "./text.ts";
 import type { Text } from "./types.ts";
 import type { CNode, Draw, End, Vocab, Words } from "./vocab.ts";
@@ -52,19 +52,6 @@ export function portOf(type: string, raw: { dir?: unknown }, size: number, port:
 export function halfOf(type: string, raw: { dir?: unknown }, size: number): P2 {
   const [a, b] = PLANT[type].half;
   return turnOf(raw) % 2 ? [b * size, a * size] : [a * size, b * size];
-}
-
-/** Parts around a rectangle, clockwise from the middle of the left side. Each one points along the way round. */
-export function loopPlaces(n: number, w: number, h: number): { at: V3; dir: string }[] {
-  const sides: number[][] = [[], [], [], []];
-  for (let i = 0; i < n; i++) sides[Math.floor(((i / n + 1 / 8) % 1) * 4 + 1e-9)].push(i);
-  const out: { at: V3; dir: string }[] = [];
-  sides.forEach((all, s) => all.forEach((i, k) => {
-    const f = (k + 1) / (all.length + 1) - 0.5;
-    const at: P2 = [[-w / 2, f * h], [f * w, h / 2], [w / 2, -f * h], [-f * w, -h / 2]][s] as P2;
-    out[i] = { at: [...at, 0], dir: ["up", "right", "down", "left"][s] };
-  }));
-  return out;
 }
 
 /** The way of a pipe, at right angles. It leaves and enters along the directions of its two ends. */

@@ -1,5 +1,5 @@
 "use client";
-import { bars, fmt, infoOf, inside, layout, markerOf, open, samplePlot, sizeOf, stacks, withUnit, type Chart, type CPlot, type Param, type Side } from "@stemblocks/core";
+import { bars, edges, fmt, infoOf, inside, layout, markerOf, open, samplePlot, seen, sizeOf, stacks, stretches, withUnit, type Chart, type CPlot, type Param, type Side } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -217,7 +217,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       const x = c.X(m.x);
       put(at.rule, "transform", `translate(${x.toFixed(1)} 0)`);
       m.y.forEach((v, i) => {
-        const [px, y] = [c.X(m.xs[i]), inside(c, v)];
+        const [px, y] = [c.X(m.xs[i]), seen(c, v)];
         const ok = Number.isFinite(px + y);
         put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
       });
@@ -229,8 +229,9 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
           if (!el || !roams(plot, i)) return;
           const n = Math.floor(((s.t - run[0]) / (run[run.length - 1] - run[0])) * (run.length - 1) + 1e-6);
           const { d, ends } = traced(c, i);
-          const [px, y] = [c.X(m.xs[i]), inside(c, m.y[i])];
-          put(el, "d", `${d.slice(0, ends[Math.max(0, Math.min(ends.length - 1, n))]) || "M0 0"}${ends[n] && Number.isFinite(px + y) ? `L${px.toFixed(1)} ${y.toFixed(1)}` : ""}`);
+          const [px, y] = [c.X(m.xs[i]), seen(c, m.y[i])];
+          const on = ends[n] && Number.isFinite(px + y + seen(c, c.curves.ys[i][n]));
+          put(el, "d", `${d.slice(0, ends[Math.max(0, Math.min(ends.length - 1, n))]) || "M0 0"}${on ? `L${px.toFixed(1)} ${y.toFixed(1)}` : ""}`);
         });
         at.points.forEach((el, i) => put(el, "visibility", shuts(c) && plot.raw.x === undefined && c.points[i].x > x + 1 ? "hidden" : "visible"));
         at.singles.forEach((g) => {
@@ -259,24 +260,26 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
 /** Over time, with a horizontal value of its own: it need not run to the right. */
 const roams = (plot: CPlot, i: number) => plot.kind === "time" && (plot.raw.x !== undefined || !!plot.y[i].x);
 const paths = new WeakMap<Chart, { d: string; ends: Uint32Array }[]>();
-/** The path of a curve, and how much of it there is after each point. */
+/** The path of a curve, and how much of it there is after each sample. */
 function traced(c: Chart, i: number): { d: string; ends: Uint32Array } {
   let all = paths.get(c);
   if (!all) paths.set(c, (all = []));
   if (all[i]) return all[i];
-  const [xs, ys] = [c.curves.xss[i], c.curves.ys[i]];
-  const ends = new Uint32Array(ys.length);
+  const ends = new Uint32Array(c.curves.ys[i].length);
   let d = "";
-  let on = false;
-  for (let n = 0; n < ys.length; n++) {
-    const [x, y] = [c.X(xs[n]), inside(c, ys[n])];
-    const ok = Number.isFinite(x + y);
-    if (ok) d += `${on ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-    on = ok;
-    ends[n] = d.length;
-  }
+  let n = 0;
+  for (const { p, at } of stretches(c, i)) p.forEach(([x, y], k) => {
+    while (n < at[k]) ends[n++] = d.length;
+    d += `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  while (n < ends.length) ends[n++] = d.length;
   return (all[i] = { d, ends });
 }
+/** An area under a curve, or inside it when it has no `base`. */
+const areaOf = (c: Chart, i: number, base?: number) => edges(c, i).filter(({ p }) => p.length > 1).map(({ p }) => {
+  const [a, b] = [p[0][0].toFixed(1), p[p.length - 1][0].toFixed(1)];
+  return `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}${base === undefined ? "" : `L${b} ${base.toFixed(1)}L${a} ${base.toFixed(1)}`}Z`;
+}).join("");
 function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
@@ -311,7 +314,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
       <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">
         {[...ys].map((v, n) => {
           const [x, y] = [c.X(xs[n]), inside(c, v)];
-          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={x} x2={x} y1={c.base} y2={y} strokeWidth={size} />}<circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} /></g>;
+          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={x} x2={x} y1={c.base} y2={y} strokeWidth={size} />}{Number.isFinite(seen(c, v)) && <circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} />}</g>;
         })}
       </g>
     );
@@ -320,11 +323,11 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
     const wide = s.width && { strokeWidth: size };
     return (
       <>
-        {s.fill && d && <path d={`${d}L${c.X(last(xs, ys)).toFixed(1)} ${c.base.toFixed(1)}L${c.X(first(xs, ys)).toFixed(1)} ${c.base.toFixed(1)}Z`} data-fill="" clipPath={cut} />}
-        {s.inside && !shut && <path d={d} data-fill="" />}
+        {s.fill && <path d={areaOf(c, i, c.base)} data-fill="" clipPath={cut} />}
+        {s.inside && !shut && <path d={areaOf(c, i)} data-fill="" />}
         {time && !shut && <path d={d} data-future="" style={wide} />}
         <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.dash || undefined} clipPath={cut} style={wide} />
-        {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => <circle key={n} cx={c.X(x)} cy={inside(c, ys[n])} r={2.2} data-point="" />)}
+        {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => Number.isFinite(seen(c, ys[n])) && <circle key={n} cx={c.X(x)} cy={seen(c, ys[n])} r={2.2} data-point="" />)}
       </>
     );
   };
@@ -363,7 +366,4 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
     </div>
   );
 }
-const real = (xs: Float64Array, ys: Float64Array) => (_: number, n: number) => Number.isFinite(xs[n]) && Number.isFinite(ys[n]);
-const first = (xs: Float64Array, ys: Float64Array) => xs.find(real(xs, ys)) ?? NaN;
-const last = (xs: Float64Array, ys: Float64Array) => xs.findLast(real(xs, ys)) ?? NaN;
 const snapParam = (p?: Param) => (p?.step ? (v: number) => Math.round((v - (p.min ?? 0)) / p.step!) * p.step! + (p.min ?? 0) : null);

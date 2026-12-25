@@ -56,6 +56,8 @@ export type View = {
   center?: [number, number, number];
   width?: number;
   aspect?: number;
+  /** The same on a phone */
+  phone?: number;
   yaw?: number;
   pitch?: number;
   /** Direction of the flat view */
@@ -94,10 +96,10 @@ export type LegendRow = { value: Expr; label?: Text; tex?: string; unit?: string
 export type UiPart = "title" | "views" | "keys" | "player" | "controls" | "legend" | "story" | "readouts" | "plots" | "equations";
 /** "box" is under the scene in its box, "over" floats on the scene, "more" is folded away at the end. */
 export type UiPlace = "above" | "box" | "over" | "beside" | "below" | "more" | "none";
-export type UiCorner = "top-left" | "top" | "top-right" | "left" | "right" | "bottom-left" | "bottom" | "bottom-right";
+export type UiCorner = "auto" | "top-left" | "top" | "top-right" | "left" | "right" | "bottom-left" | "bottom" | "bottom-right";
 export type UiBox = {
   place?: UiPlace;
-  /** On the scene: a corner or an edge, or `x` and `y` as shares of its width and height */
+  /** On the scene: a corner or an edge, `auto` for wherever the scene is empty, or `x` and `y` as shares of its width and height */
   at?: UiCorner; x?: number; y?: number;
   /** Pixels. A part that is higher than `height` scrolls */
   width?: number; height?: number;

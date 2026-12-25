@@ -379,8 +379,7 @@
     "barThLab": {
       "type": "label",
       "in": "bench",
-      "at": [3.25, -1.96, 0.14],
-      "side": "bottom",
+      "at": { "below": "barTh" },
       "text": "Source",
       "tone": "hot",
       "show": "showPower"
@@ -388,8 +387,7 @@
     "barLLab": {
       "type": "label",
       "in": "bench",
-      "at": [5.1, -1.96, 0.14],
-      "side": "bottom",
+      "at": { "below": "barL" },
       "text": "Load",
       "tone": "reaction",
       "show": "showPower"
@@ -397,8 +395,7 @@
     "barThVal": {
       "type": "label",
       "in": "bench",
-      "at": [3.25, "-1.65 + max(0.06, hTh) + 0.18", 0.14],
-      "side": "top",
+      "at": { "above": "barTh" },
       "text": "{Pth:3}",
       "tone": "hot",
       "show": "showPower"
@@ -406,8 +403,7 @@
     "barLVal": {
       "type": "label",
       "in": "bench",
-      "at": [5.1, "-1.65 + max(0.06, hL) + 0.18", 0.14],
-      "side": "top",
+      "at": { "above": "barL" },
       "text": "{PL:3}",
       "tone": "reaction",
       "show": "showPower"

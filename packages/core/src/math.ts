@@ -88,15 +88,28 @@ export const ease = (t: number) => {
 /** Below zero when the matrix mirrors. */
 export const det3 = (m: ArrayLike<number>) => m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]);
 /** How much of a line runs through a box. */
-export function through([x0, y0, x1, y1]: readonly [number, number, number, number], a: readonly [number, number], b: readonly [number, number]): number {
-  let [s, e] = [0, 1];
-  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
-  for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dy, a[1] - y0], [dy, y1 - a[1]]]) {
-    if (p === 0) {
-      if (q < 0) return 0;
-    } else if (p < 0) s = Math.max(s, q / p);
-    else e = Math.min(e, q / p);
-    if (s >= e) return 0;
+export const through = (box: readonly [number, number, number, number], a: readonly [number, number], b: readonly [number, number]): number => crossing(box[0], box[1], box[2], box[3], a[0], a[1], b[0], b[1]);
+/** The same with plain numbers, for loops that run at every frame. */
+export function crossing(x0: number, y0: number, x1: number, y1: number, ax: number, ay: number, bx: number, by: number): number {
+  // Most lines are nowhere near
+  if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) return 0;
+  const dx = bx - ax;
+  const dy = by - ay;
+  let s = 0;
+  let e = 1;
+  if (dx > 0) {
+    s = Math.max(s, (x0 - ax) / dx);
+    e = Math.min(e, (x1 - ax) / dx);
+  } else if (dx < 0) {
+    s = Math.max(s, (x1 - ax) / dx);
+    e = Math.min(e, (x0 - ax) / dx);
   }
-  return (e - s) * Math.hypot(dx, dy);
+  if (dy > 0) {
+    s = Math.max(s, (y0 - ay) / dy);
+    e = Math.min(e, (y1 - ay) / dy);
+  } else if (dy < 0) {
+    s = Math.max(s, (y1 - ay) / dy);
+    e = Math.min(e, (y0 - ay) / dy);
+  }
+  return s >= e ? 0 : (e - s) * Math.hypot(dx, dy);
 }

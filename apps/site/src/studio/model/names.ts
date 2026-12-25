@@ -23,7 +23,7 @@ function visit(v: unknown, f: Field, bound: ReadonlySet<string>, h: Visit): unkn
   if (f === WHEN) return typeof v === "string" ? h.expr(v, bound) : v;
   if (f === TEX) return typeof v === "string" ? h.text(v, bound) : v;
   if (f.or) {
-    const main = Array.isArray(v) ? f.t === "list" || f.t === "vec" : isObj(v) ? f.t === "object" || f.t === "map" : typeof v === "string" ? f.t === "expr" || f.t === "enum" || f.t === "string" : f.t === "expr";
+    const main = Array.isArray(v) ? f.t === "list" || f.t === "vec" : isObj(v) ? f.t === "object" || f.t === "map" : typeof v === "string" ? f.t === "expr" || f.t === "enum" || f.t === "string" || !!f.place : f.t === "expr";
     if (main) return visit(v, { ...f, or: undefined }, bound, h);
     // A curve or a readout may be given by its formula alone
     return typeof v === "string" ? h.expr(v, bound) : visit(v, f.or, bound, h);

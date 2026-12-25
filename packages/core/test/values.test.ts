@@ -95,6 +95,22 @@ test("the legend keeps its values and hidden parts to itself while a question wa
   s.answer(0);
   assert.ok(s.rows().every((r) => r.told && !r.away));
 });
+test("an empty place in the legend stands at the end, and no row moves while a beat plays", () => {
+  const arrow = (show: string, about: string, tone = "force") => ({ type: "arrow", vec: ["F", 0, 0], show, about, tone });
+  const ask = { question: "Which?", options: [{ text: "Up", right: true, reply: "Yes." }, { text: "Down", reply: "No." }] };
+  const s = stem({ time: { duration: 4 }, params: { F: { value: 5, min: 1, max: 9, unit: "N" }, on: { value: 0, min: 0, max: 1 } },
+    nodes: { a: arrow("on", "First"), b: arrow("1", "Second", "velocity"), c: arrow("t < 1", "Third", "moment") },
+    story: [{ id: "one", title: "A", at: 0, until: 3, say: "Go." }, { id: "two", title: "B", at: 0, say: "Go.", set: { on: 1 } }, { id: "three", title: "C", say: "Go.", ask }] });
+  const look = () => s.rows().map((r) => r.label + (r.away ? " away" : ""));
+  s.goto("one");
+  assert.deepEqual(look(), ["Second", "Third", "First away"]);
+  s.t = 2;
+  s.sim.at(2);
+  assert.deepEqual(look(), ["Second", "Third away", "First away"], "it leaves while the beat plays, and the others stand still");
+  s.goto("two");
+  s.sim.at(s.t);
+  assert.deepEqual(look(), ["First", "Second", "Third"], "the next beat has the order of the document again");
+});
 test("a part that shows for a short while is found by the checker", () => {
   const said = (show: string) => check({ ...base, time: { duration: 10 }, nodes: { a: { type: "sphere", r: 1 }, b: { type: "sphere", r: 0.5, show } } }).issues.filter((i) => /never drawn/i.test(i.message)).map((i) => i.path);
   assert.deepEqual(said("t > 6 && t < 7.2"), []);

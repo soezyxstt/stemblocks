@@ -131,5 +131,5 @@ test("`only` shows a node in one of the views", () => {
 test("a wrong field of a part is reported", () => {
   const issues: Parameters<typeof fields>[3] = [];
   fields({ from: [0, 0], kind: "batery" }, NODES.source.fields, "nodes.x", issues);
-  assert.deepEqual(issues.map((i) => i.path), ["nodes.x.kind", "nodes.x.to"]);
+  assert.deepEqual(issues.map((i) => i.path), ["nodes.x.kind"]);
 });

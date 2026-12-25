@@ -67,10 +67,31 @@ A block can pass every check and still teach nothing. Judge the picture as stric
 - The legend under the picture gives arrows and machines a name and a value by itself. Give an arrow a `label` or an `about` that starts with its short name. `"legend": "none"` on a node leaves out an axis or a helper, `"legend": { "value": "omega", "label": "Spin" }` adds a row for any other part.
 - Arrows that `repeat` share one row: their common value, or `≤` and the largest one.
 - The name of an arrow stands past the tip and steps aside from lines and words. `"labelAt": "middle"` or `"tail"` and `"side": "left"` put it where you want it.
-- `ui` places controls, legend, values and plots, such as `"ui": { "legend": { "at": "top-right" } }`. Leave it out unless the picture has free room there or the user asks.
+- `ui` places controls, legend, values and plots. `"ui": { "legend": "over" }` floats the legend where the scene is empty over the whole run, or puts it below a scene that is full. `"at": "top-right"` fixes the corner. Leave `ui` out unless the user asks.
 - A colour keeps its meaning for the whole block: hot, cold, force. `accent` marks the one thing to follow.
 - Show the same moment in the scene and in the chart, so that the eye can go from one to the other.
 - Render the story for a phone as well: `--beats --phone`. Many students read there.
+
+### Places you do not type
+
+Type coordinates where they mean something: a distance, an angle, a path. For the rest let the scene place things.
+
+```json
+"nodes": {
+  "cups": { "type": "group", "layout": "row", "wrap": true },
+  "a": { "type": "cylinder", "in": "cups", "r": "r", "h": 1, "material": "steel", "label": "Steel" },
+  "b": { "type": "cylinder", "in": "cups", "r": 0.4, "h": 1.4, "material": "copper", "label": "Copper" },
+  "sum": { "type": "sphere", "r": 0.2, "tone": "accent", "at": { "right": "cups" } },
+  "name": { "type": "label", "text": "Two cups", "at": { "above": "cups" } }
+}
+```
+
+- `"layout": "row"`, `"column"` or `"grid"` on a `group` places everything in it that has no `at`, in the order of the document. Real sizes count, words included. `gap` is in units of the scene, `align` lines up the shapes, and `columns` is for a grid. Groups can be in groups.
+- `"wrap": true` breaks a line where that gives a larger picture. Use it for two things side by side that both carry names, because on a phone names take a lot of room. The row above can be a column on a phone, and the picture gets a square there. `"view": { "phone": 0.8 }` sets another shape for phones.
+- `"at": { "right": "pump" }` puts a node beside another one, also `left`, `above` and `below`, with `gap`, `align` and `shift`. Two of them take x from one node and y from the other.
+- Nothing moves while the block plays. A row keeps room for all settings, so it never moves. A node beside another one follows when a setting makes that one grow. `room` changes this: `"all"` for every setting, `"run"` for the settings of now.
+- Parts that are joined by lines and have no `at` find a place by themselves: machines with pipes, gates and blocks with signals, resistors and sources with wires. See the sections of these parts.
+- A typed `at` always wins, and that node takes no part in the row.
 
 ### Charts
 
@@ -202,10 +223,10 @@ Circuits with a transformer, diodes, transistors or op-amps, logic circuits and 
 
 - `"layout": "flow"` places gates, blocks and op-amps from left to right by their connections. Leave out `at` and `dir`. A block that only leads back, such as a sensor, goes below the main line.
 - Logic: wires join `gate` ports `a`, `b` and `out`. Write each output in `vars` (`"carry": "a && b"`) and give it to the wire as `bit`. The wire then shows 0 or 1. The gate does not calculate.
-- Circuits: parts with two ends (`resistor`, `diode`, `voltmeter`) need `from` and `to`. Transistor, op-amp and transformer stand at `at`. Put the ends of parts on common lines, and the wires stay straight. An end can also be a port: `"from": "coils.s1"`.
+- Circuits: leave out `from` and `to` of all parts with two ends (`source`, `resistor`, `diode`, `voltmeter`), and join them with wires: `{ "type": "wire", "from": "battery.to", "to": "R1.from" }`. The parts then stand around a loop, the source on the left. To say how large it is, put them in a group with `"layout": "circuit", "size": [4, 3]`. Or type `from` and `to` of every part. Transistor, op-amp and transformer stand at `at`. Put the ends of parts on common lines, and the wires stay straight. An end can also be a port: `"from": "coils.s1"`.
 - Wires that start or end at the same port are joined and get a dot. Two wires that only cross get none.
 - A `flow` with `along` runs through parts and wires by name, in the order of the current: `["w1", "diode", "w2", "lamp"]`. Through a transformer or a transistor name both ports: `"coils.s2", "coils.s1"`. Where a current splits, use one flow for each branch, each with its own `moved`.
-- Traps: a wire goes round parts of its own group only, so keep a circuit in one group. In a circuit without `layout` nothing is placed for you. A `text` in a block has room for about five letters on a phone, so write `$G$` and give the formula in `equations`. In a long chain, name the blocks or the signals, not both.
+- Traps: a wire goes round parts of its own group only, so keep a circuit in one group. Next to a transistor, an op-amp or a transformer type the ends of the other parts, because only plain circuits are placed for you. A `text` in a block has room for about five letters on a phone, so write `$G$` and give the formula in `equations`. In a long chain, name the blocks or the signals, not both.
 - `blocks/json/rectifier.json` is a whole example.
 
 ### Earth, sea and reservoirs

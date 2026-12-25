@@ -4,6 +4,7 @@
  */
 import { nearest } from "./expr.ts";
 import { ENDS, expr, f, freeSide, list, map, MAPS, node, obj, one, PAINT, place, req, side, text, TONES, vec, type Field, type Fields } from "./form.ts";
+import { BESIDE, LAYOUT_DOCS, LAYOUT_FIELDS } from "./layout.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
 import { VOCABS } from "./vocabularies.ts";
@@ -24,7 +25,7 @@ export const UI_PARTS = ["title", "views", "keys", "player", "controls", "legend
 const PLACES = one(["above", "box", "over", "beside", "below", "more", "none"], "box: under the scene, in its box. over: floats on the scene. more: folded away at the end. none: left out");
 const UI_BOX: Field = {
   ...obj({
-    place: PLACES, at: one(["top-left", "top", "top-right", "left", "right", "bottom-left", "bottom", "bottom-right"], "Where it floats, top-right by default"),
+    place: PLACES, at: one(["auto", "top-left", "top", "top-right", "left", "right", "bottom-left", "bottom", "bottom-right"], "Where it floats. auto, the default: where the scene is empty over the whole run, or below the scene when it is full"),
     x: f("number", "Left edge as a share of the width of the scene, 0 to 1, in place of `at`"), y: f("number", "Upper edge as a share of its height"),
     width: f("number", "Pixels"), height: f("number", "Pixels. What does not fit scrolls"), size: one(["small", "medium", "large"], "Of its words and controls"), columns: f("number"),
     order: f("number", "Among the parts at the same place, low first"), open: f("bool", "false starts folded"), fold: f("bool", "false: always open, without the button that folds it"), move: f("bool", "false: readers cannot drag it over the scene"),
@@ -35,7 +36,7 @@ const UI_BOX: Field = {
 export const COMMON: Fields = {
   in: node(["group"], "The group this belongs to"),
   about: text("What this is and what it does here. Readers and agents both see it"),
-  at: place("Position. It can be another node or a port of one: \"joint\", \"pump.out\", \"beam.from\". It then follows that node"),
+  at: place("Position. It can be another node or a port of one: \"joint\", \"pump.out\", \"beam.from\". It then follows that node. Or beside a node: { \"right\": \"pump\" }", { or: BESIDE }),
   rot: vec("Turn about x, y and z, in radians, applied x first"),
   aim: vec("Turns the local x axis towards this direction"),
   scale: f("expr", "Size factor, or one for each axis", { or: vec() }),
@@ -75,6 +76,8 @@ for (const v of VOCABS) {
   // Two vocabularies may use one field of a group. Then each says what it is for
   for (const [k, x] of Object.entries(v.group ?? {})) GROUP[k] = GROUP[k] ? { ...GROUP[k], doc: `${GROUP[k].doc} ${x.doc}` } : x;
 }
+Object.assign(LAYOUTS, LAYOUT_DOCS);
+Object.assign(GROUP, LAYOUT_FIELDS);
 LAYOUTS.table = "table: it faces the reader in 2d and lies down in 3d, so that its z points up. For maps that rise";
 
 /** Every type of node: the basic shapes and marks, and those of the vocabularies */
@@ -209,6 +212,7 @@ export const DOC: Fields = {
     center: list(f("number"), "Point in the middle of the picture. Leave center and width out: the whole run is measured and framed", { min: 3, max: 3 }),
     width: f("number", "Scene units across the picture"),
     aspect: f("number", "Width over height, 1.6 by default"),
+    phone: f("number", "Width over height on a phone, `aspect` by default, and a square when a group may wrap. Below 1 is a picture that stands"),
     yaw: f("number", "Degrees around the vertical"),
     pitch: f("number", "Degrees above the horizon"),
     flat: obj({ yaw: f("number"), pitch: f("number") }, "Direction of the 2d view, from the front by default"),

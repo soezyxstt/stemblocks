@@ -13,6 +13,8 @@ import { colorAt, materials, onDark, painted, type MapName, type MaterialName, t
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
+import { Arranger } from "./arrange.ts";
+import { endsWrong, planLayout } from "./layout.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, NODES } from "./spec.ts";
 import { compileSide } from "./side.ts";
@@ -32,7 +34,7 @@ export type Item = MeshItem | LineItem | LabelItem;
 
 type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
 type Curve = { over: Range[]; at: Fn[] };
-export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[] };
+export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[]; /** Finds the places that nobody typed */ arranger?: Arranger };
 
 const MAX_COPIES = 12000;
 
@@ -62,6 +64,8 @@ export function compileScene(p: Program): SceneProgram {
     if (!all) spots.set(group.id, (all = VOCABS.find((v) => v.layouts?.[String(group.raw.layout)]?.place)?.layouts![String(group.raw.layout)].place!(doc, group.id, typeOf) ?? {}));
     return all[id];
   };
+  const plan = planLayout(doc, typeOf, err);
+  const laid = new Map<string, number>();
   const make = (id: string): CNode | undefined => {
     const old = byId.get(id);
     if (old) return old;
@@ -86,6 +90,9 @@ export function compileScene(p: Program): SceneProgram {
       raw = plan(id, raw);
     }
     if (parent?.raw.layout && raw.at === undefined) raw = { ...raw, ...placed(parent, id) };
+    if (plan.give[id]) raw = { ...plan.give[id], ...raw };
+    const lost = endsWrong(raw);
+    if (lost) err(path, ...lost);
     const own = new Scope(parent?.scope ?? scope);
     const deps = new Set<number>();
     const local = new Set<number>();
@@ -132,7 +139,7 @@ export function compileScene(p: Program): SceneProgram {
     };
     const field = (x: Field, v: unknown, at: string): unknown => {
       if (x.or) {
-        const main = x.t === "expr" ? typeof v === "number" || typeof v === "string" : x.t === "enum" ? typeof v === "string" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
+        const main = x.t === "vec" ? typeof v === "string" || Array.isArray(v) : x.t === "expr" ? typeof v === "number" || typeof v === "string" : x.t === "enum" ? typeof v === "string" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
         return field(main ? { ...x, or: undefined } : x.or, v, at);
       }
       const list = v as unknown[];
@@ -193,6 +200,14 @@ export function compileScene(p: Program): SceneProgram {
     }
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...kind.fields }, rest, path);
+    if (plan.laid.has(id)) {
+      const s = scope.size.n;
+      scope.size.n += 2;
+      laid.set(id, s);
+      for (const k of [s, s + 1]) deps.add(k);
+      props.beside = props.at;
+      props.at = [(e: Env) => e[s], (e: Env) => e[s + 1], () => 0];
+    }
     const words = (type === "label" ? text : label) as Text | undefined;
     /** The number of a copy only comes whole */
     const copyOf = (name: string) => {
@@ -262,6 +277,7 @@ export function compileScene(p: Program): SceneProgram {
   Object.keys(doc.nodes).forEach(make);
   // Slots that belong to a parent's own loops are not inputs either
   const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
+  for (const s of laid.values()) inputs.add(s).add(s + 1);
   const nodes = [...byId.values()];
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
@@ -269,7 +285,9 @@ export function compileScene(p: Program): SceneProgram {
     n.moves = n.deps.some((d) => active.has(d));
     n.keep.watch(n.deps.filter((d) => !active.has(d)));
   }
-  return { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), twofold: nodes.some((n) => n.twofold && n.type !== "group"), settings: p.params.map((q) => q.slot) };
+  const scene: SceneProgram = { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), twofold: nodes.some((n) => n.twofold && n.type !== "group"), settings: p.params.map((q) => q.slot) };
+  if (laid.size) scene.arranger = new Arranger(scene, p, plan, laid);
+  return scene;
 }
 
 // ------------------------------------------------------------------ batches
@@ -331,9 +349,15 @@ export class SceneRunner {
   private probe: Env | null = null;
   private snapEnv: Env | null = null;
   private sampling = false;
-  constructor(s: SceneProgram, sim: Sim) {
+  /** Only these nodes are drawn, while they are measured */
+  only?: ReadonlySet<CNode>;
+  private readonly bare: boolean;
+  private readonly placed = {};
+  /** `bare` leaves the places of the layout to the one who asks. */
+  constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
     this.sim = sim;
+    this.bare = bare;
     this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
   /** Everything to draw, at the values that are in the environment now. */
@@ -341,10 +365,11 @@ export class SceneRunner {
     const e = this.sim.e;
     e.work = 4 * LIMIT;
     e.flat = o.flat ?? 0;
+    if (!this.bare) this.s.arranger?.fill(e, !!o.small, this.placed);
     const out: Item[] = [];
     const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.small ? 1 : 0}|${o.asking ? 1 : 0}|${o.width}`;
     for (const node of this.s.nodes) {
-      if (node.type === "group" || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
+      if (node.type === "group" || (this.only && !this.only.has(node)) || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
       let m = this.memo.get(node.id);
       const own = o.draft && node.type === "surface" ? `${sig}|draft` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
       if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {

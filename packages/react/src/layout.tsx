@@ -1,11 +1,11 @@
 "use client";
-import { uiOf, UI, type Stem, type Ui, type UiBox, type UiPart, type UiPlace } from "@stemblocks/core";
+import { roomFinder, uiOf, UI, type Stem, type Ui, type UiBox, type UiPart, type UiPlace } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
-import { said, useBlock, useSnap } from "./root.tsx";
+import { near, said, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { StemStory } from "./words.tsx";
 
@@ -143,6 +143,8 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
   // Title and views share a line, other parts above the scene have a row of their own
   const above = parts("above");
   const over = parts("over");
+  // Where the scene is full a panel stands below it
+  const [low, setLow] = useState<readonly UiPart[]>([]);
   const boxed = parts("box");
   const beside = parts("beside");
   const side = now && !waits ? (["plots", "equations", "readouts"] as const).filter((p) => at[p].free) : [];
@@ -160,10 +162,18 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           <div data-slot="stem-screen">
             <StemStage data-high={scene?.height ? "" : undefined}>
-              {over.length > 0 && <Over parts={over} at={at} put={put} />}
+              {over.length > 0 && <Over parts={over} at={at} put={put} low={low} setLow={setLow} />}
             </StemStage>
             {boxed.filter((p) => !folds(p)).map(put)}
           </div>
+          {over.some((p) => low.includes(p)) && (
+            <div data-slot="stem-low">
+              {over.filter((p) => low.includes(p)).map((p) => {
+                const { free: _, ...box } = at[p];
+                return folds(p) ? <StemPanel key={p} part={p} only={only[p]} {...box} place="below" /> : put(p);
+              })}
+            </div>
+          )}
           <StemDock parts={boxed.filter(folds)} only={only} page={ui} />
         </div>
         {beside.length + side.length > 0 && (
@@ -183,15 +193,94 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
 const Bare = ({ children }: { children: ReactNode }) => children;
 
 /** What floats on the scene. Parts at the same corner stand under each other. */
-function Over({ parts, at, put }: { parts: readonly UiPart[]; at: Record<UiPart, UiBox>; put: (p: UiPart) => ReactNode }) {
+function Over({ parts, at, put, low, setLow }: { parts: readonly UiPart[]; at: Record<UiPart, UiBox>; put: (p: UiPart) => ReactNode; low: readonly UiPart[]; setLow: (f: (was: readonly UiPart[]) => readonly UiPart[]) => void }) {
   const free = (p: UiPart) => at[p].x !== undefined || at[p].y !== undefined;
-  const corners = [...new Set(parts.filter((p) => !free(p)).map((p) => at[p].at ?? "top-right"))];
+  const corner = (p: UiPart) => (free(p) ? undefined : (at[p].at ?? "auto"));
+  const auto = parts.filter((p) => corner(p) === "auto");
+  const corners = [...new Set(parts.map(corner).filter((c) => c !== undefined && c !== "auto"))];
+  const root = useRooms(auto, low, setLow);
   return (
-    <div data-slot="stem-over">
-      {corners.map((c) => <div key={c} data-slot="stem-corner" data-at={c}>{parts.filter((p) => !free(p) && (at[p].at ?? "top-right") === c).map(put)}</div>)}
+    <div ref={root} data-slot="stem-over">
+      {corners.map((c) => <div key={c} data-slot="stem-corner" data-at={c}>{parts.filter((p) => corner(p) === c).map(put)}</div>)}
       {parts.filter(free).map(put)}
+      {auto.filter((p) => !low.includes(p)).map((p) => <div key={p} data-slot="stem-float" data-of={p}>{put(p)}</div>)}
     </div>
   );
+}
+/**
+ * Puts panels where the scene is empty. It looks again when a size, a setting, the view or the beat has
+ * changed and come to rest, and a panel only moves when another place is clearly better.
+ */
+function useRooms(auto: readonly UiPart[], low: readonly UiPart[], setLow: (f: (was: readonly UiPart[]) => readonly UiPart[]) => void) {
+  const { stem } = useBlock();
+  const root = useRef<HTMLDivElement>(null);
+  const sizes = useRef(new Map<UiPart, { w: number; h: number }>());
+  const names = auto.join();
+  const gone = low.join();
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !names) return undefined;
+    const all = names.split(",") as UiPart[];
+    const floats = () => new Map([...el.querySelectorAll<HTMLElement>(":scope > [data-slot=stem-float]")].map((f) => [f.dataset.of as UiPart, f]));
+    let late: ReturnType<typeof setTimeout> | undefined;
+    let seen = false;
+    let off = false;
+    let key = "";
+    const state = () => {
+      const s = stem.snap;
+      return [Object.values(s.params).join(), s.mode, s.beat, s.version, s.explode, !!stem.asking].join("|");
+    };
+    const place = async () => {
+      const { roomFor, CROWDED } = await roomFinder();
+      const [w, h] = [el.clientWidth, el.clientHeight];
+      const boxes = floats();
+      // On a phone they stand below the scene by themselves
+      if (off || !w || !h || [...boxes.values()].some((f) => getComputedStyle(f).position === "static")) return;
+      for (const [p, f] of boxes) if (f.offsetWidth && f.offsetHeight) sizes.current.set(p, { w: f.offsetWidth, h: f.offsetHeight });
+      // Where a reader has put one, it stays
+      const held = (p: UiPart) => !!boxes.get(p)?.querySelector<HTMLElement>("[data-slot=stem-box]")?.style.translate;
+      const list = all.filter((p) => sizes.current.has(p) && !held(p) && (!boxes.has(p) || boxes.get(p)!.offsetWidth > 0));
+      const rooms = roomFor(stem, list.map((p) => {
+        const f = boxes.get(p);
+        return { ...sizes.current.get(p)!, ...(f?.dataset.ready !== undefined && { was: { x: f.offsetLeft, y: f.offsetTop } }) };
+      }), w, h);
+      const down = list.filter((p, i) => rooms[i].covers > (boxes.has(p) ? CROWDED : CROWDED / 2));
+      list.forEach((p, i) => {
+        const f = boxes.get(p);
+        if (!f || down.includes(p)) return;
+        f.style.left = `${rooms[i].x}px`;
+        f.style.top = `${rooms[i].y}px`;
+        // The first time it appears there, later it glides
+        if (f.dataset.ready === undefined) requestAnimationFrame(() => (f.dataset.ready = ""));
+      });
+      setLow((was) => (was.length === down.length && was.every((p) => down.includes(p)) ? was : down));
+    };
+    const soon = (ms: number) => {
+      clearTimeout(late);
+      if (seen) late = setTimeout(place, ms);
+    };
+    const sized = new ResizeObserver(() => soon(80));
+    sized.observe(el);
+    floats().forEach((f) => sized.observe(f));
+    const stop = stem.subscribe(() => {
+      const now = state();
+      if (now === key) return;
+      key = now;
+      soon(350);
+    });
+    const leave = near(el, (on) => {
+      seen = on;
+      if (on) soon(0);
+    });
+    return () => {
+      off = true;
+      clearTimeout(late);
+      sized.disconnect();
+      stop();
+      leave();
+    };
+  }, [stem, names, gone, setLow]);
+  return root;
 }
 /** Values, plots and equations, one click away. */
 function More({ parts, put }: { parts: readonly UiPart[]; put: (p: UiPart) => ReactNode }) {
