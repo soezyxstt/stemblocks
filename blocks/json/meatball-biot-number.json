@@ -301,13 +301,7 @@
   },
   "view": {
     "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "aspect": 1.7,
-    "yaw": -16,
-    "pitch": 12
+    "aspect": 1.7
   },
   "nodes": {
     "pot": {

@@ -272,7 +272,7 @@
     {
       "when": "y7 + 0*gap",
       "dir": "down",
-      "label": "Lands",
+      "label": "Li-7 lands",
       "set": {
         "go7": 2,
         "vx7": 0,
@@ -292,7 +292,7 @@
     {
       "when": "y6 + 0*gap",
       "dir": "down",
-      "label": "Lands",
+      "label": "Li-6 lands",
       "set": {
         "go6": 2,
         "vx6": 0,
@@ -309,13 +309,7 @@
   },
   "view": {
     "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "aspect": 1.5,
-    "yaw": -20,
-    "pitch": 18
+    "aspect": 1.5
   },
   "nodes": {
     "magnet": {

@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are one hundred. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+There are one hundred and two. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -206,6 +206,7 @@ There are one hundred. They use ready-made parts for structures, circuits, elect
 | [A coil draws as much current as a heater, and its meter runs back again](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Two lamps on one battery: in a row it lasts longest, side by side it is empty first](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [The heater that takes the most current does not get the most heat](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
+| [Hot soup makes a simple scale lie](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
 | [A strong magnet at rest drives no current](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Pure lithium lands in two places](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [A stick of chalk you twist breaks on a slant](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
@@ -243,6 +244,7 @@ There are one hundred. They use ready-made parts for structures, circuits, elect
 | [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [How does a buffer hold its pH?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
+| [The house sinks, though nobody added a load](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
 | [Why does a slope that stood for years slide after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |

@@ -1,0 +1,907 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "kitchen-scale-bridge",
+  "title": "Hot soup makes a simple scale lie",
+  "about": "A kitchen scale, opened. Its plate stands on the end of a metal bar. A thin metal strip is glued on the bar and stretches when the bar bends. The strip is one arm of a bridge of four resistors. The bending is drawn {big:2} times too large. How fast the soup warms the bar is an example.",
+  "topics": [
+    "electrical measurement",
+    "strain gauge",
+    "Wheatstone bridge"
+  ],
+  "params": {
+    "second": {
+      "label": "Second strip, under the bar",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "None"
+        },
+        {
+          "value": 1,
+          "label": "Arm below the first"
+        },
+        {
+          "value": 2,
+          "label": "Arm opposite the first"
+        }
+      ]
+    },
+    "soup": {
+      "value": 0,
+      "hidden": true,
+      "about": "0 pours sugar, 1 puts a bowl of hot soup on the plate"
+    },
+    "full": {
+      "value": 500,
+      "hidden": true,
+      "unit": "g",
+      "about": "Sugar, or bowl with soup"
+    },
+    "pour": {
+      "value": 12.5,
+      "hidden": true,
+      "unit": "g/s",
+      "about": "Sugar that runs onto the plate each second"
+    },
+    "down": {
+      "value": 5,
+      "hidden": true,
+      "unit": "s",
+      "about": "Moment at which the bowl comes down"
+    },
+    "R0": {
+      "value": 120,
+      "hidden": true,
+      "unit": "ohm",
+      "about": "Resistance of each arm at the start. A usual value for strain gauges"
+    },
+    "GF": {
+      "value": 2,
+      "hidden": true,
+      "about": "How much more the resistance changes than the length, as shares. About 2 for the usual metal strips"
+    },
+    "al": {
+      "value": 5e-05,
+      "hidden": true,
+      "unit": "1/K",
+      "about": "How much a strip that is not matched to its bar changes for each degree, with the bar growing below it. An example"
+    },
+    "Vs": {
+      "value": 5000,
+      "hidden": true,
+      "unit": "mV",
+      "about": "Voltage across the bridge"
+    },
+    "E": {
+      "value": 68950000000.0,
+      "hidden": true,
+      "unit": "Pa",
+      "about": "Stiffness of aluminium 6061-T6, 68.95 GPa"
+    },
+    "g": {
+      "value": 9.80665,
+      "hidden": true,
+      "unit": "m/s^2",
+      "about": "Gravity"
+    },
+    "kg": {
+      "value": 0.001,
+      "hidden": true,
+      "unit": "kg/g",
+      "about": "Kilograms in a gram"
+    },
+    "len": {
+      "value": 0.06,
+      "hidden": true,
+      "unit": "m",
+      "about": "Length of the bar"
+    },
+    "arm": {
+      "value": 0.04,
+      "hidden": true,
+      "unit": "m",
+      "about": "From the strip to the load"
+    },
+    "wid": {
+      "value": 0.012,
+      "hidden": true,
+      "unit": "m",
+      "about": "Width of the bar"
+    },
+    "hi": {
+      "value": 0.003,
+      "hidden": true,
+      "unit": "m",
+      "about": "Height of the bar"
+    },
+    "Ta": {
+      "value": 20,
+      "hidden": true,
+      "unit": "K",
+      "about": "Kitchen, in degrees Celsius"
+    },
+    "Ts": {
+      "value": 80,
+      "hidden": true,
+      "unit": "K",
+      "about": "Soup, in degrees Celsius. It hardly cools in three minutes"
+    },
+    "in_": {
+      "value": 900,
+      "hidden": true,
+      "unit": "s",
+      "about": "How slowly heat comes from the bowl to the bar"
+    },
+    "out_": {
+      "value": 150,
+      "hidden": true,
+      "unit": "s",
+      "about": "How slowly the bar gives heat to the scale"
+    },
+    "big": {
+      "value": 40,
+      "hidden": true,
+      "about": "How much the bending is enlarged"
+    },
+    "Kk": {
+      "value": 1,
+      "hidden": true,
+      "unit": "K",
+      "about": "One degree"
+    },
+    "gr": {
+      "value": 1,
+      "hidden": true,
+      "unit": "g",
+      "about": "One gram"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "S": {
+      "value": 60,
+      "hidden": true,
+      "unit": "1/m",
+      "about": "Scale of the picture"
+    },
+    "V1": {
+      "value": 0.7,
+      "hidden": true,
+      "unit": "mV",
+      "about": "Voltage for a slant of one radian of the needle"
+    }
+  },
+  "vars": {
+    "on": {
+      "expr": "soup > 0.5 && t >= down ? 1 : 0"
+    },
+    "m": {
+      "expr": "soup > 0.5 ? on*full : min(pour*t, full)",
+      "unit": "g",
+      "label": "On the plate"
+    },
+    "strain": {
+      "expr": "6*m*kg*g*arm/(E*wid*hi^2)",
+      "label": "Stretch of the strip, as a share"
+    },
+    "sag": {
+      "expr": "S*big*4*m*kg*g*len^3/(E*wid*hi^3)",
+      "about": "End of the bar in the picture, below its place without a load"
+    },
+    "r1": {
+      "expr": "GF*strain + al*(Tb - Ta)",
+      "label": "Change of the upper strip, as a share"
+    },
+    "r2": {
+      "expr": "-GF*strain + al*(Tb - Ta)",
+      "label": "Change of the lower strip, as a share"
+    },
+    "R1": {
+      "expr": "R0*(1 + r1)",
+      "unit": "ohm",
+      "label": "Upper strip"
+    },
+    "R2": {
+      "expr": "R0*(1 + (second == 1 ? r2 : 0))",
+      "unit": "ohm",
+      "label": "Arm below it"
+    },
+    "R3": {
+      "expr": "R0",
+      "unit": "ohm",
+      "label": "Arm beside it"
+    },
+    "R4": {
+      "expr": "R0*(1 + (second == 2 ? r2 : 0))",
+      "unit": "ohm",
+      "label": "Opposite arm"
+    },
+    "V": {
+      "expr": "Vs*(R4/(R3 + R4) - R2/(R1 + R2))",
+      "unit": "mV",
+      "label": "Between the two middles"
+    },
+    "per": {
+      "expr": "Vs/4*GF*6*kg*g*arm/(E*wid*hi^2)*(second == 1 ? 2 : 1)",
+      "unit": "mV/g",
+      "about": "The factory sets this once, at room temperature"
+    },
+    "shows": {
+      "expr": "V/per",
+      "unit": "g",
+      "label": "The scale shows"
+    },
+    "warm": {
+      "expr": "Tb/Kk",
+      "label": "Bar, in °C"
+    },
+    "pl": {
+      "expr": "0.95 - sag"
+    },
+    "lift": {
+      "expr": "soup > 0.5 ? 0.9*(1 - smooth(down - 3*s1, down, t)) : 0"
+    }
+  },
+  "states": {
+    "Tb": {
+      "init": "Ta",
+      "unit": "K",
+      "rate": "on*(Ts - Tb)/in_ - (Tb - Ta)/out_",
+      "label": "Bar and strips, in °C"
+    }
+  },
+  "time": {
+    "duration": 180,
+    "rate": 12,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.9
+  },
+  "nodes": {
+    "base": {
+      "type": "box",
+      "at": [
+        -3,
+        -1.75,
+        -0.3
+      ],
+      "size": [
+        5.8,
+        1.3,
+        0.4
+      ],
+      "tone": "muted",
+      "opacity": 0.35,
+      "about": "Lower part of the scale. It stands on the table."
+    },
+    "foot": {
+      "type": "box",
+      "at": [
+        -5.4,
+        -0.62,
+        -0.2
+      ],
+      "size": [
+        0.5,
+        1,
+        0.4
+      ],
+      "tone": "muted",
+      "about": "Holds the left end of the bar."
+    },
+    "bar": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          16
+        ],
+        "v": [
+          -0.14,
+          0.14,
+          2
+        ]
+      },
+      "point": [
+        "-5.4 + 3.6*u",
+        "v - sag*(3*u^2 - u^3)/2",
+        0
+      ],
+      "color": "Tb",
+      "map": "thermal",
+      "range": [
+        "15*Kk",
+        "30*Kk"
+      ],
+      "key": [
+        "Bar at 15 °C",
+        "30 °C"
+      ],
+      "about": "A bar of aluminium, 6 cm long and 3 mm high. The load bends it."
+    },
+    "top": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0.2,
+          0.46,
+          8
+        ],
+        "v": [
+          0.14,
+          0.27,
+          2
+        ]
+      },
+      "point": [
+        "-5.4 + 3.6*u",
+        "v - sag*(3*u^2 - u^3)/2",
+        0
+      ],
+      "tone": "accent",
+      "about": "The first strip, a strain gauge. It lies on top of the bar, so it is stretched."
+    },
+    "under": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0.2,
+          0.46,
+          8
+        ],
+        "v": [
+          -0.27,
+          -0.14,
+          2
+        ]
+      },
+      "point": [
+        "-5.4 + 3.6*u",
+        "v - sag*(3*u^2 - u^3)/2",
+        0
+      ],
+      "tone": "moment",
+      "show": "second > 0.5 ? 1 : 0",
+      "about": "The second strip. It lies under the bar, so it is squeezed. It gets as warm as the first."
+    },
+    "post": {
+      "type": "box",
+      "at": [
+        -1.95,
+        "(pl + 0.14 - sag)/2",
+        -0.1
+      ],
+      "size": [
+        0.2,
+        0.82,
+        0.3
+      ],
+      "material": "steel",
+      "about": "Carries the plate."
+    },
+    "plate": {
+      "type": "box",
+      "at": [
+        -1.95,
+        "pl",
+        0
+      ],
+      "size": [
+        4.2,
+        0.14,
+        0.8
+      ],
+      "material": "steel",
+      "about": "The plate of the scale."
+    },
+    "bowl": {
+      "type": "bucket",
+      "at": [
+        -1.95,
+        "pl + 0.07 + 0.6 + lift",
+        0
+      ],
+      "size": [
+        2.2,
+        1.2
+      ],
+      "level": "soup > 0.5 ? 0.75 : 0.75*m/full",
+      "tone": "soup > 0.5 ? hot : muted",
+      "about": "The bowl, with sugar or with hot soup. With sugar, the scale was set to 0 with the empty bowl. The bowl of the soup is part of the weight."
+    },
+    "sugar": {
+      "type": "jet",
+      "from": [
+        -1.95,
+        3,
+        0
+      ],
+      "to": "bowl.surface",
+      "r": 0.07,
+      "tone": "muted",
+      "show": "soup < 0.5 && t > 0*s1 && m < full",
+      "about": "Sugar."
+    },
+    "steam": {
+      "type": "particles",
+      "kind": "rise",
+      "from": [
+        -1.95,
+        "pl + 1.4 + lift",
+        0
+      ],
+      "to": [
+        -1.95,
+        "pl + 1.95 + lift",
+        0
+      ],
+      "width": 1.6,
+      "count": 16,
+      "r": 0.05,
+      "speed": 0.06,
+      "grow": 1,
+      "fade": true,
+      "tone": "muted",
+      "opacity": 0.5,
+      "show": "soup",
+      "about": "Steam."
+    },
+    "glass": {
+      "type": "box",
+      "at": [
+        -1.95,
+        -1.75,
+        0.1
+      ],
+      "size": [
+        2.6,
+        0.86,
+        0.1
+      ],
+      "material": "white",
+      "about": "Display of the scale."
+    },
+    "digits": {
+      "type": "label",
+      "at": [
+        -1.95,
+        -1.75,
+        0.3
+      ],
+      "text": "{shows:0}",
+      "labelSize": 1.7,
+      "about": "What the scale shows."
+    },
+    "a1": {
+      "type": "resistor",
+      "from": [
+        1.95,
+        0.2,
+        0
+      ],
+      "to": [
+        4.1,
+        2.35,
+        0
+      ],
+      "size": 0.34,
+      "tone": "accent",
+      "about": "The upper strip in the bridge.",
+      "side": "left",
+      "label": "{R1:5}"
+    },
+    "a2": {
+      "type": "resistor",
+      "from": [
+        1.95,
+        0.2,
+        0
+      ],
+      "to": [
+        4.1,
+        -1.95,
+        0
+      ],
+      "size": 0.34,
+      "tone": "muted",
+      "about": "A fixed resistor, away from the bar.",
+      "show": "second != 1 ? 1 : 0"
+    },
+    "a2s": {
+      "type": "resistor",
+      "from": [
+        1.95,
+        0.2,
+        0
+      ],
+      "to": [
+        4.1,
+        -1.95,
+        0
+      ],
+      "size": 0.34,
+      "tone": "moment",
+      "about": "The strip under the bar, in the arm below the first one.",
+      "show": "second == 1 ? 1 : 0",
+      "side": "left",
+      "label": "{R2:5}"
+    },
+    "a3": {
+      "type": "resistor",
+      "from": [
+        4.1,
+        2.35,
+        0
+      ],
+      "to": [
+        6.25,
+        0.2,
+        0
+      ],
+      "size": 0.34,
+      "tone": "muted",
+      "about": "A fixed resistor."
+    },
+    "a4": {
+      "type": "resistor",
+      "from": [
+        6.25,
+        0.2,
+        0
+      ],
+      "to": [
+        4.1,
+        -1.95,
+        0
+      ],
+      "size": 0.34,
+      "tone": "muted",
+      "about": "A fixed resistor.",
+      "show": "second != 2 ? 1 : 0"
+    },
+    "a4s": {
+      "type": "resistor",
+      "from": [
+        6.25,
+        0.2,
+        0
+      ],
+      "to": [
+        4.1,
+        -1.95,
+        0
+      ],
+      "size": 0.34,
+      "tone": "moment",
+      "about": "The strip under the bar, in the arm opposite the first one.",
+      "show": "second == 2 ? 1 : 0",
+      "side": "right",
+      "label": "{R4:5}"
+    },
+    "wl": {
+      "type": "line",
+      "points": [
+        [
+          1.95,
+          0.2,
+          0
+        ],
+        [
+          3.45,
+          0.2,
+          0
+        ]
+      ],
+      "width": 3,
+      "tone": "ink"
+    },
+    "wr": {
+      "type": "line",
+      "points": [
+        [
+          6.25,
+          0.2,
+          0
+        ],
+        [
+          4.75,
+          0.2,
+          0
+        ]
+      ],
+      "width": 3,
+      "tone": "ink"
+    },
+    "dial": {
+      "type": "cylinder",
+      "from": [
+        4.1,
+        0.2,
+        0
+      ],
+      "to": [
+        4.1,
+        0.2,
+        0.1
+      ],
+      "r": 0.65,
+      "material": "white",
+      "about": "The meter between the two middles. It shows only by how much they differ."
+    },
+    "needle": {
+      "type": "line",
+      "points": [
+        [
+          4.1,
+          -0.05,
+          0.3
+        ],
+        [
+          "4.1 + 0.62*sin(clamp(V/V1, -1.1, 1.1))",
+          "-0.05 + 0.62*cos(clamp(V/V1, -1.1, 1.1))",
+          0.3
+        ]
+      ],
+      "width": 4,
+      "tone": "force",
+      "about": "Needle of the meter."
+    },
+    "mv": {
+      "type": "label",
+      "at": [
+        4.1,
+        -0.7,
+        0.2
+      ],
+      "text": "{V:2}",
+      "labelSize": 0.9
+    },
+    "plus": {
+      "type": "label",
+      "at": [
+        4.1,
+        2.65,
+        0
+      ],
+      "text": "5 V",
+      "tone": "muted"
+    },
+    "minus": {
+      "type": "label",
+      "at": [
+        4.1,
+        -2.25,
+        0
+      ],
+      "text": "0 V",
+      "tone": "muted"
+    }
+  },
+  "legend": [],
+  "readouts": [
+    "R1",
+    "V",
+    "warm"
+  ],
+  "plots": {
+    "show": {
+      "title": "What the scale shows",
+      "range": [
+        0,
+        1300
+      ],
+      "xLabel": "Time",
+      "y": [
+        {
+          "expr": "shows",
+          "label": "Display",
+          "unit": "g",
+          "tone": "accent"
+        },
+        {
+          "expr": "m",
+          "label": "Really there",
+          "unit": "g",
+          "tone": "muted",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "equations": {
+    "bridge": {
+      "tex": "\\sym{V} = \\sym{Vs}\\left(\\frac{\\sym{R4}}{\\sym{R3} + \\sym{R4}} - \\frac{\\sym{R2}}{\\sym{R1} + \\sym{R2}}\\right)",
+      "about": "Only shares count. If two arms on the same side grow by the same share, nothing changes."
+    }
+  },
+  "story": [
+    {
+      "id": "tiny",
+      "title": "The bridge finds what an ohmmeter misses",
+      "at": 0,
+      "until": 45,
+      "set": {
+        "soup": 0,
+        "second": 0
+      },
+      "show": [
+        "bridge"
+      ],
+      "ask": {
+        "question": "Sugar runs into the [bowl](bowl) and bends a metal bar. A [strip](top) glued on the bar gets longer, and its resistance grows. It starts at 120 Ω. How much will it have with half a kilo?",
+        "options": [
+          {
+            "text": "About 180 Ω",
+            "reply": "Half as much again would be easy to measure. But a metal bar hardly stretches. If the strip got so much longer, the bar would have torn long before."
+          },
+          {
+            "text": "About 125 Ω",
+            "reply": "A few percent sounds small, but it is still a hundred times too much. Metal stretches by far less before it stays bent."
+          },
+          {
+            "text": "About 120.04 Ω",
+            "right": true,
+            "reply": "The bar stretches by less than a fifth of a thousandth. That is all the scale has to work with."
+          }
+        ]
+      },
+      "say": "The strip changed from 120 Ω to only {R1:5}. So the scale does not measure its resistance. It compares the two sides of a [bridge](dial). Without a load they are equal and the meter shows 0. Now it shows {V:2}, and all of this comes from the sugar."
+    },
+    {
+      "id": "soup",
+      "title": "The strip feels warmth too",
+      "at": 6,
+      "until": 180,
+      "set": {
+        "soup": 1,
+        "second": 0
+      },
+      "show": [
+        "show"
+      ],
+      "ask": {
+        "question": "A [bowl](bowl) of hot soup now stands on the plate, {full:3} in all. Nobody touches it. Draw what the scale shows in the next three minutes.",
+        "sketch": {
+          "plot": "show"
+        },
+        "replies": [
+          {
+            "when": "my_end < 0.85*my_start",
+            "text": "Steam takes some water away, but only a few grams, and this model leaves it out. Something else happens: the warm bar changes the strip."
+          },
+          {
+            "when": "my_end < 1.15*my_start",
+            "text": "The weight stays the same, so a good scale would do this. This one has a single strip. The bar gets warm, and warmth changes the resistance of the strip as a load does."
+          },
+          {
+            "when": "my_end < 0.75*true_end",
+            "text": "Right, it creeps up. It is more than you drew: a few degrees change the strip as much as the whole bowl."
+          },
+          {
+            "when": "my_end > 1.3*true_end",
+            "text": "It creeps up, but not so far. The bar gets only a few degrees warmer, because the scale takes the heat away again."
+          },
+          {
+            "right": true,
+            "text": "The bar gets warm, the strip changes, and the scale takes this for weight."
+          }
+        ]
+      },
+      "say": "The bar is only {Tb - Ta:2|K} warmer, and the scale shows {shows:0} in place of {m:0}. The strip cannot tell warm from heavy."
+    },
+    {
+      "id": "cure",
+      "title": "Let the warmth cancel itself",
+      "at": 6,
+      "until": 180,
+      "set": {
+        "soup": 1,
+        "second": 1
+      },
+      "show": [
+        "show",
+        "second"
+      ],
+      "ask": {
+        "question": "We glue a second strip of the same kind under the bar. It gets just as warm, but there the bar is squeezed. In which arm of the [bridge](dial) must it stand, so that the soup no longer fools the scale?",
+        "set": {
+          "second": 0
+        },
+        "options": [
+          {
+            "text": "In the arm below the first strip",
+            "right": true,
+            "reply": "Both strips are on the same side. Warmth changes both by the same share, so the middle between them stays where it is."
+          },
+          {
+            "text": "In the arm opposite the first strip",
+            "reply": "There the warmth of both adds up. And the load cancels, because one is stretched and the other squeezed. Try it: the scale would weigh the warmth and not the soup."
+          }
+        ]
+      },
+      "say": "In the arm below the first, the second strip cancels the warmth, because both change the same way. The load changes them in opposite ways, so it counts twice. Real scales have four such strips, one in each arm. Now put the second strip into the opposite arm and see what the scale weighs then."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The stretch of the strip follows from the load and the bar.",
+      "expr": "abs(1e6*strain - 157.8) < 1.5 ? 1 : 0",
+      "at": 60,
+      "equals": 1,
+      "with": {
+        "soup": 0
+      }
+    },
+    {
+      "about": "One strip gives a quarter of its change, times the voltage.",
+      "expr": "V/(Vs*r1/4)",
+      "at": 60,
+      "equals": 1,
+      "tol": 0.001,
+      "with": {
+        "soup": 0,
+        "second": 0
+      }
+    },
+    {
+      "about": "In the cold the scale is right, with one strip or two.",
+      "expr": "abs(shows - m) < 0.5*gr ? 1 : 0",
+      "at": 60,
+      "equals": 1,
+      "with": {
+        "soup": 0,
+        "second": 1
+      }
+    },
+    {
+      "about": "The bar warms as a body between two others.",
+      "expr": "Tb - Ta",
+      "at": 150,
+      "equals": "(Ts - Ta)/in_/(1/in_ + 1/out_)*(1 - exp(-(t - down)*(1/in_ + 1/out_)))",
+      "tol": 0.001,
+      "with": {
+        "soup": 1
+      }
+    },
+    {
+      "about": "With one strip the soup seems much heavier than it is.",
+      "expr": "shows > 1.7*m ? 1 : 0",
+      "at": 180,
+      "equals": 1,
+      "with": {
+        "soup": 1,
+        "second": 0
+      }
+    },
+    {
+      "about": "With the second strip below the first, warmth cancels.",
+      "expr": "abs(shows - m) < 1*gr ? 1 : 0",
+      "at": 180,
+      "equals": 1,
+      "with": {
+        "soup": 1,
+        "second": 1
+      }
+    },
+    {
+      "about": "In the opposite arm the load cancels, and only warmth is left.",
+      "expr": "abs(V/(Vs*al*(Tb - Ta)/2) - 1) < 0.001 ? 1 : 0",
+      "at": 180,
+      "equals": 1,
+      "with": {
+        "soup": 1,
+        "second": 2
+      }
+    }
+  ]
+}
