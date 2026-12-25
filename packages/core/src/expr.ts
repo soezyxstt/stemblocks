@@ -112,6 +112,15 @@ export const BUILTINS = table<Builtin>({
   clamp: { n: [3, 3], f: clamp, doc: "clamp(x, low, high)" },
   mix: { n: [3, 3], f: (a, b, s) => a + (b - a) * s, doc: "mix(a, b, s): a at s = 0, b at s = 1" },
   smooth: { n: [3, 3], f: step, doc: "smooth(a, b, x): eases from 0 at a to 1 at b" },
+  pick: {
+    n: [3, 32],
+    f: (k, ...v) => {
+      if (!Number.isFinite(k)) return NaN;
+      const i = Math.round(k);
+      return v[i < 0 ? 0 : i >= v.length ? v.length - 1 : i];
+    },
+    doc: "pick(k, a, b, ...): picks the k-th choice from 0, clamped at both ends",
+  },
   wrap: { n: [2, 2], f: (x, m) => x - m * Math.floor(x / m), doc: "wrap(x, m): x modulo m, never negative" },
   rand: { n: [1, 2], f: (i, k = 0) => rand(i, k), doc: "rand(i, k): repeatable noise from 0 to 1" },
   passed: { n: [1, 1], f: (s) => Math.floor(s) + clamp((s - Math.floor(s) - 0.2) / 0.6, 0, 1), doc: "passed(s): how far the process is while a tracer goes round a plant. It rests at a whole number while the tracer is in a pipe" },
@@ -507,6 +516,16 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : ALIAS[n.fn] ?? (near ? `Did you mean "${near}"?` : "Define it in fns"));
     }
     if (args.length < b.n[0] || args.length > b.n[1]) throw new ExprError(`${n.fn} takes ${b.n[0] === b.n[1] ? b.n[0] : b.n.join(" to ")} arguments, not ${args.length}`, n.pos, b.doc);
+    if (n.fn === "pick") {
+      const k = args[0];
+      const last = args.length - 2;
+      return (e) => {
+        const v = k(e);
+        if (!Number.isFinite(v)) return NaN;
+        const i = Math.round(v);
+        return args[1 + (i < 0 ? 0 : i > last ? last : i)](e);
+      };
+    }
     const f = b.f;
     const [x, y, z] = args;
     if (args.length === 1) return (e) => f(x(e));

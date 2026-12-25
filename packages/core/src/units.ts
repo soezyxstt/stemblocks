@@ -255,6 +255,10 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
         if (n.fn === "clamp") return same(same(a, b, "clamp() mixes"), c, "clamp() mixes");
         if (n.fn === "mix") return same(a, b, "mix() mixes");
         if (n.fn === "smooth") same(same(a, b, "smooth() mixes"), c, "smooth() mixes");
+        if (n.fn === "pick") {
+          pure(a, "pick");
+          return args.slice(1).reduce((x, y) => same(x, y, "pick() mixes"));
+        }
         if (n.fn === "atan2") same(a, b, "atan2() mixes");
         return free;
       }

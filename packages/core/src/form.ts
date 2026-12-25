@@ -43,9 +43,12 @@ export const MAPS = ["thermal", "signed", "depth", "phase", "incandescent"] as c
 export const FINISHES = ["matt", "satin", "polished", "metal", "glow"] as const;
 export const TIPS = ["cone", "both", "dot", "bar", "none"] as const;
 
+/** A tone, or a formula that picks one by state: "bad ? accent : cold" or "pick(k, cold, warn, accent)". */
+export const freeTone = (doc = 'Meaning instead of material: forces, velocities, fields. Or a colour of `tones`, or a formula such as "x < 0 ? cold : hot"'): Field => ({ ...one(TONES, doc), or: expr() });
+
 export const PAINT: Fields = {
   material: one(MATERIALS, "What it is made of"),
-  tone: one(TONES, "Meaning instead of material: forces, velocities, fields. Or a colour of `tones`"),
+  tone: freeTone(),
   color: expr("A value shown as colour, through `map` over `range`"),
   map: one(MAPS, "thermal: cold to hot. signed: compression to tension. depth: low to high. phase: cyclic. incandescent: hot bodies, right for a temperature in K with the range [800, 3000]. Or a map of `maps`"),
   range: f("span", "The values at both ends of the colour map"),

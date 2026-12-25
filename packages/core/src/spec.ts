@@ -3,7 +3,7 @@
  * for agents all come from here, so they cannot disagree.
  */
 import { nearest } from "./expr.ts";
-import { DASH, ENDS, expr, f, FINISH, freeSide, LABEL_SIZE, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TIP, TIP_SIZE, TONES, vec, type Field, type Fields } from "./form.ts";
+import { DASH, ENDS, expr, f, FINISH, freeSide, freeTone, LABEL_SIZE, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TIP, TIP_SIZE, TONES, vec, type Field, type Fields } from "./form.ts";
 import { BESIDE, LAYOUT_DOCS, LAYOUT_FIELDS } from "./layout.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
@@ -142,10 +142,10 @@ export const NODES: Record<string, NodeType> = {
   damper: { doc: "A dashpot between two points: cylinder, piston and rod.", fields: { ...ENDS, r: expr("Radius of the cylinder"), ...PAINT } },
   flow: {
     doc: "Charge that moves along a path, as beads. Its speed follows the current, and it goes back when the current does. End the path at a gap that charge cannot cross.",
-    fields: { along: list(place(), "The parts and wires it runs through, in this order: [\"source\", \"w1\", \"diode\", \"w2\"]. Through a part with ports name both: \"q.collector\", \"q.emitter\"", { min: 1 }), points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
+    fields: { along: list(place(), "The parts and wires it runs through, in this order: [\"source\", \"w1\", \"diode\", \"w2\"]. Through a part with ports name both: \"q.collector\", \"q.emitter\"", { min: 1 }), points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: freeTone("current by default"), opacity: expr("0 to 1") },
     oneOf: [["points", "curve", "along"]],
   },
-  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: DASH, closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
+  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: DASH, closed: f("bool"), tone: freeTone(), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
   trail: {
     doc: "The path of `at`: where it has been over the last `last` seconds, optionally faded with age, and where it will go as a dashed line with `future`.",
     fields: {
@@ -154,7 +154,7 @@ export const NODES: Record<string, NodeType> = {
       fade: f("expr", "Fade older parts of the trail with age: true (or 1) fades the tail out, 0 keeps it solid", { or: f("bool") }),
       width: f("number", "Line width in pixels, 2 by default"),
       dash: DASH,
-      tone: one(TONES, "velocity by default"),
+      tone: freeTone("velocity by default"),
       color: expr("A value shown as colour along the trail, through `map` over `range`"),
       map: one(MAPS),
       range: f("span"),
@@ -164,11 +164,11 @@ export const NODES: Record<string, NodeType> = {
   },
   stream: {
     doc: "A field line: follows `field` from `at`. The field uses px, py and pz.",
-    fields: { field: req(vec("Direction at the point (px, py, pz)")), length: req(expr("Length of the line")), steps: f("number", "80 by default"), beads: f("number", "Beads that travel along it"), speed: expr("Distance the beads travel in one second"), r: expr("Radius of the beads"), stop: expr("Ends the line where this is not 0"), width: f("number"), tone: one(TONES), color: expr("May use px, py and pz"), map: one(MAPS), range: f("span"), opacity: expr() },
+    fields: { field: req(vec("Direction at the point (px, py, pz)")), length: req(expr("Length of the line")), steps: f("number", "80 by default"), beads: f("number", "Beads that travel along it"), speed: expr("Distance the beads travel in one second"), r: expr("Radius of the beads"), stop: expr("Ends the line where this is not 0"), width: f("number"), tone: freeTone(), color: expr("May use px, py and pz"), map: one(MAPS), range: f("span"), opacity: expr() },
   },
-  angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
-  dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
-  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), tone: one(TONES), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
+  angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: freeTone(), opacity: expr() } },
+  dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: freeTone(), opacity: expr() } },
+  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), tone: freeTone(), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
