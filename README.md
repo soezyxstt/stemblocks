@@ -261,7 +261,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
 | [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
-| [Does the shortest first road lead to the shortest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [A short road reaches home first. Can the search stop?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Which plan earns a workshop the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |

@@ -2,40 +2,32 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "dijkstra",
-  "title": "Does the shortest first road lead to the shortest route?",
-  "about": "Water leaves A along all open roads at the same speed, so road length is the cost. The first stream to reach a place settles it and blocks later ones. Then the winning route lights up backwards from F to A.",
+  "title": "A short road reaches home first. Can the search stop?",
+  "about": "A delivery rider leaves the shop on a town map where every street has its own travel time. A blue wave spreads out along the streets at the clock's pace, crossing one minute mark per minute, so clogged streets fill slowly and clear roads fill fast. Follow when each corner is settled and see when the search stops.",
   "topics": [
     "informatics",
     "graphs",
     "shortest paths"
   ],
   "params": {
-    "shortcut": {
-      "value": 0,
-      "label": "Road B to E",
+    "jam": {
+      "value": 9,
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "unit": "min",
+      "label": "High St travel time",
+      "about": "Travel time along the short straight street from Square to Home."
+    },
+    "bridge": {
+      "value": 3,
+      "label": "River bridge",
+      "unit": "min",
       "options": [
-        { "value": 0, "label": "Closed" },
-        { "value": 1, "label": "Open" }
-      ]
-    },
-    "roadCE": {
-      "value": 1,
-      "label": "Road C to E",
-      "options": [
-        { "value": 1, "label": "Open" },
-        { "value": 0, "label": "Closed" }
-      ]
-    },
-    "v": {
-      "value": 1,
-      "unit": "km/min",
-      "hidden": true,
-      "about": "Equal travel speed along every road"
-    },
-    "km1": {
-      "value": 1,
-      "unit": "km",
-      "hidden": true
+        { "value": 3, "label": "Clear (3 min)" },
+        { "value": 8, "label": "Lifted (8 min)" }
+      ],
+      "about": "Travel time across the southern river bridge into Home."
     },
     "min1": {
       "value": 1,
@@ -44,81 +36,106 @@
     }
   },
   "vars": {
-    "xA": { "expr": "-4.0" },
-    "yA": { "expr": "0.0" },
-    "xB": { "expr": "-2.4" },
-    "yB": { "expr": "1.2" },
-    "xC": { "expr": "-0.8" },
-    "yC": { "expr": "-2.4" },
-    "xD": { "expr": "1.42" },
-    "yD": { "expr": "1.2" },
-    "xE": { "expr": "0.82" },
-    "yE": { "expr": "-0.6" },
-    "xF": { "expr": "3.82" },
-    "yF": { "expr": "-0.6" },
-    "rArc": { "expr": "(xD - xB)/2", "about": "Radius of the semicircular upper road B to D" },
-    "cxArc": { "expr": "(xB + xD)/2" },
-    "cyArc": { "expr": "yB" },
+    "xShop": { "expr": "-4.3" },
+    "yShop": { "expr": "0.0" },
+    "xSq": { "expr": "-1.1" },
+    "ySq": { "expr": "0.25" },
+    "xPark": { "expr": "-1.9" },
+    "yPark": { "expr": "-2.4" },
+    "xBr": { "expr": "2.1" },
+    "yBr": { "expr": "-2.4" },
+    "xHill": { "expr": "1.0" },
+    "yHill": { "expr": "2.45" },
+    "xHome": { "expr": "4.3" },
+    "yHome": { "expr": "0.0" },
 
-    "dAB": { "expr": "hypot(xB - xA, yB - yA)*km1", "unit": "km", "label": "Road A to B" },
-    "dAC": { "expr": "hypot(xC - xA, yC - yA)*km1", "unit": "km", "label": "Road A to C" },
-    "dBD": { "expr": "pi*rArc*km1", "unit": "km", "label": "Road B to D" },
-    "dBE": { "expr": "hypot(xE - xB, yE - yB)*km1", "unit": "km", "label": "Road B to E" },
-    "dCE": { "expr": "hypot(xE - xC, yE - yC)*km1", "unit": "km", "label": "Road C to E" },
-    "dDF": { "expr": "hypot(xF - xD, yF - yD)*km1", "unit": "km", "label": "Road D to F" },
-    "dEF": { "expr": "hypot(xF - xE, yF - yE)*km1", "unit": "km", "label": "Road E to F" },
+    "wShopSq": { "expr": "2*min1", "unit": "min" },
+    "wShopPark": { "expr": "3*min1", "unit": "min" },
+    "wParkBr": { "expr": "2*min1", "unit": "min" },
+    "wSqHill": { "expr": "4*min1", "unit": "min" },
+    "wShopHill": { "expr": "7*min1", "unit": "min" },
+    "wHillHome": { "expr": "4*min1", "unit": "min" },
 
-    "tA": { "expr": "0*min1", "unit": "min" },
-    "tB": { "expr": "dAB/v", "unit": "min", "label": "Arrival at B" },
-    "tC": { "expr": "dAC/v", "unit": "min", "label": "Arrival at C" },
-    "tD": { "expr": "tB + dBD/v", "unit": "min", "label": "Arrival at D" },
-    "tBE_arr": { "expr": "shortcut > 0.5 ? tB + dBE/v : 99*min1", "unit": "min", "about": "Arrival at E via B" },
-    "tCE_arr": { "expr": "roadCE > 0.5 ? tC + dCE/v : 99*min1", "unit": "min", "about": "Arrival at E via C" },
-    "eReach": { "expr": "shortcut > 0.5 || roadCE > 0.5" },
-    "tE": { "expr": "min(tBE_arr, tCE_arr)", "unit": "min", "label": "Arrival at E" },
-    "tViaUpper": { "expr": "tD + dDF/v", "unit": "min", "label": "Upper route via B and D" },
-    "tViaE": { "expr": "eReach > 0.5 ? tE + dEF/v : 99*min1", "unit": "min", "about": "Arrival at F via E" },
-    "tF": { "expr": "min(tViaUpper, tViaE)", "unit": "min", "label": "Fastest arrival at F" },
-    "bestCost": { "expr": "tF*v", "unit": "km", "label": "Cheapest route to F" },
+    "lenShopSq": { "expr": "hypot(xSq - xShop, ySq - yShop)" },
+    "lenHigh": { "expr": "hypot(xHome - xSq, yHome - ySq)" },
+    "lenShopPark": { "expr": "hypot(xPark - xShop, yPark - yShop)" },
+    "lenParkBr": { "expr": "hypot(xBr - xPark, yBr - yPark)" },
+    "lenBrHome": { "expr": "hypot(xHome - xBr, yHome - yBr)" },
+    "lenSqHill": { "expr": "hypot(xHill - xSq, yHill - ySq)" },
+    "lenHillHome": { "expr": "hypot(xHome - xHill, yHome - yHill)" },
+    "distHigh": { "expr": "lenShopSq + lenHigh", "about": "Geometric map length via High St" },
+    "distRing": { "expr": "lenShopPark + lenParkBr + lenBrHome", "about": "Geometric map length via Ring Rd" },
+    "distHill": { "expr": "lenShopSq + lenSqHill + lenHillHome", "about": "Geometric map length via Hill" },
 
-    "winF_E": { "expr": "eReach > 0.5 && tViaE < tViaUpper" },
-    "winF_D": { "expr": "winF_E < 0.5" },
-    "winE_B": { "expr": "winF_E > 0.5 && tBE_arr < tCE_arr" },
-    "winE_C": { "expr": "winF_E > 0.5 && tBE_arr >= tCE_arr" },
-    "winC_A": { "expr": "winE_C" },
-    "winB_A": { "expr": "winF_D > 0.5 || winE_B > 0.5" },
+    "tShop": { "expr": "0*min1", "unit": "min" },
+    "tSq": { "expr": "wShopSq", "unit": "min", "label": "Square settled" },
+    "tPark": { "expr": "wShopPark", "unit": "min", "label": "Park settled" },
+    "tBr": { "expr": "tPark + wParkBr", "unit": "min", "label": "Bridge settled" },
+    "tHill": { "expr": "min(wShopHill, tSq + wSqHill)", "unit": "min", "label": "Hill settled" },
 
-    "sAB": { "expr": "clamp(t/tB, 0, 1)" },
-    "sAC": { "expr": "clamp(t/tC, 0, 1)" },
-    "sBD": { "expr": "clamp((t - tB)/(dBD/v), 0, 1)" },
-    "sBE_raw": { "expr": "shortcut > 0.5 ? clamp((t - tB)/(dBE/v), 0, 1) : 0" },
-    "sCE_raw": { "expr": "roadCE > 0.5 ? clamp((t - tC)/(dCE/v), 0, 1) : 0" },
-    "sDF_raw": { "expr": "clamp((t - tD)/(dDF/v), 0, 1)" },
-    "sEF_raw": { "expr": "eReach > 0.5 ? clamp((t - tE)/(dEF/v), 0, 1) : 0" },
+    "tViaHigh": { "expr": "tSq + jam", "unit": "min", "label": "Via High St" },
+    "tViaRing": { "expr": "tBr + bridge", "unit": "min", "label": "Via Ring Rd" },
+    "tViaHill": { "expr": "tHill + wHillHome", "unit": "min", "label": "Via Hill" },
+    "tHome": { "expr": "min(tViaHigh, min(tViaRing, tViaHill))", "unit": "min", "label": "Fastest route" },
 
-    "beBlocked": { "expr": "shortcut > 0.5 && tBE_arr > tE + 0.01*min1" },
-    "ceBlocked": { "expr": "roadCE > 0.5 && tCE_arr > tE + 0.01*min1" },
-    "dfBlocked": { "expr": "tViaUpper > tF + 0.01*min1" },
+    "winHigh": { "expr": "tViaHigh <= tViaRing && tViaHigh <= tViaHill" },
+    "winRing": { "expr": "winHigh < 0.5 && tViaRing <= tViaHill" },
+    "winHill": { "expr": "winHigh < 0.5 && winRing < 0.5" },
 
-    "sBE": { "expr": "beBlocked > 0.5 ? min(sBE_raw, 0.84) : sBE_raw" },
-    "sCE": { "expr": "ceBlocked > 0.5 ? min(sCE_raw, 0.78) : sCE_raw" },
-    "sDF": { "expr": "dfBlocked > 0.5 ? min(sDF_raw, 0.72) : sDF_raw" },
-    "sEF": { "expr": "sEF_raw" },
+    "tWave": { "expr": "min(t, tHome)", "unit": "min", "label": "Spreading clock" },
+    "settled": { "expr": "t >= tHome" },
+    "hillSettled": { "expr": "tWave >= tHill" },
 
-    "backT": { "expr": "max(0, (t - tF)/min1)", "about": "Time since F was settled, driving the backwards highlight" },
-    "bSeg1": { "expr": "clamp(backT/0.75, 0, 1)" },
-    "bSeg2": { "expr": "clamp((backT - 0.75)/0.85, 0, 1)" },
-    "bSeg3": { "expr": "clamp((backT - 1.60)/0.75, 0, 1)" },
+    "tBestSeen": {
+      "expr": "min(tWave >= tSq ? tViaHigh : 99*min1, min(tWave >= tBr ? tViaRing : 99*min1, tWave >= tHill ? tViaHill : 99*min1))",
+      "unit": "min"
+    },
+    "tKnownHome": {
+      "expr": "settled > 0.5 ? tHome : tBestSeen < 50*min1 ? tBestSeen : none",
+      "unit": "min",
+      "label": "Best route to Home so far"
+    },
 
-    "litF": { "expr": "backT > 0.02" },
-    "litE": { "expr": "winF_E > 0.5 && bSeg1 >= 0.99" },
-    "litD": { "expr": "winF_D > 0.5 && bSeg1 >= 0.99" },
-    "litB": { "expr": "winB_A > 0.5 && bSeg2 >= 0.99" },
-    "litC": { "expr": "winC_A > 0.5 && bSeg2 >= 0.99" },
-    "litA": { "expr": "bSeg3 >= 0.99" }
+    "sShopSq": { "expr": "clamp(tWave / wShopSq, 0, 1)" },
+    "sShopPark": { "expr": "clamp(tWave / wShopPark, 0, 1)" },
+    "sParkBr": { "expr": "clamp((tWave - tPark) / wParkBr, 0, 1)" },
+    "sBrHome": { "expr": "clamp((tWave - tBr) / bridge, 0, 1)" },
+    "sHigh": { "expr": "clamp((tWave - tSq) / jam, 0, 1)" },
+    "sSqHill": { "expr": "clamp((tWave - tSq) / wSqHill, 0, 1)" },
+    "sShopHill": { "expr": "min(clamp(tWave / wShopHill, 0, 1), 6/7)" },
+    "sHillHome": { "expr": "clamp((tWave - tHill) / wHillHome, 0, 1)" },
+
+    "rideU": { "expr": "clamp((t - tHome) / (2.4*min1), 0, 1)" },
+    "pHigh1": { "expr": "lenShopSq / distHigh" },
+    "xRideHigh": { "expr": "rideU < pHigh1 ? mix(xShop, xSq, rideU / pHigh1) : mix(xSq, xHome, (rideU - pHigh1) / (1 - pHigh1))" },
+    "yRideHigh": { "expr": "rideU < pHigh1 ? mix(yShop, ySq, rideU / pHigh1) : mix(ySq, yHome, (rideU - pHigh1) / (1 - pHigh1))" },
+
+    "pRing1": { "expr": "lenShopPark / distRing" },
+    "pRing2": { "expr": "(lenShopPark + lenParkBr) / distRing" },
+    "xRideRing": { "expr": "rideU < pRing1 ? mix(xShop, xPark, rideU / pRing1) : rideU < pRing2 ? mix(xPark, xBr, (rideU - pRing1) / (pRing2 - pRing1)) : mix(xBr, xHome, (rideU - pRing2) / (1 - pRing2))" },
+    "yRideRing": { "expr": "rideU < pRing1 ? mix(yShop, yPark, rideU / pRing1) : rideU < pRing2 ? mix(yPark, yBr, (rideU - pRing1) / (pRing2 - pRing1)) : mix(yBr, yHome, (rideU - pRing2) / (1 - pRing2))" },
+
+    "pHill1": { "expr": "lenShopSq / distHill" },
+    "pHill2": { "expr": "(lenShopSq + lenSqHill) / distHill" },
+    "xRideHill": { "expr": "rideU < pHill1 ? mix(xShop, xSq, rideU / pHill1) : rideU < pHill2 ? mix(xSq, xHill, (rideU - pHill1) / (pHill2 - pHill1)) : mix(xHill, xHome, (rideU - pHill2) / (1 - pHill2))" },
+    "yRideHill": { "expr": "rideU < pHill1 ? mix(yShop, ySq, rideU / pHill1) : rideU < pHill2 ? mix(ySq, yHill, (rideU - pHill1) / (pHill2 - pHill1)) : mix(yHill, yHome, (rideU - pHill2) / (1 - pHill2))" },
+
+    "riderX": { "expr": "winHigh > 0.5 ? xRideHigh : winRing > 0.5 ? xRideRing : xRideHill" },
+    "riderY": { "expr": "winHigh > 0.5 ? yRideHigh : winRing > 0.5 ? yRideRing : yRideHill" },
+    "rideDist": { "expr": "rideU * (winHigh > 0.5 ? distHigh : winRing > 0.5 ? distRing : distHill)" },
+
+    "highStalled": { "expr": "settled > 0.5 && winHigh < 0.5 && sHigh > 0.02 && sHigh < 0.99" },
+    "ringStalled": { "expr": "settled > 0.5 && winRing < 0.5 && sBrHome > 0.02 && sBrHome < 0.99" },
+    "hillStalled": { "expr": "settled > 0.5 && winHill < 0.5 && sHillHome > 0.02 && sHillHome < 0.99" },
+    "sqHillStalled": { "expr": "settled > 0.5 && sSqHill > 0.02 && sSqHill < 0.99" },
+    "shopHillBlocked": { "expr": "tWave >= tHill" },
+    "shopHillStalled": { "expr": "settled > 0.5 && tWave < tHill && sShopHill > 0.02" },
+
+    "nHighMarks": { "expr": "round(jam / min1) - 1" },
+    "nBrMarks": { "expr": "round(bridge / min1) - 1" }
   },
   "time": {
-    "duration": 13.5,
+    "duration": 13.0,
     "rate": 1.4,
     "unit": "min",
     "loop": false,
@@ -127,563 +144,734 @@
   "view": {
     "mode": "2d",
     "modes": ["2d"],
-    "aspect": 1.45,
-    "phone": 1.15
+    "aspect": 1.48,
+    "phone": 1.12
   },
   "tones": {
-    "road": { "light": "#8b8e95", "dark": "#7d8088" }
-  },
-  "maps": {
-    "place": ["#b8bbc2", "#2b74b8", "#c4491b"]
+    "road": { "light": "#767a84", "dark": "#8b909c" },
+    "jamRoad": { "light": "#a36b36", "dark": "#c48a54" },
+    "river": { "light": "#3976ab", "dark": "#6ea6d6" },
+    "park": { "light": "#3d7a4a", "dark": "#6db57d" }
   },
   "nodes": {
-    "trackAB": {
-      "type": "line",
-      "points": [["xA", "yA", -0.2], ["xB", "yB", -0.2]],
-      "width": 10,
-      "tone": "road",
-      "about": "Short road from A to B ({dAB:2})"
+    "parkPatch": {
+      "type": "cylinder",
+      "at": ["xPark", "yPark", -0.35],
+      "rot": ["pi/2", 0, 0],
+      "r": 0.95,
+      "h": 0.04,
+      "tone": "park",
+      "opacity": 0.22,
+      "finish": "matt",
+      "legend": "none",
+      "about": "Town park beside the southern ring road."
     },
-    "trackAC": {
-      "type": "line",
-      "points": [["xA", "yA", -0.2], ["xC", "yC", -0.2]],
-      "width": 10,
-      "tone": "road",
-      "about": "Longer first road from A to C ({dAC:2})"
-    },
-    "trackBD": {
+    "riverBand": {
       "type": "line",
       "curve": {
-        "over": { "u": [0, 1, 48] },
-        "at": ["cxArc + rArc*cos(pi*(1 - u))", "cyArc + rArc*sin(pi*(1 - u))", -0.2]
+        "over": { "u": [0, 1, 24] },
+        "at": ["2.55 + 2.15*u + 0.2*sin(pi*u)", "-3.25 + 2.25*u - 0.35*sin(pi*u)", -0.35]
       },
+      "width": 18,
+      "tone": "river",
+      "opacity": 0.26,
+      "legend": "none",
+      "about": "River crossed by the southern bridge road."
+    },
+
+    "roadShopSq": {
+      "type": "line",
+      "points": [["xShop", "yShop", -0.2], ["xSq", "ySq", -0.2]],
       "width": 10,
       "tone": "road",
-      "about": "Long upper detour from B to D ({dBD:2})"
+      "legend": "none",
+      "about": "Clear street from Shop to Square (2 min)."
     },
-    "roadBE": {
+    "roadHigh": {
       "type": "line",
-      "points": [["xB", "yB", -0.2], ["xE", "yE", -0.2]],
+      "points": [["xSq", "ySq", -0.2], ["xHome", "yHome", -0.2]],
+      "width": 10,
+      "tone": "jam > 5*min1 ? jamRoad : road",
+      "legend": "none",
+      "about": "High St: short straight street from Square to Home ({jam:2}). Closely packed marks show heavy traffic."
+    },
+    "roadShopPark": {
+      "type": "line",
+      "points": [["xShop", "yShop", -0.2], ["xPark", "yPark", -0.2]],
       "width": 10,
       "tone": "road",
-      "show": "shortcut > 0.5",
-      "about": "Shortcut road from B to E ({dBE:2}). Open or close it to change who reaches E first."
+      "legend": "none",
+      "about": "Ring road from Shop to Park (3 min)."
     },
-    "roadBE_closed": {
+    "roadParkBr": {
       "type": "line",
-      "points": [["xB", "yB", -0.2], ["xE", "yE", -0.2]],
-      "width": 2,
+      "points": [["xPark", "yPark", -0.2], ["xBr", "yBr", -0.2]],
+      "width": 10,
+      "tone": "road",
+      "legend": "none",
+      "about": "Fast riverside road from Park to Bridge (2 min)."
+    },
+    "roadBrHome": {
+      "type": "line",
+      "points": [["xBr", "yBr", -0.2], ["xHome", "yHome", -0.2]],
+      "width": 10,
+      "tone": "bridge > 5*min1 ? jamRoad : road",
+      "legend": "none",
+      "about": "Bridge road from Bridge to Home ({bridge:2})."
+    },
+    "roadSqHill": {
+      "type": "line",
+      "points": [["xSq", "ySq", -0.2], ["xHill", "yHill", -0.2]],
+      "width": 10,
+      "tone": "road",
+      "legend": "none",
+      "about": "Road up from Square to Hill (4 min)."
+    },
+    "roadShopHill": {
+      "type": "line",
+      "points": [["xShop", "yShop", -0.2], ["xHill", "yHill", -0.2]],
+      "width": 10,
+      "tone": "road",
+      "legend": "none",
+      "about": "Steep direct lane from Shop to Hill (7 min)."
+    },
+    "roadHillHome": {
+      "type": "line",
+      "points": [["xHill", "yHill", -0.2], ["xHome", "yHome", -0.2]],
+      "width": 10,
+      "tone": "road",
+      "legend": "none",
+      "about": "Road down from Hill to Home (4 min)."
+    },
+
+    "waveShopSq": {
+      "type": "line",
+      "points": [["xShop", "yShop", -0.08], ["mix(xShop, xSq, sShopSq)", "mix(yShop, ySq, sShopSq)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sShopSq > 0.005",
+      "legend": "none"
+    },
+    "waveHigh": {
+      "type": "line",
+      "points": [["xSq", "ySq", -0.08], ["mix(xSq, xHome, sHigh)", "mix(ySq, yHome, sHigh)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sHigh > 0.005",
+      "legend": "none"
+    },
+    "waveShopPark": {
+      "type": "line",
+      "points": [["xShop", "yShop", -0.08], ["mix(xShop, xPark, sShopPark)", "mix(yShop, yPark, sShopPark)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sShopPark > 0.005",
+      "legend": "none"
+    },
+    "waveParkBr": {
+      "type": "line",
+      "points": [["xPark", "yPark", -0.08], ["mix(xPark, xBr, sParkBr)", "mix(yPark, yBr, sParkBr)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sParkBr > 0.005",
+      "legend": "none"
+    },
+    "waveBrHome": {
+      "type": "line",
+      "points": [["xBr", "yBr", -0.08], ["mix(xBr, xHome, sBrHome)", "mix(yBr, yHome, sBrHome)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sBrHome > 0.005",
+      "legend": "none"
+    },
+    "waveSqHill": {
+      "type": "line",
+      "points": [["xSq", "ySq", -0.08], ["mix(xSq, xHill, sSqHill)", "mix(ySq, yHill, sSqHill)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sSqHill > 0.005",
+      "legend": "none"
+    },
+    "waveShopHill": {
+      "type": "line",
+      "points": [["xShop", "yShop", -0.08], ["mix(xShop, xHill, sShopHill)", "mix(yShop, yHill, sShopHill)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sShopHill > 0.005",
+      "legend": "none"
+    },
+    "waveHillHome": {
+      "type": "line",
+      "points": [["xHill", "yHill", -0.08], ["mix(xHill, xHome, sHillHome)", "mix(yHill, yHome, sHillHome)", -0.08]],
+      "width": 6,
+      "tone": "velocity",
+      "show": "sHillHome > 0.005",
+      "legend": "none"
+    },
+
+    "tentHigh": {
+      "type": "line",
+      "points": [["mix(xSq, xHome, sHigh)", "mix(ySq, yHome, sHigh)", 0.02], ["xHome", "yHome", 0.02]],
+      "width": 2.2,
       "dash": true,
-      "tone": "muted",
-      "opacity": 0.45,
-      "show": "shortcut < 0.5",
-      "about": "Closed road from B to E ({dBE:2}). Open it to let water cross from B to E."
+      "tone": "warn",
+      "opacity": 0.75,
+      "show": "tWave >= tSq && settled < 0.5 && sHigh < 0.98",
+      "legend": "none",
+      "about": "Tentative direct link to Home seen as soon as Square is settled."
     },
-    "barBE": {
+
+    "marksShopSq": {
+      "type": "sphere",
+      "at": ["mix(xShop, xSq, 0.5)", "mix(yShop, ySq, 0.5)", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+    "marksHigh": {
+      "type": "sphere",
+      "repeat": { "i": "nHighMarks" },
+      "at": ["mix(xSq, xHome, (i + 1) / (nHighMarks + 1))", "mix(ySq, yHome, (i + 1) / (nHighMarks + 1))", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none",
+      "about": "One-minute marks along High St."
+    },
+    "marksShopPark": {
+      "type": "sphere",
+      "repeat": { "i": 2 },
+      "at": ["mix(xShop, xPark, (i + 1) / 3)", "mix(yShop, yPark, (i + 1) / 3)", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+    "marksParkBr": {
+      "type": "sphere",
+      "at": ["mix(xPark, xBr, 0.5)", "mix(yPark, yBr, 0.5)", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+    "marksBrHome": {
+      "type": "sphere",
+      "repeat": { "i": "nBrMarks" },
+      "at": ["mix(xBr, xHome, (i + 1) / (nBrMarks + 1))", "mix(yBr, yHome, (i + 1) / (nBrMarks + 1))", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+    "marksSqHill": {
+      "type": "sphere",
+      "repeat": { "i": 3 },
+      "at": ["mix(xSq, xHill, (i + 1) / 4)", "mix(ySq, yHill, (i + 1) / 4)", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+    "marksShopHill": {
+      "type": "sphere",
+      "repeat": { "i": 6 },
+      "at": ["mix(xShop, xHill, (i + 1) / 7)", "mix(yShop, yHill, (i + 1) / 7)", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+    "marksHillHome": {
+      "type": "sphere",
+      "repeat": { "i": 3 },
+      "at": ["mix(xHill, xHome, (i + 1) / 4)", "mix(yHill, yHome, (i + 1) / 4)", -0.02],
+      "r": 0.07,
+      "material": "white",
+      "finish": "matt",
+      "legend": "none"
+    },
+
+    "winRouteHigh": {
+      "type": "line",
+      "points": [["xShop", "yShop", 0.08], ["xSq", "ySq", 0.08], ["xHome", "yHome", 0.08]],
+      "width": 7,
+      "tone": "accent",
+      "show": "settled > 0.5 && winHigh > 0.5",
+      "legend": "none",
+      "about": "Fastest route via High St."
+    },
+    "winRouteRing": {
+      "type": "line",
+      "points": [["xShop", "yShop", 0.08], ["xPark", "yPark", 0.08], ["xBr", "yBr", 0.08], ["xHome", "yHome", 0.08]],
+      "width": 7,
+      "tone": "accent",
+      "show": "settled > 0.5 && winRing > 0.5",
+      "legend": "none",
+      "about": "Fastest route via the southern ring road."
+    },
+    "winRouteHill": {
+      "type": "line",
+      "points": [["xShop", "yShop", 0.08], ["xSq", "ySq", 0.08], ["xHill", "yHill", 0.08], ["xHome", "yHome", 0.08]],
+      "width": 7,
+      "tone": "accent",
+      "show": "settled > 0.5 && winHill > 0.5",
+      "legend": "none",
+      "about": "Fastest route over Hill."
+    },
+
+    "frontShopSq": {
+      "type": "sphere",
+      "at": ["mix(xShop, xSq, sShopSq)", "mix(yShop, ySq, sShopSq)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sShopSq > 0.01 && sShopSq < 0.99",
+      "legend": "none"
+    },
+    "frontHigh": {
+      "type": "sphere",
+      "at": ["mix(xSq, xHome, sHigh)", "mix(ySq, yHome, sHigh)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sHigh > 0.01 && sHigh < 0.99 && settled < 0.5",
+      "legend": "none"
+    },
+    "frontShopPark": {
+      "type": "sphere",
+      "at": ["mix(xShop, xPark, sShopPark)", "mix(yShop, yPark, sShopPark)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sShopPark > 0.01 && sShopPark < 0.99",
+      "legend": "none"
+    },
+    "frontParkBr": {
+      "type": "sphere",
+      "at": ["mix(xPark, xBr, sParkBr)", "mix(yPark, yBr, sParkBr)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sParkBr > 0.01 && sParkBr < 0.99",
+      "legend": "none"
+    },
+    "frontBrHome": {
+      "type": "sphere",
+      "at": ["mix(xBr, xHome, sBrHome)", "mix(yBr, yHome, sBrHome)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sBrHome > 0.01 && sBrHome < 0.99 && settled < 0.5",
+      "legend": "none"
+    },
+    "frontSqHill": {
+      "type": "sphere",
+      "at": ["mix(xSq, xHill, sSqHill)", "mix(ySq, yHill, sSqHill)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sSqHill > 0.01 && sSqHill < 0.99 && settled < 0.5",
+      "legend": "none"
+    },
+    "frontShopHill": {
+      "type": "sphere",
+      "at": ["mix(xShop, xHill, sShopHill)", "mix(yShop, yHill, sShopHill)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sShopHill > 0.01 && shopHillBlocked < 0.5 && settled < 0.5",
+      "legend": "none"
+    },
+    "frontHillHome": {
+      "type": "sphere",
+      "at": ["mix(xHill, xHome, sHillHome)", "mix(yHill, yHome, sHillHome)", 0.12],
+      "r": 0.13,
+      "tone": "velocity",
+      "show": "sHillHome > 0.01 && sHillHome < 0.99 && settled < 0.5",
+      "legend": "none"
+    },
+
+    "stopHigh": {
       "type": "line",
       "points": [
-        ["(xB + xE)/2 - 0.14", "(yB + yE)/2 - 0.22", 0.1],
-        ["(xB + xE)/2 + 0.14", "(yB + yE)/2 + 0.22", 0.1]
+        ["mix(xSq, xHome, sHigh)", "mix(ySq, yHome, sHigh) - 0.24", 0.16],
+        ["mix(xSq, xHome, sHigh)", "mix(ySq, yHome, sHigh) + 0.24", 0.16]
       ],
-      "width": 4,
+      "width": 3.5,
       "tone": "ink",
-      "show": "shortcut < 0.5"
+      "show": "highStalled > 0.5",
+      "legend": "none",
+      "about": "Stopped front on High St: already at the winning time and still short of Home."
     },
-    "roadCE_track": {
+    "stopBrHome": {
       "type": "line",
-      "points": [["xC", "yC", -0.2], ["xE", "yE", -0.2]],
-      "width": 10,
-      "tone": "road",
-      "show": "roadCE > 0.5",
-      "about": "Road from C to E ({dCE:2})"
+      "points": [
+        ["mix(xBr, xHome, sBrHome) - 0.18", "mix(yBr, yHome, sBrHome) + 0.16", 0.16],
+        ["mix(xBr, xHome, sBrHome) + 0.18", "mix(yBr, yHome, sBrHome) - 0.16", 0.16]
+      ],
+      "width": 3.5,
+      "tone": "ink",
+      "show": "ringStalled > 0.5",
+      "legend": "none",
+      "about": "Stopped front on the bridge road: already at the winning time."
     },
-    "roadCE_closed": {
+    "stopHillHome": {
       "type": "line",
-      "points": [["xC", "yC", -0.2], ["xE", "yE", -0.2]],
-      "width": 2,
+      "points": [
+        ["mix(xHill, xHome, sHillHome) - 0.14", "mix(yHill, yHome, sHillHome) - 0.19", 0.16],
+        ["mix(xHill, xHome, sHillHome) + 0.14", "mix(yHill, yHome, sHillHome) + 0.19", 0.16]
+      ],
+      "width": 3.5,
+      "tone": "ink",
+      "show": "hillStalled > 0.5",
+      "legend": "none",
+      "about": "Stopped front on Hill road: already at the winning time."
+    },
+    "stopSqHill": {
+      "type": "line",
+      "points": [
+        ["mix(xSq, xHill, sSqHill) - 0.18", "mix(ySq, yHill, sSqHill) + 0.16", 0.16],
+        ["mix(xSq, xHill, sSqHill) + 0.18", "mix(ySq, yHill, sSqHill) - 0.16", 0.16]
+      ],
+      "width": 3.5,
+      "tone": "ink",
+      "show": "sqHillStalled > 0.5",
+      "legend": "none",
+      "about": "Search stopped before this wave even reached Hill."
+    },
+    "stopShopHill": {
+      "type": "line",
+      "points": [
+        ["mix(xShop, xHill, sShopHill) - 0.11", "mix(yShop, yHill, sShopHill) + 0.21", 0.16],
+        ["mix(xShop, xHill, sShopHill) + 0.11", "mix(yShop, yHill, sShopHill) - 0.21", 0.16]
+      ],
+      "width": 3.5,
+      "tone": "ink",
+      "show": "shopHillBlocked > 0.5 || shopHillStalled > 0.5",
+      "legend": "none",
+      "about": "Stopped wave on the steep lane to Hill."
+    },
+
+    "bridgeGate": {
+      "type": "line",
+      "points": [
+        ["mix(xBr, xHome, 0.42) - 0.22", "mix(yBr, yHome, 0.42) + 0.20", 0.14],
+        ["mix(xBr, xHome, 0.42) + 0.22", "mix(yBr, yHome, 0.42) - 0.20", 0.14]
+      ],
+      "width": 4.5,
+      "tone": "warn",
+      "show": "bridge > 5*min1",
+      "legend": "none",
+      "about": "Bridge lifted for river traffic, adding a delay."
+    },
+
+    "tentRing": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 1, 32] },
+        "at": ["xHome + 0.46*cos(tau*u)", "yHome + 0.46*sin(tau*u)", 0.22]
+      },
+      "closed": true,
       "dash": true,
-      "tone": "muted",
-      "opacity": 0.45,
-      "show": "roadCE < 0.5",
-      "about": "Closed road from C to E ({dCE:2})"
-    },
-    "barCE": {
-      "type": "line",
-      "points": [
-        ["(xC + xE)/2 - 0.18", "(yC + yE)/2 + 0.16", 0.1],
-        ["(xC + xE)/2 + 0.18", "(yC + yE)/2 - 0.16", 0.1]
-      ],
-      "width": 4,
-      "tone": "ink",
-      "show": "roadCE < 0.5"
-    },
-    "trackDF": {
-      "type": "line",
-      "points": [["xD", "yD", -0.2], ["xF", "yF", -0.2]],
-      "width": 10,
-      "tone": "road",
-      "about": "Road from D to F ({dDF:2})"
-    },
-    "trackEF": {
-      "type": "line",
-      "points": [["xE", "yE", -0.2], ["xF", "yF", -0.2]],
-      "width": 10,
-      "tone": "road",
-      "about": "Road from E to F ({dEF:2})"
+      "width": 2.4,
+      "tone": "warn",
+      "show": "tWave >= tSq && settled < 0.5",
+      "legend": "none",
+      "about": "Home has a candidate route, but no wave has arrived yet."
     },
 
-    "waterAB": {
-      "type": "line",
-      "points": [["xA", "yA", 0], ["mix(xA, xB, sAB)", "mix(yA, yB, sAB)", 0]],
-      "width": 6,
-      "tone": "velocity",
-      "show": "sAB > 0.005"
+    "nodeShop": {
+      "type": "sphere",
+      "at": ["xShop", "yShop", 0.2],
+      "r": 0.28,
+      "tone": "settled > 0.5 ? accent : velocity",
+      "finish": "matt",
+      "legend": "none",
+      "about": "Shop where the delivery rider starts at 0 min."
     },
-    "waterAC": {
-      "type": "line",
-      "points": [["xA", "yA", 0], ["mix(xA, xC, sAC)", "mix(yA, yC, sAC)", 0]],
-      "width": 6,
-      "tone": "velocity",
-      "show": "sAC > 0.005"
+    "nodeSq": {
+      "type": "sphere",
+      "at": ["xSq", "ySq", 0.2],
+      "r": 0.26,
+      "tone": "(settled > 0.5 && (winHigh > 0.5 || winHill > 0.5)) ? accent : tWave >= tSq ? velocity : muted",
+      "finish": "matt",
+      "legend": "none",
+      "about": "Town Square, settled first at 2 min."
     },
-    "waterBD": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, 1, 36] },
-        "at": ["cxArc + rArc*cos(pi*(1 - u*sBD))", "cyArc + rArc*sin(pi*(1 - u*sBD))", 0]
-      },
-      "width": 6,
-      "tone": "velocity",
-      "show": "sBD > 0.005"
+    "nodePark": {
+      "type": "sphere",
+      "at": ["xPark", "yPark", 0.2],
+      "r": 0.26,
+      "tone": "(settled > 0.5 && winRing > 0.5) ? accent : tWave >= tPark ? velocity : muted",
+      "finish": "matt",
+      "legend": "none",
+      "about": "Park on the southern ring road, settled at 3 min."
     },
-    "waterBE": {
-      "type": "line",
-      "points": [["xB", "yB", 0], ["mix(xB, xE, sBE)", "mix(yB, yE, sBE)", 0]],
-      "width": 6,
-      "tone": "velocity",
-      "show": "shortcut > 0.5 && sBE > 0.005"
+    "nodeBr": {
+      "type": "sphere",
+      "at": ["xBr", "yBr", 0.2],
+      "r": 0.26,
+      "tone": "(settled > 0.5 && winRing > 0.5) ? accent : tWave >= tBr ? velocity : muted",
+      "finish": "matt",
+      "legend": "none",
+      "about": "River Bridge on the southern ring road, settled at 5 min."
     },
-    "waterCE": {
-      "type": "line",
-      "points": [["xC", "yC", 0], ["mix(xC, xE, sCE)", "mix(yC, yE, sCE)", 0]],
-      "width": 6,
-      "tone": "velocity",
-      "show": "roadCE > 0.5 && sCE > 0.005"
+    "nodeHill": {
+      "type": "sphere",
+      "at": ["xHill", "yHill", 0.2],
+      "r": 0.26,
+      "tone": "(settled > 0.5 && winHill > 0.5) ? accent : hillSettled > 0.5 ? velocity : muted",
+      "finish": "matt",
+      "legend": "none",
+      "about": "North Hill, settled via Square at 6 min if the search has not already stopped."
     },
-    "waterDF": {
-      "type": "line",
-      "points": [["xD", "yD", 0], ["mix(xD, xF, sDF)", "mix(yD, yF, sDF)", 0]],
-      "width": 6,
-      "tone": "velocity",
-      "show": "sDF > 0.005"
-    },
-    "waterEF": {
-      "type": "line",
-      "points": [["xE", "yE", 0], ["mix(xE, xF, sEF)", "mix(yE, yF, sEF)", 0]],
-      "width": 6,
-      "tone": "velocity",
-      "show": "eReach > 0.5 && sEF > 0.005"
+    "nodeHome": {
+      "type": "sphere",
+      "at": ["xHome", "yHome", 0.2],
+      "r": 0.30,
+      "tone": "settled > 0.5 ? accent : tWave >= tSq ? warn : muted",
+      "finish": "matt",
+      "legend": "none",
+      "about": "Delivery destination Home. Settled when the first spreading wave arrives."
     },
 
-    "frontAB": {
-      "type": "sphere",
-      "at": ["mix(xA, xB, sAB)", "mix(yA, yB, sAB)", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "sAB > 0.01 && sAB < 0.99"
-    },
-    "frontAC": {
-      "type": "sphere",
-      "at": ["mix(xA, xC, sAC)", "mix(yA, yC, sAC)", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "sAC > 0.01 && sAC < 0.99"
-    },
-    "frontBD": {
-      "type": "sphere",
-      "at": ["cxArc + rArc*cos(pi*(1 - sBD))", "cyArc + rArc*sin(pi*(1 - sBD))", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "sBD > 0.01 && sBD < 0.99"
-    },
-    "frontBE": {
-      "type": "sphere",
-      "at": ["mix(xB, xE, sBE)", "mix(yB, yE, sBE)", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "shortcut > 0.5 && sBE_raw > 0.01 && sBE_raw < (beBlocked > 0.5 ? 0.84 : 0.99)"
-    },
-    "frontCE": {
-      "type": "sphere",
-      "at": ["mix(xC, xE, sCE)", "mix(yC, yE, sCE)", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "roadCE > 0.5 && sCE_raw > 0.01 && sCE_raw < (ceBlocked > 0.5 ? 0.78 : 0.99)"
-    },
-    "frontDF": {
-      "type": "sphere",
-      "at": ["mix(xD, xF, sDF)", "mix(yD, yF, sDF)", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "sDF_raw > 0.01 && sDF_raw < (dfBlocked > 0.5 ? 0.72 : 0.99)"
-    },
-    "frontEF": {
-      "type": "sphere",
-      "at": ["mix(xE, xF, sEF)", "mix(yE, yF, sEF)", 0.12],
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "eReach > 0.5 && sEF > 0.01 && sEF < 0.99"
+    "rider": {
+      "type": "vehicle",
+      "kind": "bicycle",
+      "length": 0.90,
+      "at": ["riderX", "riderY + 0.28", 0.36],
+      "moved": "rideDist",
+      "tone": "accent",
+      "legend": "none",
+      "about": "Delivery rider taking the winning route once Home is settled."
     },
 
-    "gateCE": {
-      "type": "line",
-      "points": [
-        ["mix(xC, xE, 0.78) - 0.16", "mix(yC, yE, 0.78) + 0.14", 0.18],
-        ["mix(xC, xE, 0.78) + 0.16", "mix(yC, yE, 0.78) - 0.14", 0.18]
-      ],
-      "width": 4,
-      "tone": "ink",
-      "show": "ceBlocked > 0.5 && sCE_raw >= 0.78",
-      "about": "Blocked stream: E was already settled by a faster arrival"
-    },
-    "gateDF": {
-      "type": "line",
-      "points": [
-        ["mix(xD, xF, 0.72) - 0.14", "mix(yD, yF, 0.72) - 0.18", 0.18],
-        ["mix(xD, xF, 0.72) + 0.14", "mix(yD, yF, 0.72) + 0.18", 0.18]
-      ],
-      "width": 4,
-      "tone": "ink",
-      "show": "dfBlocked > 0.5 && sDF_raw >= 0.72",
-      "about": "Blocked stream: F was already settled by a faster arrival"
-    },
-
-    "backFE": {
-      "type": "line",
-      "points": [["xF", "yF", 0.15], ["mix(xF, xE, bSeg1)", "mix(yF, yE, bSeg1)", 0.15]],
-      "width": 8,
-      "tone": "accent",
-      "show": "winF_E > 0.5 && bSeg1 > 0.01"
-    },
-    "backFD": {
-      "type": "line",
-      "points": [["xF", "yF", 0.15], ["mix(xF, xD, bSeg1)", "mix(yF, yD, bSeg1)", 0.15]],
-      "width": 8,
-      "tone": "accent",
-      "show": "winF_D > 0.5 && bSeg1 > 0.01"
-    },
-    "backEC": {
-      "type": "line",
-      "points": [["xE", "yE", 0.15], ["mix(xE, xC, bSeg2)", "mix(yE, yC, bSeg2)", 0.15]],
-      "width": 8,
-      "tone": "accent",
-      "show": "winE_C > 0.5 && bSeg2 > 0.01"
-    },
-    "backEB": {
-      "type": "line",
-      "points": [["xE", "yE", 0.15], ["mix(xE, xB, bSeg2)", "mix(yE, yB, bSeg2)", 0.15]],
-      "width": 8,
-      "tone": "accent",
-      "show": "winE_B > 0.5 && bSeg2 > 0.01"
-    },
-    "backDB": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, 1, 36] },
-        "at": ["cxArc + rArc*cos(pi*u*bSeg2)", "cyArc + rArc*sin(pi*u*bSeg2)", 0.15]
-      },
-      "width": 8,
-      "tone": "accent",
-      "show": "winF_D > 0.5 && bSeg2 > 0.01"
-    },
-    "backCA": {
-      "type": "line",
-      "points": [["xC", "yC", 0.15], ["mix(xC, xA, bSeg3)", "mix(yC, yA, bSeg3)", 0.15]],
-      "width": 8,
-      "tone": "accent",
-      "show": "winC_A > 0.5 && bSeg3 > 0.01"
-    },
-    "backBA": {
-      "type": "line",
-      "points": [["xB", "yB", 0.15], ["mix(xB, xA, bSeg3)", "mix(yB, yA, bSeg3)", 0.15]],
-      "width": 8,
-      "tone": "accent",
-      "show": "winB_A > 0.5 && bSeg3 > 0.01"
-    },
-
-    "nodeA": {
-      "type": "sphere",
-      "at": ["xA", "yA", 0.25],
-      "r": 0.34,
-      "color": "litA > 0.5 ? 2 : 1",
-      "map": "place",
-      "range": [0, 2],
-      "finish": "matt",
-      "about": "Start place A. Water leaves all open roads from here at t = 0."
-    },
-    "nodeB": {
-      "type": "sphere",
-      "at": ["xB", "yB", 0.25],
-      "r": 0.34,
-      "color": "litB > 0.5 ? 2 : t >= tB ? 1 : 0",
-      "map": "place",
-      "range": [0, 2],
-      "finish": "matt",
-      "about": "Place B. Settled first because road A to B is short."
-    },
-    "nodeC": {
-      "type": "sphere",
-      "at": ["xC", "yC", 0.25],
-      "r": 0.34,
-      "color": "litC > 0.5 ? 2 : t >= tC ? 1 : 0",
-      "map": "place",
-      "range": [0, 2],
-      "finish": "matt",
-      "about": "Place C. Reached later than B, yet leads to shorter roads ahead."
-    },
-    "nodeD": {
-      "type": "sphere",
-      "at": ["xD", "yD", 0.25],
-      "r": 0.34,
-      "color": "litD > 0.5 ? 2 : t >= tD ? 1 : 0",
-      "map": "place",
-      "range": [0, 2],
-      "finish": "matt",
-      "about": "Place D at the end of the long upper detour."
-    },
-    "nodeE": {
-      "type": "sphere",
-      "at": ["xE", "yE", 0.25],
-      "r": 0.34,
-      "color": "litE > 0.5 ? 2 : (eReach > 0.5 && t >= tE) ? 1 : 0",
-      "map": "place",
-      "range": [0, 2],
-      "finish": "matt",
-      "about": "Place E. Settled by whichever stream arrives first from B or C."
-    },
-    "nodeF": {
-      "type": "sphere",
-      "at": ["xF", "yF", 0.25],
-      "r": 0.34,
-      "color": "litF > 0.5 ? 2 : t >= tF ? 1 : 0",
-      "map": "place",
-      "range": [0, 2],
-      "finish": "matt",
-      "about": "Goal place F. Once settled, the winning route lights up backwards to A."
-    },
-
-    "lblA": {
+    "lblClock": {
       "type": "label",
-      "at": ["xA", "yA + 0.56", 0.4],
+      "at": [-4.45, 2.75, 0.4],
+      "side": "right",
+      "text": "Clock: {tWave:2}",
+      "tone": "velocity",
+      "show": "settled < 0.5"
+    },
+    "lblStopped": {
+      "type": "label",
+      "at": [-4.45, 2.75, 0.4],
+      "side": "right",
+      "text": "Stopped: {tHome:2}",
+      "tone": "accent",
+      "show": "settled > 0.5"
+    },
+
+    "lblShop": {
+      "type": "label",
+      "at": ["xShop - 0.1", "yShop - 0.88", 0.4],
       "side": "center",
-      "text": "A (0)",
+      "text": "Shop (0)",
       "tone": "ink"
     },
-    "lblB_w": {
+    "lblSq_w": {
       "type": "label",
-      "at": ["xB - 0.46", "yB + 0.34", 0.4],
-      "side": "left",
-      "text": "B",
-      "tone": "muted",
-      "show": "t < tB"
-    },
-    "lblB_d": {
-      "type": "label",
-      "at": ["xB - 0.46", "yB + 0.34", 0.4],
-      "side": "left",
-      "text": "B ({tB:2})",
-      "tone": "ink",
-      "show": "t >= tB"
-    },
-    "lblC_w": {
-      "type": "label",
-      "at": ["xC", "yC - 0.52", 0.4],
+      "at": ["xSq + 0.35", "ySq - 0.52", 0.4],
       "side": "center",
-      "text": "C",
+      "text": "Square",
       "tone": "muted",
-      "show": "t < tC"
+      "show": "tWave < tSq"
     },
-    "lblC_d": {
+    "lblSq_d": {
       "type": "label",
-      "at": ["xC", "yC - 0.52", 0.4],
+      "at": ["xSq + 0.35", "ySq - 0.52", 0.4],
       "side": "center",
-      "text": "C ({tC:2})",
+      "text": "Square ({tSq:2})",
       "tone": "ink",
-      "show": "t >= tC"
+      "show": "tWave >= tSq"
     },
-    "lblD_w": {
+    "lblPark_w": {
       "type": "label",
-      "at": ["xD + 0.36", "yD + 0.48", 0.4],
-      "side": "right",
-      "text": "D",
-      "tone": "muted",
-      "show": "t < tD"
-    },
-    "lblD_d": {
-      "type": "label",
-      "at": ["xD + 0.36", "yD + 0.48", 0.4],
-      "side": "right",
-      "text": "D ({tD:2})",
-      "tone": "ink",
-      "show": "t >= tD"
-    },
-    "lblE_w": {
-      "type": "label",
-      "at": ["xE + 0.12", "yE + 0.62", 0.4],
+      "at": ["xPark - 0.35", "yPark - 0.68", 0.4],
       "side": "center",
-      "text": "E",
+      "text": "Park",
       "tone": "muted",
-      "show": "eReach < 0.5 || t < tE"
+      "show": "tWave < tPark"
     },
-    "lblE_d": {
+    "lblPark_d": {
       "type": "label",
-      "at": ["xE + 0.12", "yE + 0.62", 0.4],
+      "at": ["xPark - 0.35", "yPark - 0.68", 0.4],
       "side": "center",
-      "text": "E ({tE:2})",
+      "text": "Park ({tPark:2})",
       "tone": "ink",
-      "show": "eReach > 0.5 && t >= tE"
+      "show": "tWave >= tPark"
     },
-    "lblF_w": {
+    "lblBr_w": {
       "type": "label",
-      "at": ["xF + 0.14", "yF + 0.54", 0.4],
-      "side": "right",
-      "text": "F",
+      "at": ["xBr + 0.38", "yBr - 0.68", 0.4],
+      "side": "center",
+      "text": "Bridge",
       "tone": "muted",
-      "show": "t < tF"
+      "show": "tWave < tBr"
     },
-    "lblF_d": {
+    "lblBr_d": {
       "type": "label",
-      "at": ["xF + 0.14", "yF + 0.54", 0.4],
+      "at": ["xBr + 0.38", "yBr - 0.68", 0.4],
+      "side": "center",
+      "text": "Bridge ({tBr:2})",
+      "tone": "ink",
+      "show": "tWave >= tBr"
+    },
+    "lblHill_w": {
+      "type": "label",
+      "at": ["xHill + 0.45", "yHill + 0.25", 0.4],
       "side": "right",
-      "text": "F ({tF:2})",
+      "text": "Hill",
+      "tone": "muted",
+      "show": "hillSettled < 0.5"
+    },
+    "lblHill_d": {
+      "type": "label",
+      "at": ["xHill + 0.45", "yHill + 0.25", 0.4],
+      "side": "right",
+      "text": "Hill ({tHill:2})",
+      "tone": "ink",
+      "show": "hillSettled > 0.5"
+    },
+    "lblHome_w": {
+      "type": "label",
+      "at": ["xHome + 0.05", "yHome - 0.72", 0.4],
+      "side": "center",
+      "text": "Home",
+      "tone": "muted",
+      "show": "tWave < tSq"
+    },
+    "lblHome_t": {
+      "type": "label",
+      "at": ["xHome + 0.05", "yHome - 0.72", 0.4],
+      "side": "center",
+      "text": "Home ({tBestSeen:2}?)",
+      "tone": "warn",
+      "show": "tWave >= tSq && settled < 0.5"
+    },
+    "lblHome_d": {
+      "type": "label",
+      "at": ["xHome + 0.05", "yHome - 0.72", 0.4],
+      "side": "center",
+      "text": "Home ({tHome:2})",
       "tone": "accent",
-      "show": "t >= tF"
+      "show": "settled > 0.5"
     },
-
-    "lblStart": {
+    "lblHighSt": {
       "type": "label",
-      "at": ["xA", "yA - 0.68", 0.4],
+      "at": ["1.45", "0.78", 0.4],
       "side": "center",
-      "text": "Start",
+      "text": "High St ({jam:2})",
       "tone": "muted"
-    },
-    "lblGoal": {
-      "type": "label",
-      "at": ["xF", "yF - 0.66", 0.4],
-      "side": "center",
-      "text": "Goal",
-      "tone": "muted"
-    },
-    "lblBlockDF": {
-      "type": "label",
-      "at": ["mix(xD, xF, 0.48) + 0.26", "mix(yD, yF, 0.48) + 0.42", 0.4],
-      "side": "right",
-      "text": "Blocked",
-      "tone": "ink",
-      "show": "dfBlocked > 0.5 && sDF_raw >= 0.72"
-    },
-    "lblBlockCE": {
-      "type": "label",
-      "at": ["mix(xC, xE, 0.52) + 0.35", "mix(yC, yE, 0.52) - 0.22", 0.4],
-      "side": "right",
-      "text": "Blocked",
-      "tone": "ink",
-      "show": "ceBlocked > 0.5 && sCE_raw >= 0.78"
     }
   },
+  "legend": [
+    { "value": "tWave", "label": "Spreading clock", "tone": "velocity" },
+    { "value": "tKnownHome", "label": "Best route to Home so far", "tone": "warn" }
+  ],
   "readouts": [
-    "tB",
-    "tC",
-    "tF",
-    "tViaUpper",
-    "bestCost"
+    "tWave",
+    "tKnownHome",
+    "tViaHigh",
+    "tViaRing",
+    "tViaHill",
+    "tHome"
   ],
   "story": [
     {
-      "id": "start",
-      "title": "Equal speed on every road",
+      "id": "leave",
+      "title": "One minute mark per minute on every road",
       "at": 0,
-      "until": 3,
-      "set": { "shortcut": 0, "roadCE": 1 },
-      "show": ["tB", "tC"],
-      "say": "Water leaves [A](nodeA) along both open roads at the same speed, so road length is the cost. Because B is closer ({dAB:2}), water settles [B](nodeB) at {tB:2} while the lower stream is only halfway to C."
+      "until": 2.4,
+      "set": { "jam": 9, "bridge": 3 },
+      "show": ["tWave", "tKnownHome"],
+      "say": "The blue wave leaves [Shop](nodeShop) along all three roads at once, crossing one mark every minute. At {tSq:2} it settles [Square](nodeSq) and spots a straight way to [Home](nodeHome) along clogged [High St](roadHigh) ({tViaHigh:2}), while the south wave has not yet reached [Park](nodePark)."
     },
     {
-      "id": "predict",
-      "title": "The longer first road wins the race",
-      "at": 3,
-      "until": 13.5,
+      "id": "stop",
+      "title": "The first route found is not the fastest, yet the search stops early",
+      "at": 2.4,
+      "until": 10.6,
       "ask": {
-        "question": "Water has already settled B, while C is not reached yet. Which first road from A will reach the goal F first?",
-        "set": { "shortcut": 0, "roadCE": 1 },
+        "question": "The search has settled Square and already found a direct way to Home along High St. When can it safely stop?",
+        "set": { "jam": 9, "bridge": 3 },
         "options": [
           {
-            "text": "The upper road through B",
-            "reply": "B was cheaper to reach, yet the long upper detour from B to D costs {dBD:2}. Water through C overtakes it."
+            "text": "Stop now: High St is the shortest road and already reaches Home.",
+            "reply": "Short on the map still takes {tViaHigh:2} in traffic. When Square is settled, the other open fronts have only used {tSq:2} so far and can still arrive sooner."
           },
           {
-            "text": "The lower road through C",
+            "text": "Keep spreading until a wave first arrives at Home, then stop.",
             "right": true,
-            "reply": "Shorter roads after C make up for the slower start, so water through C reaches F first."
+            "reply": "Once the southern ring wave arrives at Home at {tHome:2}, every unfinished front on the map has already spent {tHome:2} and cannot beat it."
+          },
+          {
+            "text": "Wait until the wave has filled every street in town.",
+            "reply": "When the first wave reaches Home at {tHome:2}, all remaining fronts are already at {tHome:2}. Filling the rest of High St or Hill cannot produce a faster route."
           }
         ]
       },
-      "set": { "shortcut": 0, "roadCE": 1 },
-      "show": ["tF", "tViaUpper"],
-      "say": "The lower stream reaches [F](nodeF) at {tF:2} and settles it. When the upper stream arrives at {tViaUpper:2}, F is already settled so it is blocked, and the winning route lights up backwards to A."
+      "set": { "jam": 9, "bridge": 3 },
+      "show": ["tHome", "tViaHigh", "tViaRing"],
+      "say": "The wave races round the longer ring road through [Park](nodePark) and [Bridge](nodeBr), reaching [Home](nodeHome) at {tHome:2}. Every unfinished front freezes at {tHome:2} still short of Home, so the search stops right there and the [rider](rider) takes the copper route."
     },
     {
-      "id": "open",
-      "title": "Open the shortcut and the first arrival flips",
+      "id": "clear",
+      "title": "Clear High St and the search stops before Hill",
       "at": 0,
-      "until": 13.5,
-      "set": { "shortcut": 1, "roadCE": 1 },
-      "show": ["shortcut", "tF", "bestCost"],
-      "say": "Open the [road from B to E](roadBE). Now water from B reaches [E](nodeE) at {tE:2} and settles it first. The stream from C arrives later at {tCE_arr:2} and is blocked at E, cutting the route to {bestCost:2}."
+      "until": 7.6,
+      "set": { "jam": 3, "bridge": 3 },
+      "show": ["jam", "tHome", "tViaHigh", "tViaRing"],
+      "say": "Cut [High St](roadHigh) down to {jam:2}. Fewer minute marks lie along it, so the straight wave settles [Home](nodeHome) at {tHome:2}. The search stops right there, before either wave toward [Hill](nodeHill) even reaches the top."
     },
     {
-      "id": "explore",
-      "title": "Open or close roads yourself",
+      "id": "lift",
+      "title": "Lift the bridge and Hill takes over",
       "at": 0,
-      "until": 13.5,
-      "set": { "shortcut": 0, "roadCE": 0 },
-      "show": ["shortcut", "roadCE", "bestCost"],
-      "say": "Close the road from C to E and the long upper detour becomes the only route, costing {bestCost:2}. Toggle either road to watch which stream settles each place first."
+      "until": 12.6,
+      "set": { "jam": 9, "bridge": 8 },
+      "show": ["jam", "bridge", "tHome", "tViaHill"],
+      "say": "Put traffic back on [High St](roadHigh) and lift the [river bridge](roadBrHome) to {bridge:2}. Now the wave over [Hill](nodeHill) arrives first at {tHome:2}, freezing both High St and the bridge road short of Home. Try changing either road."
     }
   ],
   "checks": [
     {
-      "about": "With shortcut closed, the route through C beats the upper detour through B",
-      "with": { "shortcut": 0, "roadCE": 1 },
-      "expr": "tF",
-      "equals": "(dAC + dCE + dEF)/v"
+      "about": "High St is geometrically shorter on the town map than the southern ring road",
+      "expr": "distHigh < distRing * 0.85"
     },
     {
-      "about": "With shortcut closed, the upper detour is strictly slower than the route through C",
-      "with": { "shortcut": 0, "roadCE": 1 },
-      "expr": "tViaUpper > tF + 1*min1"
+      "about": "In default traffic, the ring road beats High St and Hill, settling Home at 8 min",
+      "with": { "jam": 9, "bridge": 3 },
+      "expr": "tHome",
+      "equals": "8*min1"
     },
     {
-      "about": "Opening the shortcut B to E makes B settle E before C does",
-      "with": { "shortcut": 1, "roadCE": 1 },
-      "expr": "tBE_arr < tCE_arr"
+      "about": "At the stopping moment in default traffic, High St is still unfinished",
+      "with": { "jam": 9, "bridge": 3 },
+      "at": 8,
+      "expr": "sHigh",
+      "equals": "6/9",
+      "tol": 0.005
     },
     {
-      "about": "Opening the shortcut lowers the fastest arrival time at F",
-      "with": { "shortcut": 1, "roadCE": 1 },
-      "expr": "tF",
-      "equals": "(dAB + dBE + dEF)/v"
+      "about": "Clearing High St to 4 min makes the straight route win at 6 min",
+      "with": { "jam": 4, "bridge": 3 },
+      "expr": "tHome",
+      "equals": "6*min1"
     },
     {
-      "about": "Closing both roads into E forces the winning route onto the upper detour",
-      "with": { "shortcut": 0, "roadCE": 0 },
-      "expr": "tF",
-      "equals": "(dAB + dBD + dDF)/v"
+      "about": "When High St is 3 min, Dijkstra stops at 5 min before Hill (6 min) is settled",
+      "with": { "jam": 3, "bridge": 3 },
+      "at": 10,
+      "expr": "tHome < tHill"
     },
     {
-      "about": "Every road length matches its geometric distance",
-      "expr": "dAB/km1",
-      "equals": 2
+      "about": "Lifting the bridge to 8 min with jammed High St makes Hill win at 10 min",
+      "with": { "jam": 9, "bridge": 8 },
+      "expr": "tHome",
+      "equals": "10*min1"
+    },
+    {
+      "about": "Hill is settled via Square (6 min) faster than along the direct steep lane (7 min)",
+      "with": { "jam": 9, "bridge": 3 },
+      "expr": "tHill",
+      "equals": "6*min1"
     }
   ]
 }
