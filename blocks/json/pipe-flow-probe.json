@@ -42,8 +42,8 @@
     "from": {"type": "label", "at": ["X(0) - 1", -0.42, 0], "side": "bottom", "text": "pump", "tone": "muted"},
     "to": {"type": "label", "at": ["X(1) + 1", -0.42, 0], "side": "bottom", "text": "outlet", "tone": "muted"},
     "gauge": {"type": "probe", "label": "Pressure", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "look": "gauge", "at": ["X(s)", "bore + 0.09", 0], "slide": "s", "aside": [0, 1.75, 0], "range": [0, 50], "size": 1.1, "minus": "inlet", "secret": true, "about": "A pressure gauge. It shows how far the pressure in the water is above the air pressure. Drag it along the pipe."},
-    "inlet": {"type": "probe", "label": "Start", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "at": ["X(0.1)", "bore + 0.09", 0.02], "show": "pair", "tone": "ink", "about": "A second reading that stays near the pump."},
-    "meter": {"type": "probe", "label": "Speed", "value": "speed((px/long + 0.5)*L)", "unit": "m/s", "look": "speed", "at": ["X(s)", 0, 0], "slide": "s", "aside": [0, -2.3, 0.3], "range": [0, 3], "size": 1.1, "secret": true, "about": "A speed sensor in the middle of the pipe. Drag it along the pipe."}
+    "meter": {"type": "probe", "label": "Speed", "value": "speed((px/long + 0.5)*L)", "unit": "m/s", "look": "speed", "at": ["X(s)", 0, 0], "slide": "s", "aside": [0, -2.3, 0.3], "range": [0, 3], "size": 1.1, "secret": true, "about": "A speed sensor in the middle of the pipe. Drag it along the pipe."},
+    "inlet": {"type": "probe", "label": "Start", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "at": ["X(0.1)", "bore + 0.09", 0.02], "show": "pair", "tone": "ink", "about": "A second reading that stays near the pump."}
   },
   "plots": {
     "along": {"title": "What the gauge reads along the pipe", "over": {"s": [0.1, 0.9]}, "xLabel": "Place, from the pump to the outlet", "yUnit": "kPa", "y": [{"expr": "gauge_value()", "label": "Pressure", "tone": "accent"}]}
