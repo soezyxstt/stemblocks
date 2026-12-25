@@ -514,9 +514,25 @@ export class SceneRunner {
       b.add(m, c[0], c[1], c[2], alpha, edge);
     };
     const line = (pts: number[], alpha: number, w: number, dash: boolean | number, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
-      if (pts.length < 6 || alpha < 0.004 || !pts.every(Number.isFinite)) return;
+      if (pts.length < 6 || alpha < 0.004) return;
       const c = rgbCol ?? theme.tones[tone];
-      out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
+      if (pts.every(Number.isFinite)) {
+        out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
+        return;
+      }
+      let start = -1;
+      const emit = (end: number) => {
+        if (start >= 0 && end - start >= 6) {
+          out.push({ t: "line", node: node.id, p: Float32Array.from(pts.slice(start, end)), col: col?.subarray(start, end), c: [c[0], c[1], c[2], alpha], width: w, dash });
+        }
+        start = -1;
+      };
+      for (let i = 0; i + 2 < pts.length; i += 3) {
+        if (Number.isFinite(pts[i]) && Number.isFinite(pts[i + 1]) && Number.isFinite(pts[i + 2])) {
+          if (start < 0) start = i;
+        } else emit(i);
+      }
+      emit(pts.length);
     };
     /** Lines that measure something run across parts of any colour, so they are cased like the words. */
     const measure = (pts: number[], alpha: number, w: number, tone: Tone) => {
@@ -759,9 +775,10 @@ export class SceneRunner {
         case "line": {
           const c = p.curve as Curve | undefined;
           const pts = path3();
+          const closed = !!raw.closed && pts.length >= 2;
           let col: Float32Array | undefined;
           if (p.color) {
-            col = new Float32Array(pts.length * 3);
+            col = new Float32Array((pts.length + (closed ? 1 : 0)) * 3);
             const r = c?.over[0];
             const copy = keep.at;
             pts.forEach((_, k) => {
@@ -770,10 +787,12 @@ export class SceneRunner {
               shade((p.color as Fn)(e), col!, k * 3);
             });
             keep.at = copy;
+            if (closed) col.set(col.subarray(0, 3), pts.length * 3);
           }
-          if (raw.closed) pts.push(pts[0]);
+          if (closed) pts.push(pts[0]);
           line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneNow() ?? "ink", col);
-          return words(m, pts[pts.length >> 1], a);
+          const mid = finiteMid(pts);
+          return mid ? words(m, mid, a) : undefined;
         }
         case "angle": {
           const [s, f, r] = [(p.from as Fn)(e), (p.to as Fn)(e), (p.r as Fn)(e)];
@@ -1148,6 +1167,17 @@ function arcOf([from, sweep]: [number, number], d: V3): [number, number] {
   return [from, sweep];
 }
 const near = (a: V3, b: V3) => len(sub(a, b)) < 1e-6;
+/** The finite point closest to the middle of a path, for placing its label when a curve has `none` gaps. */
+function finiteMid(pts: readonly V3[]): V3 | null {
+  const n = pts.length;
+  const h = n >> 1;
+  const ok = (q: V3) => Number.isFinite(q[0]) && Number.isFinite(q[1]) && Number.isFinite(q[2]);
+  for (let d = 0; d < n; d++) {
+    if (h + d < n && ok(pts[h + d])) return pts[h + d];
+    if (d > 0 && h - d >= 0 && ok(pts[h - d])) return pts[h - d];
+  }
+  return null;
+}
 const dropLast = (p: number[][]) => (Math.hypot(p[0][0] - p.at(-1)![0], p[0][1] - p.at(-1)![1]) < 1e-6 ? p.slice(0, -1) : p);
 const ids = new WeakMap<G.Geo, number>();
 let nextId = 1;

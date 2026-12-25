@@ -257,3 +257,33 @@ test("fbd isolates body in place or aside, moves force tails to body, and draws 
   const copiedCrate = asideItems.find((i): i is MeshItem => i.t === "mesh" && i.node === "fbdOut" && i.geo.inset === 1 && Math.abs(i.m[12] - 4) < 1e-6);
   assert.ok(copiedCrate, "moved-aside FBD copies body at x = 4");
 });
+
+test("a none value in a line curve or points leaves a gap instead of dropping the whole line", () => {
+  const b = make({
+    curved: {
+      type: "line",
+      curve: { over: { s: [0, 4, 20] }, at: ["s", "s > 1.5 && s < 2.5 ? none : sin(s)", 0] },
+      color: "s",
+      range: [0, 4],
+      label: "Split curve",
+    },
+    broken: {
+      type: "line",
+      points: [[0, 0, 0], [1, 1, 0], [1.5, "none", 0], [2, 2, 0], [2.5, "none", 0], [3, 1, 0], [4, 0, 0]],
+    },
+  });
+  const { items } = runItems(b, 0, 1);
+  const curved = items.filter((i): i is LineItem => i.t === "line" && i.node === "curved");
+  assert.equal(curved.length, 2, `expected 2 finite runs for curved line, got ${curved.length}`);
+  for (const seg of curved) {
+    assert.ok(seg.p.length >= 6 && seg.p.every(Number.isFinite));
+    assert.equal(seg.col?.length, seg.p.length, "per-vertex color matches segment length");
+  }
+  const label = items.find((i): i is LabelItem => i.t === "label" && i.node === "curved");
+  assert.ok(label && label.at.every(Number.isFinite), "label falls back to a finite point");
+
+  const broken = items.filter((i): i is LineItem => i.t === "line" && i.node === "broken");
+  assert.equal(broken.length, 2, `isolated point between two nones is skipped; expected 2 runs, got ${broken.length}`);
+  assert.deepEqual([...broken[0].p], [0, 0, 0, 1, 1, 0]);
+  assert.deepEqual([...broken[1].p], [3, 1, 0, 4, 0, 0]);
+});
