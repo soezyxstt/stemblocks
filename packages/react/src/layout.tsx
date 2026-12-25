@@ -5,12 +5,13 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProper
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
+import { StemTrials } from "./trials.tsx";
 import { near, said, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { StemStory } from "./words.tsx";
 
 /** Parts with a name and a button that folds them. The others are only what they are. */
-const FOLDS = ["controls", "legend", "readouts", "plots", "equations"] as const;
+const FOLDS = ["controls", "legend", "trials", "readouts", "plots", "equations"] as const;
 type Folding = (typeof FOLDS)[number];
 const folds = (p: UiPart): p is Folding => (FOLDS as readonly string[]).includes(p);
 /** What a beat of the story picks from. A legend belongs to the picture and stays whole. */
@@ -22,11 +23,18 @@ function filled(stem: Stem, part: Folding, only?: readonly string[]): boolean {
   if (part === "legend") return legend.length > 0;
   if (part === "readouts") return some(readouts.map((r) => r.id));
   if (part === "controls") return some(Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).map(([n]) => n));
+  if (part === "trials") {
+    const params = doc.params ?? {};
+    if (!Object.keys(params).length) return false;
+    if (only) return only.length > 0 || stem.trials.length > 0;
+    return Object.values(params).some((p) => !p.hidden);
+  }
   return some(Object.keys(doc[part] ?? {}));
 }
 function inside(part: Folding, only?: readonly string[]): ReactNode {
   if (part === "controls") return <StemControls only={only} />;
   if (part === "legend") return <StemLegend />;
+  if (part === "trials") return <StemTrials />;
   if (part === "readouts") return <StemReadouts only={only} />;
   if (part === "plots") return <StemPlots only={only} />;
   return <StemEquations only={only} />;
@@ -50,6 +58,7 @@ export function StemPanel({ part, only, place, at, x, y, width, height, size, co
   useSnap(stem, (s) => s.doc);
   const own = useSnap(stem, (s) => s.folds[part]);
   const waits = useSnap(stem, () => !!stem.asking);
+  const trialCount = useSnap(stem, () => (part === "trials" ? stem.trials.length : 0));
   // What stands here could answer the question. The legend leaves its values out, and keeps the page still
   if ((waits && part !== "legend") || !filled(stem, part, only)) return null;
   const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <><StemReset /><StemPin /></>}</>;
@@ -58,7 +67,7 @@ export function StemPanel({ part, only, place, at, x, y, width, height, size, co
   return (
     <div data-slot="stem-box" data-part={part} data-place={place} data-size={size} data-columns={columns ? "" : undefined} style={{ ...sized({ width, height, columns, x, y }), ...style }} {...props}>
       {fold ? (
-        <StemFold open={own ?? open ?? true} onOpenChange={(on) => stem.fold(part, on)} trigger={<><Icon name="more" />{name}</>} triggerProps={{ "data-kind": "more" }}>{body}</StemFold>
+        <StemFold open={own ?? open ?? (part !== "trials")} onOpenChange={(on) => stem.fold(part, on)} trigger={<><Icon name="more" />{name}{trialCount > 0 && <span data-slot="stem-trials-badge">({trialCount})</span>}</>} triggerProps={{ "data-kind": "more" }}>{body}</StemFold>
       ) : body}
       {place === "over" && move && <Grip name={name} />}
     </div>
@@ -132,7 +141,7 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
   // A chart that the reader draws in stands with its question
   const ask = now && stem.block.say.find((x) => x.beat.id === beat)?.ask;
   const drawn = ask?.guess?.kind === "sketch" ? ask.guess.plot.id : undefined;
-  const only: Only = now ? { controls: now.params, readouts: now.readouts, plots: now.plots.filter((p) => p !== drawn), equations: now.equations } : {};
+  const only: Only = now ? { controls: now.params, trials: now.params, readouts: now.readouts, plots: now.plots.filter((p) => p !== drawn), equations: now.equations } : {};
   const put = (p: UiPart): ReactNode => {
     if (folds(p)) {
       const { free: _, ...box } = at[p];
@@ -295,12 +304,12 @@ function More({ parts, put }: { parts: readonly UiPart[]; put: (p: UiPart) => Re
   const plain = parts.filter(folds).filter((p) => filled(stem, p));
   const rest = parts.filter((p) => !folds(p));
   if (!plain.length && !rest.length) return null;
-  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.map((p) => (p === "controls" || p === "legend" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
+  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.map((p) => (p === "controls" || p === "legend" || p === "trials" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
   return (
     <div data-slot="stem-more">
       <StemFold open={open} onOpenChange={setOpen} trigger={<><Icon name="more" />{open ? words.less : words.more} {names}</>} triggerProps={{ "data-kind": "more" }}>
         <div data-slot="stem-rest">
-          {(["plots", "equations", "readouts", "controls", "legend"] as const).filter((p) => plain.includes(p)).map((p) => <Bare key={p}>{inside(p)}</Bare>)}
+          {(["plots", "equations", "readouts", "controls", "legend", "trials"] as const).filter((p) => plain.includes(p)).map((p) => <Bare key={p}>{inside(p)}</Bare>)}
           {rest.map(put)}
         </div>
       </StemFold>

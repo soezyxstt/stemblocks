@@ -13,6 +13,7 @@ import type { Stem } from "./stem.ts";
 import { wayOf } from "./guess.ts";
 import { askLine } from "./story.ts";
 import { pick, plain, sourceOf } from "./text.ts";
+import { describeTrials } from "./trials.ts";
 import { darkOf, lightOf } from "./style.ts";
 import type { Issue } from "./types.ts";
 
@@ -41,6 +42,7 @@ export function describe(b: Block, locale = "en"): string {
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
+  list("Trials log columns", (b.log ?? []).map((c) => `${c.src}${c.unit ? ` in ${c.unit}` : ""}${c.label ? ` (${pick(c.label, locale)})` : ""}`));
   list("Links between equations, scene and plots", describeLinks(b.links, b.plots, locale));
   list("Story", b.say.map(({ beat, words }, i) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options ? beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ") : wayOf(b, i, locale)}` : ""}`));
   return out.join("\n");
@@ -84,6 +86,8 @@ export function moment(s: Stem): string {
     const both = (n: string) => `${n} = ${num(of(n))} there, ${num(s.sim.get(n))} now${infoOf(doc, n)?.unit ? `, in ${infoOf(doc, n)!.unit}` : ""}`;
     out.push(`${pinned.of.by === "reader" ? "The reader has pinned a setting" : "The document has pinned a setting"}${pinned.of.label ? ` called "${pick(pinned.of.label, locale)}"` : ""}, to compare it with the one of now${pinned.crowded || pinned.of.scene === false ? ". It is shown in the charts and beside the values only" : ""}. ${set.length || went.length ? `At this time: ${[...set, ...went].map(both).join("; ")}.` : "Both are the same so far."}`);
   }
+  const logged = describeTrials(b, s.snap.trials, locale, !!s.asking);
+  if (logged) out.push(logged);
   const read = b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => ({ ...r, id: n.id })));
   for (const r of read) {
     const v = r.secret && s.asking ? "hidden until the reader has answered" : `${num(compile(r.src, new Scope(b.program.scope, true)).f(s.sim.e))}${r.unit ? ` ${r.unit}` : ""}`;

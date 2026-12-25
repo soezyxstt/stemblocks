@@ -54,7 +54,7 @@ test("a rename reaches texts, links, equations, the story and the lists of names
   const doc: StemDoc = {
     ...EMPTY, params: { k: { value: 1, min: 0, max: 2 } }, states: { x: { init: "k", rate: "-k*x" } }, time: { duration: 1 },
     nodes: { g: { type: "group" }, ball: { type: "sphere", in: "g", r: 0.1, at: ["k", 0, 0], drag: { param: "k" }, label: "{k:2|N} and $\\sym{k}$ and $x_{k} = {k}$" } },
-    events: [{ when: "x - k", set: { x: "k" } }], equations: { law: { tex: "\\sym{x} = \\sym{k}" } }, readouts: ["k", { expr: "2*k" }], plots: { p: { over: { k: [0, "k"] }, y: ["k*x"] } },
+    events: [{ when: "x - k", set: { x: "k" } }], equations: { law: { tex: "\\sym{x} = \\sym{k}" } }, readouts: ["k", { expr: "2*k" }], log: ["k", { expr: "2*k", label: "Double" }], plots: { p: { over: { k: [0, "k"] }, y: ["k*x"] } },
     story: [{ id: "a", title: "T", say: "[Ball](ball) has [stiffness](k) {k > 0 ? k : 1:3}.", set: { k: 1 }, focus: ["ball"], show: ["k", "2*k", "p"], view: { at: "ball" } }],
     checks: [{ about: "c", expr: "k == k", with: { k: 1 } }],
   };
@@ -65,7 +65,7 @@ test("a rename reaches texts, links, equations, the story and the lists of names
   assert.deepEqual(tip.nodes.f.drag, { tip: ["s"] });
   assert.equal(d.story![0].say, "[Ball](bob) has [stiffness](s) {s > 0 ? s : 1:3}.");
   assert.deepEqual([d.story![0].show, d.story![0].focus, d.story![0].view, d.story![0].set], [["s", "2*s", "p"], ["bob"], { at: "bob" }, { s: 1 }]);
-  assert.deepEqual([d.events, d.readouts, d.plots!.p.over, d.checks![0].with], [[{ when: "x - s", set: { x: "s" } }], ["s", { expr: "2*s" }], { s: [0, "s"] }, { s: 1 }]);
+  assert.deepEqual([d.events, d.readouts, d.log, d.plots!.p.over, d.checks![0].with], [[{ when: "x - s", set: { x: "s" } }], ["s", { expr: "2*s" }], ["s", { expr: "2*s", label: "Double" }], { s: [0, "s"] }, { s: 1 }]);
   assert.deepEqual(d.plots!.p.y, ["s*x"]);
   assert.equal(d.equations!.law.tex, "\\sym{x} = \\sym{s}");
 });
