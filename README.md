@@ -170,7 +170,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are fifty-five. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are fifty-eight. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -194,10 +194,12 @@ There are fifty-five. They use ready-made parts for structures, circuits, electr
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [How fast does a mark on a wheel move?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
+| [What does a charge feel near the inside wall?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
+| [How much torque can a drilled shaft carry?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
@@ -212,6 +214,7 @@ There are fifty-five. They use ready-made parts for structures, circuits, electr
 | [Does the same squeeze take the same work?](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [Why must a steam engine give heat away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
+| [Why can a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
