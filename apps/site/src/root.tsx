@@ -3,7 +3,7 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/code.css";
 import regular from "@fontsource/b612/files/b612-latin-400-normal.woff2?url";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigate } from "react-router";
 import { url } from "./site.ts";
 import { glide } from "./ui/glide.ts";
@@ -37,6 +37,10 @@ export default function Root() {
   const { pathname } = useLocation();
   // Says when the page can be used, for tests and for styles that must not run before
   useEffect(() => void (document.documentElement.dataset.ready = ""), []);
+  // The style of the first page is in its HTML, see scripts/finish.ts. It goes when the page is left
+  useLayoutEffect(() => {
+    for (const s of document.querySelectorAll<HTMLElement>("style[data-for]")) if (!document.querySelector(`link[rel="stylesheet"][href*="/${s.dataset.for}"]`)) s.remove();
+  }, [pathname]);
   const navigate = useNavigate();
   const go = useRef(navigate);
   useEffect(() => void (go.current = navigate));

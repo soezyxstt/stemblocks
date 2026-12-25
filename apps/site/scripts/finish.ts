@@ -60,14 +60,15 @@ const fieldsOf = (id: string) => vocabulariesIn(JSON.parse(readFileSync(new URL(
 /**
  * The style of the page in the page itself, so that its words do not wait for one more journey. Its files stay as links that are never
  * fetched: the router and Vite find them there and ask for nothing. The style comes before them, so that the files of a later page win.
+ * A style leaves with its link: see root.tsx.
  */
 const styled = (html: string) => {
   let css = "";
   const page = html.replace(/<link rel="stylesheet" href="[^"#]*\/assets\/([\w.-]+\.css)#?"/g, (link, f: string) => {
-    css += read(f);
+    css += `<style data-for="${f}">${read(f)}</style>`;
     return `${link} disabled=""`;
   });
-  return page.replace('<link rel="stylesheet"', (link) => `<style>${css}</style>${link}`);
+  return page.replace('<link rel="stylesheet"', (link) => css + link);
 };
 
 /** The files of the model come once half of the page's own are there. All at once they share the network, and the page can be used later. */
