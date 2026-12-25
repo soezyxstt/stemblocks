@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "pipe-flow-probe",
+  "title": "What does friction take from water in a long pipe?",
+  "about": "Water flows through a long, level pipe that has the same width all along. Drag the two instruments along the pipe and read the speed of the water and its pressure at any place.",
+  "topics": ["fluid mechanics", "pipe friction", "continuity", "pressure loss"],
+  "params": {
+    "s": {"value": 0.1, "min": 0.1, "max": 0.9, "step": 0.01, "label": "Place of the instruments", "about": "0 is at the pump, 1 is at the outlet"},
+    "v": {"value": 1.2, "min": 0.6, "max": 2.6, "step": 0.1, "label": "Mean speed of the water", "tex": "v", "unit": "m/s"},
+    "D": {"value": 0.05, "min": 0.04, "max": 0.08, "step": 0.005, "label": "Inner diameter", "tex": "D", "unit": "m"},
+    "L": {"value": 40, "hidden": true, "label": "Length of the pipe", "tex": "L", "unit": "m"},
+    "rho": {"value": 998, "hidden": true, "label": "Density of water", "tex": "\\rho", "unit": "kg/m^3"},
+    "mu": {"value": 0.001, "hidden": true, "label": "Viscosity of water", "tex": "\\mu", "unit": "Pa*s"},
+    "long": {"value": 9, "hidden": true, "about": "Length of the pipe in the picture"},
+    "pair": {"value": 0, "hidden": true, "about": "1 shows the second gauge, at the pump"}
+  },
+  "vars": {
+    "Re": {"expr": "rho*v*D/mu", "label": "Reynolds number", "tex": "Re", "about": "Above about 4000 the flow is turbulent"},
+    "fr": {"expr": "0.316/Re^0.25", "label": "Friction factor", "tex": "f", "about": "The law of Blasius for a smooth pipe, good for Reynolds numbers from 4000 to about 100,000. Up to 200,000, the largest here, it is a few percent low"},
+    "loss": {"expr": "fr*L/D*rho*v^2/2", "label": "Pressure lost in the whole pipe", "tex": "\\Delta p", "unit": "Pa"},
+    "wall": {"expr": "loss*D/(4*L)", "label": "Friction on each square metre of the wall", "tex": "\\tau_w", "unit": "Pa"},
+    "Q": {"expr": "pi/4*D^2*v", "label": "Volume in one second", "tex": "Q", "unit": "m^3/s"},
+    "bore": {"expr": "0.42*D/0.05", "about": "Inner radius of the pipe in the picture"}
+  },
+  "fns": {
+    "p": {"args": ["x"], "expr": "loss*(1 - x/L)/1000", "about": "Pressure above the air pressure, in kPa, at x metres from the pump"},
+    "speed": {"args": ["x"], "expr": "Q/(pi/4*D^2)", "about": "Mean speed at x. The same volume passes every place, and the area is the same everywhere"},
+    "X": {"args": ["z"], "expr": "(z - 0.5)*long"},
+    "lost": {"args": ["w"], "expr": "0.316/(rho*w*D/mu)^0.25*L/D*rho*w^2/2", "about": "Pressure lost in the whole pipe at a mean speed w, by the same law"}
+  },
+  "states": {
+    "run": {"init": 0, "rate": "v/L", "live": true}
+  },
+  "time": {"duration": 20},
+  "view": {"mode": "2d", "modes": ["2d", "3d"], "aspect": 1.35, "yaw": -22, "pitch": 16},
+  "nodes": {
+    "pipe": {"type": "cylinder", "from": ["X(0)", 0, 0], "to": ["X(1)", 0, 0], "r": "bore + 0.09", "inner": "bore", "cut": {}, "material": "steel", "about": "The pipe. Its front half is cut away. It has the same width from end to end."},
+    "water": {"type": "sphere", "repeat": {"j": 40, "k": 3}, "let": {"z": "fract((j + k/3)/40 + run)"}, "at": ["X(z)", "0.58*bore*(k - 1)", 0], "r": 0.07, "tone": "cold", "about": "Marks that move with the water. The gaps between them stay the same, so the speed does too."},
+    "in": {"type": "arrow", "at": ["X(0) - 1", 0, 0], "vec": [0.75, 0, 0], "r": 0.06, "tone": "cold", "about": "Water comes from the pump."},
+    "out": {"type": "arrow", "at": ["X(1) + 0.25", 0, 0], "vec": [0.75, 0, 0], "r": 0.06, "tone": "cold", "about": "Water leaves into the open air."},
+    "from": {"type": "label", "at": ["X(0) - 1", -0.42, 0], "side": "bottom", "text": "pump", "tone": "muted"},
+    "to": {"type": "label", "at": ["X(1) + 1", -0.42, 0], "side": "bottom", "text": "outlet", "tone": "muted"},
+    "gauge": {"type": "probe", "label": "Pressure", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "look": "gauge", "at": ["X(s)", "bore + 0.09", 0], "slide": "s", "aside": [0, 1.75, 0], "range": [0, 50], "size": 1.1, "minus": "inlet", "secret": true, "about": "A pressure gauge. It shows how far the pressure in the water is above the air pressure. Drag it along the pipe."},
+    "meter": {"type": "probe", "label": "Speed", "value": "speed((px/long + 0.5)*L)", "unit": "m/s", "look": "speed", "at": ["X(s)", 0, 0], "slide": "s", "aside": [0, -2.3, 0.3], "range": [0, 3], "size": 1.1, "secret": true, "about": "A speed sensor in the middle of the pipe. Drag it along the pipe."},
+    "inlet": {"type": "probe", "label": "Start", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "at": ["X(0.1)", "bore + 0.09", 0.02], "show": "pair", "tone": "ink", "about": "A second reading that stays near the pump."}
+  },
+  "plots": {
+    "along": {"title": "What the gauge reads along the pipe", "over": {"s": [0.1, 0.9]}, "xLabel": "Place, from the pump to the outlet", "yUnit": "kPa", "y": [{"expr": "gauge_value()", "label": "Pressure", "tone": "accent"}]}
+  },
+  "readouts": ["loss", "Re", "Q"],
+  "checks": [
+    {"about": "The push of the pressure on the water equals the friction of the whole wall.", "expr": "loss*pi/4*D^2", "equals": "wall*pi*D*L"},
+    {"about": "Darcy and Weisbach with Blasius: 1.2 m/s in 5 cm.", "expr": "loss", "equals": 11612, "tol": 0.001, "with": {"v": 1.2, "D": 0.05}},
+    {"about": "The speed sensor reads the mean speed wherever it stands.", "expr": "meter_value()", "equals": "v"},
+    {"about": "The gauge reads the pressure at its own place.", "expr": "gauge_value()", "equals": "p(s*L)"},
+    {"about": "Halfway, half of the pressure is gone.", "expr": "gauge_value()", "equals": "loss/2000", "with": {"s": 0.5}},
+    {"about": "The pressure falls in proportion to the way between the two gauges.", "expr": "gauge_minus()", "equals": "-loss/1000*(s - 0.1)", "scale": "loss/1000"},
+    {"about": "Twice the speed costs 2^1.75 times the pressure.", "expr": "loss", "equals": "11612*2^1.75", "tol": 0.001, "with": {"v": 2.4, "D": 0.05}},
+    {"about": "The two ways to work out the loss agree.", "expr": "lost(v)", "equals": "loss"}
+  ],
+  "story": [
+    {"id": "pipe", "title": "A long pipe with the same width all along", "say": "A pump pushes water through {L:2} of pipe, from left to right. The front half is cut away. You have a [pressure gauge](gauge) and a [speed sensor](meter). Both now stand near the pump.", "set": {"s": 0.1, "v": 1.2, "D": 0.05, "pair": 0}, "play": true, "show": []},
+    {"id": "speed", "title": "The water does not slow down", "ask": {"question": "The wall rubs on the water over the whole length. The sensor near the pump reads 1.2 m/s. What will it read near the outlet?", "set": {"s": 0.1, "v": 1.2, "D": 0.05, "pair": 0}, "options": [{"text": "Less, because friction slows the water down", "reply": "Friction does act on the water. But if the water came out slower than it went in, more and more of it would have to pile up inside a full pipe."}, {"text": "The same", "right": true, "reply": "The pipe is full, and its width does not change. What goes in on the left must come out on the right."}, {"text": "More, because the pump keeps pushing", "reply": "The push of the pump and the rubbing of the wall are in balance, so the water does not speed up."}]}, "say": "At the far end the sensor still reads {meter_value():2|m/s}. Now look at the other instrument: the [gauge](gauge) fell. Drag either of them back to the pump and watch both.", "set": {"s": 0.9, "v": 1.2, "D": 0.05, "pair": 0}, "play": true, "show": ["s"]},
+    {"id": "pressure", "title": "Friction takes pressure", "say": "Compare the gauge with the [reading at the pump](inlet). Between them the pressure drops by {-gauge_minus():3|kPa}. That difference pushes the water forward just as hard as the wall holds it back. So the speed stays, and the pressure goes. At half the way, half of it is gone.", "set": {"s": 0.7, "v": 1.2, "D": 0.05, "pair": 1}, "play": true, "show": ["s", "along"]},
+    {"id": "twice", "title": "Twice the speed costs more than three times the pressure", "ask": {"question": "The pump now has to push the water twice as fast through the same pipe. What happens to the pressure that is lost on the way?", "set": {"s": 0.7, "v": 1.2, "D": 0.05, "pair": 1}, "options": [{"text": "It stays the same, because the pipe is the same", "reply": "The pipe is the same, but faster water rubs harder on the wall."}, {"text": "It doubles", "reply": "That is what slow, smooth flow of a thick liquid does. This flow is full of eddies, and they make the loss grow faster than the speed."}, {"text": "It grows to more than three times as much", "right": true, "reply": "In a turbulent flow the loss grows nearly with the square of the speed."}]}, "say": "The whole pipe now loses {loss/1000:3|kPa} in place of {lost(1.2)/1000:3|kPa} at 1.2 m/s. A wider pipe helps far more than a stronger pump: change the diameter and see.", "set": {"s": 0.7, "v": 2.4, "D": 0.05, "pair": 1}, "play": true, "show": ["v", "D", "s"]}
+  ]
+}

@@ -45,7 +45,21 @@ export const COMMON: Fields = {
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
   let: map(expr(), "Helper values for each copy, in order"),
   explode: vec("How far it moves when the reader takes the model apart"),
-  cut: obj({ at: req(vec("A point on the plane")), normal: req(vec("Keeps the side this points to")) }, "Cuts it open with a plane. Groups pass it on"),
+  cut: {
+    ...obj({
+      at: vec("A point of the plane, or of the edge of the wedge, in the scene. The node's own origin by default"),
+      normal: vec("Keeps the side this points to, in the scene. [0, 0, -1] by default: the front half goes. A wedge opens the other way"),
+      wedge: expr("Takes out a slice of this angle, in radians, in place of a half: \"pi/2\" opens a quarter"),
+      axis: one(["x", "y", "z"], "The edge of the wedge, y by default"),
+      amount: expr("0 is whole, 1 is cut all the way. A parameter here makes the cut a slider, and a story can move it"),
+      local: f("bool", "`at` and `normal` are those of the node, so the cut moves and turns with it"),
+      face: one(["hatch", "part", "plain"], "The face of the cut. hatch: copper with lines, by default. part: the colour of each part with lines, turned from one part to the next. plain: copper without lines"),
+      tone: one(TONES, "Another colour for the face"),
+      gap: expr("From one line of the face to the next, in the scene"),
+      angle: expr("Slant of those lines, in radians"),
+    }, "Opens it with a plane or a wedge, and closes the face. Lines and labels stay. Groups pass it on. \"none\" keeps a part in such a group whole"),
+    or: one(["none"]),
+  },
   drag: obj({
     param: req(f("string", "The parameter that dragging changes")),
     along: one(["x", "y", "z", "turn"], "Direction of the drag in the scene, x by default. turn: angle about the node's own origin, seen from the front"),

@@ -4,6 +4,7 @@
  * mesh is drawn instanced. Metal reflects a studio that is a formula, not an image.
  */
 import type { Camera } from "./camera.ts";
+import { HALF, rate } from "./cut.ts";
 import type { Geo } from "./geo.ts";
 import type { Theme } from "./look.ts";
 import { SUN, turned } from "./flat.ts";
@@ -43,6 +44,15 @@ void main() {
   vK = vec4(iK.rgb * aK, iK.a);
   gl_Position = uVP * vec4(vP, 1.);
 }`;
+const GAMMA = "vec3 gamma(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); }";
+// uCuts: 0 whole, 1 a plane, 2 a wedge that is below both planes, 3 one that is below one of them
+const GONE = `
+uniform vec4 uCut; uniform vec4 uCut2; uniform float uCuts;
+bool gone(vec3 p) {
+  if (uCuts < .5) return false;
+  bool a = dot(p, uCut.xyz) + uCut.w < 0.; if (uCuts < 1.5) return a;
+  bool b = dot(p, uCut2.xyz) + uCut2.w < 0.; return uCuts < 2.5 ? a && b : a || b;
+}`;
 const SHADE = `
 uniform highp sampler2DShadow uShadow; uniform mat4 uLight; uniform vec3 uSun; uniform float uSoft; uniform float uShade;
 float lit(vec3 p, vec3 n) {
@@ -57,7 +67,8 @@ float lit(vec3 p, vec3 n) {
 }`;
 const MESH_F = `${HEAD}
 in vec3 vP; in vec3 vN; in vec4 vK; out vec4 o;
-uniform vec3 uEye; uniform vec3 uLook; uniform vec4 uCut; uniform float uCuts; uniform float uSolid; uniform float uFade; uniform float uDark; uniform float uGlass; uniform vec4 uMark; uniform float uHatch; uniform vec2 uTurn;
+uniform vec3 uEye; uniform vec3 uLook; uniform float uFade; uniform float uDark; uniform float uGlass; uniform vec4 uMark; uniform vec2 uTurn;
+${GONE}
 ${SHADE}
 // From the world into the studio, whose lamps stand with the reader
 vec3 home(vec3 d) { return vec3(d.x * uTurn.x - d.z * uTurn.y, d.y, d.x * uTurn.y + d.z * uTurn.x); }
@@ -82,22 +93,12 @@ vec3 neutral(vec3 c) {
   float d = 1. - .76; float n = 1. - d * d / (p + d - .76); c *= n / p;
   return mix(c, vec3(n), 1. - 1. / (.15 * (p - n) + 1.));
 }
-vec3 gamma(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+${GAMMA}
 void main() {
   bool back = !gl_FrontFacing;
-  if (uCuts > .5 && dot(vP, uCut.xyz) + uCut.w < 0.) discard;
+  if (gone(vP)) discard;
   float a = vK.a * uFade;
   vec3 base = vK.rgb;
-  if (uCuts > .5 && uSolid > .5 && back) {
-    // Looking into a cut solid: this is the face of the section, hatched like a drawing
-    vec3 t = normalize(cross(uCut.xyz, abs(uCut.y) < .9 ? vec3(0, 1, 0) : vec3(1, 0, 0))); vec3 q = cross(uCut.xyz, t);
-    float px = length(uEye - vP); vec3 r = normalize(vP - uEye);
-    float k = -(dot(uEye, uCut.xyz) + uCut.w) / dot(r, uCut.xyz); vec3 h = uEye + r * k;
-    float g = (dot(h, t) + dot(h, q)) * uHatch; float w = fwidth(g);
-    float line = smoothstep(.12 + w, .12 - w, abs(fract(g) - .5));
-    vec3 c = mix(vec3(.80, .33, .16), vec3(.52, .17, .06), line * step(w, .5));
-    o = vec4(gamma(c) * a, a); return;
-  }
   vec3 N = normalize(back ? -vN : vN); vec3 V = normalize(uEye - vP); vec3 L = uSun; vec3 H = normalize(L + V);
   float rough = uLook.x, metal = uLook.y, glow = uLook.z;
   float nv = max(dot(N, V), .001), nl = max(dot(N, L), 0.), nh = max(dot(N, H), 0.), vh = max(dot(V, H), 0.);
@@ -135,8 +136,41 @@ uniform mat4 uVP; uniform float uInset; out vec3 vP;
 ${PLACE}
 void main() { vec3 n; vP = place(iM, aC, aN, iE, uInset, n); gl_Position = uVP * vec4(vP, 1.); }`;
 const DEPTH_F = `${HEAD}
-in vec3 vP; uniform vec4 uCut; uniform float uCuts;
-void main() { if (uCuts > .5 && dot(vP, uCut.xyz) + uCut.w < 0.) discard; }`;
+in vec3 vP;
+${GONE}
+void main() { if (gone(vP)) discard; }`;
+// The face of a cut. A line of sight leaves the part that is gone at one place. It is inside the solid there if it
+// comes out of more faces after that than it goes in: the first run counts them in the stencil, the second one paints
+const CAP_F = `${HEAD}
+in vec3 vP; in vec4 vK; out vec4 o;
+uniform mat4 uVP; uniform vec3 uEye; uniform float uFade; uniform float uCount; uniform float uBack;
+uniform vec3 uFace; uniform vec3 uInk; uniform vec3 uScore;
+${GONE}
+${GAMMA}
+void main() {
+  if (gone(vP)) discard;
+  float lo = 0., hi = 1.; vec4 cap = uCut;
+  int n = uCuts < 1.5 ? 1 : 2;
+  bool both = uCuts > 1.5 && uCuts < 2.5;
+  if (!both) hi = -1.;
+  for (int i = 0; i < n; i++) {
+    vec4 c = i == 0 ? uCut : uCut2;
+    float a = dot(uEye, c.xyz) + c.w, b = dot(vP, c.xyz) + c.w, s = a / (a - b);
+    if (both) {
+      if (a < 0. && b >= 0. && s < hi) { hi = s; cap = c; }
+      if (a >= 0.) lo = b < 0. ? max(lo, s) : 2.;
+    } else if (a < 0. && b >= 0. && s > hi) { hi = s; cap = c; }
+  }
+  if (hi < 0. || hi >= 1. || lo >= hi) discard;
+  if (uCount > .5) { o = vec4(0.); gl_FragDepth = 0.; return; }
+  vec3 h = mix(uEye, vP, hi);
+  vec3 t = normalize(cross(cap.xyz, abs(cap.y) < .9 ? vec3(0, 1, 0) : vec3(1, 0, 0))); vec3 q = cross(cap.xyz, t);
+  float g = dot(h, t * uScore.x + q * uScore.y); float w = fwidth(g);
+  float line = smoothstep(${HALF} + w, ${HALF} - w, abs(fract(g) - .5)) * step(w, .5) * uScore.z;
+  float k = vK.a * uFade; o = vec4(gamma(mix(uFace, uInk, line)) * k, k);
+  // Of two parts cut by the same plane, the smaller one lies inside the other
+  vec4 z = uVP * vec4(mix(uEye, h, 1. + uBack), 1.); gl_FragDepth = z.z / z.w * .5 + .5;
+}`;
 const FLOOR_V = `${HEAD}
 uniform mat4 uVP; uniform vec4 uBox; out vec3 vP; out vec2 vQ; out vec3 vC;
 void main() { vQ = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = vec3(uBox.x + vQ.x * uBox.w, uBox.y, uBox.z + vQ.y * uBox.w); gl_Position = uVP * vec4(vP, 1.); vC = gl_Position.xyw; }`;
@@ -162,7 +196,7 @@ void main() {
 }`;
 const LINE_F = `${HEAD}
 in vec2 vQ; in float vL; in vec3 vK; in float vS; out vec4 o; uniform float uW; uniform float uA; uniform float uDash;
-vec3 gamma(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+${GAMMA}
 void main() {
   float d = length(vec2(max(max(-vQ.x, vQ.x - vL), 0.), vQ.y));
   float a = uA * clamp(uW * .5 - d + .5, 0., 1.);
@@ -195,6 +229,8 @@ export class Painter {
   private gl: GL;
   private mesh!: Prog;
   private depth!: Prog;
+  /** Made when the first cut solid comes */
+  private cap: Prog | null = null;
   private floor!: Prog;
   private lines!: Prog;
   private inst!: WebGLBuffer;
@@ -211,7 +247,7 @@ export class Painter {
   lost = false;
   constructor() {
     this.canvas = document.createElement("canvas");
-    const gl = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+    const gl = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, stencil: true });
     if (!gl) throw new Error("WebGL2 is not available");
     this.gl = gl;
     this.canvas.addEventListener("webglcontextlost", (e) => {
@@ -251,6 +287,7 @@ export class Painter {
     this.depth = this.program(DEPTH_V, DEPTH_F);
     this.floor = this.program(FLOOR_V, FLOOR_F);
     this.lines = this.program(LINE_V, LINE_F);
+    this.cap = null;
     this.inst = gl.createBuffer()!;
     this.lineBuf = gl.createBuffer()!;
     this.empty = gl.createVertexArray()!;
@@ -394,13 +431,24 @@ export class Painter {
       gl.uniform1f(q.u.uSoft, (ball.r * 2) / SHADOW);
       gl.uniform1f(q.u.uShade, shade ? 1 : 0);
       gl.uniform1f(q.u.uDark, f.theme.dark ? 1 : 0);
-      gl.uniform1f(q.u.uHatch, 110 / f.cam.width);
     };
     common(this.mesh);
     const tint = f.theme.tones.velocity;
-    const paint = (it: MeshItem, k: number) => {
+    const paint = (it: MeshItem, k: number, side?: number, blind = false) => {
       gl.uniform4f(this.mesh.u.uMark, tint[0], tint[1], tint[2], f.mark?.(it.node) ? 1 : 0);
+      const open = it.cut && it.geo.solid;
+      if (open && !it.glass) {
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+      }
       this.draw(it, starts.get(it)!, this.mesh, k);
+      if (!open || (it.glass && side === gl.FRONT)) return;
+      this.close(it, starts.get(it)!, k, f, vp, blind);
+      if (it.glass) {
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(side!);
+      }
+      gl.useProgram(this.mesh.p);
     };
     gl.uniform3f(this.mesh.u.uEye, ...f.cam.eye);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -427,7 +475,7 @@ export class Painter {
       gl.depthMask(true);
       for (const it of see.filter((i) => !i.glass).sort((a, b) => far(a) - far(b))) {
         gl.colorMask(false, false, false, false);
-        paint(it, fade(it.node));
+        paint(it, fade(it.node), undefined, true);
         gl.colorMask(true, true, true, true);
         gl.depthFunc(gl.LEQUAL);
         paint(it, fade(it.node));
@@ -438,7 +486,7 @@ export class Painter {
       for (const it of see.filter((i) => i.glass).sort((a, b) => far(a) - far(b))) {
         for (const side of [gl.FRONT, gl.BACK]) {
           gl.cullFace(side);
-          paint(it, fade(it.node));
+          paint(it, fade(it.node), side);
         }
       }
       gl.disable(gl.CULL_FACE);
@@ -463,15 +511,53 @@ export class Painter {
     gl.vertexAttribPointer(8, 1, gl.FLOAT, false, STRIDE * 4, at + 80);
     if (!it.geo.col) gl.vertexAttrib3f(2, 1, 1, 1);
     gl.uniform1f(q.u.uInset, it.geo.inset);
-    gl.uniform1f(q.u.uCuts, it.cut ? 1 : 0);
-    if (it.cut) gl.uniform4f(q.u.uCut, ...it.cut);
+    const { cut } = it;
+    gl.uniform1f(q.u.uCuts, !cut ? 0 : !cut.b ? 1 : cut.either ? 3 : 2);
+    if (cut) gl.uniform4f(q.u.uCut, ...cut.a);
+    if (cut?.b) gl.uniform4f(q.u.uCut2, ...cut.b);
     if (fade !== undefined) {
-      gl.uniform3f(q.u.uLook, it.look.rough, it.look.metal, it.look.glow);
-      gl.uniform1f(q.u.uSolid, it.geo.solid ? 1 : 0);
+      if (q.u.uLook) gl.uniform3f(q.u.uLook, it.look.rough, it.look.metal, it.look.glow);
       gl.uniform1f(q.u.uFade, fade);
       gl.uniform1f(q.u.uGlass, it.glass ? 1 : 0);
     }
     gl.drawElementsInstanced(gl.TRIANGLES, b.count, gl.UNSIGNED_INT, 0, it.n);
+  }
+  /** Closes a solid that is cut: paints the faces of the cut where the plane runs through it. */
+  private close(it: MeshItem, first: number, fade: number, f: Frame, vp: Float32Array, blind: boolean) {
+    const { gl } = this;
+    const q = (this.cap ??= this.program(MESH_V, CAP_F));
+    const cut = it.cut!;
+    gl.useProgram(q.p);
+    gl.uniformMatrix4fv(q.u.uVP, false, vp);
+    gl.uniform3f(q.u.uEye, ...f.cam.eye);
+    gl.uniform3f(q.u.uFace, ...cut.face);
+    gl.uniform3f(q.u.uInk, ...cut.ink);
+    const { m } = it;
+    gl.uniform1f(q.u.uBack, (3e-4 * it.geo.r * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10]))) / f.cam.width);
+    const k = rate(cut, f.cam.width);
+    gl.uniform3f(q.u.uScore, Math.cos(cut.slant) * k, Math.sin(cut.slant) * k, cut.lines ? 1 : 0);
+    gl.enable(gl.STENCIL_TEST);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.DEPTH_TEST);
+    gl.colorMask(false, false, false, false);
+    gl.depthMask(false);
+    gl.stencilFunc(gl.ALWAYS, 0, 255);
+    gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.INCR_WRAP, gl.INCR_WRAP);
+    gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.DECR_WRAP, gl.DECR_WRAP);
+    gl.uniform1f(q.u.uCount, 1);
+    this.draw(it, first, q, fade);
+    gl.enable(gl.DEPTH_TEST);
+    gl.colorMask(!blind, !blind, !blind, !blind);
+    gl.depthMask(!it.glass);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.FRONT);
+    gl.stencilFunc(gl.NOTEQUAL, 0, 255);
+    gl.stencilOp(gl.KEEP, gl.ZERO, gl.ZERO);
+    gl.uniform1f(q.u.uCount, 0);
+    this.draw(it, first, q, fade);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.STENCIL_TEST);
   }
   private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number) {
     const { gl } = this;

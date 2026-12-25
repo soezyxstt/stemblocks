@@ -100,6 +100,8 @@ export type Draw = Kit & {
   scene: SceneProgram; sim: Sim;
   /** Opacity without the `opacity` of the node */
   fade: number;
+  /** A question of the story waits for its answer */
+  asking: boolean;
   width: number; small: boolean; coarse: boolean; locale: string;
   /** Which copy of the node this is, from 1 */
   copy: number;
@@ -154,15 +156,19 @@ export type Vocab = {
   /** The way inside a part from one port to another */
   through?: (n: CNode, a: string, b: string, e: Env, flat: number) => V3[];
 
+  /** Its size follows the screen and not the scene, so the picture is measured until it settles */
+  screen?: (n: CNode) => boolean;
   draw: (n: CNode, kit: Draw) => void;
   /** Optional post-pass over all drawn items of a frame */
   post?: (nodes: readonly CNode[], items: Item[], e: Env, o: { width: number; flat: number }) => Item[];
 
   // Readers
   legend?: (n: CNode, /** Its label, when that is a plain name */ name?: Text) => Row[];
+  /** Values that a reader and an agent can read off it. A secret one is hidden while a question waits */
+  reads?: (n: CNode) => { src: string; unit?: string; secret?: boolean }[];
   /** Where a hand takes hold of it, when that is not its own place */
   hold?: (n: CNode, stay: (key: string) => object | undefined) => V3;
   pulls?: (doc: StemDoc, id: string) => Pull[];
   /** New values for its parameters when a hand holds it on a line of sight, given in its own space. In place of the straight way of `pulls` */
-  reach?: (doc: StemDoc, n: CNode, from: V3, dir: V3, e: Env) => Record<string, number> | null;
+  reach?: (doc: StemDoc, n: CNode, from: V3, dir: V3, e: Env, /** Works out the variables again after a parameter in a copy of `e` has changed */ fill?: (e: Env) => void) => Record<string, number> | null;
 };

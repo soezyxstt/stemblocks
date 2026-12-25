@@ -3,8 +3,9 @@
  * vector painter and the pixel painter both start from here.
  */
 import { project, type Camera } from "./camera.ts";
+import { capsOf, facesOf, gone, leaves } from "./cut.ts";
 import type { Surface, Theme } from "./look.ts";
-import { clamp, dot, mix, unit, type V3 } from "./math.ts";
+import { clamp, dot, mix, sub, unit, type V3 } from "./math.ts";
 import type { Item, MeshItem } from "./scene.ts";
 
 export const SUN: V3 = unit([-0.46, 1, 0.56]);
@@ -81,8 +82,9 @@ export type Flat = {
   /** Cumulative pixel offset along a dashed line split into chunks */
   dashOff?: number;
   glass?: boolean;
+  /** Lines on a face, which must not get thicker */
+  thin?: boolean;
 };
-const SECTION: C3 = [0.62, 0.095, 0.026];
 
 export function flatten(items: readonly Item[], cam: Camera, W: number, H: number, o: { theme: Theme; fade?: (n: string) => number; wires?: boolean }): Flat[] {
   const out: Flat[] = [];
@@ -125,20 +127,20 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     const s = [0, 1, 2].map((i) => Math.hypot(m[i * 4], m[i * 4 + 1], m[i * 4 + 2]) || 1e-9);
     const own = it.c.subarray(k * 4, k * 4 + 3);
     const eye = (p: V3): V3 => unit([cam.eye[0] - p[0], cam.eye[1] - p[1], cam.eye[2] - p[2]]);
-    const gone = (p: V3) => !!it.cut && it.cut[0] * p[0] + it.cut[1] * p[1] + it.cut[2] * p[2] + it.cut[3] < 0;
+    const { cut } = it;
     const put = (x: number, y: number, z: number): V3 => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
-    if (g.round === "sphere" && !it.cut && Math.abs(s[0] / s[1] - 1) < 0.01 && Math.abs(s[0] / s[2] - 1) < 0.01) {
+    if (g.round === "sphere" && !cut && Math.abs(s[0] / s[1] - 1) < 0.01 && Math.abs(s[0] / s[2] - 1) < 0.01) {
       const p = at([m[12], m[13], m[14]]);
       const r = (s[0] / 2) * scale * (cam.dist / p[2]);
       out.push({ k: "ball", node: it.node, p: [[[p[0], p[1]]]], iw: [1 / (p[2] - s[0] / 2)], z: p[2], c: neutral(shade(own, 0, it.look, unit([cam.dir[0] - 0.3, cam.dir[1] + 0.5, cam.dir[2]]), cam.dir, cam.light)), base: [...own] as C3, look: it.look, alpha, r, glass: it.glass });
       return;
     }
-    if (o.wires && g.path) {
+    if (o.wires && g.path && !(cut && g.pipe)) {
       const pts = g.path.map((q) => put(...q));
       const w = Math.max(1, 2 * (it.b[k] || (g.pipe ?? 0) * s[0]) * scale);
       for (let i = 0; i + 1 < pts.length; i++) {
         const [a, b] = [pts[i], pts[i + 1]];
-        if (gone(a)) continue;
+        if (cut && gone(cut, a)) continue;
         const d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
         const n = unit([0, 1, 2].map((r) => cam.dir[r] * 0.8 + (r === 1 ? 0.6 : 0) - d[r] * (dot(cam.dir, d) * 0.8 + d[1] * 0.6)) as V3);
         line(it.node, [a, b], neutral(shade(own, 0, it.look, n, cam.dir, cam.light)), alpha, w);
@@ -153,23 +155,50 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
       const q = edge ? [nx, ny, nz] : [nx / s[0], ny / s[1], nz / s[2]];
       return { p, n: [0, 1, 2].map((r) => (m[r] / s[0]) * q[0] + (m[4 + r] / s[1]) * q[1] + (m[8 + r] / s[2]) * q[2]) };
     };
-    for (const face of g.faces) {
-      const loops = face.map((l) => l.map(vert));
-      const v = loops[0];
-      const mid = [0, 1, 2].map((r) => v.reduce((t, q) => t + q.p[r], 0) / v.length) as V3;
-      if (gone(mid)) continue;
-      const pts = loops.map((l) => l.map((q) => at(q.p)));
+    /** A face with its colour, unless it is turned away */
+    const add = (rings: V3[][], n0: V3 | null, face: number[][], both: boolean) => {
+      const pts = rings.map((l) => l.map(at));
       const turn = pts[0].reduce((t, p, i, all) => t + p[0] * all[(i + 1) % all.length][1] - all[(i + 1) % all.length][0] * p[1], 0);
-      if (Math.abs(turn) < 0.02) continue;
+      if (Math.abs(turn) < 0.02) return;
       const back = turn > 0;
-      if (back && g.solid && !it.cut && !it.glass) continue;
-      const n = unit([0, 1, 2].map((r) => v.reduce((t, q) => t + q.n[r], 0) * (back ? -1 : 1)) as V3);
+      if (back && !both) return;
+      const mid = [0, 1, 2].map((r) => rings[0].reduce((t, q) => t + q[r], 0) / rings[0].length) as V3;
+      const n = unit((n0 as V3).map((v) => v * (back ? -1 : 1)) as V3);
       const col = g.col ? ([0, 1, 2].map((r) => face[0].reduce((t, i) => t + g.col![i * 3 + r], 0) / face[0].length) as C3) : own;
-      const c = back && it.cut && g.solid ? SECTION : neutral(shade(col, 0, it.look, n, eye(mid), cam.light));
-      out.push({ k: "face", node: it.node, p: pts.map((l) => l.map((q) => [q[0], q[1]])), iw: plane(pts[0]), z: pts[0].reduce((t, q) => t + q[2], 0) / pts[0].length, c, alpha: it.glass ? Math.min(0.34, alpha * 1.3) : alpha, r: 0, glass: it.glass });
+      out.push({ k: "face", node: it.node, p: pts.map((l) => l.map((q) => [q[0], q[1]])), iw: plane(pts[0]), z: pts[0].reduce((t, q) => t + q[2], 0) / pts[0].length, c: neutral(shade(col, 0, it.look, n, eye(mid), cam.light)), alpha: it.glass ? Math.min(0.34, alpha * 1.3) : alpha, r: 0, glass: it.glass });
+    };
+    const faces = cut ? facesOf(g) : g.faces;
+    const whole: V3[][][] = [];
+    const eps = cam.width * 1e-7;
+    for (const face of faces) {
+      const loops = face.map((l) => l.map(vert));
+      const n = [0, 1, 2].map((r) => loops[0].reduce((t, q) => t + q.n[r], 0)) as V3;
+      const rings = loops.map((l) => l.map((q) => q.p));
+      const both = !g.solid || it.glass;
+      if (!cut) add(rings, n, face, both);
+      else {
+        whole.push(rings);
+        for (const piece of leaves(rings, cut, eps)) add(piece, n, face, both);
+      }
+    }
+    if (!cut || !g.solid) return;
+    for (const cap of capsOf(whole, cut, eps, cam.width)) {
+      const p0 = cap.rings[0][0];
+      // It looks to the side that is gone
+      if (dot(sub(cam.eye, p0), [cap.plane[0], cap.plane[1], cap.plane[2]]) >= 0) continue;
+      const wide = cap.rings.reduce((a, r) => (size(r) > size(a) ? r : a));
+      const pts = cap.rings.map((l) => l.map(at));
+      const z = pts[0].reduce((t, q) => t + q[2], 0) / pts[0].length;
+      // Of two parts that are cut by the same plane, the smaller one lies inside the other
+      const iw = plane(wide.map(at)).map((v) => v * (1 - (3e-4 * size(wide)) / cam.width));
+      const base = { k: "face" as const, node: it.node, z, alpha: it.glass ? Math.min(0.34, alpha * 1.3) : alpha, r: 0, glass: it.glass };
+      out.push({ ...base, p: pts.map((l) => l.map((q) => [q[0], q[1]])), iw, c: [...cut.face] as C3 });
+      if (cap.lines.length) out.push({ ...base, p: cap.lines.map((l) => l.map((v) => { const q = at(v); return [q[0], q[1]]; })), iw: iw.map((v) => v * (1 + 1e-6)), c: [...cut.ink] as C3, thin: true });
     }
   }
 }
+/** The longest side of the box around an outline. */
+const size = (r: readonly V3[]) => Math.max(...[0, 1, 2].map((i) => Math.max(...r.map((q) => q[i])) - Math.min(...r.map((q) => q[i]))));
 /** 1/w as a plane over the picture, through the widest corner of the outline. */
 function plane(p: V3[]): number[] {
   let best = 0;
@@ -227,7 +256,7 @@ export function cover(s: Flat, w: number, h: number, cell: number, f: (at: numbe
   }
   // Even-odd scan lines, so holes come for free
   let [lo, hi] = [Infinity, -Infinity];
-  for (const q of s.p[0]) [lo, hi] = [Math.min(lo, q[1]), Math.max(hi, q[1])];
+  for (const l of s.p) for (const q of l) [lo, hi] = [Math.min(lo, q[1]), Math.max(hi, q[1])];
   const xs: number[] = [];
   for (let j = Math.max(0, Math.ceil(lo / cell - 0.5)); j < h && (j + 0.5) * cell < hi; j++) {
     const y = (j + 0.5) * cell;
