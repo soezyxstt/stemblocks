@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "guitar-string-touch",
   "title": "Touch a sounding string, and it goes on higher",
-  "about": "The lowest A string of a guitar, 100 times slower than it is. It swings {f/one:0} times a second. Its height is drawn much too large. Below it are the first six waves that it is made of. Each is drawn as many times too large as its number says. How strongly the finger brakes is an example.",
+  "about": "The lowest A string of a guitar, 100 times slower than it is. It swings {f/one:0} times a second. Its height is drawn much too large. Below it are the first six waves that it is made of. To make the small ones visible, the second is drawn 2 times larger, the third 3 times, and so on. How strongly the finger brakes is an example.",
   "topics": [
     "Fourier series",
     "waves",
@@ -156,7 +156,7 @@
     }
   },
   "time": {
-    "duration": 160,
+    "duration": 163.6,
     "rate": 10,
     "unit": "ms",
     "loop": false,
@@ -522,26 +522,26 @@
     "noteT": {
       "type": "label",
       "at": [
-        -2.7,
+        -2.75,
         -1.35,
         0
       ],
       "side": "center",
       "text": "{low*f/one:0} swings a second",
-      "labelSize": 1.25,
+      "labelSize": 1,
       "tone": "velocity",
       "show": "low > 0"
     },
     "quietT": {
       "type": "label",
       "at": [
-        -2.7,
+        -2.75,
         -1.35,
         0
       ],
       "side": "center",
       "text": "Silent",
-      "labelSize": 1.25,
+      "labelSize": 1,
       "tone": "velocity",
       "show": "low == 0"
     }
@@ -555,17 +555,17 @@
       "id": "touch",
       "title": "The finger takes only the waves that move under it",
       "at": 0,
-      "until": 160,
+      "until": 163.6,
       "set": {
         "pluck": 8,
         "touch": 32.5
       },
       "ask": {
-        "question": "The pick lets the lowest A string go. Then a [finger](tip) touches the middle of the sounding [string](string), only lightly and for a moment. What do you hear after that?",
+        "question": "The pick lets the lowest A string go. Then a [finger](tip) touches the sounding [string](string) in the middle, lightly and only for a moment. What do you hear after that?",
         "options": [
           {
             "text": "Nothing, the finger stops the string",
-            "reply": "A flat hand on the string would do that. One finger can only take the motion that is under it. In the middle, some of the motion of this string is always zero."
+            "reply": "A flat hand on the string would do that. One finger can only take the motion that is under it. Some of the waves in this string never move in the middle."
           },
           {
             "text": "The same note, but softer",
@@ -578,13 +578,13 @@
           }
         ]
       },
-      "say": "A plucked string is not one swing. It is a [sum of waves](waves), all at the same time. The [red dots](dots) show the point under the finger. The first, third and fifth wave move there, and the finger stops them. The second and fourth stand still there and feel nothing. They were in the sound from the start."
+      "say": "A plucked string is not one swing. It is a [sum of waves](waves), all at the same time. The [dots](dots) show the point under the finger. The first, third and fifth wave move there, and the finger stops them. The second, fourth and sixth stand still there and feel nothing. They were in the sound from the start."
     },
     {
       "id": "middle",
       "title": "Now pluck in the middle: the same touch leaves nothing",
       "at": 0,
-      "until": 160,
+      "until": 163.6,
       "set": {
         "pluck": 32.5,
         "touch": 32.5
@@ -609,7 +609,7 @@
       "id": "third",
       "title": "Find the other places",
       "at": 0,
-      "until": 160,
+      "until": 163.6,
       "set": {
         "pluck": 8,
         "touch": 21.5
