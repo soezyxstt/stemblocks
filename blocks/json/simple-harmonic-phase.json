@@ -186,7 +186,7 @@
       "r": 0.045,
       "tone": "velocity",
       "show": "showArrows > 0.5 && abs(v) > 0.08",
-      "about": "Velocity of the block. Zero at both turning points and largest at the middle.",
+      "about": "Velocity of the block. A very fast block gets a smaller scale, so that the arrow fits. Zero at both turning points and largest at the middle.",
       "legend": { "value": "vDisp", "label": "Velocity", "tex": "v" }
     },
     "vTag": {
@@ -205,7 +205,7 @@
       "r": 0.045,
       "tone": "acceleration",
       "show": "showArrows > 0.5 && abs(a) > 0.25",
-      "about": "Acceleration of the block. Always points back toward the middle and peaks at the ends.",
+      "about": "Acceleration of the block. A very strong one gets a smaller scale, so that the arrow fits. Always points back toward the middle and peaks at the ends.",
       "legend": { "value": "aDisp", "label": "Acceleration", "tex": "a" }
     },
     "aTag": {
