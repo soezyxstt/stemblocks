@@ -2,715 +2,372 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "isothermal-vs-adiabatic",
-  "title": "Does the same squeeze take the same work?",
-  "about": "Two identical cylinders hold the same ideal gas at the same starting state. The left cylinder sits in a steady thermal bath, while the right cylinder is insulated. Both pistons move together through the same volume change.",
-  "topics": [
-    "thermodynamics",
-    "ideal gas",
-    "isothermal",
-    "adiabatic"
-  ],
+  "title": "Gas that keeps its heat holds the load higher",
+  "about": "Two equal cylinders of gas stand in the same water, one bare and one in a foam jacket. The same lead shot is poured on both pistons. The jacketed gas cannot lose its heat, gets hot and gives way less. When the jacket comes off, it sinks to the level of the other. The cylinders are drawn three times as wide as they are, and the pistons move without friction.",
+  "topics": [ "thermodynamics", "ideal gas", "isothermal", "adiabatic" ],
+  "time": { "duration": "off > 0.5 ? 17*sec : 8*sec", "rate": 1, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.05 },
   "params": {
-    "mode": {
-      "value": 0,
-      "options": [
-        { "value": 0, "label": "Compress" },
-        { "value": 1, "label": "Expand" }
-      ],
-      "label": "Stroke",
-      "about": "Push the pistons down to compress the gas, or let them rise to expand it."
-    },
-    "ratio": {
-      "value": 2,
-      "min": 1.4,
-      "max": 2.5,
-      "step": 0.1,
-      "label": "Volume ratio",
-      "tex": "r",
-      "unit": "1",
-      "about": "Factor by which the volume shrinks on compression or grows on expansion."
-    },
+    "load": { "value": 6, "min": 2, "max": 8, "step": 1, "unit": "kg", "label": "Shot in each cup" },
     "gamma": {
       "value": 1.6666667,
-      "options": [
-        { "value": 1.6666667, "label": "Monatomic (5/3)" },
-        { "value": 1.4, "label": "Diatomic air (7/5)" }
-      ],
-      "label": "Gas type",
+      "options": [ { "value": 1.6666667, "label": "Argon" }, { "value": 1.4, "label": "Air" } ],
+      "label": "Gas",
       "tex": "\\gamma",
-      "unit": "1",
-      "about": "Heat capacity ratio Cp/Cv. Monatomic gases store energy only in motion; diatomic gases also rotate."
+      "about": "Heat capacity at constant pressure over that at constant volume: 5/3 for single atoms, 7/5 for air."
     },
-    "T1": {
-      "value": 300,
-      "min": 240,
-      "max": 360,
-      "step": 20,
-      "label": "Start temperature",
-      "tex": "T_1",
-      "unit": "K"
-    },
-    "P1": {
-      "value": 100,
+    "off": {
+      "value": 0,
       "hidden": true,
-      "unit": "kPa",
-      "about": "Starting pressure in both cylinders."
+      "options": [ { "value": 0, "label": "Stays on" }, { "value": 1, "label": "Comes off" } ],
+      "label": "Jacket",
+      "about": "1 takes the jacket off after eight seconds."
     },
-    "Vbase": {
-      "value": 1,
+    "T0": { "value": 300, "unit": "K", "hidden": true, "label": "Water temperature" },
+    "P0": { "value": 100, "unit": "kPa", "hidden": true, "label": "Air pressure" },
+    "V0": { "value": 70, "unit": "mL", "hidden": true, "label": "Volume at the start" },
+    "perkg": {
+      "value": 19.62,
+      "unit": "kPa/kg",
       "hidden": true,
-      "unit": "L"
+      "label": "Pressure from each kilogram",
+      "about": "9.81 N on a piston of 5 square centimetres."
     },
-    "Vcap": {
-      "value": 2.6,
+    "bare": {
+      "value": 0.15,
+      "unit": "s",
       "hidden": true,
-      "unit": "L"
+      "label": "Cooling time, bare",
+      "about": "Time constant for the gas to take the temperature of the water, with bare metal between."
     },
-    "area": {
-      "value": 0.01,
+    "loose": {
+      "value": 2,
+      "unit": "s",
       "hidden": true,
-      "unit": "m^2",
-      "about": "Cross-sectional area of each piston."
+      "label": "Cooling time after the jacket",
+      "about": "The same in the other cylinder once the jacket is off. The last film of foam makes it slower, so that the sinking can be watched."
     },
-    "Hmax": {
-      "value": 1.65,
-      "hidden": true,
-      "unit": "1"
-    },
-    "Rcyl": {
-      "value": 0.44,
-      "hidden": true,
-      "unit": "1"
-    },
-    "Tref": {
-      "value": 300,
-      "hidden": true,
-      "unit": "K",
-      "about": "Temperature at which a drawn bead has speed 1."
-    }
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "kilo": { "value": 1, "unit": "kg", "hidden": true },
+    "watt": { "value": 1000, "unit": "mW", "hidden": true },
+    "ice": { "value": 273.15, "unit": "K", "hidden": true }
   },
   "states": {
-    "phaseIso": {
-      "init": 0,
-      "rate": "sqrt(T1/Tref)",
-      "unit": "1",
-      "about": "Travel phase for gas beads in the thermal bath cylinder."
-    },
-    "phaseAd": {
-      "init": 0,
-      "rate": "sqrt(Tad/Tref)",
-      "unit": "1",
-      "about": "Travel phase for gas beads in the insulated cylinder, speeding up as temperature rises."
-    },
-    "upIso": {
-      "init": 0,
-      "rate": "1.13*sqrt(T1/Tref)/(hV - 0.14)",
-      "unit": "1",
-      "about": "The same for the way up and down. The lower the piston, the shorter the way, so beads hit it more often."
-    },
-    "upAd": {
-      "init": 0,
-      "rate": "1.13*sqrt(Tad/Tref)/(hV - 0.14)",
-      "unit": "1",
-      "about": "The same in the insulated cylinder."
-    }
+    "Tb": { "init": "T0", "rate": "Vb*rise/nCp + (T0 - Tb)/bare", "unit": "K", "label": "Bare gas" },
+    "Tf": { "init": "T0", "rate": "Vf*rise/nCp + (T0 - Tf)*open/loose", "unit": "K", "label": "Jacketed gas" },
+    "Hb": { "init": 0, "rate": "Qb", "unit": "mJ", "label": "Heat given off, bare" },
+    "Hf": { "init": 0, "rate": "Qf", "unit": "mJ", "label": "Heat given off, jacketed" },
+    "Wf": { "init": 0, "rate": "-P*nR*(Tfdot - Tf*rise/P)/P", "unit": "mJ", "label": "Work done on the jacketed gas" },
+    "sideb": { "init": 0, "rate": "0.45*sqrt(Tb/T0)/sec" },
+    "sidef": { "init": 0, "rate": "0.45*sqrt(Tf/T0)/sec" },
+    "upb": { "init": 0, "rate": "0.72*sqrt(Tb/T0)/hb/sec" },
+    "upf": { "init": 0, "rate": "0.72*sqrt(Tf/T0)/hf/sec" }
   },
   "vars": {
-    "V1": {
-      "expr": "mode < 0.5 ? 2*Vbase : Vbase",
-      "unit": "L",
-      "label": "Start volume",
-      "tex": "V_1"
-    },
-    "V2": {
-      "expr": "mode < 0.5 ? V1/ratio : V1*ratio",
-      "unit": "L",
-      "label": "End volume",
-      "tex": "V_2"
-    },
-    "V": {
-      "expr": "mix(V1, V2, t)",
-      "unit": "L",
-      "label": "Volume",
-      "tex": "V"
-    },
-    "Vmin": {
-      "expr": "min(V1, V2)",
-      "unit": "L"
-    },
-    "Vmax": {
-      "expr": "max(V1, V2)",
-      "unit": "L"
-    },
-    "uNow": {
-      "expr": "(V - Vmin)/(Vmax - Vmin)",
-      "unit": "1"
-    },
-    "hV": {
-      "expr": "(V/Vcap)*Hmax",
-      "unit": "1"
-    },
-    "Piso": {
-      "expr": "PisoOf(V)",
-      "unit": "kPa",
-      "label": "Bath pressure",
-      "tex": "P_{iso}"
-    },
-    "Tiso": {
-      "expr": "T1",
-      "unit": "K",
-      "label": "Bath temperature",
-      "tex": "T_{iso}"
-    },
-    "Fiso": {
-      "expr": "Piso*area",
-      "unit": "kN",
-      "label": "Bath gas push"
-    },
-    "Pad": {
-      "expr": "PadOf(V)",
-      "unit": "kPa",
-      "label": "Insulated pressure",
-      "tex": "P_{ad}"
-    },
-    "Tad": {
-      "expr": "T1*(V1/V)^(gamma - 1)",
-      "unit": "K",
-      "label": "Insulated temperature",
-      "tex": "T_{ad}"
-    },
-    "Fad": {
-      "expr": "Pad*area",
-      "unit": "kN",
-      "label": "Insulated gas push"
-    },
-    "WbyIso": {
-      "expr": "P1*V1*ln(V/V1)",
-      "unit": "J",
-      "label": "Bath work by gas"
-    },
-    "WbyAd": {
-      "expr": "(P1*V1 - Pad*V)/(gamma - 1)",
-      "unit": "J",
-      "label": "Insulated work by gas"
-    },
-    "Wiso": {
-      "expr": "abs(WbyIso)",
-      "unit": "J",
-      "label": "Bath work",
-      "tex": "W_{iso}"
-    },
-    "Wad": {
-      "expr": "abs(WbyAd)",
-      "unit": "J",
-      "label": "Insulated work",
-      "tex": "W_{ad}"
-    },
-    "Wdiff": {
-      "expr": "abs(Wad - Wiso)",
-      "unit": "J",
-      "label": "Work difference"
-    },
-    "dUad": {
-      "expr": "(Pad*V - P1*V1)/(gamma - 1)",
-      "unit": "J",
-      "label": "Insulated energy change"
-    },
-    "heatDir": {
-      "expr": "mode < 0.5 ? -1 : 1",
-      "unit": "1"
-    },
-    "heatShow": {
-      "expr": "t > 0 ? 1 : 0",
-      "unit": "1"
-    },
-    "heatRate": {
-      "expr": "Piso*abs(V2 - V1)",
-      "unit": "J",
-      "label": "Heat crossing the wall, per stroke at this rate"
-    },
-    "heatLen": {
-      "expr": "0.0017*Piso/P1*abs(V2 - V1)/Vbase*100",
-      "unit": "1"
-    }
-  },
-  "fns": {
-    "PisoOf": {
-      "args": ["v"],
-      "expr": "P1*(V1/v)",
-      "about": "Isothermal pressure at volume v"
-    },
-    "PadOf": {
-      "args": ["v"],
-      "expr": "P1*(V1/v)^gamma",
-      "about": "Adiabatic pressure at volume v"
-    },
-    "Vplot": {
-      "args": ["u"],
-      "expr": "mix(Vmin, Vmax, u)",
-      "about": "Volume axis from low to high for the P-V chart"
-    },
-    "tri": {
-      "args": ["u"],
-      "expr": "abs(2*fract(u) - 1)",
-      "about": "Bouncing triangle wave between 0 and 1"
-    }
-  },
-  "time": {
-    "duration": 1,
-    "rate": 0.28,
-    "unit": "1",
-    "label": "Stroke progress"
-  },
-  "view": {
-    "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.38,
-    "yaw": -16,
-    "pitch": 18
+    "pour1": { "expr": "load/(6*sec)", "unit": "kg/s" },
+    "pour": { "expr": "t > 0.5*sec && t < 6.5*sec ? pour1 : 0*pour1", "unit": "kg/s", "label": "Shot poured" },
+    "m": { "expr": "load*clamp((t - 0.5*sec)/(6*sec), 0, 1)", "unit": "kg", "label": "Shot in each cup" },
+    "P": { "expr": "P0 + perkg*m", "unit": "kPa", "label": "Pressure in both" },
+    "rise": { "expr": "perkg*pour", "unit": "kPa/s" },
+    "open": { "expr": "off > 0.5 ? smooth(8, 9, t/sec) : 0" },
+    "nR": { "expr": "P0*V0/T0", "unit": "mJ/K" },
+    "nCp": { "expr": "nR*gamma/(gamma - 1)", "unit": "mJ/K", "label": "Heat capacity of the gas" },
+    "Tfdot": { "expr": "Vf*rise/nCp + (T0 - Tf)*open/loose", "unit": "K/s" },
+    "Vb": { "expr": "nR*Tb/P", "unit": "mL", "label": "Volume, bare" },
+    "Vf": { "expr": "nR*Tf/P", "unit": "mL", "label": "Volume, jacketed" },
+    "hb": "3*Vb/V0",
+    "hf": "3*Vf/V0",
+    "Cb": { "expr": "Tb - ice", "unit": "degC", "label": "Bare gas" },
+    "Cf": { "expr": "Tf - ice", "unit": "degC", "label": "Jacketed gas" },
+    "Qb": { "expr": "nCp*(Tb - T0)/bare", "unit": "mW", "label": "Heat flow, bare" },
+    "Qf": { "expr": "nCp*(Tf - T0)*open/loose", "unit": "mW", "label": "Heat flow, jacketed" }
   },
   "nodes": {
-    "isoGroup": {
-      "type": "group",
-      "at": [-1.15, 0, 0]
+    "tank": {
+      "type": "box",
+      "at": [ 0, 1.45, -0.5 ],
+      "size": [ 7.5, 3.4, 0.1 ],
+      "material": "water",
+      "opacity": 0.4,
+      "about": "Water at 27 °C. There is so much of it that its temperature stays the same."
     },
-    "bathJacket": {
-      "type": "cylinder",
-      "in": "isoGroup",
-      "at": [0, "Hmax/2 - 0.03", 0],
-      "r": 0.62,
-      "inner": "Rcyl + 0.04",
-      "h": "Hmax + 0.04",
-      "tone": "cold",
-      "opacity": 0.22,
-      "about": "Steady thermal bath surrounding the left cylinder. Heat crosses freely to hold temperature fixed."
-    },
-    "bathWall": {
-      "type": "cylinder",
-      "in": "isoGroup",
-      "at": [0, "Hmax/2", 0],
-      "r": "Rcyl + 0.04",
-      "inner": "Rcyl",
-      "h": "Hmax",
-      "material": "glass",
-      "opacity": 0.45,
-      "about": "Thin conducting wall of the thermal-bath cylinder."
-    },
-    "bathBase": {
-      "type": "cylinder",
-      "in": "isoGroup",
-      "at": [0, -0.04, 0],
-      "r": 0.62,
-      "h": 0.08,
-      "material": "steel"
-    },
-    "isoGas": {
-      "type": "cylinder",
-      "in": "isoGroup",
-      "at": [0, "hV/2", 0],
-      "r": "Rcyl - 0.01",
-      "h": "hV",
-      "color": "Tiso",
+    "gasb": {
+      "type": "box",
+      "at": [ -1.85, "hb/2", -0.1 ],
+      "size": [ 1.6, "hb", 0.02 ],
+      "color": "Tb",
       "map": "thermal",
-      "range": [120, 680],
-      "opacity": 0.34,
-      "about": "Ideal gas held at constant temperature by the thermal bath."
+      "range": [ 230, 430 ],
+      "opacity": 0.35,
+      "about": "The gas. Its colour is its temperature."
     },
-    "isoBeads": {
+    "beadsb": {
       "type": "sphere",
-      "in": "isoGroup",
-      "repeat": { "i": 16 },
-      "let": {
-        "bx": "mix(-Rcyl + 0.08, Rcyl - 0.08, tri(rand(i, 1) + phaseIso*(0.9 + 0.7*rand(i, 2))))",
-        "by": "mix(0.07, hV - 0.07, tri(rand(i, 3) + upIso*(1.0 + 0.8*rand(i, 4))))",
-        "bz": "mix(-0.18, 0.18, tri(rand(i, 5) + phaseIso*(0.7 + 0.6*rand(i, 6))))"
-      },
-      "at": ["bx", "by", "bz"],
-      "r": 0.032,
-      "color": "Tiso",
+      "repeat": { "i": 22 },
+      "at": [
+        "-1.85 + 0.7*(2*abs(2*fract(rand(i, 1) + sideb*(0.7 + 0.6*rand(i, 2))) - 1) - 1)",
+        "0.09 + (hb - 0.18)*abs(2*fract(rand(i, 3) + upb*(0.7 + 0.6*rand(i, 4))) - 1)",
+        0
+      ],
+      "r": 0.06,
+      "color": "Tb",
       "map": "thermal",
-      "range": [120, 680],
-      "about": "Gas molecules in the bath cylinder. Their average speed stays steady."
+      "range": [ 230, 430 ],
+      "about": "Gas atoms, a few of very many. Their speed follows the temperature."
     },
-    "isoPiston": {
-      "type": "cylinder",
-      "in": "isoGroup",
-      "at": [0, "hV + 0.06", 0],
-      "r": "Rcyl - 0.005",
-      "h": 0.12,
-      "material": "aluminium",
-      "about": "Piston of the thermal-bath cylinder."
+    "tubeb": {
+      "type": "box",
+      "repeat": { "i": 2 },
+      "at": [ "-1.85 + (2*i - 1)*0.86", 1.6, 0.05 ],
+      "size": [ 0.12, 3.4, 0.3 ],
+      "material": "steel",
+      "about": "Metal wall. Heat passes through it easily."
     },
-    "isoRod": {
-      "type": "cylinder",
-      "in": "isoGroup",
-      "at": [0, "hV + 0.32", 0],
-      "r": 0.055,
-      "h": 0.42,
-      "material": "steel"
+    "baseb": { "type": "box", "at": [ -1.85, -0.12, 0.05 ], "size": [ 1.84, 0.14, 0.3 ], "material": "steel" },
+    "pistonb": {
+      "type": "box",
+      "at": [ -1.85, "hb + 0.1", 0 ],
+      "size": [ 1.56, 0.2, 0.3 ],
+      "material": "steel",
+      "about": "The piston. It moves without friction and seals the gas."
     },
-    "isoPush": {
-      "type": "arrow",
-      "in": "isoGroup",
-      "at": [0, "hV + 0.56", 0],
-      "vec": [0, "Fiso", 0],
-      "len": 0.25,
-      "r": 0.028,
-      "tone": "cold",
-      "label": "$F_{iso}$",
-      "about": "Bath gas push on the piston."
-    },
-    "heatOutL": {
-      "type": "arrow",
-      "in": "isoGroup",
-      "at": ["-Rcyl - 0.05 + (mode < 0.5 ? 0 : -heatLen)", "0.35*hV", 0],
-      "vec": ["heatDir*heatLen", 0, 0],
-      "len": 1,
-      "r": 0.02,
-      "tone": "hot",
-      "show": "heatShow",
-      "legend": "none",
-      "about": "Heat crossing the conducting wall between gas and bath. The arrow follows the rate: the piston moves steadily, so heat crosses as fast as the pressure is high."
-    },
-    "heatOutR": {
-      "type": "arrow",
-      "in": "isoGroup",
-      "at": ["Rcyl + 0.05 + (mode < 0.5 ? 0 : heatLen)", "0.35*hV", 0],
-      "vec": ["-heatDir*heatLen", 0, 0],
-      "len": 1,
-      "r": 0.02,
-      "tone": "hot",
-      "show": "heatShow",
-      "legend": "none",
-      "about": "Heat crossing the conducting wall between gas and bath."
-    },
-    "heatLbl": {
-      "type": "label",
-      "in": "isoGroup",
-      "at": [-0.66, "0.35*hV + 0.14", 0],
-      "text": "Heat",
-      "side": "top",
-      "tone": "hot",
-      "show": "heatShow"
-    },
-    "isoTitle": {
-      "type": "label",
-      "in": "isoGroup",
-      "at": [0, -0.15, 0],
-      "text": "Thermal bath",
-      "side": "bottom",
-      "tone": "cold"
-    },
-    "isoStats": {
-      "type": "label",
-      "in": "isoGroup",
-      "at": [0, -0.46, 0],
-      "text": "{Piso:3} · {Tiso:3}",
-      "side": "bottom",
-      "tone": "ink"
-    },
-
-    "adGroup": {
-      "type": "group",
-      "at": [1.15, 0, 0]
-    },
-    "insJacket": {
-      "type": "cylinder",
-      "in": "adGroup",
-      "at": [0, "Hmax/2 - 0.03", 0],
-      "r": 0.64,
-      "inner": "Rcyl + 0.04",
-      "h": "Hmax + 0.04",
-      "material": "graphite",
-      "opacity": 0.42,
-      "about": "Thick insulating jacket around the right cylinder. No heat can enter or leave."
-    },
-    "insWall": {
-      "type": "cylinder",
-      "in": "adGroup",
-      "at": [0, "Hmax/2", 0],
-      "r": "Rcyl + 0.04",
-      "inner": "Rcyl",
-      "h": "Hmax",
-      "material": "glass",
-      "opacity": 0.45,
-      "about": "Inner wall of the insulated cylinder."
-    },
-    "insBase": {
-      "type": "cylinder",
-      "in": "adGroup",
-      "at": [0, -0.04, 0],
-      "r": 0.64,
-      "h": 0.08,
-      "material": "graphite"
-    },
-    "adGas": {
-      "type": "cylinder",
-      "in": "adGroup",
-      "at": [0, "hV/2", 0],
-      "r": "Rcyl - 0.01",
-      "h": "hV",
-      "color": "Tad",
-      "map": "thermal",
-      "range": [120, 680],
-      "opacity": 0.34,
-      "key": ["Cold 120 K", "Hot 680 K"],
-      "about": "Insulated ideal gas. Its temperature rises when compressed and falls when expanded."
-    },
-    "adBeads": {
-      "type": "sphere",
-      "in": "adGroup",
-      "repeat": { "i": 16 },
-      "let": {
-        "bx": "mix(-Rcyl + 0.08, Rcyl - 0.08, tri(rand(i, 1) + phaseAd*(0.9 + 0.7*rand(i, 2))))",
-        "by": "mix(0.07, hV - 0.07, tri(rand(i, 3) + upAd*(1.0 + 0.8*rand(i, 4))))",
-        "bz": "mix(-0.18, 0.18, tri(rand(i, 5) + phaseAd*(0.7 + 0.6*rand(i, 6))))"
-      },
-      "at": ["bx", "by", "bz"],
-      "r": 0.032,
-      "color": "Tad",
-      "map": "thermal",
-      "range": [120, 680],
-      "about": "Gas molecules in the insulated cylinder. They bounce faster as the gas warms."
-    },
-    "adPiston": {
-      "type": "cylinder",
-      "in": "adGroup",
-      "at": [0, "hV + 0.06", 0],
-      "r": "Rcyl - 0.005",
-      "h": 0.12,
-      "material": "copper",
-      "about": "Piston of the insulated cylinder."
-    },
-    "adRod": {
-      "type": "cylinder",
-      "in": "adGroup",
-      "at": [0, "hV + 0.32", 0],
-      "r": 0.055,
-      "h": 0.42,
-      "material": "steel"
-    },
-    "adPush": {
-      "type": "arrow",
-      "in": "adGroup",
-      "at": [0, "hV + 0.56", 0],
-      "vec": [0, "Fad", 0],
-      "len": 0.25,
-      "r": 0.028,
-      "tone": "accent",
-      "label": "$F_{ad}$",
-      "about": "Insulated gas push on the piston."
-    },
-    "adTitle": {
-      "type": "label",
-      "in": "adGroup",
-      "at": [0, -0.15, 0],
-      "text": "Insulated",
-      "side": "bottom",
-      "tone": "accent"
-    },
-    "adStats": {
-      "type": "label",
-      "in": "adGroup",
-      "at": [0, -0.46, 0],
-      "text": "{Pad:3} · {Tad:3}",
-      "side": "bottom",
-      "tone": "ink"
-    },
-
-    "volDim": {
-      "type": "dimension",
-      "from": [0, 0, 0],
-      "to": [0, "hV", 0],
-      "offset": [0, 0, 0],
+    "rodb": { "type": "box", "at": [ -1.85, "hb + 1.25", 0 ], "size": [ 0.16, 2.1, 0.2 ], "material": "steel" },
+    "shotb": {
+      "type": "box",
+      "at": [ -1.85, "hb + 2.35 + 0.1*m/kilo", 0 ],
+      "size": [ 2.9, "max(0.01, 0.2*m/kilo)", 0.3 ],
       "tone": "muted",
-      "label": "{V:2}"
-    }
+      "show": "m > 0.02*kilo",
+      "about": "Lead shot. Both cups hold the same amount at every moment."
+    },
+    "cupb": {
+      "type": "line",
+      "points": [
+        [ "-1.85 - 1.5", "hb + 4.1", 0.1 ],
+        [ "-1.85 - 1.5", "hb + 2.3", 0.1 ],
+        [ "-1.85 + 1.5", "hb + 2.3", 0.1 ],
+        [ "-1.85 + 1.5", "hb + 4.1", 0.1 ]
+      ],
+      "width": 4,
+      "tone": "ink",
+      "about": "The cup on the piston rod."
+    },
+    "fallb": {
+      "type": "sphere",
+      "repeat": { "i": 16 },
+      "let": { "u": "fract(i/16 + 1.3*t/sec)" },
+      "at": [ "-1.85 + 0.14*(rand(i, 8) - 0.5)", "7.5 - u*u*(5.15 - hb - 0.2*m/kilo)", 0.1 ],
+      "r": 0.06,
+      "material": "graphite",
+      "show": "pour > 0*pour1",
+      "about": "Shot is poured in at the same rate on both sides. The fall is drawn slowed down."
+    },
+    "heatb": {
+      "type": "arrow",
+      "repeat": { "i": 2 },
+      "at": [ "-1.85 + (2*i - 1)*0.95", "0.5*hb", 0.3 ],
+      "vec": [ "(2*i - 1)*Qb/watt", 0, 0 ],
+      "len": 0.3,
+      "r": 0.045,
+      "tone": "hot",
+      "show": "Qb > 0.15*watt",
+      "legend": "none",
+      "about": "Heat that flows out into the water. Twice the length is twice the flow."
+    },
+    "nameb": { "type": "label", "at": [ -1.85, -0.35, 0.3 ], "side": "bottom", "text": "Bare metal, {Cb:2}", "tone": "cold" },
+    "gasf": {
+      "type": "box",
+      "at": [ 1.85, "hf/2", -0.1 ],
+      "size": [ 1.6, "hf", 0.02 ],
+      "color": "Tf",
+      "map": "thermal",
+      "range": [ 230, 430 ],
+      "opacity": 0.35,
+      "key": [ "Cool gas", "Hot gas" ],
+      "about": "The gas. Its colour is its temperature."
+    },
+    "beadsf": {
+      "type": "sphere",
+      "repeat": { "i": 22 },
+      "at": [
+        "1.85 + 0.7*(2*abs(2*fract(rand(i, 1) + sidef*(0.7 + 0.6*rand(i, 2))) - 1) - 1)",
+        "0.09 + (hf - 0.18)*abs(2*fract(rand(i, 3) + upf*(0.7 + 0.6*rand(i, 4))) - 1)",
+        0
+      ],
+      "r": 0.06,
+      "color": "Tf",
+      "map": "thermal",
+      "range": [ 230, 430 ],
+      "about": "Gas atoms, a few of very many. Their speed follows the temperature."
+    },
+    "tubef": {
+      "type": "box",
+      "repeat": { "i": 2 },
+      "at": [ "1.85 + (2*i - 1)*0.86", 1.6, 0.05 ],
+      "size": [ 0.12, 3.4, 0.3 ],
+      "material": "steel",
+      "about": "Metal wall. Heat passes through it easily."
+    },
+    "basef": { "type": "box", "at": [ 1.85, -0.12, 0.05 ], "size": [ 1.84, 0.14, 0.3 ], "material": "steel" },
+    "pistonf": {
+      "type": "box",
+      "at": [ 1.85, "hf + 0.1", 0 ],
+      "size": [ 1.56, 0.2, 0.3 ],
+      "material": "steel",
+      "about": "The piston. It moves without friction and seals the gas."
+    },
+    "rodf": { "type": "box", "at": [ 1.85, "hf + 1.25", 0 ], "size": [ 0.16, 2.1, 0.2 ], "material": "steel" },
+    "shotf": {
+      "type": "box",
+      "at": [ 1.85, "hf + 2.35 + 0.1*m/kilo", 0 ],
+      "size": [ 2.9, "max(0.01, 0.2*m/kilo)", 0.3 ],
+      "tone": "muted",
+      "show": "m > 0.02*kilo",
+      "about": "Lead shot. Both cups hold the same amount at every moment."
+    },
+    "cupf": {
+      "type": "line",
+      "points": [ [ "1.85 - 1.5", "hf + 4.1", 0.1 ], [ "1.85 - 1.5", "hf + 2.3", 0.1 ], [ "1.85 + 1.5", "hf + 2.3", 0.1 ], [ "1.85 + 1.5", "hf + 4.1", 0.1 ] ],
+      "width": 4,
+      "tone": "ink",
+      "about": "The cup on the piston rod."
+    },
+    "fallf": {
+      "type": "sphere",
+      "repeat": { "i": 16 },
+      "let": { "u": "fract(i/16 + 1.3*t/sec)" },
+      "at": [ "1.85 + 0.14*(rand(i, 8) - 0.5)", "7.5 - u*u*(5.15 - hf - 0.2*m/kilo)", 0.1 ],
+      "r": 0.06,
+      "material": "graphite",
+      "show": "pour > 0*pour1",
+      "about": "Shot is poured in at the same rate on both sides. The fall is drawn slowed down."
+    },
+    "heatf": {
+      "type": "arrow",
+      "repeat": { "i": 2 },
+      "at": [ "1.85 + (2*i - 1)*0.95", "0.5*hf", 0.3 ],
+      "vec": [ "(2*i - 1)*Qf/watt", 0, 0 ],
+      "len": 0.3,
+      "r": 0.045,
+      "tone": "hot",
+      "show": "Qf > 0.15*watt",
+      "legend": "none",
+      "about": "Heat that flows out into the water. Twice the length is twice the flow."
+    },
+    "namef": { "type": "label", "at": [ 1.85, -0.35, 0.3 ], "side": "bottom", "text": "Foam jacket, {Cf:2}", "tone": "hot" },
+    "foam": {
+      "type": "box",
+      "repeat": { "i": 2 },
+      "at": [ "1.85 + (2*i - 1)*(1.11 + 0.52*open)", 1.6, 0.1 ],
+      "size": [ 0.36, 3.4, 0.4 ],
+      "tone": "warn",
+      "opacity": 0.85,
+      "about": "Foam jacket. No heat gets through it."
+    },
+    "level": {
+      "type": "line",
+      "points": [ [ -2.6, "hb", 0.4 ], [ 2.65, "hb", 0.4 ] ],
+      "dash": true,
+      "width": 2,
+      "tone": "ink",
+      "show": "hf - hb > 0.03",
+      "about": "Height of the bare piston."
+    },
+    "mass": { "type": "label", "at": [ 0, 7.55, 0.3 ], "side": "center", "text": "{m:2}" }
   },
   "plots": {
     "pv": {
-      "title": "Pressure vs volume (area = work)",
-      "over": { "u": [0, 1] },
-      "now": "uNow",
-      "high": 210,
+      "title": "Pressure and volume",
+      "x": "Vf",
       "xLabel": "Volume",
-      "xUnit": "L",
+      "xUnit": "mL",
       "yLabel": "Pressure",
       "yUnit": "kPa",
-      "y": [
-        {
-          "expr": "PadOf(Vplot(u))",
-          "x": "Vplot(u)",
-          "label": "Insulated",
-          "unit": "kPa",
-          "tone": "accent",
-          "fill": true
-        },
-        {
-          "expr": "PisoOf(Vplot(u))",
-          "x": "Vplot(u)",
-          "label": "Thermal bath",
-          "unit": "kPa",
-          "tone": "cold",
-          "fill": true
-        }
-      ],
-      "points": {
-        "start": { "x": "V1", "y": "P1", "label": "Start" }
-      }
+      "y": [ { "expr": "P", "x": "Vf", "label": "Foam jacket", "tone": "hot" }, { "expr": "P", "x": "Vb", "label": "Bare metal", "tone": "cold" } ]
     }
   },
-  "readouts": [
-    "Wiso",
-    "Wad",
-    "Pad",
-    "Tad"
-  ],
-  "equations": {
-    "iso": {
-      "tex": "P V = P_1 V_1, \\quad W_{iso} = P_1 V_1 \\ln\\!\\left(\\frac{V_2}{V_1}\\right)",
-      "about": "At constant temperature, pressure varies inversely with volume."
-    },
-    "ad": {
-      "tex": "P V^{\\sym{gamma}} = P_1 V_1^{\\sym{gamma}}, \\quad W_{ad} = \\frac{P_1 V_1 - P_2 V_2}{\\sym{gamma} - 1}",
-      "about": "With no heat flow, pressure changes faster with volume because temperature also changes."
-    }
-  },
+  "readouts": [ "P", "Cb", "Cf", "Vb", "Vf", "Qb", "Qf" ],
+  "equations": { "gas": { "tex": "\\sym{P}\\,V = n R\\,T", "about": "Same pressure and same amount of gas: the hotter gas takes more room." } },
   "story": [
     {
-      "id": "start",
-      "title": "Two equal gases, two different walls",
+      "id": "pour",
+      "title": "Same gas, same load",
       "at": 0,
-      "set": { "mode": 0, "ratio": 2, "gamma": 1.6666667, "T1": 300 },
-      "view": { "mode": "2d" },
-      "show": [],
-      "say": "Both cylinders hold the same gas at {V1:2}, {P1:3} and {T1:3}. The [left cylinder](bathWall) sits in a thermal bath so heat can cross its wall. The [right cylinder](insWall) is insulated so no heat can enter or leave."
-    },
-    {
-      "id": "squeeze",
-      "title": "The insulated gas pushes back harder",
-      "at": 0,
-      "until": 1,
+      "until": 7.5,
+      "set": { "load": 6, "gamma": 1.6666667, "off": 0 },
       "ask": {
-        "question": "Both pistons start at the same pressure and temperature and push down to half the volume. Compare the [insulated cylinder](insWall) with the [bath cylinder](bathWall). Which needs more work to squeeze?",
-        "set": { "mode": 0, "ratio": 2, "gamma": 1.6666667, "T1": 300 },
+        "question": "Lead shot is poured on both pistons at the same rate. The right cylinder wears a foam jacket that keeps heat in. Which piston ends up lower?",
         "options": [
           {
-            "text": "Both need the same work, since both reach the same volume",
-            "reply": "Both start and end at the same volumes, so this sounds right. Yet work depends on the pressure along the whole path. The insulated gas warms up and pushes back harder at every step."
+            "text": "Both at the same height",
+            "reply": "The load is the same, so the pressure is. But squeezed gas gets hot, and only one of the two can cool down."
           },
-          {
-            "text": "The insulated cylinder needs more work",
-            "right": true,
-            "reply": "Without heat leaving, all the piston work stays inside as thermal energy. The hotter gas pushes back harder all the way down."
-          },
-          {
-            "text": "The bath cylinder needs more work",
-            "reply": "The thermal bath carries heat out as you push, keeping the gas cool. Cooler gas pushes back less than the warming gas on the right."
-          }
+          { "text": "The bare one", "right": true, "reply": "Its heat leaks into the water. Cool gas takes less room at the same pressure." },
+          { "text": "The one in foam", "reply": "That gas keeps its heat, and hot gas needs more room." }
         ]
       },
-      "set": { "mode": 0, "ratio": 2, "gamma": 1.6666667, "T1": 300 },
-      "view": { "mode": "2d" },
-      "show": ["Wiso", "Wad"],
-      "say": "At {V:2}, the bath gas doubles to {Piso:3} at {Tiso:3} while heat leaves into the bath. The insulated gas warms to {Tad:3} and climbs to {Pad:3}, costing {Wad:3} of work instead of {Wiso:3}."
+      "show": [],
+      "say": "Both cups hold {m:2}. The bare gas stays near the water at {Cb:2}. The gas in [foam](foam) has no way to lose the work done on it. It heats up to {Cf:3} and holds its cup higher."
     },
     {
-      "id": "area",
-      "title": "The adiabatic curve climbs more steeply",
+      "id": "why",
+      "title": "Heat is what holds it up",
       "at": 0,
-      "until": 1,
-      "set": { "mode": 0, "ratio": 2, "gamma": 1.6666667, "T1": 300 },
-      "view": { "mode": "2d" },
-      "show": ["pv", "Wiso", "Wad"],
-      "say": "Work is the shaded area under each pressure-volume curve. Because the insulated curve is {gamma:3} times as steep at the start, its pressure stays above the bath curve and adds {Wdiff:3} of extra work."
+      "until": 7.5,
+      "set": { "load": 6, "gamma": 1.6666667, "off": 0 },
+      "show": [ "pv", "gas" ],
+      "say": "The pressure is {P:3} in both, because both carry the same load. At equal pressure the hotter gas needs more room: {Vf:3} against {Vb:3}. So its curve is the steeper one."
     },
     {
-      "id": "expand",
-      "title": "Expanding without heat cools the gas",
-      "at": 0,
-      "until": 1,
-      "set": { "mode": 1, "ratio": 2, "gamma": 1.6666667, "T1": 300 },
-      "view": { "mode": "2d" },
-      "show": ["pv", "mode"],
-      "say": "Now let both gases expand from {V1:2} to {V2:2}. The [bath cylinder](bathWall) pulls heat in to stay at {Tiso:3} and delivers {Wiso:3}. The [insulated cylinder](insWall) spends its own internal energy, cools to {Tad:3}, and delivers only {Wad:3}."
+      "id": "leak",
+      "title": "Take the jacket off",
+      "at": 7.5,
+      "until": 17,
+      "set": { "load": 6, "gamma": 1.6666667, "off": 1 },
+      "show": [ "pv" ],
+      "say": "No shot was added, and still the right piston went down. Heat flowed into the water, the gas shrank, and now both stand level. A gas spring gives way twice: at once when you load it, and again when it cools."
     },
     {
-      "id": "air",
-      "title": "Air warms less for the same squeeze",
+      "id": "try",
+      "title": "Change the gas and the load",
       "at": 0,
-      "until": 1,
-      "set": { "mode": 0, "ratio": 2, "gamma": 1.4, "T1": 300 },
-      "view": { "mode": "2d" },
-      "show": ["gamma", "ratio", "pv"],
-      "say": "Switch to diatomic air, where molecules can spin as well as fly. With the lower ratio {gamma:2}, the same {ratio:1}x squeeze warms the insulated gas only to {Tad:3} and reaches {Pad:3}. Try changing the volume ratio."
+      "until": 7.5,
+      "set": { "load": 8, "gamma": 1.4, "off": 0 },
+      "show": [ "load", "gamma", "off" ],
+      "say": "Air heats up less than argon, because its molecules also store energy in spinning. So the two pistons end closer together. Less shot also makes the difference smaller."
     }
   ],
   "checks": [
     {
-      "about": "Isothermal closed-form work matches numerical P*dV integral",
-      "at": 1,
-      "expr": "WbyIso",
-      "equals": "integral(v, V1, V2, PisoOf(v))",
-      "tol": 0.002
-    },
-    {
-      "about": "Adiabatic closed-form work matches numerical P*dV integral",
-      "at": 1,
-      "expr": "WbyAd",
-      "equals": "integral(v, V1, V2, PadOf(v))",
-      "tol": 0.002
-    },
-    {
-      "about": "First law for adiabatic process: internal energy change equals minus work by gas",
-      "expr": "dUad + WbyAd",
-      "equals": 0,
-      "scale": "P1*V1"
-    },
-    {
-      "about": "Halliday & Resnick Ch. 19: monatomic expansion V1 to 2*V1 gives W_iso/(P1*V1) = ln(2)",
-      "with": { "mode": 1, "ratio": 2, "gamma": 1.6666667 },
-      "at": 1,
-      "expr": "WbyIso/(P1*V1)",
-      "equals": "ln(2)",
+      "about": "In foam the gas follows the adiabatic law, although only its energy balance is solved",
+      "expr": "P*(Vf/V0)^gamma/P0",
+      "equals": 1,
+      "at": 7.5,
       "tol": 0.001
     },
+    { "about": "Bare gas stays close to the law of constant temperature", "expr": "P*Vb/(P0*V0)", "equals": 1, "at": 7.5, "tol": 0.001 },
     {
-      "about": "Halliday & Resnick Ch. 19: monatomic expansion V1 to 2*V1 gives W_ad/(P1*V1) = 0.5551",
-      "with": { "mode": 1, "ratio": 2, "gamma": 1.6666667 },
-      "at": 1,
-      "expr": "WbyAd/(P1*V1)",
-      "equals": 0.5551,
+      "about": "What the bare gas gives off is the work of a squeeze at constant temperature",
+      "expr": "Hb",
+      "equals": "P0*V0*ln(P/P0)",
+      "at": 7.5,
+      "tol": 0.03
+    },
+    {
+      "about": "First law for the jacketed gas: work in less heat out is the energy it holds",
+      "expr": "Wf - Hf",
+      "equals": "(nCp - nR)*(Tf - T0)",
+      "scale": "P0*V0",
       "tol": 0.002
     },
+    { "about": "With the jacket off both end level", "expr": "Vf/Vb", "equals": 1, "at": 17, "tol": 0.01, "with": { "off": 1 } },
     {
-      "about": "Halliday & Resnick Ch. 19: monatomic compression by 2x raises T by 2^(2/3) and P by 2^(5/3)",
-      "with": { "mode": 0, "ratio": 2, "gamma": 1.6666667 },
-      "at": 1,
-      "expr": "Tad/T1",
-      "equals": "2^(2/3)",
-      "tol": 0.001
-    },
-    {
-      "about": "Halliday & Resnick Ch. 19: monatomic compression by 2x raises adiabatic pressure to 3.175*P1",
-      "with": { "mode": 0, "ratio": 2, "gamma": 1.6666667 },
-      "at": 1,
-      "expr": "Pad/P1",
-      "equals": "2^(5/3)",
-      "tol": 0.001
-    },
-    {
-      "about": "Adiabatic slope at start is gamma times isothermal slope",
-      "at": 0,
-      "expr": "(PadOf(V1*1.001) - PadOf(V1*0.999))/(PisoOf(V1*1.001) - PisoOf(V1*0.999))",
-      "equals": "gamma",
-      "tol": 0.001
-    },
-    {
-      "about": "The heat arrow follows the first law: at constant temperature, heat out in a small step is the work done in that step",
-      "expr": "heatRate",
-      "equals": "abs(integral(v, V, V + (V2 - V1)*0.001, PisoOf(v)))/0.001",
-      "tol": 0.002
+      "about": "Argon at 2.177 times the pressure reaches 300 K × 2.177^0.4",
+      "expr": "Tf/T0",
+      "equals": 1.365,
+      "at": 7.5,
+      "tol": 0.001,
+      "with": { "load": 6, "gamma": 1.6666667 }
     }
   ]
 }

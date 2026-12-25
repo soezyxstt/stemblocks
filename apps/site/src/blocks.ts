@@ -46,7 +46,7 @@ export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
   "planetary-gear-ratios": { say: "Take a sun with 12 teeth and count how often it turns for one turn of the carrier.", patch: { params: { Ns: { value: 12 } } } },
-  "bond-energy": { say: "Give the atoms a stronger kick and watch for a turn.", patch: { params: { kick: { value: 5.5 } } } },
+  "bond-energy": { say: "Put a helium atom beside the meeting point and see whether the two stay together.", patch: { params: { he: { value: 1 } } } },
   "film-boiling": { say: "Take a little less power, 1100 in place of 1200, and see how hot the strip gets.", patch: { params: { P: { value: 1100 } } } },
   "uniform-load": { say: "Move the section to midspan and compare the shear and moment.", patch: { params: { s: { value: 0.5 } } } },
   "static-friction": { say: "Wet the bed and see how early both crates let go.", patch: { params: { mu: { value: 0.2 } } } },
@@ -90,7 +90,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
   "hohmann-orbit-transfer": { say: "Switch Burn 2 off and follow the craft after it passes apogee.", patch: { params: { burn2On: { value: 0 } } } },
   "influence-line-moving-load": { say: "Move the cut towards the far support and find the new peak.", patch: { params: { a: { value: 9 } } } },
-  "isothermal-vs-adiabatic": { say: "Switch to diatomic air and compare the final temperatures and pressures.", patch: { params: { gamma: { value: 1.4 } } } },
+  "isothermal-vs-adiabatic": { say: "Take the jacket off after the shot is poured, and watch the right piston sink.", patch: { params: { off: { value: 1 } } } },
   "kirchhoff-series-parallel": { say: "Raise the internal resistance to 3 ohm and watch the potential stair chart sag while both lamps run.", patch: { params: { ri: { value: 3 } } } },
   "matrix-2d-transformation-det": { say: "Make the off-diagonal entries larger than the diagonal ones and watch the letter F flip over.", patch: { params: { a: { value: 0.5 }, b: { value: 1.5 }, c: { value: 1.5 }, d: { value: 0.5 } } } },
   "nyquist-sampling-aliasing": { say: "Shift the phase to 90 degrees at 5 Hz and watch where every sample dot lands.", patch: { params: { f0: { value: 5 }, phase: { value: 90 } } } },
@@ -125,7 +125,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "laminar-pipe-velocity-shear-profile": { say: "Make the lower pipe 40 percent narrower and find the push that fills both cups together.", patch: { params: { R2: { value: 3 } } } },
   "cstr-vs-pfr-decay": { say: "Let the pollutant decay five times slower and compare the two jars again.", patch: { params: { k: { value: 0.2 } } } },
   "galvanic-cell": { say: "Halve the resistance of the lamp and watch how fast the electrons run.", patch: { params: { R: { value: 5 } } } },
-  "thin-lens-image": { say: "Move the object inside the focal point to 0.9 m and watch the rays and image flip.", patch: { params: { s: { value: 0.9 } } } },
+  "thin-lens-image": { say: "Move the letter closer to the lens. The screen now has to travel farther before the picture gets sharp.", patch: { params: { s: { value: 26 } } } },
   "total-internal-reflection-fibre": { say: "Steepen the launch angle to 32 degrees and compare the beam with the dashed acceptance cone.", patch: { params: { theta0: { value: 32 } } } },
   "confined-artesian-theis": { say: "Make the sand less permeable and watch the cone get deep and narrow.", patch: { params: { T: { value: 9 } } } },
   "slope-stability-slices": { say: "Let the rain fill the soil up to 90 % and watch the grains slide", patch: { params: { m: { value: 0.9 } } } },
