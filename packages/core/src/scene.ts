@@ -968,8 +968,8 @@ export class SceneRunner {
       });
       if (colOut && colorFn && shade) shade(colorFn(probe), colOut, ck);
     };
-    // The way of the whole run is known; only the settings change it. Measured once, then cut to length
-    const sig = `${o.explode ?? 0}|${range ? range.join() : ""}|${this.s.settings.map((q) => e[q]).join()}`;
+    // The way of the whole run is known; only the settings and the places of the layout change it. Measured once, then cut to length
+    const sig = `${o.explode ?? 0}|${range ? range.join() : ""}|${this.s.settings.map((q) => e[q]).join()}|${this.spots.map((q) => e[q]).join()}`;
     const n = 480;
     const gap = sim.duration / n || 1;
     let way = this.ways.get(node.id);
@@ -1059,6 +1059,11 @@ export class SceneRunner {
     if (node.label && label && labelAt && Number.isFinite(labelAt[0])) label(labelAt, alpha);
   }
   private readonly homes = new Map<string, object>();
+  /** Slots of the places that the layout found, x and y */
+  private get spots(): number[] {
+    return (this.spotted ??= [...(this.s.arranger?.slots.values() ?? [])].flatMap((k) => [k, k + 1]));
+  }
+  private spotted?: number[];
   private readonly ways = new Map<string, { sig: string; p: Float32Array; c?: Float32Array }>();
 }
 
