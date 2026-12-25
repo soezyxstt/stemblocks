@@ -3,17 +3,20 @@
   "stem": 1,
   "id": "shaft-torsion-shear",
   "title": "How much torque can a drilled shaft carry?",
-  "about": "Look straight at the cut ends of two round steel shafts under the same torque. Compare their shear stress, mass, torque limit and twist angle as the inner bore widens.",
+  "about": "Twist a steel shaft fixed at one end and inspect its cut end face. Compare solid and hollow shafts under the same torque for rim stress, mass, torque limit and twist angle.",
   "topics": [
     "mechanics of materials",
     "torsion"
   ],
   "view": {
-    "mode": "2d",
+    "mode": "3d",
     "modes": [
-      "2d"
+      "2d",
+      "3d"
     ],
-    "aspect": 1.5
+    "aspect": 1.5,
+    "yaw": 34,
+    "pitch": 18
   },
   "params": {
     "hole": {
@@ -105,8 +108,209 @@
     }
   },
   "nodes": {
+    "wall3d": {
+      "type": "box",
+      "only": "3d",
+      "at": [
+        -1.82,
+        0,
+        0
+      ],
+      "size": [
+        0.24,
+        1.45,
+        1.45
+      ],
+      "material": "graphite",
+      "about": "Rigid wall holding the fixed end of the shaft."
+    },
+    "rod3d": {
+      "type": "cylinder",
+      "only": "3d",
+      "from": [
+        -1.7,
+        0,
+        0
+      ],
+      "to": [
+        "-1.7 + 1.5*L",
+        0,
+        0
+      ],
+      "r": 0.5,
+      "inner": "0.5*hole",
+      "material": "aluminium",
+      "about": "The twisted steel shaft. Its hollow bore is open at the free end on the right."
+    },
+    "refLine3d": {
+      "type": "line",
+      "only": "3d",
+      "points": [
+        [
+          -1.7,
+          0.518,
+          0
+        ],
+        [
+          "-1.7 + 1.5*L",
+          0.518,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "dash": true,
+      "width": 2.2,
+      "about": "Straight line drawn along the top of the rod before torque is applied."
+    },
+    "helix3d": {
+      "type": "line",
+      "only": "3d",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            48
+          ]
+        },
+        "at": [
+          "-1.7 + 1.5*L*s",
+          "0.518*cos(35*twist*s)",
+          "0.518*sin(35*twist*s)"
+        ]
+      },
+      "tone": "accent",
+      "width": 4.2,
+      "about": "The originally straight surface line turns into a helix as the shaft twists (twist enlarged 35 times)."
+    },
+    "refEnd3d": {
+      "type": "line",
+      "only": "3d",
+      "points": [
+        [
+          "-1.7 + 1.5*L + 0.01",
+          "0.5*hole",
+          0
+        ],
+        [
+          "-1.7 + 1.5*L + 0.01",
+          0.518,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "dash": true,
+      "width": 2,
+      "about": "Untwisted radius on the free end face."
+    },
+    "spokeEnd3d": {
+      "type": "line",
+      "only": "3d",
+      "points": [
+        [
+          "-1.7 + 1.5*L + 0.01",
+          "0.5*hole*cos(35*twist)",
+          "0.5*hole*sin(35*twist)"
+        ],
+        [
+          "-1.7 + 1.5*L + 0.01",
+          "0.518*cos(35*twist)",
+          "0.518*sin(35*twist)"
+        ]
+      ],
+      "tone": "accent",
+      "width": 3.5,
+      "about": "Twisted radius on the free end face, enlarged 35 times."
+    },
+    "arcEnd3d": {
+      "type": "line",
+      "only": "3d",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            24
+          ]
+        },
+        "at": [
+          "-1.7 + 1.5*L + 0.02",
+          "0.62*cos(35*twist*u)",
+          "0.62*sin(35*twist*u)"
+        ]
+      },
+      "tone": "moment",
+      "width": 3,
+      "about": "Angle of twist at the free end, enlarged 35 times."
+    },
+    "torqueArrow3d": {
+      "type": "arrow",
+      "only": "3d",
+      "at": [
+        "-1.7 + 1.5*L + 0.02",
+        "0.62*cos(35*twist)",
+        "0.62*sin(35*twist)"
+      ],
+      "vec": [
+        0,
+        "-0.2*sin(35*twist)",
+        "0.2*cos(35*twist)"
+      ],
+      "tone": "moment",
+      "r": 0.022,
+      "legend": "none",
+      "about": "Direction of the applied torque twisting the free end."
+    },
+    "fixedLbl3d": {
+      "type": "label",
+      "only": "3d",
+      "at": [
+        -1.82,
+        0.92,
+        0
+      ],
+      "text": "Fixed end"
+    },
+    "turnLbl3d": {
+      "type": "label",
+      "only": "3d",
+      "at": [
+        "-1.7 + 1.5*L",
+        0.92,
+        0
+      ],
+      "text": "Turn {turn:3} (35×)",
+      "tone": "moment"
+    },
+    "dimL3d": {
+      "type": "dimension",
+      "only": "3d",
+      "from": [
+        -1.7,
+        -0.78,
+        0
+      ],
+      "to": [
+        "-1.7 + 1.5*L",
+        -0.78,
+        0
+      ],
+      "tone": "muted",
+      "about": "Length of the twisted shaft."
+    },
+    "lenLbl3d": {
+      "type": "label",
+      "only": "3d",
+      "at": [
+        "-1.7 + 0.75*L",
+        -0.98,
+        0
+      ],
+      "text": "Length {L}"
+    },
     "disc0": {
       "type": "cylinder",
+      "only": "2d",
       "at": [
         -1.35,
         0,
@@ -120,6 +324,7 @@
     },
     "ref0": {
       "type": "line",
+      "only": "2d",
       "points": [
         [
           -1.35,
@@ -139,6 +344,7 @@
     },
     "spoke0": {
       "type": "line",
+      "only": "2d",
       "points": [
         [
           -1.35,
@@ -157,6 +363,7 @@
     },
     "arc0": {
       "type": "angle",
+      "only": "2d",
       "at": [
         -1.35,
         0,
@@ -173,6 +380,7 @@
     },
     "stress0": {
       "type": "arrow",
+      "only": "2d",
       "repeat": {
         "j": 4,
         "m": 2
@@ -195,6 +403,7 @@
     },
     "name0": {
       "type": "label",
+      "only": "2d",
       "at": [
         -1.35,
         1.45,
@@ -204,6 +413,7 @@
     },
     "mass0": {
       "type": "label",
+      "only": "2d",
       "at": [
         -1.35,
         -1.24,
@@ -213,6 +423,7 @@
     },
     "limit0": {
       "type": "label",
+      "only": "2d",
       "at": [
         -1.35,
         -1.56,
@@ -223,6 +434,7 @@
     },
     "turn0": {
       "type": "label",
+      "only": "2d",
       "at": [
         -1.35,
         -1.88,
@@ -233,6 +445,7 @@
     },
     "disc1": {
       "type": "cylinder",
+      "only": "2d",
       "at": [
         1.35,
         0,
@@ -247,6 +460,7 @@
     },
     "ref1": {
       "type": "line",
+      "only": "2d",
       "points": [
         [
           1.35,
@@ -266,6 +480,7 @@
     },
     "spoke1": {
       "type": "line",
+      "only": "2d",
       "points": [
         [
           "1.35 - hole*sin(12*twist)",
@@ -284,6 +499,7 @@
     },
     "arc1": {
       "type": "angle",
+      "only": "2d",
       "at": [
         1.35,
         0,
@@ -300,6 +516,7 @@
     },
     "stress1": {
       "type": "arrow",
+      "only": "2d",
       "repeat": {
         "j": 4,
         "m": 2
@@ -323,6 +540,7 @@
     },
     "name1": {
       "type": "label",
+      "only": "2d",
       "at": [
         1.35,
         1.45,
@@ -332,6 +550,7 @@
     },
     "mass1": {
       "type": "label",
+      "only": "2d",
       "at": [
         1.35,
         -1.24,
@@ -341,16 +560,18 @@
     },
     "limit1": {
       "type": "label",
+      "only": "2d",
       "at": [
         1.35,
         -1.56,
         0
       ],
-      "text": "Limit {limit:4}",
+      "text": "Limit {limit:3}",
       "tone": "accent"
     },
     "turn1": {
       "type": "label",
+      "only": "2d",
       "at": [
         1.35,
         -1.88,
@@ -363,13 +584,13 @@
   "legend": [
     {
       "value": "rim",
-      "label": "Test rim shear stress",
+      "label": "Rim shear stress",
       "tone": "force",
       "sign": "arrow"
     },
     {
       "value": "turn",
-      "label": "Test twist angle (drawn 12x)",
+      "label": "Angle of twist",
       "tone": "moment",
       "sign": "line"
     }
@@ -423,8 +644,11 @@
   "story": [
     {
       "id": "cut",
-      "title": "Follow the arrows",
-      "say": "Imagine twisting a steel rod like a wet towel. Each [red arrow](stress0) shows how hard one slice drags the next around. The outer rim moves furthest and carries {rimSolid:3}, while the centre carries nothing.",
+      "title": "A straight line bends into a helix",
+      "say": "Hold the [left end](wall3d) fixed and twist the free end with {T}. The straight dashed line along the [steel shaft](rod3d) winds into a [copper helix](helix3d) (twist enlarged 35 times). The outer rim shears furthest and carries {rim:3}, while the centre carries nothing.",
+      "view": {
+        "mode": "3d"
+      },
       "set": {
         "hole": 0,
         "T": 500,
@@ -437,7 +661,10 @@
     {
       "id": "bore",
       "title": "The core carries little torque",
-      "say": "The bore removes a quarter of the mass, leaving {mass:3}. Yet the test shaft keeps {limit:4} of its torque limit. Near the centre the shear stress is tiny and the lever arm is short.",
+      "say": "Look straight at the cut ends. The bore removes a quarter of the mass, leaving {mass:3}. Yet the test shaft keeps {limit:3} of its torque limit. Near the centre the shear stress is tiny and the lever arm is short.",
+      "view": {
+        "mode": "2d"
+      },
       "set": {
         "hole": 0.5,
         "T": 500,
@@ -475,6 +702,9 @@
       "id": "thin",
       "title": "The rim has to work harder",
       "say": "Keep the torque at {T} and widen the bore to {hole}. The remaining steel must carry the whole load, so the [rim stress](stress1) climbs to {rim:3} above the dashed solid line. The gap on the left of the plot is empty space.",
+      "view": {
+        "mode": "2d"
+      },
       "set": {
         "hole": 0.75,
         "T": 500,
@@ -487,8 +717,11 @@
     },
     {
       "id": "length",
-      "title": "Twist adds up along the shaft",
-      "say": "Double the shaft length to {L}. Each cross-section still carries {T}, so the [shear arrows](stress1) and rim stress stay at {rim:3}. The [twist angle](arc1) adds up along the length and doubles to {turn:3} (drawn 12 times larger on the face).",
+      "title": "Twist adds up along a longer shaft",
+      "say": "Double the length to {L} and view the hollow [shaft](rod3d) with its bore open at the free end. Each slice still carries {T}, so the rim stress stays at {rim:3}. Because every slice turns equally, the [helix](helix3d) winds further and the end turn doubles to {turn:3} (enlarged 35 times).",
+      "view": {
+        "mode": "3d"
+      },
       "set": {
         "hole": 0.75,
         "T": 500,

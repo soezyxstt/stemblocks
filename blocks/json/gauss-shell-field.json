@@ -56,7 +56,7 @@
       "hidden": true
     },
     "angle": {
-      "value": 0.24,
+      "value": 0.1,
       "unit": "rad",
       "hidden": true
     }
@@ -301,7 +301,7 @@
         0.5,
         0
       ],
-      "text": "Far area ×{ratio:3}",
+      "text": "Far area ×{ratio:2}",
       "tone": "field",
       "show": "pair && r < R"
     },
@@ -392,6 +392,10 @@
             "reply": "Each charge on the nearby wall pushes harder, so this feels natural. Yet the near cone catches far fewer charges than the far cone."
           },
           {
+            "text": "It pushes towards the near wall",
+            "reply": "Both the shell and the test charge are positive, so the nearby wall repels the test charge rather than pulling it in. Even then, the wider far cap balances that push."
+          },
+          {
             "text": "It stays zero",
             "reply": "The extra charge on the far cap balances the stronger push from each nearby charge.",
             "right": true
@@ -402,9 +406,9 @@
     {
       "id": "cone",
       "title": "Distance cancels out",
-      "say": "Move closer to the wall at {r}. The far wall is {(R+r)/(R-r):2} times further away than the near wall, so a narrow far patch carries about {((R+r)/(R-r))^2:3} times the charge. Because Coulomb's force falls with distance squared, the [blue](farPush) and [red](nearPush) pushes still balance.",
+      "say": "Move closer to the wall at {r}. The far wall is {(R+r)/(R-r):2} times further away than the near wall, so the far cap carries {((R+r)/(R-r))^2:2} times the charge. Because Coulomb's force falls with distance squared, the [blue](farPush) and [red](nearPush) pushes still balance.",
       "set": {
-        "r": 0.8,
+        "r": 0.75,
         "Q": 1e-09,
         "pair": 1
       },
@@ -416,7 +420,7 @@
     {
       "id": "surface",
       "title": "Cross the surface",
-      "say": "Outside the shell, all the charge pulls together like a point charge at the centre. The plot marks the outside value at the surface. Drag the [test charge](probe) out to twice the shell radius and watch the field fall to a quarter.",
+      "say": "Outside the shell, all the charge acts like a point charge at the centre. The plot marks the outside value at the surface. Drag the [test charge](probe) out to twice the shell radius and watch the field fall to a quarter.",
       "set": {
         "r": 1,
         "Q": 1e-09,
