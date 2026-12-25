@@ -246,7 +246,7 @@
   "nodes": {
     "colPlane": {
       "type": "surface",
-      "over": { "u": [-0.8, 8.2, 10], "v": [-2.6, 4.6, 8] },
+      "over": { "u": ["min(-0.8, yx - 0.6)", "max(8.2, yx + 0.6)", 10], "v": ["min(-2.6, yz - 0.6)", "max(4.6, yz + 0.6)", 8] },
       "point": ["u", 0, "v"],
       "grid": true,
       "tone": "velocity",
@@ -256,11 +256,31 @@
     "planeBorder": {
       "type": "line",
       "points": [
-        [-0.8, 0, -2.6],
-        [8.2, 0, -2.6],
-        [8.2, 0, 4.6],
-        [-0.8, 0, 4.6],
-        [-0.8, 0, -2.6]
+        [
+          "min(-0.8, yx - 0.6)",
+          0,
+          "min(-2.6, yz - 0.6)"
+        ],
+        [
+          "max(8.2, yx + 0.6)",
+          0,
+          "min(-2.6, yz - 0.6)"
+        ],
+        [
+          "max(8.2, yx + 0.6)",
+          0,
+          "max(4.6, yz + 0.6)"
+        ],
+        [
+          "min(-0.8, yx - 0.6)",
+          0,
+          "max(4.6, yz + 0.6)"
+        ],
+        [
+          "min(-0.8, yx - 0.6)",
+          0,
+          "min(-2.6, yz - 0.6)"
+        ]
       ],
       "tone": "velocity",
       "opacity": 0.45,
@@ -364,7 +384,7 @@
       "dash": true,
       "tone": "reaction",
       "width": 2.0,
-      "show": "showOpt * (floorGap > 0.2)",
+      "show": "showOpt * (floorGap > 0.02)",
       "about": "Shortest vertical drop from b to the column-space plane."
     },
     "floorSeg": {
@@ -376,7 +396,7 @@
       "dash": true,
       "tone": "reaction",
       "width": 2.2,
-      "show": "showOpt * (floorGap > 0.2)",
+      "show": "showOpt * (floorGap > 0.02)",
       "about": "Extra offset on the plane between A*x and the orthogonal foot p."
     },
     "rightSq": {
@@ -388,7 +408,7 @@
       ],
       "tone": "reaction",
       "width": 2.4,
-      "show": "showOpt * (floorGap < 0.25) * (abs(by) > 0.45)",
+      "show": "showOpt * (floorGap < 0.02) * (abs(by) > 0.45)",
       "about": "Right-angle mark showing that e stands at 90 degrees to the column-space plane."
     },
     "errTag": {
@@ -404,7 +424,7 @@
       "side": "left",
       "text": "90°",
       "tone": "reaction",
-      "show": "showOpt * (floorGap < 0.25) * (abs(by) > 0.45)"
+      "show": "showOpt * (floorGap < 0.02) * (abs(by) > 0.45)"
     }
   },
   "plots": {
