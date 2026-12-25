@@ -196,7 +196,7 @@
       "until": 60,
       "set": { "mark": -14.5, "rain": 50, "ditch": 0 },
       "show": [],
-      "view": { "pitch": 89 },
+      "view": { "pitch": 89, "width": 15 },
       "say": "From straight above, the ground is a map. Along a contour line the ground is level, so nothing pulls the water that way. It goes straight across, the shortest way to the next line down. Where the lines lie close, the ground is steep and the drops are fast."
     },
     {
@@ -206,6 +206,7 @@
       "until": 150,
       "set": { "mark": -14.5, "rain": 50, "ditch": 1 },
       "show": [ "ditch", "mark", "rain" ],
+      "view": { "pitch": 89, "width": 15 },
       "say": "On a map, the rings of a hill and of a hollow look alike. The water tells them apart: it leaves the one and gathers in the other. A ditch opens the rings of the hollow, and the pond is gone. Close it again and send more rain."
     }
   ],

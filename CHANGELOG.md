@@ -9,6 +9,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 The first version. Not on npm yet.
 
 - Layout: groups with `row`, `column` and `grid` that go by the real size of what is in them and can wrap on a phone, `"at": { "right": "pump" }` for a place beside another node, circuits and plants that are placed by their wires and pipes, and floating panels that find the empty part of the scene. Curves of a chart end exactly at the edge of its range.
+- `time.tol` sets how accurately the motion is solved. A block with many moving points can start several times sooner with a looser one.
 - `@stemblocks/data`, `stemblocks data` and `stem_data` look up 490 materials, fluids, elements, constants and units, with conditions and sources. `data "g, R, k_B"` gives constants as parameters, and `data 100 psi in kPa` converts. `--curve T` writes a property as a function of temperature.
 - Charts: log axes, stems, bars and dots, charts below each other (`under`), names that keep off the curves, and no look at the future while a question lies ahead. `lists` hold numbers worked out once per setting, `time.duration` may be a formula, names of arrows step aside, and `{name}` works in maths.
 - Charts for data and statistics: regions between two curves or limits (`to`, `between`), error bars and confidence bands (`err`), residual lines, box plots from raw values (`boxes` with `sample`), names under an axis, a second axis on the right, and round charts for directivity, Nyquist and polar curves (`polar`).
