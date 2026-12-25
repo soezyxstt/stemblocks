@@ -60,7 +60,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   dijkstra: { say: "Lower the bridge cost and follow the new route to F.", patch: { params: { bridge: { value: 2 } } } },
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
-  "sorting-work": { say: "Lengthen both rows and compare the work.", patch: { params: { n: { value: 12 } } } },
+  "sorting-work": { say: "Turn the whole row upside down and see who wins now.", patch: { params: { order: { value: 1 } } } },
   refrigerator: { say: "Let the condenser work at a higher pressure and compare the two heat arrows with the work.", patch: { params: { high: { value: 1300 } } } },
   eigenvectors: { say: "Give the diagonal entries different values and track the copper arrows.", patch: { params: { a: { value: 1.2 }, d: { value: 0.9 } } } },
   "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },

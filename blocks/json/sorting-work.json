@@ -1,197 +1,218 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "sorting-work",
-  "title": "Why can one misplaced value cost so much?",
-  "about": "Compare bubble sort above with insertion sort below. Copper marks a comparison, blue marks a swap and green marks a sorted section.",
-  "topics": [
-    "informatics",
-    "sorting",
-    "algorithms"
-  ],
-  "time": {
-    "duration": 12,
-    "rate": 0.6,
-    "unit": "1"
-  },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "aspect": 1.5
-  },
+  "title": "One short stick at the wrong end, and one method crawls",
+  "about": "Two ways to sort the same row of sticks, on the same clock: one step for each look at two neighbours, one for each swap. Bubble sort walks from the left again and again and swaps neighbours that stand wrong. Insertion sort takes the next stick and carries it back until it fits. Both swap neighbours only, so both need exactly the same swaps. They differ in how often they look.",
+  "topics": [ "informatics", "sorting", "algorithms" ],
+  "time": { "duration": "max(bubble_steps(), insertion_steps()) + 2", "rate": 4, "unit": "1", "label": "Steps" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.15, "phone": 1 },
   "params": {
-    "n": {
-      "value": 8,
-      "min": 3,
-      "max": 12,
-      "step": 1,
-      "label": "Number of values"
+    "order": {
+      "value": 0,
+      "label": "Row at the start",
+      "options": [
+        { "value": 0, "label": "Shortest at the end" },
+        { "value": 1, "label": "Upside down" },
+        { "value": 2, "label": "Mixed" },
+        { "value": 3, "label": "Longest at the start" }
+      ]
+    },
+    "n": { "value": 8, "min": 4, "max": 10, "step": 1, "label": "Number of sticks", "tex": "n" }
+  },
+  "lists": {
+    "start": {
+      "count": 10,
+      "expr": "i >= n ? i + 1 : order < 0.5 ? (i == n - 1 ? 1 : i + 2) : order < 1.5 ? n - i : order < 2.5 ? 1 + sum(j, 0, n - 1, rand(j, 7) < rand(i, 7) ? 1 : 0) : (i == 0 ? n : i)",
+      "about": "The row before sorting."
     }
+  },
+  "vars": {
+    "sB": { "expr": "min(t, bubble_steps())", "label": "Steps of bubble sort" },
+    "sI": { "expr": "min(t, insertion_steps())", "label": "Steps of insertion sort" },
+    "swapsB": { "expr": "floor(sB) - bubble_comparisons(sB)", "label": "Swaps of bubble sort" },
+    "swapsI": { "expr": "floor(sI) - insertion_comparisons(sI)", "label": "Swaps of insertion sort" },
+    "looksB": { "expr": "bubble_comparisons(sB)", "label": "Looks of bubble sort" },
+    "looksI": { "expr": "insertion_comparisons(sI)", "label": "Looks of insertion sort" },
+    "allB": { "expr": "bubble_steps()", "label": "Bubble sort, all steps" },
+    "allI": { "expr": "insertion_steps()", "label": "Insertion sort, all steps" },
+    "wrong": { "expr": "sum(i, 0, n - 1, sum(j, 0, n - 1, j > i && start[j] < start[i] ? 1 : 0))", "label": "Pairs that stand the wrong way round" }
   },
   "nodes": {
     "bubble": {
       "type": "array",
       "run": "bubble",
-      "step": "t*bubble_steps()/12",
+      "step": "floor(sB)",
       "count": "n",
-      "at": [
-        0,
-        2.2
-      ],
-      "values": [
-        "n==1 ? 1 : 2",
-        "n==2 ? 1 : 3",
-        "n==3 ? 1 : 4",
-        "n==4 ? 1 : 5",
-        "n==5 ? 1 : 6",
-        "n==6 ? 1 : 7",
-        "n==7 ? 1 : 8",
-        "n==8 ? 1 : 9",
-        "n==9 ? 1 : 10",
-        "n==10 ? 1 : 11",
-        "n==11 ? 1 : 12",
-        "n==12 ? 1 : 13"
-      ],
-      "label": "Bubble sort"
+      "at": [ 0, 1.4 ],
+      "values": [ "start[0]", "start[1]", "start[2]", "start[3]", "start[4]", "start[5]", "start[6]", "start[7]", "start[8]", "start[9]" ]
+    },
+    "sticksB": {
+      "type": "box",
+      "repeat": { "v": "n" },
+      "let": {
+        "a": "sum(k, 0, n - 1, bubble_value(k, floor(sB)) == v + 1 ? k : 0)",
+        "b": "sum(k, 0, n - 1, bubble_value(k, floor(sB) + 1) == v + 1 ? k : 0)",
+        "f": "fract(sB)",
+        "h": "0.24*(v + 1)"
+      },
+      "at": [ "1.25*(mix(a, b, f*f*(3 - 2*f)) - (n - 1)/2)", "1.4 + 0.6 + h/2", "a > b ? 0.2 : 0" ],
+      "size": [ 0.95, "h", 0.3 ],
+      "round": 0.03,
+      "color": "v + 1",
+      "map": "tall",
+      "range": [ 1, 10 ],
+      "about": "A stick. Its length is the number under it."
+    },
+    "nameB": { "type": "label", "at": [ "-0.625*n", 4.8, 0.4 ], "side": "right", "text": "Bubble sort" },
+    "looksB": {
+      "type": "box",
+      "at": [ "-0.625*n + 0.045*bubble_comparisons(sB)", 0.5499999999999999, 0 ],
+      "size": [ "max(0.01, 0.09*bubble_comparisons(sB))", 0.26, 0.1 ],
+      "round": 0.01,
+      "tone": "muted",
+      "about": "One step for each look at two neighbours."
+    },
+    "movesB": {
+      "type": "box",
+      "at": [ "-0.625*n + 0.09*bubble_comparisons(sB) + 0.045*swapsB", 0.5499999999999999, 0 ],
+      "size": [ "max(0.01, 0.09*swapsB)", 0.26, 0.1 ],
+      "round": 0.01,
+      "tone": "cold",
+      "about": "One step for each swap."
+    },
+    "tallyB": {
+      "type": "label",
+      "at": [ "-0.625*n + 0.12 + 0.09*floor(sB)", 0.5499999999999999, 0.3 ],
+      "side": "right",
+      "text": "Looks {looksB:1}, swaps {swapsB:1}"
+    },
+    "doneB": {
+      "type": "label",
+      "at": [ "0.625*n", 4.8, 0.4 ],
+      "side": "left",
+      "text": "Done after {sB:1} steps",
+      "tone": "ok",
+      "show": "t >= bubble_steps()"
     },
     "insertion": {
       "type": "array",
       "run": "insertion",
-      "step": "t*insertion_steps()/12",
+      "step": "floor(sI)",
       "count": "n",
-      "at": [
-        0,
-        -2.2
-      ],
-      "values": [
-        "n==1 ? 1 : 2",
-        "n==2 ? 1 : 3",
-        "n==3 ? 1 : 4",
-        "n==4 ? 1 : 5",
-        "n==5 ? 1 : 6",
-        "n==6 ? 1 : 7",
-        "n==7 ? 1 : 8",
-        "n==8 ? 1 : 9",
-        "n==9 ? 1 : 10",
-        "n==10 ? 1 : 11",
-        "n==11 ? 1 : 12",
-        "n==12 ? 1 : 13"
-      ],
-      "label": "Insertion sort"
+      "at": [ 0, -4.3 ],
+      "values": [ "start[0]", "start[1]", "start[2]", "start[3]", "start[4]", "start[5]", "start[6]", "start[7]", "start[8]", "start[9]" ]
+    },
+    "sticksI": {
+      "type": "box",
+      "repeat": { "v": "n" },
+      "let": {
+        "a": "sum(k, 0, n - 1, insertion_value(k, floor(sI)) == v + 1 ? k : 0)",
+        "b": "sum(k, 0, n - 1, insertion_value(k, floor(sI) + 1) == v + 1 ? k : 0)",
+        "f": "fract(sI)",
+        "h": "0.24*(v + 1)"
+      },
+      "at": [ "1.25*(mix(a, b, f*f*(3 - 2*f)) - (n - 1)/2)", "-4.3 + 0.6 + h/2", "a > b ? 0.2 : 0" ],
+      "size": [ 0.95, "h", 0.3 ],
+      "round": 0.03,
+      "color": "v + 1",
+      "map": "tall",
+      "range": [ 1, 10 ],
+      "about": "A stick. Its length is the number under it."
+    },
+    "nameI": { "type": "label", "at": [ "-0.625*n", -0.8999999999999999, 0.4 ], "side": "right", "text": "Insertion sort" },
+    "looksI": {
+      "type": "box",
+      "at": [ "-0.625*n + 0.045*insertion_comparisons(sI)", -5.1499999999999995, 0 ],
+      "size": [ "max(0.01, 0.09*insertion_comparisons(sI))", 0.26, 0.1 ],
+      "round": 0.01,
+      "tone": "muted",
+      "about": "One step for each look at two neighbours."
+    },
+    "movesI": {
+      "type": "box",
+      "at": [ "-0.625*n + 0.09*insertion_comparisons(sI) + 0.045*swapsI", -5.1499999999999995, 0 ],
+      "size": [ "max(0.01, 0.09*swapsI)", 0.26, 0.1 ],
+      "round": 0.01,
+      "tone": "cold",
+      "about": "One step for each swap."
+    },
+    "tallyI": {
+      "type": "label",
+      "at": [ "-0.625*n + 0.12 + 0.09*floor(sI)", -5.1499999999999995, 0.3 ],
+      "side": "right",
+      "text": "Looks {looksI:1}, swaps {swapsI:1}"
+    },
+    "doneI": {
+      "type": "label",
+      "at": [ "0.625*n", -0.8999999999999999, 0.4 ],
+      "side": "left",
+      "text": "Done after {sI:1} steps",
+      "tone": "ok",
+      "show": "t >= insertion_steps()"
     }
   },
-  "vars": {
-    "sweeps": "bubble_comparisons(bubble_steps())",
-    "inserts": "insertion_comparisons(insertion_steps())"
-  },
+  "maps": { "tall": [ "#f0c27a", "#c8553d", "#5b2a4a" ] },
   "plots": {
     "work": {
-      "title": "Comparisons by row length",
-      "over": {
-        "n": [
-          3,
-          12
-        ]
-      },
+      "title": "Steps until the row is sorted",
+      "over": { "n": [ 4, 10 ] },
+      "now": "n",
+      "xLabel": "Number of sticks",
       "y": [
-        {
-          "expr": "sweeps",
-          "tone": "velocity",
-          "label": "Bubble"
-        },
-        {
-          "expr": "inserts",
-          "tone": "reaction",
-          "label": "Insertion"
-        }
+        { "expr": "bubble_steps()", "label": "Bubble", "tone": "velocity" },
+        { "expr": "insertion_steps()", "label": "Insertion", "tone": "reaction" }
       ]
     }
   },
-  "checks": [
-    {
-      "about": "Each pass gets shorter",
-      "expr": "sweeps",
-      "equals": "n*(n-1)/2"
-    },
-    {
-      "about": "The prefix is sorted before the last insertion",
-      "expr": "inserts",
-      "equals": "2*n-3"
-    },
-    {
-      "about": "Every cell reaches its rank in bubble sort",
-      "expr": "sum(k,0,n-1,abs(bubble_value(k,bubble_steps())-k-1))",
-      "equals": 0
-    },
-    {
-      "about": "Every cell reaches its rank in insertion sort",
-      "expr": "sum(k,0,n-1,abs(insertion_value(k,insertion_steps())-k-1))",
-      "equals": 0
-    }
-  ],
+  "readouts": [ "wrong", "allB", "allI" ],
   "story": [
     {
-      "id": "start",
-      "title": "Only the last value is out of place",
-      "say": "The smallest value sits at the right. Both rows start in the same order. Each animation has its own speed so both finish together.",
+      "id": "one",
+      "title": "One stick stands wrong",
       "at": 0,
+      "until": 37,
+      "set": { "n": 8, "order": 0 },
       "show": [],
-      "set": {
-        "n": 8
-      }
+      "say": "Only the shortest stick is out of place. Insertion sort meets it, carries it home and is done after {allI:1} steps. Bubble sort moves it one place, walks back to the start, and looks at everything again: {allB:1} steps."
     },
     {
-      "id": "sweep",
-      "title": "Bubble sort scans to the right",
-      "say": "Watch the upper row. A pass compares neighbours from left to right. When the smallest value moves left, the scan has already passed its next neighbour.",
+      "id": "flip",
+      "title": "The whole row upside down",
       "at": 0,
-      "show": [],
-      "set": {
-        "n": 8
-      },
-      "until": 4
-    },
-    {
-      "id": "count",
-      "title": "The same swaps can take different work",
-      "say": "Both rows move the smallest value left. Insertion sort follows that value back through the row. Bubble sort starts each pass at the left. Bubble sort makes {sweeps:1} comparisons. Insertion sort makes {inserts:1}.",
-      "at": 4,
-      "show": [
-        "work"
-      ],
-      "set": {
-        "n": 8
-      },
-      "until": 12,
+      "until": 58,
+      "set": { "n": 8, "order": 1 },
       "ask": {
-        "question": "Both rows need the same number of swaps. What about comparisons?",
+        "question": "Now the row is completely upside down, the worst there is. Insertion sort won clearly before. What happens now?",
         "options": [
+          { "text": "Insertion sort wins by even more", "reply": "It wins by looking less often. Here every look leads to a swap, for both." },
           {
-            "text": "The counts must match",
-            "reply": "A comparison can leave both values in place. Bubble sort repeats many such checks."
+            "text": "Both finish at the same step",
+            "right": true,
+            "reply": "Every pair stands wrong. Both must look at each pair once and swap it once."
           },
-          {
-            "text": "Insertion sort needs fewer",
-            "reply": "Insertion sort checks the ordered prefix once and then follows the smallest value left.",
-            "right": true
-          }
+          { "text": "Bubble sort wins", "reply": "Both swap neighbours only, so it cannot do with fewer swaps." }
         ]
-      }
+      },
+      "show": [ "wrong" ],
+      "say": "A dead heat, {allB:1} steps each. Each of the {wrong:1} pairs stands the wrong way round, and one swap of neighbours can put right only one pair. No method that swaps neighbours gets around that."
     },
     {
-      "id": "size",
-      "title": "Longer rows widen the gap",
-      "say": "Move the slider. Every extra value lengthens the first pass of bubble sort. Insertion sort needs just a check of the longer prefix and an extra move past the smallest value.",
-      "at": 12,
-      "show": [
-        "work",
-        "n"
-      ],
-      "set": {
-        "n": 12
-      }
+      "id": "try",
+      "title": "Mix the row",
+      "at": 0,
+      "until": 68,
+      "set": { "n": 10, "order": 2 },
+      "show": [ "order", "n", "work" ],
+      "say": "The blue parts are always equal, because the swaps are. Only the grey looks differ. Insertion sort looks little when the row is nearly in order. So real programs use it to finish rows that are almost sorted."
     }
+  ],
+  "checks": [
+    { "about": "Both need one swap for each pair that stands wrong: bubble sort", "expr": "allB - bubble_comparisons(allB)", "equals": "wrong" },
+    { "about": "And insertion sort", "expr": "allI - insertion_comparisons(allI)", "equals": "wrong" },
+    { "about": "Bubble sort ends in order", "expr": "sum(k, 0, n - 1, abs(bubble_value(k, allB) - k - 1))", "equals": 0 },
+    { "about": "Insertion sort ends in order", "expr": "sum(k, 0, n - 1, abs(insertion_value(k, allI) - k - 1))", "equals": 0 },
+    { "about": "Upside down, each pair is looked at and swapped once", "expr": "allB", "equals": "n*(n - 1)", "with": { "order": 1 } },
+    { "about": "Insertion sort never needs more steps", "expr": "allI <= allB", "equals": 1 }
   ]
 }
