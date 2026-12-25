@@ -422,10 +422,25 @@
   [data-slot="stem-math"] [data-t="frac"] [data-stem-ref] { padding-block: 0; margin-block: 0; }
   [data-slot="stem-equations"]:not([data-numbers]) [data-slot="stem-term-num"] { display: none; }
   [data-slot="stem-equations"][data-numbers] [data-slot="stem-equation"] > [data-slot="stem-tex"] { line-height: 1.5; }
+  /* Align all term numbers on one horizontal line below the tallest term in the equation */
+  [data-slot="stem-equations"][data-numbers] [data-slot="stem-math"]:has([data-has-val]) {
+    --term-num-h: 2.05rem;
+    display: flex; flex-wrap: wrap; align-items: stretch; row-gap: 0.45rem;
+  }
+  [data-slot="stem-equations"][data-numbers] [data-slot="stem-math"]:has([data-has-val]) > wbr { display: none; }
+  [data-slot="stem-equations"][data-numbers] [data-slot="stem-math"]:has([data-has-val]) > [data-slot="stem-math-run"] {
+    align-self: center; padding-bottom: var(--term-num-h); white-space: nowrap;
+  }
   [data-slot="stem-equations"][data-numbers] [data-stem-term][data-has-val] {
-    display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; gap: 0.18rem;
-    padding: 0.08em 0.25em 0.26em; margin: 0.12em 0.08em 0.42em; border-bottom: 0;
+    display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem;
+    padding: 0.1em 0.28em 0.28em; margin: 0 0.1em; border-bottom: 0;
     box-shadow: inset 0 -1px 0 var(--stem-line);
+  }
+  [data-slot="stem-equations"][data-numbers] [data-stem-term][data-has-val] > [data-slot="stem-term-tex"] {
+    flex: 1 0 auto; display: inline-flex; align-items: center;
+  }
+  [data-slot="stem-equations"][data-numbers] [data-stem-term][data-has-val] > [data-slot="stem-term-num"] {
+    margin-top: auto; min-height: calc(var(--term-num-h) - 0.35rem); justify-content: flex-end;
   }
   [data-slot="stem-equations"][data-numbers] [data-stem-term][data-has-val][data-linked="on"] {
     box-shadow: inset 0 -2px 0 var(--stem-text), 0 0 0 1px var(--stem-line);

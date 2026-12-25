@@ -204,7 +204,17 @@
   },
   "maps": { "glow": [ "#3a2c08", "#ffc93c" ] },
   "readouts": [ "d", "sharp", "blur", "big", "light" ],
-  "equations": { "lens": { "tex": "\\frac{1}{\\sym{s}} + \\frac{1}{\\sym{sharp}} = \\frac{1}{\\sym{f}}", "about": "Where all the pictures fall together." } },
+  "equations": {
+    "lens": {
+      "tex": "\\term{obj}{\\frac{1}{\\sym{s}}} + \\term{img}{\\frac{1}{\\sym{sharp}}} = \\frac{1}{\\sym{f}}",
+      "sum": "1/f",
+      "terms": {
+        "obj": { "expr": "1/s", "label": "From object", "unit": "1/cm", "nodes": ["letter", "raysTop", "raysFoot"] },
+        "img": { "expr": "1/sharp", "label": "To sharp image", "unit": "1/cm", "nodes": ["screen", "frontS"] }
+      },
+      "about": "Where all the pictures fall together."
+    }
+  },
   "story": [
     {
       "id": "focus",

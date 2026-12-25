@@ -1274,7 +1274,12 @@
   ],
   "equations": {
     "balance": {
-      "tex": "\\sym{Qout} = \\sym{Qin} + \\sym{W}",
+      "tex": "\\sym{Qout} = \\term{cold}{\\sym{Qin}} + \\term{work}{\\sym{W}}",
+      "sum": "Qout",
+      "terms": {
+        "cold": { "expr": "Qin", "label": "From the food", "unit": "kW", "nodes": ["arrowIn", "evapTube", "lblIn"], "series": ["temps.TboxC"] },
+        "work": { "expr": "W", "label": "Motor work", "unit": "kW", "nodes": ["arrowWork", "compressor", "lblWork"] }
+      },
       "about": "The warm coil behind the fridge dumps all the heat taken from the food plus the electric work of the motor."
     }
   },

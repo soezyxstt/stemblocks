@@ -725,7 +725,14 @@
   ],
   "equations": {
     "sum": {
-      "tex": "C\\,\\dot V = I - g_{Na}m^3h(V - E_{Na}) - g_K n^4 (V - E_K) - g_L(V - E_L)",
+      "tex": "C\\,\\dot V = \\term{push}{I} \\term{na}{- g_{Na}m^3h(V - E_{Na})} \\term{k}{- g_K n^4 (V - E_K)} \\term{leak}{- g_L(V - E_L)}",
+      "sum": "push(I, twice) - iNa(V, m, h) - iK(V, n) - iL(V)",
+      "terms": {
+        "push": { "expr": "push(I, twice)", "label": "Input push", "unit": "uA/cm^2", "nodes": ["kick"] },
+        "na": { "expr": "-iNa(V, m, h)", "label": "Sodium in", "unit": "uA/cm^2", "nodes": ["nNa", "ball"], "series": ["gates.condNa"] },
+        "k": { "expr": "-iK(V, n)", "label": "Potassium out", "unit": "uA/cm^2", "nodes": ["nK"], "series": ["gates.condK"] },
+        "leak": { "expr": "-iL(V)", "label": "Steady leak", "unit": "uA/cm^2", "nodes": ["skin"] }
+      },
       "about": "What the push brings and what the ions carry away changes the voltage of the skin."
     }
   },

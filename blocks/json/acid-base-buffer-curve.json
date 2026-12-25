@@ -213,7 +213,12 @@
   },
   "equations": {
     "hh": {
-      "tex": "\\text{pH} = \\text{p}K_a + \\log\\frac{[A^-]}{[HA]}",
+      "tex": "\\text{pH} = \\term{base}{\\text{p}K_a} + \\term{ratio}{\\log\\frac{[A^-]}{[HA]}}",
+      "sum": "pB",
+      "terms": {
+        "base": { "expr": "pKa", "label": "Buffer midpoint" },
+        "ratio": { "expr": "log10(base/acid)", "label": "Partner ratio", "nodes": ["ha", "am"], "series": ["curve.pB"] }
+      },
       "about": "The pH depends on the ratio of the two partners. A ratio changes slowly while there is plenty of both."
     }
   },

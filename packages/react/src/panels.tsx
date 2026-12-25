@@ -358,7 +358,7 @@ function Round({ round }: { round: NonNullable<Chart["round"]> }) {
 function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
-  const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length);
+  const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale);
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;
@@ -439,7 +439,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
           </g>
         ))}
         {pale && plot.y.map((s, i) => !s.band && s.as !== "boxes" && !(shut && (roams(plot, i) || s.as !== "line")) && !alike(c.curves, pale.curves, i) && (
-          <g key={`p${i}`} data-pinned="" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
+          <g key={`p${i}`} data-pinned="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
         ))}
         {plot.y.map((s, i) => <g key={i} data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
@@ -449,7 +449,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
             <text x={q.tx} y={q.ty} textAnchor={q.anchor}>{q.s}</text>
           </g>
         ))}
-        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
+        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
           {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}

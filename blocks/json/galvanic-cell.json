@@ -239,7 +239,12 @@
       "about": "At the copper plate: a copper ion takes two electrons and becomes metal."
     },
     "nernst": {
-      "tex": "\\sym{E} = \\sym{ECu} - \\sym{EZn} - \\frac{\\sym{Rg}\\sym{T}}{2\\sym{F}}\\ln\\frac{[\\mathrm{Zn^{2+}}]}{[\\mathrm{Cu^{2+}}]}",
+      "tex": "\\sym{E} = \\term{base}{\\sym{ECu} - \\sym{EZn}} \\term{shift}{- \\frac{\\sym{Rg}\\sym{T}}{2\\sym{F}}\\ln\\frac{[\\mathrm{Zn}^{2+}]}{[\\mathrm{Cu}^{2+}]}}",
+      "sum": "E",
+      "terms": {
+        "base": { "expr": "ECu - EZn", "label": "Fresh cell voltage", "unit": "V", "nodes": [] },
+        "shift": { "expr": "-Rg*T/(2*F)*ln((1 + used)/(1 - used))", "label": "Drop from ion balance", "unit": "V", "nodes": [], "series": ["current.I"] }
+      },
       "about": "The voltage falls a little while copper ions are used up."
     }
   },

@@ -275,7 +275,12 @@
   "readouts": [ "s1", "tm", "tb" ],
   "equations": {
     "circle": {
-      "tex": "\\sigma_1 = \\frac{\\sigma}{2} + \\sqrt{\\left(\\frac{\\sigma}{2}\\right)^2 + \\tau^2}",
+      "tex": "\\sigma_1 = \\term{mean}{\\frac{\\sigma}{2}} + \\term{radius}{\\sqrt{\\left(\\frac{\\sigma}{2}\\right)^2 + \\tau^2}}",
+      "sum": "s1",
+      "terms": {
+        "mean": { "expr": "C*strength", "label": "Half the pull", "unit": "MPa", "nodes": ["pullR", "pullL"] },
+        "radius": { "expr": "R*strength", "label": "Radius (shear)", "unit": "MPa", "nodes": ["spoke", "twistR", "twistL"] }
+      },
       "about": "The right end of the circle: half the pull along the stick, plus the radius."
     }
   },

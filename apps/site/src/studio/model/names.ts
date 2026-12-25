@@ -89,15 +89,16 @@ const wording = (next: (n: string) => string | undefined, link: (id: string) => 
     const [body, tail] = slotOf(value);
     return `{${renameIn(body, next, bound)}${tail}}`;
   };
-  // In maths the braces that belong to a command are not a value
-  return s.replace(new RegExp(MATHS, "g"), (_, tex: string) => `$${liveIn(tex, live)}$`).replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
+  // In maths the braces that belong to a command (or \term{id}{body}) are not a live {value} slot
+  return s.replace(new RegExp(MATHS, "g"), (_, tex: string) => `$${liveIn(tex, live)}$`).replace(/\\term\{[^{}]*\}(?:\{[^{}]*\})?|\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
     if (value !== undefined) {
       // Maths is done already
       if ((all!.slice(0, at).match(/(?<!\\)\$/g)?.length ?? 0) % 2) return m;
       return live(value);
     }
     if (sym !== undefined) return next(sym) !== undefined ? `\\sym{${next(sym)}}` : m;
-    return ref !== undefined && next(ref) !== undefined && link(ref) ? `](${next(ref)})` : m;
+    if (ref !== undefined) return next(ref) !== undefined && link(ref) ? `](${next(ref)})` : m;
+    return m;
   });
 };
 /** Does something to the nodes of the document and to those inside its own parts. */

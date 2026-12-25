@@ -7,7 +7,7 @@ import { Rich, symbolOf } from "./words.tsx";
 
 /** Keeps one document-level tap-elsewhere listener per Stem while a link is pinned. */
 const dismissers = new WeakMap<Stem, { count: number; stop: () => void }>();
-const KEEP_PIN = '[data-stem-term], [data-stem-ref], [data-slot="stem-plot-key"], [data-slot="stem-scene"], [data-slot="stem-legend"] > div, [data-slot="stem-player"], [data-slot="stem-controls"], [data-kind="numbers"]';
+const KEEP_PIN = '[data-stem-term], [data-stem-ref], [data-slot="stem-plot-key"], [data-slot="stem-scene"], [data-slot="stem-legend"] > div, [data-slot="stem-player"], [data-slot="stem-controls"], [data-kind="numbers"], [data-kind="pin"]';
 
 function usePinDismiss(stem: Stem): void {
   useEffect(() => {
@@ -394,7 +394,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
  * Wires bidirectional highlight sync and hover/tap/focus events on a single PlotView,
  * updating DOM attributes directly without re-rendering React or re-sampling curves.
  */
-export function usePlotLinks(stem: Stem, plotId: string, seriesCount: number) {
+export function usePlotLinks(stem: Stem, plotId: string, seriesCount: number, hasPale = false) {
   const root = useRef<HTMLDivElement>(null);
   usePinDismiss(stem);
 
@@ -427,7 +427,7 @@ export function usePlotLinks(stem: Stem, plotId: string, seriesCount: number) {
     const off = stem.onLink(sync);
     sync();
     return off;
-  }, [stem, sync]);
+  }, [stem, sync, hasPale]);
 
   const keyProps = (i: number) => {
     const id = seriesKey(plotId, i);

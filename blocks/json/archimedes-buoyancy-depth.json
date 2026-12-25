@@ -246,7 +246,12 @@
   "readouts": [ "Fb", "W", "T", "subPct", { "expr": "pDiff/1000", "label": "Pressure difference", "unit": "kPa" } ],
   "equations": {
     "press": {
-      "tex": "\\sym{Fb} = (p_{\\text{bot}} - p_{\\text{top}})A = \\sym{rhoF}\\,g\\,(y_{\\text{bot}} - y_{\\text{top}})A",
+      "tex": "\\sym{Fb} = \\term{bot}{p_{\\text{bot}} A} \\term{top}{- p_{\\text{top}} A} = \\sym{rhoF}\\,g\\,(y_{\\text{bot}} - y_{\\text{top}})A",
+      "sum": "Fb",
+      "terms": {
+        "bot": { "expr": "pBot*A", "label": "Push from below", "unit": "N", "nodes": ["pBotArrows"] },
+        "top": { "expr": "-pTop*A", "label": "Push from above", "unit": "N", "nodes": ["pTopArrows"] }
+      },
       "about": "Upward bottom pressure minus downward top pressure leaves only the height difference across the block."
     },
     "arch": {

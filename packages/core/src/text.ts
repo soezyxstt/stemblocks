@@ -356,6 +356,7 @@ const leadingOp = (x: Tex): boolean => {
  */
 export function math(src: string, symTex?: (n: string) => string | undefined, opts?: MathOptions): string {
   const inter = !!opts?.interactive;
+  const wrapRuns = inter && !!opts?.numbers?.size;
   const row = (c: readonly Tex[], top: boolean, inTerm: boolean, afterExpr = false): string => {
     const tall = c.map(() => false);
     const open: number[] = [];
@@ -367,19 +368,35 @@ export function math(src: string, symTex?: (n: string) => string | undefined, op
         if (c.slice(from, i).some((q) => q.t === "frac" || (q.t === "script" && q.a.t === "o" && "∫∬∮∑∏".includes(q.a.v)))) tall[from] = tall[i] = true;
       }
     });
-    return c.map((x, i) => {
-      if (tall[i]) return go(x, false, true, inTerm);
+    const parts = c.map((x, i) => {
+      if (tall[i]) return { term: false, html: go(x, false, true, inTerm) };
       if (x.t === "term") {
         const before = c[i - 1];
         const after = !!before && (before.t !== "o" || /^[)\]|]$/.test(before.v)) && before.t !== "gap";
         const lead = after && leadingOp(x.a);
-        return `${top && lead ? "<wbr>" : ""}${termHtml(x, top, lead)}`;
+        return { term: true, html: `${top && lead ? "<wbr>" : ""}${termHtml(x, top, lead)}` };
       }
-      if (x.t !== "o") return go(x, top, false, inTerm);
+      if (x.t !== "o") return { term: false, html: go(x, top, false, inTerm) };
       const kind = i === 0 && afterExpr && BINARY.test(x.v) ? "b" : joint(c, i);
-      if (kind) return `${top && i ? "<wbr>" : ""}<b data-o="${kind}">${esc(drawn(x.v))}</b>`;
-      return go(x, false, false, inTerm);
-    }).join("");
+      if (kind) return { term: false, html: `${top && i ? "<wbr>" : ""}<b data-o="${kind}">${esc(drawn(x.v))}</b>` };
+      return { term: false, html: go(x, false, false, inTerm) };
+    });
+    if (!top || !wrapRuns || !parts.some((p) => p.term)) return parts.map((p) => p.html).join("");
+    let out = "";
+    let run = "";
+    const flush = () => {
+      if (!run) return;
+      out += `<span data-slot="stem-math-run">${run}</span>`;
+      run = "";
+    };
+    for (const p of parts) {
+      if (p.term) {
+        flush();
+        out += p.html;
+      } else run += p.html;
+    }
+    flush();
+    return out;
   };
   const termHtml = (x: Tex & { t: "term" }, top: boolean, afterExpr: boolean): string => {
     const inner = x.a.t === "row" ? row(x.a.c, false, true, afterExpr) : afterExpr && x.a.t === "o" && BINARY.test(x.a.v) ? `<b data-o="b">${esc(drawn(x.a.v))}</b>` : go(x.a, false, false, true);
