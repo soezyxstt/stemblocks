@@ -23,8 +23,8 @@
       "label": "Time of one turn",
       "tex": "T",
       "value": 12,
-      "min": 6,
-      "max": 24,
+      "min": 4,
+      "max": 12,
       "step": 1,
       "unit": "min"
     },
@@ -643,7 +643,7 @@
       "id": "own",
       "title": "Build higher, or turn faster",
       "at": 0,
-      "until": 24,
+      "until": 12,
       "set": {
         "roof": 19,
         "T": 12,
