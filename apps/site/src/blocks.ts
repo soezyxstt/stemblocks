@@ -80,7 +80,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   rectifier: { say: "Take a smaller capacitor and compare the lamp voltage between two bursts.", patch: { params: { C: { value: 0.2 } } } },
   "slider-crank": { say: "Give the engine a longer rod and compare the piston motion at top and bottom.", patch: { params: { l: { value: 0.22 } } } },
   "wave-orbits": { say: "Make the wavelength 12 m and compare the orbit shape near the seabed with shorter waves.", patch: { params: { L: { value: 12 } } } },
-  "water-polarity": { say: "Open the H-O-H bond angle to 180 degrees and watch the net dipole drop to zero.", patch: { params: { theta: { value: 180 } } } },
+  "water-polarity": { say: "Straighten the water molecules and see whether they still follow the plates.", patch: { params: { angle: { value: 180 } } } },
   "pipe-flow-probe": { say: "Open the tap only a fifth. The water stands much higher in the last tube.", patch: { params: { tap: { value: 0.2 } } } },
   "bernoulli-venturi-throat": { say: "Open the throat to the full pipe width. Compare the three water levels.", patch: { params: { ratio: { value: 1 } } } },
   "central-limit-theorem-skewed": { say: "Switch to the bimodal population and watch where the sample averages land compared to the empty gap.", patch: { params: { shape: { value: 1 } } } },

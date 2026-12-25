@@ -2,624 +2,502 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "water-polarity",
-  "title": "A water molecule is polar because it is bent",
-  "about": "A water molecule whose H-O-H bond angle can be bent from 90 degrees to 180 degrees. Oxygen pulls shared electrons from both hydrogens, so each O-H bond has a dipole. The bent shape stops those two pulls from cancelling, so the whole molecule has a negative and a positive side. The arrows run from plus to minus, as chemists draw them. Physicists draw them the other way.",
-  "topics": [
-    "chemistry",
-    "molecular polarity",
-    "dipole moment",
-    "hydrogen bonding"
-  ],
+  "title": "A bent molecule follows the field, a straight one does not",
+  "about": "Water and carbon dioxide between charged plates. Both have positive and negative atoms. In bent water the charges sit on different sides, so the field turns it. In straight carbon dioxide the pushes cancel. The plates change sign, and water turns again and again and gets hot. Molecules turn in the plane of the picture. Bumps from neighbours are a drag and a small random push, and the weak charges that the field itself makes in the molecules are left out.",
+  "topics": [ "chemistry", "molecular polarity", "dipole moment", "hydrogen bonding" ],
+  "time": { "duration": 6, "rate": 0.6, "unit": "ps" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.9, "phone": 0.9 },
   "params": {
-    "theta": {
-      "label": "H-O-H bond angle",
-      "tex": "\\theta",
+    "angle": {
       "value": 104.5,
-      "min": 90,
+      "min": 104.5,
       "max": 180,
       "step": 0.5,
       "unit": "deg",
-      "about": "Angle between the two O-H bonds. Real water sits at 104.5 degrees; 180 degrees makes it straight like carbon dioxide."
+      "label": "Bond angle of water",
+      "about": "104.5° is real water. 180° would be straight."
     },
-    "qFrac": {
-      "label": "Partial charge on H (in e)",
-      "tex": "\\delta",
-      "value": 0.328,
-      "min": 0.1,
-      "max": 0.55,
-      "step": 0.01,
-      "unit": "1",
-      "about": "Share of one elementary charge pulled away from each hydrogen atom towards oxygen."
-    },
-    "L": {
-      "value": 9.58e-11,
+    "E0": { "value": 1, "min": 0.25, "max": 2, "step": 0.25, "unit": "V/nm", "label": "Field between the plates", "tex": "E" },
+    "flip": { "value": 1, "hidden": true, "options": [ { "value": 0, "label": "Steady" }, { "value": 1, "label": "Changing" } ], "label": "Plates" },
+    "arrows": { "value": 0, "hidden": true },
+    "beat": { "value": 1.5, "unit": "ps", "hidden": true, "label": "Time between two changes" },
+    "bond": { "value": 0.09572, "unit": "nm", "hidden": true, "label": "O-H bond" },
+    "bondC": { "value": 0.1163, "unit": "nm", "hidden": true, "label": "C=O bond" },
+    "qH": {
+      "value": 0.3286,
+      "unit": "eV/V",
       "hidden": true,
-      "unit": "m",
-      "about": "O-H bond length, 95.8 pm"
+      "label": "Charge of each hydrogen",
+      "about": "In elementary charges. Chosen so that real water has its measured dipole moment of 1.85 D."
     },
-    "eCharge": {
-      "value": 1.602176634e-19,
-      "hidden": true,
-      "unit": "C"
-    },
-    "debye": {
-      "value": 3.33564e-30,
-      "hidden": true,
-      "unit": "C*m"
-    },
-    "showNet": {
-      "value": 1,
-      "hidden": true,
-      "unit": "1"
-    },
-    "showShells": {
-      "value": 0,
-      "hidden": true,
-      "unit": "1"
-    },
-    "showCO2": {
-      "value": 0,
-      "hidden": true,
-      "unit": "1"
-    },
-    "showGuest": {
-      "value": 0,
-      "hidden": true,
-      "unit": "1"
-    },
-    "dOO": {
-      "value": 2.95e-10,
-      "hidden": true,
-      "unit": "m",
-      "about": "Distance between the two oxygens of a hydrogen bond, 295 pm"
-    },
-    "guestHalf": {
-      "value": 0.911935,
-      "hidden": true,
-      "unit": "rad",
-      "about": "Half the bond angle of the neighbour, 52.25 degrees"
-    },
-    "kC": {
-      "value": 8987551792.3,
-      "hidden": true,
-      "unit": "N*m^2/C^2",
-      "about": "Coulomb constant"
-    },
-    "NA": {
-      "value": 6.02214076e+23,
-      "hidden": true,
-      "unit": "1/mol",
-      "about": "Avogadro constant"
-    },
-    "qCO2": {
-      "value": 0.35,
-      "hidden": true,
-      "unit": "1",
-      "about": "Charge on each oxygen of CO2 in e, from the TraPPE model"
-    },
-    "LCO2": {
-      "value": 1.16e-10,
-      "hidden": true,
-      "unit": "m",
-      "about": "C=O bond length, 116 pm"
+    "qC": { "value": 0.7, "unit": "eV/V", "hidden": true, "label": "Charge of the carbon" },
+    "mH": { "value": 0.010447, "unit": "eV ps^2/nm^2", "hidden": true, "label": "Mass of hydrogen", "about": "1.008 u" },
+    "mO": { "value": 0.165816, "unit": "eV ps^2/nm^2", "hidden": true, "label": "Mass of oxygen", "about": "15.999 u" },
+    "slow": { "value": 9, "unit": "1/ps", "hidden": true, "label": "Drag of the neighbours" },
+    "jolt": { "value": 14, "unit": "1/ps^2", "hidden": true, "label": "Random push of the neighbours" },
+    "nm": { "value": 1, "unit": "nm", "hidden": true },
+    "ps": { "value": 1, "unit": "ps", "hidden": true },
+    "pushUnit": { "value": 0.5, "unit": "eV/nm", "hidden": true },
+    "meV": { "value": 0.001, "unit": "eV", "hidden": true },
+    "dUnit": { "value": 1, "unit": "eV nm/V", "hidden": true }
+  },
+  "lists": { "spotX": { "count": 4, "expr": "i % 2 < 1 ? -1.75 : 1.75" }, "spotY": { "count": 4, "expr": "i < 2 ? 1.65 + 0.1*i : -1.95 + 0.1*i" } },
+  "fns": {
+    "shake": {
+      "args": [ "i", "k" ],
+      "expr": "jolt*(sin((7 + 5*rand(i, k))*t/ps + 9*rand(i, k + 3)) + sin((13 + 9*rand(i, k + 1))*t/ps + 9*rand(i, k + 4)))",
+      "about": "Bumps of the neighbours, as a sum of waves."
     }
+  },
+  "states": {
+    "aW": { "count": 4, "init": "0.5 + 1.62*i", "rate": "wW[i]", "unit": "1", "label": "Direction of each water molecule" },
+    "wW": { "count": 4, "init": "0/ps", "rate": "dip*E*cos(aW[i])/IW - slow*wW[i] + shake(i, 1)", "unit": "1/ps" },
+    "aC": { "count": 4, "init": "0.3 + 0.8*i", "rate": "wC[i]", "unit": "1", "label": "Direction of each carbon dioxide molecule" },
+    "wC": { "count": 4, "init": "0/ps", "rate": "dipC*E*cos(aC[i])/IC - slow*wC[i] + shake(i, 21)", "unit": "1/ps" },
+    "heatW": { "init": "0*meV", "rate": "sum(i, 0, 3, dip*E*cos(aW[i])*wW[i])/4", "unit": "eV", "label": "Energy taken by a water molecule" },
+    "kick": {
+      "init": "0*meV",
+      "rate": "sum(i, 0, 3, IW*(shake(i, 1) - slow*wW[i])*wW[i])/4",
+      "unit": "eV",
+      "label": "Given by the neighbours, less what drag takes"
+    },
+    "heatC": { "init": "0*meV", "rate": "sum(i, 0, 3, dipC*E*cos(aC[i])*wC[i])/4", "unit": "eV" }
   },
   "vars": {
-    "rad": {
-      "expr": "theta * pi / 180",
-      "unit": "rad"
+    "half": "angle*pi/360",
+    "E": {
+      "expr": "-E0*clamp(8*sin(pi*(t + 0.0*ps)/beat)*(flip > 0.5 ? 1 : 0) + (flip > 0.5 ? 0 : 8*t/ps), -1, 1)",
+      "unit": "V/nm",
+      "label": "Field upwards"
     },
-    "pBond": {
-      "label": "One O-H bond dipole",
-      "tex": "p_{\\text{OH}}",
-      "expr": "qFrac * eCharge * L",
-      "unit": "C*m",
-      "about": "Strength of the charge separation along one O-H bond"
-    },
-    "pBondD": {
-      "label": "One O-H bond dipole (D)",
-      "tex": "p_{\\text{OH}}",
-      "expr": "pBond / debye",
-      "unit": "1"
-    },
-    "px1": {
-      "expr": "pBondD * sin(rad / 2)",
-      "unit": "1"
-    },
-    "px2": {
-      "expr": "-pBondD * sin(rad / 2)",
-      "unit": "1"
-    },
-    "py1": {
-      "expr": "pBondD * cos(rad / 2)",
-      "unit": "1"
-    },
-    "pNet": {
-      "label": "Net dipole moment",
-      "tex": "p_{\\text{net}}",
-      "expr": "2 * pBond * cos(rad / 2)",
-      "unit": "C*m",
-      "about": "Vector sum of the two O-H bond dipoles"
-    },
-    "pNetD": {
-      "label": "Net dipole (Debye)",
-      "tex": "p_{\\text{net}}",
-      "expr": "pNet / debye",
-      "unit": "1",
-      "about": "Net dipole moment measured in Debye (water is 1.85 D)"
-    },
-    "gx": {
-      "expr": "dOO + L*cos(guestHalf)",
-      "unit": "m",
-      "about": "Hydrogens of the neighbour, along the hydrogen bond"
-    },
-    "gy": {
-      "expr": "L*sin(guestHalf)",
-      "unit": "m",
-      "about": "Hydrogens of the neighbour, across it"
-    },
-    "hx": {
-      "expr": "L*cos(rad)",
-      "unit": "m",
-      "about": "The other hydrogen of the first molecule, along the hydrogen bond"
-    },
-    "hy": {
-      "expr": "L*sin(rad)",
-      "unit": "m"
-    },
-    "pairSum": {
-      "expr": "4/dOO - 4/hypot(gx, gy) - 2/(dOO - L) + 2/hypot(gx - L, gy) - 2/hypot(dOO - hx, hy) + 1/hypot(gx - hx, gy - hy) + 1/hypot(gx - hx, gy + hy)",
-      "unit": "1/m",
-      "about": "All nine pairs of charges, one from each molecule: product of the charges over the distance"
-    },
-    "bondE": {
-      "label": "Pull between the two molecules",
-      "tex": "E",
-      "expr": "-kC*(qFrac*eCharge)^2*pairSum*NA/1000",
-      "unit": "kJ/mol",
-      "about": "Energy to take the two molecules apart, counting only the partial charges at the atoms"
-    },
-    "pCO": {
-      "label": "One C=O bond dipole (D)",
-      "expr": "qCO2*eCharge*LCO2/debye",
-      "unit": "1"
-    }
-  },
-  "fns": {
-    "netAt": {
-      "args": [
-        "a"
-      ],
-      "expr": "2 * pBondD * cos(a * pi / 360)"
-    }
-  },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "yaw": -20,
-    "pitch": 14
+    "comO": { "expr": "2*mH*bond*cos(half)/(2*mH + mO)", "unit": "nm" },
+    "dip": { "expr": "2*qH*(bond*cos(half) - comO) + 2*qH*comO", "unit": "eV nm/V", "label": "Dipole moment of water" },
+    "dipC": { "expr": "-qC/2*bondC + qC/2*bondC", "unit": "eV nm/V", "label": "Dipole moment of carbon dioxide" },
+    "IW": { "expr": "mO*comO^2 + 2*mH*((bond*cos(half) - comO)^2 + (bond*sin(half))^2)", "unit": "eV ps^2" },
+    "IC": { "expr": "2*mO*bondC^2", "unit": "eV ps^2" },
+    "order": { "expr": "sum(i, 0, 3, sin(aW[i]))/4*sign(E/E0)", "label": "How well water points along the field" },
+    "gotW": { "expr": "abs(heatW) < 0.001*meV ? 0 : heatW/meV", "label": "Water" },
+    "gotC": { "expr": "abs(heatC) < 0.001*meV ? 0 : heatC/meV", "label": "Carbon dioxide" }
   },
   "nodes": {
-    "water": {
-      "type": "molecule",
-      "formula": "H2O",
-      "angle": "rad",
-      "charges": true,
-      "about": "Water molecule. Oxygen pulls shared electrons closer than hydrogen, leaving oxygen partly negative and both hydrogens partly positive."
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.6 },
+    "gW": { "type": "group", "in": "both" },
+    "gC": { "type": "group", "in": "both" },
+    "upW": {
+      "type": "box",
+      "in": "gW",
+      "at": [ 0, 3.75, 0 ],
+      "size": [ 7, 0.3, 0.4 ],
+      "color": "-E/E0",
+      "map": "plate",
+      "range": [ -1, 1 ],
+      "about": "Upper plate. Red is positive, blue is negative. It changes sides again and again."
     },
-    "bend": {
-      "type": "angle",
-      "at": "water.O",
-      "from": "-pi/2 - rad/2",
-      "to": "-pi/2 + rad/2",
-      "r": 0.52,
-      "tone": "muted",
-      "about": "Angle between the two O-H bonds."
+    "lowW": {
+      "type": "box",
+      "in": "gW",
+      "at": [ 0, -3.75, 0 ],
+      "size": [ 7, 0.3, 0.4 ],
+      "color": "E/E0",
+      "map": "plate",
+      "range": [ -1, 1 ],
+      "about": "Lower plate, with the opposite charge."
     },
-    "bendVal": {
-      "type": "label",
-      "at": [
-        0,
-        -0.76,
-        0.05
-      ],
-      "text": "{theta:3}",
-      "tone": "muted",
-      "side": "center",
-      "about": "Current H-O-H bond angle."
+    "nameW": { "type": "label", "in": "gW", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Water" },
+    "upC": {
+      "type": "box",
+      "in": "gC",
+      "at": [ 0, 3.75, 0 ],
+      "size": [ 7, 0.3, 0.4 ],
+      "color": "-E/E0",
+      "map": "plate",
+      "range": [ -1, 1 ],
+      "about": "Upper plate. Red is positive, blue is negative. It changes sides again and again."
     },
-    "dip1": {
-      "type": "arrow",
-      "at": [
-        "-0.96*sin(rad/2) - 0.34*cos(rad/2)",
-        "-0.96*cos(rad/2) + 0.34*sin(rad/2)",
-        0
-      ],
-      "vec": [
-        "px1",
-        "py1",
-        0
-      ],
-      "len": 0.44,
-      "r": 0.036,
-      "tone": "field",
-      "about": "Dipole along the left O-H bond, pointing from the positive hydrogen towards the negative oxygen."
+    "lowC": {
+      "type": "box",
+      "in": "gC",
+      "at": [ 0, -3.75, 0 ],
+      "size": [ 7, 0.3, 0.4 ],
+      "color": "E/E0",
+      "map": "plate",
+      "range": [ -1, 1 ],
+      "about": "Lower plate, with the opposite charge."
     },
-    "dip2": {
-      "type": "arrow",
-      "at": [
-        "0.96*sin(rad/2) + 0.34*cos(rad/2)",
-        "-0.96*cos(rad/2) + 0.34*sin(rad/2)",
-        0
-      ],
-      "vec": [
-        "px2",
-        "py1",
-        0
-      ],
-      "len": 0.44,
-      "r": 0.036,
-      "tone": "field",
-      "about": "Dipole along the right O-H bond, pointing from the positive hydrogen towards the negative oxygen."
-    },
-    "net": {
-      "type": "arrow",
-      "at": [
-        0,
-        0.88,
-        0
-      ],
-      "vec": [
-        0,
-        "pNetD",
-        0
-      ],
-      "len": 0.44,
-      "r": 0.052,
-      "tone": "accent",
-      "show": "showNet * (pNetD > 0.03 ? 1 : 0)",
-      "label": "Net {pNetD:3} D",
-      "about": "Net dipole moment of the whole molecule. Its sideways parts cancel, while its upward parts add."
-    },
-    "oshells": {
-      "type": "shells",
-      "element": "O",
-      "at": [
-        -2.95,
-        0,
-        0
-      ],
+    "nameC": { "type": "label", "in": "gC", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Carbon dioxide" },
+    "atW0": {
+      "type": "sphere",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0.1 ],
       "r": 0.4,
-      "step": 0.3,
-      "show": "showShells",
-      "label": "Oxygen (2, 6)",
-      "about": "Oxygen has 6 outer electrons: 2 pair with hydrogen and 4 stay as two lone pairs that push the bonds together."
+      "color": 0,
+      "map": "sign",
+      "range": [ 0, 1 ],
+      "about": "Oxygen. It holds more than its share of the electrons, so it is negative."
     },
-    "co2": {
-      "type": "molecule",
-      "formula": "CO2",
-      "at": [
-        3.15,
-        -0.15,
-        0
-      ],
-      "charges": true,
-      "show": "showCO2",
-      "label": "CO₂ (180°)",
-      "about": "Carbon dioxide has two polar C=O bonds, yet its straight shape makes their dipoles cancel."
+    "sgW0": {
+      "type": "box",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0.7 ],
+      "size": [ 0.32, 0.07, 0.02 ],
+      "round": 0.01,
+      "material": "white",
+      "legend": "none"
     },
-    "co2L": {
+    "fW0": {
       "type": "arrow",
-      "at": [
-        3.05,
-        0.44,
-        0
-      ],
-      "vec": [
-        "-pCO",
-        0,
-        0
-      ],
-      "len": 0.44,
-      "r": 0.036,
-      "tone": "field",
-      "show": "showCO2",
-      "about": "Left C=O bond dipole."
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0.9 ],
+      "vec": [ 0, "-2*qH*E/pushUnit", 0 ],
+      "len": 0.9,
+      "r": 0.05,
+      "tone": "force",
+      "show": "arrows",
+      "legend": "none",
+      "about": "Push of the field on this atom: its charge times the field."
     },
-    "co2R": {
-      "type": "arrow",
-      "at": [
-        3.25,
-        0.44,
-        0
-      ],
-      "vec": [
-        "pCO",
-        0,
-        0
-      ],
-      "len": 0.44,
-      "r": 0.036,
-      "tone": "field",
-      "show": "showCO2",
-      "about": "Right C=O bond dipole, equal and opposite to the left one."
-    },
-    "guest": {
-      "type": "molecule",
-      "formula": "H2O",
-      "at": [
-        "2.95*sin(rad/2)",
-        "-2.95*cos(rad/2)",
-        0
-      ],
-      "rot": [
-        0,
-        0,
-        "rad/2"
-      ],
-      "charges": true,
-      "show": "showGuest",
-      "label": "Neighbour",
-      "about": "A second water molecule whose negative oxygen faces the positive hydrogen of the first."
-    },
-    "hbond": {
-      "type": "bond",
-      "from": "water.H2",
-      "to": "guest.O",
-      "kind": "hydrogen",
-      "show": "showGuest",
-      "side": "bottom",
-      "label": "H-bond {bondE:2}",
-      "about": "Hydrogen bond between the positive hydrogen of one water molecule and the negative oxygen of its neighbour."
-    }
-  },
-  "plots": {
-    "dipole": {
-      "title": "Net dipole against bond angle",
-      "over": {
-        "a": [
-          90,
-          180
+    "bdW1": {
+      "type": "line",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "points": [
+        [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0 ],
+        [
+          "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + bond*sin(half)*-sin(aW[i]))/nm",
+          "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + bond*sin(half)*cos(aW[i]))/nm",
+          0
         ]
-      },
-      "xLabel": "Bond angle",
-      "xUnit": "deg",
-      "yLabel": "Net dipole (Debye)",
-      "yUnit": "1",
-      "now": "theta",
-      "y": [
-        {
-          "expr": "netAt(a)",
-          "label": "Net dipole",
-          "tex": "p_{\\text{net}}",
-          "tone": "accent",
-          "fill": true
-        },
-        {
-          "expr": "pBondD",
-          "label": "One O-H bond",
-          "tex": "p_{\\text{OH}}",
-          "tone": "field",
-          "dash": true,
-          "mark": false
-        }
       ],
-      "points": {
-        "water": {
-          "x": 104.5,
-          "y": "netAt(104.5)",
-          "label": "H₂O"
-        },
-        "linear": {
-          "x": 180,
-          "y": 0,
-          "label": "180°"
-        }
-      }
+      "width": 7,
+      "tone": "muted"
+    },
+    "atW1": {
+      "type": "sphere",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + bond*sin(half)*-sin(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + bond*sin(half)*cos(aW[i]))/nm",
+        0.15
+      ],
+      "r": 0.28,
+      "color": 1,
+      "map": "sign",
+      "range": [ 0, 1 ],
+      "about": "Hydrogen. It is positive."
+    },
+    "sgW1": {
+      "type": "box",
+      "in": "gW",
+      "repeat": { "i": 4, "j": 2 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + bond*sin(half)*-sin(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + bond*sin(half)*cos(aW[i]))/nm",
+        0.7
+      ],
+      "size": [ "j < 1 ? 0.28 : 0.07", "j < 1 ? 0.07 : 0.28", 0.02 ],
+      "round": 0.01,
+      "material": "white",
+      "legend": "none"
+    },
+    "fW1": {
+      "type": "arrow",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + bond*sin(half)*-sin(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + bond*sin(half)*cos(aW[i]))/nm",
+        0.9
+      ],
+      "vec": [ 0, "qH*E/pushUnit", 0 ],
+      "len": 0.9,
+      "r": 0.05,
+      "tone": "force",
+      "show": "arrows",
+      "legend": "none",
+      "about": "Push of the field on this atom: its charge times the field."
+    },
+    "bdW2": {
+      "type": "line",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "points": [
+        [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0 ],
+        [
+          "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + -bond*sin(half)*-sin(aW[i]))/nm",
+          "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + -bond*sin(half)*cos(aW[i]))/nm",
+          0
+        ]
+      ],
+      "width": 7,
+      "tone": "muted"
+    },
+    "atW2": {
+      "type": "sphere",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + -bond*sin(half)*-sin(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + -bond*sin(half)*cos(aW[i]))/nm",
+        0.15
+      ],
+      "r": 0.28,
+      "color": 1,
+      "map": "sign",
+      "range": [ 0, 1 ],
+      "about": "Hydrogen. It is positive."
+    },
+    "sgW2": {
+      "type": "box",
+      "in": "gW",
+      "repeat": { "i": 4, "j": 2 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + -bond*sin(half)*-sin(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + -bond*sin(half)*cos(aW[i]))/nm",
+        0.7
+      ],
+      "size": [ "j < 1 ? 0.28 : 0.07", "j < 1 ? 0.07 : 0.28", 0.02 ],
+      "round": 0.01,
+      "material": "white",
+      "legend": "none"
+    },
+    "fW2": {
+      "type": "arrow",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + -bond*sin(half)*-sin(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + -bond*sin(half)*cos(aW[i]))/nm",
+        0.9
+      ],
+      "vec": [ 0, "qH*E/pushUnit", 0 ],
+      "len": 0.9,
+      "r": 0.05,
+      "tone": "force",
+      "show": "arrows",
+      "legend": "none",
+      "about": "Push of the field on this atom: its charge times the field."
+    },
+    "atC0": {
+      "type": "sphere",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(0*bondC*cos(aC[i]))/nm", "spotY[i] + 11*(0*bondC*sin(aC[i]))/nm", 0.1 ],
+      "r": 0.36,
+      "color": 1,
+      "map": "sign",
+      "range": [ 0, 1 ],
+      "about": "Carbon. It is positive."
+    },
+    "sgC0": {
+      "type": "box",
+      "in": "gC",
+      "repeat": { "i": 4, "j": 2 },
+      "at": [ "spotX[i] + 11*(0*bondC*cos(aC[i]))/nm", "spotY[i] + 11*(0*bondC*sin(aC[i]))/nm", 0.7 ],
+      "size": [ "j < 1 ? 0.28 : 0.07", "j < 1 ? 0.07 : 0.28", 0.02 ],
+      "round": 0.01,
+      "material": "white",
+      "legend": "none"
+    },
+    "fC0": {
+      "type": "arrow",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(0*bondC*cos(aC[i]))/nm", "spotY[i] + 11*(0*bondC*sin(aC[i]))/nm", 0.9 ],
+      "vec": [ 0, "qC*E/pushUnit", 0 ],
+      "len": 0.9,
+      "r": 0.05,
+      "tone": "force",
+      "show": "arrows",
+      "legend": "none",
+      "about": "Push of the field on this atom: its charge times the field."
+    },
+    "bdC1": {
+      "type": "line",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "points": [
+        [ "spotX[i] + 11*(0*bondC*cos(aC[i]))/nm", "spotY[i] + 11*(0*bondC*sin(aC[i]))/nm", 0 ],
+        [ "spotX[i] + 11*(bondC*cos(aC[i]))/nm", "spotY[i] + 11*(bondC*sin(aC[i]))/nm", 0 ]
+      ],
+      "width": 7,
+      "tone": "muted"
+    },
+    "atC1": {
+      "type": "sphere",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(bondC*cos(aC[i]))/nm", "spotY[i] + 11*(bondC*sin(aC[i]))/nm", 0.15 ],
+      "r": 0.4,
+      "color": 0,
+      "map": "sign",
+      "range": [ 0, 1 ],
+      "about": "Oxygen. It is negative."
+    },
+    "sgC1": {
+      "type": "box",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(bondC*cos(aC[i]))/nm", "spotY[i] + 11*(bondC*sin(aC[i]))/nm", 0.7 ],
+      "size": [ 0.32, 0.07, 0.02 ],
+      "round": 0.01,
+      "material": "white",
+      "legend": "none"
+    },
+    "fC1": {
+      "type": "arrow",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(bondC*cos(aC[i]))/nm", "spotY[i] + 11*(bondC*sin(aC[i]))/nm", 0.9 ],
+      "vec": [ 0, "-qC/2*E/pushUnit", 0 ],
+      "len": 0.9,
+      "r": 0.05,
+      "tone": "force",
+      "show": "arrows",
+      "legend": "none",
+      "about": "Push of the field on this atom: its charge times the field."
+    },
+    "bdC2": {
+      "type": "line",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "points": [
+        [ "spotX[i] + 11*(0*bondC*cos(aC[i]))/nm", "spotY[i] + 11*(0*bondC*sin(aC[i]))/nm", 0 ],
+        [ "spotX[i] + 11*(-bondC*cos(aC[i]))/nm", "spotY[i] + 11*(-bondC*sin(aC[i]))/nm", 0 ]
+      ],
+      "width": 7,
+      "tone": "muted"
+    },
+    "atC2": {
+      "type": "sphere",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-bondC*cos(aC[i]))/nm", "spotY[i] + 11*(-bondC*sin(aC[i]))/nm", 0.15 ],
+      "r": 0.4,
+      "color": 0,
+      "map": "sign",
+      "range": [ 0, 1 ],
+      "about": "Oxygen. It is negative."
+    },
+    "sgC2": {
+      "type": "box",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-bondC*cos(aC[i]))/nm", "spotY[i] + 11*(-bondC*sin(aC[i]))/nm", 0.7 ],
+      "size": [ 0.32, 0.07, 0.02 ],
+      "round": 0.01,
+      "material": "white",
+      "legend": "none"
+    },
+    "fC2": {
+      "type": "arrow",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-bondC*cos(aC[i]))/nm", "spotY[i] + 11*(-bondC*sin(aC[i]))/nm", 0.9 ],
+      "vec": [ 0, "-qC/2*E/pushUnit", 0 ],
+      "len": 0.9,
+      "r": 0.05,
+      "tone": "force",
+      "show": "arrows",
+      "legend": "none",
+      "about": "Push of the field on this atom: its charge times the field."
     }
   },
-  "readouts": [
-    {
-      "expr": "theta",
-      "label": "Bond angle",
-      "tex": "\\theta",
-      "digits": 4
-    },
-    {
-      "expr": "pBondD",
-      "label": "One O-H bond (D)",
-      "tex": "p_{\\text{OH}}",
-      "digits": 3
-    },
-    {
-      "expr": "pNetD",
-      "label": "Net dipole (D)",
-      "tex": "p_{\\text{net}}",
-      "digits": 3
-    },
-    {
-      "expr": "bondE",
-      "label": "Pull on the neighbour",
-      "digits": 2
+  "maps": { "sign": [ "#3f78cc", "#d2502a" ], "plate": [ "#2f6fd0", "#8a9a9e", "#d2400a" ] },
+  "plots": {
+    "heat": {
+      "title": "Energy that one molecule has taken from the field",
+      "xLabel": "Time",
+      "xUnit": "ps",
+      "y": [ { "expr": "gotW", "label": "Water, in meV", "tone": "cold" }, { "expr": "gotC", "label": "Carbon dioxide, in meV", "tone": "ink" } ]
     }
-  ],
+  },
+  "readouts": [ "dip", "order", "gotW", "gotC" ],
   "equations": {
-    "sum": {
-      "tex": "p_{\\text{net}} = 2\\,p_{\\text{OH}}\\cos\\!\\left(\\frac{\\theta}{2}\\right)",
-      "about": "Vector sum of two equal bond dipoles"
+    "turn": {
+      "tex": "M = \\sym{dip}\\,E\\cos\\varphi",
+      "about": "The turning effect on a molecule: dipole moment times field. Straight carbon dioxide has a dipole moment of zero."
     }
   },
   "story": [
     {
-      "id": "bonds",
-      "title": "Each O-H bond is polar",
-      "set": {
-        "theta": 104.5,
-        "qFrac": 0.328,
-        "showNet": 0,
-        "showShells": 0,
-        "showCO2": 0,
-        "showGuest": 0
-      },
-      "say": "Oxygen pulls shared electrons more strongly than hydrogen. Each [O-H bond](dip1) carries a dipole of {pBondD:3} D from the positive hydrogen towards oxygen, leaving oxygen negative and both hydrogens positive.",
-      "show": [
-        "pBondD"
-      ]
-    },
-    {
-      "id": "shells",
-      "title": "Oxygen's shell bends the molecule",
-      "set": {
-        "theta": 104.5,
-        "qFrac": 0.328,
-        "showNet": 1,
-        "showShells": 1,
-        "showCO2": 0,
-        "showGuest": 0
-      },
-      "say": "[Oxygen's outer shell](oshells) holds 6 electrons: 2 shared in O-H bonds and 4 left as two lone pairs. Those lone pairs push the two bonds down to {theta:4}, so their upward pulls add into a [net dipole](net) of {pNetD:3} D.",
-      "show": [
-        "sum",
-        "pNetD"
-      ]
-    },
-    {
-      "id": "straighten",
-      "title": "Straightening cancels the dipole",
+      "id": "on",
+      "title": "Charge the plates",
+      "at": 0,
+      "until": 1.45,
+      "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 0 },
       "ask": {
-        "question": "Bend the two hydrogens straight out to 180 degrees. Both [O-H bonds](dip1) keep the same bond dipole of {pBondD:3} D. What happens to the net dipole of the molecule?",
-        "set": {
-          "theta": 104.5,
-          "qFrac": 0.328,
-          "showNet": 0,
-          "showShells": 0,
-          "showCO2": 0,
-          "showGuest": 0
-        },
+        "question": "Water and carbon dioxide each have positive and negative atoms. Now the plates get charged: plus above, minus below. Which molecules turn to line up?",
         "options": [
           {
-            "text": "It stays the same, because neither O-H bond changed",
-            "reply": "Each bond really does keep its own pull, so this sounds natural. But dipoles have direction: when the two bonds point opposite ways, their pulls cancel."
+            "text": "Both, because both have charged atoms",
+            "reply": "In carbon dioxide the two negative ends get equal pushes on both sides of the middle. They cancel."
           },
+          { "text": "Only water", "right": true, "reply": "Water is bent. Its negative atom sits on one side and its positive atoms on the other." },
           {
-            "text": "It doubles, because the hydrogens sit further apart",
-            "reply": "Separating the two hydrogens does not add their pulls. They sit on opposite sides of oxygen, so one pulls right while the other pulls equally left."
-          },
-          {
-            "text": "It drops to zero, because the two equal arrows point opposite ways",
-            "right": true,
-            "reply": "At 180 degrees the two bond dipoles are equal and opposite. Their sum is zero even though every bond is still polar."
+            "text": "Neither, because each molecule is neutral as a whole",
+            "reply": "Neutral means that it is not pulled away as a whole. It can still be turned."
           }
         ]
       },
-      "set": {
-        "theta": 180,
-        "qFrac": 0.328,
-        "showNet": 1,
-        "showShells": 0,
-        "showCO2": 0,
-        "showGuest": 0
-      },
-      "say": "At {theta:3}, the two [bond arrows](dip1) point opposite ways and the net dipole drops to {pNetD:3} D. Drag the angle slider on the chart to watch how the cosine law turns the angle into polarity.",
-      "show": [
-        "dipole",
-        "theta"
-      ]
+      "show": [],
+      "say": "Every water molecule now points its negative oxygen at the positive plate. Carbon dioxide only trembles from the bumps of its neighbours and lies as it lay before."
     },
     {
-      "id": "co2",
-      "title": "That is why CO₂ is nonpolar",
-      "set": {
-        "theta": 104.5,
-        "qFrac": 0.328,
-        "showNet": 1,
-        "showShells": 0,
-        "showCO2": 1,
-        "showGuest": 0
-      },
-      "say": "[Carbon dioxide](co2) has strongly polar C=O bonds, yet it has no lone pairs on carbon and stays straight at 180 degrees. Its two [bond dipoles](co2L) cancel, while bent [water](water) keeps a net dipole of {pNetD:3} D.",
-      "show": [
-        "dipole"
-      ]
+      "id": "push",
+      "title": "Two sides, or one line",
+      "at": 0.1,
+      "until": 1,
+      "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 1 },
+      "show": [ "dip", "turn" ],
+      "say": "The arrows are the pushes on the atoms. In water, plus and minus sit on opposite sides, so the pushes turn it until it stands along the field. In carbon dioxide both outer atoms are pushed the same way, at equal distances from the middle. Nothing turns it."
     },
     {
-      "id": "hbond",
-      "title": "Charged ends make hydrogen bonds",
-      "set": {
-        "theta": 104.5,
-        "qFrac": 0.328,
-        "showNet": 1,
-        "showShells": 0,
-        "showCO2": 0,
-        "showGuest": 1
-      },
-      "say": "The positive hydrogen of one molecule attracts the negative oxygen of a [neighbour](guest): a [hydrogen bond](hbond). Taking the two apart costs about {bondE:2}. Now open the angle to 180 degrees. The net dipole vanishes, but most of this pull stays. It comes from the charged ends, and they are still there.",
-      "show": [
-        "theta",
-        "pNetD",
-        "bondE"
-      ]
+      "id": "flip",
+      "title": "Change sides again and again",
+      "at": 0,
+      "until": 5.7,
+      "set": { "angle": 104.5, "E0": 1, "flip": 1, "arrows": 0 },
+      "show": [ "heat" ],
+      "say": "Each time the plates change sign, water swings around and bumps its neighbours. So it keeps taking energy: {gotW:2} meV for each molecule so far, against {gotC:1} for carbon dioxide. A microwave oven heats this way, with a far weaker and slower field."
+    },
+    {
+      "id": "bend",
+      "title": "Straighten water",
+      "at": 0,
+      "until": 5.7,
+      "set": { "angle": 180, "E0": 1, "flip": 1, "arrows": 0 },
+      "show": [ "angle", "E0", "flip", "dip", "heat" ],
+      "say": "Here water is straight, which it never is in nature. Its atoms have the same charges as before, but the field has lost its grip. Bend it back step by step and see it follow again. The shape decides."
     }
   ],
   "checks": [
     {
-      "about": "Horizontal components of the two O-H dipoles always cancel",
-      "expr": "px1 + px2",
-      "equals": 0,
-      "scale": "pBondD",
-      "tol": 0.000001
+      "about": "Real water gets its measured dipole moment, 1.85 D",
+      "expr": "dip/dUnit",
+      "equals": 0.03852,
+      "tol": 0.01,
+      "with": { "angle": 104.5 }
     },
     {
-      "about": "Net dipole equals the sum of the two vertical bond components",
-      "expr": "pNetD - 2 * py1",
-      "equals": 0,
-      "scale": "pBondD",
-      "tol": 0.000001
+      "about": "The turning effect added up atom by atom is dipole moment times field",
+      "expr": "(-2*qH*(-comO) + 2*qH*(bond*cos(half) - comO))*E*cos(aW[0])",
+      "equals": "dip*E*cos(aW[0])",
+      "scale": "10*meV",
+      "tol": 0.001
     },
+    { "about": "Water ends along the field", "expr": "order > 0.9", "equals": 1, "at": 1.4, "with": { "angle": 104.5, "E0": 1, "flip": 0 } },
+    { "about": "Carbon dioxide takes nothing", "expr": "gotC", "equals": 0, "scale": 1, "tol": 0.000001 },
+    { "about": "Straight water takes nothing either", "expr": "gotW", "equals": 0, "scale": 1, "tol": 0.000001, "with": { "angle": 180 } },
     {
-      "about": "Real water at 104.5 degrees has a dipole near 1.85 D",
-      "with": {
-        "theta": 104.5,
-        "qFrac": 0.328
-      },
-      "expr": "pNetD",
-      "equals": 1.848,
-      "tol": 0.01
-    },
-    {
-      "about": "A linear 180-degree molecule has zero net dipole",
-      "with": {
-        "theta": 180
-      },
-      "expr": "pNetD",
-      "equals": 0,
-      "scale": "pBondD",
-      "tol": 0.000001
-    },
-    {
-      "about": "Net dipole never exceeds twice one bond dipole",
-      "expr": "pNetD <= 2 * pBondD + 1e-6",
-      "equals": 1,
-      "tol": 0.000001
-    },
-    {
-      "about": "The charges alone give the size of a real hydrogen bond in water, about 21 kJ/mol",
-      "with": {
-        "theta": 104.5,
-        "qFrac": 0.328
-      },
-      "expr": "bondE > 10 && bondE < 30"
-    },
-    {
-      "about": "A straight molecule has no net dipole, but its hydrogen still holds the neighbour",
-      "with": {
-        "theta": 180,
-        "qFrac": 0.328
-      },
-      "expr": "pNetD < 0.001 && bondE > 10"
+      "about": "Energy from the field and from the neighbours is the energy of turning",
+      "expr": "heatW + kick",
+      "equals": "sum(i, 0, 3, IW*wW[i]^2)/8",
+      "scale": "meV",
+      "tol": 0.02
     }
   ]
 }
