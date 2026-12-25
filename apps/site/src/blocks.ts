@@ -61,7 +61,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
   "sorting-work": { say: "Lengthen both rows and compare the work.", patch: { params: { n: { value: 12 } } } },
-  refrigerator: { say: "Let the condenser work at a higher pressure and compare the two heat arrows with the work.", patch: { params: { high: { value: 1300 } } } },
+  refrigerator: { say: "Open the fridge door wide and see which way the kitchen temperature goes.", patch: { params: { door: { value: 100 } } } },
   eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },
   "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },
   "beam-deflection": { say: "Put the pile 1 m from the support and count the bags until the plank breaks.", patch: { params: { a: { value: 1 } } } },

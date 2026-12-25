@@ -2,375 +2,1430 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "refrigerator",
-  "title": "A fridge uses work to move heat from cold to warm",
-  "about": "Follow R134a clockwise through an ideal refrigerator. Each arrow shows energy per kilogram of refrigerant.",
+  "title": "Leaving the fridge door open warms the kitchen",
+  "about": "A fridge stands inside a closed kitchen, cut open from the side. R134a boils in the cold coil inside and condenses in the warm coil behind. Time runs 720 times faster than real life so two hours play in ten seconds. Open the door to see which way the kitchen temperature goes.",
   "topics": [
     "thermodynamics",
     "refrigeration",
-    "heat engines"
+    "energy balance",
+    "heat pumps"
   ],
-  "time": {
-    "duration": 4,
-    "rate": 0.32,
-    "unit": "1"
+  "tones": {
+    "vapour": {
+      "light": "#2d6f96",
+      "dark": "#9bd0ee"
+    },
+    "wall": {
+      "light": "#646970",
+      "dark": "#8b9097"
+    },
+    "foam": {
+      "light": "#757b84",
+      "dark": "#7f858e"
+    }
   },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
+  "maps": {
+    "air": [
+      "#3b82c4",
+      "#9ec5e6",
+      "#e8eaed",
+      "#f2b27a",
+      "#d95b38"
     ],
-    "aspect": 1.5
+    "food": [
+      "#2b72b5",
+      "#7db1db",
+      "#c9cfd6",
+      "#e39e68",
+      "#c95232"
+    ]
   },
   "params": {
-    "low": {
+    "door": {
+      "value": 0,
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "unit": "%",
+      "label": "Fridge door open",
+      "about": "How far the fridge door is open. At 0% it is shut; at 100% cold and warm air mix freely."
+    },
+    "Phigh": {
+      "value": 1100,
+      "min": 850,
+      "max": 1400,
+      "step": 50,
+      "unit": "kPa",
+      "label": "Condenser pressure",
+      "tex": "P_{\\text{high}}",
+      "about": "High pressure in the warm coil behind the fridge. Higher pressure needs more electric work."
+    },
+    "Plow": {
       "value": 200,
       "unit": "kPa",
-      "hidden": true
+      "hidden": true,
+      "tex": "P_{\\text{low}}",
+      "about": "Low pressure in the cold coil inside the fridge"
     },
-    "high": {
-      "value": 1000,
-      "unit": "kPa",
-      "min": 800,
-      "max": 1300,
-      "step": 50,
-      "label": "Condenser pressure"
+    "eta": {
+      "value": 0.65,
+      "unit": "1",
+      "hidden": true,
+      "about": "Isentropic efficiency of the compressor"
     },
-    "room": {
-      "value": 295,
+    "mdotMax": {
+      "value": 0.0028,
+      "unit": "kg/s",
+      "hidden": true,
+      "about": "Full-speed mass flow rate of R134a"
+    },
+    "Cbox": {
+      "value": 20,
+      "unit": "kJ/K",
+      "hidden": true,
+      "about": "Heat capacity of the food and air inside the fridge"
+    },
+    "Croom": {
+      "value": 100,
+      "unit": "kJ/K",
+      "hidden": true,
+      "about": "Heat capacity of the air and light surfaces in a small closed kitchen"
+    },
+    "Uwall": {
+      "value": 0.0015,
+      "unit": "kW/K",
+      "hidden": true,
+      "about": "Heat conductance through the insulated walls when the door is shut"
+    },
+    "Uopen": {
+      "value": 0.08,
+      "unit": "kW/K",
+      "hidden": true,
+      "about": "Extra heat conductance from air mixing when the door is wide open"
+    },
+    "T0": {
+      "value": 273.15,
       "unit": "K",
+      "hidden": true,
+      "about": "Zero degrees Celsius in kelvin"
+    },
+    "Tstart": {
+      "value": 293.15,
+      "unit": "K",
+      "hidden": true,
+      "about": "Starting temperature of both kitchen and newly loaded food (20 °C)"
+    },
+    "Tset": {
+      "value": 277.15,
+      "unit": "K",
+      "hidden": true,
+      "about": "Thermostat target temperature inside the fridge (4 °C)"
+    },
+    "dTband": {
+      "value": 2,
+      "unit": "K",
+      "hidden": true,
+      "about": "Thermostat control band"
+    },
+    "sPerMin": {
+      "value": 60,
+      "unit": "s/min",
+      "hidden": true,
+      "about": "Seconds in one minute"
+    },
+    "flowBase": {
+      "value": 0.045,
+      "unit": "1/min",
+      "hidden": true,
+      "about": "Visual circulation speed of R134a around the loop at full compressor speed"
+    },
+    "kW1": {
+      "value": 1,
+      "unit": "kW",
       "hidden": true
     },
-    "boxT": {
-      "value": 277,
-      "unit": "K",
+    "P100": {
+      "value": 100,
+      "unit": "%",
       "hidden": true
+    }
+  },
+  "states": {
+    "Tbox": {
+      "init": "Tstart",
+      "rate": "(-Qin + Qleak)/Cbox*sPerMin",
+      "unit": "K",
+      "label": "Fridge temperature"
+    },
+    "Troom": {
+      "init": "Tstart",
+      "rate": "(Qout - Qleak)/Croom*sPerMin",
+      "unit": "K",
+      "label": "Kitchen temperature"
+    },
+    "Ework": {
+      "init": 0,
+      "rate": "W*sPerMin",
+      "unit": "kJ",
+      "label": "Electric work used"
+    },
+    "phase": {
+      "init": 0,
+      "rate": "flowBase*duty",
+      "unit": "1",
+      "about": "Number of loops the refrigerant has travelled"
     }
   },
   "vars": {
     "h1": {
-      "expr": "r134a_h_px(low,1)",
+      "expr": "r134a_h_px(Plow, 1)",
       "unit": "kJ/kg"
     },
     "s1": {
-      "expr": "r134a_s_px(low,1)",
+      "expr": "r134a_s_px(Plow, 1)",
       "unit": "kJ/kg/K"
     },
+    "h2s": {
+      "expr": "r134a_h_ps(Phigh, s1)",
+      "unit": "kJ/kg"
+    },
+    "wSpec": {
+      "expr": "(h2s - h1)/eta",
+      "unit": "kJ/kg"
+    },
     "h2": {
-      "expr": "r134a_h_ps(high,s1)",
+      "expr": "h1 + wSpec",
       "unit": "kJ/kg"
     },
     "h3": {
-      "expr": "r134a_h_px(high,0)",
+      "expr": "r134a_h_px(Phigh, 0)",
       "unit": "kJ/kg"
     },
     "h4": {
       "expr": "h3",
       "unit": "kJ/kg"
     },
-    "cold": {
-      "expr": "r134a_Tsat(low)",
+    "Tevap": {
+      "expr": "r134a_Tsat(Plow)",
       "unit": "K"
     },
-    "hot": {
-      "expr": "r134a_Tsat(high)",
+    "Tcond": {
+      "expr": "r134a_Tsat(Phigh)",
       "unit": "K"
     },
-    "exitT": {
-      "expr": "r134a_T_ph(high,h2)",
+    "Texit": {
+      "expr": "r134a_T_ph(Phigh, h2)",
       "unit": "K"
     },
     "flash": {
-      "expr": "r134a_x_ph(low,h4)",
-      "unit": "1"
+      "expr": "r134a_x_ph(Plow, h4)",
+      "unit": "1",
+      "label": "Vapour fraction entering cold coil"
     },
-    "qin": {
-      "expr": "h1-h4",
+    "qInSpec": {
+      "expr": "h1 - h4",
       "unit": "kJ/kg"
     },
-    "work": {
-      "expr": "h2-h1",
-      "unit": "kJ/kg"
-    },
-    "qout": {
-      "expr": "h2-h3",
+    "qOutSpec": {
+      "expr": "h2 - h3",
       "unit": "kJ/kg"
     },
     "cop": {
-      "expr": "qin/work",
+      "expr": "qInSpec/wSpec",
+      "unit": "1",
+      "label": "Cooling per unit of work"
+    },
+    "duty": {
+      "expr": "clamp((Tbox - Tset)/dTband, 0, 1)",
+      "unit": "1",
+      "label": "Compressor load"
+    },
+    "mdot": {
+      "expr": "mdotMax*duty",
+      "unit": "kg/s"
+    },
+    "Qin": {
+      "expr": "mdot*qInSpec",
+      "unit": "kW",
+      "tex": "\\dot{Q}_{\\text{in}}",
+      "label": "Heat taken from fridge"
+    },
+    "W": {
+      "expr": "mdot*wSpec",
+      "unit": "kW",
+      "tex": "\\dot{W}",
+      "label": "Electric work"
+    },
+    "Qout": {
+      "expr": "mdot*qOutSpec",
+      "unit": "kW",
+      "tex": "\\dot{Q}_{\\text{out}}",
+      "label": "Heat given to kitchen"
+    },
+    "doorFrac": {
+      "expr": "door/P100",
       "unit": "1"
+    },
+    "U": {
+      "expr": "Uwall + doorFrac*Uopen",
+      "unit": "kW/K"
+    },
+    "Qleak": {
+      "expr": "U*(Troom - Tbox)",
+      "unit": "kW"
+    },
+    "TboxC": {
+      "expr": "Tbox - T0",
+      "unit": "degC",
+      "tex": "T_{\\text{fridge}}",
+      "label": "Fridge"
+    },
+    "TroomC": {
+      "expr": "Troom - T0",
+      "unit": "degC",
+      "tex": "T_{\\text{kitchen}}",
+      "label": "Kitchen"
+    },
+    "TstartC": {
+      "expr": "Tstart - T0",
+      "unit": "degC"
+    },
+    "TsetC": {
+      "expr": "Tset - T0",
+      "unit": "degC"
+    },
+    "TevapC": {
+      "expr": "Tevap - T0",
+      "unit": "degC",
+      "label": "Cold coil"
+    },
+    "TcondC": {
+      "expr": "Tcond - T0",
+      "unit": "degC",
+      "label": "Warm coil"
     }
+  },
+  "time": {
+    "duration": 120,
+    "rate": 12,
+    "unit": "min",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.1
   },
   "nodes": {
-    "loop": {
-      "type": "group",
-      "layout": "loop",
+    "roomAir": {
+      "type": "box",
+      "at": [
+        0,
+        0.4,
+        -1.2
+      ],
       "size": [
-        8,
-        5
-      ]
+        11.6,
+        6.6,
+        0.05
+      ],
+      "color": "TroomC",
+      "map": "air",
+      "range": [
+        4,
+        34
+      ],
+      "opacity": 0.38,
+      "legend": "none",
+      "about": "Air in the closed kitchen. Its colour warms as the temperature rises."
     },
-    "evap": {
-      "type": "evaporator",
-      "label": "Evaporator",
-      "about": "Cold liquid boils as heat enters from the food compartment.",
-      "in": "loop",
-      "energy": "qin",
-      "energyLabel": "Fridge {qin:4}"
+    "floor": {
+      "type": "box",
+      "at": [
+        0,
+        -3.05,
+        0
+      ],
+      "size": [
+        12.2,
+        0.3,
+        0.4
+      ],
+      "tone": "wall",
+      "legend": "none",
+      "about": "Kitchen floor"
     },
-    "motor": {
-      "type": "compressor",
-      "label": "Compressor",
-      "about": "The motor squeezes vapour to raise its pressure and temperature.",
-      "in": "loop",
-      "energy": "work"
+    "ceiling": {
+      "type": "box",
+      "at": [
+        0,
+        3.85,
+        0
+      ],
+      "size": [
+        12.2,
+        0.3,
+        0.4
+      ],
+      "tone": "wall",
+      "legend": "none",
+      "about": "Insulated kitchen ceiling"
     },
-    "cond": {
-      "type": "condenser",
-      "label": "Condenser",
-      "about": "Hot vapour releases heat to the room and becomes liquid.",
-      "in": "loop",
-      "energy": "qout",
-      "energyLabel": "Room {qout:4}"
+    "wallLeft": {
+      "type": "box",
+      "at": [
+        -5.95,
+        0.4,
+        0
+      ],
+      "size": [
+        0.3,
+        7.2,
+        0.4
+      ],
+      "tone": "wall",
+      "legend": "none",
+      "about": "Insulated kitchen wall"
     },
-    "valve": {
-      "type": "valve",
-      "label": "Valve",
-      "about": "A narrow opening drops the pressure without extracting work.",
-      "in": "loop"
+    "wallRight": {
+      "type": "box",
+      "at": [
+        5.95,
+        0.4,
+        0
+      ],
+      "size": [
+        0.3,
+        7.2,
+        0.4
+      ],
+      "tone": "wall",
+      "legend": "none",
+      "about": "Insulated kitchen wall"
     },
-    "p1": {
-      "type": "pipe",
-      "in": "loop",
-      "from": "evap.out",
-      "to": "motor.in",
-      "label": "1",
-      "dry": 1,
+    "fridgeAir": {
+      "type": "box",
+      "at": [
+        -1.9,
+        0.05,
+        -0.7
+      ],
+      "size": [
+        2.9,
+        4.8,
+        0.05
+      ],
+      "color": "TboxC",
+      "map": "air",
+      "range": [
+        4,
+        34
+      ],
+      "opacity": 0.65,
+      "legend": "none",
+      "about": "Air inside the fridge compartment. Cools toward 4 °C when the door is shut."
+    },
+    "cabTop": {
+      "type": "box",
+      "at": [
+        -1.85,
+        2.62,
+        0
+      ],
+      "size": [
+        3.4,
+        0.36,
+        0.35
+      ],
+      "tone": "foam",
+      "legend": "none",
+      "about": "Insulated top wall of the fridge"
+    },
+    "cabBottom": {
+      "type": "box",
+      "at": [
+        -1.85,
+        -2.52,
+        0
+      ],
+      "size": [
+        3.4,
+        0.36,
+        0.35
+      ],
+      "tone": "foam",
+      "legend": "none",
+      "about": "Insulated bottom wall of the fridge"
+    },
+    "cabBack": {
+      "type": "box",
+      "at": [
+        -0.33,
+        0.05,
+        0
+      ],
+      "size": [
+        0.36,
+        5.5,
+        0.35
+      ],
+      "tone": "foam",
+      "legend": "none",
+      "about": "Insulated back wall separating the cold coil from the warm coil"
+    },
+    "cabOutline": {
+      "type": "line",
+      "points": [
+        [
+          -3.55,
+          2.8,
+          0.1
+        ],
+        [
+          -0.15,
+          2.8,
+          0.1
+        ],
+        [
+          -0.15,
+          -2.7,
+          0.1
+        ],
+        [
+          -3.55,
+          -2.7,
+          0.1
+        ]
+      ],
+      "width": 2.5,
+      "tone": "ink",
+      "legend": "none"
+    },
+    "foot1": {
+      "type": "box",
+      "at": [
+        -3.1,
+        -2.8,
+        0
+      ],
+      "size": [
+        0.3,
+        0.2,
+        0.3
+      ],
+      "material": "steel",
+      "legend": "none"
+    },
+    "foot2": {
+      "type": "box",
+      "at": [
+        -0.6,
+        -2.8,
+        0
+      ],
+      "size": [
+        0.3,
+        0.2,
+        0.3
+      ],
+      "material": "steel",
+      "legend": "none"
+    },
+    "shelf1": {
+      "type": "box",
+      "at": [
+        -2.15,
+        0.75,
+        -0.1
+      ],
+      "size": [
+        2.1,
+        0.08,
+        0.25
+      ],
+      "material": "steel",
+      "legend": "none"
+    },
+    "shelf2": {
+      "type": "box",
+      "at": [
+        -2.15,
+        -0.85,
+        -0.1
+      ],
+      "size": [
+        2.1,
+        0.08,
+        0.25
+      ],
+      "material": "steel",
+      "legend": "none"
+    },
+    "milk": {
+      "type": "box",
+      "at": [
+        -2.65,
+        1.32,
+        -0.1
+      ],
+      "size": [
+        0.55,
+        1.05,
+        0.25
+      ],
+      "round": 0.04,
+      "color": "TboxC",
+      "map": "food",
+      "range": [
+        4,
+        30
+      ],
+      "legend": "none",
+      "about": "Carton of milk on the upper shelf"
+    },
+    "jar": {
+      "type": "box",
+      "at": [
+        -1.75,
+        1.15,
+        -0.1
+      ],
+      "size": [
+        0.65,
+        0.7,
+        0.25
+      ],
+      "round": 0.08,
+      "color": "TboxC",
+      "map": "food",
+      "range": [
+        4,
+        30
+      ],
+      "legend": "none",
+      "about": "Jar of food on the upper shelf"
+    },
+    "pot": {
+      "type": "box",
+      "at": [
+        -2.2,
+        -0.5,
+        -0.1
+      ],
+      "size": [
+        1.15,
+        0.62,
+        0.25
+      ],
+      "round": 0.08,
+      "color": "TboxC",
+      "map": "food",
+      "range": [
+        4,
+        30
+      ],
+      "legend": "none",
+      "about": "Dish of food on the lower shelf. Its colour tracks the fridge temperature."
+    },
+    "bottle": {
+      "type": "box",
+      "at": [
+        -2.65,
+        -1.85,
+        -0.1
+      ],
+      "size": [
+        0.48,
+        0.95,
+        0.25
+      ],
+      "round": 0.06,
+      "color": "TboxC",
+      "map": "food",
+      "range": [
+        4,
+        30
+      ],
+      "legend": "none",
+      "about": "Bottle at the bottom of the fridge"
+    },
+    "crisper": {
+      "type": "box",
+      "at": [
+        -1.7,
+        -1.95,
+        -0.1
+      ],
+      "size": [
+        0.95,
+        0.75,
+        0.25
+      ],
+      "round": 0.06,
+      "color": "TboxC",
+      "map": "food",
+      "range": [
+        4,
+        30
+      ],
+      "legend": "none",
+      "about": "Vegetable drawer"
+    },
+    "doorPanel": {
+      "type": "box",
+      "at": [
+        "-3.55 - 1.35*doorFrac",
+        0.05,
+        0.15
+      ],
+      "size": [
+        "0.26 - 0.06*doorFrac",
+        5.5,
+        0.35
+      ],
+      "material": "steel",
+      "legend": "none",
+      "about": "The fridge door. Open it with the slider to let cold and warm air mix."
+    },
+    "doorHandle": {
+      "type": "box",
+      "at": [
+        "-3.75 - 1.35*doorFrac",
+        0.9,
+        0.2
+      ],
+      "size": [
+        0.1,
+        1.1,
+        0.15
+      ],
+      "tone": "ink",
+      "legend": "none"
+    },
+    "doorFrameTop": {
+      "type": "line",
+      "points": [
+        [
+          -3.55,
+          2.8,
+          0.12
+        ],
+        [
+          "-3.55 - 1.35*doorFrac",
+          2.8,
+          0.12
+        ]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "show": "doorFrac > 0.02",
+      "legend": "none"
+    },
+    "doorFrameBot": {
+      "type": "line",
+      "points": [
+        [
+          -3.55,
+          -2.7,
+          0.12
+        ],
+        [
+          "-3.55 - 1.35*doorFrac",
+          -2.7,
+          0.12
+        ]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "show": "doorFrac > 0.02",
+      "legend": "none"
+    },
+    "coldSpill": {
+      "type": "sphere",
+      "repeat": {
+        "k": 10
+      },
+      "let": {
+        "s": "fract(phase*3 + k/10)"
+      },
+      "at": [
+        "-3.1 - 2.1*s",
+        "-1.1 - 1.0*s + 0.15*sin(k*2 + s*5)",
+        0.25
+      ],
+      "r": "0.08 + 0.04*doorFrac",
       "tone": "cold",
-      "about": "Cold vapour"
+      "opacity": "0.75*doorFrac*(1 - s)",
+      "show": "doorFrac > 0.05",
+      "legend": "none",
+      "about": "Cold air spilling out of the open fridge into the kitchen"
     },
-    "p2": {
-      "type": "pipe",
-      "in": "loop",
-      "from": "motor.out",
-      "to": "cond.in",
-      "label": "2",
-      "dry": 1,
+    "warmRush": {
+      "type": "sphere",
+      "repeat": {
+        "k": 10
+      },
+      "let": {
+        "s": "fract(phase*3 + k/10 + 0.5)"
+      },
+      "at": [
+        "-5.2 + 2.1*s",
+        "1.5 - 0.35*s + 0.12*sin(k*3 + s*5)",
+        0.25
+      ],
+      "r": "0.08 + 0.04*doorFrac",
       "tone": "hot",
-      "about": "Hot vapour"
+      "opacity": "0.75*doorFrac*(1 - s)",
+      "show": "doorFrac > 0.05",
+      "legend": "none",
+      "about": "Warm kitchen air rushing into the open fridge"
     },
-    "p3": {
-      "type": "pipe",
-      "in": "loop",
-      "from": "cond.out",
-      "to": "valve.in",
-      "label": "3",
-      "dry": 0,
-      "tone": "hot",
-      "about": "Warm liquid"
-    },
-    "p4": {
-      "type": "pipe",
-      "in": "loop",
-      "from": "valve.out",
-      "to": "evap.in",
-      "label": "4",
-      "dry": "flash",
+    "evapTube": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            80
+          ]
+        },
+        "at": [
+          "-0.78 + 0.18*sin(5*pi*u)",
+          "-1.75 + 3.6*u",
+          0.05
+        ]
+      },
+      "r": 0.09,
       "tone": "cold",
-      "about": "Cold liquid and vapour"
+      "opacity": 0.38,
+      "legend": "none",
+      "about": "Cold coil (evaporator). Liquid R134a boils to vapour here at {TevapC:2}."
     },
-    "drop": {
-      "type": "tracer",
-      "loop": "loop",
-      "s": "t",
-      "about": "Follow this sample of R134a."
-    }
-  },
-  "checks": [
-    {
-      "about": "Energy returns to its starting value",
-      "expr": "qout",
-      "equals": "qin+work"
+    "evapDrops": {
+      "type": "sphere",
+      "repeat": {
+        "k": 14
+      },
+      "let": {
+        "u": "fract(phase*2.5 + k/14)"
+      },
+      "at": [
+        "-0.78 + 0.18*sin(5*pi*u)",
+        "-1.75 + 3.6*u",
+        0.15
+      ],
+      "r": "max(0.015, 0.095*(1 - u))",
+      "tone": "cold",
+      "opacity": "0.95*(1 - u)",
+      "legend": "none",
+      "about": "Cold R134a liquid droplets boiling away as they rise"
     },
-    {
-      "about": "Heat flows downhill at both coils",
-      "expr": "cold<boxT && hot>room"
+    "evapBubbles": {
+      "type": "sphere",
+      "repeat": {
+        "k": 14
+      },
+      "let": {
+        "u": "fract(phase*2.5 + k/14)"
+      },
+      "at": [
+        "-0.78 + 0.18*sin(5*pi*u)",
+        "-1.75 + 3.6*u",
+        0.12
+      ],
+      "r": "0.035 + 0.085*u",
+      "tone": "vapour",
+      "opacity": "0.3 + 0.45*u",
+      "legend": "none",
+      "about": "R134a vapour bubbles growing as the liquid boils"
     },
-    {
-      "about": "Compression heats the vapour above saturation",
-      "expr": "exitT>hot"
+    "suctionPipe": {
+      "type": "line",
+      "points": [
+        [
+          -0.78,
+          1.85,
+          0.05
+        ],
+        [
+          -0.78,
+          2.15,
+          0.05
+        ],
+        [
+          0.45,
+          2.15,
+          0.05
+        ],
+        [
+          0.45,
+          -2.15,
+          0.05
+        ],
+        [
+          0.9,
+          -2.15,
+          0.05
+        ]
+      ],
+      "width": 5,
+      "tone": "vapour",
+      "legend": "none",
+      "about": "Cold vapour pipe leading to the compressor"
     },
-    {
-      "about": "Only part of the liquid flashes",
-      "expr": "flash>0 && flash<1"
+    "suctionDots": {
+      "type": "sphere",
+      "repeat": {
+        "k": 8
+      },
+      "let": {
+        "s": "fract(phase*2.5 + k/8)"
+      },
+      "at": [
+        "s < 0.25 ? -0.78 + 1.23*(s/0.25) : 0.45",
+        "s < 0.25 ? 2.15 : 2.15 - 4.3*((s - 0.25)/0.75)",
+        0.15
+      ],
+      "r": 0.08,
+      "tone": "vapour",
+      "opacity": 0.75,
+      "legend": "none"
     },
-    {
-      "about": "Cooling requires positive work below the reversible COP limit",
-      "expr": "cop>0 && cop<boxT/(room-boxT)"
+    "compressor": {
+      "type": "cylinder",
+      "at": [
+        1.15,
+        -2.15,
+        0.1
+      ],
+      "rot": [
+        1.5707963,
+        0,
+        0
+      ],
+      "r": 0.52,
+      "h": 0.3,
+      "material": "steel",
+      "legend": "none",
+      "about": "Compressor driven by an electric motor. Squeezes cold vapour to {Phigh}."
     },
-    {
-      "about": "The valve conserves enthalpy",
-      "expr": "r134a_h_px(low,flash)",
-      "equals": "h3"
-    }
-  ],
-  "readouts": [
-    {
-      "expr": "cold",
-      "label": "Boiling temperature"
+    "rotor": {
+      "type": "box",
+      "at": [
+        1.15,
+        -2.15,
+        0.28
+      ],
+      "rot": [
+        0,
+        0,
+        "-phase*25"
+      ],
+      "size": [
+        0.65,
+        0.12,
+        0.05
+      ],
+      "tone": "accent",
+      "legend": "none",
+      "about": "Compressor rotor turning in step with the refrigerant flow"
     },
-    {
-      "expr": "exitT",
-      "label": "After compression"
+    "dischargePipe": {
+      "type": "line",
+      "points": [
+        [
+          1.45,
+          -1.85,
+          0.05
+        ],
+        [
+          1.45,
+          2.15,
+          0.05
+        ],
+        [
+          2.1,
+          2.15,
+          0.05
+        ],
+        [
+          2.1,
+          1.85,
+          0.05
+        ]
+      ],
+      "width": 5,
+      "tone": "hot",
+      "legend": "none",
+      "about": "Hot compressed vapour rising to the condenser coil"
     },
-    {
-      "expr": "hot",
-      "label": "Condensing temperature"
+    "dischargeDots": {
+      "type": "sphere",
+      "repeat": {
+        "k": 6
+      },
+      "let": {
+        "s": "fract(phase*2.5 + k/6)"
+      },
+      "at": [
+        "s < 0.8 ? 1.45 : 1.45 + 0.65*((s - 0.8)/0.2)",
+        "s < 0.8 ? -1.85 + 4.0*(s/0.8) : 2.15",
+        0.15
+      ],
+      "r": 0.085,
+      "tone": "hot",
+      "opacity": 0.65,
+      "legend": "none"
     },
-    {
-      "expr": "flash",
-      "label": "Vapour mass fraction"
+    "condTube": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            80
+          ]
+        },
+        "at": [
+          "2.1 + 0.22*sin(5*pi*u)",
+          "1.85 - 3.3*u",
+          0.05
+        ]
+      },
+      "r": 0.095,
+      "color": "TcondC",
+      "map": "air",
+      "range": [
+        10,
+        48
+      ],
+      "opacity": 0.62,
+      "legend": "none",
+      "about": "Warm coil (condenser) on the back of the fridge. Hot vapour condenses to liquid at {TcondC:2}."
     },
-    {
-      "expr": "cop",
-      "label": "Cooling per unit of work"
-    }
-  ],
-  "equations": {
-    "balance": {
-      "tex": "q_{room}=q_{fridge}+w",
-      "about": "Heat released per kilogram equals heat absorbed plus work supplied."
+    "condBubbles": {
+      "type": "sphere",
+      "repeat": {
+        "k": 14
+      },
+      "let": {
+        "u": "fract(phase*2.5 + k/14)"
+      },
+      "at": [
+        "2.1 + 0.22*sin(5*pi*u)",
+        "1.85 - 3.3*u",
+        0.12
+      ],
+      "r": "max(0.02, 0.115*(1 - 0.85*u))",
+      "tone": "hot",
+      "opacity": "0.55*(1 - 0.8*u)",
+      "legend": "none",
+      "about": "Hot R134a vapour shrinking as it condenses"
+    },
+    "condDrops": {
+      "type": "sphere",
+      "repeat": {
+        "k": 14
+      },
+      "let": {
+        "u": "fract(phase*2.5 + k/14)"
+      },
+      "at": [
+        "2.1 + 0.22*sin(5*pi*u)",
+        "1.85 - 3.3*u",
+        0.16
+      ],
+      "r": "0.02 + 0.08*u",
+      "tone": "hot",
+      "opacity": "0.2 + 0.8*u",
+      "legend": "none",
+      "about": "Warm R134a liquid droplets forming in the condenser"
+    },
+    "returnPipe": {
+      "type": "line",
+      "points": [
+        [
+          2.1,
+          -1.45,
+          0.05
+        ],
+        [
+          2.1,
+          -1.75,
+          0.05
+        ],
+        [
+          -0.78,
+          -1.75,
+          0.05
+        ]
+      ],
+      "width": 3,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Narrow capillary tube that drops the pressure back to {Plow}"
+    },
+    "valveMark": {
+      "type": "box",
+      "at": [
+        0.2,
+        -1.75,
+        0.15
+      ],
+      "size": [
+        0.35,
+        0.22,
+        0.15
+      ],
+      "material": "brass",
+      "legend": "none",
+      "about": "Expansion valve. Drops pressure so part of the liquid flashes to cold mist."
+    },
+    "returnDots": {
+      "type": "sphere",
+      "repeat": {
+        "k": 6
+      },
+      "let": {
+        "s": "fract(phase*2.5 + k/6)"
+      },
+      "at": [
+        "2.1 - 2.88*s",
+        -1.75,
+        0.16
+      ],
+      "r": 0.06,
+      "color": "s < 0.65 ? TcondC : TevapC",
+      "map": "air",
+      "range": [
+        -10,
+        50
+      ],
+      "legend": "none"
+    },
+    "warmPlume": {
+      "type": "sphere",
+      "repeat": {
+        "k": 12
+      },
+      "let": {
+        "s": "fract(phase*2 + k/12)"
+      },
+      "at": [
+        "2.55 + 0.9*s + 0.2*sin(k*2 + s*6)",
+        "-0.8 + 3.7*s",
+        0.05
+      ],
+      "r": "0.08 + 0.07*s",
+      "tone": "hot",
+      "opacity": "0.55*duty*(1 - s)",
+      "show": "duty > 0.02",
+      "legend": "none",
+      "about": "Warm air rising off the back coil into the kitchen"
+    },
+    "arrowIn": {
+      "type": "arrow",
+      "at": [
+        -2.4,
+        0.02,
+        0.3
+      ],
+      "vec": [
+        "max(0.28, 3.0*Qin/kW1)",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.075,
+      "tone": "cold",
+      "show": "duty > 0.02",
+      "about": "Heat taken from the food into the cold coil"
+    },
+    "arrowWork": {
+      "type": "arrow",
+      "at": [
+        "1.78 + max(0.32, 3.0*W/kW1)",
+        -2.15,
+        0.3
+      ],
+      "vec": [
+        "-max(0.32, 3.0*W/kW1)",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.075,
+      "tone": "accent",
+      "show": "duty > 0.02",
+      "about": "Electric work entering the compressor"
+    },
+    "arrowOut": {
+      "type": "arrow",
+      "at": [
+        2.5,
+        0.2,
+        0.3
+      ],
+      "vec": [
+        "max(0.28, 3.0*Qout/kW1)",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.08,
+      "tone": "hot",
+      "show": "duty > 0.02",
+      "about": "Heat given off by the warm coil into the kitchen"
+    },
+    "lblFridge": {
+      "type": "label",
+      "at": [
+        -2.0,
+        3.25,
+        0.4
+      ],
+      "side": "center",
+      "tone": "cold",
+      "labelSize": 1.15,
+      "text": "Fridge {TboxC:3}"
+    },
+    "lblKitchen": {
+      "type": "label",
+      "at": [
+        4.1,
+        3.25,
+        0.4
+      ],
+      "side": "center",
+      "tone": "hot",
+      "labelSize": 1.15,
+      "text": "Kitchen {TroomC:3}"
+    },
+    "lblIn": {
+      "type": "label",
+      "at": [
+        -2.0,
+        0.4,
+        0.45
+      ],
+      "side": "center",
+      "tone": "cold",
+      "text": "Heat in {Qin:2}"
+    },
+    "lblOut": {
+      "type": "label",
+      "at": [
+        3.85,
+        0.68,
+        0.45
+      ],
+      "side": "center",
+      "tone": "hot",
+      "text": "Heat out {Qout:2}"
+    },
+    "lblWork": {
+      "type": "label",
+      "at": [
+        3.1,
+        -2.55,
+        0.45
+      ],
+      "side": "center",
+      "tone": "accent",
+      "text": "Work {W:2}"
     }
   },
   "plots": {
-    "cost": {
-      "title": "Work to compress the vapour",
-      "over": {
-        "high": [
-          800,
-          1300
-        ]
-      },
-      "xLabel": "Outlet pressure",
-      "xUnit": "kPa",
+    "temps": {
+      "title": "Fridge and kitchen temperatures",
+      "xLabel": "Time",
+      "xUnit": "min",
+      "yLabel": "Temperature",
+      "yUnit": "degC",
+      "range": [
+        0,
+        35
+      ],
       "y": [
         {
-          "expr": "work",
-          "label": "Work",
-          "unit": "kJ/kg"
+          "expr": "TroomC",
+          "label": "Kitchen",
+          "unit": "degC",
+          "tone": "hot"
+        },
+        {
+          "expr": "TboxC",
+          "label": "Fridge",
+          "unit": "degC",
+          "tone": "cold"
+        },
+        {
+          "expr": "TstartC",
+          "label": "Start",
+          "unit": "degC",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
         }
-      ],
-      "now": "high"
+      ]
+    }
+  },
+  "readouts": [
+    "TboxC",
+    "TroomC",
+    "Qin",
+    "W",
+    "Qout",
+    "cop"
+  ],
+  "equations": {
+    "balance": {
+      "tex": "\\sym{Qout} = \\sym{Qin} + \\sym{W}",
+      "about": "The warm coil behind the fridge dumps all the heat taken from the food plus the electric work of the motor."
     }
   },
   "story": [
     {
-      "id": "boil",
-      "title": "Even a cold fridge can give up heat",
-      "say": "Follow the dot up the left side. At {low}, R134a boils at {cold}, colder than the food compartment at {boxT}. Heat flows into the [evaporator](evap). Each kilogram absorbs {qin:4} as the last liquid boils away.",
+      "id": "cool",
+      "title": "Cooling the food warms the kitchen a little",
       "at": 0,
-      "until": 1,
+      "until": 120,
       "set": {
-        "high": 1000
+        "door": 0,
+        "Phigh": 1100
       },
       "show": [
-        "cold"
+        "temps"
       ],
-      "focus": [
-        "evap",
-        "drop",
-        "p1",
-        "p4"
-      ]
+      "say": "Cold R134a droplets boil to vapour inside the [cold coil](evapTube), pulling heat out of the [food](pot). The [compressor](compressor) squeezes the vapour so it condenses in the [warm coil](condTube) behind. Time runs 720 times faster than real life. With the door shut, the fridge cools to {TboxC:3}, and the kitchen warms to {TroomC:3}."
     },
     {
-      "id": "squeeze",
-      "title": "Work makes the vapour hotter than the room",
-      "say": "The cold vapour cannot give heat to a warmer room. The [compressor](motor) uses {work} to squeeze the vapour from {low} to {high}. The vapour reaches {exitT}, above room temperature ({room}). We assume ideal compression with no heat loss or friction.",
-      "at": 1,
-      "until": 2,
+      "id": "predict",
+      "title": "Leave the fridge door open",
+      "at": 0,
+      "until": 120,
       "set": {
-        "high": 1000
+        "door": 100,
+        "Phigh": 1100
       },
       "show": [
-        "exitT"
-      ],
-      "focus": [
-        "motor",
-        "drop",
-        "p2",
-        "p1"
-      ]
-    },
-    {
-      "id": "release",
-      "title": "The room receives more heat than the fridge loses",
-      "say": "On the right, hot vapour cools and then turns to liquid at {hot}. The [condenser](cond) releases {qout:4} to the room. That includes both the heat from the food and the work from the motor.",
-      "at": 2,
-      "until": 3,
-      "set": {
-        "high": 1000
-      },
-      "show": [
-        "balance"
-      ],
-      "focus": [
-        "cond",
-        "drop",
-        "p3",
-        "p2"
-      ]
-    },
-    {
-      "id": "expand",
-      "title": "A pressure drop makes the liquid cold again",
-      "say": "Follow the bottom pipe to the left. The [valve](valve) drops the pressure to {low}. Some liquid boils at once, drawing energy from the rest. The mixture cools to {cold}. No heat enters and no work leaves the valve, so enthalpy stays constant.",
-      "at": 3,
-      "until": 4,
-      "set": {
-        "high": 1000
-      },
-      "show": [
-        "flash"
-      ],
-      "focus": [
-        "valve",
-        "drop",
-        "p4",
-        "p3"
-      ]
-    },
-    {
-      "id": "compare",
-      "title": "What changes at higher pressure?",
-      "say": "Compare the work arrow with the previous setting. The same incoming vapour must now be squeezed harder. Move the pressure slider and follow the curve. The cooling per unit of work (COP) falls as the pressure rises.",
-      "at": 1,
-      "until": 2,
-      "set": {
-        "high": 1300
-      },
-      "show": [
-        "high",
-        "cost",
-        "cop"
+        "temps"
       ],
       "ask": {
+        "question": "The kitchen is closed. You open the fridge door wide and leave it running for two hours. Which way does the kitchen temperature go?",
         "set": {
-          "high": 1000
+          "door": 100,
+          "Phigh": 1100
         },
-        "question": "If the compressor must reach a higher outlet pressure, what happens to the work per kilogram?",
         "options": [
           {
-            "text": "It increases",
-            "right": true,
-            "reply": "With the same inlet state, more compression takes more work."
+            "text": "It cools down, like an air conditioner",
+            "reply": "Cold air spills out the front, but the warm coil behind sits in the same room."
           },
           {
-            "text": "It stays the same",
-            "reply": "The mass is unchanged, but each kilogram leaves with more energy. Watch the work value above the compressor."
+            "text": "It stays the same, because cold and heat cancel",
+            "reply": "Close, except the motor draws electric work from the wall, and that energy stays in the room."
+          },
+          {
+            "text": "It warms up",
+            "right": true,
+            "reply": "Right. Watch both curves climb as the compressor keeps running."
           }
         ]
+      },
+      "say": "Cold air spills out the open [door](doorPanel) while warm air rushes in. Because the fridge never reaches {TsetC:2}, the compressor runs flat out for the whole two hours. The kitchen climbs to {TroomC:3}, warmer than with the door shut."
+    },
+    {
+      "id": "why",
+      "title": "More heat leaves the back than enters the front",
+      "at": 40,
+      "until": 120,
+      "set": {
+        "door": 100,
+        "Phigh": 1100
+      },
+      "show": [
+        "balance",
+        "Qin",
+        "W",
+        "Qout"
+      ],
+      "say": "Compare the arrows. The cold coil takes {Qin:2} out of the room air, the [compressor](compressor) adds {W:2} of electric work, and the warm coil gives {Qout:2} back to the same room. The extra {W:2} heats the kitchen nonstop. An air conditioner cools a room only because its warm coil sits outside."
+    },
+    {
+      "id": "try",
+      "title": "Try the door and the pressure",
+      "at": 0,
+      "until": 120,
+      "set": {
+        "door": 100,
+        "Phigh": 1350
+      },
+      "show": [
+        "door",
+        "Phigh",
+        "temps"
+      ],
+      "say": "At {Phigh} the compressor works harder, so the warm coil gets hotter and the kitchen climbs to {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
+    }
+  ],
+  "checks": [
+    {
+      "about": "First law on the refrigerant loop: heat out equals heat in plus electric work",
+      "expr": "Qout",
+      "equals": "Qin + W",
+      "at": 10
+    },
+    {
+      "about": "Closed kitchen plus fridge gains exactly the electric work supplied",
+      "expr": "Cbox*(Tbox - Tstart) + Croom*(Troom - Tstart)",
+      "equals": "Ework",
+      "at": 120,
+      "with": {
+        "door": 100
+      },
+      "tol": 0.01
+    },
+    {
+      "about": "Closed kitchen plus fridge conserves energy with the door shut too",
+      "expr": "Cbox*(Tbox - Tstart) + Croom*(Troom - Tstart)",
+      "equals": "Ework",
+      "at": 120,
+      "with": {
+        "door": 0
+      },
+      "tol": 0.01
+    },
+    {
+      "about": "Opening the door warms the kitchen above its starting temperature",
+      "expr": "Troom > Tstart + 5*dTband/2",
+      "at": 120,
+      "with": {
+        "door": 100
       }
+    },
+    {
+      "about": "With the door shut, the food cools near the 4 C target",
+      "expr": "Tbox < Tset + dTband",
+      "at": 120,
+      "with": {
+        "door": 0
+      }
+    },
+    {
+      "about": "The expansion valve conserves enthalpy",
+      "expr": "r134a_h_px(Plow, flash)",
+      "equals": "h3"
+    },
+    {
+      "about": "COP is positive and below the reversible Carnot limit",
+      "expr": "cop > 0 && cop < Tevap/(Tcond - Tevap)"
     }
   ]
 }
