@@ -43,12 +43,84 @@ test("solids make physical sense", () => {
   for (const { id, properties: p } of rows.filter((r) => r.id.startsWith("solid/"))) {
     const v = (key: string) => p[key] && Number(p[key].value);
     // Rounded moduli of a handbook agree to a few percent
-    if (p.G && p.nu) close(v("E")!, 2 * v("G")! * (1 + v("nu")!), 0.06, id);
+    if (p.E && p.G && p.nu) close(v("G")!, v("E")! / (2 * (1 + v("nu")!)), 0.06, id);
     if (p.nu) assert.ok(v("nu")! > 0 && v("nu")! < 0.5, id);
     if (p.yieldStrength) assert.ok(v("yieldStrength")! < v("ultimate")! && v("ultimate")! < 2200, id);
     if (p.rho) assert.ok(v("rho")! > 20 && v("rho")! < 23000, id);
     if (p.E) assert.ok(p.E.unit === "GPa" && v("E")! > 5 && v("E")! < 250, id);
   }
+});
+
+test("physical sense checks across all records", async () => {
+  const seen = new Map<string, Map<string, string>>();
+  for (const r of rows) {
+    const p = r.properties;
+    const kind = r.id.split("/")[0];
+    // cp is never below cv
+    if (p.cp && p.cv && !Array.isArray(p.cp.value) && !Array.isArray(p.cv.value)) {
+      assert.ok(p.cp.value >= p.cv.value, `${r.id}: cp (${p.cp.value}) < cv (${p.cv.value})`);
+    }
+    // G = E / (2 (1 + nu)) within 6 % where all three exist
+    if (p.E && p.G && p.nu && !Array.isArray(p.E.value) && !Array.isArray(p.G.value) && !Array.isArray(p.nu.value)) {
+      close(p.G.value, p.E.value / (2 * (1 + p.nu.value)), 0.06, `${r.id} isotropic elasticity`);
+    }
+    // Melting point is strictly below boiling point where both exist
+    if (p.melting && p.boiling) {
+      assert.ok(Number(p.melting.value) < Number(p.boiling.value), `${r.id}: melting (${p.melting.value}) >= boiling (${p.boiling.value})`);
+    }
+    // Planet gravity states whether rotation is included
+    if (kind === "planet" && p.g) {
+      assert.match(p.g.condition ?? r.condition, /rotation/i, `${r.id}.g should state rotation`);
+    }
+    // No property twice for the same substance unless the names say why
+    if (kind !== "constant" && kind !== "unit" && kind !== "planet") {
+      const name = r.name.toLowerCase();
+      if (!seen.has(name)) seen.set(name, new Map());
+      const props = seen.get(name)!;
+      for (const key of Object.keys(p)) {
+        assert.equal(props.get(key), undefined, `duplicate ${key} for "${r.name}": ${props.get(key)} and ${r.id}`);
+        props.set(key, r.id);
+      }
+    }
+  }
+
+  // US Standard Atmosphere 1976 at 0, 5000 and 11000 m geopotential altitude
+  const pAtm = await at("constant/standard-atmosphere", "value");
+  const expected: [string, number, number, number][] = [
+    ["atmosphere/0-m", 288.15, pAtm / 1000, 1.225],
+    ["atmosphere/5000-m", 255.65, 54.0199, 0.736115],
+    ["atmosphere/11000-m", 216.65, 22.6321, 0.363918],
+  ];
+  for (const [id, T, p, rho] of expected) {
+    close(await at(id, "T"), T, 1e-5, `${id}.T`);
+    close(await at(id, "p"), p, 1e-4, `${id}.p`);
+    close(await at(id, "rho"), rho, 1e-4, `${id}.rho`);
+  }
+
+  // NIST Chemistry WebBook fluid curves stay within 0.5 % between table points
+  const wbPoints: [string, number, number, number, number, number, number][] = [
+    ["gas/carbon-monoxide", 280.0, 1.21979, 1.69215e-05, 0.0235894, 1041.97, 341.147],
+    ["gas/carbon-monoxide", 390.0, 0.875086, 2.1736e-05, 0.0311255, 1047.3, 402.246],
+    ["gas/carbon-monoxide", 470.0, 0.726016, 2.48482e-05, 0.0361086, 1058.48, 440.64],
+    ["liquid/r134a", 185.0, 1551.04, 0.00127137, 0.136242, 1190.51, 1043.34],
+    ["liquid/r134a", 210.0, 1483.22, 0.000702919, 0.122408, 1218.49, 918.764],
+    ["liquid/r134a", 235.0, 1412.44, 0.000453865, 0.109709, 1257.78, 798.748],
+  ];
+  for (const [id, T, ...want] of wbPoints) {
+    const { values } = await lookup(id, T);
+    ["rho", "mu", "k", "cp", "sound"].forEach((key, i) => close(values[key].value, want[i], 0.005, `${id}.${key} at ${T} K`));
+  }
+  close(await at("gas/carbon-monoxide", "rho", 450), 101325 * 28.0101 / 1000 / (8.314462618 * 450), 0.01, "CO ideal gas");
+
+  // New properties and repaired records
+  close(await at("phase/water", "fusion"), 334, 1e-6);
+  close(await at("phase/water", "vaporization"), 2256, 1e-6);
+  close(await at("solid/copper", "tempco"), 0.0039, 1e-6);
+  close(await at("solid/nichrome", "tempco"), 0.0004, 1e-6);
+  close(await at("element/Al", "melting"), 933.473, 1e-6);
+  close(await at("semiconductor/si", "Eg"), 1.12, 1e-6);
+  close(await at("solid/inconel-600", "G"), 80.8, 1e-6);
+  close(await at("solid/rebar-a615-grade-60", "yieldStrength"), 413.685, 1e-6);
 });
 
 test("fluids stay within 0.5 % of the source between the points of the table", async () => {
@@ -105,10 +177,11 @@ test("a value for a document", async () => {
   await assert.rejects(data("gas/air", { kelvin: 300, property: "muu", as: "mu" }), /It has rho, mu/);
   await assert.rejects(data("gas/air", { kelvin: 300, property: "mu", as: "2" }), /air_mu/);
   assert.deepEqual(await data("planet/mars", { property: "g", as: "gravity" }), {
-    params: { gravity: { value: 3.71, unit: "m/s^2", hidden: true, about: "planet/mars.g (Equatorial surface). Planetary Physical Parameters, NASA JPL 2026" } },
+    params: { gravity: { value: 3.71, unit: "m/s^2", hidden: true, about: "planet/mars.g (Equatorial surface, without rotation). Planetary Physical Parameters, NASA JPL 2026" } },
   });
   // The source of the property, and not that of the record
-  assert.match(JSON.stringify(await data("solid/copper", { property: "k", as: "k" })), /OpenStax/);
+  assert.match(JSON.stringify(await data("solid/copper", { property: "k", as: "k" })), /NSRDS-NBS 8/);
+  assert.match(JSON.stringify(await data("solid/copper", { property: "resistivity", as: "rho_e" })), /OpenStax/);
 });
 
 test("a curve for a document", async () => {

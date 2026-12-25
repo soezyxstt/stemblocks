@@ -1,7 +1,7 @@
 import type { Entry } from "./index.ts";
 
 const rows: Entry[] = [
-  {"id": "semiconductor/si", "name": "Si", "source": "m58599", "condition": "Band gap at 300 K", "properties": {"Eg": {"value": 1.14, "unit": "eV"}}},
+  {"id": "semiconductor/si", "name": "Si", "source": "ioffe", "condition": "Band gap at 300 K", "properties": {"Eg": {"value": 1.12, "unit": "eV"}}},
   {"id": "semiconductor/ge", "name": "Ge", "source": "m58599", "condition": "Band gap at 300 K", "properties": {"Eg": {"value": 0.67, "unit": "eV"}}},
   {"id": "semiconductor/gaas", "name": "GaAs", "source": "m58599", "condition": "Band gap at 300 K", "properties": {"Eg": {"value": 1.43, "unit": "eV"}}},
   {"id": "semiconductor/gap", "name": "GaP", "source": "m58599", "condition": "Band gap at 300 K", "properties": {"Eg": {"value": 2.26, "unit": "eV"}}},

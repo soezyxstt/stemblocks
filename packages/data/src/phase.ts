@@ -1,9 +1,8 @@
 import type { Entry } from "./index.ts";
 
 const rows: Entry[] = [
-  {"id": "phase/hydrogen", "name": "Hydrogen", "source": "m58388", "condition": "Approximate transitions at 1 atm", "properties": {"melting": {"value": 13.9, "unit": "K"}, "boiling": {"value": 20.2, "unit": "K"}}},
-  {"id": "phase/nitrogen", "name": "Nitrogen", "source": "m58388", "condition": "Approximate transitions at 1 atm", "properties": {"melting": {"value": 63.2, "unit": "K"}, "boiling": {"value": 77.4, "unit": "K"}}},
-  {"id": "phase/oxygen", "name": "Oxygen", "source": "m58388", "condition": "Approximate transitions at 1 atm", "properties": {"melting": {"value": 54.4, "unit": "K"}, "boiling": {"value": 90.2, "unit": "K"}}},
-  {"id": "phase/mercury", "name": "Mercury", "source": "m58388", "condition": "Approximate transitions at 1 atm", "properties": {"melting": {"value": 234.25, "unit": "K"}, "boiling": {"value": 630.15, "unit": "K"}}},
+  {"id": "phase/water", "name": "Water", "also": "H2O ice steam", "source": "m58388", "condition": "Normal phase transitions at 1 atm", "properties": {"melting": {"value": 273.15, "unit": "K"}, "boiling": {"value": 373.15, "unit": "K"}, "fusion": {"value": 334, "unit": "kJ/kg"}, "vaporization": {"value": 2256, "unit": "kJ/kg"}}},
+  {"id": "phase/ethanol", "name": "Ethanol", "also": "C2H5OH ethyl alcohol", "source": "m58388", "condition": "Normal phase transitions at 1 atm", "properties": {"melting": {"value": 159.15, "unit": "K"}, "boiling": {"value": 351.45, "unit": "K"}, "fusion": {"value": 104, "unit": "kJ/kg"}, "vaporization": {"value": 854, "unit": "kJ/kg"}}},
+  {"id": "phase/ammonia", "name": "Ammonia", "also": "NH3", "source": "m58388", "condition": "Normal phase transitions at 1 atm", "properties": {"melting": {"value": 195.49, "unit": "K", "source": "webbook", "condition": "Triple point"}, "boiling": {"value": 239.75, "unit": "K"}, "fusion": {"value": 332, "unit": "kJ/kg"}, "vaporization": {"value": 1370, "unit": "kJ/kg"}}},
 ];
 export default rows;
