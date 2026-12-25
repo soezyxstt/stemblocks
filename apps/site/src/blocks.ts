@@ -106,7 +106,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "guitar-string-touch": { say: "Pluck close to the bridge and touch one fourth of the string. It swings four times as often.", patch: { params: { pluck: { value: 6 }, touch: { value: 16.5 } } } },
   "standing-wave-harmonics": { say: "Let only three half waves fit between the walls, and let the plate turn. Now the middle melts first.", patch: { params: { n: { value: 3 }, turn: { value: 1 } } } },
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
-  "derivative-secant-to-tangent": { say: "Look at the tip of a sharp ridge and zoom in. The corner never goes away.", patch: { params: { shape: { value: 1 }, x0: { value: 0 } } } },
+  "derivative-secant-to-tangent": { say: "Take the second photo half a second after the first. Does the driver get a fine?", patch: { params: { h: { value: 0.5 } } } },
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Keep the body stiff and put the bar at 1.80 m. That is all the same jump can clear.", patch: { params: { arc: { value: 0 }, bar: { value: 1.8 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },

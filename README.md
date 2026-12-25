@@ -194,7 +194,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why can this motor never catch up with its field?](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [An engine rolls out and comes back. Where does it end?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
-| [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |

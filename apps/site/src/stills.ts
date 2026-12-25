@@ -18,6 +18,7 @@ export const STILL: Record<string, number> = {
   "simple-harmonic-phase": 4,
   "matrix-2d-transformation-det": 8.5,
   "hohmann-orbit-transfer": 30,
+  "derivative-secant-to-tangent": 1.4,
 };
 /**
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.
