@@ -76,9 +76,9 @@ export const Block = (props: ComponentProps<typeof LiveBlock>) => <div className
 /** The demo of an element: <Element type="spring" /> */
 export const Element = ({ type }: { type: string }) => <div className="wide"><Demo type={type} /></div>;
 /** A fence with `json live`: the document runs above its code. */
-export function LiveCode({ data, ...props }: CodeBlockProps) {
+export function LiveCode({ data, still, ...props }: CodeBlockProps & { still?: string }) {
   const { code } = JSON.parse(data!) as Snippet;
-  return <div className="live-code"><LiveDoc doc={JSON.parse(code)} /><CodeBlock data={data} {...props} /></div>;
+  return <div className="live-code"><LiveDoc doc={JSON.parse(code)} still={still} /><CodeBlock data={data} {...props} /></div>;
 }
 
 /** Components that only the docs need. Each export can be used in MDX without an import, also in place of one below. */

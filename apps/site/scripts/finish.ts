@@ -38,10 +38,11 @@ const live = renderer("wake");
 const lines = await outline(new URL("stills/hero-light.webp", dist));
 // No script means a complete drawing. Subsequent visits skip the pen stroke.
 const drawing = `<script>(function(d){try{if(localStorage.engineDrawn)return;localStorage.engineDrawn="1"}catch{}d.dataset.trace="";d.toggleAttribute("data-hidden",document.hidden);document.addEventListener("visibilitychange",function(){d.toggleAttribute("data-hidden",document.hidden)})})(document.documentElement)</script>`;
-// A small first layer fills the scene while the full still travels. Bound the cost per page.
+// A small first layer fills the first scene while its full still travels. Bound the cost per page.
 const underlay = async (html: string, id: string) => {
-  const name = html.match(/--still-light:url\([^)]*\/stills\/([\w-]+)-light\.webp\)/)?.[1];
-  if (!name || (name !== id && name !== `start-${id}`)) return "";
+  const figure = html.match(new RegExp(`<figure[^>]*data-stem="${id}"[^>]*>`))?.[0];
+  const name = figure?.match(/--still-light:url\([^)]*\/stills\/([\w-]+)-light\.webp\)/)?.[1];
+  if (!name) return "";
   const small = async (theme: string) => {
     const source = new URL(`stills/${name}-${theme}.webp`, dist);
     for (const width of [480, 320, 200]) {

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { check } from "../src/check.ts";
 import { NODES } from "../src/spec.ts";
 import type { StemDoc } from "../src/types.ts";
+import { liveDocs, pictureOf } from "../../../apps/site/build/live.ts";
 
 // The docs fall behind without a sound: a new package, tool, command or element works without a word about it
 const root = new URL("../../../", import.meta.url);
@@ -17,6 +18,14 @@ test("each live document of the docs passes the checker", () => {
   const live = pages.flatMap(({ file, src }) => [...src.matchAll(/^```json [^\n]*\blive\b[^\n]*\n([\s\S]*?)^```/gm)].map((m) => ({ file, doc: JSON.parse(m[1]) as StemDoc })));
   assert.ok(live.length > 10);
   for (const { file, doc } of live) assert.deepEqual(check(doc).issues.filter((i) => i.level === "error").map((i) => `${i.path}: ${i.message}`), [], file);
+});
+test("each document that runs in the docs gets a picture to stand in for it", () => {
+  const drawn = new Set(liveDocs().map((d) => d.name));
+  const fences = pages.flatMap(({ src }) => [...src.matchAll(/^[ \t]*```json [^\n]*\blive\b[^\n]*\n([\s\S]*?)^[ \t]*```/gm)].map((m) => pictureOf(m[1])));
+  const steps = pages.flatMap(({ src }) => [...src.matchAll(/<Tutorial step=\{(\d+)\}/g)].map((m) => `doc-first-${m[1]}`));
+  assert.ok(fences.length > 10 && steps.length > 2);
+  assert.deepEqual([...fences, ...steps, "doc-spanish"].filter((n) => !drawn.has(n)), []);
+  assert.equal(pictureOf('{ "a": [1, 2] }\n'), pictureOf('{"a":[1,2]}'), "spaces do not count");
 });
 test("the docs name each package, tool, command and element", () => {
   const packages = readdirSync(new URL("packages/", root)).map((d) => JSON.parse(read(`packages/${d}/package.json`)).name as string);

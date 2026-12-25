@@ -12,6 +12,7 @@ import { sceneView } from "../../../packages/core/src/preview.ts";
 import { STILL } from "../src/stills.ts";
 import { demoOf } from "../src/elements/demos.ts";
 import { heroDoc } from "../src/home/engine.ts";
+import { liveDocs } from "../build/live.ts";
 import { REPO, ROOT } from "../build/site.ts";
 
 const out = new URL("public/stills/", ROOT);
@@ -25,7 +26,7 @@ const list = new URL("list.json", out);
 const old: Record<string, string> = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};
 const now: Record<string, string> = {};
 
-type Shot = { name: string; doc: StemDoc; t?: number; /** The moment as a share of the run */ at?: number; explode?: number; width: number; plain?: boolean };
+type Shot = { name: string; doc: StemDoc; t?: number; /** The moment as a share of the run */ at?: number; explode?: number; width: number; plain?: boolean; locale?: string };
 const read = (f: string): StemDoc => JSON.parse(readFileSync(new URL(`blocks/json/${f}`, REPO), "utf8"));
 const blocks = readdirSync(new URL("blocks/json/", REPO)).filter((f) => f.endsWith(".json")).map(read);
 const { NODES } = await import("../../../packages/core/src/spec.ts");
@@ -36,10 +37,11 @@ const shots: Shot[] = [
     const doc = demoOf(type);
     return doc ? [{ name: `el-${type}`, doc, at: 0.3, width: 640 }] : [];
   }),
+  ...liveDocs().map((d) => ({ ...d, width: 960 })),
   { name: "hero", doc: heroDoc(blocks.find((b) => b.id === "slider-crank")!), explode: 1, width: 1400, plain: true },
 ];
 const picture = (s: Shot, theme: "light" | "dark", width: number) => {
-  const stem = new Stem(s.doc, { calm: true });
+  const stem = new Stem(s.doc, { calm: true, locale: s.locale });
   if (s.explode) stem.explode(s.explode, 0);
   if (s.t || s.at) stem.seek(s.t ?? s.at! * stem.duration);
   stem.theme = theme === "dark" ? dark : light;
@@ -49,7 +51,7 @@ const picture = (s: Shot, theme: "light" | "dark", width: number) => {
 const make = async (s: Shot) => {
   for (const theme of ["light", "dark"] as const) await picture(s, theme, s.width).webp({ quality: 82 }).toFile(new URL(`${s.name}-${theme}.webp`, out).pathname);
   // Previews on other sites: the model with room around it
-  if (s.name.startsWith("start-") || s.name.startsWith("el-")) return;
+  if (s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-")) return;
   const img = await picture({ ...s, explode: 0 }, "light", 1000).resize({ width: 1080, height: 570, fit: "inside" }).toBuffer({ resolveWithObject: true });
   await sharp({ create: { width: 1200, height: 630, channels: 3, background: GROUND.light } }).composite([{ input: img.data, raw: { width: img.info.width, height: img.info.height, channels: img.info.channels }, gravity: "centre" }]).png({ palette: true, quality: 90 }).toFile(new URL(`${s.name === "hero" ? "home" : s.name}.png`, og).pathname);
 };
