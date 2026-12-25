@@ -1095,17 +1095,7 @@ function drawSpringFit(n: CNode, kit: Draw): void {
     }
 
     if (studs.n) out.push({ t: "mesh", node: n.id, geo: ballGeo, n: studs.n, m: studs.m, c: studs.c, b: studs.b, look, glass: false });
-    // Optional fulcrum triangle under the floor at the sample mean
-  if (raw.fulcrum === true) {
-    const sumS = w.summary(e);
-    if (sumS.liveCount > 0 && Number.isFinite(sumS.mean)) {
-      const fx = clamp(X(sumS.mean), -hw, hw);
-      const tri = G.shape("pile-fulcrum", () => G.extrude([[-0.15, -0.24], [0.15, -0.24], [0, 0]], [], 0.12));
-      kit.put(tri, mul(m, compose([fx, yFloor - 0.02, 0.08], [0, 0, 0], [1, 1, 1 - 0.8 * flat])), alpha, 0, look, baseCol);
-    }
-  }
-
-  kit.words([0, hh + 0.24, 0.06], "top");
+    kit.words([0, hh + 0.24, 0.06], "top");
     return;
   }
 
@@ -1558,7 +1548,7 @@ function drawCrowd(n: CNode, kit: Draw): void {
       const fr = rbs[s.prevRoom[i]];
       slotInRoom(fr, s.fromSlotU[i], Math.max(1, s.fromCounts[s.prevRoom[i]]), r, p2, isPeople, fixedCols);
       if (showTrace && rawP > 0.02) {
-        emitItem(p2[0], p2[1], fr.cz + 0.03, col, alpha * 0.28 * (1 - fr.hide), isAlt);
+        emitItem(p2[0], p2[1], fr.cz + 0.03, col, alpha * 0.38 * (1 - fr.hide), isAlt);
       }
       const lift = Math.sin(Math.PI * g);
       x = mix(p2[0], x, g);

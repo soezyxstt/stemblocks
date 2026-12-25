@@ -168,14 +168,14 @@
     },
     "railX": {
       "type": "line",
-      "points": [["sx(0.5)", -2.6, 0.06], ["sx(10)", -2.6, 0.06]],
+      "points": [["sx(0.5)", -2.95, 0.06], ["sx(10)", -2.95, 0.06]],
       "width": 2,
       "tone": "muted",
       "show": "askMode < 0.5"
     },
     "gripX": {
       "type": "box",
-      "at": ["sx(xOut)", -2.6, 0.1],
+      "at": ["sx(xOut)", -2.95, 0.1],
       "size": [0.36, 0.22, 0.1],
       "round": 0.04,
       "tone": "accent",
@@ -189,7 +189,7 @@
     },
     "slideTag": {
       "type": "label",
-      "at": ["sx(5.25)", -3.02, 0.1],
+      "at": ["sx(5.25)", -3.38, 0.1],
       "side": "center",
       "text": "Slide across",
       "tone": "muted",
@@ -293,7 +293,7 @@
         "askMode": 0
       },
       "show": ["slopeNow", "slopeBase", "levOut"],
-      "say": "Now the copper point sits near the fulcrum with the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope stays at {slopeNow:2}, almost glued to the dashed ghost line at {slopeBase:2}."
+      "say": "Now the copper point sits near the fulcrum with the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope stays at {slopeNow:2}, almost on top of the dashed ghost line at {slopeBase:2}."
     },
     {
       "id": "edge",
@@ -319,7 +319,7 @@
         "askMode": 0
       },
       "show": ["xOut", "yOut", "lev"],
-      "say": "Drag the [copper point](gripY) up and down, or drag the [bottom handle](gripX) sideways. Notice how the rod chases the point aggressively at the edges and ignores it near the brass fulcrum."
+      "say": "Drag the [copper point](gripY) up and down, or drag the [bottom handle](gripX) sideways. Notice how the rod follows the point far out at the edges and barely moves near the brass fulcrum."
     }
   ],
   "checks": [

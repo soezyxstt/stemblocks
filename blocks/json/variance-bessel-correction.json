@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "variance-bessel-correction",
-  "title": "Freeing the centre hides part of the spread",
-  "about": "Samples of n points drop onto two parallel tracks with springs. On the top track the post is bolted at the true mean; on the bottom track a free trolley slides to the sample's own average, letting every spring relax. Across many samples, dividing by n piles up too low while dividing by n minus 1 centres on the true variance.",
+  "title": "Your sample always looks less spread out than it is",
+  "about": "Samples of n points drop onto two parallel tracks with springs. On the top track the post is bolted at the true mean; on the bottom track a free trolley slides to the sample's own average, letting every spring relax. Across 500 samples, the blue fulcrum for dividing by n sits left of the true variance while the green fulcrum for dividing by n minus 1 sits right under it. Rare samples past 16 stay in both means and fulcrums and are counted at the right edge.",
   "topics": [
     "probability and statistics",
     "variance",
@@ -29,28 +29,23 @@
     }
   },
   "lists": {
-    "xs": {
-      "count": 1000,
-      "expr": "sigma*rnorm(i, 23)",
-      "about": "100 independent normal samples of up to 10 points each, true mean 0."
-    },
     "xbar": {
-      "count": 100,
-      "expr": "sum(j, 0, n - 1, xs[i*10 + j])/n",
-      "about": "Sample mean of each of the 100 samples."
+      "count": 500,
+      "expr": "sum(j, 0, n - 1, sigma*rnorm(i*10 + j, 41))/n",
+      "about": "Sample mean of each of the 500 independent normal samples (true mean 0)."
     },
     "ssFree": {
-      "count": 100,
-      "expr": "sum(j, 0, n - 1, (xs[i*10 + j] - xbar[i])^2)",
+      "count": 500,
+      "expr": "sum(j, 0, n - 1, (sigma*rnorm(i*10 + j, 41) - xbar[i])^2)",
       "about": "Sum of squared distances to the sample's own mean."
     },
     "varN": {
-      "count": 100,
+      "count": 500,
       "expr": "ssFree[i]/n",
       "about": "Variance estimate dividing by n."
     },
     "varN1": {
-      "count": 100,
+      "count": 500,
       "expr": "ssFree[i]/(n - 1)",
       "about": "Variance estimate dividing by n minus 1."
     }
@@ -62,15 +57,15 @@
       "tex": "\\sigma^2"
     },
     "cur": {
-      "expr": "t < 4.5 ? floor(t/1.5) : clamp(3 + floor((t - 4.5)/7.5*97), 0, 99)",
-      "about": "Index of the current sample on the tracks. First three samples play slowly."
+      "expr": "t < 2.2 ? 102 : clamp(102 + floor((t - 2.2)/9.8*397), 102, 499)",
+      "about": "Starts at sample 102 so 103 samples are already down at t = 0; then collects all 500."
     },
     "sampleAge": {
-      "expr": "t < 4.5 ? (t - 1.5*floor(t/1.5))*2.2 : 10",
-      "about": "Relaxation clock for the free trolley on the current sample."
+      "expr": "t < 2.2 ? t*2.0 : 10",
+      "about": "Relaxation clock for the free trolley on the opening sample."
     },
     "shown": {
-      "expr": "clamp(cur + 1, 1, 100)",
+      "expr": "clamp(cur + 1, 103, 500)",
       "label": "Samples collected"
     },
     "sseTrue": {
@@ -94,6 +89,14 @@
       "expr": "pileN1_mean()",
       "label": "Mean of divided-by-(n-1) pile"
     },
+    "overN": {
+      "expr": "pileN_over()",
+      "label": "Divided-by-n samples past 16"
+    },
+    "overN1": {
+      "expr": "pileN1_over()",
+      "label": "Divided-by-(n-1) samples past 16"
+    },
     "shortfall": {
       "expr": "100/n",
       "unit": "%",
@@ -110,16 +113,16 @@
   "view": {
     "mode": "2d",
     "modes": ["2d"],
-    "aspect": 0.9,
-    "phone": 0.72
+    "aspect": 0.88,
+    "phone": 0.7
   },
   "nodes": {
     "clamped": {
       "type": "springFit",
       "mode": "trolley",
-      "at": [0, 3.85, 0],
+      "at": [0, 4.05, 0],
       "size": [6.8, 1.35],
-      "x": "xs[cur*10 + i]",
+      "x": "sigma*rnorm(cur*10 + i, 41)",
       "count": "n",
       "clamp": 0,
       "xRange": [-6.5, 6.5],
@@ -130,53 +133,77 @@
     "free": {
       "type": "springFit",
       "mode": "trolley",
-      "at": [0, 1.45, 0],
+      "at": [0, 1.65, 0],
       "size": [6.8, 1.65],
-      "x": "xs[cur*10 + i]",
+      "x": "sigma*rnorm(cur*10 + i, 41)",
       "count": "n",
       "anchor": 0,
       "settle": "sampleAge",
       "xRange": [-6.5, 6.5],
       "springTone": "reaction",
       "label": "Free trolley: sum {sseSamp:2}",
-      "about": "The exact same sample tied to a free trolley that glides to the sample mean, relaxing every spring."
+      "about": "The exact same sample tied to a free trolley that slides to the sample mean, relaxing every spring."
     },
     "pileN": {
       "type": "pile",
-      "at": [0, -1.35, 0],
-      "size": [6.8, 1.45],
+      "at": [0, -1.25, 0],
+      "size": [6.8, 1.55],
       "values": "varN[i]",
-      "count": 100,
+      "count": 500,
       "shown": "shown",
-      "range": [0, 14],
-      "step": 0.7,
+      "range": [0, 16],
+      "step": 0.5,
+      "r": 0.024,
+      "cap": "n == 2 ? 196 : 84",
+      "clip": true,
+      "fulcrum": true,
       "mark": "vTrue",
       "markTone": "accent",
       "tone": "velocity",
       "label": "Divided by n (mean {meanN:2})",
-      "about": "100 sample variance estimates dividing by n. They pile up below the dashed true variance line."
+      "about": "500 sample variance estimates dividing by n. The blue fulcrum under the floor stops left of the dashed true variance line."
     },
     "pileN1": {
       "type": "pile",
-      "at": [0, -3.95, 0],
-      "size": [6.8, 1.45],
+      "at": [0, -4.05, 0],
+      "size": [6.8, 1.55],
       "values": "varN1[i]",
-      "count": 100,
+      "count": 500,
       "shown": "shown",
-      "range": [0, 14],
-      "step": 0.7,
+      "range": [0, 16],
+      "step": 0.5,
+      "r": 0.024,
+      "cap": "n == 2 ? 196 : 84",
+      "clip": true,
+      "fulcrum": true,
       "mark": "vTrue",
       "markTone": "accent",
       "tone": "reaction",
       "label": "Divided by n - 1 (mean {meanN1:2})",
-      "about": "The same 100 samples dividing by n minus 1. The pile centres on the true variance line."
+      "about": "The same 500 samples dividing by n minus 1. The green fulcrum under the floor centres on the true variance line."
     },
     "vLineTag": {
       "type": "label",
-      "at": ["-3.4 + (vTrue/14)*6.8", -4.92, 0.1],
+      "at": ["-3.4 + (vTrue/16)*6.8", -5.28, 0.1],
       "side": "bottom",
       "text": "True variance {vTrue:2}",
       "tone": "accent"
+    },
+    "overTagN": {
+      "type": "label",
+      "at": [3.35, -0.75, 0.1],
+      "side": "left",
+      "text": "+{overN:0} past 16",
+      "tone": "muted",
+      "show": "overN > 0.5"
+    },
+    "overTag": {
+      "type": "label",
+      "at": [3.35, -3.55, 0.1],
+      "side": "left",
+      "text": "+{overN1:0} past 16",
+      "tone": "muted",
+      "show": "overN1 > 0.5"
     }
   },
   "plots": {
@@ -216,7 +243,7 @@
       "id": "ask-relax",
       "title": "Unclamping always lets the springs relax",
       "at": 0,
-      "until": 1.45,
+      "until": 2.1,
       "ask": {
         "question": "The same sample of {n:1} points sits on both tracks. On the top track the post is bolted at the true mean; on the bottom track the brass trolley is free to slide. When the trolley settles, which set of springs is stretched less?",
         "set": {
@@ -248,7 +275,7 @@
     },
     {
       "id": "piles",
-      "title": "Across many samples, dividing by n lands too low",
+      "title": "Across 500 samples, the blue fulcrum stops left of true",
       "at": 0,
       "until": 12,
       "set": {
@@ -256,7 +283,7 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanN", "meanN1"],
-      "say": "In real data we never know the true mean, so we only have the relaxed springs on the free trolley. Dividing by $n$ misses one part in {n:1} ({shortfall:2}) and averages {meanN:2} instead of {vTrue:2}. Dividing by $n - 1$ puts the mean back at {meanN1:2}."
+      "say": "In real data we never know the true mean, so we only have the relaxed springs on the free trolley. Watch the triangles under the floors: dividing by $n$ stops left of {vTrue:2} at {meanN:2}, while dividing by $n - 1$ puts the green fulcrum under {vTrue:2} at {meanN1:2}. The {overN1:0} rare draws past 16 stay in the mean rather than piling against the edge."
     },
     {
       "id": "two",
@@ -268,7 +295,7 @@
         "sigma": 2
       },
       "show": ["bias", "shortfall"],
-      "say": "With only {n:1} points, the free trolley lands straight halfway between them and eats {shortfall:2} of the true variance. The blue pile averages {meanN:2}, half of the green pile at {meanN1:2}."
+      "say": "With only {n:1} points, the free trolley lands straight halfway between them and takes {shortfall:2} of the true variance. The blue fulcrum sits at {meanN:2}, half of the green fulcrum at {meanN1:2}."
     },
     {
       "id": "large",
@@ -280,24 +307,24 @@
         "sigma": 2
       },
       "show": ["n", "sigma", "bias"],
-      "say": "With {n:1} points, the free trolley barely wanders from the true mean, so the copper spring is tiny. The shortfall shrinks to {shortfall:2}, and both piles sit almost on top of each other ({meanN:2} against {meanN1:2})."
+      "say": "With {n:1} points, the free trolley barely wanders from the true mean, so the copper spring is tiny. The shortfall shrinks to {shortfall:2}, and both fulcrums sit close together ({meanN:2} against {meanN1:2})."
     }
   ],
   "checks": [
     {
-      "about": "Steiner parallel-axis identity holds on the first sample once the trolley settles",
-      "at": 1.45,
+      "about": "Steiner parallel-axis identity holds on the opening sample once the trolley settles",
+      "at": 2.1,
       "expr": "clamped_sse()",
       "equals": "free_sse() + n*free_center()^2",
       "tol": 0.002
     },
     {
-      "about": "Free trolley spring energy never exceeds bolted true-mean spring energy",
-      "at": 1.45,
+      "about": "Sum of squares around the sample mean is never larger than around the true mean",
+      "at": 2.1,
       "expr": "free_sse() <= clamped_sse() + 0.001"
     },
     {
-      "about": "Across all 100 samples, dividing by n equals exactly (n - 1)/n times dividing by n - 1",
+      "about": "Across all 500 samples, dividing by n equals exactly (n - 1)/n times dividing by n - 1",
       "at": 12,
       "expr": "pileN_mean()/pileN1_mean()",
       "equals": "(n - 1)/n",
@@ -312,16 +339,22 @@
       "tol": 0.0001
     },
     {
-      "about": "The divided-by-(n-1) pile centres near the true variance sigma^2 = 4",
+      "about": "Across 500 samples at n = 3, the divided-by-(n-1) mean lands close to the true variance 4.0",
       "with": { "n": 3, "sigma": 2 },
       "at": 12,
-      "expr": "abs(pileN1_mean() - 4) < 0.8"
+      "expr": "abs(pileN1_mean() - 4) < 0.25"
     },
     {
-      "about": "The divided-by-n pile centres near the biased expectation 4*(2/3) = 8/3",
+      "about": "Across 500 samples at n = 3, the divided-by-n mean lands close to the biased expectation 8/3",
       "with": { "n": 3, "sigma": 2 },
       "at": 12,
-      "expr": "abs(pileN_mean() - 8/3) < 0.6"
+      "expr": "abs(pileN_mean() - 8/3) < 0.2"
+    },
+    {
+      "about": "Across 500 samples at n = 10, the divided-by-(n-1) mean lands close to 4.0 and divided-by-n close to 3.6",
+      "with": { "n": 10, "sigma": 2 },
+      "at": 12,
+      "expr": "abs(pileN1_mean() - 4) < 0.15 && abs(pileN_mean() - 3.6) < 0.15"
     }
   ]
 }
