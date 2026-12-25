@@ -37,7 +37,7 @@
         { "value": 0, "label": "Hidden" },
         { "value": 1, "label": "Shown" }
       ],
-      "about": "Reveal each chosen pilot's steady skill and how far Round 1 luck pushed them away from it."
+      "about": "Reveal each chosen pilot's steady skill and how far Landing 1 luck pushed them away from it."
     },
     "seed": {
       "label": "Another squadron",
@@ -96,12 +96,12 @@
     "x1": {
       "count": 30,
       "expr": "skill[i] + sig*sqrt(max(0, luck/pct))*rnorm(i, seed*37 + 478)",
-      "about": "Landing 1 score: steady skill plus Round 1 luck."
+      "about": "Landing 1 score: steady skill plus Landing 1 luck."
     },
     "x2": {
       "count": 30,
       "expr": "skill[i] + sig*sqrt(max(0, luck/pct))*rnorm(i, seed*37 + 490)",
-      "about": "Landing 2 score: exact same steady skill plus fresh Round 2 luck."
+      "about": "Landing 2 score: exact same steady skill plus fresh Landing 2 luck."
     },
     "rank1": {
       "count": 30,
@@ -172,7 +172,7 @@
     },
     "rXY": {
       "expr": "cov12/sqrt(max(1e-9, ss1*ss2))",
-      "label": "Round 1 to Round 2 correlation"
+      "label": "Landing 1 to Landing 2 correlation"
     },
     "avgLow1": {
       "expr": "sum(i, 0, 29, rank1[i] < 5 ? x1[i] : 0)/5",
@@ -192,19 +192,19 @@
     },
     "gainLow": {
       "expr": "avgLow2 - avgLow1",
-      "label": "Worst 5 change (Round 2 - 1)"
+      "label": "Worst 5 change (Landing 2 - 1)"
     },
     "gainHigh": {
       "expr": "avgHigh2 - avgHigh1",
-      "label": "Best 5 change (Round 2 - 1)"
+      "label": "Best 5 change (Landing 2 - 1)"
     },
     "avgLuckLow": {
       "expr": "sum(i, 0, 29, rank1[i] < 5 ? (x1[i] - skill[i]) : 0)/5",
-      "label": "Worst 5 average Round 1 luck"
+      "label": "Worst 5 average Landing 1 luck"
     },
     "avgLuckHigh": {
       "expr": "sum(i, 0, 29, rank1[i] >= 25 ? (x1[i] - skill[i]) : 0)/5",
-      "label": "Best 5 average Round 1 luck"
+      "label": "Best 5 average Landing 1 luck"
     },
     "lowMin1": {
       "expr": "sum(i, 0, 29, rank1[i] == 0 ? x1[i] : 0)"
@@ -376,7 +376,7 @@
       ],
       "width": 2.4,
       "tone": "shout",
-      "about": "Bracket marking the 5 worst landings of Round 1."
+      "about": "Bracket marking the 5 worst landings of Landing 1."
     },
     "bracketHigh": {
       "type": "line",
@@ -388,7 +388,7 @@
       ],
       "width": 2.4,
       "tone": "praise",
-      "about": "Bracket marking the 5 best landings of Round 1."
+      "about": "Bracket marking the 5 best landings of Landing 1."
     },
     "lblLowTalk": {
       "type": "label",
@@ -437,7 +437,7 @@
       "tone": "muted",
       "opacity": 0.28,
       "show": "rank1[i] >= 5 && rank1[i] < 25 && flyU(rank1[i]) > 0.005 ? 1 : 0",
-      "about": "Flight paths of the middle 20 pilots, showing that the whole class stays just as wide in Round 2."
+      "about": "Flight paths of the middle 20 pilots, showing that the whole class stays just as wide in Landing 2."
     },
     "midDots1": {
       "type": "sphere",
@@ -514,7 +514,7 @@
       "width": 3.2,
       "tone": "rank1[i] < 5 ? shout : praise",
       "show": "showSkill > 0.5 && (rank1[i] < 5 || rank1[i] >= 25) ? 1 : 0",
-      "about": "Round 1 luck of each chosen pilot: how far luck pushed Landing 1 away from their steady skill."
+      "about": "Landing 1 luck of each chosen pilot: how far luck pushed Landing 1 away from their steady skill."
     },
     "luckTips": {
       "type": "sphere",
@@ -771,7 +771,7 @@
         "seed": 1
       },
       "show": ["talk", "gainLow", "gainHigh"],
-      "say": "With the [instructor](instStand) silent, not a single plane moves. The [worst 5](hiTracks) still climb by {gainLow:3} points and the [best 5](hiTracks) still fall by {abs(gainHigh):3} points. Shouting got the credit for something that happens on its own."
+      "say": "In this model a score is only skill and luck, and words count for nothing. So with the [instructor](instStand) silent, not a single plane moves. The [worst 5](hiTracks) still climb by {gainLow:3} points and the [best 5](hiTracks) still fall by {abs(gainHigh):3} points. Shouting would get the credit for something that happens on its own."
     },
     {
       "id": "why-luck",
@@ -785,7 +785,7 @@
         "seed": 1
       },
       "show": ["showSkill", "avgLuckLow", "avgLuckHigh"],
-      "say": "Reveal each chosen pilot's hidden [steady skill](skillDots) in the middle. The vertical [luck bars](luckBars) show Round 1 luck: all 5 worst pilots caught bad luck (average {avgLuckLow:3}) below their skill, and all 5 best caught good luck (average +{avgLuckHigh:3}) above it. On Landing 2 luck is drawn fresh and averages zero, so both groups return toward their skill."
+      "say": "Reveal each chosen pilot's hidden [steady skill](skillDots) in the middle. The vertical [luck bars](luckBars) show Landing 1 luck: all 5 worst pilots caught bad luck (average {avgLuckLow:3}) below their skill, and all 5 best caught good luck (average +{avgLuckHigh:3}) above it. On Landing 2 luck is drawn fresh and averages zero, so both groups return toward their skill."
     },
     {
       "id": "zero-luck",
@@ -836,7 +836,7 @@
         "seed": 1
       },
       "show": ["sd1", "sd2", "luck", "talk", "seed"],
-      "say": "If the worst climb and the best fall, why does the squadron not crowd into the middle? Compare the spread of Landing 1 ({sd1:3}) with Landing 2 ({sd2:3}). While the Round 1 extremes bounced back, quiet middle pilots caught fresh luck on Landing 2 and filled the edges. Try another squadron."
+      "say": "If the worst climb and the best fall, why does the squadron not crowd into the middle? Compare the spread of Landing 1 ({sd1:3}) with Landing 2 ({sd2:3}). While the Landing 1 extremes bounced back, quiet middle pilots caught fresh luck on Landing 2 and filled the edges. Try another squadron."
     }
   ],
   "checks": [
@@ -850,7 +850,7 @@
       "expr": "abs(rXY - 1) < 0.0001 && abs(gainLow) < 0.0001 && abs(gainHigh) < 0.0001"
     },
     {
-      "about": "Silencing the instructor leaves the worst-5 and best-5 Round 2 shifts bit-for-bit unchanged",
+      "about": "Silencing the instructor leaves the worst-5 and best-5 Landing 2 shifts bit-for-bit unchanged",
       "with": { "talk": 0, "luck": 50, "seed": 1 },
       "expr": "gainLow > 11.0 && gainLow < 12.5 && gainHigh < -14.5 && gainHigh > -16.0"
     },
