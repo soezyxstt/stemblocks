@@ -316,10 +316,11 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
     if ((e.target as Element).closest('[data-kind="numbers"]')) return;
     const t = targetFromEl(e.target as Element);
     if (!t) {
-      stem.pin(null);
+      stem.clearLink();
       return;
     }
-    stem.pin(sameTarget(stem.pinned, t) ? null : t);
+    if (sameTarget(stem.pinned, t)) stem.clearLink();
+    else stem.pin(t);
   };
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
     const el = e.target as HTMLElement;
@@ -339,7 +340,8 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       const val = formatSymValue(stem, t.id, tops.current);
       el.setAttribute("aria-label", val ? `${name}: ${val}` : name);
     }
-    stem.hover(t);
+    // Only keyboard focus hovers; pointer/touch taps use onClick so a second tap clears cleanly
+    if (el.matches(":focus-visible")) stem.hover(t);
   };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
     if (targetFromEl(e.target as Element)) stem.hover(null);
@@ -439,11 +441,12 @@ export function usePlotLinks(stem: Stem, plotId: string, seriesCount: number) {
       tabIndex: 0,
       onPointerEnter: (e: PointerEvent) => { if (e.pointerType === "mouse" && !e.buttons) stem.hover(target); },
       onPointerLeave: (e: PointerEvent) => { if (e.pointerType === "mouse") stem.hover(null); },
-      onFocus: () => stem.hover(target),
+      onFocus: (e: FocusEvent<HTMLElement>) => { if (e.currentTarget.matches(":focus-visible")) stem.hover(target); },
       onBlur: () => stem.hover(null),
       onClick: (e: MouseEvent) => {
         e.stopPropagation();
-        stem.pin(sameTarget(stem.pinned, target) ? null : target);
+        if (sameTarget(stem.pinned, target)) stem.clearLink();
+        else stem.pin(target);
       },
       onKeyDown: (e: KeyboardEvent) => {
         if (e.key === "Escape") stem.clearLink();
