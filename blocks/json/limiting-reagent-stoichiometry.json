@@ -173,7 +173,7 @@
   "nodes": {
     "keyH1": {
       "type": "box",
-      "at": [-1.72, 2.96, 0],
+      "at": [-1.72, 3.36, 0],
       "size": ["u", "u", 0.04],
       "tone": "velocity",
       "show": "peek > 0.5",
@@ -181,20 +181,20 @@
     },
     "keyH2": {
       "type": "box",
-      "at": [-1.48, 2.96, 0],
+      "at": [-1.48, 3.36, 0],
       "size": ["u", "u", 0.04],
       "tone": "velocity",
       "show": "peek > 0.5"
     },
     "keyPlus": {
       "type": "label",
-      "at": [-1.05, 2.96, 0.05],
+      "at": [-1.05, 3.36, 0.05],
       "text": "+",
       "show": "peek > 0.5"
     },
     "keyO": {
       "type": "box",
-      "at": [-0.35, 2.96, 0],
+      "at": [-0.35, 3.36, 0],
       "size": ["4*u", "4*u", 0.04],
       "tone": "accent",
       "show": "peek > 0.5",
@@ -202,13 +202,13 @@
     },
     "keyArrow": {
       "type": "label",
-      "at": [0.38, 2.96, 0.05],
+      "at": [0.38, 3.36, 0.05],
       "text": "→",
       "show": "peek > 0.5"
     },
     "keyW1": {
       "type": "box",
-      "at": [1.02, 2.96, 0],
+      "at": [1.02, 3.36, 0],
       "size": ["3*u", "3*u", 0.04],
       "tone": "reaction",
       "show": "peek > 0.5",
@@ -216,14 +216,14 @@
     },
     "keyW2": {
       "type": "box",
-      "at": [1.54, 2.96, 0],
+      "at": [1.54, 3.36, 0],
       "size": ["3*u", "3*u", 0.04],
       "tone": "reaction",
       "show": "peek > 0.5"
     },
     "keyText": {
       "type": "label",
-      "at": [0, 3.62, 0.05],
+      "at": [0, 4.04, 0.05],
       "side": "top",
       "text": "Area = mass (1² + 1² + 4² = 3² + 3²)",
       "tone": "muted",
