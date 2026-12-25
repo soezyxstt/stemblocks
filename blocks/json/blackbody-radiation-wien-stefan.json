@@ -283,7 +283,7 @@
       "at": [-1.42, "-0.92 + h0", 0],
       "side": "top",
       "tone": "hot",
-      "text": "{j0:2} (too tiny)",
+      "text": "{j0:2}",
       "show": "reveal > 0.5 && h0 < 0.08"
     },
     "hot_flux_arrow": {
