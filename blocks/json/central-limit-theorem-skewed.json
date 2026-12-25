@@ -2,254 +2,465 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "central-limit-theorem-skewed",
-  "title": "Sample averages turn bell-shaped even when raw data stay skewed",
-  "about": "Random samples of size n are drawn from a skewed, bimodal or flat population. The top histogram collects the single values, which keep the shape of the population. The bottom histogram collects the average of each sample. The averages cluster into a narrow bell curve of width sigma over the square root of n.",
-  "topics": ["probability and statistics", "central limit theorem", "sampling distribution", "histograms"],
-
+  "title": "Why averages of lopsided waits pile up in an even hill",
+  "about": "Single waiting times are lopsided with a long right tail. Groups of n balls fall from the top pile into a balance tray, settle at their average, and drop one copper ball onto the lower pile.",
+  "topics": [
+    "probability and statistics",
+    "central limit theorem",
+    "sampling distribution"
+  ],
   "params": {
-    "n": { "value": 16, "min": 1, "max": 16, "step": 1, "label": "Sample size", "tex": "n" },
-    "shape": {
-      "value": 0,
-      "label": "Population shape",
-      "options": [
-        { "value": 0, "label": "Skewed (exponential)" },
-        { "value": 1, "label": "Bimodal (two peaks)" },
-        { "value": 2, "label": "Uniform (flat)" }
-      ]
+    "n": {
+      "value": 9,
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "label": "Group size",
+      "tex": "n"
     },
-    "m": { "value": 500, "min": 20, "max": 500, "step": 20, "label": "Number of trials", "tex": "m" },
-    "showCurve": { "value": 1, "hidden": true, "about": "1 shows the theoretical Gaussian bell curve on the bottom panel" }
-  },
-
-  "fns": {
-    "inv": {
-      "args": ["u"],
-      "expr": "shape < 0.5 ? -1.5*ln(1 - 0.9996*u) : shape < 1.5 ? (u < 0.5 ? 0.4 + 2*u : 2.6 + 2*u) : 0.5 + 4*u",
-      "about": "Exact inverse CDF mapping a uniform draw u in (0, 1) to the chosen population"
+    "mu": {
+      "value": 2,
+      "unit": "min",
+      "hidden": true,
+      "label": "Mean waiting time",
+      "tex": "\\mu"
     },
-    "sampleItem": {
-      "args": ["k", "j"],
-      "expr": "inv(rand(17*k + j + 5, 23*j + 11))",
-      "about": "Item j inside sample trial k"
+    "t1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
     },
-    "popPdf": {
-      "args": ["x"],
-      "expr": "shape < 0.5 ? (x >= 0 ? exp(-x/1.5)/1.5 : 0) : shape < 1.5 ? ((x >= 0.4 && x <= 1.4) || (x >= 3.6 && x <= 4.6) ? 0.5 : 0) : (x >= 0.5 && x <= 4.5 ? 0.25 : 0)",
-      "about": "Exact probability density function of the raw population"
-    },
-    "cltPdf": {
-      "args": ["x"],
-      "expr": "exp(-0.5*((x - mu)/sdMeanTh)^2)/(sqrt(tau)*sdMeanTh)",
-      "about": "Central Limit Theorem Gaussian density with mean mu and standard deviation sigma/sqrt(n)"
+    "m1": {
+      "value": 1,
+      "unit": "min",
+      "hidden": true
     }
   },
-
+  "fns": {
+    "waitDraw": {
+      "args": ["k", "j"],
+      "expr": "-mu*ln(1 - 0.9995*rand(31*k + j + 7, 19*j + 13))",
+      "about": "One random waiting time drawn from an exponential distribution with mean mu"
+    },
+    "rawDraw": {
+      "args": ["i"],
+      "expr": "-mu*ln(1 - 0.9995*rand(i + 101, 47))",
+      "about": "Fixed-seed single waiting times that form the lopsided top pile"
+    }
+  },
   "lists": {
-    "raw": { "count": 1000, "index": "r", "expr": "sampleItem(floor(r/n), r % n)", "about": "The single values in the order in which the samples take them, up to 1000" },
-    "xbar": { "count": 500, "index": "k", "expr": "sum(j, 0, n - 1, sampleItem(k, j))/n", "about": "The average of the n draws in each trial" }
+    "rawW": {
+      "count": 200,
+      "expr": "rawDraw(i)/m1",
+      "about": "Single waiting times in minutes"
+    },
+    "rawBin": {
+      "count": 200,
+      "expr": "floor(rawW[i]/0.32)",
+      "about": "Column index of each ball in the top pile"
+    },
+    "rawSlot": {
+      "count": 200,
+      "expr": "i > 0 ? sum(j, 0, i - 1, rawBin[j] == rawBin[i]) : 0",
+      "about": "Stack position of each ball inside its column in the top pile"
+    },
+    "avgW": {
+      "count": 200,
+      "expr": "sum(j, 0, n - 1, waitDraw(i, j)/m1)/n",
+      "about": "Average waiting time of group i in minutes"
+    },
+    "avgBin": {
+      "count": 200,
+      "expr": "floor(avgW[i]/0.32)",
+      "about": "Column index of each group average ball in the lower pile"
+    },
+    "avgSlot": {
+      "count": 200,
+      "expr": "i > 0 ? sum(j, 0, i - 1, avgBin[j] == avgBin[i]) : 0",
+      "about": "Stack position of each group average ball inside its column"
+    }
   },
-
   "vars": {
-    "mu": { "expr": "shape < 0.5 ? 1.5 : 2.5", "label": "Population mean", "tex": "\\mu" },
-    "sdPop": { "expr": "shape < 0.5 ? 1.5 : shape < 1.5 ? sqrt(1/12 + 1.6^2) : sqrt(4/3)", "label": "Population SD", "tex": "\\sigma" },
-    "sdMeanTh": { "expr": "sdPop/sqrt(n)", "label": "Theoretical SD of averages", "tex": "\\sigma/\\sqrt{n}" },
-    "shown": { "expr": "max(1, floor(m*t/10 + 0.0001))", "label": "Trials completed" },
-    "rawShown": { "expr": "min(1000, n*shown)", "label": "Raw values shown", "about": "The top panel stops at 1000 values" },
-    "cur": { "expr": "shown - 1", "about": "Index of the most recent sample trial" },
-    "curMean": { "expr": "xbar[cur]", "label": "Latest sample average", "tex": "\\bar{x}" },
-    "meanEmp": { "expr": "sum(k, 0, shown - 1, xbar[k])/shown", "label": "Measured mean of averages" },
-    "sdMeanEmp": { "expr": "sqrt(max(0, sum(k, 0, shown - 1, (xbar[k] - meanEmp)^2)/shown))", "label": "Measured SD of averages" },
-    "rawMeanEmp": { "expr": "sum(r, 0, rawShown - 1, raw[r])/rawShown", "about": "Mean of the raw values so far" },
-    "rawSdEmp": { "expr": "sqrt(max(0, sum(r, 0, rawShown - 1, (raw[r] - rawMeanEmp)^2)/rawShown))", "label": "Measured SD of raw data" },
-    "rawSkewEmp": { "expr": "sum(r, 0, rawShown - 1, ((raw[r] - rawMeanEmp)/max(0.01, rawSdEmp))^3)/rawShown", "label": "Measured skewness of raw data" },
-    "meanSkewEmp": { "expr": "shown > 5 ? sum(k, 0, shown - 1, ((xbar[k] - meanEmp)/max(0.01, sdMeanEmp))^3)/shown : 0", "label": "Measured skewness of averages" },
-    "bw": { "expr": "0.3", "about": "Histogram bin width" },
-    "yTop": { "expr": "0.52", "about": "Baseline y of the top raw histogram" },
-    "yBot": { "expr": "-1.95", "about": "Baseline y of the bottom sample-average histogram" },
-    "yRawScale": { "expr": "2.1", "about": "Scene units per density unit on the top panel" },
-    "yMeanScale": { "expr": "1.15", "about": "Scene units per density unit on the bottom panel" },
-    "rawAll": { "expr": "min(1000, n*m)", "label": "Raw values at the end" }
+    "sdPop": {
+      "expr": "mu",
+      "unit": "min",
+      "label": "Spread of single waits",
+      "tex": "\\sigma"
+    },
+    "sdMeanTh": {
+      "expr": "sdPop/sqrt(n)",
+      "unit": "min",
+      "label": "Expected spread of averages",
+      "tex": "\\sigma/\\sqrt{n}"
+    },
+    "ts": {
+      "expr": "t/t1",
+      "about": "Dimensionless elapsed time"
+    },
+    "prog": {
+      "expr": "ts < 6 ? ts/2 : 3 + 197*(0.15*(ts - 6)/8 + 0.85*((ts - 6)/8)^2)",
+      "about": "First three groups drop slowly so the balance mechanism is clear, then the rest build the pile"
+    },
+    "done": {
+      "expr": "clamp(floor(prog), 0, 200)",
+      "label": "Groups dropped"
+    },
+    "active": {
+      "expr": "min(199, floor(prog))",
+      "about": "Index of the group currently in the tray"
+    },
+    "frac": {
+      "expr": "prog < 200 ? prog - floor(prog) : 1",
+      "about": "Phase within the current group drop, from 0 to 1"
+    },
+    "curMean": {
+      "expr": "avgW[active]*m1",
+      "unit": "min",
+      "label": "Current group average",
+      "tex": "\\bar{x}"
+    },
+    "prevMean": {
+      "expr": "active > 0 ? avgW[active - 1] : mu/m1",
+      "about": "Balance point of the previous group"
+    },
+    "fulcX": {
+      "expr": "mix(prevMean, avgW[active], smooth(0.28, 0.54, frac)) - 4",
+      "about": "Horizontal scene position of the tray fulcrum"
+    },
+    "trayTilt": {
+      "expr": "0.045*sin(pi*clamp((frac - 0.16)/0.38, 0, 1))*(1 - smooth(0.46, 0.60, frac))*sign(avgW[active] - prevMean + 0.001)",
+      "about": "Small tilt as balls land before the tray settles level at the balance point"
+    },
+    "nDone": {
+      "expr": "max(1, done)",
+      "about": "Safe count for empirical averages"
+    },
+    "meanEmp": {
+      "expr": "(sum(k, 0, nDone - 1, avgW[k])/nDone)*m1",
+      "unit": "min",
+      "label": "Mean of lower pile"
+    },
+    "sdMeanEmp": {
+      "expr": "sqrt(max(0, sum(k, 0, nDone - 1, (avgW[k] - meanEmp/m1)^2)/nDone))*m1",
+      "unit": "min",
+      "label": "Spread of lower pile"
+    },
+    "rawMeanEmp": {
+      "expr": "(sum(i, 0, 199, rawW[i])/200)*m1",
+      "unit": "min",
+      "about": "Measured mean of the top pile"
+    },
+    "rawSdEmp": {
+      "expr": "sqrt(max(0, sum(i, 0, 199, (rawW[i] - rawMeanEmp/m1)^2)/200))*m1",
+      "unit": "min",
+      "about": "Measured spread of the top pile"
+    },
+    "rawSkew": {
+      "expr": "sum(i, 0, 199, ((rawW[i] - rawMeanEmp/m1)/max(0.01, rawSdEmp/m1))^3)/200",
+      "about": "Skewness of the single waiting times in the top pile"
+    },
+    "avgSkew": {
+      "expr": "done > 10 ? sum(k, 0, nDone - 1, ((avgW[k] - meanEmp/m1)/max(0.01, sdMeanEmp/m1))^3)/nDone : 0",
+      "about": "Skewness of the group averages in the lower pile"
+    }
   },
-
-  "time": { "duration": 10, "rate": 2.2, "unit": "1", "label": "Sampling progress" },
-  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.45 },
-
+  "time": {
+    "duration": 14,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.35,
+    "phone": 1.05,
+    "center": [0, 0.35, 0],
+    "width": 9.4
+  },
   "nodes": {
-    "meanLine": { "type": "line", "points": [["mu - 3", "yBot - 0.12", 0], ["mu - 3", "yTop + 1.62", 0]], "tone": "muted", "dash": true, "width": 1.6, "about": "True population mean mu, shared by both panels" },
-    "meanTag": { "type": "label", "at": ["mu - 3 + 0.14", "yTop + 1.28", 0], "side": "right", "text": "Mean {mu:2}", "tone": "ink" },
-
-    "topTitle": { "type": "label", "at": [0.8, 2.38, 0], "text": "Individual raw data", "tone": "velocity" },
-    "topAxis": { "type": "line", "points": [[-3, "yTop", 0], [3, "yTop", 0]], "tone": "ink", "width": 1.5 },
-    "rawBars": {
-      "type": "box",
-      "repeat": { "b": 20 },
-      "let": {
-        "cnt": "sum(r, 0, rawShown - 1, floor(raw[r]/bw) == b)",
-        "h": "yRawScale*cnt/(rawAll*bw)"
-      },
-      "at": ["(b + 0.5)*bw - 3", "yTop + h/2", 0],
-      "size": ["bw*0.86", "max(0.002, h)", 0.04],
-      "tone": "velocity",
-      "opacity": 0.85,
-      "about": "The single values that the samples took, up to 1000 of them. The bars grow with each sample. The few values above 6 are not drawn."
-    },
-    "popCurve": {
+    "meanLine": {
       "type": "line",
-      "curve": { "over": { "x": [0.001, 5.999, 200] }, "at": ["x - 3", "yTop + yRawScale*popPdf(x)", 0.05] },
-      "tone": "ink",
+      "points": [["mu/m1 - 4", -2.65, -0.2], ["mu/m1 - 4", 3.15, -0.2]],
+      "tone": "muted",
       "dash": true,
-      "width": 2.2,
-      "about": "Exact density curve of the population"
+      "width": 1.6,
+      "about": "True mean waiting time shared by both piles"
     },
-    "curDots": {
+    "topShelf": {
+      "type": "line",
+      "points": [[-4, 1.64, 0], [4, 1.64, 0]],
+      "tone": "ink",
+      "width": 2,
+      "about": "Base of the lopsided single-wait pile"
+    },
+    "topBalls": {
+      "type": "sphere",
+      "repeat": { "i": 200 },
+      "at": [
+        "(rawBin[i] + 0.5)*0.32 - 4 + (rawSlot[i] % 3 - 1)*0.098",
+        "1.70 + floor(rawSlot[i]/3)*0.094",
+        0
+      ],
+      "r": 0.046,
+      "tone": "velocity",
+      "finish": "matt",
+      "show": "rawW[i] < 8",
+      "about": "Single waiting times. Most are short, with a long tail to the right. The few draws above 8 min lie off the right edge."
+    },
+    "trayBeam": {
+      "type": "box",
+      "at": [0, "0.45 - fulcX*sin(trayTilt)", 0],
+      "rot": [0, 0, "trayTilt"],
+      "size": [8.1, 0.07, 0.1],
+      "material": "steel",
+      "about": "Balance tray that catches n waiting times and levels at their average"
+    },
+    "fulcrum": {
+      "type": "line",
+      "points": [
+        ["fulcX", 0.41, 0.1],
+        ["fulcX - 0.18", 0.10, 0.1],
+        ["fulcX + 0.18", 0.10, 0.1],
+        ["fulcX", 0.41, 0.1]
+      ],
+      "tone": "accent",
+      "width": 3,
+      "about": "Balance point of the tray, at the average of the n draws"
+    },
+    "drawBalls": {
       "type": "sphere",
       "repeat": { "j": "n" },
-      "let": { "v": "clamp(sampleItem(cur, j), 0, 5.95)" },
-      "at": ["v - 3", "yTop + 0.05", 0.08],
-      "r": 0.055,
-      "tone": "accent",
-      "about": "The values in the latest sample. Their average is the dark dot below. A value above 6 stands at the right end."
-    },
-
-    "botTitle": { "type": "label", "at": [0.8, 0.06, 0], "text": "Sample averages (size {n:1})", "tone": "accent" },
-    "botAxis": { "type": "line", "points": [[-3, "yBot", 0], [3, "yBot", 0]], "tone": "ink", "width": 1.5 },
-    "meanBars": {
-      "type": "box",
-      "repeat": { "b": 20 },
       "let": {
-        "cnt": "sum(k, 0, shown - 1, floor(xbar[k]/bw) == b)",
-        "h": "yMeanScale*cnt/(m*bw)"
+        "w": "clamp(waitDraw(active, j)/m1, 0.08, 7.92)",
+        "x": "w - 4",
+        "stag": "0.14*j/max(1, n - 1)",
+        "sf": "clamp((frac - stag)/0.28, 0, 1)",
+        "yRest": "0.55 + (x - fulcX)*sin(trayTilt)"
       },
-      "at": ["(b + 0.5)*bw - 3", "yBot + h/2", 0],
-      "size": ["bw*0.86", "max(0.002, h)", 0.04],
-      "tone": "accent",
-      "opacity": 0.88,
-      "about": "The averages of the samples so far. The bars grow with each sample and reach the scale of the curve at the end."
+      "at": ["x", "mix(1.92, yRest, sf^2)", 0.12],
+      "r": 0.068,
+      "tone": "velocity",
+      "show": "prog >= 200 || frac < 0.88",
+      "about": "The n waiting times drawn in the current group"
     },
-    "cltCurve": {
-      "type": "line",
-      "curve": { "over": { "x": [0.001, 5.999, 180] }, "at": ["x - 3", "yBot + yMeanScale*cltPdf(x)", 0.06] },
-      "tone": "ink",
-      "width": 2.6,
-      "show": "showCurve",
-      "about": "Normal bell curve predicted by the Central Limit Theorem with spread sigma/sqrt(n)"
-    },
-    "latestAvg": {
+    "dropBall": {
       "type": "sphere",
-      "at": ["clamp(curMean, 0, 5.95) - 3", "yBot + 0.06", 0.09],
-      "r": 0.075,
-      "tone": "ink",
-      "about": "Average of the latest sample of size n"
+      "let": {
+        "sd": "clamp((frac - 0.68)/0.30, 0, 1)",
+        "tx": "(avgBin[active] + 0.5)*0.32 - 4 + (avgSlot[active] % 3 - 1)*0.098",
+        "ty": "-2.44 + floor(avgSlot[active]/3)*0.094"
+      },
+      "at": ["mix(avgW[active] - 4, tx, sd)", "mix(0.24, ty, sd^2)", 0.16],
+      "r": 0.072,
+      "tone": "accent",
+      "show": "prog < 200 && frac >= 0.54",
+      "about": "One copper ball dropping from the balance point onto the lower pile"
     },
-    "tickLeft": { "type": "label", "at": [-3, "yBot - 0.28", 0], "text": "0", "tone": "muted" },
-    "tickRight": { "type": "label", "at": [3, "yBot - 0.28", 0], "text": "6", "tone": "muted" }
+    "botShelf": {
+      "type": "line",
+      "points": [[-4, -2.50, 0], [4, -2.50, 0]],
+      "tone": "ink",
+      "width": 2,
+      "about": "Base of the lower pile of group averages"
+    },
+    "avgBalls": {
+      "type": "sphere",
+      "repeat": { "k": 200 },
+      "at": [
+        "(avgBin[k] + 0.5)*0.32 - 4 + (avgSlot[k] % 3 - 1)*0.098",
+        "-2.44 + floor(avgSlot[k]/3)*0.094",
+        0.04
+      ],
+      "r": 0.047,
+      "tone": "accent",
+      "finish": "matt",
+      "show": "k < done && avgW[k] < 8",
+      "about": "Group averages that have landed so far, building the lower pile ball by ball"
+    },
+    "lblTop": {
+      "type": "label",
+      "at": [3.95, 2.75, 0.2],
+      "side": "left",
+      "text": "Single waits",
+      "tone": "velocity"
+    },
+    "lblMean": {
+      "type": "label",
+      "at": ["mu/m1 - 4 + 0.15", 3.05, 0.2],
+      "side": "right",
+      "text": "Mean {mu:2}",
+      "tone": "ink"
+    },
+    "lblTray": {
+      "type": "label",
+      "at": [3.95, 1.24, 0.2],
+      "side": "left",
+      "text": "Tray ({n:1}), balance {curMean:2}",
+      "tone": "ink"
+    },
+    "lblBot": {
+      "type": "label",
+      "at": [3.95, -0.65, 0.2],
+      "side": "left",
+      "text": "Group averages ({done:1})",
+      "tone": "accent"
+    },
+    "lblZero": {
+      "type": "label",
+      "at": [-4, -2.82, 0.2],
+      "side": "center",
+      "text": "0 min",
+      "tone": "muted"
+    },
+    "lblEight": {
+      "type": "label",
+      "at": [4, -2.82, 0.2],
+      "side": "center",
+      "text": "8 min",
+      "tone": "muted"
+    }
   },
-
-  "legend": [
-    { "value": "sdPop", "label": "Raw population SD", "tex": "\\sigma", "tone": "velocity", "sign": "area" },
-    { "value": "sdMeanTh", "label": "Average SD", "tex": "\\sigma/\\sqrt{n}", "tone": "accent", "sign": "area" },
-    { "value": "sdMeanEmp", "label": "Measured average SD", "tone": "ink", "sign": "line" }
-  ],
-
   "plots": {
     "spread": {
       "title": "Spread shrinks as 1 over square root of n",
       "over": { "ns": [1, 16] },
       "now": "n",
-      "xLabel": "Sample size n",
-      "yLabel": "Standard deviation",
-      "high": 170,
-      "range": [0, 1.85],
+      "xLabel": "Group size n",
+      "yLabel": "Spread",
+      "yUnit": "min",
+      "range": [0, 2.2],
       "y": [
-        { "expr": "sdPop/sqrt(ns)", "label": "Sample averages", "tone": "accent" },
-        { "expr": "sdPop", "label": "Raw data", "tone": "velocity", "dash": true, "mark": false }
+        {
+          "expr": "sdPop/sqrt(ns)",
+          "label": "Group averages",
+          "unit": "min",
+          "tone": "accent"
+        },
+        {
+          "expr": "sdPop",
+          "label": "Single waits",
+          "unit": "min",
+          "tone": "velocity",
+          "dash": true,
+          "mark": false
+        }
       ],
-      "about": "Increasing sample size narrows the distribution of sample averages, while the raw data keep the same spread"
+      "about": "Larger groups narrow the pile of averages while single waits keep the same spread"
     }
   },
-
-  "readouts": ["mu", "meanEmp", "sdPop", "sdMeanTh", "sdMeanEmp", "rawSkewEmp"],
-
+  "readouts": [
+    "sdPop",
+    "sdMeanTh",
+    "sdMeanEmp",
+    "meanEmp"
+  ],
   "equations": {
-    "cltEq": { "tex": "\\bar{X}_n \\approx \\mathcal{N}\\!\\left(\\sym{mu},\\; \\frac{\\sym{sdPop}^2}{\\sym{n}}\\right), \\quad \\mathrm{SD}(\\bar{X}_n) = \\frac{\\sym{sdPop}}{\\sqrt{\\sym{n}}}", "about": "Sample averages centre on the population mean and narrow by the square root of n." }
+    "cltEq": {
+      "tex": "\\mathrm{SD}(\\bar{x}) = \\frac{\\sym{sdPop}}{\\sqrt{\\sym{n}}}",
+      "about": "The spread of group averages equals the spread of single waits divided by the square root of the group size."
+    }
   },
-
   "story": [
     {
-      "id": "raw",
-      "title": "Start with a heavily skewed population",
+      "id": "single",
+      "title": "Single waits stay lopsided",
       "at": 0,
-      "until": 10,
-      "set": { "shape": 0, "n": 1, "m": 500, "showCurve": 0 },
+      "until": 14,
+      "set": { "n": 1 },
       "show": [],
-      "say": "The [top histogram](rawBars) collects individual values from a right-skewed exponential population with mean {mu:2} and standard deviation {sdPop:2}. Most values are small, with a long right tail. With sample size $n = 1$, the [bottom histogram](meanBars) is just as skewed."
+      "say": "With [group size](n) set to 1, one ball falls into the [tray](trayBeam) and drops straight down. The [lower pile](avgBalls) copies the lopsided shape of the [top pile](topBalls)."
     },
     {
-      "id": "clt",
-      "title": "Averaging turns the bottom bell-shaped, not the top",
-      "at": 9,
-      "until": 10,
+      "id": "predict",
+      "title": "Averaging turns the lower pile into an even hill",
+      "at": 0,
+      "until": 14,
       "ask": {
-        "question": "Now we raise the sample size from $n = 1$ to $n = 16$ and take {m} samples from this same skewed population. What happens to the [top histogram](rawBars) of individual values and the [bottom histogram](meanBars) of sample averages?",
-        "set": { "shape": 0, "n": 1, "m": 500, "showCurve": 0 },
+        "question": "Now each group drops 9 balls from the same lopsided top pile into the tray, settles at their balance point, and drops one copper ball. What shape will the lower pile make?",
+        "set": { "n": 1 },
         "options": [
           {
-            "text": "Both histograms turn into bell curves",
-            "reply": "That is a common myth about the Central Limit Theorem. Taking more individual values only reveals the true skewed shape at the top; only the sample averages at the bottom turn bell-shaped."
+            "text": "The same lopsided shape as the top pile",
+            "reply": "Each single wait is still lopsided, yet averaging 9 waits cancels most extreme draws. Watch where the copper balls land."
           },
           {
-            "text": "Top stays skewed, bottom becomes a narrow bell",
+            "text": "An even hill centred near the mean",
             "right": true,
-            "reply": "Individual values still come from the skewed population, so the top keeps its long tail. Averaging 16 values cancels extremes, so the sample averages cluster into a bell curve around the mean."
+            "reply": "Short and long waits balance each other in the tray, so their averages gather evenly around the mean."
           },
           {
-            "text": "Both histograms stay just as skewed",
-            "reply": "Individual values stay skewed at the top. At the bottom, though, getting a very large average needs many rare large values in one sample, which almost never happens."
+            "text": "A flat spread from 0 to 8 min",
+            "reply": "An average near 0 or 8 needs all 9 waits to be extreme at once, which is rare. Watch the pile grow near the middle."
           }
         ]
       },
-      "set": { "shape": 0, "n": 16, "m": 500, "showCurve": 1 },
-      "show": ["sdPop", "sdMeanTh", "sdMeanEmp"],
-      "say": "Look at the contrast. The [raw data](rawBars) at the top stay skewed (skewness {rawSkewEmp:2}), while the [sample averages](meanBars) at the bottom fit the smooth [bell curve](cltCurve) with spread {sdMeanTh:2}."
+      "set": { "n": 9 },
+      "show": ["sdPop", "sdMeanEmp"],
+      "say": "The top pile is still lopsided, yet the averages of {n:1} waits build an even hill around {mu:2}. Their spread drops from {sdPop:2} to {sdMeanEmp:2}."
     },
     {
-      "id": "bimodal",
-      "title": "Even two separate peaks make one central bell",
+      "id": "balance",
+      "title": "Watch how the tray cancels extremes",
       "at": 0,
-      "until": 10,
-      "set": { "shape": 1, "n": 16, "m": 500, "showCurve": 1 },
-      "show": ["mu", "meanEmp"],
-      "say": "Switch to a bimodal population: every raw value lands in one of two separate towers, with zero raw points near the mean {mu:2}. Yet each average of 16 draws mixes both sides, so the [bottom bell curve](meanBars) peaks right inside the empty gap."
+      "until": 5.1,
+      "set": { "n": 9 },
+      "show": [],
+      "say": "Follow the first three groups slowly. Even when one ball lands far to the right, the other balls pull the [balance point](fulcrum) back towards {mu:2}."
     },
     {
-      "id": "shrink",
-      "title": "Quadrupling the sample size halves the spread",
+      "id": "narrow",
+      "title": "Larger groups make the hill narrower",
       "at": 0,
-      "until": 10,
-      "set": { "shape": 0, "n": 4, "m": 500, "showCurve": 1 },
-      "show": ["spread", "cltEq"],
-      "say": "At $n = 4$, the theoretical spread of sample averages is $\\sigma/\\sqrt{4} =$ {sdMeanTh:2}, half of the raw spread {sdPop:2}. Quadrupling again to $n = 16$ halves the spread once more to {sdPop/4:2}, while the dashed blue line for raw data never shrinks."
-    },
-    {
-      "id": "explore",
-      "title": "Try any shape and sample size",
-      "at": 0,
-      "until": 10,
-      "set": { "shape": 2, "n": 16, "m": 500, "showCurve": 1 },
-      "show": ["spread", "shape", "n"],
-      "say": "Even a flat uniform box turns into a tight bell curve of width {sdMeanTh:2} when averaged 16 at a time. Change the population shape or sample size and watch the top stay true to the population while the bottom narrows."
+      "until": 14,
+      "set": { "n": 16 },
+      "show": ["n", "spread", "cltEq"],
+      "say": "With {n:1} waits in each group, the expected spread is {sdMeanTh:2}, one quarter of {sdPop:2}. Move the slider to watch the lower pile widen or tighten."
     }
   ],
-
   "checks": [
-    { "about": "The CLT Gaussian prediction integrates to 1", "expr": "integral(x, mu - 5*sdMeanTh, mu + 5*sdMeanTh, cltPdf(x))", "equals": "1", "tol": 0.002 },
-    { "about": "The exponential population density integrates to 1", "with": { "shape": 0 }, "expr": "integral(x, 0, 15, popPdf(x))", "equals": "1", "tol": 0.002 },
-    { "about": "Theoretical SD of sample averages obeys sigma/sqrt(n)", "expr": "sdMeanTh*sqrt(n)", "equals": "sdPop" },
-    { "about": "Quadrupling n from 4 to 16 halves the theoretical spread of sample averages (Montgomery and Runger)", "with": { "n": 16 }, "expr": "sdMeanTh", "equals": "sdPop/4" },
-    { "about": "Measured SD of 500 sample averages agrees with sigma/sqrt(n)", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "sdMeanEmp", "equals": "sdMeanTh", "tol": 0.08 },
-    { "about": "The raw exponential sample retains strong positive skewness even at n = 16", "with": { "shape": 0, "n": 16 }, "at": 10, "expr": "rawSkewEmp > 1.2" },
-    { "about": "Averaging 16 exponential values sharply reduces skewness compared to the raw data", "with": { "shape": 0, "n": 16, "m": 500 }, "at": 10, "expr": "abs(meanSkewEmp) < 0.8" },
-    { "about": "Sample averages stay centred near the true population mean", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "abs(meanEmp - mu) < 0.2*sdPop" },
-    { "about": "With samples of one value, both panels hold the same data", "expr": "sum(k, 0, 499, abs(raw[k] - xbar[k]))", "equals": 0, "scale": 1, "with": { "n": 1 } }
+    {
+      "about": "Expected spread of group averages follows sigma over square root of n",
+      "expr": "sdMeanTh*sqrt(n)",
+      "equals": "sdPop"
+    },
+    {
+      "about": "Groups of 16 have one quarter the spread of single waits",
+      "with": { "n": 16 },
+      "expr": "sdMeanTh",
+      "equals": "sdPop/4"
+    },
+    {
+      "about": "Measured spread of 200 group averages agrees with sigma over square root of n",
+      "with": { "n": 9 },
+      "at": 14,
+      "expr": "sdMeanEmp",
+      "equals": "sdMeanTh",
+      "tol": 0.15
+    },
+    {
+      "about": "The top pile of single waits is strongly right-skewed",
+      "at": 14,
+      "expr": "rawSkew > 1.1"
+    },
+    {
+      "about": "Averaging 16 waits sharply reduces skewness compared with single waits",
+      "with": { "n": 16 },
+      "at": 14,
+      "expr": "abs(avgSkew) < 0.7"
+    },
+    {
+      "about": "The lower pile of averages stays centred near the true mean",
+      "with": { "n": 9 },
+      "at": 14,
+      "expr": "abs(meanEmp - mu) < 0.25*sdPop"
+    },
+    {
+      "about": "All 200 groups have landed by the end of the run",
+      "at": 14,
+      "expr": "done",
+      "equals": 200
+    }
   ]
 }
