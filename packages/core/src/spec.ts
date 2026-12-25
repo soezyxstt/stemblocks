@@ -168,12 +168,12 @@ export const NODES: Record<string, NodeType> = {
   },
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
-  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
+  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), tone: one(TONES), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
 for (const [k, n] of Object.entries(NODES)) if (k !== "group") {
-  if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, {name} is a value");
+  if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, \\$ a dollar sign, {name} is a value");
   n.fields.labelSize ??= LABEL_SIZE;
 }
 

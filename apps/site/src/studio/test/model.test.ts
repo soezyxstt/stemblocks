@@ -36,6 +36,10 @@ test("every name in every bundled block can be renamed, and the block still comp
     }
   }
 });
+test("a rename finds a value between two dollar signs that are written as such", () => {
+  const doc = { stem: 1, id: "x", title: "x", about: "x", params: { k: { value: 1 } }, nodes: { l: { type: "label", text: "\\$2, {k:1}, $x_{k}$ and \\$3" } } } as unknown as StemDoc;
+  assert.equal(rename(doc, "params", "k", "stiff").nodes.l.text, "\\$2, {stiff:1}, $x_{k}$ and \\$3");
+});
 test("a rename leaves the running name of a sum alone, and finds names in unfinished formulas", () => {
   const to = (n: string) => (n === "k" ? "stiff" : undefined);
   assert.equal(renameIn("sum(k, 1, k, k*a) + k + kk", to), "sum(k, 1, stiff, k*a) + stiff + kk");

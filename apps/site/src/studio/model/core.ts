@@ -13,5 +13,5 @@ export type { Issue, SceneNode, StemDoc } from "../../../../../packages/core/src
 export { formatList, formatOf, noFormat } from "../../../../../packages/core/src/format.ts";
 export { compileBlock, compiled } from "../../../../../packages/core/src/block.ts";
 export type { Report } from "../../../../../packages/core/src/check.ts";
-export { liveIn } from "../../../../../packages/core/src/text.ts";
+export { liveIn, MATHS } from "../../../../../packages/core/src/text.ts";
 export { VOCABS } from "../../../../../packages/core/src/vocabularies.ts";
