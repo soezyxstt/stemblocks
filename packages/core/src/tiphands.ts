@@ -25,6 +25,11 @@ export function wayOf(d: V3, w: TipWords, locale = "en"): string {
   return tilt && Math.abs(tilt) < 90 ? `${one}, ${fmt(Math.abs(tilt), 2, locale)}° ${tilt > 0 ? w.above : w.below}` : one;
 }
 
+/** A setting without zeros that say nothing: 45, 2.5, 0.125. */
+const short = (v: number, locale: string): string => fmt(v, [1, 2, 3].find((d) => +v.toPrecision(d) === +v.toPrecision(4)) ?? 4, locale);
+/** A name for the ear: the first words of what the author wrote. */
+const brief = (s: string): string => s.replace(/\$/g, "").split(/[.:](?:\s|$)/)[0];
+
 export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>) {
   const words = { ...TIP_WORDS, ...own };
   const layer = document.createElement("div");
@@ -44,7 +49,7 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
   const line = (tip: Tip): string[] => {
     const v = now(tip);
     const end = atLimit(tip, v);
-    return tip.grips.map((g, i) => `${g.p.label ? pick(g.p.label, stem.locale).replace(/\$/g, "") : g.name} ${withUnit(fmt(v[i], 4, stem.locale), g.p.unit)}${end[i] ? `, ${words.limit}` : ""}`);
+    return tip.grips.map((g, i) => `${g.p.label ? pick(g.p.label, stem.locale).replace(/\$/g, "") : g.name} ${withUnit(short(v[i], stem.locale), g.p.unit)}${end[i] ? `, ${words.limit}` : ""}`);
   };
   const say = (hand: Hand) => {
     const { tip, el } = hand;
@@ -83,6 +88,7 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
     const p = endAt(tip);
     held = { tip, el, id: e.pointerId, x, y, dx: p ? x - p[0] : 0, dy: p ? y - p[1] : 0, moved: false, was: stem.snap.playing };
     el.setPointerCapture(e.pointerId);
+    stem.grip(true);
     el.dataset.held = "";
   };
   let put: (at: V3) => [number, number] | null = () => null;
@@ -105,6 +111,7 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
     const { tip, el, moved, was } = held;
     held = null;
     active = null;
+    stem.grip(false);
     delete el.dataset.held;
     if (!moved && e.type === "pointerup") stem.select(tip.node.id === stem.snap.selected ? null : tip.node.id);
     else if (moved && !stem.calm && tip.moves && (was || (tip.start && e.type === "pointerup"))) stem.play();
@@ -133,7 +140,7 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
     const node = tip.node.raw;
     const row = stem.block.legend.find((r) => r.node === id);
     const about = (row?.label ?? node.about) as Parameters<typeof pick>[0];
-    el.setAttribute("aria-label", `${words.arrow}: ${about ? pick(about, stem.locale).replace(/\$/g, "").replace(/\.$/, "") : id}`);
+    el.setAttribute("aria-label", `${words.arrow}: ${about ? brief(pick(about, stem.locale)) : id}`);
     el.addEventListener("pointerdown", down(tip, el));
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -169,7 +176,10 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
       for (const [id, q] of hands) if (!tips.includes(q.tip)) {
         q.el.remove();
         hands.delete(id);
-        if (held?.tip === q.tip) held = null;
+        if (held?.tip === q.tip) {
+          held = null;
+          stem.grip(false);
+        }
         if (active === q.tip) active = null;
       }
       for (const tip of tips) {
@@ -177,7 +187,8 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
         const p = endAt(tip);
         const { tail, tip: end } = endsOf(tip.node, stem.env);
         const on = !!p && !stem.asking && stem.fade(tip.node.id) > 0.5 && (active === tip || (shows(tip.node, stem.env, stem.deep) && len(sub(end, tail)) > cam.width * 0.01));
-        hand.el.hidden = !on;
+        // Past the edge of the picture the hand still holds it
+        hand.el.hidden = !on && held?.tip !== tip;
         if (!on) continue;
         hand.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
         if (!stem.snap.playing || !hand.said) say(hand);
@@ -188,14 +199,20 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
         if (tag.textContent !== text) tag.textContent = text;
         tag.hidden = false;
         tag.toggleAttribute("data-limit", stop);
-        // Above the hand, so that a finger does not cover it, and inside the picture
+        // Above the hand, so that a finger does not cover it, and inside the picture. Without room there, beside it, away from the arrow
         const [tw, th] = [tag.offsetWidth, tag.offsetHeight];
         const y = p[1] - th - 30;
-        tag.style.transform = `translate(${Math.max(4, Math.min(w - tw - 4, p[0] - tw / 2)).toFixed(1)}px, ${(y < 4 ? Math.min(h - th - 4, p[1] + 30) : y).toFixed(1)}px)`;
+        const from = where(tail);
+        const right = p[0] + 32 + tw < w - 4 && ((from?.[0] ?? 0) <= p[0] || p[0] - 32 - tw < 4);
+        const beside = right || p[0] - 32 - tw >= 4;
+        tag.style.transform = y < 4 && beside
+          ? `translate(${(right ? p[0] + 32 : p[0] - 32 - tw).toFixed(1)}px, ${Math.max(4, Math.min(h - th - 4, p[1] - th / 2)).toFixed(1)}px)`
+          : `translate(${Math.max(4, Math.min(w - tw - 4, p[0] - tw / 2)).toFixed(1)}px, ${(y < 4 ? Math.min(h - th - 4, p[1] + 30) : y).toFixed(1)}px)`;
       }
       if (!active) tag.hidden = true;
     },
     off(): void {
+      if (held) stem.grip(false);
       layer.remove();
     },
   };

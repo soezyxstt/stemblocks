@@ -272,12 +272,20 @@ export function nudge(tip: Tip, reach: Reach, cam: Camera, now: readonly number[
     return top;
   };
   const still = (of: "turned" | "grown") => tries.every((q) => Math.abs(q[of]) < 1e-6 * flat);
-  // A length that stands still leaves two angles, and one that cannot turn leaves the length. Then the keys go by the picture
-  const go = still("grown") || still("turned")
-    ? tip.grips.length > 1
-      ? best((q) => (turn ? -turn * q.dx - 0.6 * Math.abs(q.dy) : stretch * q.dy - 0.6 * Math.abs(q.dx)))
-      : best((q) => (still("turned") ? (stretch || -turn) * q.grown : (turn || stretch) * q.turned))
-    : best((q) => (turn ? turn * q.turned - 0.6 * Math.abs(q.grown) : stretch * q.grown - 0.6 * Math.abs(q.turned)));
+  const good = (a: number, b: number) => (a > 0 ? a - 0.35 * Math.abs(b) : -1);
+  let go: number[] | null;
+  if (tip.grips.length < 2) go = best((q) => (still("turned") ? (stretch || -turn) * q.grown : (turn || stretch) * q.turned));
+  else if (still("grown")) {
+    // Two angles: one key pair for each. Up and down go to the one that lifts the end more
+    const lift = tip.grips.map((g, k) => {
+      const [a, b] = [g.lo, g.hi].map((x) => reach(now.map((v, i) => (i === k ? x : v))).tip[1]);
+      return Math.abs(b - a);
+    });
+    const k = lift[1] > lift[0] === !!stretch ? 1 : 0;
+    const one = tries.filter((q) => q.v[1 - k] === now[1 - k]);
+    const score = (q: (typeof tries)[number]) => (stretch ? stretch * (reach(q.v).tip[1] - was.tip[1]) : -turn * q.dx);
+    go = one.reduce<number[] | null>((top, q) => (score(q) > 1e-9 ? q.v : top), null);
+  } else go = best((q) => (turn ? good(turn * q.turned, q.grown) : good(stretch * q.grown, q.turned)));
   return go ?? [...now];
 }
 

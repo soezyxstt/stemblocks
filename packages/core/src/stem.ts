@@ -117,6 +117,7 @@ export class Stem {
   /** When a setting last moved, and whether the picture still has to be drawn in full after it */
   private moved = -1e9;
   private hasty = false;
+  private held = false;
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
 
@@ -853,7 +854,7 @@ export class Stem {
     }
     if (this.settle(dt)) busy = true;
     // While a setting moves the picture is a little rougher. It is drawn in full once it rests
-    if (this.hasty && now() - this.moved < REST) busy = true;
+    if (this.hasty && (this.held || now() - this.moved < REST)) busy = true;
     else if (this.hasty) {
       this.hasty = false;
       busy = true;
@@ -916,6 +917,14 @@ export class Stem {
   /** How much of a space the scene is: 0 for a flat drawing, 1 in the other views, between them while it turns. */
   get deep(): number {
     return 1 - this.plan;
+  }
+  /** A hand holds something in the scene, so the camera stays where it is: what is held must not slip away. Afterwards it goes where it was going. */
+  grip(on: boolean): void {
+    if (this.held === on) return;
+    this.held = on;
+    if (on) this.tweens.delete("pose");
+    else if (this.pose !== this.goal) this.fly(this.goal, 400);
+    this.touch();
   }
   /** Nodes a reader can move by hand, and where to take hold of them. */
   handles(): { node: string; param: string; at: V3 }[] {

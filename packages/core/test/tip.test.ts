@@ -92,6 +92,20 @@ test("the arrow keys turn and stretch", () => {
   assert.deepEqual(press(0, 1), { F: 9, a: 0 });
 });
 
+test("with two angles the keys have one angle each, and are never stuck between the limits", () => {
+  const s = new Stem(JSON.parse(readFileSync(new URL("../../../blocks/json/vector-dot-projection-3d.json", import.meta.url), "utf8")), { calm: true });
+  const [tip] = tipsOf(s.block);
+  const [side, up] = ["side", "up"].map((n) => tip.grips.findIndex((g) => g.name === n));
+  for (const u of [10, 40, 70]) for (const v of [30, 60, 100]) {
+    s.set({ side: v, up: u });
+    s.sim.at(0);
+    const now = valuesOf(tip, s.snap.params);
+    const press = (turn: number, stretch: number) => nudge(tip, reachOf(tip, s.sim), s.camera(1.6), now, turn, stretch);
+    assert.deepEqual([press(0, 1)[up], press(0, -1)[up]], [u + 5, u - 5]);
+    assert.deepEqual([press(1, 0)[side], press(-1, 0)[side]].sort((a, b) => a - b), [v - 5, v + 5]);
+  }
+});
+
 test("the ways of the end run from limit to limit", () => {
   const s = made();
   const tip = tipsOf(s.block)[0];
@@ -141,4 +155,22 @@ test("in the blocks that use it, the arrow comes back to where it was held", () 
     const p = project(cam, ...endsOf(tip.node, s.sim.e).tip);
     assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.01, `${id}: ${got} for ${want}`);
   }
+});
+
+test("while an arrow is held the camera stays, and the path ahead follows at once", () => {
+  const s = new Stem(JSON.parse(readFileSync(new URL("../../../blocks/json/projectile-independence.json", import.meta.url), "utf8")), { calm: true });
+  const path = () => {
+    s.sim.at(s.t);
+    return s.items().filter((i) => i.t === "line" && i.node === "arc").map((i) => (i.t === "line" ? i.p.at(-3) : 0))[0]!;
+  };
+  s.show(true);
+  s.seek(0);
+  const [was, wide] = [path(), s.camera(1.6).width];
+  s.grip(true);
+  s.set({ v0: 24 });
+  for (let i = 0; i < 80; i++) s.step(0.02);
+  assert.equal(s.camera(1.6).width, wide);
+  assert.ok(path() > was * 1.5);
+  s.grip(false);
+  s.show(false);
 });

@@ -297,6 +297,8 @@ export function compileScene(p: Program): SceneProgram {
   const nodes = [...byId.values()];
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
+    // A path shows other moments too. A setting can change those and leave this one as it is
+    if (n.type === "trail" || n.type === "ghosts") n.deps = [...new Set([...n.deps, ...p.params.map((q) => q.slot)])];
     n.deps = n.deps.filter((d) => inputs.has(d));
     n.moves = n.deps.some((d) => active.has(d));
     n.keep.watch(n.deps.filter((d) => !active.has(d)));
