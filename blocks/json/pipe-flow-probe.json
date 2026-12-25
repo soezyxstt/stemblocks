@@ -35,14 +35,14 @@
   "time": {"duration": 20},
   "view": {"mode": "2d", "modes": ["2d", "3d"], "aspect": 1.35, "yaw": -22, "pitch": 16},
   "nodes": {
-    "pipe": {"type": "cylinder", "from": ["X(0)", 0, 0], "to": ["X(1)", 0, 0], "r": "bore + 0.09", "inner": "bore", "cut": {}, "material": "steel", "about": "The pipe. Its front half is cut away. It has the same width from end to end."},
-    "water": {"type": "sphere", "repeat": {"j": 40, "k": 3}, "let": {"z": "fract((j + k/3)/40 + run)"}, "at": ["X(z)", "0.58*bore*(k - 1)", 0], "r": 0.07, "tone": "cold", "about": "Marks that move with the water. The gaps between them stay the same, so the speed does too."},
+    "pipe": {"type": "cylinder", "from": ["X(0)", 0, 0], "to": ["X(1)", 0, 0], "r": "bore + 0.09", "inner": "bore", "cut": {}, "material": "steel", "about": "The pipe. Its front half is cut away. It has the same width from end to end. It is drawn about 75 times too wide for its length."},
+    "water": {"type": "sphere", "repeat": {"j": 40, "k": 3}, "let": {"z": "fract((j + k/3)/40 + run)"}, "at": ["X(z)", "0.58*bore*(k - 1)", 0], "r": 0.07, "tone": "cold", "about": "Marks that move with the mean speed of the water. The gaps between them stay the same, so the speed does too."},
     "in": {"type": "arrow", "at": ["X(0) - 1", 0, 0], "vec": [0.75, 0, 0], "r": 0.06, "tone": "cold", "about": "Water comes from the pump."},
     "out": {"type": "arrow", "at": ["X(1) + 0.25", 0, 0], "vec": [0.75, 0, 0], "r": 0.06, "tone": "cold", "about": "Water leaves into the open air."},
     "from": {"type": "label", "at": ["X(0) - 1", -0.42, 0], "side": "bottom", "text": "pump", "tone": "muted"},
     "to": {"type": "label", "at": ["X(1) + 1", -0.42, 0], "side": "bottom", "text": "outlet", "tone": "muted"},
-    "gauge": {"type": "probe", "label": "Pressure", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "look": "gauge", "at": ["X(s)", "bore + 0.09", 0], "slide": "s", "aside": [0, 1.75, 0], "range": [0, 50], "size": 1.1, "minus": "inlet", "secret": true, "about": "A pressure gauge. It shows how far the pressure in the water is above the air pressure. Drag it along the pipe."},
-    "meter": {"type": "probe", "label": "Speed", "value": "speed((px/long + 0.5)*L)", "unit": "m/s", "look": "speed", "at": ["X(s)", 0, 0], "slide": "s", "aside": [0, -2.3, 0.3], "range": [0, 3], "size": 1.1, "secret": true, "about": "A speed sensor in the middle of the pipe. Drag it along the pipe."},
+    "gauge": {"type": "probe", "label": "Pressure", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "look": "gauge", "at": ["X(s)", "bore + 0.09", 0], "slide": "s", "aside": [0, 1.75, 0], "range": [0, 60], "size": 1.1, "minus": "inlet", "secret": true, "about": "A pressure gauge. It shows how far the pressure in the water is above the air pressure. Drag it along the pipe."},
+    "meter": {"type": "probe", "label": "Speed", "value": "speed((px/long + 0.5)*L)", "unit": "m/s", "look": "speed", "at": ["X(s)", 0, 0], "slide": "s", "aside": [0, -2.3, 0.3], "range": [0, 3], "size": 1.1, "secret": true, "about": "A speed sensor that reads the mean speed over the whole width, as an electromagnetic flow meter does. In the middle alone the water is about a fifth faster. Drag it along the pipe."},
     "inlet": {"type": "probe", "label": "Start", "value": "p((px/long + 0.5)*L)", "unit": "kPa", "at": ["X(0.1)", "bore + 0.09", 0.02], "show": "pair", "tone": "ink", "about": "A second reading that stays near the pump."}
   },
   "plots": {
@@ -57,7 +57,8 @@
     {"about": "Halfway, half of the pressure is gone.", "expr": "gauge_value()", "equals": "loss/2000", "with": {"s": 0.5}},
     {"about": "The pressure falls in proportion to the way between the two gauges.", "expr": "gauge_minus()", "equals": "-loss/1000*(s - 0.1)", "scale": "loss/1000"},
     {"about": "Twice the speed costs 2^1.75 times the pressure.", "expr": "loss", "equals": "11612*2^1.75", "tol": 0.001, "with": {"v": 2.4, "D": 0.05}},
-    {"about": "The two ways to work out the loss agree.", "expr": "lost(v)", "equals": "loss"}
+    {"about": "The two ways to work out the loss agree.", "expr": "lost(v)", "equals": "loss"},
+    { "about": "The scale of the gauge is long enough for the largest pressure.", "expr": "gauge_value() < 60", "with": { "v": 2.6, "D": 0.04, "s": 0.1 } }
   ],
   "story": [
     {"id": "pipe", "title": "A long pipe with the same width all along", "say": "A pump pushes water through {L:2} of pipe, from left to right. The front half is cut away. You have a [pressure gauge](gauge) and a [speed sensor](meter). Both now stand near the pump.", "set": {"s": 0.1, "v": 1.2, "D": 0.05, "pair": 0}, "play": true, "show": []},
