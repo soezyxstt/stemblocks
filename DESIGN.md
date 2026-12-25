@@ -24,6 +24,7 @@ The reader has weak basics and finds pictures in space hard. So the screen holds
 - **In the story** the words are on the left, and on the right stands only what the beat names in `show`. On a phone it comes below the words. The steps (Back, Next, Close) are above the words, so they stay in place whatever the length of a text.
 - **A question comes first** where a beat has an `ask`. The scene stands still, and the title and all that could answer it are out of sight. The options are plain filled boxes, all alike. Next is always open, but it is quiet while a question waits.
 - **After the choice** the scene runs. The chosen option gets an outline in ink and the words "Your choice", the reply begins with "Right." or "Not this one.", and the text of the beat follows. No green, no red, no score: a wrong guess is a good start.
+- **A drawing is an answer too.** The chart stands in the question, with its future blank and "Draw here" in it, and stays in the same place afterwards. The reader's line is ink. After Check it turns to quiet ink, and the real curve runs over it in its own colour. The reply gives no "Not this one.", because a line is rarely all wrong.
 - New things appear below or beside what is there. Nothing that the reader is using moves.
 
 ## Values

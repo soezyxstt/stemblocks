@@ -9,6 +9,7 @@ import { Sim, varOf } from "./model.ts";
 import type { Patch } from "./patch.ts";
 import { stems } from "./registry.ts";
 import type { Stem } from "./stem.ts";
+import { wayOf } from "./guess.ts";
 import { askLine } from "./story.ts";
 import { pick, plain, sourceOf } from "./text.ts";
 import { darkOf, lightOf } from "./style.ts";
@@ -39,7 +40,7 @@ export function describe(b: Block, locale = "en"): string {
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
-  list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ")}` : ""}`));
+  list("Story", b.say.map(({ beat, words }, i) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options ? beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ") : wayOf(b, i, locale)}` : ""}`));
   return out.join("\n");
 }
 
@@ -133,10 +134,11 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
     },
     {
       name: "stem_control",
-      description: "Shows the reader something: moves parameters, goes to a time, plays, changes the view, takes the model apart, points at parts, or opens a story beat. Everything glides there while the reader watches.",
+      description: "Shows the reader something: moves parameters, goes to a time, plays, changes the view, takes the model apart, points at parts, opens a story beat, or answers its question when the reader wants you to. Everything glides there while the reader watches.",
       inputSchema: obj({
         block: BLOCK, set: { ...NUMBERS, description: "Parameters and their new values" }, t: { type: "number", description: "Time to go to" }, play: { type: "boolean" }, until: { type: "number", description: "Plays to this time and stops" }, speed: { type: "number", description: "0.25 is slow motion" },
-        view: { type: "string", enum: ["2d", "iso", "3d"] }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" }, reset: { type: "boolean" },
+        view: { type: "string", enum: ["2d", "iso", "3d"] }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" },
+        answer: obj({ option: { type: "number", description: "An option, counted from 0" }, sketch: { type: "array", items: { type: "array", items: { type: "number" } }, description: "A curve to draw, as [[t, value], ...]" }, place: { type: "array", items: { type: "number" }, description: "Where to put the mark, as [x, y, z]" }, skip: { type: "boolean", description: "Shows the answer without one" } }), reset: { type: "boolean" },
       }),
       execute: guard((a) => {
         const s = find(a.block);
@@ -146,6 +148,12 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
         if (a.beat !== undefined) {
           if (!s.beats.some((b) => b.id === a.beat)) return `Failed: beats are ${s.beats.map((b) => b.id).join(", ")}`;
           s.goto(a.beat as string);
+        }
+        if (a.answer) {
+          const { option, sketch, place, skip } = a.answer as { option?: number; sketch?: [number, number][]; place?: [number, number, number]; skip?: boolean };
+          if (!s.asking) return "Failed: no question waits. Open its beat first";
+          if (!s.answer(skip ? "skipped" : sketch ? { sketch } : place ? { place } : (option ?? -1))) return `Failed: this is no answer to the question. ${askLine(s)}`;
+          return `Done. ${askLine(s)}`;
         }
         if (a.set) s.set(a.set as Record<string, number>, 700);
         if (a.view) s.look(a.view as "2d");

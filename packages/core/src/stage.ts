@@ -10,6 +10,7 @@ import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
 import { math, partText, texNow } from "./text.ts";
+import { targetOn } from "./target.ts";
 import type { StemDoc } from "./types.ts";
 import { isCommon } from "./spec.ts";
 import type { Pull } from "./vocab.ts";
@@ -34,6 +35,8 @@ export type StageOptions = {
   tex?: (src: string) => string;
   /** A handle in the scene, in the language of the reader */
   handleLabel?: (param: string) => string;
+  /** The mark that a reader puts where something will end: its name in the picture, how to move it, and where it stands with {x} and {y} in percent */
+  markLabel?: () => { name: string; help: string; at: string };
 };
 
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
@@ -81,6 +84,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   layer.dataset.slot = "stem-labels";
   layer.setAttribute("aria-hidden", "true");
   host.append(canvas, layer);
+  const target = targetOn(stem, host, o.markLabel);
   const gl = painter();
   const ctx = canvas.getContext("2d");
   // Without WebGL the vector painter takes over. It is only loaded when it is needed
@@ -126,6 +130,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
     words();
+    target.put(cam, w, h);
     host.dataset.live = "";
   };
   /** A device that cannot keep up gets fewer pixels, not fewer frames. */
@@ -451,6 +456,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     canvas.remove();
     layer.remove();
+    target.remove();
     still?.remove();
     delete host.dataset.live;
   };

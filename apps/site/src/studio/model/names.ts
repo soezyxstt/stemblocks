@@ -185,6 +185,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     d = { ...d, story: d.story.map((b) => (b.show?.includes(was) ? { ...b, show: still ? (doc.params?.[from]?.hidden ? b.show : [...new Set([...b.show, next])]) : [...new Set(list(b.show, was, next)!)] } : b)) };
   };
   if (section === "plots" && d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.under === from ? { ...p, under: to } : p])) };
+  if (section === "plots" && d.story) d = { ...d, story: d.story.map((b) => (b.ask?.sketch?.plot === from ? { ...b, ask: { ...b.ask, sketch: { ...b.ask.sketch, plot: to } } } : b)) };
   if (section === "plots" || section === "equations") {
     shown(from, to, section === "plots" ? ["params", "equations"] : ["params", "plots"]);
     return d;

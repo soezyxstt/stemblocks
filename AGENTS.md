@@ -51,6 +51,8 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `dodge.ts` | Names of arrows that step aside, and the gap in the line of a dimension |
 | `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
+| `guess.ts` | Questions that are answered by a drawing or a mark: their numbers, the reply, the blank part of the chart, and their checks |
+| `target.ts` | The mark on the scene that a hand or the arrow keys move |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `agent.ts` | What an assistant can read and do |

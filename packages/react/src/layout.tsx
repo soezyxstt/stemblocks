@@ -126,7 +126,10 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
   const parts = (place: UiPlace) => UI.filter((p) => at[p].place === place).sort((a, b) => (at[a].order ?? 0) - (at[b].order ?? 0));
   // What the story shows now. Without its words there is nothing to follow, so everything stays
   const now = at.story.place !== "none" && beat !== null ? stem.block.say.find((x) => x.beat.id === beat)?.show : undefined;
-  const only: Only = now ? { controls: now.params, readouts: now.readouts, plots: now.plots, equations: now.equations } : {};
+  // A chart that the reader draws in stands with its question
+  const ask = now && stem.block.say.find((x) => x.beat.id === beat)?.ask;
+  const drawn = ask?.guess?.kind === "sketch" ? ask.guess.plot.id : undefined;
+  const only: Only = now ? { controls: now.params, readouts: now.readouts, plots: now.plots.filter((p) => p !== drawn), equations: now.equations } : {};
   const put = (p: UiPart): ReactNode => {
     if (folds(p)) {
       const { free: _, ...box } = at[p];

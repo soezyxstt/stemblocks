@@ -3,10 +3,11 @@
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
 import { inLocale, infoOf } from "./block.ts";
+import { askedOf, lineIn, markAt, shownTo, shutIn, windowOf, type Drawn } from "./guess.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { bars, baseOf, edges, layout, open, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
+import { bars, baseOf, edges, layout, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
@@ -55,6 +56,18 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     picture.words(w, left, base, toned(s, l.tone), { alpha, casing: ink(o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
   }
+  // The mark that the reader moves, or has moved
+  const mark = markAt(s);
+  if (mark) {
+    const at = project(cam, ...mark.at);
+    const [x, y, tone] = [at[0] * p.width, at[1] * p.height, ink(s.theme.tones.ink)];
+    const ring = circle(x, y, 11 * k);
+    picture.stroke(ring, 5 * k, ink(o.background), 0.9);
+    picture.stroke(ring, 2 * k, tone, 1, mark.waits ? undefined : [4 * k, 3 * k]);
+    picture.circle(x, y, 2.5 * k, tone);
+    const w = line("Your mark", size, true);
+    picture.words(w, x - w.w / 2, y + 27 * k, tone, { casing: ink(o.background), edge: 2 * k });
+  }
   return { picture, words };
 }
 
@@ -83,13 +96,14 @@ export function trouble(all: readonly Placed[], width: number, height: number, c
 export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number, background: string): Canvas {
   const { sim, locale } = s;
   const scratch = new Float64Array(s.env.length);
+  const end = windowOf(s, plots);
   const all = plots.map((plot) => {
     sim.at(s.t);
     const c = samplePlot(plot, sim, scratch);
     // Before the answer the chart keeps to itself what comes
-    const shut = plot.kind === "time" && !plot.raw.future && s.ahead;
+    const shut = shutIn(s, plot);
     sim.at(s.t);
-    return { plot, shut, curves: shut ? open(plot, c) : c, now: markerOf(plot, sim, scratch) };
+    return { plot, shut, curves: shownTo(s, plot, c, end), now: markerOf(plot, sim, scratch) };
   });
   sim.at(s.t);
   const charts = layout(all, w, { doc: s.block.doc, locale, measure: (t, size, bold) => line(t, size, bold).w });
@@ -190,6 +204,13 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
   if (c.yName) small(c.yName, 0, 11, "start", only(false));
   if (c.y2?.name) small(c.y2.name, w, 11, "end", only(true));
   const time = plot.kind === "time";
+  const own = askedOf(s);
+  if (own?.guess.kind === "sketch" && own.guess.plot === plot) {
+    const [x0, x1] = [c.X(own.span.from), c.X(own.span.to)];
+    if (own.waits) cv.fill([[at(x0, c.t), at(x1, c.t), at(x1, c.b), at(x0, c.b)]], text, 0.06);
+    if (own.shown) cv.stroke(lineIn(c, own.guess.curve, own.shown as Drawn).map((p) => at(...p)), 2.5 * k, text, own.waits ? 1 : 0.5);
+    else if (own.waits) small("Draw here", (x0 + x1) / 2, c.t + 18, "middle");
+  }
   const free = plot.raw.x !== undefined || !!round;
   const env = s.env;
   // Regions lie behind the curves
@@ -343,8 +364,8 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const head = title ? line(title, 15 * k, true) : null;
   // A question that waits stands in the place of the text, with its choices
   const asked = s.asking && beat?.ask;
-  const parts = asked ? [asked.question, ...asked.options.map((q) => q.text)] : beat ? [beat.words] : [];
-  const text = parts.flatMap((q, i) => paragraph([...(asked && i ? [{ t: "text", s: `${String.fromCharCode(64 + i)}. ` } as const] : []), ...inLocale(q, s.locale)], said(s), { size: 14 * k }, o.width - 24 * k));
+  const parts = asked ? [asked.question, ...asked.options.map((q) => q.text), ...(asked.guess ? [{ "": [{ t: "text", s: asked.guess.kind === "sketch" ? "The reader draws the curve in the chart below" : "The reader drags the mark in the picture" } as const] }] : [])] : beat ? [beat.words] : [];
+  const text = parts.flatMap((q, i) => paragraph([...(asked && i && !asked.guess ? [{ t: "text", s: `${String.fromCharCode(64 + i)}. ` } as const] : []), ...inLocale(q, s.locale)], said(s), { size: 14 * k }, o.width - 24 * k));
   // What stands beside the scene in this beat, in a line of words
   if (beat && !asked && !o.plain) {
     const { doc, readouts } = s.block;
@@ -358,7 +379,8 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const gap = 24;
   // Two beside each other, as on a page this wide
   // A beat shows only what it names, and nothing while its question waits, as on the page
-  const plots = stacks(asked ? [] : beat ? s.block.plots.filter((p) => beat.show.plots.includes(p.id)) : s.block.plots);
+  const drawn = beat?.ask?.guess?.kind === "sketch" ? beat.ask.guess.plot.id : undefined;
+  const plots = stacks(beat ? s.block.plots.filter((p) => p.id === drawn || (!asked && beat.show.plots.includes(p.id))) : s.block.plots);
   const cols = o.plain ? 0 : Math.min(s.small ? 1 : 2, plots.length);
   const wide = (page - gap * (cols + 1)) / Math.max(1, cols);
   const views = o.plain ? [] : plots.map((p) => plotView(s, p, wide, k, o.background));

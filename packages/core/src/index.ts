@@ -6,6 +6,8 @@ export { markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curv
 export { bars, baseOf, edges, inside, layout, open, seen, spot, under, sizeOf, stretches, type Chart, type PointName } from "./chart.ts";
 export { bandOf, isBand, marksOf, stemOf, type ChartMark } from "./marking.ts";
 export type { Side } from "./side.ts";
+export { askedOf, bend, KNOTS, lift, lineIn, shownTo, shutIn, STEPS, stroke, valueAt, valueOf, whole, windowOf, type Asked, type Drawn, type Guess, type Span } from "./guess.ts";
+export { replyOf } from "./story.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
