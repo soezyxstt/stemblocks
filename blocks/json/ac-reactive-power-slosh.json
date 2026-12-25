@@ -356,7 +356,7 @@
       "len": 0.72,
       "r": 0.036,
       "tone": "current",
-      "about": "Current in the loop. It reverses twice every cycle."
+      "about": "Current in the loop. It reverses twice every cycle. Its longest length is always the peak current, whatever the settings are."
     },
     "i_lbl": {
       "type": "label",
@@ -376,7 +376,7 @@
       "r": 0.085,
       "tone": "hot",
       "show": "reveal > 0.5",
-      "about": "Resistor power. Always enters the resistor as heat and never turns around."
+      "about": "Resistor power. Always enters the resistor as heat and never turns around. Both power arrows share one scale, which follows the settings."
     },
     "pR_lbl": {
       "type": "label",
