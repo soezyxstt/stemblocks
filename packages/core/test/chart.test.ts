@@ -67,7 +67,7 @@ test("under needs a plot that exists, and no circle", () => {
   assert.notEqual(said({ a: { under: "b", y: ["t"] }, b: { under: "a", y: ["t"] } }), "");
 });
 test("names of points stay inside the chart, off the curve and off each other", () => {
-  for (const f of ["sin(t)", "t^2", "exp(-t)", "-t", "abs(t - 2)"]) for (const w of [240, 460]) {
+  for (const f of ["sin(t)", "t^2", "exp(-t)", "-t", "abs(t - 2) - 1"]) for (const w of [240, 460]) {
     const at = (x: number) => f.replace(/(?<![a-z])t/g, `(${x})`);
     const points = Object.fromEntries([0, 1.4, 2, 4].map((x, i) => [`p${i}`, { x, y: at(x), label: ["Start", "Middle", "Turn", "The very end"][i] }]));
     const { charts: [c] } = make({ a: { y: [f], points } }, {}, w);
