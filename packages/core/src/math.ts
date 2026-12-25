@@ -87,3 +87,16 @@ export const ease = (t: number) => {
 };
 /** Below zero when the matrix mirrors. */
 export const det3 = (m: ArrayLike<number>) => m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]);
+/** How much of a line runs through a box. */
+export function through([x0, y0, x1, y1]: readonly [number, number, number, number], a: readonly [number, number], b: readonly [number, number]): number {
+  let [s, e] = [0, 1];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dy, a[1] - y0], [dy, y1 - a[1]]]) {
+    if (p === 0) {
+      if (q < 0) return 0;
+    } else if (p < 0) s = Math.max(s, q / p);
+    else e = Math.min(e, q / p);
+    if (s >= e) return 0;
+  }
+  return (e - s) * Math.hypot(dx, dy);
+}

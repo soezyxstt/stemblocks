@@ -59,6 +59,8 @@ export type CNode = {
   /** The local names of its type are fixed too */
   firm?: boolean;
   label?: Words; moves: boolean;
+  /** Where its words stand, when the author says so */
+  side?: (e: Env) => string | undefined;
   /** Looks different in the flat view: a part with a symbol, or something that only one view shows */
   twofold: boolean; only?: "2d" | "3d";
 };

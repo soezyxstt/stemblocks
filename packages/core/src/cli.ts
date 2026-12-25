@@ -90,7 +90,7 @@ switch (o.help ? "help" : cmd) {
       if (o.into) {
         if (!result.params && !result.fns) fail("--into needs --property and --as");
         const doc = read(o.into);
-        if ([doc.params, doc.vars, doc.fns, doc.states, doc.fields].some((g) => Object.hasOwn(g ?? {}, o.as!))) fail(`The document already has "${o.as}". Choose another name`);
+        if ([doc.params, doc.vars, doc.fns, doc.states, doc.lists, doc.fields].some((g) => Object.hasOwn(g ?? {}, o.as!))) fail(`The document already has "${o.as}". Choose another name`);
         if (result.params) doc.params = { ...doc.params, ...result.params };
         if (result.fns) doc.fns = { ...doc.fns, ...result.fns };
         const report = check(doc);

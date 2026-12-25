@@ -72,6 +72,7 @@
     /* A crisp casing, as names have on a map: readable on metal and on the page */
     -webkit-text-stroke: 4px var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
+  [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
   [data-slot="stem-handle"] {
     position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; pointer-events: auto; touch-action: none; cursor: ew-resize;
     background: var(--stem-page); color: var(--stem-text); box-shadow: 0 0 0 1px var(--stem-soft); transition: opacity 0.2s, box-shadow var(--stem-quick), scale var(--stem-quick) var(--stem-out);
@@ -264,6 +265,7 @@
   [data-slot="stem"] [data-slot="collapsible-panel"]:is([data-starting-style], [data-ending-style]) { height: 0; opacity: 0; }
   [data-slot="stem-rest"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 3rem; padding-top: 0.75rem; align-items: start; }
   [data-slot="stem-plots"] { display: grid; gap: 1.25rem 2rem; }
+  [data-slot="stem-plot-stack"] { display: grid; gap: 0.375rem; min-width: 0; }
   [data-slot="stem-plot"] { min-width: 0; }
   [data-slot="stem-plot-head"] { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; align-items: baseline; margin-bottom: 0.25rem; }
   [data-slot="stem-plot-title"] { font-weight: 600; margin-right: auto; }
@@ -272,6 +274,9 @@
   [data-slot="stem-plot-key"] { white-space: nowrap; }
   [data-slot="stem-plot-key"] > i { display: inline-block; width: 0.9rem; height: 0; border-top: 2.5px solid var(--tone); vertical-align: 0.28em; margin-right: 0.125rem; }
   [data-slot="stem-plot-key"] > i[data-dash] { border-top-style: dashed; }
+  [data-slot="stem-plot-key"] > i[data-as] { width: 0.625rem; height: 0.625rem; border: 0; vertical-align: -0.05em; margin: 0 0.25rem 0 0.125rem; background: var(--tone); }
+  [data-slot="stem-plot-key"] > i[data-as="dots"] { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; vertical-align: 0.08em; }
+  [data-slot="stem-plot-key"] > i[data-as="stems"] { height: 0.8125rem; vertical-align: -0.12em; background: radial-gradient(circle at 50% 3.5px, var(--tone) 3.3px, transparent 3.8px), linear-gradient(var(--tone) 0 0) 50% 100% / 2px 75% no-repeat; }
   [data-slot="stem-plot-key"] > b { display: inline-block; min-width: 4.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
   [data-slot="stem-plot"] svg { display: block; max-width: 100%; touch-action: pan-y; }
   [data-slot="stem-plot"] svg[data-pulls] { cursor: ew-resize; }
@@ -283,6 +288,12 @@
   [data-slot="stem-plot"] [data-dash] { stroke-dasharray: 5 5; }
   [data-slot="stem-plot"] [data-fill] { fill: var(--tone); opacity: 0.12; }
   [data-slot="stem-plot"] [data-point] { fill: var(--tone); }
+  [data-slot="stem-plot"] [data-single] { fill: var(--tone); stroke: var(--tone); }
+  [data-slot="stem-plot"] [data-single] circle { stroke: none; }
+  [data-slot="stem-plot"] [data-bar] { stroke: none; opacity: 0.75; }
+  [data-slot="stem-plot"] [data-late="true"] { opacity: 0.22; }
+  [data-slot="stem-plot"] svg[data-shut] [data-late="true"] { visibility: hidden; }
+  [data-slot="stem-plot-grid"] [data-small] { fill: none; stroke: var(--stem-soft); opacity: 0.6; }
   [data-slot="stem-plot-point"] circle { fill: var(--stem-text); stroke: var(--stem-page); stroke-width: 1.5; }
   [data-slot="stem-plot-point"] text { fill: var(--stem-text); font-size: 13px; font-weight: 600; }
   [data-slot="stem-plot"] [data-now] line { stroke: var(--stem-text); stroke-width: 1; opacity: 0.45; }

@@ -132,7 +132,8 @@ function TimeSlider() {
   const { stem, words } = useBlock();
   // While a question waits there is no later moment to go to
   const waits = useSnap(stem, () => !!stem.asking);
-  const d = stem.duration;
+  // A setting can make the run longer
+  const d = useSnap(stem, () => stem.duration);
   const own = stem.block.doc.time?.unit ?? "s";
   const unit = own === "1" ? "" : `\u202f${unitText(own)}`;
   const digits = d < 2 ? 3 : d < 20 ? 2 : d < 200 ? 1 : 0;
@@ -143,7 +144,7 @@ function TimeSlider() {
   const clock = useRef<HTMLOutputElement>(null);
   const was = useRef({ step: -1, text: "" });
   const root = useLive<HTMLDivElement>(stem, () => {
-    const step = Math.round((stem.t / d) * STEPS);
+    const step = Math.round((stem.t / stem.duration) * STEPS);
     if (step !== was.current.step) {
       was.current.step = step;
       slider.current!.value = String(step);
@@ -157,7 +158,7 @@ function TimeSlider() {
   }, 30);
   return (
     <div data-slot="stem-time" ref={root}>
-      <input ref={slider} type="range" data-slot="stem-range" min={0} max={STEPS} step={1} defaultValue={0} disabled={waits} aria-label={words.time} onChange={(e) => { stem.pause(); stem.seek((+e.currentTarget.value / STEPS) * d); }} />
+      <input ref={slider} type="range" data-slot="stem-range" min={0} max={STEPS} step={1} defaultValue={0} disabled={waits} aria-label={words.time} onChange={(e) => { stem.pause(); stem.seek((+e.currentTarget.value / STEPS) * stem.duration); }} />
       <output ref={clock} data-slot="stem-clock" aria-live="off" suppressHydrationWarning>{text()}</output>
     </div>
   );

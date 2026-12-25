@@ -1,10 +1,10 @@
 "use client";
-import { fmt, infoOf, markerOf, samplePlot, ticks, ticksAcross, unitText, withUnit, type CPlot, type Param } from "@stemblocks/core";
+import { bars, fmt, infoOf, inside, layout, markerOf, open, samplePlot, sizeOf, stacks, withUnit, type Chart, type CPlot, type Param, type Side } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { inLocale, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Rich, StemTex, symbolOf, unlight } from "./words.tsx";
 
@@ -149,24 +149,28 @@ function Named({ name, unit }: { name: string; unit?: string }) {
   return <Readout f={() => stem.sim.get(name)} digits={3} unit={unit} />;
 }
 
-/** The plots of the block. */
+/** The plots of the block. Those that share an x axis stand below each other. */
 export function StemPlots({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const version = useSnap(stem, (s) => s.version);
   const plots = stem.block.plots.filter((p) => !only || only.includes(p.id));
   if (!plots.length) return null;
-  return <div data-slot="stem-plots" {...props}>{plots.map((p) => <PlotView key={`${p.id}${version}`} plot={p} />)}</div>;
+  return <div data-slot="stem-plots" {...props}>{stacks(plots).map((all) => <PlotStack key={`${all.map((p) => p.id).join()}${version}`} plots={all} />)}</div>;
 }
-const PAD = { l: 44, r: 10, t: 8, b: 24 };
-function PlotView({ plot }: { plot: CPlot }) {
+/** What the frames of one chart move. */
+type Moving = { mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
+const still = (): Moving => ({ mark: null, rule: null, past: null, vals: [], dots: [], lines: [], points: [], singles: [] });
+
+function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const { stem } = useBlock();
   // The hand on the slider comes first, the curves follow when there is time
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
+  // Before the answer the charts keep to themselves what comes
+  const ahead = useSnap(stem, () => stem.ahead);
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(420);
   const [, again] = useState(0);
-  const clip = useId();
-  const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plot]);
+  const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plots]);
   useEffect(() => {
     const o = new ResizeObserver(([e]) => setW(Math.max(180, Math.round(e.contentRect.width))));
     o.observe(box.current!);
@@ -174,124 +178,192 @@ function PlotView({ plot }: { plot: CPlot }) {
   }, []);
   // The curves depend on settings, and those over a place also on the moment
   const inputs = useRef("");
-  const key = () => plot.deps.map((d) => stem.env[d]).join();
+  const key = () => plots.map((p) => p.deps.map((d) => stem.env[d]).join()).join("|");
+  const lively = plots.some((p) => p.kind === "local");
   const curves = useMemo(() => {
     stem.sim.at(stem.t);
     inputs.current = key();
-    const c = samplePlot(plot, stem.sim, scratch);
-    stem.sim.at(stem.t);
-    return c;
-  }, [plot, stem, scratch, params, inputs.current]);
-  const height = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((curves.y[1] - curves.y[0]) / (curves.x[1] - curves.x[0])) + PAD.t + PAD.b) : plot.high;
-  const X = (v: number) => PAD.l + ((v - curves.x[0]) / (curves.x[1] - curves.x[0])) * (w - PAD.l - PAD.r);
-  const Y = (v: number) => height - PAD.b - ((v - curves.y[0]) / (curves.y[1] - curves.y[0])) * (height - PAD.t - PAD.b);
-  const paths = useMemo(() => curves.ys.map((ys, k) => {
-    const xs = curves.xss[k];
-    let d = "";
-    let open = false;
-    for (let i = 0; i < ys.length; i++) {
-      const ok = Number.isFinite(ys[i]) && Number.isFinite(xs[i]);
-      if (ok) d += `${open ? "L" : "M"}${X(xs[i]).toFixed(1)} ${Y(ys[i]).toFixed(1)}`;
-      open = ok;
-    }
-    return d;
-  }), [curves, w, height]);
-  // What a frame may move, and what each of them says now: only a change is written
-  const vals = useRef<(HTMLElement | null)[]>([]);
-  const dots = useRef<(SVGCircleElement | null)[]>([]);
-  const [mark, rule, past] = [useRef<SVGGElement>(null), useRef<SVGLineElement>(null), useRef<SVGRectElement>(null)];
-  const wrote = useRef(new Map<Element, string>());
+    return plots.map((plot) => {
+      const c = samplePlot(plot, stem.sim, scratch);
+      stem.sim.at(stem.t);
+      return c;
+    });
+  }, [plots, stem, scratch, params, inputs.current]);
+  const sides = useRef(plots.map(() => new Map<string, Side>()));
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: ahead && plot.kind === "time" && !plot.raw.future ? open(plot, curves[i]) : curves[i], sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, w, ahead, stem]);
+  const parts = useRef<Moving[]>(plots.map(still));
+  // What each of them says now: only a change is written. A new drawing starts from nothing
+  const wrote = useMemo(() => new Map<Element, string>(), [charts]);
   const put = (el: Element | null | undefined, name: string, v: string) => {
-    if (!el || wrote.current.get(el) === v) return;
-    wrote.current.set(el, v);
+    if (!el || wrote.get(el) === v) return;
+    wrote.set(el, v);
     if (name) el.setAttribute(name, v);
     else el.textContent = v;
   };
   const read = useRef(-Infinity);
-  const root = useLive<SVGSVGElement>(stem, (_, s) => {
-    if (plot.kind === "local" ? key() !== inputs.current : false) again((n) => n + 1);
-    const m = markerOf(plot, s.sim, scratch);
-    s.sim.at(s.t);
-    put(mark.current, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
-    if (!m) return;
-    const x = X(m.x);
-    put(rule.current, "transform", `translate(${x.toFixed(1)} 0)`);
-    m.y.forEach((v, i) => {
-      const y = Y(v);
-      put(dots.current[i], "transform", `translate(${Number.isFinite(y) ? X(m.xs[i]).toFixed(1) : -99} ${Number.isFinite(y) ? y.toFixed(1) : -99})`);
-    });
-    put(past.current, "width", Math.max(0, x).toFixed(1));
+  const root = useLive<HTMLDivElement>(stem, (_, s) => {
+    if (lively && key() !== inputs.current) again((n) => n + 1);
     // Numbers that run are read ten times a second at most. At rest they are exact
     const now = performance.now();
-    if (s.snap.playing && now - read.current < 100) return;
-    read.current = now;
-    const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
-    m.y.forEach((v, i) => plot.y[i].mark && put(vals.current[i], "", withUnit(fmt(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
+    const fresh = !s.snap.playing || now - read.current >= 100;
+    if (fresh) read.current = now;
+    charts.forEach((c, k) => {
+      const { plot } = c;
+      const at = parts.current[k];
+      const m = markerOf(plot, s.sim, scratch);
+      s.sim.at(s.t);
+      put(at.mark, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
+      if (!m) return;
+      const x = c.X(m.x);
+      put(at.rule, "transform", `translate(${x.toFixed(1)} 0)`);
+      m.y.forEach((v, i) => {
+        const [px, y] = [c.X(m.xs[i]), inside(c, v)];
+        const ok = Number.isFinite(px + y);
+        put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
+      });
+      if (plot.kind === "time") {
+        put(at.past, "width", Math.max(0, x).toFixed(1));
+        const { run } = c.curves;
+        // A curve that goes back and forth is not cut by a clip but where time is now
+        at.lines.forEach((el, i) => {
+          if (!el || !roams(plot, i)) return;
+          const n = Math.floor(((s.t - run[0]) / (run[run.length - 1] - run[0])) * (run.length - 1) + 1e-6);
+          const { d, ends } = traced(c, i);
+          const [px, y] = [c.X(m.xs[i]), inside(c, m.y[i])];
+          put(el, "d", `${d.slice(0, ends[Math.max(0, Math.min(ends.length - 1, n))]) || "M0 0"}${ends[n] && Number.isFinite(px + y) ? `L${px.toFixed(1)} ${y.toFixed(1)}` : ""}`);
+        });
+        at.points.forEach((el, i) => put(el, "visibility", shuts(c) && plot.raw.x === undefined && c.points[i].x > x + 1 ? "hidden" : "visible"));
+        at.singles.forEach((g) => {
+          if (!g) return;
+          for (const el of g.children) put(el, "data-late", +el.getAttribute("data-at")! > s.t + 1e-9 * run[run.length - 1] ? "true" : "false");
+        });
+      }
+      if (!fresh) return;
+      const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
+      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", withUnit(fmt(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
+    });
   });
+  const shuts = (c: Chart) => ahead && c.plot.kind === "time" && !c.plot.raw.future;
   // Another size or another curve moves the marker, also at rest
-  useEffect(() => stem.touch(), [stem, paths]);
+  useEffect(() => stem.touch(), [stem, charts]);
+  const hold = useCallback((el: HTMLDivElement | null) => {
+    box.current = el;
+    return root(el);
+  }, [root]);
+  return (
+    <div data-slot="stem-plot-stack" ref={hold}>
+      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} shut={shuts(c)} at={parts.current[k]} />)}
+    </div>
+  );
+}
+/** Over time, with a horizontal value of its own: it need not run to the right. */
+const roams = (plot: CPlot, i: number) => plot.kind === "time" && (plot.raw.x !== undefined || !!plot.y[i].x);
+const paths = new WeakMap<Chart, { d: string; ends: Uint32Array }[]>();
+/** The path of a curve, and how much of it there is after each point. */
+function traced(c: Chart, i: number): { d: string; ends: Uint32Array } {
+  let all = paths.get(c);
+  if (!all) paths.set(c, (all = []));
+  if (all[i]) return all[i];
+  const [xs, ys] = [c.curves.xss[i], c.curves.ys[i]];
+  const ends = new Uint32Array(ys.length);
+  let d = "";
+  let on = false;
+  for (let n = 0; n < ys.length; n++) {
+    const [x, y] = [c.X(xs[n]), inside(c, ys[n])];
+    const ok = Number.isFinite(x + y);
+    if (ok) d += `${on ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    on = ok;
+    ends[n] = d.length;
+  }
+  return (all[i] = { d, ends });
+}
+function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
+  const { stem } = useBlock();
+  const { plot, curves, w, h } = c;
+  const clip = useId();
+  const time = plot.kind === "time";
+  const env = stem.env;
   // The plot is a control too: pull the marker to go to that moment or that setting
   const own = plot.raw.x !== undefined ? undefined : plot.kind === "param" && plot.raw.now === undefined ? plot.name : plot.kind === "local" ? String(plot.raw.now) : undefined;
   const param = own === undefined ? undefined : stem.block.doc.params?.[own];
   const range = snapParam(param);
-  const pulls = (plot.kind === "time" && plot.raw.x === undefined) || !!param;
+  const pulls = (time && plot.raw.x === undefined) || !!param;
   const pull = (e: PointerEvent<SVGSVGElement>) => {
     if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
-    const r = e.currentTarget.getBoundingClientRect();
-    const v = curves.x[0] + ((e.clientX - r.left - PAD.l) / (w - PAD.l - PAD.r)) * (curves.x[1] - curves.x[0]);
-    if (plot.kind === "time") {
+    const v = c.xAt(e.clientX - e.currentTarget.getBoundingClientRect().left);
+    if (time) {
       stem.pause();
       stem.seek(v);
     } else stem.set({ [own!]: range ? range(v) : v });
   };
-  const [xt, yt] = [ticksAcross(curves.x[0], curves.x[1], w), ticks(curves.y[0], curves.y[1], 3)];
   const zero = curves.y[0] < 0 && curves.y[1] > 0;
-  const num = (v: number, all: number[]) => {
-    const step = Math.abs((all[1] ?? 1) - (all[0] ?? 0)) || 1;
-    return Math.abs(v) >= 1e5 || (v && Math.abs(v) < 1e-3) ? fmt(v, 2, stem.locale) : v.toLocaleString(stem.locale, { maximumFractionDigits: Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(step)))) }).replace("-", "−");
-  };
   const title = said(stem, plot.raw.title);
-  const xName = said(stem, plot.raw.xLabel) || said(stem, infoOf(stem.block.doc, plot.raw.x === undefined ? plot.name : String(plot.raw.x))?.label);
+  const draw = (i: number) => {
+    const s = plot.y[i];
+    const size = sizeOf(s.as, s.width?.(env));
+    const [xs, ys] = [curves.xss[i], curves.ys[i]];
+    if (s.as === "bars") {
+      const real = [...ys.keys()].filter((n) => Number.isFinite(ys[n]) && Number.isFinite(xs[n]));
+      return <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">{bars(c, i, env).map(([x0, y0, x1, y1], n) => <rect key={n} data-at={time ? curves.run[real[n]] : undefined} x={x0} y={y0} width={Math.max(0.5, x1 - x0)} height={y1 - y0} data-bar="" />)}</g>;
+    }
+    if (s.as !== "line") return (
+      <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">
+        {[...ys].map((v, n) => {
+          const [x, y] = [c.X(xs[n]), inside(c, v)];
+          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={x} x2={x} y1={c.base} y2={y} strokeWidth={size} />}<circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} /></g>;
+        })}
+      </g>
+    );
+    const { d } = traced(c, i);
+    const cut = time && !roams(plot, i) ? `url(#${clip})` : undefined;
+    const wide = s.width && { strokeWidth: size };
+    return (
+      <>
+        {s.fill && d && <path d={`${d}L${c.X(last(xs, ys)).toFixed(1)} ${c.base.toFixed(1)}L${c.X(first(xs, ys)).toFixed(1)} ${c.base.toFixed(1)}Z`} data-fill="" clipPath={cut} />}
+        {s.inside && !shut && <path d={d} data-fill="" />}
+        {time && !shut && <path d={d} data-future="" style={wide} />}
+        <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.dash || undefined} clipPath={cut} style={wide} />
+        {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => <circle key={n} cx={c.X(x)} cy={inside(c, ys[n])} r={2.2} data-point="" />)}
+      </>
+    );
+  };
   return (
-    <div data-slot="stem-plot" ref={box}>
+    <div data-slot="stem-plot">
       <div data-slot="stem-plot-head">
         {title && <span data-slot="stem-plot-title">{title}</span>}
         {plot.y.map((s, i) => (
           <span key={i} data-slot="stem-plot-key" data-tone={s.tone}>
-            <i aria-hidden="true" data-dash={s.dash || undefined} />
-            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} <b ref={(el) => void (vals.current[i] = el)} />
+            <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.as === "line" ? undefined : s.as} />
+            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} <b ref={(el) => void (at.vals[i] = el)} />
           </span>
         ))}
       </div>
-      <svg ref={root} width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} onPointerDown={pull} onPointerMove={pull}>
-        {plot.kind === "time" && <clipPath id={clip}><rect ref={past} x={0} y={0} width={0} height={height} /></clipPath>}
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull}>
+        {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
-          {yt.map((v) => <g key={v}><line x1={PAD.l} x2={w - PAD.r} y1={Y(v)} y2={Y(v)} data-zero={(zero && v === 0) || undefined} /><text x={PAD.l - 7} y={Y(v)} dy="0.34em" textAnchor="end">{num(v, yt)}</text></g>)}
-          {xt.map((v) => <text key={v} x={X(v)} y={height - 7} textAnchor={X(v) > w - PAD.r - 12 ? "end" : "middle"}>{num(v, xt)}</text>)}
+          {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end">{q.s}</text></g>)}
+          {c.xt.map((q) => <g key={q.v}>{(plot.log.x || !q.s) && <line x1={q.at} x2={q.at} y1={c.t} y2={c.b} />}<text x={q.at} y={h - 7} textAnchor={q.end ? "end" : "middle"}>{q.s}</text></g>)}
+          {(c.small.x.length > 0 || c.small.y.length > 0) && <path data-small="" d={[...c.small.x.map((x) => `M${x.toFixed(1)} ${c.b}v-4`), ...c.small.y.map((y) => `M${c.l} ${y.toFixed(1)}h4`)].join("")} />}
+          {c.yName && <text x={0} y={11}>{c.yName}</text>}
         </g>
-        {plot.y.map((s, i) => (
-          <g key={i} data-tone={s.tone}>
-            {s.fill && <path d={`${paths[i]}L${X(curves.xs.at(-1)!).toFixed(1)} ${Y(Math.max(0, curves.y[0])).toFixed(1)}L${X(curves.xs[0]).toFixed(1)} ${Y(Math.max(0, curves.y[0])).toFixed(1)}Z`} data-fill="" clipPath={plot.kind === "time" ? `url(#${clip})` : undefined} />}
-            {s.inside && <path d={paths[i]} data-fill="" />}
-            {plot.kind === "time" && <path d={paths[i]} data-future="" />}
-            <path d={paths[i]} data-curve="" data-dash={s.dash || undefined} clipPath={plot.kind === "time" ? `url(#${clip})` : undefined} />
-            {plot.whole && !s.dash && curves.xs.length <= 60 && [...curves.xs].map((x, k) => <circle key={x} cx={X(x)} cy={Y(curves.ys[i][k])} r={2.2} data-point="" />)}
+        {plot.y.map((s, i) => <g key={i} data-tone={s.tone}>{draw(i)}</g>)}
+        {c.points.map((q, i) => (
+          <g key={q.id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
+            <circle cx={q.x} cy={q.y} r={3.4} />
+            <text x={q.tx} y={q.ty} textAnchor={q.anchor}>{q.s}</text>
           </g>
         ))}
-        {curves.points.map((q) => Number.isFinite(q.x + q.y) && (
-          <g key={q.id} data-slot="stem-plot-point" transform={`translate(${X(q.x).toFixed(1)} ${Y(q.y).toFixed(1)})`}>
-            <circle r={3.4} />
-            <text x={q.side === "left" ? -8 : q.side === "right" ? 8 : 0} y={q.side === "top" ? -8 : q.side === "bottom" ? 17 : 4.5} textAnchor={q.side === "left" ? "end" : q.side === "right" ? "start" : "middle"}>{said(stem, q.label)}</text>
-          </g>
-        ))}
-        <g ref={mark} data-now="">
-          {!plot.y.some((s) => s.x) && <line ref={rule} y1={PAD.t} y2={height - PAD.b} />}
-          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (dots.current[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} />)}
+        <g ref={(el) => void (at.mark = el)} data-now="">
+          {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} y1={c.t} y2={c.b} />}
+          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} />)}
         </g>
       </svg>
-      {(xName || plot.xUnit) && <span data-slot="stem-plot-x">{xName}{plot.xUnit && plot.xUnit !== "1" ? ` (${unitText(plot.xUnit)})` : ""}</span>}
+      {c.xName && <span data-slot="stem-plot-x">{c.xName}</span>}
     </div>
   );
 }
+const real = (xs: Float64Array, ys: Float64Array) => (_: number, n: number) => Number.isFinite(xs[n]) && Number.isFinite(ys[n]);
+const first = (xs: Float64Array, ys: Float64Array) => xs.find(real(xs, ys)) ?? NaN;
+const last = (xs: Float64Array, ys: Float64Array) => xs.findLast(real(xs, ys)) ?? NaN;
 const snapParam = (p?: Param) => (p?.step ? (v: number) => Math.round((v - (p.min ?? 0)) / p.step!) * p.step! + (p.min ?? 0) : null);

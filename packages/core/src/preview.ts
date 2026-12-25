@@ -6,11 +6,12 @@ import { inLocale, infoOf } from "./block.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { markerOf, samplePlot, ticks, ticksAcross, type CPlot } from "./plot.ts";
+import { bars, inside, layout, open, sizeOf, type Chart } from "./chart.ts";
+import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
-import { fmt, pick, unitText, withUnit } from "./text.ts";
+import { fmt, pick, withUnit } from "./text.ts";
 import { uiOf } from "./ui.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
@@ -32,6 +33,8 @@ const toned = (s: Stem, tone: string): Ink => {
 export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] } {
   s.sim.at(s.t);
   const [items, cam, k] = [s.items(), s.camera(), o.width / pageOf(s)];
+  // As the page would do it, whatever the size of this picture
+  s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
   const p = toPixels(items, cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
@@ -75,32 +78,43 @@ export function trouble(all: readonly Placed[], width: number, height: number, c
 
 // ------------------------------------------------------------------ plots
 
-const PAD = { l: 44, r: 10, t: 8, b: 24 };
-const round = (v: number, all: readonly number[], locale: string) => {
-  const step = Math.abs((all[1] ?? 1) - (all[0] ?? 0)) || 1;
-  return Math.abs(v) >= 1e5 || (v && Math.abs(v) < 1e-3) ? fmt(v, 2, locale) : v.toLocaleString(locale, { maximumFractionDigits: Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(step)))) }).replace("-", "−");
-};
-/** One plot, `w` wide on the page and `k` times as large here, the way the page draws it. */
-export function plotView(s: Stem, plot: CPlot, w: number, k: number, background: string): Canvas {
+/** Charts that share an x axis, `w` wide on the page and `k` times as large here, the way the page draws them. */
+export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number, background: string): Canvas {
   const { sim, theme, locale } = s;
   const scratch = new Float64Array(s.env.length);
+  const all = plots.map((plot) => {
+    sim.at(s.t);
+    const c = samplePlot(plot, sim, scratch);
+    // Before the answer the chart keeps to itself what comes
+    const shut = plot.kind === "time" && !plot.raw.future && s.ahead;
+    sim.at(s.t);
+    return { plot, shut, curves: shut ? open(plot, c) : c, now: markerOf(plot, sim, scratch) };
+  });
   sim.at(s.t);
-  const c = samplePlot(plot, sim, scratch);
-  sim.at(s.t);
-  const now = markerOf(plot, sim, scratch);
-  sim.at(s.t);
+  const charts = layout(all, w, { doc: s.block.doc, locale, measure: (t, size, bold) => line(t, size, bold).w });
+  const parts = charts.map((c, i) => chartView(s, c, all[i], k, background));
+  const out = new Canvas(w * k, parts.reduce((h, p) => h + p.height, 0) + (parts.length - 1) * 6 * k, background);
+  let y = 0;
+  for (const p of parts) {
+    out.blit(p, 0, Math.round(y));
+    y += p.height + 6 * k;
+  }
+  return out;
+}
+function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
+  const { theme, locale } = s;
+  const { plot, curves, w, h } = c;
   const dark = theme.dark;
   const [grey, hair, text] = [soft(dark), faint(dark), ink(theme.tones.ink)];
   const page = ink(background);
-  const high = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((c.y[1] - c.y[0]) / (c.x[1] - c.x[0])) + PAD.t + PAD.b) : plot.high;
 
   // The title, then what each curve is and its value now
   const title = pick(plot.raw.title, locale);
   const name = line(title, 14 * k, true);
+  const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
   const keys = plot.y.map((y, i) => {
     const label = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && pick(y.label, locale) === title) ? pick(y.label, locale) : "";
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
-    const top = Math.max(Math.abs(c.y[0]), Math.abs(c.y[1]));
     const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
     return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
   });
@@ -113,68 +127,107 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
     x += wide + 16 * k;
   }
   const head = (row + 1) * 21 + 5;
-  const cv = new Canvas(w * k, (head + high + 18) * k, background);
+  const cv = new Canvas(w * k, (head + h + (c.xName ? 18 : 0)) * k, background);
   if (title) cv.words(name, 0, 15 * k, text);
   keys.forEach((q, i) => {
     const [x, y] = [rows[i].x, (15 + rows[i].row * 21) * k];
-    cv.stroke([[x, y - 5 * k], [x + 14 * k, y - 5 * k]], 2.5 * k, ink(theme.tones[q.y.tone]), 1, q.y.dash ? [4 * k, 3 * k] : undefined);
+    const [tone, m] = [ink(theme.tones[q.y.tone]), y - 5 * k];
+    if (q.y.as === "bars") cv.fill([[[x + 2 * k, m - 5 * k], [x + 12 * k, m - 5 * k], [x + 12 * k, m + 5 * k], [x + 2 * k, m + 5 * k]]], tone, 0.75);
+    else if (q.y.as === "line") cv.stroke([[x, m], [x + 14 * k, m]], 2.5 * k, tone, 1, q.y.dash ? [4 * k, 3 * k] : undefined);
+    else {
+      if (q.y.as === "stems") cv.stroke([[x + 7 * k, m - 2 * k], [x + 7 * k, m + 6 * k]], 2 * k, tone);
+      cv.circle(x + 7 * k, m - (q.y.as === "stems" ? 3 : 0) * k, 3.2 * k, tone);
+    }
     cv.words(q.words, x + 20 * k, y, text);
     cv.words(q.value, x + 20 * k + q.words.w, y, text);
   });
 
-  const X = (v: number) => (PAD.l + ((v - c.x[0]) / (c.x[1] - c.x[0])) * (w - PAD.l - PAD.r)) * k;
-  const Y = (v: number) => (head + high - PAD.b - ((v - c.y[0]) / (c.y[1] - c.y[0])) * (high - PAD.t - PAD.b)) * k;
-  const inside = (v: number) => Math.min(Math.max(Y(v), (head + PAD.t - 4) * k), (head + high - PAD.b + 4) * k);
-  const [xt, yt] = [ticksAcross(c.x[0], c.x[1], w), ticks(c.y[0], c.y[1], 3)];
-  for (const v of yt) {
-    cv.stroke([[PAD.l * k, Y(v)], [(w - PAD.r) * k, Y(v)]], k, v === 0 && c.y[0] < 0 && c.y[1] > 0 ? grey : hair);
-    const n = line(round(v, yt, locale), 12.5 * k);
-    cv.words(n, (PAD.l - 7) * k - n.w, Y(v) + 4.3 * k, grey);
+  const at = (x: number, y: number): P2 => [x * k, (head + y) * k];
+  const small = (t: string, x: number, y: number, side: "start" | "middle" | "end") => {
+    const n = line(t, 12.5 * k);
+    const [px, py] = at(x, y);
+    cv.words(n, side === "end" ? px - n.w : side === "middle" ? px - n.w / 2 : px, py, grey);
+  };
+  for (const q of c.yt) {
+    cv.stroke([at(c.l, q.at), at(c.r, q.at)], k, q.v === 0 && curves.y[0] < 0 && curves.y[1] > 0 ? grey : hair);
+    small(q.s, c.l - 7, q.at + 4.3, "end");
   }
-  for (const v of xt) {
-    const n = line(round(v, xt, locale), 12.5 * k);
-    cv.words(n, X(v) > (w - PAD.r - 12) * k ? X(v) - n.w : X(v) - n.w / 2, (head + high - 7) * k, grey);
+  for (const y of c.small.y) cv.stroke([at(c.l, y), at(c.l + 4, y)], k, grey, 0.6);
+  for (const x of c.small.x) cv.stroke([at(x, c.b), at(x, c.b - 4)], k, grey, 0.6);
+  for (const q of c.xt) {
+    if (plot.log.x || !q.s) cv.stroke([at(q.at, c.t), at(q.at, c.b)], k, hair);
+    small(q.s, q.at, h - 7, q.end ? "end" : "middle");
   }
+  if (c.yName) small(c.yName, 0, 11, "start");
   const time = plot.kind === "time";
+  const free = plot.raw.x !== undefined;
+  const env = s.env;
   plot.y.forEach((y, i) => {
     const tone = ink(theme.tones[y.tone]);
+    const [xs, ys] = [curves.xss[i], curves.ys[i]];
+    const size = sizeOf(y.as, y.width?.(env));
+    const late = (n: number) => time && curves.run[n] > s.t + 1e-9 * curves.run.at(-1)!;
+    if (y.as === "bars") {
+      // Bars that do not exist have no box, so they are counted here as they are there
+      let n = -1;
+      for (const [x0, y0, x1, y1] of bars(c, i, env)) {
+        do n++;
+        while (!Number.isFinite(ys[n]) || !Number.isFinite(xs[n]));
+        if (late(n) && shut) continue;
+        cv.fill([[at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]], tone, late(n) ? 0.2 : 0.75);
+      }
+      return;
+    }
+    if (y.as !== "line") return ys.forEach((v, n) => {
+      const [x, z] = [c.X(xs[n]), inside(c, v)];
+      if (!Number.isFinite(x + z) || (late(n) && shut)) return;
+      const a = late(n) ? 0.25 : 1;
+      if (y.as === "stems") cv.stroke([at(x, c.base), at(x, z)], size * k, tone, a);
+      cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
+    });
     // A value that does not exist leaves a gap
-    const runs: P2[][] = [[]];
-    c.ys[i].forEach((v, n) => {
-      if (Number.isFinite(v) && Number.isFinite(c.xss[i][n])) runs.at(-1)!.push([X(c.xss[i][n]), inside(v)]);
-      else if (runs.at(-1)!.length) runs.push([]);
+    const runs: { p: P2[]; from: number }[] = [{ p: [], from: 0 }];
+    ys.forEach((v, n) => {
+      const q = at(c.X(xs[n]), inside(c, v));
+      if (Number.isFinite(q[0] + q[1])) runs.at(-1)!.p.push(q);
+      else runs.push({ p: [], from: n + 1 });
+      if (runs.at(-1)!.p.length === 1) runs.at(-1)!.from = n;
     });
     const dash = y.dash ? ([5 * k, 5 * k] as const) : undefined;
-    for (const run of runs.filter((r) => r.length > 1)) {
-      const past = time ? before(run, now ? X(now.x) : 0) : run;
-      if (y.inside && run.length > 2) cv.fill([run], tone, 0.12);
-      if (y.fill && past.length > 1) cv.fill([[...past, [past.at(-1)![0], inside(Math.max(0, c.y[0]))], [past[0][0], inside(Math.max(0, c.y[0]))]]], tone, 0.12);
-      if (time) cv.stroke(run, 2 * k, tone, 0.25, dash);
-      if (past.length > 1) cv.stroke(past, 2 * k, tone, 1, dash);
+    for (const { p: run, from } of runs.filter((r) => r.p.length > 1)) {
+      // A curve that goes back and forth is cut where time is now, any other at the place of the marker
+      const past = !time ? run : free || y.x ? run.filter((_, n) => !late(from + n)) : before(run, now ? c.X(now.x) * k : 0);
+      if (time && now && (free || y.x) && past.length && past.length < run.length) past.push(at(c.X(now.xs[i]), inside(c, now.y[i])));
+      if (y.inside && run.length > 2 && !shut) cv.fill([run], tone, 0.12);
+      if (y.fill && past.length > 1) cv.fill([[...past, [past.at(-1)![0], at(0, c.base)[1]], [past[0][0], at(0, c.base)[1]]]], tone, 0.12);
+      if (time && !shut) cv.stroke(run, size * k, tone, 0.25, dash);
+      if (past.length > 1) cv.stroke(past, size * k, tone, 1, dash);
     }
-    if (plot.whole && !y.dash && c.xs.length <= 60) c.xs.forEach((v, n) => Number.isFinite(c.ys[i][n]) && cv.circle(X(v), inside(c.ys[i][n]), 2.2 * k, tone));
+    if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => Number.isFinite(ys[n]) && cv.circle(...at(c.X(v), inside(c, ys[n])), 2.2 * k, tone));
   });
   for (const q of c.points) {
-    if (!Number.isFinite(q.x + q.y)) continue;
-    const [x, y] = [X(q.x), inside(q.y)];
+    // A point that lies ahead would tell where the run goes
+    if (shut && now && !free && q.x > c.X(now.x) + 1) continue;
+    const [x, y] = at(q.x, q.y);
     cv.circle(x, y, 4 * k, page);
     cv.circle(x, y, 2.8 * k, text);
-    const n = line(pick(q.label, locale), 13 * k, true);
-    const [dx, dy] = { left: [-8 * k - n.w, 4.5 * k], right: [8 * k, 4.5 * k], top: [-n.w / 2, -8 * k], bottom: [-n.w / 2, 17 * k] }[q.side];
-    cv.words(n, x + dx, y + dy, text);
+    const n = line(q.s, 13 * k, true);
+    const [tx, ty] = at(q.tx, q.ty);
+    cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text);
   }
   if (now && now.xs.some(Number.isFinite)) {
-    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke([[X(now.x), (head + PAD.t) * k], [X(now.x), (head + high - PAD.b) * k]], k, text, 0.45);
+    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke([at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
     now.y.forEach((v, i) => {
-      if (!Number.isFinite(v)) return;
-      cv.circle(X(now.xs[i]), inside(v), (plot.y[i].x ? 7 : 5) * k, page);
-      cv.circle(X(now.xs[i]), inside(v), (plot.y[i].x ? 5.4 : 3.4) * k, ink(theme.tones[plot.y[i].tone]));
+      const [x, y] = at(c.X(now.xs[i]), inside(c, v));
+      if (!Number.isFinite(x + y)) return;
+      cv.circle(x, y, (plot.y[i].x ? 7 : 5) * k, page);
+      cv.circle(x, y, (plot.y[i].x ? 5.4 : 3.4) * k, ink(theme.tones[plot.y[i].tone]));
     });
   }
-  const own = infoOf(s.block.doc, plot.raw.x === undefined ? plot.name : String(plot.raw.x));
-  const below = `${pick(plot.raw.xLabel, locale) || pick(own?.label, locale)}${plot.xUnit && plot.xUnit !== "1" ? ` (${unitText(plot.xUnit)})` : ""}`;
-  const n = line(below, 13 * k);
-  cv.words(n, w * k - n.w, (head + high + 12) * k, grey);
+  if (c.xName) {
+    const n = line(c.xName, 13 * k);
+    cv.words(n, w * k - n.w, (head + h + 12) * k, grey);
+  }
   return cv;
 }
 /** The part of a curve up to x, for a curve that runs to the right. */
@@ -242,7 +295,7 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const gap = 24;
   // Two beside each other, as on a page this wide
   // A beat shows only what it names, and nothing while its question waits, as on the page
-  const plots = asked ? [] : beat ? s.block.plots.filter((p) => beat.show.plots.includes(p.id)) : s.block.plots;
+  const plots = stacks(asked ? [] : beat ? s.block.plots.filter((p) => beat.show.plots.includes(p.id)) : s.block.plots);
   const cols = o.plain ? 0 : Math.min(s.small ? 1 : 2, plots.length);
   const wide = (page - gap * (cols + 1)) / Math.max(1, cols);
   const views = o.plain ? [] : plots.map((p) => plotView(s, p, wide, k, o.background));

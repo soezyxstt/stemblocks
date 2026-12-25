@@ -2,7 +2,8 @@
  * The scene: nodes with formulas in, things to draw out. A node is worked out again only when a
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
-import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { infoOf } from "./block.ts";
+import { compile, copyEnv, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { route } from "./circuit.ts";
 import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
@@ -13,7 +14,8 @@ import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { alongOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, NODES } from "./spec.ts";
-import { richText, type Part } from "./text.ts";
+import { compileSide } from "./side.ts";
+import { richText, valuesOf, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
 import type { CNode, Draw, End, Maker, Props, Vocab } from "./vocab.ts";
 import { VOCABS, vocabOf } from "./vocabularies.ts";
@@ -22,7 +24,9 @@ export type { CNode } from "./vocab.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean; /** Not one line but many pieces: each two points belong together */ pieces?: boolean };
-export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
+export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
+  /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
+  /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
 export type Item = MeshItem | LineItem | LabelItem;
 
 type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
@@ -37,8 +41,9 @@ export function compileScene(p: Program): SceneProgram {
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
   const unitOf = (name: string) => {
     const v = doc.vars?.[name];
-    return name === "t" ? (doc.time?.unit ?? "s") : (doc.params?.[name]?.unit ?? doc.states?.[name]?.unit ?? (typeof v === "object" ? v.unit : undefined));
+    return name === "t" ? (doc.time?.unit ?? "s") : (doc.params?.[name]?.unit ?? doc.states?.[name]?.unit ?? doc.lists?.[name]?.unit ?? (typeof v === "object" ? v.unit : undefined));
   };
+  const aboutOf = (name: string) => ({ unit: unitOf(name), digits: infoOf(doc, name)?.digits });
   const byId = new Map<string, CNode>();
   const room = { left: ROOM };
   const active = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
@@ -144,7 +149,8 @@ export function compileScene(p: Program): SceneProgram {
     const fields = (xs: Fields, v: Record<string, unknown>, at: string): Props => {
       const out: Props = {};
       for (const k in v) {
-        if (!Object.hasOwn(xs, k)) continue;
+        // A side is a word or a formula, and has a reader of its own
+        if (!Object.hasOwn(xs, k) || (k === "side" && xs[k].or)) continue;
         if (k === "over") {
           out.over = Object.entries(v.over as Record<string, unknown[]>).map(([name, r]): Range => ({
             slot: own.slots.get(name)!, from: c(r[0], `${at}.over.${name}.0`), to: c(r[1], `${at}.over.${name}.1`), n: r[2] === undefined ? undefined : c(r[2], `${at}.over.${name}.2`),
@@ -187,9 +193,14 @@ export function compileScene(p: Program): SceneProgram {
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...kind.fields }, rest, path);
     const words = (type === "label" ? text : label) as Text | undefined;
+    /** The number of a copy only comes whole */
+    const copyOf = (name: string) => {
+      for (let n: CNode | undefined | { raw: SceneNode; parent?: CNode } = { raw, parent }; n; n = n.parent) if (Object.hasOwn((n.raw.repeat ?? {}) as object, name)) return true;
+      return false;
+    };
     const say = (words: Text | undefined, key: string) => words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {
-      const ps = richText(s, own, unitOf, `${path}.${key}`, issues);
-      for (const q of ps) if (q.t === "value") q.deps.forEach((d) => deps.add(d));
+      const ps = richText(s, own, (n) => (copyOf(n) ? { digits: 1 } : aboutOf(n)), `${path}.${key}`, issues);
+      for (const q of valuesOf(ps)) q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));
     const parts = say(words, type === "label" ? "text" : "label");
@@ -231,6 +242,7 @@ export function compileScene(p: Program): SceneProgram {
     if (type === "flow" && !raw.points && !raw.curve && !raw.along) err(path, "A flow needs a way", "Give it along, points or a curve");
     if ((type === "tube" || type === "line") && !raw.points && !raw.curve) err(path, `A ${type} needs points or a curve`);
     const node: CNode = { id, type, raw, vocab, parent, chain: [], all: byId, scope: own, loops, lets, p: props, deps: [], keep, fixed, firm, label: parts, moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
+    if (kind.fields.side?.or) node.side = compileSide(raw.side as string | undefined, own, `${path}.side`, issues, deps);
     vocab?.compile?.(node, maker());
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
@@ -388,12 +400,13 @@ export class SceneRunner {
       line(pts, alpha * 0.9, w + 3, false, tone, Float32Array.from(pts, () => (theme.dark ? 0.01 : 0.9)));
       line(pts, alpha, w, false, tone);
     };
-    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number) => {
+    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number, shaft?: { from: V3; to: V3 }) => {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
-      const own_ = (node.scope.slots.size || node.parent) && parts.some(q => q.t === "value") ? e.slice() : null;
-      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneName ?? (vector ? "force" : "ink"), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
+      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? copyEnv(e) : null;
+      const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
+      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneName ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -578,7 +591,11 @@ export class SceneRunner {
           const mid = tail.map((x, i) => (x + neck[i]) / 2) as V3;
           if (L - h > 1e-6) put(G.rod(sides(8, 20)), mul(m, along(mid, d, 1, [2 * r, L - h, 2 * r])), a);
           put(G.cone(sides(10, 28)), mul(m, along(neck, d, 1, [w, h, w])), a);
-          return words(m, tail.map((x, i) => x + d[i] + dir[i] * u * 1.2) as V3, a, d[0] < -0.4 * L ? "left" : Math.abs(d[1]) > 0.9 * L ? (d[1] > 0 ? "top" : "bottom") : "right");
+          const past = raw.labelAt === "middle" ? 0.5 : raw.labelAt === "tail" ? 0 : 1;
+          // Beside the middle, or past one of the ends
+          const [side, back] = past === 0.5 ? [Math.abs(d[1]) > 0.7 * L ? "right" : "top", 0]
+            : [((q) => (q[0] < -0.4 * L ? "left" : Math.abs(q[1]) > 0.9 * L ? (q[1] > 0 ? "top" : "bottom") : "right"))(past ? d : d.map((x) => -x)), past ? 1.2 : -1.2];
+          return words(m, tail.map((x, i) => x + d[i] * past + dir[i] * u * back) as V3, a, side, undefined, undefined, "", undefined, { from: tail, to: tail.map((x, i) => x + d[i]) as V3 });
         }
         case "spring": {
           const [from, to] = [v3(p.from), v3(p.to)];
@@ -653,11 +670,20 @@ export class SceneRunner {
           const tick = aside.map((v) => v * u * 1.3) as V3;
           const tone = toneName ?? "muted";
           for (const q of [x, y]) measure([...apply(m, q[0] - tick[0], q[1] - tick[1], q[2] - tick[2]), ...apply(m, q[0] + tick[0], q[1] + tick[1], q[2] + tick[2])], a, 1.25, tone);
-          measure([...apply(m, ...x), ...apply(m, ...y)], a, 1.25, tone);
+          const mid = x.map((v, i) => (v + y[i]) / 2) as V3;
+          const [from, to, half] = [x, y, mid].map((q) => apply(m, ...q));
+          const said = !!node.label && a >= 0.02;
+          const before = out.length;
+          measure([...from, ...(said ? half : to)], a, 1.25, tone);
+          const between = out.length;
+          if (said) measure([...half, ...to], a, 1.25, tone);
+          const ps = out.slice(before).map((i) => (i as LineItem).p);
           if (len(off) > 1e-6) for (const [q, w] of [[f, x], [g, y]]) line([...apply(m, ...q), ...apply(m, ...w)], a * 0.45, 1, true, tone);
-          // The words stand in the line, or beside it when they would cover it
-          const by = len(sub(y, x)) < u * 16 ? u * (len(off) > 1e-6 ? 5 : -5) : 0;
-          return words(m, x.map((v, i) => (v + y[i]) / 2 + aside[i] * by) as V3, a, "center");
+          // The words stand in the line, or beside it when they would cover it. The camera decides: see dodge.ts
+          words(m, mid, a, "center");
+          const word = out.at(-1);
+          if (said && word?.t === "label") word.split = { from, to, middle: half, aside: apply(m, ...(mid.map((v, i) => v + aside[i] * u * (len(off) > 1e-6 ? 1.3 : -1.3)) as V3)), first: ps.slice(0, between - before), second: ps.slice(between - before) };
+          return;
         }
         case "label":
           return words(m, [0, 0, 0], alpha, "center");

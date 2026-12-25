@@ -3,7 +3,7 @@
  * for agents all come from here, so they cannot disagree.
  */
 import { nearest } from "./expr.ts";
-import { ENDS, expr, f, list, map, MAPS, node, obj, one, PAINT, place, req, side, text, TONES, vec, type Field, type Fields } from "./form.ts";
+import { ENDS, expr, f, freeSide, list, map, MAPS, node, obj, one, PAINT, place, req, text, TONES, vec, type Field, type Fields } from "./form.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
 import { VOCABS } from "./vocabularies.ts";
@@ -115,7 +115,9 @@ export const NODES: Record<string, NodeType> = {
   },
   arrow: {
     doc: "A vector: force, velocity, field. Tail at `at`, unless `head` is true.",
-    fields: { vec: req(vec("Components, in the unit of the quantity")), len: expr("Length in the scene for one unit of the quantity, 1 by default"), head: f("bool", "The tip, not the tail, is at `at`"), r: expr("Radius of the shaft"), ...PAINT },
+    fields: { vec: req(vec("Components, in the unit of the quantity")), len: expr("Length in the scene for one unit of the quantity, 1 by default"), head: f("bool", "The tip, not the tail, is at `at`"), r: expr("Radius of the shaft"),
+      labelAt: one(["tip", "middle", "tail"], "Where along the arrow its label stands, past the tip by default"),
+      side: freeSide('Side of the label. By default it is chosen so that it keeps off lines and other words. A word, or a formula such as "F < 0 ? left : right"'), ...PAINT },
   },
   spring: { doc: "A coil spring between two points.", fields: { ...ENDS, r: expr("Radius of the coil"), wire: expr("Radius of the wire"), turns: f("number", "8 by default"), ...PAINT } },
   damper: { doc: "A dashpot between two points: cylinder, piston and rod.", fields: { ...ENDS, r: expr("Radius of the cylinder"), ...PAINT } },
@@ -132,7 +134,7 @@ export const NODES: Record<string, NodeType> = {
   },
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
-  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point") } },
+  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
@@ -165,8 +167,13 @@ export const DOC: Fields = {
     start: req({ ...list(expr(), "Two values: the start and the speed at the start of a wave, or the real and the imaginary part", { min: 2, max: 2 }), or: expr("The values at t = 0, in the place") }),
     left: END, right: END, ...SYMBOL,
   }), "Values along a line that change with time, solved for you. A heat or wave field T is read as T(x) and T_x(x), its slope, a wave also as T_t(x). A quantum field psi is read as psi_re(x), psi_im(x) and psi_p(x), the chance per length"),
+  lists: map(obj({
+    count: req(f("number", "How many values, a whole number up to 2000. It cannot be a formula: to use fewer, read only the first ones")),
+    index: f("string", "Name of the running number inside expr, i by default. It starts at 0"),
+    expr: req(expr("One value. It may read parameters, formulas that do not change with time, other lists, and its own earlier values")), ...SYMBOL,
+  }), "Numbers worked out once for each setting, such as 500 random draws: { \"draw\": { \"count\": 500, \"expr\": \"rand(i)\" } }. Read one as draw[i], add them up with sum(k, 0, 499, draw[k])"),
   events: list(obj({ when: req(f("string", "Acts when this crosses zero")), dir: one(["up", "down", "any"], "Direction of the crossing, down by default"), set: req(map(expr(), "New values of states")), about: text() }), "Impacts, switches, stops"),
-  time: obj({ duration: req(f("number", "Length of the run, in the unit of t")), rate: f("number", "Units of t for one real second, 1 by default"), maxStep: f("number", "Longest step of the solver. Only for events that are over in less than a thousandth of the run"), loop: f("bool", "true by default"), autoplay: f("bool", "true by default"), label: text(), tex: f("string"), unit: f("string", "s by default") }),
+  time: obj({ duration: req(expr("Length of the run, in the unit of t. It may be a formula of the parameters: \"3*T\"")), rate: f("number", "Units of t for one real second, 1 by default"), maxStep: f("number", "Longest step of the solver. Only for events that are over in less than a thousandth of the run"), loop: f("bool", "true by default"), autoplay: f("bool", "true by default"), label: text(), tex: f("string"), unit: f("string", "s by default") }),
   view: obj({
     mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
     modes: list(one(["2d", "iso", "3d"]), "Views on offer"),
@@ -181,13 +188,16 @@ export const DOC: Fields = {
   nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),
   plots: map(obj({
     title: text(),
-    over: { ...map(f("span"), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter'), min: 1, max: 1 },
+    over: { ...map(list(expr(), "[from, to] or [from, to, steps]", { min: 2, max: 3 }), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter. A third number is how many steps it takes. Stems and bars take whole numbers by themselves'), min: 1, max: 1 },
     x: expr("Horizontal value, the running variable by default"),
     xLabel: text(), xUnit: f("string"),
-    y: req(list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool") }), or: f("string") }, "Curves: a name or a formula")),
-    points: map(obj({ x: req(expr()), y: req(expr()), label: text(), side: side("top by default") }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
+    y: req(list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them") }), or: f("string") }, "Curves: a name or a formula")),
+    points: map(obj({ x: req(expr()), y: req(expr()), label: text(), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"') }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
     high: f("number", "Height in pixels, 148 by default. 220 suits a diagram that is read like a map"),
-    yLabel: text(), yUnit: f("string"),
+    log: one(["x", "y", "both"], "Axes that go up in powers of ten. Values that are not above 0 leave a gap"),
+    under: f("string", "Name of the plot that this one stands below. Both share one x axis and its marker"),
+    future: f("bool", "A chart over time shows only what has been played while a question of the story lies ahead, so that it cannot give the answer away. true shows the whole run anyway"),
+    yLabel: text("Name of the vertical axis, above it"), yUnit: f("string"),
     now: expr("Where the marker is, in the running variable"),
     range: f("span", "Fixed vertical range"),
     equal: f("bool", "Same scale on both axes"),

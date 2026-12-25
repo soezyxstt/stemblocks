@@ -6,6 +6,7 @@
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
+import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
 import { NODES } from "./spec.ts";
 import type { Text, Tone, Issue, LegendRow, SceneNode, StemDoc } from "./types.ts";
@@ -48,7 +49,7 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     if (!c) return;
     const known = infoOf(doc, String(r.value).replace(/^\s*-|\s/g, ""));
     const label = r.label ?? known?.label ?? base.label ?? String(r.value);
-    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value)), digits: r.digits ?? 3, f: c.f });
+    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value)), digits: r.digits ?? known?.digits ?? 3, f: tidy(c, scope) });
   };
   for (const node of scene.nodes) {
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };
@@ -71,7 +72,7 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
       const u = one?.unit ?? unit(src.length === 1 ? src[0] : `hypot(${src.join(", ")})`) ?? own.unit;
       if (said === undefined || !u || u === "1") return;
       const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, scope, "", []);
-      if (c) auto.push({ ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, digits: 3, f: c.f });
+      if (c) auto.push({ ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, digits: 3, f: tidy(c, scope) });
     };
     if (node.type === "arrow" && Array.isArray(raw.vec)) {
       const src = raw.vec.map(String).filter((s) => !/^\s*-?0*\.?0*\s*$/.test(s));
@@ -89,7 +90,7 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
 
 /** The unit of a formula, written as the document writes it where it can. */
 function unitsOf(doc: StemDoc, scope: Scope): (src: string) => string | undefined {
-  const all = { ...doc.params, ...doc.states, ...doc.fields, ...doc.vars } as Record<string, unknown>;
+  const all = { ...doc.params, ...doc.states, ...doc.lists, ...doc.fields, ...doc.vars } as Record<string, unknown>;
   const memo = new Map<string, Known>();
   const written = Object.keys(all).flatMap((n) => infoOf(doc, n)?.unit ?? []);
   let calls = 0;

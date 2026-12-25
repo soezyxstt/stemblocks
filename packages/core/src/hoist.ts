@@ -87,7 +87,7 @@ export function moving(n: Ast, scope: Scope, moves: Moves, own: ReadonlySet<stri
       const s = scope.find(n.name);
       return s !== undefined && moves(s);
     }
-    case "at": return true;
+    case "at": return scope.rows.get(n.name)?.mark === undefined || moving(n.i, scope, moves, own);
     case "un": case "keep": return moving(n.a, scope, moves, own);
     case "bin": return moving(n.a, scope, moves, own) || moving(n.b, scope, moves, own);
     case "cond": return [n.c, n.a, n.b].some((a) => moving(a, scope, moves, own));
@@ -171,7 +171,7 @@ export function hoist(src: Ast, scope: Scope, moves: Moves, keep: Keep): Ast {
         if (bound.has(n.name)) return { a: n, still: true, free: [n.name], w: 0 };
         return { a: n, still: !moving(n, scope, moves), free: [], w: 0 };
       }
-      case "at": return join([n.i], 2, ([i]) => ({ ...n, i }), false);
+      case "at": return join([n.i], 2, ([i]) => ({ ...n, i }), scope.rows.get(n.name)?.mark !== undefined);
       case "un": return join([n.a], 0.5, ([a]) => ({ ...n, a }));
       case "keep": return n.same === undefined ? mark(n.a, bound) : join([n.a], 0, ([a]) => ({ ...n, a }));
       case "bin": return join([n.a, n.b], n.op === "^" ? 3 : 1, ([a, b]) => ({ ...n, a, b }));
