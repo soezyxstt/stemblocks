@@ -179,31 +179,8 @@
       "tone": "ink",
       "about": "Pipe from the pump to the basin."
     },
-    "basin": {
-      "type": "line",
-      "points": [[-2.7, 0.75, 1], [-2.7, 0.02, 1], [-0.55, 0.02, 1], [-0.55, 0.75, 1]],
-      "width": 4,
-      "tone": "ink",
-      "about": "The farm's basin."
-    },
-    "pool": {
-      "type": "box",
-      "at": [-1.625, "0.02 + 0.7*V/(2400*m1^3)/2", 0.95],
-      "size": [2.1, "0.001 + 0.7*V/(2400*m1^3)", 0.1],
-      "round": 0.001,
-      "tone": "cold",
-      "about": "Water pumped so far. A full basin holds 2400 m³."
-    },
-    "jet": {
-      "type": "sphere",
-      "repeat": { "i": 9 },
-      "let": { "f": "fract(i/9 + 2.5*t/hr)" },
-      "at": ["-0.87 - 0.12*f", "0.93 - 0.85*f^2", 1],
-      "r": 0.06,
-      "tone": "cold",
-      "show": "t > 0.01*hr && 0.93 - 0.85*f^2 > 0.05 + 0.7*V/(2400*m1^3) ? 1 : 0",
-      "about": "Water from the farm's pump."
-    },
+    "basin": { "type": "bucket", "tone": "cold", "at": [-1.625, 0.385, 0.95], "size": [2.15, 0.73, 0.1], "level": "0.7*V/(2400*m1^3)/0.73", "wall": 4, "about": "The farm's basin, with the water pumped so far. When it is full it holds 2400 m³." },
+    "jet": { "type": "jet", "r": 0.06, "tone": "cold", "show": "t > 0.01*hr", "from": [-0.87, 0.93, 1], "to": "basin.surface", "vx": -0.4, "about": "Water from the farm's pump." },
     "hole": {
       "type": "piezometer",
       "x": "xn",
@@ -222,16 +199,7 @@
       "about": "The neighbour's pipe. It ends 1 m below the old water level. When the water drops below its end, it sucks air."
     },
     "tip": { "type": "sphere", "at": ["xn", "-sy*(h0 + hang)", 1.35], "r": 0.075, "tone": "hot", "about": "End of the neighbour's pipe." },
-    "tap": {
-      "type": "sphere",
-      "repeat": { "i": 5 },
-      "let": { "f": "fract(i/5 + 2*t/hr)" },
-      "at": ["xn + 0.5", "0.48 - 0.44*f^2", 1.3],
-      "r": 0.05,
-      "tone": "cold",
-      "show": "runs",
-      "about": "The neighbour's water. The well takes so little that the model leaves it out."
-    },
+    "tap": { "type": "jet", "r": 0.045, "tone": "cold", "show": "runs", "from": ["xn + 0.5", 0.48, 1.3], "floor": 0.04, "about": "The neighbour's water. The well takes so little that the model leaves it out." },
     "bucket": {
       "type": "line",
       "points": [["xn + 0.3", 0.27, 1.3], ["xn + 0.36", 0.02, 1.3], ["xn + 0.64", 0.02, 1.3], ["xn + 0.7", 0.27, 1.3]],

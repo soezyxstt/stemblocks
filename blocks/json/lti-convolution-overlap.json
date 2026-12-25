@@ -67,65 +67,11 @@
       "range": [ 0, 11 ],
       "about": "A leaky bucket. Each half second of pouring lies as its own coloured layer, oldest at the bottom."
     },
-    "jet": {
-      "type": "tube",
-      "curve": { "over": { "s": [ 0, 1, 20 ] }, "at": [ "-1.72 + 0.9*s*sqrt(min(2, y/lit))", "-1.91 - 1.1*s*s", 0.1 ] },
-      "r": "0.012 + 0.07*leak*sec/lit",
-      "tone": "cold",
-      "show": "y > 0.02*lit",
-      "about": "The leak. It is as strong as the water stands high."
-    },
+    "jet": { "type": "jet", "r": "0.012 + 0.07*leak*sec/lit", "tone": "cold", "show": "y > 0.02*lit", "from": "bucket.spout", "floor": -3, "vx": "1.3*sqrt(min(2, y/lit))", "g": 5, "splash": false, "about": "The leak. It is as strong as the water stands high." },
     "spout": { "type": "box", "at": [ -3.6, 2.95, 0.1 ], "size": [ 0.5, 0.35, 0.3 ], "round": 0.05, "material": "steel", "about": "The tap." },
     "spoutArm": { "type": "box", "at": [ -4.2, 3.05, 0 ], "size": [ 1.1, 0.22, 0.2 ], "round": 0.04, "material": "steel" },
-    "stream": {
-      "type": "box",
-      "at": [ -3.6, "(2.78 + top)/2", -0.05 ],
-      "size": [ "max(0.01, 0.34*tap*sec/lit)", "2.78 - top", 0.1 ],
-      "round": 0.004,
-      "color": "min(11, floor(t/(0.5*sec)))",
-      "map": "when",
-      "range": [ 0, 11 ],
-      "show": "tap > 0.01*lit/sec",
-      "about": "Water from the tap. Its colour changes every half second."
-    },
-    "drops": {
-      "type": "particles",
-      "kind": "rise",
-      "from": [ -3.6, 2.75, 0.1 ],
-      "to": [ -3.6, "top", 0.1 ],
-      "width": 0.1,
-      "count": 6,
-      "r": 0.045,
-      "speed": 4,
-      "material": "white",
-      "legend": "none",
-      "show": "tap > 0.1*lit/sec"
-    },
-    "poured": {
-      "type": "box",
-      "repeat": { "j": 12 },
-      "at": [ "slot(j, 12, 0.1, 5.14)", "-2 + 2.5*1.75*p[j]/lit/2", -0.1 ],
-      "size": [ 0.38, "max(0.001, 2.5*1.75*p[j]/lit)", 0.05 ],
-      "round": 0.0005,
-      "tone": "muted",
-      "opacity": 0.3,
-      "show": "p[j] > 0.001*lit",
-      "about": "What was poured in this half second."
-    },
-    "left": {
-      "type": "box",
-      "repeat": { "j": 12 },
-      "at": [ "slot(j, 12, 0.1, 5.14)", "-2 + 2.5*1.75*m[j]/lit/2", 0 ],
-      "size": [ 0.38, "max(0.001, 2.5*1.75*m[j]/lit)", 0.1 ],
-      "round": 0.0005,
-      "color": "j",
-      "map": "when",
-      "range": [ 0, 11 ],
-      "show": "m[j] > 0.001*lit",
-      "about": "What is left of it. The same colours lie in the bucket, stacked. Here they are drawn 2.5 times as high."
-    },
-    "ground": { "type": "line", "points": [ [ 0, -2, 0.1 ], [ 5.3, -2, 0.1 ] ], "width": 2, "tone": "ink" },
-    "what": { "type": "label", "at": [ 2.6, -2.15, 0.2 ], "side": "bottom", "text": "What is left" },
+    "stream": { "type": "jet", "color": "min(11, floor(t/(0.5*sec)))", "map": "when", "range": [0, 11], "show": "tap > 0.01*lit/sec", "from": [-3.6, 2.78, 0], "floor": "top", "vy": -3, "g": 6, "r": "0.17*sqrt(tap*sec/lit)", "about": "Water from the tap. Its colour changes every half second." },
+    "left": { "type": "bars", "at": [2.62, -2, 0], "size": [5.04, 4.375], "color": "i", "map": "when", "range": [0, 11], "values": "m[i]/lit", "ghost": "p[i]/lit", "count": 12, "max": 1, "gap": 0.1, "label": "What is left", "side": "bottom", "about": "What is left of each half second of pouring. The grey bar behind is what was poured in. The same colours lie in the bucket, stacked. Here they are drawn 2.5 times as high." },
     "curve": {
       "type": "line",
       "curve": { "over": { "s": [ 0, 1, 60 ] }, "at": [ "0.1 + 0.42*2*s*min(6, t/sec)", "-2 + 2.5*1.75*0.5*h(t - s*min(6*sec, t))", 0.3 ] },

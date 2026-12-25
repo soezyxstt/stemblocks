@@ -105,7 +105,7 @@
 
   "events": [
     {
-      "about": "The copper ball lands on the ground",
+      "about": "Copper lands",
       "when": "y",
       "dir": "down",
       "set": {
@@ -116,7 +116,7 @@
       }
     },
     {
-      "about": "The steel ball lands on the ground",
+      "about": "Steel lands",
       "when": "yd",
       "dir": "down",
       "set": {

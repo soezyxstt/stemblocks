@@ -117,30 +117,8 @@
       "width": 2.5,
       "about": "Overflow spout that drains every drop displaced by the block."
     },
-    "spill": {
-      "type": "line",
-      "curve": { "over": { "s": [ 0, 1, 24 ] }, "at": [ "0.68 + 0.16*s", "-0.16 - (0.83 - hCatch)*s^2", 0.02 ] },
-      "tone": "cold",
-      "width": 3,
-      "show": "spilling",
-      "about": "Spilled liquid pouring into the catch beaker while the submerged volume grows."
-    },
-    "catchWater": {
-      "type": "box",
-      "at": [ 0.92, "-0.98 + hCatch/2", -0.01 ],
-      "size": [ 0.42, "max(0.004, hCatch)", 0.2 ],
-      "material": "water",
-      "opacity": 0.65,
-      "show": "Vsub > 0.0001",
-      "about": "Displaced liquid collected in the catch beaker. Its weight equals the buoyant force. The beaker is narrow from front to back (8.6 cm), so the liquid stands higher in it than the block is tall."
-    },
-    "catchWall": {
-      "type": "line",
-      "points": [ [ 0.7, -0.34, 0.05 ], [ 0.7, -0.99, 0.05 ], [ 1.14, -0.99, 0.05 ], [ 1.14, -0.34, 0.05 ] ],
-      "tone": "ink",
-      "width": 3,
-      "about": "Catch beaker collecting the liquid pushed out of the tank."
-    },
+    "spill": { "type": "jet", "tone": "cold", "show": "spilling", "from": [0.68, -0.16, 0.02], "to": "catchWater.surface", "g": 300, "r": 0.014, "about": "Spilled liquid pouring into the catch beaker while the submerged volume grows." },
+    "catchWater": { "type": "bucket", "at": [0.92, -0.665, 0], "size": [0.44, 0.65, 0.2], "material": "water", "level": "hCatch/0.65", "wall": 3, "about": "Displaced liquid collected in the catch beaker. Its weight equals the buoyant force. The beaker is narrow from front to back (8.6 cm), so the liquid stands higher in it than the block is tall." },
     "catchLbl": {
       "type": "label",
       "at": [ 0.92, -0.02, 0.06 ],
