@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { COMMON, DOC, MAPS, MATERIALS, NODES, TONES, type Field, type Fields } from "../../../packages/core/src/spec.ts";
+import { Stem } from "../../../packages/core/src/stem.ts";
 import { GROUPS } from "../src/elements/groups.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "./site.ts";
 
@@ -49,7 +50,7 @@ export function docs(): DocMeta[] {
 export function blocks(): BlockMeta[] {
   return readdirSync(BLOCKS).filter((f) => f.endsWith(".json")).map((f) => {
     const d = JSON.parse(read(new URL(f, BLOCKS)));
-    return { id: d.id, title: d.title, about: d.about, topics: d.topics ?? [], aspect: d.view?.aspect ?? 1.6, nodes: [...new Set(Object.values(d.nodes as Record<string, { type: string }>).map((n) => n.type))].sort() };
+    return { id: d.id, title: d.title, about: d.about.includes("{") ? new Stem(d, { calm: true }).about : d.about, topics: d.topics ?? [], aspect: d.view?.aspect ?? 1.6, nodes: [...new Set(Object.values(d.nodes as Record<string, { type: string }>).map((n) => n.type))].sort() };
   });
 }
 

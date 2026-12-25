@@ -105,6 +105,10 @@ export class Stem {
   snap: Snap;
   t = 0;
   private look_: Theme = light;
+  /** What the block is about, with the numbers of its model written out. */
+  get about(): string {
+    return plain(inLocale(this.block.about, this.locale), this.env, this.locale);
+  }
   /** The colours that are painted with, those of the document among them */
   get theme(): Theme {
     return themeOf(this.block.doc, this.look_);

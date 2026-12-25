@@ -14,13 +14,13 @@ export const titleOf = (id: string) => entryOf(id)?.title ?? id;
 
 /** Fields of engineering, for the filter of the gallery. The first one that fits a topic counts. */
 const FIELDS: [string, RegExp][] = [
-  ["Civil and Earth", /civil engineering|structural|geomatics|ocean engineering|coastal|geotechnical|soil|petroleum/],
+  ["Civil and Earth", /civil engineering|structural|geomatics|ocean engineering|coastal|geotechnical|soil|petroleum|geography/],
   ["Life sciences", /biomedical|physiology|pharmaco/],
   ["Computing", /informatics|algorithm|machine learning/],
   ["Statistics", /probability|statistics|bayes|hypothesis|sampling distribution|queueing/],
   ["Industry", /industrial|operations research/],
   ["Fluids", /^fluid|aerodynamics/],
-  ["Mechanics", /\bdynamics|statics|mechanical vibration|vibrations\b|materials|kinematic|gyroscope|impact|bending|rotation|orbital|\bwaves/],
+  ["Mechanics", /\bdynamics|statics|mechanical vibration|vibrations\b|materials|kinematic|gyroscope|impact|bending|rotation|orbital|\bwaves|oscillations/],
   ["Electricity", /electr|circuit|motor|three-phase|electric field/],
   ["Heat", /heat|thermo/],
   ["Chemistry", /chemi|diffusion/],

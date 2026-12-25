@@ -1,6 +1,6 @@
 /** The skill and the blocks. The packed package has them in dist, and a clone has them in their places. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { pick, type StemDoc } from "@stemblocks/core";
+import { pick, Stem, type StemDoc } from "@stemblocks/core";
 
 const packed = new URL("./blocks/", import.meta.url);
 const folder = existsSync(packed) ? packed : new URL("../../../blocks/json/", import.meta.url);
@@ -11,7 +11,8 @@ let all: Sample[] | undefined;
 export const samples = (): readonly Sample[] => (all ??= readdirSync(folder).filter((f) => f.endsWith(".json")).sort().map((f) => {
   const text = readFileSync(new URL(f, folder), "utf8");
   const doc = JSON.parse(text) as StemDoc;
-  return { id: doc.id, title: pick(doc.title, "en"), about: pick(doc.about, "en"), topics: doc.topics ?? [], text, doc };
+  const about = pick(doc.about, "en");
+  return { id: doc.id, title: pick(doc.title, "en"), about: about.includes("{") ? new Stem(doc, { calm: true }).about : about, topics: doc.topics ?? [], text, doc };
 }));
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

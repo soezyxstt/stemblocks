@@ -31,7 +31,7 @@ export function StemStage({ children, style, ...props }: ComponentProps<"div">) 
       <div ref={host} data-slot="stem-scene" data-flat={flat || undefined} role="group" aria-roledescription="interactive scene" tabIndex={0} aria-label={said(stem, doc.title)} aria-describedby={help}>
         <div data-slot="stem-still" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: first }} />
       </div>
-      <span id={help} data-slot="stem-said">{said(stem, doc.about)} {words.keys}</span>
+      <span id={help} data-slot="stem-said">{stem.about} {words.keys}</span>
       {children}
     </div>
   );

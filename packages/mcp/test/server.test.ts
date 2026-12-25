@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { samples } from "../src/assets.ts";
 import { rootsOf } from "../src/files.ts";
 
 /** The packed package can be tested as well: STEMBLOCKS_MCP=/some/app/node_modules/@stemblocks/mcp/dist/cli.mjs */
@@ -268,4 +269,8 @@ test("HTTP answers a client on this machine, and no web page", { timeout: 20_000
   } finally {
     child.kill();
   }
+});
+
+test("The list of blocks shows numbers, not formulas", () => {
+  assert.deepEqual(samples().filter((s) => /[{}]/.test(s.about)).map((s) => s.id), []);
 });
