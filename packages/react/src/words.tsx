@@ -5,6 +5,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type Comp
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
+import { goalsOf, roomOf, type Goal } from "./reach.ts";
 
 /** Maths. The symbols in \sym{name} belong to the model. */
 export function StemTex({ children, ...props }: { children: string } & Omit<ComponentProps<"span">, "children">) {
@@ -132,18 +133,15 @@ function bring(el: HTMLElement, calm: boolean, alone: boolean): void {
   if (!fig || !screen) return;
   delete screen.dataset.free;
   const look = getComputedStyle(screen);
-  // Only a scene that sticks above the words takes room from them
-  const bar = parseFloat(look.top) || 0;
-  const top = look.position === "sticky" && screen.offsetWidth > fig.offsetWidth * 0.8 ? bar + screen.offsetHeight : 0;
-  // The page can keep a place of its own free at the top
-  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  let clear = Math.max(top, bar) + 8;
-  if (alone && top && el.offsetHeight > innerHeight - clear - 8) {
-    screen.dataset.free = "";
-    clear = bar + 8;
-  }
-  fig.style.setProperty("--stem-clear", `${Math.max(clear - pad, 0)}px`);
-  el.scrollIntoView({ block: el.offsetHeight > innerHeight - Math.max(clear, pad) - 8 ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
+  const { margin, free, block } = roomOf({
+    height: el.offsetHeight, window: innerHeight, bar: parseFloat(look.top) || 0,
+    // Only a scene that sticks above the words takes room from them
+    scene: look.position === "sticky" && screen.offsetWidth > fig.offsetWidth * 0.8 ? screen.offsetHeight : 0,
+    pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, alone,
+  });
+  if (free) screen.dataset.free = "";
+  fig.style.setProperty("--stem-clear", `${margin}px`);
+  el.scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
 }
 
 /** Whether a story that plays by itself stands in the window, below a scene that sticks above it. */
@@ -206,11 +204,11 @@ export function StemStory(props: ComponentProps<"div">) {
     // A story that plays on by itself takes the reader along, as long as they still look at its words
     if (!asked.current && !led(box.current!, stem.snap.touring)) return undefined;
     asked.current = false;
-    const find = (x: string) => box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`);
     const sketch = now?.ask?.guess?.kind === "sketch";
+    const goals = goalsOf({ asks: !!now?.ask, waits, sketch });
+    const find = (x: Goal) => (x === "story" ? box.current : box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`));
     const show = () => {
-      // After a drawing the real curve runs over it, so the chart comes first. The steps come along where they fit
-      const el = waits ? find("ask") : now?.ask ? (sketch ? find("plots") : (find("reply") ?? find("say"))) : box.current;
+      const el = goals.map(find).find((x) => x);
       if (el) bring(el, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch);
     };
     show();
