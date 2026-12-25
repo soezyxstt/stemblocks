@@ -101,8 +101,8 @@
       "tex": "\\text{valve} = \\term{p}{\\sym{Kp}\\,e} + \\term{i}{\\sym{Ki}\\int e\\,dt}",
       "sum": "raw",
       "terms": {
-        "p": { "expr": "PP", "label": "From gap now", "nodes": ["pBar", "pName"] },
-        "i": { "expr": "I", "label": "From past gaps", "nodes": ["iBar", "iName"] }
+        "p": { "expr": "PP", "label": "From gap now", "nodes": ["asks", "pName"] },
+        "i": { "expr": "I", "label": "From past gaps", "nodes": ["asks", "iName"] }
       },
       "about": "$e$ is the gap in centimetres. The valve follows this sum, but it cannot open less than 0 % or more than 100 %."
     }
