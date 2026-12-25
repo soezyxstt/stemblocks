@@ -27,3 +27,9 @@ export const VOCABS: readonly Vocab[] = [basics, signals, circuits, plants, proc
 const table = new Map(VOCABS.flatMap((v) => Object.keys(v.types).map((type) => [type, v] as const)));
 /** The vocabulary that a type belongs to. None for the basic shapes and marks, which scene.ts draws itself. */
 export const vocabOf = (type: string): Vocab | undefined => table.get(type);
+
+/**
+ * Calls back for a vocabulary that comes later. Here all of them are there from the start. The site puts another file in
+ * the place of this one, which loads a vocabulary with the first document that needs it.
+ */
+export const later = (_: (v: Vocab) => void): void => {};

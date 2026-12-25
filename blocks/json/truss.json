@@ -278,7 +278,7 @@
       "until": 8.1,
       "set": { "kind": 2, "load": 60 },
       "show": [ "force" ],
-      "say": "Add a second cable the other way. When the panel leans to one side the first gets tight, and when it leans to the other the second does. One always pulls. That is why light bridges, towers and scaffolds have crosses."
+      "say": "Add a second cable the other way. When the panel leans to one side the first gets tight, and when it leans to the other the second does. At least one always pulls. That is why light bridges, towers and scaffolds have crosses."
     },
     {
       "id": "try",

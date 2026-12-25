@@ -60,7 +60,7 @@ export function Inspector() {
   return (
     <div className="st-panel st-form" ref={box}>
       <div className="st-title">
-        {naming ? <Naming value={key} label={`New name for ${key}`} save={(to) => rename(desk, at, to)} done={() => setNaming(false)} /> : <h3 data-mono={named || undefined}>{title}</h3>}
+        {naming ? <Naming value={key} label={`New name for ${key}`} save={(to) => rename(desk, at, to)} done={() => setNaming(false)} /> : <h2 data-mono={named || undefined}>{title}</h2>}
         {at !== "block" && !naming && (
           <span className="st-tools">
             {named && <button type="button" className="st-tool" aria-label={`Rename ${title}`} title="Rename (F2)" disabled={!!v.slip} onClick={() => setNaming(true)}><Icon name="pen" /></button>}

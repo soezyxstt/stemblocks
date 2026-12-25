@@ -48,7 +48,7 @@ export function StemMini({ style, ...props }: ComponentProps<"div">) {
   return (
     <div data-slot="stem-mini" style={{ "--stem-mini": Math.min(Math.max(stem.aspect, 1), 1.7), ...style } as CSSProperties} {...props}>
       <Button data-kind="mini" aria-label={words.smallHow.replace("{view}", name)} onClick={() => stem.trade()}>
-        <span ref={host} data-slot="stem-mini-scene" />
+        <span ref={host} data-slot="stem-mini-scene" aria-hidden="true" />
         <span data-slot="stem-mini-name">{name}</span>
       </Button>
       <Button data-kind="shut" aria-label={`${words.close}: ${words.small}`} onClick={(e) => close(e.currentTarget)}><Icon name="close" /></Button>

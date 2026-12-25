@@ -539,7 +539,7 @@
           },
           {
             "text": "When the front axle reaches the gauge",
-            "reply": "The front axle makes a small bump as it passes the mark, while the heavy rear axle is still entering."
+            "reply": "When the front axle passes the mark, the moment is still climbing, because the heavy rear axle has only just come onto the bridge."
           }
         ]
       },
@@ -563,7 +563,7 @@
       "until": 9,
       "set": { "a": 9, "d": 3 },
       "show": ["a", "M", "Mpeak"],
-      "say": "Move the [gauge](clamp) to {a:2}. Now the peak of {Mpeak:3} sits beside the gauge, at 6 m. If the rear axle rolled to the mark, the front axle would leave the bridge. So the front axle on the mark wins while the rear axle stays on the span."
+      "say": "Move the [gauge](clamp) to {a:2}. Now the peak of {Mpeak:3} sits beside the gauge, at 6 m. If the rear axle rolled to the mark, the front axle would stand on the far support and bend nothing. So the front axle on the mark wins while the rear axle stays on the span."
     },
     {
       "id": "spacing",

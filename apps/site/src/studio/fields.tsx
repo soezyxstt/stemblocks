@@ -349,7 +349,7 @@ export function Inside({ path, fields, value, skip = [], first }: { path: string
         const rest = Object.entries(fs).filter(([k, f]) => !skip.includes(k) && !Object.hasOwn(value, k) && !f.req);
         return (
           <div key={title} className="st-group">
-            {title && <h4>{title}</h4>}
+            {title && <h3>{title}</h3>}
             {set.map(([k, f]) => row(k, f))}
             {rest.length > 0 && <More rest={rest} add={(k, f) => put(at(k), blank(f, k), `Add ${k}`)} path={path} />}
           </div>

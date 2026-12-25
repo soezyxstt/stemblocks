@@ -6,8 +6,8 @@ import { nearest } from "./expr.ts";
 import { DASH, DRAWN, ENDS, expr, f, FINISH, freeSide, freeTone, LABEL_SIZE, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TIP, TIP_SIZE, TONES, vec, type Field, type Fields } from "./form.ts";
 import { BESIDE, LAYOUT_DOCS, LAYOUT_FIELDS } from "./layout.ts";
 import type { Issue } from "./types.ts";
-import type { NodeType } from "./vocab.ts";
-import { VOCABS } from "./vocabularies.ts";
+import type { NodeType, Vocab } from "./vocab.ts";
+import { later, VOCABS } from "./vocabularies.ts";
 
 export { MAPS, MATERIALS, TONES, type Field, type Fields } from "./form.ts";
 
@@ -77,21 +77,24 @@ export const COMMON: Fields = {
 
 const GROUP: Record<string, Field> = {};
 const LAYOUTS: Record<string, string> = {};
-for (const v of VOCABS) {
+const forGroups = (v: Vocab) => {
   for (const [k, l] of Object.entries(v.layouts ?? {})) LAYOUTS[k] = l.doc;
   // Two vocabularies may use one field of a group. Then each says what it is for
   for (const [k, x] of Object.entries(v.group ?? {})) GROUP[k] = GROUP[k] ? { ...GROUP[k], doc: `${GROUP[k].doc} ${x.doc}` } : x;
-}
+};
+VOCABS.forEach(forGroups);
 Object.assign(LAYOUTS, LAYOUT_DOCS);
 Object.assign(GROUP, LAYOUT_FIELDS);
 LAYOUTS.table = "table: it faces the reader in 2d and lies down in 3d, so that its z points up. For maps that rise";
+
+const layoutField = () => one(Object.keys(LAYOUTS), Object.values(LAYOUTS).filter(Boolean).join(" "));
 
 /** Every type of node: the basic shapes and marks, and those of the vocabularies */
 export const NODES: Record<string, NodeType> = {
   group: {
     doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines, gates or blocks.",
     fields: {
-      layout: one(Object.keys(LAYOUTS), Object.values(LAYOUTS).filter(Boolean).join(" ")), ...GROUP,
+      layout: layoutField(), ...GROUP,
       magnify: obj({
         on: req(place("The spot that is looked at, in the scene. A ring marks it")),
         r: expr("Radius of the ring, in the scene"),
@@ -187,10 +190,21 @@ export const NODES: Record<string, NodeType> = {
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
-for (const [k, n] of Object.entries(NODES)) if (k !== "group") {
-  if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, \\$ a dollar sign, {name} is a value");
-  n.fields.labelSize ??= LABEL_SIZE;
-}
+const withLabels = (types: Record<string, NodeType>) => {
+  for (const [k, n] of Object.entries(types)) if (k !== "group") {
+    if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, \\$ a dollar sign, {name} is a value");
+    n.fields.labelSize ??= LABEL_SIZE;
+  }
+};
+withLabels(NODES);
+later((v) => {
+  forGroups(v);
+  Object.assign(GROUP, LAYOUT_FIELDS);
+  Object.assign(NODES.group.fields, GROUP);
+  NODES.group.fields.layout = layoutField();
+  withLabels(v.types);
+  Object.assign(NODES, v.types);
+});
 
 /** What a style can say. Each node takes what its type knows. */
 export const STYLE: Fields = {

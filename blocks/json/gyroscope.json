@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "gyroscope",
   "title": "Let go of a spinning wheel on a post. Which way does it go?",
-  "about": "A wheel hangs on one end of its axle, and the other end is free. The weight pulls the wheel straight down. Let the wheel go without spin, then with spin, and see what the same weight does. Everything runs at half its real speed.",
+  "about": "A wheel sits near one end of its axle. The other end rests on a post, in a joint that turns freely. The weight pulls the wheel straight down. Let the wheel go without spin, then with spin, and see what the same weight does. Everything runs at half its real speed.",
   "topics": ["dynamics", "gyroscope", "angular momentum", "precession", "nutation"],
   "params": {
     "spin": {"value": 9, "min": -14, "max": 14, "step": 1, "label": "Spin of the wheel", "unit": "rev/s", "about": "Turns in one second. With a minus sign the wheel spins the other way."},

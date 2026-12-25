@@ -1,4 +1,9 @@
 /// <reference types="vite/client" />
+declare module "virtual:vocabularies" {
+  /** For the vocabularies that are not there from the start */
+  export const of: import("./numbers.ts").Numbers;
+  export const load: (which: number[]) => Promise<void>;
+}
 declare module "virtual:blocks" {
   const list: import("../build/content.ts").BlockMeta[];
   export default list;

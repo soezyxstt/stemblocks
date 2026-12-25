@@ -237,7 +237,7 @@
     {
       "id": "dim",
       "title": "A dimmed bulb wastes even more",
-      "say": "Now the bulb gets a third of the power: {power:2}. It still gets {100*round(hot(power)/(100*K)):4|K} hot. But the visible light drops from {full(60*watt):2|W} to {full(power):2|W}. A little less heat in the wire costs most of the light. Change the power and compare.",
+      "say": "Now the bulb gets a third of the power: {power:2}. It still gets {100*round(hot(power)/(100*K)):4|K} hot. But the visible light drops from {full(60*watt):2|W} to {full(power):2|W}. A wire that is only somewhat cooler loses most of its light. Change the power and compare.",
       "set": { "power": 20, "sun": 0, "seen": 1 },
       "at": 0,
       "until": 16,
