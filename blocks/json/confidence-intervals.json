@@ -1,0 +1,729 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "confidence-intervals",
+  "title": "The fish never moves; only the net does",
+  "about": "A fisher stands on a pier and throws forty nets at one still fish in dark water. Before each throw, n soundings (noisy sonar pings that guess where the fish is, with random error) flash along the surface. The fisher sets the net's centre and width from those n draws using their sample spread and Student's t quantile (unknown sigma). Each wide mesh net falls past the fish before folding into the record below.",
+  "topics": [
+    "probability and statistics",
+    "confidence intervals",
+    "sampling distribution",
+    "Student t"
+  ],
+  "tones": {
+    "wood": { "light": "#855d3c", "dark": "#b88c66" },
+    "coat": { "light": "#445a6e", "dark": "#8ca6bf" },
+    "fish": { "light": "#a86b00", "dark": "#f6bf4f" },
+    "netHit": { "light": "#16968b", "dark": "#4fd1c5" },
+    "netMiss": { "light": "#e04f26", "dark": "#ff734d" },
+    "netWait": { "light": "#6f88a1", "dark": "#c5d6e6" }
+  },
+  "maps": {
+    "lake": ["#152a3f", "#152a3f"],
+    "gold": ["#f5b83d", "#f5b83d"]
+  },
+  "params": {
+    "n": {
+      "value": 10,
+      "min": 4,
+      "max": 40,
+      "step": 2,
+      "label": "Soundings per throw",
+      "tex": "n",
+      "about": "Number of noisy sonar pings taken before each throw. More soundings tighten the averages and shrink every net."
+    },
+    "conf": {
+      "value": 95,
+      "min": 60,
+      "max": 99,
+      "step": 1,
+      "unit": "%",
+      "label": "Confidence",
+      "tex": "C",
+      "about": "Target share of throws designed to catch the still fish."
+    },
+    "seed": {
+      "value": 1,
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "label": "Fishing day",
+      "about": "Draws a fresh repeatable set of 40 independent samples."
+    },
+    "reveal": {
+      "value": 1,
+      "hidden": true,
+      "about": "0 hides the fish, its line, the counts and the riverbed pile while the opening question waits; 1 lights them up."
+    },
+    "showW": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the average net width line in the scene during beats where width is compared."
+    },
+    "mu": {
+      "value": 5,
+      "unit": "m",
+      "hidden": true,
+      "tex": "\\mu",
+      "about": "True distance of the still fish from the shore."
+    },
+    "sigma": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true,
+      "tex": "\\sigma",
+      "about": "True standard deviation of one sounding, unknown to the fisher."
+    },
+    "M": {
+      "value": 40,
+      "hidden": true,
+      "about": "Number of throws in one run."
+    },
+    "S": {
+      "value": 1.38,
+      "unit": "1/m",
+      "hidden": true,
+      "about": "Scene units per metre along the water."
+    },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "pct": { "value": 100, "unit": "%", "hidden": true },
+    "m1": { "value": 1, "unit": "m", "hidden": true }
+  },
+  "fns": {
+    "tcrit": {
+      "args": ["z", "df"],
+      "expr": "z + (z^3 + z)/(4*df) + (5*z^5 + 16*z^3 + 3*z)/(96*df^2) + (3*z^7 + 19*z^5 + 17*z^3 - 15*z)/(384*df^3) + (79*z^9 + 776*z^7 + 1482*z^5 - 1920*z^3 - 945*z)/(92160*df^4)",
+      "about": "Two-sided Student t quantile from standard normal quantile z and df degrees of freedom (4-term Cornish-Fisher expansion)."
+    },
+    "yNet": {
+      "args": ["k"],
+      "expr": "1.18 - 0.095*k",
+      "about": "Depth of settled net k in the compact record below the fish."
+    },
+    "runPct": {
+      "args": ["k"],
+      "expr": "pct*sum(j, 0, round(clamp(k, 1, M)) - 1, hit[j])/round(clamp(k, 1, M))",
+      "about": "Share of the first k throws that caught the still fish."
+    }
+  },
+  "lists": {
+    "xbar": {
+      "count": 40,
+      "expr": "mu + sigma*sum(j, 0, n - 1, rnorm(i*64 + j, seed*17 + 36))/n",
+      "about": "Sample average of the n real normal soundings in throw i."
+    },
+    "sd": {
+      "count": 40,
+      "expr": "sigma*sqrt(sum(j, 0, n - 1, (rnorm(i*64 + j, seed*17 + 36) - (xbar[i] - mu)/sigma)^2)/(n - 1))",
+      "about": "Sample standard deviation of throw i, computed from the n draws."
+    },
+    "half": {
+      "count": 40,
+      "expr": "tVal*sd[i]/sqrt(n)",
+      "about": "Half-width of net i from Student's t quantile and its own sample spread."
+    },
+    "hit": {
+      "count": 40,
+      "expr": "abs(xbar[i] - mu) <= half[i] ? 1 : 0",
+      "about": "1 if net i straddles the still fish at mu, 0 if it misses."
+    }
+  },
+  "vars": {
+    "zCrit": {
+      "expr": "norm_inv(0.5 + conf/(2*pct))",
+      "about": "Standard normal quantile for the chosen confidence level."
+    },
+    "tVal": {
+      "expr": "tcrit(zCrit, n - 1)",
+      "tex": "t",
+      "label": "Student t multiplier"
+    },
+    "thrown": {
+      "expr": "0.58 + (M - 0.58)*unmix(0*sec, 15.6*sec, t)",
+      "about": "Continuous throw clock from 0.58 to 40: at t = 0 throw 1 hangs open in the water at fish depth; throws 2 to 40 cast smoothly through the run."
+    },
+    "shown": {
+      "expr": "clamp(floor(thrown), 0, M)",
+      "label": "Nets settled"
+    },
+    "cur": {
+      "expr": "clamp(floor(thrown), 0, M - 1)",
+      "about": "Index of the active throw."
+    },
+    "uPhase": {
+      "expr": "fract(thrown)",
+      "about": "Phase within the active throw: 0 to 0.34 cast through air, 0.34 to 0.78 open mesh sinks past the fish, 0.78 to 1 folds into the record below."
+    },
+    "inFlight": {
+      "expr": "thrown < M - 0.001 ? 1 : 0",
+      "about": "1 while the active throw is being cast, sweeping past the fish, or settling."
+    },
+    "air": {
+      "expr": "smooth(0.08, 0.34, uPhase)",
+      "about": "Progress across the air from fisher's hands to the water surface."
+    },
+    "sink": {
+      "expr": "unmix(0.34, 0.78, uPhase)",
+      "about": "Progress of the wide open mesh net sinking through the upper water past the fish."
+    },
+    "fold": {
+      "expr": "smooth(0.78, 0.98, uPhase)",
+      "about": "Progress collapsing the open mesh bell into its thin record bar below."
+    },
+    "bellOpen": {
+      "expr": "smooth(0.14, 0.34, uPhase)*(1 - smooth(0.78, 0.94, uPhase))",
+      "about": "How tall the open mesh bell stands (1 while sinking past the fish, 0 folded)."
+    },
+    "caught": {
+      "expr": "shown > 0 ? sum(j, 0, shown - 1, hit[j]) : 0",
+      "label": "Nets that caught the fish"
+    },
+    "missed": {
+      "expr": "shown - caught",
+      "label": "Nets that missed"
+    },
+    "catchPct": {
+      "expr": "shown > 0 ? pct*caught/shown : none",
+      "unit": "%",
+      "label": "Share that caught the fish"
+    },
+    "avgWidth": {
+      "expr": "2*sum(j, 0, M - 1, half[j])/M",
+      "unit": "m",
+      "label": "Average net width"
+    },
+    "curX": {
+      "expr": "S*(xbar[cur] - mu)",
+      "about": "Horizontal centre of the active throw in scene units."
+    },
+    "curH": {
+      "expr": "S*half[cur]",
+      "about": "Half-width of the active throw in scene units."
+    },
+    "curY": {
+      "expr": "yNet(cur)",
+      "about": "Final settled depth of the active throw in the record below."
+    },
+    "handX": {
+      "expr": "uPhase < 0.22 ? -3.12 : -2.72",
+      "about": "Horizontal position of the fisher's hands during wind-up vs throw."
+    },
+    "handY": {
+      "expr": "uPhase < 0.22 ? 3.89 : 3.96",
+      "about": "Height of the fisher's hands during wind-up vs throw."
+    },
+    "castX": {
+      "expr": "mix(handX, curX, air)",
+      "about": "Horizontal centre of the active net."
+    },
+    "castY": {
+      "expr": "uPhase < 0.34 ? mix(handY, 2.72, air*air) + 0.95*sin(pi*air) : uPhase < 0.78 ? mix(2.72, 1.44, sink) : mix(1.44, curY, fold)",
+      "about": "Depth of the bottom weighted edge of the active net."
+    },
+    "castH": {
+      "expr": "mix(0.14, curH, smooth(0.1, 0.34, uPhase))",
+      "about": "Half-width of the active net as it opens in flight to the exact interval width."
+    },
+    "bellH": {
+      "expr": "0.64*bellOpen",
+      "about": "Height of the open mesh bell above its weighted rim."
+    },
+    "curCaught": {
+      "expr": "hit[cur]",
+      "about": "1 if the active net catches the fish."
+    }
+  },
+  "time": {
+    "duration": 16,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.0,
+    "phone": 0.78
+  },
+  "nodes": {
+    "darkWater": {
+      "type": "box",
+      "at": [0, -0.02, -0.6],
+      "size": [9.0, 5.48, 0.1],
+      "round": 0,
+      "color": 0,
+      "map": "lake",
+      "range": [0, 1],
+      "legend": "none",
+      "about": "Deep dark water. The fisher on the pier cannot see the fish below."
+    },
+    "surface": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [-4.5, 4.5, 28] },
+        "at": ["u", "2.72 + 0.03*sin(2.4*u - 2.2*t/sec)", 0.02]
+      },
+      "width": 2.2,
+      "tone": "netHit",
+      "opacity": 0.65,
+      "legend": "none",
+      "about": "Water surface."
+    },
+    "bed": {
+      "type": "box",
+      "at": [0, -3.52, -0.58],
+      "size": [9.0, 1.52, 0.1],
+      "round": 0,
+      "tone": "wood",
+      "opacity": 0.22,
+      "legend": "none",
+      "about": "The riverbed below the dark water."
+    },
+    "piling1": {
+      "type": "box",
+      "at": [-4.22, 1.48, -0.35],
+      "size": [0.16, 3.1, 0.2],
+      "round": 0,
+      "tone": "wood",
+      "legend": "none",
+      "about": "Wooden pier post."
+    },
+    "piling2": {
+      "type": "box",
+      "at": [-3.08, 1.48, -0.35],
+      "size": [0.16, 3.1, 0.2],
+      "round": 0,
+      "tone": "wood",
+      "legend": "none",
+      "about": "Wooden pier post."
+    },
+    "pier": {
+      "type": "box",
+      "at": [-3.68, 3.04, -0.05],
+      "size": [1.7, 0.16, 0.3],
+      "round": 0,
+      "tone": "wood",
+      "legend": "none",
+      "about": "Wooden pier from which the fisher throws each net."
+    },
+    "fisherPull": {
+      "type": "person",
+      "at": [-3.28, 3.12, 0.05],
+      "height": 1.32,
+      "pose": "pull",
+      "dir": "right",
+      "tone": "coat",
+      "show": "inFlight && uPhase < 0.22",
+      "legend": "none",
+      "about": "The fisher leaning back to throw the next net."
+    },
+    "fisherPush": {
+      "type": "person",
+      "at": [-3.28, 3.12, 0.05],
+      "height": 1.32,
+      "pose": "push",
+      "dir": "right",
+      "tone": "coat",
+      "show": "inFlight && uPhase >= 0.22",
+      "legend": "none",
+      "about": "The fisher casting the net out over the dark water."
+    },
+    "fisherStand": {
+      "type": "person",
+      "at": [-3.28, 3.12, 0.05],
+      "height": 1.32,
+      "pose": "stand",
+      "dir": "right",
+      "tone": "coat",
+      "show": "1 - inFlight",
+      "legend": "none",
+      "about": "The fisher at rest after all forty throws."
+    },
+    "rope": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 1, 12] },
+        "at": [
+          "mix(handX, castX, u)",
+          "mix(handY, castY + bellH, u) + 0.18*sin(pi*u)",
+          0.09
+        ]
+      },
+      "width": 1.6,
+      "tone": "muted",
+      "show": "inFlight && uPhase < 0.86",
+      "legend": "none",
+      "about": "Hand line trailing from the fisher to the crown of the cast net."
+    },
+    "activeVeil": {
+      "type": "surface",
+      "over": { "u": [-1, 1, 10], "v": [0, 1, 2] },
+      "point": ["castX + castH*u*(1 - 0.84*v*v)", "castY + bellH*(1 - u*u)*v", 0.08],
+      "tone": "reveal < 0.5 ? netWait : curCaught > 0.5 ? netHit : netMiss",
+      "opacity": "0.22*bellOpen",
+      "show": "inFlight && bellOpen > 0.05",
+      "legend": "none",
+      "about": "The open cast net sweeping down through the water."
+    },
+    "activeCanopy": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [-1, 1, 14] },
+        "at": ["castX + castH*u", "castY + bellH*(1 - u*u)", 0.13]
+      },
+      "width": 2.8,
+      "tone": "reveal < 0.5 ? netWait : curCaught > 0.5 ? netHit : netMiss",
+      "show": "inFlight",
+      "legend": "none",
+      "about": "Arched outline of the thrown net."
+    },
+    "activeSpan": {
+      "type": "line",
+      "points": [
+        ["castX - castH", "castY", 0.13],
+        ["castX + castH", "castY", 0.13]
+      ],
+      "width": 2.8,
+      "tone": "reveal < 0.5 ? netWait : curCaught > 0.5 ? netHit : netMiss",
+      "show": "inFlight",
+      "legend": "none",
+      "about": "Weighted bottom edge of the thrown net. Its width is the confidence interval."
+    },
+    "activeRibs": {
+      "type": "line",
+      "repeat": { "m": 7 },
+      "points": [
+        ["castX + 0.14*castH*even(m, 7, -1, 1)", "castY + bellH", 0.11],
+        ["castX + castH*even(m, 7, -1, 1)", "castY", 0.11]
+      ],
+      "width": 1.3,
+      "tone": "reveal < 0.5 ? netWait : curCaught > 0.5 ? netHit : netMiss",
+      "opacity": "0.72*bellOpen",
+      "show": "inFlight && bellOpen > 0.05",
+      "legend": "none"
+    },
+    "activeRing": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [-1, 1, 10] },
+        "at": ["castX + 0.76*castH*u", "castY + 0.48*bellH*(1 - 0.55*u*u)", 0.11]
+      },
+      "width": 1.3,
+      "tone": "reveal < 0.5 ? netWait : curCaught > 0.5 ? netHit : netMiss",
+      "opacity": "0.72*bellOpen",
+      "show": "inFlight && bellOpen > 0.05",
+      "legend": "none"
+    },
+    "activeWeights": {
+      "type": "sphere",
+      "repeat": { "w": 7 },
+      "at": ["castX + castH*even(w, 7, -1, 1)", "castY - 0.02", 0.15],
+      "r": 0.044,
+      "material": "iron",
+      "show": "inFlight && bellOpen > 0.05",
+      "legend": "none",
+      "about": "Lead weights along the bottom rim that sink the net straight down."
+    },
+    "activeCrown": {
+      "type": "sphere",
+      "at": ["castX", "castY + bellH", 0.15],
+      "r": 0.052,
+      "material": "brass",
+      "show": "inFlight && bellOpen > 0.05",
+      "legend": "none",
+      "about": "Gathering ring at the top of the cast net."
+    },
+    "soundings": {
+      "type": "sphere",
+      "repeat": { "j": "n" },
+      "at": ["clamp(S*sigma*rnorm(cur*64 + j, seed*17 + 36), -4.35, 4.35)", 2.72, 0.12],
+      "r": 0.052,
+      "color": 0,
+      "map": "gold",
+      "range": [0, 1],
+      "legend": "none",
+      "about": "The n soundings (noisy sonar pings) for this throw. Their average sets the net's centre and their spread sets its width."
+    },
+    "plumb": {
+      "type": "line",
+      "points": [[0, 2.86, 0.01], [0, -2.72, 0.01]],
+      "width": 1.8,
+      "dash": true,
+      "tone": "fish",
+      "opacity": 0.8,
+      "show": "reveal",
+      "legend": "none",
+      "about": "Line of the still fish. A net catches the fish whenever it crosses this line."
+    },
+    "fishBody": {
+      "type": "extrude",
+      "at": [0, 2.02, 0.14],
+      "points": [
+        [0.36, 0.0],
+        [0.25, 0.11],
+        [0.08, 0.15],
+        [-0.12, 0.11],
+        [-0.25, 0.03],
+        [-0.40, 0.15],
+        [-0.33, 0.0],
+        [-0.40, -0.15],
+        [-0.25, -0.03],
+        [-0.12, -0.11],
+        [0.08, -0.15],
+        [0.25, -0.11]
+      ],
+      "depth": 0.08,
+      "color": 0,
+      "map": "gold",
+      "range": [0, 1],
+      "show": "reveal",
+      "legend": "none",
+      "about": "The still fish waiting at 5.0 m. It never moves."
+    },
+    "fishEye": {
+      "type": "sphere",
+      "at": [0.21, 2.05, 0.21],
+      "r": 0.028,
+      "color": 0,
+      "map": "lake",
+      "range": [0, 1],
+      "show": "reveal",
+      "legend": "none"
+    },
+    "fishLabel": {
+      "type": "label",
+      "at": [0, 2.94, 0.22],
+      "side": "top",
+      "text": "The fish",
+      "tone": "fish",
+      "show": "reveal"
+    },
+    "nets": {
+      "type": "box",
+      "repeat": { "k": 40 },
+      "at": ["clamp(S*(xbar[k] - mu), -4.35, 4.35)", "yNet(k)", 0.05],
+      "size": ["max(0.06, 2*S*half[k])", 0.048, 0.04],
+      "round": 0,
+      "tone": "reveal < 0.5 ? netWait : hit[k] > 0.5 ? netHit : netMiss",
+      "show": "reveal && k < shown",
+      "legend": "none",
+      "about": "Each horizontal line records one thrown net after it passes the fish. Teal caught the fish; orange missed."
+    },
+    "sinkerL": {
+      "type": "box",
+      "repeat": { "k": 40 },
+      "at": ["clamp(S*(xbar[k] - half[k] - mu), -4.42, 4.42)", "yNet(k)", 0.06],
+      "size": [0.036, 0.086, 0.04],
+      "round": 0,
+      "tone": "reveal < 0.5 ? netWait : hit[k] > 0.5 ? netHit : netMiss",
+      "show": "reveal && k < shown",
+      "legend": "none"
+    },
+    "sinkerR": {
+      "type": "box",
+      "repeat": { "k": 40 },
+      "at": ["clamp(S*(xbar[k] + half[k] - mu), -4.42, 4.42)", "yNet(k)", 0.06],
+      "size": [0.036, 0.086, 0.04],
+      "round": 0,
+      "tone": "reveal < 0.5 ? netWait : hit[k] > 0.5 ? netHit : netMiss",
+      "show": "reveal && k < shown",
+      "legend": "none"
+    },
+    "means": {
+      "type": "pile",
+      "at": [0, -3.54, 0.05],
+      "size": [8.28, 1.12],
+      "values": "xbar[i]",
+      "count": 40,
+      "shown": "reveal > 0.5 ? shown : 0",
+      "range": [2, 8],
+      "step": 0.25,
+      "mark": "reveal > 0.5 ? mu : none",
+      "fulcrum": true,
+      "look": "balls",
+      "tone": "netHit",
+      "markTone": "fish",
+      "about": "Each throw drops a stone at the average of its soundings on the riverbed. Raising confidence does not move a single stone; taking more soundings narrows the pile."
+    },
+    "bedLabel": {
+      "type": "label",
+      "at": [0, -4.42, 0.15],
+      "side": "bottom",
+      "text": "Throw averages",
+      "tone": "ink",
+      "show": "reveal && shown > 0"
+    },
+    "score": {
+      "type": "label",
+      "at": [1.85, 4.25, 0.2],
+      "side": "center",
+      "text": "{caught:0} of {shown:0} nets caught the fish",
+      "tone": "ink",
+      "show": "reveal && shown > 0"
+    },
+    "widthNote": {
+      "type": "label",
+      "at": [1.85, 3.68, 0.2],
+      "side": "center",
+      "text": "Average net {avgWidth:2} wide",
+      "tone": "muted",
+      "labelSize": 0.92,
+      "show": "reveal && showW"
+    },
+    "soundNote": {
+      "type": "label",
+      "at": [-3.28, 4.65, 0.2],
+      "side": "top",
+      "text": "{n:0} soundings",
+      "tone": "muted",
+      "labelSize": 0.92
+    }
+  },
+  "legend": [],
+  "readouts": ["catchPct", "avgWidth", "tVal"],
+  "plots": {
+    "rate": {
+      "title": "Share of throws that caught the fish",
+      "over": { "k": [1, 40, 39] },
+      "now": "max(1, shown)",
+      "xLabel": "Throws so far",
+      "yUnit": "%",
+      "range": [55, 100],
+      "y": [
+        { "expr": "runPct(k)", "label": "Caught in this run", "unit": "%", "tone": "netHit" },
+        { "expr": "conf", "label": "Target confidence", "unit": "%", "tone": "fish", "dash": true, "mark": false }
+      ]
+    }
+  },
+  "equations": {
+    "ci": {
+      "tex": "\\text{Net} = \\bar{x} \\pm \\sym{tVal}\\,\\frac{s}{\\sqrt{\\sym{n}}}",
+      "about": "Each net is centred on the average of its soundings and widened by their spread and Student's t quantile for n - 1 degrees of freedom."
+    }
+  },
+  "story": [
+    {
+      "id": "one-net",
+      "title": "95 % belongs to the throwing rule",
+      "at": 0,
+      "until": 16,
+      "ask": {
+        "question": "One fish waits still in this dark water. The fisher took 10 soundings (noisy sonar pings along the surface) and threw one 95 % net. Before we light up the water and throw 39 more nets, what does 95 % mean?",
+        "set": { "n": 10, "conf": 95, "seed": 1, "reveal": 0, "showW": 0 },
+        "options": [
+          {
+            "text": "There is a 95 % chance the fish is inside this net",
+            "reply": "The fish stands still and this net has already landed, so the fish is either inside it (100 %) or outside it (0 %). Watch 40 throws: the net is what jumps around."
+          },
+          {
+            "text": "95 % of all fish in the lake sit inside this net",
+            "reply": "A confidence interval is not a range of individual readings. There is only one still fish that each net tries to catch."
+          },
+          {
+            "text": "Over many throws by this rule, about 95 % of the nets catch the still fish",
+            "right": true,
+            "reply": "Each sample casts a new net with its own centre and width while the fish never moves. Across 40 throws, almost all catch it and a few orange nets miss."
+          }
+        ]
+      },
+      "set": { "n": 10, "conf": 95, "seed": 1, "reveal": 1, "showW": 0 },
+      "show": ["catchPct"],
+      "say": "The golden [fish](fishBody) never moved a centimetre. Every throw took 10 fresh soundings, swept a mesh net past the fish, and folded it into the record below. Out of 40 throws, {caught:0} teal nets caught the fish and {missed:0} orange nets missed ({catchPct:0})."
+    },
+    {
+      "id": "wider-net",
+      "title": "A wider net is not a better study",
+      "at": 16,
+      "until": 16,
+      "ask": {
+        "question": "Two throws missed at 95 %. Without taking a single extra sounding, the fisher raises confidence from 95 % to 99 %. What happens to the [nets](nets) and to the [throw averages](means) on the riverbed?",
+        "set": { "n": 10, "conf": 95, "seed": 1, "reveal": 1, "showW": 1 },
+        "options": [
+          {
+            "text": "The averages move closer to the fish, so the study gets more accurate",
+            "reply": "Look at the riverbed pile: not one stone moved. Raising confidence collects zero new data; it only stretches every net wider."
+          },
+          {
+            "text": "Every net stretches wider to miss less often, while the riverbed averages stay put",
+            "right": true,
+            "reply": "You caught the missed throws only by casting a much vaguer net over the exact same noisy averages."
+          },
+          {
+            "text": "The nets get narrower because we are more confident",
+            "reply": "Higher confidence demands a wider net, not a tighter one. A narrow net misses the fish more often."
+          }
+        ]
+      },
+      "set": { "n": 10, "conf": 99, "seed": 1, "reveal": 1, "showW": 1 },
+      "show": ["conf", "avgWidth", "catchPct"],
+      "say": "At 99 % the average net grew to {avgWidth:2} wide and caught {caught:0} of 40, yet the [throw averages](means) did not budge. Making a net wider never improves the study; it only trades sharpness for safety."
+    },
+    {
+      "id": "more-data",
+      "title": "More soundings shrink the net",
+      "at": 0,
+      "until": 16,
+      "set": { "n": 36, "conf": 95, "seed": 1, "reveal": 1, "showW": 1 },
+      "show": ["n", "avgWidth", "catchPct", "ci"],
+      "say": "With {n:0} soundings per throw instead of 10, the [throw averages](means) pack tight around the fish and the average net shrinks to {avgWidth:2} wide. Yet the catch share stays near 95 % ({catchPct:0}). That is what a better study looks like."
+    },
+    {
+      "id": "explore",
+      "title": "Real run against the target share",
+      "at": 16,
+      "until": 16,
+      "set": { "n": 10, "conf": 80, "seed": 1, "reveal": 1, "showW": 0 },
+      "show": ["n", "conf", "seed", "rate", "ci"],
+      "say": "At 80 % confidence the nets are narrow and {missed:0} of 40 miss ({catchPct:0} caught). Change the fishing day to draw 40 fresh throws: the real share wobbles around the dashed target line because 40 throws are still a finite run."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Student t quantile for 95 % confidence and df = 9 (n = 10) matches exact 2.262157",
+      "expr": "tcrit(norm_inv(0.975), 9)",
+      "equals": 2.262157,
+      "tol": 0.001
+    },
+    {
+      "about": "Student t quantile for 99 % confidence and df = 19 (n = 20) matches exact 2.860935",
+      "expr": "tcrit(norm_inv(0.995), 19)",
+      "equals": 2.860935,
+      "tol": 0.001
+    },
+    {
+      "about": "Caught plus missed equals all 40 landed throws and matches the riverbed pile count",
+      "at": 16,
+      "expr": "caught + missed == 40 && means_count() == (reveal > 0.5 ? 40 : 0)",
+      "equals": 1
+    },
+    {
+      "about": "At day 1 and n = 10, real Student-t throws catch 38 of 40 at 95 % confidence",
+      "at": 16,
+      "with": { "n": 10, "conf": 95, "seed": 1 },
+      "expr": "caught",
+      "equals": 38,
+      "tol": 0.0001
+    },
+    {
+      "about": "Raising confidence to 99 % widens every net by the exact t ratio while leaving the riverbed averages unchanged",
+      "at": 16,
+      "with": { "n": 10, "conf": 99, "seed": 1 },
+      "expr": "avgWidth / (2*tcrit(norm_inv(0.995), 9)/sqrt(10)*sum(j, 0, 39, sd[j])/40)",
+      "equals": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "Quadrupling n from 10 to 40 at 95 % shrinks average net width by more than half",
+      "at": 16,
+      "with": { "n": 40, "conf": 95, "seed": 1 },
+      "expr": "avgWidth < 0.72*m1",
+      "equals": 1
+    },
+    {
+      "about": "Across 200 independent Student-t throws at n = 10 and 95 %, empirical capture lies near 95 %",
+      "expr": "abs(sum(k, 0, 199, abs(sum(j, 0, 9, rnorm(k*16 + j, 71))/10) <= tcrit(norm_inv(0.975), 9)*sqrt(sum(j, 0, 9, (rnorm(k*16 + j, 71) - sum(m, 0, 9, rnorm(k*16 + m, 71))/10)^2)/9)/sqrt(10) ? 1 : 0)/200 - 0.95) < 0.04",
+      "equals": 1
+    }
+  ]
+}
