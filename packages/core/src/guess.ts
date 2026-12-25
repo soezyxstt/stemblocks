@@ -284,12 +284,12 @@ function startOf(s: Stem, i: number, t: number): Env {
   return e;
 }
 /** Where the mark is now, if this beat has one. */
-export function markAt(s: Stem): { at: V3; over: readonly Axis[]; waits: boolean; moved: boolean } | null {
+export function markAt(s: Stem): { at: V3; over: readonly Axis[]; waits: boolean; moved: boolean; end: V3 | null } | null {
   const q = askedOf(s);
   if (q?.guess.kind !== "place" || (!q.waits && !q.shown)) return null;
   const g = q.guess;
   const e = q.shown ? null : startOf(s, q.index, q.span.from);
-  return { at: e ? (g.start.map((f) => f(e)) as V3) : (q.shown as Put).place, over: g.over, waits: q.waits, moved: !!q.shown };
+  return { at: e ? (g.start.map((f) => f(e)) as V3) : (q.shown as Put).place, over: g.over, waits: q.waits, moved: !!q.shown, end: q.waits ? null : (truthOf(s.block, q.index) as Put).place };
 }
 /** Where a mark goes when a hand holds it over a point of the picture: along its line or in its plane, and never out of sight. */
 export function carried(cam: Camera, at: V3, over: readonly Axis[], x: number, y: number): V3 | null {

@@ -96,6 +96,7 @@
   [data-slot="stem-mark"] > i { position: absolute; inset: 12px; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 2px var(--stem-page), inset 0 0 0 2px var(--stem-page); background: radial-gradient(circle, currentColor 2.5px, transparent 3px); transition: scale var(--stem-quick) var(--stem-out); }
   [data-slot="stem-mark"]:not(:disabled):hover > i { scale: 1.12; }
   [data-slot="stem-mark"] > span { position: absolute; left: 50%; top: 38px; translate: -50% 0; white-space: nowrap; font-size: 0.8125rem; font-weight: 600; -webkit-text-stroke: 4px var(--stem-page); paint-order: stroke fill; stroke-linejoin: round; }
+  [data-slot="stem-mark"][data-above] > span { top: auto; bottom: 38px; }
   [data-slot="stem-mark"]:focus-visible { outline: 2px solid var(--stem-ring, var(--ring, currentColor)); outline-offset: -6px; }
   [data-slot="stem-mark"][data-done] { pointer-events: none; opacity: 0.75; }
   [data-slot="stem-mark"][data-done] > i { border-style: dashed; }
