@@ -359,7 +359,7 @@ export function StemStory(props: ComponentProps<"div">) {
       </div>
       </div>
       {!part && !now && bar}
-      <Heard text={part ? about : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
+      <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
     </div>
   );
 }

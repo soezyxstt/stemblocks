@@ -15,8 +15,8 @@ export function tied(parts: readonly Part[]): Tied[] {
     const before = box(parts[i + 1]) ? /[([{“‘]+$/u.exec(rest)?.[0] ?? "" : "";
     return { s: rest.slice(0, rest.length - before.length), after, before };
   });
-  return parts.flatMap((p, i) => {
-    if (p.t === "text") return cut[i].s ? [{ part: { t: "text" as const, s: cut[i].s }, before: "", after: "" }] : [];
+  return parts.flatMap((p, i): Tied[] => {
+    if (p.t === "text") return cut[i].s ? [{ part: { t: "text", s: cut[i].s }, before: "", after: "" }] : [];
     return [{ part: p, before: box(p) ? (cut[i - 1]?.before ?? "") : "", after: box(p) ? (cut[i + 1]?.after ?? "") : "" }];
   });
 }
