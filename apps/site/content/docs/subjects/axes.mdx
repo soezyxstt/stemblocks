@@ -1,0 +1,59 @@
+---
+title: Axes and phasors
+description: Cartesian, polar, cylindrical and spherical axes, points in them, and complex numbers that turn.
+order: 35
+group: By subject
+---
+
+`axes` is a system of coordinates in the scene. A `point` or a `phasor` stands `on` it, and its numbers are coordinates of that system.
+
+The two voltages below turn together. The third arrow is their sum, and the strip on the right shows all three as waves.
+
+```json live title="axes.json" wrap
+{
+  "stem": 1,
+  "id": "docs-axes",
+  "title": "Two waves make a third",
+  "about": "Two alternating voltages of the same frequency are added. The angle between them decides how large the sum is.",
+  "params": {
+    "f": { "value": 110, "min": -180, "max": 180, "step": 5, "label": "Angle between them", "unit": "deg" },
+    "V2": { "value": 0.8, "min": 0.2, "max": 1.2, "step": 0.05, "label": "Size of the second" }
+  },
+  "vars": {
+    "size": { "expr": "sqrt(1 + V2^2 + 2*V2*cos(f*pi/180))", "label": "Size of the sum", "unit": "1" }
+  },
+  "time": { "duration": 8, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 2},
+  "nodes": {
+    "plane": { "type": "axes", "system": "complex", "r": 2.2, "turn": "pi/2*t", "wave": 5},
+    "a": { "type": "phasor", "on": "plane", "polar": [1, 0], "label": "$V_1$" },
+    "b": { "type": "phasor", "on": "plane", "polar": ["V2", "f*pi/180"], "tone": "field", "label": "$V_2$" },
+    "both": { "type": "phasor", "on": "plane", "sum": ["a", "b"], "label": "$V$" }
+  },
+  "readouts": ["size"]
+}
+```
+
+## Systems
+
+| `system` | A point is |
+| --- | --- |
+| `cartesian` | `[x, y]` or `[x, y, z]` |
+| `polar` | `[r, angle]` |
+| `cylindrical` | `[r, angle around, z]` |
+| `spherical` | `[r, angle from the pole, angle around]` |
+| `complex` | A `phasor` with `at: [real, imaginary]` or `polar: [size, angle]` |
+
+Angles are in radians. For a slider in degrees write `"a*pi/180"`.
+
+Ticks, numbers and the grid come by themselves. `r`, `x`, `y` and `z` say how far the axes reach, `size` is their length in the scene, and `names` and `unit` write on them. `"up": "z"` stands z upright. Books name the angles in different ways, so `angles` lets you choose.
+
+## Points
+
+[`point`](/elements/point) can draw its projections with `drop` and its unit vectors with `basis`. If `at` is the name of a node, the point shows the coordinates of that node. Readers can drag a point whose coordinates are parameters.
+
+## Phasors
+
+[`phasor`](/elements/phasor) takes a value or makes one: `sum`, `product`, `conjugate` or `root`. `after` starts it at the tip of another, which is how a voltage triangle is drawn. `turn` on the axes turns all of them, and `wave` draws their waves on a strip.
+
+<Block id="spherical-coordinates" hide={["story"]} />

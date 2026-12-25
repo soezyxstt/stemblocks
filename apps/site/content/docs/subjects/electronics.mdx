@@ -1,0 +1,76 @@
+---
+title: Electronics, logic and control
+description: Parts with named ends, gates, block diagrams, and wires that find their own way.
+order: 36
+group: By subject
+---
+
+[Build a circuit](/docs/guides/circuits) shows a loop with a battery and a resistor. This page is about what comes after it: transistors, gates and block diagrams.
+
+You name the two ends of a wire, and it finds its way round the parts. Below, a controller sets the speed of a motor. The speed that the motor reaches is a little too low, and a higher gain brings it closer.
+
+```json live title="electronics.json" wrap
+{
+  "stem": 1,
+  "id": "docs-electronics",
+  "title": "A plain controller never quite gets there",
+  "about": "The controller pushes in proportion to the error. Without an error it would not push at all, so a part of the error stays.",
+  "params": {
+    "K": { "value": 4, "min": 0.5, "max": 20, "step": 0.5, "label": "Gain of the controller" },
+    "want": { "value": 1, "min": 0.2, "max": 1.5, "step": 0.1, "label": "Wanted speed" },
+    "T": { "value": 1, "unit": "s", "hidden": true, "label": "How slowly the motor reacts" }
+  },
+  "states": {
+    "y": { "init": 0, "rate": "(K*(want - y) - y)/T", "label": "Speed" },
+    "turned": { "init": 0, "rate": "4*y/T", "label": "Angle of the shaft" }
+  },
+  "vars": {
+    "e": { "expr": "want - y", "label": "Error" },
+    "left": { "expr": "want/(1 + K)", "label": "Error that stays" }
+  },
+  "time": { "duration": 5, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2.4},
+  "nodes": {
+    "loop": { "type": "group", "layout": "flow" },
+    "in": { "type": "terminal", "in": "loop", "label": "Wanted" },
+    "diff": { "type": "sum", "in": "loop" },
+    "gain": { "type": "transfer", "in": "loop", "text": "$K$", "label": "Controller" },
+    "motor": { "type": "transfer", "in": "loop", "text": "$\\frac{1}{s+1}$", "label": "Motor" },
+    "split": { "type": "takeoff", "in": "loop" },
+    "out": { "type": "terminal", "in": "loop", "label": "Speed {y:2}" },
+    "s1": { "type": "signal", "in": "loop", "from": "in.out", "to": "diff.in" },
+    "s2": { "type": "signal", "in": "loop", "from": "diff.out", "to": "gain.in" },
+    "s3": { "type": "signal", "in": "loop", "from": "gain.out", "to": "motor.in" },
+    "s4": { "type": "signal", "in": "loop", "from": "motor.out", "to": "split.in" },
+    "s5": { "type": "signal", "in": "loop", "from": "split.out", "to": "out.in" },
+    "back": { "type": "signal", "in": "loop", "from": "split.bottom", "to": "diff.bottom" },
+    "shaft": { "type": "wheel", "at": [0, -2.6, 0], "r": 0.7, "angle": "-turned", "mark": true }
+  },
+  "plots": {
+    "y": { "title": "Speed", "y": ["y", { "expr": "want", "label": "Wanted", "tone": "muted" }] }
+  },
+  "readouts": ["e", "left"]
+}
+```
+
+## Block diagrams
+
+`"layout": "flow"` places the blocks from left to right by their connections, with the feedback below. Leave out `at` and `dir`. The parts draw the diagram, and you write the equations in `states` and `vars`.
+
+A block has room for about five letters on a phone. Write `$G$` in it and give the formula in `equations`.
+
+## Logic
+
+A [`gate`](/elements/gate) has the ports `a`, `b` and `out`. It does not calculate. Write the output in `vars`, such as `"carry": "a && b"`, and give it to the wire as `bit`. The wire then shows 0 or 1.
+
+<Element type="gate" />
+
+## Circuits with more than two ends
+
+- A [`transistor`](/elements/transistor), an [`opamp`](/elements/opamp) and a [`transformer`](/elements/transformer) stand at `at`. Give the parts around them their own `from` and `to`, because only plain loops are placed for you.
+- A [`diode`](/elements/diode) and an [`led`](/elements/led) have two ends, like a resistor. An [`ammeter`](/elements/ammeter) and a [`voltmeter`](/elements/voltmeter) show the reading that you give them.
+- An end can be a port: `"from": "coils.s1"`.
+- [`flow`](/elements/flow) moves charge along the parts that you name in `along`. Give it the integral of the current as `moved`, and it turns round by itself.
+- Wires that share a port are joined with a dot. Wires that only cross are not.
+
+<Block id="rectifier" hide={["story"]} />

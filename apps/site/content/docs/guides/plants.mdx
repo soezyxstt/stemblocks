@@ -37,7 +37,7 @@ A steam engine, a refrigerator and a cooling circuit are all loops of machines. 
 
 ## Machines and ports
 
-Each machine has the ports `in`, `out` and `side`. A place in the scene can be a port: write `"from": "pump.out"` instead of three numbers. The pipe then follows when the machine moves.
+The machines are [`pump`](/elements/pump), [`compressor`](/elements/compressor), [`turbine`](/elements/turbine), [`boiler`](/elements/boiler), [`evaporator`](/elements/evaporator), [`condenser`](/elements/condenser), [`valve`](/elements/valve) and [`tank`](/elements/tank). Each has the ports `in`, `out` and `side`. A place in the scene can be a port: write `"from": "pump.out"` instead of three numbers. The pipe then follows when the machine moves.
 
 A group with `"layout": "loop"` places the machines in it clockwise from the left. Leave out their `at` and `dir`. Without a loop you give each machine an `at`, and `dir` says which way the fluid goes.
 

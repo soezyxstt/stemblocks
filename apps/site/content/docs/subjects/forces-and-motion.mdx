@@ -1,0 +1,74 @@
+---
+title: Forces and motion
+description: Trails, copies in time, components of a vector, free-body diagrams, beams, supports and loads.
+order: 34
+group: By subject
+---
+
+These parts lie over a scene and show what a camera does not: where a body was, what pulls on it, and how a force splits.
+
+The copies below are equally far apart in time. Their distance to the right stays the same, and their height does not.
+
+```json live title="forces-and-motion.json" wrap
+{
+  "stem": 1,
+  "id": "docs-forces-and-motion",
+  "title": "Equal steps to the right, longer steps down",
+  "about": "A ball is thrown without friction. Pale copies show it at equal times.",
+  "params": {
+    "v0": { "value": 5, "min": 3, "max": 6, "step": 0.25, "label": "Speed to the right", "unit": "m/s" },
+    "u0": { "value": 6, "min": 3, "max": 8, "step": 0.25, "label": "Speed upwards", "unit": "m/s" },
+    "dt": { "value": 0.15, "min": 0.1, "max": 0.3, "step": 0.05, "label": "Time between the copies", "unit": "s" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true }
+  },
+  "vars": {
+    "x": { "expr": "v0*t", "unit": "m" },
+    "y": { "expr": "u0*t - g*t^2/2", "unit": "m" },
+    "top": { "expr": "u0^2/(2*g)", "label": "Highest point", "unit": "m" }
+  },
+  "time": { "duration": "2*u0/g", "rate": 0.5, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.8},
+  "nodes": {
+    "ball": { "type": "sphere", "r": 0.12, "at": ["x", "y", 0], "material": "copper" },
+    "strobe": { "type": "ghosts", "of": "ball", "step": "dt", "ticks": "x" },
+    "path": { "type": "trail", "at": "ball", "future": true },
+    "v": { "type": "arrow", "at": "ball", "vec": ["0.25*v0", "0.25*(u0 - g*t)", 0], "tone": "velocity", "label": "$v$" }
+  },
+  "readouts": ["top"]
+}
+```
+
+## Motion
+
+- [`trail`](/elements/trail) draws the path of a node. `fade` makes old parts pale, `last` keeps only a few seconds, and `future` shows the way ahead as dashes.
+- [`ghosts`](/elements/ghosts) puts copies at equal times, with ticks and velocities if you ask.
+- [`mark`](/elements/mark) has the signs of a diagram: a pivot, a node of a wave, a right angle. `"kind": "com"` works out the centre of mass from the bodies that you list.
+
+## Forces
+
+- [`arrow`](/elements/arrow) shows a force. Readers can [take it by its end](/docs/guides/drag-an-arrow).
+- [`projection`](/elements/projection) splits an arrow into components, along the axes, at an `angle` or `along` a slope.
+- [`fbd`](/elements/fbd) shows one body with only the forces on it. `sum` adds the net force, and a parameter in `show` switches the diagram on.
+
+A [`dimension`](/elements/dimension) shows a length and an [`angle`](/elements/angle) shows an angle.
+
+An arrow that starts at a body belongs to it. Otherwise name the body: `"body": "crate"`.
+
+## Beams, trusses and slopes
+
+Name the joints once, then use the names:
+
+```json
+{
+  "a": { "type": "joint" },
+  "b": { "type": "joint", "at": [4, 0, 0] },
+  "beam": { "type": "member", "from": "a", "to": "b" },
+  "seat": { "type": "support", "at": "a", "kind": "pin", "ry": "Ra" },
+  "rest": { "type": "support", "at": "b", "kind": "roller", "ry": "Rb" },
+  "sand": { "type": "load", "from": "a", "to": "b", "w": "w0" }
+}
+```
+
+You work out `Ra` and `Rb` in `vars`. The parts draw the arrows and do not solve the beam. Arrows in one group share a scale, so give all forces the same unit.
+
+[`diagram`](/elements/diagram) draws shear and moment below a member. [`cable`](/elements/cable), [`pulley`](/elements/pulley) and [`slopeBlock`](/elements/slopeBlock) complete the set. The [truss](/blocks/truss) and the [beam](/blocks/beam-deflection) are whole examples.

@@ -1,0 +1,56 @@
+---
+title: Chance and statistics
+description: Draw samples, drop them in piles, sort people into rooms and let springs find the best line.
+order: 32
+group: By subject
+---
+
+Statistics is easier to see when each value is a thing. A sample falls on a pile, a patient walks to another ward, and a fitted line is a rod that springs pull into place.
+
+Each ball below is the mean of several rolls of a die. Take more rolls for each ball, and the pile gets narrow.
+
+```json live title="statistics.json" wrap
+{
+  "stem": 1,
+  "id": "docs-statistics",
+  "title": "Means of many rolls crowd together",
+  "about": "Each ball is the mean of n rolls of a die. The curve is what the central limit theorem expects.",
+  "params": {
+    "n": { "value": 4, "min": 1, "max": 20, "step": 1, "label": "Rolls for each ball" }
+  },
+  "lists": {
+    "m": { "count": 200, "expr": "sum(k, 1, n, floor(1 + 6*hash01(i, k)))/n" }
+  },
+  "vars": {
+    "s": { "expr": "sqrt(35/12/n)", "label": "Expected spread of the means", "unit": "1" }
+  },
+  "time": { "duration": 8, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.7},
+  "nodes": {
+    "bins": { "type": "pile", "values": "m[i]", "count": 200, "shown": "floor(200*min(t/7, 1))", "range": [0.5, 6.5], "step": 0.25, "density": "exp(-((px - 3.5)/s)^2/2)/(s*sqrt(2*pi))" }
+  },
+  "readouts": ["s", { "expr": "bins_sd()", "label": "Spread of the balls so far", "unit": "1" }]
+}
+```
+
+## Three pictures of data
+
+- [`pile`](/elements/pile) drops values into columns. `cut` draws a gate and colours what lies above it, and `density` puts a curve over the balls.
+- [`crowd`](/elements/crowd) packs people, dots or parts into rooms. `where` sends each one to a room, `kind` gives its class, and `sort` separates the classes.
+- [`springFit`](/elements/springFit) pulls a rod to the points with springs. At rest it is exactly the least-squares line. `"loss": "l1"` gives the median line, and a `trolley` finds a mean.
+
+They work for other things too, such as a crowd of molecules or a pile of parts.
+
+## Read them in a formula
+
+Each node has functions with its name in front: `bins_mean()`, `bins_sd()` and `bins_above()` for a pile, `pop_in(room)` and `pop_share(room, kind)` for a crowd, `rig_slope()`, `rig_r2()` and `rig_leverage(i)` for a fit. Use them in readouts, charts and `checks`.
+
+## Chance that stays the same
+
+`hash01(i, k)` is a number between 0 and 1, and `rnorm(i, k)` comes from a normal distribution. The same `i` and `k` always give the same number. So two settings differ by the setting and not by luck. Put draws in `lists`, which are worked out once for each setting.
+
+`norm_cdf(z)` and `norm_inv(p)` are the normal distribution and its inverse. [Formula functions](/docs/reference/formulas) has the rest.
+
+For intervals, tails and box plots see [Charts](/docs/subjects/charts).
+
+<Block id="simpsons-paradox" hide={["story"]} />

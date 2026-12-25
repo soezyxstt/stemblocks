@@ -1,0 +1,86 @@
+---
+title: Data package
+description: What @stemblocks/data holds, and its functions.
+order: 64.5
+group: Reference
+---
+
+`@stemblocks/data` holds 490 records: constants, conversion factors and properties of materials. Each value has a unit, a source and the condition it holds for. The package has no dependencies, and a kind of record is loaded only when you ask for it.
+
+[Constants and material data](/docs/guides/data) shows how to put a value into a block. This page lists what there is.
+
+<Properties />
+
+## Kinds of records
+
+Search for a kind to see all of its records, such as `stemblocks data soil`.
+
+| Kind | Records | What is in it |
+| --- | --- | --- |
+| `constant` | 62 | `g`, `R`, `k_B`, `c`, `h`, `e`, `N_A`, `epsilon_0` and others, most of them from CODATA 2022 |
+| `unit` | 67 | Factors to SI, from the inch to the barrel |
+| `gas` | 22 | Density, viscosity, thermal conductivity, heat capacity and speed of sound against temperature |
+| `liquid` | 21 | The same for liquids |
+| `solid` | 91 | Metals, alloys, woods, rocks and others: stiffness, strength, density, thermal and electrical values |
+| `soil` | 29 | Friction angle, cohesion, permeability and water content |
+| `element` | 118 | The periodic table |
+| `friction` | 7 | Static and kinetic, for pairs of surfaces |
+| `optics` | 8 | Refractive index |
+| `dielectric` | 6 | Relative permittivity |
+| `semiconductor` | 8 | Band gap |
+| `acid` | 6 | Acid constants |
+| `formation` | 6 | Enthalpy of formation |
+| `reduction` | 7 | Standard electrode potentials |
+| `phase` | 3 | Melting and boiling points, with their latent heats |
+| `pipe` | 4 | Roughness of the wall |
+| `emissivity` | 3 | Emissivity of surfaces |
+| `atmosphere` | 12 | Temperature, pressure and density against altitude |
+| `planet` | 10 | Mass, radius and gravity, with the Moon and the Sun |
+
+Properties of water, steam and R134a at any pressure are not here. They are [functions of the formula language](/docs/reference/formulas#water-steam-and-refrigerant).
+
+## Functions
+
+```js
+import { data, lookup, search, sources } from "@stemblocks/data";
+```
+
+All of them except `sources` return a promise.
+
+### `data(query, options)`
+
+Gives a piece of a document, or a list of what was found. The query decides:
+
+| You write | You get |
+| --- | --- |
+| `data("g, R, k_B")` | `{ params }` with hidden parameters |
+| `data("copper")` | The records that fit, with the names of their properties |
+| `data("solid/copper")` | The record with all values |
+| `data("gas/air", { kelvin: 300 })` | The values at that temperature |
+| `data("gas/air", { kelvin: 300, property: "mu", as: "air_mu" })` | `{ params }` with one value |
+| `data("gas/air", { property: "mu", curve: "T", as: "air_mu" })` | `{ fns }` with a table over temperature |
+
+| Option | What it does |
+| --- | --- |
+| `kelvin` | Temperature in K, for a fluid |
+| `property` | The short name of a property, such as `rho`, `mu`, `k`, `cp` or `E` |
+| `as` | The name that the value gets in your document |
+| `curve` | Writes the property as a function. The text is the name of the argument |
+
+The result goes into a document with `applyPatch(doc, piece)` from `@stemblocks/core`. It holds plain numbers, so a finished block does not need this package.
+
+### `search(query)`
+
+Gives all records in which every word is found, best first. A word can be a name, another name or a property. Without a hit it throws an error that names close words.
+
+### `lookup(id, kelvin)`
+
+Gives one record with its values and sources. A gas or a liquid needs a temperature inside its table. The error says which range it has.
+
+### `sources`
+
+Title, publisher, year, address and licence of each source, by its key. [SOURCES.md](https://github.com/soezyxstt/stemblocks/blob/main/packages/data/SOURCES.md) describes how each one was used.
+
+## From the terminal and for assistants
+
+[`stemblocks data`](/docs/reference/cli) takes the same words and also converts units. The MCP tool [`stem_data`](/docs/agents/mcp) does the same for an assistant. `convert` for units is in `@stemblocks/core`.

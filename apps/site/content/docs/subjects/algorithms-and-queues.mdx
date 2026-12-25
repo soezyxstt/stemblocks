@@ -1,0 +1,63 @@
+---
+title: Algorithms and queues
+description: Graphs, sorting and shortest paths that run by themselves, and queues worked out from event to event.
+order: 37
+group: By subject
+---
+
+Give a graph or an array a `run`, and it does the steps of the algorithm. Give a queue its rates, and it sends customers through. Formulas can read both.
+
+One desk serves one customer a minute on average. Raise the arrivals from 0.5 to 0.9 and watch the line.
+
+```json live title="algorithms-and-queues.json" wrap
+{
+  "stem": 1,
+  "id": "docs-algorithms-and-queues",
+  "title": "Nearly busy means a long line",
+  "about": "Customers come at random to one desk. The desk has time for all of them, and still they wait.",
+  "params": {
+    "a": { "value": 0.8, "min": 0.2, "max": 0.95, "step": 0.05, "label": "Customers per minute", "unit": "1/min" },
+    "m": { "value": 1, "min": 0.5, "max": 2, "step": 0.1, "label": "Customers that one desk can serve", "unit": "1/min" },
+    "c": { "value": 1, "min": 1, "max": 3, "step": 1, "label": "Desks" }
+  },
+  "vars": {
+    "use": { "expr": "a/(c*m)", "label": "Share of the time that a desk is busy" }
+  },
+  "time": { "duration": 120, "rate": 6, "unit": "min" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2.4},
+  "nodes": {
+    "desk": { "type": "queue", "arrive": "a", "work": "m", "servers": "c", "label": "{desk_waiting(t):1} waiting" }
+  },
+  "plots": {
+    "line": { "title": "Waiting", "y": [{ "expr": "desk_waiting(t)", "label": "In the line" }, { "expr": "desk_mean_waiting(t)", "label": "Mean so far", "tone": "accent" }] }
+  },
+  "readouts": ["use"]
+}
+```
+
+## Queues
+
+[`queue`](/elements/queue) needs no states and no events. `arrive` and `work` are rates, or two lists with a time for each customer. For a queue named `desk`:
+
+| Formula | What it gives |
+| --- | --- |
+| `desk_waiting(t)`, `desk_busy(t)`, `desk_served(t)` | How many now |
+| `desk_mean_waiting(t)`, `desk_use(t)` | Means over the time so far |
+| `desk_mean_wait(t)`, `desk_mean_stay(t)` | Means over those who have left |
+| `desk_wait(3)`, `desk_leave(3)` | One customer. The first one is 0 |
+
+The same `seed` sends the same customers, also at another rate. So two settings are compared fairly. One run is one day and not the mean of all days. Draw the law as a curve beside it.
+
+`room` turns people away, `order` picks who is next, and `slice` shares a processor in turns. [`schedule`](/elements/schedule) with `of` draws the same run as bars along time.
+
+## Graphs
+
+A [`vertex`](/elements/vertex) needs no place. Put it in a group with the `layout` `tree`, `layered` or `circle`, and join two with an [`edge`](/elements/edge). A [`token`](/elements/token) moves along it.
+
+Give the group `"run": "dijkstra", "start": "A", "step": "t"`. Other runs are `bfs`, `dfs`, `prim` and `kruskal`. For a group named `net`, `net_distance(2, t)` and `net_comparisons(t)` read the run.
+
+<Block id="dijkstra" hide={["story"]} />
+
+## Arrays
+
+An [`array`](/elements/array) holds `values`. `"run"` is `bubble`, `insertion`, `selection`, `quick`, `merge`, or `binary` for a search. `row_steps()` and `row_comparisons(t)` count the work, and a chart can show how it grows with the length. A [`grid`](/elements/grid) is a table, for example for dynamic programming.

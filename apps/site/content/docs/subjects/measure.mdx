@@ -1,0 +1,65 @@
+---
+title: Probes and maps
+description: Let readers measure at a place they choose, and show a quantity over a whole region.
+order: 33
+group: By subject
+---
+
+A map shows a quantity everywhere. A probe reads it at one place, and the reader chooses the place.
+
+Drag the mark on the map. The potential changes sign between the two charges.
+
+```json live title="measure.json" wrap
+{
+  "stem": 1,
+  "id": "docs-measure",
+  "title": "The voltage between two charges",
+  "about": "One positive and one negative charge lie on a table. The map shows the potential around them.",
+  "params": {
+    "a": { "value": 1.2, "min": 0.5, "max": 2, "step": 0.1, "label": "Half the distance of the charges" },
+    "qx": { "value": -0.5, "min": -2.8, "max": 2.8, "step": 0.05, "label": "Place of the probe, to the right" },
+    "qy": { "value": 0.8, "min": -1.8, "max": 1.8, "step": 0.05, "label": "Place of the probe, up" }
+  },
+  "fns": {
+    "V": { "args": ["x", "y"], "expr": "1/hypot(x + a, y) - 1/hypot(x - a, y)" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.7, "pitch": 38, "yaw": -24},
+  "nodes": {
+    "site": { "type": "group", "layout": "table" },
+    "map": { "type": "fieldmap", "in": "site", "x": [-3, 3], "y": [-2, 2], "value": "V(px, py)", "range": [-3, 3], "map": "signed", "height": 0.3, "unit": "V", "label": "Potential" },
+    "mark": { "type": "probe", "on": "map", "at": ["qx", "qy"] }
+  },
+  "readouts": [{ "expr": "mark_value()", "label": "At the probe", "unit": "1" }]
+}
+```
+
+## A probe
+
+[`probe`](/elements/probe) needs to know what it reads:
+
+- `value` is a formula of the place, with `px`, `py` and `pz`.
+- `on` is the map that it lies on.
+- `of` is another node, such as an arrow whose size it shows.
+
+`look` makes it a `thermometer`, `gauge`, `voltmeter`, `ammeter`, `force`, `speed` or `scope`. Without it you get a plain ring. Give `range`, the ends of its scale, when readers compare settings.
+
+A reader can drag a probe whose place is a parameter, such as `"at": ["x", 0.5, 0]`. `from` and `to` make two leads, and the probe reads the difference between them. `minus` compares it with another probe.
+
+Its reading is a formula: `gauge_value()`. Use it in the story, in a chart or in a check. `"secret": true` shows ? while a question waits.
+
+## A map
+
+[`fieldmap`](/elements/fieldmap) takes a region, `x` and `y`, and a `value`. The colours, the contour lines and the scale come by themselves.
+
+- `"map": "signed"` is for values on both sides of zero, and `thermal` for the rest.
+- `where` cuts a hole, such as `"hypot(px, py) > R"`.
+- `height` lets the map rise in 3D. Put it in a group with `"layout": "table"`.
+- [`streamlines`](/elements/streamlines) and [`vectors`](/elements/vectors) with `"on": "map"` add a direction. Use one of them at a time.
+
+Write the physics as a function in `fns`. The map, the probe, the charts and the checks then use the same law.
+
+## Look inside
+
+A solid part can be cut open with `cut`. [Take a machine apart](/docs/guides/take-apart) explains it, with a tab that readers pull.
+
+<Block id="pipe-flow-probe" hide={["story"]} />

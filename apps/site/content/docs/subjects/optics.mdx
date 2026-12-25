@@ -1,0 +1,53 @@
+---
+title: Optics
+description: Lenses, mirrors, prisms and fibres with rays that find their way through all of them.
+order: 39.2
+group: By subject
+---
+
+You place the parts and a source, and the rays are traced through whatever they meet.
+
+The image below belongs to a thin lens. Move the object inside the focal length, and the image changes sides.
+
+```json live title="optics.json" wrap
+{
+  "stem": 1,
+  "id": "docs-optics",
+  "title": "Too close, and the image changes sides",
+  "about": "An arrow stands before a lens. Three rays that are easy to draw find its image.",
+  "params": {
+    "d": { "value": 3, "min": 0.8, "max": 5, "step": 0.1, "label": "Distance of the object" },
+    "f": { "value": 1.5, "min": 1, "max": 2.5, "step": 0.1, "label": "Focal length" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2, "center": [0, 0, 0], "width": 12},
+  "nodes": {
+    "obj": { "type": "object", "at": ["-d", 0], "height": 0.8, "label": "Object" },
+    "L": { "type": "lens", "at": [0, 0], "f": "f", "height": 3},
+    "rays": { "type": "ray", "from": "obj", "kind": "principal" }
+  },
+  "readouts": [{ "expr": "rays_imageDist()", "label": "Distance of the image", "unit": "1" }, { "expr": "rays_mag()", "label": "Size, against the object", "unit": "1" }]
+}
+```
+
+## Parts
+
+- [`lens`](/elements/lens) takes `f` for a thin lens. With `r1`, `r2`, `thick` and `n` it is a thick one, and rays bend at both faces.
+- [`mirror`](/elements/mirror) is `plane`, `concave` or `convex`. A real arc has spherical aberration, and `thin` leaves it out.
+- [`prism`](/elements/prism), [`slab`](/elements/slab) and [`fibre`](/elements/fibre) follow Snell's law, with total internal reflection. `abbe` adds dispersion.
+- [`aperture`](/elements/aperture) is a stop, a mask, a slit or a grating.
+- A [`screen`](/elements/screen) catches the light, and a [`splitter`](/elements/splitter) sends a part of it another way.
+- [`eye`](/elements/eye) and [`camera`](/elements/camera) focus on a surface of their own and know how blurred the image is.
+
+## Light
+
+- [`ray`](/elements/ray) is `single`, a `bundle`, a `fan` or `principal`. Principal rays start at an [`object`](/elements/object) and draw its image, dashed when it is virtual. `spectrum` splits white light, and `fresnel` shows how much is reflected.
+- [`wavefront`](/elements/wavefront) shows wavelengths that get shorter in glass.
+- [`polarization`](/elements/polarization) draws the turning field. It reacts to each [`polarizer`](/elements/polarizer) on its way.
+
+## Read the result
+
+For a ray named `R` use `R_angle()`, `R_hitY()`, `R_tir()` or `R_imageX()`. A lens `L` gives `L_imageDist()` and `L_mag()`, and a fibre `F` gives `F_critical()` and `F_na()`. Compare them with the formula of your textbook in `checks`.
+
+The index of a glass is in the data package: `stemblocks data optics/crown-glass`. See [Data package](/docs/reference/data).
+
+<Block id="total-internal-reflection-fibre" hide={["story"]} />

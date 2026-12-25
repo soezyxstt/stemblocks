@@ -58,4 +58,5 @@ The first version. Not on npm yet.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
 - `@stemblocks/blocks`: one hundred and two blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
+- Documentation for every subject, with a live example on each page, and for the data package. A test tells when a package, a command, a tool or an element is missing there.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.

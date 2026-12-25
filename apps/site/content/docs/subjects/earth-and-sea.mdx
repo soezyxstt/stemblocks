@@ -1,0 +1,60 @@
+---
+title: Earth, sea and soil
+description: Layers of ground, wells, waves and hulls, and sand as grains with calculated physics.
+order: 39.1
+group: By subject
+---
+
+Layers of ground stack on each other by name. Each one starts where the last one ends, also when a border bends.
+
+Sea and seabed work in the same way. Below, water moves in circles near the surface and in flat ellipses near the bottom.
+
+```json live title="earth-and-sea.json" wrap
+{
+  "stem": 1,
+  "id": "docs-earth-and-sea",
+  "title": "A wave moves on, and its water does not",
+  "about": "Marked bits of water go round while a wave passes. The motion gets smaller with depth.",
+  "params": {
+    "H": { "value": 2, "min": 1.5, "max": 4, "step": 0.25, "label": "Depth", "unit": "m" },
+    "A": { "value": 0.3, "min": 0.1, "max": 0.4, "step": 0.05, "label": "Height of the wave above rest", "unit": "m" },
+    "L": { "value": 10, "min": 4, "max": 14, "step": 0.5, "label": "Wavelength", "unit": "m" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true }
+  },
+  "vars": {
+    "k": { "expr": "2*pi/L", "unit": "1/m" },
+    "w": { "expr": "sqrt(g*k*tanh(k*H))", "unit": "1/s" },
+    "T": { "expr": "2*pi/w", "label": "Period", "unit": "s" }
+  },
+  "time": { "duration": "3*T", "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2},
+  "nodes": {
+    "seabed": { "type": "stratum", "kind": "sand", "width": 12, "top": "-H", "thick": 0.8, "label": "Sand" },
+    "ocean": { "type": "water", "kind": "sea", "above": "seabed", "level": 0, "wave": "A*cos(k*x - w*t)" },
+    "paths": { "type": "orbit", "layer": "ocean", "rows": 4, "cols": 5, "rx": "A*cosh(k*(H - d))/sinh(k*H)", "ry": "A*sinh(k*(H - d))/sinh(k*H)", "phase": "k*x - w*t" }
+  },
+  "readouts": ["T"]
+}
+```
+
+## Ground and water
+
+- [`stratum`](/elements/stratum) is a layer of `sand`, `clay`, `rock`, `water`, `oil`, `gas` or `air`. Stack it with `under` or `above`. `top`, `bottom` and `thick` can be formulas of `x`, for folds and faults.
+- [`water`](/elements/water) is a `sea` with waves, a groundwater `table`, or the `pressure` level of a confined layer.
+- [`well`](/elements/well) goes `from` one layer `to` another, and `reads` shows the water in it. [`piezometer`](/elements/piezometer) shows the pressure of one layer.
+- [`seepage`](/elements/seepage) moves drops through a layer.
+- [`slices`](/elements/slices) cuts the body above a slip circle for a slope calculation.
+- [`hull`](/elements/hull) floats on a water surface with its centres of weight and buoyancy.
+
+## Sand as grains
+
+[`grains`](/elements/grains) solves the motion of each grain: contact, friction, rolling, weight and pore water. You say where the grains lie at first, and they settle before the start.
+
+<Element type="grains" />
+
+- 200 to 400 grains run well on a phone. The limit is 1,200.
+- `friction` belongs to two grains that touch. The angle that a heap keeps is something else and depends on `roll` too.
+- For a node named `soil`, formulas read `soil_angle(t)`, `soil_moved(t)` and `soil_force(t)`. Always give the time.
+- One run is one packing, with some chance in it. Leave room for that in your checks.
+
+<Block id="slope-stability-slices" hide={["story"]} />

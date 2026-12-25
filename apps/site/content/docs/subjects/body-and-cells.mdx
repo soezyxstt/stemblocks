@@ -1,0 +1,59 @@
+---
+title: Body and cells
+description: Pools and exchange, membranes, a heart, cells with organelles, a nerve and blood in a vessel.
+order: 39
+group: By subject
+---
+
+Many models of the body are pools with exchange between them. A pool shows its amount as a level, as dots or as both, and an arrow shows how fast something moves.
+
+A dose starts in the blood. A part goes to the tissue and comes back, and the body removes the rest.
+
+```json live title="body-and-cells.json" wrap
+{
+  "stem": 1,
+  "id": "docs-body-and-cells",
+  "title": "The tissue fills while the blood empties",
+  "about": "A drug starts in the blood, moves to the tissue and back, and leaves the body from the blood.",
+  "params": {
+    "k12": { "value": 0.6, "min": 0.1, "max": 1.5, "step": 0.1, "label": "Blood to tissue", "unit": "1/h" },
+    "k21": { "value": 0.3, "min": 0.1, "max": 1.5, "step": 0.1, "label": "Tissue to blood", "unit": "1/h" },
+    "ke": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Out of the body", "unit": "1/h" },
+    "D": { "value": 100, "unit": "mg", "hidden": true },
+    "r0": { "value": 60, "unit": "mg/h", "hidden": true, "label": "Rate that the longest arrow shows" }
+  },
+  "states": {
+    "A1": { "init": "D", "rate": "k21*A2 - (k12 + ke)*A1", "unit": "mg", "label": "In the blood" },
+    "A2": { "init": "0*D", "rate": "k12*A1 - k21*A2", "unit": "mg", "label": "In the tissue" },
+    "out": { "init": "0*D", "rate": "ke*A1", "unit": "mg", "label": "Gone" }
+  },
+  "time": { "duration": 12, "rate": 1.5, "unit": "h" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2},
+  "nodes": {
+    "blood": { "type": "compartment", "at": [-2.3, 0, 0], "size": [2.2, 1.8], "level": "A1/D", "count": "round(30*A1/D)", "tone": "cold", "label": "Blood" },
+    "tissue": { "type": "compartment", "at": [2.3, 0, 0], "size": [2.2, 1.8], "level": "A2/D", "count": "round(30*A2/D)", "tone": "reaction", "label": "Tissue" },
+    "into": { "type": "exchange", "from": "blood.right", "to": "tissue.left", "rate": "k12*A1", "max": "r0", "tone": "accent" },
+    "back": { "type": "exchange", "from": "tissue.left", "to": "blood.right", "rate": "k21*A2", "max": "r0", "tone": "reaction" }
+  },
+  "plots": { "a": { "title": "Amount", "y": ["A1", "A2", "out"] } },
+  "checks": [{ "about": "Nothing is lost", "expr": "A1 + A2 + out", "equals": "D" }]
+}
+```
+
+## Pools and exchange
+
+- [`compartment`](/elements/compartment) has a `level` from 0 to 1 and a `count` of up to 200 dots.
+- [`exchange`](/elements/exchange) draws an arrow for a rate. Give it a fixed `max`. Otherwise the arrows scale to the largest rate of the moment, and a fall of all rates does not show.
+- [`membrane`](/elements/membrane) has channels and pumps. A channel has `open` and `flux`.
+- [`heart`](/elements/heart) and [`vessel`](/elements/vessel) follow your formulas for volumes and valves.
+
+## Cells and nerves
+
+- [`livingCell`](/elements/livingCell) is an `animal`, `plant` or `bacterium` cell, cut open. `names` writes the names of the organelles, and `volume` shrinks or swells it.
+- [`ions`](/elements/ions) can be counted on both sides of a membrane.
+- [`neuron`](/elements/neuron) sends a spike along its axon. Below the threshold nothing travels. `nerve_v(s, t)` reads the voltage at one place. The spike has a fixed shape. The block below solves the equations of Hodgkin and Huxley.
+- [`blood`](/elements/blood) keeps the flow the same everywhere, so the cells hurry through a narrow place.
+
+<Element type="livingCell" />
+
+<Block id="hodgkin-huxley-action-potential" hide={["story"]} />

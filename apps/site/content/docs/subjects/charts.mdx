@@ -1,0 +1,61 @@
+---
+title: Charts
+description: Curves over time or a parameter, log axes, bars, shaded regions, error bars, box plots and round charts.
+order: 31
+group: By subject
+---
+
+A chart stands in `plots`. It draws formulas of the model, so it changes with the sliders and shows the present moment.
+
+The chart below shades what lies between two curves. Move the first slider to the left, and the shaded part shrinks.
+
+```json live title="charts.json" wrap
+{
+  "stem": 1,
+  "id": "docs-charts",
+  "title": "Where demand meets supply",
+  "about": "Buyers want less when the price rises, and sellers offer more. The shaded part is what buyers gain in total.",
+  "params": {
+    "a": { "value": 10, "min": 6, "max": 12, "step": 0.5, "label": "Highest price that anybody pays", "unit": "1" },
+    "b": { "value": 1, "min": 0.5, "max": 2, "step": 0.1, "label": "How fast buyers lose interest", "unit": "1" }
+  },
+  "vars": {
+    "q": { "expr": "(a - 2)/(b + 0.5)", "label": "Amount sold", "unit": "1" },
+    "price": { "expr": "a - b*q", "label": "Price", "unit": "1" }
+  },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 3},
+  "nodes": {
+    "gain": { "type": "bars", "at": [0, -0.6, 0], "size": [4, 1.2], "values": ["(a - price)*q/2", "(price - 2)*q/2"], "max": 26, "labels": ["Buyers gain", "Sellers gain"], "dir": "right", "reads": ["{(a - price)*q/2:3}", "{(price - 2)*q/2:3}"] }
+  },
+  "plots": {
+    "market": { "title": "Price and amount", "over": { "x": [0, 12] }, "now": "q", "range": [0, 12], "y": [{ "expr": "a - b*x", "label": "Buyers", "tone": "accent" }, { "expr": "2 + x/2", "label": "Sellers", "tone": "velocity" }, { "expr": "a - b*x", "to": "price", "between": [0, "q"], "label": "Gain of the buyers", "tone": "accent" }], "points": { "deal": { "x": "q", "y": "price", "label": "Price {price:3}" } }}
+  }
+}
+```
+
+## Along what it runs
+
+Without `over`, the x axis is time. With `"over": { "x": [0, 12] }` it is a parameter or a name of your own. A third number is how many steps it takes. `now` says where the mark for the present stands.
+
+While a question waits, a chart over time shows only what has been played. The answer stays hidden.
+
+## Kinds of curves
+
+| Write | You get |
+| --- | --- |
+| `"as": "stems"`, `"bars"` or `"dots"` | Values that stand alone, such as samples or a spectrum |
+| `"to": 0` | The region between the curve and another value |
+| `"between": [a, b]` | Only that part of the curve or region |
+| `"err": "s"` | A band around a line, or error bars on dots |
+| `"as": "boxes"` with `sample` | A box plot from raw values |
+| `"axis": "right"` | A second axis, for a quantity with another unit |
+
+## Axes and places
+
+- `"log": "x"`, `"y"` or `"both"` gives powers of ten. Values at or below zero cannot stand there.
+- `"under": "x"` puts a chart below another one with the same x axis. Use it for position and speed, or shear and moment.
+- `polar` makes the chart round, for directivity and Nyquist curves. The angle is in radians.
+- `names` writes words under whole numbers.
+- `points` name a place on the chart. The words keep off the curves by themselves.
+
+A curve can have its own `x`, so that a cycle closes. [Build a plant](/docs/guides/plants#one-drop-two-pictures) shows that. Readers can also [draw the curve themselves](/docs/guides/predict) before they see it.

@@ -1,0 +1,69 @@
+---
+title: Everyday parts
+description: Buckets, jets, wheels, pistons, streams of dots, bars, lamps, people and vehicles, each in one node.
+order: 30
+group: By subject
+---
+
+Many scenes need a container that fills, a stream that falls or a wheel that turns. Each of these is one node. You do not build it from boxes and lines.
+
+Here water leaves a bucket through a hole. Torricelli's law gives its speed, and the jet lands where that speed takes it.
+
+```json live title="everyday-parts.json" wrap
+{
+  "stem": 1,
+  "id": "docs-everyday-parts",
+  "title": "A lower water level gives a shorter jet",
+  "about": "Water leaves a bucket through a small hole. The deeper the water above the hole, the faster it comes out.",
+  "params": {
+    "h0": { "value": 1.2, "min": 0.4, "max": 1.4, "step": 0.05, "label": "Water above the hole at the start", "unit": "m" },
+    "a": { "value": 0.02, "min": 0.005, "max": 0.04, "step": 0.005, "label": "Hole, as a share of the bucket" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true }
+  },
+  "states": {
+    "h": { "init": "h0", "rate": "-a*sqrt(2*g*max(h, 0*h0))", "unit": "m", "label": "Water above the hole" }
+  },
+  "vars": {
+    "v": { "expr": "sqrt(2*g*max(h, 0*h0))", "label": "Speed of the jet", "unit": "m/s" }
+  },
+  "time": { "duration": 12, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.7},
+  "nodes": {
+    "tank": { "type": "bucket", "at": [0, 1.8, 0], "size": [1.2, 2], "level": "(h + 0.4)/2", "spout": "right", "spoutAt": 0.2, "tone": "cold" },
+    "stand": { "type": "box", "at": [0, 0.35, 0], "size": [1, 0.7, 0.8], "material": "wood" },
+    "leak": { "type": "jet", "from": "tank.spout", "floor": 0, "vx": "v", "g": "g", "r": "h > 0.002 ? 0.04 : 0", "tone": "cold" },
+    "ground": { "type": "box", "at": [1.6, -0.06, 0], "size": [5, 0.12, 1.2], "material": "concrete" }
+  },
+  "readouts": ["h", "v"]
+}
+```
+
+## Which part for what
+
+| Part | Use it for |
+| --- | --- |
+| [`bucket`](/elements/bucket) | An open container with a level, layers, waves, a mark or a spout |
+| [`jet`](/elements/jet) | Water that falls. It gets thinner as it gets faster |
+| [`wheel`](/elements/wheel) | Spokes, blades, a gear, a disc or a tyre |
+| [`piston`](/elements/piston) | A cylinder with its gas, and a crank if you want one |
+| [`particles`](/elements/particles) | Up to 1,200 dots in a flow, bubbles, gas or a burst |
+| [`bars`](/elements/bars) | Two or more amounts beside the thing they belong to |
+| [`bulb`](/elements/bulb) | A lamp that shines with its `power`, from 0 to 1 |
+| [`person`](/elements/person), [`vehicle`](/elements/vehicle) | Something of a size that readers know |
+
+## Join them by their ports
+
+A bucket has the ports `spout` and `surface`. Write `"from": "tank.spout", "to": "cup.surface"`, and the jet follows both while the water rises. A wheel on `engine.crank` sits on the shaft of that piston.
+
+## Keep the motion right
+
+- A wheel that rolls to the right without slipping has the angle `-x/r`.
+- `particles` need `moved`, the distance so far, when their speed changes in time. Without it they jump.
+- Give `bars` a fixed `max`, or their scale changes while the reader compares them.
+- The radius of a `jet` follows the square root of the flow.
+
+## Solid parts and joints
+
+For everything else there are plain solids: [`box`](/elements/box), [`cylinder`](/elements/cylinder), [`sphere`](/elements/sphere) and [`tube`](/elements/tube). [`lathe`](/elements/lathe) turns an outline round an axis, [`extrude`](/elements/extrude) gives an outline a thickness, and [`sweep`](/elements/sweep) carries one along a path. A [`spring`](/elements/spring) and a [`damper`](/elements/damper) join two points and follow them. [Parts of your own](/docs/guides/own-parts) puts several nodes under one name.
+
+Laboratory glass is on [Chemistry and materials](/docs/subjects/chemistry), and machines with pipes are in [Build a plant](/docs/guides/plants).

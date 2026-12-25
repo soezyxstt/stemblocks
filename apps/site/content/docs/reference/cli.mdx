@@ -13,6 +13,7 @@ node /path/to/stemblocks/packages/core/src/cli.ts help
 
 | Command | What it does |
 | --- | --- |
+| [`data`](#data) | Finds constants and properties, and converts units |
 | [`check`](#check) | Tests names, units, physics and layout |
 | [`render`](#render) | Draws a picture |
 | [`describe`](#describe) | Says in words what is in a document |
@@ -20,6 +21,27 @@ node /path/to/stemblocks/packages/core/src/cli.ts help
 | [`patch`](#patch) | Changes a document if the result passes |
 | [`format`](#format) | Explains the format |
 | [`schema`](#schema) | Prints the JSON Schema |
+
+## data
+
+```sh
+pnpm stem data 100 psi in kPa
+```
+
+```txt
+100 psi = 689.475729317 kPa
+```
+
+It also searches by words, gives constants by their symbols, and writes a value into a document:
+
+```sh wrap
+pnpm stem data copper conductivity
+pnpm stem data "g, R, k_B"
+pnpm stem data gas/air --kelvin 300 --property mu --as air_mu --into block.json --write
+pnpm stem data gas/air --property mu --curve T --as air_mu --into block.json --write
+```
+
+[Constants and material data](/docs/guides/data) explains each of them, and [Data package](/docs/reference/data) lists the kinds of records.
 
 ## check
 
