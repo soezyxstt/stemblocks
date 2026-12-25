@@ -10,7 +10,9 @@ group: Guides
 - **Off the screen, a block rests.** It is solved and drawn when the reader comes within half a screen of it.
 - **A still scene is not drawn again.** A new picture is drawn only when something changed.
 - **At most 60 pictures a second,** also on a faster screen.
-- **Less sharp before less smooth.** If a device cannot keep up, the scene gets fewer pixels, in two steps, and at the lowest one no shadows. A very slow device goes there within a few pictures. It goes back when there is time again. A scene that has come to rest is drawn once more in full.
+- **Less sharp before less smooth.** If a device cannot keep up, the scene gets fewer pixels, in two steps, and at the lowest one no shadows. A very slow device goes there within a few pictures. It goes back when there is time again. The same holds while a reader moves a slider or turns the scene. A scene that has come to rest is drawn once more in full. A slow device is remembered for the visit, in `sessionStorage` under `stemblocks-pace`, so the next scene is smooth from its first picture.
+- **A picture without a graphics card.** Where WebGL2 is missing, or the browser takes the graphics card away, the scene is drawn as an SVG with the same names, controls and story. It goes back to WebGL2 when the card is there again.
+- **Nothing for what is too small to see.** A rounded edge of less than a third of a pixel is drawn sharp, and hundreds of small balls get fewer sides than a large one.
 - **A sum is not worked out twice.** Each bar of a histogram may ask for `sum(j, 0, N - 1, round(walk(j)) == i)`. The walks are worked out once for all of them, and again only when something in them changes.
 - **One solution for each setting.** The scene, the frame and the plots share it. The last three are kept.
 
@@ -20,7 +22,7 @@ So a long article can hold many blocks.
 
 **Moving a slider** solves the equations again. That is fast for a few states. It takes longer with:
 
-- a long run with fast motion. The solver needs many small steps.
+- a long run with fast motion. The solver needs many small steps. If the run is only looked at, `time.tol` of 0.0001 can make it several times faster.
 - a `count` of hundreds of states
 - a field with many points `n`. Halve `n` and see if the picture changes.
 - `sum` and `integral` inside a `rate`. `integral` takes 64 samples, every time.

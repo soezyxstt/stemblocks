@@ -715,7 +715,7 @@
       "title": "Cut the body into slices",
       "view": {
         "at": "base",
-        "zoom": 2
+        "zoom": 1.3
       },
       "say": "The curve is steep at the top and flat at the foot, so we cut the [body](body) into slices. The base of each one is almost a straight ramp. This slice weighs {Wk:3}. The push pulls it along the base. The other part presses on the base, and grains that press can rub.",
       "set": {

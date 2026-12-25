@@ -118,6 +118,7 @@
   },
   "time": {
     "duration": 6,
+    "tol": 0.0001,
     "unit": "s",
     "loop": false,
     "label": "Time"
@@ -627,7 +628,7 @@
           },
           {
             "text": "It bends to a right angle (90°)",
-            "reply": "It bends past 180°, though the two bonds also push each other apart so it stops above 90°."
+            "reply": "It does bend, but the two bonds also push each other apart, so it stops above 90°."
           },
           {
             "text": "It bends to a little more than a right angle",

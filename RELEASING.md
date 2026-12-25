@@ -32,7 +32,15 @@ A package must exist on npm before it can have a trusted publisher. So the first
 
    Always publish through pnpm. The npm command does not apply `publishConfig`, and the package would point to files that are not in it.
 
-4. On npm, open **Settings, Trusted publishing** of every package and add GitHub Actions:
+4. On the same day, change the words that say "not on npm yet":
+
+   - `ON_NPM` in `apps/site/src/release.ts` to `true`. The site, its docs and the Studio then show the npm commands.
+   - The note and "In your own React project" in the README, and its section about the MCP server.
+   - The first line under 0.1.0 in the changelog, and "nothing is on npm yet" in the roadmap.
+
+   The READMEs inside the packages already speak as if they were on npm, because a published version cannot be changed. The command `npx stemblocks` belongs to `@stemblocks/core`. The bare name `stemblocks` on npm is not ours unless you reserve it, so the docs always say to install the package first.
+
+5. On npm, open **Settings, Trusted publishing** of every package and add GitHub Actions:
 
    | Field | Value |
    | --- | --- |
@@ -44,16 +52,16 @@ A package must exist on npm before it can have a trusted publisher. So the first
 
    npm deletes a new trusted publisher that is not used within two days. So do this when the next release is ready.
 
-5. On GitHub, add the environment `npm` with yourself as reviewer, and limit it to `main`. Set the repository variable `NPM_PUBLISH` to `true`.
-6. After the first release from the workflow, set **Publishing access** of each package to "Require two-factor authentication and disallow tokens".
+6. On GitHub, add the environment `npm` with yourself as reviewer, and limit it to `main`. Set the repository variable `NPM_PUBLISH` to `true`.
+7. After the first release from the workflow, set **Publishing access** of each package to "Require two-factor authentication and disallow tokens".
 
-A new package later needs steps 3 and 4 again.
+A new package later needs steps 3 and 5 again.
 
 ## When something goes wrong
 
 - **Publishing stopped in the middle.** Run the failed jobs again. Packages that are already on npm are left out.
 - **A version is broken.** Do not remove it. Release a patch, and warn on the old one: `npm deprecate @stemblocks/core@0.1.0 "Use 0.1.1"`.
-- **npm says that authentication failed.** Compare the names in step 4, letter by letter.
+- **npm says that authentication failed.** Compare the names in step 5, letter by letter.
 
 ## Packages from a pull request
 

@@ -14,7 +14,7 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
-import { covers, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
+import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
@@ -361,6 +361,8 @@ class Batch {
 type Drawn = Batch & { look: Surface; glass: boolean };
 /** A batch copies what it gets, so the matrix of every box and ball can be the same one. */
 const SIZED = ident();
+/** The width of a scene on a page, in pixels, as far as small things ask for it */
+const PAGE = 700;
 
 export type SceneOptions = {
   theme: Theme;
@@ -379,6 +381,8 @@ export type SceneOptions = {
   asking?: boolean;
   /** Scene units across the picture; sets sizes that are not given */
   width: number;
+  /** Share of the pixels along each side that this picture gets, 1 by default. Round things need no more sides than it can show */
+  sharp?: number;
 };
 
 export class SceneRunner {
@@ -436,8 +440,10 @@ export class SceneRunner {
   private lenses(e: Env, o: SceneOptions, one: (node: CNode, o: SceneOptions, out: Item[]) => void, out: Item[]): void {
     const near = { ...o, width: 2 };
     let k = 0;
+    const under = o.small ? [...this.s.loupes.keys()].filter((n) => goesBelow(n.raw)).length : 0;
     for (const [n, parts] of this.s.loupes) {
-      const nth = k++;
+      const low = o.small && goesBelow(n.raw);
+      const nth = low ? k++ : 0;
       const q = n.p.magnify as { on: Fn[]; at: Fn[]; r?: Fn; size: Fn };
       const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
       const alpha = n.p.show ? clamp((n.p.show as Fn)(e), 0, 1) : 1;
@@ -446,11 +452,11 @@ export class SceneRunner {
       const items: Item[] = [];
       for (const x of parts) one(x, near, items);
       slide(items);
-      const lens: LoupeItem = { t: "loupe", node: n.id, alpha, on, r: q.r ? q.r(e) : size * 0.1, at, size, below: o.small ? [nth, this.s.loupes.size] : undefined, items: items.filter((i) => i.t !== "label") };
+      const lens: LoupeItem = { t: "loupe", node: n.id, alpha, on, r: q.r ? q.r(e) : size * 0.1, at, size, below: low ? [nth, under] : undefined, items: items.filter((i) => i.t !== "label") };
       out.push(lens);
       for (const i of items) if (i.t === "label") out.push({ ...i, free: undefined, split: undefined, inside: { of: lens, at: i.at } });
       const text = n.label && (n.label[""] ?? n.label[o.locale ?? "en"] ?? n.label.en ?? Object.values(n.label)[0]);
-      if (text) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !o.small && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
+      if (text) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !low && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
     }
   }
 
@@ -479,11 +485,22 @@ export class SceneRunner {
     let [lo, hi] = [0, 1];
     const shade = (v: number, c: Float32Array | number[], at = 0) => colorAt(map, (v - lo) / (hi - lo || 1), c, at);
     const sides = (few: number, many: number) => (coarse ? few : many);
+    const page = PAGE * (o.sharp ?? 1);
     /** Sides of something round: a screw head needs fewer than a tank. */
     const round = (few: number, many: number, r: number) => {
       if (coarse) return few;
-      const want = many * Math.sqrt(Math.abs(r) / (o.width * 0.05));
+      const want = many * Math.sqrt((Math.abs(r) / (o.width * 0.05)) * (o.sharp ?? 1));
       return Math.min(many, [8, 12, 16, 24, 32, 40, 56].find((q) => q >= want) ?? many);
+    };
+    /**
+     * Sides of a ball. A repeated one may come in hundreds: while it is small, its outline is at most 0.15 pixels away
+     * from round on a page. One alone is twice as exact, since it may be a joint that hides the end of a rod
+     */
+    const beads = (r: number) => {
+      if (coarse) return 12;
+      const px = (Math.abs(r) / o.width) * page;
+      const want = (raw.repeat && px < 15 ? 5.6 : 8.1) * Math.sqrt(px);
+      return [8, 12, 16, 20, 24, 32, 40].find((q) => q >= want) ?? 48;
     };
     let copies = 0;
     const big = raw.labelSize as number | undefined;
@@ -493,6 +510,11 @@ export class SceneRunner {
     const put = (geo: G.Geo, m: M4, alpha: number, edge = 0, s: Surface = look, color?: RGB, see = false) => {
       if (alpha < 0.004) return;
       if (finish) s = look;
+      if (geo.soft) {
+        const px = (edge / o.width) * page;
+        geo = geo.soft(px);
+        if (px < G.FINE) edge = 0;
+      }
       if (det3(m) < 0) {
         geo = G.mirrored(geo);
         m = m.slice() as M4;
@@ -590,7 +612,7 @@ export class SceneRunner {
         case "sphere": {
           const r = (p.r as Fn)(e);
           if (!(r > 1e-7)) return;
-          put(G.ball(round(12, 48, r)), scaled(m, 2 * r, 2 * r, 2 * r, SIZED), a);
+          put(G.ball(beads(r)), scaled(m, 2 * r, 2 * r, 2 * r, SIZED), a);
           return words(m, [r, 0, 0], a);
         }
         case "cylinder": {

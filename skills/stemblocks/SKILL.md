@@ -5,7 +5,7 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 
 # StemBlocks
 
-A block is one JSON document with a model and a scene. The library solves, draws, animates and checks it. Run the tools from the repository with `pnpm stem <command>`.
+A block is one JSON document with a model and a scene. The library solves, draws, animates and checks it. Run the tools in the StemBlocks repository with `pnpm stem <command>`. In a project of your own, install `@stemblocks/core` and `@stemblocks/blocks`, write `npx stemblocks` for `pnpm stem`, and read `node_modules/@stemblocks/blocks/json` for `blocks/json`. Do not run `npx stemblocks` where the package is not installed: npm would look for another one of that name.
 
 ## Before you write
 
@@ -24,7 +24,7 @@ Answer these in one line each.
 4. Add `story`, `plots`, `readouts` and `equations`. Render the whole story with `--beats`, or one beat with `--beat <id>`.
 5. Run `check` again. Fix every error, and every warning that a reader would see. Two of them mean that the block does not do its work yet. `Play changes nothing you can see`: the scene stands still over the whole run with the opening settings, and only charts or numbers go on. Let a part of the scene follow `t` or a state. `This control changes nothing you can see`: scene, charts and texts are the same over the whole range, at every moment and in the beats that show the control. Use it, hide it or take it out.
 
-A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`) fields (`tunnelling`), circuits (`rc-circuit`) and plants (`rankine-cycle`, `refrigerator`).
+A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`), circuits (`rc-circuit`) and plants (`rankine-cycle`, `refrigerator`).
 
 ## The model
 
@@ -33,7 +33,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `time.slow` slows playback briefly around named events and `time.moments`, and shows a quiet note beside the speed. Off by default, so existing runs keep constant speed. Use `"slow": true`, a factor such as `0.2`, or `{ "factor": 0.15, "before": 0.04, "after": 0.18 }` for brief impacts, slips and snaps; set `"slow": false` on `time` or on a single event to switch it off. `time.moments` adds named marks at known times: `[{ "at": "tPeak", "label": "Peak" }]`.
 - `equations` link scene parts, plot curves and symbols from their existing dependencies. Group composite terms with `\term{id}{...}` and declare them in `terms` (`expr`, `label`, `unit`, and `nodes` or `series` only where dependencies cannot derive them) to enable "Show numbers" with live values and direction bars. Give `sum` so `check` verifies the terms really add up across all settings. Story beats can highlight a term with `"look": "eq.term"`.
 - `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves, by formula or by a table of points.
-- `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`.
+- `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`. An electron that meets a wall: `"psi": { "kind": "quantum", "over": { "x": ["-far", "far"] }, "n": 800, "c": "hm", "v": "x > 0 && x < w ? V : 0", "start": ["g(x)*cos(k*x)", "g(x)*sin(k*x)"] }`.
 - `lists` are numbers worked out once for each setting: `"draw": { "count": 500, "expr": "rand(i)" }`. Read one as `draw[i]`, and add them up with `sum(k, 0, 499, draw[k])`. They may read parameters and other lists, not time. Use them for random draws and long sums.
 - `time.duration` may be a formula of parameters. With `"3*T"` the run always shows three periods.
 - Give every quantity a `unit`. The checker walks through each formula with them.
@@ -610,7 +610,7 @@ A `group` with `magnify` is a small world. Its parts are drawn only in a round p
 - Every part in it follows from the value of the model at the spot: `strain(x)`, not a motion that you made up. When nothing happens there, nothing moves.
 - Say in the `label` or the story by how much something is enlarged or exaggerated, and how many real things one drawn thing stands for.
 - `drag` names the parameter behind `on`. It needs `min` and `max`, or `options` for a few spots, and it may be hidden. Then the reader moves the ring, also with the arrow keys. Use it when another spot looks different.
-- Put `at` where the scene is empty at every setting. A formula can move it: `"a < 1 ? 1.4 : -1.4"`. On a phone the round picture stands below the scene by itself.
+- Put `at` where the scene is empty at every setting. A formula can move it: `"a < 1 ? 1.4 : -1.4"`. On a phone the round picture stands below the scene by itself. That makes the picture tall, so where the scene has free room beside the object write `"below": false`: it stays at `at`, and the words of the story fit below the scene.
 - One lens for a block, two at most. A lens cannot be repeated or be in a group. Use it only when the small world explains something that the large one cannot show.
 - `blocks/json/beam-deflection.json` and `blocks/json/galvanic-cell.json` are whole examples.
 
@@ -704,7 +704,7 @@ A student who only watches learns little. In one or two beats, let them predict 
 
 - Ask about one wrong idea that students really have. Each wrong option is what somebody with such an idea would say. Two or three options are enough, four is the most.
 - The scene must show the answer after the choice, without a calculation. If the reader has to compare with something, draw it: a line at the middle, a mark at the old place.
-- The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. The `set` of the beat comes after it.
+- The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. What stands only in the `set` of the beat is on the screen already while the reader thinks.
 - A `reply` explains. For a wrong option say which idea it comes from and what the scene shows instead. Do not scold, and do not write "Right" or "Wrong": the block does that.
 - A live value has the value of now. For "it ends at" or "it settles at" write a formula for the end, or a reader sees a wrong number while the scene still runs: `{V*(1 - exp(-1)):2|V}` and not `{vC:2}`. Test it with a check against the run. Where no formula gives it, say that it is the value now: "It is now at {T:3}". The checker warns about "settles at", "drops to" and the like in English, but not about every wording.
 - Words that count on a translucent thing getting brighter where copies overlap need single nodes: the browser draws only the nearest copy of one `repeat`.

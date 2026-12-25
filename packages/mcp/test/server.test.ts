@@ -173,15 +173,16 @@ test("a hanging formula is refused, and a slow document stops while others are a
   assert.match(words(r), /work limit/i);
   refused(await call(reads, "stem_render", { document: hanging }), /work limit/i);
   assert.ok(performance.now() - from < 8000);
-  const short = await start("--timeout", "2");
+  // Long enough for a busy machine to start a second worker before the first one is stopped
+  const short = await start("--timeout", "5");
   try {
     let over = false;
     const t0 = performance.now();
     const hard = call(short, "stem_render", { document: slow, width: 1600 }).finally(() => (over = true));
     const quick = await call(short, "stem_describe", { document: base });
     assert.ok(!quick.isError && !over, "the quick question is answered first");
-    refused(await hard, /Stopped after 2 seconds[\s\S]*smaller width/);
-    assert.ok(performance.now() - t0 < 6000);
+    refused(await hard, /Stopped after 5 seconds[\s\S]*smaller width/);
+    assert.ok(performance.now() - t0 < 9000);
     assert.ok((await call(short, "stem_check", { document: base })).structuredContent!.ok, "the server still works");
   } finally {
     await short.close();

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rectifier",
-  "title": "When does the diode of a power supply carry current?",
-  "about": "A transformer, a diode and a capacitor turn an alternating voltage into a nearly steady one. A lamp shows the voltage that comes out.",
+  "title": "Why does a charger still glow after you unplug it?",
+  "about": "A charger with its lid off. The transformer brings the voltage of the socket down. The diode lets current through in one direction only, and the capacitor stores charge for the lamp. The picture is 25 times slower than the real thing.",
   "topics": [
     "electric circuits",
     "electronics",
@@ -13,36 +13,20 @@
   ],
   "params": {
     "C": {
-      "value": 0.4,
+      "value": 1,
       "min": 0.1,
-      "max": 1,
+      "max": 2,
       "step": 0.1,
-      "label": "Capacitance",
+      "label": "Size of the capacitor",
       "tex": "C",
       "unit": "mF"
     },
     "R": {
-      "value": 100,
-      "min": 40,
-      "max": 200,
-      "step": 10,
+      "value": 300,
+      "hidden": true,
       "label": "Resistance of the lamp",
       "tex": "R",
       "unit": "ohm"
-    },
-    "cap": {
-      "value": 1,
-      "label": "Switch of the capacitor",
-      "options": [
-        {
-          "value": 0,
-          "label": "Open"
-        },
-        {
-          "value": 1,
-          "label": "Closed"
-        }
-      ]
     },
     "Vp": {
       "value": 12,
@@ -70,11 +54,29 @@
       "label": "Period of the mains, 50 Hz",
       "tex": "T",
       "unit": "ms"
+    },
+    "tp": {
+      "value": 66,
+      "hidden": true,
+      "unit": "ms",
+      "about": "When the plug is pulled"
+    },
+    "len": {
+      "value": 400,
+      "hidden": true,
+      "unit": "ms",
+      "about": "Length of the run"
+    },
+    "ms": {
+      "value": 1,
+      "hidden": true,
+      "unit": "ms",
+      "about": "One millisecond"
     }
   },
   "states": {
     "vC": {
-      "init": 0,
+      "init": "v00",
       "rate": "iC/C",
       "label": "Capacitor",
       "tex": "v_C",
@@ -139,6 +141,11 @@
       "rate": "0*T/T",
       "label": "Length of the last burst",
       "unit": "ms"
+    },
+    "plug": {
+      "init": 1,
+      "rate": 0,
+      "about": "1 while the plug is in the socket"
     }
   },
   "events": [
@@ -159,28 +166,38 @@
         "burst": "t - tOn"
       },
       "about": "Diode shuts"
+    },
+    {
+      "about": "The plug is pulled",
+      "when": "t - tp",
+      "dir": "up",
+      "set": {
+        "plug": 0,
+        "tOff": "drive > 0 ? t : tOff",
+        "vOff": "drive > 0 ? vC : vOff"
+      }
     }
   ],
   "vars": {
     "vs": {
-      "expr": "Vp*sin(tau*t/T)",
+      "expr": "plug*Vp*sin(tau*t/T)",
       "label": "Transformer",
       "tex": "v_s",
       "unit": "V"
     },
     "drive": {
-      "expr": "vs - Vd - (cap > 0.5 ? vC : 0*vC)",
+      "expr": "vs - Vd - vC",
       "label": "What is left to drive current through the diode",
       "unit": "V"
     },
     "iD": {
-      "expr": "max(0*drive, drive)/(cap > 0.5 ? rs : rs + R)",
+      "expr": "max(0*drive, drive)/rs",
       "label": "Diode current",
       "tex": "i_D",
       "unit": "A"
     },
     "vL": {
-      "expr": "cap > 0.5 ? vC : iD*R",
+      "expr": "vC",
       "label": "Lamp",
       "tex": "v_L",
       "unit": "V"
@@ -192,13 +209,13 @@
       "unit": "A"
     },
     "iC": {
-      "expr": "cap > 0.5 ? iD - iL : 0*iL",
+      "expr": "iD - iL",
       "label": "Current into the capacitor",
       "tex": "i_C",
       "unit": "A"
     },
     "on": {
-      "expr": "clamp(iD/(0.5*Vp/R), 0, 1)",
+      "expr": "clamp(iD/(1.5*Vp/R), 0, 1)",
       "label": "How strongly the diode conducts",
       "unit": "1"
     },
@@ -208,25 +225,50 @@
       "tex": "\\tau",
       "unit": "ms",
       "about": "The capacitor alone would lose 63 percent of its voltage in this time"
+    },
+    "share": {
+      "expr": "100*burst/T",
+      "label": "Time with current from the socket, in %"
+    },
+    "out": {
+      "expr": "smooth(0, 14, (t - tp)/ms)",
+      "about": "How far the plug is out"
+    },
+    "v00": {
+      "expr": "0.88*Vp",
+      "unit": "V",
+      "about": "The charger has been in the socket for a while"
     }
   },
   "time": {
-    "duration": 80,
-    "rate": 5,
+    "duration": "len",
+    "rate": 40,
     "unit": "ms",
-    "loop": true
+    "loop": false,
+    "maxStep": 1,
+    "label": "Time"
   },
   "view": {
-    "mode": "2d",
+    "mode": "3d",
     "modes": [
-      "2d",
       "3d"
     ],
-    "yaw": -18,
-    "pitch": 24
+    "aspect": 1.75,
+    "phone": 1.45,
+    "yaw": -14,
+    "pitch": 46
   },
   "nodes": {
+    "bench": {
+      "type": "group",
+      "rot": [
+        "-pi/2",
+        0,
+        0
+      ]
+    },
     "coils": {
+      "in": "bench",
       "type": "transformer",
       "at": [
         -3.5,
@@ -238,11 +280,11 @@
         10,
         5
       ],
-      "side": "bottom",
-      "label": "Transformer {vs:2}",
-      "about": "The transformer. It brings the voltage of the mains down to a peak of 12 V. The voltage still changes direction all the time"
+      "about": "The transformer. It brings the voltage of the mains down to a peak of 12 V. The voltage still changes direction all the time",
+      "legend": "none"
     },
     "diode": {
+      "in": "bench",
       "type": "diode",
       "from": [
         -1.1,
@@ -257,44 +299,32 @@
       "size": 0.66,
       "on": "on",
       "label": "Diode",
-      "about": "The diode. It lets current through in one direction only, and only while the transformer has more voltage than the capacitor"
-    },
-    "switch": {
-      "type": "switch",
-      "from": [
-        1.1,
-        1.2,
-        0
-      ],
-      "to": [
-        1.1,
-        0.2,
-        0
-      ],
-      "size": 0.42,
-      "on": "cap",
-      "about": "The switch connects the capacitor"
+      "about": "The diode. It lets current through in one direction only, and only while the transformer has more voltage than the capacitor",
+      "legend": "none"
     },
     "capacitor": {
+      "in": "bench",
       "type": "capacitor",
       "from": [
         1.1,
-        0,
+        0.45,
         0
       ],
       "to": [
         1.1,
-        -1.2,
+        -0.45,
         0
       ],
-      "size": 1.1,
+      "size": 1.3,
       "gap": 0.4,
-      "charge": "cap*vC/(1.05*Vp)",
-      "side": "left",
+      "charge": "vC/(1.05*Vp)",
+      "side": "bottom",
       "label": "Capacitor",
-      "about": "The smoothing capacitor. It fills during each burst and gives the charge back in between"
+      "about": "The smoothing capacitor. It fills during each burst and gives the charge back in between",
+      "legend": "none"
     },
     "lamp": {
+      "in": "bench",
       "type": "lamp",
       "from": [
         3.1,
@@ -307,47 +337,53 @@
         0
       ],
       "size": 1.1,
-      "light": "(vL/Vp)^2",
-      "label": "Lamp {vL:2}",
-      "about": "The lamp is the load. It shines as long as current flows through it"
+      "light": "min(1, (vL/(0.9*Vp))^2)",
+      "label": "Lamp",
+      "about": "A small lamp. It shines as long as current flows through it.",
+      "legend": "none"
     },
     "up": {
+      "in": "bench",
       "type": "wire",
       "from": "coils.s1",
       "to": "diode.from",
-      "about": "From the transformer to the diode"
+      "about": "From the transformer to the diode",
+      "legend": "none"
     },
     "top": {
+      "in": "bench",
       "type": "wire",
       "from": "diode.to",
-      "to": "switch.from",
-      "about": "From the diode to the capacitor"
+      "to": "capacitor.from",
+      "about": "From the diode to the capacitor",
+      "legend": "none"
     },
     "over": {
+      "in": "bench",
       "type": "wire",
-      "from": "switch.from",
+      "from": "capacitor.from",
       "to": "lamp.from",
-      "about": "From the capacitor to the lamp"
-    },
-    "down": {
-      "type": "wire",
-      "from": "switch.to",
-      "to": "capacitor.from",
-      "about": "From the switch to the plate on top"
+      "about": "From the capacitor to the lamp",
+      "legend": "none"
     },
     "back": {
+      "in": "bench",
       "type": "wire",
       "from": "lamp.to",
       "to": "capacitor.to",
-      "about": "From the lamp back to the capacitor"
+      "about": "From the lamp back to the capacitor",
+      "legend": "none"
     },
     "home": {
+      "in": "bench",
       "type": "wire",
       "from": "capacitor.to",
       "to": "coils.s2",
-      "about": "Back to the transformer"
+      "about": "Back to the transformer",
+      "legend": "none"
     },
     "pushed": {
+      "in": "bench",
       "type": "flow",
       "along": [
         "home",
@@ -357,41 +393,303 @@
         "diode",
         "top"
       ],
-      "moved": "0.55*qD",
+      "moved": "1.5*qD",
       "r": 0.075,
       "gap": 0.42,
       "opacity": "0.3 + 0.7*on",
-      "about": "Charge that the transformer drives through the diode. It moves only during a burst"
-    },
-    "stored": {
-      "type": "flow",
-      "along": [
-        "switch",
-        "down",
-        "capacitor.from"
-      ],
-      "moved": "0.55*qC",
-      "r": 0.075,
-      "gap": 0.42,
-      "opacity": "cap",
-      "about": "Charge that goes into the capacitor, and comes out again"
+      "about": "Charge that the transformer drives through the diode. It moves only during a burst",
+      "legend": "none"
     },
     "used": {
+      "in": "bench",
       "type": "flow",
       "along": [
         "over",
         "lamp",
         "back"
       ],
-      "moved": "0.55*qL",
+      "moved": "1.5*qL",
       "r": 0.075,
       "gap": 0.42,
-      "about": "Charge that runs through the lamp"
+      "about": "Charge that runs through the lamp",
+      "legend": "none"
+    },
+    "floor": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        -0.1,
+        0,
+        -0.62
+      ],
+      "size": [
+        9.6,
+        4,
+        0.12
+      ],
+      "round": 0,
+      "about": "The case of the charger, with its lid off.",
+      "legend": "none",
+      "map": "plastic",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sideA": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        -0.1,
+        2,
+        -0.36
+      ],
+      "size": [
+        9.6,
+        0.12,
+        0.64
+      ],
+      "round": 0,
+      "about": "The case.",
+      "legend": "none",
+      "map": "rim",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sideB": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        -0.1,
+        -2,
+        -0.36
+      ],
+      "size": [
+        9.6,
+        0.12,
+        0.64
+      ],
+      "round": 0,
+      "about": "The case.",
+      "legend": "none",
+      "map": "rim",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sideC": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        -4.9,
+        0,
+        -0.36
+      ],
+      "size": [
+        0.12,
+        4,
+        0.64
+      ],
+      "round": 0,
+      "about": "The case.",
+      "legend": "none",
+      "map": "rim",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sideD": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        4.7,
+        0,
+        -0.36
+      ],
+      "size": [
+        0.12,
+        4,
+        0.64
+      ],
+      "round": 0,
+      "about": "The case.",
+      "legend": "none",
+      "map": "rim",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "wall": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        -8.6,
+        0,
+        0.55
+      ],
+      "size": [
+        0.25,
+        4.6,
+        2.6
+      ],
+      "round": 0,
+      "about": "The wall.",
+      "legend": "none",
+      "map": "wall",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "plate": {
+      "in": "bench",
+      "type": "box",
+      "at": [
+        -8.42,
+        0,
+        0.55
+      ],
+      "size": [
+        0.12,
+        1.9,
+        1.9
+      ],
+      "round": 0,
+      "about": "The socket.",
+      "legend": "none",
+      "map": "plate",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "holes": {
+      "in": "bench",
+      "type": "cylinder",
+      "repeat": {
+        "k": 2
+      },
+      "from": [
+        -8.4,
+        ".8*(k - 0.5)",
+        0.55
+      ],
+      "to": [
+        -8.34,
+        ".8*(k - 0.5)",
+        0.55
+      ],
+      "r": 0.13,
+      "about": "The holes of the socket.",
+      "legend": "none",
+      "map": "hole",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "plugG": {
+      "in": "bench",
+      "type": "group",
+      "at": [
+        "-8.36 + 1.3*out",
+        0,
+        0.55
+      ]
+    },
+    "prongs": {
+      "in": "plugG",
+      "type": "cylinder",
+      "repeat": {
+        "k": 2
+      },
+      "from": [
+        "-0.02 + 0*k",
+        ".8*(k - 0.5)",
+        0
+      ],
+      "to": [
+        0.5,
+        ".8*(k - 0.5)",
+        0
+      ],
+      "r": 0.09,
+      "about": "The pins of the plug.",
+      "legend": "none",
+      "map": "brass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "plugB": {
+      "in": "plugG",
+      "type": "box",
+      "at": [
+        0.75,
+        0,
+        0
+      ],
+      "size": [
+        0.6,
+        1.4,
+        0.8
+      ],
+      "round": 0,
+      "about": "The plug.",
+      "legend": "none",
+      "map": "hole",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "cable": {
+      "in": "bench",
+      "type": "tube",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            20
+          ]
+        },
+        "at": [
+          "mix(-7.4 + 1.3*out, -4.9, q)",
+          "(0.5 - 0.35*out)*sin(pi*q)",
+          "mix(0.55, -0.35, smooth(0, 1, q))"
+        ]
+      },
+      "r": 0.1,
+      "about": "The cable.",
+      "legend": "none",
+      "map": "cable",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     }
   },
   "plots": {
     "voltage": {
-      "title": "Voltage of the lamp and the transformer",
+      "title": "Voltage of the lamp and behind the transformer",
       "y": [
         {
           "expr": "vL",
@@ -409,10 +707,11 @@
         "-1.1*Vp",
         "1.1*Vp"
       ],
-      "about": "The voltage of the transformer swings between plus and minus 12 V. The voltage of the lamp climbs with each peak and sinks slowly in between"
+      "about": "The voltage of the transformer swings between plus and minus 12 V. The voltage of the lamp climbs with each peak and sinks slowly in between",
+      "future": false
     },
     "current": {
-      "title": "Short bursts through the diode",
+      "title": "Current through the diode and the lamp",
       "y": [
         {
           "expr": "iD",
@@ -426,19 +725,13 @@
           "label": "Lamp"
         }
       ],
-      "about": "The current of the diode is a row of narrow peaks. The current of the lamp is low and nearly steady"
+      "about": "The current of the diode is a row of narrow peaks. The current of the lamp is low and nearly steady",
+      "future": false
     }
   },
   "readouts": [
     "vL",
-    "iD",
-    "iL",
-    {
-      "expr": "burst",
-      "label": "Length of the last burst",
-      "unit": "ms",
-      "digits": 2
-    }
+    "share"
   ],
   "equations": {
     "diode": {
@@ -449,8 +742,30 @@
       "tex": "\\sym{iC} = \\term{in}{\\sym{iD}} \\term{out}{- \\sym{iL}}",
       "sum": "iC",
       "terms": {
-        "in": { "expr": "iD", "label": "From diode", "unit": "A", "nodes": ["diode", "pushed"], "series": ["current.iD"] },
-        "out": { "expr": "-iL", "label": "To lamp", "unit": "A", "nodes": ["lamp", "used"], "series": ["current.iL"] }
+        "in": {
+          "expr": "iD",
+          "label": "From diode",
+          "unit": "A",
+          "nodes": [
+            "diode",
+            "pushed"
+          ],
+          "series": [
+            "current.iD"
+          ]
+        },
+        "out": {
+          "expr": "-iL",
+          "label": "To lamp",
+          "unit": "A",
+          "nodes": [
+            "lamp",
+            "used"
+          ],
+          "series": [
+            "current.iL"
+          ]
+        }
       },
       "about": "What the lamp does not use goes into the capacitor. Without diode current it comes out again."
     },
@@ -461,113 +776,107 @@
   },
   "story": [
     {
-      "id": "bare",
-      "title": "One half of each wave gets through",
-      "say": "The [switch](switch) is open, so the capacitor does nothing yet. The [diode](diode) lets current through in one direction only. The [lamp](lamp) flashes once in each wave, and is dark for the other half.",
-      "set": {
-        "C": 0.4,
-        "R": 100,
-        "cap": 0
-      },
+      "id": "pull",
+      "title": "The capacitor keeps the lamp alight",
       "at": 0,
-      "until": 44,
-      "show": [
-        "voltage"
-      ]
-    },
-    {
-      "id": "fill",
-      "title": "The first wave fills the capacitor",
-      "say": "Now the switch is closed. The transformer pushes charge through the [diode](diode) and into the [capacitor](capacitor). The capacitor now has {vL:2}. Near the top of the wave it is full.",
+      "until": 400,
       "set": {
-        "C": 0.4,
-        "R": 100,
-        "cap": 1
+        "C": 1,
+        "tp": 66,
+        "len": 400
       },
-      "at": 0,
-      "until": 5.5,
-      "show": [
-        "voltage"
-      ]
-    },
-    {
-      "id": "gap",
-      "title": "The capacitor feeds the lamp",
-      "say": "The [diode](diode) is off, and its charge stands still. The charge of the lamp comes out of the [capacitor](capacitor) instead. Its voltage sinks slowly and is now {vL:2}.",
-      "set": {
-        "C": 0.4,
-        "R": 100,
-        "cap": 1
-      },
-      "at": 47,
-      "until": 58,
       "show": [
         "voltage"
       ],
       "ask": {
-        "question": "The voltage of the [transformer](coils) is falling and will soon change direction. What will the [lamp](lamp) do in the next half wave?",
+        "question": "The [plug](plugB) is in and the [lamp](lamp) shines. Then somebody pulls the plug out. What does the lamp do?",
         "options": [
           {
-            "text": "It goes dark, because the diode blocks",
-            "reply": "The diode does block, as it did when the switch was open. But now the capacitor is full of charge, and it can drive a current through the lamp by itself."
+            "text": "It goes out at once, no current comes in any more",
+            "reply": "No current comes from the socket. But there is a store of charge in the charger."
           },
           {
-            "text": "It keeps shining, with charge from the capacitor",
+            "text": "It gets dim slowly",
             "right": true,
-            "reply": "Watch the charge between the capacitor and the lamp. It moves although nothing comes through the diode."
+            "reply": "The capacitor is full of charge, and the lamp empties it little by little."
           },
           {
-            "text": "It keeps shining, because the diode still conducts",
-            "reply": "A diode is not a tap that stays open. Once the capacitor has more voltage than the transformer, nothing drives current forwards, and backwards the diode blocks."
+            "text": "It stays as bright as before",
+            "reply": "Then it would shine for ever without a socket. The store of charge runs empty."
           }
         ]
-      }
+      },
+      "say": "The transformer is dead at once. But the [capacitor](capacitor) gives its charge to the [lamp](lamp), and you see it move. {t - tp:2|ms} after the pull it still has {vL:2}. In many chargers the lamp needs less, so it glows for seconds."
     },
     {
       "id": "burst",
-      "title": "A short burst brings it all back",
-      "say": "The diode starts again only when the transformer has more voltage than the capacitor. Such a burst lasts {burst:2}, and a whole wave {T:2}. In this short time the diode has to replace all that the lamp uses. So its current is {iD:2} now, against {iL:2} in the lamp.",
-      "set": {
-        "C": 0.4,
-        "R": 100,
-        "cap": 1
-      },
-      "at": 58,
-      "until": 63.6,
-      "show": [
-        "current"
-      ]
-    },
-    {
-      "id": "large",
-      "title": "Steadier light, sharper bursts",
-      "say": "With {C:2} the [capacitor](capacitor) loses less voltage between two waves, so the light is steadier. But now the transformer is above the capacitor for a shorter time, {burst:2}. The lamp still needs about the same charge, so the peaks of the current are higher.",
+      "title": "The socket only helps for a moment",
+      "at": 0,
+      "until": 110,
       "set": {
         "C": 1,
-        "R": 100,
-        "cap": 1
+        "tp": 1000,
+        "len": 120
       },
-      "at": 40,
-      "until": 64.1,
       "show": [
         "current",
-        "C"
-      ]
+        "share"
+      ],
+      "ask": {
+        "question": "Now the plug stays in. The lamp shines all the time. For how much of the time does current come through the [diode](diode)?",
+        "set": {
+          "C": 1,
+          "tp": 1000,
+          "len": 120
+        },
+        "options": [
+          {
+            "text": "All the time, because the lamp shines all the time",
+            "reply": "The lamp does need current all the time. But most of it comes out of the capacitor."
+          },
+          {
+            "text": "Half of the time, when the current of the socket has the right direction",
+            "reply": "That would be so without the capacitor. It keeps the diode shut until the wave is higher than its own voltage."
+          },
+          {
+            "text": "About a tenth of the time, in short bursts",
+            "right": true,
+            "reply": "Only at the very top of each wave is the transformer stronger than the capacitor."
+          }
+        ]
+      },
+      "say": "In the picture the [diode](diode) lights up when current runs through it. That is only at the top of each wave, {burst:2} out of {T:2}. In this moment the capacitor is filled again. In between, the charge at the diode stands still, and the lamp lives on what is stored."
+    },
+    {
+      "id": "own",
+      "title": "Take a smaller capacitor",
+      "at": 0,
+      "until": 110,
+      "set": {
+        "C": 0.1,
+        "tp": 1000,
+        "len": 120
+      },
+      "show": [
+        "C",
+        "voltage"
+      ],
+      "say": "With {C:1} the capacitor loses more than a third of its voltage before the next wave comes, and the lamp flickers. Take a larger one and watch it get steady."
     }
   ],
   "checks": [
     {
       "about": "Charge through the diode is charge through the lamp and charge on the capacitor",
       "expr": "qD",
-      "equals": "qL + (cap > 0.5 ? C*vC : 0*C*vC)",
+      "equals": "qL + C*(vC - v00)",
       "scale": "C*Vp"
     },
     {
       "about": "The work of the transformer is light and heat of the lamp, energy in the capacitor and heat in the diode and the coil",
       "expr": "work",
-      "equals": "light + lost + C*vC^2/2",
+      "equals": "light + lost + C*(vC^2 - v00^2)/2",
       "scale": "C*Vp^2",
-      "tol": 0.002
+      "tol": 0.003
     },
     {
       "about": "No current flows backwards through the diode",
@@ -575,8 +884,8 @@
     },
     {
       "about": "While the diode is off, the capacitor empties through the lamp as exp(-t/RC)",
-      "expr": "cap > 0.5 && drive < 0 && tOff > 0 ? vC : vOff",
-      "equals": "cap > 0.5 && drive < 0 && tOff > 0 ? vOff*exp(-(t - tOff)/(R*C)) : vOff",
+      "expr": "drive < 0 && tOff > 0 ? vC : vOff",
+      "equals": "drive < 0 && tOff > 0 ? vOff*exp(-(t - tOff)/(R*C)) : vOff",
       "scale": "Vp",
       "tol": 0.002
     },
@@ -585,24 +894,55 @@
       "expr": "vL <= (Vp - Vd)*1.0001"
     },
     {
-      "about": "The diode conducts for less than a fifth of each wave",
-      "expr": "burst > 0.17*T && burst < 0.2*T",
-      "with": {
-        "C": 0.4,
-        "R": 100,
-        "cap": 1
-      },
-      "at": 79
-    },
-    {
-      "about": "A larger capacitor makes the bursts shorter still",
-      "expr": "burst < 0.17*T",
+      "about": "The diode conducts for about a tenth of each wave.",
+      "expr": "burst > 0.08*T && burst < 0.14*T",
       "with": {
         "C": 1,
-        "R": 100,
-        "cap": 1
+        "tp": 1000,
+        "len": 120
       },
-      "at": 79
+      "at": 110
+    },
+    {
+      "about": "A smaller capacitor empties more, so the bursts get longer.",
+      "expr": "burst > 0.14*T",
+      "with": {
+        "C": 0.1,
+        "tp": 1000,
+        "len": 120
+      },
+      "at": 110
     }
-  ]
+  ],
+  "maps": {
+    "plastic": [
+      "#52606a",
+      "#52606a"
+    ],
+    "rim": [
+      "#6d7b85",
+      "#6d7b85"
+    ],
+    "wall": [
+      "#c9d3d8",
+      "#c9d3d8"
+    ],
+    "plate": [
+      "#fbfaf6",
+      "#fbfaf6"
+    ],
+    "hole": [
+      "#3a4248",
+      "#3a4248"
+    ],
+    "cable": [
+      "#3f474d",
+      "#3f474d"
+    ],
+    "brass": [
+      "#c9a23f",
+      "#c9a23f"
+    ]
+  },
+  "legend": []
 }

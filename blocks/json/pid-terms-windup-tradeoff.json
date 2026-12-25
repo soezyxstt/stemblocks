@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "pid-terms-windup-tradeoff",
-  "title": "A controller that adds up the gap can flood the tank",
-  "about": "A controller fills a tank to 60 cm while water runs out below. Its P part looks at the gap now. Its I part adds up the gap over time, also while the valve is already fully open, and then the tank overflows.",
+  "title": "Can a controller flood the tank it should only fill?",
+  "about": "A controller fills a tank to 60 cm while water runs out below. Its P part looks at the gap now. Its I part adds up the gap over time, also while the valve is already fully open.",
   "topics": ["control", "PID", "feedback", "integral windup"],
 
   "params": {

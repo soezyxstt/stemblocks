@@ -2,41 +2,124 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "sorting-work",
-  "title": "One short stick at the wrong end, and one method crawls",
-  "about": "Two ways to sort the same row of sticks, on the same clock: one step for each look at two neighbours, one for each swap. Bubble sort walks from the left again and again and swaps neighbours that stand wrong. Insertion sort takes the next stick and carries it back until it fits. Both swap neighbours only, so both need exactly the same swaps. They differ in how often they look.",
-  "topics": [ "informatics", "sorting", "algorithms" ],
-  "time": { "duration": "max(bubble_steps(), insertion_steps()) + 2", "rate": 4, "unit": "1", "label": "Steps" },
-  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.15, "phone": 1 },
+  "title": "Two helpers sort a line of children. Who is done first?",
+  "about": "Children stand in a line for a photo, and the line must go from short to tall. Two helpers sort the same line in two ways, on the same clock. Each look at two neighbours takes one step, and each swap takes one step. Both helpers only ever swap neighbours.",
+  "topics": [
+    "informatics",
+    "sorting",
+    "algorithms"
+  ],
+  "time": {
+    "duration": "max(bubble_steps(), insertion_steps()) + 2",
+    "rate": 4,
+    "unit": "1",
+    "label": "Steps"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 0.98,
+    "phone": 0.88
+  },
   "params": {
     "order": {
       "value": 0,
-      "label": "Row at the start",
+      "label": "Line at the start",
       "options": [
-        { "value": 0, "label": "Shortest at the end" },
-        { "value": 1, "label": "Upside down" },
-        { "value": 2, "label": "Mixed" },
-        { "value": 3, "label": "Longest at the start" }
+        {
+          "value": 0,
+          "label": "Shortest child at the tall end"
+        },
+        {
+          "value": 1,
+          "label": "All the wrong way round"
+        },
+        {
+          "value": 2,
+          "label": "Mixed"
+        },
+        {
+          "value": 3,
+          "label": "Tallest child at the short end"
+        }
       ]
     },
-    "n": { "value": 8, "min": 4, "max": 10, "step": 1, "label": "Number of sticks", "tex": "n" }
+    "n": {
+      "value": 8,
+      "min": 4,
+      "max": 10,
+      "step": 1,
+      "label": "Number of children",
+      "tex": "n"
+    }
   },
   "lists": {
     "start": {
       "count": 10,
       "expr": "i >= n ? i + 1 : order < 0.5 ? (i == n - 1 ? 1 : i + 2) : order < 1.5 ? n - i : order < 2.5 ? 1 + sum(j, 0, n - 1, rand(j, 7) < rand(i, 7) ? 1 : 0) : (i == 0 ? n : i)",
-      "about": "The row before sorting."
+      "about": "The line before sorting. 1 is the shortest child."
+    },
+    "looks": {
+      "count": 10,
+      "expr": "i < 1 || i >= n ? 0 : min(i, 1 + sum(j, 0, i - 1, start[j] > start[i] ? 1 : 0))",
+      "about": "How many looks the second helper needs to bring home the child that stood at place i"
     }
   },
   "vars": {
-    "sB": { "expr": "min(t, bubble_steps())", "label": "Steps of bubble sort" },
-    "sI": { "expr": "min(t, insertion_steps())", "label": "Steps of insertion sort" },
-    "swapsB": { "expr": "floor(sB) - bubble_comparisons(sB)", "label": "Swaps of bubble sort" },
-    "swapsI": { "expr": "floor(sI) - insertion_comparisons(sI)", "label": "Swaps of insertion sort" },
-    "looksB": { "expr": "bubble_comparisons(sB)", "label": "Looks of bubble sort" },
-    "looksI": { "expr": "insertion_comparisons(sI)", "label": "Looks of insertion sort" },
-    "allB": { "expr": "bubble_steps()", "label": "Bubble sort, all steps" },
-    "allI": { "expr": "insertion_steps()", "label": "Insertion sort, all steps" },
-    "wrong": { "expr": "sum(i, 0, n - 1, sum(j, 0, n - 1, j > i && start[j] < start[i] ? 1 : 0))", "label": "Pairs that stand the wrong way round" }
+    "sB": {
+      "expr": "min(t, bubble_steps())",
+      "label": "Steps of bubble sort"
+    },
+    "sI": {
+      "expr": "min(t, insertion_steps())",
+      "label": "Steps of insertion sort"
+    },
+    "swapsB": {
+      "expr": "floor(sB) - bubble_comparisons(sB)",
+      "label": "Swaps of bubble sort"
+    },
+    "swapsI": {
+      "expr": "floor(sI) - insertion_comparisons(sI)",
+      "label": "Swaps of insertion sort"
+    },
+    "looksB": {
+      "expr": "bubble_comparisons(sB)",
+      "label": "Looks of bubble sort"
+    },
+    "looksI": {
+      "expr": "insertion_comparisons(sI)",
+      "label": "Looks of insertion sort"
+    },
+    "allB": {
+      "expr": "bubble_steps()",
+      "label": "Bubble sort, all steps"
+    },
+    "allI": {
+      "expr": "insertion_steps()",
+      "label": "Insertion sort, all steps"
+    },
+    "wrong": {
+      "expr": "sum(i, 0, n - 1, sum(j, 0, n - 1, j > i && start[j] < start[i] ? 1 : 0))",
+      "label": "Pairs that stand the wrong way round"
+    },
+    "nowB": {
+      "expr": "placeB(max(0, bubble_comparisons(floor(sB)) - 1))"
+    },
+    "nextB": {
+      "expr": "placeB(max(0, bubble_comparisons(min(floor(sB) + 1, bubble_steps())) - 1))"
+    },
+    "nowI": {
+      "expr": "placeI(max(0, insertion_comparisons(floor(sI)) - 1))"
+    },
+    "nextI": {
+      "expr": "placeI(max(0, insertion_comparisons(min(floor(sI) + 1, insertion_steps())) - 1))"
+    },
+    "swapsB_all": {
+      "expr": "bubble_steps() - bubble_comparisons(bubble_steps())",
+      "label": "Swaps in all"
+    }
   },
   "nodes": {
     "bubble": {
@@ -44,52 +127,118 @@
       "run": "bubble",
       "step": "floor(sB)",
       "count": "n",
-      "at": [ 0, 1.4 ],
-      "values": [ "start[0]", "start[1]", "start[2]", "start[3]", "start[4]", "start[5]", "start[6]", "start[7]", "start[8]", "start[9]" ]
+      "at": [
+        0,
+        1.5
+      ],
+      "values": [
+        "start[0]",
+        "start[1]",
+        "start[2]",
+        "start[3]",
+        "start[4]",
+        "start[5]",
+        "start[6]",
+        "start[7]",
+        "start[8]",
+        "start[9]"
+      ]
     },
-    "sticksB": {
-      "type": "box",
-      "repeat": { "v": "n" },
+    "helperB": {
+      "type": "person",
+      "at": [
+        "1.25*(mix(nowB, nextB, ease(min(1, 2*fract(sB)))) + 0.5 - (n - 1)/2)",
+        2.12,
+        -0.8
+      ],
+      "height": 4,
+      "legend": "none",
+      "tone": "velocity",
+      "about": "The first helper. She walks from the left again and again, and swaps two neighbours when they stand wrong."
+    },
+    "childB": {
+      "type": "person",
+      "repeat": {
+        "v": "n"
+      },
       "let": {
         "a": "sum(k, 0, n - 1, bubble_value(k, floor(sB)) == v + 1 ? k : 0)",
         "b": "sum(k, 0, n - 1, bubble_value(k, floor(sB) + 1) == v + 1 ? k : 0)",
-        "f": "fract(sB)",
-        "h": "0.24*(v + 1)"
+        "f": "fract(sB)"
       },
-      "at": [ "1.25*(mix(a, b, f*f*(3 - 2*f)) - (n - 1)/2)", "1.4 + 0.6 + h/2", "a > b ? 0.2 : 0" ],
-      "size": [ 0.95, "h", 0.3 ],
-      "round": 0.03,
+      "at": [
+        "1.25*(mix(a, b, ease(f)) - (n - 1)/2)",
+        2.12,
+        "a > b ? 0.4 : 0"
+      ],
+      "height": "1.35 + 0.19*v",
       "color": "v + 1",
       "map": "tall",
-      "range": [ 1, 10 ],
-      "about": "A stick. Its length is the number under it."
+      "range": [
+        1,
+        10
+      ],
+      "about": "A child. The number on the floor tells its place from short to tall."
     },
-    "nameB": { "type": "label", "at": [ "-0.625*n", 4.8, 0.4 ], "side": "right", "text": "Bubble sort" },
+    "nameB": {
+      "type": "label",
+      "at": [
+        "-0.625*n",
+        6.55,
+        0.4
+      ],
+      "side": "right",
+      "text": "First helper"
+    },
     "looksB": {
       "type": "box",
-      "at": [ "-0.625*n + 0.045*bubble_comparisons(sB)", 0.5499999999999999, 0 ],
-      "size": [ "max(0.01, 0.09*bubble_comparisons(sB))", 0.26, 0.1 ],
+      "at": [
+        "-0.625*n + 0.045*bubble_comparisons(sB)",
+        0.65,
+        0
+      ],
+      "size": [
+        "max(0.01, 0.09*bubble_comparisons(sB))",
+        0.26,
+        0.1
+      ],
       "round": 0.01,
       "tone": "muted",
       "about": "One step for each look at two neighbours."
     },
     "movesB": {
       "type": "box",
-      "at": [ "-0.625*n + 0.09*bubble_comparisons(sB) + 0.045*swapsB", 0.5499999999999999, 0 ],
-      "size": [ "max(0.01, 0.09*swapsB)", 0.26, 0.1 ],
+      "at": [
+        "-0.625*n + 0.09*bubble_comparisons(sB) + 0.045*swapsB",
+        0.65,
+        0
+      ],
+      "size": [
+        "max(0.01, 0.09*swapsB)",
+        0.26,
+        0.1
+      ],
       "round": 0.01,
       "tone": "cold",
       "about": "One step for each swap."
     },
     "tallyB": {
       "type": "label",
-      "at": [ "-0.625*n + 0.12 + 0.09*floor(sB)", 0.5499999999999999, 0.3 ],
+      "at": [
+        "-0.625*n + 0.12 + 0.09*floor(sB)",
+        0.65,
+        0.3
+      ],
       "side": "right",
       "text": "Looks {looksB:1}, swaps {swapsB:1}"
     },
     "doneB": {
       "type": "label",
-      "at": [ "0.625*n", 4.8, 0.4 ],
+      "at": [
+        "0.625*n",
+        6.55,
+        0.4
+      ],
       "side": "left",
       "text": "Done after {sB:1} steps",
       "tone": "ok",
@@ -100,119 +249,331 @@
       "run": "insertion",
       "step": "floor(sI)",
       "count": "n",
-      "at": [ 0, -4.3 ],
-      "values": [ "start[0]", "start[1]", "start[2]", "start[3]", "start[4]", "start[5]", "start[6]", "start[7]", "start[8]", "start[9]" ]
+      "at": [
+        0,
+        -5.5
+      ],
+      "values": [
+        "start[0]",
+        "start[1]",
+        "start[2]",
+        "start[3]",
+        "start[4]",
+        "start[5]",
+        "start[6]",
+        "start[7]",
+        "start[8]",
+        "start[9]"
+      ]
     },
-    "sticksI": {
-      "type": "box",
-      "repeat": { "v": "n" },
+    "helperI": {
+      "type": "person",
+      "at": [
+        "1.25*(mix(nowI, nextI, ease(min(1, 2*fract(sI)))) + 0.5 - (n - 1)/2)",
+        -4.88,
+        -0.8
+      ],
+      "height": 4,
+      "legend": "none",
+      "tone": "reaction",
+      "about": "The second helper. He takes the next child and brings it back, until it fits."
+    },
+    "childI": {
+      "type": "person",
+      "repeat": {
+        "v": "n"
+      },
       "let": {
         "a": "sum(k, 0, n - 1, insertion_value(k, floor(sI)) == v + 1 ? k : 0)",
         "b": "sum(k, 0, n - 1, insertion_value(k, floor(sI) + 1) == v + 1 ? k : 0)",
-        "f": "fract(sI)",
-        "h": "0.24*(v + 1)"
+        "f": "fract(sI)"
       },
-      "at": [ "1.25*(mix(a, b, f*f*(3 - 2*f)) - (n - 1)/2)", "-4.3 + 0.6 + h/2", "a > b ? 0.2 : 0" ],
-      "size": [ 0.95, "h", 0.3 ],
-      "round": 0.03,
+      "at": [
+        "1.25*(mix(a, b, ease(f)) - (n - 1)/2)",
+        -4.88,
+        "a > b ? 0.4 : 0"
+      ],
+      "height": "1.35 + 0.19*v",
       "color": "v + 1",
       "map": "tall",
-      "range": [ 1, 10 ],
-      "about": "A stick. Its length is the number under it."
+      "range": [
+        1,
+        10
+      ],
+      "about": "A child. The number on the floor tells its place from short to tall."
     },
-    "nameI": { "type": "label", "at": [ "-0.625*n", -0.8999999999999999, 0.4 ], "side": "right", "text": "Insertion sort" },
+    "nameI": {
+      "type": "label",
+      "at": [
+        "-0.625*n",
+        -0.4500000000000002,
+        0.4
+      ],
+      "side": "right",
+      "text": "Second helper"
+    },
     "looksI": {
       "type": "box",
-      "at": [ "-0.625*n + 0.045*insertion_comparisons(sI)", -5.1499999999999995, 0 ],
-      "size": [ "max(0.01, 0.09*insertion_comparisons(sI))", 0.26, 0.1 ],
+      "at": [
+        "-0.625*n + 0.045*insertion_comparisons(sI)",
+        -6.35,
+        0
+      ],
+      "size": [
+        "max(0.01, 0.09*insertion_comparisons(sI))",
+        0.26,
+        0.1
+      ],
       "round": 0.01,
       "tone": "muted",
       "about": "One step for each look at two neighbours."
     },
     "movesI": {
       "type": "box",
-      "at": [ "-0.625*n + 0.09*insertion_comparisons(sI) + 0.045*swapsI", -5.1499999999999995, 0 ],
-      "size": [ "max(0.01, 0.09*swapsI)", 0.26, 0.1 ],
+      "at": [
+        "-0.625*n + 0.09*insertion_comparisons(sI) + 0.045*swapsI",
+        -6.35,
+        0
+      ],
+      "size": [
+        "max(0.01, 0.09*swapsI)",
+        0.26,
+        0.1
+      ],
       "round": 0.01,
       "tone": "cold",
       "about": "One step for each swap."
     },
     "tallyI": {
       "type": "label",
-      "at": [ "-0.625*n + 0.12 + 0.09*floor(sI)", -5.1499999999999995, 0.3 ],
+      "at": [
+        "-0.625*n + 0.12 + 0.09*floor(sI)",
+        -6.35,
+        0.3
+      ],
       "side": "right",
       "text": "Looks {looksI:1}, swaps {swapsI:1}"
     },
     "doneI": {
       "type": "label",
-      "at": [ "0.625*n", -0.8999999999999999, 0.4 ],
+      "at": [
+        "0.625*n",
+        -0.4500000000000002,
+        0.4
+      ],
       "side": "left",
       "text": "Done after {sI:1} steps",
       "tone": "ok",
       "show": "t >= insertion_steps()"
     }
   },
-  "maps": { "tall": [ "#f0c27a", "#c8553d", "#5b2a4a" ] },
+  "maps": {
+    "tall": [
+      "#f0c27a",
+      "#c8553d",
+      "#96507a"
+    ]
+  },
   "plots": {
     "work": {
-      "title": "Steps until the row is sorted",
-      "over": { "n": [ 4, 10 ] },
+      "title": "Steps until the line is right",
+      "over": {
+        "n": [
+          4,
+          10
+        ]
+      },
       "now": "n",
-      "xLabel": "Number of sticks",
+      "xLabel": "Number of children",
       "y": [
-        { "expr": "bubble_steps()", "label": "Bubble", "tone": "velocity" },
-        { "expr": "insertion_steps()", "label": "Insertion", "tone": "reaction" }
+        {
+          "expr": "bubble_steps()",
+          "label": "First helper",
+          "tone": "velocity"
+        },
+        {
+          "expr": "insertion_steps()",
+          "label": "Second helper",
+          "tone": "reaction"
+        }
+      ],
+      "range": [
+        0,
+        70
       ]
     }
   },
-  "readouts": [ "wrong", "allB", "allI" ],
+  "readouts": [],
   "story": [
     {
       "id": "one",
-      "title": "One stick stands wrong",
+      "title": "The way back costs the time",
       "at": 0,
       "until": 37,
-      "set": { "n": 8, "order": 0 },
+      "set": {
+        "n": 8,
+        "order": 0
+      },
       "show": [],
-      "say": "Only the shortest stick is out of place. Insertion sort meets it, carries it home and is done after {allI:1} steps. Bubble sort moves it one place, walks back to the start, and looks at everything again: {allB:1} steps."
+      "ask": {
+        "question": "Only the shortest child stands wrong, at the tall end. The [first helper](helperB) walks from the left again and again, and swaps neighbours who stand wrong. The [second helper](helperI) brings each next child back until it fits. Who is done first?",
+        "options": [
+          {
+            "text": "The first helper",
+            "reply": "She meets the short child only at the end of her walk. Then she swaps it one place and must start again from the left."
+          },
+          {
+            "text": "The second helper",
+            "right": true,
+            "reply": "When he comes to the short child, he stays with it all the way home."
+          },
+          {
+            "text": "Both at the same time",
+            "reply": "Both need the same {swapsB_all:1} swaps, that is true. But one of them looks at many more pairs."
+          }
+        ]
+      },
+      "say": "The short child needs {swapsB_all:1} swaps in both lines. The second helper does them in one go and is done after {allI:1} steps. The first helper gets one swap from each walk, so she needs {allB:1}. Her way is called bubble sort, his is insertion sort."
     },
     {
       "id": "flip",
-      "title": "The whole row upside down",
+      "title": "A dead heat",
       "at": 0,
-      "until": 58,
-      "set": { "n": 8, "order": 1 },
+      "until": 57,
+      "set": {
+        "n": 8,
+        "order": 1
+      },
+      "show": [],
       "ask": {
-        "question": "Now the row is completely upside down, the worst there is. Insertion sort won clearly before. What happens now?",
+        "question": "Now the whole line stands the wrong way round. It is the worst line there is. Who is done first?",
         "options": [
-          { "text": "Insertion sort wins by even more", "reply": "It wins by looking less often. Here every look leads to a swap, for both." },
           {
-            "text": "Both finish at the same step",
+            "text": "The second helper, and by even more",
+            "reply": "He wins when he can stop looking early. Here he never can: every child must go all the way."
+          },
+          {
+            "text": "Both at the same step",
             "right": true,
             "reply": "Every pair stands wrong. Both must look at each pair once and swap it once."
           },
-          { "text": "Bubble sort wins", "reply": "Both swap neighbours only, so it cannot do with fewer swaps." }
+          {
+            "text": "The first helper",
+            "reply": "She cannot do with fewer swaps. Each swap of neighbours puts right only one pair."
+          }
         ]
       },
-      "show": [ "wrong" ],
-      "say": "A dead heat, {allB:1} steps each. Each of the {wrong:1} pairs stands the wrong way round, and one swap of neighbours can put right only one pair. No method that swaps neighbours gets around that."
+      "say": "Both need {allB:1} steps. There are {wrong:1} pairs who stand the wrong way round, and a swap of neighbours can put right only one of them. Nobody who swaps only neighbours gets around that."
     },
     {
       "id": "try",
-      "title": "Mix the row",
+      "title": "Mix the line",
       "at": 0,
       "until": 68,
-      "set": { "n": 10, "order": 2 },
-      "show": [ "order", "n", "work" ],
-      "say": "The blue parts are always equal, because the swaps are. Only the grey looks differ. Insertion sort looks little when the row is nearly in order. So real programs use it to finish rows that are almost sorted."
+      "set": {
+        "n": 10,
+        "order": 2
+      },
+      "show": [
+        "order",
+        "n",
+        "work"
+      ],
+      "say": "The blue parts of the bars are always equal, because both need the same swaps. Only the grey looks differ. So insertion sort is good for lines that are nearly right, and real programs use it for that. For long lines, both get slow."
     }
   ],
   "checks": [
-    { "about": "Both need one swap for each pair that stands wrong: bubble sort", "expr": "allB - bubble_comparisons(allB)", "equals": "wrong" },
-    { "about": "And insertion sort", "expr": "allI - insertion_comparisons(allI)", "equals": "wrong" },
-    { "about": "Bubble sort ends in order", "expr": "sum(k, 0, n - 1, abs(bubble_value(k, allB) - k - 1))", "equals": 0 },
-    { "about": "Insertion sort ends in order", "expr": "sum(k, 0, n - 1, abs(insertion_value(k, allI) - k - 1))", "equals": 0 },
-    { "about": "Upside down, each pair is looked at and swapped once", "expr": "allB", "equals": "n*(n - 1)", "with": { "order": 1 } },
-    { "about": "Insertion sort never needs more steps", "expr": "allI <= allB", "equals": 1 }
-  ]
+    {
+      "about": "Both need one swap for each pair that stands wrong: bubble sort",
+      "expr": "allB - bubble_comparisons(allB)",
+      "equals": "wrong"
+    },
+    {
+      "about": "And insertion sort",
+      "expr": "allI - insertion_comparisons(allI)",
+      "equals": "wrong"
+    },
+    {
+      "about": "Bubble sort ends in order",
+      "expr": "sum(k, 0, n - 1, abs(bubble_value(k, allB) - k - 1))",
+      "equals": 0
+    },
+    {
+      "about": "Insertion sort ends in order",
+      "expr": "sum(k, 0, n - 1, abs(insertion_value(k, allI) - k - 1))",
+      "equals": 0
+    },
+    {
+      "about": "Upside down, each pair is looked at and swapped once",
+      "expr": "allB",
+      "equals": "n*(n - 1)",
+      "with": {
+        "order": 1
+      }
+    },
+    {
+      "about": "Insertion sort never needs more steps",
+      "expr": "allI <= allB",
+      "equals": 1
+    },
+    {
+      "about": "The second helper looks exactly as often as insertion sort does.",
+      "expr": "before(n)",
+      "equals": "insertion_comparisons(allI)"
+    },
+    {
+      "about": "The first helper stands behind the pair she swaps.",
+      "expr": "swapsB < 1 || t >= allB || bubble_comparisons(floor(sB)) != bubble_comparisons(max(0, floor(sB) - 1)) ? 1 : abs(bubble_value(nowB, floor(sB)) - bubble_value(nowB, floor(sB) - 1)) > 0",
+      "equals": 1
+    },
+    {
+      "about": "So does the second helper.",
+      "expr": "swapsI < 1 || t >= allI || insertion_comparisons(floor(sI)) != insertion_comparisons(max(0, floor(sI) - 1)) ? 1 : abs(insertion_value(nowI, floor(sI)) - insertion_value(nowI, floor(sI) - 1)) > 0",
+      "equals": 1
+    }
+  ],
+  "fns": {
+    "pass": {
+      "args": [
+        "c"
+      ],
+      "expr": "sum(k, 1, n - 1, c >= k*(n - 1) - k*(k - 1)/2 ? 1 : 0)",
+      "about": "How often the first helper has walked back before look number c, counted from 0"
+    },
+    "placeB": {
+      "args": [
+        "c"
+      ],
+      "expr": "c - pass(c)*(n - 1) + pass(c)*(pass(c) - 1)/2",
+      "about": "The left one of the two children the first helper looks at"
+    },
+    "before": {
+      "args": [
+        "q"
+      ],
+      "expr": "sum(j, 0, n - 1, j < q ? looks[j] : 0)",
+      "about": "Looks of the second helper before he takes the child at place q"
+    },
+    "turn": {
+      "args": [
+        "c"
+      ],
+      "expr": "sum(q, 1, n - 1, c >= before(q) ? 1 : 0)",
+      "about": "Which child the second helper is bringing home"
+    },
+    "placeI": {
+      "args": [
+        "c"
+      ],
+      "expr": "turn(c) - 1 - (c - before(turn(c)))",
+      "about": "The left one of the two children the second helper looks at"
+    },
+    "ease": {
+      "args": [
+        "f"
+      ],
+      "expr": "f*f*(3 - 2*f)",
+      "about": "A soft start and stop"
+    }
+  }
 }

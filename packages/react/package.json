@@ -6,6 +6,9 @@
   "type": "module",
   "sideEffects": ["*.css"],
   "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/react" },
+  "homepage": "https://github.com/soezyxstt/stemblocks/tree/main/packages/react#readme",
+  "keywords": ["stem", "physics", "simulation", "react", "react-component", "webgl", "education", "engineering", "interactive"],
+  "bugs": "https://github.com/soezyxstt/stemblocks/issues",
   "exports": { ".": "./src/index.tsx", "./styles.css": "./src/styles.css" },
   "publishConfig": {
     "access": "public",

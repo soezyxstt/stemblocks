@@ -166,7 +166,7 @@
       "label": "Remaining height drop"
     },
     "yBase": {
-      "expr": "4.3"
+      "expr": "4.75"
     },
     "hCell": {
       "expr": "1.25*(E/(1.104*V1))"
@@ -314,14 +314,14 @@
       "type": "label",
       "at": [-2.25, "yZn + 0.24", 0.1],
       "side": "top",
-      "text": "Zinc (higher)",
+      "text": "Zinc ledge",
       "tone": "ink"
     },
     "cuShelfLbl": {
       "type": "label",
-      "at": [2.25, "yBase - 0.34", 0.1],
+      "at": [2.4, "yCu - 0.2", 0.1],
       "side": "bottom",
-      "text": "Copper (lower)",
+      "text": "Copper ledge",
       "tone": "ink"
     },
     "lens": {

@@ -8,7 +8,7 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useSt
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
-import { said, useBlock, useLive, useSnap } from "./root.tsx";
+import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Maths, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
@@ -90,10 +90,24 @@ function Control({ name, p }: { name: string; p: Param }) {
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
       {p.control !== "field" && <Slider min={p.min} max={p.max} step={step} value={value} format={text} onValueChange={(v: number) => stem.set({ [name]: v })}>
-        <SliderControl onPointerDownCapture={() => { was.current = value; }} onPointerCancel={() => stem.set({ [name]: was.current })}><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
+        <SliderControl onPointerDownCapture={() => { was.current = value; }} onPointerCancel={() => scrolled(() => stem.set({ [name]: was.current }))}><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
       </Slider>}
     </div>
   );
+}
+/**
+ * A finger that scrolls the page may start on a slider, and moves it a little before the browser takes over. That is
+ * undone. WebKit also cancels a press that it goes on to count as a tap, and what a tap has set must stay. So the page
+ * has to have scrolled.
+ */
+function scrolled(undo: () => void) {
+  const stop = () => removeEventListener("scroll", back, true);
+  const back = () => {
+    stop();
+    undo();
+  };
+  addEventListener("scroll", back, true);
+  setTimeout(stop, 400);
 }
 /** The value as a field to type in. It takes finer steps than the slider, and stays between the same ends. */
 function Field({ name, p, step: steps, digits: few, label }: { name: string; p: Param; step: number; digits: number; label: string }) {
@@ -144,13 +158,13 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
   );
 }
 function Readout({ f, digits, unit, gap, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; gap?: Quantity["gap"]; /** Without the difference from a pinned setting */ alone?: boolean }) {
-  const { stem } = useBlock();
+  const { stem, words } = useBlock();
   // Decimals follow the largest value so far, so a number that swings through zero stays still
   const top = useRef(0);
   const text = () => {
     const v = f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current);
+    return orWait(stem, words, v, told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current));
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
@@ -220,9 +234,17 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const [, again] = useState(0);
   const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plots]);
   useEffect(() => {
-    const o = new ResizeObserver(([e]) => setW(Math.max(180, Math.round(e.contentRect.width))));
+    let next = 0;
+    // The height follows the width. In the same frame that would call the observer once more, which a browser reports as an error
+    const o = new ResizeObserver(([e]) => {
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(() => setW(Math.max(180, Math.round(e.contentRect.width))));
+    });
     o.observe(box.current!);
-    return () => o.disconnect();
+    return () => {
+      cancelAnimationFrame(next);
+      o.disconnect();
+    };
   }, []);
   // The curves depend on settings, and those over a place also on the moment
   const inputs = useRef("");
@@ -382,6 +404,19 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
+  // A chart in the window keeps the block going, also where the scene has left it: the run goes on in its curves
+  useEffect(() => {
+    let on = false;
+    const tell = (now: boolean) => {
+      if (now !== on) stem.show((on = now));
+    };
+    const sight = new IntersectionObserver((all) => tell(all[all.length - 1].isIntersecting));
+    sight.observe(plotRoot.current!);
+    return () => {
+      sight.disconnect();
+      tell(false);
+    };
+  }, [stem, plotRoot]);
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;

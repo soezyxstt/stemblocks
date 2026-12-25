@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AIR, goalsOf, roomOf, shiftOf, type Room } from "../src/reach.ts";
+import { AIR, goalsOf, LEAST, lowOf, roomOf, shiftOf, type Room } from "../src/reach.ts";
 
 // A phone of 390 x 700 on the site: a bar of 56 px, a page that keeps 80 px free, and a scene of 360 px that sticks
 const phone: Room = { height: 200, window: 700, bar: 56, scene: 360, pad: 80, alone: false };
@@ -62,4 +62,13 @@ test("the style sheet keeps the same air at the lower edge", () => {
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(css, /scroll-margin-block: var\(--stem-clear, [^;]*\) 0\.5rem;/);
   assert.equal(AIR, 0.5 * 16);
+});
+
+test("while the true curve runs the scene stays, as high as the chart and the reply leave it", () => {
+  const r = { window: 700, bar: 56, rest: 56 };
+  const high = lowOf({ ...r, needs: [300, 200] });
+  assert.equal(high, 700 - 56 - 56 - 300 - 2 * AIR);
+  assert.equal(lowOf({ ...r, needs: [500, 200] }), 700 - 56 - 56 - 200 - 2 * AIR, "the chart alone, where the reply is too long");
+  assert.equal(lowOf({ ...r, needs: [500, 480] }), 0, "too little is left, so the scene goes");
+  assert.ok(lowOf({ ...r, needs: [700 - 56 - 56 - 2 * AIR - LEAST] }) === LEAST);
 });

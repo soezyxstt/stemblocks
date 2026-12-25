@@ -15,7 +15,6 @@ StemBlocks is a React library for interactive physics models. Each model is a si
 ## What it is
 
 A **block** is a model that runs in the browser. In the engine block, equations give the position and speed of the piston as the crank turns. A story can ask students to predict the motion before they see it.
-Use `stemblocks data "g, R, k_B"` for constants, `stemblocks data 100 psi in kPa` to convert, `stemblocks data copper` to find properties, and `--curve T` to use one as a function of temperature. See the [data guide](apps/site/content/docs/guides/data.mdx) for units, conditions and sources.
 
 
 - **For students.** Change the length of the connecting rod and watch the piston move.
@@ -27,8 +26,8 @@ The checker reports unknown names, inconsistent units and overlapping labels. It
 
 | | |
 | --- | --- |
-| ![A circuit on a wooden board: a battery, a switch, a resistor and a capacitor that charges](docs/rc-circuit.png) | ![A piston engine, cut open, with arrows for speed and acceleration](docs/slider-crank.png) |
-| ![The cage rotor of an induction motor, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that moves around a post](docs/gyroscope.png) |
+| ![A circuit on a wooden board: a battery, a switch, a resistor and a capacitor that charges](docs/rc-circuit.png) | ![A piston engine, cut open, with a coin that has lifted off the piston](docs/slider-crank.png) |
+| ![The cage rotor of an induction motor, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that hangs on one end of its axle and moves around a post](docs/gyroscope.png) |
 
 ## Quick start
 
@@ -75,16 +74,22 @@ You can also place the parts yourself:
 
 ```tsx
 import { StemLink, StemPlayer, StemRoot, StemStage, StemValue } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/slider-crank.json";
 
-<StemRoot doc={doc}>
-  <div data-slot="stem">
-    <StemStage />
-    <StemPlayer />
-    <p>
-      The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, at <StemValue name="v" />.
-    </p>
-  </div>
-</StemRoot>;
+export default function Page() {
+  return (
+    <StemRoot doc={doc}>
+      <div data-slot="stem">
+        <StemStage />
+        <StemPlayer />
+        <p>
+          The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, at <StemValue name="v" />.
+        </p>
+      </div>
+    </StemRoot>
+  );
+}
 ```
 
 ## A block is one JSON document
@@ -132,7 +137,10 @@ pnpm stem check my-block.json                       # names, units, physics, lay
 pnpm stem render my-block.json --beats -o out.png   # a picture of every step of the story
 pnpm stem compute my-block.json "m*v^2/2" --t 1.2   # values of the model
 pnpm stem patch my-block.json edit.json --write     # an edit, if the result passes
+pnpm stem data "g, R, k_B"                          # constants, properties of materials, units
 ```
+
+In a project of your own that has `@stemblocks/core`, write `npx stemblocks` for `pnpm stem`. The [data guide](apps/site/content/docs/guides/data.mdx) tells where the constants and properties come from.
 
 ### MCP server
 
@@ -180,29 +188,29 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
-| [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
-| [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
+| [Let go of a spinning wheel on a post. Which way does it go?](blocks/json/gyroscope.json) | dynamics, gyroscope |
+| [How do you catch a space station ahead of you?](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Does summer come when the Earth is nearest to the Sun?](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
-| [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
-| [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
+| [How many books can four drinking straws carry?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
+| [You pull only one cart. Which one swings two seconds later?](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [How do you weigh an astronaut who floats?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
 | [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [Why does a skyscraper carry a 660-tonne ball in its top?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [Why can this motor never catch up with its field?](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
-| [An engine rolls out and comes back. Where does it end?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
-| [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [Why does the robot stop short of its dock?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
+| [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
-| [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
+| [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
-| [The bottom of a rolling wheel stands still](blocks/json/rolling-without-slipping.json) | rotation, velocity |
+| [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [How does a capacitor fill up?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
-| [What does a charged shell do to a bead inside it?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
+| [Would you sit in a metal ball at 200,000 volts?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Two lamps on one battery: in which circuit is it empty first?](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
@@ -212,24 +220,24 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Where does pure lithium land?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [Twist a stick of chalk. How does it break?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Which turns further, a solid bar or a tube?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
-| [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
+| [Three coils stand still. Can they turn a magnet?](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire. What flows in it?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Keep the lighthouse at your side. Where does your ship go?](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
-| [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
-| [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
+| [How long do you see the sea from a big wheel?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
+| [When is a leaking bucket fullest?](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [What does a fan do in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
-| [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
-| [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
-| [Where is the piston after a quarter turn?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
-| [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
+| [Electrons arrive one by one. What pattern do they make?](blocks/json/double-slit.json) | modern physics, wave-particle duality |
+| [How can a needle feel atoms without touching them?](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
+| [A coin lies on a piston. Does it stay there?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
+| [The engine only turns one way. How can the car go backwards?](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
-| [Pull a sheet askew. Which arrows keep their direction?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
+| [Can you turn a photo by only sliding its rows and columns?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [How much of a sideways pull moves the cart?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
-| [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
+| [Three springs pull on a stick. Where does it come to rest?](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |
 | [Water carries a wheel round in a circle. Does the wheel turn?](blocks/json/curl.json) | vector calculus, curl |
 | [Two engines, the same fuel. Which one gets stuck?](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
@@ -245,7 +253,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [How much of a cooling solder is already solid?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [The same lye drips into water and into a buffer. What happens?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
-| [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
+| [Why does a building on clay go on sinking for years?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
 | [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
@@ -262,17 +270,17 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
 | [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
 | [A short road reaches home first. Can the search stop?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
-| [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
+| [Two helpers sort a line of children. Who is done first?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Which plan earns a workshop the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
-| [Where does the wind press least on a chimney?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
+| [Does a storm press a round roof down?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [Can an open fridge cool the kitchen?](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
-| [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
+| [Can a controller flood the tank it should only fill?](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [Can more substrate beat an inhibitor?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
-| [When does the diode of a power supply carry current?](blocks/json/rectifier.json) | electronics, rectifier |
+| [Why does a charger still glow after you unplug it?](blocks/json/rectifier.json) | electronics, rectifier |
 | [What does a pinched channel do to the current?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [Which molecule turns between charged plates, water or CO₂?](blocks/json/water-polarity.json) | chemistry, molecular polarity |
@@ -306,6 +314,7 @@ Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/iss
 - `packages/core`: the formula language, units, solver, scene, renderer, checker, agent tools and the command line. It has one small dependency, for cutting outlines into triangles.
 - `packages/react`: the React components.
 - `packages/mcp`: the MCP server.
+- `packages/data`: constants, units and properties of materials, with their sources.
 - `blocks`: the documents.
 - `apps/site`: the site.
 

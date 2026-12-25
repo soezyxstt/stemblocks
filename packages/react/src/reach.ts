@@ -38,6 +38,19 @@ export function roomOf(r: Room): { clear: number; margin: number; free: boolean;
   const clear = Math.max(free ? r.bar + AIR : above, r.pad);
   return { clear, margin: clear - r.pad, free, block: r.height > r.window - clear - AIR || (r.close && !free) ? "start" : "nearest" };
 }
+/** A scene that is lower than this tells nothing any more, in pixels */
+export const LEAST = 130;
+/**
+ * How high the scene can be above a part that needs the window, or 0 where too little is left. `needs` are heights in
+ * the order of what a reader would like: the first that leaves enough counts. `rest` are the rows below the scene.
+ */
+export function lowOf(r: { needs: readonly number[]; window: number; bar: number; rest: number }): number {
+  for (const need of r.needs) {
+    const high = Math.floor(r.window - r.bar - r.rest - need - 2 * AIR);
+    if (high >= LEAST) return high;
+  }
+  return 0;
+}
 /** How far the page goes down for a part whose top is at `top`: what the browser does with the answer above. */
 export function shiftOf(top: number, height: number, window: number, room: { clear: number; block: "start" | "nearest" }): number {
   if (room.block === "start" || top < room.clear) return top - room.clear;

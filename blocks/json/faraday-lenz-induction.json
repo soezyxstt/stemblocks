@@ -30,6 +30,11 @@
       "hidden": true,
       "about": "1 shows the currents in the wall"
     },
+    "near": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 for the close look at the copper pipe"
+    },
     "sigma": {
       "value": 59000000.0,
       "hidden": true,
@@ -91,7 +96,7 @@
       "about": "Scale of the picture, sideways"
     },
     "step": {
-      "value": 0.003,
+      "value": 0.0015,
       "hidden": true,
       "unit": "m",
       "about": "The pipe is added up in rings of this height"
@@ -138,7 +143,7 @@
     "a": {
       "expr": "bore + wall/2",
       "unit": "m",
-      "about": "Radius of the middle of the wall"
+      "about": "Radius of the middle of the wall. All currents are taken to run here. In the thickest wall this brakes a tenth too little"
     },
     "mass": {
       "expr": "rho*pi*b^2*L",
@@ -148,10 +153,10 @@
     "pole": {
       "expr": "B*pi*b^2",
       "unit": "Wb",
-      "about": "Field that comes out of one end of the magnet"
+      "about": "Field that comes out of one end of the magnet, all together"
     },
     "drag": {
-      "expr": "2*sum(k, 1, 32, dflux((k - 0.5)*step)^2)*step*sigma*wall/(2*pi*a)",
+      "expr": "2*sum(k, 1, 40, dflux((k - 0.5)*step)^2)*step*sigma*wall/(2*pi*a)",
       "unit": "N*s/m",
       "label": "Braking force for each metre a second"
     },
@@ -207,12 +212,34 @@
     }
   },
   "fns": {
+    "far": {
+      "args": [
+        "z"
+      ],
+      "expr": "sqrt((a + b)^2 + z^2)",
+      "about": "From a point of a ring to the opposite side of the edge of the magnet, z above or below"
+    },
+    "close": {
+      "args": [
+        "z"
+      ],
+      "expr": "sqrt((a - b)^2 + z^2)",
+      "about": "From a point of a ring to the nearest point of the edge of the magnet, z above or below"
+    },
+    "ring": {
+      "args": [
+        "p",
+        "q"
+      ],
+      "expr": "((p - q)^2/4 + ((p + q)/2 - sqrt(p*q))^2/2 + ((p + q)/4 + sqrt(p*q)/2 - sqrt((p + q)/2*sqrt(p*q)))^2)/((p + q)/8 + sqrt(p*q)/4 + sqrt((p + q)/2*sqrt(p*q))/2)",
+      "about": "How strongly two rings share a field (Maxwell). Three steps of the arithmetic-geometric mean stand for his elliptic integrals"
+    },
     "dflux": {
       "args": [
         "s"
       ],
-      "expr": "pole*a^2/2*((a^2 + (s - L/2)^2)^(-1.5) - (a^2 + (s + L/2)^2)^(-1.5))",
-      "about": "How much the field through a ring of the pipe changes when the magnet moves on by a metre. s is how far the ring lies above the magnet"
+      "expr": "B*pi/2*(ring(far(s - L/2), close(s - L/2)) - ring(far(s + L/2), close(s + L/2)))",
+      "about": "How much the field through a ring of the pipe changes when the magnet moves on by a metre. s is how far the ring lies above the magnet. The magnet has its full width: its field is that of a current around its side"
     },
     "cur": {
       "args": [
@@ -541,7 +568,7 @@
         "k": 2
       },
       "let": {
-        "s": "(2*k - 1)*0.0135*m1"
+        "s": "(2*k - 1)*0.009*m1"
       },
       "at": [
         "1.05 - 0.9*sx*0.0087*m1*cur(s)/top",
@@ -566,7 +593,8 @@
         0
       ],
       "side": "top",
-      "text": "Plastic pipe"
+      "text": "Plastic pipe",
+      "show": "near < 0.5"
     },
     "nameC": {
       "type": "label",
@@ -576,7 +604,19 @@
         0
       ],
       "side": "top",
-      "text": "Copper pipe"
+      "text": "Copper pipe",
+      "show": "near < 0.5"
+    },
+    "nameNear": {
+      "type": "label",
+      "at": [
+        1.67,
+        0.7,
+        0.2
+      ],
+      "side": "right",
+      "text": "Copper pipe",
+      "show": "near > 0.5"
     },
     "timeP": {
       "type": "label",
@@ -647,13 +687,20 @@
       "tol": 0.002
     },
     {
-      "about": "A very short magnet gives the known result for a small magnet in a thin pipe.",
+      "about": "A very small magnet gives the known result for a small magnet in a thin pipe.",
       "expr": "drag",
       "equals": "45/1024*mu0^2*(pole*L/mu0)^2*sigma*wall/a^4*1",
       "tol": 0.01,
       "with": {
-        "L": 0.0008
+        "L": 0.0008,
+        "b": 0.0004
       }
+    },
+    {
+      "about": "The magnet has poles as wide as itself. Its two end faces, added up piece by piece with Coulomb's law, give the same field in the wall.",
+      "expr": "dflux(0.5*L)",
+      "equals": "B*a*integral(r, 0*m1, b, r*integral(f, 0, pi, (a - r*cos(f))*((a^2 + r^2 - 2*a*r*cos(f))^(-1.5) - (a^2 + r^2 + L^2 - 2*a*r*cos(f))^(-1.5))))",
+      "tol": 0.01
     },
     {
       "about": "Once it has settled, the currents carry the whole weight.",
@@ -677,11 +724,12 @@
       "id": "drop",
       "title": "It sinks as if the pipe were full of honey",
       "at": 0,
-      "until": 5.1,
+      "until": 7.4,
       "set": {
         "w": 1.5,
         "B": 1.2,
-        "see": 0
+        "see": 0,
+        "near": 0
       },
       "show": [
         "tc"
@@ -709,8 +757,8 @@
     {
       "id": "rings",
       "title": "No current where the field is strongest",
-      "at": 1.2,
-      "until": 2.7,
+      "at": 1.85,
+      "until": 4.1,
       "view": {
         "at": "copper",
         "zoom": 1.6
@@ -718,7 +766,8 @@
       "set": {
         "w": 1.5,
         "B": 1.2,
-        "see": 1
+        "see": 1,
+        "near": 1
       },
       "show": [
         "far"
@@ -754,7 +803,8 @@
       "set": {
         "w": 4,
         "B": 1.4,
-        "see": 1
+        "see": 1,
+        "near": 0
       },
       "show": [
         "speed",
@@ -779,7 +829,7 @@
           }
         ]
       },
-      "say": "It settles at {vend/(0.01*m1/s1):2} cm a second. There the currents carry the whole weight. Make the wall thinner and it sinks faster. Trains and roller coasters brake in this way: strongly at high speed, and hardly at all when they are nearly still."
+      "say": "It settles at about {vend/(0.01*m1/s1):1} cm a second. There the currents carry the whole weight. Make the wall thinner and it sinks faster. Trains and roller coasters brake in this way: strongly at high speed, and hardly at all when they are nearly still."
     }
   ],
   "equations": {

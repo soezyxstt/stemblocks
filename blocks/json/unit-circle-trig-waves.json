@@ -2,785 +2,664 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "unit-circle-trig-waves",
-  "title": "A sine wave is a turning wheel unrolled over time",
-  "about": "A wheel turns at a steady speed. A lamp on its cabin marks its height onto a paper strip pulled past to the right, drawing a sine wave as it goes.",
+  "title": "How long do you see the sea from a big wheel?",
+  "about": "A big wheel, 60 m across, turns evenly without a stop. A block of flats stands between the wheel and the sea. From a cabin above the roof you see the sea. You get in at the bottom. One second here is one minute of the ride.",
   "topics": [
     "trigonometry",
     "unit circle",
     "sine wave",
     "circular motion"
   ],
-  "tones": {
-    "paper": {
-      "light": "#787c82",
-      "dark": "#9ca1a8"
-    },
-    "wheel": {
-      "light": "#555a60",
-      "dark": "#a6acb4"
-    }
-  },
   "params": {
-    "R": {
-      "value": 1.8,
-      "min": 0.8,
-      "max": 2.2,
-      "step": 0.1,
-      "unit": "m",
-      "label": "Wheel radius",
-      "tex": "R",
-      "about": "Radius of the wheel, which sets the peak height of the wave"
-    },
-    "omega": {
-      "value": 1.0,
-      "min": 0.5,
-      "max": 2.4,
-      "step": 0.1,
-      "unit": "rad/s",
-      "label": "Turning speed",
-      "tex": "\\omega",
-      "about": "How fast the wheel turns, in radians per second"
-    },
-    "phiDeg": {
-      "value": 0,
-      "min": 0,
-      "max": 345,
-      "step": 15,
-      "unit": "deg",
-      "label": "Starting place",
-      "tex": "\\phi",
-      "about": "Angle where the cabin starts at t = 0 (0 deg is at the right, level with the hub)"
-    },
-    "second": {
-      "value": 0,
-      "hidden": true,
-      "about": "Show a second cabin a quarter turn ahead to draw the cosine wave"
-    },
-    "showSpeed": {
-      "value": 0,
-      "hidden": true,
-      "about": "Show the vertical speed arrow on the cabin"
-    },
-    "vStrip": {
-      "value": 0.65,
-      "unit": "m/s",
-      "hidden": true,
-      "about": "Speed at which the paper strip is pulled to the right"
-    },
-    "stripLen": {
-      "value": 6.6,
-      "unit": "m",
-      "hidden": true,
-      "about": "Visible length of the paper strip"
-    },
-    "m1": {
-      "value": 1,
-      "unit": "m",
-      "hidden": true
-    },
-    "v1": {
-      "value": 1,
-      "unit": "m/s",
-      "hidden": true
-    },
-    "deg180": {
-      "value": 180,
-      "unit": "deg",
-      "hidden": true
-    },
-    "rad1": {
-      "value": 1,
-      "unit": "rad",
-      "hidden": true
-    }
-  },
-  "vars": {
-    "phi": {
-      "expr": "phiDeg/deg180*pi*rad1",
-      "unit": "rad",
-      "label": "Starting angle"
-    },
-    "theta": {
-      "expr": "phi + omega*t",
-      "unit": "rad",
-      "tex": "\\theta",
-      "label": "Wheel angle"
-    },
-    "x1": {
-      "expr": "R*cos(theta/rad1)",
+    "roof": {
+      "label": "Height of the roof",
+      "tex": "h",
+      "value": 49,
+      "min": 10,
+      "max": 61,
+      "step": 1,
       "unit": "m"
-    },
-    "y1": {
-      "expr": "R*sin(theta/rad1)",
-      "unit": "m",
-      "tex": "y_{\\sin}",
-      "label": "Cabin height"
-    },
-    "vy1": {
-      "expr": "R*(omega/rad1)*cos(theta/rad1)",
-      "unit": "m/s",
-      "tex": "v_y",
-      "label": "Vertical speed"
-    },
-    "x2": {
-      "expr": "R*cos(theta/rad1 + pi/2)",
-      "unit": "m"
-    },
-    "y2": {
-      "expr": "R*sin(theta/rad1 + pi/2)",
-      "unit": "m",
-      "tex": "y_{\\cos}",
-      "label": "Quarter-turn cabin height"
     },
     "T": {
-      "expr": "2*pi*rad1/omega",
-      "unit": "s",
+      "label": "Time of one turn",
       "tex": "T",
-      "label": "Time for one turn"
+      "value": 12,
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "unit": "min"
     },
-    "drawn": {
-      "expr": "min(stripLen, vStrip*t)",
-      "unit": "m"
+    "R": {
+      "value": 30,
+      "hidden": true,
+      "unit": "m",
+      "about": "Radius of the wheel",
+      "tex": "R"
+    },
+    "hub": {
+      "value": 34,
+      "hidden": true,
+      "unit": "m",
+      "about": "Height of the axle",
+      "tex": "h_0"
+    },
+    "s10": {
+      "value": 10,
+      "hidden": true,
+      "unit": "m",
+      "about": "Metres for one unit of the scene"
+    },
+    "lit": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 paints the cabins gold that see the sea"
+    },
+    "marks": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the mast with the marks"
+    }
+  },
+  "maps": {
+    "house": [
+      "#c9b9a6",
+      "#c9b9a6"
+    ],
+    "glass": [
+      "#54636e",
+      "#54636e"
+    ],
+    "roofc": [
+      "#8c5a48",
+      "#8c5a48"
+    ],
+    "sea": [
+      "#3f8fb8",
+      "#3f8fb8"
+    ],
+    "lawn": [
+      "#8fae74",
+      "#8fae74"
+    ],
+    "iron": [
+      "#e6e9ea",
+      "#e6e9ea"
+    ],
+    "you": [
+      "#d1382c",
+      "#d1382c"
+    ],
+    "leg": [
+      "#7d8a92",
+      "#7d8a92"
+    ],
+    "mastc": [
+      "#5d6870",
+      "#5d6870"
+    ],
+    "cabin": [
+      "#5f7f9b",
+      "#f6b526"
+    ]
+  },
+  "vars": {
+    "x": {
+      "expr": "R*sin(turn)",
+      "unit": "m",
+      "about": "Your place across"
+    },
+    "y": {
+      "expr": "hub - R*cos(turn)",
+      "unit": "m",
+      "label": "Your height"
+    },
+    "share": {
+      "expr": "acos(clamp((roof - hub)/R, -1, 1))/pi",
+      "label": "Share of the ride with the sea in view"
+    },
+    "part": {
+      "expr": "clamp((hub + R - roof)/(2*R), 0, 1)",
+      "label": "Share of the height above the roof"
+    },
+    "free": {
+      "expr": "max(hub + R - roof, 0*R)",
+      "unit": "m",
+      "about": "How much of the wheel stands above the roof"
+    },
+    "most": {
+      "expr": "2*pi*R/T",
+      "unit": "m/min",
+      "label": "Speed of climbing at the height of the axle"
+    }
+  },
+  "states": {
+    "turn": {
+      "init": 0,
+      "rate": "2*pi/T",
+      "label": "Angle from the bottom"
+    },
+    "seen": {
+      "init": 0,
+      "rate": "y > roof ? 1 : 0",
+      "unit": "min",
+      "label": "Time with the sea in view"
     }
   },
   "time": {
-    "duration": 10,
+    "duration": "T",
+    "unit": "min",
     "rate": 1,
-    "unit": "s",
     "loop": false,
     "label": "Time"
   },
   "view": {
-    "mode": "2d",
+    "mode": "3d",
     "modes": [
-      "2d"
+      "3d"
     ],
-    "aspect": 1.55,
-    "phone": 1.1
+    "aspect": 1.4,
+    "phone": 1.15,
+    "yaw": -14,
+    "pitch": 9
   },
   "nodes": {
-    "ground": {
-      "type": "line",
-      "points": [
-        [
-          -6.2,
-          -2.85,
-          -0.2
-        ],
-        [
-          6.8,
-          -2.85,
-          -0.2
-        ]
+    "lawn": {
+      "type": "box",
+      "at": [
+        0.4,
+        -0.06,
+        -0.3
       ],
-      "width": 2,
-      "tone": "wheel",
-      "legend": "none"
-    },
-    "legL": {
-      "type": "line",
-      "points": [
-        [
-          -3.6,
-          0,
-          -0.15
-        ],
-        [
-          -4.6,
-          -2.85,
-          -0.15
-        ]
+      "size": [
+        10.4,
+        0.12,
+        3.6
       ],
-      "width": 4,
-      "tone": "wheel",
+      "round": 0,
+      "about": "The park.",
       "legend": "none",
-      "about": "Support frame of the wheel"
+      "map": "lawn",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "legR": {
-      "type": "line",
-      "points": [
-        [
-          -3.6,
-          0,
-          -0.15
-        ],
-        [
-          -2.6,
-          -2.85,
-          -0.15
-        ]
+    "sea": {
+      "type": "box",
+      "at": [
+        0.4,
+        -0.07,
+        -4.6
       ],
-      "width": 4,
-      "tone": "wheel",
-      "legend": "none"
+      "size": [
+        10.4,
+        0.1,
+        5
+      ],
+      "round": 0,
+      "about": "The sea, behind the flats.",
+      "legend": "none",
+      "map": "sea",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "wheelRim": {
+    "flats": {
+      "type": "box",
+      "at": [
+        0,
+        "roof/s10/2",
+        -1.35
+      ],
+      "size": [
+        8,
+        "roof/s10",
+        0.8
+      ],
+      "round": 0,
+      "about": "A block of flats between the wheel and the sea.",
+      "legend": "none",
+      "map": "house",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "floors": {
+      "type": "box",
+      "repeat": {
+        "k": 21
+      },
+      "at": [
+        0,
+        ".3*k + .17",
+        -0.945
+      ],
+      "size": [
+        7.6,
+        0.13,
+        0.03
+      ],
+      "round": 0,
+      "show": ".3*k + .28 < roof/s10 ? 1 : 0",
+      "about": "Windows of the flats, one row for each floor of 3 m.",
+      "legend": "none",
+      "map": "glass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "edge": {
+      "type": "box",
+      "at": [
+        0,
+        "roof/s10 + .03",
+        -1.35
+      ],
+      "size": [
+        8.16,
+        0.08,
+        0.96
+      ],
+      "round": 0,
+      "about": "The roof. From above it you see the sea.",
+      "legend": "none",
+      "map": "roofc",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "legs": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 2
+      },
+      "from": [
+        "1.35*(2*k - 1)",
+        0,
+        -0.25
+      ],
+      "to": [
+        0,
+        "hub/s10",
+        -0.25
+      ],
+      "r": 0.07,
+      "about": "The stand of the wheel.",
+      "legend": "none",
+      "map": "leg",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "axle": {
+      "type": "cylinder",
+      "from": [
+        0,
+        "hub/s10",
+        -0.3
+      ],
+      "to": [
+        0,
+        "hub/s10",
+        0.2
+      ],
+      "r": 0.16,
+      "about": "The axle.",
+      "legend": "none",
+      "map": "leg",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "rim": {
       "type": "tube",
       "curve": {
         "over": {
           "u": [
             0,
-            1,
+            "2*pi",
             72
           ]
         },
         "at": [
-          "-3.6 + (R/m1)*cos(tau*u)",
-          "(R/m1)*sin(tau*u)",
+          "R/s10*sin(u)",
+          "hub/s10 - R/s10*cos(u)",
           0
         ]
       },
-      "r": 0.06,
-      "tone": "wheel",
+      "r": 0.05,
+      "about": "The rim of the wheel.",
       "legend": "none",
-      "about": "The turning wheel of radius {R:2}"
+      "map": "iron",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
     "spokes": {
       "type": "line",
       "repeat": {
-        "k": 4
-      },
-      "let": {
-        "a": "theta/rad1 + k*pi/4"
+        "i": 24
       },
       "points": [
         [
-          "-3.6 - (R/m1)*cos(a)",
-          "-(R/m1)*sin(a)",
-          -0.05
+          0,
+          "hub/s10",
+          0
         ],
         [
-          "-3.6 + (R/m1)*cos(a)",
-          "(R/m1)*sin(a)",
-          -0.05
+          "R/s10*sin(turn + i*pi/12)",
+          "hub/s10 - R/s10*cos(turn + i*pi/12)",
+          0
         ]
       ],
-      "width": 1.8,
-      "tone": "wheel",
-      "opacity": 0.45,
-      "legend": "none"
-    },
-    "hub": {
-      "type": "sphere",
-      "at": [
-        -3.6,
+      "width": 1.2,
+      "about": "The spokes.",
+      "legend": "none",
+      "map": "iron",
+      "color": 0,
+      "range": [
         0,
-        0.1
-      ],
-      "r": 0.14,
-      "material": "steel",
-      "legend": "none",
-      "about": "Centre hub of the wheel"
+        1
+      ]
     },
-    "hubLevel": {
-      "type": "line",
-      "points": [
-        [
-          -5.9,
-          0,
-          -0.25
-        ],
-        [
-          6.6,
-          0,
-          -0.25
-        ]
-      ],
-      "width": 1.5,
-      "dash": true,
-      "tone": "paper",
-      "opacity": 0.6,
-      "legend": "none",
-      "about": "Zero height line, level with the hub"
-    },
-    "paperBg": {
+    "cabins": {
       "type": "box",
-      "at": [
-        3.3,
-        0,
-        -0.3
-      ],
-      "size": [
-        6.6,
-        4.7,
-        0.04
-      ],
-      "tone": "paper",
-      "opacity": 0.1,
-      "legend": "none",
-      "about": "Paper strip pulled steadily to the right"
-    },
-    "paperTop": {
-      "type": "line",
-      "points": [
-        [
-          0,
-          2.35,
-          -0.1
-        ],
-        [
-          6.6,
-          2.35,
-          -0.1
-        ]
-      ],
-      "width": 2,
-      "tone": "paper",
-      "legend": "none"
-    },
-    "paperBot": {
-      "type": "line",
-      "points": [
-        [
-          0,
-          -2.35,
-          -0.1
-        ],
-        [
-          6.6,
-          -2.35,
-          -0.1
-        ]
-      ],
-      "width": 2,
-      "tone": "paper",
-      "legend": "none"
-    },
-    "rollerL": {
-      "type": "box",
-      "at": [
-        -0.06,
-        0,
-        -0.05
-      ],
-      "size": [
-        0.12,
-        4.9,
-        0.1
-      ],
-      "material": "steel",
-      "legend": "none",
-      "about": "Roller guiding the paper strip past the pen"
-    },
-    "rollerR": {
-      "type": "box",
-      "at": [
-        6.66,
-        0,
-        -0.05
-      ],
-      "size": [
-        0.12,
-        4.9,
-        0.1
-      ],
-      "material": "steel",
-      "legend": "none",
-      "about": "Take-up roller pulling the paper strip to the right"
-    },
-    "stripTicks": {
-      "type": "line",
       "repeat": {
-        "k": 10
+        "i": 23
       },
-      "let": {
-        "xg": "(k*0.66 + (vStrip*t/m1)) % 6.6"
-      },
-      "points": [
-        [
-          "xg",
-          -2.35,
-          -0.2
-        ],
-        [
-          "xg",
-          2.35,
-          -0.2
-        ]
-      ],
-      "width": 1,
-      "tone": "paper",
-      "opacity": 0.28,
-      "legend": "none",
-      "about": "Grid lines printed on the paper strip, moving right at constant speed"
-    },
-    "beam1": {
-      "type": "line",
-      "points": [
-        [
-          "-3.6 + x1/m1",
-          "y1/m1",
-          0.1
-        ],
-        [
-          0,
-          "y1/m1",
-          0.1
-        ]
-      ],
-      "width": 2,
-      "dash": true,
-      "tone": "accent",
-      "legend": "none",
-      "about": "Horizontal line carrying the cabin's height to the pen"
-    },
-    "cabin1": {
-      "type": "sphere",
       "at": [
-        "-3.6 + x1/m1",
-        "y1/m1",
-        0.2
+        "R/s10*sin(turn + (i + 1)*pi/12)",
+        "hub/s10 - R/s10*cos(turn + (i + 1)*pi/12) - .08",
+        0.08
       ],
-      "r": 0.22,
-      "tone": "accent",
-      "legend": "none",
-      "about": "Main cabin with lamp. Its height draws the sine wave."
-    },
-    "pen1": {
-      "type": "sphere",
-      "at": [
+      "size": [
+        0.34,
+        0.32,
+        0.3
+      ],
+      "round": 0.05,
+      "color": "lit > 0.5 && t > 0*T && hub - R*cos(turn + (i + 1)*pi/12) > roof ? 1 : 0",
+      "map": "cabin",
+      "range": [
         0,
-        "y1/m1",
-        0.22
+        1
       ],
-      "r": 0.13,
-      "tone": "accent",
-      "legend": "none",
-      "about": "Pen marking the cabin's height on the moving paper strip"
-    },
-    "sineWave": {
-      "type": "tube",
-      "curve": {
-        "over": {
-          "s": [
-            0,
-            1,
-            160
-          ]
-        },
-        "at": [
-          "s*(drawn/m1)",
-          "(R/m1)*sin(phi/rad1 + (omega/rad1)*(t - s*drawn/vStrip))",
-          0.15
-        ]
-      },
-      "r": 0.065,
-      "tone": "accent",
-      "show": "t > 0.02",
-      "legend": "none",
-      "about": "Sine wave left by the main cabin on the moving paper strip"
-    },
-    "beam2": {
-      "type": "line",
-      "points": [
-        [
-          "-3.6 + x2/m1",
-          "y2/m1",
-          0.08
-        ],
-        [
-          0,
-          "y2/m1",
-          0.08
-        ]
-      ],
-      "width": 1.8,
-      "dash": true,
-      "tone": "cold",
-      "show": "second > 0.5",
-      "legend": "none",
-      "about": "Horizontal line from the second cabin a quarter turn ahead"
-    },
-    "cabin2": {
-      "type": "sphere",
-      "at": [
-        "-3.6 + x2/m1",
-        "y2/m1",
-        0.18
-      ],
-      "r": 0.2,
-      "tone": "cold",
-      "show": "second > 0.5",
-      "legend": "none",
-      "about": "Second cabin, a quarter turn ahead. Its height draws the cosine wave."
-    },
-    "pen2": {
-      "type": "sphere",
-      "at": [
-        0,
-        "y2/m1",
-        0.2
-      ],
-      "r": 0.12,
-      "tone": "cold",
-      "show": "second > 0.5",
+      "about": "The other cabins, at equal distances on the rim. Those that see the sea are gold.",
       "legend": "none"
     },
-    "cosWave": {
-      "type": "tube",
-      "curve": {
-        "over": {
-          "s": [
-            0,
-            1,
-            160
-          ]
-        },
-        "at": [
-          "s*(drawn/m1)",
-          "(R/m1)*sin(phi/rad1 + pi/2 + (omega/rad1)*(t - s*drawn/vStrip))",
-          0.12
-        ]
-      },
-      "r": 0.055,
-      "tone": "cold",
-      "show": "second > 0.5 && t > 0.02",
-      "legend": "none",
-      "about": "Cosine wave drawn by the cabin a quarter turn ahead"
-    },
-    "speedArrow": {
-      "type": "arrow",
+    "you": {
+      "type": "box",
       "at": [
-        "-3.6 + x1/m1",
-        "y1/m1",
-        0.28
+        "x/s10",
+        "y/s10 - .08",
+        0.1
       ],
-      "vec": [
+      "size": [
+        0.46,
+        0.44,
+        0.4
+      ],
+      "round": 0.07,
+      "about": "Your cabin.",
+      "legend": "none",
+      "map": "you",
+      "color": 0,
+      "range": [
         0,
-        "0.45*vy1/v1",
+        1
+      ]
+    },
+    "youName": {
+      "type": "label",
+      "at": [
+        "x/s10 + (x < 0 ? -.3 : .3)",
+        "y/s10 + .1",
+        0.3
+      ],
+      "side": "x < 0 ? left : right",
+      "text": "You"
+    },
+    "view": {
+      "type": "label",
+      "at": [
+        0,
+        1.75,
+        0.3
+      ],
+      "side": "center",
+      "text": "Sea in view: {seen:2}",
+      "tone": "accent",
+      "show": "seen > 0*T ? 1 : 0"
+    },
+    "mast": {
+      "type": "cylinder",
+      "from": [
+        4.7,
+        0,
         0
       ],
-      "len": 1,
-      "r": 0.065,
-      "tone": "velocity",
-      "show": "showSpeed > 0.5 && abs(vy1/v1) > 0.08",
-      "about": "Vertical speed of the cabin"
-    },
-    "lblWheel": {
-      "type": "label",
-      "at": [
-        -3.6,
-        2.75,
-        0.3
+      "to": [
+        4.7,
+        "(hub + R)/s10 + .2",
+        0
       ],
-      "side": "center",
-      "tone": "ink",
-      "labelSize": 1.1,
-      "text": "Wheel {R:2}"
+      "r": 0.05,
+      "show": "marks",
+      "about": "A mast beside the wheel.",
+      "legend": "none",
+      "map": "mastc",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "lblStrip": {
-      "type": "label",
-      "at": [
-        3.6,
-        2.75,
-        0.3
+    "level": {
+      "type": "line",
+      "points": [
+        [
+          "x/s10",
+          "y/s10",
+          0.1
+        ],
+        [
+          4.7,
+          "y/s10",
+          0.1
+        ]
       ],
-      "side": "center",
+      "dash": true,
+      "width": 1.5,
       "tone": "accent",
-      "labelSize": 1.1,
-      "text": "Height {y1:2}"
+      "show": "marks",
+      "about": "The height of your cabin, carried over to the mast.",
+      "legend": "none"
     },
-    "lblCos": {
-      "type": "label",
-      "at": [
-        3.3,
-        -3.28,
-        0.3
-      ],
-      "side": "center",
-      "tone": "cold",
-      "text": "Quarter turn ahead {y2:2}",
-      "show": "second > 0.5"
-    },
-    "lblSpeed": {
-      "type": "label",
-      "at": [
-        -3.6,
-        -3.25,
-        0.3
-      ],
-      "side": "center",
-      "tone": "velocity",
-      "text": "Vertical speed {vy1:2}",
-      "show": "showSpeed > 0.5"
-    }
-  },
-  "plots": {
-    "rate": {
-      "title": "Height and vertical speed",
-      "xLabel": "Time",
-      "xUnit": "s",
-      "yLabel": "Height",
-      "yUnit": "m",
-      "right": {
-        "label": "Vertical speed",
-        "unit": "m/s"
+    "stripes": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 13
       },
-      "y": [
-        {
-          "expr": "y1",
-          "label": "Height",
-          "unit": "m",
-          "tone": "accent"
-        },
-        {
-          "expr": "vy1",
-          "label": "Vertical speed",
-          "unit": "m/s",
-          "tone": "velocity",
-          "axis": "right",
-          "dash": true
-        }
+      "at": [
+        4.7,
+        "(hub - R*cos(k*pi/12))/s10",
+        0
+      ],
+      "h": 0.07,
+      "r": 0.17,
+      "show": "marks > 0.5 && t >= k*T/24 - 0.001*T && t > 0*T ? 1 : 0",
+      "about": "Your height, marked at equal steps of time on the way up.",
+      "legend": "none",
+      "map": "you",
+      "color": 0,
+      "range": [
+        0,
+        1
       ]
     }
   },
-  "readouts": [
-    "y1",
-    "vy1",
-    "T"
-  ],
-  "equations": {
-    "wave": {
-      "tex": "\\sym{y1} = \\sym{R}\\,\\sin(\\sym{omega}\\,t + \\sym{phi})",
-      "about": "Height of a cabin on a wheel of radius R turning at speed omega from starting angle phi."
+  "legend": [],
+  "plots": {
+    "height": {
+      "title": "Your height during the ride",
+      "future": false,
+      "y": [
+        {
+          "expr": "y",
+          "label": "You"
+        },
+        {
+          "expr": "roof",
+          "label": "Roof",
+          "dash": true
+        }
+      ],
+      "yLabel": "Height"
     }
   },
-  "story": [
+  "readouts": [
+    "share",
+    "part"
+  ],
+  "equations": {
+    "share": {
+      "tex": "\\cos(\\pi \\cdot \\text{share}) = \\frac{\\sym{roof} - \\sym{hub}}{\\sym{R}}",
+      "about": "The cosine turns a height into an angle. The angle is the time, because the wheel turns evenly."
+    }
+  },
+  "checks": [
     {
-      "id": "unroll",
-      "title": "Unrolling a circle into a wave",
-      "at": 0,
-      "until": 10,
-      "set": {
-        "R": 1.8,
-        "omega": 1.0,
-        "phiDeg": 0,
-        "second": 0,
-        "showSpeed": 0
-      },
-      "show": [
-        "wave"
-      ],
-      "say": "The [wheel](wheelRim) turns at a steady speed. A lamp on the [cabin](cabin1) marks its height onto the [paper strip](paperBg) moving past to the right. One full turn takes {T:3} and draws one complete sine wave."
+      "about": "The time with the sea in view, counted during the ride, is what the angle on the circle says.",
+      "expr": "t > 0.9999*T ? seen : T*share",
+      "equals": "T*share",
+      "tol": 0.004
     },
     {
-      "id": "predict",
-      "title": "Where does the height change fastest?",
+      "about": "The cabin moves up and down as a cosine of time.",
+      "expr": "y",
+      "equals": "hub - R*cos(2*pi*t/T)",
+      "tol": 0.0001
+    },
+    {
+      "about": "The share of cabins above the roof is the share of the time, to within one cabin.",
+      "expr": "abs(sum(i, 0, 23, hub - R*cos(turn + i*pi/12) > roof ? 1 : 0)/24 - share) < 1.01/24 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "With only the top quarter of the height free, the sea is in view for a third of the ride.",
+      "expr": "t > 0.9999*T ? seen/T : 1/3",
+      "equals": "1/3",
+      "tol": 0.004,
+      "with": {
+        "roof": 49
+      }
+    }
+  ],
+  "story": [
+    {
+      "id": "third",
+      "title": "The top quarter takes a third",
       "at": 0,
-      "until": 6.5,
+      "until": 12,
       "set": {
-        "R": 1.8,
-        "omega": 1.0,
-        "phiDeg": 0,
-        "second": 0,
-        "showSpeed": 1
+        "T": 12,
+        "lit": 1,
+        "roof": 49,
+        "marks": 0
       },
       "show": [
-        "rate"
+        "height"
       ],
       "ask": {
-        "question": "The wheel turns at a steady speed. Where on the wheel is the cabin's height changing fastest?",
         "set": {
-          "R": 1.8,
-          "omega": 1.0,
-          "phiDeg": 45,
-          "second": 0,
-          "showSpeed": 0
+          "lit": 0
         },
+        "question": "The [wheel](rim) is 60 m high from the lowest [cabin](you) to the highest. Only the top 15 m, a quarter, stand above the [roof](edge). One turn takes {T:2}. For how long do you see the sea?",
         "options": [
           {
-            "text": "At the top and bottom",
-            "reply": "At the top and bottom the cabin moves sideways, so its height pauses and the wave goes flat."
+            "text": "3 minutes, a quarter of the ride",
+            "reply": "That would be right for a lift that climbs evenly. A cabin does not: near the top it moves mostly sideways."
           },
           {
-            "text": "At the left and right sides, level with the hub",
+            "text": "4 minutes, a third of the ride",
             "right": true,
-            "reply": "Right. There the cabin moves straight up or down, so the drawn wave is steepest."
+            "reply": "Near the top a cabin moves mostly sideways, so it stays high for longer."
           },
           {
-            "text": "The same everywhere, because the wheel turns evenly",
-            "reply": "The speed along the rim is steady, but only its up-and-down share changes the height."
+            "text": "2 minutes, because the top goes by quickly",
+            "reply": "The cabin moves on evenly along the rim, but near the top it hardly changes its height. So it stays longer."
           }
         ]
       },
-      "say": "Watch the [vertical speed](speedArrow) arrow. It reaches its peak as the cabin crosses the hub line, where the wave is steepest, and drops to zero at the top and bottom, where the wave turns round."
+      "say": "Count the [golden cabins](cabins): about 8 of the 24 are above the roof at any moment. A third of the rim lies in the top quarter of the height."
     },
     {
-      "id": "cosine",
-      "title": "A quarter turn ahead gives the cosine",
+      "id": "climb",
+      "title": "Fastest where the axle is",
       "at": 0,
-      "until": 10,
+      "until": 6,
       "set": {
-        "R": 1.8,
-        "omega": 1.0,
-        "phiDeg": 0,
-        "second": 1,
-        "showSpeed": 0
-      },
-      "show": [],
-      "say": "Add a [second cabin](cabin2) one quarter turn ahead on the same wheel. It draws the exact same wave shifted by a quarter cycle: cosine is just sine started at the top."
-    },
-    {
-      "id": "controls",
-      "title": "Change radius, speed or starting place",
-      "at": 0,
-      "until": 10,
-      "set": {
-        "R": 1.2,
-        "omega": 1.8,
-        "phiDeg": 90,
-        "second": 0,
-        "showSpeed": 0
+        "T": 12,
+        "lit": 1,
+        "roof": 49,
+        "marks": 1
       },
       "show": [
-        "R",
-        "omega",
-        "phiDeg"
+        "height"
       ],
-      "say": "A smaller radius {R:2} makes a shorter wave. Faster turning ({omega:2}) packs the crests closer together so one turn takes only {T:2}. Try shifting the starting place to see the whole wave slide."
-    }
-  ],
-  "checks": [
-    {
-      "about": "The two cabins a quarter turn apart satisfy the Pythagorean identity",
-      "expr": "y1^2 + y2^2",
-      "equals": "R^2",
-      "at": 2.3
+      "ask": {
+        "question": "On the way up, your height is marked on the [mast](mast) every half minute. The wheel turns evenly. Where will the marks lie furthest apart?",
+        "options": [
+          {
+            "text": "Nowhere, they are all equally far apart",
+            "reply": "The steps along the rim are equal. The steps in height are not."
+          },
+          {
+            "text": "Near the top and the bottom",
+            "reply": "There the cabin moves sideways, so the marks crowd together."
+          },
+          {
+            "text": "Half way up",
+            "right": true,
+            "reply": "There the rim goes straight up, so the whole motion is climbing."
+          }
+        ]
+      },
+      "say": "Beside the [axle](axle) you climb {most:2}. At the top and the bottom you do not climb at all. Drawn over time, this makes a wave: steep in the middle and flat at its ends."
     },
     {
-      "about": "The cabin a quarter turn ahead gives R times cosine",
-      "expr": "y2",
-      "equals": "R*cos(theta/rad1)",
-      "at": 3.7
-    },
-    {
-      "about": "One full period returns the cabin to its starting height",
-      "expr": "R*sin((phi + omega*T)/rad1)",
-      "equals": "R*sin(phi/rad1)"
-    },
-    {
-      "about": "Height changes fastest at the hub line, with speed R times omega",
-      "expr": "vy1",
-      "equals": "R*(omega/rad1)",
+      "id": "own",
+      "title": "Build higher, or turn faster",
       "at": 0,
-      "with": {
-        "phiDeg": 0
-      }
-    },
-    {
-      "about": "Vertical speed is zero at the top of the wheel",
-      "expr": "vy1",
-      "equals": 0,
-      "at": 0,
-      "with": {
-        "phiDeg": 90
-      }
-    },
-    {
-      "about": "Vertical speed and height obey the circle invariant",
-      "expr": "vy1^2 + (omega/rad1*y1)^2",
-      "equals": "(R*omega/rad1)^2",
-      "at": 4.1
+      "until": 12,
+      "set": {
+        "roof": 19,
+        "T": 12,
+        "lit": 1,
+        "marks": 1
+      },
+      "show": [
+        "roof",
+        "T",
+        "share",
+        "part"
+      ],
+      "say": "Now three quarters of the height are free, but only two thirds of the time. Look for the roof where both shares are the same. Then let the wheel turn faster: the minutes change, the share does not."
     }
   ]
 }
