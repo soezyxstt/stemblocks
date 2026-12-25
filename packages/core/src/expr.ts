@@ -6,7 +6,7 @@
 import type { Solved } from "./field.ts";
 import { FLUIDS } from "./fluids.ts";
 import type { Keep } from "./hoist.ts";
-import { besselJ0, besselJ1, erf, erfc, expint, gamma } from "./special.ts";
+import { besselJ0, besselJ1, erf, erfc, expint, gamma, hash01, normCdf, normInv, rnorm } from "./special.ts";
 
 export type Ast =
   | { k: "num"; v: number }
@@ -130,6 +130,10 @@ export const BUILTINS = table<Builtin>({
   },
   wrap: { n: [2, 2], f: (x, m) => x - m * Math.floor(x / m), doc: "wrap(x, m): x modulo m, never negative" },
   rand: { n: [1, 2], f: (i, k = 0) => rand(i, k), doc: "rand(i, k): repeatable noise from 0 to 1" },
+  hash01: { n: [1, 2], f: (i, k = 0) => hash01(i, k), doc: "hash01(i, k): repeatable uniform hash strictly between 0 and 1" },
+  rnorm: { n: [1, 2], f: (i, k = 0) => rnorm(i, k), doc: "rnorm(i, k): repeatable standard normal draw (mean 0, SD 1)" },
+  norm_cdf: { n: [1, 1], f: normCdf, doc: "standard normal cumulative probability up to x" },
+  norm_inv: { n: [1, 1], f: normInv, doc: "standard normal quantile for probability p in (0, 1)" },
   passed: { n: [1, 1], f: (s) => Math.floor(s) + clamp((s - Math.floor(s) - 0.2) / 0.6, 0, 1), doc: "passed(s): how far the process is while a tracer goes round a plant. It rests at a whole number while the tracer is in a pipe" },
   expint: { n: [1, 1], f: expint, doc: "exponential integral E1(x) for x > 0: the integral of exp(-s)/s from x to infinity. The well function W(u) of Theis" },
   erf: { n: [1, 1], f: erf, doc: "error function, from -1 to 1" },

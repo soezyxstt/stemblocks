@@ -168,7 +168,7 @@ test("wheel draws all five kinds and rotates rim/mark ports with angle", () => {
       bl: { type: "wheel", at: [-2, 0, 0], r: 0.8, kind: "blades", count: 8, angle: "th", tone: "accent", label: "Turbine" },
       gr: { type: "wheel", at: [0, 0, 0], r: 0.8, kind: "gear", count: 14, angle: "-th", mark: true, label: "Gear" },
       ds: { type: "wheel", at: [2, 0, 0], r: 0.8, kind: "disc", angle: "th", label: "Disc" },
-      tr: { type: "wheel", at: [4, 0, 0], r: 0.8, kind: "tire", angle: "-th", mark: true, label: "Tire" },
+      tr: { type: "wheel", at: [4, 0, 0], r: 0.8, kind: "tyre", angle: "-th", mark: true, label: "Tyre" },
       pin: { type: "sphere", at: "sp.rim", r: 0.08, tone: "accent" },
     },
   });
@@ -281,12 +281,12 @@ test("the liquid in a drawn bucket goes from wall to wall and fills the spout", 
 });
 
 test("a wheel is round, and its spokes reach from the hub into the rim", () => {
-  for (const kind of ["spokes", "tire"]) {
+  for (const kind of ["spokes", "tyre"]) {
     const [rim, ...rest] = pieces(draw(make({ nodes: { w: { type: "wheel", r: 2, kind, count: 4, mark: false } } })), "w");
     near(rim.x1, 2); near(rim.y1, 2);
     // Outer and inner edge, front and back, two normals each: at least 32 corners in each circle
     assert.ok(rim.corners >= 32 * 4, `${rim.corners} corners`);
-    const inner = 2 * (kind === "tire" ? 0.62 : 0.82);
+    const inner = 2 * (kind === "tyre" ? 0.62 : 0.82);
     const spoke = rest.find((p) => p.x0 > 0 && p.x1 - p.x0 > 0.5 && p.y1 - p.y0 < 0.5)!;
     assert.ok(spoke.x0 < 2 * 0.18 && spoke.x1 > inner && spoke.x1 < 2, JSON.stringify(spoke));
   }

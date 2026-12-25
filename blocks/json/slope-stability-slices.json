@@ -588,7 +588,12 @@
       "about": "Grip of all slices over push of all slices, for soil without cohesion"
     },
     "N": {
-      "tex": "N' = W\\cos\\alpha - U",
+      "tex": "N' = \\term{weight}{W\\cos\\alpha} \\term{water}{- U}",
+      "sum": "Nk",
+      "terms": {
+        "weight": { "expr": "Wk*cos(aj)", "label": "Weight into slope", "unit": "kN/m", "nodes": ["weight"] },
+        "water": { "expr": "-Uk", "label": "Water uplift", "unit": "kN/m" }
+      },
       "about": "The grains carry what the water does not carry"
     }
   },

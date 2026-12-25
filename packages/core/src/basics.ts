@@ -399,7 +399,7 @@ function drawBucket(n: CNode, kit: Draw): void {
 // ------------------------------------------------------------------ wheel
 
 const WHEEL_PORTS = ["center", "top", "bottom", "left", "right", "rim", "mark"] as const;
-const WHEEL_KINDS = ["spokes", "blades", "gear", "disc", "tire"] as const;
+const WHEEL_KINDS = ["spokes", "blades", "gear", "disc", "tyre"] as const;
 type WheelKind = (typeof WHEEL_KINDS)[number];
 
 /** A blade along x from 0 to 1: narrow at the hub, wide outside, with one full side, as in a fan. */
@@ -470,14 +470,14 @@ function drawWheel(n: CNode, kit: Draw): void {
   const thick = Math.max(0.02, num(n.p.thick, e, r * 0.16));
   const count = clamp(Math.round(num(n.p.count, e, kind === "gear" ? 12 : kind === "blades" ? 8 : 6)), 1, 48);
   const hub = clamp(num(n.p.hub, e, r * (kind === "blades" ? 0.24 : kind === "gear" ? 0.2 : 0.18)), 0, r * 0.65);
-  const inner = clamp(num(n.p.inner, e, r * (kind === "tire" ? 0.62 : 0.82)), hub, r * 0.94);
+  const inner = clamp(num(n.p.inner, e, r * (kind === "tyre" ? 0.62 : 0.82)), hub, r * 0.94);
   const mark = n.raw.mark !== undefined ? Boolean(n.raw.mark) : kind === "disc";
 
   const base = axisBase(kit.m, n.raw.axis as string | undefined, BASE);
   const seg = sides(32, 72), few = sides(20, 48);
   const named = n.raw.material as MaterialName | undefined;
   const tone = kit.tone ?? (n.raw.tone as Tone | undefined);
-  const stuff: MaterialName = named ?? (kind === "tire" ? "rubber" : kind === "gear" ? "steel" : "graphite");
+  const stuff: MaterialName = named ?? (kind === "tyre" ? "rubber" : kind === "gear" ? "steel" : "graphite");
   const free = !named && (!!tone || !!kit.shade);
   const look: Surface = finishOf(n.raw.finish) ?? (free ? painted : materials[stuff]);
   const color: RGB = kit.shade ?? (free ? theme.tones[tone ?? "ink"] : metal(kit, stuff));
@@ -485,15 +485,15 @@ function drawWheel(n: CNode, kit: Draw): void {
   const accent = theme.tones.accent;
   const step = (Math.PI * 2) / count;
 
-  if (kind === "spokes" || kind === "tire") {
+  if (kind === "spokes" || kind === "tyre") {
     piece(kit, ring(inner / r, seg), base, 0, 0, 0, r, r, thick, look, color, alpha, angle);
-    if (kind === "tire") piece(kit, ring(Math.max(hub, inner * 0.8) / inner, seg), base, 0, 0, 0, inner, inner, thick * 0.85, materials.aluminium, alum, alpha, angle);
+    if (kind === "tyre") piece(kit, ring(Math.max(hub, inner * 0.8) / inner, seg), base, 0, 0, 0, inner, inner, thick * 0.85, materials.aluminium, alum, alpha, angle);
     // A spoke starts inside the hub and ends inside the rim, so no gap shows from any side
     const from = hub * 0.45, to = inner + (r - inner) * 0.35;
     const wide = Math.max(0.025, r * 0.055);
     for (let k = 0; k < count; k++) {
       const a = angle + k * step, own = mark && k === 0;
-      piece(kit, G.box(), base, ((from + to) / 2) * Math.cos(a), ((from + to) / 2) * Math.sin(a), 0, to - from, own ? wide * 1.35 : wide, thick * 0.65, own ? painted : materials.steel, own ? accent : kind === "tire" ? alum : theme.tones.muted, alpha, a, 0.003);
+      piece(kit, G.box(), base, ((from + to) / 2) * Math.cos(a), ((from + to) / 2) * Math.sin(a), 0, to - from, own ? wide * 1.35 : wide, thick * 0.65, own ? painted : materials.steel, own ? accent : kind === "tyre" ? alum : theme.tones.muted, alpha, a, 0.003);
     }
     if (hub > 0.01) piece(kit, disc(few), base, 0, 0, 0, hub, hub, thick * 1.15, materials.steel, alum);
   } else if (kind === "blades") {
@@ -569,14 +569,14 @@ export const basics: Vocab = {
       },
     },
     wheel: {
-      doc: "A turning wheel, flywheel, turbine impeller, gear, disc or tire whose spin is easy to read from its spokes, blades, teeth or mark. Ports: center, top, bottom, left, right, rim, mark.",
+      doc: "A turning wheel, flywheel, turbine impeller, gear, disc or tyre whose spin is easy to read from its spokes, blades, teeth or mark. Ports: center, top, bottom, left, right, rim, mark.",
       start: { r: 0.7, kind: "spokes", count: 6, mark: true },
-      words: "flywheel gear rotor impeller fan pulley tire disc spin",
+      words: "flywheel gear rotor impeller fan pulley tyre disc spin",
       fields: {
         r: req(expr("Outer radius")),
         inner: expr("Inner radius of the rim, optional"),
         thick: expr("Thickness along the axis, 0.16*r by default"),
-        kind: one(WHEEL_KINDS, "spokes, blades, gear, disc or tire. spokes by default"),
+        kind: one(WHEEL_KINDS, "spokes, blades, gear, disc or tyre. spokes by default"),
         count: expr("Number of spokes, blades or teeth"),
         angle: expr("Turn in radians, counter-clockwise"),
         axis: one(["x", "y", "z"], "Rotation axis, z by default"),

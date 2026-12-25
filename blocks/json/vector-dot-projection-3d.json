@@ -602,7 +602,7 @@
         0,
         -2.6
       ],
-      "text": "{x0:2}",
+      "text": "{x0 < 0.005 ? 0 : x0:2|m}",
       "side": "left",
       "tone": "ink",
       "labelSize": 1.15
@@ -614,7 +614,7 @@
         0,
         0.8
       ],
-      "text": "{x:2}",
+      "text": "{x < 0.005 ? 0 : x:2|m}",
       "side": "left",
       "tone": "accent",
       "labelSize": 1.15

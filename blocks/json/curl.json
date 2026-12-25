@@ -451,7 +451,12 @@
   ],
   "equations": {
     "curl": {
-      "tex": "\\text{curl} = \\frac{dv}{dr} + \\frac{v}{r}",
+      "tex": "\\text{curl} = \\term{shear}{\\frac{dv}{dr}} + \\term{curve}{\\frac{v}{r}}",
+      "sum": "curl",
+      "terms": {
+        "shear": { "expr": "straight > 0.5 ? w : n*w", "label": "Across the stream", "unit": "1/s", "nodes": ["across"] },
+        "curve": { "expr": "straight > 0.5 ? 0*w : w", "label": "Along the curve", "unit": "1/s", "nodes": ["along"] }
+      },
       "about": "Turning of the line across the stream, plus turning of the line along it. The wheel turns at half of this."
     }
   },

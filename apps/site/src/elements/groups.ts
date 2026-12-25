@@ -15,6 +15,7 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Lines, surfaces and fields", about: "For graphs in space, paths and field lines.", types: ["line", "trail", "stream", "surface"] },
   { name: "Graphs and memory", about: "Follow a path or move values between cells.", types: ["vertex", "edge", "token", "array", "grid"] },
   { name: "Queues and schedules", about: "Customers, jobs or packets that come, wait and are served, with the same luck each time, and bars along time.", types: ["queue", "schedule"] },
+  { name: "Chance and statistics", about: "Rods and trolleys held by springs, crowds across rooms that move and sort, and falling piles of balls or blocks.", types: ["springFit", "crowd", "pile"] },
   { name: "Maps of fields", about: "A quantity over a region: colours, contour lines, arrows and streamlines. Flat in 2D, and it can rise in 3D.", types: ["fieldmap", "vectors", "streamlines"] },
   { name: "Probes and sensors", about: "Instruments that a reader puts somewhere to see what is there: gauges, meters and a scope.", types: ["probe"] },
   { name: "Structure", about: "Holds other elements together.", types: ["group"] },

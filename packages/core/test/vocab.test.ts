@@ -75,7 +75,7 @@ test("no more than six rows make themselves", () => {
 test("a type that uses a common name for something of its own is read that way", () => {
   const own = Object.entries(NODES).flatMap(([type, n]) => Object.keys(n.fields).filter((k) => k in COMMON && !isCommon(type, k)).map((k) => `${type}.${k}`));
   // A new one here is worth a thought: the parts of the core that read the common field must leave it alone
-  assert.deepEqual(own.sort(), ["fieldmap.scale", "grains.drag"]);
+  assert.deepEqual(own.sort(), ["fieldmap.scale", "grains.drag", "pile.cut"]);
   for (const k of Object.keys(COMMON)) assert.ok(isCommon("box", k));
   assert.match(formatOf("fieldmap")!, /it also takes in, about, at, rot, aim, legend/);
 });

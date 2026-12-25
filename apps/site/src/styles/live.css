@@ -1,6 +1,6 @@
 @layer site {
   /* The picture stands behind the scene until the scene has drawn itself */
-  [data-slot="stem"] [data-slot="stem-scene"]:not([data-live]) { background: var(--still-light) center / contain no-repeat; }
+  [data-slot="stem"] [data-slot="stem-scene"]:not([data-live]) { background: var(--still-light) center / contain no-repeat; clip-path: inset(1px); /* or its page colour hides the frame */ }
   [data-theme="dark"] [data-slot="stem"] [data-slot="stem-scene"]:not([data-live]) { background-image: var(--still-dark); }
   .agent [data-slot="stem"] [data-slot="stem-scene"]:not([data-live]) { background-image: var(--still-dark); }
   [data-slot="stem"] { --stem-top: var(--bar); }

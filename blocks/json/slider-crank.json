@@ -79,7 +79,15 @@
   ],
 
   "equations": {
-    "place": { "tex": "\\sym{x} = \\sym{r}\\cos\\sym{th} + \\sqrt{\\sym{l}^2 - \\sym{r}^2\\sin^2\\sym{th}}", "about": "The first term is the height of the crank pin. The square root is how far up the rod reaches, and it shrinks as the rod tilts." },
+    "place": {
+      "tex": "\\sym{x} = \\term{crank}{\\sym{r}\\cos\\sym{th}} + \\term{rod}{\\sqrt{\\sym{l}^2 - \\sym{r}^2\\sin^2\\sym{th}}}",
+      "sum": "x",
+      "terms": {
+        "crank": { "expr": "r*cos(th)", "label": "Crank height", "unit": "m", "nodes": ["shaft", "webs", "pin"] },
+        "rod": { "expr": "s", "label": "Rod reach", "unit": "m", "nodes": ["rod", "beam"] }
+      },
+      "about": "The first term is the height of the crank pin. The square root is how far up the rod reaches, and it shrinks as the rod tilts."
+    },
     "ends": { "tex": "\\sym{top} = \\sym{w}^2\\sym{r}\\left(1 + \\frac{\\sym{r}}{\\sym{l}}\\right), \\quad \\sym{low} = \\sym{w}^2\\sym{r}\\left(1 - \\frac{\\sym{r}}{\\sym{l}}\\right)", "about": "A shorter rod makes the two ends more different." }
   },
 

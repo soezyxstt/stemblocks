@@ -526,7 +526,7 @@ export const DEMOS: Record<string, Demo> = {
   },
   wheel: {
     main: "wheel",
-    pick: [{ field: "kind", label: "Kind", values: ["spokes", "blades", "gear", "disc", "tire"] }],
+    pick: [{ field: "kind", label: "Kind", values: ["spokes", "blades", "gear", "disc", "tyre"] }],
     say: "A flywheel, fan, gear, disc or tyre. One marked spoke or spot shows how far it has turned.",
     doc: {
       view: both, time: { duration: 6 },
@@ -596,9 +596,102 @@ export const DEMOS: Record<string, Demo> = {
         floor: { type: "box", at: [0, -1.3, 0], size: [4.6, 0.12, 1.2], material: "graphite" },
         wall: { type: "box", at: [-2.2, -0.85, 0], size: [0.16, 0.8, 1], material: "graphite" },
         cart: { type: "box", at: ["0.4 + x", -0.88, 0], size: [0.9, 0.4, 0.5], material: "aluminium" },
-        rear: { type: "wheel", at: ["0.12 + x", -1.1, 0.32], r: 0.14, kind: "tire", angle: "-x/0.14" },
-        front: { type: "wheel", at: ["0.68 + x", -1.1, 0.32], r: 0.14, kind: "tire", angle: "-x/0.14" },
+        rear: { type: "wheel", at: ["0.12 + x", -1.1, 0.32], r: 0.14, kind: "tyre", angle: "-x/0.14" },
+        front: { type: "wheel", at: ["0.68 + x", -1.1, 0.32], r: 0.14, kind: "tyre", angle: "-x/0.14" },
         spring: { type: "spring", from: [-2.12, -0.88, 0], to: ["-0.05 + x", -0.88, 0], r: 0.14 },
+      },
+    },
+  },
+  springFit: {
+    main: "rig",
+    pick: [
+      { field: "mode", label: "Mode", values: ["rod", "trolley"] },
+      { field: "loss", label: "Pull", values: ["l2", "l1"] },
+    ],
+    say: "A rod on guide posts (or a trolley on a rail) pulled by springs to measured points. Vertical Hooke springs settle on the exact least-squares line; slide the copper point out to see its leverage.",
+    doc: {
+      view: flat,
+      time: { duration: 4, rate: 1, unit: "s" },
+      params: {
+        xOut: p(7.6, 1.5, 8.5, 0.5, "Copper point x"),
+        yOut: p(0.8, 0, 7.5, 0.5, "Copper point y"),
+      },
+      nodes: {
+        rig: {
+          type: "springFit",
+          x: [0.2, 0.8, 1.4, 2.0, 2.6, 3.2, 3.8, "xOut"],
+          y: [1.5, 3.0, 1.8, 3.9, 2.7, 5.0, 3.9, "yOut"],
+          xRange: [-0.4, 9],
+          yRange: [-0.4, 7.2],
+          anchor: 1.0,
+          mark: 7,
+          ghost: true,
+          settle: "t",
+          label: "Spring energy {rig_energy():2}",
+        },
+      },
+    },
+  },
+  crowd: {
+    main: "pop",
+    pick: [{ field: "look", label: "Look", values: ["people", "dots", "boxes", "parts"] }],
+    say: "Discrete items packed into rooms that move smoothly between them, carry a class colour and sort into sub-piles.",
+    doc: {
+      view: flat,
+      time: { duration: 6, rate: 1, unit: "s" },
+      params: {
+        share: p(0.4, 0.1, 0.85, 0.05, "Share moving right"),
+      },
+      lists: {
+        dest: { count: 80, expr: "hash01(i, 3) < share ? 1 : 0" },
+        cls: { count: 80, expr: "hash01(i, 9) < (dest[i] ? 0.7 : 0.2) ? 1 : 0" },
+      },
+      nodes: {
+        pop: {
+          type: "crowd",
+          count: 80,
+          look: "people",
+          rooms: [
+            { id: "left", at: [-2.0, 0], size: [3.2, 2.2], label: "Left" },
+            { id: "right", at: [2.0, 0], size: [3.2, 2.2], label: "Right" },
+          ],
+          where: "dest[i]",
+          from: "0",
+          progress: "smooth(0.2 + 0.5*hash01(i, 5), 2.5 + 0.5*hash01(i, 5), t)",
+          kind: "cls[i]",
+          sort: "smooth(3.2, 4.4, t)",
+          counts: true,
+        },
+      },
+    },
+  },
+  pile: {
+    main: "draws",
+    pick: [{ field: "look", label: "Look", values: ["balls", "blocks"] }],
+    say: "Drawn values fall into stacked columns along a floor, coloured by a threshold gate and compared against a theoretical density curve.",
+    doc: {
+      view: flat,
+      time: { duration: 6, rate: 1, unit: "s" },
+      params: {
+        gate: p(1.2, -2, 2.4, 0.2, "Threshold"),
+        mu: p(0, -1.2, 1.2, 0.1, "Mean"),
+      },
+      lists: {
+        xs: { count: 160, expr: "mu + rnorm(i, 11)" },
+      },
+      nodes: {
+        draws: {
+          type: "pile",
+          values: "xs[i]",
+          count: 160,
+          shown: "160*clamp(t/5, 0.05, 1)",
+          range: [-4, 4],
+          step: 0.4,
+          cut: "gate",
+          mark: "mu",
+          density: "exp(-0.5*(px - mu)^2)/sqrt(tau)",
+          label: "{draws_above():1} above {gate:2}",
+        },
       },
     },
   },
