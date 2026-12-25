@@ -2,17 +2,12 @@
   "name": "stemblocks-monorepo",
   "private": true,
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/soezyxstt/stemblocks.git"
-  },
+  "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git" },
   "homepage": "https://github.com/soezyxstt/stemblocks#readme",
   "bugs": "https://github.com/soezyxstt/stemblocks/issues",
   "type": "module",
   "packageManager": "pnpm@12.26.0",
-  "engines": {
-    "node": ">=22.18"
-  },
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "pnpm --filter @stemblocks/site dev",
     "test": "node --test \"packages/*/test/*.test.ts\" \"apps/site/src/studio/test/*.test.ts\"",
