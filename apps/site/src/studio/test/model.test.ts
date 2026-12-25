@@ -38,7 +38,7 @@ test("every name in every bundled block can be renamed, and the block still comp
 });
 test("a part called water does not take the functions of the steam tables with it", () => {
   const doc = { stem: 1, id: "x", title: "x", about: "x", vars: { v: { expr: "water_v(300, 100000)" } }, nodes: { water: { type: "sphere", r: 1 } } } as unknown as StemDoc;
-  assert.equal(rename(doc, "nodes", "water", "pool").vars!.v.expr, "water_v(300, 100000)");
+  assert.deepEqual(rename(doc, "nodes", "water", "pool").vars, doc.vars);
 });
 test("a rename finds a value between two dollar signs that are written as such", () => {
   const doc = { stem: 1, id: "x", title: "x", about: "x", params: { k: { value: 1 } }, nodes: { l: { type: "label", text: "\\$2, {k:1}, $x_{k}$ and \\$3" } } } as unknown as StemDoc;
