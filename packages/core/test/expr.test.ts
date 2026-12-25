@@ -81,6 +81,10 @@ test("wrong physics is caught by units", () => {
   assert.ok(sameDim(of("integral(s, 0, x, k*s)")!.d, parseUnit("J")!.d));
   assert.throws(() => of("m*v + k*x"), UnitError);
   assert.throws(() => of("x + xmm"), /factor of 1000/);
+  // A number of the law keeps the scale, a number that may convert does not
+  assert.throws(() => of("x + xmm/4"), /factor of 1000/);
+  assert.throws(() => of("x + 4/3*pi*xmm"), /factor of 1000/);
+  assert.ok(of("x + xmm/1000"));
   assert.doesNotThrow(() => of("x + xmm/1000"));
   assert.throws(() => of("sin(th)"), /degrees/);
   assert.throws(() => of("exp(x)"), UnitError);

@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "influence-line-moving-load",
   "title": "What changes as a truck crosses a marked section?",
-  "about": "A slow truck crosses a simply supported bridge. Track the bending moment at the copper mark due to the axle loads alone.",
+  "about": "A slow truck crosses a simply supported bridge. Track the bending moment at the copper mark due to the axle loads alone. All force arrows have the same scale.",
   "topics": [
     "structural analysis",
     "influence lines",
@@ -135,7 +135,7 @@
       "type": "label",
       "at": [
         6,
-        -3.15,
+        3.6,
         0.6
       ],
       "text": "Moment {M:4}",
@@ -298,7 +298,7 @@
         "-P",
         0
       ],
-      "len": 0.029,
+      "len": 0.018,
       "head": true,
       "tone": "force",
       "about": "Rear axle load."
@@ -404,10 +404,42 @@
         "-F",
         0
       ],
-      "len": 0.029,
+      "len": 0.018,
       "head": true,
       "tone": "force",
       "about": "Front axle load."
+    },
+    "roadL": {
+      "type": "box",
+      "at": [
+        -3,
+        0,
+        -0.1
+      ],
+      "size": [
+        5.4,
+        0.38,
+        0.1
+      ],
+      "tone": "muted",
+      "opacity": 0.35,
+      "about": "Road on firm ground. An axle here does not load the bridge."
+    },
+    "roadR": {
+      "type": "box",
+      "at": [
+        15,
+        0,
+        -0.1
+      ],
+      "size": [
+        5.4,
+        0.38,
+        0.1
+      ],
+      "tone": "muted",
+      "opacity": 0.35,
+      "about": "Road on firm ground. An axle here does not load the bridge."
     }
   },
   "plots": {

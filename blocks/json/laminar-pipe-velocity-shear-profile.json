@@ -2,368 +2,651 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "laminar-pipe-velocity-shear-profile",
-  "title": "Where is fluid friction strongest inside a pipe?",
-  "about": "Coolant flows steadily through a round pipe in smooth layers. Watch how fast each layer travels and how strongly neighbouring layers drag on each other.",
+  "title": "Why does a slightly narrower pipe pass so much less?",
+  "about": "The same oil is pushed equally hard through two pipes. The lower one is only a little narrower. Watch the cups.",
   "topics": [
     "fluid mechanics",
     "laminar flow",
-    "shear stress",
-    "Hagen-Poiseuille"
+    "Hagen-Poiseuille",
+    "blood vessels"
   ],
+  "tones": {
+    "oil": {
+      "light": "#94650a",
+      "dark": "#e3b04b"
+    }
+  },
   "params": {
-    "R": {
-      "value": 5,
+    "R2": {
+      "value": 4,
       "min": 3,
-      "max": 8,
-      "step": 0.5,
-      "label": "Pipe inner radius",
-      "tex": "R",
+      "max": 5,
+      "step": 0.1,
+      "label": "Radius of the lower pipe",
+      "tex": "R_2",
       "unit": "mm"
     },
-    "G": {
-      "value": 0.2,
-      "min": 0.05,
-      "max": 0.4,
-      "step": 0.05,
-      "label": "Pressure gradient",
-      "tex": "\\Delta P/L",
-      "unit": "kPa/m"
+    "k": {
+      "value": 1,
+      "min": 1,
+      "max": 8,
+      "step": 0.1,
+      "label": "Push on the lower pipe",
+      "tex": "k",
+      "unit": "1",
+      "about": "How many times harder the lower pipe is pushed than the upper one"
     },
     "mu": {
-      "value": 3.7,
-      "min": 1.0,
-      "max": 8.0,
-      "step": 0.5,
-      "label": "Dynamic viscosity",
+      "value": 200,
+      "min": 100,
+      "max": 400,
+      "step": 10,
+      "label": "Viscosity",
       "tex": "\\mu",
       "unit": "mPa*s",
-      "about": "Default 3.7 mPa*s matches 50% ethylene glycol in water at 293.15 K (CoolProp 8.1.0, PropsSI)."
+      "about": "200 mPa·s is a typical motor oil at room temperature"
     },
-    "fluid_rho": {
-      "value": 1064.92,
-      "unit": "kg/m^3",
-      "hidden": true,
-      "about": "liquid/ethylene-glycol-50-in-water.rho (Liquid at 1 atm, mass fraction 0.5, CoolProp INCOMP::MEG, 293.15 K). CoolProp 8.1.0, PropsSI, CoolProp developers 2026"
-    },
-    "RRef": {
+    "R1": {
       "value": 5,
       "unit": "mm",
-      "hidden": true
-    },
-    "vRef": {
-      "value": 0.34,
-      "unit": "m/s",
-      "hidden": true
-    },
-    "tauRef": {
-      "value": 0.5,
-      "unit": "Pa",
-      "hidden": true
-    },
-    "reveal": {
-      "value": 1,
       "hidden": true,
-      "about": "1 shows shear stress arrows and labels; 0 hides them before the question"
+      "tex": "R_1",
+      "about": "Radius of the upper pipe"
+    },
+    "G": {
+      "value": 0.5,
+      "unit": "kPa/m",
+      "hidden": true,
+      "tex": "G",
+      "about": "Pressure drop per metre of the upper pipe"
+    },
+    "rho": {
+      "value": 880,
+      "unit": "kg/m^3",
+      "hidden": true,
+      "about": "Density of motor oil, rounded"
+    },
+    "room": {
+      "value": 10,
+      "unit": "cm^3",
+      "hidden": true,
+      "about": "Volume of a cup up to its mark"
+    },
+    "u5": {
+      "value": 5,
+      "unit": "mm",
+      "hidden": true,
+      "about": "Millimetres of pipe in one unit of the scene. Pipes are drawn to scale, cups are not"
+    },
+    "pace": {
+      "value": 1,
+      "unit": "mm/s",
+      "hidden": true,
+      "about": "Speed that the arrows are measured in"
+    },
+    "again": {
+      "value": 4,
+      "unit": "s",
+      "hidden": true,
+      "about": "Time between two lines of dye"
+    },
+    "arrows": {
+      "value": 0,
+      "hidden": true,
+      "about": "Shows the speed in the middle"
     }
   },
   "vars": {
-    "vmax": {
-      "expr": "G*R^2/(4*mu)",
-      "unit": "m/s",
-      "tex": "v_{\\max}",
-      "label": "Centreline speed"
+    "v1": {
+      "expr": "1000*G*R1^2/(4*mu)",
+      "unit": "mm/s",
+      "tex": "v_1",
+      "label": "Middle speed, upper"
     },
-    "vavg": {
-      "expr": "vmax/2",
-      "unit": "m/s",
-      "tex": "v_{\\text{avg}}",
-      "label": "Average speed"
+    "v2": {
+      "expr": "1000*k*G*R2^2/(4*mu)",
+      "unit": "mm/s",
+      "tex": "v_2",
+      "label": "Middle speed, lower"
     },
-    "tau_w": {
-      "expr": "G*R/2",
-      "unit": "Pa",
-      "tex": "\\tau_w",
-      "label": "Wall shear stress"
-    },
-    "tau_c": {
-      "expr": "0*tau_w",
-      "unit": "Pa",
-      "label": "Centreline shear stress"
-    },
-    "Q": {
-      "expr": "pi*R^4*G/(8*mu)",
+    "Q1": {
+      "expr": "pi*R1^4*G/(8*mu)",
       "unit": "cm^3/s",
-      "tex": "Q",
-      "label": "Volume flow rate"
+      "tex": "Q_1",
+      "label": "Flow, upper pipe"
     },
-    "Re": {
-      "expr": "fluid_rho*vavg*(2*R)/mu",
-      "unit": "1",
-      "tex": "\\mathrm{Re}",
-      "label": "Reynolds number"
+    "Q2": {
+      "expr": "pi*R2^4*k*G/(8*mu)",
+      "unit": "cm^3/s",
+      "tex": "Q_2",
+      "label": "Flow, lower pipe"
     },
-    "Rv": {
-      "expr": "0.95*(R/RRef)",
-      "unit": "1",
-      "about": "Visual bore radius in scene units"
+    "V1": {
+      "expr": "Q1*t",
+      "unit": "cm^3",
+      "tex": "V_1",
+      "label": "Collected, upper pipe"
     },
-    "vLen": {
-      "expr": "clamp(1.35*(vmax/vRef), 0.4, 2.2)",
-      "unit": "1"
+    "V2": {
+      "expr": "Q2*t",
+      "unit": "cm^3",
+      "tex": "V_2",
+      "label": "Collected, lower pipe"
     },
-    "tauLen": {
-      "expr": "clamp(1.15*(tau_w/tauRef), 0.3, 1.85)",
-      "unit": "1"
+    "share": {
+      "expr": "100*Q2/Q1",
+      "unit": "%",
+      "label": "Lower flow, share of the upper"
     },
-    "yTau": {
-      "expr": "Rv - 0.12",
-      "unit": "1",
-      "about": "Outer fluid layer radius for shear arrows, kept completely inside the bore"
+    "area": {
+      "expr": "100*(R2/R1)^2",
+      "unit": "%",
+      "label": "Area, share of the upper"
+    },
+    "fast": {
+      "expr": "100*v2/v1",
+      "unit": "%",
+      "label": "Speed, share of the upper"
+    },
+    "thin": {
+      "expr": "100*(1 - R2/R1)",
+      "unit": "%",
+      "label": "Narrower by"
     }
   },
   "fns": {
-    "vz": {
-      "args": ["r"],
-      "expr": "vmax*(1 - (r/R)^2)",
-      "about": "Axial fluid speed at radius r"
-    },
-    "tau_r": {
-      "args": ["r"],
-      "expr": "G*abs(r)/2",
-      "about": "Shear stress magnitude at radius r"
-    },
-    "Q_of": {
-      "args": ["rad"],
-      "expr": "pi*rad^4*G/(8*mu)",
-      "about": "Hagen-Poiseuille flow rate as a function of radius"
+    "Qof": {
+      "args": [
+        "r"
+      ],
+      "expr": "pi*r^4*k*G/(8*mu)",
+      "about": "Flow through a pipe of radius r"
     }
   },
   "time": {
-    "duration": 1.5,
-    "rate": 0.45,
+    "duration": "room/max(Q1, Q2)",
+    "rate": 2,
     "unit": "s",
-    "loop": true,
-    "label": "Flow time"
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.65,
-    "yaw": -22,
-    "pitch": 18
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5
   },
   "nodes": {
-    "pipe_3d": {
-      "type": "cylinder",
-      "only": "3d",
-      "from": [-3.2, 0, 0],
-      "to": [3.2, 0, 0],
-      "r": "Rv + 0.16",
-      "inner": "Rv",
-      "arc": ["pi/2", "pi"],
-      "material": "steel",
-      "about": "Cutaway steel pipe showing the circular bore"
-    },
-    "pipe_top": {
+    "oil1": {
       "type": "box",
-      "only": "2d",
-      "at": [0, "Rv + 0.08", 0],
-      "size": [6.4, 0.16, 0.1],
-      "material": "steel",
-      "about": "Upper pipe wall. Liquid touching this wall stays completely still."
+      "at": [
+        4.5,
+        2.2,
+        -0.2
+      ],
+      "size": [
+        9,
+        "2*R1/u5",
+        0.05
+      ],
+      "tone": "oil",
+      "opacity": 0.22,
+      "legend": "none",
+      "about": "Motor oil that fills the pipe"
     },
-    "pipe_bot": {
+    "top1": {
       "type": "box",
-      "only": "2d",
-      "at": [0, "-(Rv + 0.08)", 0],
-      "size": [6.4, 0.16, 0.1],
+      "at": [
+        4.5,
+        "2.2 + R1/u5 + 0.09",
+        0
+      ],
+      "size": [
+        9,
+        0.18,
+        0.3
+      ],
       "material": "steel",
-      "about": "Lower pipe wall. Liquid touching this wall stays completely still."
+      "about": "Pipe wall. The oil that touches it stands still."
     },
-    "fluid_fill": {
+    "bottom1": {
       "type": "box",
-      "only": "2d",
-      "at": [0, 0, -0.06],
-      "size": [6.36, "2*Rv", 0.04],
-      "tone": "cold",
-      "opacity": 0.16,
+      "at": [
+        4.5,
+        "2.2 - R1/u5 - 0.09",
+        0
+      ],
+      "size": [
+        9,
+        0.18,
+        0.3
+      ],
+      "material": "steel",
       "legend": "none",
-      "about": "Liquid flowing from left to right inside the pipe"
+      "about": "Pipe wall. The oil that touches it stands still."
     },
-    "axis": {
-      "type": "line",
-      "points": [[-3.3, 0, 0], [3.3, 0, 0]],
-      "dash": true,
-      "width": 1.5,
-      "tone": "muted",
-      "legend": "none",
-      "about": "Pipe centreline (r = 0)"
-    },
-    "start_line": {
-      "type": "line",
-      "points": [[-2.5, "-Rv", 0.02], [-2.5, "Rv", 0.02]],
-      "dash": true,
-      "width": 1.5,
-      "tone": "muted",
-      "legend": "none",
-      "about": "Starting line where the straight line of dye enters at t = 0"
-    },
-    "v_arrows": {
-      "type": "arrow",
-      "repeat": { "j": 9 },
-      "let": { "u": "(j - 4)/4" },
-      "at": [-2.5, "u*Rv", 0.02],
-      "vec": ["(1 - u^2)*vLen", 0, 0],
-      "len": 1,
-      "r": 0.028,
-      "tone": "velocity",
-      "about": "Fluid speed. Fastest along the centreline, zero at the pipe wall."
-    },
-    "dye_curve": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [-1, 1, 40] },
-        "at": ["-2.5 + vLen*(t/1.5)*(1 - u^2)", "u*Rv", 0.03]
-      },
-      "width": 3,
-      "tone": "accent",
-      "about": "Dye line carried by the flow; at t = 1.5 s it traces the exact tips of the speed arrows"
-    },
-    "dye_beads": {
+    "drops1": {
       "type": "sphere",
-      "repeat": { "j": 9 },
-      "let": { "u": "(j - 4)/4" },
-      "at": ["-2.5 + vLen*(t/1.5)*(1 - u^2)", "u*Rv", 0.04],
-      "r": 0.072,
-      "tone": "accent",
-      "about": "Dye tracer beads riding each fluid layer along its speed arrow"
-    },
-    "tau_base": {
-      "type": "line",
-      "points": [[2.55, "-yTau", 0.02], [2.55, "yTau", 0.02]],
-      "width": 1.5,
-      "tone": "muted",
-      "show": "reveal > 0.5",
-      "legend": "none"
-    },
-    "tau_arrows": {
-      "type": "arrow",
-      "repeat": { "j": 9 },
-      "let": { "u": "(j - 4)/4" },
-      "at": [2.55, "u*yTau", 0.02],
-      "vec": ["-abs(u)*tauLen", 0, 0],
-      "len": 1,
-      "r": 0.028,
-      "tone": "force",
-      "show": "reveal > 0.5",
-      "about": "Viscous drag acting backward on the inner fluid at each layer. Zero at the centreline, largest next to the wall."
-    },
-    "tau_curve": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [-1, 1, 36] },
-        "at": ["2.55 - abs(u)*tauLen", "u*yTau", 0.02]
+      "repeat": {
+        "i": "round(230*R1/R1)"
       },
+      "let": {
+        "q": "2*rand(i, 1) - 1"
+      },
+      "at": [
+        "(9*rand(i, 2) + v1*(1 - q^2)*t/u5) % 9",
+        "2.2 + q*(R1/u5 - 0.05)",
+        0
+      ],
+      "r": 0.05,
+      "tone": "oil",
+      "legend": "none",
+      "about": "Specks in the oil. Each one moves at the speed of its own layer."
+    },
+    "dye1": {
+      "type": "sphere",
+      "repeat": {
+        "i": 101
+      },
+      "let": {
+        "q": "(i - 50)/50",
+        "x": "0.25 + v1*(1 - q^2)*(t % again)/u5"
+      },
+      "at": [
+        "x",
+        "2.2 + q*(R1/u5 - 0.07)",
+        0.1
+      ],
+      "r": 0.06,
+      "tone": "accent",
+      "show": "x < 9",
+      "legend": "none",
+      "about": "A line of dye. It starts straight across the pipe, again and again, and the oil stretches it."
+    },
+    "speed1": {
+      "type": "arrow",
+      "at": [
+        0.25,
+        2.2,
+        0.3
+      ],
+      "vec": [
+        "0.3*v1/pace",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.05,
+      "tone": "velocity",
+      "show": "arrows > 0.5",
+      "about": "Speed in the middle of the pipe"
+    },
+    "speedname1": {
+      "type": "label",
+      "at": [
+        "0.45 + 0.3*v1/pace",
+        2.2,
+        0.4
+      ],
+      "side": "right",
+      "tone": "velocity",
+      "text": "{v1:3}",
+      "show": "arrows > 0.5"
+    },
+    "stream1": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            24
+          ]
+        },
+        "at": [
+          "9 + 1.25*s",
+          "2.2 - R1/u5 + 0.12 - (1.95 + 0.12 - R1/u5 + 0.55 - V1/room*1.7)*s^2",
+          0
+        ]
+      },
+      "r": "0.02 + 0.09*Q1/max(Q1, Q2)",
+      "tone": "oil",
+      "legend": "none",
+      "about": "Oil that leaves the pipe. A wider stream carries more."
+    },
+    "filled1": {
+      "type": "box",
+      "at": [
+        10.5,
+        "2.2 - 2.5 + 0.85*V1/room",
+        -0.05
+      ],
+      "size": [
+        1.9,
+        "max(0.002, 1.7*V1/room)",
+        0.2
+      ],
+      "tone": "oil",
+      "opacity": 0.85,
+      "about": "Oil collected since the start"
+    },
+    "cup1": {
+      "type": "line",
+      "points": [
+        [
+          9.55,
+          1.5500000000000003,
+          0.05
+        ],
+        [
+          9.55,
+          -0.2999999999999998,
+          0.05
+        ],
+        [
+          11.45,
+          -0.2999999999999998,
+          0.05
+        ],
+        [
+          11.45,
+          1.5500000000000003,
+          0.05
+        ]
+      ],
+      "width": 3,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Measuring cup. It holds 10 ml at the mark."
+    },
+    "mark1": {
+      "type": "line",
+      "points": [
+        [
+          11.1,
+          1.4000000000000001,
+          0.06
+        ],
+        [
+          11.45,
+          1.4000000000000001,
+          0.06
+        ]
+      ],
       "width": 2,
-      "tone": "force",
-      "opacity": 0.7,
-      "show": "reveal > 0.5",
+      "tone": "ink",
       "legend": "none"
     },
-    "dim_R": {
-      "type": "dimension",
-      "from": [-3.45, 0, 0],
-      "to": [-3.45, "Rv", 0],
-      "tone": "ink"
-    },
-    "lbl_R": {
+    "amount1": {
       "type": "label",
-      "at": [-3.62, "Rv/2", 0],
-      "side": "left",
-      "tone": "ink",
-      "text": "$R$ = {R:2}"
-    },
-    "lbl_speed": {
-      "type": "label",
-      "at": [-2.6, "Rv + 0.44", 0],
-      "side": "top",
-      "tone": "velocity",
-      "text": "Peak speed {vmax:2}"
-    },
-    "lbl_shear": {
-      "type": "label",
-      "at": [2.6, "Rv + 0.44", 0],
-      "side": "top",
-      "tone": "force",
-      "text": "Wall drag {tau_w:2}",
-      "show": "reveal > 0.5"
-    },
-    "lbl_centre_tau": {
-      "type": "label",
-      "at": [2.72, 0, 0],
+      "at": [
+        11.6,
+        "2.2 - 2.5 + 1.7*V1/room",
+        0.1
+      ],
       "side": "right",
-      "tone": "force",
-      "text": "Centre {tau_c:1}",
-      "show": "reveal > 0.5"
+      "tone": "oil",
+      "text": "{V1:2}"
     },
-    "lbl_wall": {
+    "oil2": {
+      "type": "box",
+      "at": [
+        4.5,
+        -2,
+        -0.2
+      ],
+      "size": [
+        9,
+        "2*R2/u5",
+        0.05
+      ],
+      "tone": "oil",
+      "opacity": 0.22,
+      "legend": "none",
+      "about": "Motor oil that fills the pipe"
+    },
+    "top2": {
+      "type": "box",
+      "at": [
+        4.5,
+        "-2 + R2/u5 + 0.09",
+        0
+      ],
+      "size": [
+        9,
+        0.18,
+        0.3
+      ],
+      "material": "steel",
+      "about": "Pipe wall. The oil that touches it stands still."
+    },
+    "bottom2": {
+      "type": "box",
+      "at": [
+        4.5,
+        "-2 - R2/u5 - 0.09",
+        0
+      ],
+      "size": [
+        9,
+        0.18,
+        0.3
+      ],
+      "material": "steel",
+      "legend": "none",
+      "about": "Pipe wall. The oil that touches it stands still."
+    },
+    "drops2": {
+      "type": "sphere",
+      "repeat": {
+        "i": "round(230*R2/R1)"
+      },
+      "let": {
+        "q": "2*rand(i, 5) - 1"
+      },
+      "at": [
+        "(9*rand(i, 6) + v2*(1 - q^2)*t/u5) % 9",
+        "-2 + q*(R2/u5 - 0.05)",
+        0
+      ],
+      "r": 0.05,
+      "tone": "oil",
+      "legend": "none",
+      "about": "Specks in the oil. Each one moves at the speed of its own layer."
+    },
+    "dye2": {
+      "type": "sphere",
+      "repeat": {
+        "i": 101
+      },
+      "let": {
+        "q": "(i - 50)/50",
+        "x": "0.25 + v2*(1 - q^2)*(t % again)/u5"
+      },
+      "at": [
+        "x",
+        "-2 + q*(R2/u5 - 0.07)",
+        0.1
+      ],
+      "r": 0.06,
+      "tone": "accent",
+      "show": "x < 9",
+      "legend": "none",
+      "about": "A line of dye. It starts straight across the pipe, again and again, and the oil stretches it."
+    },
+    "speed2": {
+      "type": "arrow",
+      "at": [
+        0.25,
+        -2,
+        0.3
+      ],
+      "vec": [
+        "0.3*v2/pace",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.05,
+      "tone": "velocity",
+      "show": "arrows > 0.5",
+      "about": "Speed in the middle of the pipe"
+    },
+    "speedname2": {
       "type": "label",
-      "at": [0, "-(Rv + 0.44)", 0],
-      "side": "bottom",
+      "at": [
+        "0.45 + 0.3*v2/pace",
+        -2,
+        0.4
+      ],
+      "side": "right",
+      "tone": "velocity",
+      "text": "{v2:3}",
+      "show": "arrows > 0.5"
+    },
+    "stream2": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            24
+          ]
+        },
+        "at": [
+          "9 + 1.25*s",
+          "-2 - R2/u5 + 0.12 - (1.95 + 0.12 - R2/u5 + 0.55 - V2/room*1.7)*s^2",
+          0
+        ]
+      },
+      "r": "0.02 + 0.09*Q2/max(Q1, Q2)",
+      "tone": "oil",
+      "legend": "none",
+      "about": "Oil that leaves the pipe. A wider stream carries more."
+    },
+    "filled2": {
+      "type": "box",
+      "at": [
+        10.5,
+        "-2 - 2.5 + 0.85*V2/room",
+        -0.05
+      ],
+      "size": [
+        1.9,
+        "max(0.002, 1.7*V2/room)",
+        0.2
+      ],
+      "tone": "oil",
+      "opacity": 0.85,
+      "about": "Oil collected since the start"
+    },
+    "cup2": {
+      "type": "line",
+      "points": [
+        [
+          9.55,
+          -2.65,
+          0.05
+        ],
+        [
+          9.55,
+          -4.5,
+          0.05
+        ],
+        [
+          11.45,
+          -4.5,
+          0.05
+        ],
+        [
+          11.45,
+          -2.65,
+          0.05
+        ]
+      ],
+      "width": 3,
       "tone": "ink",
-      "text": "Pipe wall (fluid sticks here)"
+      "legend": "none",
+      "about": "Measuring cup. It holds 10 ml at the mark."
+    },
+    "mark2": {
+      "type": "line",
+      "points": [
+        [
+          11.1,
+          -2.8,
+          0.06
+        ],
+        [
+          11.45,
+          -2.8,
+          0.06
+        ]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "legend": "none"
+    },
+    "amount2": {
+      "type": "label",
+      "at": [
+        11.6,
+        "-2 - 2.5 + 1.7*V2/room",
+        0.1
+      ],
+      "side": "right",
+      "tone": "oil",
+      "text": "{V2:2}"
+    },
+    "name1": {
+      "type": "label",
+      "at": [
+        0,
+        3.6,
+        0.2
+      ],
+      "side": "right",
+      "tone": "ink",
+      "text": "Radius {R1:2}"
+    },
+    "name2": {
+      "type": "label",
+      "at": [
+        0,
+        -0.6,
+        0.2
+      ],
+      "side": "right",
+      "tone": "ink",
+      "text": "Radius {R2:2}"
     }
   },
   "plots": {
-    "profile": {
-      "title": "Speed and shear across the pipe on one scale",
-      "over": { "u": [-1, 1] },
-      "xLabel": "Position across pipe r / R",
-      "xUnit": "1",
-      "yLabel": "Fraction of peak",
-      "yUnit": "1",
-      "range": [0, 1.12],
-      "y": [
-        {
-          "expr": "1 - u^2",
-          "label": "Speed",
-          "tex": "v/v_{\\max}",
-          "tone": "velocity"
-        },
-        {
-          "expr": "abs(u)",
-          "label": "Shear",
-          "tex": "\\tau/\\tau_w",
-          "tone": "force"
-        }
-      ],
-      "points": {
-        "mid": { "x": 0, "y": 1, "label": "Centre: peak speed", "side": "top" },
-        "zero": { "x": 0, "y": 0, "label": "Zero shear", "side": "top" },
-        "wall": { "x": 1, "y": 1, "label": "Wall", "side": "left" }
-      }
-    },
-    "flow_r": {
-      "title": "Flow rate grows as radius to the fourth power",
-      "over": { "rad": [3, 8] },
-      "now": "R",
-      "xLabel": "Pipe inner radius",
+    "radius": {
+      "title": "Flow against radius",
+      "over": {
+        "r": [
+          3,
+          5
+        ]
+      },
+      "now": "R2",
+      "xLabel": "Radius of the lower pipe",
       "xUnit": "mm",
-      "yLabel": "Volume flow rate",
+      "yLabel": "Flow",
       "yUnit": "cm^3/s",
       "y": [
         {
-          "expr": "Q_of(rad)",
-          "label": "Laminar flow",
-          "tex": "Q",
+          "expr": "Qof(r)",
+          "label": "Lower pipe",
           "unit": "cm^3/s",
-          "tone": "accent",
+          "tone": "oil",
           "fill": true
         },
         {
-          "expr": "Q_of(4)*(rad/4)^2",
-          "label": "Area only",
-          "tex": "R^2",
+          "expr": "Q1",
+          "label": "Upper pipe",
           "unit": "cm^3/s",
           "tone": "muted",
           "dash": true,
@@ -373,161 +656,163 @@
     }
   },
   "readouts": [
-    "vmax",
-    "tau_w",
-    "Q",
-    "Re"
+    "V1",
+    "V2",
+    "share",
+    "area",
+    "fast"
   ],
   "equations": {
-    "shear_law": {
-      "tex": "v_z(r) = \\sym{vmax}\\!\\left(1 - \\frac{r^2}{\\sym{R}^2}\\right), \\qquad \\tau(r) = \\sym{mu}\\left|\\frac{dv_z}{dr}\\right| = \\frac{\\sym{G}}{2}\\,r",
-      "about": "Velocity is a parabola peaking at the centre. Its slope is steepest at the wall, so shear stress rises linearly from zero at the centre to its peak at the wall."
-    },
-    "poiseuille": {
-      "tex": "\\sym{Q} = \\frac{\\pi\\,\\sym{R}^4\\,\\sym{G}}{8\\,\\sym{mu}}",
-      "about": "Hagen-Poiseuille law: flow rate grows with the fourth power of radius."
+    "law": {
+      "tex": "\\sym{Q2} = \\frac{\\pi\\,\\sym{R2}^4\\,\\sym{k}\\,\\sym{G}}{8\\,\\sym{mu}}",
+      "about": "Hagen-Poiseuille law. Area gives $R^2$ and speed gives another $R^2$, so flow goes with $R^4$."
     }
   },
   "story": [
     {
-      "id": "noslip",
-      "title": "Liquid sticks to the pipe wall",
+      "id": "race",
+      "title": "Same oil, same push",
       "at": 0,
-      "until": 1.5,
-      "set": {
-        "R": 5,
-        "G": 0.2,
-        "mu": 3.7,
-        "reveal": 0
-      },
-      "show": [],
-      "say": "A straight line of [dye](dye_beads) enters on the left and glides to the tips of the blue speed arrows. Fluid touching the [pipe wall](pipe_top) does not move at all, while the centre races ahead at {vmax:2}."
-    },
-    {
-      "id": "ask-shear",
-      "title": "Shear peaks at the stationary wall",
-      "at": 1.2,
-      "until": 1.5,
+      "until": 16,
       "ask": {
-        "question": "Look at the stretched [dye line](dye_curve) inside the pipe. Where is the viscous friction shear stress between layers largest: at the fast centreline or at the stationary pipe wall?",
+        "question": "The lower pipe is only {thin:2} narrower. When the upper cup is full, how full is the lower one?",
         "set": {
-          "R": 5,
-          "G": 0.2,
-          "mu": 3.7,
-          "reveal": 0
+          "R2": 4,
+          "k": 1,
+          "mu": 200,
+          "arrows": 0
         },
         "options": [
           {
-            "text": "At the centreline, where the liquid moves fastest",
-            "reply": "High speed sounds like high friction, so this is a common guess. Yet neighbouring beads near the centre move at nearly the same speed, so they barely slide past each other."
+            "text": "About 80%",
+            "reply": "That would be so if flow went with the radius. The cup shows much less."
           },
           {
-            "text": "At the pipe wall, where the liquid is stopped",
+            "text": "About 64%",
+            "reply": "That is how much area is left. But the oil in the narrow pipe is also slower."
+          },
+          {
+            "text": "About 40%",
             "right": true,
-            "reply": "Shear stress comes from how steeply speed changes from one layer to the next, not from speed itself. The speed curve is steepest right at the wall."
-          },
-          {
-            "text": "The same across the whole width of the pipe",
-            "reply": "The pressure push on an inner cylinder of liquid grows as radius squared, while its side area grows only as radius. Shear stress therefore climbs steadily from zero at the centre to its peak at the wall."
+            "reply": "Less area, and slower oil in it. Both count."
           }
         ]
       },
       "set": {
-        "R": 5,
-        "G": 0.2,
-        "mu": 3.7,
-        "reveal": 1
+        "R2": 4,
+        "k": 1,
+        "mu": 200,
+        "arrows": 0
       },
       "show": [
-        "profile"
+        "V1",
+        "V2"
       ],
-      "say": "The red [shear arrows](tau_arrows) show backward drag acting on the inner fluid at each layer. Drag vanishes along the fast centreline and peaks at {tau_w:2} on the layer next to the wall."
+      "say": "The upper cup is full. The lower one has {V2:2}, only {share:2} of it. A small change in radius took away more than half of the flow."
     },
     {
-      "id": "slope",
-      "title": "Shear follows the speed slope",
-      "at": 1.5,
-      "set": {
-        "R": 5,
-        "G": 0.2,
-        "mu": 3.7,
-        "reveal": 1
-      },
-      "show": [
-        "profile",
-        "shear_law"
-      ],
-      "say": "Viscous stress depends on the speed gap between adjacent layers. Near the nose of the [parabola](dye_curve) the beads stay almost side by side, so shear is {tau_c:1}. Next to the [wall](pipe_top) one layer stops while its neighbour shoots past, creating peak drag."
-    },
-    {
-      "id": "balance",
-      "title": "Wall shear depends on pressure, not viscosity",
-      "at": 1.5,
-      "set": {
-        "R": 5,
-        "G": 0.2,
-        "mu": 1.8,
-        "reveal": 1
-      },
-      "show": [
-        "mu",
-        "G"
-      ],
-      "say": "Halving the viscosity to {mu:2} at the same pressure push doubles the centreline speed to {vmax:2}. Yet the [wall drag](tau_arrows) stays {tau_w:2}: steady drag on the outer layer must always balance the pressure push on the liquid."
-    },
-    {
-      "id": "fourth-power",
-      "title": "Wider pipes multiply flow fast",
+      "id": "wall",
+      "title": "The wall holds the oil",
       "at": 0,
-      "until": 1.5,
+      "until": 2.6,
       "set": {
-        "R": 8,
-        "G": 0.2,
-        "mu": 3.7,
-        "reveal": 1
+        "R2": 4,
+        "k": 1,
+        "mu": 200,
+        "arrows": 0
+      },
+      "show": [],
+      "say": "Follow the [line of dye](dye1). Oil at the [wall](top1) stands still, and each layer holds back the next one. Only far from a wall can the oil go fast."
+    },
+    {
+      "id": "middle",
+      "title": "Slower, even in the middle",
+      "at": 0,
+      "until": 2.6,
+      "set": {
+        "R2": 4,
+        "k": 1,
+        "mu": 200,
+        "arrows": 1
       },
       "show": [
-        "flow_r",
-        "R",
-        "poiseuille"
+        "fast",
+        "area"
       ],
-      "say": "Widening the radius to {R:2} expands the cross-section as $R^2$ and lets the core move away from wall drag so peak speed also rises as $R^2$. Flow rate leaps to {Q:3} while flow stays laminar (Re = {Re:3}). Try sliding the pipe radius."
+      "say": "In the narrow pipe the middle is closer to the wall, so it reaches only {fast:2} of the speed. The area is also {area:2}. Multiply the two and you get {share:2}."
+    },
+    {
+      "id": "fourth",
+      "title": "Radius counts four times",
+      "at": 0,
+      "until": 16,
+      "set": {
+        "R2": 3,
+        "k": 1,
+        "mu": 200,
+        "arrows": 0
+      },
+      "show": [
+        "radius",
+        "law",
+        "R2"
+      ],
+      "say": "With {R2:2} the pipe passes only {share:2}. This is why a little fat inside a blood vessel, or scale in a water pipe, matters so much."
+    },
+    {
+      "id": "push",
+      "title": "Make up for it with pressure",
+      "at": 0,
+      "until": 16,
+      "set": {
+        "R2": 4,
+        "k": 2.4,
+        "mu": 200,
+        "arrows": 0
+      },
+      "show": [
+        "k",
+        "R2",
+        "V2"
+      ],
+      "say": "Pushed {k:2} times as hard, the 4 mm pipe nearly keeps up with the wide one. Now set the lower pipe to 3 mm. How hard must you push to fill both cups together?"
     }
   ],
   "checks": [
     {
-      "about": "Integrating 2*pi*r*vz(r) over the cross-section matches Hagen-Poiseuille flow rate Q",
-      "expr": "integral(r, 0, R, 2*pi*r*vz(r))",
-      "equals": "Q",
-      "scale": "Q"
+      "about": "Adding the speed over all rings of the pipe gives the flow",
+      "expr": "integral(r, 0, R2, 2*pi*r*v2*(1 - (r/R2)^2))/1000",
+      "equals": "Q2",
+      "scale": "Q2"
     },
     {
-      "about": "Force balance on an inner fluid cylinder at r = 0.6*R: pressure push equals perimeter shear drag",
-      "expr": "pi*(0.6*R)^2*G",
-      "equals": "2*pi*(0.6*R)*tau_r(0.6*R)",
-      "scale": "pi*R^2*G"
+      "about": "Pressure on the oil equals the drag of the wall",
+      "expr": "pi*R2^2*k*G",
+      "equals": "2*pi*R2*mu*(2*v2/R2)/1000",
+      "scale": "pi*R2^2*k*G"
     },
     {
-      "about": "Average speed Q / (pi*R^2) equals half the centreline speed",
-      "expr": "Q/(pi*R^2)",
-      "equals": "vmax/2",
-      "scale": "vmax"
+      "about": "Flow share is area share times speed share",
+      "expr": "share",
+      "equals": "area*fast/100"
     },
     {
-      "about": "Doubling pipe radius R multiplies volume flow rate Q by 16",
-      "expr": "Q_of(2*R)/Q_of(R)",
-      "equals": 16
+      "about": "20% narrower passes 41%",
+      "with": {
+        "R2": 4,
+        "k": 1
+      },
+      "expr": "Q2/Q1",
+      "equals": 0.4096
     },
     {
-      "about": "Wall shear stress equals viscosity times wall velocity gradient |dv/dr| = 2*vmax/R",
-      "expr": "mu*(2*vmax/R)",
-      "equals": "tau_w",
-      "scale": "tau_w"
-    },
-    {
-      "about": "Default flow is laminar (Reynolds number well below 2100)",
-      "with": { "R": 5, "G": 0.2, "mu": 3.7 },
-      "expr": "Re < 2100"
+      "about": "The flow stays laminar",
+      "with": {
+        "R2": 5,
+        "k": 8,
+        "mu": 100
+      },
+      "expr": "rho*(v2/2)*(2*R2)/mu/1000 < 2000"
     }
   ]
 }

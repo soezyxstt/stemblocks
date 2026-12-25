@@ -21,7 +21,7 @@ export type Program = {
   params: Slot[];
   /** In an order in which each one only needs those before it */
   vars: (Slot & { f: Fn; deps: Set<number>; ast: Ast; moves: boolean })[];
-  states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string })[];
+  states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string; deps: Set<number> })[];
   events: { when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
   /** Slots that shape the start of a run */
   starts: Set<number>;
@@ -642,12 +642,29 @@ export class Sim {
   private dirty = true;
   private readonly phases: boolean;
   private readonly shown = new Map<string, Fn>();
-  constructor(p: Program) {
+  private readonly slow: NonNullable<Work["slow"]>[];
+  /** `soon` is for a page and for measuring: see Env. */
+  constructor(p: Program, soon = 0) {
     this.p = p;
+    this.slow = [...p.runs.values()].flatMap((r) => r.slow ?? []);
     this.phases = p.states.some((s) => s.live);
     this.e = new Float64Array(p.scope.size.n + 8);
     this.y = new Float64Array(p.states.filter((s) => !s.live).length);
+    this.e.soon = soon;
     for (const { name, slot } of p.params) this.e[slot] = p.doc.params![name].value;
+  }
+  /** Up to which moment the slow runs are known. */
+  get known(): number {
+    return this.slow.reduce((t, r) => Math.min(t, r.solved(this.e)), Infinity);
+  }
+  /** Works on the slow runs for about so many milliseconds. True while there is more to do. */
+  ahead(ms: number): boolean {
+    if (!this.slow.length) return false;
+    this.settle();
+    let more = false;
+    for (const r of this.slow) if (!more) more = r.ahead(this.e, ms);
+    this.stale = true;
+    return more;
   }
   set(name: string, v: number): void {
     const s = this.p.params.find((q) => q.name === name);
@@ -666,6 +683,7 @@ export class Sim {
     const { p, e } = this;
     const { work } = e;
     e.work = 12 * LIMIT;
+    this.mark(e);
     for (const v of p.vars) if (!v.moves) e[v.slot] = v.f(e);
     this.span = p.duration(e);
     e.work = work;
@@ -718,10 +736,15 @@ export class Sim {
     this.e.work = LIMIT;
     return this.fill(this.e, t);
   }
+  private mark(e: Env): void {
+    for (const r of this.slow) e[r.slot] = r.solved(e);
+  }
   /** Fills any environment with the model at time t. */
   fill(e: Env, t: number): Env {
     const { p } = this;
+    e.soon = this.e.soon;
     e[p.t] = t;
+    if (this.slow.length) this.mark(e);
     e.fields = this.fields;
     if (this.run) {
       this.run.at(t, this.y);

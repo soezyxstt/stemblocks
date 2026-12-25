@@ -136,10 +136,13 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
+    const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
+    if (slow.length && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
     const goes = [...told].filter((d) => moving.has(d));
-    if (goes.length) out.lively = true;
-    if (kind === "time" || kind === "param") out.deps = [...inputs, ...goes];
-    else out.deps = [...new Set([...deps, ...told])].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || p.vars.some((v) => v.slot === d)));
+    // A slow run fills its curves in as more of it is known
+    if (goes.length || slow.length) out.lively = true;
+    if (kind === "time" || kind === "param") out.deps = [...inputs, ...goes, ...slow];
+    else out.deps = [...new Set([...deps, ...told])].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));
     return out;
   });
   for (const c of plots) {
@@ -383,7 +386,7 @@ export function gapOf(xs: ArrayLike<number>): number {
   return Number.isFinite(g) ? g : 1;
 }
 function sweep(sim: Sim): Sim {
-  const s = new Sim(sim.p);
+  const s = new Sim(sim.p, sim.e.soon);
   for (const { name, slot } of sim.p.params) s.set(name, sim.e[slot]);
   return s;
 }

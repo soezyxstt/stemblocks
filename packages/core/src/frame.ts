@@ -166,7 +166,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   const view = b.doc.view ?? {};
   const own = { center: view.center as V3, width: view.width!, span: 1 };
   if (view.center && view.width) return { "2d": own, iso: own, "3d": own };
-  const sim = new Sim(b.program);
+  const sim = new Sim(b.program, 2);
   for (const [n, v] of picks) sim.set(n, v);
   yield* sim.prepare();
   const run = new SceneRunner(b.scene, sim);

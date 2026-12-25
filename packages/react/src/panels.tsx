@@ -12,7 +12,7 @@ import { light, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export function StemControls({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
-  const all = Object.entries(doc.params ?? {}).filter(([n, p]) => !p.hidden && (!only || only.includes(n)));
+  const all = Object.entries(doc.params ?? {}).filter(([n, p]) => only ? only.includes(n) : !p.hidden);
   if (!all.length) return null;
   return (
     <div data-slot="stem-controls" role="group" aria-label={words.settings} {...props}>

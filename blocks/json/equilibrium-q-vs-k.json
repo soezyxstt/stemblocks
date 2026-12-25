@@ -51,7 +51,7 @@
       "tex": "n_{A,0}",
       "value": 0.5,
       "min": 0,
-      "max": 0.8,
+      "max": 0.5,
       "step": 0.05,
       "unit": "mol",
       "about": "Moles of N2O4 placed in the vessel at t = 0."
@@ -61,7 +61,7 @@
       "tex": "n_{B,0}",
       "value": 0,
       "min": 0,
-      "max": 0.8,
+      "max": 0.5,
       "step": 0.05,
       "unit": "mol",
       "about": "Moles of NO2 placed in the vessel at t = 0."
@@ -97,15 +97,15 @@
       "value": 0.7,
       "unit": "L/mol/s",
       "hidden": true,
-      "about": "Reverse dimerisation rate constant."
+      "about": "Reverse dimerisation rate constant. Chosen small so that a reader can watch. The real one is about a billion times larger, but it changes both rates alike and not the balance."
     },
     "rMax": {
-      "value": 0.45,
+      "value": 0.75,
       "unit": "mol/L/s",
       "hidden": true
     },
     "cMax": {
-      "value": 1.15,
+      "value": 1.5,
       "unit": "mol/L",
       "hidden": true
     },
@@ -556,7 +556,7 @@
       ],
       "r": 0.13,
       "tone": "accent",
-      "about": "Live reaction quotient Q = [NO2]^2 / [N2O4]. Left of K shifts right; right of K shifts left."
+      "about": "Live reaction quotient Q = [NO2]^2 / [N2O4]. Left of K shifts right; right of K shifts left. The scale ends at about a twelfth and at twelve times K; beyond that the mark waits at the end."
     },
     "qMark": {
       "type": "label",
@@ -677,7 +677,7 @@
     {
       "id": "start",
       "title": "Only the forward reaction runs at first",
-      "say": "Start with {nA0:2} of [N₂O₄](poolA) and no [NO₂](poolB) in a {V:2} vessel at {T:3}. Only the [forward arrow](fwd) is wide at {rf:3}. As NO₂ forms, the [reverse arrow](rev) begins to grow.",
+      "say": "Start with {nA0:2} of [N₂O₄](poolA) and no [NO₂](poolB) in a {V:2} vessel at {T:3}. Only the [forward arrow](fwd) is wide at {rf:3}. As NO₂ forms, the [reverse arrow](rev) begins to grow. The real reaction is over within microseconds. Here it is slowed down.",
       "at": 0,
       "until": 0.55,
       "set": {
@@ -841,6 +841,8 @@
         "T": 373
       },
       "tol": 0.01
-    }
+    },
+    { "about": "The pools are never too small for the gas, not even at the start in the smallest vessel", "expr": "max(cA, cB) <= cMax", "at": 0, "with": { "V": 0.5, "nA0": 0.5, "nB0": 0.5 } },
+    { "about": "Nor at the end, when the cold gas has paired up", "expr": "max(cA, cB) <= cMax && max(rf, rr) <= rMax", "at": 8, "with": { "V": 0.5, "nA0": 0.5, "nB0": 0.5, "T": 345 } }
   ]
 }

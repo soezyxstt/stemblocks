@@ -29,6 +29,7 @@ A document that asks for too much is refused, or its run stops with a message. T
 | Values with a differential equation | 1,200 |
 | Lists | 32, with 2,000 values each and 4,000 together |
 | Fields | 8 |
+| Sand and soil as `grains` | 3 nodes, 1,200 grains each, and 24 million steps of a grain in a run |
 | Own parts | 64, with 32 inputs, 64 formulas and 32 ports each. Written out, the document keeps all limits of this table |
 | Own styles, colours, colour maps | 64, 32 and 16 |
 | Work of a formula, a run and a drawing | counted, and stopped at a fixed amount |

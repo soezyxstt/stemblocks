@@ -153,7 +153,7 @@
       "unit": "C"
     },
     "loss": {
-      "expr": "I*MZn/(2*F)",
+      "expr": "3600*I*MZn/(2*F)",
       "unit": "g/h",
       "label": "Zinc lost"
     }

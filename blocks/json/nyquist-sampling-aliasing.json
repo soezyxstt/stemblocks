@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "nyquist-sampling-aliasing",
   "title": "Sampling too slowly makes a fast wave look like a slow one",
-  "about": "A fast blue wave is sampled at fixed steps in time, leaving dark dots. On the left, a spinning wheel shows the true turn rate against the slower perceived turn rate. A smooth copper wave fits through the exact same dots, showing how frequencies above half the sampling rate fold down into slower aliases.",
+  "about": "A fast blue wave is sampled at fixed steps in time, leaving dark dots. On the left, a spinning wheel shows the true turn rate against the slower perceived turn rate. A smooth copper wave fits through the exact same dots, showing how frequencies above half the sampling rate fold down into slower aliases. One second is played about five times slower.",
   "topics": ["signals and systems", "sampling", "aliasing", "Nyquist theorem", "digital signal processing"],
 
   "params": {

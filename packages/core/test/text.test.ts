@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { fmt } from "../src/text.ts";
+import { spawnSync } from "node:child_process";
+import { check } from "../src/check.ts";
+import { Stem } from "../src/stem.ts";
+import type { StemDoc } from "../src/types.ts";
+import { DRAWN, fmt, math, pick, plain, undrawn } from "../src/text.ts";
 import { BOLD, REGULAR } from "../src/glyphs.ts";
 
 test("fmt formats zero cleanly without trailing zeroes when scale is unknown", () => {
@@ -24,4 +28,41 @@ test("a PNG has an outline for every sign that maths can write", () => {
   const signs = [...src.matchAll(/^const (?:GREEK|OPER) = "([^"]*)"/gm)].flatMap((m) => m[1].match(/[^ -~]/gu) ?? []);
   assert.ok(signs.length > 80);
   assert.deepEqual(signs.filter((c) => !REGULAR[c] || !BOLD[c]), []);
+});
+
+const doc = (say: string, more: object = {}) => ({ stem: 1, id: "x", title: "Costs \\$2", about: "A test of the signs in a text.", params: { p: { value: 5, min: 0, max: 9 } }, nodes: { l: { type: "label", text: say } }, ...more }) as unknown as StemDoc;
+const says = (say: string, more: object = {}) => {
+  const s = new Stem(doc(say, more), { calm: true });
+  const l = s.items(true).find((i) => i.t === "label") as unknown as { text: Parameters<typeof plain>[0]; values?: Float64Array };
+  return plain(l.text, l.values ?? s.env);
+};
+
+test("a dollar sign with a backslash is a dollar sign, and one without it still starts maths", () => {
+  assert.equal(says("From \\$3 to \\$4"), "From $3 to $4");
+  assert.equal(says("\\${p:1}, $x$ and \\$2"), "$5, x and $2");
+  assert.equal(says("{p:1|\\$/kg} or {p:1|\\$/m}"), "5\u202f$/kg or 5\u202f$/m".replaceAll("\u202f", says("{p:1|m}")[1]));
+  assert.equal(says("$c = \\$2$"), "c = $2");
+  assert.ok(math("\\text{\\$2}").includes("$2"));
+  assert.equal(pick("Costs \\$2"), "Costs $2");
+});
+
+test("a dollar sign stays when the text goes through a part of the document", () => {
+  const more = { parts: { tag: { inputs: { c: 7 }, nodes: { words: { type: "label", text: "\\${c:1} or \\$8, $y$" } } } }, nodes: { one: { type: "tag" } } };
+  assert.equal(says("", more), "$7 or $8, y");
+});
+
+test("the list of drawn signs is that of the font, and check warns about the others", () => {
+  assert.equal(DRAWN, Object.keys(REGULAR).filter((c) => c > "~").join(""));
+  assert.deepEqual(undrawn("5 € for an e\u0301clair, 2\u202fµm"), ["€"]);
+  const found = (d: StemDoc) => check(d).issues.filter((i) => i.message.includes("PNG")).map((i) => i.path);
+  assert.deepEqual(found(doc("Costs 5 €")), ["nodes.l.text"]);
+  assert.deepEqual(found(doc("Costs \\$5, 20 °C")), []);
+  // A PNG is in English
+  assert.deepEqual(found(doc("x", { title: { en: "Heat", zh: "热" } })), []);
+});
+
+test("every --set counts", () => {
+  const run = (...set: string[]) => spawnSync(process.execPath, ["packages/core/src/cli.ts", "compute", "-", "10*a + b", ...set], { cwd: new URL("../../..", import.meta.url), input: JSON.stringify(doc("x", { params: { a: { value: 1, hidden: true }, b: { value: 1, hidden: true } } })), encoding: "utf8" }).stdout;
+  assert.match(run("--set", "a=2", "--set", "b=3"), /\b23\b/);
+  assert.match(run("--set", "a=2,b=3", "--set", "a=4"), /\b43\b/);
 });

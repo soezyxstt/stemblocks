@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "rolling-vs-sliding-ramp",
   "title": "Does the same drop mean the same finish time?",
-  "about": "A smooth slider and three rolling bodies start from rest on parallel slopes. Each stops at its own finish mark.",
+  "about": "A smooth slider and three rolling bodies start from rest on parallel slopes. Each stops at its own finish mark. The race is shown at about half its real speed.",
   "topics": [
     "rotation",
     "energy"
@@ -578,7 +578,7 @@
     {
       "id": "energy",
       "title": "Where the drop goes",
-      "say": "The slider puts all the lost height energy into forward motion. The ring splits it equally between forward motion and spin. Just before the stop each share is {Ering}.",
+      "say": "The slider puts all the lost height energy into forward motion. The ring splits it equally between forward motion and spin. When the slider reaches its mark, each share of the ring is {Ering}.",
       "at": 1.195,
       "show": [
         "split"

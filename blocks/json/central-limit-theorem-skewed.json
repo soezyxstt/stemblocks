@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "central-limit-theorem-skewed",
   "title": "Sample averages turn bell-shaped even when raw data stay skewed",
-  "about": "Random samples of size n are drawn from a skewed, bimodal or flat population. The top histogram shows the individual raw values, which keep the shape of the population. The bottom histogram shows the averages of each sample of size n, which cluster into a narrow bell curve of width sigma over the square root of n.",
+  "about": "Random samples of size n are drawn from a skewed, bimodal or flat population. The top histogram collects the single values, which keep the shape of the population. The bottom histogram collects the average of each sample. The averages cluster into a narrow bell curve of width sigma over the square root of n.",
   "topics": ["probability and statistics", "central limit theorem", "sampling distribution", "histograms"],
 
   "params": {
@@ -45,7 +45,7 @@
   },
 
   "lists": {
-    "raw": { "count": 1000, "index": "r", "expr": "inv(rand(r + 11, 73))", "about": "Individual raw draws from the chosen population" },
+    "raw": { "count": 1000, "index": "r", "expr": "sampleItem(floor(r/n), r % n)", "about": "The single values in the order in which the samples take them, up to 1000" },
     "xbar": { "count": 500, "index": "k", "expr": "sum(j, 0, n - 1, sampleItem(k, j))/n", "about": "The average of the n draws in each trial" }
   },
 
@@ -54,20 +54,21 @@
     "sdPop": { "expr": "shape < 0.5 ? 1.5 : shape < 1.5 ? sqrt(1/12 + 1.6^2) : sqrt(4/3)", "label": "Population SD", "tex": "\\sigma" },
     "sdMeanTh": { "expr": "sdPop/sqrt(n)", "label": "Theoretical SD of averages", "tex": "\\sigma/\\sqrt{n}" },
     "shown": { "expr": "max(1, floor(m*t/10 + 0.0001))", "label": "Trials completed" },
-    "rawShown": { "expr": "max(1, floor(2*m*t/10 + 0.0001))", "label": "Raw values shown" },
+    "rawShown": { "expr": "min(1000, n*shown)", "label": "Raw values shown", "about": "The top panel stops at 1000 values" },
     "cur": { "expr": "shown - 1", "about": "Index of the most recent sample trial" },
     "curMean": { "expr": "xbar[cur]", "label": "Latest sample average", "tex": "\\bar{x}" },
     "meanEmp": { "expr": "sum(k, 0, shown - 1, xbar[k])/shown", "label": "Measured mean of averages" },
     "sdMeanEmp": { "expr": "sqrt(max(0, sum(k, 0, shown - 1, (xbar[k] - meanEmp)^2)/shown))", "label": "Measured SD of averages" },
-    "rawMeanEmp": { "expr": "sum(r, 0, 999, raw[r])/1000", "about": "Empirical mean of 1000 raw observations" },
-    "rawSdEmp": { "expr": "sqrt(max(0, sum(r, 0, 999, (raw[r] - rawMeanEmp)^2)/1000))", "label": "Measured SD of raw data" },
-    "rawSkewEmp": { "expr": "sum(r, 0, 999, ((raw[r] - rawMeanEmp)/max(0.01, rawSdEmp))^3)/1000", "label": "Measured skewness of raw data" },
+    "rawMeanEmp": { "expr": "sum(r, 0, rawShown - 1, raw[r])/rawShown", "about": "Mean of the raw values so far" },
+    "rawSdEmp": { "expr": "sqrt(max(0, sum(r, 0, rawShown - 1, (raw[r] - rawMeanEmp)^2)/rawShown))", "label": "Measured SD of raw data" },
+    "rawSkewEmp": { "expr": "sum(r, 0, rawShown - 1, ((raw[r] - rawMeanEmp)/max(0.01, rawSdEmp))^3)/rawShown", "label": "Measured skewness of raw data" },
     "meanSkewEmp": { "expr": "shown > 5 ? sum(k, 0, shown - 1, ((xbar[k] - meanEmp)/max(0.01, sdMeanEmp))^3)/shown : 0", "label": "Measured skewness of averages" },
     "bw": { "expr": "0.3", "about": "Histogram bin width" },
     "yTop": { "expr": "0.52", "about": "Baseline y of the top raw histogram" },
     "yBot": { "expr": "-1.95", "about": "Baseline y of the bottom sample-average histogram" },
     "yRawScale": { "expr": "2.1", "about": "Scene units per density unit on the top panel" },
-    "yMeanScale": { "expr": "1.35", "about": "Scene units per density unit on the bottom panel" }
+    "yMeanScale": { "expr": "1.15", "about": "Scene units per density unit on the bottom panel" },
+    "rawAll": { "expr": "min(1000, n*m)", "label": "Raw values at the end" }
   },
 
   "time": { "duration": 10, "rate": 2.2, "unit": "1", "label": "Sampling progress" },
@@ -84,13 +85,13 @@
       "repeat": { "b": 20 },
       "let": {
         "cnt": "sum(r, 0, rawShown - 1, floor(raw[r]/bw) == b)",
-        "h": "min(1.65, yRawScale*cnt/(rawShown*bw))"
+        "h": "yRawScale*cnt/(rawAll*bw)"
       },
       "at": ["(b + 0.5)*bw - 3", "yTop + h/2", 0],
       "size": ["bw*0.86", "max(0.002, h)", 0.04],
       "tone": "velocity",
       "opacity": 0.85,
-      "about": "Histogram of individual raw draws from the population"
+      "about": "The single values that the samples took, up to 1000 of them. The bars grow with each sample. The few values above 6 are not drawn."
     },
     "popCurve": {
       "type": "line",
@@ -107,7 +108,7 @@
       "at": ["v - 3", "yTop + 0.05", 0.08],
       "r": 0.055,
       "tone": "accent",
-      "about": "The n individual values in the latest sample, averaged to make one copper dot below"
+      "about": "The values in the latest sample. Their average is the dark dot below. A value above 6 stands at the right end."
     },
 
     "botTitle": { "type": "label", "at": [0.8, 0.06, 0], "text": "Sample averages (size {n:1})", "tone": "accent" },
@@ -117,17 +118,17 @@
       "repeat": { "b": 20 },
       "let": {
         "cnt": "sum(k, 0, shown - 1, floor(xbar[k]/bw) == b)",
-        "h": "min(1.85, yMeanScale*cnt/(shown*bw))"
+        "h": "yMeanScale*cnt/(m*bw)"
       },
       "at": ["(b + 0.5)*bw - 3", "yBot + h/2", 0],
       "size": ["bw*0.86", "max(0.002, h)", 0.04],
       "tone": "accent",
       "opacity": 0.88,
-      "about": "Histogram of sample averages across trials"
+      "about": "The averages of the samples so far. The bars grow with each sample and reach the scale of the curve at the end."
     },
     "cltCurve": {
       "type": "line",
-      "curve": { "over": { "x": [0.001, 5.999, 180] }, "at": ["x - 3", "yBot + min(1.85, yMeanScale*cltPdf(x))", 0.06] },
+      "curve": { "over": { "x": [0.001, 5.999, 180] }, "at": ["x - 3", "yBot + yMeanScale*cltPdf(x)", 0.06] },
       "tone": "ink",
       "width": 2.6,
       "show": "showCurve",
@@ -248,6 +249,7 @@
     { "about": "Measured SD of 500 sample averages agrees with sigma/sqrt(n)", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "sdMeanEmp", "equals": "sdMeanTh", "tol": 0.08 },
     { "about": "The raw exponential sample retains strong positive skewness even at n = 16", "with": { "shape": 0, "n": 16 }, "at": 10, "expr": "rawSkewEmp > 1.2" },
     { "about": "Averaging 16 exponential values sharply reduces skewness compared to the raw data", "with": { "shape": 0, "n": 16, "m": 500 }, "at": 10, "expr": "abs(meanSkewEmp) < 0.8" },
-    { "about": "Sample averages stay centred near the true population mean", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "abs(meanEmp - mu) < 0.2*sdPop" }
+    { "about": "Sample averages stay centred near the true population mean", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "abs(meanEmp - mu) < 0.2*sdPop" },
+    { "about": "With samples of one value, both panels hold the same data", "expr": "sum(k, 0, 499, abs(raw[k] - xbar[k]))", "equals": 0, "scale": 1, "with": { "n": 1 } }
   ]
 }

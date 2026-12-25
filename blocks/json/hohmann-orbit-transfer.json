@@ -68,29 +68,30 @@
       "hidden": true,
       "unit": "1",
       "about": "1 shows reference speed and burn arrows; 0 hides clues before a question."
-    }
+    },
+    "tb": { "value": 0.3, "hidden": true, "unit": "1", "about": "Moment of Burn 1. One unit of time is the coast from Burn 1 to Burn 2" }
   },
   "states": {
     "x": {
-      "init": 0,
-      "rate": "vx*dtScale",
+      "init": "r1*cos(th0)",
+      "rate": "vx*Ttrans",
       "unit": "km",
       "label": "Horizontal position"
     },
     "y": {
-      "init": "-r1",
-      "rate": "vy*dtScale",
+      "init": "-r1*sin(th0)",
+      "rate": "vy*Ttrans",
       "unit": "km",
       "label": "Vertical position"
     },
     "vx": {
-      "init": "vc1",
-      "rate": "(-mu*x/r^3)*dtScale",
+      "init": "vc1*sin(th0)",
+      "rate": "(-mu*x/r^3)*Ttrans",
       "unit": "km/s"
     },
     "vy": {
-      "init": 0,
-      "rate": "(-mu*y/r^3)*dtScale",
+      "init": "vc1*cos(th0)",
+      "rate": "(-mu*y/r^3)*Ttrans",
       "unit": "km/s"
     },
     "stage": {
@@ -177,10 +178,6 @@
       "label": "Transfer coast time",
       "tex": "t_{trans}"
     },
-    "dtScale": {
-      "expr": "stage < 0.5 ? 0.25*T1/0.4 : stage < 1.5 ? Ttrans : (burn2On > 0.5 ? 0.45*T2/0.8 : Ttrans/0.8)",
-      "unit": "s"
-    },
     "r": {
       "expr": "hypot(x, y)",
       "unit": "km",
@@ -234,18 +231,20 @@
       "unit": "1"
     },
     "burn1Show": {
-      "expr": "clues*(0.58 + 0.42*smooth(0.36, 0.40, t)*smooth(0.75, 0.46, t))",
+      "expr": "clues*(0.58 + 0.42*smooth(tb - 0.04, tb, t)*smooth(tb + 0.35, tb + 0.06, t))",
       "unit": "1"
     },
     "burn2Show": {
-      "expr": "clues*burn2On*(0.58 + 0.42*smooth(1.36, 1.40, t)*smooth(1.75, 1.46, t))",
+      "expr": "clues*burn2On*(0.58 + 0.42*smooth(tb + 0.96, tb + 1, t)*smooth(tb + 1.35, tb + 1.06, t))",
       "unit": "1"
-    }
+    },
+    "th0": { "expr": "2*pi*tb*Ttrans/T1", "unit": "rad", "about": "How far before Burn 1 the craft starts on the inner orbit" },
+    "hours": { "expr": "t*TtransH", "unit": "h", "label": "Time since the start" }
   },
   "events": [
     {
       "about": "Burn 1: prograde impulse at perigee",
-      "when": "t - 0.4",
+      "when": "t - tb",
       "dir": "up",
       "set": {
         "vx": "vx + dv1*vx/v",
@@ -255,7 +254,7 @@
     },
     {
       "about": "Burn 2: prograde impulse at apogee",
-      "when": "t - 1.4",
+      "when": "t - tb - 1",
       "dir": "up",
       "set": {
         "vx": "vx + burn2On*dv2*vx/v",
@@ -265,11 +264,11 @@
     }
   ],
   "time": {
-    "duration": 2.2,
+    "duration": 2.35,
     "rate": 0.36,
     "maxStep": 0.004,
     "unit": "1",
-    "label": "Mission phase"
+    "label": "Time, in coasts from burn to burn"
   },
   "view": {
     "mode": "2d",
@@ -399,7 +398,7 @@
       "in": "craft",
       "r": 0.085,
       "material": "copper",
-      "about": "The spacecraft."
+      "about": "The spacecraft, drawn far too large. It moves at one steady pace of time, so you can compare its speed everywhere."
     },
     "solarL": {
       "type": "box",
@@ -465,13 +464,14 @@
       "tone": "hot",
       "show": "burn2Show",
       "label": "$\\Delta v_2$",
-      "about": "Burn 2 boost. Forward push at apogee."
+      "about": "Burn 2 boost. Forward push at apogee.",
+      "side": "left"
     }
   },
   "plots": {
     "speed": {
       "title": "Orbital speed through both burns",
-      "xLabel": "Mission phase",
+      "xLabel": "Time, in coasts from burn to burn",
       "yLabel": "Speed",
       "yUnit": "km/s",
       "high": 190,
@@ -481,13 +481,13 @@
         { "expr": "vc2", "label": "Outer orbit", "tone": "accent", "dash": true, "mark": false, "unit": "km/s" }
       ],
       "points": {
-        "b1": { "x": 0.4, "y": "vp", "label": "Burn 1" },
-        "b2": { "x": 1.4, "y": "va", "label": "Burn 2" }
+        "b1": { "x": "tb", "y": "vp", "label": "Burn 1" },
+        "b2": { "x": "tb + 1", "y": "va", "label": "Burn 2" }
       }
     },
     "energy": {
       "title": "Specific mechanical energy",
-      "xLabel": "Mission phase",
+      "xLabel": "Time, in coasts from burn to burn",
       "yLabel": "Energy per mass",
       "yUnit": "km^2/s^2",
       "y": [
@@ -501,7 +501,8 @@
     "vc2",
     "dv1",
     "dv2",
-    "TtransH"
+    "TtransH",
+    "hours"
   ],
   "equations": {
     "visviva": {
@@ -518,7 +519,7 @@
       "id": "inner",
       "title": "Start on the inner circular orbit",
       "at": 0,
-      "until": 0.36,
+      "until": 0.26,
       "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 0 },
       "view": { "mode": "2d" },
       "show": [],
@@ -527,8 +528,8 @@
     {
       "id": "paradox",
       "title": "Two forward burns end in a slower orbit",
-      "at": 0.36,
-      "until": 1.78,
+      "at": 0.26,
+      "until": 2.3,
       "ask": {
         "question": "The craft fires forward at [Burn 1](burn1Dot), coasts along the dashed ellipse, and fires forward again at [Burn 2](burn2Dot) to circle on the outer orbit. Compare the craft's final speed on the outer orbit with its starting speed on the inner orbit.",
         "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 0 },
@@ -556,8 +557,8 @@
     {
       "id": "climb",
       "title": "Climbing uphill trades speed for height",
-      "at": 0.42,
-      "until": 0.88,
+      "at": 0.32,
+      "until": 0.85,
       "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 1 },
       "view": { "mode": "2d" },
       "show": ["speed", "energy"],
@@ -566,8 +567,8 @@
     {
       "id": "no-burn2",
       "title": "Without Burn 2, the craft falls back",
-      "at": 1.35,
-      "until": 1.72,
+      "at": 1.2,
+      "until": 2.25,
       "set": { "r1": 8000, "r2": 24000, "burn2On": 0, "clues": 1 },
       "view": { "mode": "2d" },
       "show": ["burn2On"],
@@ -576,8 +577,8 @@
     {
       "id": "geo",
       "title": "Low Earth orbit to geostationary orbit",
-      "at": 0.4,
-      "until": 1.75,
+      "at": 0.3,
+      "until": 2.2,
       "set": { "r1": 6678, "r2": 42164, "burn2On": 1, "clues": 1 },
       "view": { "mode": "2d" },
       "show": ["r2", "dv1", "dv2", "vc2"],
@@ -601,7 +602,7 @@
     },
     {
       "about": "Newtonian ODE carries the spacecraft to apogee radius r2 at the end of the coast",
-      "at": 1.399,
+      "at": 1.299,
       "expr": "r",
       "equals": "r2",
       "tol": 0.003
@@ -623,7 +624,7 @@
     {
       "about": "Without Burn 2, spacecraft returns along the ellipse to perigee radius r1",
       "with": { "burn2On": 0 },
-      "at": 2.2,
+      "at": 2.3,
       "expr": "r",
       "equals": "r1",
       "tol": 0.004
@@ -651,6 +652,8 @@
       "expr": "vc2",
       "equals": 3.075,
       "tol": 0.003
-    }
+    },
+    { "about": "One pace of time for the whole run: on the outer orbit the craft covers the angle that its period asks for", "with": { "burn2On": 1 }, "at": 2.3, "expr": "cos(atan2(y, x) - pi - 2*pi*Ttrans/T2)", "equals": 1, "scale": 1, "tol": 0.001 },
+    { "about": "Burn 1 finds the craft at the place where the picture marks it", "at": 0.299, "expr": "hypot(x - r1, y)/r1 < 0.05" }
   ]
 }

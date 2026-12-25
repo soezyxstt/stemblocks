@@ -2,778 +2,369 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "shaft-torsion-shear",
-  "title": "How much torque can a drilled shaft carry?",
-  "about": "Twist a steel shaft fixed at one end and inspect its cut end face. Compare solid and hollow shafts under the same torque for rim stress, mass, torque limit and twist angle.",
-  "topics": [
-    "mechanics of materials",
-    "torsion"
-  ],
-  "view": {
-    "mode": "3d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "aspect": 1.5,
-    "yaw": 34,
-    "pitch": 18
-  },
+  "title": "Why are drive shafts hollow?",
+  "about": "Two steel bars of the same length and the same weight are clamped in a wall and twisted by the same rising torque. One is solid, the other is a tube. The grid on the steel turns with it, and the colour is the shear stress.",
+  "topics": ["mechanics of materials", "torsion"],
   "params": {
-    "hole": {
-      "value": 0.5,
-      "unit": "1",
-      "label": "Bore radius / outer radius",
-      "tex": "r_i / R",
-      "min": 0,
-      "max": 0.75,
-      "step": 0.05
-    },
     "T": {
-      "value": 500,
+      "value": 5500,
       "unit": "N*m",
-      "label": "Applied torque",
+      "label": "Largest torque",
       "tex": "T",
-      "min": 100,
-      "max": 600,
-      "step": 50
+      "min": 1000,
+      "max": 8000,
+      "step": 500,
+      "about": "The torque on both bars rises to this value in 4 seconds, holds, and then goes away."
     },
-    "L": {
-      "value": 1,
-      "unit": "m",
-      "label": "Shaft length",
-      "tex": "L",
+    "hole": {
+      "value": 0.8,
+      "label": "Bore of the tube, share of its width",
       "min": 0.5,
-      "max": 2,
-      "step": 0.1
+      "max": 0.85,
+      "step": 0.05,
+      "about": "The tube keeps its weight. A larger bore makes it wider, with a thinner wall."
     },
-    "R": {
-      "value": 0.025,
-      "unit": "m",
-      "hidden": true
-    },
-    "G": {
-      "value": 80000000000,
-      "unit": "Pa",
-      "hidden": true
-    }
+    "L": { "value": 0.4, "unit": "m", "hidden": true, "about": "Length of both bars" },
+    "R": { "value": 0.03, "unit": "m", "hidden": true, "about": "Outer radius of the solid bar" },
+    "G": { "value": 80000000000, "unit": "Pa", "hidden": true, "about": "Shear modulus of steel" },
+    "Y": { "value": 144000000, "unit": "Pa", "hidden": true, "about": "Shear stress at which mild steel yields: 250 MPa divided by the root of 3" },
+    "big": { "value": 40, "hidden": true, "about": "The twist is drawn this many times larger" },
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second" },
+    "size": { "value": 20, "unit": "1/m", "hidden": true, "about": "Scale of the picture" }
   },
   "vars": {
-    "Jsolid": {
-      "expr": "pi*R^4/2",
-      "unit": "m^4"
+    "Rt": { "expr": "R/sqrt(1 - hole^2)", "unit": "m", "label": "Outer radius of the tube", "about": "The same area of steel as the solid bar" },
+    "Js": { "expr": "pi/2*R^4", "unit": "m^4" },
+    "Jt": { "expr": "pi/2*Rt^4*(1 - hole^4)", "unit": "m^4" },
+    "yieldS": { "expr": "Y*Js/R", "unit": "N*m", "label": "Solid bar begins to yield at" },
+    "yieldT": { "expr": "Y*Jt/Rt", "unit": "N*m", "label": "Tube begins to yield at" },
+    "now": { "expr": "torque(t/sec)", "unit": "N*m", "label": "Torque on each bar" },
+    "peak": { "expr": "T*min(t/(4*sec), 1)", "unit": "N*m", "about": "Largest torque so far" },
+    "phiS": { "expr": "turnS(t/sec)", "unit": "rad" },
+    "phiT": { "expr": "turnT(t/sec)", "unit": "rad" },
+    "degS": { "expr": "phiS*180/pi", "unit": "deg", "label": "Solid bar, turn of the end" },
+    "degT": { "expr": "phiT*180/pi", "unit": "deg", "label": "Tube, turn of the end" },
+    "stiffer": { "expr": "Jt/Js", "label": "Tube is stiffer by" },
+    "stronger": { "expr": "yieldT/yieldS", "label": "Tube is stronger by" },
+    "rs": { "expr": "size*R" },
+    "rt": { "expr": "size*Rt" }
+  },
+  "fns": {
+    "torque": {
+      "args": ["w"],
+      "expr": "T*(w < 4 ? w/4 : w < 5.5 ? 1 : max(0, 1 - (w - 5.5)/2))",
+      "about": "Rises for 4 seconds, holds, and goes away between 5.5 and 7.5 seconds"
     },
-    "J": {
-      "expr": "Jsolid*(1 - hole^4)",
-      "unit": "m^4"
+    "yielded": {
+      "args": ["q"],
+      "expr": "q <= 1 ? q : (4 - 3*q)^(-1/3)",
+      "about": "Turn of a solid bar for a torque q, both as a share of their values when the rim begins to yield. The yielded steel holds its stress and no more"
     },
-    "rimSolid": {
-      "expr": "T*R/Jsolid/1e6",
-      "unit": "MPa",
-      "label": "Solid rim stress"
+    "turnS": {
+      "args": ["w"],
+      "expr": "Y*L/(G*R)*yielded(T*min(w/4, 1)/yieldS) - (T*min(w/4, 1) - torque(w))*L/(G*Js)",
+      "about": "When the torque goes, the bar springs back along a straight line"
     },
-    "rim": {
-      "expr": "T*R/J/1e6",
-      "unit": "MPa",
-      "label": "Rim shear stress",
-      "tex": "\\tau_{\\max}"
+    "turnT": { "args": ["w"], "expr": "torque(w)*L/(G*Jt)", "about": "The tube never yields within these settings" },
+    "tauS": {
+      "args": ["r"],
+      "expr": "(min(G*r/L*(phiS + (peak - now)*L/(G*Js)), Y) - r*(peak - now)/Js)/1e6",
+      "about": "Shear stress in the solid bar, in MPa, at a distance r from the middle"
     },
-    "twistSolid": {
-      "expr": "T*L/(G*Jsolid)",
-      "unit": "rad"
-    },
-    "twist": {
-      "expr": "T*L/(G*J)",
-      "unit": "rad"
-    },
-    "turnSolid": {
-      "expr": "twistSolid*180/pi",
-      "unit": "deg",
-      "label": "Solid shaft turn"
-    },
-    "turn": {
-      "expr": "twist*180/pi",
-      "unit": "deg",
-      "label": "Angle of twist",
-      "tex": "\\phi"
-    },
-    "mass": {
-      "expr": "100*(1 - hole^2)",
-      "unit": "%",
-      "label": "Mass left"
-    },
-    "limit": {
-      "expr": "100*(1 - hole^4)",
-      "unit": "%",
-      "label": "Torque limit left"
-    }
+    "tauT": { "args": ["r"], "expr": "now*r/Jt/1e6" }
+  },
+  "time": {
+    "duration": 9
+  },
+  "view": {
+    "mode": "3d",
+    "modes": ["3d"],
+    "aspect": 1.45,
+    "yaw": 38,
+    "pitch": 16
   },
   "nodes": {
-    "wall3d": {
-      "type": "box",
-      "only": "3d",
-      "at": [
-        -1.82,
-        0,
-        0
-      ],
-      "size": [
-        0.24,
-        1.45,
-        1.45
-      ],
-      "material": "graphite",
-      "about": "Rigid wall holding the fixed end of the shaft."
+    "wall": { "type": "box", "at": [-0.2, 0, 0], "size": [0.4, 5.6, 3], "material": "concrete", "about": "Wall that holds the left ends." },
+    "solid": { "type": "group", "at": [0, 1.45, 0] },
+    "solidskin": {
+      "type": "surface",
+      "over": { "s": [0, 1, 40], "th": [0, "tau", 32] },
+      "point": ["8*s", "rs*cos(th + big*phiS*s)", "rs*sin(th + big*phiS*s)"],
+      "grid": true,
+      "color": "abs(tauS(R))",
+      "material": "steel",
+      "map": "thermal",
+      "range": [0, "Y/1e6"],
+      "in": "solid",
+      "key": ["No stress", "{Y/1e6|MPa}, steel yields"],
+      "about": "Solid steel bar. The grid was straight before the torque came. The colour is the shear stress in the steel."
     },
-    "rod3d": {
-      "type": "cylinder",
-      "only": "3d",
-      "from": [
-        -1.7,
-        0,
-        0
-      ],
-      "to": [
-        "-1.7 + 1.5*L",
-        0,
-        0
-      ],
-      "r": 0.5,
-      "inner": "0.5*hole",
-      "material": "aluminium",
-      "about": "The twisted steel shaft. Its hollow bore is open at the free end on the right."
+    "solidend": {
+      "type": "surface",
+      "over": { "q": [0, 1, 6], "th": [0, "tau", 32] },
+      "point": [8, "rs*q*cos(th + big*phiS)", "rs*q*sin(th + big*phiS)"],
+      "grid": true,
+      "color": "abs(tauS(q*R))",
+      "material": "steel",
+      "map": "thermal",
+      "range": [0, "Y/1e6"],
+      "in": "solid",
+      "about": "The free end, where the torque acts."
     },
-    "refLine3d": {
+    "solidbefore": {
       "type": "line",
-      "only": "3d",
-      "points": [
-        [
-          -1.7,
-          0.518,
-          0
-        ],
-        [
-          "-1.7 + 1.5*L",
-          0.518,
-          0
-        ]
-      ],
-      "tone": "ink",
-      "dash": true,
-      "width": 2.2,
-      "about": "Straight line drawn along the top of the rod before torque is applied."
-    },
-    "helix3d": {
-      "type": "line",
-      "only": "3d",
-      "curve": {
-        "over": {
-          "s": [
-            0,
-            1,
-            48
-          ]
-        },
-        "at": [
-          "-1.7 + 1.5*L*s",
-          "0.518*cos(35*twist*s)",
-          "0.518*sin(35*twist*s)"
-        ]
-      },
-      "tone": "accent",
-      "width": 4.2,
-      "about": "The originally straight surface line turns into a helix as the shaft twists (twist enlarged 35 times)."
-    },
-    "refEnd3d": {
-      "type": "line",
-      "only": "3d",
-      "points": [
-        [
-          "-1.7 + 1.5*L + 0.01",
-          "0.5*hole",
-          0
-        ],
-        [
-          "-1.7 + 1.5*L + 0.01",
-          0.518,
-          0
-        ]
-      ],
-      "tone": "ink",
-      "dash": true,
+      "in": "solid",
+      "points": [[0, "rs*1.02", 0], [8, "rs*1.02", 0]],
       "width": 2,
-      "about": "Untwisted radius on the free end face."
+      "dash": true,
+      "tone": "ink",
+      "about": "Where the painted line was before the torque came."
     },
-    "spokeEnd3d": {
+    "solidpaint": {
       "type": "line",
-      "only": "3d",
-      "points": [
-        [
-          "-1.7 + 1.5*L + 0.01",
-          "0.5*hole*cos(35*twist)",
-          "0.5*hole*sin(35*twist)"
-        ],
-        [
-          "-1.7 + 1.5*L + 0.01",
-          "0.518*cos(35*twist)",
-          "0.518*sin(35*twist)"
-        ]
-      ],
+      "in": "solid",
+      "curve": { "over": { "s": [0, 1, 40] }, "at": ["8*s", "rs*1.02*cos(big*phiS*s)", "rs*1.02*sin(big*phiS*s)"] },
+      "width": 5,
       "tone": "accent",
-      "width": 3.5,
-      "about": "Twisted radius on the free end face, enlarged 35 times."
+      "about": "A line painted along the bar. It was straight."
     },
-    "arcEnd3d": {
+    "solidmark": {
       "type": "line",
-      "only": "3d",
-      "curve": {
-        "over": {
-          "u": [
-            0,
-            1,
-            24
-          ]
-        },
-        "at": [
-          "-1.7 + 1.5*L + 0.02",
-          "0.62*cos(35*twist*u)",
-          "0.62*sin(35*twist*u)"
-        ]
-      },
-      "tone": "moment",
+      "in": "solid",
+      "points": [[8.02, 0, 0], [8.02, "rs*1.02*cos(big*phiS)", "rs*1.02*sin(big*phiS)"]],
+      "width": 5,
+      "tone": "accent",
+      "about": "The same line, painted on over the end."
+    },
+    "solidturn": {
+      "type": "angle",
+      "in": "solid",
+      "at": [8.05, 0, 0],
+      "rot": [0, "pi/2", 0],
+      "from": "pi/2",
+      "to": "pi/2 + big*phiS",
+      "r": "rs + 0.22",
+      "arrow": true,
       "width": 3,
-      "about": "Angle of twist at the free end, enlarged 35 times."
-    },
-    "torqueArrow3d": {
-      "type": "arrow",
-      "only": "3d",
-      "at": [
-        "-1.7 + 1.5*L + 0.02",
-        "0.62*cos(35*twist)",
-        "0.62*sin(35*twist)"
-      ],
-      "vec": [
-        0,
-        "-0.2*sin(35*twist)",
-        "0.2*cos(35*twist)"
-      ],
       "tone": "moment",
-      "r": 0.022,
       "legend": "none",
-      "about": "Direction of the applied torque twisting the free end."
+      "show": "big*phiS > 0.08 && now > 1",
+      "about": "How far the end has turned, drawn 40 times larger."
     },
-    "fixedLbl3d": {
-      "type": "label",
-      "only": "3d",
-      "at": [
-        -1.82,
-        0.92,
-        0
-      ],
-      "text": "Fixed end"
+    "solidname": { "type": "label", "in": "solid", "at": [4, "rs + 0.6", 0], "text": "Solid bar: turned {degS:2}", "tone": "ink" },
+    "tube": { "type": "group", "at": [0, -1.3, 0] },
+    "tubeskin": {
+      "type": "surface",
+      "over": { "s": [0, 1, 26], "th": [0, "tau", 32] },
+      "point": ["8*s", "rt*cos(th + big*phiT*s)", "rt*sin(th + big*phiT*s)"],
+      "grid": true,
+      "color": "tauT(Rt)",
+      "material": "steel",
+      "map": "thermal",
+      "range": [0, "Y/1e6"],
+      "in": "tube",
+      "key": ["No stress", "{Y/1e6|MPa}, steel yields"],
+      "about": "Tube of the same weight as the solid bar. The grid was straight before the torque came. The colour is the shear stress in the steel."
     },
-    "turnLbl3d": {
-      "type": "label",
-      "only": "3d",
-      "at": [
-        "-1.7 + 1.5*L",
-        0.92,
-        0
-      ],
-      "text": "Turn {turn:3} (35×)",
-      "tone": "moment"
+    "tubeend": {
+      "type": "surface",
+      "over": { "q": ["hole", 1, 3], "th": [0, "tau", 32] },
+      "point": [8, "rt*q*cos(th + big*phiT)", "rt*q*sin(th + big*phiT)"],
+      "grid": true,
+      "color": "tauT(q*Rt)",
+      "material": "steel",
+      "map": "thermal",
+      "range": [0, "Y/1e6"],
+      "in": "tube",
+      "about": "The free end, where the torque acts."
     },
-    "dimL3d": {
-      "type": "dimension",
-      "only": "3d",
-      "from": [
-        -1.7,
-        -0.78,
-        0
-      ],
-      "to": [
-        "-1.7 + 1.5*L",
-        -0.78,
-        0
-      ],
-      "tone": "muted",
-      "about": "Length of the twisted shaft."
+    "tubebore": {
+      "type": "surface",
+      "over": { "s": [0, 1, 12], "th": [0, "tau", 32] },
+      "point": ["8*s", "rt*hole*cos(th + big*phiT*s)", "rt*hole*sin(th + big*phiT*s)"],
+      "color": "tauT(hole*Rt)",
+      "material": "steel",
+      "map": "thermal",
+      "range": [0, "Y/1e6"],
+      "in": "tube",
+      "about": "Inside of the tube. There is no steel in the middle."
     },
-    "lenLbl3d": {
-      "type": "label",
-      "only": "3d",
-      "at": [
-        "-1.7 + 0.75*L",
-        -0.98,
-        0
-      ],
-      "text": "Length {L}"
-    },
-    "disc0": {
-      "type": "cylinder",
-      "only": "2d",
-      "at": [
-        -1.35,
-        0,
-        0
-      ],
-      "r": 1,
-      "h": 0.05,
-      "axis": "z",
-      "material": "aluminium",
-      "about": "Cut end of the solid steel shaft. The red arrows show shear stress across the face."
-    },
-    "ref0": {
+    "tubebefore": {
       "type": "line",
-      "only": "2d",
-      "points": [
-        [
-          -1.35,
-          0,
-          0.06
-        ],
-        [
-          -1.35,
-          1.12,
-          0.06
-        ]
-      ],
-      "tone": "muted",
+      "in": "tube",
+      "points": [[0, "rt*1.02", 0], [8, "rt*1.02", 0]],
+      "width": 2,
       "dash": true,
-      "width": 1.5,
-      "about": "Untwisted reference line at the fixed end of the solid shaft."
+      "tone": "ink",
+      "about": "Where the painted line was before the torque came."
     },
-    "spoke0": {
+    "tubepaint": {
       "type": "line",
-      "only": "2d",
-      "points": [
-        [
-          -1.35,
-          0,
-          0.07
-        ],
-        [
-          "-1.35 - 1.12*sin(12*twistSolid)",
-          "1.12*cos(12*twistSolid)",
-          0.07
-        ]
-      ],
-      "tone": "moment",
-      "width": 2.5,
-      "about": "Twisted end-face line of the solid shaft, enlarged 12 times so the turn is visible."
+      "in": "tube",
+      "curve": { "over": { "s": [0, 1, 40] }, "at": ["8*s", "rt*1.02*cos(big*phiT*s)", "rt*1.02*sin(big*phiT*s)"] },
+      "width": 5,
+      "tone": "accent",
+      "about": "A line painted along the bar. It was straight."
     },
-    "arc0": {
+    "tubemark": {
+      "type": "line",
+      "in": "tube",
+      "points": [[8.02, "rt*hole*cos(big*phiT)", "rt*hole*sin(big*phiT)"], [8.02, "rt*1.02*cos(big*phiT)", "rt*1.02*sin(big*phiT)"]],
+      "width": 5,
+      "tone": "accent",
+      "about": "The same line, painted on over the end."
+    },
+    "tubeturn": {
       "type": "angle",
-      "only": "2d",
-      "at": [
-        -1.35,
-        0,
-        0.07
-      ],
+      "in": "tube",
+      "at": [8.05, 0, 0],
+      "rot": [0, "pi/2", 0],
       "from": "pi/2",
-      "to": "pi/2 + 12*twistSolid",
-      "r": 1.1,
+      "to": "pi/2 + big*phiT",
+      "r": "rt + 0.22",
       "arrow": true,
-      "width": 2.5,
+      "width": 3,
       "tone": "moment",
       "legend": "none",
-      "about": "End twist of the solid shaft, enlarged 12 times."
+      "show": "big*phiT > 0.08 && now > 1",
+      "about": "How far the end has turned, drawn 40 times larger."
     },
-    "stress0": {
-      "type": "arrow",
-      "only": "2d",
-      "repeat": {
-        "j": 4,
-        "m": 2
-      },
-      "at": [
-        "-1.35 + (1 - 2*m)*(0.98 - j*0.22)",
-        0,
-        0.07
-      ],
-      "vec": [
-        0,
-        "(1 - 2*m)*(0.98 - j*0.22)*rimSolid",
-        0
-      ],
-      "len": 0.024,
-      "tone": "force",
-      "r": 0.026,
-      "legend": "none",
-      "about": "Shear stress on the solid shaft face. Longer arrows mean higher stress."
+    "tubename": { "type": "label", "in": "tube", "at": [4, "rt + 0.6", 0], "text": "Tube: turned {degT:2}", "tone": "ink" },
+    "torqueText": { "type": "label", "at": [2.5, -3.2, 0], "text": "Torque on each {now:2}", "tone": "moment" },
+    "stays": { "type": "label", "in": "solid", "at": [4, 1.85, 0], "text": "stays twisted", "tone": "warn", "show": "t > 7.4 && peak > yieldS*1.02" }
+  },
+  "legend": [],
+  "readouts": ["degS", "degT", "stiffer", "stronger", "yieldS", "yieldT"],
+  "plots": {
+    "across": {
+      "title": "Stress from the middle to the rim",
+      "over": { "d": [0, "Rt*1000"] },
+      "xLabel": "Distance from the middle",
+      "xUnit": "mm",
+      "yUnit": "MPa",
+      "range": [0, 150],
+      "y": [
+        { "expr": "d <= R*1000 ? abs(tauS(d/1000)) : none", "label": "Solid bar", "tone": "ink", "unit": "MPa" },
+        { "expr": "d >= hole*Rt*1000 ? tauT(d/1000) : none", "label": "Tube", "tone": "accent", "unit": "MPa" }
+      ]
     },
-    "name0": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        -1.35,
-        1.45,
-        0
-      ],
-      "text": "Solid shaft"
-    },
-    "mass0": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        -1.35,
-        -1.24,
-        0
-      ],
-      "text": "Mass {100|%}"
-    },
-    "limit0": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        -1.35,
-        -1.56,
-        0
-      ],
-      "text": "Limit {100|%}",
-      "tone": "accent"
-    },
-    "turn0": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        -1.35,
-        -1.88,
-        0
-      ],
-      "text": "Turn {turnSolid:3}",
-      "tone": "moment"
-    },
-    "disc1": {
-      "type": "cylinder",
-      "only": "2d",
-      "at": [
-        1.35,
-        0,
-        0
-      ],
-      "r": 1,
-      "h": 0.05,
-      "axis": "z",
-      "inner": "hole",
-      "material": "aluminium",
-      "about": "Cut end of the drilled steel shaft. The red arrows show shear stress on the remaining steel."
-    },
-    "ref1": {
-      "type": "line",
-      "only": "2d",
-      "points": [
-        [
-          1.35,
-          "hole",
-          0.06
-        ],
-        [
-          1.35,
-          1.12,
-          0.06
-        ]
-      ],
-      "tone": "muted",
-      "dash": true,
-      "width": 1.5,
-      "about": "Untwisted reference line at the fixed end of the test shaft."
-    },
-    "spoke1": {
-      "type": "line",
-      "only": "2d",
-      "points": [
-        [
-          "1.35 - hole*sin(12*twist)",
-          "hole*cos(12*twist)",
-          0.07
-        ],
-        [
-          "1.35 - 1.12*sin(12*twist)",
-          "1.12*cos(12*twist)",
-          0.07
-        ]
-      ],
-      "tone": "moment",
-      "width": 2.5,
-      "about": "Twisted end-face line of the test shaft, enlarged 12 times so the turn is visible."
-    },
-    "arc1": {
-      "type": "angle",
-      "only": "2d",
-      "at": [
-        1.35,
-        0,
-        0.07
-      ],
-      "from": "pi/2",
-      "to": "pi/2 + 12*twist",
-      "r": 1.1,
-      "arrow": true,
-      "width": 2.5,
-      "tone": "moment",
-      "legend": "none",
-      "about": "End twist of the test shaft, enlarged 12 times."
-    },
-    "stress1": {
-      "type": "arrow",
-      "only": "2d",
-      "repeat": {
-        "j": 4,
-        "m": 2
-      },
-      "at": [
-        "1.35 + (1 - 2*m)*(0.98 - j*0.22)",
-        0,
-        0.07
-      ],
-      "vec": [
-        0,
-        "(1 - 2*m)*(0.98 - j*0.22)*rim",
-        0
-      ],
-      "len": 0.024,
-      "show": "0.98 - j*0.22 >= hole",
-      "tone": "force",
-      "r": 0.026,
-      "legend": "none",
-      "about": "Shear stress on the test shaft face. Longer arrows mean higher stress."
-    },
-    "name1": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        1.35,
-        1.45,
-        0
-      ],
-      "text": "Test shaft"
-    },
-    "mass1": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        1.35,
-        -1.24,
-        0
-      ],
-      "text": "Mass {mass:3}"
-    },
-    "limit1": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        1.35,
-        -1.56,
-        0
-      ],
-      "text": "Limit {limit:3}",
-      "tone": "accent"
-    },
-    "turn1": {
-      "type": "label",
-      "only": "2d",
-      "at": [
-        1.35,
-        -1.88,
-        0
-      ],
-      "text": "Turn {turn:3}",
-      "tone": "moment"
+    "path": {
+      "title": "Torque against turn",
+      "over": { "w": [0, 7.5] },
+      "now": "t/sec",
+      "x": "turnS(w)*180/pi",
+      "xLabel": "Turn of the solid bar's end",
+      "xUnit": "deg",
+      "yUnit": "N*m",
+      "y": [{ "expr": "torque(w)", "label": "Solid bar", "tone": "ink", "unit": "N*m" }]
     }
   },
-  "legend": [
-    {
-      "value": "rim",
-      "label": "Rim shear stress",
-      "tone": "force",
-      "sign": "arrow"
-    },
-    {
-      "value": "turn",
-      "label": "Angle of twist",
-      "tone": "moment",
-      "sign": "line"
-    }
-  ],
-  "readouts": [
-    "mass",
-    "limit",
-    "rim",
-    "turn"
-  ],
   "equations": {
     "stress": {
-      "tex": "\\tau(r) = \\frac{\\sym{T}\\,r}{J}",
-      "about": "Shear stress grows linearly from zero at the centre to its peak at the outer rim."
+      "tex": "\\tau = \\frac{\\sym{T}\\,r}{J}",
+      "about": "In a bar that has not yielded, the stress grows in step with the distance r from the middle."
     },
-    "polar": {
-      "tex": "J = \\frac{\\pi}{2} R^4 \\left(1 - (\\sym{hole})^4\\right)",
-      "about": "The fourth power means the inner half of the radius contributes only one sixteenth of J."
-    }
-  },
-  "plots": {
-    "profile": {
-      "title": "Stress across the radius",
-      "over": {
-        "w": [
-          0,
-          1
-        ]
-      },
-      "xLabel": "Fraction of radius",
-      "xUnit": "1",
-      "yUnit": "MPa",
-      "y": [
-        {
-          "expr": "rimSolid*w",
-          "label": "Solid shaft",
-          "tone": "muted",
-          "dash": true,
-          "unit": "MPa",
-          "mark": false
-        },
-        {
-          "expr": "w < hole ? none : rim*w",
-          "label": "Test shaft",
-          "tone": "force",
-          "unit": "MPa"
-        }
-      ]
-    }
+    "polar": { "tex": "J = \\int r^2\\,dA", "about": "Steel far from the middle counts most, because its distance is squared." }
   },
   "story": [
     {
-      "id": "cut",
-      "title": "A straight line bends into a helix",
-      "say": "Hold the [left end](wall3d) fixed and twist the free end with {T}. The straight dashed line along the [steel shaft](rod3d) winds into a [copper helix](helix3d) (twist enlarged 35 times). The outer rim shears furthest and carries {rim:3}, while the centre carries nothing.",
-      "view": {
-        "mode": "3d"
+      "id": "same",
+      "title": "The same steel, the same torque",
+      "ask": {
+        "question": "Both bars hold the same amount of steel. The same torque now twists the right end of each. Which end turns further?",
+        "set": { "T": 5500, "hole": 0.8 },
+        "options": [
+          { "text": "The solid bar", "right": true, "reply": "It turns {stiffer:2} times as far as the tube, although both weigh the same." },
+          {
+            "text": "The tube, because it is empty inside",
+            "reply": "The empty middle costs almost nothing. Its steel sits further out, where it holds best."
+          },
+          { "text": "Both the same", "reply": "The weight is the same. But where the steel sits matters more than how much there is." }
+        ]
       },
-      "set": {
-        "hole": 0,
-        "T": 500,
-        "L": 1
-      },
-      "show": [
-        "profile"
-      ]
+      "say": "Watch the [painted line](solidpaint) wind around the solid bar. The [tube](tubeskin) hardly turns. The colour shows the stress in the steel, from blue to red. The turn is drawn {big:2} times larger than it is.",
+      "set": { "T": 5500, "hole": 0.8 },
+      "at": 0,
+      "until": 5,
+      "play": true,
+      "show": []
+    },
+    {
+      "id": "why",
+      "title": "Steel in the middle does little",
+      "say": "Look at the [end of the solid bar](solidend). The rim is stressed, the middle hardly at all. In the middle the steel barely moves when the bar turns. In the tube [all of the steel](tubeend) sits far out. There it has a long arm, so a small stress holds the same torque.",
+      "set": { "T": 5500, "hole": 0.8 },
+      "at": 0,
+      "until": 5,
+      "view": { "yaw": 54, "pitch": 14, "zoom": 0.88 },
+      "show": ["across", "stress"]
+    },
+    {
+      "id": "yield",
+      "title": "Too much torque leaves a twist behind",
+      "say": "Now the torque rises to {T}. Above {100*round(yieldS/100):2|N*m} the rim of the solid bar yields, and the bar turns faster and faster. When the torque goes, {turnS(8)*180/pi:2|deg} of the twist stays. The tube would only yield at {1000*round(yieldT/1000):2|N*m}, so it springs back.",
+      "set": { "T": 8000, "hole": 0.8 },
+      "at": 0,
+      "until": 9,
+      "play": true,
+      "view": { "yaw": 38, "pitch": 16 },
+      "show": ["path", "T"]
     },
     {
       "id": "bore",
-      "title": "The core carries little torque",
-      "say": "Look straight at the cut ends. The bore removes a quarter of the mass, leaving {mass:3}. Yet the test shaft keeps {limit:3} of its torque limit. Near the centre the shear stress is tiny and the lever arm is short.",
-      "view": {
-        "mode": "2d"
-      },
-      "set": {
-        "hole": 0.5,
-        "T": 500,
-        "L": 1
-      },
-      "show": [
-        "hole",
-        "polar"
-      ],
-      "ask": {
-        "question": "Drill a hole with half the radius of a solid shaft. At the same allowed rim stress, how much of the solid shaft's torque limit remains?",
-        "set": {
-          "hole": 0,
-          "T": 500,
-          "L": 1
-        },
-        "options": [
-          {
-            "text": "About half remains",
-            "reply": "The wall is half as thick, so this sounds natural. But torque depends on both stress and lever arm, and both are largest near the rim."
-          },
-          {
-            "text": "Three quarters remains",
-            "reply": "Three quarters of the steel area stays behind, so this is a common guess. Yet the steel you removed sat near the centre where it had little leverage."
-          },
-          {
-            "text": "Almost all remains",
-            "reply": "The inner half of the radius carries only one sixteenth of the torque, so almost all of the limit remains.",
-            "right": true
-          }
-        ]
-      }
-    },
-    {
-      "id": "thin",
-      "title": "The rim has to work harder",
-      "say": "Keep the torque at {T} and widen the bore to {hole}. The remaining steel must carry the whole load, so the [rim stress](stress1) climbs to {rim:3} above the dashed solid line. The gap on the left of the plot is empty space.",
-      "view": {
-        "mode": "2d"
-      },
-      "set": {
-        "hole": 0.75,
-        "T": 500,
-        "L": 1
-      },
-      "show": [
-        "profile",
-        "hole"
-      ]
-    },
-    {
-      "id": "length",
-      "title": "Twist adds up along a longer shaft",
-      "say": "Double the length to {L} and view the hollow [shaft](rod3d) with its bore open at the free end. Each slice still carries {T}, so the rim stress stays at {rim:3}. Because every slice turns equally, the [helix](helix3d) winds further and the end turn doubles to {turn:3} (enlarged 35 times).",
-      "view": {
-        "mode": "3d"
-      },
-      "set": {
-        "hole": 0.75,
-        "T": 500,
-        "L": 2
-      },
-      "show": [
-        "L",
-        "turn",
-        "rim"
-      ]
+      "title": "How thin should the wall be?",
+      "say": "The tube always keeps its weight. A larger bore makes it wider and stiffer: now {stiffer:2} times as stiff as the solid bar. Why not go on? A very thin wall crumples like a drink can. This model does not calculate that.",
+      "set": { "T": 5500, "hole": 0.6 },
+      "at": 0,
+      "until": 5,
+      "play": true,
+      "view": { "yaw": 38, "pitch": 16 },
+      "show": ["hole", "stiffer"]
     }
   ],
   "checks": [
+    { "about": "Both bars hold the same amount of steel.", "expr": "integral(r, hole*Rt, Rt, 2*pi*r)", "equals": "pi*R^2" },
+    { "about": "The solid bar resists as all its rings together.", "expr": "Js", "equals": "integral(r, 0, R, 2*pi*r^3)", "scale": "Js" },
     {
-      "about": "Sum the moments of shear stress on thin rings",
-      "expr": "integral(x, hole, 1, 2*pi*(rim*1e6)*x^3*R^3)",
-      "equals": "T",
-      "tol": 1e-05
+      "about": "For the same weight, a tube with a bore of 0.8 is 1.64/0.36 times as stiff.",
+      "expr": "stiffer",
+      "equals": 4.5556,
+      "with": { "hole": 0.8 },
+      "tol": 0.0001
     },
     {
-      "about": "Elastic shear strain at the rim matches Hooke's law",
-      "expr": "twist*R/L",
-      "equals": "(rim*1e6)/G",
-      "tol": 1e-05
+      "about": "The stress in the solid bar holds the torque, also while the rim yields.",
+      "expr": "integral(r, 0, R, 2*pi*r^2*tauS(r)*1e6)",
+      "equals": "now",
+      "at": 4.5,
+      "with": { "T": 8000 },
+      "tol": 0.002
     },
     {
-      "about": "Half-radius bore retains fifteen sixteenths of torque limit (Hibbeler Ch. 5)",
-      "expr": "limit",
-      "equals": 93.75,
-      "with": {
-        "hole": 0.5,
-        "T": 500,
-        "L": 1
-      },
-      "tol": 1e-05
+      "about": "Without torque, the stress that is left in the bar holds nothing.",
+      "expr": "integral(r, 0, R, 2*pi*r^2*tauS(r)*1e6)",
+      "equals": 0,
+      "at": 8.5,
+      "with": { "T": 8000 },
+      "scale": "T",
+      "tol": 0.002
     },
     {
-      "about": "Half-radius bore removes one quarter of the cross-sectional area",
-      "expr": "mass",
-      "equals": 75,
-      "with": {
-        "hole": 0.5,
-        "T": 500,
-        "L": 1
-      },
-      "tol": 1e-05
+      "about": "The stress in the tube holds the torque.",
+      "expr": "integral(r, hole*Rt, Rt, 2*pi*r^2*tauT(r)*1e6)",
+      "equals": "now",
+      "at": 3,
+      "scale": "T"
     },
     {
-      "about": "External work equals shear strain energy integrated across the shaft volume",
-      "expr": "0.5*T*twist",
-      "equals": "integral(x, hole, 1, L*2*pi*R^2*x*(rim*1e6*x)^2/(2*G))",
-      "tol": 1e-05
-    }
+      "about": "Up to the yield point the work of the torque is stored in the steel.",
+      "expr": "now*phiS/2",
+      "equals": "L*integral(r, 0, R, 2*pi*r*(tauS(r)*1e6)^2/(2*G))",
+      "at": 3,
+      "with": { "T": 6000 },
+      "tol": 0.001
+    },
+    { "about": "No stress is above the yield stress.", "expr": "max(tauS(R), tauT(Rt)) <= Y/1e6*1.0001", "equals": 1, "at": 5 },
+    { "about": "Below the yield point nothing stays behind.", "expr": "phiS", "equals": 0, "at": 9, "with": { "T": 6000 }, "scale": "0.01" }
   ]
 }
