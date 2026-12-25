@@ -120,7 +120,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "acid-base-buffer-curve": { say: "Put five times less buffer into the right beaker. It gives way after the first few millilitres.", patch: { params: { c: { value: 0.02 } } } },
   "equilibrium-q-vs-k": { say: "Warm the vessel to 390 K and watch K climb while the forward arrow widens.", patch: { params: { T: { value: 390 } } } },
   "vsepr-lone-pair-squeeze": { say: "Take the push of the lone pairs away and watch water become straight.", patch: { params: { q: { value: 0 } } } },
-  "ac-reactive-power-slosh": { say: "Set resistance to 0 ohm and watch large current oscillate while net work drops to zero.", patch: { params: { R: { value: 0 } } } },
+  "ac-reactive-power-slosh": { say: "Put the fitting capacitor beside the coil and watch the charge from the mains come to rest.", patch: { params: { fit: { value: 100 } } } },
   "blackbody-radiation-wien-stefan": { say: "Give the bulb only 20 W. It still gets hot, but hardly any of its energy is light.", patch: { params: { power: { value: 20 } } } },
   "laminar-pipe-velocity-shear-profile": { say: "Make the lower pipe 40 percent narrower and find the push that fills both cups together.", patch: { params: { R2: { value: 3 } } } },
   "cstr-vs-pfr-decay": { say: "Let the pollutant decay five times slower and compare the two jars again.", patch: { params: { k: { value: 0.2 } } } },
