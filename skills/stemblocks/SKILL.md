@@ -78,7 +78,7 @@ A block can pass every check and still teach nothing. Judge the picture as stric
 - Arrows that `repeat` share one row: their common value, or `≤` and the largest one.
 - The name of an arrow stands past the tip and steps aside from lines and words. `"labelAt": "middle"` or `"tail"` and `"side": "left"` put it where you want it.
 - `ui` places controls, legend, trials, values and plots. `"ui": { "legend": "over" }` floats the legend where the scene is empty over the whole run, or puts it below a scene that is full. `"at": "top-right"` fixes the corner. `"ui": { "trials": "none" }` hides the folded Trials panel. Leave `ui` out unless the user asks.
-- `log` optionally chooses the columns of the folded **Trials** table (up to 12 reader-saved rows, with numbered dots on plots whose x axis is a parameter in the row): `"log": ["d", "lossB", "lossJ"]` or `{ "expr": "...", "label": "...", "unit": "..." }`. Leave `log` out to log what the reader changed and the main readouts automatically.
+- `log` optionally chooses the columns of the folded **Trials** table (up to 12 reader-saved rows, with numbered dots on parameter-axis plots and pale curves on time plots): `"log": ["d", "lossB", "lossJ"]` or `{ "expr": "...", "label": "...", "unit": "..." }`. Leave `log` out to log differing parameters and readouts automatically (constant parameters move to a "Same in all" line above the table).
 - A colour keeps its meaning for the whole block: hot, cold, force. `accent` marks the one thing to follow.
 - Show the same moment in the scene and in the chart, so that the eye can go from one to the other.
 - Render the story for a phone as well: `--beats --phone`. Many students read there.

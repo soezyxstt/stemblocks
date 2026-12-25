@@ -659,6 +659,7 @@
   },
   "log": [
     "f",
+    "R",
     { "expr": "Uc", "label": "Peak voltage", "unit": "V", "digits": 3 }
   ],
   "equations": {
@@ -727,7 +728,7 @@
     {
       "id": "try",
       "title": "Find the right rhythm",
-      "say": "At {f:3} the lamp stays dark: the pushes come out of step. Change their rhythm until it lights. Then brake the charge more, and see how soon no rhythm is good enough.",
+      "say": "At {f:3} the lamp stays dark: the pushes come out of step. Change their rhythm until it lights. Open Trials and save several frequencies around where it lights, then raise the resistance and save a few more: see how the height and sharpness of the voltage peak change.",
       "set": {
         "f": 140,
         "R": 8

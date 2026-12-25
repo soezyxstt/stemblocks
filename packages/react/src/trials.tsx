@@ -1,21 +1,16 @@
 "use client";
-import { fmt, formatTrialParam, MAX_TRIALS, spot, trialCellValue, trialColumns, trialUsesTime, withUnit, type Chart, type Stem, type Trial, type TrialColumn, type TrialDot } from "@stemblocks/core";
+import { formatTrialCell, MAX_TRIALS, spot, stretches, trialCurveAlike, trialLayout, trialUsesTime, type Chart, type Stem, type Trial, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { useMemo, type ComponentProps } from "react";
 import { said, useBlock, useLive, useSnap } from "./root.tsx";
-import { StemTex } from "./words.tsx";
+import { StemTex, toned } from "./words.tsx";
 
 const matchesParams = (trial: Trial, params: Readonly<Record<string, number>>): boolean =>
   Object.keys(trial.params).every((n) => trial.params[n] === params[n]);
 
-function cellText(stem: Stem, trial: Trial, col: TrialColumn): string {
-  const v = trialCellValue(trial, col);
-  if (col.kind === "param" && col.param) {
-    const p = stem.block.doc.params?.[col.param];
-    if (p) return formatTrialParam(p, v, stem.locale);
-  }
-  return withUnit(fmt(v, col.digits, stem.locale), col.unit);
-}
+/** True only when both parameter settings AND model moment match the saved trial. */
+const matchesTrial = (trial: Trial, params: Readonly<Record<string, number>>, t: number, duration: number): boolean =>
+  matchesParams(trial, params) && (!duration || Math.abs(t - trial.t) <= Math.max(1e-4, duration * 1e-3));
 
 /** Saved trials: one button to record a run, a table of rows to compare, and press a row to return. */
 export function StemTrials(props: ComponentProps<"div">) {
@@ -23,13 +18,35 @@ export function StemTrials(props: ComponentProps<"div">) {
   const trials = useSnap(stem, () => stem.trials);
   const params = useSnap(stem, (s) => s.params);
   const version = useSnap(stem, (s) => s.version);
-  const cols = useMemo(() => trialColumns(stem.block, trials), [stem, version, trials]);
+  const { columns: cols, same } = useMemo(() => trialLayout(stem.block, trials), [stem, version, trials]);
   const full = trials.length >= MAX_TRIALS;
   const usesTime = useMemo(() => trialUsesTime(stem.block), [stem, version]);
   const startRef = useLive<HTMLParagraphElement>(usesTime ? stem : undefined, (el, s) => {
     const hide = s.t > 1e-9;
     if (el.hidden !== hide) el.hidden = hide;
   }, 100);
+  // Keep active-row highlight synced with BOTH settings and live moment t without React re-renders
+  const bodyRef = useLive<HTMLTableSectionElement>(trials.length ? stem : undefined, (el, s) => {
+    const p = s.snap.params;
+    const t = s.t;
+    const dur = s.duration;
+    const rows = el.children;
+    for (let i = 0; i < trials.length && i < rows.length; i++) {
+      const row = rows[i];
+      const now = matchesTrial(trials[i], p, t, dur);
+      const was = row.hasAttribute("data-now");
+      if (was !== now) {
+        if (now) row.setAttribute("data-now", "");
+        else row.removeAttribute("data-now");
+        const btn = row.querySelector('[data-slot="stem-trial-go"]');
+        if (btn) {
+          if (now) btn.setAttribute("aria-current", "true");
+          else btn.removeAttribute("aria-current");
+        }
+      }
+    }
+  }, 50);
+  const cell = (tr: Trial, col: (typeof cols)[number]) => formatTrialCell(stem.block, tr, col, stem.locale);
   return (
     <div data-slot="stem-trials" {...props}>
       <div data-slot="stem-trials-bar">
@@ -46,6 +63,17 @@ export function StemTrials(props: ComponentProps<"div">) {
         <p data-slot="stem-trials-empty">{words.trialsEmpty}</p>
       ) : (
         <>
+          {same.length > 0 && (
+            <p data-slot="stem-trials-same">
+              <span>{words.trialsSame}: </span>
+              {same.map((col, i) => (
+                <span key={col.key}>
+                  {i > 0 && ", "}
+                  {said(stem, col.label) || col.key} <b>{cell(trials[0], col)}</b>
+                </span>
+              ))}
+            </p>
+          )}
           <div data-slot="stem-trials-wrap">
             <table data-slot="stem-trials-table">
               <thead>
@@ -60,11 +88,11 @@ export function StemTrials(props: ComponentProps<"div">) {
                   <th scope="col" data-act=""><span data-slot="stem-said">{words.removeTrial}</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={bodyRef}>
                 {trials.map((tr, i) => {
                   const num = i + 1;
-                  const now = matchesParams(tr, params);
-                  const summary = cols.map((col) => `${said(stem, col.label) || col.key} ${cellText(stem, tr, col)}`).join(", ");
+                  const now = matchesTrial(tr, params, stem.t, stem.duration);
+                  const summary = cols.map((col) => `${said(stem, col.label) || col.key} ${cell(tr, col)}`).join(", ");
                   return (
                     <tr key={tr.id} data-now={now || undefined} onClick={() => stem.applyTrial(tr.id)}>
                       <th scope="row" data-num="">
@@ -78,7 +106,7 @@ export function StemTrials(props: ComponentProps<"div">) {
                           {num}
                         </button>
                       </th>
-                      {cols.map((col) => <td key={col.key}>{cellText(stem, tr, col)}</td>)}
+                      {cols.map((col) => <td key={col.key}>{cell(tr, col)}</td>)}
                       <td data-act="">
                         <button
                           type="button"
@@ -103,37 +131,92 @@ export function StemTrials(props: ComponentProps<"div">) {
   );
 }
 
+/** Pale curves on a time-axis plot for saved trials with other settings. Zero per-frame work. */
+export function TrialCurves({ c, curves, pale, covered, shut }: {
+  c: Chart;
+  curves: readonly { id: number; curve: TrialCurve }[];
+  pale?: Chart;
+  covered?: readonly boolean[] | null;
+  shut: boolean;
+}) {
+  const { stem } = useBlock();
+  const paths = useMemo(() => {
+    if (shut || !curves.length) return [];
+    const out: { key: string; series: number; tone: string; d: string }[] = [];
+    for (const { id, curve } of curves) {
+      const view: Chart = { ...c, curves: { ...c.curves, xss: curve.xss as Float64Array[], ys: curve.ys as Float64Array[] } };
+      c.plot.y.forEach((s, i) => {
+        if (s.band || s.as !== "line" || covered?.[i]) return;
+        if (trialCurveAlike(c.curves, curve, i)) return;
+        if (pale && trialCurveAlike(pale.curves, curve, i)) return;
+        let d = "";
+        for (const { p } of stretches(view, i)) {
+          p.forEach(([x, y], k) => { d += `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; });
+        }
+        if (d) out.push({ key: `${id}-${i}`, series: i, tone: s.tone, d });
+      });
+    }
+    return out;
+  }, [c, curves, pale, covered, shut]);
+  if (!paths.length) return null;
+  return (
+    <g data-slot="stem-trial-curves" aria-hidden="true">
+      {paths.map((p) => (
+        <path key={p.key} d={p.d} data-series={p.series} data-tone={p.tone} style={toned(stem.block.doc, p.tone)} />
+      ))}
+    </g>
+  );
+}
+
 /** Numbered dots placed on a parameter-axis plot for saved trials. Hidden while a question waits. */
 export function TrialDots({ c, dots, shut }: { c: Chart; dots: readonly TrialDot[]; shut: boolean }) {
   const { stem, words } = useBlock();
   const params = useSnap(stem, (s) => s.params);
   const trials = useSnap(stem, () => stem.trials);
-  if (shut || !dots.length) return null;
-  const placed: { dot: TrialDot; x: number; y: number; ox: number; oy: number }[] = [];
-  const loX = c.l + 9;
-  const hiX = c.r - 9;
-  const loY = c.t + 9;
-  const hiY = c.b - 9;
-  for (const dot of dots) {
-    const [px, py] = spot(c, dot.x, dot.y, dot.series);
-    if (!Number.isFinite(px + py) || px < c.l - 6 || px > c.r + 6 || py < c.t - 6 || py > c.b + 6) continue;
-    let x = Math.min(hiX, Math.max(loX, px));
-    let y = Math.min(hiY, Math.max(loY, py));
-    // Gentle separation when two trials land on almost the same pixel
-    for (let step = 0; step < 6 && placed.some((q) => Math.hypot(q.x - x, q.y - y) < 16); step++) {
-      const a = (step * Math.PI) / 3 - Math.PI / 4;
-      x = Math.min(hiX, Math.max(loX, px + Math.cos(a) * 14));
-      y = Math.min(hiY, Math.max(loY, py + Math.sin(a) * 14));
+  const byId = useMemo(() => new Map(trials.map((t) => [t.id, t])), [trials]);
+  const placed = useMemo(() => {
+    if (shut || !dots.length) return [];
+    const out: { dot: TrialDot; x: number; y: number; ox: number; oy: number }[] = [];
+    const loX = c.l + 9;
+    const hiX = c.r - 9;
+    const loY = c.t + 9;
+    const hiY = c.b - 9;
+    for (const dot of dots) {
+      const [px, py] = spot(c, dot.x, dot.y, dot.series);
+      if (!Number.isFinite(px + py) || px < c.l - 6 || px > c.r + 6 || py < c.t - 6 || py > c.b + 6) continue;
+      let x = Math.min(hiX, Math.max(loX, px));
+      let y = Math.min(hiY, Math.max(loY, py));
+      // Gentle separation when two trials land on almost the same pixel
+      for (let step = 0; step < 6 && out.some((q) => Math.hypot(q.x - x, q.y - y) < 16); step++) {
+        const a = (step * Math.PI) / 3 - Math.PI / 4;
+        x = Math.min(hiX, Math.max(loX, px + Math.cos(a) * 14));
+        y = Math.min(hiY, Math.max(loY, py + Math.sin(a) * 14));
+      }
+      out.push({ dot, x, y, ox: px, oy: py });
     }
-    placed.push({ dot, x, y, ox: px, oy: py });
-  }
+    return out;
+  }, [c, dots, shut]);
+  const dotsRef = useLive<SVGGElement>(placed.length ? stem : undefined, (el, s) => {
+    const p = s.snap.params;
+    const t = s.t;
+    const dur = s.duration;
+    const kids = el.children;
+    for (let i = 0; i < placed.length && i < kids.length; i++) {
+      const tr = byId.get(placed[i].dot.id);
+      const now = tr ? matchesTrial(tr, p, t, dur) : false;
+      const g = kids[i];
+      if (g.hasAttribute("data-now") !== now) {
+        if (now) g.setAttribute("data-now", "");
+        else g.removeAttribute("data-now");
+      }
+    }
+  }, 50);
   if (!placed.length) return null;
-  const byId = new Map(trials.map((t) => [t.id, t]));
   return (
-    <g data-slot="stem-trial-dots">
+    <g ref={dotsRef} data-slot="stem-trial-dots">
       {placed.map(({ dot, x, y, ox, oy }) => {
         const tr = byId.get(dot.id);
-        const now = tr ? matchesParams(tr, params) : false;
+        const now = tr ? matchesTrial(tr, params, stem.t, stem.duration) : false;
         const shifted = Math.hypot(x - ox, y - oy) > 2;
         return (
           <g

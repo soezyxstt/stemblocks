@@ -77,8 +77,8 @@ If you build the block from its parts, add `StemPin` for the button and `StemPin
 Pin compares two settings live at the same moment. When you want to record several runs and step back through them, open the folded **Trials** panel below the scene and press **Save trial**.
 
 - **Saved only when you ask.** Moving a slider or playing never adds a row by itself. Up to 12 trials can be kept; any row can be removed, or all cleared.
-- **Settings and readouts.** Without extra JSON, each row holds the parameters you changed, the time if past zero, and the main readouts. Pressing a row brings the model back to those settings and that moment, while leaving any pinned setting intact so you can compare several trials against one baseline.
-- **Numbered dots on parameter plots.** Every plot whose horizontal axis is a parameter in the row shows a numbered dot (`1`, `2`, ...) for each trial. Pressing a dot also returns to that trial. Plots over time get no dot.
+- **Settings and readouts.** Without extra JSON, each row holds the parameters you changed, the time if past zero, and the main readouts. From two rows on, columns that differ come first, any parameter or time that is the same in all rows moves to one quiet "Same in all" line above the table, and readouts that never change are omitted (keeping one if none changed). A row is marked current only when both its settings and its moment match; pressing a row brings the model back to both, while leaving any pinned setting intact.
+- **Numbered dots and pale curves.** Every plot whose horizontal axis is a parameter in the row shows a numbered dot (`1`, `2`, ...) for each trial, and pressing a dot returns to that trial. Plots over time never get dots; instead they show a quiet pale curve for each distinct saved setting.
 - **No crowding and no spoilers.** Blocks with no changeable parameters hide the panel, and while a story question waits, saved trials and dots stay out of sight.
 
 ### Choose columns in the document
