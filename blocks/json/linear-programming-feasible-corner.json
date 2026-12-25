@@ -328,7 +328,7 @@
       "over": { "k": [1, 4] },
       "now": "none",
       "names": ["None", "Tables", "Both", "Chairs"],
-      "range": [0, "1.2*top"],
+      "range": [0, "1.3*top"],
       "yLabel": "Profit, coins",
       "y": [
         {
@@ -339,7 +339,7 @@
           "mark": false
         }
       ],
-      "points": { "win": {"x": "earn(bx, by) >= top - 1e-9 ? 3 : earn(ax, 0) >= top - 1e-9 ? 2 : 4", "y": "top", "label": "{top:3} coins"} }
+      "points": { "win": {"x": "earn(bx, by) >= top - 1e-9 ? 3 : earn(ax, 0) >= top - 1e-9 ? 2 : 4", "y": "top", "label": "{top:3} coins", "side": "top"} }
     }
   },
   "readouts": [{"expr": "top", "digits": 3}, {"expr": "wx", "digits": 2}, {"expr": "wy", "digits": 2}],
