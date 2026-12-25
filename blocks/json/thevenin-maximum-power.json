@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "thevenin-maximum-power",
-  "title": "Does peak power to the load mean high efficiency?",
-  "about": "A Thevenin voltage source with internal resistance feeds a variable load resistor. As load resistance changes, the electrical power splits between heat inside the source and useful power in the load.",
+  "title": "The heater that takes the most current does not get the most heat",
+  "about": "Three equal batteries of 12 V heat three equal cups of water for ten minutes. Only the heating wires differ. A battery has a resistance inside, so it heats itself too. No heat is lost to the air, and all runs 50 times faster than it is.",
   "topics": [
     "electric circuits",
     "Thevenin equivalent",
@@ -11,592 +11,1128 @@
     "efficiency"
   ],
   "params": {
-    "Vth": {
-      "label": "Source voltage",
-      "tex": "V_{\\text{th}}",
-      "unit": "V",
-      "value": 12,
-      "min": 6,
+    "Ra": {
+      "label": "Left heating wire",
+      "unit": "ohm",
+      "value": 2,
+      "min": 1,
       "max": 24,
-      "step": 2,
-      "about": "Open-circuit voltage of the Thevenin source."
+      "step": 1,
+      "hidden": true
     },
-    "Rth": {
-      "label": "Source resistance",
-      "tex": "R_{\\text{th}}",
+    "Rb": {
+      "value": 6,
+      "unit": "ohm",
+      "hidden": true,
+      "label": "Middle heating wire"
+    },
+    "Rc": {
+      "value": 24,
+      "unit": "ohm",
+      "hidden": true,
+      "label": "Right heating wire"
+    },
+    "Rin": {
+      "label": "Resistance inside each battery",
       "unit": "ohm",
       "value": 6,
-      "min": 2,
+      "min": 4,
       "max": 12,
       "step": 1,
-      "about": "Internal resistance inside the Thevenin source."
+      "hidden": true
     },
-    "RL": {
-      "label": "Load resistance",
-      "tex": "R_L",
-      "unit": "ohm",
-      "value": 6,
-      "min": 2,
-      "max": 24,
-      "step": 1,
-      "about": "Resistance of the external load connected across the source terminals."
+    "V": {
+      "value": 12,
+      "unit": "V",
+      "hidden": true,
+      "label": "Voltage of each battery"
+    },
+    "Cw": {
+      "value": 83.7,
+      "unit": "J/K",
+      "hidden": true,
+      "about": "20 g of water"
+    },
+    "Cb": {
+      "value": 150,
+      "unit": "J/K",
+      "hidden": true,
+      "about": "A battery of about 150 g"
+    },
+    "per": {
+      "value": 1,
+      "unit": "1/C",
+      "hidden": true
     },
     "ohm1": {
       "value": 1,
-      "hidden": true,
       "unit": "ohm",
-      "about": "One ohm unit constant for plotting against load resistance."
+      "hidden": true
     },
-    "showPower": {
+    "K1": {
       "value": 1,
-      "hidden": true,
-      "unit": "1",
-      "about": "1 shows the live power split bars beside the circuit."
-    }
-  },
-  "states": {
-    "q": {
-      "init": 0,
-      "rate": "I",
-      "unit": "C",
-      "about": "Charge circulated around the series loop."
+      "unit": "degC",
+      "hidden": true
     }
   },
   "fns": {
-    "PLof": {
-      "args": ["r"],
-      "expr": "(Vth / (Rth + r*ohm1))^2 * (r*ohm1)",
-      "about": "Power delivered to a load of resistance r ohms."
+    "P": {
+      "args": [
+        "r"
+      ],
+      "expr": "(V/(Rin + r))^2*r",
+      "about": "Heat in the water each second"
+    }
+  },
+  "states": {
+    "qa": {
+      "init": 0,
+      "rate": "Ia",
+      "unit": "C"
     },
-    "Pthof": {
-      "args": ["r"],
-      "expr": "(Vth / (Rth + r*ohm1))^2 * Rth",
-      "about": "Heat wasted inside the source for a load of r ohms."
+    "Ta": {
+      "init": 20,
+      "rate": "Pa/Cw",
+      "unit": "degC",
+      "label": "Water"
     },
-    "Psrcof": {
-      "args": ["r"],
-      "expr": "Vth^2 / (Rth + r*ohm1)",
-      "about": "Total electrical power drawn from the ideal voltage source."
+    "Ba": {
+      "init": 20,
+      "rate": "Ia^2*Rin/Cb",
+      "unit": "degC",
+      "label": "Battery"
     },
-    "effof": {
-      "args": ["r"],
-      "expr": "100 * (r*ohm1) / (Rth + r*ohm1)",
-      "about": "Percentage of source power delivered to the load."
+    "qb": {
+      "init": 0,
+      "rate": "Ib",
+      "unit": "C"
+    },
+    "Tb": {
+      "init": 20,
+      "rate": "Pb/Cw",
+      "unit": "degC",
+      "label": "Water"
+    },
+    "Bb": {
+      "init": 20,
+      "rate": "Ib^2*Rin/Cb",
+      "unit": "degC",
+      "label": "Battery"
+    },
+    "qc": {
+      "init": 0,
+      "rate": "Ic",
+      "unit": "C"
+    },
+    "Tc": {
+      "init": 20,
+      "rate": "Pc/Cw",
+      "unit": "degC",
+      "label": "Water"
+    },
+    "Bc": {
+      "init": 20,
+      "rate": "Ic^2*Rin/Cb",
+      "unit": "degC",
+      "label": "Battery"
     }
   },
   "vars": {
-    "Rtot": {
-      "expr": "Rth + RL",
-      "unit": "ohm",
-      "label": "Total resistance",
-      "tex": "R_{\\text{tot}}"
-    },
-    "I": {
-      "expr": "Vth / Rtot",
+    "Ia": {
+      "expr": "V/(Rin + Ra)",
       "unit": "A",
-      "label": "Loop current",
-      "tex": "I"
+      "label": "Current of circuit a"
     },
-    "Vint": {
-      "expr": "I * Rth",
-      "unit": "V",
-      "label": "Drop inside source",
-      "tex": "V_{\\text{int}}"
+    "Pa": {
+      "expr": "Ia^2*Ra",
+      "unit": "W"
     },
-    "Vload": {
-      "expr": "I * RL",
-      "unit": "V",
-      "label": "Load voltage",
-      "tex": "V_L"
+    "Ib": {
+      "expr": "V/(Rin + Rb)",
+      "unit": "A",
+      "label": "Current of circuit b"
     },
-    "Pth": {
-      "expr": "I^2 * Rth",
-      "unit": "W",
-      "label": "Heat in source",
-      "tex": "P_{\\text{th}}"
+    "Pb": {
+      "expr": "Ib^2*Rb",
+      "unit": "W"
     },
-    "PL": {
-      "expr": "I^2 * RL",
-      "unit": "W",
-      "label": "Load power",
-      "tex": "P_L"
+    "Ic": {
+      "expr": "V/(Rin + Rc)",
+      "unit": "A",
+      "label": "Current of circuit c"
     },
-    "Psrc": {
-      "expr": "Vth * I",
-      "unit": "W",
-      "label": "Total source power",
-      "tex": "P_{\\text{src}}"
+    "Pc": {
+      "expr": "Ic^2*Rc",
+      "unit": "W"
     },
-    "Pmax": {
-      "expr": "Vth^2 / (4 * Rth)",
-      "unit": "W",
-      "label": "Maximum load power",
-      "tex": "P_{\\max}"
+    "share": {
+      "expr": "100*Rb/(Rin + Rb)",
+      "label": "Energy that reaches the middle cup, in %"
     },
-    "eff": {
-      "expr": "100 * RL / Rtot",
-      "unit": "%",
-      "label": "Efficiency",
-      "tex": "\\eta"
+    "shareC": {
+      "expr": "100*Rc/(Rin + Rc)"
     },
-    "hTh": {
-      "expr": "1.05 * Pth / Pmax",
-      "unit": "1",
-      "about": "Scaled height of the internal source heat bar."
-    },
-    "hL": {
-      "expr": "1.05 * PL / Pmax",
-      "unit": "1",
-      "about": "Scaled height of the useful load power bar."
+    "shareA": {
+      "expr": "100*Ra/(Rin + Ra)"
     }
   },
   "time": {
-    "duration": 6,
-    "loop": true
+    "duration": 600,
+    "rate": 50,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.65,
-    "yaw": -18,
-    "pitch": 40,
-    "flat": {
-      "pitch": 90
-    },
-    "ground": -0.66
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.9,
+    "phone": 1.5
+  },
+  "maps": {
+    "heat": [
+      "#8fbfe6",
+      "#f0c9a0",
+      "#e2703a",
+      "#b3200f"
+    ]
   },
   "nodes": {
-    "bench": {
-      "type": "group",
-      "rot": ["-pi/2", 0, 0],
-      "about": "The circuit and power bars lie on a workbench."
-    },
-    "board": {
+    "watera": {
       "type": "box",
-      "in": "bench",
-      "only": "3d",
-      "at": [0.75, 0.05, -0.54],
-      "size": [11.3, 5.3, 0.24],
-      "round": 0.05,
-      "material": "wood",
-      "about": "Wooden board supporting the circuit in 3D view."
+      "at": [
+        -4.3,
+        1.2,
+        -0.1
+      ],
+      "size": [
+        1.9,
+        1.4,
+        0.1
+      ],
+      "color": "Ta",
+      "map": "heat",
+      "range": [
+        20,
+        90
+      ],
+      "key": [
+        "Cold",
+        "Hot"
+      ],
+      "about": "20 ml of water in a cup. Its colour is its temperature."
     },
-    "posts": {
-      "type": "cylinder",
-      "in": "bench",
-      "only": "3d",
-      "repeat": { "i": 2, "j": 2 },
-      "let": {
-        "px0": "i == 0 ? -3.4 : 1.55",
-        "py0": "j == 0 ? -1.65 : 1.65"
+    "cupa": {
+      "type": "line",
+      "points": [
+        [
+          -5.3,
+          2.25,
+          0
+        ],
+        [
+          -5.3,
+          0.45,
+          0
+        ],
+        [
+          -3.3,
+          0.45,
+          0
+        ],
+        [
+          -3.3,
+          2.25,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 4
+    },
+    "wirea": {
+      "type": "line",
+      "points": [
+        [
+          -3.4499999999999997,
+          -1.9,
+          0.1
+        ],
+        [
+          -2.8499999999999996,
+          -1.9,
+          0.1
+        ],
+        [
+          -2.8499999999999996,
+          2.75,
+          0.1
+        ],
+        [
+          -3.8,
+          2.75,
+          0.1
+        ],
+        [
+          -3.8,
+          0.85,
+          0.1
+        ],
+        [
+          -4.8,
+          0.85,
+          0.1
+        ],
+        [
+          -4.8,
+          2.75,
+          0.1
+        ],
+        [
+          -5.75,
+          2.75,
+          0.1
+        ],
+        [
+          -5.75,
+          -1.9,
+          0.1
+        ],
+        [
+          -5.1499999999999995,
+          -1.9,
+          0.1
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "coila": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "-4.3 + 0.5 - u",
+          "0.85 + 0.13*sin(5*tau*u)",
+          0.15
+        ]
       },
-      "at": ["px0", "py0", 0],
-      "from": [0, 0, -0.42],
-      "to": [0, 0, 0.05],
-      "r": 0.065,
+      "tone": "accent",
+      "width": 4,
+      "about": "Heating wire in the water. It is the load of the battery."
+    },
+    "bata": {
+      "type": "box",
+      "at": [
+        -4.3,
+        -1.9,
+        0.05
+      ],
+      "size": [
+        1.8,
+        1.1,
+        0.2
+      ],
+      "round": 0.1,
+      "color": "Ba",
+      "map": "heat",
+      "range": [
+        20,
+        90
+      ],
+      "about": "The battery. Its inside has a resistance too, so part of the energy heats the battery itself."
+    },
+    "capa": {
+      "type": "box",
+      "at": [
+        -3.33,
+        -1.9,
+        0.05
+      ],
+      "size": [
+        0.14,
+        0.4,
+        0.2
+      ],
       "material": "brass"
     },
-    "sourceBox2d": {
-      "type": "line",
-      "in": "bench",
-      "only": "2d",
-      "points": [
-        [-4.15, -2.05, -0.02],
-        [-0.05, -2.05, -0.02],
-        [-0.05, 2.25, -0.02],
-        [-4.15, 2.25, -0.02],
-        [-4.15, -2.05, -0.02]
-      ],
-      "dash": true,
-      "tone": "muted",
-      "width": 1.6,
-      "about": "Boundary of the Thevenin source, containing both V_th and its internal resistance R_th."
-    },
-    "sourceBox3d": {
-      "type": "line",
-      "in": "bench",
-      "only": "3d",
-      "points": [
-        [-4.15, -2.05, -0.4],
-        [-0.05, -2.05, -0.4],
-        [-0.05, 2.25, -0.4],
-        [-4.15, 2.25, -0.4],
-        [-4.15, -2.05, -0.4]
-      ],
-      "dash": true,
-      "tone": "muted",
-      "width": 1.8,
-      "about": "Boundary of the Thevenin source painted on the workbench."
-    },
-    "termA": {
-      "type": "sphere",
-      "in": "bench",
-      "at": [-0.05, 1.65, 0],
-      "r": 0.085,
-      "material": "brass",
-      "about": "Top output terminal of the source."
-    },
-    "termB": {
-      "type": "sphere",
-      "in": "bench",
-      "at": [-0.05, -1.65, 0],
-      "r": 0.085,
-      "material": "brass",
-      "about": "Bottom output terminal of the source."
-    },
-    "battery": {
-      "type": "source",
-      "in": "bench",
-      "from": [-3.4, -0.85, 0],
-      "to": [-3.4, 0.85, 0],
-      "size": 0.8,
-      "side": "left",
-      "about": "Thevenin voltage source V_th driving the circuit."
-    },
-    "rth": {
-      "type": "resistor",
-      "in": "bench",
-      "from": [-2.25, 1.65, 0],
-      "to": [-0.75, 1.65, 0],
-      "size": 0.46,
-      "value": "Rth",
-      "tone": "hot",
-      "about": "Internal source resistance R_th. Power lost here turns directly into waste heat."
-    },
-    "rload": {
-      "type": "resistor",
-      "in": "bench",
-      "from": [1.55, 0.85, 0],
-      "to": [1.55, -0.85, 0],
-      "size": 0.48,
-      "value": "RL",
-      "tone": "reaction",
-      "about": "External load resistor R_L receiving useful power."
-    },
-    "wire1": {
-      "type": "wire",
-      "in": "bench",
-      "points": [[-3.4, 0.85, 0], [-3.4, 1.65, 0], [-2.25, 1.65, 0]]
-    },
-    "wire2": {
-      "type": "wire",
-      "in": "bench",
-      "points": [[-0.75, 1.65, 0], [1.55, 1.65, 0], [1.55, 0.85, 0]]
-    },
-    "wire3": {
-      "type": "wire",
-      "in": "bench",
-      "points": [[1.55, -0.85, 0], [1.55, -1.65, 0], [-3.4, -1.65, 0], [-3.4, -0.85, 0]]
-    },
-    "charge": {
+    "beadsa": {
       "type": "flow",
-      "in": "bench",
       "points": [
-        [-3.4, -1.65, 0],
-        [-3.4, 1.65, 0],
-        [1.55, 1.65, 0],
-        [1.55, -1.65, 0],
-        [-3.4, -1.65, 0]
+        [
+          -3.4499999999999997,
+          -1.9,
+          0.1
+        ],
+        [
+          -2.8499999999999996,
+          -1.9,
+          0.1
+        ],
+        [
+          -2.8499999999999996,
+          2.75,
+          0.1
+        ],
+        [
+          -3.8,
+          2.75,
+          0.1
+        ],
+        [
+          -3.8,
+          0.85,
+          0.1
+        ],
+        [
+          -4.8,
+          0.85,
+          0.1
+        ],
+        [
+          -4.8,
+          2.75,
+          0.1
+        ],
+        [
+          -5.75,
+          2.75,
+          0.1
+        ],
+        [
+          -5.75,
+          -1.9,
+          0.1
+        ],
+        [
+          -5.1499999999999995,
+          -1.9,
+          0.1
+        ],
+        [
+          -5.1499999999999995,
+          -1.9,
+          0.1
+        ],
+        [
+          -3.4499999999999997,
+          -1.9,
+          0.1
+        ]
       ],
       "closed": true,
-      "moved": "0.75 * q",
+      "moved": "qa*0.05*per",
       "gap": 0.55,
-      "r": 0.072,
-      "about": "Charge beads moving clockwise around the single series loop. The same current passes through R_th and R_L."
+      "r": 0.075,
+      "about": "Charge on its way round. It is fast where the current is large."
     },
-    "iArrow": {
-      "type": "arrow",
-      "in": "bench",
-      "at": [-0.25, -2.35, 0],
-      "vec": ["-I", 0, 0],
-      "len": 0.85,
-      "r": 0.044,
-      "tone": "current",
-      "label": "$I$",
-      "about": "Current I flowing through both resistors."
-    },
-    "barBase": {
-      "type": "line",
-      "in": "bench",
-      "points": [[2.55, -1.65, 0.02], [5.8, -1.65, 0.02]],
+    "tempa": {
+      "type": "label",
+      "at": [
+        -4.3,
+        1.55,
+        0.5
+      ],
+      "text": "{Ta:2}",
+      "side": "center",
       "tone": "ink",
-      "width": 2.2,
-      "show": "showPower",
-      "about": "Shared zero baseline for comparing source heat and load power on one scale. The scale follows the source: the largest possible load power always has the same height."
+      "labelSize": 1.35
     },
-    "barTh": {
+    "loada": {
+      "type": "label",
+      "at": [
+        -4.3,
+        0.05,
+        0.5
+      ],
+      "text": "{Ra:2}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.1
+    },
+    "waterb": {
       "type": "box",
-      "in": "bench",
-      "at": [3.25, "-1.65 + hTh/2", 0.06],
-      "size": [0.76, "max(0.004, hTh)", 0.28],
-      "round": 0.02,
-      "tone": "hot",
-      "show": "showPower",
-      "about": "Heat power wasted inside the source resistor R_th."
+      "at": [
+        0,
+        1.2,
+        -0.1
+      ],
+      "size": [
+        1.9,
+        1.4,
+        0.1
+      ],
+      "color": "Tb",
+      "map": "heat",
+      "range": [
+        20,
+        90
+      ],
+      "key": [
+        "Cold",
+        "Hot"
+      ],
+      "about": "20 ml of water in a cup. Its colour is its temperature."
     },
-    "barL": {
+    "cupb": {
+      "type": "line",
+      "points": [
+        [
+          -1,
+          2.25,
+          0
+        ],
+        [
+          -1,
+          0.45,
+          0
+        ],
+        [
+          1,
+          0.45,
+          0
+        ],
+        [
+          1,
+          2.25,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 4
+    },
+    "wireb": {
+      "type": "line",
+      "points": [
+        [
+          0.85,
+          -1.9,
+          0.1
+        ],
+        [
+          1.45,
+          -1.9,
+          0.1
+        ],
+        [
+          1.45,
+          2.75,
+          0.1
+        ],
+        [
+          0.5,
+          2.75,
+          0.1
+        ],
+        [
+          0.5,
+          0.85,
+          0.1
+        ],
+        [
+          -0.5,
+          0.85,
+          0.1
+        ],
+        [
+          -0.5,
+          2.75,
+          0.1
+        ],
+        [
+          -1.45,
+          2.75,
+          0.1
+        ],
+        [
+          -1.45,
+          -1.9,
+          0.1
+        ],
+        [
+          -0.85,
+          -1.9,
+          0.1
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "coilb": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "0 + 0.5 - u",
+          "0.85 + 0.13*sin(5*tau*u)",
+          0.15
+        ]
+      },
+      "tone": "accent",
+      "width": 4,
+      "about": "Heating wire in the water. It is the load of the battery."
+    },
+    "batb": {
       "type": "box",
-      "in": "bench",
-      "at": [5.1, "-1.65 + hL/2", 0.06],
-      "size": [0.76, "max(0.004, hL)", 0.28],
-      "round": 0.02,
-      "tone": "reaction",
-      "show": "showPower",
-      "about": "Useful electrical power delivered to the load resistor R_L."
+      "at": [
+        0,
+        -1.9,
+        0.05
+      ],
+      "size": [
+        1.8,
+        1.1,
+        0.2
+      ],
+      "round": 0.1,
+      "color": "Bb",
+      "map": "heat",
+      "range": [
+        20,
+        90
+      ],
+      "about": "The battery. Its inside has a resistance too, so part of the energy heats the battery itself."
     },
-    "srcBoxLab": {
-      "type": "label",
-      "in": "bench",
-      "at": [-2.1, 2.42, 0.12],
-      "side": "top",
-      "text": "Thevenin source",
-      "tone": "muted"
+    "capb": {
+      "type": "box",
+      "at": [
+        0.97,
+        -1.9,
+        0.05
+      ],
+      "size": [
+        0.14,
+        0.4,
+        0.2
+      ],
+      "material": "brass"
     },
-    "batLab": {
-      "type": "label",
-      "in": "bench",
-      "at": [-2.95, -0.2, 0.14],
-      "side": "right",
-      "text": "{Vth:2}",
-      "tone": "ink"
+    "beadsb": {
+      "type": "flow",
+      "points": [
+        [
+          0.85,
+          -1.9,
+          0.1
+        ],
+        [
+          1.45,
+          -1.9,
+          0.1
+        ],
+        [
+          1.45,
+          2.75,
+          0.1
+        ],
+        [
+          0.5,
+          2.75,
+          0.1
+        ],
+        [
+          0.5,
+          0.85,
+          0.1
+        ],
+        [
+          -0.5,
+          0.85,
+          0.1
+        ],
+        [
+          -0.5,
+          2.75,
+          0.1
+        ],
+        [
+          -1.45,
+          2.75,
+          0.1
+        ],
+        [
+          -1.45,
+          -1.9,
+          0.1
+        ],
+        [
+          -0.85,
+          -1.9,
+          0.1
+        ],
+        [
+          -0.85,
+          -1.9,
+          0.1
+        ],
+        [
+          0.85,
+          -1.9,
+          0.1
+        ]
+      ],
+      "closed": true,
+      "moved": "qb*0.05*per",
+      "gap": 0.55,
+      "r": 0.075,
+      "about": "Charge on its way round. It is fast where the current is large."
     },
-    "rthLab": {
+    "tempb": {
       "type": "label",
-      "in": "bench",
-      "at": [-1.55, 1.0, 0.14],
-      "side": "bottom",
-      "text": "$R_{\\text{th}}$ = {Rth:2}",
-      "tone": "hot"
+      "at": [
+        0,
+        1.55,
+        0.5
+      ],
+      "text": "{Tb:2}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.35
     },
-    "rlLab": {
+    "loadb": {
       "type": "label",
-      "in": "bench",
-      "at": [1.55, 2.02, 0.14],
-      "side": "top",
-      "text": "$R_L$ = {RL:2}",
-      "tone": "reaction"
+      "at": [
+        0,
+        0.05,
+        0.5
+      ],
+      "text": "{Rb:2}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.1
     },
-    "barThLab": {
-      "type": "label",
-      "in": "bench",
-      "at": { "below": "barTh" },
-      "text": "Source",
-      "tone": "hot",
-      "show": "showPower"
+    "waterc": {
+      "type": "box",
+      "at": [
+        4.3,
+        1.2,
+        -0.1
+      ],
+      "size": [
+        1.9,
+        1.4,
+        0.1
+      ],
+      "color": "Tc",
+      "map": "heat",
+      "range": [
+        20,
+        90
+      ],
+      "key": [
+        "Cold",
+        "Hot"
+      ],
+      "about": "20 ml of water in a cup. Its colour is its temperature."
     },
-    "barLLab": {
-      "type": "label",
-      "in": "bench",
-      "at": { "below": "barL" },
-      "text": "Load",
-      "tone": "reaction",
-      "show": "showPower"
+    "cupc": {
+      "type": "line",
+      "points": [
+        [
+          3.3,
+          2.25,
+          0
+        ],
+        [
+          3.3,
+          0.45,
+          0
+        ],
+        [
+          5.3,
+          0.45,
+          0
+        ],
+        [
+          5.3,
+          2.25,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 4
     },
-    "barThVal": {
-      "type": "label",
-      "in": "bench",
-      "at": { "above": "barTh" },
-      "text": "{Pth:3}",
-      "tone": "hot",
-      "show": "showPower"
+    "wirec": {
+      "type": "line",
+      "points": [
+        [
+          5.1499999999999995,
+          -1.9,
+          0.1
+        ],
+        [
+          5.75,
+          -1.9,
+          0.1
+        ],
+        [
+          5.75,
+          2.75,
+          0.1
+        ],
+        [
+          4.8,
+          2.75,
+          0.1
+        ],
+        [
+          4.8,
+          0.85,
+          0.1
+        ],
+        [
+          3.8,
+          0.85,
+          0.1
+        ],
+        [
+          3.8,
+          2.75,
+          0.1
+        ],
+        [
+          2.8499999999999996,
+          2.75,
+          0.1
+        ],
+        [
+          2.8499999999999996,
+          -1.9,
+          0.1
+        ],
+        [
+          3.4499999999999997,
+          -1.9,
+          0.1
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
     },
-    "barLVal": {
+    "coilc": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "4.3 + 0.5 - u",
+          "0.85 + 0.13*sin(5*tau*u)",
+          0.15
+        ]
+      },
+      "tone": "accent",
+      "width": 4,
+      "about": "Heating wire in the water. It is the load of the battery."
+    },
+    "batc": {
+      "type": "box",
+      "at": [
+        4.3,
+        -1.9,
+        0.05
+      ],
+      "size": [
+        1.8,
+        1.1,
+        0.2
+      ],
+      "round": 0.1,
+      "color": "Bc",
+      "map": "heat",
+      "range": [
+        20,
+        90
+      ],
+      "about": "The battery. Its inside has a resistance too, so part of the energy heats the battery itself."
+    },
+    "capc": {
+      "type": "box",
+      "at": [
+        5.27,
+        -1.9,
+        0.05
+      ],
+      "size": [
+        0.14,
+        0.4,
+        0.2
+      ],
+      "material": "brass"
+    },
+    "beadsc": {
+      "type": "flow",
+      "points": [
+        [
+          5.1499999999999995,
+          -1.9,
+          0.1
+        ],
+        [
+          5.75,
+          -1.9,
+          0.1
+        ],
+        [
+          5.75,
+          2.75,
+          0.1
+        ],
+        [
+          4.8,
+          2.75,
+          0.1
+        ],
+        [
+          4.8,
+          0.85,
+          0.1
+        ],
+        [
+          3.8,
+          0.85,
+          0.1
+        ],
+        [
+          3.8,
+          2.75,
+          0.1
+        ],
+        [
+          2.8499999999999996,
+          2.75,
+          0.1
+        ],
+        [
+          2.8499999999999996,
+          -1.9,
+          0.1
+        ],
+        [
+          3.4499999999999997,
+          -1.9,
+          0.1
+        ],
+        [
+          3.4499999999999997,
+          -1.9,
+          0.1
+        ],
+        [
+          5.1499999999999995,
+          -1.9,
+          0.1
+        ]
+      ],
+      "closed": true,
+      "moved": "qc*0.05*per",
+      "gap": 0.55,
+      "r": 0.075,
+      "about": "Charge on its way round. It is fast where the current is large."
+    },
+    "tempc": {
       "type": "label",
-      "in": "bench",
-      "at": { "above": "barL" },
-      "text": "{PL:3}",
-      "tone": "reaction",
-      "show": "showPower"
+      "at": [
+        4.3,
+        1.55,
+        0.5
+      ],
+      "text": "{Tc:2}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.35
+    },
+    "loadc": {
+      "type": "label",
+      "at": [
+        4.3,
+        0.05,
+        0.5
+      ],
+      "text": "{Rc:2}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.1
     }
   },
   "plots": {
     "power": {
-      "title": "Power split on one Watt scale",
-      "over": { "r": [2, 24] },
-      "now": "RL / ohm1",
-      "xLabel": "Load resistance",
+      "title": "Heat each second",
+      "over": {
+        "r": [
+          0.5,
+          24
+        ]
+      },
+      "now": "Ra/ohm1",
+      "xLabel": "Heating wire",
       "xUnit": "ohm",
-      "yLabel": "Power",
       "yUnit": "W",
-      "range": [0, "3.2 * Pmax"],
       "y": [
         {
-          "expr": "PLof(r)",
-          "label": "Load power",
-          "tone": "reaction",
-          "unit": "W",
-          "fill": true
-        },
-        {
-          "expr": "Pthof(r)",
-          "label": "Heat in source",
-          "tone": "hot",
+          "expr": "P(r*ohm1)",
+          "label": "Into the water",
+          "tone": "accent",
           "unit": "W"
         },
         {
-          "expr": "Psrcof(r)",
-          "label": "Total from source",
-          "tone": "muted",
+          "expr": "(V/(Rin + r*ohm1))^2*Rin",
+          "label": "Into the battery",
+          "tone": "ink",
           "unit": "W",
           "dash": true
-        }
-      ]
-    },
-    "effPlot": {
-      "title": "Efficiency climbs as load resistance grows",
-      "over": { "r": [2, 24] },
-      "now": "RL / ohm1",
-      "xLabel": "Load resistance",
-      "xUnit": "ohm",
-      "yLabel": "Efficiency",
-      "yUnit": "%",
-      "range": [0, 100],
-      "y": [
-        {
-          "expr": "effof(r)",
-          "label": "Efficiency",
-          "tone": "velocity",
-          "unit": "%",
-          "fill": true
-        },
-        {
-          "expr": "50",
-          "label": "50% at match",
-          "tone": "muted",
-          "unit": "%",
-          "dash": true,
-          "mark": false
         }
       ]
     }
   },
   "readouts": [
-    "I",
-    "Vload",
-    "PL",
-    "Pth",
-    "eff"
+    {
+      "expr": "shareA",
+      "label": "Energy that reaches the left cup, in %",
+      "digits": 2
+    }
   ],
   "equations": {
-    "loadPower": {
-      "tex": "\\sym{PL} = \\left(\\frac{\\sym{Vth}}{\\sym{Rth} + \\sym{RL}}\\right)^2 \\sym{RL}",
-      "about": "Power delivered to the load peaks when R_L equals R_th."
-    },
-    "efficiency": {
-      "tex": "\\sym{eff} = 100\\,\\frac{\\sym{RL}}{\\sym{Rth} + \\sym{RL}}",
-      "about": "Because both resistors share the same current, efficiency equals the load's share of total resistance."
+    "p": {
+      "tex": "P = \\left(\\frac{V}{R_{\\text{in}} + R}\\right)^2 R",
+      "about": "Heat in the water each second. It is largest when the wire has the same resistance as the inside of the battery."
     }
   },
   "story": [
     {
-      "id": "circuit",
-      "title": "One series current feeds both resistors",
-      "say": "A real power supply acts like an ideal voltage source {Vth:2} in series with an [internal resistance](rth), $R_{\\text{th}}$ = {Rth:2}. When the [load](rload) is {RL:2}, the same current {I:2} flows through both resistors. The load takes {Vload:2} and receives {PL:3}, while the source wastes {Pth:3} as heat.",
-      "set": { "Vth": 12, "Rth": 6, "RL": 18, "showPower": 1 },
+      "id": "less",
+      "title": "Less resistance, more heat",
+      "say": "Three equal batteries heat three cups. The [left wire](coila) has the smallest resistance. It lets the most [charge](beadsa) through, and its water gets the warmest: {Ta:2} against {Tb:2} and {Tc:2}.",
+      "set": {
+        "Ra": 8,
+        "Rb": 12,
+        "Rc": 24,
+        "Rin": 6
+      },
       "at": 0,
-      "until": 3,
-      "view": { "mode": "2d" },
-      "show": ["I", "Vload"]
+      "until": 600,
+      "show": []
     },
     {
-      "id": "small",
-      "title": "A tiny load wastes most energy inside the source",
-      "say": "Lower the [load](rload) to {RL:2}. Total resistance falls, so the [current](iArrow) jumps to {I:2}. Because most of the voltage now drops across the larger [internal resistor](rth), the [source heat bar](barTh) shoots up to {Pth:3} while the load gets only {PL:3}.",
-      "set": { "Vth": 12, "Rth": 6, "RL": 2, "showPower": 1 },
+      "id": "race",
+      "title": "The middle one wins",
+      "say": "The left circuit has by far the largest current. But most of its energy stays in the [battery](bata), which gets hot. The middle wire has {Rb:2}, just as much as the inside of its battery. No other wire gets more heat into the water.",
+      "set": {
+        "Ra": 2,
+        "Rb": 6,
+        "Rc": 24,
+        "Rin": 6
+      },
       "at": 0,
-      "until": 3,
-      "view": { "mode": "2d" },
-      "show": ["I", "Vload"]
-    },
-    {
-      "id": "match",
-      "title": "Peak load power splits the energy in half",
+      "until": 600,
+      "show": [],
       "ask": {
-        "question": "At $R_L$ = {RL:2}, the load gets more power than the source wastes. Now we lower the [load resistance](rload) to match the internal resistance $R_{\\text{th}}$ = {Rth:2}, which gives the load its largest possible power. At this match, how does the useful power in the load compare with the heat wasted inside the source?",
-        "set": { "Vth": 12, "Rth": 6, "RL": 18, "showPower": 1 },
+        "question": "Now the wires have 2 Ω, 6 Ω and 24 Ω. Which water is the warmest after ten minutes?",
         "options": [
           {
-            "text": "Almost all the source power reaches the load",
-            "reply": "Maximum power sounds like maximum efficiency, so this is a common guess. Because both resistors carry the exact same current and have equal resistance, each burns the same power: {PL:3} in the load and {Pth:3} inside the source."
+            "text": "Left, with 2 Ω. The current is the largest",
+            "reply": "The current is, but watch what else gets hot on the left."
           },
           {
-            "text": "Half goes to the load and half is wasted in the source",
+            "text": "The middle one, with 6 Ω",
             "right": true,
-            "reply": "When $R_L = R_{\\text{th}}$, identical current runs through two equal resistors, so $I^2 R_L$ equals $I^2 R_{\\text{th}}$. Both bars stand at {PL:3}, giving exactly 50% efficiency."
+            "reply": "Yes. Watch the batteries as well as the cups."
           },
           {
-            "text": "More than half is wasted inside the source",
-            "reply": "That happens only when the load resistance is smaller than $R_{\\text{th}}$. At the exact match, the two equal resistors split the power fifty-fifty: {PL:3} each."
+            "text": "Right, with 24 Ω",
+            "reply": "There the current is small. Watch the batteries as well as the cups."
           }
         ]
+      }
+    },
+    {
+      "id": "cost",
+      "title": "The most heat is not the best use",
+      "say": "The middle [battery](batb) gets as much heat as its cup, though it warms less because it is heavier. Only {share:2} % of the energy reaches the water. The right cup warms slowly, but {shareC:2} % reaches it. A radio receiver takes the most power it can get, a power station does not.",
+      "set": {
+        "Ra": 2,
+        "Rb": 6,
+        "Rc": 24,
+        "Rin": 6
       },
-      "say": "At $R_L = R_{\\text{th}}$ = {RL:2}, [load power](barL) peaks at {PL:3}, right where its curve meets [source heat](barTh) at {Pth:3}. Getting the highest power out of the source always costs half of the energy as heat inside it.",
-      "set": { "Vth": 12, "Rth": 6, "RL": 6, "showPower": 1 },
-      "at": 0,
-      "until": 3,
-      "view": { "mode": "2d" },
-      "show": ["power", "loadPower"]
+      "at": 600,
+      "play": false,
+      "show": [
+        "power"
+      ]
     },
     {
-      "id": "efficiency",
-      "title": "High efficiency needs a larger load resistance",
-      "say": "Raise the [load](rload) to {RL:2}, four times $R_{\\text{th}}$. Load power drops from {Pmax:3} to {PL:3}, yet efficiency climbs to {eff:3}. That is why power grids keep line resistance tiny compared to loads, while radio receivers match $R_L = R_{\\text{th}}$ to grab every microwatt of signal.",
-      "set": { "Vth": 12, "Rth": 6, "RL": 24, "showPower": 1 },
+      "id": "try",
+      "title": "Find the best wire for another battery",
+      "say": "These batteries have {Rin:2} inside. Change the left wire until its water gets as warm as it can.",
+      "set": {
+        "Ra": 3,
+        "Rb": 6,
+        "Rc": 24,
+        "Rin": 10
+      },
       "at": 0,
-      "until": 3,
-      "view": { "mode": "2d" },
-      "show": ["effPlot", "efficiency"]
-    },
-    {
-      "id": "workbench",
-      "title": "Explore the circuit on the bench",
-      "say": "Turn to the solid bench view and drag the load resistance across $R_{\\text{th}}$. Watch how the [load resistor](rload) and power bars track the chart.",
-      "set": { "Vth": 12, "Rth": 6, "RL": 6, "showPower": 1 },
-      "at": 0,
-      "until": 3,
-      "view": { "mode": "3d" },
-      "show": ["RL", "Rth", "power"]
+      "until": 600,
+      "show": [
+        "Ra",
+        "Rin",
+        "power"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "Energy conservation: source heat plus load power equals total source power",
-      "expr": "Pth + PL",
-      "equals": "Psrc"
-    },
-    {
-      "about": "Kirchhoff voltage law: internal drop plus load voltage equals Thevenin voltage",
-      "expr": "Vint + Vload",
-      "equals": "Vth"
-    },
-    {
-      "about": "Alexander and Sadiku: at R_L = R_th, load power equals V_th^2 / (4*R_th) and efficiency is 50%",
-      "with": { "Vth": 12, "Rth": 6, "RL": 6 },
-      "expr": "PL",
-      "equals": "Pmax"
-    },
-    {
-      "about": "Efficiency at the matched load is strictly 50%",
-      "with": { "Vth": 12, "Rth": 6, "RL": 6 },
-      "expr": "eff",
-      "equals": "50"
-    },
-    {
-      "about": "Derivative of P_L(R_L) vanishes at R_L = R_th",
-      "expr": "(PLof(Rth/ohm1 + 0.001) - PLof(Rth/ohm1 - 0.001)) / 0.002",
-      "equals": "0*Pmax",
-      "scale": "Pmax",
+      "about": "All energy of the battery is in the water or in the battery",
+      "at": 600,
+      "expr": "Cw*(Ta - 20*K1) + Cb*(Ba - 20*K1)",
+      "equals": "V*qa",
       "tol": 0.001
     },
     {
-      "about": "Load power at any R_L never exceeds the matched peak Pmax",
-      "expr": "PL <= Pmax * 1.000001"
+      "about": "No wire gives more heat than one that equals the inside",
+      "expr": "P(Ra) <= V^2/(4*Rin)*1.000001 && P(Rc) <= V^2/(4*Rin)*1.000001"
     },
     {
-      "about": "Reciprocal ratio symmetry: R_L = 3*R_th and R_L = R_th/3 deliver identical load power",
-      "expr": "PLof(3*Rth/ohm1)",
-      "equals": "PLof(Rth/(3*ohm1))",
-      "tol": 0.0001
+      "about": "Equal to the inside: V²/4R, and half of the energy",
+      "with": {
+        "Rb": 6,
+        "Rin": 6
+      },
+      "expr": "Pb",
+      "equals": 6
+    },
+    {
+      "about": "The middle cup wins against 2 Ω and 24 Ω",
+      "with": {
+        "Ra": 2,
+        "Rb": 6,
+        "Rc": 24,
+        "Rin": 6
+      },
+      "at": 600,
+      "expr": "Tb > Ta && Tb > Tc"
+    },
+    {
+      "about": "The water does not boil",
+      "at": 600,
+      "expr": "max(Ta, Tb, Tc) < 100*K1"
     }
   ]
 }

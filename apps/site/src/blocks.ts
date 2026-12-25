@@ -115,7 +115,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "spherical-coordinates": { say: "Move the point from 30 to 5 degrees from the pole. Both points still turn by 60 degrees.", patch: { params: { th: { value: 5 } } } },
   "unit-circle-trig-waves": { say: "Double the frequency factor to 2 and compare the width of one cycle with the reference wave.", patch: { params: { B: { value: 2 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
-  "thevenin-maximum-power": { say: "Double the source resistance to 12 ohm and watch where the load-power peak moves on the chart.", patch: { params: { Rth: { value: 12 } } } },
+  "thevenin-maximum-power": { say: "Give the left wire 6 Ω, as much as the inside of its battery. Its cup now gets as warm as the best one.", patch: { params: { Ra: { value: 6 } } } },
   "vector-dot-projection-3d": { say: "Turn the pull to 90° and see whether the cart moves at all.", patch: { params: { side: { value: 90 } } } },
   "acid-base-buffer-curve": { say: "Put five times less buffer into the right beaker. It gives way after the first few millilitres.", patch: { params: { c: { value: 0.02 } } } },
   "equilibrium-q-vs-k": { say: "Warm the vessel to 390 K and watch K climb while the forward arrow widens.", patch: { params: { T: { value: 390 } } } },
