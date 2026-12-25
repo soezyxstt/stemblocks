@@ -126,6 +126,9 @@ export function MomentBar() {
     });
   }, [stem]);
 
+  // A render sets `hidden` by the time alone, and at the end of a run no frame follows that puts it right
+  const settle = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => settle.current?.());
   useLayoutEffect(() => {
     if (!inView || !list.length) return undefined;
     let last = -Infinity;
@@ -172,6 +175,7 @@ export function MomentBar() {
       sync();
     };
     sync();
+    settle.current = sync;
     const size = new ResizeObserver(again);
     if (strip.current) size.observe(strip.current);
     let gone = false;
@@ -184,6 +188,7 @@ export function MomentBar() {
     });
     return () => {
       gone = true;
+      settle.current = undefined;
       off();
       size.disconnect();
     };
