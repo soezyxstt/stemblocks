@@ -23,6 +23,8 @@ Almost every number in a document can be a formula. A formula is a string:
 
 [Formula functions](/docs/reference/formulas) lists all functions, with `sum`, `integral` and `quantile`.
 
+A list can hold a table of numbers, row by row. `svd_size(A, rows, k)`, `svd_left(A, rows, i, k)` and `svd_right(A, rows, j, k)` take it apart into patterns, the strongest first. The three multiplied and added up over `k` give the table back. [This photo](/blocks/svd-photo-few-numbers) is made that way.
+
 ## Functions of your own
 
 `fns` holds functions. They are useful for shapes and curves:

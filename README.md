@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are one hundred and three. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+There are one hundred and four. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -226,6 +226,7 @@ There are one hundred and three. They use ready-made parts for structures, circu
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving, and the two towns still settle on one split](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
+| [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
 | [Pull a sheet askew: nearly every arrow turns, but two lines hold their direction](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [Only the part of a pull along the track moves the cart](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |

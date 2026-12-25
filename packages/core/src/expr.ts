@@ -6,6 +6,7 @@
 import type { Solved } from "./field.ts";
 import { FLUIDS } from "./fluids.ts";
 import type { Keep } from "./hoist.ts";
+import { svdOf, type Pieces } from "./svd.ts";
 import { besselJ0, besselJ1, erf, erfc, expint, gamma, hash01, normCdf, normInv, rnorm } from "./special.ts";
 
 export type Ast =
@@ -82,7 +83,7 @@ export const rand = (i: number, k: number) => {
   return v - Math.floor(v);
 };
 
-type Builtin = { n: readonly [number, number]; f: (...a: number[]) => number; doc: string; /** Units it takes, and the one it gives. Only for properties of fluids */ units?: readonly [readonly string[], string] };
+type Builtin = { n: readonly [number, number]; f: (...a: number[]) => number; doc: string; /** Units it takes, and the one it gives. Only for properties of fluids */ units?: readonly [readonly string[], string]; /** Its first value is the name of a list */ row?: true };
 /** Without a prototype, so that names like "constructor" are not found by accident. */
 const table = <T>(o: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), o);
 export const BUILTINS = table<Builtin>({
@@ -141,6 +142,9 @@ export const BUILTINS = table<Builtin>({
   gamma_fn: { n: [1, 1], f: gamma, doc: "gamma function. gamma_fn(n + 1) is n factorial" },
   bessel_J0: { n: [1, 1], f: besselJ0, doc: "Bessel function of the first kind, order 0" },
   bessel_J1: { n: [1, 1], f: besselJ1, doc: "Bessel function of the first kind, order 1" },
+  svd_size: { n: [3, 3], f: () => NaN, row: true, doc: "svd_size(A, rows, k): the list A holds a table, row by row. It is a sum of pieces, and this is the size of piece k, from 0, the largest first" },
+  svd_left: { n: [4, 4], f: () => NaN, row: true, doc: "svd_left(A, rows, i, k): the column of piece k, at row i. Piece k of the table is svd_size(A, rows, k)*svd_left(A, rows, i, k)*svd_right(A, rows, j, k)" },
+  svd_right: { n: [4, 4], f: () => NaN, row: true, doc: "svd_right(A, rows, j, k): the row of piece k, at column j" },
   ...FLUIDS,
 });
 /** What people call them elsewhere */
@@ -440,6 +444,32 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     }
   };
 
+  /** A part of the pieces that a list is made of. The work is done once for each version of the list. */
+  const pieces = (n: Ast & { k: "call" }, s: Scope, bound: ReadonlySet<number>): Fn => {
+    const { doc, n: [want] } = BUILTINS[n.fn];
+    if (n.args.length !== want) throw new ExprError(`${n.fn} takes ${want} arguments, not ${n.args.length}`, n.pos, doc);
+    const name = n.args[0].k === "keep" ? n.args[0].a : n.args[0];
+    const row = name.k === "sym" ? s.rows.get(name.name) : undefined;
+    if (row?.mark === undefined) throw new ExprError(`${n.fn} needs the name of a list first`, n.pos, doc);
+    const { slot, n: count, mark } = row;
+    deps.add(mark);
+    pure = false;
+    const [rows, i, k] = n.args.slice(1).map((a) => go(a, s, bound));
+    const side = n.fn === "svd_size" ? "size" : n.fn === "svd_left" ? "left" : "right";
+    let [version, tall, held] = [NaN, NaN, null as Pieces | null];
+    return (e) => {
+      const r = rows(e);
+      if (e[mark] !== version || r !== tall) {
+        held = svdOf(e, slot, count, e[mark], r, (w) => spend(e, w));
+        [version, tall] = [e[mark], r];
+      }
+      const a = i(e);
+      const b = k ? k(e) : 0;
+      if (!held || !Number.isInteger(a) || !Number.isInteger(b)) return NaN;
+      const long = side === "size" ? held.size.length : side === "left" ? held.rows : held.columns;
+      return a >= 0 && a < long && b >= 0 && b < held.size.length ? held[side][a + long * b] : NaN;
+    };
+  };
   const call = (n: Ast & { k: "call" }, s: Scope, bound: ReadonlySet<number>): Fn => {
     if (n.fn in BINDERS) {
       const [v, a, b, body, share] = n.args;
@@ -488,6 +518,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         return total * width;
       };
     }
+    if (BUILTINS[n.fn]?.row) return pieces(n, s, bound);
     const args = n.args.map((a) => go(a, s, bound));
     const user = s.fns.get(n.fn);
     if (user) {

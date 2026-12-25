@@ -98,11 +98,13 @@ export function shape(key: string, make: () => Geo): Geo {
 }
 
 /** A unit cube. Its edges are rounded by the renderer. */
-export const box = () => shape("box", () => {
+export const box = () => shape("box", () => cuboid(3));
+/** A unit cube with sharp edges: 12 triangles, where the other one needs 588. For pictures made of many of them. */
+export const cube = () => shape("cube", () => cuboid(0));
+function cuboid(K: number): Geo {
   const b = new Builder();
-  const K = 3;
   // Offsets from the flat part to the edge, for the low corner and for the high corner
-  const cols = [...Array.from({ length: K + 1 }, (_, k) => [-1, -1 + k / K]), ...Array.from({ length: K + 1 }, (_, k) => [1, k / K])];
+  const cols = !K ? [[-1, 0], [1, 0]] : [...Array.from({ length: K + 1 }, (_, k) => [-1, -1 + k / K]), ...Array.from({ length: K + 1 }, (_, k) => [1, k / K])];
   const bend = (o: number) => Math.tan((o * Math.PI) / 4);
   for (let f = 0; f < 6; f++) {
     const a = f % 3;
@@ -123,7 +125,7 @@ export const box = () => shape("box", () => {
     b.faces.push([[rows[K][K], rows[K][K + 1], rows[K + 1][K + 1], rows[K + 1][K]]]);
   }
   return b.done({ inset: 1 });
-});
+}
 
 /** A unit rod along y, 1 wide and 1 long. */
 export const rod = (seg: number) => shape(`rod${seg}`, () => {

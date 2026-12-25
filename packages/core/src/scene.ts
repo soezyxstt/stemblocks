@@ -567,7 +567,7 @@ export class SceneRunner {
           const s = v3(p.size).map(Math.abs) as V3;
           if (Math.min(...s) < 1e-7) return;
           const edge = Math.min(p.round ? (p.round as Fn)(e) : Math.min(...s) * 0.08, Math.min(...s) * 0.499);
-          put(G.box(), scaled(m, s[0], s[1], s[2], SIZED), a, edge);
+          put(edge > 0 ? G.box() : G.cube(), scaled(m, s[0], s[1], s[2], SIZED), a, edge);
           return words(m, [s[0] / 2, 0, 0], a);
         }
         case "sphere": {
@@ -1258,13 +1258,17 @@ export function boundsOf(items: readonly Item[]): { c: V3; r: number } {
   const hi = [-Infinity, -Infinity, -Infinity];
   for (const it of items) {
     if (it.t !== "mesh") continue;
-    for (let k = 0; k < it.n; k++) {
-      const m = it.m.subarray(k * 16, k * 16 + 16);
-      const s = it.geo.r * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10]));
-      const tight = it.geo.inset ? 0.58 : 1;
+    const { m } = it;
+    const reach = it.geo.r * (it.geo.inset ? 0.58 : 1);
+    for (let o = 0; o < it.n * 16; o += 16) {
+      const x = m[o] * m[o] + m[o + 1] * m[o + 1] + m[o + 2] * m[o + 2];
+      const y = m[o + 4] * m[o + 4] + m[o + 5] * m[o + 5] + m[o + 6] * m[o + 6];
+      const z = m[o + 8] * m[o + 8] + m[o + 9] * m[o + 9] + m[o + 10] * m[o + 10];
+      const s = reach * Math.sqrt(Math.max(x, y, z));
       for (let i = 0; i < 3; i++) {
-        lo[i] = Math.min(lo[i], m[12 + i] - s * tight);
-        hi[i] = Math.max(hi[i], m[12 + i] + s * tight);
+        const at = m[o + 12 + i];
+        if (at - s < lo[i]) lo[i] = at - s;
+        if (at + s > hi[i]) hi[i] = at + s;
       }
     }
   }
