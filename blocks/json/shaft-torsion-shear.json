@@ -1,0 +1,546 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "shaft-torsion-shear",
+  "title": "How much torque can a drilled shaft carry?",
+  "about": "Look straight at the cut ends of two round steel shafts under the same torque. Compare their shear stress, mass, torque limit and twist angle as the inner bore widens.",
+  "topics": [
+    "mechanics of materials",
+    "torsion"
+  ],
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5
+  },
+  "params": {
+    "hole": {
+      "value": 0.5,
+      "unit": "1",
+      "label": "Bore radius / outer radius",
+      "tex": "r_i / R",
+      "min": 0,
+      "max": 0.75,
+      "step": 0.05
+    },
+    "T": {
+      "value": 500,
+      "unit": "N*m",
+      "label": "Applied torque",
+      "tex": "T",
+      "min": 100,
+      "max": 600,
+      "step": 50
+    },
+    "L": {
+      "value": 1,
+      "unit": "m",
+      "label": "Shaft length",
+      "tex": "L",
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1
+    },
+    "R": {
+      "value": 0.025,
+      "unit": "m",
+      "hidden": true
+    },
+    "G": {
+      "value": 80000000000,
+      "unit": "Pa",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "Jsolid": {
+      "expr": "pi*R^4/2",
+      "unit": "m^4"
+    },
+    "J": {
+      "expr": "Jsolid*(1 - hole^4)",
+      "unit": "m^4"
+    },
+    "rimSolid": {
+      "expr": "T*R/Jsolid/1e6",
+      "unit": "MPa",
+      "label": "Solid rim stress"
+    },
+    "rim": {
+      "expr": "T*R/J/1e6",
+      "unit": "MPa",
+      "label": "Rim shear stress",
+      "tex": "\\tau_{\\max}"
+    },
+    "twistSolid": {
+      "expr": "T*L/(G*Jsolid)",
+      "unit": "rad"
+    },
+    "twist": {
+      "expr": "T*L/(G*J)",
+      "unit": "rad"
+    },
+    "turnSolid": {
+      "expr": "twistSolid*180/pi",
+      "unit": "deg",
+      "label": "Solid shaft turn"
+    },
+    "turn": {
+      "expr": "twist*180/pi",
+      "unit": "deg",
+      "label": "Angle of twist",
+      "tex": "\\phi"
+    },
+    "mass": {
+      "expr": "100*(1 - hole^2)",
+      "unit": "%",
+      "label": "Mass left"
+    },
+    "limit": {
+      "expr": "100*(1 - hole^4)",
+      "unit": "%",
+      "label": "Torque limit left"
+    }
+  },
+  "nodes": {
+    "disc0": {
+      "type": "cylinder",
+      "at": [
+        -1.35,
+        0,
+        0
+      ],
+      "r": 1,
+      "h": 0.05,
+      "axis": "z",
+      "material": "aluminium",
+      "about": "Cut end of the solid steel shaft. The red arrows show shear stress across the face."
+    },
+    "ref0": {
+      "type": "line",
+      "points": [
+        [
+          -1.35,
+          0,
+          0.06
+        ],
+        [
+          -1.35,
+          1.12,
+          0.06
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5,
+      "about": "Untwisted reference line at the fixed end of the solid shaft."
+    },
+    "spoke0": {
+      "type": "line",
+      "points": [
+        [
+          -1.35,
+          0,
+          0.07
+        ],
+        [
+          "-1.35 - 1.12*sin(12*twistSolid)",
+          "1.12*cos(12*twistSolid)",
+          0.07
+        ]
+      ],
+      "tone": "moment",
+      "width": 2.5,
+      "about": "Twisted end-face line of the solid shaft, enlarged 12 times so the turn is visible."
+    },
+    "arc0": {
+      "type": "angle",
+      "at": [
+        -1.35,
+        0,
+        0.07
+      ],
+      "from": "pi/2",
+      "to": "pi/2 + 12*twistSolid",
+      "r": 1.1,
+      "arrow": true,
+      "width": 2.5,
+      "tone": "moment",
+      "legend": "none",
+      "about": "End twist of the solid shaft, enlarged 12 times."
+    },
+    "stress0": {
+      "type": "arrow",
+      "repeat": {
+        "j": 4,
+        "m": 2
+      },
+      "at": [
+        "-1.35 + (1 - 2*m)*(0.98 - j*0.22)",
+        0,
+        0.07
+      ],
+      "vec": [
+        0,
+        "(1 - 2*m)*(0.98 - j*0.22)*rimSolid",
+        0
+      ],
+      "len": 0.024,
+      "tone": "force",
+      "r": 0.026,
+      "legend": "none",
+      "about": "Shear stress on the solid shaft face. Longer arrows mean higher stress."
+    },
+    "name0": {
+      "type": "label",
+      "at": [
+        -1.35,
+        1.45,
+        0
+      ],
+      "text": "Solid shaft"
+    },
+    "mass0": {
+      "type": "label",
+      "at": [
+        -1.35,
+        -1.24,
+        0
+      ],
+      "text": "Mass {100|%}"
+    },
+    "limit0": {
+      "type": "label",
+      "at": [
+        -1.35,
+        -1.56,
+        0
+      ],
+      "text": "Limit {100|%}",
+      "tone": "accent"
+    },
+    "turn0": {
+      "type": "label",
+      "at": [
+        -1.35,
+        -1.88,
+        0
+      ],
+      "text": "Turn {turnSolid:3}",
+      "tone": "moment"
+    },
+    "disc1": {
+      "type": "cylinder",
+      "at": [
+        1.35,
+        0,
+        0
+      ],
+      "r": 1,
+      "h": 0.05,
+      "axis": "z",
+      "inner": "hole",
+      "material": "aluminium",
+      "about": "Cut end of the drilled steel shaft. The red arrows show shear stress on the remaining steel."
+    },
+    "ref1": {
+      "type": "line",
+      "points": [
+        [
+          1.35,
+          "hole",
+          0.06
+        ],
+        [
+          1.35,
+          1.12,
+          0.06
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5,
+      "about": "Untwisted reference line at the fixed end of the test shaft."
+    },
+    "spoke1": {
+      "type": "line",
+      "points": [
+        [
+          "1.35 - hole*sin(12*twist)",
+          "hole*cos(12*twist)",
+          0.07
+        ],
+        [
+          "1.35 - 1.12*sin(12*twist)",
+          "1.12*cos(12*twist)",
+          0.07
+        ]
+      ],
+      "tone": "moment",
+      "width": 2.5,
+      "about": "Twisted end-face line of the test shaft, enlarged 12 times so the turn is visible."
+    },
+    "arc1": {
+      "type": "angle",
+      "at": [
+        1.35,
+        0,
+        0.07
+      ],
+      "from": "pi/2",
+      "to": "pi/2 + 12*twist",
+      "r": 1.1,
+      "arrow": true,
+      "width": 2.5,
+      "tone": "moment",
+      "legend": "none",
+      "about": "End twist of the test shaft, enlarged 12 times."
+    },
+    "stress1": {
+      "type": "arrow",
+      "repeat": {
+        "j": 4,
+        "m": 2
+      },
+      "at": [
+        "1.35 + (1 - 2*m)*(0.98 - j*0.22)",
+        0,
+        0.07
+      ],
+      "vec": [
+        0,
+        "(1 - 2*m)*(0.98 - j*0.22)*rim",
+        0
+      ],
+      "len": 0.024,
+      "show": "0.98 - j*0.22 >= hole",
+      "tone": "force",
+      "r": 0.026,
+      "legend": "none",
+      "about": "Shear stress on the test shaft face. Longer arrows mean higher stress."
+    },
+    "name1": {
+      "type": "label",
+      "at": [
+        1.35,
+        1.45,
+        0
+      ],
+      "text": "Test shaft"
+    },
+    "mass1": {
+      "type": "label",
+      "at": [
+        1.35,
+        -1.24,
+        0
+      ],
+      "text": "Mass {mass:3}"
+    },
+    "limit1": {
+      "type": "label",
+      "at": [
+        1.35,
+        -1.56,
+        0
+      ],
+      "text": "Limit {limit:4}",
+      "tone": "accent"
+    },
+    "turn1": {
+      "type": "label",
+      "at": [
+        1.35,
+        -1.88,
+        0
+      ],
+      "text": "Turn {turn:3}",
+      "tone": "moment"
+    }
+  },
+  "legend": [
+    {
+      "value": "rim",
+      "label": "Test rim shear stress",
+      "tone": "force",
+      "sign": "arrow"
+    },
+    {
+      "value": "turn",
+      "label": "Test twist angle (drawn 12x)",
+      "tone": "moment",
+      "sign": "line"
+    }
+  ],
+  "readouts": [
+    "mass",
+    "limit",
+    "rim",
+    "turn"
+  ],
+  "equations": {
+    "stress": {
+      "tex": "\\tau(r) = \\frac{\\sym{T}\\,r}{J}",
+      "about": "Shear stress grows linearly from zero at the centre to its peak at the outer rim."
+    },
+    "polar": {
+      "tex": "J = \\frac{\\pi}{2} R^4 \\left(1 - (\\sym{hole})^4\\right)",
+      "about": "The fourth power means the inner half of the radius contributes only one sixteenth of J."
+    }
+  },
+  "plots": {
+    "profile": {
+      "title": "Stress across the radius",
+      "over": {
+        "w": [
+          0,
+          1
+        ]
+      },
+      "xLabel": "Fraction of radius",
+      "xUnit": "1",
+      "yUnit": "MPa",
+      "y": [
+        {
+          "expr": "rimSolid*w",
+          "label": "Solid shaft",
+          "tone": "muted",
+          "dash": true,
+          "unit": "MPa",
+          "mark": false
+        },
+        {
+          "expr": "w < hole ? none : rim*w",
+          "label": "Test shaft",
+          "tone": "force",
+          "unit": "MPa"
+        }
+      ]
+    }
+  },
+  "story": [
+    {
+      "id": "cut",
+      "title": "Follow the arrows",
+      "say": "Imagine twisting a steel rod like a wet towel. Each [red arrow](stress0) shows how hard one slice drags the next around. The outer rim moves furthest and carries {rimSolid:3}, while the centre carries nothing.",
+      "set": {
+        "hole": 0,
+        "T": 500,
+        "L": 1
+      },
+      "show": [
+        "profile"
+      ]
+    },
+    {
+      "id": "bore",
+      "title": "The core carries little torque",
+      "say": "The bore removes a quarter of the mass, leaving {mass:3}. Yet the test shaft keeps {limit:4} of its torque limit. Near the centre the shear stress is tiny and the lever arm is short.",
+      "set": {
+        "hole": 0.5,
+        "T": 500,
+        "L": 1
+      },
+      "show": [
+        "hole",
+        "polar"
+      ],
+      "ask": {
+        "question": "Drill a hole with half the radius of a solid shaft. At the same allowed rim stress, how much of the solid shaft's torque limit remains?",
+        "set": {
+          "hole": 0,
+          "T": 500,
+          "L": 1
+        },
+        "options": [
+          {
+            "text": "About half remains",
+            "reply": "The wall is half as thick, so this sounds natural. But torque depends on both stress and lever arm, and both are largest near the rim."
+          },
+          {
+            "text": "Three quarters remains",
+            "reply": "Three quarters of the steel area stays behind, so this is a common guess. Yet the steel you removed sat near the centre where it had little leverage."
+          },
+          {
+            "text": "Almost all remains",
+            "reply": "The inner half of the radius carries only one sixteenth of the torque, so almost all of the limit remains.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "thin",
+      "title": "The rim has to work harder",
+      "say": "Keep the torque at {T} and widen the bore to {hole}. The remaining steel must carry the whole load, so the [rim stress](stress1) climbs to {rim:3} above the dashed solid line. The gap on the left of the plot is empty space.",
+      "set": {
+        "hole": 0.75,
+        "T": 500,
+        "L": 1
+      },
+      "show": [
+        "profile",
+        "hole"
+      ]
+    },
+    {
+      "id": "length",
+      "title": "Twist adds up along the shaft",
+      "say": "Double the shaft length to {L}. Each cross-section still carries {T}, so the [shear arrows](stress1) and rim stress stay at {rim:3}. The [twist angle](arc1) adds up along the length and doubles to {turn:3} (drawn 12 times larger on the face).",
+      "set": {
+        "hole": 0.75,
+        "T": 500,
+        "L": 2
+      },
+      "show": [
+        "L",
+        "turn",
+        "rim"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Sum the moments of shear stress on thin rings",
+      "expr": "integral(x, hole, 1, 2*pi*(rim*1e6)*x^3*R^3)",
+      "equals": "T",
+      "tol": 1e-05
+    },
+    {
+      "about": "Elastic shear strain at the rim matches Hooke's law",
+      "expr": "twist*R/L",
+      "equals": "(rim*1e6)/G",
+      "tol": 1e-05
+    },
+    {
+      "about": "Half-radius bore retains fifteen sixteenths of torque limit (Hibbeler Ch. 5)",
+      "expr": "limit",
+      "equals": 93.75,
+      "with": {
+        "hole": 0.5,
+        "T": 500,
+        "L": 1
+      },
+      "tol": 1e-05
+    },
+    {
+      "about": "Half-radius bore removes one quarter of the cross-sectional area",
+      "expr": "mass",
+      "equals": 75,
+      "with": {
+        "hole": 0.5,
+        "T": 500,
+        "L": 1
+      },
+      "tol": 1e-05
+    },
+    {
+      "about": "External work equals shear strain energy integrated across the shaft volume",
+      "expr": "0.5*T*twist",
+      "equals": "integral(x, hole, 1, L*2*pi*R^2*x*(rim*1e6*x)^2/(2*G))",
+      "tol": 1e-05
+    }
+  ]
+}
