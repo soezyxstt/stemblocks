@@ -71,8 +71,9 @@ export function finish<T>(steps: Generator<void, T>): T {
 
 const TAU = Math.PI * 2;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+const unmix = (a: number, b: number, x: number) => clamp((x - a) / (b - a || 1e-12), 0, 1);
 const step = (a: number, b: number, x: number) => {
-  const t = clamp((x - a) / (b - a || 1e-12), 0, 1);
+  const t = unmix(a, b, x);
   return t * t * (3 - 2 * t);
 };
 /** Repeatable noise from 0 to 1: the same pair always gives the same number. */
@@ -111,7 +112,13 @@ export const BUILTINS = table<Builtin>({
   hypot: { n: [2, 3], f: Math.hypot, doc: "length of a vector" },
   clamp: { n: [3, 3], f: clamp, doc: "clamp(x, low, high)" },
   mix: { n: [3, 3], f: (a, b, s) => a + (b - a) * s, doc: "mix(a, b, s): a at s = 0, b at s = 1" },
+  unmix: { n: [3, 3], f: unmix, doc: "unmix(a, b, x): linear progress from 0 at a to 1 at b, clamped" },
+  remap: { n: [5, 5], f: (x, a, b, c, d) => c + (d - c) * unmix(a, b, x), doc: "remap(x, a, b, c, d): maps x from [a, b] to [c, d], clamped" },
   smooth: { n: [3, 3], f: step, doc: "smooth(a, b, x): eases from 0 at a to 1 at b" },
+  pulse: { n: [5, 5], f: (a, b, c, d, x) => step(a, b, x) * (1 - step(c, d, x)), doc: "pulse(a, b, c, d, x): smooth window rising a..b, holding 1, falling c..d" },
+  bounce: { n: [1, 1], f: (x) => 1 - Math.abs(x - 2 * Math.floor(x / 2) - 1), doc: "bounce(x): triangle wave 0 to 1 to 0 over period 2" },
+  even: { n: [4, 4], f: (i, n, a, b) => (n <= 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1)), doc: "even(i, n, a, b): i-th of n evenly spaced points from a to b" },
+  slot: { n: [4, 4], f: (i, n, a, b) => a + ((b - a) * (i + 0.5)) / (n || 1), doc: "slot(i, n, a, b): center of the i-th of n equal cells from a to b" },
   pick: {
     n: [3, 32],
     f: (k, ...v) => {
@@ -527,10 +534,12 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       };
     }
     const f = b.f;
-    const [x, y, z] = args;
+    const [x, y, z, w, q] = args;
     if (args.length === 1) return (e) => f(x(e));
     if (args.length === 2) return (e) => f(x(e), y(e));
     if (args.length === 3) return (e) => f(x(e), y(e), z(e));
+    if (args.length === 4) return (e) => f(x(e), y(e), z(e), w(e));
+    if (args.length === 5) return (e) => f(x(e), y(e), z(e), w(e), q(e));
     return (e) => f(...args.map((a) => a(e)));
   };
 

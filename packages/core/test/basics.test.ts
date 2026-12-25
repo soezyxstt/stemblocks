@@ -83,3 +83,53 @@ test("unknown tone typo gives a helpful error", () => {
   assert.ok(!compiled(b));
   assert.ok(b.issues.some((i) => i.path === "nodes.a.tone" && /not a tone/.test(i.message) && /accent/.test(i.hint ?? "")), JSON.stringify(b.issues));
 });
+
+test("spacing, timing and waveform helpers compute exact values and respect units", () => {
+  assert.equal(evalExpr("even(0, 5, -2, 2)"), -2);
+  assert.equal(evalExpr("even(2, 5, -2, 2)"), 0);
+  assert.equal(evalExpr("even(4, 5, -2, 2)"), 2);
+  assert.equal(evalExpr("even(0, 1, -2, 2)"), 0);
+
+  assert.equal(evalExpr("slot(0, 4, 0, 8)"), 1);
+  assert.equal(evalExpr("slot(3, 4, 0, 8)"), 7);
+
+  assert.equal(evalExpr("unmix(2, 6, 1)"), 0);
+  assert.equal(evalExpr("unmix(2, 6, 4)"), 0.5);
+  assert.equal(evalExpr("unmix(2, 6, 9)"), 1);
+
+  assert.equal(evalExpr("remap(4, 2, 6, 10, 20)"), 15);
+  assert.equal(evalExpr("remap(0, 2, 6, 10, 20)"), 10);
+  assert.equal(evalExpr("remap(9, 2, 6, 10, 20)"), 20);
+
+  assert.ok(Math.abs(evalExpr("bounce(0)") - 0) < 1e-12);
+  assert.ok(Math.abs(evalExpr("bounce(0.5)") - 0.5) < 1e-12);
+  assert.ok(Math.abs(evalExpr("bounce(1)") - 1) < 1e-12);
+  assert.ok(Math.abs(evalExpr("bounce(1.5)") - 0.5) < 1e-12);
+  assert.ok(Math.abs(evalExpr("bounce(2)") - 0) < 1e-12);
+  assert.ok(Math.abs(evalExpr("bounce(-0.25)") - 0.25) < 1e-12);
+
+  assert.equal(evalExpr("pulse(1, 2, 4, 5, 0.5)"), 0);
+  assert.equal(evalExpr("pulse(1, 2, 4, 5, 3)"), 1);
+  assert.equal(evalExpr("pulse(1, 2, 4, 5, 6)"), 0);
+  assert.ok(Math.abs(evalExpr("pulse(1, 2, 4, 5, 1.5)") - 0.5) < 1e-12);
+
+  const ok = check(make({
+    time: { duration: 4, unit: "s" },
+    params: {
+      a: { value: 1, min: 0, max: 2, unit: "m" },
+      b: { value: 5, min: 3, max: 8, unit: "m" },
+      sec: { value: 1, hidden: true, unit: "s" },
+    },
+    vars: {
+      p: { expr: "even(1, 3, a, b)", unit: "m" },
+      q: { expr: "slot(0, 4, a, b)", unit: "m" },
+      u: { expr: "unmix(0*sec, 4*sec, t)", unit: "1" },
+      y: { expr: "remap(t, 0*sec, 4*sec, a, b)", unit: "m" },
+      w: { expr: "pulse(0.5*sec, 1*sec, 3*sec, 3.5*sec, t)", unit: "1" },
+      z: { expr: "bounce(t/sec)", unit: "1" },
+    },
+    nodes: { box: { type: "box", at: ["y/a", 0, 0], size: [1, 1, 1] } },
+  }));
+  assert.ok(ok.ok, JSON.stringify(ok.issues));
+});
+

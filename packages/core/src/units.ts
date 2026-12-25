@@ -254,7 +254,21 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
         }
         if (n.fn === "clamp") return same(same(a, b, "clamp() mixes"), c, "clamp() mixes");
         if (n.fn === "mix") return same(a, b, "mix() mixes");
-        if (n.fn === "smooth") same(same(a, b, "smooth() mixes"), c, "smooth() mixes");
+        if (n.fn === "smooth" || n.fn === "unmix") same(same(a, b, `${n.fn}() mixes`), c, `${n.fn}() mixes`);
+        if (n.fn === "pulse") {
+          args.reduce((x, y) => same(x, y, "pulse() mixes"));
+          return free;
+        }
+        if (n.fn === "remap") {
+          same(same(a, b, "remap() input mixes"), c, "remap() input mixes");
+          return same(args[3], args[4], "remap() output mixes");
+        }
+        if (n.fn === "bounce") return pure(a, "bounce");
+        if (n.fn === "even" || n.fn === "slot") {
+          pure(a, n.fn);
+          pure(b, n.fn);
+          return same(args[2], args[3], `${n.fn}() mixes`);
+        }
         if (n.fn === "pick") {
           pure(a, "pick");
           return args.slice(1).reduce((x, y) => same(x, y, "pick() mixes"));
