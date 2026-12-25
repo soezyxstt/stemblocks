@@ -14,7 +14,7 @@ import type { Mode } from "./types.ts";
 export type Aim = {
   /** A cited moment, as in "stem:id?t=2.4&k=300" */ at?: string;
   /** What this story beat shows at its end */ beat?: string;
-  t?: number; set?: Record<string, number>; view?: Mode; explode?: number; dark?: boolean; /** As on a phone, with the words as large as there */ phone?: boolean;
+  t?: number; set?: Record<string, number>; /** Another setting beside it, as a reader pins one */ pin?: Record<string, number>; view?: Mode; explode?: number; dark?: boolean; /** As on a phone, with the words as large as there */ phone?: boolean;
 };
 export type Shot = Aim & { /** Every beat on one sheet */ beats?: boolean; /** Several moments on one sheet */ times?: readonly number[]; marks?: boolean; plain?: boolean; width?: number; /** The most pixels of one picture */ limit?: number };
 export type Picture = { width: number; height: number; data: Uint8Array };
@@ -35,6 +35,7 @@ function toBeat(s: Stem, id: string, waiting = false): void {
 }
 /** What was asked for goes on top of what a beat shows. */
 function own(s: Stem, o: Aim): void {
+  if (o.pin) s.pin(o.pin);
   if (o.set) s.set(o.set);
   if (o.view) s.look(o.view);
   if (o.explode) s.explode(o.explode);
@@ -47,7 +48,7 @@ export function aim(s: Stem, o: Aim): void {
     const c = parseCite(o.at);
     if (!c || !s.go({ ...c, id: s.id })) throw new Error(`"${o.at}" is not an address of this block`);
   }
-  const unknown = Object.keys(o.set ?? {}).filter((n) => !doc.params?.[n]);
+  const unknown = Object.keys({ ...o.set, ...o.pin }).filter((n) => !doc.params?.[n]);
   if (unknown.length) throw new Error(`No parameter ${unknown.join(", ")}. There is ${Object.keys(doc.params ?? {}).join(", ")}`);
   if (o.beat) toBeat(s, o.beat);
   own(s, o);

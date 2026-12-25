@@ -27,6 +27,7 @@ const HELP = `stemblocks <command>
   render <file> [-o out.png]       What a reader sees: the scene with its words, and the plots. PNG, or the scene as SVG.
                                    Lists words that cover each other or leave the picture
       --t 2.4  --set k=300,m=2     A moment and settings. --set may come several times
+      --pin k=150                  Another setting beside it: pale in the scene, dashed in the plots
       --beat <id>                  What a story beat shows at its end
       --beats                      Every beat on one sheet, with its question first if it has one
       --times 0,0.5,2              Several moments on one sheet
@@ -65,7 +66,7 @@ const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: {
     into: { type: "string" }, kelvin: { type: "string" }, property: { type: "string" }, as: { type: "string" }, curve: { type: "string" },
-    out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string", multiple: true }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
+    out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string", multiple: true }, pin: { type: "string", multiple: true }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
     dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
 });
@@ -135,7 +136,7 @@ switch (o.help ? "help" : cmd) {
     const { doc } = s.block;
     const sheet = !!(o.beats || o.times);
     const shot: Shot = {
-      at: o.at, beat: o.beat, set: numbers(o.set), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
+      at: o.at, beat: o.beat, set: numbers(o.set), pin: o.pin && numbers(o.pin), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
       width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, phone: o.phone,
     };
     try {

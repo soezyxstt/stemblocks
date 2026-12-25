@@ -8,6 +8,7 @@ import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
 import { bars, baseOf, edges, layout, open, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
+import { alike, wide } from "./pin.ts";
 import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
@@ -36,7 +37,7 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
   const [items, cam, k] = [s.items(), s.camera(), o.width / pageOf(s)];
   // As the page would do it, whatever the size of this picture
   s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
-  const p = toPixels(items, cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
+  const p = toPixels([...s.pale(items), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];
@@ -89,7 +90,9 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
     // Before the answer the chart keeps to itself what comes
     const shut = plot.kind === "time" && !plot.raw.future && s.ahead;
     sim.at(s.t);
-    return { plot, shut, curves: shut ? open(plot, c) : c, now: markerOf(plot, sim, scratch) };
+    const was = s.pinned?.curves(plot, s.t);
+    const both = was ? wide(c, was) : c;
+    return { plot, shut, was, curves: shut ? open(plot, both) : both, now: markerOf(plot, sim, scratch) };
   });
   sim.at(s.t);
   const charts = layout(all, w, { doc: s.block.doc, locale, measure: (t, size, bold) => line(t, size, bold).w });
@@ -102,7 +105,7 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
   }
   return out;
 }
-function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
+function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?: Chart["curves"]; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
   const { theme, locale } = s;
   const { plot, curves, w, h } = c;
   const dark = theme.dark;
@@ -201,6 +204,19 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
     for (const p of bandOf(c, i, most)) cv.fill([p.map((q) => at(...q))], tone, 0.22);
     if (time && !shut) for (const p of bandOf(c, i)) cv.fill([p.map((q) => at(...q))], tone, 0.07);
   });
+  // The pinned setting, dashed. Only lines and the tops of bars, stems and dots, and nothing before a question
+  if (was && !shut) {
+    const pale: Chart = { ...c, curves: { ...was, x: curves.x, y: curves.y, y2: curves.y2 } };
+    plot.y.forEach((y, i) => {
+      if (y.band || y.as === "boxes" || alike(curves, was, i)) return;
+      const tone = ink(theme.tones[y.tone]);
+      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(run.p.map(([x, z]) => at(x, z)), 1.75 * k, tone, 0.75, [3 * k, 4 * k]);
+      else was.ys[i].forEach((v, n) => {
+        const [x, z] = spot(pale, was.xss[i][n], v, i);
+        if (Number.isFinite(x + z)) cv.stroke([at(x - 4, z), at(x + 4, z)], 1.75 * k, tone, 0.75);
+      });
+    });
+  }
   plot.y.forEach((y, i) => {
     if (y.band) return;
     const tone = ink(theme.tones[y.tone]);
