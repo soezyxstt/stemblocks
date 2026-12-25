@@ -5,50 +5,56 @@ order: 29
 group: Guides
 ---
 
-Install `@stemblocks/data` alongside `@stemblocks/core` for the CLI. Search by words. Then ask for an exact id. For a fluid, give the temperature in kelvin.
+`@stemblocks/data` holds properties of metals, alloys, woods, rocks, soils, gases, liquids and elements. Each value has a unit, a condition and a source. Install it next to `@stemblocks/core`.
+
+## Find a value
+
+<Properties />
+
+A fluid shows its values near 300 K. The command line has the same search:
 
 ```sh
-stemblocks data air
+stemblocks data copper conductivity
+stemblocks data solid/copper
 stemblocks data gas/air --kelvin 300
+```
+
+`aluminium` and `aluminum` find the same record. A property is a good word too, such as `yield`. A generic metal and a grade have separate records, because an alloy can be ten times as strong as the pure metal.
+
+## Use one value
+
+```sh
 stemblocks data gas/air --kelvin 300 --property mu --as air_mu
 ```
 
-Check the condition and citation. Merge the last result into the block's `params`. Or append `--into block.json` to print the updated document. Add `--write` to save it after it passes the checker. Use `air_mu` in a formula such as `rho * speed * diameter / air_mu`. The checker reads the unit. Run `stemblocks check` on the block.
+This prints a hidden parameter with its source. Merge it into `params`. Or add `--into block.json --write`: the value goes into the file, if the block still passes the checker. A formula can then use `rho*speed*diameter/air_mu`.
 
-The MCP tool `stem_data` takes `query`, `kelvin`, `property` and `alias`. In JavaScript, import `search`, `lookup` and `data` from `@stemblocks/data`. Use `await lookup("gas/air", 300)` for a record with its citation.
+## Use a curve
 
-The saved parameter is fixed. It works offline and needs no data package. It does not track a temperature slider. Fluid values use linear interpolation at one atmosphere from 280 to 340 K. The step is 5 K. Prandtl number and thermal diffusivity use the interpolated properties. Values outside the range fail.
+A fixed value does not follow a temperature slider. `--curve` writes a function of temperature instead. The word after it names the argument:
 
-Solid densities are nominal model inputs. Check the grade and use a measured range for a design decision. Missing properties have no entry.
+```sh
+stemblocks data gas/air --property mu --curve T --as air_mu --into block.json --write
+```
 
-## Catalogue
+Now `air_mu(temp)` works in every formula. The block holds the numbers, so it needs no data package. The checker reads both units. It reports an error if a slider asks for a temperature outside the table. A reader then never sees a guess.
 
-| Kind | Properties | Source | Records |
-| --- | --- | --- | ---: |
-| constant | value | codata | 17 |
-| element | Z, Ar, radius | ptable | 84 |
-| element | Z, radius | ptable | 12 |
-| element | Z | ptable | 22 |
-| gas | rho, mu, k, cp, sound, Pr, alpha | coolprop | 16 |
-| liquid | rho, mu, k, cp, sound, Pr, alpha | coolprop | 9 |
-| liquid | rho, mu, k, cp, Pr, alpha | coolprop | 1 |
-| solid | rho | nistmat | 71 |
-| solid | rho | nist2 | 10 |
-| solid | k, rho, cp | lbl | 6 |
-| solid | E, G, nu | m58342 | 9 |
-| solid | resistivity | m58731 | 8 |
-| solid | expansion | m58386 | 8 |
-| solid | cv | m58387 | 7 |
-| solid | k | m58389 | 7 |
-| friction | static, kinetic | m58304 | 7 |
-| optics | n | m58505 | 7 |
-| dielectric | epsilonR | m58452 | 6 |
-| semiconductor | Eg | m58599 | 8 |
-| acid | Ka | m68866 | 4 |
-| formation | Hf | m68865 | 5 |
-| reduction | E0 | m68870 | 5 |
-| phase | melting, boiling | m58388 | 4 |
-| pipe | epsilon | epanet | 4 |
-| emissivity | emissivity | m58389 | 3 |
-| atmosphere | altitude, T, p, rho | glenn | 12 |
-| planet | radius, g | jpl | 8 |
+The curves are at one atmosphere. Most gases go from 200 to 1000 K, and liquids from near freezing to near boiling. Values between two points lie on a straight line, within 0.5 % of the source.
+
+## In JavaScript and MCP
+
+```js
+import { data, lookup, search } from "@stemblocks/data";
+
+await search("engine oil");
+await lookup("gas/air", 300);
+await data("gas/air", { property: "mu", curve: "T", as: "air_mu" });
+```
+
+The MCP tool `stem_data` takes the same names: `query`, `kelvin`, `property`, `as` and `curve`.
+
+## Before you trust a number
+
+- Strengths of alloys are design minimums for one form, thickness and temper. Read the condition.
+- A value of a generic metal, wood or soil is typical. Another sample can differ by a tenth, and soils by far more.
+- These numbers are for teaching. For a real design, use the certificate of the material and the code that applies.

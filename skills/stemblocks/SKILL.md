@@ -29,7 +29,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 ## The model
 
 - `states` follow a differential equation: `init` and `rate`. `events` change them at a crossing of zero, for impacts and switches.
-- `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves.
+- `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves, by formula or by a table of points.
 - `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`.
 - Give every quantity a `unit`. The checker walks through each formula with them.
 - Angles are in radians. For a parameter in degrees write `a*pi/180`.
@@ -154,4 +154,9 @@ Edits are JSON Merge Patches: send only what changes. `null` deletes.
 
 ## Physical properties
 
-Look up each property. Never type it from memory. Search with `pnpm stem data air` or `stem_data` with query `air`. Read the units, source and condition with `pnpm stem data gas/air --kelvin 300`. Add `--property mu --as air_mu` to get a hidden parameter. Merge it into `params` and use `air_mu` in formulas. Keep its source in `about`. A snapshot stays fixed when the model temperature changes.
+Look up each property. Never type it from memory.
+
+- Search with `pnpm stem data copper conductivity`, or `stem_data` with that query. Read a record by its id: `pnpm stem data gas/air --kelvin 300`. Check its condition.
+- One value: add `--property mu --as air_mu`. It gives a hidden parameter. Merge it into `params` and keep its `about`.
+- A temperature that the reader changes: `--property mu --curve T --as air_mu` gives a function. Merge it into `fns` and call `air_mu(temp)`. Keep the slider inside the range of the table, or the check fails.
+- `--into file.json --write` merges either one and checks the block.

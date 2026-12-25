@@ -89,6 +89,12 @@ test("tools, resources and prompts are described", async () => {
   assert.match(JSON.stringify(p.messages), /block: ..collision/);
 });
 
+test("physical properties, as a value and as a curve", async () => {
+  assert.match(words(await call(reads, "stem_data", { query: "aluminium conductivity" })), /solid\/aluminum/);
+  assert.match(words(await call(reads, "stem_data", { query: "gas/air", kelvin: 300, property: "mu", as: "air_mu" })), /params[\s\S]*Pa\*s[\s\S]*CoolProp/);
+  assert.match(words(await call(reads, "stem_data", { query: "gas/air", property: "mu", as: "air_mu", curve: "T" })), /fns[\s\S]*table/);
+});
+
 test("the guide and the bundled blocks", async () => {
   assert.match(words(await reads.callTool({ name: "stem_guide", arguments: {} }) as unknown as Result), /Node types:[\s\S]*spring/);
   const g = words(await call(reads, "stem_guide", { topics: ["states", "spring", "formulas", "skill"] }));

@@ -3,6 +3,7 @@
  * ahead of time and kept, so a reader can go to any moment, in both directions, at no cost.
  */
 import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
+import { parseUnit } from "./units.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
 import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
 
@@ -102,6 +103,34 @@ export function compileModel(doc: StemDoc): Program {
     const path = `fns.${name}`;
     if (name in BUILTINS || name in BINDERS) return void err(path, `"${name}" is a built-in function`);
     state.set(name, "open");
+    if (d.table) {
+      const { x, y, input, output } = d.table;
+      if (d.expr !== undefined || d.args.length !== 1 || x.length < 2 || x.length !== y.length ||
+          x.some((v, i) => !Number.isFinite(v) || !Number.isFinite(y[i]) || (i > 0 && v <= x[i - 1])) ||
+          !parseUnit(input) || !parseUnit(output)) {
+        return void err(path, "A table needs one argument, no expr, two known units, and as many y as increasing x");
+      }
+      const missed = { at: NaN };
+      const slot = new Scope(scope).add(d.args[0]);
+      const body: Fn = (e) => {
+        const v = e[slot];
+        let lo = 0, hi = x.length - 1;
+        if (!(v >= x[lo] && v <= x[hi])) {
+          if (v < x[lo] || v > x[hi]) missed.at = v; // The checker reads this
+          return NaN;
+        }
+        while (hi - lo > 1) {
+          const mid = (hi + lo) >>> 1;
+          if (v < x[mid]) hi = mid;
+          else lo = mid;
+        }
+        return y[lo] + (y[hi] - y[lo]) * ((v - x[lo]) / (x[hi] - x[lo]));
+      };
+      scope.fns.set(name, { args: d.args, slots: [slot], body, native: true, missed, deps: new Set(), ast: { k: "sym", name: "none", pos: 0 } });
+      state.set(name, "done");
+      return;
+    }
+    if (d.expr === undefined) return void err(path, "Needs expr or table");
     let ast: Ast;
     try {
       ast = parse(d.expr);

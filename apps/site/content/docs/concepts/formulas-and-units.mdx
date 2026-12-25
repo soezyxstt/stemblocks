@@ -35,6 +35,16 @@ Almost every number in a document can be a formula. A formula is a string:
 
 Now `sag(L)` works in every formula. A function cannot call itself. Use `sum` or `integral` instead.
 
+A function can also read a table of measured points. It joins them with straight lines:
+
+```json
+{
+  "fns": { "strength": { "args": ["T"], "table": { "x": [300, 500, 700], "y": [250, 230, 150], "input": "K", "output": "MPa" } } }
+}
+```
+
+`x` must increase. Outside the table the function has no value, and the checker reports an error. `stemblocks data` writes such a table for a [property of a fluid](/docs/guides/data#use-a-curve).
+
 ## Units
 
 Give each parameter, state and variable a `unit`. The checker then walks through every formula. If you forget to divide by the mass in Newton's law, it says so:

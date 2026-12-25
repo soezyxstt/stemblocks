@@ -261,7 +261,7 @@ export function parse(src: string | number): Ast {
 // ------------------------------------------------------------------ compiling
 
 /** A function the document defines. Its arguments have slots of their own. */
-export type UserFn = { args: string[]; slots: number[]; body: Fn; cost?: number; ast: Ast; deps: Set<number>; /** Not a formula: it reads a field */ native?: boolean };
+export type UserFn = { args: string[]; slots: number[]; body: Fn; cost?: number; ast: Ast; deps: Set<number>; /** Not a formula: it reads a field or a table */ native?: boolean; /** The last argument that lay outside a table */ missed?: { at: number } };
 
 export class Scope {
   readonly slots: Map<string, number>;

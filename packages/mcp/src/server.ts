@@ -94,14 +94,14 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
 
   server.registerTool("stem_data", {
     title: "Look up physical properties",
-    description: "Search by words, then give an exact id and kelvin for a fluid. Supply property and alias to get a params fragment.",
-    inputSchema: z.strictObject({ query: z.string().max(120), kelvin: number.optional(), property: z.string().max(60).optional(), alias: z.string().max(60).optional() }),
+    description: "Physical properties with units, conditions and sources: metals, alloys, woods, rocks, soils, gases, liquids, elements, constants and more. Search by words, such as \"copper conductivity\". Then give an exact id, and kelvin for a fluid, to read the values. With property and as you get a hidden parameter to merge into a document, and with curve (the name of the argument, such as \"T\") a function of temperature in K for fns. Look a value up here, and do not type it from memory.",
+    inputSchema: z.strictObject({ query: z.string().max(120), kelvin: number.optional(), property: z.string().max(60).optional(), as: z.string().max(60).optional(), curve: z.string().max(60).optional() }),
     outputSchema: z.object({ result: z.unknown() }),
     annotations: READS,
-  }, async ({query, kelvin, property, alias}) => {
+  }, async ({ query, ...ask }) => {
     try {
       const { data } = await import("../../data/src/index.ts");
-      const result = await data(query, kelvin, property, alias);
+      const result = await data(query, ask);
       return { content: [text(JSON.stringify(result))], structuredContent: { result } };
     } catch (e) {
       return failed(e);

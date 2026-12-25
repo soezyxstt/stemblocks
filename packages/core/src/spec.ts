@@ -229,7 +229,8 @@ export const DOC: Fields = {
   topics: list(f("string")),
   params: map(obj({ value: req(f("number", "Where it starts")), min: f("number", "Needed, with max, unless there are options or it is hidden"), max: f("number"), step: f("number"), options: list(obj({ value: req(f("number")), label: req(text()) }), "A choice instead of a slider"), control: one(["both", "slider", "field"], "A slider with a field to type in by default, or one of the two"), hidden: f("bool", "No control for readers"), ...SYMBOL }), "What a reader can change"),
   vars: map({ ...obj({ expr: req(expr()), ...SYMBOL }), or: expr() }, "Named formulas. Order does not matter"),
-  fns: map(obj({ args: req(list(f("string"))), expr: req(expr()), about: text() }), "Functions, for shapes and curves"),
+  fns: map(obj({ args: req(list(f("string"))), expr: expr("Use either expr or table"), about: text(),
+    table: obj({ x: req(list(f("number"))), y: req(list(f("number"))), input: req(f("string")), output: req(f("string")) }, "Linear interpolation, one argument. Give increasing x and matching y, with units. No extrapolation.") }), "Functions, for shapes and curves"),
   states: map(obj({ init: req(expr("Value at t = 0")), rate: req(expr("Its derivative")), count: f("number", "Makes it a row of this many values: cells of a wall, masses of a chain, points of a wave. Read one as T[i]; T[2.5] lies halfway between two"), index: f("string", "Name of the running number inside init and rate, i by default"), live: f("bool", "Adds up while playing and never jumps when a parameter changes. For the phase of flows"), ...SYMBOL }), "Quantities that follow a differential equation"),
   fields: map(obj({
     kind: req(one(["heat", "wave", "quantum"], "heat: du/dt = d/dx(c du/dx) + v. wave: d2u/dt2 = c^2 d2u/dx2 + v - damp du/dt. quantum: i dpsi/dt = -c/2 d2psi/dx2 + v psi, where c is hbar/m and v the potential over hbar")),
