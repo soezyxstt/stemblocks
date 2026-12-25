@@ -2,7 +2,7 @@
  * Units as seven SI exponents and a factor. The checker walks every formula with them, so
  * "force = mass * velocity" is caught before anyone sees it move.
  */
-import { BINDERS, type Ast } from "./expr.ts";
+import { BINDERS, BUILTINS, type Ast } from "./expr.ts";
 
 /** Exponents of m, kg, s, A, K, mol, cd */
 export type Dim = readonly number[];
@@ -97,7 +97,7 @@ type FnLookup = (name: string) => { args: string[]; ast: Ast } | undefined;
 
 const ANGLE = new Set(["sin", "cos", "tan"]);
 const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan"]);
-const KEEP = new Set(["abs", "floor", "ceil", "round", "fract"]);
+const KEEP = new Set(["abs", "floor", "ceil", "round", "fract", "passed"]);
 const turns = (n: Ast) => n.k === "sym" && (n.name === "pi" || n.name === "tau");
 const SAME = new Set(["min", "max", "hypot", "wrap"]);
 
@@ -186,6 +186,17 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
           });
         }
         const args = n.args.map((a) => go(a, sym));
+        const own = BUILTINS[n.fn]?.units;
+        if (own) {
+          own[0].forEach((u, i) => {
+            const want = parseUnit(u)!;
+            const k = args[i];
+            if (!k || k.lit) return;
+            if (!sameDim(k.d, want.d)) throw new UnitError(`${n.fn}() takes ${u} at place ${i + 1}, not ${dimName(k.d)}`);
+            if (k.f !== null && Math.abs(k.f / want.f - 1) > 1e-6) throw new UnitError(`${n.fn}() takes ${u} at place ${i + 1}; this value is off by a factor of ${+(k.f / want.f).toPrecision(4)}`);
+          });
+          return parseUnit(own[1])!;
+        }
         const [a, b, c] = args;
         if (ANGLE.has(n.fn) || PURE.has(n.fn)) return pure(a, n.fn);
         if (KEEP.has(n.fn)) return a;

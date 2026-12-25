@@ -6,14 +6,14 @@ import { inLocale, infoOf } from "./block.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { markerOf, samplePlot, ticks, type CPlot } from "./plot.ts";
+import { markerOf, samplePlot, ticks, ticksAcross, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { fmt, pick, unitText, withUnit } from "./text.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
-const PAGE = 720;
+const pageOf = (s: Stem) => (s.small ? 360 : 720);
 export type Look = { width: number; background: string; fade?: (node: string) => number; marks?: Mark[]; /** No words */ plain?: boolean };
 /** Words in the picture and the place they take, in pixels. */
 export type Placed = { node: string; s: string; box: [number, number, number, number] };
@@ -30,13 +30,13 @@ const toned = (s: Stem, tone: string): Ink => {
 /** The scene at the moment the block is at, with its words. */
 export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] } {
   s.sim.at(s.t);
-  const [items, cam, k] = [s.items(), s.camera(), o.width / PAGE];
+  const [items, cam, k] = [s.items(), s.camera(), o.width / pageOf(s)];
   const p = toPixels(items, cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];
   if (o.plain || o.marks) return { picture, words };
-  const size = 15 * k;
+  const size = (s.small ? 13 : 15) * k;
   for (const l of items) {
     if (l.t !== "label") continue;
     const alpha = Math.min(1, l.alpha * (o.fade?.(l.node) ?? 1));
@@ -74,7 +74,6 @@ export function trouble(all: readonly Placed[], width: number, height: number, c
 
 // ------------------------------------------------------------------ plots
 
-const H = 148;
 const PAD = { l: 44, r: 10, t: 8, b: 24 };
 const round = (v: number, all: readonly number[], locale: string) => {
   const step = Math.abs((all[1] ?? 1) - (all[0] ?? 0)) || 1;
@@ -92,7 +91,7 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
   const dark = theme.dark;
   const [grey, hair, text] = [soft(dark), faint(dark), ink(theme.tones.ink)];
   const page = ink(background);
-  const high = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((c.y[1] - c.y[0]) / (c.x[1] - c.x[0])) + PAD.t + PAD.b) : H;
+  const high = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((c.y[1] - c.y[0]) / (c.x[1] - c.x[0])) + PAD.t + PAD.b) : plot.high;
 
   // The title, then what each curve is and its value now
   const title = pick(plot.raw.title, locale);
@@ -102,7 +101,7 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const top = Math.max(Math.abs(c.y[0]), Math.abs(c.y[1]));
     const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
-    return { y, words, value: line(now ? withUnit(fmt(now.y[i], 3, locale, top), y.unit) : "", 14 * k, true) };
+    return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], 3, locale, top), y.unit) : "", 14 * k, true) };
   });
   const rows: { x: number; row: number }[] = [];
   let [x, row] = [title ? name.w + 20 * k : 0, 0];
@@ -125,7 +124,7 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
   const X = (v: number) => (PAD.l + ((v - c.x[0]) / (c.x[1] - c.x[0])) * (w - PAD.l - PAD.r)) * k;
   const Y = (v: number) => (head + high - PAD.b - ((v - c.y[0]) / (c.y[1] - c.y[0])) * (high - PAD.t - PAD.b)) * k;
   const inside = (v: number) => Math.min(Math.max(Y(v), (head + PAD.t - 4) * k), (head + high - PAD.b + 4) * k);
-  const [xt, yt] = [ticks(c.x[0], c.x[1], w < 300 ? 3 : 5), ticks(c.y[0], c.y[1], 3)];
+  const [xt, yt] = [ticksAcross(c.x[0], c.x[1], w), ticks(c.y[0], c.y[1], 3)];
   for (const v of yt) {
     cv.stroke([[PAD.l * k, Y(v)], [(w - PAD.r) * k, Y(v)]], k, v === 0 && c.y[0] < 0 && c.y[1] > 0 ? grey : hair);
     const n = line(round(v, yt, locale), 12.5 * k);
@@ -141,24 +140,34 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
     // A value that does not exist leaves a gap
     const runs: P2[][] = [[]];
     c.ys[i].forEach((v, n) => {
-      if (Number.isFinite(v) && Number.isFinite(c.xs[n])) runs.at(-1)!.push([X(c.xs[n]), inside(v)]);
+      if (Number.isFinite(v) && Number.isFinite(c.xss[i][n])) runs.at(-1)!.push([X(c.xss[i][n]), inside(v)]);
       else if (runs.at(-1)!.length) runs.push([]);
     });
     const dash = y.dash ? ([5 * k, 5 * k] as const) : undefined;
     for (const run of runs.filter((r) => r.length > 1)) {
       const past = time ? before(run, now ? X(now.x) : 0) : run;
+      if (y.inside && run.length > 2) cv.fill([run], tone, 0.12);
       if (y.fill && past.length > 1) cv.fill([[...past, [past.at(-1)![0], inside(Math.max(0, c.y[0]))], [past[0][0], inside(Math.max(0, c.y[0]))]]], tone, 0.12);
       if (time) cv.stroke(run, 2 * k, tone, 0.25, dash);
       if (past.length > 1) cv.stroke(past, 2 * k, tone, 1, dash);
     }
     if (plot.whole && !y.dash && c.xs.length <= 60) c.xs.forEach((v, n) => Number.isFinite(c.ys[i][n]) && cv.circle(X(v), inside(c.ys[i][n]), 2.2 * k, tone));
   });
-  if (now && Number.isFinite(now.x)) {
-    cv.stroke([[X(now.x), (head + PAD.t) * k], [X(now.x), (head + high - PAD.b) * k]], k, text, 0.45);
+  for (const q of c.points) {
+    if (!Number.isFinite(q.x + q.y)) continue;
+    const [x, y] = [X(q.x), inside(q.y)];
+    cv.circle(x, y, 4 * k, page);
+    cv.circle(x, y, 2.8 * k, text);
+    const n = line(pick(q.label, locale), 13 * k, true);
+    const [dx, dy] = { left: [-8 * k - n.w, 4.5 * k], right: [8 * k, 4.5 * k], top: [-n.w / 2, -8 * k], bottom: [-n.w / 2, 17 * k] }[q.side];
+    cv.words(n, x + dx, y + dy, text);
+  }
+  if (now && now.xs.some(Number.isFinite)) {
+    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke([[X(now.x), (head + PAD.t) * k], [X(now.x), (head + high - PAD.b) * k]], k, text, 0.45);
     now.y.forEach((v, i) => {
       if (!Number.isFinite(v)) return;
-      cv.circle(X(now.x), inside(v), 5 * k, page);
-      cv.circle(X(now.x), inside(v), 3.4 * k, ink(theme.tones[plot.y[i].tone]));
+      cv.circle(X(now.xs[i]), inside(v), (plot.y[i].x ? 7 : 5) * k, page);
+      cv.circle(X(now.xs[i]), inside(v), (plot.y[i].x ? 5.4 : 3.4) * k, ink(theme.tones[plot.y[i].tone]));
     });
   }
   const own = infoOf(s.block.doc, plot.raw.x === undefined ? plot.name : String(plot.raw.x));
@@ -180,7 +189,8 @@ function before(run: readonly P2[], x: number): P2[] {
 
 /** The page: what the beat says, the scene, and the plots. */
 export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words: Placed[]; trouble: string[] } {
-  const k = o.width / PAGE;
+  const page = pageOf(s);
+  const k = o.width / page;
   const { picture, words } = sceneView(s, o);
   const beat = s.block.say.find((b) => b.beat.id === s.snap.beat);
   const head = title ? line(title, 15 * k, true) : null;
@@ -188,12 +198,22 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const asked = s.asking && beat?.ask;
   const parts = asked ? [asked.question, ...asked.options.map((q) => q.text)] : beat ? [beat.words] : [];
   const text = parts.flatMap((q, i) => paragraph([...(asked && i ? [{ t: "text", s: `${String.fromCharCode(64 + i)}. ` } as const] : []), ...inLocale(q, s.locale)], said(s), { size: 14 * k }, o.width - 24 * k));
+  // What stands beside the scene in this beat, in a line of words
+  if (beat && !asked && !o.plain) {
+    const { doc, readouts } = s.block;
+    const more = [
+      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${withUnit(fmt(r.f(s.env), r.digits, s.locale), r.unit)}`),
+      ...beat.show.params.map((n) => `the control of ${pick(doc.params![n].label, s.locale) || n}`),
+      ...beat.show.equations.map((n) => `the equation ${n}`),
+    ];
+    if (more.length) text.push(...paragraph([{ t: "text", s: `Beside it: ${more.join(", ")}` }], said(s), { size: 14 * k }, o.width - 24 * k));
+  }
   const gap = 24;
   // Two beside each other, as on a page this wide
   // A beat shows only what it names, and nothing while its question waits, as on the page
   const plots = asked ? [] : beat ? s.block.plots.filter((p) => beat.show.plots.includes(p.id)) : s.block.plots;
-  const cols = o.plain ? 0 : Math.min(2, plots.length);
-  const wide = (PAGE - gap * (cols + 1)) / Math.max(1, cols);
+  const cols = o.plain ? 0 : Math.min(s.small ? 1 : 2, plots.length);
+  const wide = (page - gap * (cols + 1)) / Math.max(1, cols);
   const views = o.plain ? [] : plots.map((p) => plotView(s, p, wide, k, o.background));
   const tall: number[] = [];
   views.forEach((v, i) => (tall[Math.floor(i / cols)] = Math.max(tall[Math.floor(i / cols)] ?? 0, v.height)));
@@ -208,7 +228,7 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
     out.blit(v, Math.round((gap + (i % cols) * (wide + gap)) * k), Math.round(y));
     if (i % cols === cols - 1) y += tall[Math.floor(i / cols)] + 14 * k;
   });
-  return { picture: out, words, trouble: trouble(words, picture.width, picture.height, s.pose.width < framesOf(s.block, s.snap.explode > 0.5, s.snap.params)[s.snap.mode].width * 0.95) };
+  return { picture: out, words, trouble: trouble(words, picture.width, picture.height, s.pose.width < framesOf(s.block, s.snap.explode > 0.5, s.snap.params, s.small)[s.snap.mode].width * 0.95) };
 }
 /** Puts pictures of the same width in rows, with a line between them. */
 export function contactSheet(all: readonly Canvas[], background: string, dark: boolean): Canvas {

@@ -8,7 +8,10 @@ import type { Issue, Plot, Series, Text } from "./types.ts";
 export type CSeries = { f: Fn; src: string; label?: Text;
   /** The author gave this curve its own name, which is then shown next to the symbol */
   named?: boolean;
-  tex?: string; unit?: string; tone: Tone; fill: boolean; dash: boolean };
+  tex?: string; unit?: string; tone: Tone; fill: boolean; dash: boolean;
+  /** Its own horizontal value */
+  x?: Fn; inside: boolean; mark: boolean };
+export type CPoint = { id: string; x: Fn; y: Fn; label: Text; side: "left" | "right" | "top" | "bottom" };
 export type CPlot = {
   id: string; raw: Plot; slot: number; name: string;
   /** What has to be worked out again for each point */
@@ -17,6 +20,9 @@ export type CPlot = {
   /** Runs over something that is counted: only whole steps exist, so only those are worked out */
   whole?: { step: number; from: number };
   xUnit?: string; yUnit?: string;
+  points: CPoint[];
+  /** Height in pixels */
+  high: number;
 };
 const TONES: Tone[] = ["velocity", "force", "reaction", "acceleration", "moment", "muted"];
 
@@ -49,7 +55,7 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
       const q: Series = typeof s === "string" ? { expr: s } : s;
       const src = String(q.expr);
       const known = info(src);
-      return { f: c(q.expr, `y.${i}${typeof s === "string" ? "" : ".expr"}`), src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash };
+      return { f: c(q.expr, `y.${i}${typeof s === "string" ? "" : ".expr"}`), src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: q.mark !== false };
     });
     const run = kind === "param" ? doc.params?.[name] : undefined;
     const out: CPlot = {
@@ -61,6 +67,8 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
       deps: [], xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
       yUnit: raw.yUnit ?? y[0]?.unit,
+      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: q.label ?? k, side: q.side ?? "top" })),
+      high: Math.min(400, Math.max(80, raw.high ?? 148)),
     };
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
@@ -72,7 +80,14 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
   return { plots, issues };
 }
 
-export type Curves = { xs: Float64Array; ys: Float64Array[]; x: [number, number]; y: [number, number]; now: { x: number; y: number[] } | null };
+export type Curves = {
+  /** Horizontal values, for the curves that have none of their own */
+  xs: Float64Array;
+  /** The horizontal values of each curve */
+  xss: Float64Array[]; ys: Float64Array[]; x: [number, number]; y: [number, number];
+  points: { id: string; x: number; y: number; label: Text; side: CPoint["side"] }[];
+  now: { x: number; /** The place of the marker on each curve */ xs: number[]; y: number[] } | null;
+};
 
 const N = 240;
 /** Works out the curves of a plot, and where the marker is now. */
@@ -88,6 +103,7 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   if (jump) n = Math.max(0, Math.floor((b - first) / jump + 1e-9));
   const xs = new Float64Array(n + 1);
   const ys = c.y.map(() => new Float64Array(n + 1));
+  const xss = c.y.map((s) => (s.x ? new Float64Array(n + 1) : xs));
   // A parameter that runs changes the solution of the equations too, so they are solved again
   const other = c.kind === "param" && p.states.length ? sweep(sim) : null;
   for (let i = 0; i <= n; i++) {
@@ -102,12 +118,16 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
       if (c.kind === "param") for (const w of p.vars) scratch[w.slot] = w.f(scratch);
     }
     xs[i] = c.x(q);
-    c.y.forEach((s, k) => (ys[k][i] = s.f(q)));
+    c.y.forEach((s, k) => {
+      ys[k][i] = s.f(q);
+      if (s.x) xss[k][i] = s.x(q);
+    });
   }
+  const points = c.points.map((q) => ({ id: q.id, x: q.x(e), y: q.y(e), label: q.label, side: q.side }));
   let [lo, hi] = [Infinity, -Infinity];
   if (c.range) [lo, hi] = [c.range[0](e), c.range[1](e)];
   else {
-    for (const y of ys) for (const v of y) if (Number.isFinite(v)) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
+    for (const y of [...ys, points.map((q) => q.y)]) for (const v of y) if (Number.isFinite(v)) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
     if (c.y.some((s) => s.fill)) [lo, hi] = [Math.min(lo, 0), Math.max(hi, 0)];
     if (!Number.isFinite(lo)) [lo, hi] = [0, 1];
     const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
@@ -115,15 +135,20 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     hi += pad;
   }
   let [x0, x1] = [Infinity, -Infinity];
-  for (const v of xs) if (Number.isFinite(v)) [x0, x1] = [Math.min(x0, v), Math.max(x1, v)];
+  // A place that no curve uses, such as the running number of a cycle, does not stretch the axis
+  for (const q of c.y.length && c.y.every((s) => s.x) ? xss : [xs, ...xss]) for (const v of q) if (Number.isFinite(v)) [x0, x1] = [Math.min(x0, v), Math.max(x1, v)];
   if (!(x1 > x0)) [x0, x1] = [x0 - 1, x0 + 1];
-  return { xs, ys, x: [x0, x1], y: [lo, hi] };
+  return { xs, xss, ys, points, x: [x0, x1], y: [lo, hi] };
 }
 function sweep(sim: Sim): Sim {
   const s = new Sim(sim.p);
   for (const { name, slot } of sim.p.params) s.set(name, sim.e[slot]);
   return s;
 }
+const place = (c: CPlot, q: Env) => {
+  const x = c.x(q);
+  return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark ? s.f(q) : NaN)) };
+};
 /** The marker: the state of the model right now, on its own curve. */
 export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
   const { e, p } = sim;
@@ -132,7 +157,7 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
     const other = sweep(sim);
     other.set(c.name, c.now(e));
     const q = other.at(e[p.t]);
-    return { x: c.x(q), y: c.y.map((s) => s.f(q)) };
+    return place(c, q);
   }
   scratch.set(e);
   if (c.now) {
@@ -140,9 +165,17 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot]);
     else if (c.kind === "param") for (const w of p.vars) scratch[w.slot] = w.f(scratch);
   }
-  return { x: c.x(scratch), y: c.y.map((s) => s.f(scratch)) };
+  return place(c, scratch);
 }
 /** Round values for an axis. */
+/** Ticks along the bottom of a chart `w` pixels wide, few enough that long numbers keep apart. */
+export function ticksAcross(lo: number, hi: number, w: number): number[] {
+  for (let n = w < 300 ? 3 : 5; ; n--) {
+    const at = ticks(lo, hi, n);
+    const long = Math.max(...at.map((v) => (+v.toPrecision(4)).toLocaleString("en").length));
+    if (n < 3 || (at.length * (long * 7.5 + 10)) <= w * 0.85) return at;
+  }
+}
 export function ticks(lo: number, hi: number, n = 4): number[] {
   const raw = (hi - lo) / n;
   if (!(raw > 0) || !Number.isFinite(raw)) return [lo];

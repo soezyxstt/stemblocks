@@ -58,8 +58,10 @@ export type View = {
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
 
-export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean };
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean };
 export type Plot = {
+  points?: Record<string, { x: Expr; y: Expr; label?: Text; side?: "left" | "right" | "top" | "bottom" }>;
+  high?: number;
   title?: Text;
   over?: Record<string, [Expr, Expr]>;
   x?: Expr;

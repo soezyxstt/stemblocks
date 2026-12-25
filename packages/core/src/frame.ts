@@ -16,8 +16,9 @@ import type { Mode } from "./types.ts";
 export type Frame = { center: V3; width: number; span: number };
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 const MODES: readonly Mode[] = ["2d", "iso", "3d"];
-/** Words are measured for a picture this wide; on a phone they are smaller. */
-const WIDE = 720;
+/** Words keep their size while a picture gets narrower, so a phone has a frame of its own: width, one letter, one line, in pixels. */
+const PAGE = [720, 8.4, 20] as const;
+const PHONE = [360, 7.4, 17] as const;
 
 /** Goes through points that together reach as far as what is drawn. */
 function each(it: Item, f: (x: number, y: number, z: number) => void): void {
@@ -120,13 +121,14 @@ function same(a: Item, b: Item | undefined): boolean {
 }
 
 /** The place words take up in the picture. */
-export function wordBox(l: LabelItem, cam: Camera, e: Env): { s: string; box: Box } {
+export function wordBox(l: LabelItem, cam: Camera, e: Env, small = false): { s: string; box: Box } {
   const s = plain(l.text, l.values ?? e);
-  return { s, box: place(l, s, cam) };
+  return { s, box: place(l, s, cam, small) };
 }
-function place(l: LabelItem, s: string, cam: Camera): Box {
+function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
+  const [wide, letter, row] = small ? PHONE : PAGE;
   const [x, y] = project(cam, ...l.at);
-  const [w, h] = [(s.length * 8.4 + 8) / WIDE, (20 * cam.aspect) / WIDE];
+  const [w, h] = [(s.length * letter + 8) / wide, (row * cam.aspect) / wide];
   const left = l.side === "left" ? x - w : l.side === "right" ? x : x - w / 2;
   const top = l.side === "top" ? y - h * 1.3 : l.side === "bottom" ? y + h * 0.3 : y - h / 2;
   return [left, top, left + w, top + h];
@@ -137,19 +139,19 @@ const known = new WeakMap<Block, Map<string, Record<Mode, Frame>>>();
  * The frames of a block, whole or taken apart. A setting can change the scene as a whole (a wall
  * instead of two supports, a longer rod), so each combination of settings has its own.
  */
-export function framesOf(b: Block, apart = false, params: Readonly<Record<string, number>> = {}): Record<Mode, Frame> {
-  return finish(frameSteps(b, apart, params));
+export function framesOf(b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Record<Mode, Frame> {
+  return finish(frameSteps(b, apart, params, small));
 }
-export function* frameSteps(b: Block, apart = false, params: Readonly<Record<string, number>> = {}): Generator<void, Record<Mode, Frame>> {
+export function* frameSteps(b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Generator<void, Record<Mode, Frame>> {
   const boom = apart && b.scene.explodes;
   const picks = Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, params[n] ?? p.value] as const);
-  const key = `${boom}|${picks.map((p) => p[1]).join()}`;
+  const key = `${boom}|${small}|${picks.map((p) => p[1]).join()}`;
   let map = known.get(b);
   if (!map) known.set(b, (map = new Map()));
   let f = map.get(key);
   if (!f) {
     if (map.size > 30) map.delete(map.keys().next().value!);
-    map.set(key, (f = yield* measure(b, boom, picks)));
+    map.set(key, (f = yield* measure(b, boom, picks, small)));
   }
   return f;
 }
@@ -158,7 +160,7 @@ export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
 // Uneven, so that a part that turns is not always met on the same side
 const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
-function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[]): Generator<void, Record<Mode, Frame>> {
+function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean): Generator<void, Record<Mode, Frame>> {
   const view = b.doc.view ?? {};
   const own = { center: view.center as V3, width: view.width!, span: 1 };
   if (view.center && view.width) return { "2d": own, iso: own, "3d": own };
@@ -180,7 +182,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   const look = (s: number) => {
     sim.at(sim.duration * s);
     for (const flat of looks) {
-      const items = run.items({ theme: light, coarse: true, width, explode: +apart, flat });
+      const items = run.items({ theme: light, coarse: true, width, small, explode: +apart, flat });
       hulls[flat].add(items);
       for (const l of items) if (l.t === "label" && l.alpha > 0.3) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
     }
@@ -196,7 +198,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       box = empty();
       for (let i = 0; i < points.length; i += 3) grow(box, project(cam, points[i], points[i + 1], points[i + 2]));
       for (const { l, s } of words[look]) {
-        const w = place(l, s, cam);
+        const w = place(l, s, cam, small);
         grow(box, w);
         grow(box, [w[2], w[3]]);
       }

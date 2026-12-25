@@ -26,7 +26,7 @@ const HELP = `stemblocks <command>
       --beats                      Every beat on one sheet, with its question first if it has one
       --times 0,0.5,2              Several moments on one sheet
       --marks                      Numbers on the parts instead, and a list of what they are
-      --view 2d|iso|3d  --explode 1  --dark  --width 900  --plain (only the scene, no words)
+      --view 2d|iso|3d  --explode 1  --dark  --phone  --width 900  --plain (only the scene, no words)
       --at "stem:id?t=2.4&k=300"   A cited moment
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
@@ -35,6 +35,8 @@ const HELP = `stemblocks <command>
                                    The document format in short
   schema                           The JSON Schema of a document`;
 
+// `| head` closes the pipe early. That is no error
+process.stdout.on("error", (e: NodeJS.ErrnoException) => process.exit(e.code === "EPIPE" ? 0 : 1));
 const say = (s: string) => process.stdout.write(s + "\n");
 const fail = (s: string): never => {
   process.stderr.write(s + "\n");
@@ -57,7 +59,7 @@ const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: {
     out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string" }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
-    dark: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
 });
 const [cmd, file, ...rest] = positionals;
@@ -90,7 +92,7 @@ switch (o.help ? "help" : cmd) {
     const sheet = !!(o.beats || o.times);
     const shot: Shot = {
       at: o.at, beat: o.beat, set: numbers(o.set), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
-      width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats,
+      width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, phone: o.phone,
     };
     try {
       aim(s, shot);

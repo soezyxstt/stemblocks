@@ -117,7 +117,7 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     const eye = (p: V3): V3 => unit([cam.eye[0] - p[0], cam.eye[1] - p[1], cam.eye[2] - p[2]]);
     const gone = (p: V3) => !!it.cut && it.cut[0] * p[0] + it.cut[1] * p[1] + it.cut[2] * p[2] + it.cut[3] < 0;
     const put = (x: number, y: number, z: number): V3 => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
-    if (g.round === "sphere" && !it.cut && Math.abs(s[0] / s[1] - 1) < 0.01) {
+    if (g.round === "sphere" && !it.cut && Math.abs(s[0] / s[1] - 1) < 0.01 && Math.abs(s[0] / s[2] - 1) < 0.01) {
       const p = at([m[12], m[13], m[14]]);
       const r = (s[0] / 2) * scale * (cam.dist / p[2]);
       out.push({ k: "ball", node: it.node, p: [[[p[0], p[1]]]], iw: [1 / (p[2] - s[0] / 2)], z: p[2], c: neutral(shade(own, 0, it.look, unit([cam.dir[0] - 0.3, cam.dir[1] + 0.5, cam.dir[2]]), cam.dir, cam.light)), base: [...own] as C3, look: it.look, alpha, r, glass: it.glass });

@@ -86,6 +86,36 @@ export const DEMOS: Record<string, Demo> = {
     main: "charge", say: "Beads that move as far as the charge has moved. They slow down, stop and turn around with the current.",
     doc: { view: both, time: { duration: 60 }, states: { q: { init: 0, rate: "i", live: true } }, params: { i: p(0.5, -1, 1, 0.05, "Current") }, nodes: { charge: { type: "flow", points: [[-1.1, -0.6, 0], [1.1, -0.6, 0], [1.1, 0.6, 0], [-1.1, 0.6, 0]], closed: true, moved: "q", gap: 0.3, r: 0.055 }, loop: { type: "wire", points: [[-1.1, -0.6, 0], [1.1, -0.6, 0], [1.1, 0.6, 0], [-1.1, 0.6, 0], [-1.1, -0.6, 0]], opacity: 0.45 } } },
   },
+  // Plants: each machine with a pipe on both sides, so that the direction shows
+  ...Object.fromEntries((
+    [
+      ["pump", "Raises the pressure of a liquid. In the flat view the triangle points the way the liquid goes.", "Work in", 0, 0],
+      ["compressor", "Squeezes a gas. It gets narrower because the gas needs less room.", "Work in", 1, 1],
+      ["turbine", "Gas expands and turns the blades. It gets wider because the gas needs more room.", "Work out", 1, 0.9],
+      ["boiler", "Liquid comes in, heat makes it boil, and vapour leaves.", "Heat in", 0, 1],
+      ["evaporator", "Boils a cold liquid with the heat of a room. This is the cold side of a refrigerator.", "Heat in", 0.2, 1],
+      ["condenser", "Vapour gives its heat to a cooled tube and leaves as liquid.", "Heat out", 1, 0],
+    ] as const
+  ).map(([type, say, label, a, b]): [string, Demo] => [type, {
+    main: type, say,
+    doc: { view: both, time: { duration: 60 }, params: { E: p(40, 0, 100, 5, label), z: p(2, 1.4, 2.4, 0.1, "Size") }, nodes: { [type]: { type, energy: "E", size: "z" }, before: { type: "pipe", from: [-2.6, 0, 0], to: `${type}.in`, dry: a }, after: { type: "pipe", from: `${type}.out`, to: [2.6, 0, 0], dry: b } } },
+  }])),
+  valve: {
+    main: "valve", say: "The narrow place takes pressure away and gives no work back. In a refrigerator part of the liquid boils here.",
+    doc: { view: both, time: { duration: 60 }, params: { z: p(2, 1.4, 2.4, 0.1, "Size"), x: p(0.3, 0, 1, 0.05, "Vapour after it") }, nodes: { valve: { type: "valve", size: "z" }, before: { type: "pipe", from: [-2.6, 0, 0], to: "valve.in" }, after: { type: "pipe", from: "valve.out", to: [2.6, 0, 0], dry: "x" } } },
+  },
+  tank: {
+    main: "tank", say: "Holds liquid between two parts of a plant.",
+    doc: { view: both, time: { duration: 60 }, params: { f: p(0.6, 0, 1, 0.05, "How full") }, nodes: { tank: { type: "tank", level: "f" }, before: { type: "pipe", from: [-2.6, 0, 0], to: "tank.in" }, after: { type: "pipe", from: "tank.out", to: [2.6, 0, 0] } } },
+  },
+  pipe: {
+    main: "pipe", say: "Give it two ports and it finds its way at right angles. `dry` says how much of the fluid is vapour.",
+    doc: { view: both, time: { duration: 60 }, params: { x: p(0.4, 0, 1, 0.05, "Share of vapour"), y: p(1, -1, 1.4, 0.1, "Height of the tank") }, nodes: { pipe: { type: "pipe", from: "pump.out", to: "tank.in", dry: "x" }, pump: { type: "pump", at: [-2, 0, 0] }, tank: { type: "tank", at: [2, "y", 0] } } },
+  },
+  tracer: {
+    main: "drop", say: "One marked bit of fluid. A chart that uses `passed(s)` moves its marker together with it.",
+    doc: { view: both, params: { s: p(0.5, 0, 4, 0.05, "Place in the loop") }, nodes: { drop: { type: "tracer", loop: "plant", s: "s" }, plant: { type: "group", layout: "loop" }, pump: { type: "pump", in: "plant", run: 0 }, boiler: { type: "boiler", in: "plant", run: 0 }, turbine: { type: "turbine", in: "plant", run: 0 }, condenser: { type: "condenser", in: "plant", run: 0 }, a: { type: "pipe", in: "plant", from: "pump.out", to: "boiler.in", moved: 0 }, b: { type: "pipe", in: "plant", from: "boiler.out", to: "turbine.in", dry: 1, moved: 0 }, c: { type: "pipe", in: "plant", from: "turbine.out", to: "condenser.in", dry: 0.9, moved: 0 }, d: { type: "pipe", in: "plant", from: "condenser.out", to: "pump.in", moved: 0 } } },
+  },
   arrow: {
     main: "push", pick: [{ field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
     doc: { params: { x: p(1.1, -1.4, 1.4, 0.05, "To the right"), y: p(0.7, -0.6, 1.2, 0.05, "Up") }, nodes: { push: { type: "arrow", at: [0, 0, 0], vec: ["x", "y", 0], tone: "force", r: 0.045, label: "$F$" }, ball: { type: "sphere", r: 0.22, material: "graphite" } } },

@@ -94,7 +94,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
 
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
-    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"nodes\" (what every node takes), any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
+    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
     inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]') }),
     outputSchema: z.object({ guide: z.string() }),
     annotations: READS,
@@ -109,7 +109,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     }
     // One wrong name does not cost the others
     if (missing.length) {
-      const note = `${missing.map(noFormat)[0].replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill, nodes, formulas`;
+      const note = `${missing.map(noFormat)[0].replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill`;
       if (!parts.length) return failed(new Error(note));
       parts.unshift(note);
     }
@@ -178,6 +178,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
       explode: z.number().min(0).max(1).optional().describe("1 takes the model apart"),
       marks: z.boolean().optional().describe("Numbers on the parts in place of the words, with a list of which node each is"),
       dark: z.boolean().optional(),
+      phone: z.boolean().optional().describe("As on a phone: a narrow picture with words as large as there. Look at it once before you finish"),
       width: z.number().int().min(200).max(1600).optional().describe("Pixels of one picture. 900 by default, 600 on a sheet"),
     }),
     annotations: READS,

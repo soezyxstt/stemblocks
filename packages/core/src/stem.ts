@@ -98,6 +98,8 @@ export class Stem {
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
 
+  private phone = false;
+
   /** With `lazy` the document is compiled now, and the rest waits until somebody looks. See `start`. */
   constructor(doc: StemDoc, o: { locale?: string; calm?: boolean; lazy?: boolean } = {}) {
     this.locale = o.locale ?? "en";
@@ -297,15 +299,30 @@ export class Stem {
   }
   private frame(mode: Mode = this.snap.mode): Frame {
     const k = this.block.scene.explodes ? this.snap.explode : 0;
-    const whole = framesOf(this.block, false, this.seat)[mode];
+    const whole = framesOf(this.block, false, this.seat, this.phone)[mode];
     if (k <= 0) return whole;
-    const apart = framesOf(this.block, true, this.seat)[mode];
+    const apart = framesOf(this.block, true, this.seat, this.phone)[mode];
     if (k >= 1) return apart;
     return {
       center: whole.center.map((c, i) => mix(c, apart.center[i], k)) as V3,
       width: mix(whole.width, apart.width, k),
       span: mix(whole.span, apart.span, k),
     };
+  }
+  /** Tells how wide the picture is, in pixels of the page. A narrow one needs more room for its words. */
+  fit(px: number): void {
+    const phone = px > 0 && px < 480;
+    if (phone === this.phone) return;
+    this.start();
+    const was = this.frame();
+    this.phone = phone;
+    const { center, width, span } = poseOf(this.view, this.snap.mode, this.frame());
+    this.tweens.delete("pose");
+    this.pose = this.goal = { ...this.goal, center, span, width: (width * this.goal.width) / was.width };
+    this.touch();
+  }
+  get small(): boolean {
+    return this.phone;
   }
   /** Turns the camera by hand, in radians. */
   orbit(dx: number, dy: number): void {
@@ -634,7 +651,7 @@ export class Stem {
   /** What to draw now. */
   items(coarse = false): Item[] {
     this.start();
-    const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, width: this.frame().width });
+    const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, width: this.frame().width });
     return this.old ? blend(this.old.items, items, this.old.s) : items;
   }
   /** The shape of the picture the author had in mind. */

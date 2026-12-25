@@ -16,6 +16,8 @@ export type Field = {
   or?: Field;
   min?: number;
   max?: number;
+  /** Also takes the name of a node, or of one of its ports, instead of three numbers */
+  place?: boolean;
 };
 export type Fields = Record<string, Field>;
 
@@ -23,6 +25,8 @@ const f = (t: Field["t"], doc?: string, more: Partial<Field> = {}): Field => ({ 
 const req = (x: Field): Field => ({ ...x, req: true });
 const expr = (doc?: string) => f("expr", doc);
 const vec = (doc?: string) => f("vec", doc);
+/** A place in the scene: three numbers, or "pump.out" */
+const place = (doc?: string) => f("vec", doc, { place: true });
 const text = (doc?: string) => f("text", doc);
 const one = (values: readonly string[], doc?: string) => f("enum", doc, { values });
 const list = (of: Field, doc?: string, more: Partial<Field> = {}) => f("list", doc, { of, ...more });
@@ -46,12 +50,12 @@ const PAINT: Fields = {
   key: list(text(), 'Words for both ends of the colour map: ["Squeezed", "Pulled"], or ["{Tci}", "{Thi}"]. Shows a key below the scene', { min: 2, max: 2 }),
 };
 const AXIS = one(["x", "y", "z"], "Direction of the long axis, y by default");
-const ENDS: Fields = { from: req(vec("One end")), to: req(vec("Other end")) };
+const ENDS: Fields = { from: req(place("One end")), to: req(place("Other end")) };
 
 export const COMMON: Fields = {
   in: f("string", "The group this belongs to"),
   about: text("What this is and what it does here. Readers and agents both see it"),
-  at: vec("Position"),
+  at: place("Position. It can be another node or a port of one: \"joint\", \"pump.out\", \"beam.from\". It then follows that node"),
   rot: vec("Turn about x, y and z, in radians, applied x first"),
   aim: vec("Turns the local x axis towards this direction"),
   scale: f("expr", "Size factor, or one for each axis", { or: vec() }),
@@ -75,15 +79,33 @@ const PART: Fields = {
   tone: one(TONES, "Of the label, and of the symbol in the flat view"),
   opacity: expr("0 to 1"),
 };
+const MACHINE: Fields = {
+  size: expr("2 by default"),
+  dir: one(["right", "up", "left", "down"], "The way the fluid goes through it. right by default; a loop sets it"),
+  run: expr("How far it has run, in turns. Moves the rotor, the bubbles and the drops. t by default"),
+  side: one(["left", "right", "top", "bottom"], "Where its name stands. On the inside of a loop by default"),
+  opacity: expr("0 to 1"),
+};
+const WORK: Fields = {
+  energy: expr("Work or heat that crosses its side. Draws an arrow with its value. In one plant all these arrows share a scale, so their widths compare"),
+  energyLabel: text("Words of that arrow, instead of the usual \"Work out {value}\""),
+};
+const PORTS = "Its ports are in, out and side.";
 const SHADE: Fields = { color: PAINT.color, map: PAINT.map, range: PAINT.range, key: PAINT.key };
 
 export const NODES: Record<string, { doc: string; fields: Fields }> = {
-  group: { doc: "Moves, turns and repeats what is `in` it.", fields: {} },
+  group: {
+    doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines.",
+    fields: {
+      layout: one(["loop"], "loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
+      size: f("point", "Width and height of the loop, [9, 6] by default"),
+    },
+  },
   box: { doc: "A block with softened edges.", fields: { size: req(vec("Width, height, depth")), round: expr("Edge radius"), ...PAINT } },
   sphere: { doc: "A ball. With `repeat` it is the bead for flows, clouds and particles.", fields: { r: req(expr("Radius")), ...PAINT } },
   cylinder: {
     doc: "A rod, disc or pipe, from `from` to `to`, or centred at `at` with height `h`.",
-    fields: { r: req(expr("Radius")), h: expr("Length, when there is no from and to"), axis: AXIS, from: vec("One end"), to: vec("Other end"), inner: expr("Radius of the bore"), arc: f("span", "[start, sweep] in radians, to leave it open"), ...PAINT },
+    fields: { r: req(expr("Radius")), h: expr("Length, when there is no from and to"), axis: AXIS, from: place("One end"), to: place("Other end"), inner: expr("Radius of the bore"), arc: f("span", "[start, sweep] in radians, to leave it open"), ...PAINT },
   },
   lathe: {
     doc: "A profile turned about an axis: flanges, domes, pistons, nozzles.",
@@ -116,7 +138,7 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
       color: expr("A value shown as colour. May use the running variable of the path, and px (across) and py (up) in the outline"),
     },
   },
-  tube: { doc: "A round wire or pipe along a path.", fields: { points: list(vec(), "Points of the path", { min: 2 }), curve: curve("[x, y, z]"), r: req(expr("Radius")), closed: f("bool"), ...PAINT } },
+  tube: { doc: "A round wire or pipe along a path.", fields: { points: list(place(), "Points of the path", { min: 2 }), curve: curve("[x, y, z]"), r: req(expr("Radius")), closed: f("bool"), ...PAINT } },
   surface: {
     doc: "A sheet over two variables. `color` may use them.",
     fields: { over: over('Two running variables: { "r": [0, 1, 12], "th": [0, "tau", 48] }', 2), point: req(vec("[x, y, z] in the two variables")), grid: f("bool", "Draws the lines where one variable is constant"), ...PAINT },
@@ -129,7 +151,7 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   damper: { doc: "A dashpot between two points: cylinder, piston and rod.", fields: { ...ENDS, r: expr("Radius of the cylinder"), ...PAINT } },
   wire: {
     doc: "A wire of a circuit. It turns at right angles: between two points it goes along x first, then y, then z.",
-    fields: { points: req(list(vec(), "Where it starts, passes and ends", { min: 2 })), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
+    fields: { points: req(list(place(), "Where it starts, passes and ends", { min: 2 })), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
   },
   resistor: { doc: "A resistor. The circuit parts are real things in 3d and IEC symbols in 2d.", fields: { ...PART, size: expr("Its thickness"), value: expr("Resistance in ohms. Paints the colour bands for it"), ...SHADE } },
   capacitor: { doc: "A capacitor with two plates.", fields: { ...PART, size: expr("Width of the plates"), gap: expr("Between the plates"), charge: expr("How full the plates are, -1 to 1. Above 0 the plate at `from` is positive") } },
@@ -140,9 +162,29 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   ground: { doc: "A connection to earth. `from` is on the circuit, `to` is in the ground.", fields: { ...PART, size: expr("Its width") } },
   flow: {
     doc: "Charge that moves along a path, as beads. Its speed follows the current, and it goes back when the current does. End the path at a gap that charge cannot cross.",
-    fields: { points: list(vec(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
+    fields: { points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
   },
-  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(vec(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: f("bool"), closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() } },
+  pump: { doc: `A pump: raises the pressure of a liquid. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
+  compressor: { doc: `A compressor for gas: wide at the inlet, narrow at the outlet. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
+  turbine: { doc: `A turbine: narrow at the inlet, wide at the outlet. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
+  boiler: { doc: `A vessel where liquid boils on a hot tube. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
+  evaporator: { doc: `A vessel where cold liquid boils and takes in heat, as in a refrigerator. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
+  condenser: { doc: `A vessel where vapour turns to liquid on a cooled tube. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
+  valve: { doc: `A valve, or anything else that throttles. ${PORTS}`, fields: MACHINE },
+  tank: { doc: `A closed tank with liquid. ${PORTS}`, fields: { ...MACHINE, level: expr("How full it is, 0 to 1") } },
+  pipe: {
+    doc: "A pipe with the fluid that moves in it. Between two ports it finds its own way at right angles.",
+    fields: {
+      ...ENDS, via: list(place(), "Corners it has to pass"), r: expr("Radius"),
+      moved: expr("How far the fluid has gone. t by default"), dry: expr("Share of vapour: 0 liquid, 1 vapour. In between, slugs of liquid move with the vapour"),
+      tone: one(TONES, "cold by default"), ...SHADE, side: one(["left", "right", "top", "bottom"], "Where its label stands"), opacity: expr("0 to 1"),
+    },
+  },
+  tracer: {
+    doc: "A marked bit of fluid that goes round a loop. Give a chart the same place with passed(s), and both move together.",
+    fields: { loop: req(f("string", "The group with `layout`")), s: req(expr("Its place. From k to k + 1 it passes machine number k, counted from 0; at whole numbers it is in the middle of a pipe")), r: expr("Radius"), tone: one(TONES, "accent by default"), opacity: expr("0 to 1") },
+  },
+  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: f("bool"), closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() } },
   trail: { doc: "Where a point has been: the path of `at` over the last `last` seconds.", fields: { last: expr("Seconds, everything since the start by default"), width: f("number"), dash: f("bool"), tone: one(TONES), opacity: expr() } },
   stream: {
     doc: "A field line: follows `field` from `at`. The field uses px, py and pz.",
@@ -200,7 +242,9 @@ export const DOC: Fields = {
     over: { ...map(f("span"), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter'), min: 1, max: 1 },
     x: expr("Horizontal value, the running variable by default"),
     xLabel: text(), xUnit: f("string"),
-    y: req(list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), tone: one(TONES), fill: f("bool", "Area to zero"), dash: f("bool") }), or: f("string") }, "Curves: a name or a formula")),
+    y: req(list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool") }), or: f("string") }, "Curves: a name or a formula")),
+    points: map(obj({ x: req(expr()), y: req(expr()), label: text(), side: one(["left", "right", "top", "bottom"], "top by default") }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
+    high: f("number", "Height in pixels, 148 by default. 220 suits a diagram that is read like a map"),
     yLabel: text(), yUnit: f("string"),
     now: expr("Where the marker is, in the running variable"),
     range: f("span", "Fixed vertical range"),
@@ -238,6 +282,8 @@ export const SCHEMA_URL = "https://raw.githubusercontent.com/soezyxstt/stemblock
 
 // ------------------------------------------------------------------ validation
 
+/** A node, or a port of one: pump, pump.out */
+export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[a-z]+)?$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const WANT: Record<Field["t"], string> = {
@@ -262,7 +308,7 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[]): void
   switch (x.t) {
     case "any": return;
     case "expr": return isExpr(v) ? undefined : bad();
-    case "vec": return tuple(2, 3) ? undefined : bad();
+    case "vec": return tuple(2, 3) || (x.place && typeof v === "string" && PLACE.test(v)) ? undefined : bad();
     case "point": case "span": return tuple(2, 2) ? undefined : bad();
     case "string": return typeof v === "string" ? undefined : bad();
     case "text": return typeof v === "string" || (isObj(v) && Object.values(v).every((s) => typeof s === "string")) ? undefined : bad();
@@ -326,7 +372,10 @@ function schemaOf(x: Field): Record<string, unknown> {
   const E = { type: ["number", "string"] };
   switch (x.t) {
     case "expr": return { ...d, ...E };
-    case "vec": return { ...d, type: "array", items: E, minItems: 2, maxItems: 3 };
+    case "vec": {
+      const three = { type: "array", items: E, minItems: 2, maxItems: 3 };
+      return x.place ? { ...d, anyOf: [three, { type: "string", pattern: PLACE.source }] } : { ...d, ...three };
+    }
     case "point": case "span": return { ...d, type: "array", items: E, minItems: 2, maxItems: 2 };
     case "text": return { ...d, anyOf: [{ type: "string" }, { type: "object", additionalProperties: { type: "string" } }] };
     case "string": return { ...d, type: "string" };

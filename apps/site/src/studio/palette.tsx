@@ -12,7 +12,7 @@ import { PALETTE } from "./model/parts.ts";
 import { EMPTY } from "./model/templates.ts";
 
 /** Words that people look for, beside the ones in the format. */
-const ALSO: Record<string, string> = { box: "cube block mass wall plate", sphere: "ball", cylinder: "rod shaft disc wheel", spring: "coil", damper: "dashpot shock", lathe: "pulley vase turned", extrude: "plate gear profile", sweep: "beam duct rail", tube: "pipe hose cable", arrow: "vector force velocity", trail: "path trace", stream: "field lines flow", flow: "charge particles water", source: "battery voltage", label: "text name", dimension: "length measure", line: "axis guide", surface: "membrane wave graph" };
+const ALSO: Record<string, string> = { box: "cube block mass wall plate", sphere: "ball", cylinder: "rod shaft disc wheel", spring: "coil", damper: "dashpot shock", lathe: "pulley vase turned", extrude: "plate gear profile", sweep: "beam duct rail", tube: "pipe hose cable", arrow: "vector force velocity", trail: "path trace", stream: "field lines flow", flow: "charge particles water", source: "battery voltage", label: "text name", dimension: "length measure", line: "axis guide", surface: "membrane wave graph", evaporator: "refrigerator heat exchanger", boiler: "steam heat", valve: "throttle expansion", tracer: "drop particle follow", tank: "vessel reservoir", pipe: "tube duct" };
 
 const made = new Map<string, string>();
 /** A picture of the part as it is added. An image, so nothing in it can run. */

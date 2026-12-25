@@ -86,6 +86,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   const paint = () => {
     if (!w || !h || !visible) return;
+    stem.fit(w);
     stem.theme = theme;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
@@ -339,6 +340,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const off = stem.onFrame(() => draw(performance.now()));
   const size = new ResizeObserver(() => {
     [w, h] = [host.clientWidth, host.clientHeight];
+    stem.fit(w);
     paint();
   });
   size.observe(host);

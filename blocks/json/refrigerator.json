@@ -1,0 +1,376 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "refrigerator",
+  "title": "A fridge uses work to move heat from cold to warm",
+  "about": "Follow R134a clockwise through an ideal refrigerator. Each arrow shows energy per kilogram of refrigerant.",
+  "topics": [
+    "thermodynamics",
+    "refrigeration",
+    "heat engines"
+  ],
+  "time": {
+    "duration": 4,
+    "rate": 0.32,
+    "unit": "1"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5
+  },
+  "params": {
+    "low": {
+      "value": 200,
+      "unit": "kPa",
+      "hidden": true
+    },
+    "high": {
+      "value": 1000,
+      "unit": "kPa",
+      "min": 800,
+      "max": 1300,
+      "step": 50,
+      "label": "Condenser pressure"
+    },
+    "room": {
+      "value": 295,
+      "unit": "K",
+      "hidden": true
+    },
+    "boxT": {
+      "value": 277,
+      "unit": "K",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "h1": {
+      "expr": "r134a_h_px(low,1)",
+      "unit": "kJ/kg"
+    },
+    "s1": {
+      "expr": "r134a_s_px(low,1)",
+      "unit": "kJ/kg/K"
+    },
+    "h2": {
+      "expr": "r134a_h_ps(high,s1)",
+      "unit": "kJ/kg"
+    },
+    "h3": {
+      "expr": "r134a_h_px(high,0)",
+      "unit": "kJ/kg"
+    },
+    "h4": {
+      "expr": "h3",
+      "unit": "kJ/kg"
+    },
+    "cold": {
+      "expr": "r134a_Tsat(low)",
+      "unit": "K"
+    },
+    "hot": {
+      "expr": "r134a_Tsat(high)",
+      "unit": "K"
+    },
+    "exitT": {
+      "expr": "r134a_T_ph(high,h2)",
+      "unit": "K"
+    },
+    "flash": {
+      "expr": "r134a_x_ph(low,h4)",
+      "unit": "1"
+    },
+    "qin": {
+      "expr": "h1-h4",
+      "unit": "kJ/kg"
+    },
+    "work": {
+      "expr": "h2-h1",
+      "unit": "kJ/kg"
+    },
+    "qout": {
+      "expr": "h2-h3",
+      "unit": "kJ/kg"
+    },
+    "cop": {
+      "expr": "qin/work",
+      "unit": "1"
+    }
+  },
+  "nodes": {
+    "loop": {
+      "type": "group",
+      "layout": "loop",
+      "size": [
+        8,
+        5
+      ]
+    },
+    "evap": {
+      "type": "evaporator",
+      "label": "Evaporator",
+      "about": "Cold liquid boils as heat enters from the food compartment.",
+      "in": "loop",
+      "energy": "qin",
+      "energyLabel": "Fridge {qin:4}"
+    },
+    "motor": {
+      "type": "compressor",
+      "label": "Compressor",
+      "about": "The motor squeezes vapour to raise its pressure and temperature.",
+      "in": "loop",
+      "energy": "work"
+    },
+    "cond": {
+      "type": "condenser",
+      "label": "Condenser",
+      "about": "Hot vapour releases heat to the room and becomes liquid.",
+      "in": "loop",
+      "energy": "qout",
+      "energyLabel": "Room {qout:4}"
+    },
+    "valve": {
+      "type": "valve",
+      "label": "Valve",
+      "about": "A narrow opening drops the pressure without extracting work.",
+      "in": "loop"
+    },
+    "p1": {
+      "type": "pipe",
+      "in": "loop",
+      "from": "evap.out",
+      "to": "motor.in",
+      "label": "1",
+      "dry": 1,
+      "tone": "cold",
+      "about": "Cold vapour"
+    },
+    "p2": {
+      "type": "pipe",
+      "in": "loop",
+      "from": "motor.out",
+      "to": "cond.in",
+      "label": "2",
+      "dry": 1,
+      "tone": "hot",
+      "about": "Hot vapour"
+    },
+    "p3": {
+      "type": "pipe",
+      "in": "loop",
+      "from": "cond.out",
+      "to": "valve.in",
+      "label": "3",
+      "dry": 0,
+      "tone": "hot",
+      "about": "Warm liquid"
+    },
+    "p4": {
+      "type": "pipe",
+      "in": "loop",
+      "from": "valve.out",
+      "to": "evap.in",
+      "label": "4",
+      "dry": "flash",
+      "tone": "cold",
+      "about": "Cold liquid and vapour"
+    },
+    "drop": {
+      "type": "tracer",
+      "loop": "loop",
+      "s": "t",
+      "about": "Follow this sample of R134a."
+    }
+  },
+  "checks": [
+    {
+      "about": "Energy returns to its starting value",
+      "expr": "qout",
+      "equals": "qin+work"
+    },
+    {
+      "about": "Heat flows downhill at both coils",
+      "expr": "cold<boxT && hot>room"
+    },
+    {
+      "about": "Compression heats the vapour above saturation",
+      "expr": "exitT>hot"
+    },
+    {
+      "about": "Only part of the liquid flashes",
+      "expr": "flash>0 && flash<1"
+    },
+    {
+      "about": "Cooling requires positive work below the reversible COP limit",
+      "expr": "cop>0 && cop<boxT/(room-boxT)"
+    },
+    {
+      "about": "The valve conserves enthalpy",
+      "expr": "r134a_h_px(low,flash)",
+      "equals": "h3"
+    }
+  ],
+  "readouts": [
+    {
+      "expr": "cold",
+      "label": "Boiling temperature"
+    },
+    {
+      "expr": "exitT",
+      "label": "After compression"
+    },
+    {
+      "expr": "hot",
+      "label": "Condensing temperature"
+    },
+    {
+      "expr": "flash",
+      "label": "Vapour mass fraction"
+    },
+    {
+      "expr": "cop",
+      "label": "Cooling per unit of work"
+    }
+  ],
+  "equations": {
+    "balance": {
+      "tex": "q_{room}=q_{fridge}+w",
+      "about": "Heat released per kilogram equals heat absorbed plus work supplied."
+    }
+  },
+  "plots": {
+    "cost": {
+      "title": "Work to compress the vapour",
+      "over": {
+        "high": [
+          800,
+          1300
+        ]
+      },
+      "xLabel": "Outlet pressure",
+      "xUnit": "kPa",
+      "y": [
+        {
+          "expr": "work",
+          "label": "Work",
+          "unit": "kJ/kg"
+        }
+      ],
+      "now": "high"
+    }
+  },
+  "story": [
+    {
+      "id": "boil",
+      "title": "Even a cold fridge can give up heat",
+      "say": "Follow the dot up the left side. At {low}, R134a boils at {cold}, colder than the food compartment at {boxT}. Heat flows into the [evaporator](evap). Each kilogram absorbs {qin:4} as the last liquid boils away.",
+      "at": 0,
+      "until": 1,
+      "set": {
+        "high": 1000
+      },
+      "show": [
+        "cold"
+      ],
+      "focus": [
+        "evap",
+        "drop",
+        "p1",
+        "p4"
+      ]
+    },
+    {
+      "id": "squeeze",
+      "title": "Work makes the vapour hotter than the room",
+      "say": "The cold vapour cannot give heat to a warmer room. The [compressor](motor) uses {work} to squeeze the vapour from {low} to {high}. The vapour reaches {exitT}, above room temperature ({room}). We assume ideal compression with no heat loss or friction.",
+      "at": 1,
+      "until": 2,
+      "set": {
+        "high": 1000
+      },
+      "show": [
+        "exitT"
+      ],
+      "focus": [
+        "motor",
+        "drop",
+        "p2",
+        "p1"
+      ]
+    },
+    {
+      "id": "release",
+      "title": "The room receives more heat than the fridge loses",
+      "say": "On the right, hot vapour cools and then turns to liquid at {hot}. The [condenser](cond) releases {qout:4} to the room. That includes both the heat from the food and the work from the motor.",
+      "at": 2,
+      "until": 3,
+      "set": {
+        "high": 1000
+      },
+      "show": [
+        "balance"
+      ],
+      "focus": [
+        "cond",
+        "drop",
+        "p3",
+        "p2"
+      ]
+    },
+    {
+      "id": "expand",
+      "title": "A pressure drop makes the liquid cold again",
+      "say": "Follow the bottom pipe to the left. The [valve](valve) drops the pressure to {low}. Some liquid boils at once, drawing energy from the rest. The mixture cools to {cold}. No heat enters and no work leaves the valve, so enthalpy stays constant.",
+      "at": 3,
+      "until": 4,
+      "set": {
+        "high": 1000
+      },
+      "show": [
+        "flash"
+      ],
+      "focus": [
+        "valve",
+        "drop",
+        "p4",
+        "p3"
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "What changes at higher pressure?",
+      "say": "Compare the work arrow with the previous setting. The same incoming vapour must now be squeezed harder. Move the pressure slider and follow the curve. The cooling per unit of work (COP) falls as the pressure rises.",
+      "at": 1,
+      "until": 2,
+      "set": {
+        "high": 1300
+      },
+      "show": [
+        "high",
+        "cost",
+        "cop"
+      ],
+      "ask": {
+        "set": {
+          "high": 1000
+        },
+        "question": "If the compressor must reach a higher outlet pressure, what happens to the work per kilogram?",
+        "options": [
+          {
+            "text": "It increases",
+            "right": true,
+            "reply": "With the same inlet state, more compression takes more work."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The mass is unchanged, but each kilogram leaves with more energy. Watch the work value above the compressor."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -20,8 +20,10 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | --- | --- |
 | `spec.ts` | The document format. Everything else about the format is made from it: validation, `schema.json`, the help of the command line |
 | `expr.ts`, `units.ts` | Formulas, and their units |
+| `fluids.ts` | Properties of water, steam and R134a, for formulas |
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
 | `scene.ts`, `geo.ts` | From nodes to shapes |
+| `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
 | `check.ts` | The checker |

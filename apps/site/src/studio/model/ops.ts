@@ -93,10 +93,20 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   // Into the selected group, or beside the selected part
   const up = near === undefined || !has(nodes, near) ? undefined : nodes[near].type === "group" ? near : parentOf(nodes, near);
   const { type: t, ...rest } = starter(type);
-  const node = { type: t, ...(up !== undefined && { in: up }), ...rest };
+  const node: Obj = { type: t, ...(up !== undefined && { in: up }), ...rest };
   // What moves needs a clock
-  const time = type === "trail" && !doc.time ? { time: { duration: 6 } } : {};
-  return { doc: { ...doc, ...time, nodes: { ...nodes, [id]: node } }, at: `nodes.${id}` };
+  const time = (type === "trail" || type === "tracer") && !doc.time ? { time: { duration: 6 } } : {};
+  const extra: Record<string, SceneNode> = {};
+  if (type === "tracer") {
+    // It goes round a loop, so there has to be one
+    const loop = Object.keys(nodes).find((n) => nodes[n].type === "group" && nodes[n].layout) ?? freeName((n) => has(nodes, n), "loop");
+    if (!has(nodes, loop)) {
+      extra[loop] = { type: "group", layout: "loop", size: [1.6, 1] };
+      for (const k of ["pump", "boiler", "turbine", "condenser"]) extra[freeName((n) => has(nodes, n), k)] = { type: k, in: loop, size: 0.4 };
+    }
+    node.loop = loop;
+  }
+  return { doc: { ...doc, ...time, nodes: { ...nodes, ...extra, [id]: node as unknown as SceneNode } }, at: `nodes.${id}` };
 }
 export function duplicateNode(doc: StemDoc, id: string): Made {
   const { nodes } = doc;

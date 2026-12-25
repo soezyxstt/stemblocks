@@ -10,6 +10,8 @@ type Visit = {
   /** A formula, and the names that mean something of their own there */
   expr: (src: string, bound: ReadonlySet<string>) => string;
   text: (src: string, bound: ReadonlySet<string>) => string;
+  /** The name of a part that stands for a place: "pump" or "pump.out" */
+  place?: (src: string) => string;
 };
 const none: ReadonlySet<string> = new Set();
 const plus = (a: ReadonlySet<string>, names: Iterable<string>): ReadonlySet<string> => new Set([...a, ...names]);
@@ -28,7 +30,7 @@ function visit(v: unknown, f: Field, bound: ReadonlySet<string>, h: Visit): unkn
   }
   switch (f.t) {
     case "expr": return typeof v === "string" ? h.expr(v, bound) : v;
-    case "vec": case "point": case "span": return Array.isArray(v) ? v.map((x) => (typeof x === "string" ? h.expr(x, bound) : x)) : v;
+    case "vec": case "point": case "span": return Array.isArray(v) ? v.map((x) => (typeof x === "string" ? h.expr(x, bound) : x)) : typeof v === "string" && f.place && h.place ? h.place(v) : v;
     case "text": return typeof v === "string" ? h.text(v, bound) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([l, s]) => [l, typeof s === "string" ? h.text(s, bound) : s])) : v;
     case "list": return Array.isArray(v) ? v.map((x) => visit(x, f.of!, bound, h)) : v;
     case "map": return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visit(x, f.of!, bound, h)])) : v;
@@ -148,10 +150,10 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
 
   if (section === "nodes") {
     const links = (s: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m)).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
-    d = walk(d, { expr: (s) => s, text: links });
+    d = walk(d, { expr: (s) => s, text: links, place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
     return {
       ...d,
-      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from ? { ...n, in: to } : n])),
+      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from ? { ...n, ...(n.in === from && { in: to }), ...(n.loop === from && { loop: to }) } : n])),
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }

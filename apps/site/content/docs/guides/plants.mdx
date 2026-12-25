@@ -1,0 +1,81 @@
+---
+title: Build a plant
+description: Put machines in a loop, join them with pipes, and follow one drop of fluid through the scene and a chart.
+order: 25
+group: Guides
+---
+
+A steam engine, a refrigerator and a cooling circuit are all loops of machines. You name the machines in the order in which the fluid meets them. The library places them, turns them and routes the pipes.
+
+```json live title="cooler.json" wrap
+{
+  "stem": 1,
+  "id": "docs-loop",
+  "title": "Water carries heat from one place to another",
+  "about": "A pump sends water round a loop. It takes heat from a hot machine and gives it to the air.",
+  "params": {
+    "Q": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Heat of the machine", "unit": "kW" },
+    "m": { "value": 0.4, "min": 0.1, "max": 1, "step": 0.05, "label": "Water each second", "unit": "kg/s" },
+    "c": { "value": 4.18, "hidden": true, "unit": "kJ/kg/K" }
+  },
+  "vars": { "dT": { "expr": "Q/(m*c)", "label": "The water gets warmer by", "unit": "K" } },
+  "time": { "duration": 3, "rate": 0.3, "unit": "1", "label": "Place in the loop" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.6 },
+  "nodes": {
+    "plant": { "type": "group", "layout": "loop", "size": [8, 5] },
+    "pump": { "type": "pump", "in": "plant", "label": "Pump" },
+    "heater": { "type": "boiler", "in": "plant", "label": "Hot machine", "energy": "Q" },
+    "cooler": { "type": "condenser", "in": "plant", "label": "Cooler", "energy": "Q" },
+    "a": { "type": "pipe", "in": "plant", "from": "pump.out", "to": "heater.in" },
+    "b": { "type": "pipe", "in": "plant", "from": "heater.out", "to": "cooler.in", "tone": "hot" },
+    "c": { "type": "pipe", "in": "plant", "from": "cooler.out", "to": "pump.in" },
+    "drop": { "type": "tracer", "loop": "plant", "s": "t" }
+  },
+  "readouts": ["dT"]
+}
+```
+
+## Machines and ports
+
+Each machine has the ports `in`, `out` and `side`. A place in the scene can be a port: write `"from": "pump.out"` instead of three numbers. The pipe then follows when the machine moves.
+
+A group with `"layout": "loop"` places the machines in it clockwise from the left. Leave out their `at` and `dir`. Without a loop you give each machine an `at`, and `dir` says which way the fluid goes.
+
+`energy` draws an arrow for the work or the heat that crosses the side of a machine. All these arrows in one plant share a scale. So a pump that needs 3 kJ/kg looks small beside a turbine that gives 900.
+
+## What is in the pipes
+
+`dry` is the share of vapour: 0 is liquid, 1 is vapour, and between them slugs of liquid move with the vapour. Give it a formula, and the picture follows the settings.
+
+## One drop, two pictures
+
+A [`tracer`](/elements/tracer) is a marked bit of fluid. Its place `s` goes from 0 to 1 while it passes the first machine, from 1 to 2 for the second, and so on. At whole numbers it is in the middle of a pipe.
+
+A chart has to stand still while the drop is in a pipe, because nothing happens to it there. `passed(s)` does that:
+
+```json
+{
+  "plots": {
+    "ts": {
+      "over": { "u": [0, 4] }, "now": "passed(t)", "high": 230,
+      "y": [
+        { "expr": "water_T_ps(P(u), S(u))", "x": "S(u)", "inside": true, "label": "Water", "tone": "accent" },
+        { "expr": "water_dome_T(u/4)", "x": "water_dome_s(u/4)", "mark": false, "label": "Boiling dome", "tone": "muted" }
+      ],
+      "points": { "p3": { "x": "s3", "y": "hot", "label": "3" } }
+    }
+  }
+}
+```
+
+- Each curve can have its own `x`, so a cycle can close.
+- `inside` fills the loop, and `points` names the states.
+- `"mark": false` is for a curve that only gives the background.
+
+`P(u)` and `S(u)` are functions of the block. The [Rankine cycle](/blocks/rankine-cycle) shows the whole document.
+
+## Properties of the fluid
+
+`water_h(P, T)` and its relatives give real properties of water and steam, and `r134a_h(P, T)` of a refrigerant. The [formula reference](/docs/reference/formulas#water-steam-and-refrigerant) lists them.
+
+The parts do not calculate the cycle. You write the states and the energy balance as `vars`, and give each part the value that it shows.

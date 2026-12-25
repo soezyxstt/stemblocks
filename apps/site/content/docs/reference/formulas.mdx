@@ -33,6 +33,16 @@ Angles are in radians. To use degrees, write `a*pi/180`.
 
 <Functions />
 
+## Water, steam and refrigerant
+
+These functions give the properties of a real fluid, so a block about steam needs no table and no fitted numbers. Pressures are in kPa, temperatures in K, `h` in kJ/kg, `s` in kJ/kg/K and `v` in m³/kg. The checker compares the units. Outside the range of the equations there is no value.
+
+Each function also exists for the refrigerant R134a: write `r134a_` instead of `water_`.
+
+<Fluids />
+
+Water follows IAPWS-IF97, and R134a the equation of state of Tillner-Roth and Baehr. The zero of enthalpy and entropy differs between tables, so compare differences and not single values. [Build a plant](/docs/guides/plants) uses them.
+
 ## Over a range
 
 The first word is the name of the running variable.

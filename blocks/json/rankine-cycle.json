@@ -1,1656 +1,411 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rankine-cycle",
   "title": "Why must a steam engine give heat away?",
-  "about": "Follow the copper dot through an ideal Rankine cycle. The second dot tracks the same water on a temperature and entropy diagram. The grey dome encloses mixtures of water and steam. The model uses fits to IAPWS-IF97 steam properties.",
+  "about": "Water goes round an ideal Rankine cycle: pump, boiler, turbine, condenser. The copper dot is one bit of water, and the chart shows its temperature and entropy at the same moment. Steam properties follow IAPWS-IF97.",
   "topics": [
     "heat engines",
     "thermodynamics",
     "Rankine cycle"
   ],
   "params": {
-    "pressure": {
+    "low": {
       "label": "Condenser pressure",
+      "tex": "p_{low}",
       "unit": "kPa",
       "value": 10,
       "min": 5,
-      "max": 20,
-      "step": 1
-    },
-    "steam": {
-      "label": "Steam temperature",
-      "unit": "K",
-      "value": 623.15,
-      "min": 573.15,
-      "max": 723.15,
+      "max": 100,
       "step": 5
     },
-    "boilerP": {
+    "high": {
       "label": "Boiler pressure",
+      "tex": "p_{high}",
       "unit": "kPa",
       "value": 3000,
-      "hidden": true
+      "min": 1000,
+      "max": 10000,
+      "step": 500
     },
-    "refP": {
-      "label": "refP",
-      "unit": "kPa",
-      "value": 10,
-      "hidden": true
-    },
-    "refT": {
-      "label": "refT",
+    "hot": {
+      "label": "Steam temperature",
+      "tex": "T_3",
       "unit": "K",
       "value": 623.15,
-      "hidden": true
-    },
-    "span": {
-      "label": "span",
-      "unit": "K",
-      "value": 100,
-      "hidden": true
-    },
-    "energy": {
-      "label": "energy",
-      "unit": "kJ/kg",
-      "value": 1,
-      "hidden": true
-    },
-    "entropy": {
-      "label": "entropy",
-      "unit": "kJ/kg/K",
-      "value": 1,
-      "hidden": true
-    },
-    "kelvin": {
-      "label": "kelvin",
-      "unit": "K",
-      "value": 1,
-      "hidden": true
-    },
-    "specific": {
-      "label": "specific",
-      "unit": "m^3/kg",
-      "value": 1,
-      "hidden": true
+      "min": 593.15,
+      "max": 823.15,
+      "step": 10
     }
   },
   "vars": {
-    "a": {
-      "expr": "ln(pressure/refP)",
-      "unit": "1",
-      "label": "a"
-    },
-    "b": {
-      "expr": "(steam-refT)/span",
-      "unit": "1",
-      "label": "b"
-    },
-    "liquid": {
-      "expr": "(191.81229562936+81.74875552532*a^1+5.74754572589*a^2+0.45893452468*a^3+0.03771858644*a^4+0.00346036806*a^5)*energy",
+    "h1": {
+      "expr": "water_h_px(low, 0)",
       "unit": "kJ/kg",
-      "label": "Condenser outlet enthalpy"
+      "label": "Enthalpy before the pump"
     },
-    "sf": {
-      "expr": "(0.64921808261+0.25626812114*a^1+0.01014635018*a^2+0.00065206646*a^3+0.00004418525*a^4+0.00000410481*a^5)*entropy",
+    "s1": {
+      "expr": "water_s_px(low, 0)",
       "unit": "kJ/kg/K",
-      "label": "Liquid entropy"
+      "label": "Entropy of the water"
     },
-    "volume": {
-      "expr": "(0.00101026057+0.00000845253*a^1+0.00000201161*a^2+0.00000015690*a^3+0.00000002398*a^4+0.00000000183*a^5)*specific",
-      "unit": "m^3/kg",
-      "label": "Liquid specific volume"
-    },
-    "cool": {
-      "expr": "(318.95754829726+19.55936816122*a^1+1.36897846891*a^2+0.10199874703*a^3+0.00774508222*a^4+0.00054721647*a^5)*kelvin",
-      "unit": "K",
-      "label": "Condensing temperature"
-    },
-    "latent": {
-      "expr": "(2392.07464048796-47.02605025442*a^1-3.72599638670*a^2-0.38791164398*a^3-0.04601016077*a^4-0.00609461017*a^5)*energy",
+    "h2": {
+      "expr": "water_h_ps(high, s1)",
       "unit": "kJ/kg",
-      "label": "Heat of vaporisation"
+      "label": "Enthalpy after the pump"
     },
-    "inlet": {
-      "expr": "(3116.06281883415+235.38026492853*b^1-11.61748435336*b^2+7.15222657671*b^3-3.14476740152*b^4+0.82748272782*b^5)*energy",
+    "h3": {
+      "expr": "water_h(high, hot)",
       "unit": "kJ/kg",
-      "label": "Turbine inlet enthalpy"
+      "label": "Enthalpy before the turbine"
     },
-    "sg": {
-      "expr": "(6.74492187069+0.37771721371*b^1-0.04896481652*b^2+0.01684025273*b^3-0.00706636622*b^4+0.00187826007*b^5)*entropy",
+    "s3": {
+      "expr": "water_s(high, hot)",
       "unit": "kJ/kg/K",
-      "label": "Turbine inlet entropy"
+      "label": "Entropy of the steam"
     },
-    "pumpWork": {
-      "expr": "volume*(boilerP-pressure)",
+    "h4": {
+      "expr": "water_h_ps(low, s3)",
       "unit": "kJ/kg",
-      "label": "Pump work in"
+      "label": "Enthalpy after the turbine"
     },
-    "feed": {
-      "expr": "liquid+pumpWork",
-      "unit": "kJ/kg",
-      "label": "Pump outlet enthalpy"
-    },
-    "quality": {
-      "expr": "(sg-sf)*cool/latent",
+    "x4": {
+      "expr": "water_x_ps(low, s3)",
       "unit": "1",
-      "label": "quality"
+      "label": "Share of vapour after the turbine"
     },
-    "wet": {
-      "expr": "100*(1-quality)",
-      "unit": "1",
-      "label": "Liquid at turbine exit (%)"
-    },
-    "exitH": {
-      "expr": "liquid+quality*latent",
+    "wp": {
+      "expr": "h2 - h1",
       "unit": "kJ/kg",
-      "label": "Turbine outlet enthalpy"
+      "label": "Work into the pump"
     },
-    "heatIn": {
-      "expr": "inlet-feed",
+    "qin": {
+      "expr": "h3 - h2",
       "unit": "kJ/kg",
-      "label": "Boiler heat"
+      "label": "Heat into the boiler"
     },
-    "heatOut": {
-      "expr": "exitH-liquid",
+    "wt": {
+      "expr": "h3 - h4",
       "unit": "kJ/kg",
-      "label": "Condenser heat"
+      "label": "Work out of the turbine"
     },
-    "turbineWork": {
-      "expr": "inlet-exitH",
+    "qout": {
+      "expr": "h4 - h1",
       "unit": "kJ/kg",
-      "label": "Turbine work out"
+      "label": "Heat out of the condenser"
     },
     "eff": {
-      "expr": "100*(turbineWork-pumpWork)/heatIn",
-      "unit": "1",
-      "label": "Efficiency (%)"
+      "expr": "100*(wt - wp)/qin",
+      "unit": "%",
+      "label": "Efficiency"
+    }
+  },
+  "fns": {
+    "S": {
+      "args": [
+        "u"
+      ],
+      "expr": "u < 1 ? s1 : u < 2 ? mix(s1, s3, u - 1) : u < 3 ? s3 : mix(s3, s1, u - 3)",
+      "about": "Entropy along the cycle"
     },
-    "phase": {
-      "expr": "t",
-      "unit": "1",
-      "label": "phase"
-    },
-    "leftX": {
-      "expr": "-3.75+.84*sf/entropy",
-      "unit": "1",
-      "label": "leftX"
-    },
-    "rightX": {
-      "expr": "-3.75+.84*sg/entropy",
-      "unit": "1",
-      "label": "rightX"
-    },
-    "baseY": {
-      "expr": ".0067*(cool/kelvin-300)",
-      "unit": "1",
-      "label": "baseY"
-    },
-    "topY": {
-      "expr": ".0067*(steam/kelvin-300)",
-      "unit": "1",
-      "label": "topY"
-    },
-    "lift": {
-      "expr": ".0067*(volume*(boilerP-pressure)/energy)*.04",
-      "unit": "1",
-      "label": "lift"
-    },
-    "progress": {
-      "expr": "floor(t)+min(max((fract(t)-.38)/.24,0),1)",
-      "unit": "1",
-      "label": "progress"
+    "P": {
+      "args": [
+        "u"
+      ],
+      "expr": "u < 1 ? mix(low, high, u) : u <= 2 ? high : u < 3 ? high*(low/high)^(u - 2) : low",
+      "about": "Pressure along the cycle"
     }
   },
   "time": {
     "duration": 4,
-    "loop": true,
+    "rate": 0.4,
     "unit": "1",
-    "rate": 0.32,
-    "label": "Cycle stage"
+    "label": "Place in the cycle"
   },
   "view": {
     "mode": "2d",
     "modes": [
-      "2d"
+      "2d",
+      "3d"
     ],
-    "aspect": 0.94
+    "aspect": 1.45,
+    "yaw": -14,
+    "pitch": 14
   },
   "nodes": {
-    "pipe0": {
-      "type": "line",
-      "points": [
-        [
-          -2.2,
-          5,
-          0.1
-        ],
-        [
-          -2.2,
-          9,
-          0.1
-        ]
-      ],
-      "tone": "muted",
-      "width": 8,
-      "opacity": 0.28
-    },
-    "pipe1": {
-      "type": "line",
-      "points": [
-        [
-          -2.2,
-          9,
-          0.1
-        ],
-        [
-          2.2,
-          9,
-          0.1
-        ]
-      ],
-      "tone": "muted",
-      "width": 8,
-      "opacity": 0.28
-    },
-    "pipe2": {
-      "type": "line",
-      "points": [
-        [
-          2.2,
-          9,
-          0.1
-        ],
-        [
-          2.2,
-          5,
-          0.1
-        ]
-      ],
-      "tone": "muted",
-      "width": 8,
-      "opacity": 0.28
-    },
-    "pipe3": {
-      "type": "line",
-      "points": [
-        [
-          2.2,
-          5,
-          0.1
-        ],
-        [
-          -2.2,
-          5,
-          0.1
-        ]
-      ],
-      "tone": "muted",
-      "width": 8,
-      "opacity": 0.28
-    },
-    "stream0": {
-      "type": "sphere",
-      "at": [
-        "0+(-2.2)*min(2*q,1)",
-        "5+(2)*max(2*q-1,0)",
-        0.15
-      ],
-      "r": 0.115,
-      "tone": "cold",
-      "repeat": {
-        "i": 12
-      },
-      "let": {
-        "q": "fract(t+i/12)"
-      }
-    },
-    "stream1": {
-      "type": "sphere",
-      "at": [
-        "-2.2+(2.2)*max(2*q-1,0)",
-        "7+(2)*min(2*q,1)",
-        0.15
-      ],
-      "r": 0.115,
-      "tone": "cold",
-      "repeat": {
-        "i": 12
-      },
-      "let": {
-        "q": "fract(t+i/12)"
-      }
-    },
-    "stream2": {
-      "type": "sphere",
-      "at": [
-        "0+(2.2)*min(2*q,1)",
-        "9+(-2)*max(2*q-1,0)",
-        0.15
-      ],
-      "r": 0.08,
-      "tone": "hot",
-      "repeat": {
-        "i": 6
-      },
-      "let": {
-        "q": "fract(t+i/6)"
-      }
-    },
-    "mist2": {
-      "type": "sphere",
-      "at": [
-        "0+(2.2)*min(2*q,1)+.12*sin(40*q)",
-        "9+(-2)*max(2*q-1,0)+.14*cos(40*q)",
-        0.3
-      ],
-      "r": 0.056,
-      "tone": "hot",
-      "repeat": {
-        "i": 6
-      },
-      "let": {
-        "q": "fract(t+i/6+.04)"
-      }
-    },
-    "stream3": {
-      "type": "sphere",
-      "at": [
-        "2.2+(-2.2)*max(2*q-1,0)",
-        "7+(-2)*min(2*q,1)",
-        0.15
-      ],
-      "r": 0.09,
-      "tone": "muted",
-      "repeat": {
-        "i": 6
-      },
-      "let": {
-        "q": "fract(t+i/6)"
-      }
-    },
-    "mist3": {
-      "type": "sphere",
-      "at": [
-        "2.2+(-2.2)*max(2*q-1,0)+.12*sin(40*q)",
-        "7+(-2)*min(2*q,1)+.14*cos(40*q)",
-        0.3
-      ],
-      "r": 0.056,
-      "tone": "cold",
-      "repeat": {
-        "i": 6
-      },
-      "let": {
-        "q": "fract(t+i/6+.04)"
-      }
+    "plant": {
+      "type": "group",
+      "layout": "loop",
+      "size": [
+        8.4,
+        5.2
+      ]
     },
     "pump": {
-      "type": "sphere",
-      "at": [
-        -2.2,
-        7,
-        0.3
-      ],
-      "r": 0.49,
-      "tone": "cold"
-    },
-    "rotor": {
-      "type": "line",
-      "points": [
-        [
-          "-2.2+.12*cos(r)",
-          "7+.12*sin(r)",
-          0.85
-        ],
-        [
-          "-2.2+.39*cos(r+.7)",
-          "7+.39*sin(r+.7)",
-          0.85
-        ]
-      ],
-      "tone": "ink",
-      "width": 3,
-      "repeat": {
-        "i": 5
-      },
-      "let": {
-        "r": "tau*(i/5-t)"
-      }
-    },
-    "blade0": {
-      "type": "box",
-      "at": [
-        2.2,
-        7.36,
-        0.2
-      ],
-      "size": [
-        0.43,
-        0.14,
-        0.08
-      ],
-      "tone": "ink",
-      "rot": [
-        0,
-        0,
-        ".18*sin(12*t+0)"
-      ]
-    },
-    "blade1": {
-      "type": "box",
-      "at": [
-        2.2,
-        7.180000000000001,
-        0.2
-      ],
-      "size": [
-        0.58,
-        0.14,
-        0.08
-      ],
-      "tone": "ink",
-      "rot": [
-        0,
-        0,
-        ".18*sin(12*t+1)"
-      ]
-    },
-    "blade2": {
-      "type": "box",
-      "at": [
-        2.2,
-        7.0,
-        0.2
-      ],
-      "size": [
-        0.73,
-        0.14,
-        0.08
-      ],
-      "tone": "ink",
-      "rot": [
-        0,
-        0,
-        ".18*sin(12*t+2)"
-      ]
-    },
-    "blade3": {
-      "type": "box",
-      "at": [
-        2.2,
-        6.82,
-        0.2
-      ],
-      "size": [
-        0.8799999999999999,
-        0.14,
-        0.08
-      ],
-      "tone": "ink",
-      "rot": [
-        0,
-        0,
-        ".18*sin(12*t+3)"
-      ]
-    },
-    "blade4": {
-      "type": "box",
-      "at": [
-        2.2,
-        6.640000000000001,
-        0.2
-      ],
-      "size": [
-        1.03,
-        0.14,
-        0.08
-      ],
-      "tone": "ink",
-      "rot": [
-        0,
-        0,
-        ".18*sin(12*t+4)"
-      ]
+      "type": "pump",
+      "in": "plant",
+      "label": "Pump",
+      "energy": "wp",
+      "about": "Pushes the water from the low pressure up to the pressure of the boiler. Liquid hardly shrinks, so this takes little work."
     },
     "boiler": {
-      "type": "box",
-      "at": [
-        0,
-        9,
-        0.2
-      ],
-      "size": [
-        1.66,
-        0.86,
-        0.08
-      ],
-      "tone": "hot",
-      "opacity": 0.36
+      "type": "boiler",
+      "in": "plant",
+      "label": "Boiler",
+      "energy": "qin",
+      "about": "Fire heats the water at constant pressure until it is dry, hot steam."
     },
-    "pool": {
-      "type": "box",
-      "at": [
-        0,
-        8.8,
-        0.2
-      ],
-      "size": [
-        1.6,
-        0.38,
-        0.08
-      ],
-      "tone": "cold"
-    },
-    "boil": {
-      "type": "sphere",
-      "at": [
-        "-.7+1.4*i/7",
-        "8.64+.71*q",
-        0.3
-      ],
-      "r": ".035+.08*q",
-      "tone": "ink",
-      "repeat": {
-        "i": 8
-      },
-      "let": {
-        "q": "fract(2*t+i*.37)"
-      }
+    "turbine": {
+      "type": "turbine",
+      "in": "plant",
+      "label": "Turbine",
+      "energy": "wt",
+      "about": "The steam expands and pushes the blades round. This is the work we want."
     },
     "condenser": {
-      "type": "box",
-      "at": [
-        0,
-        5,
-        0.2
-      ],
-      "size": [
-        1.65,
-        0.78,
-        0.08
-      ],
-      "tone": "cold",
-      "opacity": 0.3
+      "type": "condenser",
+      "in": "plant",
+      "label": "Condenser",
+      "energy": "qout",
+      "about": "Cooling water takes heat away until all the steam is liquid again."
     },
-    "coil": {
-      "type": "line",
-      "points": [
-        [
-          -0.74,
-          5.19,
-          0.1
-        ],
-        [
-          -0.5549999999999999,
-          4.81,
-          0.1
-        ],
-        [
-          -0.37,
-          5.19,
-          0.1
-        ],
-        [
-          -0.18500000000000005,
-          4.81,
-          0.1
-        ],
-        [
-          0.0,
-          5.19,
-          0.1
-        ],
-        [
-          0.18500000000000005,
-          4.81,
-          0.1
-        ],
-        [
-          0.3699999999999999,
-          5.19,
-          0.1
-        ],
-        [
-          0.5549999999999999,
-          4.81,
-          0.1
-        ],
-        [
-          0.74,
-          5.19,
-          0.1
-        ]
-      ],
-      "tone": "cold",
-      "width": 3
+    "feed": {
+      "type": "pipe",
+      "in": "plant",
+      "from": "pump.out",
+      "to": "boiler.in",
+      "label": "2",
+      "about": "Cold water at high pressure"
     },
-    "heatInArrow": {
-      "type": "arrow",
-      "at": [
-        0,
-        10.58,
-        0.25
-      ],
-      "vec": [
-        0,
-        -1,
-        0
-      ],
+    "live": {
+      "type": "pipe",
+      "in": "plant",
+      "from": "boiler.out",
+      "to": "turbine.in",
+      "dry": 1,
       "tone": "hot",
-      "r": 0.06
+      "label": "3",
+      "about": "Hot, dry steam at high pressure"
     },
-    "heatOutArrow": {
-      "type": "arrow",
-      "at": [
-        0,
-        4.5,
-        0.25
-      ],
-      "vec": [
-        0,
-        -0.8,
-        0
-      ],
+    "wetSteam": {
+      "type": "pipe",
+      "in": "plant",
+      "from": "turbine.out",
+      "to": "condenser.in",
+      "dry": "x4",
       "tone": "cold",
-      "r": 0.06
+      "label": "4",
+      "about": "Steam at low pressure, with a share of liquid"
     },
-    "pumpWorkArrow": {
-      "type": "arrow",
-      "at": [
-        -4.1,
-        7,
-        0.25
-      ],
-      "vec": [
-        1.28,
-        0,
-        0
-      ],
-      "tone": "accent",
-      "r": 0.06
+    "back": {
+      "type": "pipe",
+      "in": "plant",
+      "from": "condenser.out",
+      "to": "pump.in",
+      "label": "1",
+      "about": "Water at low pressure"
     },
-    "turbineWorkArrow": {
-      "type": "arrow",
-      "at": [
-        2.87,
-        7,
-        0.25
-      ],
-      "vec": [
-        1.23,
-        0,
-        0
-      ],
-      "tone": "accent",
-      "r": 0.06
-    },
-    "boilerName": {
-      "type": "label",
-      "at": [
-        -1.76,
-        9.71,
-        0.6
-      ],
-      "text": "Boiler",
-      "tone": "ink",
-      "side": "center"
-    },
-    "condenserName": {
-      "type": "label",
-      "at": [
-        -1.65,
-        4.26,
-        0.6
-      ],
-      "text": "Condenser",
-      "tone": "ink",
-      "side": "center"
-    },
-    "pumpName": {
-      "type": "label",
-      "at": [
-        -0.92,
-        7,
-        0.6
-      ],
-      "text": "Pump",
-      "tone": "ink",
-      "side": "center"
-    },
-    "turbineName": {
-      "type": "label",
-      "at": [
-        0.79,
-        7,
-        0.6
-      ],
-      "text": "Turbine",
-      "tone": "ink",
-      "side": "center"
-    },
-    "heatInName": {
-      "type": "label",
-      "at": [
-        1.64,
-        10.28,
-        0.6
-      ],
-      "text": "Heat in",
-      "tone": "hot",
-      "side": "center"
-    },
-    "heatInValue": {
-      "type": "label",
-      "at": [
-        1.82,
-        9.729999999999999,
-        0.6
-      ],
-      "text": "{heatIn:3}",
-      "tone": "hot",
-      "side": "center"
-    },
-    "heatOutName": {
-      "type": "label",
-      "at": [
-        1.68,
-        4.25,
-        0.6
-      ],
-      "text": "Heat out",
-      "tone": "cold",
-      "side": "center"
-    },
-    "heatOutValue": {
-      "type": "label",
-      "at": [
-        1.82,
-        3.7,
-        0.6
-      ],
-      "text": "{heatOut:3}",
-      "tone": "cold",
-      "side": "center"
-    },
-    "pumpWorkName": {
-      "type": "label",
-      "at": [
-        -3.97,
-        7.58,
-        0.6
-      ],
-      "text": "Work in",
-      "tone": "accent",
-      "side": "center"
-    },
-    "pumpWorkValue": {
-      "type": "label",
-      "at": [
-        -3.97,
-        6.44,
-        0.6
-      ],
-      "text": "{pumpWork:3}",
-      "tone": "accent",
-      "side": "center"
-    },
-    "turbineWorkName": {
-      "type": "label",
-      "at": [
-        3.97,
-        7.58,
-        0.6
-      ],
-      "text": "Work out",
-      "tone": "accent",
-      "side": "center"
-    },
-    "turbineWorkValue": {
-      "type": "label",
-      "at": [
-        3.97,
-        6.44,
-        0.6
-      ],
-      "text": "{turbineWork:3}",
-      "tone": "accent",
-      "side": "center"
-    },
-    "moisture": {
-      "type": "label",
-      "at": [
-        0.27,
-        5.94,
-        0.6
-      ],
-      "text": "{wet:3}% liquid",
-      "tone": "cold",
-      "side": "center"
-    },
-    "eta": {
-      "type": "label",
-      "at": [
-        -2.08,
-        10.38,
-        0.6
-      ],
-      "text": "{eff:3}% efficient",
-      "tone": "ink",
-      "side": "center"
-    },
-    "water": {
-      "type": "sphere",
-      "at": [
-        "-2.2+4.4*min(max(phase-1,0),1)-4.4*max(phase-3,0)",
-        "5+4*min(phase,1)-4*min(max(phase-2,0),1)",
-        1
-      ],
-      "r": 0.165,
-      "tone": "accent"
-    },
-    "axes": {
-      "type": "line",
-      "points": [
-        [
-          -3.75,
-          3.3,
-          0.1
-        ],
-        [
-          -3.75,
-          -0.24,
-          0.1
-        ],
-        [
-          3.86,
-          -0.24,
-          0.1
-        ]
-      ],
-      "tone": "ink",
-      "width": 1
-    },
-    "temperature": {
-      "type": "label",
-      "at": [
-        -2.34,
-        3.34,
-        0.6
-      ],
-      "text": "Temperature (K)",
-      "tone": "ink",
-      "side": "center"
-    },
-    "entropyAxis": {
-      "type": "label",
-      "at": [
-        1.72,
-        -1.07,
-        0.6
-      ],
-      "text": "Entropy (kJ/kg/K)",
-      "tone": "ink",
-      "side": "center"
-    },
-    "tick350": {
-      "type": "label",
-      "at": [
-        -4.24,
-        0.335,
-        0.6
-      ],
-      "text": "350",
-      "tone": "ink",
-      "side": "center"
-    },
-    "tick550": {
-      "type": "label",
-      "at": [
-        -4.24,
-        1.675,
-        0.6
-      ],
-      "text": "550",
-      "tone": "ink",
-      "side": "center"
-    },
-    "tick1": {
-      "type": "label",
-      "at": [
-        -2.91,
-        -0.49,
-        0.6
-      ],
-      "text": "1",
-      "tone": "ink",
-      "side": "center"
-    },
-    "tick4": {
-      "type": "label",
-      "at": [
-        -0.3900000000000001,
-        -0.49,
-        0.6
-      ],
-      "text": "4",
-      "tone": "ink",
-      "side": "center"
-    },
-    "tick7": {
-      "type": "label",
-      "at": [
-        2.13,
-        -0.49,
-        0.6
-      ],
-      "text": "7",
-      "tone": "ink",
-      "side": "center"
-    },
-    "dome": {
-      "type": "line",
-      "points": [
-        [
-          -3.4198,
-          0.0,
-          0.1
-        ],
-        [
-          -3.3056,
-          0.0664,
-          0.1
-        ],
-        [
-          -3.195,
-          0.1329,
-          0.1
-        ],
-        [
-          -3.0878,
-          0.1993,
-          0.1
-        ],
-        [
-          -2.9837,
-          0.2658,
-          0.1
-        ],
-        [
-          -2.8824,
-          0.3322,
-          0.1
-        ],
-        [
-          -2.7838,
-          0.3987,
-          0.1
-        ],
-        [
-          -2.6877,
-          0.4651,
-          0.1
-        ],
-        [
-          -2.5938,
-          0.5315,
-          0.1
-        ],
-        [
-          -2.5021,
-          0.598,
-          0.1
-        ],
-        [
-          -2.4124,
-          0.6644,
-          0.1
-        ],
-        [
-          -2.3245,
-          0.7309,
-          0.1
-        ],
-        [
-          -2.2383,
-          0.7973,
-          0.1
-        ],
-        [
-          -2.1537,
-          0.8638,
-          0.1
-        ],
-        [
-          -2.0705,
-          0.9302,
-          0.1
-        ],
-        [
-          -1.9887,
-          0.9966,
-          0.1
-        ],
-        [
-          -1.908,
-          1.0631,
-          0.1
-        ],
-        [
-          -1.8284,
-          1.1295,
-          0.1
-        ],
-        [
-          -1.7498,
-          1.196,
-          0.1
-        ],
-        [
-          -1.6719,
-          1.2624,
-          0.1
-        ],
-        [
-          -1.5947,
-          1.3289,
-          0.1
-        ],
-        [
-          -1.5181,
-          1.3953,
-          0.1
-        ],
-        [
-          -1.4418,
-          1.4617,
-          0.1
-        ],
-        [
-          -1.3657,
-          1.5282,
-          0.1
-        ],
-        [
-          -1.2896,
-          1.5946,
-          0.1
-        ],
-        [
-          -1.2132,
-          1.6611,
-          0.1
-        ],
-        [
-          -1.1364,
-          1.7275,
-          0.1
-        ],
-        [
-          -1.0588,
-          1.794,
-          0.1
-        ],
-        [
-          -0.9798,
-          1.8604,
-          0.1
-        ],
-        [
-          -0.8991,
-          1.9268,
-          0.1
-        ],
-        [
-          -0.8157,
-          1.9933,
-          0.1
-        ],
-        [
-          -0.7285,
-          2.0597,
-          0.1
-        ],
-        [
-          -0.6353,
-          2.1262,
-          0.1
-        ],
-        [
-          -0.5314,
-          2.1926,
-          0.1
-        ],
-        [
-          -0.4042,
-          2.2591,
-          0.1
-        ],
-        [
-          -0.0586,
-          2.3255,
-          0.1
-        ],
-        [
-          -0.0301,
-          2.3255,
-          0.1
-        ],
-        [
-          0.4255,
-          2.2591,
-          0.1
-        ],
-        [
-          0.5773,
-          2.1926,
-          0.1
-        ],
-        [
-          0.6905,
-          2.1262,
-          0.1
-        ],
-        [
-          0.7849,
-          2.0597,
-          0.1
-        ],
-        [
-          0.8676,
-          1.9933,
-          0.1
-        ],
-        [
-          0.9427,
-          1.9268,
-          0.1
-        ],
-        [
-          1.0124,
-          1.8604,
-          0.1
-        ],
-        [
-          1.0783,
-          1.794,
-          0.1
-        ],
-        [
-          1.1414,
-          1.7275,
-          0.1
-        ],
-        [
-          1.2026,
-          1.6611,
-          0.1
-        ],
-        [
-          1.2625,
-          1.5946,
-          0.1
-        ],
-        [
-          1.3215,
-          1.5282,
-          0.1
-        ],
-        [
-          1.3801,
-          1.4617,
-          0.1
-        ],
-        [
-          1.4387,
-          1.3953,
-          0.1
-        ],
-        [
-          1.4977,
-          1.3289,
-          0.1
-        ],
-        [
-          1.5573,
-          1.2624,
-          0.1
-        ],
-        [
-          1.6181,
-          1.196,
-          0.1
-        ],
-        [
-          1.6802,
-          1.1295,
-          0.1
-        ],
-        [
-          1.7442,
-          1.0631,
-          0.1
-        ],
-        [
-          1.8102,
-          0.9966,
-          0.1
-        ],
-        [
-          1.8787,
-          0.9302,
-          0.1
-        ],
-        [
-          1.9501,
-          0.8638,
-          0.1
-        ],
-        [
-          2.0248,
-          0.7973,
-          0.1
-        ],
-        [
-          2.1032,
-          0.7309,
-          0.1
-        ],
-        [
-          2.1859,
-          0.6644,
-          0.1
-        ],
-        [
-          2.2735,
-          0.598,
-          0.1
-        ],
-        [
-          2.3664,
-          0.5315,
-          0.1
-        ],
-        [
-          2.4655,
-          0.4651,
-          0.1
-        ],
-        [
-          2.5714,
-          0.3987,
-          0.1
-        ],
-        [
-          2.6851,
-          0.3322,
-          0.1
-        ],
-        [
-          2.8073,
-          0.2658,
-          0.1
-        ],
-        [
-          2.9392,
-          0.1993,
-          0.1
-        ],
-        [
-          3.0819,
-          0.1329,
-          0.1
-        ],
-        [
-          3.2366,
-          0.0664,
-          0.1
-        ],
-        [
-          3.4047,
-          0.0,
-          0.1
-        ]
-      ],
-      "tone": "muted",
-      "width": 2
-    },
-    "heating": {
-      "type": "line",
-      "curve": {
-        "over": {
-          "u": [
-            0,
-            1,
-            60
-          ]
-        },
-        "at": [
-          "sx(u)",
-          "ty(u)",
-          0.2
-        ]
-      },
-      "tone": "hot",
-      "width": 3
-    },
-    "expansion": {
-      "type": "line",
-      "points": [
-        [
-          "rightX",
-          "topY",
-          0.1
-        ],
-        [
-          "rightX",
-          "baseY",
-          0.1
-        ]
-      ],
-      "tone": "ink",
-      "width": 3
-    },
-    "cooling": {
-      "type": "line",
-      "points": [
-        [
-          "rightX",
-          "baseY",
-          0.1
-        ],
-        [
-          "leftX",
-          "baseY",
-          0.1
-        ],
-        [
-          "leftX",
-          "baseY+lift",
-          0.1
-        ]
-      ],
-      "tone": "cold",
-      "width": 3
-    },
-    "state": {
-      "type": "sphere",
-      "at": [
-        "progress<1 ? leftX : progress<2 ? sx(progress-1) : progress<3 ? rightX : rightX+(leftX-rightX)*(progress-3)",
-        "progress<1 ? baseY+lift*progress : progress<2 ? ty(progress-1) : progress<3 ? topY+(baseY-topY)*(progress-2) : baseY",
-        0.8
-      ],
-      "r": 0.15,
-      "tone": "accent"
+    "drop": {
+      "type": "tracer",
+      "loop": "plant",
+      "s": "t",
+      "about": "One bit of water. The chart follows it."
     }
   },
-  "checks": [
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 5,
-        "steam": 573.15
+  "plots": {
+    "ts": {
+      "title": "The same water on a chart",
+      "over": {
+        "u": [
+          0,
+          4
+        ]
+      },
+      "now": "passed(t)",
+      "high": 230,
+      "xLabel": "Entropy",
+      "xUnit": "kJ/kg/K",
+      "yUnit": "K",
+      "y": [
+        {
+          "expr": "water_T_ps(P(u), S(u))",
+          "x": "S(u)",
+          "label": "Water",
+          "unit": "K",
+          "tone": "accent",
+          "inside": true
+        },
+        {
+          "expr": "water_dome_T(u/4)",
+          "x": "water_dome_s(u/4)",
+          "label": "Boiling dome",
+          "unit": "K",
+          "tone": "muted",
+          "mark": false
+        }
+      ],
+      "points": {
+        "p1": {
+          "x": "s1",
+          "y": "water_Tsat(low)",
+          "label": "1, 2",
+          "side": "left"
+        },
+        "p3": {
+          "x": "s3",
+          "y": "hot",
+          "label": "3",
+          "side": "right"
+        },
+        "p4": {
+          "x": "s3",
+          "y": "water_Tsat(low)",
+          "label": "4",
+          "side": "right"
+        }
       }
-    },
+    }
+  },
+  "readouts": [
     {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 5,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 5,
-        "steam": 723.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 10,
-        "steam": 573.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 10,
-        "steam": 723.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 20,
-        "steam": 573.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 20,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "First law",
-      "expr": "heatIn-heatOut",
-      "equals": "turbineWork-pumpWork",
-      "with": {
-        "pressure": 20,
-        "steam": 723.15
-      }
-    },
-    {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
-      "expr": "liquid",
-      "equals": 191.812,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
-      "expr": "feed",
-      "equals": 194.83,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
-      "expr": "inlet",
-      "equals": 3116.062,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
-      "expr": "exitH",
-      "equals": 2136.08,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
       "expr": "eff",
-      "equals": 33.4436,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
+      "label": "Efficiency",
+      "unit": "%"
     },
     {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
-      "expr": "wet",
-      "equals": 18.72045,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
-    },
-    {
-      "about": "IF97 reference at 3 MPa, 350 C and 10 kPa",
-      "expr": "pumpWork",
-      "equals": 3.02,
-      "tol": 0.003,
-      "with": {
-        "pressure": 10,
-        "steam": 623.15
-      }
+      "expr": "100*(1 - x4)",
+      "label": "Liquid after the turbine",
+      "unit": "%"
     }
   ],
   "story": [
     {
-      "id": "liftWater",
-      "title": "The pump takes in liquid",
-      "say": "Follow the dot up through the pump. Liquid takes up little space, so raising its pressure costs just {pumpWork}. The turbine gives back {turbineWork}. The temperature rise is too small to see on the graph.",
+      "id": "pump",
+      "title": "The pump asks for almost nothing",
       "at": 0,
       "until": 1,
-      "show": [
-        "pumpWork",
-        "turbineWork"
+      "focus": [
+        "pump",
+        "back",
+        "feed",
+        "drop"
       ],
-      "set": {
-        "pressure": 10,
-        "steam": 623.15
-      }
+      "show": [
+        "ts"
+      ],
+      "say": "The [pump](pump) lifts the water from {low:3} to {high:4}. Liquid hardly shrinks, so {wp:3} is enough. On the chart you cannot even see this step."
     },
     {
       "id": "boil",
-      "title": "Water boils along the flat line",
-      "say": "The boiler warms the water at {boilerP}. Under the dome, heat turns liquid into steam at a steady temperature. Beyond the dome the steam gets hotter.",
+      "title": "The boiler turns water into steam",
       "at": 1,
       "until": 2,
-      "show": [
-        "steam"
+      "focus": [
+        "boiler",
+        "feed",
+        "live",
+        "drop"
       ],
-      "set": {
-        "pressure": 10,
-        "steam": 623.15
-      }
+      "show": [
+        "ts"
+      ],
+      "say": "Heat goes in at constant pressure. Under the dome the water boils: heat goes in, but the temperature stands still. To the right of the dome the [steam](live) is dry and gets hotter."
     },
     {
-      "id": "expand",
-      "title": "The turbine turns as steam expands",
-      "say": "The ideal turbine takes work from the steam without changing its entropy. Follow the vertical line down into the dome. Drops now make up {wet:3}% of the mass.",
+      "id": "turn",
+      "title": "The turbine gives back far more",
       "at": 2,
       "until": 3,
-      "show": [
-        "wet",
-        "turbineWork"
+      "focus": [
+        "turbine",
+        "live",
+        "wetSteam",
+        "drop"
       ],
-      "set": {
-        "pressure": 10,
-        "steam": 623.15
-      }
+      "show": [
+        "ts"
+      ],
+      "say": "The steam expands and pushes the [blades](turbine) round. It gives {wt:3}, about {wt/wp:2} times what the pump took. Some of it is liquid now: {100*(1 - x4):3}% of the mass."
     },
     {
-      "id": "returnWater",
-      "title": "Cooling closes the loop",
-      "say": "The condenser gives {heatOut} to the surroundings. The dot moves left as steam turns back to liquid. Without cooling, the pump would receive a bulky mixture of steam and water.",
+      "id": "cool",
+      "title": "Most of the heat must leave",
       "at": 3,
       "until": 4,
-      "show": [
-        "heatOut"
+      "focus": [
+        "condenser",
+        "wetSteam",
+        "back",
+        "drop"
       ],
-      "set": {
-        "pressure": 10,
-        "steam": 623.15
-      }
+      "show": [
+        "ts"
+      ],
+      "say": "The [condenser](condenser) takes {qout:4} away. Without it the pump would have to squeeze steam, and that costs about as much work as the turbine gives."
     },
     {
-      "id": "lower",
-      "title": "A colder condenser leaves more drops",
-      "say": "Lower pressure lets the steam expand further. The turbine delivers more work, but more water condenses on the way out. Try heating the steam more to dry the exhaust.",
+      "id": "colder",
+      "title": "A colder condenser helps",
       "at": 2,
-      "until": 3,
-      "show": [
-        "pressure",
-        "steam",
-        "eff",
-        "wet"
-      ],
-      "set": {
-        "pressure": 5,
-        "steam": 623.15
-      },
+      "until": 4,
       "ask": {
-        "question": "Lower the condenser pressure. What happens to efficiency?",
+        "question": "The condenser now works at 100 kPa. We lower that to 10 kPa. What happens to the work of the turbine?",
         "set": {
-          "pressure": 20,
-          "steam": 623.15
+          "low": 100
         },
         "options": [
           {
-            "text": "It rises",
+            "text": "It gets larger",
             "right": true,
-            "reply": "The steam expands further. More of the heat becomes useful work."
+            "reply": "The steam can expand further before it leaves, so it gives more work. The loop on the chart gets taller at the bottom."
           },
           {
-            "text": "It falls",
-            "reply": "A colder condenser still rejects heat. The longer expansion lets the turbine take more work first."
+            "text": "It gets smaller",
+            "reply": "Lower pressure sounds like less push. But what counts is the fall from the high to the low pressure, and that fall gets larger."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The steam goes in the same as before. But it leaves at a lower pressure, so it gives away more on the way."
           }
         ]
+      },
+      "set": {
+        "low": 10
+      },
+      "show": [
+        "ts",
+        "low",
+        "eff"
+      ],
+      "say": "The loop on the chart grows downwards. The efficiency is {eff:3} now."
+    }
+  ],
+  "checks": [
+    {
+      "about": "First law: heat in minus heat out is the net work",
+      "expr": "qin - qout",
+      "equals": "wt - wp"
+    },
+    {
+      "about": "The ideal pump work is close to volume times pressure rise",
+      "expr": "wp",
+      "equals": "water_v_px(low, 0)*(high - low)",
+      "tol": 0.01
+    },
+    {
+      "about": "No engine beats Carnot between the same temperatures",
+      "expr": "eff/100 < 1 - water_Tsat(low)/hot"
+    },
+    {
+      "about": "Cengel, example 10-1: 3 MPa, 350 degrees, 75 kPa gives 26.0%",
+      "expr": "eff",
+      "equals": "26.0",
+      "tol": 0.005,
+      "with": {
+        "low": 75,
+        "high": 3000,
+        "hot": 623.15
       }
     }
-  ],
-  "readouts": [
-    "eff",
-    "pumpWork",
-    "turbineWork",
-    "wet",
-    "boilerP",
-    "heatOut"
-  ],
-  "fns": {
-    "sx": {
-      "args": [
-        "u"
-      ],
-      "expr": "leftX+(-1.528-leftX)*min(3*u,1)+2.974*min(max(3*u-1,0),1)+(rightX-1.446)*max(3*u-2,0)"
-    },
-    "ty": {
-      "args": [
-        "u"
-      ],
-      "expr": "baseY+lift+(1.387-baseY-lift)*(exp(.46*min(3*u,1))-1)/(exp(.46)-1)+(topY-1.387)*(exp(.44*max(3*u-2,0))-1)/(exp(.44)-1)"
-    }
-  }
+  ]
 }

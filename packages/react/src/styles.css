@@ -219,6 +219,8 @@
   [data-slot="stem-plot"] [data-dash] { stroke-dasharray: 5 5; }
   [data-slot="stem-plot"] [data-fill] { fill: var(--tone); opacity: 0.12; }
   [data-slot="stem-plot"] [data-point] { fill: var(--tone); }
+  [data-slot="stem-plot-point"] circle { fill: var(--stem-text); stroke: var(--stem-page); stroke-width: 1.5; }
+  [data-slot="stem-plot-point"] text { fill: var(--stem-text); font-size: 13px; font-weight: 600; }
   [data-slot="stem-plot"] [data-now] line { stroke: var(--stem-text); stroke-width: 1; opacity: 0.45; }
   [data-slot="stem-plot"] [data-now] circle { fill: var(--tone); stroke: var(--stem-page); stroke-width: 2; }
   [data-slot="stem-plot-x"] { display: block; text-align: right; color: var(--stem-soft); font-size: 0.8125rem; margin-top: -0.125rem; }

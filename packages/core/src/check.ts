@@ -60,6 +60,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   yield* frameSteps(b);
   const laws = full ? yield* physics(b, issues) : [];
   yield* composition(b, issues);
+  drawing(b.doc, issues);
   const seen = new Set<string>();
   const once = issues.filter((i) => !seen.has(i.path + i.message) && seen.add(i.path + i.message));
   return { ok: !once.some((i) => i.level === "error"), issues: once, laws };
@@ -308,8 +309,26 @@ function touches(f: Solved): number | null {
   return null;
 }
 
+// ------------------------------------------------------------------ drawing
+
+/** Signs that something was drawn by hand that the format can draw. */
+function drawing(doc: StemDoc, out: Issue[]) {
+  const nodes = Object.entries(doc.nodes);
+  if (!nodes.length) out.push({ level: "warning", path: "nodes", message: "The scene is empty, so only the physics was checked", hint: "Add nodes. `stemblocks format` lists the types" });
+  const numbers = nodes.filter(([, n]) => n.type === "label" && typeof n.text === "string" && /^[-−]?\d+([.,]\d+)?$/.test(n.text.trim()));
+  // A scale stands in one line. Values that are spread over a machine are something else
+  const rows = new Map<string, number>();
+  for (const [, n] of numbers) if (Array.isArray(n.at)) for (const i of [0, 1]) rows.set(`${i} ${n.at[i]}`, (rows.get(`${i} ${n.at[i]}`) ?? 0) + 1);
+  if (Math.max(0, ...rows.values()) > 3) out.push({ level: "warning", path: `nodes.${numbers[0][0]}`, message: `${numbers.length} labels are plain numbers, like the scale of a chart drawn by hand`, hint: "Put the chart in `plots`. It has axes, a marker that moves, `points` with names, an own `x` for each curve, and `inside` to fill a loop" });
+  for (const [id, n] of nodes) {
+    const typed = Array.isArray(n.points) ? n.points.filter((p) => Array.isArray(p) && p.every((v) => typeof v === "number")).length : 0;
+    if (typed > 24) out.push({ level: "warning", path: `nodes.${id}.points`, message: `Has ${typed} points typed by hand, which no setting can change`, hint: "Write a `curve` with a formula, or a property function such as water_dome_T(u)" });
+  }
+}
+
 // ------------------------------------------------------------------ composition
 
+const MANY = 14;
 /** Is the scene in the picture, large enough, and can the words be read? */
 function* composition(b: Block, out: Issue[]) {
   const { doc } = b;
@@ -322,13 +341,16 @@ function* composition(b: Block, out: Issue[]) {
   if (view.mode && !modes.includes(view.mode)) out.push({ level: "error", path: "view.modes", message: `The opening view "${view.mode}" is not among the views on offer` });
   const T = sim.duration;
   const said = new Set<string>();
-  for (const mode of modes) {
-    const { width } = framesOf(b)[mode];
-    const pose = poseOf(view, mode, framesOf(b)[mode]);
-    for (const t of T ? [0, T * 0.21, T * 0.55] : [0]) {
+  // The opening view also as a phone shows it, where the same words need twice the room
+  for (const [mode, small] of [...modes.map((m) => [m, false] as const), [view.mode ?? modes[0], true] as const]) {
+    const frame = framesOf(b, false, {}, small)[mode];
+    const { width } = frame;
+    const where = small ? `${mode} view on a phone` : `${mode} view`;
+    const pose = poseOf(view, mode, frame);
+    for (const t of !T ? [0] : small ? [T * 0.21] : [0, T * 0.21, T * 0.55]) {
       yield;
       sim.at(t);
-      const items = run.items({ theme: light, coarse: true, width, flat: +(mode === "2d") });
+      const items = run.items({ theme: light, coarse: true, width, small, flat: +(mode === "2d") });
       const cam = cameraOf(pose, aspect);
       const box = boxOf(items, cam);
       if (Number.isFinite(box[0]) && !said.has("size")) {
@@ -343,19 +365,24 @@ function* composition(b: Block, out: Issue[]) {
           out.push({ level: "warning", path: "view", message: `The scene fills only ${pct(x1 - x0)} by ${pct(y1 - y0)} of the picture`, hint: `Try width ${+(width * Math.max(x1 - x0, y1 - y0) * 1.2).toPrecision(3)}` });
         }
       }
-      const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e) }));
+      const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, small) }));
+      // Seven things are about what a reader keeps apart at a glance; a diagram with short names bears some more
+      if (labels.length > MANY && !said.has("many")) {
+        said.add("many");
+        out.push({ level: "warning", path: "nodes", message: `${labels.length} labels stand in the picture at the same time in the ${mode} view`, hint: "Keep what this moment is about. Move numbers to `readouts` or the text, or show a label only when it matters: \"show\": \"t > 1\"" });
+      }
       labels.forEach((l, i) => {
         const [x0, y0, x1, y1] = l.box;
         if ((x0 < -0.01 || x1 > 1.01 || y0 < 0 || y1 > 1) && !said.has(l.id)) {
           said.add(l.id);
-          out.push({ level: "warning", path: `nodes.${l.id}`, message: `Its words "${l.s}" leave the picture in the ${mode} view`, hint: "Set side, or widen the view" });
+          out.push({ level: "warning", path: `nodes.${l.id}`, message: `Its words "${l.s}" leave the picture in the ${where}`, hint: "Set side, or widen the view" });
         }
         for (const o of labels.slice(i + 1)) {
           const over = Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]) > 0.008 && Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]) > 0.008;
           const key = `${l.id}/${o.id}`;
           if (!over || said.has(key)) continue;
           said.add(key);
-          out.push({ level: "warning", path: `nodes.${o.id}`, message: `Its words "${o.s}" cover "${l.s}" of ${l.id} in the ${mode} view at t = ${+t.toPrecision(3)}`, hint: "Set side on one of them, or move it" });
+          out.push({ level: "warning", path: `nodes.${o.id}`, message: `Its words "${o.s}" cover "${l.s}" of ${l.id} in the ${where} at t = ${+t.toPrecision(3)}`, hint: "Set side on one of them, or move it" });
         }
       });
     }

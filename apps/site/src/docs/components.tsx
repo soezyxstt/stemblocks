@@ -9,6 +9,7 @@ const LiveBlock = lazy(() => import("../ui/live.tsx").then((m) => ({ default: m.
 export const StemLink = lazy(() => import("@stemblocks/react").then((m) => ({ default: m.StemLink })));
 export const StemValue = lazy(() => import("@stemblocks/react").then((m) => ({ default: m.StemValue })));
 export const Functions = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Functions })));
+export const Fluids = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Fluids })));
 export const Binders = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Binders })));
 
 /** The block of the tutorial after so many steps. */

@@ -14,7 +14,7 @@ import type { Mode } from "./types.ts";
 export type Aim = {
   /** A cited moment, as in "stem:id?t=2.4&k=300" */ at?: string;
   /** What this story beat shows at its end */ beat?: string;
-  t?: number; set?: Record<string, number>; view?: Mode; explode?: number; dark?: boolean;
+  t?: number; set?: Record<string, number>; view?: Mode; explode?: number; dark?: boolean; /** As on a phone, with the words as large as there */ phone?: boolean;
 };
 export type Shot = Aim & { /** Every beat on one sheet */ beats?: boolean; /** Several moments on one sheet */ times?: readonly number[]; marks?: boolean; plain?: boolean; width?: number; /** The most pixels of one picture */ limit?: number };
 export type Picture = { width: number; height: number; data: Uint8Array };
@@ -41,6 +41,7 @@ function own(s: Stem, o: Aim): void {
 }
 /** Brings the block to the moment that is asked for. The block must be calm, so nothing glides. */
 export function aim(s: Stem, o: Aim): void {
+  if (o.phone) s.fit(360);
   const { doc } = s.block;
   if (o.at) {
     const c = parseCite(o.at);
@@ -89,7 +90,8 @@ export function draw(s: Stem, o: Shot): Drawn {
       if (b.ask) {
         toBeat(s, b.id, true);
         own(s, o);
-        add(`${i + 1}. ${pick(b.title, s.locale)}, the question`, `${b.id}, question`);
+        // The title would give the answer away, so the page keeps it back too
+        add(`${i + 1}. The question`, `${b.id}, question`);
       }
       toBeat(s, b.id);
       own(s, o);

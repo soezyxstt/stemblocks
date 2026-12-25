@@ -4,6 +4,7 @@
  * or a stranger can run under a strict content security policy.
  */
 import type { Solved } from "./field.ts";
+import { FLUIDS } from "./fluids.ts";
 import type { Keep } from "./hoist.ts";
 
 export type Ast =
@@ -70,7 +71,7 @@ export const rand = (i: number, k: number) => {
   return v - Math.floor(v);
 };
 
-type Builtin = { n: readonly [number, number]; f: (...a: number[]) => number; doc: string };
+type Builtin = { n: readonly [number, number]; f: (...a: number[]) => number; doc: string; /** Units it takes, and the one it gives. Only for properties of fluids */ units?: readonly [readonly string[], string] };
 /** Without a prototype, so that names like "constructor" are not found by accident. */
 const table = <T>(o: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), o);
 export const BUILTINS = table<Builtin>({
@@ -103,6 +104,8 @@ export const BUILTINS = table<Builtin>({
   smooth: { n: [3, 3], f: step, doc: "smooth(a, b, x): eases from 0 at a to 1 at b" },
   wrap: { n: [2, 2], f: (x, m) => x - m * Math.floor(x / m), doc: "wrap(x, m): x modulo m, never negative" },
   rand: { n: [1, 2], f: (i, k = 0) => rand(i, k), doc: "rand(i, k): repeatable noise from 0 to 1" },
+  passed: { n: [1, 1], f: (s) => Math.floor(s) + clamp((s - Math.floor(s) - 0.2) / 0.6, 0, 1), doc: "passed(s): how far the process is while a tracer goes round a plant. It rests at a whole number while the tracer is in a pipe" },
+  ...FLUIDS,
 });
 /** Bind a variable: name(variable, from, to, expression) */
 export const BINDERS = table<string>({

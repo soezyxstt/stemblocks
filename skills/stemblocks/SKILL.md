@@ -12,19 +12,19 @@ A block is one JSON document with a model and a scene. The library solves, draws
 Answer these in one line each.
 
 1. What does the student get wrong today? The title states what they will understand: "The deepest sag is not under the load", not "Beam deflection".
-2. Which real object shows it? Build the machine, not a diagram of it.
+2. Which picture shows the law best? For a machine that moves, build the machine. For a plant or a circuit, a clean flat scheme comes first and the solid view second. For a relation between two quantities, a chart in `plots` belongs beside the scene. Never draw axes or a chart out of lines and labels.
 3. Which quantity must be visible, and where does it sit on the object?
 4. Which law would fail if the model were wrong? That becomes a check.
 
 ## Work in this order
 
-1. `pnpm stem format` lists the sections and node types. `format <section>`, `format <node type>`, `format nodes` and `format formulas` give the details. Do not guess a field.
+1. `pnpm stem format` lists the sections and node types. Read this list before you plan the scene: a part that exists is better than one made of boxes and cylinders. `format <section>`, `format <node type>`, `format nodes`, `format formulas` and `format fluids` give the details. Do not guess a field.
 2. Write `params`, `states`, `vars` and `checks` first. Run `pnpm stem check file.json` until the physics holds.
 3. Add `nodes`. Look at them: `pnpm stem render file.json -o out.png --t 1.2`. It draws what a reader sees, and lists words that overlap or leave the picture. `--marks` puts numbers on the parts, so you can tell which node is which. `--times 0,0.5,2` draws several moments on one sheet. Look at every view in `view.modes`, and at the first, a middle and the last moment.
 4. Add `story`, `plots`, `readouts` and `equations`. Render the whole story with `--beats`, or one beat with `--beat <id>`.
 5. Run `check` again. Fix every error, and every warning that a reader would see.
 
-A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`) fields (`tunnelling`) and circuits (`rc-circuit`).
+A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`) fields (`tunnelling`), circuits (`rc-circuit`) and plants (`rankine-cycle`, `refrigerator`).
 
 ## The model
 
@@ -48,10 +48,46 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
 - `cut` opens a part, `explode` says how far it moves when the reader takes the model apart, `drag` lets a hand change a parameter.
 - Build circuits from `wire`, `resistor`, `capacitor`, `inductor`, `source`, `switch`, `lamp` and `ground`. They are solid parts in 3D and IEC symbols in 2D. `flow` moves charge by the distance `moved`: give it the integral of the current, and it reverses by itself. End its path at the plates of a capacitor.
+- Build plants from machines and pipes, see below.
+- A place (`at`, `from`, `to`, a point of a line) can be another node or its port: `"pump.out"`, `"beam.from"`. It then follows that node, and you calculate no coordinates.
 - `"only": "2d"` or `"only": "3d"` keeps a node to one of the two looks, such as a board that a drawing does not need.
 - An outline carried along a path is a `sweep`: beams that bend, ducts, rails.
 - A label that names a part belongs beside it, with a thin `line` to it. Words that cover each other are reported.
 - Say in `about` what a part is and what it does here. Readers see it when they click the part, and assistants read it.
+
+## The picture
+
+A block can pass every check and still teach nothing. Judge the picture as strictly as the numbers.
+
+- Hide the text in your mind. Can a beginner still name the parts, see which way things go, and find what this beat is about? If not, change the picture and not the text.
+- Keep one layout for the whole story. Each beat has one highlighted process and one main quantity.
+- Names and values stand at the thing they belong to. Everything second goes to `readouts` or the text. More than about eight labels at once is too many.
+- A colour keeps its meaning for the whole block: hot, cold, force. `accent` marks the one thing to follow.
+- Show the same moment in the scene and in the chart, so that the eye can go from one to the other.
+- Render the story for a phone as well: `--beats --phone`. Many students read there.
+
+### Plants and cycles
+
+Steam engines, refrigerators, heat pumps, gas turbines and cooling circuits are loops of machines.
+
+```json
+{
+  "plant": { "type": "group", "layout": "loop", "size": [8.4, 5.2] },
+  "pump": { "type": "pump", "in": "plant", "label": "Pump", "energy": "wp" },
+  "boiler": { "type": "boiler", "in": "plant", "label": "Boiler", "energy": "qin" },
+  "feed": { "type": "pipe", "in": "plant", "from": "pump.out", "to": "boiler.in", "label": "2" },
+  "drop": { "type": "tracer", "loop": "plant", "s": "t" }
+}
+```
+
+- List the machines in the order in which the fluid meets them. The loop starts at the left and goes clockwise. Leave out `at` and `dir`.
+- One pipe between each two machines, port to port. `dry` is the share of vapour in it, as a formula. Its `label` is the number of the state.
+- `energy` draws the work or heat of a machine. All arrows share a scale, so give them the same unit.
+- The `tracer` passes machine number k, counted from 0, while `s` goes from k to k + 1. With `"time": { "duration": 4, "rate": 0.4, "unit": "1" }` and `"s": "t"`, each beat plays one machine: `"at": 2, "until": 3`.
+- The chart uses `"now": "passed(t)"`. Its marker rests while the drop is in a pipe, where nothing changes.
+- Take properties from functions: `water_h(P, T)`, `water_h_ps(P, s)`, `r134a_h_px(P, x)`. `pnpm stem format fluids` lists them. Do not type values from a table, except in a check that compares with one.
+- For the chart write functions of the place in the cycle, such as `P(u)` and `S(u)`, and give the curve its own `x`: `{ "expr": "water_T_ps(P(u), S(u))", "x": "S(u)", "inside": true }`. The dome is `{ "expr": "water_dome_T(u/4)", "x": "water_dome_s(u/4)", "mark": false }`. `points` names the states.
+- `blocks/json/rankine-cycle.json` is a whole example.
 
 ## The story
 
@@ -61,7 +97,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `set` moves parameters, `at` and `until` play a stretch of time, `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.
 - Set every parameter that the text relies on. The reader may have changed it.
-- Write for someone who reads English as a second language. Short sentences, common words, and the name of the thing instead of "it". DESIGN.md has the rules.
+- Write for someone who reads English as a second language. Short sentences, common words, and the name of the thing instead of "it". 
 
 ### Ask before you show
 

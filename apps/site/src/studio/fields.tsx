@@ -212,6 +212,8 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
   const wrong = (at: string) => issues.some((i) => i.level === "error" && within(i.path, at));
   const label = `Edit ${name}`;
   const axes = AXES[f.t] ?? (f.t === "list" && f.of?.t === "expr" && (f.max ?? 9) <= 3 ? ["1", "2", "3"].slice(0, Math.max(Array.isArray(value) ? value.length : 0, f.min ?? 0)) : null);
+  // A place can be another part: "pump.out"
+  if (f.place && typeof value === "string") return <Formula path={path} value={value} label={name} words bad={wrong(path)} />;
   if (axes) {
     const v = Array.isArray(value) ? value : [];
     // A point in the plane has two numbers, and a third one may follow

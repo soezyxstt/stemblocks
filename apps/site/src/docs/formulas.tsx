@@ -3,7 +3,7 @@ import { BINDERS, BUILTINS } from "../../../../packages/core/src/expr.ts";
 
 /** The functions of the formula language, from the table that the compiler reads. */
 export function Functions() {
-  const rows = Object.entries(BUILTINS).map(([name, b]) => {
+  const rows = Object.entries(BUILTINS).filter(([, b]) => !b.units).map(([name, b]) => {
     const own = b.doc.startsWith(`${name}(`);
     const args = ["x", "y", "z"].slice(0, b.n[0]).join(", ") + (b.n[1] > b.n[0] ? ", ..." : "");
     const at = b.doc.indexOf(":");
@@ -11,6 +11,8 @@ export function Functions() {
   });
   return <Rows head={["Function", "Result"]} rows={rows} />;
 }
+/** Properties of water and R134a. The two have the same functions, so one table names both. */
+export const Fluids = () => <Rows head={["Function", "Result"]} rows={Object.entries(BUILTINS).filter(([k, b]) => b.units && k.startsWith("water_")).map(([, b]) => [b.doc.slice(0, b.doc.indexOf(": ")), b.doc.slice(b.doc.indexOf(": ") + 2)])} />;
 /** Functions that run over a variable. */
 export const Binders = () => <Rows head={["Form", "Result"]} rows={Object.values(BINDERS).map((d) => [d.slice(0, d.indexOf(": ")), d.slice(d.indexOf(": ") + 2)])} />;
 

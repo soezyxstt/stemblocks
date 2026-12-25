@@ -1,5 +1,5 @@
 "use client";
-import { fmt, infoOf, markerOf, samplePlot, ticks, unitText, withUnit, type CPlot, type Param } from "@stemblocks/core";
+import { fmt, infoOf, markerOf, samplePlot, ticks, ticksAcross, unitText, withUnit, type CPlot, type Param } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
@@ -136,7 +136,6 @@ export function StemPlots({ only, ...props }: { only?: readonly string[] } & Com
   if (!plots.length) return null;
   return <div data-slot="stem-plots" {...props}>{plots.map((p) => <PlotView key={`${p.id}${version}`} plot={p} />)}</div>;
 }
-const H = 148;
 const PAD = { l: 44, r: 10, t: 8, b: 24 };
 function PlotView({ plot }: { plot: CPlot }) {
   const { stem } = useBlock();
@@ -162,15 +161,16 @@ function PlotView({ plot }: { plot: CPlot }) {
     stem.sim.at(stem.t);
     return c;
   }, [plot, stem, scratch, params, inputs.current]);
-  const height = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((curves.y[1] - curves.y[0]) / (curves.x[1] - curves.x[0])) + PAD.t + PAD.b) : H;
+  const height = plot.raw.equal ? Math.min(300, (w - PAD.l - PAD.r) * ((curves.y[1] - curves.y[0]) / (curves.x[1] - curves.x[0])) + PAD.t + PAD.b) : plot.high;
   const X = (v: number) => PAD.l + ((v - curves.x[0]) / (curves.x[1] - curves.x[0])) * (w - PAD.l - PAD.r);
   const Y = (v: number) => height - PAD.b - ((v - curves.y[0]) / (curves.y[1] - curves.y[0])) * (height - PAD.t - PAD.b);
-  const paths = useMemo(() => curves.ys.map((ys) => {
+  const paths = useMemo(() => curves.ys.map((ys, k) => {
+    const xs = curves.xss[k];
     let d = "";
     let open = false;
     for (let i = 0; i < ys.length; i++) {
-      const ok = Number.isFinite(ys[i]) && Number.isFinite(curves.xs[i]);
-      if (ok) d += `${open ? "L" : "M"}${X(curves.xs[i]).toFixed(1)} ${Y(ys[i]).toFixed(1)}`;
+      const ok = Number.isFinite(ys[i]) && Number.isFinite(xs[i]);
+      if (ok) d += `${open ? "L" : "M"}${X(xs[i]).toFixed(1)} ${Y(ys[i]).toFixed(1)}`;
       open = ok;
     }
     return d;
@@ -191,13 +191,13 @@ function PlotView({ plot }: { plot: CPlot }) {
     if (plot.kind === "local" ? key() !== inputs.current : false) again((n) => n + 1);
     const m = markerOf(plot, s.sim, scratch);
     s.sim.at(s.t);
-    put(mark.current, "visibility", m && Number.isFinite(m.x) ? "visible" : "hidden");
+    put(mark.current, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
     if (!m) return;
     const x = X(m.x);
     put(rule.current, "transform", `translate(${x.toFixed(1)} 0)`);
     m.y.forEach((v, i) => {
       const y = Y(v);
-      put(dots.current[i], "transform", `translate(${x.toFixed(1)} ${Number.isFinite(y) ? y.toFixed(1) : -99})`);
+      put(dots.current[i], "transform", `translate(${Number.isFinite(y) ? X(m.xs[i]).toFixed(1) : -99} ${Number.isFinite(y) ? y.toFixed(1) : -99})`);
     });
     put(past.current, "width", Math.max(0, x).toFixed(1));
     // Numbers that run are read ten times a second at most. At rest they are exact
@@ -205,7 +205,7 @@ function PlotView({ plot }: { plot: CPlot }) {
     if (s.snap.playing && now - read.current < 100) return;
     read.current = now;
     const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
-    m.y.forEach((v, i) => put(vals.current[i], "", withUnit(fmt(v, 3, s.locale, top), plot.y[i].unit)));
+    m.y.forEach((v, i) => plot.y[i].mark && put(vals.current[i], "", withUnit(fmt(v, 3, s.locale, top), plot.y[i].unit)));
   });
   // Another size or another curve moves the marker, also at rest
   useEffect(() => stem.touch(), [stem, paths]);
@@ -224,7 +224,7 @@ function PlotView({ plot }: { plot: CPlot }) {
       stem.seek(v);
     } else stem.set({ [own!]: range ? range(v) : v });
   };
-  const [xt, yt] = [ticks(curves.x[0], curves.x[1], w < 300 ? 3 : 5), ticks(curves.y[0], curves.y[1], 3)];
+  const [xt, yt] = [ticksAcross(curves.x[0], curves.x[1], w), ticks(curves.y[0], curves.y[1], 3)];
   const zero = curves.y[0] < 0 && curves.y[1] > 0;
   const num = (v: number, all: number[]) => {
     const step = Math.abs((all[1] ?? 1) - (all[0] ?? 0)) || 1;
@@ -252,14 +252,21 @@ function PlotView({ plot }: { plot: CPlot }) {
         {plot.y.map((s, i) => (
           <g key={i} data-tone={s.tone}>
             {s.fill && <path d={`${paths[i]}L${X(curves.xs.at(-1)!).toFixed(1)} ${Y(Math.max(0, curves.y[0])).toFixed(1)}L${X(curves.xs[0]).toFixed(1)} ${Y(Math.max(0, curves.y[0])).toFixed(1)}Z`} data-fill="" clipPath={plot.kind === "time" ? `url(#${clip})` : undefined} />}
+            {s.inside && <path d={paths[i]} data-fill="" />}
             {plot.kind === "time" && <path d={paths[i]} data-future="" />}
             <path d={paths[i]} data-curve="" data-dash={s.dash || undefined} clipPath={plot.kind === "time" ? `url(#${clip})` : undefined} />
             {plot.whole && !s.dash && curves.xs.length <= 60 && [...curves.xs].map((x, k) => <circle key={x} cx={X(x)} cy={Y(curves.ys[i][k])} r={2.2} data-point="" />)}
           </g>
         ))}
+        {curves.points.map((q) => Number.isFinite(q.x + q.y) && (
+          <g key={q.id} data-slot="stem-plot-point" transform={`translate(${X(q.x).toFixed(1)} ${Y(q.y).toFixed(1)})`}>
+            <circle r={3.4} />
+            <text x={q.side === "left" ? -8 : q.side === "right" ? 8 : 0} y={q.side === "top" ? -8 : q.side === "bottom" ? 17 : 4.5} textAnchor={q.side === "left" ? "end" : q.side === "right" ? "start" : "middle"}>{said(stem, q.label)}</text>
+          </g>
+        ))}
         <g ref={mark} data-now="">
-          <line ref={rule} y1={PAD.t} y2={height - PAD.b} />
-          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (dots.current[i] = el)} r={4} data-tone={s.tone} />)}
+          {!plot.y.some((s) => s.x) && <line ref={rule} y1={PAD.t} y2={height - PAD.b} />}
+          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (dots.current[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} />)}
         </g>
       </svg>
       {(xName || plot.xUnit) && <span data-slot="stem-plot-x">{xName}{plot.xUnit && plot.xUnit !== "1" ? ` (${unitText(plot.xUnit)})` : ""}</span>}
