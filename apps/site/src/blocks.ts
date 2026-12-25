@@ -126,7 +126,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "cstr-vs-pfr-decay": { say: "Let the pollutant decay five times slower and compare the two jars again.", patch: { params: { k: { value: 0.2 } } } },
   "galvanic-cell": { say: "Halve the resistance of the lamp and watch how fast the electrons run.", patch: { params: { R: { value: 5 } } } },
   "thin-lens-image": { say: "Move the object inside the focal point to 0.9 m and watch the rays and image flip.", patch: { params: { s: { value: 0.9 } } } },
-  "total-internal-reflection-fibre": { say: "Steepen the launch angle to 32 degrees and compare the beam with the dashed acceptance cone.", patch: { params: { theta0: { value: 32 } } } },
+  "total-internal-reflection-fibre": { say: "Bend the fibre to a radius of 5 mm and watch the light break out at the first turn.", patch: { params: { bend: { value: 5 } } } },
   "confined-artesian-theis": { say: "Make the sand less permeable and watch the cone get deep and narrow.", patch: { params: { T: { value: 9 } } } },
   "slope-stability-slices": { say: "Let the rain fill the soil up to 90 % and watch the grains slide", patch: { params: { m: { value: 0.9 } } } },
   "angle-of-repose": { say: "Take rounder grains and see both heaps go flat", patch: { params: { roll: { value: 0.1 } } } },
