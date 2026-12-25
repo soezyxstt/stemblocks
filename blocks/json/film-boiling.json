@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "film-boiling",
   "title": "How does a hot wall boil water?",
-  "about": "Water at its boiling point on polished steel, at one atmosphere. Superheat is how much hotter the wall is than the boiling point. Both axes rise tenfold at each step. Bubbles and vapour patches are schematic. The peak and the minimum come from Zuber's formulas and the rise from Rohsenow's. The fall between them is interpolated, and radiation is left out.",
+  "about": "Water at its boiling point on polished steel, at one atmosphere. Superheat is how much hotter the wall is than the boiling point. Both axes rise tenfold at each step. Bubbles and vapour patches are schematic. The peak and the minimum come from Zuber's formulas and the rise from natural convection and Rohsenow's formula for boiling, joined by the rule of Bergles and Rohsenow. The first bubbles are taken to form at 5 K. The fall between them is interpolated, and radiation is left out.",
   "topics": [
     "heat transfer",
     "boiling",
@@ -37,7 +37,7 @@
     },
     "critical": {
       "label": "critical",
-      "value": 19.90724,
+      "value": 20.00952,
       "unit": "K",
       "hidden": true
     },
@@ -67,11 +67,25 @@
     }
   },
   "fns": {
+    "boil": {
+      "args": [
+        "x"
+      ],
+      "expr": "0.140784*x^3",
+      "about": "Rohsenow for polished steel, in kW/m²"
+    },
+    "convect": {
+      "args": [
+        "x"
+      ],
+      "expr": "0.15*680*(9.81*7.501e-4/(2.913e-7*1.683e-7))^(1/3)*x^(4/3)/1000000",
+      "about": "Natural convection above a warm plate in kW/m²: Nu = 0.15 Ra^(1/3), with water at 100 °C"
+    },
     "flux": {
       "args": [
         "x"
       ],
-      "expr": "x<5 ? 0.140784*125*(x/5)^(4/3) : x<(critical/kelvin) ? 0.140784*x^3 : x<(start/kelvin) ? (peak/fluxUnit)*((low/fluxUnit)/(peak/fluxUnit))^(ln(x/(critical/kelvin))/ln((start/kelvin)/(critical/kelvin))) : (low/fluxUnit)*(x/(start/kelvin))^0.75"
+      "expr": "x<5 ? convect(x) : x<(critical/kelvin) ? sqrt(convect(x)^2+(boil(x)-boil(5))^2) : x<(start/kelvin) ? (peak/fluxUnit)*((low/fluxUnit)/(peak/fluxUnit))^(ln(x/(critical/kelvin))/ln((start/kelvin)/(critical/kelvin))) : (low/fluxUnit)*(x/(start/kelvin))^0.75"
     }
   },
   "time": {
@@ -121,22 +135,23 @@
         "i": 5
       },
       "let": {
-        "w": "1.7*cover"
+        "w": "1.7*cover",
+        "tall": "(0.26+0.2*cover)*max(1,heat/start)^0.25"
       },
       "at": [
         "0.8+1.7*i",
-        "4.73+0.13+0.1*cover",
+        "4.73+tall/2",
         0
       ],
       "size": [
         "w",
-        "0.26+0.2*cover",
+        "tall",
         0.1
       ],
       "tone": "muted",
       "round": 0.12,
       "show": "cover>0.03",
-      "about": "Vapour that covers the wall. Patches grow until they join."
+      "about": "Vapour that covers the wall. Patches grow until they join. Then the film gets a little thicker with more superheat."
     },
     "steam": {
       "type": "label",
@@ -157,7 +172,7 @@
         "j": 4
       },
       "let": {
-        "a": "(i%2 ? -1 : 1)*(t*tau/4+j*tau/4)",
+        "a": "(i%2 ? -1 : 1)*(t*tau/4*sqrt(heat/kelvin/4)+j*tau/4)",
         "s": "i%2 ? -1 : 1"
       },
       "at": [
@@ -172,7 +187,7 @@
       "r": 0.03,
       "tone": "velocity",
       "show": "heat<5",
-      "about": "Arrows trace rising and sinking water before bubbles form."
+      "about": "Arrows trace rising and sinking water before bubbles form. It moves faster over a hotter wall."
     },
     "bubbles": {
       "type": "sphere",
@@ -190,7 +205,7 @@
         "wet": "cover>0.03 && abs((0.27+i*0.49-0.8)-1.7*round((0.27+i*0.49-0.8)/1.7))<0.85*cover",
         "phase": "fract(t*(wet ? 0.5 : 1)+i*0.618)"
       },
-      "show": "heat>=5 && (wet ? i%4==0 : i%5<heat/4)",
+      "show": "heat>=5 && (wet ? i%4==0 : fract(0.3+i*0.618)<(heat-5*kelvin)/(critical-5*kelvin))",
       "about": "Steam bubbles. Their number and size are schematic."
     },
     "stage0": {
@@ -379,8 +394,29 @@
   ],
   "checks": [
     {
+      "about": "The curve does not jump at the peak",
+      "expr": "flux(critical/kelvin*0.99999)",
+      "equals": "flux(critical/kelvin*1.00001)",
+      "at": 0,
+      "tol": 0.001
+    },
+    {
+      "about": "The curve does not jump where the first bubbles form",
+      "expr": "flux(5.001)",
+      "equals": "flux(4.999)",
+      "at": 0,
+      "tol": 0.003
+    },
+    {
+      "about": "Natural convection carries most of the heat below the first bubbles: about 0.9 kW/m² for each kelvin at 5 K",
+      "expr": "flux(4.999)",
+      "equals": 4.63,
+      "at": 0,
+      "tol": 0.01
+    },
+    {
       "about": "Rohsenow at ten kelvin",
-      "expr": "flow",
+      "expr": "boil(10)",
       "equals": 140.784,
       "with": {
         "heat": 10
