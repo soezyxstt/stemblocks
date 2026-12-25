@@ -3,12 +3,12 @@
   "stem": 1,
   "id": "slider-crank",
   "title": "Why the piston turns around faster at the top",
-  "about": "A crank turns at a steady speed and drives a piston through a rod. The piston does not move evenly: the tilt of the rod makes it turn around faster at the top than at the bottom.",
+  "about": "A crank turns at a steady speed and drives a piston through a rod. The piston does not move evenly: the tilt of the rod makes it turn around faster at the top than at the bottom. The picture turns slowly, so that you can follow it. The numbers are those of the real speed.",
   "topics": ["kinematics", "machine dynamics", "slider-crank", "engines"],
 
   "params": {
     "g": { "value": 9.80665, "unit": "m/s^2", "hidden": true, "about": "constant/standard-acceleration-of-gravity.value (CODATA 2022). CODATA fundamental physical constants, NIST 2022" },
-    "rpm": { "value": 3000, "min": 600, "max": 6000, "step": 100, "label": "Crank speed", "unit": "rpm", "tex": "n" },
+    "rpm": { "value": 3000, "min": 600, "max": 6000, "step": 100, "label": "Crank speed", "about": "It changes the numbers. The picture always turns at the same slow speed, and its arrows are lengths compared with the crank pin.", "unit": "rpm", "tex": "n" },
     "r": { "value": 0.045, "min": 0.025, "max": 0.055, "step": 0.001, "label": "Crank radius", "tex": "r", "unit": "m" },
     "l": { "value": 0.15, "min": 0.12, "max": 0.22, "step": 0.002, "label": "Length of the rod", "tex": "l", "unit": "m" },
     "bore": { "value": 0.043, "hidden": true, "unit": "m" },
