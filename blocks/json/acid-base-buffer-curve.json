@@ -198,8 +198,8 @@
     }
   },
   "legend": [
-    { "value": "round(10*acid)", "label": "HA, catches OH⁻", "tone": "hot", "sign": "dot", "digits": 1 },
-    { "value": "round(10*base)", "label": "A⁻, catches H⁺", "tone": "muted", "sign": "dot", "digits": 1 }
+    { "value": "round(10*acid)", "label": "Weak acid HA", "tone": "hot", "sign": "dot", "digits": 1 },
+    { "value": "round(10*base)", "label": "Partner A⁻", "tone": "muted", "sign": "dot", "digits": 1 }
   ],
   "readouts": ["acid", "base"],
   "plots": {
