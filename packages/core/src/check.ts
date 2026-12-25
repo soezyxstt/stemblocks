@@ -135,7 +135,8 @@ function units(b: Block, out: Issue[]) {
       const k = infer(parse(src), sym, fn);
       if (!want || !k || k.lit) return;
       if (!sameDim(k.d, want.d)) say(path, `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`);
-      else if (k.f !== null && want.f !== null && Math.abs(k.f / want.f - 1) > 1e-6) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
+      // Turns become radians with tau, which is not told apart from the tau of a law
+      else if (k.f !== null && want.f !== null && ![1, Math.PI * 2, 0.5 / Math.PI].some((x) => Math.abs(k.f! / want.f! / x - 1) < 1e-6)) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
     } catch (e) {
       if (!(e instanceof UnitError)) throw e;
       say(path, e.message);

@@ -123,7 +123,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "vsepr-lone-pair-squeeze": { say: "Lower the lone-pair repulsion factor to 1 and watch the bonds relax back to the dashed 109.5-degree lines.", patch: { params: { q: { value: 1 } } } },
   "ac-reactive-power-slosh": { say: "Set resistance to 0 ohm and watch large current oscillate while net work drops to zero.", patch: { params: { R: { value: 0 } } } },
   "blackbody-radiation-wien-stefan": { say: "Raise the test surface to solar temperature (5800 K) and watch the peak shift left into visible light.", patch: { params: { T: { value: 5800 } } } },
-  "laminar-pipe-velocity-shear-profile": { say: "Halve the viscosity at the same pressure gradient and compare peak speed with wall shear.", patch: { params: { mu: { value: 1.8 } } } },
+  "laminar-pipe-velocity-shear-profile": { say: "Make the lower pipe 40 percent narrower and find the push that fills both cups together.", patch: { params: { R2: { value: 3 } } } },
   "cstr-vs-pfr-decay": { say: "Let the pollutant decay five times slower and compare the two outlets again.", patch: { params: { k: { value: 0.2 } } } },
   "galvanic-cell": { say: "Halve the resistance of the lamp and watch how fast the electrons run.", patch: { params: { R: { value: 5 } } } },
   "thin-lens-image": { say: "Move the object inside the focal point to 0.9 m and watch the rays and image flip.", patch: { params: { s: { value: 0.9 } } } },
