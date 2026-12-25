@@ -336,11 +336,11 @@ export function carried(cam: Camera, at: V3, over: readonly Axis[], x: number, y
 
 // ------------------------------------------------------------------ charts
 
-/** Does this chart keep the future to itself? While a question lies ahead, and in the beat that lets the reader draw in it. */
+/** Does this chart keep the future to itself? While a question lies ahead, in the beat that lets the reader draw in it, and with `future: false` before the story too. */
 export const shutIn = (s: Stem, p: CPlot): boolean => {
   if (p.kind !== "time" || p.raw.future) return false;
   const g = askedOf(s)?.guess;
-  return s.ahead || (g?.kind === "sketch" && g.plot.id === p.id);
+  return s.ahead || (p.raw.future === false && s.snap.beat === null) || (g?.kind === "sketch" && g.plot.id === p.id);
 };
 /** The curves that a chart over a place keeps to itself while the reader draws in it. Only a level line stays, as a measure. */
 export function coveredIn(s: Stem, p: CPlot, ys: readonly ArrayLike<number>[]): boolean[] | null {

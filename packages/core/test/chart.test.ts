@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
+import { shutIn } from "../src/guess.ts";
 import { bars, edges, layout, open, seen, stretches, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
@@ -130,6 +131,15 @@ test("while a question lies ahead the future is closed, and the answer opens it"
   assert.equal(s.ahead, true);
   s.answer(0);
   assert.equal(s.ahead, false);
+});
+test("with future: false a chart keeps the run to itself outside the story too", () => {
+  const { s, charts } = make({ a: { y: ["t"] }, b: { y: ["t"], future: false }, c: { y: ["t"], future: true } }, { story });
+  const shut = () => charts.map((c) => shutIn(s, c.plot));
+  assert.deepEqual(shut(), [false, true, false], "before the story");
+  s.goto("b");
+  assert.deepEqual(shut(), [true, true, false], "while the question waits");
+  s.answer(0);
+  assert.deepEqual(shut(), [false, false, false], "after the answer");
 });
 test("the scale before the answer does not end where the curve will", () => {
   const { sheets: [q] } = make({ a: { y: ["t < 1 ? 1 : 1 + 3*(t - 1)"] } });

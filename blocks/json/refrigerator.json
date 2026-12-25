@@ -1234,6 +1234,7 @@
   },
   "plots": {
     "temps": {
+      "future": false,
       "title": "Fridge and kitchen temperatures",
       "xLabel": "Time",
       "xUnit": "min",

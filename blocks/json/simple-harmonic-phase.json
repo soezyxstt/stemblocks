@@ -446,6 +446,7 @@
   },
   "plots": {
     "pos": {
+      "future": false,
       "title": "Height of both blocks",
       "xLabel": "Time",
       "xUnit": "s",

@@ -68,8 +68,8 @@
   },
 
   "plots": {
-    "motion": { "title": "Position of each cart", "y": [{ "expr": "x1", "tone": "force" }, { "expr": "x2", "tone": "velocity" }] },
-    "energy": { "title": "Who has the energy", "y": [{ "expr": "E1", "tone": "force", "fill": true }, { "expr": "E2", "tone": "velocity", "fill": true }, { "expr": "Ec", "tone": "current" }, { "expr": "E1 + E2 + Ec", "label": "All", "tone": "ink", "dash": true, "unit": "J" }] },
+    "motion": { "future": false, "title": "Position of each cart", "y": [{ "expr": "x1", "tone": "force" }, { "expr": "x2", "tone": "velocity" }] },
+    "energy": { "future": false, "title": "Who has the energy", "y": [{ "expr": "E1", "tone": "force", "fill": true }, { "expr": "E2", "tone": "velocity", "fill": true }, { "expr": "Ec", "tone": "current" }, { "expr": "E1 + E2 + Ec", "label": "All", "tone": "ink", "dash": true, "unit": "J" }] },
     "parts": { "title": "Cart 1 is the sum of two simple motions", "over": { "t": [0, 6] }, "xLabel": "Time", "xUnit": "s", "y": [{ "expr": "q1", "label": "Together", "tex": "", "tone": "moment" }, { "expr": "-q2", "label": "Against", "tex": "", "tone": "reaction", "unit": "m" }, { "expr": "x1", "label": "Cart 1", "tex": "", "tone": "force" }], "about": "The two simple motions add up to the motion of cart 1. When they are in step it swings far. When they are opposite it almost rests." }
   },
   "readouts": ["w1", "w2", "Tb"],

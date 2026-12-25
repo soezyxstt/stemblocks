@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "derivative-secant-to-tangent",
   "title": "Zoom in far enough and a hill is a straight line",
-  "about": "A magnifier zooms in on one point of a hill. The closer it looks, the straighter the ground, and the line through two neighbouring points settles on one slope. That slope is the derivative. On a sharp ridge no zoom helps.",
+  "about": "A magnifier zooms in on one point of a hill. The closer it looks, the straighter the ground, and the line through two neighbouring points settles on one slope. That slope is the derivative. Later you stand on a sharp ridge.",
   "topics": [ "calculus", "derivatives", "secant and tangent", "critical points" ],
   "time": { "duration": 3.6, "rate": 0.6, "unit": "1", "label": "Zoom, as a power of ten" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.75, "phone": 0.95 },

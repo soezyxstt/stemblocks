@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "thin-lens-image",
   "title": "Cover half a lens. What is left of the picture?",
-  "about": "A glowing letter, a lens and a screen. Every patch of the lens throws its own complete picture of the letter. Where the screen stands right, all these pictures lie on top of each other. Then a card covers part of the lens. The lens is thin and free of errors, and seven patches stand for its whole area.",
+  "about": "A glowing letter, a lens and a screen. The screen moves until the picture is sharp. Then a card covers part of the lens. The lens is thin and free of errors, and seven patches stand for its whole area.",
   "topics": [ "optics", "lenses", "ray optics", "geometric optics" ],
   "time": { "duration": 8, "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.45 },

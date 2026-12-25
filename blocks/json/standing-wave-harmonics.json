@@ -549,6 +549,7 @@
   },
   "plots": {
     "cancel": {
+      "future": false,
       "title": "At the middle bead, both waves cancel",
       "xLabel": "Time",
       "xUnit": "ms",

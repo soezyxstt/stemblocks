@@ -1,4 +1,4 @@
-/** The moment that shows a block best while it stands still. The live model starts there too. */
+/** The moment that shows a block best, for its card in the gallery. A card that is pointed at plays from there. The page of the block opens at 0. */
 export const STILL: Record<string, number> = {
   "heat-exchanger": 2, gyroscope: 1.2, "coupled-carts": 1.1, "induction-motor": 0.4, collision: 0.9, "rc-circuit": 1.5, "rotating-field": 0.12, "complex-exponential": 0.5, "double-slit": 4, tunnelling: 2.2, "slider-crank": 0.17,
   "ac-reactive-power-slosh": 18, "acid-base-buffer-curve": 6, "angle-of-repose": 1.2, "archimedes-buoyancy-depth": 0.6, "bayes-base-rate-updating": 7.8,
@@ -15,3 +15,8 @@ export const STILL: Record<string, number> = {
   "shaft-torsion-shear": 5.4, "guitar-string-touch": 49, "spherical-coordinates": 6, "regression-to-the-mean": 10, "tampering-control-limits": 8.5,
   "forced-resonance-phase": 27.2,
 };
+/**
+ * The picture that stands in for a live block while it loads: its start, where the live block opens too.
+ * The best moment often shows the answer to the first question.
+ */
+export const startOf = (id: string): string => (STILL[id] ? `start-${id}` : id);

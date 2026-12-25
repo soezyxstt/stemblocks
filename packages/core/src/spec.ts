@@ -358,7 +358,7 @@ export const DOC: Fields = {
     high: f("number", "Height in pixels, 148 by default. 220 suits a diagram that is read like a map"),
     log: one(["x", "y", "both"], "Axes that go up in powers of ten. Values that are not above 0 leave a gap"),
     under: f("string", "Name of the plot that this one stands below. Both share one x axis and its marker"),
-    future: f("bool", "A chart over time shows only what has been played while a question of the story lies ahead, so that it cannot give the answer away. true shows the whole run anyway"),
+    future: f("bool", "A chart over time shows only what has been played while a question of the story lies ahead, so that it cannot give the answer away. false does so outside the story too. true shows the whole run anyway"),
     yLabel: text("Name of the vertical axis, above it"), yUnit: f("string"),
     now: expr("Where the marker is, in the running variable"),
     range: f("span", "Fixed vertical range"),

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "otto-cycle",
   "title": "Two engines, the same fuel. Which one gets stuck?",
-  "about": "Two engines burn the same fuel in every turn and wind up equal weights. One squeezes its gas four times before it burns, the other ten times. Squeezing costs work, and the gas has to pay it back. This is the ideal Otto cycle: the fuel burns at once at the top, the gas is changed at the bottom, and no heat goes into the walls. Bearings turn without friction. A catch holds an engine that gets stuck.",
+  "about": "Two engines burn the same fuel in every turn and wind up equal weights. One squeezes its gas four times before it burns, the other ten times. This is the ideal Otto cycle: the fuel burns at once at the top, the gas is changed at the bottom, and no heat goes into the walls. Bearings turn without friction. A catch holds an engine that gets stuck.",
   "topics": [ "heat engines", "thermodynamics", "Otto cycle" ],
   "time": { "duration": "2.4*sec", "rate": 0.2, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.55, "phone": 1.2 },

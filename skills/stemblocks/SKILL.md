@@ -123,7 +123,7 @@ Type coordinates where they mean something: a distance, an angle, a path. For th
 - `"as": "stems"`, `"bars"` or `"dots"` is for values that stand alone: samples, spectra, shares. Put a plain curve beside them to show the law.
 - `under` puts a chart below another one with the same x axis, so that a reader can compare one moment: position and speed, shear and moment.
 - Names of `points` keep off the curves by themselves. Leave out `side`. A name can hold values: `"label": "Best {Z:2}"`.
-- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway.
+- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway. Outside the story the whole run is there from the start: set `"future": false` where it would answer the first question.
 
 More than one line:
 

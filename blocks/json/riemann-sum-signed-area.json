@@ -136,6 +136,7 @@
   "maps": { "way": [ "#d2600a", "#2f6fd0" ] },
   "plots": {
     "gap": {
+      "future": false,
       "title": "Distance from the shed",
       "xLabel": "Time",
       "xUnit": "s",
