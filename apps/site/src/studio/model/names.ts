@@ -3,7 +3,7 @@
  * parts, equations, and the lists of the story. The walk follows the format table, so a new field
  * with a formula in it is covered without a change here.
  */
-import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, inputKind, inside, KINDS, liveIn, localsOf, MAPS, NODES, plus, READS, renameIn, slotOf, styleFields, TAKEN, TONES, typeIn, visit, VOCABS, type StemDoc, type Visit } from "./core.ts";
+import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, inputKind, inside, KINDS, liveIn, localsOf, MAPS, MATHS, NODES, plus, READS, renameIn, slotOf, styleFields, TAKEN, TONES, typeIn, visit, VOCABS, type StemDoc, type Visit } from "./core.ts";
 import { isObj, rekey, type Obj } from "./paths.ts";
 
 export { localsOf, renameIn };
@@ -90,10 +90,10 @@ const wording = (next: (n: string) => string | undefined, link: (id: string) => 
     return `{${renameIn(body, next, bound)}${tail}}`;
   };
   // In maths the braces that belong to a command are not a value
-  return s.replace(/\$([^$]+)\$/g, (_, tex: string) => `$${liveIn(tex, live)}$`).replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
+  return s.replace(new RegExp(MATHS, "g"), (_, tex: string) => `$${liveIn(tex, live)}$`).replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
     if (value !== undefined) {
       // Maths is done already
-      if ((all!.slice(0, at).match(/\$/g)?.length ?? 0) % 2) return m;
+      if ((all!.slice(0, at).match(/(?<!\\)\$/g)?.length ?? 0) % 2) return m;
       return live(value);
     }
     if (sym !== undefined) return next(sym) !== undefined ? `\\sym{${next(sym)}}` : m;

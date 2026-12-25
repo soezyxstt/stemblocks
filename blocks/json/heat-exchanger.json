@@ -9,7 +9,7 @@
     "flow": {"value": -1, "label": "Direction of the cold water", "options": [{"value": -1, "label": "Same as the hot water"}, {"value": 1, "label": "Opposite"}]},
     "mh": {"value": 0.3, "min": 0.1, "max": 0.8, "step": 0.02, "label": "Hot water", "tex": "\\dot{m}_h", "unit": "kg/s"},
     "mc": {"value": 0.34, "min": 0.1, "max": 0.8, "step": 0.02, "label": "Cold water", "tex": "\\dot{m}_c", "unit": "kg/s"},
-    "UA": {"value": 2400, "min": 200, "max": 5000, "step": 100, "label": "How easily heat crosses the wall", "tex": "UA", "unit": "W/K", "about": "The area of the wall times how easily heat crosses each part of it. A longer pipe makes this larger. Dirt on the wall makes it smaller."},
+    "UA": {"value": 2400, "min": 200, "max": 5000, "step": 100, "label": "How easily heat crosses the wall", "tex": "UA", "unit": "W/K", "about": "The area of the wall times how easily heat crosses each part of it. A longer pipe makes this larger. Dirt on the wall makes it smaller. Here it stays the same when you change a flow."},
     "z0": {"value": 0.15, "min": 0, "max": 1, "step": 0.01, "label": "Place along the pipe", "tex": "z", "about": "0 is the left end, 1 is the right end"},
     "Thi": {"value": 90, "hidden": true, "unit": "degC", "tex": "T_{h,in}", "label": "Hot water going in"},
     "Tci": {"value": 15, "hidden": true, "unit": "degC", "tex": "T_{c,in}", "label": "Cold water going in"},
@@ -43,8 +43,8 @@
     "low": {"args": ["z"], "expr": "T2y((Th(z) + Tc(z))/2) - max(0.27, 0.012*(Th(z) - Tc(z)))"}
   },
   "states": {
-    "ph": {"init": 0, "rate": "mh/3", "live": true},
-    "pc": {"init": 0, "rate": "mc/6", "live": true}
+    "ph": {"init": 0, "rate": "mh/1.5", "live": true},
+    "pc": {"init": 0, "rate": "mc/8", "live": true}
   },
   "time": {"duration": 20},
   "view": {"mode": "2d", "modes": ["2d", "3d"], "aspect": 1.5, "yaw": -24, "pitch": 18, "ground": -2.9},
@@ -53,7 +53,7 @@
     "outer": {"type": "cylinder", "in": "pipes", "axis": "x", "h": "len", "r": 1.02, "inner": 0.94, "cut": {"at": [0, 0, 0], "normal": [0, 0, -1], "amount": "min(1, 2*open)"}, "material": "aluminium", "about": "The outer pipe. Its front half can be cut away. Cold water runs in the space between the two pipes."},
     "inner": {"type": "cylinder", "in": "pipes", "axis": "x", "h": "len + 0.5", "r": 0.44, "inner": 0.36, "cut": {"at": [0, 0, 0], "normal": [0, 0, -1], "amount": "max(0, 2*open - 1)"}, "material": "steel", "about": "The inner pipe, cut open after the outer one. Hot water runs in it. Heat crosses its wall, but water does not."},
     "hotBeads": {"type": "sphere", "in": "pipes", "repeat": {"j": 22, "k": 2}, "let": {"z": "fract((j + 0.5*k)/22 + ph)"}, "at": ["X(z)", "0.17*(2*k - 1)", 0.02], "r": 0.085, "color": "Th(z)", "map": "thermal", "range": ["Tci", "Thi"], "key": ["{Tci:2}", "{Thi:2}"], "about": "Hot water, drawn as balls. The colour is its temperature at that place."},
-    "coldBeads": {"type": "box", "in": "pipes", "repeat": {"j": 22, "k": 2}, "let": {"s": "fract((j + 0.5*k)/22 + pc)", "z": "flow > 0 ? 1 - s : s"}, "at": ["X(z)", "0.69*(2*k - 1)", 0.02], "size": [0.16, 0.16, 0.16], "round": 0.02, "color": "Tc(z)", "map": "thermal", "range": ["Tci", "Thi"], "about": "Cold water, drawn as cubes. The colour is its temperature at that place."},
+    "coldBeads": {"type": "box", "in": "pipes", "repeat": {"j": 22, "k": 2}, "let": {"s": "fract((j + 0.5*k)/22 + pc)", "z": "flow > 0 ? 1 - s : s"}, "at": ["X(z)", "0.69*(2*k - 1)", 0.02], "size": [0.16, 0.16, 0.16], "round": 0.02, "color": "Tc(z)", "map": "thermal", "range": ["Tci", "Thi"], "about": "Cold water, drawn as cubes. The colour is its temperature at that place. It has over five times as much room as the hot water, so it moves more slowly."},
     "hotWay": {"type": "arrow", "in": "pipes", "at": ["X(0) - 1.15", 0, 0], "vec": [0.75, 0], "r": 0.05, "tone": "hot", "about": "The way the hot water runs."},
     "hotWay2": {"type": "arrow", "in": "pipes", "at": ["X(1) + 0.35", 0, 0], "vec": [0.75, 0], "r": 0.05, "tone": "hot"},
     "coldWay": {"type": "arrow", "in": "pipes", "repeat": {"k": 2}, "at": ["flow > 0 ? X(1) + 0.9 : X(0) - 0.9", "0.69*(2*k - 1)", 0], "vec": ["-0.75*flow", 0], "r": 0.05, "tone": "cold", "about": "The way the cold water goes in."},
@@ -78,7 +78,7 @@
     "cold": {"type": "box", "repeat": {"i": 190}, "let": {"s": "fract(rand(i, 1) + pc)", "z": "flow > 0 ? 1 - s : s", "w": "0.94*(rand(i, 2) - 0.5)"}, "at": ["X(z)", "wind(z) + 0.42*w*(1.5 - abs(wind(z)))", "(1.2*rand(i, 3) - 0.75)*(1 - 0.5*abs(wind(z)))"], "show": "smooth(0, 0.03, s)*smooth(1, 0.97, s)", "color": "Tc(z)", "map": "thermal", "range": ["Tci", "Thi"], "about": "Cold water, drawn as cubes. It has to wind around the baffles, so it crosses the tubes again and again.", "in": "machine", "size": [0.12, 0.12, 0.12]},
     "hot": {"type": "sphere", "repeat": {"k": 7, "j": 26}, "let": {"z": "fract((j + rand(j, k))/26 + ph)", "q": "k*tau/6"}, "at": ["X(z)", "k == 6 ? 0 : 0.55*sin(q)", "k == 6 ? 0 : 0.55*cos(q)"], "r": 0.082, "color": "Th(z)", "map": "thermal", "range": ["Tci", "Thi"], "about": "Hot water in the tubes, drawn as balls. It cools down on its way because its heat goes through the wall.", "in": "machine"},
     "tubes": {"type": "cylinder", "repeat": {"k": 7}, "let": {"q": "k*tau/6"}, "axis": "x", "h": "len + 0.5", "r": 0.13, "inner": 0.112, "at": [0, "k == 6 ? 0 : 0.55*sin(q)", "k == 6 ? 0 : 0.55*cos(q)"], "material": "glass", "about": "Seven tubes. In a real exchanger they are copper or steel; these are glass so you can see inside.", "in": "machine"},
-    "baffles": {"type": "extrude", "repeat": {"n": 4}, "at": ["X((n + 1)/5)", 0, 0], "rot": [0, "pi/2", 0], "curve": {"over": {"v": [0, 1, 60]}, "at": ["1.05*cos(-0.7 + v*(pi + 1.4))", "(n % 2 == 0 ? -1 : 1)*1.05*sin(-0.7 + v*(pi + 1.4))"]}, "holes": [{"r": 0.14}, {"r": 0.14, "count": 6, "ring": 0.55, "at": [0, 0]}], "depth": 0.05, "material": "steel", "explode": [0, 0, 0], "about": "Baffles. Each one leaves an opening, once at the top and once at the bottom, so the cold water cannot take the short way.", "in": "machine"},
+    "baffles": {"type": "extrude", "repeat": {"n": 4}, "at": ["X((n + 1)/5)", 0, 0], "rot": [0, "pi/2", 0], "curve": {"over": {"v": [0, 1, 60]}, "at": ["1.05*cos(-0.7 + v*(pi + 1.4))", "(n % 2 == 0 ? -1 : 1)*1.05*sin(-0.7 + v*(pi + 1.4))"]}, "holes": [{"r": 0.14}, {"r": 0.14, "count": 6, "ring": 0.55, "at": [0, 0]}], "depth": 0.05, "material": "steel", "explode": [0, 0, 0], "about": "Baffles. Each one leaves an opening, once at the top and once at the bottom, so the cold water cannot take the short way. The model leaves out this winding: it treats both streams as running along the tubes.", "in": "machine"},
     "body": {"type": "group", "explode": [0, 2.5, 0], "cut": {"at": [0, 0, 0.02], "normal": [0, 0, -1], "amount": "open"}, "in": "machine"},
     "shell": {"type": "cylinder", "in": "body", "axis": "x", "h": "len", "r": 1.2, "inner": 1.08, "material": "aluminium", "about": "The shell keeps the cold water around the tubes. The front half is cut away."},
     "nozzleTop": {"type": "cylinder", "in": "body", "from": ["X(0.955)", 1.12, 0], "to": ["X(0.955)", 1.75, 0], "r": 0.27, "inner": 0.2, "material": "aluminium"},

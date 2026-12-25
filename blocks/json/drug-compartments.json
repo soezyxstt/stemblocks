@@ -32,7 +32,7 @@
       "tex": "D"
     },
     "rMax": {
-      "value": 55,
+      "value": 140,
       "unit": "mg/h",
       "hidden": true
     },
@@ -208,7 +208,7 @@
       "to": "tissue.left",
       "rate": "f12",
       "max": "rMax",
-      "width": 0.42,
+      "width": 0.5,
       "tone": "accent",
       "label": "Spread {f12:2}",
       "about": "Distribution flow from blood into peripheral tissue, proportional to the amount in blood."
@@ -219,7 +219,7 @@
       "to": "blood.right",
       "rate": "f21",
       "max": "rMax",
-      "width": 0.42,
+      "width": 0.5,
       "tone": "reaction",
       "label": "Return {f21:2}",
       "about": "Return flow from peripheral tissue back to blood, proportional to the amount in tissue."
@@ -230,7 +230,7 @@
       "to": "cleared.top",
       "rate": "fe",
       "max": "rMax",
-      "width": 0.42,
+      "width": 0.5,
       "tone": "hot",
       "side": "right",
       "label": "Exit {fe:2}",
@@ -269,6 +269,10 @@
     {
       "about": "Amounts never become negative",
       "expr": "A1 >= -1e-6 && A2 >= -1e-6 && Aout >= -1e-6"
+    },
+    {
+      "about": "No arrow reaches its full width, so each one keeps following its rate",
+      "expr": "max(f12, max(f21, fe)) <= rMax*1.000001"
     }
   ],
   "readouts": [

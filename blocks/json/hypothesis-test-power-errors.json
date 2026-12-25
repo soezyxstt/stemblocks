@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "hypothesis-test-power-errors",
   "title": "A stricter alarm rings less often, also when it should ring",
-  "about": "A machine fills bottles. Each day a few of them are measured, and a high mean rings an alarm. One hundred days with a good machine stand beside one hundred days with a machine that fills too much. Move the limit and count both kinds of mistake.",
+  "about": "A machine fills bottles. Each day a few of them are measured, and a high mean rings an alarm. One hundred days with a good machine stand beside one hundred days with a machine that fills too much. The days are a typical hundred, spread just as the normal curve says. Move the limit and count both kinds of mistake.",
   "topics": ["probability and statistics", "hypothesis test", "statistical power", "quality control"],
 
   "params": {

@@ -14,10 +14,10 @@ import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
-import { pick } from "./text.ts";
+import { pick, undrawn } from "./text.ts";
 import { innerOf, once as dedupe } from "./parts.ts";
 import { faint } from "./style.ts";
-import type { Issue, Mode, StemDoc } from "./types.ts";
+import type { Issue, Mode, StemDoc, Text } from "./types.ts";
 import { dimName, infer, ONE, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
 
 export type Report = { ok: boolean; issues: Issue[]; /** Physics that was tested */ laws: { about: string; settings: number; worst: number }[] };
@@ -69,6 +69,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
   issues.push(...faint(b.doc));
+  letters(b.doc, "", issues);
   for (const [name, { table }] of Object.entries(b.doc.fns ?? {})) {
     const at = b.program.scope.fns.get(name)?.missed?.at;
     if (table && at !== undefined && !Number.isNaN(at)) issues.push({ level: "error", path: `fns.${name}`, message: `"${name}" knows ${table.x[0]} to ${table.x.at(-1)} ${table.input}, and it is asked for ${+at.toPrecision(5)}`, hint: "Narrow the sliders, or keep its argument in range with clamp()" });
@@ -135,7 +136,8 @@ function units(b: Block, out: Issue[]) {
       const k = infer(parse(src), sym, fn);
       if (!want || !k || k.lit) return;
       if (!sameDim(k.d, want.d)) say(path, `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`);
-      else if (k.f !== null && want.f !== null && Math.abs(k.f / want.f - 1) > 1e-6) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
+      // Turns become radians with tau, which is not told apart from the tau of a law
+      else if (k.f !== null && want.f !== null && ![1, Math.PI * 2, 0.5 / Math.PI].some((x) => Math.abs(k.f! / want.f! / x - 1) < 1e-6)) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
     } catch (e) {
       if (!(e instanceof UnitError)) throw e;
       say(path, e.message);
@@ -217,7 +219,7 @@ function spells(s: string): boolean {
 
 /** The defaults, both ends of every slider, every option, and settings from all over the range. */
 export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
-  const ps = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden);
+  const ps = Object.entries(doc.params ?? {}).filter(([n, p]) => !p.hidden || ((p.options || (p.min !== undefined && p.max !== undefined)) && doc.story?.some((b) => b.show?.includes(n))));
   if (ps.reduce((n, [, p]) => n + (p.options?.length ?? 2), 0) > 1024) throw new ExprError("Too many settings to check", 0);
   const base = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
   const out = [base];
@@ -254,7 +256,8 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   const bad = new Set<string>();
   // A law under a condition gets runs of its own, with that condition on
   const held = [...new Set(checks.map((c) => JSON.stringify(c.raw.with ?? {})))].filter((w) => w !== "{}");
-  const every = settings(doc).map((s) => ({ s, w: "{}" }));
+  // Runs that take a second each are tried at fewer places in between
+  const every = settings(doc, [...p.runs.values()].some((r) => r.slow) ? 4 : 14).map((s) => ({ s, w: "{}" }));
   if (every.length * (held.length + 1) > 1024) throw new ExprError("Too many combinations of settings to check", 0);
   for (const w of held) for (const { s } of every.filter((x) => x.w === "{}")) every.push({ s: { ...s, ...JSON.parse(w) }, w });
   for (const [k, { s, w }] of every.entries()) {
@@ -415,6 +418,19 @@ function touches(f: Solved): number | null {
 // ------------------------------------------------------------------ drawing
 
 /** Signs that something was drawn by hand that the format can draw. */
+/** Signs that the font of a PNG lacks. A browser finds them in another font. */
+function letters(v: unknown, path: string, out: Issue[]): void {
+  if (typeof v === "string") {
+    const lost = undrawn(v);
+    if (lost.length) out.push({ level: "warning", path, message: `The font of a PNG lacks ${lost.map((c) => `"${c}"`).join(" and ")}, so a box or another letter stands there`, hint: "Write a word instead, such as euro" });
+  } else if (typeof v === "object" && v !== null) {
+    const all = Object.entries(v);
+    // Of several languages a PNG shows English
+    const many = !Array.isArray(v) && all.length > 0 && all.every(([k, x]) => /^[a-z]{2}(-[A-Z]{2})?$/.test(k) && typeof x === "string");
+    if (many) return letters(pick(v as Text), path, out);
+    for (const [k, x] of all) letters(x, path ? `${path}.${k}` : k, out);
+  }
+}
 function drawing(doc: StemDoc, out: Issue[]) {
   const nodes = Object.entries(doc.nodes);
   if (!nodes.length) out.push({ level: "warning", path: "nodes", message: "The scene is empty, so only the physics was checked", hint: "Add nodes. `stemblocks format` lists the types" });

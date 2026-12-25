@@ -287,7 +287,7 @@
       "material": "water",
       "opacity": 0.65,
       "show": "Vsub > 0.0001",
-      "about": "Displaced liquid collected in the catch beaker. Its weight equals the buoyant force."
+      "about": "Displaced liquid collected in the catch beaker. Its weight equals the buoyant force. The beaker is narrow from front to back (8.6 cm), so the liquid stands higher in it than the block is tall."
     },
     "catchWall": {
       "type": "line",
@@ -373,7 +373,7 @@
       "tone": "ink",
       "width": 2,
       "opacity": "T > 0.5 ? 1 : 0.35",
-      "about": "Cable connecting the spring scale to the block."
+      "about": "Cable connecting the spring scale to the block. When the block floats, the cable hangs slack and pulls no more."
     },
     "block": {
       "type": "box",
@@ -415,7 +415,7 @@
       "let": { "yy": "yTopWet + (j + 0.5)/3*hSub" },
       "at": ["-0.15 - L/2 - 0.01", "-yy", 0.06],
       "vec": ["rhoF*g*yy/1000", 0, 0],
-      "len": 0.024,
+      "len": 0.034,
       "head": true,
       "r": 0.006,
       "tone": "muted",
@@ -429,7 +429,7 @@
       "let": { "yy": "yTopWet + (j + 0.5)/3*hSub" },
       "at": ["-0.15 + L/2 + 0.01", "-yy", 0.06],
       "vec": ["-rhoF*g*yy/1000", 0, 0],
-      "len": 0.024,
+      "len": 0.034,
       "head": true,
       "r": 0.006,
       "tone": "muted",

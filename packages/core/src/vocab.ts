@@ -124,7 +124,16 @@ export type Row = { src: string[]; /** Its name */ label?: Text; /** Its name wh
 export type Pull = { param: string; along: string; gain: number };
 export type Layout = { doc: string; /** What the group adds to the nodes in it that have no place */ place?: (doc: StemDoc, group: string, typeOf: (n: SceneNode) => NodeType | undefined) => Record<string, Partial<SceneNode>> };
 /** Something that a node works out for formulas, such as a run of an algorithm */
-export type Work = { /** What is wrong with the values now */ valid?: (e: Env) => string | undefined; /** The field at fault. `run` when nothing is said */ at?: string };
+export type Work = { /** What is wrong with the values now */ valid?: (e: Env) => string | undefined; /** The field at fault. `run` when nothing is said */ at?: string;
+  /** For a run that takes long. A page solves it in slices between two pictures, and all else waits for it */
+  slow?: {
+    /** A slot that changes when more of it is known. Everything that reads the run depends on it */
+    slot: number;
+    /** The moment up to which it is known, Infinity at the end */
+    solved: (e: Env) => number;
+    /** Works for about so many milliseconds. True while there is more to do */
+    ahead: (e: Env, ms: number) => boolean;
+  } };
 
 export type Vocab = {
   name: string;

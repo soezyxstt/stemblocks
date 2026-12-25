@@ -351,7 +351,7 @@ export const DEMOS: Record<string, Demo> = {
   },
   ions: {
     main: "salts", say: "Potassium is crowded inside, sodium outside. One dot stands for a fixed amount, so you can count.",
-    doc: { view: flat, time: { duration: 60 }, params: { k: p(4, 2, 60, 1, "Potassium outside") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0] }, salts: { type: "ions", from: "wall.from", to: "wall.to", unit: "mM", per: 5, kinds: [{ name: "K+", up: "k", down: 140 }, { name: "Na+", up: 145, down: 12 }] } } },
+    doc: { view: { ...flat, width: 7 }, time: { duration: 60 }, params: { k: p(4, 2, 60, 1, "Potassium outside") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0] }, salts: { type: "ions", from: "wall.from", to: "wall.to", unit: "mM", per: 5, kinds: [{ name: "K+", up: "k", down: 140 }, { name: "Na+", up: 145, down: 12 }] } } },
   },
   neuron: {
     main: "nerve", say: "Below 15 mV the push fades near the body. Above it the spike is always the same.",
@@ -397,6 +397,10 @@ export const DEMOS: Record<string, Demo> = {
   slices: {
     main: "body", say: "The part of a slope above a slip circle, cut into upright slices. It finds its ends by itself, can hold water, and turns along the circle. The layer below leaves it out with `without`.",
     doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { n: p(10, 4, 20, 1, "Slices"), m: p(0.4, 0, 1, 0.05, "Water"), a: p(0, 0, 0.3, 0.02, "Slide"), k: p(4, 0, 10, 1, "Chosen slice") }, fns: { ground: { args: ["x"], expr: "3*clamp(x/5, 0, 1)" } }, nodes: { soil: { type: "stratum", kind: "clay", width: 16, top: "ground(x)", bottom: -1.6, without: "body" }, body: { type: "slices", top: "ground(x)", circle: { at: [1.6, 5.6], r: 6 }, count: "n", wet: "m", turn: "a", chosen: "k" } } },
+  },
+  grains: {
+    main: "sand", pick: [{ field: "look", label: "Look", values: ["grains", "balls"] }], say: "Sand or soil as grains with calculated physics. They fall, press, rub and come to rest. The lines show the forces between them. Friction and corners set how steep the heap gets.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 4 }, params: { mu: p(0.5, 0.05, 0.9, 0.05, "Friction"), roll: p(0.3, 0, 0.6, 0.05, "Corners"), c: p(1, 0, 1, 0.1, "Force lines") }, nodes: { sand: { type: "grains", fill: [-1, 1], top: "1.5", floor: [-2.6, 2.6], count: 160, friction: "mu", roll: "roll", chains: "c", layers: 3, walls: [[[-1, "max(0, 1.6 - 0.8*t)"], [-1, 0]], [[1, "max(0, 1.6 - 0.8*t)"], [1, 0]]] } } },
   },
   hull: {
     main: "boat", pick: [{ field: "shape", label: "Shape", values: ["ship", "barge", "sub"] }], say: "A floating or sunken hull with waterline, centre of gravity (G) and centre of buoyancy (B). Attach `on` a water node to ride its waves.",

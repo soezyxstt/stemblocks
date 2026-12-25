@@ -57,11 +57,13 @@ export const UNFOCUSED = 0.32;
 // ------------------------------------------------------------------ one clock for the page
 
 const awake = new Set<Stem>();
+/** Milliseconds in each picture for a run that is solved while the page lives */
+const SLICE = 7;
 let timer = 0;
 let before = 0;
 function tick(t: number) {
-  // A tab that was asleep does not leap ahead
-  const dt = Math.min(0.1, (t - before) / 1000);
+  // A tab that was asleep does not leap ahead, and the first picture may carry an earlier time than the clock
+  const dt = Math.max(0, Math.min(0.1, (t - before) / 1000));
   before = t;
   for (const s of [...awake]) if (!s.step(dt)) awake.delete(s);
   timer = awake.size ? requestAnimationFrame(tick) : 0;
@@ -201,7 +203,8 @@ export class Stem {
   private load(doc: StemDoc, values: Readonly<Record<string, number>>, b = compileBlock(doc)): Issue[] {
     if (!compiled(b)) throw new StemError(b.issues);
     this.block = b;
-    this.model = new Sim(b.program);
+    // On a page a slow run is solved between two pictures, elsewhere before the first one
+    this.model = new Sim(b.program, typeof requestAnimationFrame === "undefined" ? 0 : 1);
     this.runner = new SceneRunner(b.scene, this.model);
     this.view = doc.view ?? {};
     this.reach = 0;
@@ -327,7 +330,7 @@ export class Stem {
     if (!this.scout) {
       const from = beat.at ?? 0;
       const look = (values: Readonly<Record<string, number>>, to?: number) => {
-        const sim = new Sim(program);
+        const sim = new Sim(program, 2);
         for (const n in values) sim.set(n, values[n]);
         const end = to ?? beat.until ?? sim.duration;
         return { sim, times: end > from ? Array.from({ length: 25 }, (_, i) => from + ((end - from) * i) / 24) : [from] };
@@ -707,11 +710,14 @@ export class Stem {
     const { playing, touring, speed } = this.snap;
     const { time } = this.block.doc;
     this.within();
+    // A page with few frames gets more done in each, and blocks that run together share the time
+    if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) busy = true;
     if (playing && time && seen) {
       const d = dt * (time.rate ?? 1) * speed;
       this.sim.at(this.t);
       this.sim.advance(d);
-      this.t += d;
+      // It plays as fast as a slow run is solved
+      this.t = Math.min(this.t + d, Math.max(this.t, this.sim.known));
       const end = Math.min(this.stop ?? Infinity, this.duration);
       if (this.t >= end) {
         if (this.stop === null && time.loop !== false && !touring) this.t %= this.duration;
@@ -791,6 +797,10 @@ export class Stem {
   settled(aspect = this.aspect): Camera {
     const fit = Math.max(aspect / this.aspect, Math.min(1, (this.goal.span ?? 1) + 0.06));
     return cameraOf({ ...this.goal, width: this.goal.width * fit }, aspect, this.reach);
+  }
+  /** How much of a space the scene is: 0 for a flat drawing, 1 in the other views, between them while it turns. */
+  get deep(): number {
+    return 1 - this.plan;
   }
   /** Nodes a reader can move by hand, and where to take hold of them. */
   handles(): { node: string; param: string; at: V3 }[] {

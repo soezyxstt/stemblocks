@@ -168,12 +168,12 @@ export const NODES: Record<string, NodeType> = {
   },
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
-  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
+  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), tone: one(TONES), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
 for (const [k, n] of Object.entries(NODES)) if (k !== "group") {
-  if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, {name} is a value");
+  if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, \\$ a dollar sign, {name} is a value");
   n.fields.labelSize ??= LABEL_SIZE;
 }
 
@@ -234,7 +234,7 @@ export const DOC: Fields = {
   title: req(text("The phenomenon, not the topic")),
   about: req(text("What it shows, in one or two sentences. Read aloud by screen readers")),
   topics: list(f("string")),
-  params: map(obj({ value: req(f("number", "Where it starts")), min: f("number", "Needed, with max, unless there are options or it is hidden"), max: f("number"), step: f("number"), options: list(obj({ value: req(f("number")), label: req(text()) }), "A choice instead of a slider"), control: one(["both", "slider", "field"], "A slider with a field to type in by default, or one of the two"), hidden: f("bool", "No control for readers"), ...SYMBOL }), "What a reader can change"),
+  params: map(obj({ value: req(f("number", "Where it starts")), min: f("number", "Needed, with max, unless there are options or it is hidden"), max: f("number"), step: f("number"), options: list(obj({ value: req(f("number")), label: req(text()) }), "A choice instead of a slider"), control: one(["both", "slider", "field"], "A slider with a field to type in by default, or one of the two"), hidden: f("bool", "No control for readers, except in a beat that names it in `show`"), ...SYMBOL }), "What a reader can change"),
   vars: map({ ...obj({ expr: req(expr()), ...SYMBOL }), or: expr() }, "Named formulas. Order does not matter"),
   fns: map(obj({ args: req(list(f("string"))), expr: expr("Use either expr or table"), about: text(),
     table: obj({ x: req(list(f("number"))), y: req(list(f("number"))), input: req(f("string")), output: req(f("string")) }, "Linear interpolation, one argument. Give increasing x and matching y, with units. No extrapolation.") }), "Functions, for shapes and curves"),

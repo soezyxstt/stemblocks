@@ -116,7 +116,7 @@
       "unit": "C"
     },
     "mx": {
-      "expr": "-4.1+1.6*x/span",
+      "expr": "-2.5-2.02*(travel-x)/span",
       "unit": "1"
     }
   },
@@ -234,7 +234,7 @@
       },
       "r": 0.045,
       "material": "copper",
-      "about": "A few turns stand for the whole coil."
+      "about": "A few turns stand for the whole coil. Its width and its distance from the magnet are drawn to the same scale."
     },
     "field": {
       "type": "arrow",
@@ -269,7 +269,7 @@
     "rest": {
       "type": "label",
       "at": [
-        -2.8,
+        "mx",
         0.85,
         0.4
       ],
@@ -313,7 +313,7 @@
           0
         ]
       },
-      "moved": "charge*58",
+      "moved": "charge*32",
       "gap": 0.52,
       "r": 0.112,
       "tone": "current",
@@ -577,6 +577,12 @@
       "expr": "charge",
       "equals": 0,
       "at": 6
+    },
+    {
+      "about": "Whatever the travel, the magnet stops at the same place beside the coil, where the field has its peak",
+      "at": 3,
+      "expr": "mx + 2.5 + B/Bmax",
+      "equals": 1
     }
   ],
   "time": {

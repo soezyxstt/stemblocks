@@ -14,7 +14,7 @@ import { mapText } from "./look.ts";
 import { documentLimit } from "./patch.ts";
 import { COMMON, DOC, inputKind, KINDS, NODES, ownType, PLACE, TAKEN, typeIn, validate, validateNode } from "./spec.ts";
 import { checkStyles, styled } from "./style.ts";
-import { liveIn } from "./text.ts";
+import { liveIn, MATHS } from "./text.ts";
 import type { Issue, Part as Def, PartInput, SceneNode, StemDoc, Text } from "./types.ts";
 import { vocabOf, VOCABS } from "./vocabularies.ts";
 import { given, inside, plus, renameIn, runs, slotOf, visit, type Visit } from "./walk.ts";
@@ -48,6 +48,8 @@ export type Flat = {
 const inners = new WeakMap<object, ReadonlyMap<string, Inner>>();
 /** The names inside own parts, for a flat document. */
 export const innerOf = (doc: object): ReadonlyMap<string, Inner> | undefined => inners.get(doc);
+/** What can stand in a text: maths, a value, or the end of a link */
+const TEXT = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\]\\(([^)\\s]+)\\)`, "g");
 /** The node of the document that a node of the scene belongs to: `cell1` for `cell1/plate`. */
 export const ownerOf = (id: string): string => id.split("/", 1)[0];
 
@@ -495,7 +497,7 @@ class Work {
         const unit = q && !tail.includes("|") && q.info.unit;
         return `{${out}${tail}${unit ? `|${unit}` : ""}}`;
       };
-      return this.spend(s.replace(/\$([^$]+)\$|\{([^{}]+)\}|\]\(([^)\s]+)\)/g, (_, tex?: string, value?: string, to?: string) =>
+      return this.spend(s.replace(TEXT, (_, tex?: string, value?: string, to?: string) =>
         // In maths the braces that belong to a command are not a value
         (tex !== undefined ? `$${liveIn(tex, live)}$` : value !== undefined ? live(value) : `](${place(to!)})`)));
     };
