@@ -255,7 +255,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Why bridge panels carry two crossed cables](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
-| [Which first road leads to the cheapest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [The cheapest first road can lead to the longer route](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [Why does a busy desk have such a long line?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Why does the best workshop plan always end at a corner?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
