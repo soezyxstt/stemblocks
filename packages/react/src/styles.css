@@ -205,14 +205,22 @@
   [data-slot="stem-key"] { display: inline-flex; align-items: center; gap: 0.5rem; }
   [data-slot="stem-key"] > i { /* It gives way before the words break */ flex: 0 1000 auto; width: 5.5rem; min-width: 2.5rem; height: 0.5rem; border-radius: 0.25rem; }
   [data-slot="stem-key"] > [data-slot="stem-value"] { font-weight: inherit; }
-  [data-slot="stem-player"] { display: flex; align-items: center; gap: 0.375rem; }
+  [data-slot="stem-player"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.375rem; }
   [data-slot="stem-time"] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1rem; padding-left: 0.5rem; }
-  [data-slot="stem-range"] { --line: color-mix(in oklab, var(--stem-line) 80%, var(--stem-text)); flex: 1; min-width: 0; height: 1.75rem; margin: 0; appearance: none; background: none; cursor: pointer; touch-action: pan-y; outline: none; }
+  [data-slot="stem-track"] { --thumb: 18px; position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+  [data-slot="stem-marks"] { position: absolute; inset: 0; pointer-events: none; }
+  [data-slot="stem-mark"] {
+    position: absolute; top: 50%; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at, 0));
+    width: 2px; height: 10px; translate: -50% -50%; border-radius: 1px; background: var(--stem-soft);
+    transition: height var(--stem-quick) var(--stem-out), background var(--stem-quick);
+  }
+  [data-slot="stem-mark"]:is([data-now], [data-hot]) { height: 14px; background: var(--stem-text); }
+  [data-slot="stem-range"] { --line: color-mix(in oklab, var(--stem-line) 80%, var(--stem-text)); position: relative; z-index: 1; flex: 1; min-width: 0; height: 1.75rem; margin: 0; appearance: none; background: none; cursor: pointer; touch-action: pan-y; outline: none; }
   /* The dark part ends under the middle of the thumb, which stays inside the line at both ends */
-  [data-slot="stem-range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--stem-text) calc(9px + (100% - 18px) * var(--at, 0)), var(--line) 0); }
-  [data-slot="stem-range"]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--stem-text) calc(9px + (100% - 18px) * var(--at, 0)), var(--line) 0); }
-  [data-slot="stem-range"]::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--stem-page); border: 2px solid var(--stem-text); cursor: grab; transition: background var(--stem-quick), scale var(--stem-quick) var(--stem-out); }
-  [data-slot="stem-range"]::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--stem-page); border: 2px solid var(--stem-text); cursor: grab; transition: background var(--stem-quick), scale var(--stem-quick) var(--stem-out); }
+  [data-slot="stem-range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--stem-text) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at, 0)), var(--line) 0); }
+  [data-slot="stem-range"]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--stem-text) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at, 0)), var(--line) 0); }
+  [data-slot="stem-range"]::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: calc((4px - var(--thumb)) / 2); border-radius: 50%; background: var(--stem-page); border: 2px solid var(--stem-text); cursor: grab; transition: background var(--stem-quick), scale var(--stem-quick) var(--stem-out); }
+  [data-slot="stem-range"]::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border-radius: 50%; background: var(--stem-page); border: 2px solid var(--stem-text); cursor: grab; transition: background var(--stem-quick), scale var(--stem-quick) var(--stem-out); }
   [data-slot="stem-range"]:not(:disabled)::-webkit-slider-thumb:hover { background: var(--stem-text); scale: 1.12; }
   [data-slot="stem-range"]:not(:disabled)::-moz-range-thumb:hover { background: var(--stem-text); scale: 1.12; }
   [data-slot="stem-range"]:not(:disabled):active::-webkit-slider-thumb { background: var(--stem-text); scale: 1.2; cursor: grabbing; }
@@ -221,6 +229,27 @@
   [data-slot="stem-range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--stem-ring); outline-offset: 2px; }
   [data-slot="stem-range"]:disabled { opacity: 0.38; cursor: default; }
   [data-slot="stem-clock"] { min-width: 4.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Quiet slow-motion note beside the speed button; width is kept so the slider does not shift */
+  [data-slot="stem-slow"] {
+    min-width: 4.6rem; text-align: right; font-size: 0.8125rem; color: var(--stem-soft); font-variant-numeric: tabular-nums; white-space: nowrap;
+    opacity: 0; visibility: hidden; transition: opacity var(--stem-quick) var(--stem-out);
+  }
+  [data-slot="stem-slow"][data-on] { opacity: 1; visibility: visible; }
+  [data-slot="stem-moments"] { flex: 1 0 100%; display: flex; align-items: center; gap: 0.25rem; padding: 0 0 0.125rem; min-width: 0; }
+  [data-slot="stem-moment-steps"] { display: inline-flex; align-items: center; flex: none; }
+  [data-slot="stem"] [data-slot="button"][data-kind="step"] { width: 1.875rem; min-height: 1.875rem; padding: 0; border-radius: 50%; color: var(--stem-soft); }
+  [data-slot="stem"] [data-slot="button"][data-kind="step"]:hover:not(:disabled) { color: var(--stem-text); }
+  [data-slot="stem-moment-list"] { display: flex; align-items: center; gap: 0.25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  [data-slot="stem-moment-list"]::-webkit-scrollbar { display: none; }
+  [data-slot="stem-moment"] {
+    flex: none; min-height: 1.75rem; padding: 0 0.5rem; border: 0; border-radius: var(--stem-corner); background: transparent; color: var(--stem-soft);
+    font: inherit; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; cursor: pointer;
+    transition: background var(--stem-quick), color var(--stem-quick); -webkit-tap-highlight-color: transparent;
+  }
+  [data-slot="stem-moment"]:hover { background: var(--stem-fill); color: var(--stem-text); }
+  [data-slot="stem-moment"][data-now] { background: var(--stem-fill); color: var(--stem-text); }
+  [data-slot="stem-moment"]:focus-visible { outline: 2px solid var(--stem-ring, var(--ring, currentColor)); outline-offset: 2px; }
+  :is([data-slot="stem-marks"], [data-slot="stem-mark"], [data-slot="stem-moments"], [data-slot="stem-moment"])[hidden] { display: none; }
 
   /* ---------------------------------------------------------------- words, controls, plots */
   [data-slot="stem-desk"] { display: grid; gap: 1.5rem; margin-top: 1rem; }
@@ -393,6 +422,12 @@
     [data-slot="stem-show"] { display: contents; }
     [data-slot="stem-screen"] { position: sticky; top: var(--stem-top, 0px); z-index: 2; background: var(--stem-page); }
     [data-slot="stem-screen"] > [data-slot="stem-player"] { padding: 0 0 0.25rem; }
+    /* On a phone the track keeps its full width; speed, slow note and restart sit beside the moments */
+    [data-slot="stem-player"]:has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > [data-slot="stem-time"] { flex: 1 0 calc(100% - 3.5rem); gap: 0.625rem; padding-left: 0.25rem; }
+    [data-slot="stem-player"]:has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > [data-slot="stem-moments"] { order: 1; flex: 1 1 8rem; padding: 0; }
+    [data-slot="stem-player"]:has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > :is([data-slot="stem-slow"], [data-kind="quiet"], [data-kind="round"]:not(:first-child)) { order: 2; }
+    [data-slot="stem-slow"] { min-width: 0; }
+    [data-slot="stem-slow"]:not([data-on]) { display: none; }
     [data-slot="stem-screen"] > [data-slot="stem-keys"] { padding-inline: 0; }
     [data-slot="stem-dock"] { padding-inline: 0; }
     /* No room to float: the parts stand under the scene, in reach of the thumb */
@@ -411,7 +446,10 @@
     [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"])[data-kind="round"] { width: 2.75rem; }
     [data-slot="stem"] [data-slot="slider-control"] { height: 2.75rem; }
     [data-slot="stem"] [data-slot="slider-thumb"] { width: 24px; height: 24px; }
+    [data-slot="stem-track"] { --thumb: 24px; }
     [data-slot="stem-range"] { height: 2.75rem; }
+    [data-slot="stem"] [data-slot="button"][data-kind="step"] { width: 2.5rem; min-height: 2.5rem; }
+    [data-slot="stem-moment"] { min-height: 2.5rem; padding: 0 0.625rem; }
     [data-slot="stem-option"] { min-height: 3rem; }
     [data-slot="stem-control-value"] input { height: 2.25rem; font-size: 1rem; }
     [data-slot="stem-handle"]::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; }
