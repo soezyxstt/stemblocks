@@ -106,7 +106,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "center-of-mass-throw": { say: "Double the head mass to 3 kg and watch the handle loops grow wider while the parabola stays put.", patch: { params: { mHead: { value: 3 } } } },
   "simple-harmonic-phase": { say: "Pull the block farther out to 1.3 m and check whether one full cycle takes any longer.", patch: { params: { A: { value: 1.3 } } } },
   "gauss-shell-field": { say: "Move the test charge out to twice the shell radius and compare the field with its value at the surface.", patch: { params: { r: { value: 2 } } } },
-  "maxwell-arrhenius-tail": { say: "Switch the catalyst on at the same temperature. Watch the mean speed stay put while the tail grows.", patch: { params: { cat: { value: 1 } } } },
+  "maxwell-arrhenius-tail": { say: "Heat the right box to 500 K. The molecules get only a little faster, but far more of them react.", patch: { params: { T: { value: 500 } } } },
   "shaft-torsion-shear": { say: "Make the wall of the tube thinner. It keeps its weight and turns even less.", patch: { params: { hole: { value: 0.85 } } } },
   "bayes-base-rate-updating": { say: "Run a third positive test in a row and watch how quickly the true defect share climbs.", patch: { params: { tests: { value: 3 } } } },
   "lti-convolution-overlap": { say: "Switch to a unit box impulse response with a 1 s pulse and watch a symmetric triangle appear.", patch: { params: { shape: { value: 1 }, W: { value: 1 } } } },
