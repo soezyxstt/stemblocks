@@ -178,7 +178,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | --- | --- |
 | [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
 | [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
-| [Why the middle cooks after dinner is out of the pot](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
+| [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
 | [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
@@ -201,7 +201,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [A hammer flies and spins. Does any point of it take a simple path?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [The bottom of a rolling wheel stands still](blocks/json/rolling-without-slipping.json) | rotation, velocity |
-| [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
+| [How does a capacitor fill up?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [What does a charged shell do to a bead inside it?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
@@ -228,7 +228,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
 | [Pull a sheet askew. Which arrows keep their direction?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
-| [Only the part of a pull along the track moves the cart](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
+| [How much of a sideways pull moves the cart?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |
 | [Water carries a wheel round in a circle. Does the wheel turn?](blocks/json/curl.json) | vector calculus, curl |
@@ -238,12 +238,12 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Does deeper water push a sunken block up harder?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [A good test rings. Is the part really bad?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
-| [Why does a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [How much faster does a warmer gas react?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
-| [Stirring lets dirt slip through](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
-| [Less reflux saves heat, but below a limit no number of trays is enough](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
+| [Which cleans water better, a stirred tank or a tube?](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
+| [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [How much of a cooling solder is already solid?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
-| [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
+| [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [How does a buffer hold its pH?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
@@ -255,8 +255,8 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [What does a narrow throat do to the pressure of water?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [What happens along a pipe when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
-| [Two atoms alone cannot bond](blocks/json/bond-energy.json) | chemistry, chemical bonds |
-| [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
+| [Can two atoms bond when they are alone?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
+| [Which is used up first, the heavier or the lighter pile?](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [What happens when you heat boiling water a little harder?](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
@@ -271,18 +271,18 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
-| [More substrate can beat one inhibitor, but not the other](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
+| [Can more substrate beat an inhibitor?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [When does the diode of a power supply carry current?](blocks/json/rectifier.json) | electronics, rectifier |
 | [What does a pinched channel do to the current?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
-| [A bent molecule follows the field, a straight one does not](blocks/json/water-polarity.json) | chemistry, molecular polarity |
-| [Water is bent by electrons that hold no atom](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
+| [Which molecule turns between charged plates, water or CO₂?](blocks/json/water-polarity.json) | chemistry, molecular polarity |
+| [What shape does water take, and why?](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
 | [Which point turns the line the most?](blocks/json/regression-leverage.json) | statistics, regression |
 | [Better in both wards. Better in total?](blocks/json/simpsons-paradox.json) | statistics, Simpson's paradox |
 | [Which of these two is real rain?](blocks/json/rain-random-clumps.json) | probability, statistics, Poisson distribution |
 | [Why divide by n - 1?](blocks/json/variance-bessel-correction.json) | statistics, variance |
 | [Where would you armour the plane?](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
-| [The fish never moves; only the net does](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
+| [One net, 95 % sure. Sure of what?](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
 | [Shuffle the pot labels. How rare is the real gap?](blocks/json/p-value-shuffling.json) | statistics, p-value |
 | [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 | [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |

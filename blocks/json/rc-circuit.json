@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rc-circuit",
-  "title": "The current is largest at the first moment",
-  "about": "A battery charges a capacitor through a resistor. The current is largest just after the switch closes. As charge gathers on the plates, the capacitor pushes back harder. The current stops when its voltage equals that of the battery.",
+  "title": "How does a capacitor fill up?",
+  "about": "A battery charges a capacitor through a resistor. Charge gathers on the plates, and the capacitor pushes back harder and harder. The current stops when its voltage equals that of the battery.",
   "topics": [ "electric circuits", "capacitor", "RC circuit", "time constant" ],
   "params": {
     "V": { "value": 9, "min": 3, "max": 12, "step": 0.5, "label": "Battery voltage", "tex": "V", "unit": "V" },

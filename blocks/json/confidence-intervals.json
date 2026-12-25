@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "confidence-intervals",
-  "title": "The fish never moves; only the net does",
+  "title": "One net, 95 % sure. Sure of what?",
   "about": "A fisher stands on a pier and throws forty nets at one still fish in dark water. Before each throw, n soundings (noisy sonar pings that guess where the fish is, with random error) flash along the surface. The fisher sets the net's centre and width from those n draws using their sample spread and Student's t quantile (unknown sigma). Each wide mesh net falls past the fish before folding into the record below.",
   "topics": [
     "probability and statistics",

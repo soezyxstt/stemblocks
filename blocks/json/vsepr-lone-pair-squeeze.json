@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "vsepr-lone-pair-squeeze",
-  "title": "Water is bent by electrons that hold no atom",
+  "title": "What shape does water take, and why?",
   "about": "Groups of electrons round an atom push each other away and take the atoms with them. Each run starts from a shape that is wrong and lets go. The pushes and the angles are calculated with a simple model of repulsion. How fast the atoms settle is chosen so that you can follow it.",
   "topics": [
     "chemistry",

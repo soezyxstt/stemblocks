@@ -6,7 +6,7 @@ export const STILL: Record<string, number> = {
   "critical-insulation-radius": 9.6, "cstr-vs-pfr-decay": 1.7, diffusion: 20, dijkstra: 8.1, "double-integral": 6.5,
   eigenvectors: 3.6, "euler-column-buckling": 7.2, "faraday-lenz-induction": 2.2, "film-boiling": 270, "hodgkin-huxley-action-potential": 7.5,
   "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 9.3, "kitchen-scale-bridge": 54, "laminar-pipe-velocity-shear-profile": 9.8, "limiting-reagent-stoichiometry": 2.4,
-  "linear-programming-feasible-corner": 5.7, "lti-convolution-overlap": 2.7, "mass-spectrometer-isotopes": 9.5, "maxwell-arrhenius-tail": 6.6, "meatball-biot-number": 21,
+  "linear-programming-feasible-corner": 5.7, "lti-convolution-overlap": 2.7, "mass-spectrometer-isotopes": 9.5, "maxwell-arrhenius-tail": 8, "meatball-biot-number": 21,
   "mm1-queue-utilization-explosion": 144, "mohr-circle": 9.5, "otto-cycle": 0.72, "pharmacokinetics-two-compartment-dosing": 43, "pid-terms-windup-tradeoff": 6,
   "projectile-independence": 1.9, "rain-random-clumps": 9.4, rectifier: 24, "riemann-sum-signed-area": 10.4, "rlc-resonance-voltage-gain": 47.1,
   "rolling-vs-sliding-ramp": 1.26, "rolling-without-slipping": 2.4, "simpsons-paradox": 4.8, "solid-of-revolution-washer": 8.2, "static-friction": 5.8,
