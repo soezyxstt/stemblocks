@@ -1,0 +1,461 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "linear-programming-feasible-corner",
+  "title": "The best plan sits on a corner",
+  "about": "A workshop makes tables and chairs from a store of paint and wood. All possible plans form a shape on the chart. The line of equal profit leaves this shape at a corner, never in the middle.",
+  "topics": ["operations research", "industrial engineering", "linear programming", "mathematics", "optimisation"],
+  "params": {
+    "c1": { "value": 30, "min": 5, "max": 60, "step": 5, "label": "Profit of a table, in coins", "tex": "c_1" },
+    "c2": { "value": 20, "min": 5, "max": 60, "step": 5, "label": "Profit of a chair, in coins", "tex": "c_2" },
+    "paint": { "value": 6, "min": 4, "max": 8, "step": 1, "label": "Cans of paint", "tex": "b_1" },
+    "wood": { "value": 8, "min": 4, "max": 12, "step": 1, "label": "Boards of wood", "tex": "b_2" },
+    "x1": { "value": 2, "min": 0, "max": 6, "step": 1, "label": "Tables in the plan", "tex": "x_1" },
+    "x2": { "value": 2, "min": 0, "max": 8, "step": 1, "label": "Chairs in the plan", "tex": "x_2" },
+    "sweep": { "value": 1, "hidden": true, "about": "1 shows the profit line" },
+    "plan": { "value": 1, "hidden": true, "about": "1 shows one plan as a dot" },
+    "real": { "value": 0, "hidden": true, "about": "1 shows a table and a chair in place of the chart" },
+    "asked": { "value": 0, "hidden": true, "about": "1 shows the three plans of the question" }
+  },
+  "fns": { "earn": {"args": ["x", "y"], "expr": "c1*x + c2*y", "about": "Profit of a plan"} },
+  "lists": {
+    "tryX": { "count": 400, "expr": "rand(i, 1)*8", "label": "Plans at random: tables" },
+    "tryY": { "count": 400, "expr": "rand(i, 2)*8", "label": "Plans at random: chairs" }
+  },
+  "vars": {
+    "ax": { "expr": "min(paint, wood/2)", "label": "Most tables" },
+    "cy": { "expr": "min(paint, wood)", "label": "Most chairs" },
+    "bx": { "expr": "clamp(wood - paint, 0, paint)", "label": "Tables at the corner of both limits" },
+    "by": { "expr": "min(paint - bx, wood - 2*bx)", "label": "Chairs at the corner of both limits" },
+    "top": { "expr": "max(earn(ax, 0), earn(bx, by), earn(0, cy))", "label": "Largest profit" },
+    "wx": { "expr": "earn(bx, by) >= top - 1e-9 ? bx : earn(ax, 0) >= top - 1e-9 ? ax : 0", "label": "Tables in the best plan" },
+    "wy": { "expr": "earn(bx, by) >= top - 1e-9 ? by : earn(ax, 0) >= top - 1e-9 ? 0 : cy", "label": "Chairs in the best plan" },
+    "Z": { "expr": "top*min(t, 4)/4", "label": "Profit, in coins", "tex": "Z" },
+    "lx0": { "expr": "max(0, (Z - 8*c2)/c1)" },
+    "ly0": { "expr": "min(8, Z/c2)" },
+    "lx1": { "expr": "min(8, Z/c1)" },
+    "ly1": { "expr": "max(0, (Z - 8*c1)/c2)" },
+    "px_": { "expr": "x1" },
+    "py_": { "expr": "x2" },
+    "nx": { "expr": "plan > 0.5 ? x1 : sweep > 0.5 && t > 3.98 ? wx : 0" },
+    "ny": { "expr": "plan > 0.5 ? x2 : sweep > 0.5 && t > 3.98 ? wy : 0" },
+    "usedP": { "expr": "nx + ny", "label": "Paint used" },
+    "usedW": { "expr": "2*nx + ny", "label": "Wood used" },
+    "yW": { "expr": "clamp(c1 - c2, 0, c1/2)", "label": "Worth of one more board, in coins" },
+    "dualA": { "expr": "paint*max(c1, c2)" },
+    "dualB": { "expr": "wood*max(c1/2, c2)" },
+    "dualC": { "expr": "c1 >= c2 && c1 <= 2*c2 ? paint*(2*c2 - c1) + wood*(c1 - c2) : 1e9" }
+  },
+  "time": { "duration": 5, "rate": 1, "unit": "1", "label": "The profit line moves out" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.75, "phone": 0.72 },
+  "tones": { "timber": {"light": "#8a5a2b", "dark": "#c08a52"}, "timber2": {"light": "#a0692f", "dark": "#d29c60"} },
+  "nodes": {
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.7 },
+    "map": { "type": "group", "in": "both" },
+    "shop": { "type": "group", "in": "both" },
+    "chart": {
+      "type": "axes",
+      "x": [0, 8],
+      "y": [0, 8],
+      "size": [4.8, 4.8],
+      "names": ["", ""],
+      "step": [2, 2],
+      "about": "Every plan is a point: tables to the right, chairs upwards.",
+      "in": "map",
+      "show": "1 - real"
+    },
+    "nameX": { "type": "label", "at": [2.4, -0.85, 0.2], "side": "center", "text": "Tables", "in": "map", "show": "1 - real" },
+    "nameY": { "type": "label", "at": [0.1, 5.2, 0.2], "side": "right", "text": "Chairs", "in": "map", "show": "1 - real" },
+    "can": {
+      "type": "extrude",
+      "at": [0, 0, -0.2],
+      "points": [[0, 0], ["0.6*(ax)", 0], ["0.6*(bx)", "0.6*(by)"], [0, "0.6*(cy)"]],
+      "depth": 0.02,
+      "tone": "ok",
+      "opacity": 0.25,
+      "about": "All plans for which paint and wood are enough.",
+      "in": "map",
+      "show": "1 - real"
+    },
+    "paintL": {
+      "type": "line",
+      "points": [[0, "0.6*(paint)", 0], ["0.6*(paint)", 0, 0]],
+      "tone": "field",
+      "width": 2.5,
+      "about": "Paint limit. On this line all the paint is used.",
+      "in": "map",
+      "show": "1 - real"
+    },
+    "woodL": {
+      "type": "line",
+      "points": [["0.6*(max(0, (wood - 8)/2))", "0.6*(min(wood, 8))", 0], ["0.6*(wood/2)", 0, 0]],
+      "tone": "moment",
+      "width": 2.5,
+      "about": "Wood limit. On this line all the wood is used.",
+      "in": "map",
+      "show": "1 - real"
+    },
+    "paintN": {
+      "type": "label",
+      "at": ["0.6*(paint - 1) + 0.1", "0.6*(1) + 0.12", 0.2],
+      "side": "right",
+      "text": "Paint limit",
+      "tone": "field",
+      "in": "map",
+      "show": "1 - real"
+    },
+    "woodN": {
+      "type": "label",
+      "at": ["0.6*(max(0, (wood - 8)/2) + 0.45) + 0.1", "0.6*(min(wood, 8) - 0.9) + 0.1", 0.2],
+      "side": "right",
+      "text": "Wood limit",
+      "tone": "moment",
+      "in": "map",
+      "show": "1 - real"
+    },
+    "canN": {
+      "type": "label",
+      "at": [0.95, 0.55, 0.2],
+      "side": "center",
+      "text": "Possible",
+      "tone": "ok",
+      "show": "real < 0.5 && (asked < 0.5 && plan < 0.5) > 0",
+      "in": "map"
+    },
+    "profit": {
+      "type": "line",
+      "points": [["0.6*(lx0)", "0.6*(ly0)", 0.1], ["0.6*(lx1)", "0.6*(ly1)", 0.1]],
+      "tone": "accent",
+      "width": 4,
+      "show": "real < 0.5 && (sweep > 0.5 && t > 0.05) > 0",
+      "about": "Profit line. All plans on it earn the same.",
+      "in": "map"
+    },
+    "profitN": {
+      "type": "label",
+      "at": [5.3, 5.2, 0.2],
+      "side": "left",
+      "text": "Profit {Z:3} coins",
+      "tone": "accent",
+      "show": "real < 0.5 && (sweep > 0.5) > 0",
+      "labelSize": 1,
+      "in": "map"
+    },
+    "best": {
+      "type": "sphere",
+      "at": ["0.6*(wx)", "0.6*(wy)", 0.2],
+      "r": 0.13,
+      "tone": "accent",
+      "show": "real < 0.5 && (sweep > 0.5 && t > 3.98) > 0",
+      "about": "The best plan.",
+      "in": "map"
+    },
+    "bestN": {
+      "type": "label",
+      "at": ["0.6*(wx) + 0.2", "0.6*(wy) + (wy < 0.5 ? 0.3 : -0.28)", 0.2],
+      "side": "right",
+      "text": "Best plan",
+      "tone": "accent",
+      "show": "real < 0.5 && (sweep > 0.5 && t > 3.98) > 0",
+      "in": "map"
+    },
+    "dot": {
+      "type": "sphere",
+      "at": ["0.6*(px_)", "0.6*(py_)", 0.25],
+      "r": 0.13,
+      "tone": "ink",
+      "show": "real < 0.5 && (plan) > 0",
+      "about": "The plan of the workshop now. Its profit stands beside it.",
+      "in": "map"
+    },
+    "dotN": {
+      "type": "label",
+      "at": ["0.6*max(px_, 0.9)", "0.6*(py_) + (py_ < 0.9 ? 0.34 : -0.34)", 0.2],
+      "side": "center",
+      "text": "{earn(px_, py_):3} coins",
+      "show": "real < 0.5 && (plan) > 0",
+      "in": "map"
+    },
+    "qA": { "type": "sphere", "at": ["0.6*(2)", "0.6*(2)", 0.25], "r": 0.12, "tone": "ink", "show": "real < 0.5 && (asked) > 0", "in": "map" },
+    "qAn": {
+      "type": "label",
+      "at": ["0.6*(2) + 0.2", "0.6*(2) + 0.1", 0.2],
+      "side": "right",
+      "text": "A",
+      "show": "real < 0.5 && (asked) > 0",
+      "labelSize": 1.2,
+      "in": "map"
+    },
+    "qB": { "type": "sphere", "at": ["0.6*(bx)", "0.6*(by)", 0.25], "r": 0.12, "tone": "ink", "show": "real < 0.5 && (asked) > 0", "in": "map" },
+    "qBn": {
+      "type": "label",
+      "at": ["0.6*(bx) + 0.2", "0.6*(by) + 0.1", 0.2],
+      "side": "right",
+      "text": "B",
+      "show": "real < 0.5 && (asked) > 0",
+      "labelSize": 1.2,
+      "in": "map"
+    },
+    "qC": { "type": "sphere", "at": ["0.6*(0)", "0.6*(cy)", 0.25], "r": 0.12, "tone": "ink", "show": "real < 0.5 && (asked) > 0", "in": "map" },
+    "qCn": {
+      "type": "label",
+      "at": ["0.6*(0) + 0.2", "0.6*(cy) + 0.1", 0.2],
+      "side": "right",
+      "text": "C",
+      "show": "real < 0.5 && (asked) > 0",
+      "labelSize": 1.2,
+      "in": "map"
+    },
+    "btT": { "type": "box", "at": [2.2, 3.9, 0], "size": [2.4, 0.312, 1.2], "tone": "timber", "about": "A table.", "show": "real", "in": "map" },
+    "btL": { "type": "box", "at": ["2.2 - 0.96", "3.9 - 0.72", 0], "size": [0.24, 1.2, 0.1], "tone": "timber", "show": "real", "in": "map" },
+    "btR": { "type": "box", "at": ["2.2 + 0.96", "3.9 - 0.72", 0], "size": [0.24, 1.2, 0.1], "tone": "timber", "show": "real", "in": "map" },
+    "bcS": {
+      "type": "box",
+      "at": [2.2, "1.35 - 0.33", 0],
+      "size": [1.2100000000000002, 0.22000000000000003, 0.8800000000000001],
+      "tone": "timber2",
+      "about": "A chair.",
+      "show": "real",
+      "in": "map"
+    },
+    "bcB": {
+      "type": "box",
+      "at": ["2.2 - 0.528", "1.35 + 0.28600000000000003", 0],
+      "size": [0.198, 1.32, 0.1],
+      "tone": "timber2",
+      "show": "real",
+      "in": "map"
+    },
+    "bcL": {
+      "type": "box",
+      "at": ["2.2 - 0.528", "1.35 - 0.8360000000000001", 0],
+      "size": [0.17600000000000002, 0.924, 0.1],
+      "tone": "timber2",
+      "show": "real",
+      "in": "map"
+    },
+    "bcR": {
+      "type": "box",
+      "at": ["2.2 + 0.5060000000000001", "1.35 - 0.8360000000000001", 0],
+      "size": [0.17600000000000002, 0.924, 0.1],
+      "tone": "timber2",
+      "show": "real",
+      "in": "map"
+    },
+    "btN": { "type": "label", "at": [3.75, 3.5, 0.2], "side": "right", "text": "? tables", "show": "real", "labelSize": 1.3, "in": "map" },
+    "bcN": { "type": "label", "at": [3.75, 1.0, 0.2], "side": "right", "text": "? chairs", "show": "real", "labelSize": 1.3, "in": "map" },
+    "tT": { "type": "box", "at": [0.55, 4.35, 0], "size": [1.0, 0.13, 0.5], "tone": "timber", "about": "A table.", "in": "shop" },
+    "tL": { "type": "box", "at": ["0.55 - 0.4", "4.35 - 0.3", 0], "size": [0.1, 0.5, 0.1], "tone": "timber", "in": "shop" },
+    "tR": { "type": "box", "at": ["0.55 + 0.4", "4.35 - 0.3", 0], "size": [0.1, 0.5, 0.1], "tone": "timber", "in": "shop" },
+    "cS": { "type": "box", "at": [0.55, "2.95 - 0.15", 0], "size": [0.55, 0.1, 0.4], "tone": "timber2", "about": "A chair.", "in": "shop" },
+    "cB": { "type": "box", "at": ["0.55 - 0.24", "2.95 + 0.13", 0], "size": [0.09, 0.6, 0.1], "tone": "timber2", "in": "shop" },
+    "cL": { "type": "box", "at": ["0.55 - 0.24", "2.95 - 0.38", 0], "size": [0.08, 0.42, 0.1], "tone": "timber2", "in": "shop" },
+    "cR": { "type": "box", "at": ["0.55 + 0.23", "2.95 - 0.38", 0], "size": [0.08, 0.42, 0.1], "tone": "timber2", "in": "shop" },
+    "tP": {
+      "type": "extrude",
+      "repeat": { "i": 1 },
+      "at": [1.55, 4.2, 0],
+      "rect": { "w": 0.3, "h": 0.36, "round": 0.04 },
+      "depth": 0.2,
+      "tone": "field",
+      "show": "1",
+      "about": "One can of paint.",
+      "in": "shop"
+    },
+    "tW": {
+      "type": "box",
+      "repeat": { "i": 2 },
+      "at": ["2.05 + 0.25*i", 4.2, 0],
+      "size": [0.16, 0.56, 0.1],
+      "tone": "moment",
+      "show": "1",
+      "about": "One board of wood.",
+      "in": "shop"
+    },
+    "cP": {
+      "type": "extrude",
+      "repeat": { "i": 1 },
+      "at": [1.55, 2.75, 0],
+      "rect": { "w": 0.3, "h": 0.36, "round": 0.04 },
+      "depth": 0.2,
+      "tone": "field",
+      "show": "1",
+      "about": "One can of paint.",
+      "in": "shop"
+    },
+    "cW": {
+      "type": "box",
+      "repeat": { "i": 1 },
+      "at": [2.05, 2.75, 0],
+      "size": [0.16, 0.56, 0.1],
+      "tone": "moment",
+      "show": "1",
+      "about": "One board of wood.",
+      "in": "shop"
+    },
+    "tM": { "type": "label", "at": [2.75, 4.2, 0.2], "side": "right", "text": "earns {c1:2} coins", "tone": "accent", "labelSize": 1.1, "in": "shop" },
+    "cM": { "type": "label", "at": [2.75, 2.75, 0.2], "side": "right", "text": "earns {c2:2} coins", "tone": "accent", "labelSize": 1.1, "in": "shop" },
+    "tN": { "type": "label", "at": [0.55, 4.75, 0.2], "side": "center", "text": "Table", "in": "shop" },
+    "cN": { "type": "label", "at": [0.55, 3.45, 0.2], "side": "center", "text": "Chair", "in": "shop" },
+    "needN": { "type": "label", "at": [1.8, 4.75, 0.2], "side": "center", "text": "Needs", "in": "shop" },
+    "sP": { "type": "label", "at": [0, 1.6, 0.2], "side": "right", "text": "Paint, {paint - usedP:1} cans left", "tone": "field", "in": "shop" },
+    "sW": { "type": "label", "at": [0, 0.62, 0.2], "side": "right", "text": "Wood, {wood - usedW:1} boards left", "tone": "moment", "in": "shop" },
+    "stP": {
+      "type": "extrude",
+      "repeat": { "i": 8 },
+      "at": ["0.25 + 0.42*i", 1.12, 0],
+      "rect": { "w": 0.3, "h": 0.36, "round": 0.04 },
+      "depth": 0.2,
+      "tone": "field",
+      "show": "i < paint ? (i < paint - usedP - 0.01 ? 1 : 0.22) : 0",
+      "about": "Cans in the store. Pale ones are used up by the plan.",
+      "in": "shop"
+    },
+    "stW": {
+      "type": "box",
+      "repeat": { "i": 12 },
+      "at": ["0.13 + 0.29*i", 0.08, 0],
+      "size": [0.16, 0.56, 0.1],
+      "tone": "moment",
+      "show": "i < wood ? (i < wood - usedW - 0.01 ? 1 : 0.22) : 0",
+      "about": "Boards in the store. Pale ones are used up by the plan.",
+      "in": "shop"
+    }
+  },
+  "plots": {
+    "corners": {
+      "title": "Profit at each corner",
+      "over": { "k": [1, 4] },
+      "now": "none",
+      "names": ["None", "Tables", "Both", "Chairs"],
+      "range": [0, "1.2*top"],
+      "yLabel": "Profit, coins",
+      "y": [
+        {
+          "expr": "k < 1.5 ? 0 : k < 2.5 ? earn(ax, 0) : k < 3.5 ? earn(bx, by) : earn(0, cy)",
+          "as": "bars",
+          "label": "Profit",
+          "tone": "muted",
+          "mark": false
+        }
+      ],
+      "points": { "win": {"x": "earn(bx, by) >= top - 1e-9 ? 3 : earn(ax, 0) >= top - 1e-9 ? 2 : 4", "y": "top", "label": "{top:3} coins"} }
+    }
+  },
+  "readouts": [{"expr": "top", "digits": 3}, {"expr": "wx", "digits": 2}, {"expr": "wy", "digits": 2}],
+  "equations": {
+    "lp": {
+      "tex": "\\max\\; \\sym{c1}\\sym{x1} + \\sym{c2}\\sym{x2} \\quad \\sym{x1} + \\sym{x2} \\le \\sym{paint}, \\quad 2\\sym{x1} + \\sym{x2} \\le \\sym{wood}",
+      "about": "The problem in short. Nothing can be less than zero."
+    }
+  },
+  "story": [
+    {
+      "id": "what",
+      "title": "How many tables, how many chairs?",
+      "at": 0,
+      "until": 0,
+      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "x1": 2, "x2": 2, "sweep": 0, "plan": 0, "asked": 0, "real": 1 },
+      "show": [],
+      "say": "A small workshop makes tables and chairs. A [table](tT) needs one can of paint and two boards, and earns {c1:2} coins. A [chair](cS) needs one can and one board, and earns {c2:2} coins. The store has {paint:1} cans and {wood:1} boards. Linear programming finds the plan that earns the most. Shops, airlines and factories use it every day."
+    },
+    {
+      "id": "plan",
+      "title": "Each point is a plan",
+      "at": 0,
+      "until": 0,
+      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "x1": 2, "x2": 2, "sweep": 0, "plan": 1, "asked": 0, "real": 0 },
+      "show": ["x1", "x2"],
+      "say": "This [dot](dot) is a plan: {x1:1} tables and {x2:1} chairs. It earns {earn(x1, x2):2} coins. In the green shape the store is enough. Beyond the [paint line](paintL) there is too little paint, beyond the [wood line](woodL) too little wood. This plan leaves {paint - usedP:1} cans and {wood - usedW:1} boards in the store."
+    },
+    {
+      "id": "where",
+      "title": "The last point it touches is a corner",
+      "at": 0,
+      "until": 5,
+      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "x1": 2, "x2": 2, "sweep": 1, "plan": 0, "asked": 0, "real": 0 },
+      "show": [],
+      "ask": {
+        "question": "A table earns 30 coins and a chair 20 coins. Which of the three plans A, B and C earns the most?",
+        "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "x1": 2, "x2": 2, "sweep": 0, "plan": 0, "asked": 1, "real": 0 },
+        "options": [
+          {
+            "text": "A, in the middle. It is balanced and keeps a reserve",
+            "reply": "What stays in the store earns nothing. From a point in the middle you can always add something and earn more."
+          },
+          {
+            "text": "B, the corner where both limits meet",
+            "right": true,
+            "reply": "There paint and wood are both used up, so nothing is left to earn with."
+          },
+          {
+            "text": "C, the highest point, with the most chairs",
+            "reply": "C uses all the paint on chairs, but boards are left. Trade two chairs for two tables, and each trade earns 10 coins more."
+          }
+        ]
+      },
+      "say": "All plans on the [copper line](profit) earn the same. We push it outwards for more profit. The last possible plan that it touches is a corner: {wx:1} tables and {wy:1} chairs, for {top:3} coins."
+    },
+    {
+      "id": "corner",
+      "title": "So only the corners need a look",
+      "at": 5,
+      "until": 5,
+      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "x1": 2, "x2": 2, "sweep": 1, "plan": 0, "asked": 0, "real": 0 },
+      "show": ["corners"],
+      "say": "The shape has straight edges, and so has the profit line. That is why it leaves at a corner. If it is parallel to an edge, all plans on that edge are equally good, the corners too. So compare the corners and take the best. With thousands of products a computer goes from corner to corner in the same way."
+    },
+    {
+      "id": "price",
+      "title": "New prices choose another corner",
+      "at": 0,
+      "until": 5,
+      "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "x1": 2, "x2": 2, "sweep": 1, "plan": 0, "asked": 0, "real": 0 },
+      "show": ["c1", "c2"],
+      "say": "Now a table earns {c1:2} coins and a chair only {c2:2} coins. The profit line gets steeper and leaves at another corner: {wx:1} tables and no chair, for {top:3} coins. It is a corner again, but not the highest one and not the old one."
+    },
+    {
+      "id": "worth",
+      "title": "More of what is left over is worth nothing",
+      "at": 5,
+      "until": 5,
+      "set": { "c1": 50, "c2": 10, "paint": 7, "wood": 8, "x1": 2, "x2": 2, "sweep": 1, "plan": 0, "asked": 0, "real": 0 },
+      "show": ["paint", "wood"],
+      "say": "We buy one more can of paint. The best plan does not change, because {paint - usedP:1} cans are left over anyway. Only the limit that the plan touches is worth money: one more board would earn {yW:2} coins more. In this model you may also plan half a table. Where only whole pieces count, the best whole plan can lie beside the corner."
+    }
+  ],
+  "checks": [
+    {
+      "about": "No possible plan, out of 400 at random, earns more than the best corner",
+      "expr": "sum(i, 0, 399, tryX[i] + tryY[i] <= paint && 2*tryX[i] + tryY[i] <= wood && earn(tryX[i], tryY[i]) > top + 1e-9 ? 1 : 0)",
+      "equals": 0,
+      "scale": "1"
+    },
+    { "about": "The best plan can be made", "expr": "wx >= 0 && wy >= 0 && wx + wy <= paint + 1e-9 && 2*wx + wy <= wood + 1e-9" },
+    {
+      "about": "Duality: the cheapest prices for paint and wood that beat both products are worth the largest profit",
+      "expr": "min(dualA, dualB, dualC)",
+      "equals": "top"
+    },
+    { "about": "The line at its end touches the best plan", "expr": "earn(wx, wy)", "equals": "top" },
+    {
+      "about": "School case: 30 and 20 give 2 tables and 4 chairs for 140",
+      "expr": "top + 1000*wx + 10000*wy",
+      "equals": 42140,
+      "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 }
+    },
+    {
+      "about": "School case: 50 and 10 give 4 tables and no chair for 200",
+      "expr": "top + 1000*wx + 10000*wy",
+      "equals": 4200,
+      "with": { "c1": 50, "c2": 10, "paint": 6, "wood": 8 }
+    },
+    {
+      "about": "A can more is worth nothing when paint is left over",
+      "expr": "top",
+      "equals": 200,
+      "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 }
+    },
+    { "about": "A board more is worth its shadow price", "expr": "top", "equals": 225, "with": {"c1": 50, "c2": 10, "paint": 6, "wood": 9} }
+  ]
+}
