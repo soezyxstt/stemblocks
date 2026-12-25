@@ -227,8 +227,8 @@ export const DEMOS: Record<string, Demo> = {
     doc: { view: table, params: { x: p(-0.4, -2.8, 2.8, 0.05, "Place, to the right"), y: p(0.8, -1.8, 1.8, 0.05, "Place, up") }, fns: { V: { args: ["x", "y"], expr: "1/hypot(x + 1.2, y) - 1/hypot(x - 1.2, y)" } }, nodes: { probe: { type: "probe", on: "map", at: ["x", "y"] }, stand: { type: "group", layout: "table" }, map: { type: "fieldmap", in: "stand", x: [-3, 3], y: [-2, 2], value: "V(px, py)", range: [-3, 3], height: 0.4, map: "signed", unit: "V", label: "Potential" } } },
   },
   axes: {
-    main: "frame", pick: [{ field: "system", label: "System", values: ["cartesian", "polar", "cylindrical", "spherical", "complex"] }], say: "Axes with names, ticks and a grid that suit the system. In a group they turn with a body. Points and phasors stand on them.",
-    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { r: p(2, 1, 4, 0.5, "Range"), q: p(0, -1.5, 1.5, 0.05, "Turned by") }, nodes: { frame: { type: "axes", system: "cartesian", x: ["-r", "r"], y: ["-r", "r"], r: "r", size: 3, rot: [0, 0, "q"] } } },
+    main: "frame", pick: [{ field: "system", label: "System", values: ["spherical", "cylindrical", "polar", "cartesian", "complex"] }], say: "Axes with names, ticks and a grid that suit the system. In a group they turn with a body. Points and phasors stand on them.",
+    doc: { view: { mode: "3d", modes: ["3d", "2d"], yaw: 24, pitch: 22 }, params: { r: p(2, 1, 4, 0.5, "Range"), q: p(0, -1.5, 1.5, 0.05, "Turned by") }, nodes: { frame: { type: "axes", system: "spherical", r: "r", size: 3, rot: [0, 0, "q"] } } },
   },
   point: {
     main: "P", pick: [{ field: "drop", label: "Projections", values: ["foot", "axes", "box", "none"] }], say: "Give the coordinates in the system of the axes. The point draws its angles, its projections and the unit vectors there. Drag it.",

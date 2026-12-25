@@ -70,6 +70,7 @@ export function frameOf(n: CNode, e: Env): Frame {
   const hi: V3 = [0, 0, 0];
   if (raw.triad) hi.fill(1);
   else if (system === "cartesian") [lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]] = solid ? [-2, 2, -2, 2, -2, 2] : [-3, 3, -2, 2, 0, 0];
+  if (system === "cartesian" && p.r && !raw.triad) for (let i = 0, R = (p.r as Fn)(e); i < (solid ? 3 : 2); i++) [lo[i], hi[i]] = [-R, R];
   else {
     const R = p.r ? (p.r as Fn)(e) : system === "complex" ? 1.5 : 1;
     hi.fill(R);
@@ -156,7 +157,13 @@ const eyesOf = (doc: StemDoc): [Eye, Eye] => [cameraOf(poseOf(doc.view, doc.view
 const letter = (kit: Draw) => (kit.small ? 2.06 : 1.17) * kit.u;
 const row = (kit: Draw) => (kit.small ? 4.7 : 2.8) * kit.u;
 const wordsOf = (w: Words | undefined, kit: Draw): readonly Part[] => (w ? (w[""] ?? w[kit.locale] ?? w.en ?? Object.values(w)[0]) : []);
-const lettersIn = (ps: readonly Part[]) => ps.reduce((s, q) => s + (q.t === "value" ? 5 + (q.unit?.length ?? 0) : q.t === "tex" ? texText(q.s).replace(/[_^()]/g, "").length : q.s.length), 0);
+const counted = new WeakMap<readonly Part[], number>();
+const lettersIn = (ps: readonly Part[]): number => {
+  let n = counted.get(ps);
+  if (n === undefined) counted.set(ps, (n = countOf(ps)));
+  return n;
+};
+const countOf = (ps: readonly Part[]) => ps.reduce((s, q) => s + (q.t === "value" ? 5 + (q.unit?.length ?? 0) : q.t === "tex" ? texText(q.s).replace(/[_^()]/g, "").length : q.s.length), 0);
 /** Phasors that turn would run over the numbers, so these are left out there. */
 const numbered = (raw: CNode["raw"]) => (raw.numbers as boolean | undefined) ?? raw.turn === undefined;
 class Pen {
@@ -547,17 +554,19 @@ function drawPoint(n: CNode, kit: Draw): void {
     }
   }
   const long = p.basis ? (p.basis as Fn)(e) : 0;
+  const basis = long > 0 ? basisAt(F.system, q).slice(0, F.solid ? 3 : 2).map((b) => toward(F, b)) : [];
   // What leaves from the point, so that words keep away from it
-  const arms = [sub(zero, at), ...(F.solid ? [sub(floor, at)] : []), ...(long > 0 ? basisAt(F.system, q).slice(0, F.solid ? 3 : 2).map((b) => toward(F, b)) : [])].filter((d) => len(d) > u * 0.2);
-  if (long > 0) basisAt(F.system, q).slice(0, F.solid ? 3 : 2).forEach((b, i) => {
-    const t = toward(F, b);
+  const arms = [sub(zero, at), ...(F.solid ? [sub(floor, at)] : []), ...basis].filter((d) => len(d) > u * 0.2);
+  if (long > 0) basis.forEach((t, i) => {
     const tip = at.map((x, j) => x + t[j] * long) as V3;
     const ink = (raw.basisTone as Tone | undefined) ?? "ink";
     pen.arrow(at, tip, u * (small ? 0.55 : 0.36), theme.tones[ink], a);
     const w = (p.basisWords as (Words | undefined)[])[i];
     if (!w) return;
-    // One that points at the reader has its name beside it
-    const hidden = Math.hypot(...pen.seen(t).slice(0, 2)) < 0.6;
+    // One that points at the reader, or lies on a longer one, has its name beside the point
+    const [x, y] = pen.seen(t);
+    const l = Math.hypot(x, y);
+    const hidden = l < 0.4 || basis.some((o, j) => j !== i && ((q) => Math.hypot(q[0], q[1]) > l && x * q[0] + y * q[1] > 0.95 * l * Math.hypot(q[0], q[1]))(pen.seen(o)));
     const way = hidden ? pen.free(arms) : t;
     if (hidden) arms.push(way);
     pen.name(hidden ? at : tip, way, w, `b${i}`, { tone: ink, alpha: a, gap: u * (hidden ? 1.6 : 0.5) });
@@ -805,7 +814,7 @@ export const axes: Vocab = {
       fields: {
         system: one(SYSTEMS, "cartesian by default. A point then has the coordinates [x, y, z], [r, angle], [r, angle around, z], [r, angle from the pole, angle around] or [real, imaginary]"),
         x: f("span", "First and last value of an axis. In complex this is the real axis"), y: f("span", "The same for the second axis"), z: f("span", "The same for the third axis. It makes cartesian axes 3D"),
-        r: expr("How far the axes reach in every other system than cartesian, 1 by default, 1.5 for complex"),
+        r: expr("How far the axes reach, 1 by default, 1.5 for complex. In cartesian: from -r to r on each axis without a span of its own"),
         size: { ...expr("Length of the longest axis in the scene, with one scale for all. By default a value of 1 is 1 long"), or: { t: "vec", doc: "A length for each axis, for quantities that differ" } },
         up: one(["y", "z"], "Which axis points up in 3D. z for cylindrical and spherical: then x comes to the reader and y goes right, as in most books. y for cartesian: x right, z to the reader. Always right-handed"),
         origin: f("vec", "Values at which cartesian axes cross, 0 by default, or the end that is nearest to 0"),
@@ -954,7 +963,6 @@ export const axes: Vocab = {
 function compileAxes(n: CNode, c: Maker, words: (xs: unknown, key: string) => (Words | undefined)[] | undefined): void {
   const { p, raw } = n;
   const system = systemOf(raw);
-  if (system === "cartesian" && raw.r !== undefined) c.err(`${c.path}.r`, "Cartesian axes have no radius", "Give x, y and z as [from, to]");
   if (system !== "cartesian" && Array.isArray(raw.size)) c.err(`${c.path}.size`, `${system} axes have one scale`, "Give one length");
   if (system !== "complex") for (const k of ["turn", "wave"]) if (raw[k] !== undefined) c.err(`${c.path}.${k}`, `Only complex axes have \`${k}\``, ON_COMPLEX);
   if (raw.wave !== undefined && raw.turn === undefined) c.err(`${c.path}.wave`, "A wave needs phasors that turn", 'Give the axes "turn": "w*t", and the phasors only their angle at the start');

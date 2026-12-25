@@ -153,7 +153,7 @@ test("nothing is drawn again while nothing moves", () => {
 
 test("legend rows give the size of a phasor with its unit", () => {
   const params = { V: { label: "V", value: 3, unit: "V", hidden: true }, U: { label: "U", value: 4, unit: "V", hidden: true } };
-  const { b, sim } = scene({ a: { type: "axes", system: "complex", r: 5 }, r: { type: "phasor", on: "a", polar: ["V", 0], label: "$V_R$" }, l: { type: "phasor", on: "a", polar: ["U", "pi/2"], label: "$V_L$" }, s: { type: "phasor", on: "a", sum: ["r", "l"], label: "$V$" } }, { params });
+  const { b, sim } = scene({ a: { type: "axes", system: "complex", r: 5 }, r: { type: "phasor", on: "a", polar: ["V", 0], label: "$V_R$" }, l: { type: "phasor", on: "a", polar: ["U", "pi/2"], label: "$V_L$" }, s: { type: "phasor", on: "a", sum: ["r", "l"], label: "$V$", about: "Voltage of the source" } }, { params });
   near(b.legend.map((r) => r.f(sim.e)), [3, 4, 5], 1e-9);
   assert.deepEqual(b.legend.map((r) => r.unit), ["V", "V", "V"]);
 });

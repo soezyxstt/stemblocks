@@ -260,7 +260,7 @@ Pressure around a body, temperature in a plate, the potential of charges, the he
 
 | `system` | A point is | Say how far it reaches with |
 | --- | --- | --- |
-| `cartesian` | `[x, y]` or `[x, y, z]` | `"x": [0, 5]`, `y`, and `z` for 3D axes |
+| `cartesian` | `[x, y]` or `[x, y, z]` | `"x": [0, 5]`, `y`, and `z` for 3D axes, or `r` for all |
 | `polar` | `[r, angle]` | `r` |
 | `cylindrical` | `[r, angle around, z]` | `r`, `z` |
 | `spherical` | `[r, angle from the pole, angle around]` | `r` |
