@@ -59,7 +59,8 @@ async function run(name) {
     await context.route((url) => url.origin !== base, (r) => r.abort());
     const page = await context.newPage();
     const need = (ok, what) => ok || bad.push(`${label}: ${what}`);
-    page.on("pageerror", (e) => need(false, e.message));
+    // WebKit says this once when the small second picture appears. The next frame settles it
+    page.on("pageerror", (e) => need(e.message.startsWith("ResizeObserver loop"), e.message));
     try {
       if (script) await page.addInitScript(script);
       await page.goto(`${base}/${where}`);
@@ -83,7 +84,7 @@ async function run(name) {
   };
   await Promise.all([
     open("", 390),
-    open("elements", 1280),
+    open("elements/flow", 1280),
     open("studio", 1280),
     open("blocks/projectile-independence", 390, null, async ({ page, need }) => {
       const input = page.locator("[data-slot=stem-control] input[type=range]").first();
