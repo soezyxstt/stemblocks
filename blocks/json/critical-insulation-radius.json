@@ -35,7 +35,12 @@
     "dj": { "expr": "d*mm", "unit": "m" },
     "dr": { "expr": "dj/8", "unit": "m" },
     "store": { "expr": "cm*pi*(a^2 - (a - wall)^2)", "unit": "J/m/K", "about": "Heat that a metre of the metal stores for each degree" },
-    "pace": { "expr": "50*ceil(2.8*settles(dj)/q*(store + cj*pi*(b^2 - a^2))/(16*sec)/50)", "label": "Speed-up", "about": "Long enough for both to settle" },
+    "pace": {
+      "expr": "50*ceil(2.8*settles(dj)/q*(store + cj*pi*(b^2 - a^2))/(16*sec)/50)*sec",
+      "unit": "s",
+      "label": "Real time for each second of the run",
+      "about": "Long enough for both to settle"
+    },
     "lossB": { "expr": "h*2*pi*a*Tb", "unit": "W/m", "label": "Heat leaving, bare" },
     "lossJ": { "expr": "Tj[7]/(ln(b/ring(7))/(2*pi*k) + 1/(h*2*pi*b))", "unit": "W/m", "label": "Heat leaving, jacket" },
     "area": { "expr": "b/a", "label": "Surface with jacket, against bare" },
@@ -66,11 +71,13 @@
       "rate": "pace*((i == 0 ? pass(a, ring(0))*(Tm - Tj[0]) : pass(ring(i - 1), ring(i))*(Tj[max(i - 1, 0)] - Tj[i])) - (i == 7 ? lossJ : pass(ring(i), ring(i + 1))*(Tj[i] - Tj[min(i + 1, 7)])))/(cj*2*pi*ring(i)*dr)",
       "label": "Rings of the jacket above the room"
     },
-    "outB": { "init": 0, "rate": "0.35*lossB/q/sec", "about": "Way of the heat beads" },
-    "outJ": { "init": 0, "rate": "0.35*lossJ/q/sec", "about": "Way of the heat beads" }
+    "outB": { "init": 0, "rate": "0.35*lossB/q", "about": "Way of the heat beads" },
+    "outJ": { "init": 0, "rate": "0.35*lossJ/q", "about": "Way of the heat beads" }
   },
   "time": {
-    "duration": 16
+    "duration": 16,
+    "unit": "1",
+    "label": "Time"
   },
   "view": {
     "mode": "3d",
@@ -188,6 +195,8 @@
   "plots": {
     "warm": {
       "title": "Temperature above the room",
+      "x": "t*pace/(60*sec)",
+      "xLabel": "Minutes",
       "yUnit": "K",
       "y": [{ "expr": "Tb", "label": "Bare", "tone": "ink" }, { "expr": "Tm", "label": "In plastic", "tone": "accent" }]
     },
@@ -227,7 +236,7 @@
           { "text": "Both get equally hot", "reply": "They get the same heat. But it leaves through surfaces of very different size." }
         ]
       },
-      "say": "The [bare cable](barecore) climbs to {20 + Tb/K:2} °C. In [plastic](wrapface) it only reaches {20 + Tm/K:2} °C. The beads are heat on its way out. In the end as much leaves as comes in, for both. Time runs {pace:2} times faster than in reality.",
+      "say": "The [bare cable](barecore) climbs to {20 + Tb/K:2} °C. In [plastic](wrapface) it only reaches {20 + Tm/K:2} °C. The beads are heat on its way out. In the end as much leaves as comes in, for both. Time runs {pace/sec:2} times faster than in reality.",
       "set": { "a": 0.002, "d": 8 },
       "at": 0,
       "until": 16,
@@ -270,8 +279,8 @@
     { "about": "The bare metal settles at the heat flow divided by h.", "expr": "Tb", "at": 16, "equals": "flux/h", "tol": 0.01 },
     {
       "about": "What went in is stored in the metal and the plastic, or has left.",
-      "expr": "store*Tm + sum(n, 0, 7, cj*2*pi*ring(n)*dr*Tj[n]) + outJ/0.35*q*pace*sec",
-      "equals": "q*pace*8*sec",
+      "expr": "store*Tm + sum(n, 0, 7, cj*2*pi*ring(n)*dr*Tj[n]) + outJ/0.35*q*pace",
+      "equals": "q*pace*8",
       "at": 8,
       "tol": 0.002
     },

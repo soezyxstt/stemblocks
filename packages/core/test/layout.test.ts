@@ -63,6 +63,21 @@ test("words take room, and more of it on a phone", () => {
   assert.ok(page.b[0] - page.a[2] > 0.6, "the name stands between the two");
   assert.ok(phone.b[0] - phone.a[2] > 1.5 * (page.b[0] - page.a[2]));
 });
+test("a trail moves with the place that the layout gives it", () => {
+  const long = (k: number) => box(1, 0.6, { in: "r", label: `A long name for part ${k}` });
+  const b = block({ r: { type: "group", layout: "row", wrap: true }, a: long(1), b: long(2), g: { type: "group", in: "r" }, room: box(1, 0.6, { in: "g" }), dot: { type: "sphere", in: "g", r: 0.05, at: ["0.4*sin(t)", 0, 0] }, way: { type: "trail", at: "dot" } }, { time: { duration: 3 } });
+  const sim = new Sim(b.program);
+  sim.at(2.5);
+  const run = new SceneRunner(b.scene, sim);
+  const y = (small: boolean, id: string) => {
+    let sum = 0, n = 0;
+    for (const it of run.items({ theme: light, width: 6, flat: 1, small })) if (it.node === id) each(it, (_, v) => ((sum += v), n++));
+    return sum / n;
+  };
+  const [dot, way] = ["dot", "way"].map((id) => y(false, id) - y(true, id));
+  assert.ok(Math.abs(dot) > 0.04, "the words are larger on a phone, so the row stands elsewhere");
+  near(way, dot, "the trail moves as far as the dot", 0.001);
+});
 test("a row that may wrap is a column on a phone, and the picture gets a square for it", () => {
   const long = (k: number) => box(1, 0.6, { in: "r", label: `A long name for part ${k}` });
   const doc = { r: { type: "group", layout: "row", wrap: true }, a: long(1), b: long(2), c: long(3) };
