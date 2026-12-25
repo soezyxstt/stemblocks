@@ -2,110 +2,240 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hypothesis-test-power-errors",
-  "title": "A stricter alarm rings less often, also when it should ring",
-  "about": "A machine fills bottles. Each day a few of them are measured, and a high mean rings an alarm. One hundred days with a good machine stand beside one hundred days with a machine that fills too much. The days are a typical hundred, spread just as the normal curve says. Move the limit and count both kinds of mistake.",
-  "topics": ["probability and statistics", "hypothesis test", "statistical power", "quality control"],
-
+  "title": "A stricter alarm misses more real faults",
+  "about": "Two machines fill bottles, one well and one a little too much. Every day a few bottles are weighed, and the day's mean drops as a ball on the pile. Right of the limit the alarm rings. No limit is right for both piles, because they overlap. Only more bottles pull them apart. Single bottles vary by 4 mL and are drawn at random, independent of each other, and the hundred days shown are typical ones. The mean is read to half a millilitre.",
+  "topics": [ "probability and statistics", "hypothesis test", "statistical power", "quality control" ],
+  "time": { "duration": "sweep > 0.5 ? 18*sec : 14*sec", "rate": 1, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.25, "phone": 1.1 },
   "params": {
-    "alphaP": { "value": 5, "min": 0.5, "max": 20, "step": 0.5, "unit": "%", "label": "False alarms allowed", "tex": "\\alpha", "about": "The share of days on which a good machine may ring the alarm." },
-    "n": { "value": 4, "min": 1, "max": 24, "step": 1, "label": "Bottles measured each day", "tex": "n" },
-    "d": { "value": 3, "min": 1, "max": 6, "step": 0.5, "unit": "mL", "label": "Overfill of the bad machine", "tex": "\\delta" },
-    "sigma": { "value": 4, "hidden": true, "unit": "mL", "tex": "\\sigma", "label": "Spread of single bottles" },
-    "mu0": { "value": 500, "hidden": true, "unit": "mL" },
-    "pct": { "value": 100, "hidden": true, "unit": "%" },
-    "one": { "value": 1, "hidden": true, "unit": "mL" }
+    "cut": { "value": 503.25, "min": 500.25, "max": 507.75, "step": 0.5, "unit": "mL", "label": "Alarm above", "tex": "c" },
+    "n": { "value": 4, "min": 1, "max": 16, "step": 1, "label": "Bottles weighed each day", "tex": "n" },
+    "d": { "value": 3, "min": 1, "max": 6, "step": 0.5, "unit": "mL", "label": "Overfill of the faulty machine", "tex": "\\delta" },
+    "sigma": { "value": 4, "unit": "mL", "hidden": true, "label": "Spread of single bottles", "tex": "\\sigma" },
+    "mu": { "value": 500, "unit": "mL", "hidden": true, "label": "What it should be" },
+    "sweep": { "value": 0, "hidden": true, "about": "1 raises the limit after the hundred days." },
+    "strict": { "value": 504.75, "unit": "mL", "hidden": true, "about": "Where the limit goes then: 1 day in 100 above it." },
+    "pc": { "value": 1, "unit": "%", "hidden": true },
+    "one": { "value": 1, "unit": "mL", "hidden": true },
+    "sec": { "value": 1, "unit": "s", "hidden": true }
   },
   "fns": {
-    "phi": { "args": ["z"], "expr": "exp(-z^2/2)/sqrt(2*pi)" },
-    "Phi": { "args": ["z"], "expr": "0.5 + integral(s, 0, z, phi(s))" },
-    "zOf": { "args": ["a"], "expr": "quantile(x, -6, 6, phi(x), 1 - a)", "about": "How many standard errors the limit lies above the mean when a share a may lie beyond it" },
-    "missAt": { "args": ["a"], "expr": "Phi(zOf(a) - d/se)" }
+    "bell": { "args": [ "z" ], "expr": "exp(-z^2/2)/sqrt(2*pi)" },
+    "above": { "args": [ "z" ], "expr": "0.5 - integral(s, 0, z, bell(s))", "about": "Share of the normal curve beyond z." },
+    "draw": {
+      "args": [ "k", "j" ],
+      "expr": "sqrt(-2*ln(rand(k + 0.5, j)))*cos(2*pi*rand(k + 0.5, j + 50))",
+      "about": "A random number with the normal spread (Box and Muller)."
+    }
   },
   "lists": {
-    "luck": { "count": 100, "index": "i", "expr": "quantile(x, -6, 6, phi(x), ((37*i + 11) % 100 + 0.5)/100)", "about": "One hundred days in a mixed order, spread as the normal curve says" }
+    "born": {
+      "count": 100,
+      "unit": "s",
+      "expr": "(i < 4 ? 0.2 + 1.1*i : 4.6 + (i - 4)*0.085)*sec",
+      "about": "When each day comes. The first four are slow enough to follow."
+    },
+    "meanG": {
+      "count": 100,
+      "index": "i",
+      "unit": "mL",
+      "expr": "mu + clamp(round(2*sigma*sum(j, 1, n, draw(i + 300, j))/n/one)/2, -7.5, 11.5)*one",
+      "about": "The day's mean of the good machine."
+    },
+    "meanB": {
+      "count": 100,
+      "index": "i",
+      "unit": "mL",
+      "expr": "mu + clamp(round(2*(d + sigma*sum(j, 1, n, draw(i + 100, j))/n)/one)/2, -7.5, 11.5)*one",
+      "about": "The day's mean of the faulty machine."
+    },
+    "highG": { "count": 100, "expr": "sum(j, 0, 99, j < i && abs(meanG[j] - meanG[i]) < 0.1*one ? 1 : 0)" },
+    "highB": { "count": 100, "expr": "sum(j, 0, 99, j < i && abs(meanB[j] - meanB[i]) < 0.1*one ? 1 : 0)" }
   },
   "vars": {
-    "alpha": "alphaP/pct",
-    "se": { "expr": "sigma/sqrt(n)", "unit": "mL", "label": "Standard error", "tex": "\\sigma/\\sqrt{n}" },
-    "limit": { "expr": "mu0 + zOf(alpha)*se", "unit": "mL", "label": "Alarm limit", "tex": "c" },
-    "beta": "missAt(alpha)",
-    "missP": { "expr": "beta*pct", "unit": "%", "label": "Missed", "tex": "\\beta" },
-    "power": { "expr": "(1 - beta)*pct", "unit": "%", "label": "Caught (power)", "tex": "1 - \\beta" },
-    "falseN": { "expr": "sum(k, 0, 99, mu0 + se*luck[k] > limit ? 1 : 0)", "label": "Days with a false alarm" },
-    "missN": { "expr": "sum(k, 0, 99, mu0 + d + se*luck[k] > limit ? 0 : 1)", "label": "Days on which it is missed" },
-    "step": "0.4",
-    "xl": "-2.75",
-    "xr": "2.75"
+    "now": { "expr": "t", "unit": "s" },
+    "gate": { "expr": "cut + (sweep > 0.5 ? smooth(14.3, 17.3, t/sec) : 0)*(strict - cut)", "unit": "mL", "label": "Alarm above" },
+    "se": { "expr": "sigma/sqrt(n)", "unit": "mL", "label": "Spread of a day's mean", "tex": "\\sigma/\\sqrt{n}" },
+    "days": { "expr": "sum(k, 0, 99, now > born[k] ? 1 : 0)", "label": "Days so far" },
+    "wrongG": { "expr": "sum(k, 0, 99, now > born[k] && meanG[k] > gate ? 1 : 0)", "label": "False alarms" },
+    "wrongB": { "expr": "sum(k, 0, 99, now > born[k] && meanB[k] <= gate ? 1 : 0)", "label": "Missed" },
+    "falseP": { "expr": "100*pc*above((gate - mu)/se)", "unit": "%", "label": "False alarms in the long run", "tex": "\\alpha" },
+    "missP": { "expr": "100*pc*(1 - above((gate - mu - d)/se))", "unit": "%", "label": "Missed in the long run", "tex": "\\beta" },
+    "today": { "expr": "max(0, days - 1)" },
+    "fresh": { "expr": "today > 3 ? 1 : min(1, (now - born[today])/(0.4*sec))" },
+    "gx": "0.5*(gate - mu - 2*one)/one"
   },
-
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.45, "phone": 1.2, "yaw": -18, "pitch": 14 },
   "nodes": {
-    "goodName": { "type": "label", "at": ["xl", 2.35, 0], "side": "top", "text": "Good machine" },
-    "goodCount": { "type": "label", "at": ["xl", -1.55, 0], "side": "bottom", "text": "False alarms: {falseN:1}", "tone": "force" },
-    "badName": { "type": "label", "at": ["xr", 2.35, 0], "side": "top", "text": "Machine overfills" },
-    "badCount": { "type": "label", "at": ["xr", -1.55, 0], "side": "bottom", "text": "Missed: {missN:1}", "tone": "velocity" },
-    "good": { "type": "group", "at": ["xl", 0.4, 0], "about": "One hundred days on which the machine is good. Red days ring the alarm for nothing." },
-    "goodQuiet": { "type": "box", "in": "good", "repeat": { "i": 10, "j": 10 }, "let": { "k": "i + 10*j" }, "at": ["(i - 4.5)*step", "(4.5 - j)*step", 0], "size": [0.33, 0.33, 0.08], "tone": "muted", "opacity": 0.35, "show": "mu0 + se*luck[k] > limit ? 0 : 1", "about": "A good day without an alarm" },
-    "goodAlarm": { "type": "box", "in": "good", "repeat": { "i": 10, "j": 10 }, "let": { "k": "i + 10*j" }, "at": ["(i - 4.5)*step", "(4.5 - j)*step", 0.05], "size": [0.35, 0.35, 0.16], "tone": "force", "show": "mu0 + se*luck[k] > limit ? 1 : 0", "about": "False alarm: the machine is good, and the mean of the day was high by chance", "legend": { "value": "alphaP", "label": "False alarm" } },
-    "bad": { "type": "group", "at": ["xr", 0.4, 0], "about": "One hundred days on which the machine fills too much. Blue days pass without an alarm." },
-    "badCaught": { "type": "box", "in": "bad", "repeat": { "i": 10, "j": 10 }, "let": { "k": "i + 10*j" }, "at": ["(i - 4.5)*step", "(4.5 - j)*step", 0], "size": [0.33, 0.33, 0.08], "tone": "reaction", "opacity": 0.65, "show": "mu0 + d + se*luck[k] > limit ? 1 : 0", "about": "Caught: the alarm rings, as it should", "legend": { "value": "power", "label": "Caught" } },
-    "badMissed": { "type": "box", "in": "bad", "repeat": { "i": 10, "j": 10 }, "let": { "k": "i + 10*j" }, "at": ["(i - 4.5)*step", "(4.5 - j)*step", 0.05], "size": [0.35, 0.35, 0.16], "tone": "velocity", "show": "mu0 + d + se*luck[k] > limit ? 0 : 1", "about": "Missed: the machine fills too much, and no alarm rings", "legend": { "value": "missP", "label": "Missed" } },
-    "bottles": { "type": "group", "at": [0, -2.75, 0], "about": "The bottles that are measured each day. Their mean decides whether the alarm rings." },
-    "glass": { "type": "lathe", "in": "bottles", "repeat": { "i": "n" }, "at": ["(i - (n - 1)/2)*0.38", 0, 0], "profile": [[0, -0.4], [0.13, -0.4], [0.14, -0.37], [0.14, 0.08], [0.055, 0.24], [0.055, 0.4], [0, 0.4]], "tone": "muted", "about": "A bottle of the sample" },
-    "cap": { "type": "cylinder", "in": "bottles", "repeat": { "i": "n" }, "at": ["(i - (n - 1)/2)*0.38", 0.42, 0], "r": 0.075, "h": 0.09, "tone": "accent", "about": "Its cap" },
-    "sample": { "type": "label", "at": [0, -3.25, 0], "side": "bottom", "text": "{n:1} measured each day" }
-  },
-
-  "plots": {
-    "bells": {
-      "title": "Mean of a day", "high": 200, "over": { "x": ["mu0 - 8*one", "mu0 + 14*one"] }, "now": "limit", "xLabel": "Mean content", "xUnit": "mL", "yLabel": "How often",
-      "y": [
-        { "expr": "phi((x - mu0)/se)/se*one", "label": "Good", "tone": "ink", "mark": false },
-        { "expr": "phi((x - mu0 - d)/se)/se*one", "label": "Overfills", "tone": "reaction", "mark": false },
-        { "expr": "phi((x - mu0)/se)/se*one", "to": 0, "between": ["limit", "mu0 + 14*one"], "label": "False alarm", "tone": "force" },
-        { "expr": "phi((x - mu0 - d)/se)/se*one", "to": 0, "between": ["mu0 - 8*one", "limit"], "label": "Missed", "tone": "velocity" }
-      ]
+    "floorG": { "type": "line", "points": [ [ -4.9, 0, 0 ], [ 4.9, 0, 0 ] ], "width": 2, "tone": "ink" },
+    "daysG": {
+      "type": "sphere",
+      "repeat": { "k": 100 },
+      "let": { "age": "now - born[k]" },
+      "at": [ "0.5*(meanG[k] - mu - 2*one)/one", "max(0 + 0.1 + 0.15*highG[k], 0 + 3.1 - 9*age*age)", 0.1 ],
+      "r": 0.12,
+      "color": "meanG[k] > gate ? 1 : 0",
+      "map": "good",
+      "range": [ 0, 1 ],
+      "show": "now > born[k]",
+      "about": "One day of the good machine. Red: the alarm rang for nothing."
     },
+    "nameG": { "type": "label", "at": [ -4.9, 2.9, 0.2 ], "side": "right", "text": "Good machine" },
+    "countG": { "type": "label", "at": [ 4.9, 2.9, 0.2 ], "side": "left", "text": "False alarms: {wrongG:1}", "tone": "force" },
+    "floorB": { "type": "line", "points": [ [ -4.9, -4.6, 0 ], [ 4.9, -4.6, 0 ] ], "width": 2, "tone": "ink" },
+    "daysB": {
+      "type": "sphere",
+      "repeat": { "k": 100 },
+      "let": { "age": "now - born[k]" },
+      "at": [ "0.5*(meanB[k] - mu - 2*one)/one", "max(-4.6 + 0.1 + 0.15*highB[k], -4.6 + 3.1 - 9*age*age)", 0.1 ],
+      "r": 0.12,
+      "color": "meanB[k] > gate ? 1 : 0",
+      "map": "bad",
+      "range": [ 0, 1 ],
+      "show": "now > born[k]",
+      "about": "One day of the faulty machine. Blue: no alarm, so the fault was missed."
+    },
+    "nameB": { "type": "label", "at": [ -4.9, -1.6999999999999997, 0.2 ], "side": "right", "text": "Overfills by {d:2}" },
+    "countB": { "type": "label", "at": [ 4.9, -1.6999999999999997, 0.2 ], "side": "left", "text": "Missed: {wrongB:1}", "tone": "velocity" },
+    "ring": {
+      "type": "box",
+      "at": [ "(gx + 4.9)/2", -0.85, -0.2 ],
+      "size": [ "4.9 - gx", 7.9, 0.02 ],
+      "tone": "warn",
+      "opacity": 0.12,
+      "about": "Right of the limit the alarm rings."
+    },
+    "gateLine": { "type": "line", "points": [ [ "gx", -4.8, 0.2 ], [ "gx", 3.1, 0.2 ] ], "width": 3, "tone": "accent" },
+    "grip": {
+      "type": "sphere",
+      "at": [ "gx", 3.15, 0.25 ],
+      "r": 0.16,
+      "tone": "accent",
+      "drag": { "param": "cut", "along": "x", "gain": 2 },
+      "about": "The limit. Drag it."
+    },
+    "gateName": { "type": "label", "at": [ "gx", 3.4, 0.2 ], "side": "top", "text": "Alarm above {gate:5}", "tone": "accent" },
+    "glassG": {
+      "type": "box",
+      "repeat": { "j": "n" },
+      "at": [ "-4.7 + min(0.3, 2.6/n)*j", 1.75, 0 ],
+      "size": [ "0.8*min(0.3, 2.6/n)", 1, 0.1 ],
+      "round": 0.05,
+      "material": "glass",
+      "opacity": 0.35,
+      "about": "The bottles weighed today. The differences between them are drawn much larger than they are."
+    },
+    "glassB": {
+      "type": "box",
+      "repeat": { "j": "n" },
+      "at": [ "-4.7 + min(0.3, 2.6/n)*j", -2.85, 0 ],
+      "size": [ "0.8*min(0.3, 2.6/n)", 1, 0.1 ],
+      "round": 0.05,
+      "material": "glass",
+      "opacity": 0.35
+    },
+    "fillG": {
+      "type": "box",
+      "repeat": { "j": "n" },
+      "let": { "f": "fresh*clamp(0.5 + 0.12*draw(today + 300, j + 1), 0.05, 0.98)" },
+      "at": [ "-4.7 + min(0.3, 2.6/n)*j", "1.25 + f/2", 0.05 ],
+      "size": [ "0.66*min(0.3, 2.6/n)", "max(0.01, f)", 0.1 ],
+      "round": 0.004,
+      "tone": "cold"
+    },
+    "fillB": {
+      "type": "box",
+      "repeat": { "j": "n" },
+      "let": { "f": "fresh*clamp(0.5 + 0.12*d/sigma + 0.12*draw(today + 100, j + 1), 0.05, 0.98)" },
+      "at": [ "-4.7 + min(0.3, 2.6/n)*j", "-3.35 + f/2", 0.05 ],
+      "size": [ "0.66*min(0.3, 2.6/n)", "max(0.01, f)", 0.1 ],
+      "round": 0.004,
+      "tone": "cold"
+    }
+  },
+  "maps": { "good": [ "#8a9a9e", "#d2400a" ], "bad": [ "#2f6fd0", "#8a9a9e" ] },
+  "plots": {
     "trade": {
-      "title": "What each limit costs", "high": 180, "over": { "a": [0.5, 20] }, "now": "alphaP", "xLabel": "False alarms", "xUnit": "%", "range": [0, 100],
+      "title": "What each limit costs, in the long run",
+      "over": { "c": [ 500, 508 ] },
+      "now": "gate",
+      "xLabel": "Alarm above",
+      "xUnit": "mL",
+      "range": [ 0, 100 ],
       "y": [
-        { "expr": "missAt(a/100)*100", "label": "Missed", "unit": "%", "tone": "velocity" }
+        { "expr": "100*above((c*one - mu)/se)", "label": "False alarms", "unit": "%", "tone": "force" },
+        { "expr": "100*(1 - above((c*one - mu - d)/se))", "label": "Missed", "unit": "%", "tone": "velocity" }
       ]
     }
   },
-  "readouts": ["limit", "missP", "power"],
-  "equations": {
-    "limit": { "tex": "\\sym{limit} = \\mu_0 + z_{\\alpha} \\cdot \\frac{\\sym{sigma}}{\\sqrt{\\sym{n}}}", "about": "The limit goes up when fewer false alarms are allowed. It comes down when more bottles are measured." },
-    "beta": { "tex": "\\sym{missP} = \\Phi\\left(z_{\\alpha} - \\frac{\\sym{d}}{\\sigma/\\sqrt{\\sym{n}}}\\right)", "about": "The share of the bad days that stays below the limit." }
-  },
-
+  "readouts": [ "falseP", "missP", "se" ],
+  "equations": { "se": { "tex": "\\sym{se} = \\frac{\\sym{sigma}}{\\sqrt{\\sym{n}}}", "about": "Four times the bottles make the day's mean vary half as much." } },
   "story": [
-    { "id": "good", "title": "A good machine sometimes looks bad", "say": "A machine should fill 500 mL. Single bottles differ a little, so the mean of {n:1} bottles is not 500 mL each day. An alarm rings when that mean is above {limit:4|mL}. Each square is one day. On [the red days](goodAlarm) the alarm rings, but the machine is good: {falseN:1} false alarms in 100 days.", "set": { "alphaP": 5, "n": 4, "d": 3 }, "focus": ["good", "goodQuiet", "goodAlarm", "goodName", "goodCount", "bottles", "glass", "cap", "sample"], "show": [] },
-    { "id": "bad", "title": "A bad machine sometimes looks good", "say": "Now the machine gives {d:1|mL} too much. Most people expect an alarm each day. But on [the blue days](badMissed) the mean stays below the limit by chance. The fault is there, and nobody hears of it on {missN:1} of 100 days. The two curves show why: they overlap, so no limit can part them.", "set": { "alphaP": 5, "n": 4, "d": 3 }, "show": ["bells"] },
     {
-      "id": "strict", "title": "Fewer false alarms, more missed faults",
-      "ask": {
-        "question": "False alarms cost money. You raise the limit until only 1 day in 100 rings for nothing, and not 5. What happens to the days on which a real fault is missed (blue)?",
-        "options": [
-          { "text": "There are fewer of them, because the test is stricter", "reply": "A stricter test sounds like a better one. But it is strict about ringing: it now needs a higher mean before it says anything." },
-          { "text": "Their number stays the same, since the bad machine did not change", "reply": "The machine did not change, but the limit did. Days that were just above it are now below." },
-          { "text": "There are more of them", "right": true, "reply": "The limit moved into the curve of the bad machine. More of its days lie below." }
-        ],
-        "set": { "alphaP": 5, "n": 4, "d": 3 }
-      },
-      "say": "Red days nearly vanish, and blue days grow to {missN:1} of 100. The limit moved right to {limit:4|mL}. It cuts less from the tail of the good curve and more from the curve of the bad machine. A stricter limit does not remove mistakes. It trades one kind for the other.",
-      "set": { "alphaP": 1, "n": 4, "d": 3 }, "show": ["bells", "alphaP"]
+      "id": "days",
+      "title": "A hundred days, two piles",
+      "at": 0,
+      "until": 14,
+      "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 0 },
+      "show": [],
+      "say": "Each ball is the mean of {n:1} bottles from one day. The good machine makes it over the limit on {wrongG:1} days: false alarms. The faulty one stays under it on {wrongB:1} of 100 days, and nobody notices."
     },
-    { "id": "trade", "title": "Every limit has its price", "say": "Move the limit yourself. The curve shows the price: each false alarm that you save costs several missed faults, and the last ones are the dearest. Which limit is right depends on what each mistake costs. The number 5% is only a habit.", "set": { "alphaP": 2, "n": 4, "d": 3 }, "show": ["trade", "alphaP"] },
-    { "id": "more", "title": "More bottles make both mistakes rare", "say": "Measure {n:1} bottles and not 4. The mean of a day now varies half as much, so both curves get narrow and hardly overlap. With the same 1% of false alarms only {missN:1} of 100 bad days are missed. Only more data, or a larger fault, makes both mistakes smaller.", "set": { "alphaP": 1, "n": 16, "d": 3 }, "show": ["bells", "n", "alphaP"] }
+    {
+      "id": "strict",
+      "title": "Fewer false alarms",
+      "at": 14,
+      "until": 18,
+      "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 1 },
+      "ask": {
+        "question": "The false alarms are a nuisance. You raise the limit until they almost stop. What happens to the days on which the real fault is missed (blue)?",
+        "options": [
+          {
+            "text": "Fewer, because the alarm is stricter",
+            "reply": "It is strict about ringing. It now wants a higher mean before it says anything."
+          },
+          { "text": "The same, because the machine did not change", "reply": "The machine did not, but the limit moved across its pile." },
+          { "text": "More", "right": true, "reply": "The limit cuts deeper into the pile of the faulty machine." }
+        ]
+      },
+      "show": [ "trade" ],
+      "say": "False alarms went down to {wrongG:1}. But the limit moved into the other pile, and now {wrongB:1} of 100 faulty days pass unseen. What you win on one side you lose on the other."
+    },
+    {
+      "id": "more",
+      "title": "More bottles pull the piles apart",
+      "at": 0,
+      "until": 14,
+      "set": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
+      "show": [ "se" ],
+      "say": "Now {n:1} bottles are weighed each day. Chance averages out, and a day's mean varies by only {se:1}. Both piles get narrow. One limit gives {wrongG:1} false alarms and {wrongB:1} missed days. No choice of limit could do that with four bottles."
+    },
+    {
+      "id": "try",
+      "title": "Set your own limit",
+      "at": 14,
+      "set": { "cut": 501.25, "n": 4, "d": 3, "sweep": 0 },
+      "show": [ "cut", "n", "d", "trade" ],
+      "say": "[Drag the limit](grip). Which mistake costs more: stopping a good machine, or selling a wrong product? That decides where the limit belongs. A small overfill is the hardest to catch."
+    }
   ],
-
   "checks": [
-    { "about": "The area of the good curve above the limit is the share of false alarms", "expr": "integral(x, limit, mu0 + 9*se, phi((x - mu0)/se)/se)", "equals": "alpha", "tol": 0.005 },
-    { "about": "The area of the other curve below the limit is the share of missed days", "expr": "integral(x, mu0 + d - 9*se, limit, phi((x - mu0 - d)/se)/se)", "equals": "beta", "scale": 1, "tol": 0.002 },
-    { "about": "One hundred days, counted one by one, show the same shares", "expr": "abs(missN - missP) <= 1.01 && abs(falseN - 100*alpha) <= 1.01" },
-    { "about": "A smaller share of false alarms means more missed faults", "expr": "missAt(alpha/2) > beta" },
-    { "about": "Table value: 1.645 standard errors leave 5% above", "expr": "zOf(0.05)", "equals": 1.6449, "tol": 0.001 },
-    { "about": "Textbook sample size for 5% and 10%: ((1.645 + 1.282) sigma / delta)^2 gives back 10% missed", "expr": "Phi(zOf(0.05) - 2.9264)", "equals": 0.1, "tol": 0.005 }
+    {
+      "about": "The days drawn at random agree with the normal curve: false alarms",
+      "expr": "abs(wrongG - falseP/pc) < 4*sqrt(100*max(0.02, falseP/(100*pc))) + 1",
+      "equals": 1,
+      "at": 14
+    },
+    { "about": "The same for missed days", "expr": "abs(wrongB - missP/pc) < 21", "equals": 1, "at": 14 },
+    { "about": "Table value: 1.645 standard errors leave 5 % above", "expr": "above(1.6449)", "equals": 0.05, "tol": 0.001 },
+    {
+      "about": "The mean of a day varies by sigma over the root of n: measured on the hundred balls",
+      "expr": "sqrt(sum(k, 0, 99, (meanG[k] - sum(m, 0, 99, meanG[m])/100)^2)/99)",
+      "equals": "se",
+      "tol": 0.25
+    },
+    {
+      "about": "A higher limit never lowers the number of missed days",
+      "expr": "sum(k, 0, 99, meanB[k] <= strict ? 1 : 0) >= sum(k, 0, 99, meanB[k] <= 503.25*one ? 1 : 0)",
+      "equals": 1
+    }
   ]
 }
