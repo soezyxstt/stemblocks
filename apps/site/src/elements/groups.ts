@@ -8,6 +8,7 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Electronics", about: "Diodes, meters, transistors, amplifiers and transformers. A wire between two ports finds its own way.", types: ["diode", "led", "ammeter", "voltmeter", "transistor", "opamp", "transformer"] },
   { name: "Logic and control", about: "Gates and blocks with named ports. A flow layout places them from left to right, with the feedback below.", types: ["gate", "transfer", "sum", "takeoff", "terminal", "signal"] },
   { name: "Arrows and measures", about: "They show a quantity where it acts.", types: ["arrow", "angle", "dimension", "label"] },
+  { name: "Axes and phasors", about: "Systems of coordinates, points in them, and the plane of complex numbers with its arrows.", types: ["axes", "point", "phasor"] },
   { name: "Lines, surfaces and fields", about: "For graphs in space, paths and field lines.", types: ["line", "trail", "stream", "surface"] },
   { name: "Graphs and memory", about: "Follow a path or move values between cells.", types: ["vertex", "edge", "token", "array", "grid"] },
   { name: "Maps of fields", about: "A quantity over a region: colours, contour lines, arrows, streamlines, and a probe that reads one place. Flat in 2D, and it can rise in 3D.", types: ["fieldmap", "vectors", "streamlines", "probe"] },

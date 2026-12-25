@@ -11,7 +11,7 @@ import { colorAt, materials, onDark, painted, type MapName, type MaterialName, t
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
-import { alongOf, own, placeOf, portsOf } from "./place.ts";
+import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, NODES } from "./spec.ts";
 import { richText, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
@@ -846,6 +846,15 @@ export class SceneRunner {
       return false;
     });
     return out;
+  }
+
+  /** What the parameters of a node become when a hand holds it on a line of sight. */
+  reach(id: string, from: V3, dir: V3): Record<string, number> | null {
+    const node = this.s.byId.get(id);
+    if (!node?.vocab?.reach) return null;
+    const { e, p } = this.sim;
+    const back = invert(matrixOf(node, e));
+    return node.vocab.reach(p.doc, node, apply(back, ...from), turn(back, ...dir), e);
   }
 
   /** Follows a point through the past (and optionally future) of the run. */
