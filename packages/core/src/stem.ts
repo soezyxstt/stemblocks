@@ -894,12 +894,18 @@ export class Stem {
     if (!this.shown && !this.frames.size) return false;
     let busy = false;
     const seen = this.shown > 0;
+    let came = false;
     for (const w of [...this.tweens.values()]) {
       w.from = Math.min(1, w.from + (dt * 1000) / w.ms);
       w.step(ease(w.from));
-      if (w.from >= 1) this.tweens.delete(w.key);
+      if (w.from >= 1) {
+        this.tweens.delete(w.key);
+        came ||= w.key.startsWith("p:");
+      }
       busy = true;
     }
+    // Charts and the time bar may have been drawn while the settings were on their way. Now they are there
+    if (came) this.emit({ params: { ...this.snap.params } });
     const { playing, touring, speed } = this.snap;
     const { time } = this.block.doc;
     this.within();
