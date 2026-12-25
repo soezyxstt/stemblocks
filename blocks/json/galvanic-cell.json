@@ -231,11 +231,11 @@
   },
   "equations": {
     "zinc": {
-      "tex": "\\mathrm{Zn} \\rightarrow \\mathrm{Zn^{2+}} + 2e^-",
+      "tex": "\\mathrm{Zn} \\rightarrow \\mathrm{Zn}^{2+} + 2e^-",
       "about": "At the zinc plate: a zinc atom leaves two electrons in the metal and goes into the water as an ion."
     },
     "copper": {
-      "tex": "\\mathrm{Cu^{2+}} + 2e^- \\rightarrow \\mathrm{Cu}",
+      "tex": "\\mathrm{Cu}^{2+} + 2e^- \\rightarrow \\mathrm{Cu}",
       "about": "At the copper plate: a copper ion takes two electrons and becomes metal."
     },
     "nernst": {
