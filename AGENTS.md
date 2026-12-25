@@ -65,6 +65,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `tip.ts`, `tiphands.ts` | An arrow that is dragged by its end: from the arrow back to its parameters, and its checks; the ring, the pointer, the keys and the words |
 | `shown.ts` | Units on the screen: what each is made of, the others it can be shown in, readings against differences, and the change of a value on its way to the reader |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
+| `saycheck.ts` | Numbers in the story that are named as an end while they still move |
 | `agent.ts` | What an assistant can read and do |
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.
