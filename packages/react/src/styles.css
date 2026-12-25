@@ -80,7 +80,7 @@
   [data-slot="stem-label"] {
     position: absolute; left: 0; top: 0; white-space: nowrap; color: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); font-variant-numeric: tabular-nums; will-change: transform;
     /* A crisp casing, as names have on a map: readable on metal and on the page */
-    -webkit-text-stroke: 4px var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
+    -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
   [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
   [data-slot="stem-handle"] {
