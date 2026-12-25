@@ -2,13 +2,14 @@
   "stem": 1,
   "id": "terzaghi-consolidation-lag",
   "title": "When does loaded clay settle?",
-  "about": "The same steady pressure acts on two beds of saturated clay. Watch water pressure and settlement as water escapes through the sand.",
+  "about": "The same steady pressure acts on two beds of saturated clay. Watch water pressure and settlement as water escapes through the sand. The clay is drawn to scale, its sinking 20 times enlarged.",
   "topics": [
     "soil mechanics",
     "consolidation",
     "Terzaghi"
   ],
   "params": {
+    "enlarge": { "value": 20, "hidden": true, "about": "How much the sinking is enlarged in the picture" },
     "H": {
       "value": 4,
       "unit": "m",
@@ -27,8 +28,9 @@
     },
     "cv": {
       "value": 0.01,
-      "unit": "m^2/h",
-      "hidden": true
+      "unit": "m^2/d",
+      "hidden": true,
+      "about": "3.7 m² in a year, a common value for clay"
     },
     "mv": {
       "value": 0.0002,
@@ -57,8 +59,8 @@
       "label": "Top drain"
     },
     "topA": {
-      "expr": "4-1.6*dropA/finalDrop",
-      "unit": "1"
+      "expr": "H - enlarge*dropA/scaleMM",
+      "unit": "m"
     },
     "dropB": {
       "expr": "finalDrop*degree(4*Tv)",
@@ -66,8 +68,8 @@
       "label": "Both faces"
     },
     "topB": {
-      "expr": "4-1.6*dropB/finalDrop",
-      "unit": "1"
+      "expr": "H - enlarge*dropB/scaleMM",
+      "unit": "m"
     }
   },
   "fns": {
@@ -193,7 +195,7 @@
       "type": "label",
       "at": [
         -2.6,
-        6,
+        "H + 2.3",
         0.6
       ],
       "text": "Top drain",
@@ -214,12 +216,12 @@
       "points": [
         [
           -4.85,
-          4,
+          "H",
           0.4
         ],
         [
           -4.2,
-          4,
+          "H",
           0.4
         ]
       ],
@@ -322,7 +324,7 @@
       "type": "label",
       "at": [
         2.6,
-        6,
+        "H + 2.3",
         0.6
       ],
       "text": "Both faces",
@@ -343,12 +345,12 @@
       "points": [
         [
           0.3500000000000001,
-          4,
+          "H",
           0.4
         ],
         [
           1.0,
-          4,
+          "H",
           0.4
         ]
       ],
@@ -397,7 +399,7 @@
     {
       "id": "wait",
       "title": "The plate keeps sinking",
-      "say": "As water leaves, the grains move closer and carry more load. Blue spreads in from each drain. The short marks show the old surface. Motion is enlarged to show the fraction of final settlement.",
+      "say": "As water leaves, the grains move closer and carry more load. Blue spreads in from each drain. The short marks show the old surface. The sinking is drawn {enlarge:2} times larger than it is.",
       "show": [],
       "set": {
         "H": 4,
@@ -406,7 +408,7 @@
       "at": 0,
       "until": 340,
       "ask": {
-        "question": "Compare the clay surface just after loading with its height hours later under the same load. What changes?",
+        "question": "Compare the clay surface just after loading with its height a year later under the same load. What changes?",
         "options": [
           {
             "text": "It stays at the same height",
@@ -451,6 +453,8 @@
     }
   ],
   "checks": [
+    { "about": "Four metres of clay with one drain need years, not days", "expr": "dropA/finalDrop < 0.6", "with": { "H": 4 }, "at": 365 },
+    { "about": "The clay in the picture has its own thickness, less the enlarged settlement", "expr": "(H - topA)/H", "equals": "enlarge*mv*q*(1 - integral(z,0,1,pressure(z,Tv)))", "at": 340, "tol": 0.002 },
     {
       "about": "Standard time factor for half settlement",
       "expr": "degree(0.197)",
@@ -488,7 +492,7 @@
   "time": {
     "duration": 2200,
     "rate": 150,
-    "unit": "h",
+    "unit": "d",
     "label": "Time under load"
   }
 }
