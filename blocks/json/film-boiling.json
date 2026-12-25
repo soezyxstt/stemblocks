@@ -19,6 +19,12 @@
       "step": 50,
       "about": "Heat made in each square metre of the strip. It rises to this value in 0.2 seconds and then stays."
     },
+    "from": {
+      "value": 0,
+      "unit": "kW/m^2",
+      "hidden": true,
+      "about": "Power before the start. Above 0 the strip has already come to rest at it"
+    },
     "rise": {
       "value": 200,
       "unit": "ms",
@@ -102,6 +108,13 @@
     }
   },
   "lists": {
+    "calm": {
+      "count": 14,
+      "index": "k",
+      "unit": "K",
+      "expr": "k == 0 ? cbrt(from/A3) : calm[k - 1]*cbrt(from/max(flux(calm[k - 1]), 0.001*peak))",
+      "about": "Closer and closer to the superheat at which the water takes just the power before the start"
+    },
     "spot": {
       "count": 110,
       "expr": "12*(rand(i, 506) - 0.5)",
@@ -171,26 +184,26 @@
   },
   "states": {
     "sup": {
-      "init": "0.1*K1",
+      "init": "max(0.1*K1, calm[13])",
       "rate": "(now - q)/cap",
       "label": "Strip above the boiling point",
       "unit": "K"
     },
     "n1": {
-      "init": 0,
+      "init": "spots(calm[13])",
       "rate": "(N - n1)*f",
       "about": "Spots at work one bubble ago"
     },
     "n2": {
-      "init": 0,
+      "init": "spots(calm[13])",
       "rate": "(n1 - n2)*f"
     },
     "n3": {
-      "init": 0,
+      "init": "spots(calm[13])",
       "rate": "(n2 - n3)*f"
     },
     "n4": {
-      "init": 0,
+      "init": "spots(calm[13])",
       "rate": "(n3 - n4)*f"
     },
     "out": {
@@ -201,7 +214,7 @@
   },
   "vars": {
     "now": {
-      "expr": "P*min(t/rise, 1)",
+      "expr": "from + (P - from)*min(t/rise, 1)",
       "unit": "kW/m^2",
       "label": "Power now"
     },
@@ -376,7 +389,7 @@
       "r": "0.26*sqrt(s) + 0.001",
       "tone": "steam",
       "opacity": 0.6,
-      "show": "free(k, N) && f*t > 0.2",
+      "show": "free(k, N) && (f*t > 0.2 || from > 0*P)",
       "about": "A bubble that grows on the steel. It leaves when it is 2.4 mm wide."
     },
     "rise1": {
@@ -523,7 +536,8 @@
       "title": "Bubbles carry the heat away",
       "say": "A current heats the [steel strip](strip). Water at 100 °C touches it. At some spots a [bubble](grow) grows, leaves, and carries heat away. With more power more spots start, so the steel gets only a little hotter: {T:3}. All is 40 times slower than it is.",
       "set": {
-        "P": 900
+        "P": 900,
+        "from": 0
       },
       "at": 0,
       "until": 450,
@@ -536,7 +550,8 @@
       "title": "One third more power",
       "say": "The [strip](strip) gets 1200 kW on each square metre in place of 900. The spots stand so close that their bubbles join. [Steam](film) covers the steel and shuts the water out. Steam carries heat badly, so the heat stays in the steel: {T:3}.",
       "set": {
-        "P": 1200
+        "P": 1200,
+        "from": 900
       },
       "at": 0,
       "until": 450,
@@ -544,7 +559,8 @@
       "ask": {
         "question": "At 900 kW/m² the strip stays just above 120 °C. We raise the power by one third. How hot is the strip after half a second?",
         "set": {
-          "P": 900
+          "P": 900,
+          "from": 900
         },
         "options": [
           {
@@ -568,7 +584,8 @@
       "title": "The water has a limit",
       "say": "The curve shows how much heat the water takes when the strip is hotter. It has a top, near 1100 kW on each square metre. Above the top nothing holds the steel, and it runs to the far right.",
       "set": {
-        "P": 1200
+        "P": 1200,
+        "from": 900
       },
       "at": 0,
       "until": 450,
@@ -581,7 +598,8 @@
       "title": "Find the limit yourself",
       "say": "Set the power and play. Where is the last value at which the steel stays near 130 °C? Water-cooled reactors and boilers must stay well below it.",
       "set": {
-        "P": 1050
+        "P": 1050,
+        "from": 900
       },
       "at": 0,
       "until": 450,
@@ -592,6 +610,17 @@
     }
   ],
   "checks": [
+    {
+      "about": "A strip that starts at 900 kW/m² stays as hot as it is",
+      "expr": "sup",
+      "equals": "calm[13]",
+      "at": 450,
+      "with": {
+        "P": 900,
+        "from": 900
+      },
+      "tol": 0.001
+    },
     {
       "about": "At rest the water takes all the power",
       "expr": "q",

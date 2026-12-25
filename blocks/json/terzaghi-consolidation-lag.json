@@ -754,13 +754,13 @@
     {
       "id": "try",
       "title": "Which one makes you wait longer?",
-      "say": "Change the thickness, then the weight. More weight makes the clay sink farther, but the wait stays the same. Double the thickness, and the wait is four times as long.",
+      "say": "Make the clay half as thick, then change the weight. Half the thickness needs only a quarter of the time. More weight makes the clay sink farther, but the wait stays the same.",
       "set": {
-        "H": 2,
+        "H": 5,
         "q": 100
       },
       "at": 0,
-      "play": true,
+      "until": 2250,
       "show": [
         "H",
         "q",

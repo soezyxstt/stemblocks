@@ -18,14 +18,14 @@ const block = (doc: StemDoc) => {
 };
 const tiny = (more: Partial<StemDoc>): StemDoc => ({ stem: 1, id: "t", title: "t", about: "t", nodes: {}, ...more });
 
-for (const f of readdirSync(dir)) test(`${f}: every moment lies inside the picture, from each side`, () => {
+for (const f of readdirSync(dir)) test(`${f}: every moment lies inside the picture, from each side on offer`, () => {
   const b = block(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
   const sim = new Sim(b.program);
   const run = new SceneRunner(b.scene, sim);
   const frames = framesOf(b);
   for (let k = 0; k <= 12; k++) {
     sim.at((sim.duration * k) / 12.01);
-    for (const mode of ["2d", "iso", "3d"] as Mode[]) {
+    for (const mode of b.doc.view?.modes ?? (["2d", "iso", "3d"] as Mode[])) {
       const box = boxOf(run.items({ theme: light, coarse: true, width: frames[mode].width, flat: +(mode === "2d") }), cameraOf(poseOf(b.doc.view ?? {}, mode, frames[mode]), b.doc.view?.aspect ?? 1.6));
       assert.ok(Math.min(box[0], box[1]) > -0.01 && Math.max(box[2], box[3]) < 1.01, `${mode} at ${k}: ${box.map((v) => v.toFixed(3))}`);
     }

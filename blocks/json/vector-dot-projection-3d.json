@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "vector-dot-projection-3d",
-  "title": "How does the angle change the dot product?",
-  "about": "Two vectors share an origin, and a perpendicular drop casts the shadow of u onto v. Turning u changes both the shadow along v and the dot product u dot v.",
+  "title": "Only the part of a pull along the track moves the cart",
+  "about": "Two equal carts stand on rails. Two drones pull them equally hard, one straight along the track, the other at an angle. The rails hold each cart, so only the part of the pull that lies along the track can move it. Friction is left out.",
   "topics": [
     "linear algebra",
     "vectors",
@@ -11,600 +11,793 @@
     "projection"
   ],
   "params": {
-    "uAng": {
-      "label": "Angle of u",
-      "tex": "\\phi_u",
+    "side": {
+      "label": "Pull turned to the side",
       "unit": "deg",
       "value": 60,
       "min": 0,
-      "max": 180,
-      "step": 5,
-      "about": "Direction of vector u in the horizontal plane."
+      "max": 120,
+      "step": 5
     },
-    "uLen": {
-      "label": "Horizontal length of u",
-      "tex": "r_u",
-      "unit": "1",
-      "value": 5,
-      "min": 1,
-      "max": 6,
-      "step": 0.5,
-      "about": "Length of vector u in the horizontal plane."
-    },
-    "vAng": {
-      "label": "Angle of v",
-      "tex": "\\phi_v",
+    "up": {
+      "label": "Pull turned upwards",
       "unit": "deg",
       "value": 0,
-      "min": -45,
-      "max": 90,
-      "step": 5,
-      "about": "Direction of reference vector v in the horizontal plane."
-    },
-    "vLen": {
-      "label": "Length of v",
-      "tex": "|\\vec{v}|",
-      "unit": "1",
-      "value": 4,
-      "min": 1,
-      "max": 6,
-      "step": 0.5,
-      "about": "Length of vector v."
-    },
-    "uz": {
-      "label": "Vertical height of u",
-      "tex": "u_z",
-      "unit": "1",
-      "value": 0,
       "min": 0,
-      "max": 4,
-      "step": 0.5,
-      "about": "Vertical z-component lifting vector u out of the xy-plane into 3D."
+      "max": 75,
+      "step": 5
     },
-    "vz": {
-      "label": "Vertical height of v",
-      "tex": "v_z",
-      "unit": "1",
-      "value": 0,
-      "min": 0,
-      "max": 3,
-      "step": 0.5,
-      "about": "Vertical z-component lifting vector v out of the xy-plane into 3D."
-    }
-  },
-  "fns": {
-    "dotOf": {
-      "args": ["a"],
-      "expr": "uMag * vMag * cos(a * pi / 180)",
-      "about": "Dot product for the current vector lengths at angle a degrees."
+    "F": {
+      "label": "Pull of each drone",
+      "unit": "N",
+      "value": 200,
+      "min": 100,
+      "max": 240,
+      "step": 20,
+      "hidden": true
+    },
+    "m": {
+      "value": 100,
+      "unit": "kg",
+      "hidden": true
+    },
+    "deg": {
+      "value": 57.29577951308232,
+      "unit": "deg",
+      "hidden": true
+    },
+    "rope": {
+      "value": 2.2,
+      "hidden": true
+    },
+    "m1": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true
     }
   },
   "vars": {
-    "uRad": {
-      "expr": "uAng * pi / 180",
-      "unit": "rad"
+    "ax": {
+      "expr": "round(1e9*cos(side/deg)*cos(up/deg))/1e9",
+      "label": "Share of the pull along the track",
+      "about": "The part of the direction of the pull that lies along the track"
     },
-    "vRad": {
-      "expr": "vAng * pi / 180",
-      "unit": "rad"
+    "ay": {
+      "expr": "sin(up/deg)"
     },
-    "ux": {
-      "expr": "uLen * cos(uRad)",
-      "unit": "1"
+    "az": {
+      "expr": "sin(side/deg)*cos(up/deg)"
     },
-    "uy": {
-      "expr": "uLen * sin(uRad)",
-      "unit": "1"
+    "Fx": {
+      "expr": "F*ax",
+      "unit": "N",
+      "label": "Pull along the track"
     },
-    "vx": {
-      "expr": "vLen * cos(vRad)",
-      "unit": "1"
+    "work": {
+      "expr": "F*ax*x + F*ay*0*x + F*az*0*x",
+      "unit": "J",
+      "label": "Work of the pull",
+      "tex": "\\vec{F}\\cdot\\vec{d}",
+      "about": "The dot product of the pull and the way"
     },
-    "vy": {
-      "expr": "vLen * sin(vRad)",
-      "unit": "1"
+    "X": {
+      "expr": "x/m1"
     },
-    "uMag": {
-      "expr": "sqrt(ux^2 + uy^2 + uz^2)",
-      "unit": "1",
-      "label": "Length of u",
-      "tex": "|\\vec{u}|"
-    },
-    "vMag": {
-      "expr": "sqrt(vx^2 + vy^2 + vz^2)",
-      "unit": "1",
-      "label": "Length of v",
-      "tex": "|\\vec{v}|"
-    },
-    "dotVal": {
-      "expr": "ux * vx + uy * vy + uz * vz",
-      "unit": "1",
-      "label": "Dot product",
-      "tex": "\\vec{u}\\cdot\\vec{v}"
-    },
-    "cosTh": {
-      "expr": "clamp(dotVal / (uMag * vMag), -1, 1)",
-      "unit": "1"
-    },
-    "theta": {
-      "expr": "acos(cosTh)",
-      "unit": "rad",
-      "about": "Angle between u and v in 3D space."
-    },
-    "thetaDeg": {
-      "expr": "theta * 180 / pi",
-      "unit": "deg",
-      "label": "Angle between u and v",
-      "tex": "\\theta"
-    },
-    "shadow": {
-      "expr": "dotVal / vMag",
-      "unit": "1",
-      "label": "Signed shadow",
-      "tex": "u_{\\parallel}"
-    },
-    "vhx": {
-      "expr": "vx / vMag",
-      "unit": "1"
-    },
-    "vhy": {
-      "expr": "vy / vMag",
-      "unit": "1"
-    },
-    "vhz": {
-      "expr": "vz / vMag",
-      "unit": "1"
-    },
-    "px0": {
-      "expr": "shadow * vhx",
-      "unit": "1"
-    },
-    "py0": {
-      "expr": "shadow * vhy",
-      "unit": "1"
-    },
-    "pz0": {
-      "expr": "shadow * vhz",
-      "unit": "1"
-    },
-    "wx": {
-      "expr": "ux - px0",
-      "unit": "1"
-    },
-    "wy": {
-      "expr": "uy - py0",
-      "unit": "1"
-    },
-    "wz": {
-      "expr": "uz - pz0",
-      "unit": "1"
-    },
-    "wMag": {
-      "expr": "sqrt(wx^2 + wy^2 + wz^2)",
-      "unit": "1",
-      "label": "Perpendicular height",
-      "tex": "u_{\\perp}"
-    },
-    "whx": {
-      "expr": "wx / max(0.0001, wMag)",
-      "unit": "1"
-    },
-    "why": {
-      "expr": "wy / max(0.0001, wMag)",
-      "unit": "1"
-    },
-    "whz": {
-      "expr": "wz / max(0.0001, wMag)",
-      "unit": "1"
-    },
-    "sgn": {
-      "expr": "shadow >= 0 ? -1 : 1",
-      "unit": "1"
-    },
-    "sq": {
-      "expr": "0.38",
-      "unit": "1"
+    "X0": {
+      "expr": "x0/m1"
     }
+  },
+  "states": {
+    "x": {
+      "init": 0,
+      "rate": "v",
+      "unit": "m",
+      "label": "Way of your cart"
+    },
+    "v": {
+      "init": 0,
+      "rate": "Fx/m",
+      "unit": "m/s",
+      "label": "Speed of your cart"
+    },
+    "x0": {
+      "init": 0,
+      "rate": "v0",
+      "unit": "m",
+      "label": "Way of the straight cart"
+    },
+    "v0": {
+      "init": 0,
+      "rate": "F/m",
+      "unit": "m/s"
+    }
+  },
+  "time": {
+    "duration": 2.4,
+    "rate": 0.6,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "maps": {
+    "plain": [
+      "#c9ced0",
+      "#c9ced0"
+    ]
   },
   "view": {
-    "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.55,
-    "yaw": -28,
-    "pitch": 26,
-    "flat": {
-      "yaw": 0,
-      "pitch": 90
-    }
+    "mode": "3d",
+    "modes": [
+      "3d",
+      "iso"
+    ],
+    "aspect": 1.7,
+    "phone": 1.3,
+    "yaw": -22,
+    "pitch": 30,
+    "ground": 0,
+    "center": [
+      2.9,
+      0.45,
+      -0.6
+    ],
+    "width": 13.5
   },
   "nodes": {
-    "space": {
-      "type": "group",
-      "rot": ["-pi/2", 0, 0],
-      "about": "Coordinate frame with the xy-plane horizontal in 3D and flat on screen in 2D."
-    },
-    "gridX": {
-      "type": "line",
-      "in": "space",
-      "repeat": { "i": 11 },
-      "let": { "g": "i - 4" },
-      "points": [
-        ["g", -1.5, -0.02],
-        ["g", 5.5, -0.02]
-      ],
-      "tone": "muted",
-      "opacity": 0.2,
-      "width": 1
-    },
-    "gridY": {
-      "type": "line",
-      "in": "space",
-      "repeat": { "i": 8 },
-      "let": { "g": "i - 1" },
-      "points": [
-        [-4.5, "g", -0.02],
-        [6.5, "g", -0.02]
-      ],
-      "tone": "muted",
-      "opacity": 0.2,
-      "width": 1
-    },
-    "axX": {
-      "type": "arrow",
-      "in": "space",
-      "legend": "none",
-      "at": [-4.4, 0, -0.01],
-      "vec": [12.0, 0, 0],
-      "r": 0.022,
-      "tone": "muted",
-      "label": "$x$",
-      "about": "Horizontal x-axis."
-    },
-    "axY": {
-      "type": "arrow",
-      "in": "space",
-      "legend": "none",
-      "at": [0, -1.4, -0.01],
-      "vec": [0, 7.8, 0],
-      "r": 0.022,
-      "tone": "muted",
-      "label": "$y$",
-      "about": "Horizontal y-axis."
-    },
-    "axZ": {
-      "type": "arrow",
-      "in": "space",
-      "only": "3d",
-      "legend": "none",
-      "at": [0, 0, 0],
-      "vec": [0, 0, 5.0],
-      "r": 0.022,
-      "tone": "muted",
-      "label": "$z$",
-      "about": "Vertical z-axis in 3D."
-    },
-    "vLine": {
-      "type": "line",
-      "in": "space",
-      "points": [
-        ["-4.2 * vhx", "-4.2 * vhy", "-4.2 * vhz"],
-        ["6.2 * vhx", "6.2 * vhy", "6.2 * vhz"]
-      ],
-      "dash": true,
-      "tone": "velocity",
-      "opacity": 0.45,
-      "width": 1.6,
-      "about": "Line of vector v extending forwards and backwards to catch positive or negative shadows."
-    },
-    "vecV": {
-      "type": "arrow",
-      "in": "space",
-      "at": [0, 0, 0],
-      "vec": ["vx", "vy", "vz"],
-      "r": 0.068,
-      "tone": "velocity",
-      "label": "$\\vec{v}$",
-      "legend": { "value": "vMag", "label": "Vector v" },
-      "about": "Reference vector v onto which u is projected."
-    },
-    "vecU": {
-      "type": "arrow",
-      "in": "space",
-      "at": [0, 0, 0],
-      "vec": ["ux", "uy", "uz"],
-      "r": 0.068,
-      "tone": "reaction",
-      "label": "$\\vec{u}$",
-      "legend": { "value": "uMag", "label": "Vector u" },
-      "about": "Vector u whose shadow is dropped onto v."
-    },
-    "projVec": {
-      "type": "arrow",
-      "in": "space",
-      "at": [0, 0, 0.03],
-      "vec": ["px0", "py0", "pz0"],
-      "r": 0.088,
-      "tone": "accent",
-      "show": "abs(shadow) > 0.12",
-      "legend": { "value": "shadow", "label": "Signed shadow" },
-      "about": "Projection shadow. Points backwards along the dashed line when the angle exceeds 90 degrees."
-    },
-    "projDot": {
-      "type": "sphere",
-      "in": "space",
-      "at": ["px0", "py0", "pz0 + 0.03"],
-      "r": 0.11,
-      "tone": "accent",
-      "about": "Foot of the perpendicular drop from u onto the line of v."
-    },
-    "dropLine": {
-      "type": "line",
-      "in": "space",
-      "points": [
-        ["ux", "uy", "uz"],
-        ["px0", "py0", "pz0"]
-      ],
-      "dash": true,
-      "tone": "ink",
-      "width": 2.2,
-      "show": "wMag > 0.12",
-      "about": "Perpendicular drop line from the tip of u straight to the line of v."
-    },
-    "floorDropU": {
-      "type": "line",
-      "in": "space",
-      "only": "3d",
-      "points": [
-        ["ux", "uy", "uz"],
-        ["ux", "uy", 0],
-        [0, 0, 0]
-      ],
-      "dash": true,
-      "tone": "muted",
-      "width": 1.3,
-      "show": "uz > 0.1",
-      "about": "Vertical helper showing the height of u above the xy-floor in 3D."
-    },
-    "floorDropV": {
-      "type": "line",
-      "in": "space",
-      "only": "3d",
-      "points": [
-        ["vx", "vy", "vz"],
-        ["vx", "vy", 0],
-        [0, 0, 0]
-      ],
-      "dash": true,
-      "tone": "muted",
-      "width": 1.3,
-      "show": "vz > 0.1",
-      "about": "Vertical helper showing the height of v above the xy-floor in 3D."
-    },
-    "rightAngle": {
-      "type": "line",
-      "in": "space",
-      "points": [
-        ["px0 + sq * sgn * vhx", "py0 + sq * sgn * vhy", "pz0 + sq * sgn * vhz"],
-        ["px0 + sq * sgn * vhx + sq * whx", "py0 + sq * sgn * vhy + sq * why", "pz0 + sq * sgn * vhz + sq * whz"],
-        ["px0 + sq * whx", "py0 + sq * why", "pz0 + sq * whz"]
-      ],
-      "tone": "ink",
-      "width": 2.0,
-      "show": "wMag > 0.45 && abs(shadow) > 0.45",
-      "about": "Right-angle mark showing that the drop meets the line of v at 90 degrees."
-    },
-    "thetaArc": {
-      "type": "line",
-      "in": "space",
-      "curve": {
-        "over": { "s": [0, 1, 28] },
-        "at": [
-          "1.05 * (cos(s * theta) * vhx + sin(s * theta) * whx)",
-          "1.05 * (cos(s * theta) * vhy + sin(s * theta) * why)",
-          "1.05 * (cos(s * theta) * vhz + sin(s * theta) * whz)"
-        ]
+    "rails": {
+      "type": "box",
+      "repeat": {
+        "j": 2,
+        "k": 2
       },
-      "tone": "ink",
-      "width": 2.0,
-      "show": "thetaDeg > 5 && thetaDeg < 175",
-      "about": "Angle theta between vectors u and v."
-    },
-    "thetaLab": {
-      "type": "label",
-      "in": "space",
       "at": [
-        "1.75 * (cos(0.5 * theta) * vhx + sin(0.5 * theta) * whx)",
-        "1.75 * (cos(0.5 * theta) * vhy + sin(0.5 * theta) * why)",
-        "1.75 * (cos(0.5 * theta) * vhz + sin(0.5 * theta) * whz)"
+        3,
+        0,
+        "-2.6 + 3.4*j + 0.8*k - 0.4"
       ],
-      "text": "{thetaDeg:3}",
-      "tone": "ink",
-      "show": "thetaDeg > 12 && thetaDeg < 168"
+      "size": [
+        13.4,
+        0.05,
+        0.07
+      ],
+      "material": "steel",
+      "about": "Rails. They push back sideways as hard as needed, so the cart stays on the track."
     },
-    "shadowVal": {
-      "type": "label",
-      "in": "space",
+    "sleepers": {
+      "type": "box",
+      "repeat": {
+        "j": 2,
+        "i": 17
+      },
       "at": [
-        "px0 * 0.5 + 0.82 * vhy",
-        "py0 * 0.5 - 0.82 * vhx",
-        "pz0 * 0.5 - 0.12"
+        "-3.4 + 0.8*i",
+        -0.04,
+        "-2.6 + 3.4*j"
       ],
-      "side": "bottom",
-      "text": "$u_{\\parallel}$ = {shadow:3}",
-      "tone": "accent",
-      "show": "abs(shadow) > 0.6"
+      "size": [
+        0.2,
+        0.05,
+        1.25
+      ],
+      "material": "wood"
     },
-    "zeroBadge": {
-      "type": "label",
-      "in": "space",
-      "at": [0.35, -0.58, 0.08],
-      "side": "bottom",
-      "text": "Shadow = 0",
+    "start": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.04,
+          -3.4
+        ],
+        [
+          0,
+          0.04,
+          1.6
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "about": "Start line"
+    },
+    "other": {
+      "type": "group",
+      "at": [
+        "X0",
+        0,
+        -2.6
+      ],
+      "about": "Cart that is pulled straight along the track"
+    },
+    "otherBed": {
+      "type": "box",
+      "in": "other",
+      "at": [
+        0,
+        0.42,
+        0
+      ],
+      "size": [
+        1.3,
+        0.26,
+        0.9
+      ],
+      "round": 0.05,
+      "tone": "muted"
+    },
+    "otherPost": {
+      "type": "cylinder",
+      "in": "other",
+      "at": [
+        0,
+        0.7,
+        0
+      ],
+      "r": 0.06,
+      "h": 0.34,
+      "material": "steel"
+    },
+    "otherWheels": {
+      "type": "cylinder",
+      "in": "other",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "at": [
+        "0.8*i - 0.4",
+        0.2,
+        "0.8*j - 0.4"
+      ],
+      "r": 0.19,
+      "h": 0.08,
+      "axis": "z",
+      "material": "iron"
+    },
+    "otherSpoke": {
+      "type": "line",
+      "in": "other",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "0.8*i - 0.4 - 0.17*cos(X0/0.19)",
+          "0.2 + 0.17*sin(X0/0.19)",
+          0.46
+        ],
+        [
+          "0.8*i - 0.4 + 0.17*cos(X0/0.19)",
+          "0.2 - 0.17*sin(X0/0.19)",
+          0.46
+        ]
+      ],
+      "color": "0.5",
+      "map": "plain",
+      "range": [
+        0,
+        1
+      ],
+      "width": 2
+    },
+    "mine": {
+      "type": "group",
+      "at": [
+        "X",
+        0,
+        0.8
+      ],
+      "about": "Your cart. It is pulled at an angle."
+    },
+    "mineBed": {
+      "type": "box",
+      "in": "mine",
+      "at": [
+        0,
+        0.42,
+        0
+      ],
+      "size": [
+        1.3,
+        0.26,
+        0.9
+      ],
+      "round": 0.05,
+      "tone": "accent"
+    },
+    "minePost": {
+      "type": "cylinder",
+      "in": "mine",
+      "at": [
+        0,
+        0.7,
+        0
+      ],
+      "r": 0.06,
+      "h": 0.34,
+      "material": "steel"
+    },
+    "mineWheels": {
+      "type": "cylinder",
+      "in": "mine",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "at": [
+        "0.8*i - 0.4",
+        0.2,
+        "0.8*j - 0.4"
+      ],
+      "r": 0.19,
+      "h": 0.08,
+      "axis": "z",
+      "material": "iron"
+    },
+    "mineSpoke": {
+      "type": "line",
+      "in": "mine",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "0.8*i - 0.4 - 0.17*cos(X/0.19)",
+          "0.2 + 0.17*sin(X/0.19)",
+          0.46
+        ],
+        [
+          "0.8*i - 0.4 + 0.17*cos(X/0.19)",
+          "0.2 - 0.17*sin(X/0.19)",
+          0.46
+        ]
+      ],
+      "color": "0.5",
+      "map": "plain",
+      "range": [
+        0,
+        1
+      ],
+      "width": 2
+    },
+    "way0": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.05,
+          -2.6
+        ],
+        [
+          "X0",
+          0.05,
+          -2.6
+        ]
+      ],
+      "tone": "ink",
+      "width": 6,
+      "about": "Way of the straight cart"
+    },
+    "way": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.05,
+          0.8
+        ],
+        [
+          "X",
+          0.05,
+          0.8
+        ]
+      ],
       "tone": "accent",
-      "show": "abs(shadow) <= 0.12"
+      "width": 6,
+      "about": "Way of your cart"
+    },
+    "rope0": {
+      "type": "line",
+      "points": [
+        [
+          "X0",
+          0.85,
+          -2.6
+        ],
+        [
+          "X0 + rope",
+          0.85,
+          -2.6
+        ]
+      ],
+      "tone": "force",
+      "width": 3.5
+    },
+    "ropeA": {
+      "type": "line",
+      "points": [
+        [
+          "X",
+          0.85,
+          0.8
+        ],
+        [
+          "X + rope*ax",
+          "0.85 + rope*ay",
+          "0.8 + rope*az"
+        ]
+      ],
+      "tone": "force",
+      "width": 3.5,
+      "about": "Rope. Its length stands for the pull, the same for both carts."
+    },
+    "d0": {
+      "type": "group",
+      "at": [
+        "X0 + rope + 0.1",
+        0.85,
+        -2.6
+      ],
+      "about": "A drone that pulls the rope with a steady force"
+    },
+    "d0Body": {
+      "type": "box",
+      "in": "d0",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.3,
+        0.12,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "graphite"
+    },
+    "d0Arms": {
+      "type": "line",
+      "in": "d0",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "0.32*(2*i - 1)",
+          0.05,
+          -0.32
+        ],
+        [
+          "-0.32*(2*i - 1)",
+          0.05,
+          0.32
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "d0Rotors": {
+      "type": "cylinder",
+      "in": "d0",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "at": [
+        "0.64*i - 0.32",
+        0.1,
+        "0.64*j - 0.32"
+      ],
+      "r": 0.2,
+      "h": 0.015,
+      "tone": "muted",
+      "opacity": 0.6
+    },
+    "d1": {
+      "type": "group",
+      "at": [
+        "X + (rope + 0.1)*ax",
+        "0.85 + (rope + 0.1)*ay",
+        "0.8 + (rope + 0.1)*az"
+      ],
+      "about": "A drone that pulls the rope with a steady force"
+    },
+    "d1Body": {
+      "type": "box",
+      "in": "d1",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.3,
+        0.12,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "graphite"
+    },
+    "d1Arms": {
+      "type": "line",
+      "in": "d1",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "0.32*(2*i - 1)",
+          0.05,
+          -0.32
+        ],
+        [
+          "-0.32*(2*i - 1)",
+          0.05,
+          0.32
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "d1Rotors": {
+      "type": "cylinder",
+      "in": "d1",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "at": [
+        "0.64*i - 0.32",
+        0.1,
+        "0.64*j - 0.32"
+      ],
+      "r": 0.2,
+      "h": 0.015,
+      "tone": "muted",
+      "opacity": 0.6
+    },
+    "shadow": {
+      "type": "arrow",
+      "at": [
+        "X",
+        0.85,
+        0.8
+      ],
+      "vec": [
+        "rope*ax",
+        0,
+        0
+      ],
+      "r": 0.055,
+      "tone": "accent",
+      "legend": "none",
+      "about": "The part of the pull along the track. This part moves the cart."
+    },
+    "drop": {
+      "type": "line",
+      "points": [
+        [
+          "X + rope*ax",
+          "0.85 + rope*ay",
+          "0.8 + rope*az"
+        ],
+        [
+          "X + rope*ax",
+          0.85,
+          0.8
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 2,
+      "about": "The rest of the pull. The rails and the weight hold against it."
+    },
+    "far0": {
+      "type": "label",
+      "at": [
+        "X0",
+        1.35,
+        -2.6
+      ],
+      "text": "{x0:2}",
+      "side": "top",
+      "tone": "ink",
+      "labelSize": 1.15
+    },
+    "far1": {
+      "type": "label",
+      "at": [
+        "X - 0.5",
+        1.3,
+        0.8
+      ],
+      "text": "{x:2}",
+      "side": "top",
+      "tone": "accent",
+      "labelSize": 1.15
     }
   },
   "plots": {
-    "dotPlot": {
-      "title": "Dot product versus angle between u and v",
-      "over": { "a": [0, 180] },
-      "now": "thetaDeg",
-      "xLabel": "Angle",
+    "part": {
+      "title": "Pull along the track",
+      "over": {
+        "b": [
+          0,
+          180
+        ]
+      },
+      "now": "side",
+      "xLabel": "Turned to the side",
       "xUnit": "deg",
-      "yLabel": "u dot v",
-      "range": ["-1.12 * uMag * vMag", "1.12 * uMag * vMag"],
+      "yUnit": "N",
       "y": [
         {
-          "expr": "dotOf(a)",
-          "label": "Dot product",
+          "expr": "F*cos(b/deg*1)*cos(up/deg)",
+          "label": "Along the track",
           "tone": "accent",
-          "fill": true
-        },
-        {
-          "expr": "0",
-          "label": "Zero at 90 deg",
-          "tone": "muted",
-          "dash": true,
-          "mark": false
+          "unit": "N"
         }
       ]
     }
   },
   "readouts": [
-    "uMag",
-    "vMag",
-    "thetaDeg",
-    "shadow",
-    "dotVal"
+    {
+      "expr": "100*ax",
+      "label": "Share of the pull along the track, in %",
+      "digits": 3
+    },
+    "work"
   ],
   "equations": {
-    "dotEq": {
-      "tex": "\\sym{dotVal} = |\\vec{u}|\\,|\\vec{v}|\\cos\\theta = u_{\\parallel}\\,|\\vec{v}|",
-      "about": "The dot product multiplies the signed shadow of u along v by the length of v."
-    },
-    "coordEq": {
-      "tex": "\\sym{dotVal} = u_x v_x + u_y v_y + u_z v_z",
-      "about": "Multiplying matching coordinates and adding them gives the exact same scalar in 2D and 3D."
+    "dot": {
+      "tex": "\\vec{F}\\cdot\\vec{d} = |\\vec{F}|\\,|\\vec{d}|\\cos\\theta",
+      "about": "The way times the part of the pull along it. This is the work, and it all goes into the speed of the cart."
     }
   },
   "story": [
     {
-      "id": "shadow",
-      "title": "Drop a straight shadow onto v",
-      "say": "Drop a [perpendicular line](dropLine) from the tip of [vector u](vecU) straight down onto [vector v](vecV). That casts the [copper shadow](projVec) of length {shadow:3}. Multiplying that shadow by $|\\vec{v}|$ = {vMag:2} gives one plain number, the dot product {dotVal:3}.",
-      "set": { "uAng": 60, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
-      "view": { "mode": "2d" },
-      "show": ["dotVal"]
+      "id": "near",
+      "title": "A little to the side costs little",
+      "say": "Both [drones](d1) pull with {F:3}. One pulls 30° to the side of the track. The [copper arrow](shadow) is the part of its pull along the track, and it is still {100*ax:2} % of the whole. So this cart falls only a little behind.",
+      "set": {
+        "side": 30,
+        "up": 0,
+        "F": 200
+      },
+      "at": 0,
+      "until": 2.4,
+      "show": []
     },
     {
-      "id": "scale",
-      "title": "Stretching v scales the dot product",
-      "say": "Keep [vector u](vecU) fixed at {thetaDeg:3}, and stretch [vector v](vecV) to length {vMag:2}. The [shadow](projVec) of u does not move from {shadow:3}, yet the dot product climbs to {dotVal:3} because it multiplies the shadow by the full length of v.",
-      "set": { "uAng": 60, "uLen": 5, "vAng": 0, "vLen": 6, "uz": 0, "vz": 0 },
-      "view": { "mode": "2d" },
-      "show": ["dotVal"]
-    },
-    {
-      "id": "obtuse",
-      "title": "Past 90 degrees the shadow flips backwards",
+      "id": "half",
+      "title": "At 60° just half is left",
+      "say": "The [copper arrow](shadow) is half as long as the rope, so the cart gets half as far in the same time: {x:3} against {x0:3}. The [rest of the pull](drop) only presses the wheels against the rail.",
+      "set": {
+        "side": 60,
+        "up": 0,
+        "F": 200
+      },
+      "at": 0,
+      "until": 2.4,
+      "show": [],
       "ask": {
-        "question": "Both vectors keep fixed lengths ($|\\vec{u}|$ = {uMag:2} and $|\\vec{v}|$ = {vMag:2}). We swing [vector u](vecU) past a right angle to 120 degrees from [vector v](vecV). What happens to the dot product of u and v?",
-        "set": { "uAng": 60, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
+        "question": "Now the pull is turned 60° to the side. How far does this cart get while the other one goes its full way?",
+        "set": {
+          "side": 60,
+          "up": 0,
+          "F": 200
+        },
         "options": [
           {
-            "text": "It turns negative, because the shadow now points opposite to v",
+            "text": "Two thirds as far",
+            "reply": "The share does not fall in step with the angle. Compare the copper arrow with the rope."
+          },
+          {
+            "text": "Half as far",
             "right": true,
-            "reply": "Past 90 degrees, u leans backwards against v. Its shadow falls onto the dashed backward line with length {shadow:3}, giving dot product {dotVal:3}."
+            "reply": "Yes. Compare the copper arrow with the rope."
           },
           {
-            "text": "It stays positive, because two lengths multiplied together cannot be negative",
-            "reply": "Both lengths stay positive, so this is a natural guess. The cosine factor tracks direction too: past 90 degrees the shadow points opposite to v, turning the product to {dotVal:3}."
-          },
-          {
-            "text": "It becomes a vector pointing backwards along v",
-            "reply": "The copper arrow is the projection vector, which does flip backwards. The dot product itself is always a single signed number ({dotVal:3}), never a vector."
+            "text": "Just as far. The pull is equally strong",
+            "reply": "The rails take up a part of it. Compare the copper arrow with the rope."
           }
         ]
-      },
-      "say": "At {thetaDeg:3}, the [shadow](projVec) lands behind the origin at {shadow:3}. Because u opposes v, the dot product is negative ({dotVal:3}), following the cosine curve below zero.",
-      "set": { "uAng": 120, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
-      "view": { "mode": "2d" },
-      "show": ["dotPlot", "dotEq"]
+      }
     },
     {
       "id": "right",
-      "title": "At a right angle the shadow vanishes",
-      "say": "Place [vector u](vecU) straight up at {thetaDeg:3} to [vector v](vecV). The [drop line](dropLine) lands right on the origin, leaving zero shadow and dot product {dotVal:2} regardless of how long either vector is.",
-      "set": { "uAng": 90, "uLen": 5, "vAng": 0, "vLen": 4, "uz": 0, "vz": 0 },
-      "view": { "mode": "2d" },
-      "show": ["dotPlot", "dotVal"]
+      "title": "At a right angle the pull does nothing",
+      "say": "The drone pulls straight to the side. Nothing of its pull lies along the track. Make both drones pull harder: the other cart gets farther, this one stays.",
+      "set": {
+        "side": 90,
+        "up": 0,
+        "F": 200
+      },
+      "at": 0,
+      "until": 2.4,
+      "show": [
+        "F"
+      ]
     },
     {
-      "id": "space3d",
-      "title": "The exact same drop works in 3D space",
-      "say": "Lift both vectors out of the floor ($u_z$ = {uz:2}, $v_z$ = {vz:2}). The [perpendicular drop](dropLine) still meets [vector v](vecV) at 90 degrees, and adding the three coordinate products gives the exact same scalar {dotVal:3} as $|\\vec{u}||\\vec{v}|\\cos\\theta$.",
-      "set": { "uAng": 40, "uLen": 4.5, "vAng": -15, "vLen": 5, "uz": 3.0, "vz": 1.5 },
-      "view": { "mode": "3d" },
-      "show": ["uAng", "uz", "vz", "coordEq"]
+      "id": "up",
+      "title": "Up counts in the same way",
+      "say": "The drone pulls 45° to the side and 45° upwards. Each turn leaves 71 % of the pull along the track, and both together leave {100*ax:2} %. The dot product adds this up for any two directions in space.",
+      "set": {
+        "side": 45,
+        "up": 45,
+        "F": 200
+      },
+      "at": 0,
+      "until": 2.4,
+      "show": []
+    },
+    {
+      "id": "try",
+      "title": "Pull it back",
+      "say": "Turn the pull past 90°. Its part along the track is negative, and the cart runs the other way.",
+      "set": {
+        "side": 110,
+        "up": 0,
+        "F": 200
+      },
+      "at": 0,
+      "until": 2.4,
+      "show": [
+        "side",
+        "up",
+        "part"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "Coordinate sum equals geometric length-times-cosine formula in 2D and 3D",
-      "expr": "ux*vx + uy*vy + uz*vz",
-      "equals": "uMag * vMag * cos(theta)",
-      "scale": "uMag * vMag",
-      "tol": 0.0001
+      "about": "The work of the pull is the energy of the cart",
+      "at": 2,
+      "expr": "work",
+      "equals": "m*v^2/2",
+      "scale": 100,
+      "tol": 0.001
     },
     {
-      "about": "Law of cosines: |u - v|^2 equals |u|^2 + |v|^2 - 2*(u dot v)",
-      "expr": "(ux - vx)^2 + (uy - vy)^2 + (uz - vz)^2",
-      "equals": "uMag^2 + vMag^2 - 2 * dotVal",
-      "scale": "uMag^2 + vMag^2",
-      "tol": 0.0001
+      "about": "At 60° the cart gets half as far",
+      "with": {
+        "side": 60,
+        "up": 0
+      },
+      "at": 2.4,
+      "expr": "x",
+      "equals": "x0/2",
+      "tol": 0.001
     },
     {
-      "about": "Perpendicular drop vector (u - proj) is orthogonal to v in 3D",
-      "expr": "wx * vx + wy * vy + wz * vz",
+      "about": "At a right angle it stays where it is",
+      "with": {
+        "side": 90,
+        "up": 30
+      },
+      "at": 2.4,
+      "expr": "x",
       "equals": 0,
-      "scale": "uMag * vMag",
+      "scale": 1,
       "tol": 0.0001
     },
     {
-      "about": "Pythagoras holds on the projection right triangle",
-      "expr": "shadow^2 + wMag^2",
-      "equals": "uMag^2",
-      "scale": "uMag^2",
-      "tol": 0.0001
-    },
-    {
-      "about": "Stewart textbook check: u = (3, 4, 0) and v = (4, 0, 0) give dot product 12",
-      "with": { "uLen": 5, "uAng": 53.13010235, "vLen": 4, "vAng": 0, "uz": 0, "vz": 0 },
-      "expr": "dotVal",
-      "equals": 12,
+      "about": "The straight cart follows F t² / 2m",
+      "at": 2.4,
+      "expr": "x0",
+      "equals": "F*t^2/(2*m)",
       "tol": 0.001
     },
     {
-      "about": "Stewart textbook check: proj_v(u) x-component equals 3 for u = (3, 4, 0) onto v = (4, 0, 0)",
-      "with": { "uLen": 5, "uAng": 53.13010235, "vLen": 4, "vAng": 0, "uz": 0, "vz": 0 },
-      "expr": "px0",
-      "equals": 3,
-      "tol": 0.001
+      "about": "The rope keeps its length in every direction",
+      "expr": "hypot(ax, ay, az)",
+      "equals": 1
     },
     {
-      "about": "Full 3D check: u = (3, 4, 2) and v = (4, 0, 3) give dot product 18",
-      "with": { "uLen": 5, "uAng": 53.13010235, "vLen": 4, "vAng": 0, "uz": 2, "vz": 3 },
-      "expr": "dotVal",
-      "equals": 18,
-      "tol": 0.001
-    },
-    {
-      "about": "At 90 degrees the dot product is strictly zero regardless of vector lengths",
-      "with": { "uAng": 90, "vAng": 0, "uLen": 6, "vLen": 5, "uz": 3, "vz": 0 },
-      "expr": "dotVal",
-      "equals": 0,
-      "scale": "30",
-      "tol": 0.0001
+      "about": "The dashed line meets the track at a right angle",
+      "expr": "rope^2",
+      "equals": "(rope*ax)^2 + (rope*ay)^2 + (rope*az)^2"
     }
   ]
 }

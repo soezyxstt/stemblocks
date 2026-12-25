@@ -284,7 +284,7 @@ Drug kinetics, cell membranes, circulation and stirred chemical reactors are bui
 - On `membrane`, channels have `open` (0 to 1) and `flux` (positive moves toward the upper/left side of `from` to `to`); pumps have `rate`, `outTone` and optional `inTone`. If a flux changes over time, pass a `live` state to `moved` so particles never jump backwards.
 - On `heart`, valves (`tricuspid`, `pulmonary`, `mitral`, `aortic`) and chamber fills (`ra`, `rv`, `la`, `lv`) are driven by your own formulas. Connect `vessel` to ports `vc`, `pa`, `pv` and `ao`.
 - `reactor` works inside a `group` with `"layout": "loop"` alongside `pump`, `condenser`, `tank`, `pipe` and `tracer`.
-- `blocks/json/drug-compartments.json` is a whole example.
+- `blocks/json/pharmacokinetics-two-compartment-dosing.json` is a whole example.
 
 ### Process units
 

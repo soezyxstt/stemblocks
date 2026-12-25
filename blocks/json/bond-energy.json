@@ -1,612 +1,270 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "bond-energy",
-  "title": "What holds two hydrogen atoms together?",
-  "about": "Two hydrogen atoms and their energy. The dot shows the potential energy at the present distance. In Pull mode, drag the right atom. In Vibrate mode, kick the atoms and see whether they stay together. The motion is classical and slowed: one unit of time is 1.2 millionths of a billionth of a second. Long distances are drawn shorter.",
-  "topics": [
-    "chemistry",
-    "chemical bonds",
-    "potential energy"
-  ],
+  "title": "Two atoms alone cannot bond",
+  "about": "Two hydrogen atoms attract each other strongly. Yet when they meet alone they fly apart again, because the energy of the fall has nowhere to go. A third atom close by can carry some of it off, and then they stay. The motion follows from the forces and real masses, without quantum effects, and the two atoms start with opposite spins. The view travels with the pair.",
+  "topics": [ "chemistry", "chemical bonds", "potential energy" ],
+  "time": { "duration": 44, "rate": 4.5, "unit": "fs" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.75, "phone": 0.8 },
   "params": {
-    "motion": {
-      "label": "Motion",
-      "value": 1,
-      "unit": "1",
-      "options": [
-        {
-          "value": 0,
-          "label": "Pull"
-        },
-        {
-          "value": 1,
-          "label": "Vibrate"
-        }
-      ]
-    },
-    "gap": {
-      "label": "Pull distance",
-      "value": 74.132,
+    "he": { "value": 0, "hidden": true, "options": [ { "value": 0, "label": "Nobody" }, { "value": 1, "label": "Helium" } ], "label": "Third atom" },
+    "wait": {
+      "value": 140,
+      "min": 60,
+      "max": 240,
+      "step": 10,
       "unit": "pm",
-      "min": 50,
-      "max": 350,
-      "step": 0.001
+      "hidden": true,
+      "label": "Helium waits at",
+      "about": "Distance of the helium atom from the line on which the two hydrogen atoms meet."
     },
-    "kick": {
-      "label": "Energy of kick",
-      "value": 2,
-      "unit": "eV",
-      "min": 0.1,
-      "max": 6,
-      "step": 0.1
+    "depth": { "value": 4.7481, "unit": "eV", "hidden": true, "label": "Depth of the well", "tex": "D" },
+    "rest": { "value": 74.13, "unit": "pm", "hidden": true, "label": "Bond length" },
+    "a": { "value": 51.43, "unit": "pm", "hidden": true, "label": "Width of the well" },
+    "E0": { "value": 0.1, "unit": "eV", "hidden": true, "label": "Energy at the start" },
+    "far": { "value": 360, "unit": "pm", "hidden": true, "label": "Distance at the start" },
+    "mH": {
+      "value": 0.0104472,
+      "unit": "eV fs^2/pm^2",
+      "hidden": true,
+      "label": "Mass of hydrogen",
+      "about": "1.008 u, written in electronvolts, femtoseconds and picometres."
     },
-    "depth": {
-      "label": "depth",
-      "value": 4.7481,
-      "unit": "eV",
-      "hidden": true
-    },
-    "rest": {
-      "label": "rest",
-      "value": 74.132,
-      "unit": "pm",
-      "hidden": true
-    },
-    "span": {
-      "label": "span",
-      "value": 50.62009618,
-      "unit": "pm",
-      "hidden": true
-    },
-    "pmUnit": {
-      "label": "Picometre",
-      "value": 1,
-      "unit": "pm",
-      "hidden": true
-    }
-  },
-  "vars": {
-    "r": {
-      "expr": "motion ? rest+span*q : gap",
-      "unit": "pm",
-      "label": "Centre distance"
-    },
-    "z": {
-      "expr": "exp((rest-r)/span)",
-      "unit": "1",
-      "label": "z"
-    },
-    "potential": {
-      "expr": "depth*z*(z-2)",
-      "unit": "eV",
-      "label": "Potential energy"
-    },
-    "force": {
-      "expr": "2*depth*z*(z-1)/span",
-      "unit": "eV/pm",
-      "label": "Force on right atom"
-    },
-    "total": {
-      "expr": "potential+motion*depth*speed^2",
-      "unit": "eV",
-      "label": "Total energy"
-    },
-    "pos": {
-      "expr": "place(r/pmUnit)",
-      "unit": "1",
-      "label": "pos"
-    },
-    "pull": {
-      "expr": "force/(depth/span)",
-      "unit": "1",
-      "label": "Force in the drawing"
-    },
-    "push": {
-      "expr": "0.9*pull",
-      "unit": "1",
-      "label": "Arrow length"
-    }
+    "mHe": { "value": 0.0414842, "unit": "eV fs^2/pm^2", "hidden": true, "label": "Mass of helium", "about": "4.0026 u." },
+    "hard": { "value": 2, "unit": "eV", "hidden": true, "label": "Repulsion of helium at 100 pm" },
+    "soft": { "value": 27, "unit": "pm", "hidden": true, "label": "Reach of the repulsion" },
+    "pmu": { "value": 1, "unit": "pm", "hidden": true },
+    "ev": { "value": 1, "unit": "eV", "hidden": true },
+    "fs1": { "value": 1, "unit": "fs", "hidden": true }
   },
   "fns": {
-    "place": {
-      "args": [
-        "x"
-      ],
-      "expr": "8.6*(1-exp(-x/165))"
+    "V": {
+      "args": [ "r" ],
+      "expr": "depth*exp((rest - r)/a)*(exp((rest - r)/a) - 2)",
+      "about": "Energy of two hydrogen atoms at distance r: the Morse curve, fitted to measured values of H2."
     },
-    "well": {
-      "args": [
-        "x"
-      ],
-      "expr": "3.0*exp((74.132-x)/50.62009618)*(exp((74.132-x)/50.62009618)-2)"
+    "G": {
+      "args": [ "r" ],
+      "expr": "he*hard*exp((100*pmu - r)/soft)",
+      "about": "Energy of helium and one hydrogen atom: they only push each other away. A simple model curve."
     }
   },
-  "time": {
-    "duration": 12,
-    "unit": "1",
-    "label": "Reduced time",
-    "rate": 1.6
+  "states": {
+    "rx": { "init": "far", "rate": "ux", "unit": "pm" },
+    "ry": { "init": "0*pmu", "rate": "uy", "unit": "pm" },
+    "ux": { "init": "-sqrt(4*(E0 - V(far))/mH)", "rate": "(2*pull*rx/r - gB*bx/rb + gA*ax/ra)/mH", "unit": "pm/fs" },
+    "uy": { "init": "0*pmu/fs1", "rate": "(2*pull*ry/r - gB*by/rb + gA*ay/ra)/mH", "unit": "pm/fs" },
+    "qx": { "init": "60*pmu", "rate": "wx", "unit": "pm" },
+    "qy": { "init": "wait", "rate": "wy", "unit": "pm" },
+    "wx": { "init": "0*pmu/fs1", "rate": "(gA*ax/ra + gB*bx/rb)*(1/mHe + 1/(2*mH))", "unit": "pm/fs" },
+    "wy": { "init": "0*pmu/fs1", "rate": "(gA*ay/ra + gB*by/rb)*(1/mHe + 1/(2*mH))", "unit": "pm/fs" }
   },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.13
+  "vars": {
+    "r": { "expr": "hypot(rx, ry)", "unit": "pm", "label": "Distance between the two", "tex": "r" },
+    "ax": { "expr": "qx + rx/2", "unit": "pm" },
+    "ay": { "expr": "qy + ry/2", "unit": "pm" },
+    "bx": { "expr": "qx - rx/2", "unit": "pm" },
+    "by": { "expr": "qy - ry/2", "unit": "pm" },
+    "ra": { "expr": "hypot(ax, ay)", "unit": "pm" },
+    "rb": { "expr": "hypot(bx, by)", "unit": "pm" },
+    "gA": { "expr": "G(ra)/soft", "unit": "eV/pm" },
+    "gB": { "expr": "G(rb)/soft", "unit": "eV/pm" },
+    "pull": { "expr": "2*depth/a*exp((rest - r)/a)*(exp((rest - r)/a) - 1)", "unit": "eV/pm", "label": "Force between the two" },
+    "pot": { "expr": "V(r)", "unit": "eV", "label": "Energy of the bond" },
+    "pair": { "expr": "pot + mH/4*(ux^2 + uy^2)", "unit": "eV", "label": "Energy of the pair" },
+    "gone": { "expr": "mH*mHe/(2*mH + mHe)*(wx^2 + wy^2)", "unit": "eV", "label": "Carried off by helium" },
+    "all": { "expr": "pair + gone + G(ra) + G(rb)", "unit": "eV", "label": "All energy" },
+    "X": "rx/pmu/100",
+    "Y": "ry/pmu/100",
+    "ball": "r/pmu/50 - 4.2"
   },
   "nodes": {
-    "zero": {
-      "type": "line",
-      "points": [
-        [
-          1.65,
-          0,
-          0
-        ],
-        [
-          8.65,
-          0,
-          0
-        ]
-      ],
-      "tone": "muted",
-      "dash": true
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.5 },
+    "meet": { "type": "group", "in": "both" },
+    "well": { "type": "group", "in": "both" },
+    "room": { "type": "box", "in": "meet", "at": [ 0, 1.6, -0.6 ], "size": [ 9.4, 9.4, 0.02 ], "opacity": 0.06, "tone": "muted" },
+    "cloudA": {
+      "type": "sphere",
+      "in": "meet",
+      "at": [ "-X", "-Y", -0.2 ],
+      "r": 1.06,
+      "tone": "cold",
+      "opacity": 0.35,
+      "show": "r < 420*pmu",
+      "about": "Electron cloud of a hydrogen atom, 53 pm in radius. In the drawing the clouds only move along. In truth they flow together."
     },
-    "guide": {
-      "type": "line",
-      "points": [
-        [
-          "pos",
-          0.48,
-          0
-        ],
-        [
-          "pos",
-          "3*potential/depth",
-          0
-        ]
-      ],
-      "tone": "muted",
-      "dash": true,
-      "opacity": 0.55
+    "cloudB": { "type": "sphere", "in": "meet", "at": [ "X", "Y", -0.2 ], "r": 1.06, "tone": "cold", "opacity": 0.35, "show": "r < 420*pmu" },
+    "coreA": {
+      "type": "sphere",
+      "in": "meet",
+      "at": [ "-X", "-Y", 0.2 ],
+      "r": 0.17,
+      "tone": "cold",
+      "show": "r < 420*pmu",
+      "about": "Nucleus of a hydrogen atom."
     },
-    "curve": {
-      "type": "line",
+    "coreB": { "type": "sphere", "in": "meet", "at": [ "X", "Y", 0.2 ], "r": 0.17, "tone": "cold", "show": "r < 420*pmu" },
+    "helium": {
+      "type": "sphere",
+      "in": "meet",
+      "at": [ "qx/pmu/50", "qy/pmu/50", 0 ],
+      "r": 1.35,
+      "tone": "hot",
+      "opacity": 0.55,
+      "show": "he > 0.5 && abs(qx) < 195*pmu && qy < 275*pmu && qy > -115*pmu",
+      "label": "He",
+      "drag": { "param": "wait", "along": "y", "gain": 50 },
+      "about": "A helium atom. It never bonds, it only bumps. It is drawn about as wide as its push reaches."
+    },
+    "ground": {
+      "type": "extrude",
+      "in": "well",
       "curve": {
-        "over": {
-          "s": [
-            41,
-            650,
-            320
-          ]
-        },
+        "over": { "q": [ 0, 1, 90 ] },
         "at": [
-          "place(s)",
-          "well(s)",
-          0.1
+          "q < 0.01 ? -3.4 : q > 0.99 ? 4 : -3.4 + 7.4*(q - 0.01)/0.98",
+          "q < 0.005 || q > 0.995 ? -3.1 : min(3.2, 2.6 + 1.05*V((q < 0.01 ? 40 : q > 0.99 ? 410 : 40 + 370*(q - 0.01)/0.98)*pmu)/ev)"
         ]
       },
-      "tone": "ink",
-      "width": 2.5
+      "depth": 0.1,
+      "tone": "muted",
+      "opacity": 0.35,
+      "about": "The energy of the pair at each distance. Its lowest place is the bond."
     },
-    "left": {
-      "type": "sphere",
-      "at": [
-        0,
-        2,
-        0.3
-      ],
-      "r": 0.61,
-      "tone": "cold"
-    },
-    "right": {
-      "type": "sphere",
-      "at": [
-        "pos",
-        2,
-        0.3
-      ],
-      "r": 0.61,
-      "tone": "cold",
-      "drag": {
-        "param": "gap",
-        "gain": 32,
-        "handle": [
-          0.78,
-          0,
-          0
-        ]
-      }
-    },
-    "first": {
-      "type": "label",
-      "at": [
-        0,
-        2,
-        0.6
-      ],
-      "text": "H",
-      "side": "center"
-    },
-    "second": {
-      "type": "label",
-      "at": [
-        "pos",
-        2,
-        0.6
-      ],
-      "text": "H",
-      "side": "center"
-    },
-    "value": {
-      "type": "label",
-      "text": "Potential {potential:3}",
-      "at": [
-        6.6,
-        -2.5,
-        0.6
-      ],
-      "side": "center"
-    },
-    "dot": {
-      "type": "sphere",
-      "at": [
-        "pos",
-        "3*potential/depth",
-        0.3
-      ],
-      "r": 0.17,
-      "tone": "accent"
-    },
-    "distance": {
-      "type": "dimension",
-      "from": [
-        0,
-        2.95,
-        0
-      ],
-      "to": [
-        "pos",
-        2.95,
-        0
-      ],
-      "tone": "muted"
-    },
-    "distanceName": {
-      "type": "label",
-      "text": "{r:3}",
-      "at": [
-        "pos/2",
-        3.3,
-        0.6
-      ],
-      "side": "center"
-    },
-    "forceLeft": {
-      "type": "arrow",
-      "at": [
-        0,
-        1.05,
-        0.3
-      ],
-      "vec": [
-        "-push",
-        0,
-        0
-      ],
-      "tone": "force",
-      "r": 0.06,
-      "show": "abs(pull)>0.004",
-      "about": "Force on the left atom. Twice the length means twice the force."
-    },
-    "forceRight": {
-      "type": "arrow",
-      "at": [
-        "pos",
-        1.05,
-        0.3
-      ],
-      "vec": [
-        "push",
-        0,
-        0
-      ],
-      "tone": "force",
-      "r": 0.06,
-      "show": "abs(pull)>0.004",
-      "about": "Force on the right atom. It is as large as the other and opposite."
-    },
-    "force0": {
-      "type": "label",
-      "text": "Forces push apart",
-      "at": [
-        6.6,
-        3.3,
-        0.6
-      ],
-      "side": "center",
-      "tone": "force",
-      "show": "pull>0.004"
-    },
-    "force1": {
-      "type": "label",
-      "text": "Forces in balance",
-      "at": [
-        6.6,
-        3.3,
-        0.6
-      ],
-      "side": "center",
-      "tone": "force",
-      "show": "abs(pull)<=0.004 && r<2*rest"
-    },
-    "force2": {
-      "type": "label",
-      "text": "Forces pull together",
-      "at": [
-        6.6,
-        3.3,
-        0.6
-      ],
-      "side": "center",
-      "tone": "force",
-      "show": "pull<-0.004"
-    },
-    "baseline": {
-      "type": "label",
-      "text": "Apart: 0 eV",
-      "at": [
-        0.55,
-        0,
-        0.6
-      ],
-      "side": "center",
-      "tone": "muted"
+    "rim": {
+      "type": "line",
+      "in": "well",
+      "points": [ [ -3.4, 2.6, -0.1 ], [ 4, 2.6, -0.1 ] ],
+      "dash": true,
+      "tone": "muted",
+      "about": "Zero: two atoms at rest, far apart."
     },
     "level": {
       "type": "line",
-      "points": [
-        [
-          1.65,
-          "3*total/depth",
-          0.05
-        ],
-        [
-          8.65,
-          "3*total/depth",
-          0.05
-        ]
-      ],
+      "in": "well",
+      "points": [ [ -3.4, "2.6 + 1.05*pair/ev", 0.15 ], [ 4, "2.6 + 1.05*pair/ev", 0.15 ] ],
+      "width": 3,
       "tone": "accent",
-      "dash": true,
-      "width": 2,
-      "show": "motion==1",
-      "about": "Total energy. It stays level because nothing takes energy away."
+      "about": "Energy of the pair, motion included. Below the rim the atoms cannot get apart."
     },
-    "levelName": {
-      "type": "label",
-      "text": "Total energy",
-      "at": [
-        0.5,
-        "3*total/depth",
-        0.6
-      ],
-      "side": "center",
-      "tone": "accent",
-      "show": "motion==1 && total<-0.6"
+    "ball": {
+      "type": "sphere",
+      "in": "well",
+      "at": [ "ball", "2.6 + 1.05*pot/ev + 0.17", 0.2 ],
+      "r": 0.17,
+      "tone": "cold",
+      "show": "r < 410*pmu",
+      "about": "Where the pair is now."
     },
-    "levelName2": {
-      "type": "label",
-      "text": "Total energy",
-      "at": [
-        7.4,
-        "3*total/depth+0.3",
-        0.6
-      ],
-      "side": "center",
-      "tone": "accent",
-      "show": "motion==1 && abs(total)<=0.6 || motion==1 && total>0.6"
-    },
-    "axis": {
-      "type": "label",
-      "text": "Distance between centres",
-      "at": [
-        5.1,
-        -3.6,
-        0.6
-      ],
-      "side": "center",
-      "tone": "muted"
-    },
-    "axisArrow": {
-      "type": "arrow",
-      "at": [
-        7.3,
-        -3.6,
-        0
-      ],
-      "vec": [
-        1.1,
-        0,
-        0
-      ],
-      "r": 0.025,
-      "tone": "muted"
-    },
-    "force3": {
-      "type": "label",
-      "text": "Almost no force",
-      "at": [
-        6.6,
-        3.3,
-        0.6
-      ],
-      "side": "center",
-      "tone": "force",
-      "show": "abs(pull)<=0.004 && r>=2*rest"
+    "apart": { "type": "label", "in": "well", "at": [ 3.9, 3.35, 0.3 ], "side": "left", "text": "Apart" },
+    "bond": { "type": "label", "in": "well", "at": [ -2.72, -2.55, 0.3 ], "side": "right", "text": "Bond" },
+    "lab": { "type": "label", "in": "well", "at": [ 3.9, 1.5, 0.3 ], "side": "left", "text": "Pair {pair:2}", "tone": "accent" }
+  },
+  "plots": {
+    "dist": {
+      "title": "Distance between the two atoms",
+      "xLabel": "Time",
+      "xUnit": "fs",
+      "yUnit": "pm",
+      "range": [ 0, 400 ],
+      "y": [ { "expr": "r < 400*pmu ? r : none", "label": "Distance", "tone": "cold" } ]
     }
   },
+  "readouts": [ "r", "pair", "gone" ],
   "story": [
     {
-      "id": "bottom",
-      "title": "Find the bottom",
-      "say": "At {rest:5} the force vanishes. Drag the right atom closer. The atoms push apart. Stretch the bond and they pull together.",
-      "set": {
-        "motion": 0,
-        "gap": 74.132
-      },
-      "show": [
-        "gap"
-      ]
-    },
-    {
-      "id": "apart",
-      "title": "Pulling costs energy",
-      "say": "The dot climbs towards zero. To separate the atoms from rest at the bottom you must supply {depth:5}.",
-      "set": {
-        "motion": 0,
-        "gap": 350
-      },
-      "show": [
-        "gap"
-      ],
+      "id": "meet",
+      "title": "They meet, and part",
+      "at": 0,
+      "until": 44,
+      "set": { "he": 0, "wait": 140 },
       "ask": {
-        "question": "Who supplies energy to separate the atoms from the bottom?",
-        "set": {
-          "motion": 0,
-          "gap": 74.132
-        },
+        "question": "Two hydrogen atoms drift towards each other. They attract each other strongly, and nothing else is near. What happens?",
         "options": [
           {
-            "text": "The bond",
-            "reply": "Attraction resists your pull. The dot goes up as you do work."
+            "text": "They bond and stay together",
+            "reply": "That needs energy to go somewhere. Falling together makes them fast, and alone they cannot get rid of that speed."
           },
           {
-            "text": "You",
-            "reply": "Your work raises the potential energy.",
-            "right": true
+            "text": "They rush together and fly apart again",
+            "right": true,
+            "reply": "What they gain on the way in is just enough to carry them out again."
+          },
+          {
+            "text": "They bounce off before they come close",
+            "reply": "They do repel, but only when they are closer than in the finished molecule."
           }
         ]
-      }
+      },
+      "show": [],
+      "say": "Follow the ball on the slope: it stands for the distance between the two. It rolls down, up the steep wall, and back out at the same height. The energy of the pair is still {pair:2}, above the rim. There is no bond."
     },
     {
-      "id": "join",
-      "title": "Where does the energy go?",
-      "say": "Bring the atoms back down the curve. The lost potential becomes motion unless something takes energy away. A lasting bond needs a way to shed energy.",
-      "set": {
-        "motion": 0,
-        "gap": 74.132
-      },
-      "show": [
-        "gap"
-      ]
-    },
-    {
-      "id": "bound",
-      "title": "Watch the turn",
-      "say": "The kick starts at the bottom. Total energy stays below zero. The atoms run out of kinetic energy and turn back.",
-      "set": {
-        "motion": 1,
-        "kick": 2
-      },
-      "show": [
-        "kick",
-        "total"
-      ],
+      "id": "third",
+      "title": "A third atom takes the energy",
       "at": 0,
-      "until": 10
+      "until": 44,
+      "set": { "he": 1, "wait": 140 },
+      "show": [ "dist" ],
+      "say": "Now a [helium atom](helium) sits close by. On the rebound one hydrogen atom bumps into it, and it flies off fast. That energy is missing now: the pair is left with {pair:2}. This is below the rim, so the two stay together."
     },
     {
-      "id": "escape",
-      "title": "Above the rim",
-      "say": "Now the kick exceeds the well depth. The atoms still have kinetic energy far apart. Try a smaller kick and replay.",
-      "set": {
-        "motion": 1,
-        "kick": 6
-      },
-      "show": [
-        "kick",
-        "total"
-      ],
+      "id": "where",
+      "title": "It has to be in the right place",
       "at": 0,
-      "until": 12
+      "until": 44,
+      "set": { "he": 1, "wait": 200 },
+      "show": [ "wait", "he", "dist" ],
+      "say": "Here the helium waits too far away and takes almost nothing. Move it. Too close, and it even adds energy. This is why hydrogen atoms in thin gas stay single for so long."
+    },
+    {
+      "id": "deep",
+      "title": "A bond is energy that is missing",
+      "at": 0,
+      "until": 44,
+      "set": { "he": 1, "wait": 140 },
+      "show": [ "pair" ],
+      "say": "The new molecule still shakes hard. More bumps take the rest, down to {depth:3} below the rim. Whoever wants to part the atoms has to pay all of that back. A bond does not hold energy ready. It is a debt."
     }
   ],
   "checks": [
     {
-      "about": "Well depth",
-      "expr": "potential",
-      "equals": -4.7481,
-      "with": {
-        "motion": 0,
-        "gap": 74.132
-      },
-      "at": 0
+      "about": "Nothing is lost: pair, helium and their repulsion together keep the energy",
+      "expr": "all",
+      "equals": "E0 + G(hypot(60*pmu + far/2, wait)) + G(hypot(60*pmu - far/2, wait))",
+      "scale": "ev",
+      "tol": 0.002
     },
     {
-      "about": "Repulsion",
-      "expr": "force>0",
+      "about": "Alone, the pair ends with the energy it came with",
+      "expr": "pair",
+      "equals": "E0",
+      "at": 44,
+      "scale": "ev",
+      "tol": 0.002,
+      "with": { "he": 0 }
+    },
+    { "about": "Alone, they are far apart again", "expr": "r > 350*pmu", "equals": 1, "at": 44, "with": { "he": 0 } },
+    {
+      "about": "With helium at 140 pm they are bound",
+      "expr": "pair < -0.3*ev && r < 350*pmu",
       "equals": 1,
-      "with": {
-        "motion": 0,
-        "gap": 55
-      },
-      "at": 0
+      "at": 44,
+      "with": { "he": 1, "wait": 140 }
     },
     {
-      "about": "Attraction",
-      "expr": "force<0",
-      "equals": 1,
-      "with": {
-        "motion": 0,
-        "gap": 100
-      },
-      "at": 0
-    },
-    {
-      "about": "Energy conservation",
-      "expr": "total",
-      "equals": -2.7481,
-      "with": {
-        "motion": 1,
-        "kick": 2
-      },
-      "at": 10
-    },
-    {
-      "about": "Escape",
-      "expr": "r>400",
-      "equals": 1,
-      "with": {
-        "motion": 1,
-        "kick": 6
-      },
-      "at": 12
-    },
-    {
-      "about": "The force is the slope of the energy curve, and the arrow is as long as the force says",
-      "expr": "push*depth/span",
-      "equals": "0.9*(well(r/pmUnit - 0.05) - well(r/pmUnit + 0.05))/0.1*depth/3/pmUnit",
-      "scale": "depth/span",
+      "about": "The force is the slope of the energy",
+      "expr": "pull",
+      "equals": "(V(r - 0.05*pmu) - V(r + 0.05*pmu))/(0.1*pmu)",
+      "scale": "depth/a",
       "tol": 0.001
-    }
-  ],
-  "states": {
-    "q": {
-      "init": 0,
-      "rate": "speed",
-      "unit": "1"
     },
-    "speed": {
-      "init": "sqrt(kick/depth)",
-      "rate": "exp(-q)*(exp(-q)-1)",
-      "unit": "1"
+    {
+      "about": "Small shaking of this bond has the measured wavenumber of H2, 4401 per centimetre",
+      "expr": "sqrt(4*depth/mH)/a/(2*pi)*fs1/0.0000299792458",
+      "equals": 4401,
+      "tol": 0.005
     }
-  },
-  "readouts": [
-    "r",
-    "potential",
-    "force",
-    "total"
   ]
 }
