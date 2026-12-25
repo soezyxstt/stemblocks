@@ -205,6 +205,11 @@ test("crowd counts rooms, kinds and shares accurately and exposes room ports", (
     },
   );
   const s = new Stem(doc);
+  // Before transition starts, present counts reflect the starting room, not destination
+  s.sim.at(0);
+  near(val(s, "r0"), 40);
+  near(val(s, "r1"), 0);
+  // After arrival, counts reflect destination rooms
   s.sim.at(1.5);
   near(val(s, "tot"), 40);
   near(val(s, "r0"), 10);
@@ -217,6 +222,72 @@ test("crowd counts rooms, kinds and shares accurately and exposes room ports", (
   assert.deepEqual(placeOf(node, "right", s.env).at, [2, 0, 0]);
   const rep = check(doc);
   assert.deepEqual(rep.issues.filter((i) => i.level === "error"), []);
+});
+
+test("pile fulcrum, clip overflow counts and crowd trace work cleanly, including under Pin", () => {
+  const doc = makeDoc(
+    {
+      p: {
+        type: "pile",
+        values: "vals[i]",
+        count: 6,
+        range: [0, 10],
+        step: 2,
+        fulcrum: true,
+        clip: true,
+        cap: 6,
+      },
+      c: {
+        type: "crowd",
+        count: 6,
+        look: "dots",
+        trace: true,
+        cols: 3,
+        rooms: [
+          { id: "a", at: [-2, 0], size: [2, 1.5] },
+          { id: "b", at: [2, 0], size: [2, 1.5] },
+        ],
+        from: "0",
+        where: "1",
+        progress: "clamp(t, 0, 1)",
+        kind: "i % 2",
+      },
+    },
+    {
+      time: { duration: 2, unit: "s" },
+      params: { shift: { value: 0, min: 0, max: 5 } },
+      lists: { vals: { count: 6, expr: "i*3 - 2 + shift" } }, // at shift=0: [-2, 1, 4, 7, 10, 13] -> under=1, over=1, mean=5.5
+      vars: {
+        mu: "p_mean()",
+        ov: "p_over()",
+        un: "p_under()",
+      },
+    },
+  );
+  const s = new Stem(doc);
+  s.sim.at(1.5);
+  near(val(s, "mu"), 5.5, 1e-6);
+  near(val(s, "ov"), 1);
+  near(val(s, "un"), 1);
+  const runner = new SceneRunner(s.block.scene, s.sim);
+  const items = runner.items({ theme: light, width: 10, flat: 1 });
+  // pile clip keeps 4 in-range balls (not 6) + 1 fulcrum triangle
+  const pileMeshes = items.filter((it): it is Extract<typeof it, { t: "mesh" }> => it.t === "mesh" && it.node === "p");
+  assert.ok(pileMeshes.some((m) => m.n === 4));
+  assert.ok(pileMeshes.some((m) => m.n === 1));
+  // crowd trace leaves pale copies in starting room, so 6 live + 6 trace = 12 drawn across 2 shapes (3+3 each), plus 2 room boxes
+  const crowdMeshes = items.filter((it): it is Extract<typeof it, { t: "mesh" }> => it.t === "mesh" && it.node === "c" && it.n >= 3);
+  assert.equal(crowdMeshes.length, 2);
+  assert.equal(crowdMeshes.reduce((q, it) => q + it.n, 0), 12);
+
+  // Pinning shift=0 and moving shift=4 must keep distinct pinned vs live states
+  s.pin();
+  s.set({ shift: 4 });
+  s.sim.at(1.5);
+  near(val(s, "mu"), 9.5, 1e-6);
+  assert.ok(s.pinned);
+  const pinnedEnv = s.pinned!.at(1.5);
+  assert.ok(Math.abs(pinnedEnv[s.block.program.scope.slots.get("mu")!] - 5.5) < 1e-6);
 });
 
 test("performance: 1,000-item pile and 1,000-item crowd stay well under 1 ms per frame", () => {

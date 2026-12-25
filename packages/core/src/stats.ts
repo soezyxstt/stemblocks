@@ -388,6 +388,7 @@ function makeSpringFit(id: string, raw: Props, scope: Scope, compile: (x: unknow
   const sOrd = new Int32Array(MOST_POINTS);
   let lastSettle = NaN;
   let ready = false;
+  let lastEnv: Env | null = null;
 
   const state: FitState = {
     n: 0, xs, ys, lev, resid,
@@ -399,8 +400,9 @@ function makeSpringFit(id: string, raw: Props, scope: Scope, compile: (x: unknow
 
   const evaluate = (e: Env): FitState => {
     const settleVal = fSettle ? num(fSettle, e, 0) : Infinity;
-    if (ready && sameKey(key, pointDeps, e) && Object.is(lastSettle, settleVal)) return state;
-    const dirty = !ready || !sameKey(key, pointDeps, e);
+    if (ready && e === lastEnv && sameKey(key, pointDeps, e) && Object.is(lastSettle, settleVal)) return state;
+    const dirty = !ready || e !== lastEnv || !sameKey(key, pointDeps, e);
+    lastEnv = e;
     if (dirty) {
       saveKey(key, pointDeps, e);
       ready = true;
@@ -550,10 +552,13 @@ type PileState = {
   step: number;
   cut: number;
   hasCut: boolean;
+  clip: boolean;
   mean: number;
   sd: number;
   above: number;
   below: number;
+  over: number;
+  under: number;
   liveCount: number;
 };
 
@@ -601,25 +606,28 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
   let binCounts = new Int32Array(128);
   let valReady = false;
   let allReady = false;
+  let lastEnv: Env | null = null;
   let cachedCount = -1;
   let cachedLo = NaN;
   let cachedHi = NaN;
   let cachedStep = NaN;
+  const clip = raw.clip === true;
 
   const state: PileState = {
     n: 0, shown: 0, vals, born, hasBorn: !!bornS,
     binIdx, stackRow, binCounts, bins: 1, maxRow: 1,
-    lo: 0, hi: 1, step: 0.1, cut: 0, hasCut: fCut !== undefined,
-    mean: 0, sd: 0, above: 0, below: 0, liveCount: 0,
+    lo: 0, hi: 1, step: 0.1, cut: 0, hasCut: fCut !== undefined, clip,
+    mean: 0, sd: 0, above: 0, below: 0, over: 0, under: 0, liveCount: 0,
   };
 
   const evaluate = (e: Env): PileState => {
-    if (allReady && sameKey(allKey, dataDeps, e)) return state;
+    if (allReady && e === lastEnv && sameKey(allKey, dataDeps, e)) return state;
     saveKey(allKey, dataDeps, e);
     allReady = true;
 
     const n = clamp(Math.round(fCount ? num(fCount, e, valS?.len ?? 0) : (valS?.len ?? 0)), 0, MOST_ITEMS);
-    const needVals = !valReady || n !== cachedCount || !sameKey(valKey, valDeps, e);
+    const needVals = !valReady || e !== lastEnv || n !== cachedCount || !sameKey(valKey, valDeps, e);
+    lastEnv = e;
     if (needVals) {
       saveKey(valKey, valDeps, e);
       valReady = true;
@@ -662,7 +670,7 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
       let maxRow = 1;
       for (let i = 0; i < n; i++) {
         const v = vals[i];
-        if (!Number.isFinite(v)) {
+        if (!Number.isFinite(v) || (clip && (v < lo || v > hi))) {
           binIdx[i] = -1;
           stackRow[i] = 0;
           continue;
@@ -691,7 +699,7 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
     const s = evaluate(e);
     if (s.liveCount >= 0) return s;
     const lim = Math.min(s.n, Math.ceil(s.shown));
-    let [cnt, sum, above, below] = [0, 0, 0, 0];
+    let [cnt, sum, above, below, over, under] = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < lim; i++) {
       if (bornS && !(lastClock >= born[i])) continue;
       if (!bornS && i >= Math.floor(s.shown + 1e-9)) continue;
@@ -699,6 +707,8 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
       if (!Number.isFinite(v)) continue;
       cnt++;
       sum += v;
+      if (v > s.hi) over++;
+      else if (v < s.lo) under++;
       if (s.hasCut) {
         if (v > s.cut) above++;
         else below++;
@@ -721,6 +731,8 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
     s.sd = cnt > 1 ? Math.sqrt(sq / (cnt - 1)) : 0;
     s.above = above;
     s.below = below;
+    s.over = over;
+    s.under = under;
     return s;
   };
 
@@ -742,10 +754,14 @@ type CrowdState = {
   kindArr: Int32Array;
   progArr: Float64Array;
   hasFrom: boolean;
-  /** Number of visible items in each room */
+  /** Number of visible items assigned to each destination room */
   roomCounts: Int32Array;
-  /** Number of visible items of kind k in room r: roomKindCounts[r * MOST_KINDS + k] */
+  /** Number of items currently present in each room (accounts for `from` and `progress`) */
+  presentCounts: Int32Array;
+  /** Number of visible items of kind k in destination room r: roomKindCounts[r * MOST_KINDS + k] */
   roomKindCounts: Int32Array;
+  /** Number of items of kind k currently present in room r */
+  presentKindCounts: Int32Array;
   /** Starting sorted slot for (r, k) */
   roomKindOffset: Int32Array;
   /** Unsorted and sorted index of item i inside its destination room */
@@ -793,8 +809,10 @@ function makeCrowd(id: string, raw: Props, scope: Scope, compile: (x: unknown, p
   const kindArr = new Int32Array(MOST_ITEMS);
   const progArr = new Float64Array(MOST_ITEMS);
   const roomCounts = new Int32Array(MOST_ROOMS);
+  const presentCounts = new Int32Array(MOST_ROOMS);
   const fromCounts = new Int32Array(MOST_ROOMS);
   const roomKindCounts = new Int32Array(MOST_ROOMS * MOST_KINDS);
+  const presentKindCounts = new Int32Array(MOST_ROOMS * MOST_KINDS);
   const fromKindCounts = new Int32Array(MOST_ROOMS * MOST_KINDS);
   const roomKindOffset = new Int32Array(MOST_ROOMS * MOST_KINDS);
   const fromKindOffset = new Int32Array(MOST_ROOMS * MOST_KINDS);
@@ -805,17 +823,19 @@ function makeCrowd(id: string, raw: Props, scope: Scope, compile: (x: unknown, p
   const fromSlotU = new Int32Array(MOST_ITEMS);
   const fromSlotS = new Int32Array(MOST_ITEMS);
   let ready = false;
+  let lastEnv: Env | null = null;
 
   const state: CrowdState = {
     n: 0, live: 0, rooms: R, kinds: 1,
     curRoom, prevRoom, kindArr, progArr, hasFrom: !!fromS,
-    roomCounts, roomKindCounts, roomKindOffset, slotU, slotS, fromSlotU, fromSlotS, fromCounts,
+    roomCounts, presentCounts, roomKindCounts, presentKindCounts, roomKindOffset, slotU, slotS, fromSlotU, fromSlotS, fromCounts,
   };
 
   const evaluate = (e: Env): CrowdState => {
-    if (ready && sameKey(allKey, allDeps, e)) return state;
+    if (ready && e === lastEnv && sameKey(allKey, allDeps, e)) return state;
     saveKey(allKey, allDeps, e);
-    const needAssign = !ready || !sameKey(assignKey, assignDeps, e);
+    const needAssign = !ready || e !== lastEnv || !sameKey(assignKey, assignDeps, e);
+    lastEnv = e;
     ready = true;
 
     if (needAssign) {
@@ -882,6 +902,14 @@ function makeCrowd(id: string, raw: Props, scope: Scope, compile: (x: unknown, p
     } else if (needAssign) {
       progArr.fill(1, 0, state.live);
     }
+
+    presentCounts.fill(0, 0, R);
+    presentKindCounts.fill(0, 0, R * MOST_KINDS);
+    for (let i = 0; i < state.live; i++) {
+      const rm = fromS && progArr[i] < 0.5 ? prevRoom[i] : curRoom[i];
+      presentCounts[rm]++;
+      presentKindCounts[rm * MOST_KINDS + kindArr[i]]++;
+    }
     return state;
   };
 
@@ -935,23 +963,25 @@ function statsModel(doc: StemDoc, scope: Scope, compile: (x: unknown, path: stri
       reg0(id, "sd", w.deps, (e) => w.summary(e).sd);
       reg0(id, "above", w.deps, (e) => w.summary(e).above);
       reg0(id, "below", w.deps, (e) => w.summary(e).below);
+      reg0(id, "over", w.deps, (e) => w.summary(e).over);
+      reg0(id, "under", w.deps, (e) => w.summary(e).under);
       reg1(id, "value", "i", w.deps, (e, i) => { const s = w.eval(e); const k = Math.round(i); return k >= 0 && k < s.n ? s.vals[k] : NaN; });
     } else if (n.type === "crowd") {
       const w = makeCrowd(id, n as Props, scope, compile, err);
       out.set(id, w);
       reg0(id, "total", w.deps, (e) => w.eval(e).live);
-      reg1(id, "in", "r", w.deps, (e, r) => { const s = w.eval(e); const k = Math.round(r); return k >= 0 && k < s.rooms ? s.roomCounts[k] : 0; });
+      reg1(id, "in", "r", w.deps, (e, r) => { const s = w.eval(e); const k = Math.round(r); return k >= 0 && k < s.rooms ? s.presentCounts[k] : 0; });
       reg2(id, "kind_in", "r", "k", w.deps, (e, r, k) => {
         const s = w.eval(e);
         const ri = Math.round(r), ki = Math.round(k);
-        return ri >= 0 && ri < s.rooms && ki >= 0 && ki < MOST_KINDS ? s.roomKindCounts[ri * MOST_KINDS + ki] : 0;
+        return ri >= 0 && ri < s.rooms && ki >= 0 && ki < MOST_KINDS ? s.presentKindCounts[ri * MOST_KINDS + ki] : 0;
       });
       reg2(id, "share", "r", "k", w.deps, (e, r, k) => {
         const s = w.eval(e);
         const ri = Math.round(r), ki = Math.round(k);
         if (ri < 0 || ri >= s.rooms || ki < 0 || ki >= MOST_KINDS) return 0;
-        const tot = s.roomCounts[ri];
-        return tot > 0 ? s.roomKindCounts[ri * MOST_KINDS + ki] / tot : 0;
+        const tot = s.presentCounts[ri];
+        return tot > 0 ? s.presentKindCounts[ri * MOST_KINDS + ki] / tot : 0;
       });
     }
   }
@@ -1065,7 +1095,17 @@ function drawSpringFit(n: CNode, kit: Draw): void {
     }
 
     if (studs.n) out.push({ t: "mesh", node: n.id, geo: ballGeo, n: studs.n, m: studs.m, c: studs.c, b: studs.b, look, glass: false });
-    kit.words([0, hh + 0.24, 0.06], "top");
+    // Optional fulcrum triangle under the floor at the sample mean
+  if (raw.fulcrum === true) {
+    const sumS = w.summary(e);
+    if (sumS.liveCount > 0 && Number.isFinite(sumS.mean)) {
+      const fx = clamp(X(sumS.mean), -hw, hw);
+      const tri = G.shape("pile-fulcrum", () => G.extrude([[-0.15, -0.24], [0.15, -0.24], [0, 0]], [], 0.12));
+      kit.put(tri, mul(m, compose([fx, yFloor - 0.02, 0.08], [0, 0, 0], [1, 1, 1 - 0.8 * flat])), alpha, 0, look, baseCol);
+    }
+  }
+
+  kit.words([0, hh + 0.24, 0.06], "top");
     return;
   }
 
@@ -1153,13 +1193,17 @@ function drawPile(n: CNode, kit: Draw): void {
   const colW = W / s.bins;
   const gap = clamp(p.gap ? num(p.gap, e, 0.06) : 0.06, 0, 0.6);
   const usableCol = colW * (1 - gap);
+  const peak = p.cap ? Math.max(1, num(p.cap, e, s.maxRow)) : s.maxRow;
   let sub = 1;
-  if (!p.r) {
-    while (sub < 5 && Math.ceil(s.maxRow / sub) * (usableCol / sub) > H * 1.05) sub++;
+  let r: number;
+  if (p.r) {
+    r = clamp(num(p.r, e, colW * 0.4), 0.015, colW * 0.495);
+    sub = clamp(Math.floor(usableCol / (2 * r)), 1, 8);
+  } else {
+    while (sub < 6 && Math.ceil(peak / sub) * (usableCol / sub) > H * 1.05) sub++;
+    r = clamp(usableCol / (2 * sub), 0.018, Math.min(colW * 0.495, H * 0.22));
   }
-  const autoR = clamp(usableCol / (2 * sub), 0.024, Math.min(colW * 0.495, H * 0.22));
-  const r = p.r ? clamp(num(p.r, e, autoR), 0.02, colW * 0.495) : autoR;
-  const rowsMax = Math.ceil(s.maxRow / sub);
+  const rowsMax = Math.ceil(peak / sub);
   const naturalH = rowsMax * 2 * r;
   const pitch = naturalH <= H ? 2 * r : (H - 2 * r) / Math.max(1, rowsMax - 1);
 
@@ -1263,6 +1307,16 @@ function drawPile(n: CNode, kit: Draw): void {
     kit.put(G.ball(sides(10, 18)), mul(m, compose([gx, hh + 0.14, 0.09], [0, 0, 0], [0.16, 0.16, 0.16])), alpha, 0, look, theme.tones[ct]);
   }
 
+  // Optional fulcrum triangle under the floor at the sample mean
+  if (raw.fulcrum === true) {
+    const sumS = w.summary(e);
+    if (sumS.liveCount > 0 && Number.isFinite(sumS.mean)) {
+      const fx = clamp(X(sumS.mean), -hw, hw);
+      const tri = G.shape("pile-fulcrum", () => G.extrude([[-0.15, -0.24], [0.15, -0.24], [0, 0]], [], 0.12));
+      kit.put(tri, mul(m, compose([fx, yFloor - 0.02, 0.08], [0, 0, 0], [1, 1, 1 - 0.8 * flat])), alpha, 0, look, baseCol);
+    }
+  }
+
   kit.words([0, hh + 0.24, 0.06], "top");
 }
 
@@ -1273,7 +1327,7 @@ const DEFAULT_TONES: readonly Tone[] = ["velocity", "accent", "reaction", "force
 type RoomBox = { cx: number; cy: number; cz: number; w: number; h: number; circle: boolean; hide: number };
 
 /** Local (x, y) of slot `slot` inside a room of capacity `cap`, written into `out[0..1]` (zero alloc). */
-function slotInRoom(rb: RoomBox, slot: number, cap: number, r: number, out: Float64Array, tall = false): void {
+function slotInRoom(rb: RoomBox, slot: number, cap: number, r: number, out: Float64Array, tall = false, fixedCols = 0): void {
   if (rb.circle) {
     const R = Math.max(0.1, Math.min(rb.w, rb.h) * 0.5 - r * (tall ? 1.55 : 1.25));
     const rr = R * Math.sqrt((slot + 0.5) / Math.max(1, cap));
@@ -1288,18 +1342,25 @@ function slotInRoom(rb: RoomBox, slot: number, cap: number, r: number, out: Floa
   const usableH = Math.max(0.05, rb.h - 2 * padY);
   const pitchX = r * 2.25;
   const pitchY = r * (tall ? 2.85 : 2.2);
-  const cols = Math.max(1, Math.floor(usableW / pitchX) + 1);
+  const cols = fixedCols > 0 ? fixedCols : Math.max(1, Math.floor(usableW / pitchX) + 1);
   const rows = Math.max(1, Math.ceil(cap / cols));
   const stepX = cols > 1 ? Math.min(pitchX, usableW / (cols - 1)) : 0;
   const stepY = rows > 1 ? Math.min(pitchY, usableH / (rows - 1)) : 0;
   const col = slot % cols;
   const row = Math.floor(slot / cols);
-  out[0] = rb.cx - usableW / 2 + col * stepX;
-  out[1] = rb.cy - usableH / 2 + row * stepY;
+  if (fixedCols > 0) {
+    const x0 = rb.cx - ((cols - 1) * stepX) * 0.5;
+    const y0 = rb.cy - ((rows - 1) * stepY) * 0.5;
+    out[0] = x0 + col * stepX;
+    out[1] = y0 + row * stepY;
+  } else {
+    out[0] = rb.cx - usableW / 2 + col * stepX;
+    out[1] = rb.cy - usableH / 2 + row * stepY;
+  }
 }
 
-/** Sorted slot position: splits box rooms cleanly into side-by-side kind columns. */
-function sortedSlotInRoom(rb: RoomBox, slotInKind: number, kindCap: number, kind: number, kinds: number, r: number, out: Float64Array, tall = false): void {
+/** Sorted slot position: splits box rooms cleanly into side-by-side kind columns using shared vertical pitch. */
+function sortedSlotInRoom(rb: RoomBox, slotInKind: number, kindCap: number, maxKindCap: number, kind: number, kinds: number, r: number, out: Float64Array, tall = false): void {
   if (rb.circle || kinds <= 1) {
     slotInRoom(rb, slotInKind, Math.max(1, kindCap), r, out, tall);
     return;
@@ -1312,9 +1373,9 @@ function sortedSlotInRoom(rb: RoomBox, slotInKind: number, kindCap: number, kind
   const pitchX = r * 2.25;
   const pitchY = r * (tall ? 2.85 : 2.2);
   const cols = Math.max(1, Math.floor(bandW / pitchX) + 1);
-  const rows = Math.max(1, Math.ceil(Math.max(1, kindCap) / cols));
+  const refRows = Math.max(1, Math.ceil(Math.max(1, maxKindCap, kindCap) / cols));
   const stepX = cols > 1 ? Math.min(pitchX, bandW / (cols - 1)) : 0;
-  const stepY = rows > 1 ? Math.min(pitchY, usableH / (rows - 1)) : 0;
+  const stepY = refRows > 1 ? Math.min(pitchY, usableH / (refRows - 1)) : 0;
   const col = slotInKind % cols;
   const row = Math.floor(slotInKind / cols);
   const x0 = rb.cx - rb.w / 2 + padX + kind * (bandW + gap);
@@ -1401,7 +1462,7 @@ function drawCrowd(n: CNode, kit: Draw): void {
     } else {
       const baseName = textOf(rr.label, locale);
       if (baseName || showCounts) {
-        const capText = baseName && showCounts ? `${baseName}: ${s.roomCounts[r]}` : baseName || String(s.roomCounts[r]);
+        const capText = baseName && showCounts ? `${baseName}: ${s.presentCounts[r]}` : baseName || String(s.presentCounts[r]);
         kit.say([rb.cx, rb.cy + rb.h * 0.5 + 0.12, rb.cz + 0.06], "top", words(p, capText), { tone: "ink", key: `rm${r}` });
       }
     }
@@ -1414,11 +1475,24 @@ function drawCrowd(n: CNode, kit: Draw): void {
 
   const autoR = clamp(Math.sqrt(minAreaPerItem) * 0.36, 0.032, 0.16);
   const r = p.r ? clamp(num(p.r, e, autoR), 0.02, 0.3) : autoR;
+  const fixedCols = p.cols ? clamp(Math.round(num(p.cols, e, 0)), 0, 200) : 0;
   const sort = clamp(num(p.sort, e, 0), 0, 1);
+  const showTrace = raw.trace === true;
   const lookKind = (raw.look as string | undefined) ?? "dots";
   const isPeople = lookKind === "people";
   const isBox = lookKind === "boxes";
   const isPart = lookKind === "parts";
+
+  // Shared max kind capacity across rooms so side-by-side sorted rooms share the exact same vertical row spacing
+  let maxKindCap = 1;
+  if (sort > 1e-4) {
+    for (let rm = 0; rm < R; rm++) {
+      for (let k = 0; k < s.kinds; k++) {
+        const kc = s.roomKindCounts[rm * MOST_KINDS + k];
+        if (kc > maxKindCap) maxKindCap = kc;
+      }
+    }
+  }
 
   const main = (home.main ??= new Many());
   const head = isPeople ? (home.head ??= new Many()) : undefined;
@@ -1436,6 +1510,23 @@ function drawCrowd(n: CNode, kit: Draw): void {
   const dz = isPart ? d * 0.25 : isBox ? d * (1 - 0.65 * flat) : d;
   const pageCol: RGB = theme.dark ? [0.15, 0.155, 0.165] : [0.94, 0.945, 0.95];
 
+  const emitItem = (x: number, y: number, z: number, col: RGB, a: number, isAlt: boolean): void => {
+    if (a < 0.01) return;
+    if (isPeople) {
+      main.add(m, x, y - r * 0.34, z, d * 0.92, d * 0.85, d * (0.6 - 0.42 * flat), col, a);
+      head!.add(m, x, y + r * 0.56, z, d * 0.52, d * 0.52, d * 0.52, col, a);
+      if (isAlt) {
+        hole.add(m, x, y - r * 0.34, z + d * 0.22, d * 0.46, d * 0.44, d * 0.26, pageCol, a);
+        altHead!.add(m, x, y + r * 0.56, z + d * 0.26, d * 0.25, d * 0.25, d * 0.25, pageCol, a);
+      }
+    } else if (isAlt && !isBox && !isPart) {
+      alt.add(m, x, y, z, d * 0.86, d * 0.86, dz * 0.86, col, a, r * 0.2);
+    } else {
+      main.add(m, x, y, z, d, d, dz, col, a, isBox ? r * 0.16 : 0);
+      if (isAlt) hole.add(m, x, y, z + dz * 0.45, d * 0.48, d * 0.48, dz * 0.25, pageCol, a);
+    }
+  };
+
   for (let i = 0; i < s.live; i++) {
     const rm = s.curRoom[i];
     const rb = rbs[rm];
@@ -1444,12 +1535,12 @@ function drawCrowd(n: CNode, kit: Draw): void {
     const cap = Math.max(1, s.roomCounts[rm]);
 
     // Destination slot (interpolated between unsorted and sorted)
-    slotInRoom(rb, s.slotU[i], cap, r, p0, isPeople);
+    slotInRoom(rb, s.slotU[i], cap, r, p0, isPeople, fixedCols);
     if (sort > 1e-4) {
       const kIdx = rm * MOST_KINDS + k;
       const kCap = Math.max(1, s.roomKindCounts[kIdx]);
       const inKind = s.slotS[i] - s.roomKindOffset[kIdx];
-      sortedSlotInRoom(rb, inKind, kCap, k, s.kinds, r, p1, isPeople);
+      sortedSlotInRoom(rb, inKind, kCap, maxKindCap, k, s.kinds, r, p1, isPeople);
       p0[0] = mix(p0[0], p1[0], sort);
       p0[1] = mix(p0[1], p1[1], sort);
     }
@@ -1458,12 +1549,17 @@ function drawCrowd(n: CNode, kit: Draw): void {
     let y = p0[1];
     let z = rb.cz + 0.05;
     let vis = 1 - rb.hide;
+    const isAlt = k % 2 === 1;
 
-    // Smooth arc when moving from another room
+    // Smooth arc when moving from another room (+ optional pale trace left behind in starting room)
     if (s.hasFrom && s.prevRoom[i] !== rm) {
-      const g = ease(clamp(s.progArr[i], 0, 1));
+      const rawP = clamp(s.progArr[i], 0, 1);
+      const g = ease(rawP);
       const fr = rbs[s.prevRoom[i]];
-      slotInRoom(fr, s.fromSlotU[i], Math.max(1, s.fromCounts[s.prevRoom[i]]), r, p2, isPeople);
+      slotInRoom(fr, s.fromSlotU[i], Math.max(1, s.fromCounts[s.prevRoom[i]]), r, p2, isPeople, fixedCols);
+      if (showTrace && rawP > 0.02) {
+        emitItem(p2[0], p2[1], fr.cz + 0.03, col, alpha * 0.28 * (1 - fr.hide), isAlt);
+      }
       const lift = Math.sin(Math.PI * g);
       x = mix(p2[0], x, g);
       y = mix(p2[1], y, g) + 0.45 * lift;
@@ -1471,24 +1567,7 @@ function drawCrowd(n: CNode, kit: Draw): void {
       vis = mix(1 - fr.hide, 1 - rb.hide, g);
     }
 
-    const a = alpha * vis;
-    if (a < 0.01) continue;
-    const isAlt = k % 2 === 1;
-    if (isPeople) {
-      main.add(m, x, y - r * 0.34, z, d * 0.92, d * 0.85, d * (0.6 - 0.42 * flat), col, a);
-      head!.add(m, x, y + r * 0.56, z, d * 0.52, d * 0.52, d * 0.52, col, a);
-      if (isAlt) {
-        // Hollow/outlined silhouette for kind 1: crisp inner page cutout on torso and head
-        hole.add(m, x, y - r * 0.34, z + d * 0.22, d * 0.46, d * 0.44, d * 0.26, pageCol, a);
-        altHead!.add(m, x, y + r * 0.56, z + d * 0.26, d * 0.25, d * 0.25, d * 0.25, pageCol, a);
-      }
-    } else if (isAlt && !isBox && !isPart) {
-      // For `dots`: kind 0 is a sphere, kind 1 is a crisp rounded square
-      alt.add(m, x, y, z, d * 0.86, d * 0.86, dz * 0.86, col, a, r * 0.2);
-    } else {
-      main.add(m, x, y, z, d, d, dz, col, a, isBox ? r * 0.16 : 0);
-      if (isAlt) hole.add(m, x, y, z + dz * 0.45, d * 0.48, d * 0.48, dz * 0.25, pageCol, a);
-    }
+    emitItem(x, y, z, col, alpha * vis, isAlt);
   }
 
   const seg = sides(8, s.live > 400 ? 10 : 14);
@@ -1573,9 +1652,11 @@ export const stats: Vocab = {
         shown: expr("How many items have appeared so far, `count` by default"),
         look: one(["dots", "people", "boxes", "parts"], "dots by default"),
         r: expr("Item radius; chosen automatically when omitted"),
+        cols: expr("Fixed columns per room for identical grid spacing across rooms"),
         tones: list(one(TONES), "Colours for each class (0, 1, ...)"),
         frame: f("bool", "Draws room outlines (true by default)"),
-        counts: f("bool", "Shows live item counts beside room titles"),
+        counts: f("bool", "Shows live counts of items currently in each room beside room titles"),
+        trace: f("bool", "Leaves a pale copy of each item in its starting room after it moves"),
       },
       locals: ["i"],
       whole: true,
@@ -1585,7 +1666,7 @@ export const stats: Vocab = {
       words: "population sample crowd people particles molecules rooms groups bayes simpson survivorship markov",
     },
     pile: {
-      doc: "Stacked balls or blocks that fall and pile up by value into columns along a floor, with an optional threshold gate, reference line and theoretical density curve. Readouts: <id>_count(), <id>_mean(), <id>_sd(), <id>_above(), <id>_below(), <id>_value(i). Ports: left, right, mean, cut, mark, top.",
+      doc: "Stacked balls or blocks that fall and pile up by value into columns along a floor, with an optional threshold gate, reference line, mean fulcrum and theoretical density curve. Readouts: <id>_count(), <id>_mean(), <id>_sd(), <id>_above(), <id>_below(), <id>_over(), <id>_under(), <id>_value(i). Ports: left, right, mean, cut, mark, top.",
       fields: {
         values: req(SERIES("Value of item i: a formula of i (such as xbar[i] or rnorm(i, 1)), or a list of numbers")),
         count: expr("Total number of items, up to 2000 (defaults to the length of values when a list)"),
@@ -1597,6 +1678,9 @@ export const stats: Vocab = {
         size: f("point", "Width and height in scene units, [6, 3.2] by default"),
         cut: expr("Vertical threshold value; items strictly above it take `aboveTone`"),
         mark: expr("Vertical reference line value (such as a true mean)"),
+        fulcrum: f("bool", "Draws a small fulcrum triangle under the floor at the sample mean"),
+        clip: f("bool", "Keep out-of-range values off the floor instead of stacking them at the edge; read counts with _over() and _under()"),
+        cap: expr("Shared peak bin count for vertical scaling so two piles keep identical ball size and height"),
         density: expr("Optional theoretical density curve f(px) overlaid on the pile (uses px)"),
         densityScale: expr("Manual vertical scale for `density`; auto-scaled to match pile area when omitted"),
         look: one(["balls", "blocks"], "balls by default"),
@@ -1617,7 +1701,7 @@ export const stats: Vocab = {
     },
   },
   model: statsModel,
-  gives: ["intercept", "slope", "sse", "energy", "r2", "center", "ghostSlope", "ghostIntercept", "leverage", "resid", "in", "share", "kind_in", "total", "count", "mean", "sd", "above", "below", "value"],
+  gives: ["intercept", "slope", "sse", "energy", "r2", "center", "ghostSlope", "ghostIntercept", "leverage", "resid", "in", "share", "kind_in", "total", "count", "mean", "sd", "above", "below", "over", "under", "value"],
   compile: (n, c) => {
     const run = c.program.runs.get(n.id) as (FitWork | PileWork | CrowdWork) | undefined;
     if (!run) return;
