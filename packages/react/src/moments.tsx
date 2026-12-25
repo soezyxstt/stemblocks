@@ -1,16 +1,16 @@
 "use client";
 import { momentsOf, stepMoment, type Moment, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Icon } from "./icons.tsx";
-import { said, useBlock, useLive, useSnap } from "./root.tsx";
+import { near, said, useBlock, useLive, useSnap } from "./root.tsx";
 
 /** Whether `t` is currently on this mark or inside its slow-motion window. */
 const isNow = (m: Moment, t: number, duration: number) =>
   (m.slow && t >= m.slow.from && t <= m.slow.to) || Math.abs(t - m.t) <= Math.max(duration * 0.014, 1e-4);
 
 /**
- * Moments for the current settings, computed only once the block is near the viewport and started.
+ * Moments for the current settings, computed only once the player enters view on the client.
  * Keeps SSR hydration identical and never forces a lazy off-screen block to solve early.
  */
 function useMoments(ready: boolean): { list: readonly Moment[]; duration: number; asking: boolean; ahead: boolean } {
@@ -57,7 +57,7 @@ export function MomentMarks() {
   }, 50);
   const empty = !list.length || !(duration > 0);
   return (
-    <div ref={ref} data-slot="stem-marks" aria-hidden="true" hidden={empty}>
+    <div ref={ref} data-slot="stem-marks" aria-hidden="true">
       {!empty && list.map((m, i) => (
         <span
           key={`${m.kind}-${m.index}-${i}`}
@@ -103,30 +103,57 @@ function hotMark(el: HTMLElement, index: number) {
 /** Previous/next moment steppers and clickable moment names, right under the time bar. */
 export function MomentBar() {
   const { stem, words } = useBlock();
+  const [inView, setInView] = useState(false);
   const [ready, setReady] = useState(false);
   const { list, duration, ahead } = useMoments(ready);
+  const host = useRef<HTMLDivElement>(null);
   const prevBtn = useRef<HTMLButtonElement>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const ref = useLive<HTMLDivElement>(stem, (_el, s) => {
-    if (!ready) {
+
+  // Observe the always-visible player bar so visibility works even while MomentBar is hidden.
+  useEffect(() => {
+    const parent = host.current?.parentElement;
+    if (!parent) return undefined;
+    if (stem.started) {
       setReady(true);
-      return;
+      setInView(true);
     }
-    const dur = s.duration;
-    const shown = ahead ? list.filter((m) => m.t <= s.t + 1e-9) : list;
-    if (prevBtn.current) prevBtn.current.disabled = !stepMoment(shown, s.t, -1, dur);
-    if (nextBtn.current) nextBtn.current.disabled = !stepMoment(shown, s.t, 1, dur);
-    const items = strip.current?.children;
-    if (!items) return;
-    for (let i = 0; i < items.length; i++) {
-      const m = list[i];
-      if (!m) continue;
-      const btn = items[i] as HTMLElement;
-      btn.hidden = ahead && m.t > s.t + 1e-9;
-      btn.toggleAttribute("data-now", isNow(m, s.t, dur));
-    }
-  }, 50);
+    return near(parent, (on) => {
+      setInView(on);
+      if (on) setReady(true);
+    });
+  }, [stem]);
+
+  useEffect(() => {
+    if (!inView || !list.length) return undefined;
+    let last = -Infinity;
+    const sync = () => {
+      const el = host.current;
+      if (!el) return;
+      const dur = stem.duration;
+      const shown = ahead ? list.filter((m) => m.t <= stem.t + 1e-9) : list;
+      el.hidden = !shown.length || !(dur > 0);
+      if (prevBtn.current) prevBtn.current.disabled = !stepMoment(shown, stem.t, -1, dur);
+      if (nextBtn.current) nextBtn.current.disabled = !stepMoment(shown, stem.t, 1, dur);
+      const items = strip.current?.children;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const m = list[i];
+        if (!m) continue;
+        const btn = items[i] as HTMLElement;
+        btn.hidden = ahead && m.t > stem.t + 1e-9;
+        btn.toggleAttribute("data-now", isNow(m, stem.t, dur));
+      }
+    };
+    sync();
+    return stem.onFrame(() => {
+      const now = performance.now();
+      if (now - last < 50) return;
+      last = now;
+      sync();
+    });
+  }, [stem, inView, list, ahead]);
 
   const empty = !list.length || !(duration > 0);
   const visible = empty ? [] : ahead ? list.filter((m) => m.t <= stem.t + 1e-9) : list;
@@ -134,7 +161,7 @@ export function MomentBar() {
   const hasNext = !empty && !!stepMoment(visible, stem.t, 1, duration);
 
   return (
-    <div ref={ref} data-slot="stem-moments" role="group" aria-label={words.moments} hidden={empty} onKeyDown={(e) => onMomentKey(e, stem)}>
+    <div ref={host} data-slot="stem-moments" role="group" aria-label={words.moments} hidden={!visible.length} onKeyDown={(e) => onMomentKey(e, stem)}>
       {!empty && (
         <>
           <div data-slot="stem-moment-steps">
