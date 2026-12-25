@@ -350,21 +350,21 @@
       "type": "label",
       "at": [0, 4.38, 0.1],
       "side": "top",
-      "text": "Squares from the true middle: {sseTrue:2}",
+      "text": "Squares from the true middle: {sseTrue:3}",
       "tone": "velocity"
     },
     "lblSumSamp": {
       "type": "label",
       "at": [3.38, -0.10, 0.1],
       "side": "left",
-      "text": "Squares from the green pin: {sseSamp:2}",
+      "text": "Squares from the green pin: {sseSamp:3}",
       "tone": "reaction"
     },
     "lblMissing": {
       "type": "label",
       "at": [-3.32, "1.95 - cSide - 0.20", 0.1],
       "side": "right",
-      "text": "Missing: {diffArea:2}",
+      "text": "Missing: {diffArea:3}",
       "tone": "accent",
       "show": "cSide > 0.06 ? 1 : 0"
     },
@@ -497,7 +497,7 @@
         "sigma": 2
       },
       "show": ["pinShift", "steiner"],
-      "say": "The blue squares add up to {sseTrue:2}, while the green squares drop to {sseSamp:2}. The copper square on the left holds the exact missing {diffArea:2}. Drag the [green pin](sampleCollar) left or right to see that moving off the sample average only makes the green squares grow."
+      "say": "The blue squares add up to {sseTrue:3}, while the green squares drop to {sseSamp:3}. The copper square on the left holds the exact missing {diffArea:3}. Drag the [green pin](sampleCollar) left or right to see that moving off the sample average only makes the green squares grow."
     },
     {
       "id": "pile-n",
