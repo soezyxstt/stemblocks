@@ -251,7 +251,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
 | [What shape do averages of lopsided loads make?](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
-| [A stricter alarm misses more real faults](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
+| [Can one alarm catch every fault without crying wolf?](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
 | [Where water runs fastest, it presses least](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [Why does the pressure drop when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
