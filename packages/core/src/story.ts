@@ -2,7 +2,7 @@
 import { nearest } from "./expr.ts";
 import type { CReadout, Words } from "./block.ts";
 import type { Stem } from "./stem.ts";
-import { pick, type Part } from "./text.ts";
+import { pick, sourceOf, type Part } from "./text.ts";
 import type { Beat, Issue, StemDoc, Text } from "./types.ts";
 
 export type CAsk = { question: Words; options: { text: Words; reply: Words; right: boolean }[] };
@@ -11,7 +11,7 @@ export type Shown = { params: string[]; plots: string[]; equations: string[]; re
 type Say = (x: Text | undefined, path: string) => Words;
 
 /** The words of a text as they can be compared. A live value counts as its formula. */
-const bare = (ps: readonly Part[]) => ` ${ps.map((p) => (p.t === "value" ? `{${p.src}}` : p.s)).join("").toLowerCase().replace(/[.,;:!?"“”'’]/g, "").replace(/\s+/g, " ").trim()} `;
+const bare = (ps: readonly Part[]) => ` ${ps.map(sourceOf).join("").toLowerCase().replace(/[.,;:!?"“”'’]/g, "").replace(/\s+/g, " ").trim()} `;
 
 export function compileAsk(beat: Beat, path: string, timed: boolean, words: Say, out: Issue[]): CAsk | undefined {
   const { ask } = beat;

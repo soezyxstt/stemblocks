@@ -3,13 +3,14 @@ import { nearest, Scope, type Fn } from "./expr.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
 import { gradientOf, type MapName } from "./look.ts";
 import { documentLimit } from "./patch.ts";
-import { compileModel, tryCompile, type Program } from "./model.ts";
+import { compileModel, counts, Sim, tryCompile, type Program } from "./model.ts";
 import { compilePlots, type CPlot } from "./plot.ts";
 import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
-import { richText, type Part } from "./text.ts";
-import type { Beat, Equation, Issue, Readout, StemDoc, Text } from "./types.ts";
+import { checkTex, richText, type Part } from "./text.ts";
+import { tidy } from "./tidy.ts";
+import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 export type Words = Record<string, Part[]>;
 export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; digits: number };
@@ -27,17 +28,23 @@ export type Block = {
   keys: { id: string; paint: string; ends: Words[] }[];
   issues: Issue[];
 };
-export type Info = { name: string; kind: "param" | "var" | "state" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text };
+export type Info = { name: string; kind: "param" | "var" | "state" | "list" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text; /** What only comes whole needs no decimals */ digits?: number };
 
+/** Digits that show a counted number as it is. It says 20, not 20.0. */
+const wholeDigits = (p: Param): number | undefined => {
+  if (!(p.options ? (!p.unit || p.unit === "1") && p.options.every((o) => Number.isInteger(o.value)) : counts(p) && Number.isInteger(p.min ?? 0) && Number.isInteger(p.value))) return undefined;
+  return Math.max(Math.abs(p.max ?? 0), Math.abs(p.value)) >= 1e6 ? 9 : 1;
+};
 /** What the document says about a name, or about one value of a row, as in T[3]. */
 export function infoOf(doc: StemDoc, full: string): Info | undefined {
   const name = /^([A-Za-z_]\w*)\[[^\]]*\]$/.exec(full)?.[1] ?? full;
   const pick = (kind: Info["kind"], x: Omit<Info, "name" | "kind"> | undefined): Info => ({ name, kind, label: x?.label, tex: x?.tex, unit: x?.unit, about: x?.about });
   if (name === "t") return { ...pick("time", doc.time), tex: doc.time?.tex ?? "t", unit: doc.time?.unit ?? "s", label: doc.time?.label ?? "Time" };
   const has = <T,>(m: Record<string, T> | undefined) => (m && Object.hasOwn(m, name) ? m[name] : undefined);
-  const [p, s, f, v] = [has(doc.params), has(doc.states), has(doc.fields), has(doc.vars)];
-  if (p) return pick("param", p);
+  const [p, s, l, f, v] = [has(doc.params), has(doc.states), has(doc.lists), has(doc.fields), has(doc.vars)];
+  if (p) return { ...pick("param", p), digits: wholeDigits(p) };
   if (s) return pick("state", s);
+  if (l) return pick("list", l);
   if (f) return pick("field", f);
   return v === undefined ? undefined : pick("var", typeof v === "object" ? v : undefined);
 }
@@ -72,7 +79,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   const issues = [...program.issues, ...scene.issues, ...plotIssues];
   const { scope } = program;
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
-  const unitOf = (n: string) => infoOf(doc, n)?.unit;
+  const known = (n: string) => infoOf(doc, n);
   const nodeIds = Object.keys(doc.nodes);
   const refs = (ps: Part[], path: string) => {
     for (const p of ps) {
@@ -82,14 +89,14 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     }
     return ps;
   };
-  const words = (x: Text | undefined, path: string): Words => Object.fromEntries(Object.entries(typeof x === "object" ? x : { "": x ?? "" }).map(([l, s]) => [l, refs(richText(s, scope, unitOf, path, issues), path)]));
+  const words = (x: Text | undefined, path: string): Words => Object.fromEntries(Object.entries(typeof x === "object" ? x : { "": x ?? "" }).map(([l, s]) => [l, refs(richText(s, scope, known, path, issues), path)]));
 
   const about = words(doc.about, "about");
   const readouts = (doc.readouts ?? []).flatMap((r, i): CReadout[] => {
     const q: Readout = typeof r === "string" ? { expr: r } : r;
-    const known = infoOf(doc, String(q.expr));
+    const about = known(String(q.expr));
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
-    return c ? [{ id: String(q.expr), f: c.f, src: String(q.expr), label: q.label ?? known?.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, digits: q.digits ?? 3 }] : [];
+    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, digits: q.digits ?? about?.digits ?? 3 }] : [];
   });
   const equations = Object.entries(doc.equations ?? {}).map(([id, raw]) => {
     for (const m of raw.tex.matchAll(/\\sym\{([^{}]*)\}/g)) {
@@ -99,9 +106,22 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     }
     return { id, raw, words: words(raw.about, `equations.${id}.about`) };
   });
+  // Symbols are maths too, wherever they stand
+  const symbols = (of: Record<string, unknown> | readonly unknown[] | undefined, path: string) => {
+    for (const [k, x] of Object.entries(of ?? {})) if (x && typeof x === "object" && typeof (x as { tex?: unknown }).tex === "string") checkTex((x as { tex: string }).tex, `${path}.${k}.tex`, issues);
+  };
+  for (const k of ["params", "vars", "states", "lists", "fields", "equations", "readouts", "legend"] as const) symbols(doc[k] as Record<string, unknown> | undefined, k);
+  if (doc.time?.tex) checkTex(doc.time.tex, "time.tex", issues);
+  for (const [id, q] of Object.entries(doc.plots ?? {})) symbols(q.y, `plots.${id}.y`);
   const keys = Object.entries(doc.nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
   const legend = compileLegend(doc, scope, scene, issues);
   const seen = new Set<string>();
+  // The length of the run may follow the settings, and each beat has its own
+  const run = new Sim(program);
+  const lasts = (values: Readonly<Record<string, number>> | undefined) => {
+    for (const n in values) run.set(n, values[n]);
+    return issues.some((i) => i.level === "error") ? Infinity : run.duration;
+  };
   const say = (doc.story ?? []).map((beat, i) => {
     const path = `story.${i}`;
     if (seen.has(beat.id)) err(`${path}.id`, `There are two beats with the id "${beat.id}"`);
@@ -124,7 +144,10 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
       err(`${path}.view.at`, `There is no node "${at}"`, near && `Did you mean "${near}"?`);
     }
     if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document");
-    for (const k of ["at", "until"] as const) if (doc.time && beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > doc.time.duration)) err(`${path}.${k}`, `${beat[k]} is outside the run of ${doc.time.duration}`);
+    if (doc.time) {
+      const long = lasts(beat.set);
+      for (const k of ["at", "until"] as const) if (beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > long * (1 + 1e-9))) err(`${path}.${k}`, `${beat[k]} is outside the run of ${+long.toPrecision(5)}${typeof doc.time.duration === "string" ? " with the settings of this beat" : ""}`);
+    }
     if (beat.until !== undefined && beat.at !== undefined && beat.until <= beat.at) err(`${path}.until`, "Must come after `at`");
     return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time, words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });

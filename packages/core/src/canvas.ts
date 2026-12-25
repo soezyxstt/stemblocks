@@ -5,7 +5,7 @@
 import type { Env } from "./expr.ts";
 import { BOLD, REGULAR } from "./glyphs.ts";
 import { hex } from "./look.ts";
-import { parseTex, partText, type Part, type Tex } from "./text.ts";
+import { drawn, parseTex, partText, pieces, ROOMY, texNow, type Part, type Tex } from "./text.ts";
 
 export type P2 = [number, number];
 /** 0 to 255 */
@@ -198,7 +198,7 @@ function maths(x: Tex, st: Style): Words {
   switch (x.t) {
     case "i": return text(x.v, st, true);
     case "n": case "w": return text(x.v, st);
-    case "o": return text(/^[=<>≈≤≥≠+−±×→⇒∝≡]$/.test(x.v) ? ` ${x.v} ` : x.v, st);
+    case "o": return text(/^[=<>≈≤≥≠+−±×→⇒∝≡]$/.test(x.v) || ROOMY.includes(x.v) ? ` ${drawn(x.v)} ` : x.v, st);
     case "gap": return { w: x.w * size, up: 0, down: 0, marks: [], bars: [] };
     case "row": return join(x.c.map((c) => maths(c, st)));
     case "sym": return maths(x.a, st);
@@ -239,38 +239,54 @@ const formula = (st: Style): Style => ({ size: st.size * 1.05 });
 export type Said = { env: Env; locale: string; tex?: (name: string) => string | undefined };
 /** One line of words, values and maths. */
 export const typeset = (parts: readonly Part[], o: Said, st: Style): Words =>
-  join(parts.map((p) => (p.t === "tex" ? maths(parseTex(p.s, o.tex), formula(st)) : text(partText(p, o.env, o.locale), st))));
+  join(parts.map((p) => (p.t === "tex" ? maths(parseTex(texNow(p, o.env, o.locale), o.tex), formula(st)) : text(partText(p, o.env, o.locale), st))));
 export const line = (s: string, size: number, bold = false): Words => text(s, { size, bold });
-/** Several lines, none wider than `width`. */
+/** Several lines, none wider than `width`. What has no space between goes to the next line as one; only maths that is longer than a line breaks, before a sign. */
 export function paragraph(parts: readonly Part[], o: Said, st: Style, width: number): Words[] {
   const out: Words[][] = [[]];
-  let [w, gap] = [0, false];
+  let w = 0;
   const space = text(" ", st);
-  const put = (q: Words, glued: boolean) => {
-    if (!glued && w + space.w + q.w > width && w > 0) {
-      out.push([]);
-      w = 0;
-    } else if (!glued && w > 0) {
-      out.at(-1)!.push(space);
-      w += space.w;
-    }
-    out.at(-1)!.push(q);
-    w += q.w;
+  const put = (q: readonly Words[]) => {
+    out.at(-1)!.push(...q);
+    w += q.reduce((s, x) => s + x.w, 0);
   };
+  /** One word with what is glued to it: runs between which a break is allowed */
+  let word: Words[][] = [];
+  const flush = () => {
+    if (!word.length) return;
+    const long = word.flat().reduce((s, x) => s + x.w, 0);
+    if (w > 0) {
+      if (w + space.w + long > width) {
+        out.push([]);
+        w = 0;
+      } else put([space]);
+    }
+    if (long <= width) put(word.flat());
+    else for (const run of word) {
+      if (w > 0 && w + run.reduce((s, x) => s + x.w, 0) > width) {
+        out.push([]);
+        w = 0;
+      }
+      put(run);
+    }
+    word = [];
+  };
+  const glue = (q: Words) => void (word.length ? word.at(-1)!.push(q) : word.push([q]));
   for (const p of parts) {
     if (p.t === "tex") {
-      put(maths(parseTex(p.s, o.tex), formula(st)), !gap);
-      gap = false;
+      pieces(parseTex(texNow(p, o.env, o.locale), o.tex)).forEach((x, i) => {
+        const q = maths(x, formula(st));
+        if (i) word.push([q]);
+        else glue(q);
+      });
       continue;
     }
     const s = p.t === "value" ? partText(p, o.env, o.locale).replace(/ /g, "\u00a0") : partText(p, o.env, o.locale);
     s.split(/( +)/).forEach((q) => {
-      if (/^ +$/.test(q)) gap = true;
-      else if (q) {
-        put(text(q, st), !gap);
-        gap = false;
-      }
+      if (/^ +$/.test(q)) flush();
+      else if (q) glue(text(q, st));
     });
   }
+  flush();
   return out.map(join);
 }

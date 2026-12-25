@@ -10,7 +10,7 @@ import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, dot, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 import { endOf, lengthOf, matrixOf, onWay, placeOf, wayOf } from "./place.ts";
-import type { Part } from "./text.ts";
+import { valuesOf, type Part } from "./text.ts";
 import type { Text } from "./types.ts";
 import type { CNode, Draw, End, Vocab, Words } from "./vocab.ts";
 
@@ -378,7 +378,7 @@ function drawTracer(n: CNode, kit: Draw): void {
 function halves(all: Words) {
   const cut = (from: boolean) => {
     const rows = Object.entries(all).flatMap(([l, ps]) => {
-      const k = ps.findIndex((q) => q.t === "value");
+      const k = ps.findIndex((q) => valuesOf([q]).length > 0);
       const own: Part[] = k < 0 ? (from ? [] : ps) : from ? ps.slice(k) : ps.slice(0, k);
       return own.length ? [[l, own] as const] : [];
     });

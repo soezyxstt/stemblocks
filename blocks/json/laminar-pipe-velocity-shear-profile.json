@@ -1,0 +1,533 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "laminar-pipe-velocity-shear-profile",
+  "title": "Where is fluid friction strongest inside a pipe?",
+  "about": "Coolant flows steadily through a round pipe in smooth layers. Watch how fast each layer travels and how strongly neighbouring layers drag on each other.",
+  "topics": [
+    "fluid mechanics",
+    "laminar flow",
+    "shear stress",
+    "Hagen-Poiseuille"
+  ],
+  "params": {
+    "R": {
+      "value": 5,
+      "min": 3,
+      "max": 8,
+      "step": 0.5,
+      "label": "Pipe inner radius",
+      "tex": "R",
+      "unit": "mm"
+    },
+    "G": {
+      "value": 0.2,
+      "min": 0.05,
+      "max": 0.4,
+      "step": 0.05,
+      "label": "Pressure gradient",
+      "tex": "\\Delta P/L",
+      "unit": "kPa/m"
+    },
+    "mu": {
+      "value": 3.7,
+      "min": 1.0,
+      "max": 8.0,
+      "step": 0.5,
+      "label": "Dynamic viscosity",
+      "tex": "\\mu",
+      "unit": "mPa*s",
+      "about": "Default 3.7 mPa*s matches 50% ethylene glycol in water at 293.15 K (CoolProp 8.1.0, PropsSI)."
+    },
+    "fluid_rho": {
+      "value": 1064.92,
+      "unit": "kg/m^3",
+      "hidden": true,
+      "about": "liquid/ethylene-glycol-50-in-water.rho (Liquid at 1 atm, mass fraction 0.5, CoolProp INCOMP::MEG, 293.15 K). CoolProp 8.1.0, PropsSI, CoolProp developers 2026"
+    },
+    "RRef": {
+      "value": 5,
+      "unit": "mm",
+      "hidden": true
+    },
+    "vRef": {
+      "value": 0.34,
+      "unit": "m/s",
+      "hidden": true
+    },
+    "tauRef": {
+      "value": 0.5,
+      "unit": "Pa",
+      "hidden": true
+    },
+    "reveal": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows shear stress arrows and labels; 0 hides them before the question"
+    }
+  },
+  "vars": {
+    "vmax": {
+      "expr": "G*R^2/(4*mu)",
+      "unit": "m/s",
+      "tex": "v_{\\max}",
+      "label": "Centreline speed"
+    },
+    "vavg": {
+      "expr": "vmax/2",
+      "unit": "m/s",
+      "tex": "v_{\\text{avg}}",
+      "label": "Average speed"
+    },
+    "tau_w": {
+      "expr": "G*R/2",
+      "unit": "Pa",
+      "tex": "\\tau_w",
+      "label": "Wall shear stress"
+    },
+    "tau_c": {
+      "expr": "0*tau_w",
+      "unit": "Pa",
+      "label": "Centreline shear stress"
+    },
+    "Q": {
+      "expr": "pi*R^4*G/(8*mu)",
+      "unit": "cm^3/s",
+      "tex": "Q",
+      "label": "Volume flow rate"
+    },
+    "Re": {
+      "expr": "fluid_rho*vavg*(2*R)/mu",
+      "unit": "1",
+      "tex": "\\mathrm{Re}",
+      "label": "Reynolds number"
+    },
+    "Rv": {
+      "expr": "0.95*(R/RRef)",
+      "unit": "1",
+      "about": "Visual bore radius in scene units"
+    },
+    "vLen": {
+      "expr": "clamp(1.35*(vmax/vRef), 0.4, 2.2)",
+      "unit": "1"
+    },
+    "tauLen": {
+      "expr": "clamp(1.15*(tau_w/tauRef), 0.3, 1.85)",
+      "unit": "1"
+    },
+    "yTau": {
+      "expr": "Rv - 0.12",
+      "unit": "1",
+      "about": "Outer fluid layer radius for shear arrows, kept completely inside the bore"
+    }
+  },
+  "fns": {
+    "vz": {
+      "args": ["r"],
+      "expr": "vmax*(1 - (r/R)^2)",
+      "about": "Axial fluid speed at radius r"
+    },
+    "tau_r": {
+      "args": ["r"],
+      "expr": "G*abs(r)/2",
+      "about": "Shear stress magnitude at radius r"
+    },
+    "Q_of": {
+      "args": ["rad"],
+      "expr": "pi*rad^4*G/(8*mu)",
+      "about": "Hagen-Poiseuille flow rate as a function of radius"
+    }
+  },
+  "time": {
+    "duration": 1.5,
+    "rate": 0.45,
+    "unit": "s",
+    "loop": true,
+    "label": "Flow time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.65,
+    "yaw": -22,
+    "pitch": 18
+  },
+  "nodes": {
+    "pipe_3d": {
+      "type": "cylinder",
+      "only": "3d",
+      "from": [-3.2, 0, 0],
+      "to": [3.2, 0, 0],
+      "r": "Rv + 0.16",
+      "inner": "Rv",
+      "arc": ["pi/2", "pi"],
+      "material": "steel",
+      "about": "Cutaway steel pipe showing the circular bore"
+    },
+    "pipe_top": {
+      "type": "box",
+      "only": "2d",
+      "at": [0, "Rv + 0.08", 0],
+      "size": [6.4, 0.16, 0.1],
+      "material": "steel",
+      "about": "Upper pipe wall. Liquid touching this wall stays completely still."
+    },
+    "pipe_bot": {
+      "type": "box",
+      "only": "2d",
+      "at": [0, "-(Rv + 0.08)", 0],
+      "size": [6.4, 0.16, 0.1],
+      "material": "steel",
+      "about": "Lower pipe wall. Liquid touching this wall stays completely still."
+    },
+    "fluid_fill": {
+      "type": "box",
+      "only": "2d",
+      "at": [0, 0, -0.06],
+      "size": [6.36, "2*Rv", 0.04],
+      "tone": "cold",
+      "opacity": 0.16,
+      "legend": "none",
+      "about": "Liquid flowing from left to right inside the pipe"
+    },
+    "axis": {
+      "type": "line",
+      "points": [[-3.3, 0, 0], [3.3, 0, 0]],
+      "dash": true,
+      "width": 1.5,
+      "tone": "muted",
+      "legend": "none",
+      "about": "Pipe centreline (r = 0)"
+    },
+    "start_line": {
+      "type": "line",
+      "points": [[-2.5, "-Rv", 0.02], [-2.5, "Rv", 0.02]],
+      "dash": true,
+      "width": 1.5,
+      "tone": "muted",
+      "legend": "none",
+      "about": "Starting line where the straight line of dye enters at t = 0"
+    },
+    "v_arrows": {
+      "type": "arrow",
+      "repeat": { "j": 9 },
+      "let": { "u": "(j - 4)/4" },
+      "at": [-2.5, "u*Rv", 0.02],
+      "vec": ["(1 - u^2)*vLen", 0, 0],
+      "len": 1,
+      "r": 0.028,
+      "tone": "velocity",
+      "about": "Fluid speed. Fastest along the centreline, zero at the pipe wall."
+    },
+    "dye_curve": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [-1, 1, 40] },
+        "at": ["-2.5 + vLen*(t/1.5)*(1 - u^2)", "u*Rv", 0.03]
+      },
+      "width": 3,
+      "tone": "accent",
+      "about": "Dye line carried by the flow; at t = 1.5 s it traces the exact tips of the speed arrows"
+    },
+    "dye_beads": {
+      "type": "sphere",
+      "repeat": { "j": 9 },
+      "let": { "u": "(j - 4)/4" },
+      "at": ["-2.5 + vLen*(t/1.5)*(1 - u^2)", "u*Rv", 0.04],
+      "r": 0.072,
+      "tone": "accent",
+      "about": "Dye tracer beads riding each fluid layer along its speed arrow"
+    },
+    "tau_base": {
+      "type": "line",
+      "points": [[2.55, "-yTau", 0.02], [2.55, "yTau", 0.02]],
+      "width": 1.5,
+      "tone": "muted",
+      "show": "reveal > 0.5",
+      "legend": "none"
+    },
+    "tau_arrows": {
+      "type": "arrow",
+      "repeat": { "j": 9 },
+      "let": { "u": "(j - 4)/4" },
+      "at": [2.55, "u*yTau", 0.02],
+      "vec": ["-abs(u)*tauLen", 0, 0],
+      "len": 1,
+      "r": 0.028,
+      "tone": "force",
+      "show": "reveal > 0.5",
+      "about": "Viscous drag acting backward on the inner fluid at each layer. Zero at the centreline, largest next to the wall."
+    },
+    "tau_curve": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [-1, 1, 36] },
+        "at": ["2.55 - abs(u)*tauLen", "u*yTau", 0.02]
+      },
+      "width": 2,
+      "tone": "force",
+      "opacity": 0.7,
+      "show": "reveal > 0.5",
+      "legend": "none"
+    },
+    "dim_R": {
+      "type": "dimension",
+      "from": [-3.45, 0, 0],
+      "to": [-3.45, "Rv", 0],
+      "tone": "ink"
+    },
+    "lbl_R": {
+      "type": "label",
+      "at": [-3.62, "Rv/2", 0],
+      "side": "left",
+      "tone": "ink",
+      "text": "$R$ = {R:2}"
+    },
+    "lbl_speed": {
+      "type": "label",
+      "at": [-2.6, "Rv + 0.44", 0],
+      "side": "top",
+      "tone": "velocity",
+      "text": "Peak speed {vmax:2}"
+    },
+    "lbl_shear": {
+      "type": "label",
+      "at": [2.6, "Rv + 0.44", 0],
+      "side": "top",
+      "tone": "force",
+      "text": "Wall drag {tau_w:2}",
+      "show": "reveal > 0.5"
+    },
+    "lbl_centre_tau": {
+      "type": "label",
+      "at": [2.72, 0, 0],
+      "side": "right",
+      "tone": "force",
+      "text": "Centre {tau_c:1}",
+      "show": "reveal > 0.5"
+    },
+    "lbl_wall": {
+      "type": "label",
+      "at": [0, "-(Rv + 0.44)", 0],
+      "side": "bottom",
+      "tone": "ink",
+      "text": "Pipe wall (fluid sticks here)"
+    }
+  },
+  "plots": {
+    "profile": {
+      "title": "Speed and shear across the pipe on one scale",
+      "over": { "u": [-1, 1] },
+      "xLabel": "Position across pipe r / R",
+      "xUnit": "1",
+      "yLabel": "Fraction of peak",
+      "yUnit": "1",
+      "range": [0, 1.12],
+      "y": [
+        {
+          "expr": "1 - u^2",
+          "label": "Speed",
+          "tex": "v/v_{\\max}",
+          "tone": "velocity"
+        },
+        {
+          "expr": "abs(u)",
+          "label": "Shear",
+          "tex": "\\tau/\\tau_w",
+          "tone": "force"
+        }
+      ],
+      "points": {
+        "mid": { "x": 0, "y": 1, "label": "Centre: peak speed", "side": "top" },
+        "zero": { "x": 0, "y": 0, "label": "Zero shear", "side": "top" },
+        "wall": { "x": 1, "y": 1, "label": "Wall", "side": "left" }
+      }
+    },
+    "flow_r": {
+      "title": "Flow rate grows as radius to the fourth power",
+      "over": { "rad": [3, 8] },
+      "now": "R",
+      "xLabel": "Pipe inner radius",
+      "xUnit": "mm",
+      "yLabel": "Volume flow rate",
+      "yUnit": "cm^3/s",
+      "y": [
+        {
+          "expr": "Q_of(rad)",
+          "label": "Laminar flow",
+          "tex": "Q",
+          "unit": "cm^3/s",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "expr": "Q_of(4)*(rad/4)^2",
+          "label": "Area only",
+          "tex": "R^2",
+          "unit": "cm^3/s",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "vmax",
+    "tau_w",
+    "Q",
+    "Re"
+  ],
+  "equations": {
+    "shear_law": {
+      "tex": "v_z(r) = \\sym{vmax}\\!\\left(1 - \\frac{r^2}{\\sym{R}^2}\\right), \\qquad \\tau(r) = \\sym{mu}\\left|\\frac{dv_z}{dr}\\right| = \\frac{\\sym{G}}{2}\\,r",
+      "about": "Velocity is a parabola peaking at the centre. Its slope is steepest at the wall, so shear stress rises linearly from zero at the centre to its peak at the wall."
+    },
+    "poiseuille": {
+      "tex": "\\sym{Q} = \\frac{\\pi\\,\\sym{R}^4\\,\\sym{G}}{8\\,\\sym{mu}}",
+      "about": "Hagen-Poiseuille law: flow rate grows with the fourth power of radius."
+    }
+  },
+  "story": [
+    {
+      "id": "noslip",
+      "title": "Liquid sticks to the pipe wall",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "R": 5,
+        "G": 0.2,
+        "mu": 3.7,
+        "reveal": 0
+      },
+      "show": [],
+      "say": "A straight line of [dye](dye_beads) enters on the left and glides to the tips of the blue speed arrows. Fluid touching the [pipe wall](pipe_top) does not move at all, while the centre races ahead at {vmax:2}."
+    },
+    {
+      "id": "ask-shear",
+      "title": "Shear peaks at the stationary wall",
+      "at": 1.2,
+      "until": 1.5,
+      "ask": {
+        "question": "Look at the stretched [dye line](dye_curve) inside the pipe. Where is the viscous friction shear stress between layers largest: at the fast centreline or at the stationary pipe wall?",
+        "set": {
+          "R": 5,
+          "G": 0.2,
+          "mu": 3.7,
+          "reveal": 0
+        },
+        "options": [
+          {
+            "text": "At the centreline, where the liquid moves fastest",
+            "reply": "High speed sounds like high friction, so this is a common guess. Yet neighbouring beads near the centre move at nearly the same speed, so they barely slide past each other."
+          },
+          {
+            "text": "At the pipe wall, where the liquid is stopped",
+            "right": true,
+            "reply": "Shear stress comes from how steeply speed changes from one layer to the next, not from speed itself. The speed curve is steepest right at the wall."
+          },
+          {
+            "text": "The same across the whole width of the pipe",
+            "reply": "The pressure push on an inner cylinder of liquid grows as radius squared, while its side area grows only as radius. Shear stress therefore climbs steadily from zero at the centre to its peak at the wall."
+          }
+        ]
+      },
+      "set": {
+        "R": 5,
+        "G": 0.2,
+        "mu": 3.7,
+        "reveal": 1
+      },
+      "show": [
+        "profile"
+      ],
+      "say": "The red [shear arrows](tau_arrows) show backward drag acting on the inner fluid at each layer. Drag vanishes along the fast centreline and peaks at {tau_w:2} on the layer next to the wall."
+    },
+    {
+      "id": "slope",
+      "title": "Shear follows the speed slope",
+      "at": 1.5,
+      "set": {
+        "R": 5,
+        "G": 0.2,
+        "mu": 3.7,
+        "reveal": 1
+      },
+      "show": [
+        "profile",
+        "shear_law"
+      ],
+      "say": "Viscous stress depends on the speed gap between adjacent layers. Near the nose of the [parabola](dye_curve) the beads stay almost side by side, so shear is {tau_c:1}. Next to the [wall](pipe_top) one layer stops while its neighbour shoots past, creating peak drag."
+    },
+    {
+      "id": "balance",
+      "title": "Wall shear depends on pressure, not viscosity",
+      "at": 1.5,
+      "set": {
+        "R": 5,
+        "G": 0.2,
+        "mu": 1.8,
+        "reveal": 1
+      },
+      "show": [
+        "mu",
+        "G"
+      ],
+      "say": "Halving the viscosity to {mu:2} at the same pressure push doubles the centreline speed to {vmax:2}. Yet the [wall drag](tau_arrows) stays {tau_w:2}: steady drag on the outer layer must always balance the pressure push on the liquid."
+    },
+    {
+      "id": "fourth-power",
+      "title": "Wider pipes multiply flow fast",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "R": 8,
+        "G": 0.2,
+        "mu": 3.7,
+        "reveal": 1
+      },
+      "show": [
+        "flow_r",
+        "R",
+        "poiseuille"
+      ],
+      "say": "Widening the radius to {R:2} expands the cross-section as $R^2$ and lets the core move away from wall drag so peak speed also rises as $R^2$. Flow rate leaps to {Q:3} while flow stays laminar (Re = {Re:3}). Try sliding the pipe radius."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Integrating 2*pi*r*vz(r) over the cross-section matches Hagen-Poiseuille flow rate Q",
+      "expr": "integral(r, 0, R, 2*pi*r*vz(r))",
+      "equals": "Q",
+      "scale": "Q"
+    },
+    {
+      "about": "Force balance on an inner fluid cylinder at r = 0.6*R: pressure push equals perimeter shear drag",
+      "expr": "pi*(0.6*R)^2*G",
+      "equals": "2*pi*(0.6*R)*tau_r(0.6*R)",
+      "scale": "pi*R^2*G"
+    },
+    {
+      "about": "Average speed Q / (pi*R^2) equals half the centreline speed",
+      "expr": "Q/(pi*R^2)",
+      "equals": "vmax/2",
+      "scale": "vmax"
+    },
+    {
+      "about": "Doubling pipe radius R multiplies volume flow rate Q by 16",
+      "expr": "Q_of(2*R)/Q_of(R)",
+      "equals": 16
+    },
+    {
+      "about": "Wall shear stress equals viscosity times wall velocity gradient |dv/dr| = 2*vmax/R",
+      "expr": "mu*(2*vmax/R)",
+      "equals": "tau_w",
+      "scale": "tau_w"
+    },
+    {
+      "about": "Default flow is laminar (Reynolds number well below 2100)",
+      "with": { "R": 5, "G": 0.2, "mu": 3.7 },
+      "expr": "Re < 2100"
+    }
+  ]
+}

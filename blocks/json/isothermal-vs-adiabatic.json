@@ -529,18 +529,7 @@
         }
       ],
       "points": {
-        "startC": {
-          "x": "mode < 0.5 ? V1 : none",
-          "y": "P1",
-          "label": "Start",
-          "side": "left"
-        },
-        "startE": {
-          "x": "mode >= 0.5 ? V1 : none",
-          "y": "P1",
-          "label": "Start",
-          "side": "right"
-        }
+        "start": { "x": "V1", "y": "P1", "label": "Start" }
       }
     }
   },

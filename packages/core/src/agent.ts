@@ -10,7 +10,7 @@ import type { Patch } from "./patch.ts";
 import { stems } from "./registry.ts";
 import type { Stem } from "./stem.ts";
 import { askLine } from "./story.ts";
-import { pick, plain } from "./text.ts";
+import { pick, plain, sourceOf } from "./text.ts";
 import type { Issue } from "./types.ts";
 
 const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
@@ -24,6 +24,7 @@ export function describe(b: Block, locale = "en"): string {
   const say = (x: { label?: unknown; about?: unknown } | undefined) => [pick(x?.label as string, locale), pick(x?.about as string, locale)].filter(Boolean).join(". ");
   list("Parameters", Object.entries(doc.params ?? {}).map(([n, p]) => `${n} = ${p.value}${p.unit ? " " + p.unit : ""}${p.options ? ` one of ${p.options.map((o) => `${o.value} (${pick(o.label, locale)})`).join(", ")}` : p.hidden ? " fixed" : ` from ${p.min} to ${p.max}`}. ${say(p)}`));
   list("Follow from equations over time", Object.entries(doc.states ?? {}).map(([n, s]) => `d(${n})/dt = ${s.rate}, starts at ${s.init}${s.unit ? `, in ${s.unit}` : ""}. ${say(s)}`));
+  list("Lists, worked out once for each setting", Object.entries(doc.lists ?? {}).map(([n, l]) => `${n}[${l.index ?? "i"}] = ${l.expr} for ${l.index ?? "i"} from 0 to ${l.count - 1}${l.unit ? `, in ${l.unit}` : ""}. ${say(l)}`));
   list("Fields along a line", Object.entries(doc.fields ?? {}).map(([n, f]) => `${n}, ${f.kind} over ${Object.entries(f.over).map(([x, [a, z]]) => `${x} from ${a} to ${z}`)}${f.unit ? `, in ${f.unit}` : ""}, read as ${READS[f.kind].map((r) => `${n}${r.end}(x)`).join(", ")}. ${say(f)}`));
   list("Formulas", Object.entries(doc.vars ?? {}).map(([n, v]) => `${n} = ${varOf(v).expr}${varOf(v).unit ? ` in ${varOf(v).unit}` : ""}. ${say(varOf(v))}`));
   if (doc.time) out.push("", `Time runs from 0 to ${doc.time.duration} ${doc.time.unit ?? "s"}.`);
@@ -31,7 +32,7 @@ export function describe(b: Block, locale = "en"): string {
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
-  list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map((q) => (q.t === "value" ? `{${q.src}}` : q.s)).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ")}` : ""}`));
+  list("Story", b.say.map(({ beat, words }) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ")}` : ""}`));
   return out.join("\n");
 }
 

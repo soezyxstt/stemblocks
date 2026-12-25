@@ -1,0 +1,138 @@
+/**
+ * Names of arrows step aside. An arrow turns and grows, so no fixed side suits its name for long. By
+ * itself it stands past the tip. Where it would cover other words or lie on a line, and another side
+ * is clearly free, it goes there, and stays until that side gets worse.
+ */
+import { project, type Camera } from "./camera.ts";
+import type { Env } from "./expr.ts";
+import { mix, through } from "./math.ts";
+import type { Item, LabelItem } from "./scene.ts";
+import { plain, valuesOf, type Part } from "./text.ts";
+
+type Box = [number, number, number, number];
+/** The side of each name, and the one it would have had when it was chosen */
+export type Memory = Map<string, { side: string; first: string }>;
+export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory };
+
+const LETTER = 8.4;
+const NEXT: Record<string, readonly string[]> = { right: ["top", "bottom", "left"], left: ["top", "bottom", "right"], top: ["right", "left", "bottom"], bottom: ["right", "left", "top"], center: [] };
+/** Pieces of lines that are looked at. A longer line is taken in larger steps */
+const MOST = 480;
+const segs = new Float64Array(MOST * 4);
+const widths = new WeakMap<readonly Part[], number>();
+
+function boxOf(l: LabelItem, side: string, x: number, y: number, wide: number, high: number, out: Box): Box {
+  const left = side === "left" ? x - wide - 9 : side === "right" ? x + 9 : x - wide / 2;
+  const top = side === "top" ? y - high - 6 : side === "bottom" ? y + 7 : y - high / 2;
+  out[0] = left;
+  out[1] = top;
+  out[2] = left + wide;
+  out[3] = top + high;
+  return out;
+}
+const cover = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+
+/**
+ * The line of a measure is broken where its words stand, just as wide as they are from here. Where the
+ * line is too short for them it stays whole, and they stand beside it.
+ */
+function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLike<number>) => [number, number, number], half: number, up: number, w: number, h: number): void {
+  const [a, b, c] = [at(s.from), at(s.to), at(s.aside)];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const long = Math.hypot(dx, dy);
+  // How far the box of the words reaches along the line
+  const reach = long > 1e-6 ? Math.min((half * long) / Math.max(Math.abs(dx), 1e-9), (up * long) / Math.max(Math.abs(dy), 1e-9)) / long : 1;
+  const beside = reach > 0.4;
+  if (beside) {
+    let [ax, ay] = [c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2];
+    // Across the line in the picture, whatever the direction in space
+    const flat = Math.abs(dx) > Math.abs(dy);
+    const out = flat ? (ay > 0 ? c[1] + 5 + up * 2 > h : c[1] - 5 - up * 2 < 0) : ax < 0 ? c[0] - 8 - half * 2 < 0 : c[0] + 8 + half * 2 > w;
+    if (out) [ax, ay] = [-ax, -ay];
+    l.side = flat ? (ay > 0 ? "bottom" : "top") : ax < 0 ? "left" : "right";
+    l.at = out ? (s.aside.map((v, i) => 2 * s.middle[i] - v) as LabelItem["at"]) : s.aside;
+  } else [l.side, l.at] = ["center", s.middle];
+  const cut = beside ? 0 : reach;
+  for (let i = 0; i < 3; i++) {
+    const [f, t] = [s.from[i], s.to[i]];
+    for (const p of s.first) p[3 + i] = mix(f, t, 0.5 - cut);
+    for (const p of s.second) p[i] = mix(f, t, 0.5 + cut);
+  }
+}
+
+/** Chooses the sides of the names that may move, in place. */
+export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
+  let any = false;
+  for (const i of items) if (i.t === "label" && (i.free || i.split)) any = true;
+  if (!any) return;
+  const { env, w, h, letter = LETTER, memory } = o;
+  const row = letter * 2.2;
+  const at = (p: ArrayLike<number>, k = 0): [number, number, number] => {
+    const q = project(cam, p[k], p[k + 1], p[k + 2]);
+    return [q[0] * w, q[1] * h, q[2]];
+  };
+  const wide = (l: LabelItem) => {
+    let n = widths.get(l.text);
+    if (n === undefined) {
+      n = [...plain(l.text, l.values ?? env, o.locale)].length;
+      if (!valuesOf(l.text).length) widths.set(l.text, n);
+    }
+    return (n * letter + 2) * (l.size ?? 1);
+  };
+  for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, row * (l.size ?? 1) * 0.5 + 1, w, h);
+  // What stands where it is: lines, and the shafts of arrows with a name
+  let n = 0;
+  const add = (a: readonly number[], b: readonly number[]) => {
+    if (n >= MOST || !(a[2] > 0 && b[2] > 0)) return;
+    segs.set([a[0], a[1], b[0], b[1]], n++ * 4);
+  };
+  const lines = items.filter((i) => i.t === "line" && i.c[3] > 0.12) as (Item & { t: "line" })[];
+  const points = lines.reduce((s, l) => s + l.p.length / 3, 0);
+  const jump = Math.max(1, Math.ceil(points / (MOST * 0.8)));
+  for (const l of lines) {
+    const last = l.p.length / 3 - 1;
+    let a = at(l.p);
+    for (let k = Math.min(jump, last); k > 0; k = k === last ? 0 : Math.min(last, k + jump)) {
+      const b = at(l.p, k * 3);
+      add(a, b);
+      a = b;
+    }
+  }
+  const taken: Box[] = [];
+  const free: { l: LabelItem; x: number; y: number }[] = [];
+  for (const l of items) {
+    if (l.t !== "label" || l.alpha < 0.2) continue;
+    const [x, y, z] = at(l.at);
+    if (!(z > 0)) continue;
+    if (l.free) {
+      l.side = l.free.side;
+      add(at(l.free.from), at(l.free.to));
+      free.push({ l, x, y });
+    } else taken.push(boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]));
+  }
+  const box: Box = [0, 0, 0, 0];
+  for (const { l, x, y } of free) {
+    const [long, high] = [wide(l), row * (l.size ?? 1)];
+    const cost = (side: string): number => {
+      boxOf(l, side, x, y, long, high, box);
+      // Out of the picture nobody can read it
+      let c = 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
+      for (const t of taken) c += cover(box, t) * 0.5;
+      const core: Box = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
+      for (let k = 0; k < n; k++) c += through(core, [segs[k * 4], segs[k * 4 + 1]], [segs[k * 4 + 2], segs[k * 4 + 3]]);
+      return c;
+    };
+    const first = l.free!.side;
+    const was = memory?.get(l.key);
+    let side = was && was.first === first ? was.side : first;
+    let c = cost(side);
+    if (c > high * 0.3) for (const s of side === first ? NEXT[first] : [first, ...NEXT[first]]) {
+      const d = cost(s);
+      if (d < c * 0.35) [side, c] = [s, d];
+    }
+    if (memory && side === first) memory.delete(l.key);
+    else memory?.set(l.key, { side, first });
+    l.side = side;
+    taken.push(boxOf(l, side, x, y, long, high, [0, 0, 0, 0]));
+  }
+}

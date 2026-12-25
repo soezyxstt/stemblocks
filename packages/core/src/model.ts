@@ -3,6 +3,7 @@
  * ahead of time and kept, so a reader can go to any moment, in both directions, at no cost.
  */
 import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
+import { tidy } from "./tidy.ts";
 import { parseUnit } from "./units.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
 import type { Work } from "./vocab.ts";
@@ -29,17 +30,21 @@ export type Program = {
   fields: FieldProgram[];
   /** Vars that change with time and that the fields need */
   fieldVars: Program["vars"];
+  /** Length of the run, which may follow the settings */
+  duration: Fn;
+  /** The same as it was written, which can be zero or no number. For the checker */
+  length: Fn;
 };
 
 const RESERVED = new Set(["t", "px", "py", "pz", ...Object.keys(CONSTANTS)]);
 
 /** Compiles a formula and turns what goes wrong into an issue with a path. */
-export function tryCompile(src: unknown, scope: Scope, path: string, issues: Issue[]): Compiled | null {
+export function tryCompile(src: unknown, scope: Scope, path: string, issues: Issue[], shown = String(src)): Compiled | null {
   try {
-    return compile(src as string | number, scope);
+    return compile(src as string | number | Ast, scope);
   } catch (e) {
     if (!(e instanceof ExprError)) throw e;
-    const s = String(src);
+    const s = shown;
     const near = s.length > 40 ? `...${s.slice(Math.max(0, e.pos - 12), e.pos + 16)}...` : s;
     issues.push({ level: "error", path, message: `${e.message} in "${near}"`, hint: e.hint });
     return null;
@@ -52,12 +57,12 @@ export function compileModel(doc: StemDoc): Program {
   const scope = new Scope();
   const seen = new Map<string, string>();
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
-  const declare = (name: string, path: string, row = 0): number => {
+  const declare = (name: string, path: string, row = 0, marked = false): number => {
     if (RESERVED.has(name) || name in BUILTINS || name in BINDERS) err(path, `"${name}" is reserved`, "Pick another name");
     else if (seen.has(name)) err(path, `"${name}" is already declared at ${seen.get(name)}`);
     else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) err(path, `"${name}" cannot be used in formulas`, "Use letters, digits and _");
     seen.set(name, path);
-    return row ? scope.addRow(name, row) : scope.add(name);
+    return row ? scope.addRow(name, row, marked) : scope.add(name);
   };
   const t = scope.add("t");
   const params = Object.entries(doc.params ?? {}).map(([name, p]) => {
@@ -78,13 +83,18 @@ export function compileModel(doc: StemDoc): Program {
   const allStates = stateNames.flatMap((n, i) => Array.from({ length: scope.rows.get(n)?.n ?? 1 }, (_, k) => stateSlots[i] + k));
   const varNames = Object.keys(doc.vars ?? {});
   const varSlots = varNames.map((n) => declare(n, `vars.${n}`));
+  const listNames = Object.keys(doc.lists ?? {});
+  for (const n of listNames) {
+    const { count } = doc.lists![n];
+    if (!(Number.isInteger(count) && count > 0 && count <= MOST_VALUES)) err(`lists.${n}.count`, `Must be a whole number from 1 to ${MOST_VALUES}`, "To use fewer at one setting, read only the first ones: sum(k, 0, m - 1, draw[k])");
+    declare(n, `lists.${n}`, Math.min(MOST_VALUES, Math.max(1, Math.round(count) || 1)), true);
+  }
 
   // Fields are read through functions. What they rest on may be any parameter
   const fieldNames = Object.keys(doc.fields ?? {});
   fieldNames.forEach((name, k) => {
     const d = doc.fields![name];
     declare(name, `fields.${name}`);
-    const every = Math.max(doc.time?.duration ?? 0, 1e-300);
     for (const r of READS[d.kind] ?? []) {
       const own = `${name}${r.end}`;
       if (r.end && seen.has(own)) err(`fields.${name}`, `Its reader "${own}" is already declared at ${seen.get(own)}`);
@@ -92,7 +102,7 @@ export function compileModel(doc: StemDoc): Program {
       const { get } = r;
       const body: Fn = (e) => {
         const s = e.fields?.[k];
-        return s ? get(s, Math.min(s.rows - 1, Math.max(0, Math.min(e[t], every) / s.every)), e[x]) : NaN;
+        return s ? get(s, Math.min(s.rows - 1, Math.max(0, e[t] / s.every)), e[x]) : NaN;
       };
       scope.fns.set(own, { args: ["x"], slots: [x], body, ast: { k: "sym", name: "none", pos: 0 }, native: true, deps: new Set([t, ...params.map((p) => p.slot)]) });
     }
@@ -164,6 +174,22 @@ export function compileModel(doc: StemDoc): Program {
     const c = tryCompile(varOf(v).expr, scope, `vars.${name}${typeof v === "object" ? ".expr" : ""}`, issues);
     return c ? [{ name, slot: varSlots[i], f: c.f, deps: c.deps, ast: c.ast, moves: false }] : [];
   });
+  raw.forEach((v) => scope.made.set(v.slot, v.ast));
+  for (const name of listNames) {
+    const d = doc.lists![name];
+    const path = `lists.${name}`;
+    const { slot, n, mark } = scope.rows.get(name)!;
+    const index = d.index ?? "i";
+    const own = new Scope(scope);
+    if (own.has(index)) err(`${path}.index`, `"${index}" already means something else`, "Set index to a free name");
+    const at = own.add(index);
+    const c = tryCompile(d.expr, own, `${path}.expr`, issues);
+    if (!c) continue;
+    // It may read its own earlier values, as in a running sum
+    const deps = new Set([...c.deps].filter((s) => s !== at && s !== mark));
+    raw.push({ name, slot: mark!, f: listOf(c.f, at, slot, n, mark!, [...deps]), deps, ast: { k: "num", v: 0 }, moves: false });
+  }
+  allStates.forEach((s) => scope.made.set(s, "state"));
   // Put them in order
   const bySlot = new Map(raw.map((v) => [v.slot, v]));
   const vars: Program["vars"] = [];
@@ -173,7 +199,7 @@ export function compileModel(doc: StemDoc): Program {
     if (mark.get(v.slot) === 2) return;
     if (mark.get(v.slot) === 1) {
       const loop = [...trail.slice(trail.indexOf(v.name)), v.name];
-      return void err(`vars.${v.name}`, `Depends on itself: ${loop.join(" -> ")}`);
+      return void err(`${scope.rows.has(v.name) ? "lists" : "vars"}.${v.name}`, `Depends on itself: ${loop.join(" -> ")}`);
     }
     mark.set(v.slot, 1);
     for (const d of v.deps) {
@@ -185,6 +211,15 @@ export function compileModel(doc: StemDoc): Program {
     vars.push(v);
   };
   raw.forEach((v) => visit(v, []));
+  for (const v of raw) if (v.moves && scope.rows.has(v.name)) err(`lists.${v.name}.expr`, "A list is worked out once for each setting, so it cannot change with t or with a state", "Put what changes in the formula that reads the list");
+  const span = doc.time && tryCompile(doc.time.duration, scope, "time.duration", issues);
+  if (span && [...span.deps].some((s) => moving.has(s) || bySlot.get(s)?.moves)) err("time.duration", "The length of the run cannot depend on t or on a state", "Use parameters, and formulas made of them");
+  else if (span?.constant && !(span.f(new Float64Array(1)) > 0)) err("time.duration", "Must be above 0");
+  const duration: Fn = !doc.time ? () => 0 : (e) => {
+    const d = span?.f(e) ?? 1;
+    // The checker says so; until then there is something to look at
+    return d > 0 && d < Infinity ? d : 1;
+  };
 
   const starts = new Set<number>();
   const begin = (s: number) => {
@@ -304,7 +339,49 @@ export function compileModel(doc: StemDoc): Program {
     });
     return when ? [{ when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
   });
-  return { doc, runs, scope, issues, t, params, vars, states, events, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)) };
+  return { doc, runs, scope, issues, t, params, vars, states, events, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
+}
+
+/** The longest list */
+export const MOST_VALUES = 2000;
+let listVersion = 0;
+/**
+ * Works out a list, writes it to its row and gives the number of this version, which goes into the slot
+ * that formulas depend on. With the same settings it does nothing. The last few versions are kept,
+ * because the picture and the plots each have values of their own.
+ */
+function listOf(f: Fn, at: number, slot: number, n: number, mark: number, deps: readonly number[]): Fn {
+  const kept: { from: Float64Array; values: Float64Array; version: number }[] = [];
+  const same = (a: Float64Array, e: Env) => {
+    for (let i = 0; i < deps.length; i++) if (a[i] !== e[deps[i]]) return false;
+    return true;
+  };
+  return (e) => {
+    const lists = (e.lists ??= new Map());
+    const was = lists.get(mark);
+    if (was && same(was, e)) return e[mark];
+    let one = kept.find((k) => same(k.from, e));
+    if (!one) {
+      const { work } = e;
+      const most = Math.min(work ?? Infinity, 4 * LIMIT);
+      e.work = most;
+      try {
+        // Nothing of an older version may be read
+        e.fill(NaN, slot, slot + n);
+        for (let i = 0; i < n; i++) {
+          e[at] = i;
+          spend(e, 1);
+          e[slot + i] = f(e);
+        }
+      } finally {
+        e.work = work === undefined ? undefined : work - (most - e.work);
+      }
+      one = { from: Float64Array.from(deps, (s) => e[s]), values: e.slice(slot, slot + n), version: ++listVersion };
+      if (kept.push(one) > 4) kept.shift();
+    } else e.set(one.values, slot);
+    lists.set(mark, one.from);
+    return one.version;
+  };
 }
 
 // ------------------------------------------------------------------ solving
@@ -317,6 +394,11 @@ export class Run {
   /** Why it ended early, if it did */
   trouble?: string;
   private i = 0;
+  private most?: Map<number, number>;
+  /** The largest size of each state, by slot */
+  reach(slots: readonly number[]): ReadonlyMap<number, number> {
+    return (this.most ??= new Map(slots.map((s, k) => [s, this.ys.reduce((m, y) => Math.max(m, Math.abs(y[k])), 0)])));
+  }
   push(t: number, y: Float64Array, d: Float64Array) {
     this.ts.push(t);
     this.ys.push(y.slice());
@@ -543,7 +625,7 @@ export function snapped(p: Param, v: number): number {
   return from + Math.min(Math.round((x - from) / p.step!), Math.floor(((p.max ?? Infinity) - from) / p.step!)) * p.step!;
 }
 /** Whole steps and no unit: a number of slices, of teeth, of turns. */
-export const counts = (p: Param): boolean => !p.options && !p.unit && p.step !== undefined && Number.isInteger(p.step);
+export const counts = (p: Param): boolean => !p.options && (!p.unit || p.unit === "1") && p.step !== undefined && Number.isInteger(p.step);
 
 /** A program with values: set parameters, go to a time, read anything. */
 export class Sim {
@@ -553,15 +635,17 @@ export class Sim {
   fields: Solved[] = [];
   /** Phases of flows, kept by whoever plays the model */
   live: Float64Array | null = null;
-  readonly duration: number;
+  private span = 0;
+  /** A setting changed since the formulas that stand still were worked out */
+  private stale = true;
   private readonly y: Float64Array;
   private dirty = true;
   private readonly phases: boolean;
+  private readonly shown = new Map<string, Fn>();
   constructor(p: Program) {
     this.p = p;
     this.phases = p.states.some((s) => s.live);
     this.e = new Float64Array(p.scope.size.n + 8);
-    this.duration = p.doc.time?.duration ?? 0;
     this.y = new Float64Array(p.states.filter((s) => !s.live).length);
     for (const { name, slot } of p.params) this.e[slot] = p.doc.params![name].value;
   }
@@ -569,11 +653,36 @@ export class Sim {
     const s = this.p.params.find((q) => q.name === name);
     if (!s || this.e[s.slot] === v) return;
     this.e[s.slot] = v;
-    this.dirty = true;
+    this.dirty = this.stale = true;
+  }
+  /** Length of the run with these settings. */
+  get duration(): number {
+    this.settle();
+    return this.span;
+  }
+  /** Works out what does not move: formulas of the settings, and the lists. */
+  private settle(): void {
+    if (!this.stale) return;
+    const { p, e } = this;
+    const { work } = e;
+    e.work = 12 * LIMIT;
+    for (const v of p.vars) if (!v.moves) e[v.slot] = v.f(e);
+    this.span = p.duration(e);
+    e.work = work;
+    this.stale = false;
   }
   get(name: string): number {
     const s = this.p.scope.find(name) ?? this.p.states.find((q) => q.name === name)?.slot;
     return s === undefined ? NaN : this.e[s];
+  }
+  /** The same, for a number that people read: 0 where only rounding is left. */
+  read(name: string): number {
+    let f = this.shown.get(name);
+    if (!f) {
+      const c = this.p.scope.find(name) === undefined ? null : tryCompile(name, this.p.scope, "", []);
+      this.shown.set(name, (f = c ? tidy(c, this.p.scope) : () => this.get(name)));
+    }
+    return f(this.e);
   }
   /** Solves again if a parameter changed since the last time. */
   ready(): void {
@@ -582,6 +691,7 @@ export class Sim {
   *prepare(): Generator<void, void> {
     if (!this.dirty) return;
     const { p, e } = this;
+    this.settle();
     if (!p.states.length && !p.fields.length) {
       this.dirty = false;
       return;
@@ -591,7 +701,7 @@ export class Sim {
     for (const v of p.vars) if (!v.moves) e[v.slot] = v.f(e);
     this.fields = [];
     for (const f of p.fields) {
-      const key = [...f.deps].map((s) => e[s]).join();
+      const key = `${this.duration}|${[...f.deps].map((s) => e[s]).join()}`;
       this.fields.push(yield* recall(f, key, () => fieldSteps(f, e, this.duration, (t) => {
         e[p.t] = t;
         for (const v of p.fieldVars) e[v.slot] = v.f(e);
@@ -600,6 +710,7 @@ export class Sim {
     e[p.t] = 0;
     e.fields = this.fields;
     this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration)) : null;
+    e.reach = this.run?.reach(p.states.filter((s) => !s.live).map((s) => s.slot));
     this.dirty = false;
   }
   at(t: number): Env {

@@ -17,7 +17,7 @@
         { "value": 2, "label": "Uniform (flat)" }
       ]
     },
-    "m": { "value": 80, "min": 20, "max": 80, "step": 20, "label": "Number of trials", "tex": "m" },
+    "m": { "value": 500, "min": 20, "max": 500, "step": 20, "label": "Number of trials", "tex": "m" },
     "showCurve": { "value": 1, "hidden": true, "about": "1 shows the theoretical Gaussian bell curve on the bottom panel" }
   },
 
@@ -27,20 +27,10 @@
       "expr": "shape < 0.5 ? -1.5*ln(1 - 0.9996*u) : shape < 1.5 ? (u < 0.5 ? 0.4 + 2*u : 2.6 + 2*u) : 0.5 + 4*u",
       "about": "Exact inverse CDF mapping a uniform draw u in (0, 1) to the chosen population"
     },
-    "rawVal": {
-      "args": ["r"],
-      "expr": "inv(rand(r + 11, 73))",
-      "about": "Individual raw draw r from the chosen population"
-    },
     "sampleItem": {
       "args": ["k", "j"],
       "expr": "inv(rand(17*k + j + 5, 23*j + 11))",
       "about": "Item j inside sample trial k"
-    },
-    "xbar": {
-      "args": ["k"],
-      "expr": "sum(j, 0, n - 1, sampleItem(k, j))/n",
-      "about": "Sample mean of n independent draws in trial k"
     },
     "popPdf": {
       "args": ["x"],
@@ -54,6 +44,11 @@
     }
   },
 
+  "lists": {
+    "raw": { "count": 1000, "index": "r", "expr": "inv(rand(r + 11, 73))", "about": "Individual raw draws from the chosen population" },
+    "xbar": { "count": 500, "index": "k", "expr": "sum(j, 0, n - 1, sampleItem(k, j))/n", "about": "The average of the n draws in each trial" }
+  },
+
   "vars": {
     "mu": { "expr": "shape < 0.5 ? 1.5 : 2.5", "label": "Population mean", "tex": "\\mu" },
     "sdPop": { "expr": "shape < 0.5 ? 1.5 : shape < 1.5 ? sqrt(1/12 + 1.6^2) : sqrt(4/3)", "label": "Population SD", "tex": "\\sigma" },
@@ -61,13 +56,13 @@
     "shown": { "expr": "max(1, floor(m*t/10 + 0.0001))", "label": "Trials completed" },
     "rawShown": { "expr": "max(1, floor(2*m*t/10 + 0.0001))", "label": "Raw values shown" },
     "cur": { "expr": "shown - 1", "about": "Index of the most recent sample trial" },
-    "curMean": { "expr": "xbar(cur)", "label": "Latest sample average", "tex": "\\bar{x}" },
-    "meanEmp": { "expr": "sum(k, 0, shown - 1, xbar(k))/shown", "label": "Measured mean of averages" },
-    "sdMeanEmp": { "expr": "sqrt(max(0, sum(k, 0, shown - 1, (xbar(k) - meanEmp)^2)/shown))", "label": "Measured SD of averages" },
-    "rawMeanEmp": { "expr": "sum(r, 0, 159, rawVal(r))/160", "about": "Empirical mean of 160 raw observations" },
-    "rawSdEmp": { "expr": "sqrt(max(0, sum(r, 0, 159, (rawVal(r) - rawMeanEmp)^2)/160))", "label": "Measured SD of raw data" },
-    "rawSkewEmp": { "expr": "sum(r, 0, 159, ((rawVal(r) - rawMeanEmp)/max(0.01, rawSdEmp))^3)/160", "label": "Measured skewness of raw data" },
-    "meanSkewEmp": { "expr": "shown > 5 ? sum(k, 0, shown - 1, ((xbar(k) - meanEmp)/max(0.01, sdMeanEmp))^3)/shown : 0", "label": "Measured skewness of averages" },
+    "curMean": { "expr": "xbar[cur]", "label": "Latest sample average", "tex": "\\bar{x}" },
+    "meanEmp": { "expr": "sum(k, 0, shown - 1, xbar[k])/shown", "label": "Measured mean of averages" },
+    "sdMeanEmp": { "expr": "sqrt(max(0, sum(k, 0, shown - 1, (xbar[k] - meanEmp)^2)/shown))", "label": "Measured SD of averages" },
+    "rawMeanEmp": { "expr": "sum(r, 0, 999, raw[r])/1000", "about": "Empirical mean of 1000 raw observations" },
+    "rawSdEmp": { "expr": "sqrt(max(0, sum(r, 0, 999, (raw[r] - rawMeanEmp)^2)/1000))", "label": "Measured SD of raw data" },
+    "rawSkewEmp": { "expr": "sum(r, 0, 999, ((raw[r] - rawMeanEmp)/max(0.01, rawSdEmp))^3)/1000", "label": "Measured skewness of raw data" },
+    "meanSkewEmp": { "expr": "shown > 5 ? sum(k, 0, shown - 1, ((xbar[k] - meanEmp)/max(0.01, sdMeanEmp))^3)/shown : 0", "label": "Measured skewness of averages" },
     "bw": { "expr": "0.3", "about": "Histogram bin width" },
     "yTop": { "expr": "0.52", "about": "Baseline y of the top raw histogram" },
     "yBot": { "expr": "-1.95", "about": "Baseline y of the bottom sample-average histogram" },
@@ -88,7 +83,7 @@
       "type": "box",
       "repeat": { "b": 20 },
       "let": {
-        "cnt": "sum(r, 0, rawShown - 1, floor(rawVal(r)/bw) == b)",
+        "cnt": "sum(r, 0, rawShown - 1, floor(raw[r]/bw) == b)",
         "h": "min(1.65, yRawScale*cnt/(rawShown*bw))"
       },
       "at": ["(b + 0.5)*bw - 3", "yTop + h/2", 0],
@@ -121,7 +116,7 @@
       "type": "box",
       "repeat": { "b": 20 },
       "let": {
-        "cnt": "sum(k, 0, shown - 1, floor(xbar(k)/bw) == b)",
+        "cnt": "sum(k, 0, shown - 1, floor(xbar[k]/bw) == b)",
         "h": "min(1.85, yMeanScale*cnt/(shown*bw))"
       },
       "at": ["(b + 0.5)*bw - 3", "yBot + h/2", 0],
@@ -184,7 +179,7 @@
       "title": "Start with a heavily skewed population",
       "at": 0,
       "until": 10,
-      "set": { "shape": 0, "n": 1, "m": 80, "showCurve": 0 },
+      "set": { "shape": 0, "n": 1, "m": 500, "showCurve": 0 },
       "show": [],
       "say": "The [top histogram](rawBars) collects individual values from a right-skewed exponential population with mean {mu:2} and standard deviation {sdPop:2}. Most values are small, with a long right tail. With sample size $n = 1$, the [bottom histogram](meanBars) is just as skewed."
     },
@@ -194,8 +189,8 @@
       "at": 9,
       "until": 10,
       "ask": {
-        "question": "Now we raise the sample size from $n = 1$ to $n = 16$ and take 80 samples from this same skewed population. What happens to the [top histogram](rawBars) of individual values and the [bottom histogram](meanBars) of sample averages?",
-        "set": { "shape": 0, "n": 1, "m": 80, "showCurve": 0 },
+        "question": "Now we raise the sample size from $n = 1$ to $n = 16$ and take {m} samples from this same skewed population. What happens to the [top histogram](rawBars) of individual values and the [bottom histogram](meanBars) of sample averages?",
+        "set": { "shape": 0, "n": 1, "m": 500, "showCurve": 0 },
         "options": [
           {
             "text": "Both histograms turn into bell curves",
@@ -212,7 +207,7 @@
           }
         ]
       },
-      "set": { "shape": 0, "n": 16, "m": 80, "showCurve": 1 },
+      "set": { "shape": 0, "n": 16, "m": 500, "showCurve": 1 },
       "show": ["sdPop", "sdMeanTh", "sdMeanEmp"],
       "say": "Look at the contrast. The [raw data](rawBars) at the top stay skewed (skewness {rawSkewEmp:2}), while the [sample averages](meanBars) at the bottom fit the smooth [bell curve](cltCurve) with spread {sdMeanTh:2}."
     },
@@ -221,7 +216,7 @@
       "title": "Even two separate peaks make one central bell",
       "at": 0,
       "until": 10,
-      "set": { "shape": 1, "n": 16, "m": 80, "showCurve": 1 },
+      "set": { "shape": 1, "n": 16, "m": 500, "showCurve": 1 },
       "show": ["mu", "meanEmp"],
       "say": "Switch to a bimodal population: every raw value lands in one of two separate towers, with zero raw points near the mean {mu:2}. Yet each average of 16 draws mixes both sides, so the [bottom bell curve](meanBars) peaks right inside the empty gap."
     },
@@ -230,7 +225,7 @@
       "title": "Quadrupling the sample size halves the spread",
       "at": 0,
       "until": 10,
-      "set": { "shape": 0, "n": 4, "m": 80, "showCurve": 1 },
+      "set": { "shape": 0, "n": 4, "m": 500, "showCurve": 1 },
       "show": ["spread", "cltEq"],
       "say": "At $n = 4$, the theoretical spread of sample averages is $\\sigma/\\sqrt{4} =$ {sdMeanTh:2}, half of the raw spread {sdPop:2}. Quadrupling again to $n = 16$ halves the spread once more to {sdPop/4:2}, while the dashed blue line for raw data never shrinks."
     },
@@ -239,7 +234,7 @@
       "title": "Try any shape and sample size",
       "at": 0,
       "until": 10,
-      "set": { "shape": 2, "n": 16, "m": 80, "showCurve": 1 },
+      "set": { "shape": 2, "n": 16, "m": 500, "showCurve": 1 },
       "show": ["spread", "shape", "n"],
       "say": "Even a flat uniform box turns into a tight bell curve of width {sdMeanTh:2} when averaged 16 at a time. Change the population shape or sample size and watch the top stay true to the population while the bottom narrows."
     }
@@ -250,9 +245,9 @@
     { "about": "The exponential population density integrates to 1", "with": { "shape": 0 }, "expr": "integral(x, 0, 15, popPdf(x))", "equals": "1", "tol": 0.002 },
     { "about": "Theoretical SD of sample averages obeys sigma/sqrt(n)", "expr": "sdMeanTh*sqrt(n)", "equals": "sdPop" },
     { "about": "Quadrupling n from 4 to 16 halves the theoretical spread of sample averages (Montgomery and Runger)", "with": { "n": 16 }, "expr": "sdMeanTh", "equals": "sdPop/4" },
-    { "about": "Empirical SD of 80 sample averages agrees with sigma/sqrt(n)", "with": { "m": 80, "n": 16 }, "at": 10, "expr": "sdMeanEmp", "equals": "sdMeanTh", "tol": 0.25 },
+    { "about": "Measured SD of 500 sample averages agrees with sigma/sqrt(n)", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "sdMeanEmp", "equals": "sdMeanTh", "tol": 0.08 },
     { "about": "The raw exponential sample retains strong positive skewness even at n = 16", "with": { "shape": 0, "n": 16 }, "at": 10, "expr": "rawSkewEmp > 1.2" },
-    { "about": "Averaging 16 exponential values sharply reduces skewness compared to the raw data", "with": { "shape": 0, "n": 16, "m": 80 }, "at": 10, "expr": "abs(meanSkewEmp) < 0.8" },
-    { "about": "Sample averages stay centred near the true population mean", "with": { "m": 80, "n": 16 }, "at": 10, "expr": "abs(meanEmp - mu) < 0.2*sdPop" }
+    { "about": "Averaging 16 exponential values sharply reduces skewness compared to the raw data", "with": { "shape": 0, "n": 16, "m": 500 }, "at": 10, "expr": "abs(meanSkewEmp) < 0.8" },
+    { "about": "Sample averages stay centred near the true population mean", "with": { "m": 500, "n": 16 }, "at": 10, "expr": "abs(meanEmp - mu) < 0.2*sdPop" }
   ]
 }

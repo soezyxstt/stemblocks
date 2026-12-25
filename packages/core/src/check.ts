@@ -4,10 +4,12 @@
  */
 import { compileBlock, compiled, type Block } from "./block.ts";
 import { cameraOf, poseOf } from "./camera.ts";
-import { ExprError, finish, parse, rand } from "./expr.ts";
+import { arrange } from "./dodge.ts";
+import { copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
+import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { SceneRunner, type LabelItem } from "./scene.ts";
 import { NODES } from "./spec.ts";
@@ -86,6 +88,7 @@ function units(b: Block, out: Issue[]) {
   declare("t", doc.time?.unit ?? "s", "time");
   for (const [n, p] of Object.entries(doc.params ?? {})) declare(n, p.unit, `params.${n}`);
   for (const [n, s] of Object.entries(doc.states ?? {})) declare(n, s.unit, `states.${n}`);
+  for (const [n, l] of Object.entries(doc.lists ?? {})) declare(n, l.unit, `lists.${n}`);
   for (const [n, f] of Object.entries(doc.fields ?? {})) declare(n, f.unit, `fields.${n}`);
   for (const [n, v] of Object.entries(doc.vars ?? {})) if (varOf(v).unit !== undefined) declare(n, varOf(v).unit, `vars.${n}`);
   let calls = 0;
@@ -129,6 +132,8 @@ function units(b: Block, out: Issue[]) {
   };
   for (const [n, v] of Object.entries(doc.vars ?? {})) test(varOf(v).expr, varOf(v).unit === undefined ? undefined : table.get(n), typeof v === "object" ? `vars.${n}.expr` : `vars.${n}`, `"${n}"`);
   const t = table.get("t")!;
+  for (const [n, l] of Object.entries(doc.lists ?? {})) test(l.expr, table.get(n), `lists.${n}.expr`, `"${n}"`);
+  if (doc.time) test(doc.time.duration, t, "time.duration", "The length of the run");
   for (const [n, s] of Object.entries(doc.states ?? {})) {
     const k = table.get(n);
     test(s.init, k, `states.${n}.init`, `"${n}"`);
@@ -184,8 +189,6 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   if (issues.length) return [];
   const sim = new Sim(p);
   const run = new SceneRunner(b.scene, sim);
-  const T = sim.duration;
-  const times = T ? Array.from({ length: 25 }, (_, i) => (T * i) / 24) : [0];
   const bad = new Set<string>();
   // A law under a condition gets runs of its own, with that condition on
   const held = [...new Set(checks.map((c) => JSON.stringify(c.raw.with ?? {})))].filter((w) => w !== "{}");
@@ -196,6 +199,13 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     yield;
     for (const n in s) sim.set(n, s[n]);
     yield* sim.prepare();
+    // The length of the run may follow the settings
+    const T = sim.duration;
+    const times = T ? Array.from({ length: 25 }, (_, i) => (T * i) / 24) : [0];
+    if (doc.time && !(p.length(sim.e) > 0 && p.length(sim.e) < Infinity) && !bad.has("duration")) {
+      bad.add("duration");
+      out.push({ level: "error", path: "time.duration", message: `The run has no length: it gives ${+p.length(sim.e).toPrecision(4)}`, hint: `With ${show(doc, s)}` });
+    }
     sim.at(0);
     for (const [i, n] of Object.keys(doc.fields ?? {}).entries()) {
       const f = sim.fields[i];
@@ -245,11 +255,12 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
         }
       }
       for (const v of [...p.vars, ...p.states]) {
-        if (Number.isFinite(sim.e[v.slot]) || bad.has(v.name)) continue;
+        const row = p.scope.rows.get(v.name);
+        if ((row && sim.e.subarray(row.slot, row.slot + row.n).every(Number.isFinite)) || (!row && Number.isFinite(sim.e[v.slot])) || bad.has(v.name)) continue;
         bad.add(v.name);
-        const src = doc.vars?.[v.name];
+        const src = doc.vars?.[v.name] ?? doc.lists?.[v.name]?.expr;
         if (/\bnone\b/.test(String(typeof src === "object" ? src.expr : src))) continue;
-        const kind = doc.states?.[v.name] ? "states" : "vars";
+        const kind = row ? "lists" : doc.states?.[v.name] ? "states" : "vars";
         out.push({ level: "error", path: `${kind}.${v.name}`, message: `Is not a number at t = ${+t.toPrecision(3)}`, hint: `With ${show(doc, s)}` });
       }
       checks.forEach((c, i) => {
@@ -284,7 +295,9 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
     // The scene only at a few moments, it is the slowest part
     if (k > 18) continue;
-    for (const t of T ? [0, T * 0.37] : [0]) {
+    // A part may show for a short while only, so more moments are tried while one is still missing
+    for (const t of T ? [0, T * 0.37, ...MOMENTS.map((q) => q * T)] : [0]) {
+      if (t > 0 && t !== T * 0.37 && b.scene.nodes.every((q) => !appears(q) || bad.has(`drawn:${q.id}`))) break;
       yield;
       sim.at(t);
       const items = (b.scene.twofold ? [0, 1] : [0]).flatMap((flat) => run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width, flat }));
@@ -303,12 +316,25 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       drawn.forEach((d) => bad.add(`drawn:${d}`));
     }
   }
+  for (const c of b.plots) if (c.log.x || c.log.y) {
+    // Nothing at or below zero has a place on an axis in powers of ten
+    const plain = new Sim(p);
+    plain.at(plain.duration * 0.37);
+    const q = samplePlot(c, plain, copyEnv(plain.e));
+    const none = (vs: readonly ArrayLike<number>[]) => vs.every((v) => Array.from(v).every((x) => !(x > 0)));
+    for (const [axis, on, vs] of [["x", c.log.x, q.xss], ["y", c.log.y, q.ys]] as const) {
+      if (on && vs.length && none(vs)) out.push({ level: "warning", path: `plots.${c.id}.log`, message: `Nothing on the ${axis} axis is above 0, so it cannot be drawn in powers of ten`, hint: "Leave `log` out for this axis, or plot the size with abs()" });
+    }
+  }
   for (const n of b.scene.nodes) {
-    if (n.type === "group" || n.type === "trail" || bad.has(`drawn:${n.id}`)) continue;
-    out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings that were tried", hint: "Its size, opacity or `show` may be 0" });
+    if (!appears(n) || bad.has(`drawn:${n.id}`)) continue;
+    out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings and at the moments that were tried", hint: "Its size, opacity or `show` may be 0" });
   }
   return checks.map((c) => ({ about: c.raw.about, settings: c.runs, worst: c.worst }));
 }
+
+const MOMENTS = [0.05, 0.12, 0.2, 0.28, 0.45, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94, 1];
+const appears = (n: { type: string }) => n.type !== "group" && n.type !== "trail";
 
 /** When a quantum wave first meets one of the hard ends of its line, or null. */
 function touches(f: Solved): number | null {
@@ -365,6 +391,7 @@ function* composition(b: Block, out: Issue[]) {
       sim.at(t);
       const items = run.items({ theme: light, coarse: true, width, small, flat: +(mode === "2d") });
       const cam = cameraOf(pose, aspect);
+      arrange(items, cam, { env: sim.e, w: small ? 360 : 720, h: (small ? 360 : 720) / cam.aspect, letter: small ? 7.4 : 8.4 });
       const box = boxOf(items, cam);
       if (Number.isFinite(box[0]) && !said.has("size")) {
         const [x0, y0, x1, y1] = box;
@@ -415,7 +442,7 @@ function inputs(d: StemDoc) {
     const { about, label, tex, options, ...rest } = v;
     return [name, rest, options?.map((o: { value: number }) => o.value)];
   });
-  return JSON.stringify([values({ time: d.time }), values(d.params), values(d.vars), values(d.states), values(d.fields),
+  return JSON.stringify([values({ time: d.time }), values(d.params), values(d.vars), values(d.states), values(d.lists), values(d.fields),
     values(d.fns), values(d.events), values(d.checks), d.story?.flatMap((b) => [b.set, b.ask?.set]).filter(Boolean),
     Object.entries(d.nodes).map(([id, { about, label, text, ...node }]) => [id, node])]);
 }

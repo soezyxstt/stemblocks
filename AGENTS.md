@@ -28,12 +28,16 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `circuit.ts`, `signal.ts` | Circuits; electronics, logic, control and wires |
 | `structure.ts`, `graph.ts` | Joints, supports and loads; graphs, arrays and their algorithms |
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
+| `optics.ts` | Lenses, mirrors, prisms, slabs, fibres, apertures, polarizers, eye, camera, traced rays, wavefronts and polarization |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
 | `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows and streamlines |
 | `probe.ts` | Probes and sensors: what they read, their looks, and how a hand moves them |
 | `cut.ts` | Cutaways: planes and wedges, the closed face and its hatching. `webgl.ts` does the same for each pixel |
 | `marks.ts` | Ghosts, centre of mass, pivots and nodes, projections and free-body diagrams |
 | `axes.ts` | Systems of coordinates, points in them, the complex plane and phasors |
+| `plot.ts`, `chart.ts` | Charts: the values of the curves, and where everything stands in pixels |
+| `dodge.ts` | Names of arrows that step aside, and the gap in the line of a dimension |
+| `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
 | `check.ts` | The checker |

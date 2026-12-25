@@ -105,7 +105,7 @@ test("a curve with its own x closes a loop, and marked points come along", () =>
   const c = samplePlot(b.plots[0], sim, new Float64Array(sim.e.length));
   assert.ok(Math.abs(c.x[0] + 2) < 1e-6 && Math.abs(c.x[1] - 4) < 1e-6);
   assert.ok(Math.abs(c.xss[0][0] - c.xss[0].at(-1)!) < 1e-6);
-  assert.deepEqual(c.points, [{ id: "top", x: 0, y: 2, label: "top", side: "top" }]);
+  assert.deepEqual(c.points, [{ id: "top", x: 0, y: 2, label: "top", side: undefined }]);
 });
 
 test("property functions check their units", () => {

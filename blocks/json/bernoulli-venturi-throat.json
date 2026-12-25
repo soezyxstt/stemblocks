@@ -572,6 +572,7 @@
       ]
     },
     "pressure": {
+      "under": "velocity",
       "title": "Gauge pressure along the pipe",
       "over": {
         "x": [

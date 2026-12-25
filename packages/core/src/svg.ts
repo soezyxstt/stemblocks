@@ -4,6 +4,7 @@
  * worked out from the picture itself, so parts that pass through each other come out right.
  */
 import type { Camera } from "./camera.ts";
+import { arrange } from "./dodge.ts";
 import type { Env } from "./expr.ts";
 import { cover, flatten, neutral, shade, type Flat } from "./flat.ts";
 import { hex, light, type Theme } from "./look.ts";
@@ -43,6 +44,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 && !s.thin ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
   };
   const shapes = order(flatten(items, cam, W, H, { theme, fade: o.fade, wires: true }), W, H).map(write).join("");
+  if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale });
   const words = o.labels === false ? "" : items.filter((i): i is LabelItem => i.t === "label").map((l) => {
     const v = cam.vp;
     const [x, y, z] = l.at;

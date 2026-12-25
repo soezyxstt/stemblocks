@@ -1,0 +1,212 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "total-internal-reflection-fibre",
+  "title": "Why can light stay trapped inside a bent glass fibre?",
+  "about": "A beam enters a step-index optical fibre made of a dense crown-glass core inside a lighter cladding. Change the launch angle, cladding index and bend to see when total internal reflection guides light and when it leaks out.",
+  "topics": ["optics", "total internal reflection", "optical fibre", "refraction"],
+  "params": {
+    "theta0": { "value": 20, "min": 2, "max": 42, "step": 1, "label": "Launch angle", "tex": "\\theta_0", "unit": "deg" },
+    "n2": {
+      "value": 1.458,
+      "min": 1.33,
+      "max": 1.51,
+      "step": 0.002,
+      "label": "Cladding index",
+      "tex": "n_2",
+      "unit": "1",
+      "about": "Starts at optics/fused-quartz.n = 1.458 (589 nm vacuum wavelength at 20 C). The Propagation of Light, OpenStax 2023"
+    },
+    "bend": { "value": 0, "min": 0, "max": 55, "step": 1, "label": "Fibre bend", "unit": "deg" },
+    "n1": {
+      "value": 1.52,
+      "hidden": true,
+      "unit": "1",
+      "label": "Core index",
+      "tex": "n_1",
+      "about": "optics/crown-glass.n (589 nm vacuum wavelength at 20 C). The Propagation of Light, OpenStax 2023"
+    }
+  },
+  "vars": {
+    "thRad": { "expr": "theta0 * pi / 180", "unit": "rad" },
+    "coreAng": { "expr": "beam_refract() * 180 / pi", "label": "Angle in core", "tex": "\\theta_1", "unit": "deg" },
+    "wallAng": { "expr": "90 - coreAng", "label": "Wall incidence angle", "tex": "\\theta_w", "unit": "deg" },
+    "critDeg": { "expr": "fibre_critical() * 180 / pi", "label": "Critical angle", "tex": "\\theta_c", "unit": "deg" },
+    "na": { "expr": "fibre_na()", "label": "Numerical aperture", "tex": "\\mathrm{NA}", "unit": "1" },
+    "acceptDeg": { "expr": "fibre_accept() * 180 / pi", "label": "Acceptance angle", "tex": "\\theta_{\\max}", "unit": "deg" },
+    "trapped": { "expr": "beam_tir()", "label": "Guided by TIR", "unit": "1" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.8 },
+  "nodes": {
+    "fibre": {
+      "type": "fibre",
+      "at": [0.4, 0, 0],
+      "length": 6.4,
+      "core": 0.9,
+      "cladding": 1.65,
+      "n": "n1",
+      "nClad": "n2",
+      "bend": "bend * pi / 180",
+      "label": "Core and cladding",
+      "about": "Step-index glass fibre: dense crown-glass core (n1) surrounded by lower-index cladding (n2) and a dark outer jacket."
+    },
+    "coneTop": {
+      "type": "line",
+      "points": ["fibre.in", ["-2.8 - 1.35 * cos(fibre_accept())", "1.35 * sin(fibre_accept())", 0.02]],
+      "dash": true,
+      "width": 1.3,
+      "tone": "muted",
+      "about": "Upper boundary of the fibre acceptance cone in air."
+    },
+    "coneBot": {
+      "type": "line",
+      "points": ["fibre.in", ["-2.8 - 1.35 * cos(fibre_accept())", "-1.35 * sin(fibre_accept())", 0.02]],
+      "dash": true,
+      "width": 1.3,
+      "tone": "muted",
+      "about": "Lower boundary of the fibre acceptance cone in air."
+    },
+    "axis": {
+      "type": "line",
+      "points": [[-4.3, 0, 0.01], [-2.8, 0, 0.01]],
+      "dash": true,
+      "width": 1.1,
+      "tone": "muted",
+      "about": "Entrance axis normal to the fibre end face."
+    },
+    "beam": {
+      "type": "ray",
+      "at": ["-2.8 - 1.35 * cos(thRad)", "-1.35 * sin(thRad)", 0],
+      "angle": "thRad",
+      "wavelength": 635,
+      "bounces": 24,
+      "length": 9,
+      "tail": 1.35,
+      "width": 2.3,
+      "about": "Laser ray entering the core from air and bouncing at the core-cladding boundary."
+    }
+  },
+  "plots": {
+    "angles": {
+      "title": "Wall angle vs critical angle",
+      "over": { "u": [1.33, 1.51] },
+      "xLabel": "Cladding index n2",
+      "xUnit": "1",
+      "yLabel": "Angle",
+      "yUnit": "deg",
+      "range": [55, 90],
+      "now": "n2",
+      "y": [
+        { "expr": "asin(u / n1) * 180 / pi", "label": "Critical angle", "tone": "accent" },
+        { "expr": "wallAng", "label": "Wall incidence angle", "tone": "velocity", "dash": true }
+      ]
+    },
+    "coneCurve": {
+      "title": "Acceptance angle vs cladding index",
+      "over": { "u": [1.33, 1.51] },
+      "xLabel": "Cladding index n2",
+      "xUnit": "1",
+      "yLabel": "Acceptance angle",
+      "yUnit": "deg",
+      "range": [0, 50],
+      "now": "n2",
+      "y": [
+        { "expr": "asin(sqrt(max(0, n1^2 - u^2))) * 180 / pi", "label": "Acceptance angle", "tone": "accent" },
+        { "expr": "theta0", "label": "Launch angle", "tone": "velocity", "dash": true }
+      ]
+    }
+  },
+  "readouts": [
+    { "expr": "wallAng", "label": "Wall angle", "tex": "\\theta_w", "unit": "deg", "digits": 3 },
+    { "expr": "critDeg", "label": "Critical angle", "tex": "\\theta_c", "unit": "deg", "digits": 3 },
+    { "expr": "acceptDeg", "label": "Acceptance angle", "tex": "\\theta_{\\max}", "unit": "deg", "digits": 3 },
+    { "expr": "na", "label": "Numerical aperture", "tex": "\\mathrm{NA}", "unit": "1", "digits": 3 }
+  ],
+  "equations": {
+    "critical": { "tex": "\\sin\\sym{critDeg} = \\frac{\\sym{n2}}{\\sym{n1}}", "about": "Critical angle for total internal reflection at the core-cladding wall." },
+    "acceptance": { "tex": "\\sin\\sym{acceptDeg} = \\sym{na} = \\sqrt{\\sym{n1}^2 - \\sym{n2}^2}", "about": "Maximum air launch angle that stays guided inside a straight fibre." }
+  },
+  "story": [
+    {
+      "id": "entry",
+      "title": "Refraction at the entrance bends the ray closer to the axis",
+      "set": { "theta0": 20, "n2": 1.458, "bend": 0 },
+      "say": "The [beam](beam) enters the crown-glass [core](fibre) ($n_1 =$ {n1:3}) at {theta0:3|deg} in air. Snell's law bends it to {coreAng:3|deg} inside the core, so it strikes the cladding wall at a grazing angle of {wallAng:3|deg} from the normal.",
+      "show": ["wallAng", "critDeg"]
+    },
+    {
+      "id": "cladding-step",
+      "title": "Total internal reflection needs a lower-index cladding, not a mirror",
+      "ask": {
+        "question": "At a launch angle of {theta0:2|deg}, the [beam](beam) bounces cleanly all the way down the [fibre](fibre). Now replace the cladding ($n_2 = 1.458$) with a denser glass closer to the core ($n_2 = 1.49$). What happens to the ray?",
+        "set": { "theta0": 20, "n2": 1.458, "bend": 0 },
+        "options": [
+          {
+            "text": "It still bounces inside, because the wall acts like a silver mirror",
+            "reply": "There is no metal mirror on the core wall. Reflection happens only while the cladding index stays far enough below the core index to keep the critical angle below the ray's wall angle."
+          },
+          {
+            "text": "It bounces at steeper angles and makes more reflections",
+            "reply": "Raising the cladding index shrinks the refractive step between core and cladding. That raises the critical angle instead of tightening guidance, so the ray escapes."
+          },
+          {
+            "text": "It stops reflecting and leaks out into the cladding",
+            "right": true,
+            "reply": "Raising the cladding index toward the core index raises the critical angle above the ray's wall angle, breaking total internal reflection so light refracts into the cladding."
+          }
+        ]
+      },
+      "set": { "theta0": 20, "n2": 1.49, "bend": 0 },
+      "say": "With $n_2 =$ {n2:4}, the critical angle climbs to {critDeg:3|deg}, above the ray's wall angle of {wallAng:3|deg}. The dashed acceptance cone shrinks to {acceptDeg:3|deg}, and the [beam](beam) leaks straight through the cladding wall.",
+      "show": ["n2", "angles"]
+    },
+    {
+      "id": "acceptance",
+      "title": "Only rays inside the acceptance cone stay guided",
+      "set": { "theta0": 32, "n2": 1.458, "bend": 0 },
+      "say": "Return to fused-quartz cladding ($n_2 =$ {n2:4}), where the acceptance half-angle is {acceptDeg:3|deg}. Launching steeper at {theta0:3|deg} places the [beam](beam) outside the dashed cone: its wall angle ({wallAng:3|deg}) falls below {critDeg:3|deg} and light escapes.",
+      "show": ["theta0", "coneCurve"]
+    },
+    {
+      "id": "bend-loss",
+      "title": "A sharp bend makes rays strike the outer wall too steeply",
+      "set": { "theta0": 20, "n2": 1.458, "bend": 48 },
+      "say": "Even a launch angle of {theta0:3|deg} inside the straight acceptance cone ({acceptDeg:3|deg}) can fail when the [fibre](fibre) bends by {bend:2|deg}. On the outer curve the ray meets the wall closer to the normal and leaks out.",
+      "show": ["bend", "acceptance"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Entrance refraction obeys Snell's law sin(theta0) = n1 * sin(theta1)",
+      "expr": "sin(beam_refract()) * n1",
+      "equals": "sin(thRad)"
+    },
+    {
+      "about": "Critical angle equals arcsin(n2 / n1)",
+      "expr": "fibre_critical()",
+      "equals": "asin(n2 / n1)"
+    },
+    {
+      "about": "Numerical aperture equals sqrt(n1^2 - n2^2)",
+      "expr": "fibre_na()",
+      "equals": "sqrt(n1^2 - n2^2)"
+    },
+    {
+      "about": "Acceptance half-angle equals arcsin(NA)",
+      "expr": "fibre_accept()",
+      "equals": "asin(sqrt(n1^2 - n2^2))"
+    },
+    {
+      "about": "Ray at 20 deg is trapped with fused-quartz cladding (n2 = 1.458)",
+      "expr": "beam_tir()",
+      "equals": "1",
+      "with": { "theta0": 20, "n2": 1.458, "bend": 0 }
+    },
+    {
+      "about": "Ray at 20 deg leaks when cladding rises to n2 = 1.49",
+      "expr": "beam_tir()",
+      "equals": "0",
+      "with": { "theta0": 20, "n2": 1.49, "bend": 0 }
+    }
+  ]
+}

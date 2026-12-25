@@ -50,3 +50,5 @@ export const SHADE: Fields = { color: PAINT.color, map: PAINT.map, range: PAINT.
 export const ENDS: Fields = { from: req(place("One end")), to: req(place("Other end")) };
 /** Where a label stands */
 export const side = (doc: string) => one(["left", "right", "top", "bottom"], doc);
+/** The same, where the picture chooses by itself when nothing is said, and a formula may choose as well */
+export const freeSide = (doc: string): Field => ({ ...one(["auto", "left", "right", "top", "bottom"], doc), or: expr() });

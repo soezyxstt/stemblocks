@@ -50,8 +50,8 @@ export function StemPanel({ part, only, place, at, x, y, width, height, size, co
   useSnap(stem, (s) => s.doc);
   const own = useSnap(stem, (s) => s.folds[part]);
   const waits = useSnap(stem, () => !!stem.asking);
-  // What stands here could answer the question
-  if (waits || !filled(stem, part, only)) return null;
+  // What stands here could answer the question. The legend leaves its values out, and keeps the page still
+  if ((waits && part !== "legend") || !filled(stem, part, only)) return null;
   const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <StemReset />}</>;
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
@@ -100,8 +100,8 @@ export function StemDock({ parts, only, page, ...props }: { parts: readonly Fold
   const { stem } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
   const waits = useSnap(stem, () => !!stem.asking);
-  const all = parts.filter((p) => filled(stem, p, only?.[p]));
-  if (waits || !all.length) return null;
+  const all = parts.filter((p) => (!waits || p === "legend") && filled(stem, p, only?.[p]));
+  if (!all.length) return null;
   return (
     <div data-slot="stem-dock" {...props}>
       {all.map((p) => {

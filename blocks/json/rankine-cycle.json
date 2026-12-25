@@ -248,20 +248,17 @@
         "p1": {
           "x": "s1",
           "y": "water_Tsat(low)",
-          "label": "1, 2",
-          "side": "left"
+          "label": "1, 2"
         },
         "p3": {
           "x": "s3",
           "y": "hot",
-          "label": "3",
-          "side": "right"
+          "label": "3"
         },
         "p4": {
           "x": "s3",
           "y": "water_Tsat(low)",
-          "label": "4",
-          "side": "right"
+          "label": "4"
         }
       }
     }

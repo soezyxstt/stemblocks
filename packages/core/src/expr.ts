@@ -21,8 +21,15 @@ export type Ast =
 export type BinOp = "+" | "-" | "*" | "/" | "%" | "^" | "<" | ">" | "<=" | ">=" | "==" | "!=" | "&&" | "||";
 
 /** The values of every symbol, addressed by slot, and the fields that go with them. */
-export type Env = Float64Array & { fields?: Solved[]; work?: number; /** How far the view is a flat drawing */ flat?: number };
+export type Env = Float64Array & { fields?: Solved[]; work?: number; /** The largest size of each state in this run, by slot */ reach?: ReadonlyMap<number, number>; /** What each list in it was worked out from, by its mark */ lists?: Map<number, Float64Array>; /** How far the view is a flat drawing */ flat?: number };
 export type Fn = (e: Env) => number;
+/** The values as they are now, for words that are read later. */
+export function copyEnv(e: Env): Env {
+  const out: Env = e.slice();
+  out.fields = e.fields;
+  out.reach = e.reach;
+  return out;
+}
 
 export class ExprError extends Error {
   pos: number;
@@ -266,8 +273,10 @@ export type UserFn = { args: string[]; slots: number[]; body: Fn; cost?: number;
 export class Scope {
   readonly slots: Map<string, number>;
   readonly fns: Map<string, UserFn>;
-  /** Rows of values: where they start, and how many there are */
-  readonly rows: Map<string, { slot: number; n: number }>;
+  /** Rows of values: where they start, and how many there are. A list stands still while the block plays, and one slot tells when it changes */
+  readonly rows: Map<string, { slot: number; n: number; mark?: number }>;
+  /** Where the value of a slot comes from, for those that are not settings */
+  readonly made: Map<number, Ast | "state">;
   readonly parent?: Scope;
   /** Shared by the whole document, so that every symbol has a slot of its own */
   readonly size: { n: number; left: number };
@@ -276,6 +285,7 @@ export class Scope {
     this.slots = new Map();
     this.fns = parent ? parent.fns : new Map();
     this.rows = parent ? parent.rows : new Map();
+    this.made = parent ? parent.made : new Map();
     this.size = parent && !separate ? parent.size : { n: parent?.size.n ?? 0, left: 4 * LIMIT };
   }
   add(name: string): number {
@@ -283,10 +293,10 @@ export class Scope {
     this.slots.set(name, slot);
     return slot;
   }
-  addRow(name: string, n: number): number {
+  addRow(name: string, n: number, marked = false): number {
     const slot = this.size.n;
     this.size.n += n;
-    this.rows.set(name, { slot, n });
+    this.rows.set(name, marked ? { slot, n, mark: this.size.n++ } : { slot, n });
     return slot;
   }
   has(name: string): boolean {
@@ -363,10 +373,11 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         const row = s.rows.get(n.name);
         if (!row) {
           const near = nearest(n.name, s.rows.keys());
-          throw new ExprError(s.has(n.name) ? `"${n.name}" is a single value, not a row` : `Unknown row "${n.name}"`, n.pos, near ? `Did you mean "${near}"?` : "Give the state a count to make it a row");
+          throw new ExprError(s.has(n.name) ? `"${n.name}" is a single value, not a row` : `Unknown row "${n.name}"`, n.pos, near ? `Did you mean "${near}"?` : "Give the state a count to make it a row, or add it to lists");
         }
-        const { slot, n: size } = row;
-        for (let k = 0; k < size; k++) deps.add(slot + k);
+        const { slot, n: size, mark } = row;
+        if (mark !== undefined) deps.add(mark);
+        else for (let k = 0; k < size; k++) deps.add(slot + k);
         pure = false;
         const at = go(n.i, s, bound);
         // Between two values it goes straight from one to the other, so a curve can run over a row
@@ -476,7 +487,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     const b = BUILTINS[n.fn];
     if (!b) {
       const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
-      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, n.fn === "log" ? "Use ln for the natural logarithm or log10 for base 10" : near ? `Did you mean "${near}"?` : "Define it in fns");
+      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : n.fn === "log" ? "Use ln for the natural logarithm or log10 for base 10" : near ? `Did you mean "${near}"?` : "Define it in fns");
     }
     if (args.length < b.n[0] || args.length > b.n[1]) throw new ExprError(`${n.fn} takes ${b.n[0] === b.n[1] ? b.n[0] : b.n.join(" to ")} arguments, not ${args.length}`, n.pos, b.doc);
     const f = b.f;
@@ -525,7 +536,8 @@ function reads(asts: Ast[], s: Scope): number[] {
       const slot = s.find(name);
       if (slot !== undefined) out.add(slot);
       const row = s.rows.get(name);
-      for (let k = 0; row && k < row.n; k++) out.add(row.slot + k);
+      if (row?.mark !== undefined) out.add(row.mark);
+      else for (let k = 0; row && k < row.n; k++) out.add(row.slot + k);
     }
   return [...out];
 }

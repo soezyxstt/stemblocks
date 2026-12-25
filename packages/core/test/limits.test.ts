@@ -42,6 +42,7 @@ for (const [name, patch] of Object.entries({
   solver: { time: { duration: 1 }, states: { x: { init: 0, rate: "sum(j,1,10000,j*t)" } } },
   repeats: { nodes: { a: { type: "box", repeat: { i: 10000, j: 10000 } } } },
   dynamic: { nodes: { a: { type: "box", size: [1,1,1], show: 0, repeat: { i: "10000+t", j: "10000+t" } } } },
+  list: { lists: { a: { count: 2000, expr: "sum(j,1,2000,j*i)" } } },
   size: { title: "x".repeat(513000) },
   nodes: { nodes: Object.fromEntries(Array.from({ length: 513 }, (_, i) => ["n" + i, { type: "group" }])) },
   depth: { title: Array.from({ length: 50 }).reduce<unknown>((a) => [a], 0) },
@@ -60,4 +61,12 @@ test("async checks agree with synchronous checks and a stale patch cannot overwr
   assert.ok(s.patch({ title: "new" }).ok);
   assert.match((await pending).issues[0].message, /changed during/);
   assert.equal(s.block.doc.title, "new");
+});
+test("lists have a limit of their own", limit, () => {
+  const said = (lists: object) => check({ ...doc, lists } as StemDoc).issues.filter((i) => i.level === "error").length;
+  const list = (count: number) => ({ count, expr: "i" });
+  assert.equal(said({ a: list(2000), b: list(2000) }), 0);
+  assert.ok(said({ a: list(2001) }) > 0);
+  assert.ok(said({ a: list(2000), b: list(2000), c: list(1) }) > 0);
+  assert.ok(said(Object.fromEntries(Array.from({ length: 33 }, (_, i) => ["l" + i, list(1)]))) > 0);
 });
