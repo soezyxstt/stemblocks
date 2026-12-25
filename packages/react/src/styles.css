@@ -186,6 +186,7 @@
   [data-slot="stem-legend"] > div { display: flex; align-items: baseline; gap: 0.625rem; transition: opacity var(--stem-quick); }
   [data-slot="stem-legend"] > [data-off] { opacity: 0.45; }
   [data-slot="stem-legend"] > [data-away] { visibility: hidden; }
+  [data-slot="stem-legend"] > [data-last] { order: 1; }
   [data-slot="stem-legend"] dt { display: flex; align-items: baseline; gap: 0.3em; min-width: 0; color: var(--stem-soft); }
   [data-slot="stem-legend"] dd { margin: 0; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
   [data-slot="stem-legend"] i[data-sign] { flex: none; align-self: center; width: 1.125rem; height: 0.625rem; margin-right: 0.25rem; background: var(--tone); clip-path: polygon(0 38%, 58% 38%, 58% 0, 100% 50%, 58% 100%, 58% 62%, 0 62%); }

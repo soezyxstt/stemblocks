@@ -71,18 +71,19 @@ function LegendRow({ row }: { row: CLegend }) {
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
     return (row.most?.now ? "≤ " : "") + withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
   };
-  const seen = () => row.on(stem.env, stem.snap.mode === "2d");
-  // While a question lies ahead, a part that is not in the picture has no name yet. Its place stays free
-  const away = () => stem.ahead && !seen();
   const ref = useLive<HTMLDivElement>(stem, (el) => {
     const s = text();
     const value = el.lastElementChild!;
     if (value.textContent !== s) value.textContent = s;
-    el.toggleAttribute("data-off", !seen());
-    el.toggleAttribute("data-away", away());
+    // While a question lies ahead, a part that is not in the picture has no name yet. Its place stays free
+    const { seen, away, last } = stem.rowState(row);
+    el.toggleAttribute("data-off", !seen);
+    el.toggleAttribute("data-away", away);
+    el.toggleAttribute("data-last", last);
   }, 100);
+  const { seen, away, last } = stem.rowState(row);
   return (
-    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen() ? undefined : ""} data-away={away() ? "" : undefined} suppressHydrationWarning data-tone={row.tone}>
+    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} suppressHydrationWarning data-tone={row.tone}>
       <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
       <dd suppressHydrationWarning>{text()}</dd>
     </div>

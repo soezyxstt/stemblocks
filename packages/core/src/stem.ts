@@ -190,6 +190,8 @@ export class Stem {
     this.runner = new SceneRunner(b.scene, this.model);
     this.view = doc.view ?? {};
     this.reach = 0;
+    this.late.clear();
+    this.known.clear();
     const params: Record<string, number> = {};
     for (const [n, p] of Object.entries(doc.params ?? {})) {
       const v = values[n];
@@ -258,14 +260,31 @@ export class Stem {
   /**
    * The rows of the legend with their values now. A question must not be answered here: while it waits
    * there are no values (`told` is false), and a part that is not in the picture gives no row (`away`)
-   * until the last question is answered. Its place stays free, so that nothing jumps.
+   * until the last question is answered. Its place stays free, at the end, so that nothing jumps.
    */
   rows(): (CLegend & { value: number; seen: boolean; told: boolean; away: boolean })[] {
-    const [flat, told, ahead] = [this.snap.mode === "2d", !this.asking, this.ahead];
-    return this.block.legend.map((r) => {
-      const seen = r.on(this.env, flat);
-      return { ...r, value: told ? r.f(this.env) : NaN, seen, told, away: ahead && !seen };
-    });
+    const told = !this.asking;
+    const all = this.block.legend.map((r) => ({ ...r, value: told ? r.f(this.env) : NaN, told, ...this.rowState(r) }));
+    return [...all.filter((r) => !r.last), ...all.filter((r) => r.last)];
+  }
+  /** Rows that were away at the start of a beat, and the beat in which each row was last looked at. */
+  private readonly late = new Set<CLegend>();
+  private readonly known = new Map<CLegend, string | null>();
+  /**
+   * Whether a row of the legend is in the picture, and whether it stands behind the others. A row that
+   * is away when a beat starts goes to the end, and stays there when it comes back. While the beat
+   * plays no row moves.
+   */
+  rowState(r: CLegend): { seen: boolean; away: boolean; last: boolean } {
+    const seen = r.on(this.env, this.snap.mode === "2d");
+    const away = this.ahead && !seen;
+    const { beat } = this.snap;
+    if (beat !== null && this.known.get(r) !== beat) {
+      if (away) this.late.add(r);
+      // The settings of the beat may still be on their way
+      if (![...this.tweens.keys()].some((k) => k.startsWith("p:"))) this.known.set(r, beat);
+    }
+    return { seen, away, last: beat !== null && this.late.has(r) };
   }
   setSpeed(speed: number): void {
     this.emit({ speed });
@@ -444,6 +463,9 @@ export class Stem {
     this.start();
     const { doc } = this.block;
     const beat = this.beats[at];
+    this.known.clear();
+    // The story starts again, or its last question has been answered
+    if (at === 0 || (id !== this.snap.beat && !this.ahead)) this.late.clear();
     let view: View & Beat["view"] = { ...doc.view };
     const values = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
     for (const b of this.beats.slice(0, at + 1)) {
