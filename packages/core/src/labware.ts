@@ -511,7 +511,7 @@ function drawCell(h: Hand) {
   const bridge = driven ? 0 : clamp(num(p.bridge, 1), 0, 1);
   const wear = clamp(num(p.wear, 0), 0, 1);
   const r = S * 0.028;
-  const electrons = theme.tones.accent;
+  const electrons = theme.tones.cold;
   const [plus, minus] = [theme.tones.hot, theme.tones.reaction];
   // ---- beakers
   const cups: { x: number; w: number }[] = driven ? [{ x: 0, w: 0.52 * S }] : [{ x: -CELL.x * S, w: CELL.w * S }, { x: CELL.x * S, w: CELL.w * S }];
@@ -820,7 +820,7 @@ export const labware: Vocab = {
         anodeLabel: text(`Words at the left plate, instead of its metal. "" for none`), cathodeLabel: text("The same for the right plate"),
         size: expr("4 by default: about half of its width"), ...LIQUID, ...ENDING,
       },
-      sign: "line", tone: "accent", start: { size: 0.65 }, words: "galvanic voltaic daniell battery electrolysis salt bridge electrode anode cathode",
+      sign: "line", tone: "cold", start: { size: 0.65 }, words: "galvanic voltaic daniell battery electrolysis salt bridge electrode anode cathode",
     },
   },
   plan: () => (_, raw) => {

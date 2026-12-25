@@ -258,7 +258,7 @@
         "zinc",
         "copper"
       ],
-      "say": "Zinc gives its electrons away more easily than copper. Each [zinc](cell) atom leaves two electrons in the plate and goes into the water as an ion with charge +2. The electrons (copper dots with −) run through the wire and light the lamp."
+      "say": "Zinc gives its electrons away more easily than copper. Each [zinc](cell) atom leaves two electrons in the plate and goes into the water as an ion with charge +2. The electrons (blue dots with −) run through the wire and light the lamp."
     },
     {
       "id": "out",
