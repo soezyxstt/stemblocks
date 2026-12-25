@@ -14,6 +14,8 @@ export { mountMini } from "./mini.ts";
 export type { TipWords } from "./tiphands.ts";
 export type { CutWords } from "./cuthands.ts";
 export type { LoupeWords } from "./loupehands.ts";
+export type { MeasureWords } from "./measurehands.ts";
+export { activePlaneOf, defaultPoints, defaultProtractor, hitPlane, measureIssues, measureItems, nearestSnap, planeBasis, projectToPlane, protractorReading, rulerReading, scaleOf, snapPointsOf, type ActivePlane, type MeasurePoints, type SceneScale, type SnapPoint } from "./measure.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { describeTrials, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialDot, type TrialPoint } from "./trials.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";

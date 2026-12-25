@@ -322,6 +322,12 @@ export const DOC: Fields = {
     flat: obj({ yaw: f("number"), pitch: f("number") }, "Direction of the 2d view, from the front by default"),
     ground: f("number", "Height of the floor that catches shadows"),
     mini: one(["front", "top", "side"], "A second, small picture of the same moment from there, in a free corner, with a mark that shows from where the large one looks. For a scene where two angles or depths are easily mixed up. Not in the 2d view, and on a phone only when the reader asks for it"),
+    scale: obj({
+      per: f("number", "Physical units per one scene unit, 1 by default"),
+      unit: req(f("string", "Length unit of the scene, such as m, cm or mm. Without this, measuring tools are not offered")),
+      plane: one(["xy", "xz", "yz"], "Measuring plane in 3D, xz when view.flat looks from above, otherwise xy"),
+      at: f("number", "Position of the measuring plane along its normal, 0 by default"),
+    }, "True-to-scale calibration for the reader's ruler and protractor. Set only when both axes are true to scale"),
   }),
   pin: PIN("A second setting to compare with, there from the start: pale in the scene, dashed in the charts, and as a difference beside each value, all at the same time t. Readers can pin a setting themselves in every block, so use it only where the comparison is the point"),
   nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),
