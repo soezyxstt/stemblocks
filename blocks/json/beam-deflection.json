@@ -102,7 +102,7 @@
   "view": {
     "mode": "2d",
     "modes": ["2d", "3d"],
-    "aspect": 1.05,
+    "aspect": 1.5,
     "phone": 1.5,
     "yaw": -20,
     "pitch": 12
@@ -177,7 +177,7 @@
       "show": "t > brokeP",
       "about": "Half of the broken plank. It turns about its support and falls."
     },
-    "low": { "type": "group", "at": [0, -1.75, 0] },
+    "low": { "type": "group", "at": [0, -1.2, 0] },
     "lowfloor": {
       "type": "line",
       "in": "low",
@@ -251,7 +251,7 @@
       "in": "up",
       "repeat": { "i": 24 },
       "let": { "due": "(i + 1)*beat", "way": "max(0, (due - t)/(0.55*sec))" },
-      "at": ["a - L/2", "max(yP(a) - (t > brokeP ? g*(t - brokeP)^2/2 : 0*m1), -high) + h/2 + 0.04*m1 + 0.08*i*m1 + 0.5*way*m1", 0],
+      "at": ["a - L/2", "max(yP(a) - (t > brokeP ? g*(t - brokeP)^2/2 : 0*m1), -high) + h/2 + 0.04*m1 + 0.08*i*m1 + 0.3*way*m1", 0],
       "size": [0.48, 0.076, 0.38],
       "round": 0.03,
       "tone": "sack",
@@ -271,7 +271,7 @@
         "up": "h/2 + 0.04*m1 + 0.08*floor(i/8)*m1",
         "turn": "t > brokeS ? tilt(2 + side) : 0"
       },
-      "at": ["t > brokeS ? (2*side - 1)*(L/2 - r*cos(turn) - up*sin(turn)) : x - L/2", "(t > brokeS ? up*cos(turn) - r*sin(turn) : yS(x) + up) + 0.5*way*m1", 0],
+      "at": ["t > brokeS ? (2*side - 1)*(L/2 - r*cos(turn) - up*sin(turn)) : x - L/2", "(t > brokeS ? up*cos(turn) - r*sin(turn) : yS(x) + up) + 0.3*way*m1", 0],
       "rot": [0, 0, "t > brokeS ? (2*side - 1)*turn : atan((yS(x + 0.1*m1) - yS(x - 0.1*m1))/(0.2*m1))"],
       "size": [0.48, 0.076, 0.38],
       "round": 0.03,
@@ -284,10 +284,11 @@
       "magnify": {
         "on": ["t <= brokeP ? look - L/2 : (2*leftL - 1)*(farL*cos(tiltL) - L/2)", "t <= brokeP ? yP(look) : -farL*sin(tiltL)", 0],
         "r": "wideL",
-        "at": ["(1.5 - 3*smooth(1.25*m1, 1.5*m1, a))*m1", 1.04, 0],
-        "size": 0.66,
-        "label": "Bend drawn {more:2} times stronger",
-        "drag": "look"
+        "at": ["(1.5 - 3*smooth(1.25*m1, 1.5*m1, a))*m1", 1.02, 0],
+        "size": 0.72,
+        "label": "{more:2} times the bend",
+        "drag": "look",
+        "below": false
       },
       "rot": [0, 0, "(1 - 2*leftL)*tiltL"],
       "about": "A look into the wood where the ring sits. Fibres below get longer, fibres above get shorter, and the one in the middle keeps its length. The bend in the lens is drawn 60 times as strong as it is."
@@ -312,10 +313,12 @@
       "show": "t <= brokeP ? 1 : (2*leftL - 1)*(edge - s) > 0 ? 1 : 0",
       "about": "Fibres of the wood in nine layers, cut into equal pieces so that their length can be compared. Real fibres are far thinner."
     },
-    "upname": { "type": "label", "in": "up", "at": ["(-0.08 + 1.53*smooth(1.25*m1, 1.5*m1, a))*m1", 1.15, 0], "text": "In one pile: {countP:1} bags", "labelSize": 1.15, "tone": "ink" },
-    "upsnap": { "type": "label", "in": "up", "at": [1.45, 0.85, 0], "text": "broken", "tone": "warn", "show": "t > brokeP" },
-    "lowname": { "type": "label", "in": "low", "at": [0, 0.72, 0], "text": "Spread out: {countS:1} bags", "labelSize": 1.15, "tone": "ink" },
-    "lowsnap": { "type": "label", "in": "low", "at": [0, -0.75, 0], "text": "broken", "tone": "warn", "show": "t > brokeS" }
+    "upname": { "type": "label", "in": "up", "at": [2.2, 0.17, 0], "side": "right", "text": "In one pile", "tone": "ink" },
+    "upcount": { "type": "label", "in": "up", "at": [2.2, -0.17, 0], "side": "right", "text": "{countP:1} bags" },
+    "upsnap": { "type": "label", "in": "up", "at": [2.2, -0.51, 0], "side": "right", "text": "broken", "tone": "warn", "show": "t > brokeP" },
+    "lowname": { "type": "label", "in": "low", "at": [2.2, 0.17, 0], "side": "right", "text": "Spread out", "tone": "ink" },
+    "lowcount": { "type": "label", "in": "low", "at": [2.2, -0.17, 0], "side": "right", "text": "{countS:1} bags" },
+    "lowsnap": { "type": "label", "in": "low", "at": [2.2, -0.51, 0], "side": "right", "text": "broken", "tone": "warn", "show": "t > brokeS" }
   },
   "legend": [],
   "readouts": ["useP", "useS", "most"],
@@ -379,7 +382,7 @@
         "sketch": { "plot": "bend", "curve": "100*bendP(x)/most" },
         "replies": [
           { "when": "my_max - my_min < 25", "text": "It is the same plank everywhere, so one height for all seems fair. But the pile bends it hardest right below, and at the supports nothing bends it at all." },
-          { "when": "my_end > 0.6*my_max || my_start > 0.6*my_max", "text": "The supports do carry the whole weight. But a plank that just lies on a support can turn there, so it is not bent. The bend grows with the distance from the support." },
+          { "when": "my_end > 0.6*my_max || my_start > 0.6*my_max", "text": "The supports do carry the weight. But the plank can turn there, so it is not bent. The bend grows with the distance from a support." },
           { "when": "my_max < 60", "text": "The shape is right: nothing at the supports, most below the pile. But one more bag breaks this plank, so the top comes close to the dashed line." },
           { "when": "abs(my_max_at - L/2) < 0.2*L", "right": true, "text": "Nothing at the supports, most below the pile. That is also where it breaks." },
           { "text": "The pile stands in the middle, so the wood is bent most there. To both sides it gets less, down to nothing at the supports." }

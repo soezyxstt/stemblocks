@@ -382,6 +382,19 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
+  // A chart in the window keeps the block going, also where the scene has left it: the run goes on in its curves
+  useEffect(() => {
+    let on = false;
+    const tell = (now: boolean) => {
+      if (now !== on) stem.show((on = now));
+    };
+    const sight = new IntersectionObserver((all) => tell(all[all.length - 1].isIntersecting));
+    sight.observe(plotRoot.current!);
+    return () => {
+      sight.disconnect();
+      tell(false);
+    };
+  }, [stem, plotRoot]);
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;

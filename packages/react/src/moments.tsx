@@ -1,9 +1,10 @@
 "use client";
 import { momentsOf, stepMoment, type Moment, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Icon } from "./icons.tsx";
 import { near, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { namesIn } from "./strip.ts";
 
 /** Whether `t` is currently on this mark or inside its slow-motion window. */
 const isNow = (m: Moment, t: number, duration: number) =>
@@ -125,9 +126,25 @@ export function MomentBar() {
     });
   }, [stem]);
 
-  useEffect(() => {
+  // A render sets `hidden` by the time alone, and at the end of a run no frame follows that puts it right
+  const settle = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => settle.current?.());
+  useLayoutEffect(() => {
     if (!inView || !list.length) return undefined;
     let last = -Infinity;
+    // Names stand there whole or not at all: how long each is, and which ones the line shows now
+    let widths: number[] = [];
+    let gap = 0;
+    let shows: [number, number] | undefined;
+    const measure = () => {
+      const line = strip.current;
+      if (!line || host.current?.hidden) return;
+      const items = [...line.children] as HTMLElement[];
+      line.removeAttribute("data-long");
+      for (const x of items) x.hidden = false;
+      gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+      widths = items.map((x) => x.getBoundingClientRect().width);
+    };
     const sync = () => {
       const el = host.current;
       if (!el) return;
@@ -136,23 +153,45 @@ export function MomentBar() {
       el.hidden = !shown.length || !(dur > 0);
       if (prevBtn.current) prevBtn.current.disabled = !stepMoment(shown, stem.t, -1, dur);
       if (nextBtn.current) nextBtn.current.disabled = !stepMoment(shown, stem.t, 1, dur);
-      const items = strip.current?.children;
-      if (!items) return;
+      const line = strip.current;
+      if (!line) return;
+      if (!el.hidden && !widths.some((w) => w > 0)) measure();
+      const items = line.children;
+      const held = [...items].findIndex((x) => x.matches(":focus-visible"));
+      const past = shown.reduce((k, m, i) => (m.t <= stem.t + 1e-9 ? i : k), 0);
+      const room = line.clientWidth;
+      shows = namesIn(widths.slice(0, shown.length), gap, room, held < 0 ? past : held, shows);
+      line.toggleAttribute("data-long", widths[shows[0]] > room);
       for (let i = 0; i < items.length; i++) {
         const m = list[i];
         if (!m) continue;
         const btn = items[i] as HTMLElement;
-        btn.hidden = ahead && m.t > stem.t + 1e-9;
+        btn.hidden = i < shows[0] || i >= shows[1];
         btn.toggleAttribute("data-now", isNow(m, stem.t, dur));
       }
     };
+    const again = () => {
+      widths = [];
+      sync();
+    };
     sync();
-    return stem.onFrame(() => {
+    settle.current = sync;
+    const size = new ResizeObserver(again);
+    if (strip.current) size.observe(strip.current);
+    let gone = false;
+    void document.fonts?.ready.then(() => gone || again());
+    const off = stem.onFrame(() => {
       const now = performance.now();
       if (now - last < 50) return;
       last = now;
       sync();
     });
+    return () => {
+      gone = true;
+      settle.current = undefined;
+      off();
+      size.disconnect();
+    };
   }, [stem, inView, list, ahead]);
 
   const empty = !list.length || !(duration > 0);

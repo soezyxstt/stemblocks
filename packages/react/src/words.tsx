@@ -141,22 +141,44 @@ function above(el: HTMLElement) {
 /**
  * Scrolls as little as needed to have `el` below the scene, or all of the story where it fits.
  * What does not fit is shown from its top. With `alone` the scene gives up its place where both do not fit.
+ * `end` is a part further down that comes along where there is room for all from `el` to there.
  */
-function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolean, close: boolean): void {
+function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolean, close: boolean, end?: HTMLElement | null): void {
   const on = above(el);
   if (!on) return;
   const { fig, screen, bar, sticks } = on;
   delete screen.dataset.free;
-  const room = (x: HTMLElement, more: { alone: boolean; close: boolean }) => roomOf({
-    height: x.offsetHeight, window: innerHeight, bar, scene: sticks ? screen.offsetHeight : 0,
+  const room = (height: number, more: { alone: boolean; close: boolean }) => roomOf({
+    height, window: innerHeight, bar, scene: sticks ? screen.offsetHeight : 0,
     pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, ...more,
   });
-  const all = room(story, { alone: false, close: false });
+  const all = room(story.offsetHeight, { alone: false, close: false });
   const whole = sticks && all.block === "nearest";
-  const { margin, free, block } = whole ? all : room(el, { alone, close: close && sticks });
+  const from = el.getBoundingClientRect().top;
+  const both = end && !whole ? room(end.getBoundingClientRect().bottom - from, { alone, close: false }) : undefined;
+  const joint = both?.block === "nearest" ? both : undefined;
+  const { margin, free, block } = whole ? all : joint ?? room(el.offsetHeight, { alone, close: close && sticks });
   if (free) screen.dataset.free = "";
   fig.style.setProperty("--stem-clear", `${margin}px`);
-  (whole ? story : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+  // The two fit, so the page has to move for one of them only
+  (whole ? story : joint && from >= joint.clear ? end! : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+}
+
+/**
+ * After a choice: the option and its reply, together where they fit. If not, the reply comes, and says itself what was chosen.
+ * Where the two fit, the page has to move for one of them only.
+ */
+function answered(reply: HTMLElement): HTMLElement {
+  const ask = reply.closest<HTMLElement>("[data-slot=stem-ask]");
+  const option = ask?.querySelector<HTMLElement>("[data-slot=stem-option][aria-pressed=true]");
+  const on = above(reply);
+  if (!ask || !option || !on) return reply;
+  delete ask.dataset.apart;
+  if (!on.sticks) return reply;
+  const [from, to] = [option.getBoundingClientRect().top, reply.getBoundingClientRect().bottom];
+  const { clear, block } = roomOf({ height: to - from, window: innerHeight, bar: on.bar, scene: on.screen.offsetHeight, pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, alone: false });
+  if (block === "start") ask.dataset.apart = "";
+  return block === "nearest" && from < clear ? option : reply;
 }
 
 /** Whether a story that plays by itself stands in the window, below a scene that sticks above it. */
@@ -213,17 +235,18 @@ export function StemStory(props: ComponentProps<"div">) {
     held.current = true;
   };
   // On a small screen what a click brings can lie below the edge, or under the scene that stays in sight
-  const asked = useRef(false);
+  const asked = useRef(-Infinity);
   useEffect(() => {
     // A story that plays on by itself takes the reader along, as long as they still look at its words
-    if (!asked.current && !led(box.current!, stem.snap.touring)) return undefined;
-    asked.current = false;
+    // The answer and the end of the wait can come in two steps, so one click counts for a while
+    if (performance.now() - asked.current > 3000 && !led(box.current!, stem.snap.touring)) return undefined;
     const sketch = now?.ask?.guess?.kind === "sketch";
     const goals = goalsOf({ asks: !!now?.ask, waits, sketch });
     const find = (x: Goal) => (x === "story" ? box.current : box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`));
     const show = () => {
-      const el = goals.map(find).find((x) => x);
-      if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits);
+      const found = goals.map(find).find((x) => x);
+      const el = found?.dataset.slot === "stem-reply" ? answered(found) : found;
+      if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits, sketch && !waits ? find("reply") : null);
     };
     show();
     // Panels that open or shut move everything once more, and so does a scene that grows by the names of
@@ -240,10 +263,14 @@ export function StemStory(props: ComponentProps<"div">) {
       sizes.disconnect();
     };
     const own = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
-    for (const e of own) addEventListener(e, stop, { passive: true, once: true });
+    const taken = () => {
+      asked.current = -Infinity;
+      stop();
+    };
+    for (const e of own) addEventListener(e, taken, { passive: true, once: true });
     return () => {
       stop();
-      for (const e of own) removeEventListener(e, stop);
+      for (const e of own) removeEventListener(e, taken);
     };
   }, [stem, beat, chosen, waits, now]);
 
@@ -262,7 +289,7 @@ export function StemStory(props: ComponentProps<"div">) {
     </div>
   );
   return (
-    <div data-slot="stem-story" ref={box} onClickCapture={() => void (asked.current = true)} {...props}>
+    <div data-slot="stem-story" ref={box} onClickCapture={() => void (asked.current = performance.now())} {...props}>
       {/* In the story the steps stand above the words, so that they stay in place whatever the length of a text */}
       {(part || now) && bar}
       <div data-slot="stem-story-stage" ref={stage}>
@@ -304,7 +331,7 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         ))}
       </div>
       {chosen === undefined && <Button data-kind="skip" onClick={skip}>{words.skip}</Button>}
-      {reply && <p key={String(chosen)} data-slot="stem-reply"><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
+      {reply && <p key={String(chosen)} data-slot="stem-reply"><small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
     </div>
   );
 }
