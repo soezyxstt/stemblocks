@@ -94,6 +94,7 @@
   },
 
   "plots": {
+    "fill": { "title": "Level of the water", "y": [{ "expr": "h", "label": "Water", "tone": "velocity" }, { "expr": "want", "label": "Wanted", "tone": "ink", "dash": true, "mark": false }], "range": [0, 100], "high": 170 },
     "level": { "title": "Level of the water", "y": [{ "expr": "h", "label": "Water", "tone": "velocity" }, { "expr": "want", "label": "Wanted", "tone": "ink", "dash": true, "mark": false }, { "expr": "other > 0.5 ? h2 : none", "label": "Without the guard", "tone": "warn" }], "range": [0, 100], "high": 170 }
   },
 
@@ -114,8 +115,8 @@
       "at": 0.4,
       "until": 8,
       "ask": {
-        "question": "Only the P part works now: it opens the valve by 5 % for each centimetre of gap to 60 cm. Water runs out below all the time. The tank is nearly empty. Draw how the level goes on.",
-        "sketch": { "plot": "level", "curve": "h" },
+        "question": "Only the P part works now: it opens the valve by {Kp:2|%} for each centimetre of gap to 60 cm. Water runs out below all the time. The tank is nearly empty. Draw how the level goes on.",
+        "sketch": { "plot": "fill", "curve": "h" },
         "replies": [
           { "when": "my_max > want + 6", "text": "P closes the valve step by step as the gap gets smaller. So the water slows down long before 60 cm and does not shoot past it." },
           { "when": "my_end > want - 5", "text": "That is what we want from it. But at 60 cm there is no gap, so P would shut the valve, while water still runs out." },

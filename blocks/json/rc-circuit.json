@@ -214,7 +214,7 @@
           { "when": "my_max - my_end > 0.2*V", "text": "A capacitor loses its voltage only when charge flows back out. Here the battery goes on pushing, so the voltage never falls." },
           { "when": "my_end < 0.85*V", "text": "It seems that a larger resistor must keep a part of the voltage. But it has a voltage only while current flows. As the current dies away, that part shrinks to nothing, and the capacitor gets it all." },
           { "when": "my_mean < 0.55*V", "text": "The end is right. But the current is largest at the start, so the voltage climbs fast at first and then ever more slowly." },
-          { "when": "my_mean > 0.72*V", "text": "The end is right. But charge has to come through the resistor, and a larger one lets less through each second. So it takes time." },
+          { "when": "my_mean > 0.8*V", "text": "The end is right. But charge has to come through the resistor, and a larger one lets less through each second. So it takes time." },
           { "right": true, "text": "Fast at first, then ever more slowly, up to the full {V:2} of the battery." }
         ],
         "set": { "V": 9, "R": 15, "C": 0.2 }
