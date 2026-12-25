@@ -96,7 +96,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "rlc-resonance-voltage-gain": { say: "Double the inductance and watch where the resonance peak moves on the frequency chart.", patch: { params: { L: { value: 200 } } } },
   "rolling-vs-sliding-ramp": { say: "Make each body wider. Watch the dots turn less on the way to the same finish times.", patch: { params: { R: { value: 0.42 } } } },
   "rolling-without-slipping": { say: "Double the time per turn. Compare the mark and hub speeds at the top.", patch: { params: { period: { value: 8 } } } },
-  "solid-of-revolution-washer": { say: "Move the highlighted strip to x = 0.65 and compare the hollow copper washer with the solid disc.", patch: { params: { xs: { value: 0.65 } } } },
+  "solid-of-revolution-washer": { say: "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.", patch: { params: { c: { value: 2 } } } },
   "standing-wave-harmonics": { say: "Switch to the fourth harmonic and watch how the wavelength and frequency change.", patch: { params: { n: { value: 4 } } } },
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Look at the tip of a sharp ridge and zoom in. The corner never goes away.", patch: { params: { shape: { value: 1 }, x0: { value: 0 } } } },

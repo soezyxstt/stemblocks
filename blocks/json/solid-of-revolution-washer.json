@@ -2,609 +2,372 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "solid-of-revolution-washer",
-  "title": "Spinning a region with a gap makes hollow washers, not a smaller disc",
-  "about": "The region between y = sqrt(x) and y = x spins around the x-axis to form a hollow bowl. A vertical strip sweeps out a hollow washer whose area is pi*(R^2 - r^2), much larger than a solid disc of radius R - r.",
-  "topics": [
-    "calculus",
-    "solid of revolution",
-    "washer method",
-    "integrals"
-  ],
+  "title": "How much clay does a hollow bowl need?",
+  "about": "Two printers build the same clay bowl, ring on ring. The bowl is the region between the curves √x and x, turned about its axis, with 10 cm as the unit of length. One printer gets clay for rings, the other for small discs as wide as the wall. Clay, bowls and tubes are drawn at one scale.",
+  "topics": ["calculus", "solid of revolution", "washer method", "integrals"],
+  "tones": {
+    "clay": { "light": "#c4703f", "dark": "#dd8d5b" },
+    "disc": { "light": "#5b7f9c", "dark": "#8fb6d4" }
+  },
   "params": {
-    "xs": {
-      "label": "Slice position",
-      "tex": "x_s",
-      "unit": "1",
-      "value": 0.25,
-      "min": 0.1,
-      "max": 0.9,
-      "step": 0.05,
-      "about": "Where the highlighted vertical strip sits along the x-axis."
-    },
-    "n": {
-      "label": "Number of washers",
-      "tex": "n",
-      "unit": "1",
-      "value": 10,
-      "min": 4,
-      "max": 24,
-      "step": 2,
-      "about": "How many hollow slices stack together to approximate the bowl."
-    },
-    "gap": {
-      "label": "Extra gap from axis",
-      "tex": "c",
-      "unit": "1",
-      "value": 0,
-      "min": 0,
-      "max": 0.4,
-      "step": 0.05,
-      "about": "Lifts both curves away from the x-axis by the same amount without changing strip height."
-    },
-    "cut": {
-      "label": "Cut open",
-      "value": 1,
-      "options": [
-        { "value": 1, "label": "Cutaway (270 deg)" },
-        { "value": 0, "label": "Full bowl (360 deg)" }
-      ],
-      "about": "Leaves the front quarter open so you can see the hollow cavity inside."
-    },
-    "showSlices": {
-      "label": "Show stacked washers",
-      "value": 0,
-      "options": [
-        { "value": 0, "label": "Smooth bowl" },
-        { "value": 1, "label": "Stacked washers" }
-      ]
-    },
-    "compare": {
-      "value": 1,
-      "hidden": true,
-      "about": "1 shows the true hollow washer face next to the wrong solid disc of radius R - r."
-    },
-    "showRadii": {
-      "value": 1,
-      "hidden": true,
-      "about": "1 shows the outer and inner radius arrows at xs."
-    },
-    "sc": {
-      "value": 2.1,
-      "hidden": true,
-      "unit": "1",
-      "about": "Scene scale factor."
-    }
+    "c": { "value": 0, "min": 0, "max": 3, "step": 0.5, "unit": "cm", "hidden": true, "label": "Wall moved out by", "tex": "c" },
+    "n": { "value": 20, "min": 4, "max": 24, "step": 4, "hidden": true, "label": "Number of rings", "tex": "n" },
+    "x": { "value": 2.5, "min": 1, "max": 6, "step": 0.5, "unit": "cm", "hidden": true, "label": "Ring at the height", "tex": "x" },
+    "open": { "value": 0, "hidden": true, "label": "Bowl", "options": [{ "value": 0, "label": "Whole" }, { "value": 1, "label": "Cut open" }] },
+    "roll": { "value": 0, "hidden": true, "about": "1 shows one ring that is unrolled" },
+    "H": { "value": 10, "unit": "cm", "hidden": true, "about": "Height of the bowl, the unit of the two curves" },
+    "q": { "value": 40, "unit": "cm^3/min", "hidden": true, "label": "Clay from each nozzle" },
+    "sc": { "value": 0.1, "unit": "1/cm", "hidden": true, "about": "Scene units for one centimetre" },
+    "cm": { "value": 1, "unit": "cm", "hidden": true, "about": "One centimetre" },
+    "mn": { "value": 1, "unit": "min", "hidden": true, "about": "One minute" }
   },
   "fns": {
-    "R": {
-      "args": ["u"],
-      "expr": "sqrt(max(0, u)) + gap",
-      "about": "Outer radius of the region at x = u."
+    "R": { "args": ["y"], "expr": "sqrt(H*max(y, 0*cm)) + c", "about": "Outer radius of the wall at the height y" },
+    "r": { "args": ["y"], "expr": "y + c", "about": "Radius of the hole at the height y" },
+    "ringArea": { "args": ["y"], "expr": "pi*(R(y)^2 - r(y)^2)", "about": "Area of a ring: full disc less hole" },
+    "discArea": { "args": ["y"], "expr": "pi*(R(y) - r(y))^2", "about": "Area of a disc whose radius is the width of the wall" },
+    "below": { "args": ["i"], "expr": "sum(j, 0, ns - 1, j < i ? ringArea((j + 0.5)*dz)*dz : 0*cm^3)", "about": "Clay in all rings under ring i" },
+    "lay": {
+      "args": ["V"],
+      "expr": "min(ns - 1, sum(i, 0, ns - 1, below(i + 1) <= V ? 1 : 0))",
+      "about": "The ring that is being laid when the clay V is out"
     },
-    "r": {
-      "args": ["u"],
-      "expr": "u + gap",
-      "about": "Inner radius of the region at x = u."
-    },
-    "areaW": {
-      "args": ["u"],
-      "expr": "pi*(R(u)^2 - r(u)^2)",
-      "about": "True cross-section area of the hollow washer at x = u."
-    },
-    "areaD": {
-      "args": ["u"],
-      "expr": "pi*(R(u) - r(u))^2",
-      "about": "Wrong solid disc area using (R - r)^2 at x = u."
-    },
-    "profX": {
-      "args": ["s"],
-      "expr": "s <= 1 ? s : 2 - s",
-      "about": "x coordinate along the closed region boundary."
-    },
-    "profY": {
-      "args": ["s"],
-      "expr": "s <= 1 ? R(s) : r(2 - s)",
-      "about": "y coordinate along the closed region boundary."
-    }
+    "part": { "args": ["V", "i"], "expr": "clamp((V - below(i))/(ringArea((i + 0.5)*dz)*dz), 0, 1)", "about": "How much of that ring is laid" },
+    "mid": { "args": ["i"], "expr": "(R((i + 0.5)*dz) + r((i + 0.5)*dz))/2", "about": "Middle of the wall in ring i" }
   },
   "vars": {
-    "ns": {
-      "expr": "max(1, round(n))",
-      "unit": "1",
-      "about": "Integer number of washers."
-    },
-    "angMax": {
-      "expr": "cut ? 1.5*pi : tau",
-      "unit": "rad",
-      "about": "Full sweep angle of the solid."
-    },
-    "ang": {
-      "expr": "t*angMax",
-      "unit": "rad",
-      "label": "Sweep angle"
-    },
-    "Rx": {
-      "expr": "R(xs)",
-      "unit": "1",
-      "label": "Outer radius",
-      "tex": "R"
-    },
-    "rx": {
-      "expr": "r(xs)",
-      "unit": "1",
-      "label": "Inner radius",
-      "tex": "r"
-    },
-    "thick": {
-      "expr": "Rx - rx",
-      "unit": "1",
-      "label": "Strip height",
-      "tex": "R - r"
-    },
-    "Aw": {
-      "expr": "areaW(xs)",
-      "unit": "1",
-      "label": "True washer area",
-      "tex": "A_{\\text{washer}}"
-    },
-    "Awrong": {
-      "expr": "areaD(xs)",
-      "unit": "1",
-      "label": "Wrong disc area",
-      "tex": "A_{\\text{wrong}}"
-    },
-    "ratioA": {
-      "expr": "Awrong > 0.00001 ? Aw/Awrong : 1",
-      "unit": "1",
-      "label": "Area ratio"
-    },
-    "dx": {
-      "expr": "1/ns",
-      "unit": "1",
-      "about": "Width of one washer slice."
-    },
-    "Vs": {
-      "expr": "sum(i, 0, ns - 1, areaW((i + 0.5)*dx)*dx)",
-      "unit": "1",
-      "label": "Sum of washers",
-      "tex": "V_n"
-    },
-    "Vexact": {
-      "expr": "integral(u, 0, 1, areaW(u))",
-      "unit": "1",
-      "label": "Exact volume",
-      "tex": "V"
-    },
-    "Vwrong": {
-      "expr": "integral(u, 0, 1, areaD(u))",
-      "unit": "1",
-      "label": "Wrong disc volume",
-      "tex": "V_{\\text{wrong}}"
-    }
+    "ns": { "expr": "round(n)" },
+    "dz": { "expr": "H/ns", "unit": "cm", "about": "Height of one ring" },
+    "need": { "expr": "below(ns)", "unit": "cm^3", "label": "Clay for all rings" },
+    "wrong": { "expr": "sum(j, 0, ns - 1, discArea((j + 0.5)*dz)*dz)", "unit": "cm^3", "label": "Clay for small discs" },
+    "exact": { "expr": "integral(y, 0*cm, H, ringArea(y))", "unit": "cm^3", "label": "Smooth bowl", "tex": "V" },
+    "Va": { "expr": "min(q*t, need)", "unit": "cm^3", "label": "Laid by the left printer" },
+    "Vb": { "expr": "min(q*t, wrong)", "unit": "cm^3", "label": "Laid by the right printer" },
+    "ka": { "expr": "lay(Va)", "about": "Ring that the left printer lays" },
+    "kb": { "expr": "lay(Vb)", "about": "Ring that the right printer lays" },
+    "pa": { "expr": "part(Va, ka)", "about": "How much of it is laid, left" },
+    "pb": { "expr": "part(Vb, kb)", "about": "How much of it is laid, right" },
+    "high": { "expr": "(kb + (pb > 0.5 ? 1 : 0))*dz", "unit": "cm", "label": "The right bowl reached" },
+    "w": { "expr": "R(x) - r(x)", "unit": "cm", "label": "Width of the wall" },
+    "rm": { "expr": "(R(x) + r(x))/2", "unit": "cm", "label": "Middle of the wall" },
+    "long": { "expr": "2*pi*rm", "unit": "cm", "label": "Length of the bar" },
+    "bend": { "expr": "max(0.0001, 1 - smooth(1*mn, 6*mn, t))/rm", "unit": "1/cm", "about": "How strongly the ring is still bent" },
+    "times": { "expr": "ringArea(x)/discArea(x)", "label": "Ring against disc" }
   },
   "time": {
-    "duration": 1,
-    "rate": 0.35,
-    "loop": false,
-    "unit": "1",
-    "label": "Sweep progress"
+    "duration": "need/q + 0.6*mn",
+    "rate": 0.9,
+    "unit": "min",
+    "label": "Printing time"
   },
   "view": {
     "mode": "3d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.65,
-    "yaw": -28,
-    "pitch": 22,
-    "flat": {
-      "yaw": 0,
-      "pitch": 0
-    }
+    "modes": ["3d"],
+    "aspect": 1.7,
+    "phone": 1.3,
+    "yaw": 0,
+    "pitch": 27
   },
   "nodes": {
-    "axX": {
-      "type": "arrow",
-      "legend": "none",
-      "at": [-0.35, 0, 0],
-      "vec": ["sc + 0.85", 0, 0],
-      "r": 0.02,
-      "tone": "ink",
-      "label": "$x$",
-      "about": "The axis of revolution."
-    },
-    "axY": {
-      "type": "arrow",
-      "legend": "none",
-      "at": [0, -0.35, 0],
-      "vec": [0, "sc*(1 + gap) + 0.55", 0],
-      "r": 0.02,
-      "tone": "ink",
-      "label": "$y$",
-      "about": "The vertical axis."
-    },
-    "ticksX2d": {
-      "type": "line",
-      "only": "2d",
-      "repeat": { "i": 2 },
-      "let": { "xv": "(i + 1)*0.5" },
-      "points": [["sc*xv", -0.07, 0], ["sc*xv", 0.07, 0]],
-      "tone": "ink",
-      "width": 1.5
-    },
-    "numsX2d": {
-      "type": "label",
-      "only": "2d",
-      "repeat": { "i": 2 },
-      "let": { "xv": "(i + 1)*0.5" },
-      "at": ["sc*xv", -0.18, 0],
-      "side": "bottom",
-      "text": "{xv:2}",
-      "tone": "ink"
-    },
-    "tickEnd3d": {
-      "type": "line",
-      "only": "3d",
-      "points": [["sc", -0.07, 0], ["sc", 0.07, 0]],
-      "tone": "ink",
-      "width": 1.5
-    },
-    "numEnd3d": {
-      "type": "label",
-      "only": "3d",
-      "at": ["sc", -0.18, 0],
-      "side": "bottom",
-      "text": "1.0",
-      "tone": "ink",
-      "show": "1 - showSlices"
-    },
-    "regionFill": {
-      "type": "surface",
-      "over": { "u": [0, 1, 24], "v": [0, 1, 4] },
-      "point": ["sc*u", "sc*mix(r(u), R(u), v)", -0.004],
-      "tone": "velocity",
-      "opacity": "t < 0.05 ? 0.35 : 0.12",
-      "show": "1 - showSlices",
-      "about": "The 2D region between y = sqrt(x) and y = x that spins around the x-axis."
-    },
-    "curveOuter": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, 1, 48] },
-        "at": ["sc*u", "sc*R(u)", 0.018]
-      },
-      "tone": "ink",
-      "width": 3,
-      "show": "1 - showSlices",
-      "about": "The outer boundary curve R(x)."
-    },
-    "curveInner": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, 1, 32] },
-        "at": ["sc*u", "sc*r(u)", 0.018]
-      },
-      "tone": "muted",
-      "width": 2.5,
-      "show": "1 - showSlices",
-      "about": "The inner boundary curve r(x)."
-    },
-    "outerCurveLabel": {
-      "type": "label",
-      "at": ["sc*0.44", "sc*R(0.44) + 0.18", 0.04],
-      "side": "top",
-      "text": "$R(x)$",
-      "tone": "ink",
-      "show": "1 - showSlices"
-    },
-    "innerCurveLabel": {
-      "type": "label",
-      "at": ["sc*0.68", "sc*r(0.68) - 0.14", 0.04],
-      "side": "bottom",
-      "text": "$r(x)$",
-      "tone": "muted",
-      "show": "(1 - showSlices)*(t < 0.05)"
-    },
-    "strip2d": {
-      "type": "box",
-      "at": ["sc*xs", "sc*(Rx + rx)/2", 0.02],
-      "size": ["sc*0.045", "sc*thick", 0.04],
-      "material": "copper",
-      "show": "t < 0.05",
-      "drag": {
-        "param": "xs",
-        "along": "x",
-        "gain": 0.476,
-        "handle": [0, 0, 0.1]
-      },
-      "about": "The vertical strip at xs. Drag it left or right to inspect any slice."
-    },
-    "stripOnly2d": {
-      "type": "box",
-      "only": "2d",
-      "at": ["sc*xs", "sc*(Rx + rx)/2", 0.02],
-      "size": ["sc*0.045", "sc*thick", 0.04],
-      "material": "copper",
-      "show": "t >= 0.05",
-      "drag": {
-        "param": "xs",
-        "along": "x",
-        "gain": 0.476,
-        "handle": [0, 0, 0.1]
-      },
-      "about": "The vertical strip at xs."
-    },
-    "outerArr": {
-      "type": "arrow",
-      "legend": "none",
-      "at": ["sc*xs - 0.14", 0, 0.05],
-      "vec": [0, "sc*Rx", 0],
-      "r": 0.017,
-      "tone": "accent",
-      "show": "showRadii*(1 - showSlices)",
-      "label": "$R$",
-      "about": "Outer radius R from the x-axis to the top of the strip."
-    },
-    "innerArr": {
-      "type": "arrow",
-      "legend": "none",
-      "at": ["sc*xs + 0.14", 0, 0.05],
-      "vec": [0, "sc*rx", 0],
-      "r": 0.017,
-      "tone": "velocity",
-      "show": "showRadii*(1 - showSlices)*(rx > 0.02)",
-      "label": "$r$",
-      "about": "Inner radius r from the x-axis to the bottom of the strip."
-    },
-    "bowl": {
-      "type": "lathe",
-      "only": "3d",
-      "axis": "x",
-      "profile": {
-        "over": { "s": [0, 2, 64] },
-        "at": ["sc*profY(s)", "sc*profX(s)"]
-      },
-      "arc": ["pi/2", "ang"],
-      "material": "aluminium",
-      "opacity": 0.58,
-      "show": "(t > 0.01)*(1 - showSlices)",
-      "about": "The hollow solid of revolution formed by spinning the region around the x-axis."
-    },
-    "focusWasher": {
+    "left": { "type": "group", "at": [-2, 0, 0], "show": "1 - roll", "cut": { "wedge": "pi/2", "amount": "open" } },
+    "leftplate": {
       "type": "cylinder",
-      "only": "3d",
-      "axis": "x",
-      "at": ["sc*xs", 0, 0],
-      "h": "sc*0.055",
-      "r": "sc*Rx",
-      "inner": "sc*rx",
-      "arc": ["pi/2", "ang"],
-      "material": "copper",
-      "show": "(t > 0.01)*(1 - showSlices)",
-      "about": "The hollow washer swept by the highlighted strip at xs."
-    },
-    "washersEven": {
-      "type": "cylinder",
-      "only": "3d",
-      "repeat": { "i": "ns" },
-      "let": { "xm": "(i + 0.5)*dx" },
-      "axis": "x",
-      "at": ["sc*xm", 0, 0],
-      "h": "sc*dx*0.9",
-      "r": "sc*R(xm)",
-      "inner": "sc*r(xm)",
-      "arc": ["pi/2", "ang"],
-      "material": "aluminium",
-      "show": "showSlices*(t > 0.01)*(i % 2 == 0)",
-      "about": "Stacked hollow washers approximating the solid."
-    },
-    "washersOdd": {
-      "type": "cylinder",
-      "only": "3d",
-      "repeat": { "i": "ns" },
-      "let": { "xm": "(i + 0.5)*dx" },
-      "axis": "x",
-      "at": ["sc*xm", 0, 0],
-      "h": "sc*dx*0.9",
-      "r": "sc*R(xm)",
-      "inner": "sc*r(xm)",
-      "arc": ["pi/2", "ang"],
-      "material": "copper",
-      "show": "showSlices*(t > 0.01)*(i % 2 == 1)",
-      "about": "Stacked hollow washers approximating the solid."
-    },
-    "cmpGroup": {
-      "type": "group",
-      "at": ["sc + 3.1 + sc*gap*0.55", 0, 0],
-      "show": "compare"
-    },
-    "trueFace": {
-      "type": "cylinder",
-      "in": "cmpGroup",
-      "axis": "z",
-      "at": [0, 0.85, 0],
-      "h": 0.08,
-      "r": "sc*Rx*0.6",
-      "inner": "sc*rx*0.6",
-      "material": "copper",
-      "about": "True washer face at xs. Its area is pi*(R^2 - r^2). Both faces are drawn at 0.6 of the size in the bowl."
-    },
-    "trueFaceLabel": {
-      "type": "label",
-      "in": "cmpGroup",
-      "at": [0, "0.85 + sc*Rx*0.6 + 0.16", 0.08],
-      "side": "top",
-      "text": "Washer {Aw:3}",
-      "tone": "accent"
-    },
-    "wrongFace": {
-      "type": "cylinder",
-      "in": "cmpGroup",
-      "axis": "z",
-      "at": [0, -0.82, 0],
-      "h": 0.08,
-      "r": "sc*thick*0.6",
+      "in": "left",
+      "at": [0, -0.04, 0],
+      "r": 1.4,
+      "h": 0.06,
       "material": "steel",
-      "about": "Wrong solid disc with radius R - r. Its area is only pi*(R - r)^2. Drawn to the same scale as the washer above it."
+      "cut": "none",
+      "about": "The table of the printer."
     },
-    "wrongFaceLabel": {
+    "leftwall": {
+      "type": "cylinder",
+      "in": "left",
+      "repeat": { "i": "ns" },
+      "let": { "y": "(i + 0.5)*dz", "f": "clamp((Va - below(i))/(ringArea(y)*dz), 0, 1)" },
+      "at": [0, "sc*(y - (i > 0 ? 0.08*dz : 0*dz))", 0],
+      "h": "sc*dz*(i > 0 ? 1.13 : 0.97)",
+      "r": "sc*R(y)",
+      "inner": "sc*r(y)",
+      "arc": [0, "tau*f"],
+      "tone": "clay",
+      "show": "f > 0.002",
+      "about": "The bowl, ring on ring. Each ring takes the clay of its full disc less the clay of its hole."
+    },
+    "lefttip": {
+      "type": "lathe",
+      "at": ["-2 + sc*mid(ka)*sin(tau*pa)", "sc*(ka + 1)*dz + 0.01", "sc*mid(ka)*cos(tau*pa)"],
+      "profile": [[0, 0], [0.04, 0], [0.1, 0.2], [0.1, 0.34], [0, 0.34]],
+      "material": "steel",
+      "show": "1 - roll",
+      "about": "The nozzle. It goes round once for each ring. It lays the whole width of the wall in one go; a real one goes round several times."
+    },
+    "lefthose": {
+      "type": "tube",
+      "curve": {
+        "over": { "u": [0, 1, 28] },
+        "at": [
+          "-0.48*(1 - u)^3 + 3*u*(1 - u)^2*-0.48 + (3*u^2*(1 - u) + u^3)*(-2 + sc*mid(ka)*sin(tau*pa))",
+          "0.03 + 3*u*(1 - u)^2*0.1 + 3*u^2*(1 - u)*2.4 + u^3*(sc*(ka + 1)*dz + 0.32)",
+          "-0.3*(1 - u)^3 - 3*u*(1 - u)^2*2 + (3*u^2*(1 - u) + u^3)*sc*mid(ka)*cos(tau*pa)"
+        ]
+      },
+      "r": 0.035,
+      "tone": "ink",
+      "show": "1 - roll",
+      "about": "Hose from the tube of clay to the nozzle."
+    },
+    "leftglass": {
+      "type": "cylinder",
+      "at": [-0.48, 1, 0],
+      "h": 2,
+      "r": 0.42,
+      "inner": 0.39,
+      "material": "glass",
+      "opacity": 0.25,
+      "show": "1 - roll",
+      "about": "Tube with the clay for this printer."
+    },
+    "leftstock": {
+      "type": "cylinder",
+      "from": [-0.48, 0, 0],
+      "to": [-0.48, "0.001 + sc^3*(need - Va)/(pi*0.38^2)", 0],
+      "r": 0.38,
+      "tone": "clay",
+      "show": "(1 - roll)*(need - Va > 0.5*cm^3)",
+      "about": "Clay that is left, at the same scale as the bowl."
+    },
+    "leftpiston": {
+      "type": "cylinder",
+      "at": [-0.48, "0.03 + sc^3*(need - Va)/(pi*0.38^2)", 0],
+      "h": 0.05,
+      "r": 0.385,
+      "tone": "ink",
+      "show": "1 - roll",
+      "about": "The piston pushes the clay out. Both push equally fast."
+    },
+    "right": { "type": "group", "at": [2, 0, 0], "show": "1 - roll", "cut": { "wedge": "pi/2", "amount": "open" } },
+    "rightplate": {
+      "type": "cylinder",
+      "in": "right",
+      "at": [0, -0.04, 0],
+      "r": 1.4,
+      "h": 0.06,
+      "material": "steel",
+      "cut": "none",
+      "about": "The table of the printer."
+    },
+    "rightwall": {
+      "type": "cylinder",
+      "in": "right",
+      "repeat": { "i": "ns" },
+      "let": { "y": "(i + 0.5)*dz", "f": "clamp((Vb - below(i))/(ringArea(y)*dz), 0, 1)" },
+      "at": [0, "sc*(y - (i > 0 ? 0.08*dz : 0*dz))", 0],
+      "h": "sc*dz*(i > 0 ? 1.13 : 0.97)",
+      "r": "sc*R(y)",
+      "inner": "sc*r(y)",
+      "arc": [0, "tau*f"],
+      "tone": "clay",
+      "show": "f > 0.002",
+      "about": "The bowl, ring on ring. Each ring takes the clay of its full disc less the clay of its hole."
+    },
+    "righttip": {
+      "type": "lathe",
+      "at": ["2 + sc*mid(kb)*sin(tau*pb)", "sc*(kb + 1)*dz + 0.01", "sc*mid(kb)*cos(tau*pb)"],
+      "profile": [[0, 0], [0.04, 0], [0.1, 0.2], [0.1, 0.34], [0, 0.34]],
+      "material": "steel",
+      "show": "1 - roll",
+      "about": "The nozzle. It goes round once for each ring. It lays the whole width of the wall in one go; a real one goes round several times."
+    },
+    "righthose": {
+      "type": "tube",
+      "curve": {
+        "over": { "u": [0, 1, 28] },
+        "at": [
+          "0.48*(1 - u)^3 + 3*u*(1 - u)^2*0.48 + (3*u^2*(1 - u) + u^3)*(2 + sc*mid(kb)*sin(tau*pb))",
+          "0.03 + 3*u*(1 - u)^2*0.1 + 3*u^2*(1 - u)*2.4 + u^3*(sc*(kb + 1)*dz + 0.32)",
+          "-0.3*(1 - u)^3 - 3*u*(1 - u)^2*2 + (3*u^2*(1 - u) + u^3)*sc*mid(kb)*cos(tau*pb)"
+        ]
+      },
+      "r": 0.035,
+      "tone": "ink",
+      "show": "1 - roll",
+      "about": "Hose from the tube of clay to the nozzle."
+    },
+    "rightglass": {
+      "type": "cylinder",
+      "at": [0.48, 1, 0],
+      "h": 2,
+      "r": 0.42,
+      "inner": 0.39,
+      "material": "glass",
+      "opacity": 0.25,
+      "show": "1 - roll",
+      "about": "Tube with the clay for this printer."
+    },
+    "rightstock": {
+      "type": "cylinder",
+      "from": [0.48, 0, 0],
+      "to": [0.48, "0.001 + sc^3*(wrong - Vb)/(pi*0.38^2)", 0],
+      "r": 0.38,
+      "tone": "clay",
+      "show": "(1 - roll)*(wrong - Vb > 0.5*cm^3)",
+      "about": "Clay that is left, at the same scale as the bowl."
+    },
+    "rightpiston": {
+      "type": "cylinder",
+      "at": [0.48, "0.03 + sc^3*(wrong - Vb)/(pi*0.38^2)", 0],
+      "h": 0.05,
+      "r": 0.385,
+      "tone": "ink",
+      "show": "1 - roll",
+      "about": "The piston pushes the clay out. Both push equally fast."
+    },
+    "lname": { "type": "label", "at": [-2, 1.95, 0], "text": "Rings: {need:3}", "labelSize": 1.1, "tone": "ink", "show": "1 - roll" },
+    "rname": { "type": "label", "at": [2, 1.95, 0], "text": "Discs: {wrong:3}", "labelSize": 1.1, "tone": "ink", "show": "1 - roll" },
+    "empty": { "type": "label", "at": [2, -0.1, 1.5], "side": "bottom", "text": "out of clay", "tone": "warn", "show": "(1 - roll)*(q*t > wrong)" },
+    "ring": {
+      "type": "sweep",
+      "path": { "over": { "s": [-0.5, 0.5, 72] }, "at": ["1.3*sc*sin(bend*long*s)/bend", 0.06, "0.55 - 1.3*sc*(1 - cos(bend*long*s))/bend"] },
+      "rect": { "w": "1.3*sc*w", "h": 0.1 },
+      "tone": "clay",
+      "show": "roll",
+      "about": "One ring of the bowl. It is cut at the back and unrolled. The middle of the wall keeps its length, so the area stays the same."
+    },
+    "disc": {
+      "type": "cylinder",
+      "at": ["-1.3*sc*long/2 + 1.3*sc*w", 0.06, 1.35],
+      "r": "1.3*sc*w",
+      "h": 0.1,
+      "tone": "disc",
+      "show": "roll",
+      "about": "The small disc of the wrong sum. Its radius is the width of the wall."
+    },
+    "same": {
+      "type": "box",
+      "at": ["1.3*sc*(-long/2 + 2.6*w + pi*w/2)", 0.06, 1.35],
+      "size": ["1.3*sc*pi*w", 0.1, "1.3*sc*w"],
+      "round": 0.005,
+      "tone": "disc",
+      "show": "roll",
+      "about": "The clay of the small disc, pressed to a bar as wide as the wall."
+    },
+    "ringname": { "type": "label", "at": [0, 0.12, "0.55 - 0.65*sc*w"], "side": "top", "text": "Ring: {ringArea(x):3|cm^2}", "tone": "ink", "show": "roll" },
+    "discname": {
       "type": "label",
-      "in": "cmpGroup",
-      "at": [0, "-0.82 - sc*thick*0.6 - 0.16", 0.08],
-      "side": "bottom",
-      "text": "Solid disc {Awrong:3}",
-      "tone": "muted"
+      "at": ["1.3*sc*(-long/2 + 2.7*w + pi*w)", 0.12, 1.35],
+      "side": "right",
+      "text": "Disc: {discArea(x):3|cm^2}",
+      "tone": "ink",
+      "show": "roll"
     }
   },
+  "legend": [],
+  "readouts": ["need", "wrong", "exact"],
   "plots": {
     "area": {
-      "title": "Slice area along x",
-      "over": { "u": [0, 1] },
-      "xLabel": "Position x",
+      "title": "Area of each ring",
+      "over": { "y": [0, "H"] },
+      "xLabel": "Height in the bowl",
+      "xUnit": "cm",
       "yLabel": "Area",
-      "now": "xs",
+      "yUnit": "cm^2",
       "y": [
-        {
-          "expr": "areaW(u)",
-          "label": "True washer",
-          "tone": "accent",
-          "fill": true
-        },
-        {
-          "expr": "areaD(u)",
-          "label": "Wrong disc",
-          "tone": "muted",
-          "dash": true
-        }
+        { "expr": "ringArea(y)", "label": "Ring", "tone": "clay", "fill": true },
+        { "expr": "discArea(y)", "label": "Small disc", "tone": "disc", "fill": true }
       ]
     }
   },
-  "readouts": [
-    "Aw",
-    "Awrong",
-    "Vs",
-    "Vexact",
-    "Vwrong"
-  ],
   "equations": {
-    "washer": {
-      "tex": "\\sym{Aw} = \\pi\\left(\\sym{Rx}^2 - \\sym{rx}^2\\right)",
-      "about": "Outer disc area minus inner hole area."
-    },
-    "vol": {
-      "tex": "\\sym{Vexact} = \\pi \\int_0^1 \\left(R(x)^2 - r(x)^2\\right) dx",
-      "about": "Integrate the washer area from x = 0 to x = 1."
+    "vol": { "tex": "\\sym{exact} = \\pi\\int_0^{10} \\left(R^2 - r^2\\right) dx", "about": "Full disc less hole, added up over the height." },
+    "roll": {
+      "tex": "\\pi\\left(R^2 - r^2\\right) = 2\\pi\\,\\frac{R + r}{2}\\,(R - r)",
+      "about": "The ring is a bar: once round the middle of the wall, times its width."
     }
   },
   "story": [
     {
-      "id": "region",
-      "title": "A strip sits above a gap",
-      "say": "Look at the region between $y = \\sqrt{x}$ and $y = x$. At $x$ = {xs:2}, the [strip](strip2d) reaches up to outer radius $R$ = {Rx:2} and starts at inner radius $r$ = {rx:2}. Between the strip and the $x$-axis sits an empty gap.",
-      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 0, "showRadii": 1 },
-      "at": 0,
-      "play": false,
-      "view": { "mode": "2d" },
-      "show": []
-    },
-    {
-      "id": "spin",
-      "title": "Spinning leaves a hollow cavity",
-      "say": "Spin the region around the $x$-axis. The empty gap below $r(x)$ sweeps out a hollow core inside the [bowl](bowl). The vertical strip sweeps out a [hollow washer](focusWasher), not a solid disc.",
-      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 0, "showRadii": 0 },
-      "at": 0,
-      "until": 1,
-      "view": { "mode": "3d" },
-      "show": []
-    },
-    {
-      "id": "compare",
-      "title": "Why the washer beats the small disc",
+      "id": "print",
+      "title": "Two sums for one bowl",
       "ask": {
-        "question": "At $x$ = {xs:2}, the strip is {thick:2} tall ($R$ = {Rx:2}, $r$ = {rx:2}). How does the face area of this [hollow washer](focusWasher) compare with a solid disc of radius {thick:2}?",
-        "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 0, "showRadii": 1 },
+        "question": "Two printers build the same hollow bowl. For each ring, the left sum takes the full disc and subtracts the hole: $\\pi(R^2 - r^2)$. The right sum takes the width of the wall as a radius: $\\pi(R - r)^2$. Each printer gets the clay of its sum. How far does the right one come?",
+        "set": { "c": 0, "n": 20, "open": 0, "roll": 0 },
         "options": [
-          {
-            "text": "They have the same area",
-            "reply": "Both have radial thickness {thick:2}, so $\\pi(R - r)^2$ feels tempting. Look at the two faces on the right: the strip stretches around a wide ring of inner radius {rx:2}, giving {ratioA:2} times the area."
-          },
-          {
-            "text": "The hollow washer has a larger area",
-            "right": true,
-            "reply": "A strip far from the axis sweeps a much wider path. Subtracting the inner hole from the big outer disc leaves {Aw:3}, which is {ratioA:2} times the small solid disc ({Awrong:3})."
-          },
-          {
-            "text": "The hollow washer has a smaller area, because of the hole",
-            "reply": "The hole is cut out of the large disc of radius {Rx:2}, not out of a small disc of radius {thick:2}. What remains is still {ratioA:2} times larger."
-          }
+          { "text": "To the rim, both sums give the same", "reply": "Look at the tubes. The right one holds far less clay." },
+          { "text": "A bit over half way up", "reply": "It stops much earlier." },
+          { "text": "Not even a third of the way up", "right": true, "reply": "The right sum forgets how long the way round is." }
         ]
       },
-      "say": "Compare the [copper washer](trueFace) ({Aw:3}) with the [solid disc](wrongFace) of radius $R - r$ ({Awrong:3}). Because $R^2 - r^2 = (R - r)(R + r)$, the washer is bigger whenever $r > 0$.",
-      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 1, "showRadii": 0 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "3d" },
-      "show": ["area", "washer"]
+      "say": "The right printer ran dry at a height of {high:2}. Its tube held {wrong:3}, but the bowl takes {need:3}, five times as much. Both nozzles push out clay equally fast. So why does a ring take so much more than a disc as wide as its wall?",
+      "set": { "c": 0, "n": 20, "open": 0, "roll": 0 },
+      "at": 0,
+      "until": 13.7,
+      "play": true,
+      "show": []
     },
     {
-      "id": "stack",
-      "title": "Stacking washers builds the volume",
-      "say": "Slice the solid into {ns:2} [hollow washers](washersOdd) and add their volumes. Together they give {Vs:3}, close to the exact integral {Vexact:4}. The wrong formula $\\pi\\int(R - r)^2\\,dx$ gives only {Vwrong:4}, five times too small.",
-      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 1, "n": 10, "compare": 0, "showRadii": 0 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "3d" },
-      "show": ["n", "Vs", "Vexact", "Vwrong"]
+      "id": "roll",
+      "title": "Unroll one ring",
+      "say": "This is the ring at a height of {x:2}, cut and unrolled. It becomes a bar of {long:3}: once round the middle of the wall. The blue disc has the width of the wall as its radius. Pressed into a bar of the same width it is short, and the ring holds {times:2} times as much. Try a higher ring.",
+      "set": { "c": 0, "n": 20, "open": 0, "roll": 1, "x": 2.5 },
+      "at": 0,
+      "until": 7,
+      "play": true,
+      "show": ["roll", "x"]
     },
     {
-      "id": "lift",
-      "title": "A larger gap grows the volume",
-      "say": "Lift both curves away from the axis by {gap:2}. The strip height $R - r$ stays {thick:2}, so the wrong disc formula still predicts {Vwrong:4}. Yet the true [washer](trueFace) and total volume jump to {Vexact:3}, because the same strip travels around a wider circle.",
-      "set": { "xs": 0.25, "gap": 0.3, "cut": 1, "showSlices": 0, "compare": 1, "showRadii": 0 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "3d" },
-      "show": ["gap", "area", "Vexact", "Vwrong"]
+      "id": "out",
+      "title": "The same wall, further out",
+      "say": "Now the whole wall stands {c:2} further from the axis. It is as thick as before, so the sum with small discs still says {wrong:3}. But each ring is longer, and the bowl takes {need:3}. Move the wall and compare the tubes.",
+      "set": { "c": 3, "n": 20, "open": 0, "roll": 0 },
+      "at": 0,
+      "until": 21.5,
+      "play": true,
+      "show": ["area", "c"]
+    },
+    {
+      "id": "steps",
+      "title": "From rings to an integral",
+      "say": "Here the bowl has only {n:1} thick rings, and it is cut open. The upper ones do not even touch. They take {need:4}. A smooth bowl takes {exact:4}. More and thinner rings follow the curves better, and their sum comes closer to the integral.",
+      "set": { "c": 0, "n": 4, "open": 1, "roll": 0 },
+      "at": 0,
+      "until": 13.9,
+      "play": true,
+      "show": ["vol", "n", "open", "exact", "need"]
     }
   ],
   "checks": [
+    { "about": "The smooth bowl holds π/6 of a cube of 10 cm.", "expr": "exact", "equals": "pi/6*H^3", "with": { "c": 0 }, "tol": 0.0001 },
     {
-      "about": "Washer integral matches exact analytic pi/6 when gap is zero (Stewart)",
-      "with": { "gap": 0 },
-      "expr": "Vexact",
-      "equals": "pi/6",
-      "tol": 0.0005
+      "about": "Pappus: the area of the wall times the way of its centre.",
+      "expr": "exact",
+      "equals": "2*pi*(c + 0.5*H)*H^2/6",
+      "with": { "c": 2 },
+      "tol": 0.001
     },
     {
-      "about": "Wrong solid-disc integral equals pi/30, five times too small",
-      "with": { "gap": 0 },
-      "expr": "Vwrong",
-      "equals": "pi/30",
-      "tol": 0.0005
+      "about": "The small discs give a fifth of it.",
+      "expr": "5*integral(y, 0*cm, H, discArea(y))",
+      "equals": "exact",
+      "with": { "c": 0 },
+      "tol": 0.001
     },
     {
-      "about": "Shell method along y gives the same volume as washers for any gap",
-      "expr": "Vexact",
-      "equals": "integral(y, 0, 1, 2*pi*(y + gap)*(y - y^2))",
-      "tol": 0.0005
+      "about": "Moving the wall out does not change the wrong sum.",
+      "expr": "integral(y, 0*cm, H, discArea(y))",
+      "equals": "pi*H^3/30",
+      "with": { "c": 3 },
+      "tol": 0.001
     },
+    { "about": "The unrolled bar has the area of the ring.", "expr": "long*w", "equals": "ringArea(x)", "with": { "x": 4 } },
+    { "about": "What lies on the table is what left the tube.", "expr": "below(ka) + pa*ringArea((ka + 0.5)*dz)*dz", "equals": "q*t", "at": 7 },
     {
-      "about": "Pappus centroid theorem: V = 2*pi*(0.5 + gap)*(1/6) for any gap",
-      "expr": "Vexact",
-      "equals": "2*pi*(0.5 + gap)/6",
-      "tol": 0.0005
+      "about": "The right printer stops before a third of the height.",
+      "expr": "Vb >= wrong && high < H/3",
+      "equals": 1,
+      "at": 13,
+      "with": { "c": 0, "n": 20 }
     },
-    {
-      "about": "Extra area of washer over solid disc equals 2*pi*r*(R - r)",
-      "expr": "Aw - Awrong",
-      "equals": "2*pi*rx*thick",
-      "scale": "1",
-      "tol": 0.0005
-    },
-    {
-      "about": "Many thin washers converge to the exact volume",
-      "with": { "n": 24, "gap": 0 },
-      "expr": "Vs",
-      "equals": "Vexact",
-      "tol": 0.01
-    }
+    { "about": "24 rings are within 0.2 % of the smooth bowl.", "expr": "need", "equals": "exact", "with": { "c": 0, "n": 24 }, "tol": 0.002 }
   ]
 }
