@@ -1,4 +1,4 @@
-import { StemControls, StemEquations, StemKeys, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
+import { StemControls, StemEquations, StemKeys, StemLegend, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem } from "@stemblocks/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -43,6 +43,7 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
           <div className="st-views"><StemViews /></div>
           <StemStage />
           <StemKeys />
+          <StemLegend />
           {v.shown.time && <StemPlayer />}
         </div>
         {reader && createPortal(<Reader theme={theme} />, reader)}

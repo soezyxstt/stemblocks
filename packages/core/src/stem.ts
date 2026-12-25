@@ -5,6 +5,7 @@
 import { compileBlock, compiled, inLocale, StemError, type Block } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
+import type { CLegend } from "./legend.ts";
 import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
 import { Sim, snapped } from "./model.ts";
@@ -13,7 +14,8 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { framesOf, holds, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item } from "./scene.ts";
 import { plain } from "./text.ts";
-import type { Beat, BeatAsk, Issue, Mode, StemDoc, View } from "./types.ts";
+import type { Beat, BeatAsk, Issue, Mode, StemDoc, UiPart, View } from "./types.ts";
+import { uiOf } from "./ui.ts";
 
 /** What changes at a click, not at every frame. A new object each time. */
 export type Snap = {
@@ -34,6 +36,8 @@ export type Snap = {
   focus: readonly string[];
   selected: string | null;
   canUndo: boolean;
+  /** Parts of the interface that the reader opened or closed */
+  folds: Partial<Record<UiPart, boolean>>;
 };
 export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string };
 export type Answer = number | "skipped";
@@ -105,7 +109,7 @@ export class Stem {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, touring: false, focus: [], selected: null, canUndo: false };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, touring: false, focus: [], selected: null, canUndo: false, folds: {} };
     this.load(doc, {});
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -196,7 +200,9 @@ export class Stem {
     // An answer belongs to the question as it was asked
     const asked = (d: StemDoc, id: string) => JSON.stringify(d.story?.find((x) => x.id === id)?.ask);
     const answers = Object.fromEntries(Object.entries(this.snap.answers).filter(([id]) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id)));
-    this.snap = { ...this.snap, doc, params, answers };
+    // What the reader opened or closed stays so, unless the document now says something else
+    const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
+    this.snap = { ...this.snap, doc, params, answers, folds };
     return b.issues;
   }
 
@@ -238,6 +244,16 @@ export class Stem {
     this.begun = true;
     this.t = clamp(t, 0, this.duration);
     this.touch();
+  }
+  /** Opens or closes a part of the interface, such as the legend or the controls. */
+  fold(part: UiPart, open: boolean): void {
+    this.emit({ folds: { ...this.snap.folds, [part]: open } });
+  }
+  /** The rows of the legend with their values now. Empty while a question waits: they could answer it. */
+  rows(): (CLegend & { value: number; seen: boolean })[] {
+    if (this.asking) return [];
+    const flat = this.snap.mode === "2d";
+    return this.block.legend.map((r) => ({ ...r, value: r.f(this.env), seen: r.on(this.env, flat) }));
   }
   setSpeed(speed: number): void {
     this.emit({ speed });

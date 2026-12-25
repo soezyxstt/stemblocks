@@ -2,6 +2,7 @@
 import { fmt, infoOf, markerOf, samplePlot, ticks, ticksAcross, unitText, withUnit, type CPlot, type Param } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
+import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { inLocale, said, useBlock, useLive, useSnap } from "./root.tsx";
@@ -48,11 +49,31 @@ function Control({ name, p }: { name: string; p: Param }) {
   return (
     <div data-slot="stem-control" onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
       <span data-slot="stem-control-label" id={id}>{label} {p.tex && <StemTex>{p.tex}</StemTex>}</span>
-      <output data-slot="stem-control-value">{text(value)}</output>
-      <Slider min={p.min} max={p.max} step={step} value={value} format={text} onValueChange={(v: number) => stem.set({ [name]: v })}>
+      {p.control === "slider"
+        ? <output data-slot="stem-control-value">{text(value)}</output>
+        : <Field name={name} p={p} step={step} digits={digits} label={label} />}
+      {p.control !== "field" && <Slider min={p.min} max={p.max} step={step} value={value} format={text} onValueChange={(v: number) => stem.set({ [name]: v })}>
         <SliderControl><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
-      </Slider>
+      </Slider>}
     </div>
+  );
+}
+/** The value as a field to type in. It takes finer steps than the slider, and stays between the same ends. */
+function Field({ name, p, step, digits, label }: { name: string; p: Param; step: number; digits: number; label: string }) {
+  const { stem } = useBlock();
+  const value = useSnap(stem, (s) => s.params[name]);
+  const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: digits + 3, useGrouping: false }), [digits]);
+  const unit = withUnit("", p.unit).trim();
+  // On the way to 25 a reader types 2. The model waits for a value it may have
+  const type = (v: number | null) => v !== null && v >= p.min! && v <= p.max! && stem.set({ [name]: v });
+  const wide = Math.max(...[p.min!, p.max!].map((v) => v.toFixed(digits).length)) + 1;
+  return (
+    <span data-slot="stem-control-value">
+      <NumberInput value={value} min={p.min} max={p.max} step={step} locale={stem.locale} format={format} onValueChange={type}>
+        <NumberInputControl aria-label={unit ? `${label}, ${unit}` : label} style={{ width: `calc(${wide}ch + 0.75rem)` }} />
+      </NumberInput>
+      {unit && <span aria-hidden="true">{unit}</span>}
+    </span>
   );
 }
 

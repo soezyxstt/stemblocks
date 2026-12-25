@@ -1,5 +1,5 @@
 "use client";
-import { mountStage, unitText, type Mode } from "@stemblocks/core";
+import { fmt, mountStage, unitText, withUnit, type CLegend, type Mode } from "@stemblocks/core";
 import { still } from "@stemblocks/core/still";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
@@ -7,7 +7,7 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Icon } from "./icons.tsx";
 import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
-import { Rich } from "./words.tsx";
+import { light, Rich, StemTex, unlight } from "./words.tsx";
 
 /** The scene. Drag to turn it, click a part to name it, take a handle to move it. */
 export function StemStage({ children, style, ...props }: ComponentProps<"div">) {
@@ -46,6 +46,42 @@ export function StemKeys(props: ComponentProps<"div">) {
           <Rich parts={inLocale(k.ends[0], stem.locale)} /><i aria-hidden="true" style={{ background: k.paint }} /><Rich parts={inLocale(k.ends[1], stem.locale)} />
         </span>
       ))}
+    </div>
+  );
+}
+
+/** What the arrows and parts stand for, with their values now. Point at a row to find it in the scene. */
+export function StemLegend(props: ComponentProps<"dl">) {
+  const { stem } = useBlock();
+  useSnap(stem, (s) => s.version);
+  const waits = useSnap(stem, () => !!stem.asking);
+  if (waits || !stem.block.legend.length) return null;
+  return (
+    <dl data-slot="stem-legend" {...props}>
+      {stem.block.legend.map((r, i) => <LegendRow key={`${r.node}${i}`} row={r} />)}
+    </dl>
+  );
+}
+function LegendRow({ row }: { row: CLegend }) {
+  const { stem } = useBlock();
+  // Decimals follow the largest value so far, so that the number does not jump about
+  const top = useRef(0);
+  const text = () => {
+    const v = row.f(stem.env);
+    top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
+    return withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
+  };
+  const seen = () => row.on(stem.env, stem.snap.mode === "2d");
+  const ref = useLive<HTMLDivElement>(stem, (el) => {
+    const s = text();
+    const value = el.lastElementChild!;
+    if (value.textContent !== s) value.textContent = s;
+    el.toggleAttribute("data-off", !seen());
+  }, 100);
+  return (
+    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen() ? undefined : ""} suppressHydrationWarning data-tone={row.tone}>
+      <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
+      <dd suppressHydrationWarning>{text()}</dd>
     </div>
   );
 }

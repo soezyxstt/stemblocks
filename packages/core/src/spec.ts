@@ -52,6 +52,23 @@ const PAINT: Fields = {
 const AXIS = one(["x", "y", "z"], "Direction of the long axis, y by default");
 const ENDS: Fields = { from: req(place("One end")), to: req(place("Other end")) };
 
+const ROW = obj({
+  value: req(expr("A name of the model or a formula")), label: text("Its name. That of the value by default"), tex: f("string"), unit: f("string", "Found from the formula by default"),
+  digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
+});
+
+export const UI_PARTS = ["title", "views", "keys", "player", "controls", "legend", "story", "readouts", "plots", "equations"] as const;
+const PLACES = one(["above", "box", "over", "beside", "below", "more", "none"], "box: under the scene, in its box. over: floats on the scene. more: folded away at the end. none: left out");
+const UI_BOX: Field = {
+  ...obj({
+    place: PLACES, at: one(["top-left", "top", "top-right", "left", "right", "bottom-left", "bottom", "bottom-right"], "Where it floats, top-right by default"),
+    x: f("number", "Left edge as a share of the width of the scene, 0 to 1, in place of `at`"), y: f("number", "Upper edge as a share of its height"),
+    width: f("number", "Pixels"), height: f("number", "Pixels. What does not fit scrolls"), size: one(["small", "medium", "large"], "Of its words and controls"), columns: f("number"),
+    order: f("number", "Among the parts at the same place, low first"), open: f("bool", "false starts folded"), fold: f("bool", "false: always open, without the button that folds it"), move: f("bool", "false: readers cannot drag it over the scene"),
+  }),
+  or: PLACES,
+};
+
 export const COMMON: Fields = {
   in: f("string", "The group this belongs to"),
   about: text("What this is and what it does here. Readers and agents both see it"),
@@ -59,6 +76,7 @@ export const COMMON: Fields = {
   rot: vec("Turn about x, y and z, in radians, applied x first"),
   aim: vec("Turns the local x axis towards this direction"),
   scale: f("expr", "Size factor, or one for each axis", { or: vec() }),
+  legend: { ...expr('The value it stands for, in the legend under the picture: a name such as "v". "none" leaves it out. Arrows with a unit and machines with `energy` have a row by themselves'), or: ROW },
   show: expr("0 hides, 1 shows, values between fade"),
   only: one(["2d", "3d"], "Drawn only in the flat view (2d), or only in the others (3d). For a bench under a circuit, or a name that one view needs"),
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
@@ -209,7 +227,7 @@ export const DOC: Fields = {
   title: req(text("The phenomenon, not the topic")),
   about: req(text("What it shows, in one or two sentences. Read aloud by screen readers")),
   topics: list(f("string")),
-  params: map(obj({ value: req(f("number", "Where it starts")), min: f("number", "Needed, with max, unless there are options or it is hidden"), max: f("number"), step: f("number"), options: list(obj({ value: req(f("number")), label: req(text()) }), "A choice instead of a slider"), hidden: f("bool", "No control for readers"), ...SYMBOL }), "What a reader can change"),
+  params: map(obj({ value: req(f("number", "Where it starts")), min: f("number", "Needed, with max, unless there are options or it is hidden"), max: f("number"), step: f("number"), options: list(obj({ value: req(f("number")), label: req(text()) }), "A choice instead of a slider"), control: one(["both", "slider", "field"], "A slider with a field to type in by default, or one of the two"), hidden: f("bool", "No control for readers"), ...SYMBOL }), "What a reader can change"),
   vars: map({ ...obj({ expr: req(expr()), ...SYMBOL }), or: expr() }, "Named formulas. Order does not matter"),
   fns: map(obj({ args: req(list(f("string"))), expr: req(expr()), about: text() }), "Functions, for shapes and curves"),
   states: map(obj({ init: req(expr("Value at t = 0")), rate: req(expr("Its derivative")), count: f("number", "Makes it a row of this many values: cells of a wall, masses of a chain, points of a wave. Read one as T[i]; T[2.5] lies halfway between two"), index: f("string", "Name of the running number inside init and rate, i by default"), live: f("bool", "Adds up while playing and never jumps when a parameter changes. For the phase of flows"), ...SYMBOL }), "Quantities that follow a differential equation"),
@@ -252,6 +270,11 @@ export const DOC: Fields = {
     about: text(),
   })),
   readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Values shown next to the scene: names or formulas"),
+  legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
+  ui: obj({
+    ...Object.fromEntries(UI_PARTS.map((p) => [p, UI_BOX])),
+    scene: obj({ share: f("number", "Its share of the width when something stands beside it, 0.3 to 0.85"), side: one(["left", "right"], "left by default"), height: f("number", "Pixels"), frame: f("bool", "false leaves out the line around the box") }),
+  }, "Where the parts of the interface stand and how large they are. All of it can be left out"),
   equations: map(obj({ tex: req(f("string", "\\sym{k} links a symbol to the model")), about: text() })),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),

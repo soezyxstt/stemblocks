@@ -1,3 +1,6 @@
+import type { Tone } from "./look.ts";
+export type { Tone };
+
 /** A number, or a formula over the names the document declares. */
 export type Expr = number | string;
 /** Plain text, or one text for each language. */
@@ -15,6 +18,8 @@ export type Param = {
   tex?: string;
   unit?: string;
   about?: Text;
+  /** A slider and a field to type in by default, or one of the two */
+  control?: "both" | "slider" | "field";
   /** Usable in formulas, without a control of its own */
   hidden?: boolean;
 };
@@ -76,6 +81,30 @@ export type Plot = {
   about?: Text;
 };
 export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number };
+/** A row of the legend. `value` is a name of the model or a formula; "none" leaves the row out. */
+export type LegendRow = { value: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: Tone; sign?: "arrow" | "line" | "dot" | "area" };
+/** The parts of the interface around the scene. */
+export type UiPart = "title" | "views" | "keys" | "player" | "controls" | "legend" | "story" | "readouts" | "plots" | "equations";
+/** "box" is under the scene in its box, "over" floats on the scene, "more" is folded away at the end. */
+export type UiPlace = "above" | "box" | "over" | "beside" | "below" | "more" | "none";
+export type UiCorner = "top-left" | "top" | "top-right" | "left" | "right" | "bottom-left" | "bottom" | "bottom-right";
+export type UiBox = {
+  place?: UiPlace;
+  /** On the scene: a corner or an edge, or `x` and `y` as shares of its width and height */
+  at?: UiCorner; x?: number; y?: number;
+  /** Pixels. A part that is higher than `height` scrolls */
+  width?: number; height?: number;
+  size?: "small" | "medium" | "large";
+  columns?: number;
+  order?: number;
+  /** false starts folded. `fold: false` leaves out the button that folds it */
+  open?: boolean; fold?: boolean;
+  /** Whether readers can drag it over the scene, true by default */
+  move?: boolean;
+};
+export type Ui = Partial<Record<UiPart, UiPlace | UiBox>> & {
+  scene?: { /** Its share of the width when something stands beside it */ share?: number; side?: "left" | "right"; /** Pixels */ height?: number; frame?: boolean };
+};
 export type Equation = { tex: string; about?: Text };
 /** A question that comes before a beat runs. */
 export type BeatAsk = {
@@ -132,6 +161,8 @@ export type StemDoc = {
   nodes: Record<string, SceneNode>;
   plots?: Record<string, Plot>;
   readouts?: (string | Readout)[];
+  legend?: (string | LegendRow)[];
+  ui?: Ui;
   equations?: Record<string, Equation>;
   story?: Beat[];
   checks?: Check[];

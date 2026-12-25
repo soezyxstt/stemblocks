@@ -10,7 +10,7 @@ export type Ask = { stem: Stem; /** A link back to this moment */ cite: string; 
 export const strings = {
   play: "Play", pause: "Pause", time: "Time", restart: "Start again", speed: "Speed", view: "View", flat: "2D", iso: "2.5D", deep: "3D", apart: "Take apart", together: "Put back together",
   predict: "What do you expect?", skip: "Show me without choosing", right: "Right.", wrong: "Not this one.", chosen: "Your choice",
-  more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations",
+  more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", move: "Move with the arrow keys or by dragging",
   walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", settings: "Settings", broken: "This block has an error", keys: "Space plays or pauses. The arrow keys step through time. Shift with an arrow key turns the scene.",
 };
 export type Strings = typeof strings;

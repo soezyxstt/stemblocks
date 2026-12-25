@@ -62,6 +62,8 @@ A block can pass every check and still teach nothing. Judge the picture as stric
 - Hide the text in your mind. Can a beginner still name the parts, see which way things go, and find what this beat is about? If not, change the picture and not the text.
 - Keep one layout for the whole story. Each beat has one highlighted process and one main quantity.
 - Names and values stand at the thing they belong to. Everything second goes to `readouts` or the text. More than about eight labels at once is too many.
+- The legend under the picture gives arrows and machines a name and a value by itself. Give an arrow a `label` or an `about` that starts with its short name. `"legend": "none"` on a node leaves out an axis or a helper, `"legend": { "value": "omega", "label": "Spin" }` adds a row for any other part.
+- `ui` places controls, legend, values and plots, such as `"ui": { "legend": { "at": "top-right" } }`. Leave it out unless the picture has free room there or the user asks.
 - A colour keeps its meaning for the whole block: hot, cold, force. `accent` marks the one thing to follow.
 - Show the same moment in the scene and in the chart, so that the eye can go from one to the other.
 - Render the story for a phone as well: `--beats --phone`. Many students read there.

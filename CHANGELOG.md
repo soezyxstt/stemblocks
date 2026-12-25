@@ -14,6 +14,9 @@ The first version. Not on npm yet.
 - Circuits: eight parts that are solid in 3D and IEC symbols in 2D, and `flow` for moving charge.
 - Plants: pumps, compressors, turbines, boilers, evaporators, condensers, valves and tanks with ports, a `loop` that places them, pipes that find their way, and a `tracer` that moves in the scene and on a chart at once.
 - A frame of its own for phones, so that words fit in the picture. `stemblocks render --phone` draws it.
+- A legend under the picture with the name and the value of each force, velocity and heat. It makes itself.
+- Controls and legend in the box of the picture, each with a button that folds it. Sliders have a field to type in.
+- `ui` places every part of the interface: on the scene, in its box, beside it, above or below, at any size. Readers can drag what floats.
 - Properties of water, steam and R134a in formulas, such as `water_h(P, T)`.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.

@@ -1,5 +1,6 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { nearest, Scope, type Fn } from "./expr.ts";
+import { compileLegend, type CLegend } from "./legend.ts";
 import { gradientOf, type MapName } from "./look.ts";
 import { documentLimit } from "./patch.ts";
 import { compileModel, tryCompile, type Program } from "./model.ts";
@@ -22,6 +23,7 @@ export type Block = {
   about: Words;
   equations: { id: string; raw: Equation; words: Words }[];
   /** What the colours in the scene mean */
+  legend: CLegend[];
   keys: { id: string; paint: string; ends: Words[] }[];
   issues: Issue[];
 };
@@ -98,6 +100,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     return { id, raw, words: words(raw.about, `equations.${id}.about`) };
   });
   const keys = Object.entries(doc.nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
+  const legend = compileLegend(doc, scope, scene, issues);
   const seen = new Set<string>();
   const say = (doc.story ?? []).map((beat, i) => {
     const path = `story.${i}`;
@@ -126,7 +129,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time, words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
-  return { doc, program, scene, plots, readouts, say, about, equations, keys, issues };
+  return { doc, program, scene, plots, readouts, say, about, equations, legend, keys, issues };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

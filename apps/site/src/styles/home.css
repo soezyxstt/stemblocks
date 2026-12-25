@@ -113,7 +113,7 @@
   .starter-status { padding: 0.5rem 1rem; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--wrong); min-height: 2.25rem; }
   .starter-status[data-ok] { color: var(--muted-foreground); }
   .starter-live { position: sticky; top: calc(var(--bar) + 1.5rem); }
-  .starter-live [data-slot="stem-controls"] { margin-top: 0.75rem; }
+  .starter-live [data-slot="stem-dock"] { margin-top: 0.75rem; }
   .starter-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem 1.75rem; margin-top: 2rem; font-size: 0.9375rem; }
   .soon { color: var(--muted-foreground); }
 

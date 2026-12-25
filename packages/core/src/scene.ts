@@ -171,7 +171,7 @@ export function compileScene(p: Program): SceneProgram {
     }
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
-    const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, ...rest } = raw;
+    const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
     const words = (type === "label" ? text : label) as Text | undefined;
     const say = (words: Text | undefined, key: string) => words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {

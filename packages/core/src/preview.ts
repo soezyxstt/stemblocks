@@ -11,6 +11,7 @@ import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { fmt, pick, unitText, withUnit } from "./text.ts";
+import { uiOf } from "./ui.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
 const pageOf = (s: Stem) => (s.small ? 360 : 720);
@@ -185,6 +186,36 @@ function before(run: readonly P2[], x: number): P2[] {
   return [...run.slice(0, at), [x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])]];
 }
 
+/** The rows of the legend, `w` pixels wide, as they stand under the scene. */
+function legendView(s: Stem, w: number, k: number, background: string): Canvas | null {
+  const own = uiOf(s.block.doc, "legend");
+  const shows = own.place !== "none" && (s.snap.folds.legend ?? own.open) !== false;
+  const all = shows ? s.rows() : [];
+  if (!all.length) return null;
+  const items = all.map((r) => ({
+    r, name: typeset([{ t: "text", s: `${pick(r.label, s.locale)} ` }, ...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
+    value: line(withUnit(fmt(r.value, r.digits, s.locale), r.unit), 13.5 * k, true),
+  }));
+  const gap = 22 * k;
+  const need = Math.max(...items.map((q) => 26 * k + q.name.w + 10 * k + q.value.w));
+  const cols = Math.max(1, Math.min(3, items.length, Math.floor((w + gap) / (need + gap))));
+  const wide = (w - gap * (cols - 1)) / cols;
+  const cv = new Canvas(w, Math.ceil(items.length / cols) * 23 * k + 6 * k, background);
+  items.forEach((q, i) => {
+    const [x, y] = [(i % cols) * (wide + gap), (Math.floor(i / cols) * 23 + 17) * k];
+    const [tone, a] = [ink(s.theme.tones[q.r.tone]), q.r.seen ? 1 : 0.4];
+    const m = y - 4.5 * k;
+    if (q.r.sign === "dot") cv.circle(x + 8 * k, m, 4.5 * k, tone, a);
+    else if (q.r.sign === "area") cv.fill([[[x + 3 * k, m - 5 * k], [x + 13 * k, m - 5 * k], [x + 13 * k, m + 5 * k], [x + 3 * k, m + 5 * k]]], tone, a);
+    else cv.stroke([[x, m], [x + (q.r.sign === "arrow" ? 11 : 17) * k, m]], 2.5 * k, tone, a);
+    if (q.r.sign === "arrow") cv.fill([[[x + 10 * k, m - 4.5 * k], [x + 18 * k, m], [x + 10 * k, m + 4.5 * k]]], tone, a);
+    const text = q.r.seen ? ink(s.theme.tones.ink) : soft(s.theme.dark);
+    cv.words(q.name, x + 26 * k, y, text);
+    cv.words(q.value, x + 34 * k + q.name.w, y, text);
+  });
+  return cv;
+}
+
 // ------------------------------------------------------------------ pages and sheets
 
 /** The page: what the beat says, the scene, and the plots. */
@@ -215,15 +246,18 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const cols = o.plain ? 0 : Math.min(s.small ? 1 : 2, plots.length);
   const wide = (page - gap * (cols + 1)) / Math.max(1, cols);
   const views = o.plain ? [] : plots.map((p) => plotView(s, p, wide, k, o.background));
+  const legend = o.plain ? null : legendView(s, o.width - 24 * k, k, o.background);
+  const under = legend ? legend.height + 6 * k : 0;
   const tall: number[] = [];
   views.forEach((v, i) => (tall[Math.floor(i / cols)] = Math.max(tall[Math.floor(i / cols)] ?? 0, v.height)));
   const top = Math.round((head ? 30 * k : 0) + (text.length ? (text.length * 20 + (head ? 2 : 12)) * k : 0));
-  const out = new Canvas(o.width, top + picture.height + tall.reduce((a, b) => a + b + 14 * k, 0), o.background);
+  const out = new Canvas(o.width, top + picture.height + under + tall.reduce((a, b) => a + b + 14 * k, 0), o.background);
   const color = ink(s.theme.tones.ink);
   if (head) out.words(head, 12 * k, 21 * k, color);
   text.forEach((l, i) => out.words(l, 12 * k, ((head ? 42 : 22) + i * 20) * k, soft(s.theme.dark)));
   out.blit(picture, 0, top);
-  let y = top + picture.height + 6 * k;
+  if (legend) out.blit(legend, Math.round(12 * k), Math.round(top + picture.height + 4 * k));
+  let y = top + picture.height + under + 6 * k;
   views.forEach((v, i) => {
     out.blit(v, Math.round((gap + (i % cols) * (wide + gap)) * k), Math.round(y));
     if (i % cols === cols - 1) y += tall[Math.floor(i / cols)] + 14 * k;

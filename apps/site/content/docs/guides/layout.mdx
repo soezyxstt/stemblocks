@@ -1,0 +1,106 @@
+---
+title: Place and size the interface
+description: Put controls, legend, values and plots inside the picture, beside it or anywhere else, at the size you want.
+order: 24
+group: Guides
+---
+
+Every part of a block has a place. `ui` says where. Write it in the document, or give it to the component. The page has the last word.
+
+## Inside the picture
+
+`"over"` floats a part on the scene. Readers can drag it by its grip and fold it.
+
+<Block id="slider-crank" hide={["story"]} ui={{ controls: { at: "top-left", width: 210, size: "small" }, legend: { at: "bottom-right", size: "small" } }} />
+
+```json wrap
+{
+  "ui": {
+    "controls": { "at": "top-left", "width": 210, "size": "small" },
+    "legend": { "at": "bottom-right", "size": "small" }
+  }
+}
+```
+
+`x` and `y` put it anywhere: `{ "x": 0.62, "y": 0.1 }` is 62% from the left and 10% from the top. On a phone there is no room to float, so the parts stand under the scene.
+
+## Beside it
+
+<Block id="gyroscope" hide={["story"]} ui={{ controls: "beside", legend: "beside", readouts: "beside", scene: { share: 0.7, side: "right" } }} />
+
+```tsx
+import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemBlock } from "@stemblocks/react";
+
+export const Page = () => (
+  <StemBlock doc={doc} ui={{ controls: "beside", legend: "beside", readouts: "beside", story: "none", scene: { share: 0.7, side: "right" } }} />
+);
+```
+
+## Places
+
+| Place | Where |
+| --- | --- |
+| `box` | In the box of the picture, under the scene. Controls and legend stand here by default |
+| `over` | On the scene |
+| `beside` | Next to the picture, or under it on a narrow page |
+| `above`, `below` | Over or under the whole block |
+| `more` | Folded away at the end |
+| `none` | Left out |
+
+The parts are `title`, `views`, `keys`, `player`, `controls`, `legend`, `story`, `readouts`, `plots` and `equations`. A place alone is enough: `"legend": "over"`.
+
+## Settings of a part
+
+| Setting | What it does |
+| --- | --- |
+| `at` | Corner or edge of the scene, `top-right` by default |
+| `x`, `y` | A free point of the scene, as shares of its size |
+| `width`, `height` | Pixels. What is higher scrolls |
+| `size` | `small`, `medium` or `large` words |
+| `columns` | How many columns |
+| `order` | Order among the parts at one place, low first |
+| `open` | `false` starts folded |
+| `fold` | `false` leaves out the button that folds it |
+| `move` | `false` keeps readers from dragging it |
+
+`scene` sets the picture itself: `share` of the width (0.3 to 0.85), `side`, `height` in pixels, and `frame: false` for no line around the box.
+
+## The legend
+
+It names the arrows and machines of the scene, each with its value now. It makes itself: an arrow with a unit gets a row, and so does a machine with `energy`. Point at a row to find its arrow.
+
+```json wrap
+{
+  "nodes": {
+    "axis": { "type": "arrow", "at": [0, 0, 0], "vec": ["L", 0, 0], "legend": "none" },
+    "disc": { "type": "cylinder", "r": "R", "h": 0.2, "legend": { "value": "omega", "label": "Spin", "sign": "dot" } }
+  },
+  "legend": ["P", { "value": "T * omega", "label": "Power of the shaft", "tone": "accent" }]
+}
+```
+
+`legend` of a node changes or adds its row, and `"none"` leaves it out. `legend` of the document adds rows for values that have no arrow.
+
+## Sliders and fields
+
+A parameter has a slider and a field to type in. `"control": "slider"` or `"control": "field"` keeps one of them.
+
+## Your own arrangement
+
+Each part is a component too. `StemPanel` stands anywhere inside `StemRoot`.
+
+```tsx
+import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemPanel, StemPlayer, StemRoot, StemStage } from "@stemblocks/react";
+
+export const Page = () => (
+  <StemRoot doc={doc}>
+    <figure data-slot="stem">
+      <StemStage><StemPanel part="legend" place="over" x={0.05} y={0.05} width={220} /></StemStage>
+      <StemPlayer />
+    </figure>
+    <aside data-slot="stem"><StemPanel part="controls" fold={false} /></aside>
+  </StemRoot>
+);
+```

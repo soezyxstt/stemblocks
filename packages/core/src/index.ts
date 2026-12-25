@@ -1,5 +1,6 @@
 export { compileBlock, compiled, infoOf, inLocale, StemError, validateDoc, type Block, type CReadout, type Info, type Words } from "./block.ts";
-export { light, dark, type Theme, type Tone } from "./look.ts";
+export { light, dark, type Theme } from "./look.ts";
+export type { CLegend, Sign } from "./legend.ts";
 export { applyPatch, diff, merge, print, type Patch } from "./patch.ts";
 export { markerOf, samplePlot, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
@@ -8,3 +9,4 @@ export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from ".
 export { esc, fmt, math, partText, pick, plain, texText, unitText, withUnit, type Part } from "./text.ts";
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";
+export { UI, uiOf } from "./ui.ts";
