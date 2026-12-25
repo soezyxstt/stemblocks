@@ -165,6 +165,22 @@
     { "about": "At t = 6, order board reaches (2, 4) with both shelves empty and 140 coins", "expr": "Znow + 1000*xnow + 10000*ynow + 100000*(paintLeft + woodLeft)", "equals": 42140, "at": 6, "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 } },
     { "about": "At steep table price, order board stops at (4, 0) for 200 coins", "expr": "Znow + 1000*xnow + 10000*ynow", "equals": 4200, "at": 6, "with": { "c1": 50, "c2": 10, "paint": 6, "wood": 8 } },
     { "about": "Extra paint when paint is left over adds 0", "expr": "top", "equals": 200, "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 } },
-    { "about": "Two extra wood planks add 50 coins (shadow price 25 per plank)", "expr": "yW", "equals": 50, "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 } }
+    { "about": "Two extra wood planks add 50 coins (shadow price 25 per plank)", "expr": "yW", "equals": 50, "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 } },
+    {
+      "about": "The paint in the furniture and the paint left are the paint of the store.",
+      "expr": "xnow + ynow + paintLeft",
+      "equals": "paint"
+    },
+    {
+      "about": "The wood in the furniture and the wood left are the wood of the store.",
+      "expr": "2*xnow + ynow + woodLeft",
+      "equals": "wood"
+    },
+    {
+      "about": "In the end the board shows the best plan.",
+      "at": 6,
+      "expr": "Znow",
+      "equals": "top"
+    }
   ]
 }

@@ -20,7 +20,7 @@
       "step": 0.5
     },
     "n2": {
-      "label": "Refractive index of the glass outside",
+      "label": "Refractive index of the layer outside",
       "tex": "n_2",
       "value": 1.458,
       "min": 1.36,
@@ -425,7 +425,7 @@
     {
       "id": "wide",
       "title": "No mirror, and still nothing gets out",
-      "say": "A [laser](lamp) sends light into the [core](core). The packets meet the outer wall again and again. There is no mirror, only clearer and lighter glass outside. Yet not one packet is lost.",
+      "say": "A [laser](lamp) sends light into the [core](core). The packets meet the outer wall again and again. There is no mirror, only a lighter glass outside. Yet not one packet is lost.",
       "set": {
         "bend": 10,
         "n2": 1.458
@@ -481,8 +481,8 @@
     },
     {
       "id": "glass",
-      "title": "Other glass outside saves the tight bend",
-      "say": "The bend is as tight as before, 4 mm. But the glass outside now has an index of only {n2:3}, and the limit falls to {limit:3}°. All light stays in. Fibres for narrow corners in houses are made in this way.",
+      "title": "Another layer outside saves the tight bend",
+      "say": "The bend is as tight as before, 4 mm. But outside there is now a clear plastic with an index of only {n2:3}, and the limit falls to {limit:3}°. All light stays in. Fibres for narrow corners in houses are made in this way.",
       "set": {
         "bend": 4,
         "n2": 1.36

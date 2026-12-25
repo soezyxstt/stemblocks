@@ -59,17 +59,11 @@ const blockIds = new Set(blocks().map((b) => b.id));
 const fieldsOf = (id: string) => vocabulariesIn(JSON.parse(readFileSync(new URL(`blocks/json/${id}.json`, REPO), "utf8"))).flatMap((name) => scripts.filter((f) => f.replace(/-[\w-]{8}\.js$/, "") === name));
 /**
  * The style of the page in the page itself, so that its words do not wait for one more journey. Its files stay as links that are never
- * fetched: the router and Vite find them there and ask for nothing. The style comes before them, so that the files of a later page win.
- * A style leaves with its link: see root.tsx.
+ * fetched: the router and Vite find them there and ask for nothing. Each style stands behind its own link, so that the files of a later
+ * page come into the same order as ever. It leaves with its link: see root.tsx.
  */
-const styled = (html: string) => {
-  let css = "";
-  const page = html.replace(/<link rel="stylesheet" href="[^"#]*\/assets\/([\w.-]+\.css)#?"/g, (link, f: string) => {
-    css += `<style data-for="${f}">${read(f)}</style>`;
-    return `${link} disabled=""`;
-  });
-  return page.replace('<link rel="stylesheet"', (link) => css + link);
-};
+const styled = (html: string) =>
+  html.replace(/(<link rel="stylesheet" href="[^"#]*\/assets\/([\w.-]+\.css)#?")\/>/g, (_, link: string, f: string) => `${link} disabled=""/><style data-for="${f}">${read(f)}</style>`);
 
 /** The files of the model come once half of the page's own are there. All at once they share the network, and the page can be used later. */
 const after = (html: string, files: string[]) => {
