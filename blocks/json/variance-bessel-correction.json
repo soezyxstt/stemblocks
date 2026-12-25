@@ -652,6 +652,12 @@
       "with": { "n": 8, "sigma": 2 },
       "at": 12,
       "expr": "abs(uFreeEnd - 7) < 0.25 && abs(pileN1_mean() - 4) < 0.2"
+    },
+    {
+      "about": "The blocks on the screen fit the averages: the kept blocks over n, times the true variance, are the average of the pile.",
+      "at": 12,
+      "expr": "uFreeEnd*vTrue/n",
+      "equals": "meanN"
     }
   ]
 }

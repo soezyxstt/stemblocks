@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "projectile-independence",
   "title": "One ball drops, one is thrown flat. Which lands first?",
-  "about": "From the edge of a high platform, a steel ball is let go from rest at the same instant a copper ball is thrown flat. Gravity pulls straight down on both. Follow their heights, strobe marks and velocity arrows from release to the ground. Air drag is left out.",
+  "about": "From the edge of a high platform, a steel ball is let go from rest at the same instant a copper ball is thrown flat. Gravity pulls straight down on both. If the copper ball is thrown at an angle, the steel ball is thrown straight up, with the same upward speed. Follow their heights, strobe marks and velocity arrows from release to the ground. Air drag is left out.",
   "topics": [
     "kinematics",
     "projectile motion",
@@ -419,7 +419,7 @@
     },
     "vert": {
       "tex": "\\sym{y} = \\sym{h0} + \\sym{v0}\\sin(\\sym{theta})\\,t - \\tfrac{1}{2}\\sym{g}t^2, \\quad \\sym{vy} = \\sym{v0}\\sin(\\sym{theta}) - \\sym{g}t",
-      "about": "Vertical motion feels only gravity, matching a ball let go straight down."
+      "about": "Vertical motion feels only gravity, matching a ball that moves straight up and down."
     }
   },
   "story": [
@@ -470,11 +470,11 @@
       },
       "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
       "show": ["vel"],
-      "say": "At the peak, the [steel ball](steelBall) comes to a full stop. The [copper ball](ball) crosses zero vertical speed, yet its [horizontal arrow](velParts) still runs at {vx:3}. In the chart, the copper line stays flat while the blue line crosses zero."
+      "say": "The [steel ball](steelBall) went straight up, with the same upward speed. At the peak it comes to a full stop. The [copper ball](ball) crosses zero vertical speed, yet its [horizontal arrow](velParts) still runs at {vx:3}. In the chart, the copper line stays flat while the blue line crosses zero."
     },
     {
       "id": "faster",
-      "title": "Twice as fast across, the exact same fall",
+      "title": "Nearly twice as fast across, the exact same fall",
       "at": 0,
       "until": 1.6,
       "set": { "v0": 22, "theta": 0, "h0": 10, "showComp": 1 },
@@ -536,6 +536,13 @@
       "expr": "y",
       "equals": "(energy0 - 0.5 * m * vx^2) / (m * g)",
       "tol": 0.002
+    },
+    {
+      "about": "Both balls are at the same height at every moment, also after a throw at an angle.",
+      "expr": "y",
+      "equals": "yd",
+      "scale": "h0",
+      "tol": 0.0001
     }
   ]
 }

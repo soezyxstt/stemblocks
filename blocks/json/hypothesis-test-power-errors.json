@@ -482,7 +482,7 @@
   "equations": {
     "se": {
       "tex": "\\sym{se} = \\frac{\\sym{sigma}}{\\sqrt{\\sym{n}}}",
-      "about": "The spread (standard error) of a day's mean shrinks with the square root of the number of bottles weighed. Four times as many bottles halve the overlap spread."
+      "about": "The spread (standard error) of a day's mean shrinks with the square root of the number of bottles weighed. Four times as many bottles halve it."
     }
   },
   "story": [
@@ -493,7 +493,7 @@
       "until": 14,
       "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 0 },
       "show": [],
-      "say": "Each day {n:0} glass bottles are weighed on the tray and their average drops onto the pile. Over 100 days, the good machine trips the copper alarm on {wrongGEnd:0} days (false alarms), while the faulty machine slips under the limit on {wrongBEnd:0} days (blue missed faults). The dashed curves show the long-run shapes built from these cases."
+      "say": "Each day {n:0} glass bottles are weighed on the tray and their average drops onto the pile. Over 100 days, the good machine trips the copper alarm on {wrongGEnd:0} days (false alarms), while the faulty machine slips under the limit on {wrongBEnd:0} days (blue missed faults). The dashed curves show the shapes that the piles would take in the long run."
     },
     {
       "id": "strict",
@@ -521,7 +521,7 @@
       },
       "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 1 },
       "show": ["trade"],
-      "say": "At the higher limit of {strict:5}, false alarms fall to {wrongGEnd:0} while missed faults climb to {wrongBEnd:0} of 100 days. While the two piles overlap, lowering one error raises the other."
+      "say": "At the higher limit of {strict:5}, false alarms fall to {wrongGEnd:0} while missed faults climb to {wrongBEnd:0} of 100 days. While the two piles overlap, moving the limit lowers one error and raises the other."
     },
     {
       "id": "more",
@@ -530,7 +530,7 @@
       "until": 14,
       "set": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
       "show": ["se"],
-      "say": "Now {n:0} bottles are weighed each day. Random bottle variation averages down, cutting the spread of each day's mean to {se:2}. Both piles narrow around the same two centres and overlap far less, leaving {wrongGEnd:0} false alarms and {wrongBEnd:0} missed faults in this 100-day run."
+      "say": "Now {n:0} bottles are weighed each day. Random bottle variation averages down, cutting the spread of each day's mean to {se:2}. Both piles narrow around the same two centres and overlap far less. So the limit can come down to {cut:5}, which leaves {wrongGEnd:0} false alarms and {wrongBEnd:0} missed faults in this 100-day run."
     },
     {
       "id": "try",
@@ -577,6 +577,16 @@
       "with": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
       "at": 14,
       "expr": "abs(se/one - 1) < 0.0001 && falseP/pc < 5 && missP/pc < 12"
+    },
+    {
+      "about": "Every day is counted once: alarms and quiet days of each machine are 100, and the words count what the piles show.",
+      "at": 14,
+      "with": {
+        "sweep": 0
+      },
+      "expr": "pileG_above() + pileG_below() + 1000*(pileB_above() + wrongBEnd)",
+      "equals": 100100,
+      "tol": 1e-06
     }
   ]
 }
