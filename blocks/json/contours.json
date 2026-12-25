@@ -5,7 +5,7 @@
   "title": "Two raindrops land side by side and never meet again",
   "about": "Rain falls on a hill beside a hollow. Each line on the ground joins places of the same height, one line for every metre. From straight above, the lines are the map. Each drop runs down the steepest way. So it crosses every contour line at a right angle. Each drop stands for all the rain on its patch. Its speed is set in proportion to the slope, and nothing sinks into the ground. The heights are drawn twice as tall as they are.",
   "topics": [ "geomatics", "contour maps", "gradient" ],
-  "time": { "duration": 150, "rate": 13, "unit": "s" },
+  "time": { "duration": 150, "rate": 13, "tol": 0.0003, "unit": "s" },
   "view": { "mode": "3d", "modes": [ "3d" ], "pitch": 48, "yaw": 0, "width": 12.4, "aspect": 1.35, "phone": 1 },
   "params": {
     "mark": {
@@ -39,6 +39,7 @@
       "expr": "1 - smooth(0, 0.4, max(abs(a) - 5, abs(b) - 3.5))",
       "about": "Past the edge of the map we stop following a drop."
     },
+    "off": { "args": [ "a", "b" ], "expr": "abs(a) > 5.3 || abs(b) > 3.8", "about": "The drop has left the map, and there is nothing left to work out." },
     "dug": {
       "args": [ "a", "b" ],
       "expr": "ditch > 0.5 ? clamp((1 + raw(a, b) - trench(a, b))/2, 0, 1) : 0",
@@ -70,8 +71,20 @@
     }
   },
   "states": {
-    "x": { "count": 42, "init": "x0[i]", "rate": "-0.02*east(x[i], y[i])*onMap(x[i], y[i])/sec", "unit": "1", "label": "Place of the drops, east" },
-    "y": { "count": 42, "init": "y0[i]", "rate": "-0.02*north(x[i], y[i])*onMap(x[i], y[i])/sec", "unit": "1", "label": "Place of the drops, north" },
+    "x": {
+      "count": 42,
+      "init": "x0[i]",
+      "rate": "off(x[i], y[i]) ? 0/sec : -0.02*east(x[i], y[i])*onMap(x[i], y[i])/sec",
+      "unit": "1",
+      "label": "Place of the drops, east"
+    },
+    "y": {
+      "count": 42,
+      "init": "y0[i]",
+      "rate": "off(x[i], y[i]) ? 0/sec : -0.02*north(x[i], y[i])*onMap(x[i], y[i])/sec",
+      "unit": "1",
+      "label": "Place of the drops, north"
+    },
     "got": {
       "count": 42,
       "init": 0,
