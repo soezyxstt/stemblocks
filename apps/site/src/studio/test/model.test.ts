@@ -102,7 +102,7 @@ test("every part of the palette starts as something that passes and is drawn", (
 });
 test("a new entry in every section compiles, can be copied and taken away", () => {
   for (const [section, f] of Object.entries(DOC)) {
-    if (section === "nodes" || section === "topics" || (f.t !== "map" && f.t !== "list")) continue;
+    if (section === "nodes" || section === "topics" || section === "units" || (f.t !== "map" && f.t !== "list")) continue;
     for (const base of [EMPTY, TEMPLATES[1].doc]) {
       const a = addEntry(base, section);
       assert.deepEqual(errors(a.doc), [], section);

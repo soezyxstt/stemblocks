@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are one hundred and eight. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+There are one hundred and nine. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -192,7 +192,7 @@ There are one hundred and eight. They use ready-made parts for structures, circu
 | [Touch a sounding string, and it goes on higher](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
-| [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |
+| [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [Bars below the axis bring the engine home](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
@@ -214,8 +214,8 @@ There are one hundred and eight. They use ready-made parts for structures, circu
 | [Why are drive shafts hollow?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire, and nothing flows in it](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
-| [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
-| [Near the pole, the same turn is a shorter way](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
+| [Keep the lighthouse at your side, and you never get past it](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Why does a fan turn backwards in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
@@ -284,6 +284,7 @@ There are one hundred and eight. They use ready-made parts for structures, circu
 | [Every hole you count is on a plane that made it home](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
 | [The fish never moves; only the net does](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
 | [Shuffle the pot labels to see how rare a gap really is](blocks/json/p-value-shuffling.json) | statistics, p-value |
+| [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 

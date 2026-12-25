@@ -10,6 +10,7 @@ import { apply, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { compileScene, SceneRunner, type Item, type LineItem, type MeshItem, type SceneOptions, type SceneProgram } from "./scene.ts";
+import { showIn, type ShownUnits } from "./shown.ts";
 import type { Text } from "./types.ts";
 
 /** What is pinned, for the interface. */
@@ -56,8 +57,10 @@ export class Pin {
   private when = NaN;
   private scratch: Env | null = null;
   private readonly kept = new Map<CPlot, { key: string; curves: Sampled }>();
-  constructor(block: Block, of: Pinned) {
+  private readonly units: { now: ShownUnits };
+  constructor(block: Block, of: Pinned, units: { now: ShownUnits } = { now: {} }) {
     this.block = block;
+    this.units = units;
     this.of = of;
   }
   /** Solutions are shared between models, so the setting that was just on the screen is not solved again. */
@@ -65,6 +68,7 @@ export class Pin {
     if (!this.model) {
       const s = this.of.scene === false ? null : twinOf(this.block);
       this.model = new Sim(this.block.program, typeof requestAnimationFrame === "undefined" ? 0 : 1);
+      showIn(this.model.e, this.units);
       for (const n in this.of.params) this.model.set(n, this.of.params[n]);
       if (s) this.runner = new SceneRunner(s, this.model);
     }

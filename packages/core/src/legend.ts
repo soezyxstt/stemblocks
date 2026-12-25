@@ -8,6 +8,7 @@ import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile, type Program } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
+import { isGap, type Gap } from "./shown.ts";
 import { NODES } from "./spec.ts";
 import type { Text, Tone, Issue, LegendRow, SceneNode, StemDoc } from "./types.ts";
 import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
@@ -18,7 +19,7 @@ export type CLegend = {
   /** The node it belongs to, if there is one */
   node?: string;
   sign: Sign; tone: Tone;
-  label: Text; tex?: string; unit?: string; digits: number;
+  label: Text; tex?: string; unit?: string; gap?: Gap; digits: number;
   f: Fn;
   /** Whether what it names is in the picture now */
   on: (e: Env, flat: boolean) => boolean;
@@ -134,7 +135,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     if (!c) return;
     const known = infoOf(doc, String(r.value).replace(/^\s*-|\s/g, ""));
     const label = r.label ?? known?.label ?? base.label ?? String(r.value);
-    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), digits: r.digits ?? known?.digits ?? 3, ...value(tidy(c, own_), node) });
+    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), digits: r.digits ?? known?.digits ?? 3, ...value(tidy(c, own_), node) });
   };
   for (const node of scene.nodes) {
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };

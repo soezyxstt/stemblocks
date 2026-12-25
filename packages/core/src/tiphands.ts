@@ -4,7 +4,9 @@ import type { Theme } from "./look.ts";
 import { len, sub, type V3 } from "./math.ts";
 import type { Item } from "./scene.ts";
 import type { Stem } from "./stem.ts";
+import { changeOf, told } from "./shown.ts";
 import { fmt, pick, withUnit } from "./text.ts";
+import type { Param } from "./types.ts";
 import { atLimit, endsOf, guides, nudge, pull, reachOf, shows, tipsOf, valuesOf, type Tip } from "./tip.ts";
 
 /** What the interface calls things. English unless the page says otherwise. */
@@ -26,6 +28,8 @@ export function wayOf(d: V3, w: TipWords, locale = "en"): string {
 }
 
 /** A setting without zeros that say nothing: 45, 2.5, 0.125. */
+/** The setting behind an arrow, in the unit that the reader chose */
+const valueOf = (v: number, p: Param, stem: Stem): string => (changeOf(p, stem.env) ? told(v, 3, p, stem.env, stem.locale) : withUnit(short(v, stem.locale), p.unit));
 const short = (v: number, locale: string): string => fmt(v, [1, 2, 3].find((d) => +v.toPrecision(d) === +v.toPrecision(4)) ?? 4, locale);
 /** A name for the ear: the first words of what the author wrote. */
 const brief = (s: string): string => s.replace(/\$/g, "").split(/[.:](?:\s|$)/)[0];
@@ -49,13 +53,13 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
   const line = (tip: Tip): string[] => {
     const v = now(tip);
     const end = atLimit(tip, v);
-    return tip.grips.map((g, i) => `${g.p.label ? pick(g.p.label, stem.locale).replace(/\$/g, "") : g.name} ${withUnit(short(v[i], stem.locale), g.p.unit)}${end[i] ? `, ${words.limit}` : ""}`);
+    return tip.grips.map((g, i) => `${g.p.label ? pick(g.p.label, stem.locale).replace(/\$/g, "") : g.name} ${valueOf(v[i], g.p, stem)}${end[i] ? `, ${words.limit}` : ""}`);
   };
   const say = (hand: Hand) => {
     const { tip, el } = hand;
     const { tail, tip: end } = endsOf(tip.node, stem.env);
     const row = stem.block.legend.find((r) => r.node === tip.node.id && !r.most);
-    const size = row ? withUnit(fmt(row.f(stem.env), row.digits, stem.locale), row.unit) : `${words.long} ${fmt(len(sub(end, tail)), 3, stem.locale)}`;
+    const size = row ? told(row.f(stem.env), row.digits, row, stem.env, stem.locale) : `${words.long} ${fmt(len(sub(end, tail)), 3, stem.locale)}`;
     const d = tip.node.raw.head ? sub(tail, end) : sub(end, tail);
     hand.v = now(tip);
     const text = [size, wayOf(d, words, stem.locale), ...line(tip)].filter(Boolean).join(". ");

@@ -1,5 +1,6 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
 import { nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { isGap, type Gap } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
@@ -11,7 +12,7 @@ export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
 export type CSeries = { f: Fn; src: string; label?: Text;
   /** The author gave this curve its own name, which is then shown next to the symbol */
   named?: boolean;
-  tex?: string; unit?: string; tone: Tone; fill: boolean; dash: boolean;
+  tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean;
   /** Its own horizontal value */
   x?: Fn; inside: boolean; mark: boolean;
   /** How it is drawn, and how wide: pixels, or the unit of the axis for bars */
@@ -115,7 +116,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       yCompiled?.deps.forEach((d) => deps.add(d));
       const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, gap: isGap(src, q.unit ?? known?.unit, info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
     const second = y.find((s) => s.right);
     if (second && y.every((s) => s.right)) issues.push({ level: "error", path: `${path}.y`, message: "Every curve stands on the right axis", hint: "Leave `axis` out for the first one" });

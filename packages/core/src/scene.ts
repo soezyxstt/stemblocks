@@ -19,6 +19,7 @@ import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, isCommon, NODES } from "./spec.ts";
+import { showLike } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
@@ -29,7 +30,7 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 export type { CNode } from "./vocab.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
@@ -526,7 +527,7 @@ export class SceneRunner {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
-      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? copyEnv(e) : null;
+      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
       out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
     };

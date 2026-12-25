@@ -15,6 +15,7 @@ import { expr, f, list, MAPS, node, obj, one, req, SHADE, TONES, vec, type Field
 import type { Sim } from "./model.ts";
 import type { Item } from "./scene.ts";
 import type { Vocab } from "./vocab.ts";
+import { changeOf, unitNow } from "./shown.ts";
 import { fmt, unitText, type Part } from "./text.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,6 +69,11 @@ export function said(v: number, step: number, top: number, locale: string): stri
   for (let k = 0; k < 2 && Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) > 1e-3 * 10 ** d * step; k++) d++;
   const t = Math.max(Math.abs(v), top);
   return fmt(v, Math.max(1, d + 1 + Math.floor(Math.log10(t * 1.0000001))), locale, top);
+}
+/** The same in the unit that the reader chose. The value itself stays a round one of the document. */
+function saidIn(v: number, step: number, top: number, unit: unknown, kit: { e: Env; locale: string }): string {
+  const c = changeOf({ unit: unit as string | undefined }, kit.e);
+  return c ? said(+(v * c.k + c.b).toPrecision(9), step * c.k, Math.abs(top * c.k + c.b), kit.locale) : said(v, step, top, kit.locale);
 }
 const same = (sig: Float64Array | undefined, slots: readonly number[], e: Env, extra = 0): boolean => {
   if (!sig || sig.length !== slots.length + 1 || sig[slots.length] !== extra) return false;
@@ -360,7 +366,7 @@ type Lasting = {
   /** Contour lines: x and y of both ends, and the number of the level */
   seg?: Float64Array; lev?: Uint8Array;
   spots?: Map<string, { x: number; y: number; text: Part[] }>;
-  words?: Map<string, Part[]>; title?: Words;
+  words?: Map<string, Part[]>; title?: Words; /** The unit in that title */ in?: string;
   /** How high a probe stands */
   z?: number;
   lines?: Lines; most?: { sig?: Float64Array; v: number };
@@ -529,7 +535,9 @@ function drawMap(n: FieldNode, r: Region, kit: FieldKit): void {
 
   // The scale
   const top = Math.max(Math.abs(lo), Math.abs(hi));
-  const title = !n.label && !raw.unit ? undefined : (s.title ??= Object.fromEntries(Object.entries(n.label ?? { "": [] }).map(([l, ps]) => [l, raw.unit ? [...ps, { t: "text" as const, s: ps.length ? ` (${unitText(raw.unit as string)})` : unitText(raw.unit as string) }] : ps])));
+  const unit = unitNow({ unit: raw.unit as string | undefined }, e);
+  if (s.in !== unit) [s.title, s.in] = [undefined, unit];
+  const title = !n.label && !raw.unit ? undefined : (s.title ??= Object.fromEntries(Object.entries(n.label ?? { "": [] }).map(([l, ps]) => [l, raw.unit ? [...ps, { t: "text" as const, s: ps.length ? ` (${unitText(unit)})` : unitText(unit) }] : ps])));
   const place = (raw.scale as string | undefined) ?? (kit.small || rise ? "bottom" : "right");
   if (place === "none") {
     if (title) kit.words([r.x1, above(r, kit), 0], "left", title, own);
@@ -564,11 +572,11 @@ function drawMap(n: FieldNode, r: Region, kit: FieldKit): void {
     out.push({ t: "label", node: n.id, key: `${n.id}#${kit.copy}s${k}`, at: on(g, side), text: texts(s, text), tone: "ink", side: lies ? "bottom" : place === "left" ? "left" : "right", alpha: Math.min(1, a), values: null });
   };
   const fine = nice(Math.abs(span) / 20);
-  say(lo, (under ? "< " : "") + said(lo, fine, top, kit.locale), "a");
-  say(hi, (over ? "> " : "") + said(hi, fine, top, kit.locale), "b");
+  say(lo, (under ? "< " : "") + saidIn(lo, fine, top, raw.unit, kit), "a");
+  say(hi, (over ? "> " : "") + saidIn(hi, fine, top, raw.unit, kit), "b");
   if (raw.values === false || !L.length) {
     const inner = levelsOf(low, high, kit.small ? 1 : 3);
-    inner.at.filter((z) => Math.abs((z - lo) / span - 0.5) < 0.38).forEach((z, k) => say(z, said(z, inner.step, top, kit.locale), `m${k}`));
+    inner.at.filter((z) => Math.abs((z - lo) / span - 0.5) < 0.38).forEach((z, k) => say(z, saidIn(z, inner.step, top, raw.unit, kit), `m${k}`));
   }
   // A raised map hides what stands behind it, so there the title goes below a scale that lies in front
   if (title && lies && rise) kit.words([q.cx, oy - wide / 2 - u * (kit.small ? 5 : 3.4), 0], "bottom", title, own);
@@ -618,7 +626,7 @@ function numbers(n: FieldNode, r: Region, kit: FieldKit, s: Lasting, L: readonly
   L.forEach((z, j) => {
     // Round numbers first: with a step of 5 and every second line, 10 and 20 rather than 5 and 15
     if ((even ? Math.round(z / step) : j) % each) return;
-    const key = said(z, step, top, kit.locale);
+    const key = saidIn(z, step, top, n.raw.unit, kit);
     const wide = (key.length * (small ? 7.4 : 8.4) + 6) * px;
     const free = (x: number, y: number) => {
       for (const o of placed) if (Math.abs(o.x - x) < (o.w + wide) / 2 + px * 6 && Math.abs(o.y - y) < high * 1.25) return false;
@@ -748,7 +756,9 @@ function drawVectors(n: FieldNode, r: Region, kit: FieldKit): void {
   if (lent.n && a > 0.004) out.push({ t: "mesh", node: n.id, geo: ARROW(), n: lent.n, m: lent.m, c: lent.c, b: lent.b, look: flatly(flat), glass: false });
   if (!raw.unit || raw.equal || !(full > 0)) return n.label ? kit.words([r.x0, above(r, kit), 0], "right", n.label, a / kit.alpha) : undefined;
   // One arrow whose value is known, so the others can be measured
-  const known = nice(full * 0.4);
+  const c = changeOf({ unit: raw.unit as string }, e);
+  const shown = nice(full * 0.4 * (c?.k ?? 1));
+  const known = shown / (c?.k ?? 1);
   const l = (longest * known) / full;
   const key = (s.beads ??= new Copies());
   key.n = 0;
@@ -756,7 +766,7 @@ function drawVectors(n: FieldNode, r: Region, kit: FieldKit): void {
   key.add(M, r.x0 + l / 2, y, 0, 1, 0, 0, l, kit.theme.tones[(raw.tone as Tone | undefined) ?? "ink"], a);
   out.push({ t: "mesh", node: n.id, geo: ARROW(), n: 1, m: key.m, c: key.c, b: key.b, look: flatly(flat), glass: false });
   s.title ??= Object.fromEntries(Object.entries(n.label ?? { "": [] }).map(([l, ps]) => [l, ps.length ? [{ t: "text" as const, s: " " }, ...ps] : ps]));
-  const text = `${said(known, known, known, kit.locale)} ${unitText(raw.unit as string)}`;
+  const text = `${said(shown, shown, shown, kit.locale)} ${unitText(c?.unit ?? (raw.unit as string))}`;
   const words = Object.fromEntries(Object.entries(s.title).map(([l, ps]) => [l, ps.length ? [...texts(s, text), ...ps] : texts(s, text)]));
   kit.words([r.x0 + l, y, 0], "right", words, a / kit.alpha);
 }

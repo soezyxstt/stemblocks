@@ -1,5 +1,5 @@
 "use client";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
+import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Quantity, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -59,13 +59,11 @@ const stepOf = (p: Param) => p.step ?? (p.max! - p.min!) / 100;
 const digitsOf = (step: number) => Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
 /** A value of a parameter as its control writes it. */
 function valueOf(stem: Stem, p: Param, v: number): string {
-  if (p.options) return said(stem, p.options.find((o) => o.value === v)?.label) || String(v);
-  if (p.min === undefined || p.max === undefined) return withUnit(fmt(v, 3, stem.locale), p.unit);
-  const digits = digitsOf(stepOf(p));
-  return withUnit(new Intl.NumberFormat(stem.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v), p.unit);
+  return formatTrialParam(p, v, stem.locale, stem.env);
 }
 function Control({ name, p }: { name: string; p: Param }) {
   const { stem } = useBlock();
+  useSnap(stem, (s) => s.units);
   const value = useSnap(stem, (s) => s.params[name]);
   const id = useId();
   // A finger that scrolls the page from the slider first moves the knob. The browser then cancels the press, and the value goes back
@@ -98,18 +96,29 @@ function Control({ name, p }: { name: string; p: Param }) {
   );
 }
 /** The value as a field to type in. It takes finer steps than the slider, and stays between the same ends. */
-function Field({ name, p, step, digits, label }: { name: string; p: Param; step: number; digits: number; label: string }) {
+function Field({ name, p, step: steps, digits: few, label }: { name: string; p: Param; step: number; digits: number; label: string }) {
   const { stem } = useBlock();
-  const value = useSnap(stem, (s) => s.params[name]);
+  const own = useSnap(stem, (s) => s.params[name]);
+  useSnap(stem, (s) => s.units);
+  // The field works in the unit that the reader chose. What it gives back is in the unit of the document
+  const c = changeOf(p, stem.env);
+  const there = (v: number) => (c ? +(v * c.k + c.b).toPrecision(12) : v);
+  const [value, min, max] = [own, p.min!, p.max!].map(there);
+  const step = c ? +(steps * c.k).toPrecision(9) : steps;
+  const digits = c ? decimals(step) : few;
   const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: digits + 3, useGrouping: false }), [digits]);
-  const unit = withUnit("", p.unit).trim();
+  const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.env));
   // On the way to 25 a reader types 2. The model waits for a value it may have
-  const type = (v: number | null) => v !== null && v >= p.min! && v <= p.max! && stem.set({ [name]: v });
+  const type = (v: number | null) => {
+    if (v === null || v === value) return;
+    const to = typed(v, p, stem.env, [own, p.min!, p.max!]);
+    if (to >= p.min! && to <= p.max!) stem.set({ [name]: to });
+  };
   // A value can be finer than the steps, 623.15 between 600 and 900, and is read whole
-  const wide = Math.max(...[p.min!, p.max!].map((v) => v.toFixed(digits).length), ...[p.value, value].map((v) => String(+v.toFixed(digits + 3)).length)) + 1;
+  const wide = Math.max(...[min, max].map((v) => v.toFixed(digits).length), ...[there(p.value), value].map((v) => String(+v.toFixed(digits + 3)).length)) + 1;
   return (
     <span data-slot="stem-control-value">
-      <NumberInput value={value} min={p.min} max={p.max} step={step} locale={stem.locale} format={format} onValueChange={type}>
+      <NumberInput value={value} min={min} max={max} step={step} locale={stem.locale} format={format} onValueChange={type}>
         <NumberInputControl aria-label={unit ? `${label}, ${unit}` : label} style={{ width: `calc(${wide}ch + 0.75rem)` }} />
       </NumberInput>
       {unit && <span aria-hidden="true">{unit}</span>}
@@ -128,34 +137,34 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
       {readouts.map((r) => (
         <div key={r.id} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
           <dt>{said(stem, r.label)} {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
-          <Readout f={r.f} digits={r.digits} unit={r.unit} />
+          <Readout f={r.f} digits={r.digits} unit={r.unit} gap={r.gap} />
         </div>
       ))}
     </dl>
   );
 }
-function Readout({ f, digits, unit, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; /** Without the difference from a pinned setting */ alone?: boolean }) {
+function Readout({ f, digits, unit, gap, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; gap?: Quantity["gap"]; /** Without the difference from a pinned setting */ alone?: boolean }) {
   const { stem } = useBlock();
   // Decimals follow the largest value so far, so a number that swings through zero stays still
   const top = useRef(0);
   const text = () => {
     const v = f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return withUnit(fmt(v, top.current || !Number.isFinite(v) ? digits : 1, stem.locale, top.current), unit);
+    return told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current);
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
     if (el.textContent !== s) el.textContent = s;
   }, 100);
-  return <>{!alone && <Difference f={f} digits={digits} top={top} />}<dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
+  return <>{!alone && <Difference f={f} digits={digits} unit={unit} top={top} />}<dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
 }
 /** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
-export function Difference({ f, digits, top }: { f: (e: Float64Array) => number; digits: number; top: { current: number } }) {
+export function Difference({ f, digits, unit, top }: { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; top: { current: number } }) {
   const { stem } = useBlock();
   const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
-  return on ? <Apart f={f} digits={digits} top={top} /> : null;
+  return on ? <Apart f={f} digits={digits} unit={unit} top={top} /> : null;
 }
-function Apart({ f, digits, top }: { f: (e: Float64Array) => number; digits: number; top: { current: number } }) {
+function Apart({ f, digits, unit, top }: { f: (e: Float64Array) => number; digits: number; unit?: string; top: { current: number } }) {
   const { stem, words } = useBlock();
   const text = () => {
     const pin = stem.pinned;
@@ -163,8 +172,9 @@ function Apart({ f, digits, top }: { f: (e: Float64Array) => number; digits: num
     const [v, was] = [f(stem.env), f(pin.at(stem.t))];
     if (!Number.isFinite(v - was)) return "";
     // As many decimals as the value beside it, and nothing left of rounding
-    const most = Math.max(top.current, Math.abs(was));
-    const d = Math.abs(v - was) < most * 1e-6 ? 0 : v - was;
+    const k = changeOf({ unit, gap: true }, stem.env)?.k ?? 1;
+    const most = Math.max(top.current, Math.abs(was)) * k;
+    const d = Math.abs(v - was) * k < most * 1e-6 ? 0 : (v - was) * k;
     const s = fmt(Math.abs(d), most ? digits : 1, stem.locale, most);
     return `Δ\u202f${/[1-9]/.test(s) ? (d < 0 ? "−" : "+") : ""}${s}`;
   };
@@ -195,6 +205,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const { stem } = useBlock();
   // The hand on the slider comes first, the curves follow when there is time
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
+  const units = useSnap(stem, (s) => s.units);
   // Before the answer the charts keep to themselves what comes
   const ahead = useSnap(stem, () => stem.ahead);
   // The chart that the reader draws in, while time is in the part to draw
@@ -238,7 +249,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const many = useSnap(stem, () => (stem.ensemble?.whole ? stem.ensemble : null));
   const runs = useMemo(() => plots.map((plot) => many?.curves(plot, stem.t) ?? []), [many, plots, stem]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale, env: stem.env }), [plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -297,7 +308,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       }
       if (!fresh) return;
       const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
-      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : withUnit(fmt(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
+      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, plot.y[i], s.env, s.locale, top)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);

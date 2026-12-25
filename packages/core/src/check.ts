@@ -20,6 +20,7 @@ import { MAPS, NODES, TONES } from "./spec.ts";
 import { cutIssues } from "./cuttab.ts";
 import { ensembleIssues } from "./ensemblecheck.ts";
 import { lensIssues } from "./loupecheck.ts";
+import { measureIssues } from "./measure.ts";
 import { tipIssues } from "./tip.ts";
 import { pick, undrawn } from "./text.ts";
 import { innerOf, once as dedupe } from "./parts.ts";
@@ -78,7 +79,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
   yield* lensIssues(b, issues);
   yield* ensembleIssues(b, issues);
-  issues.push(...tipIssues(b), ...cutIssues(b));
+  issues.push(...tipIssues(b), ...cutIssues(b), ...measureIssues(b.doc));
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
   issues.push(...faint(b.doc));

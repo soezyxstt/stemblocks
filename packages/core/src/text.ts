@@ -5,6 +5,7 @@
 import { nearest, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
 import { tidy } from "./tidy.ts";
+import { isGap, isTemperature, told, type Gap } from "./shown.ts";
 import type { Issue, Text } from "./types.ts";
 
 /** `\$` is a dollar sign. One that stands alone starts maths. */
@@ -45,12 +46,12 @@ export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
 }
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
-  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bu(?=(?:A|C|F|H|J|K|L|N|Pa|S|T|V|W|g|m|mol|s)\b|Ω)/g, "µ").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
+  (u ?? "").replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_, q?: string, p = q!) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bu(?=(?:A|C|F|H|J|K|L|N|Pa|S|T|V|W|g|m|mol|s)\b|Ω)/g, "µ").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
 export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
 
 // ------------------------------------------------------------------ rich text
 
-export type ValuePart = { t: "value"; f: Fn; src: string; unit?: string; digits: number; deps: Set<number> };
+export type ValuePart = { t: "value"; f: Fn; src: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; digits: number; deps: Set<number> };
 export type Part =
   | { t: "text"; s: string }
   /** `live` are the values in it. They stand in `s` as \live{0}, \live{1}, and `src` is what the author wrote */
@@ -136,7 +137,8 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     const c = tryCompile(body, scope, path, issues);
     if (!c) return null;
     const about = known(body);
-    return { t: "value", f: tidy(c, scope), src: body, unit: unit === undefined ? about?.unit : dollars(unit), digits: digits ?? about?.digits ?? 3, deps: c.deps };
+    const of = unit === undefined ? about?.unit : dollars(unit);
+    return { t: "value", f: tidy(c, scope), src: body, unit: of, ...(isTemperature(of) && { gap: isGap(body, of, known) }), digits: digits ?? about?.digits ?? 3, deps: c.deps };
   };
   for (let m = re.exec(src); m; m = re.exec(src)) {
     if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
@@ -164,7 +166,7 @@ export const sourceOf = (p: Part): string => (p.t === "value" ? `{${p.src}}` : p
 /** The maths of a part with its values as they are now. */
 export const texNow = (p: Part & { t: "tex" }, e: Env, locale: string): string => (p.live ? p.s.replace(/\\live\{(\d+)\}/g, (_, k: string) => `\\text{${partText(p.live![+k], e, locale)}}`) : p.s);
 export const partText = (p: Part, e: Env, locale: string): string =>
-  p.t === "value" ? withUnit(fmt(p.f(e), p.digits, locale), p.unit) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.s;
+  p.t === "value" ? told(p.f(e), p.digits, p, e, locale) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.s;
 /** The same words with their values as they are now, for what is laid out later or in another language. */
 export const hold = (ps: readonly Part[], e: Env): Part[] => {
   const now = (p: ValuePart): ValuePart => {

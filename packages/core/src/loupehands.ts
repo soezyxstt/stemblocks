@@ -7,7 +7,8 @@ import type { V3 } from "./math.ts";
 import { snapped, type Program, type Sim } from "./model.ts";
 import type { Item } from "./scene.ts";
 import type { Stem } from "./stem.ts";
-import { fmt, pick, plain, withUnit } from "./text.ts";
+import { told } from "./shown.ts";
+import { fmt, pick, plain } from "./text.ts";
 import { stepped, type Grip } from "./tip.ts";
 import type { CNode } from "./vocab.ts";
 
@@ -90,7 +91,7 @@ export function mountLoupes(stem: Stem, host: HTMLElement, own?: Partial<LoupeWo
     const v = (hand.v = now(hand.ring));
     const name = node.label && (node.label[""] ?? node.label[stem.locale] ?? node.label.en);
     const choice = grip.p.options?.find((o) => o.value === v);
-    const text = [choice ? pick(choice.label, stem.locale) : `${withUnit(fmt(v, 3, stem.locale), grip.p.unit)}${v <= grip.lo || v >= grip.hi ? `, ${words.limit}` : ""}`, name && plain(name, stem.env, stem.locale)].filter(Boolean).join(". ");
+    const text = [choice ? pick(choice.label, stem.locale) : `${told(v, 3, grip.p, stem.env, stem.locale)}${v <= grip.lo || v >= grip.hi ? `, ${words.limit}` : ""}`, name && plain(name, stem.env, stem.locale)].filter(Boolean).join(". ");
     if (text === hand.said) return;
     hand.said = text;
     hand.el.setAttribute("aria-valuetext", text);

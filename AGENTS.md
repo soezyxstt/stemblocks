@@ -63,6 +63,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `cuttab.ts`, `cuthands.ts` | A cut that is pulled by a tab on its rim: from the plane back to its parameter, and its checks; the pointer, the keys and the words |
 | `loupe.ts`, `loupehands.ts`, `loupecheck.ts` | A zoom lens: a group whose parts are drawn in a round picture beside the object, for every painter; its ring under a hand; its checks |
 | `tip.ts`, `tiphands.ts` | An arrow that is dragged by its end: from the arrow back to its parameters, and its checks; the ring, the pointer, the keys and the words |
+| `shown.ts` | Units on the screen: what each is made of, the others it can be shown in, readings against differences, and the change of a value on its way to the reader |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `agent.ts` | What an assistant can read and do |
 
