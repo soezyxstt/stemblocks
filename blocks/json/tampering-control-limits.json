@@ -1,0 +1,881 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "tampering-control-limits",
+  "title": "When is a machine really broken?",
+  "about": "Two factory filling lines pour 40 bottles under the exact same random luck. The top line leaves the adjustment screw alone and waits for a 3 sigma alarm. On the bottom line a worker turns the screw after every bottle to cancel the last miss. Watch what happens to the bottle levels when the machine is healthy, and when a valve really starts to drift.",
+  "topics": [
+    "probability and statistics",
+    "statistical process control",
+    "quality control",
+    "variance"
+  ],
+  "params": {
+    "gain": {
+      "label": "Worker's screw correction",
+      "tex": "g",
+      "value": 100,
+      "min": 0,
+      "max": 100,
+      "step": 25,
+      "unit": "%",
+      "about": "Share of the last bottle's error that the bottom worker turns back on the screw. 0 % leaves the screw alone; 100 % cancels the full last miss (Deming's funnel Rule 2)."
+    },
+    "drift": {
+      "label": "Valve drift per bottle",
+      "tex": "\\delta",
+      "value": 0,
+      "min": 0,
+      "max": 1.2,
+      "step": 0.2,
+      "unit": "mL",
+      "about": "Gradual drop in fill volume after Bottle 8 when a valve wears out. 0 mL is a healthy machine."
+    },
+    "kLim": {
+      "label": "Alarm limit (sigmas)",
+      "tex": "k",
+      "value": 3,
+      "min": 1.5,
+      "max": 3.5,
+      "step": 0.5,
+      "about": "How many standard deviations from 500 mL trigger the alarm lamp."
+    },
+    "seed": {
+      "label": "Another shift",
+      "value": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "about": "Draw a fresh shift of 40 bottles."
+    },
+    "mu": {
+      "value": 500,
+      "unit": "mL",
+      "hidden": true,
+      "about": "Target bottle fill."
+    },
+    "sigma": {
+      "value": 3,
+      "unit": "mL",
+      "hidden": true,
+      "about": "Natural bottle-to-bottle standard deviation of the healthy machine."
+    },
+    "mL1": {
+      "value": 1,
+      "unit": "mL",
+      "hidden": true
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "pc": {
+      "value": 1,
+      "unit": "%",
+      "hidden": true
+    },
+    "T": {
+      "value": 14,
+      "unit": "s",
+      "hidden": true
+    }
+  },
+  "tones": {
+    "liquid": {
+      "light": "#0f7a72",
+      "dark": "#3cc9bc"
+    },
+    "alarm": {
+      "light": "#c4491b",
+      "dark": "#ff8c5a"
+    },
+    "uniform": {
+      "light": "#445a6e",
+      "dark": "#8ca6bf"
+    },
+    "brass": {
+      "light": "#9a6b00",
+      "dark": "#f2c14e"
+    }
+  },
+  "lists": {
+    "raw": {
+      "count": 40,
+      "unit": "mL",
+      "expr": "sigma*rnorm(i, seed*41 + 964) - drift*max(0, i - 7)",
+      "about": "Natural machine luck plus any valve drift starting after Bottle 8."
+    },
+    "yOff": {
+      "count": 40,
+      "unit": "mL",
+      "expr": "mu + raw[i]",
+      "about": "Fill of bottle i on the top (hands-off) line."
+    },
+    "u": {
+      "count": 40,
+      "unit": "mL",
+      "expr": "-(gain/pct)*sum(j, 0, i - 1, (1 - gain/pct)^(i - 1 - j)*raw[j])",
+      "about": "Worker's cumulative screw offset before pouring bottle i."
+    },
+    "yAdj": {
+      "count": 40,
+      "unit": "mL",
+      "expr": "mu + raw[i] + u[i]",
+      "about": "Fill of bottle i on the bottom (worker-adjusted) line."
+    },
+    "breachOff": {
+      "count": 40,
+      "expr": "abs(yOff[i] - mu) > kLim*sigma ? 1 : 0",
+      "about": "1 if bottle i breaches the alarm band on the top line."
+    },
+    "breachAdj": {
+      "count": 40,
+      "expr": "abs(yAdj[i] - mu) > kLim*sigma ? 1 : 0",
+      "about": "1 if bottle i breaches the alarm band on the bottom line."
+    },
+    "poolE": {
+      "count": 2000,
+      "unit": "mL",
+      "expr": "sigma*rnorm(i, 746)",
+      "about": "2,000-bottle seeded healthy pool to verify the exact factor 2 and 3 sigma false alarm rate."
+    },
+    "poolVarOffL": {
+      "count": 1,
+      "unit": "mL^2",
+      "expr": "sum(j, 0, 1999, poolE[j]^2)/2000"
+    },
+    "poolVarAdjL": {
+      "count": 1,
+      "unit": "mL^2",
+      "expr": "sum(j, 1, 1999, (poolE[j] - poolE[j - 1])^2)/1999"
+    },
+    "poolFAL": {
+      "count": 1,
+      "unit": "%",
+      "expr": "100*pc*sum(j, 0, 1999, abs(poolE[j]) > kLim*sigma ? 1 : 0)/2000"
+    }
+  },
+  "fns": {
+    "lvl": {
+      "args": ["v"],
+      "expr": "clamp(0.75 + 0.044*(v - mu)/mL1, 0.08, 1.38)",
+      "about": "Liquid height inside a 1.50-tall bottle silhouette (0.75 is the 500 mL target)."
+    }
+  },
+  "vars": {
+    "pos": {
+      "expr": "min(39.35, 0.35 + 39*(t/T))"
+    },
+    "cur": {
+      "expr": "clamp(floor(pos), 0, 39)"
+    },
+    "frac": {
+      "expr": "pos - cur"
+    },
+    "fillFrac": {
+      "expr": "smooth(0, 0.32, frac)"
+    },
+    "stepFrac": {
+      "expr": "smooth(0.36, 0.96, frac)"
+    },
+    "pouring": {
+      "expr": "frac > 0.02 && frac < 0.33 ? 1 : 0"
+    },
+    "err1": {
+      "expr": "yOff[0] - mu",
+      "unit": "mL",
+      "label": "Bottle 1 miss"
+    },
+    "bottle2Adj": {
+      "expr": "yAdj[1]",
+      "unit": "mL",
+      "label": "Bottle 2 after turning screw"
+    },
+    "nDone": {
+      "expr": "cur + 1",
+      "label": "Bottles filled"
+    },
+    "mOff": {
+      "expr": "sum(i, 0, 39, yOff[i])/40",
+      "unit": "mL"
+    },
+    "mAdj": {
+      "expr": "sum(i, 0, 39, yAdj[i])/40",
+      "unit": "mL"
+    },
+    "varOff": {
+      "expr": "sum(i, 0, 39, (yOff[i] - mOff)^2)/39",
+      "unit": "mL^2"
+    },
+    "varAdj": {
+      "expr": "sum(i, 0, 39, (yAdj[i] - mAdj)^2)/39",
+      "unit": "mL^2"
+    },
+    "sdOff": {
+      "expr": "sqrt(varOff)",
+      "unit": "mL",
+      "label": "Hands-off spread (SD)"
+    },
+    "sdAdj": {
+      "expr": "sqrt(varAdj)",
+      "unit": "mL",
+      "label": "Worker-adjusted spread (SD)"
+    },
+    "varRatio": {
+      "expr": "varAdj/max(1e-9*mL1^2, varOff)",
+      "label": "Variance ratio (worker / hands off)"
+    },
+    "varTheory": {
+      "expr": "2/(2 - gain/pct)",
+      "label": "Exact theory variance factor"
+    },
+    "mOffNow": {
+      "expr": "sum(i, 0, cur, yOff[i])/nDone",
+      "unit": "mL"
+    },
+    "mAdjNow": {
+      "expr": "sum(i, 0, cur, yAdj[i])/nDone",
+      "unit": "mL"
+    },
+    "sdOffNow": {
+      "expr": "nDone > 1 ? sqrt(sum(i, 0, cur, (yOff[i] - mOffNow)^2)/(nDone - 1)) : 0*mL1",
+      "unit": "mL"
+    },
+    "sdAdjNow": {
+      "expr": "nDone > 1 ? sqrt(sum(i, 0, cur, (yAdj[i] - mAdjNow)^2)/(nDone - 1)) : 0*mL1",
+      "unit": "mL"
+    },
+    "alarmsOff": {
+      "expr": "sum(i, 0, 39, breachOff[i])",
+      "label": "Hands-off alarms (40 bottles)"
+    },
+    "alarmsAdj": {
+      "expr": "sum(i, 0, 39, breachAdj[i])",
+      "label": "Worker-line breaches (40 bottles)"
+    },
+    "alarmsOffNow": {
+      "expr": "sum(i, 0, cur, breachOff[i])"
+    },
+    "alarmsAdjNow": {
+      "expr": "sum(i, 0, cur, breachAdj[i])"
+    },
+    "firstAlarm": {
+      "expr": "sum(i, 0, 39, breachOff[i] > 0.5 && sum(j, 0, i - 1, breachOff[j]) < 0.5 ? (i + 1) : 0)",
+      "label": "First hands-off alarm (bottle #)"
+    },
+    "alarmTopOn": {
+      "expr": "alarmsOffNow > 0.5 ? 1 : 0"
+    },
+    "alarmBotOn": {
+      "expr": "alarmsAdjNow > 0.5 ? 1 : 0"
+    },
+    "screwNow": {
+      "expr": "cur < 39 ? mix(u[cur], u[cur + 1], smooth(0.35, 0.58, frac)) : u[39]",
+      "unit": "mL",
+      "label": "Worker's screw setting"
+    },
+    "screwAngle": {
+      "expr": "-0.36*screwNow/mL1"
+    },
+    "falseTheory": {
+      "expr": "200*pc*(1 - norm_cdf(kLim))",
+      "unit": "%",
+      "label": "Healthy false alarm rate"
+    },
+    "false3": {
+      "expr": "200*pc*(1 - norm_cdf(3))",
+      "unit": "%"
+    },
+    "poolVarOff": {
+      "expr": "poolVarOffL[0]",
+      "unit": "mL^2"
+    },
+    "poolVarAdj": {
+      "expr": "poolVarAdjL[0]",
+      "unit": "mL^2"
+    },
+    "poolRatio": {
+      "expr": "poolVarAdj/poolVarOff"
+    },
+    "poolFA": {
+      "expr": "poolFAL[0]",
+      "unit": "%"
+    }
+  },
+  "time": {
+    "duration": 14,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Shift time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.12,
+    "phone": 0.85
+  },
+  "nodes": {
+    "beltTop": {
+      "type": "box",
+      "at": [0.35, 0.86, -0.05],
+      "size": [7.1, 0.16, 0.06],
+      "round": 0,
+      "material": "steel",
+      "about": "Top conveyor belt carrying bottles from the hands-off filler."
+    },
+    "rollerTopL": {
+      "type": "wheel",
+      "at": [-3.20, 0.86, 0.02],
+      "r": 0.15,
+      "kind": "spokes",
+      "count": 4,
+      "angle": "-pos*0.84/0.15",
+      "material": "steel"
+    },
+    "rollerTopR": {
+      "type": "wheel",
+      "at": [3.90, 0.86, 0.02],
+      "r": 0.15,
+      "kind": "spokes",
+      "count": 4,
+      "angle": "-pos*0.84/0.15",
+      "material": "steel"
+    },
+    "bandTop": {
+      "type": "box",
+      "at": [0.55, 1.69, -0.14],
+      "size": [6.6, "2*kLim*sigma/mL1*0.044", 0.02],
+      "round": 0,
+      "tone": "liquid",
+      "opacity": 0.11,
+      "about": "Safe band within plus or minus k standard deviations of 500 mL."
+    },
+    "targetTop": {
+      "type": "line",
+      "points": [[-2.75, 1.69, -0.08], [3.85, 1.69, -0.08]],
+      "width": 1.1,
+      "tone": "ink",
+      "opacity": 0.28
+    },
+    "uclTop": {
+      "type": "line",
+      "points": [[-2.75, "1.69 + kLim*sigma/mL1*0.044", 0.06], [3.85, "1.69 + kLim*sigma/mL1*0.044", 0.06]],
+      "width": 1.5,
+      "dash": true,
+      "tone": "alarm",
+      "opacity": 0.78
+    },
+    "lclTop": {
+      "type": "line",
+      "points": [[-2.75, "1.69 - kLim*sigma/mL1*0.044", 0.06], [3.85, "1.69 - kLim*sigma/mL1*0.044", 0.06]],
+      "width": 1.5,
+      "dash": true,
+      "tone": "alarm",
+      "opacity": 0.78
+    },
+    "fillerTop": {
+      "type": "box",
+      "at": [-2.45, 2.94, 0],
+      "size": [0.68, 0.44, 0.08],
+      "round": 0,
+      "material": "steel",
+      "about": "Top filling machine whose adjustment screw is left alone."
+    },
+    "nozzleTop": {
+      "type": "box",
+      "at": [-2.45, 2.60, 0],
+      "size": [0.16, 0.26, 0.06],
+      "round": 0,
+      "material": "steel"
+    },
+    "screwTop": {
+      "type": "wheel",
+      "at": [-3.04, 2.94, 0.04],
+      "r": 0.23,
+      "kind": "spokes",
+      "count": 4,
+      "mark": true,
+      "angle": 0,
+      "tone": "brass",
+      "about": "Adjustment screw on the top machine: locked at zero."
+    },
+    "lampTop": {
+      "type": "bulb",
+      "at": [-2.45, 3.44, 0.04],
+      "r": 0.20,
+      "socket": "down",
+      "tone": "alarm",
+      "power": "alarmTopOn > 0.5 ? 1.15 : 0",
+      "about": "Alarm lamp on the hands-off line. Lights up when a bottle crosses the limit."
+    },
+    "jetTop": {
+      "type": "jet",
+      "from": [-2.45, 2.47, 0.02],
+      "to": [-2.45, "0.94 + fillFrac*lvl(yOff[cur])", 0.02],
+      "vy": -2.4,
+      "g": 6,
+      "r": "pouring > 0.5 ? 0.045 : 0",
+      "tone": "liquid"
+    },
+    "liqTop": {
+      "type": "box",
+      "repeat": { "s": 8 },
+      "let": {
+        "k": "cur - s",
+        "h": "(s == 0 ? fillFrac : 1)*lvl(yOff[max(0, cur - s)])"
+      },
+      "at": ["-2.45 + 0.84*(s + stepFrac)", "0.94 + h/2", 0.02],
+      "size": [0.48, "max(0.01, h)", 0.04],
+      "round": 0,
+      "tone": "abs(yOff[max(0, cur - s)] - mu) > kLim*sigma ? alarm : liquid",
+      "opacity": 0.86,
+      "show": "k >= 0 && (s > 0 || fillFrac > 0.02) ? 1 : 0",
+      "about": "Liquid inside each bottle on the hands-off line. Turns copper outside the limits."
+    },
+    "glassTop": {
+      "type": "line",
+      "repeat": { "s": 8 },
+      "let": {
+        "k": "cur - s",
+        "bx": "-2.45 + 0.84*(s + stepFrac)"
+      },
+      "points": [
+        ["bx - 0.25", 0.94, 0.05],
+        ["bx - 0.25", 2.18, 0.05],
+        ["bx - 0.12", 2.32, 0.05],
+        ["bx - 0.12", 2.46, 0.05],
+        ["bx + 0.12", 2.46, 0.05],
+        ["bx + 0.12", 2.32, 0.05],
+        ["bx + 0.25", 2.18, 0.05],
+        ["bx + 0.25", 0.94, 0.05],
+        ["bx - 0.25", 0.94, 0.05]
+      ],
+      "width": 1.6,
+      "tone": "ink",
+      "opacity": 0.68,
+      "show": "k >= 0 ? 1 : 0"
+    },
+    "lblTopTitle": {
+      "type": "label",
+      "at": [-1.95, 3.44, 0.1],
+      "side": "right",
+      "text": "Hands off",
+      "tone": "ink",
+      "labelSize": 0.98
+    },
+    "lblTopStat": {
+      "type": "label",
+      "at": [4.05, 3.04, 0.1],
+      "side": "left",
+      "text": "SD {sdOffNow:2} · {alarmsOffNow:0} out",
+      "tone": "liquid",
+      "labelSize": 0.84,
+      "show": "nDone >= 5 && !(drift > 0 && firstAlarm > 0 && cur + 1 >= firstAlarm) ? 1 : 0"
+    },
+    "lblTopFault": {
+      "type": "label",
+      "at": [4.05, 3.04, 0.1],
+      "side": "left",
+      "text": "Alarm at bottle {firstAlarm:0}",
+      "tone": "alarm",
+      "labelSize": 0.88,
+      "show": "drift > 0 && firstAlarm > 0 && cur + 1 >= firstAlarm ? 1 : 0"
+    },
+    "lblBand": {
+      "type": "label",
+      "at": [3.92, "1.69 + kLim*sigma/mL1*0.044", 0.1],
+      "side": "right",
+      "text": "+{kLim:2}σ",
+      "tone": "alarm",
+      "labelSize": 0.82
+    },
+    "lblBandLo": {
+      "type": "label",
+      "at": [3.92, "1.69 - kLim*sigma/mL1*0.044", 0.1],
+      "side": "right",
+      "text": "-{kLim:2}σ",
+      "tone": "alarm",
+      "labelSize": 0.82
+    },
+
+    "beltBot": {
+      "type": "box",
+      "at": [0.35, -2.54, -0.05],
+      "size": [7.1, 0.16, 0.06],
+      "round": 0,
+      "material": "steel",
+      "about": "Bottom conveyor belt carrying bottles after the worker adjusts the screw."
+    },
+    "rollerBotL": {
+      "type": "wheel",
+      "at": [-3.20, -2.54, 0.02],
+      "r": 0.15,
+      "kind": "spokes",
+      "count": 4,
+      "angle": "-pos*0.84/0.15",
+      "material": "steel"
+    },
+    "rollerBotR": {
+      "type": "wheel",
+      "at": [3.90, -2.54, 0.02],
+      "r": 0.15,
+      "kind": "spokes",
+      "count": 4,
+      "angle": "-pos*0.84/0.15",
+      "material": "steel"
+    },
+    "bandBot": {
+      "type": "box",
+      "at": [0.55, -1.71, -0.14],
+      "size": [6.6, "2*kLim*sigma/mL1*0.044", 0.02],
+      "round": 0,
+      "tone": "liquid",
+      "opacity": 0.11
+    },
+    "targetBot": {
+      "type": "line",
+      "points": [[-2.75, -1.71, -0.08], [3.85, -1.71, -0.08]],
+      "width": 1.1,
+      "tone": "ink",
+      "opacity": 0.28
+    },
+    "uclBot": {
+      "type": "line",
+      "points": [[-2.75, "-1.71 + kLim*sigma/mL1*0.044", 0.06], [3.85, "-1.71 + kLim*sigma/mL1*0.044", 0.06]],
+      "width": 1.5,
+      "dash": true,
+      "tone": "alarm",
+      "opacity": 0.78
+    },
+    "lclBot": {
+      "type": "line",
+      "points": [[-2.75, "-1.71 - kLim*sigma/mL1*0.044", 0.06], [3.85, "-1.71 - kLim*sigma/mL1*0.044", 0.06]],
+      "width": 1.5,
+      "dash": true,
+      "tone": "alarm",
+      "opacity": 0.78
+    },
+    "fillerBot": {
+      "type": "box",
+      "at": [-2.45, -0.46, 0],
+      "size": [0.68, 0.44, 0.08],
+      "round": 0,
+      "material": "steel",
+      "about": "Bottom filling machine whose screw the worker turns after every bottle."
+    },
+    "nozzleBot": {
+      "type": "box",
+      "at": [-2.45, -0.80, 0],
+      "size": [0.16, 0.26, 0.06],
+      "round": 0,
+      "material": "steel"
+    },
+    "screwBot": {
+      "type": "wheel",
+      "at": [-3.04, -0.46, 0.04],
+      "r": 0.23,
+      "kind": "spokes",
+      "count": 4,
+      "mark": true,
+      "angle": "screwAngle",
+      "tone": "brass",
+      "about": "Adjustment screw on the bottom machine: twists back and forth after every bottle."
+    },
+    "lampBot": {
+      "type": "bulb",
+      "at": [-2.45, 0.04, 0.04],
+      "r": 0.20,
+      "socket": "down",
+      "tone": "alarm",
+      "power": "alarmBotOn > 0.5 ? 1.15 : 0",
+      "about": "Alarm lamp on the worker-adjusted line."
+    },
+    "worker": {
+      "type": "person",
+      "at": [-4.26, -2.62, 0.05],
+      "height": 2.85,
+      "pose": "push",
+      "dir": "right",
+      "tone": "uniform",
+      "show": "gain > 0 ? 1 : 0",
+      "about": "Worker reaching to turn the adjustment screw after every bottle."
+    },
+    "workerIdle": {
+      "type": "person",
+      "at": [-4.32, -2.62, 0.05],
+      "height": 2.85,
+      "pose": "stand",
+      "dir": "right",
+      "tone": "uniform",
+      "show": "gain == 0 ? 1 : 0",
+      "about": "Worker standing back and leaving the screw untouched."
+    },
+    "jetBot": {
+      "type": "jet",
+      "from": [-2.45, -0.93, 0.02],
+      "to": [-2.45, "-2.46 + fillFrac*lvl(yAdj[cur])", 0.02],
+      "vy": -2.4,
+      "g": 6,
+      "r": "pouring > 0.5 ? 0.045 : 0",
+      "tone": "liquid"
+    },
+    "liqBot": {
+      "type": "box",
+      "repeat": { "s": 8 },
+      "let": {
+        "k": "cur - s",
+        "h": "(s == 0 ? fillFrac : 1)*lvl(yAdj[max(0, cur - s)])"
+      },
+      "at": ["-2.45 + 0.84*(s + stepFrac)", "-2.46 + h/2", 0.02],
+      "size": [0.48, "max(0.01, h)", 0.04],
+      "round": 0,
+      "tone": "abs(yAdj[max(0, cur - s)] - mu) > kLim*sigma ? alarm : liquid",
+      "opacity": 0.86,
+      "show": "k >= 0 && (s > 0 || fillFrac > 0.02) ? 1 : 0",
+      "about": "Liquid inside each bottle on the worker-adjusted line."
+    },
+    "glassBot": {
+      "type": "line",
+      "repeat": { "s": 8 },
+      "let": {
+        "k": "cur - s",
+        "bx": "-2.45 + 0.84*(s + stepFrac)"
+      },
+      "points": [
+        ["bx - 0.25", -2.46, 0.05],
+        ["bx - 0.25", -1.22, 0.05],
+        ["bx - 0.12", -1.08, 0.05],
+        ["bx - 0.12", -0.94, 0.05],
+        ["bx + 0.12", -0.94, 0.05],
+        ["bx + 0.12", -1.08, 0.05],
+        ["bx + 0.25", -1.22, 0.05],
+        ["bx + 0.25", -2.46, 0.05],
+        ["bx - 0.25", -2.46, 0.05]
+      ],
+      "width": 1.6,
+      "tone": "ink",
+      "opacity": 0.68,
+      "show": "k >= 0 ? 1 : 0"
+    },
+    "lblBotTitle": {
+      "type": "label",
+      "at": [-1.95, 0.12, 0.1],
+      "side": "right",
+      "text": "Worker {gain:0}",
+      "tone": "alarm",
+      "labelSize": 0.94
+    },
+    "lblBotStat": {
+      "type": "label",
+      "at": [4.05, -0.32, 0.1],
+      "side": "left",
+      "text": "SD {sdAdjNow:2} · {alarmsAdjNow:0} out",
+      "tone": "alarm",
+      "labelSize": 0.84,
+      "show": "nDone >= 5 ? 1 : 0"
+    }
+  },
+  "plots": {
+    "memory": {
+      "title": "Memory of the line: fill of each bottle",
+      "over": { "b": [1, 40, 39] },
+      "now": "nDone",
+      "xLabel": "Bottle number",
+      "yLabel": "Fill",
+      "yUnit": "mL",
+      "range": [470, 518],
+      "y": [
+        {
+          "expr": "mu + kLim*sigma",
+          "to": "mu - kLim*sigma",
+          "tone": "ok",
+          "mark": false,
+          "label": "Safe band"
+        },
+        {
+          "expr": "mu + kLim*sigma",
+          "tone": "muted",
+          "dash": true,
+          "mark": false,
+          "label": "Upper limit"
+        },
+        {
+          "expr": "mu - kLim*sigma",
+          "tone": "muted",
+          "dash": true,
+          "mark": false,
+          "label": "Lower limit"
+        },
+        {
+          "expr": "b <= nDone ? yOff[b - 1] : none",
+          "tone": "reaction",
+          "label": "Hands off",
+          "unit": "mL"
+        },
+        {
+          "expr": "b <= nDone ? yAdj[b - 1] : none",
+          "tone": "accent",
+          "label": "Worker adjusts",
+          "unit": "mL"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "sdOff",
+    "sdAdj",
+    "varRatio",
+    "falseTheory",
+    "alarmsOff",
+    "firstAlarm"
+  ],
+  "equations": {
+    "varEq": {
+      "tex": "\\text{Var}(e_k - e_{k-1}) = \\frac{2}{2 - \\sym{gain}/100\\,\\%}\\,\\sigma^2",
+      "about": "Turning the screw by share g of the last miss adds past random noise onto fresh noise. At 100 % correction the variance is exactly 2 sigma squared (spread times 1.41). Only 0 % leaves the machine at 1 sigma squared."
+    }
+  },
+  "story": [
+    {
+      "id": "tamper",
+      "title": "Turning the screw every time makes the bottles wilder",
+      "at": 0,
+      "until": 14,
+      "ask": {
+        "question": "Bottle 1 came out {abs(err1):2|mL} short on both lines. The top line leaves the screw alone. On the bottom line, the worker turns the screw up by {abs(err1):2|mL} and keeps correcting every bottle's miss the same way. Both lines face the exact same luck. Which line fills bottles more evenly?",
+        "set": {
+          "gain": 100,
+          "drift": 0,
+          "kLim": 3,
+          "seed": 1
+        },
+        "options": [
+          {
+            "text": "The bottom line, because every mistake is corrected straight away",
+            "reply": "That is the tempting instinct on every factory floor. Watch the bottom bottles now: the worker's fix lands on top of fresh random luck, pushing bottles right past the dashed limits."
+          },
+          {
+            "text": "Both lines end up with the same spread",
+            "reply": "The worker's adjustments do not cancel out. They add yesterday's random miss onto today's fresh miss, making the bottom bottles swing noticeably wider."
+          },
+          {
+            "text": "The top line; turning the screw every time makes the spread wider",
+            "right": true,
+            "reply": "Chasing plain luck adds the last bottle's noise onto the next bottle's noise. Leaving the healthy screw alone keeps every bottle inside the band."
+          }
+        ]
+      },
+      "set": {
+        "gain": 100,
+        "drift": 0,
+        "kLim": 3,
+        "seed": 1
+      },
+      "show": ["sdOff", "sdAdj", "varRatio"],
+      "say": "Over 40 bottles of the exact same luck, the [hands-off line](beltTop) keeps a spread of {sdOff:3} with {alarmsOff:0} alarms. On the [bottom line](beltBot), the brass [screw](screwBot) twists back and forth after every bottle, pushing the spread up to {sdAdj:3} (variance ratio {varRatio:3}) and tripping {alarmsAdj:0} breaches."
+    },
+    {
+      "id": "factor-two",
+      "title": "Full correction doubles the variance",
+      "at": 14,
+      "until": 14,
+      "set": {
+        "gain": 100,
+        "drift": 0,
+        "kLim": 3,
+        "seed": 1
+      },
+      "show": ["memory", "varEq", "gain"],
+      "say": "Look at the memory of the line. Bottle 1's 4 mL dip was plain luck that vanished by Bottle 2, so turning the screw up 4 mL launched Bottle 2 to {bottle2Adj:4}. Because fresh luck and yesterday's luck are independent, their variances add to an exact factor of 2. Even a 50 % correction still widens the spread; slide the screw correction down to 0 % to match the top line."
+    },
+    {
+      "id": "three-sigma",
+      "title": "Tight limits cry wolf; 3 sigma stays quiet",
+      "at": 14,
+      "until": 14,
+      "set": {
+        "gain": 0,
+        "drift": 0,
+        "kLim": 2,
+        "seed": 1
+      },
+      "pin": {
+        "set": {
+          "gain": 0,
+          "drift": 0,
+          "kLim": 3,
+          "seed": 1
+        },
+        "label": "3 sigma limits"
+      },
+      "show": ["kLim", "falseTheory", "alarmsOff"],
+      "say": "If you leave the screw alone, how far off must a bottle be before you stop the line? At 2 sigma limits, a healthy machine still triggers false alarms {falseTheory:2} of the time ({alarmsOff:0} false alarms here), lighting the [alarm lamp](lampTop) for nothing. At 3 sigma (the pinned limits) false alarms drop to {false3:2}, about 1 bottle in 370."
+    },
+    {
+      "id": "real-drift",
+      "title": "When a valve really wears out, 3 sigma catches it",
+      "at": 0,
+      "until": 14,
+      "set": {
+        "gain": 100,
+        "drift": 0.6,
+        "kLim": 3,
+        "seed": 1
+      },
+      "show": ["memory", "firstAlarm", "drift", "gain", "kLim", "seed"],
+      "say": "Now a worn valve drops the fill by {drift:2} after every bottle from Bottle 9 onward. The [hands-off line](lampTop) stays quiet until Bottle {firstAlarm:0} sinks past the lower 3 sigma wire and lights the alarm lamp so you can repair the valve once. Meanwhile the [bottom worker](worker) keeps winding the screw up to hide the leak while shaking the fill twice as hard."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Full correction (Deming Rule 2) doubles the variance on the 2,000-bottle seeded pool (exact factor 2)",
+      "with": { "gain": 100, "drift": 0 },
+      "expr": "poolRatio",
+      "equals": 2,
+      "tol": 0.03
+    },
+    {
+      "about": "Theory variance factor equals 1 at 0 %, 4/3 at 50 %, and 2 at 100 % correction",
+      "with": { "gain": 100 },
+      "expr": "varTheory",
+      "equals": 2,
+      "tol": 0.0001
+    },
+    {
+      "about": "At 0 % screw correction both filling lines match bottle-for-bottle",
+      "with": { "gain": 0, "drift": 0 },
+      "expr": "abs(sdAdj - sdOff) < 0.0001*mL1 && alarmsAdj == alarmsOff"
+    },
+    {
+      "about": "Healthy 3 sigma false alarm rate matches exact 0.27 % both analytically and across 2,000 seeded bottles",
+      "with": { "kLim": 3, "drift": 0 },
+      "expr": "abs(falseTheory/pc - 0.27) < 0.005 && abs(poolFA/pc - 0.27) < 0.05"
+    },
+    {
+      "about": "Healthy 2 sigma false alarm rate matches exact 4.55 % across 2,000 seeded bottles",
+      "with": { "kLim": 2, "drift": 0 },
+      "expr": "abs(falseTheory/pc - 4.55) < 0.02 && abs(poolFA/pc - 4.55) < 0.35"
+    },
+    {
+      "about": "On the default healthy shift, 3 sigma gives 0 false alarms while full tampering causes 3 breaches and ~2x variance",
+      "with": { "gain": 100, "drift": 0, "kLim": 3, "seed": 1 },
+      "expr": "alarmsOff == 0 && alarmsAdj == 3 && abs(varRatio - 2) < 0.15"
+    },
+    {
+      "about": "At 0.6 mL/bottle valve drift, the 3 sigma hands-off alarm catches the fault at bottle 19",
+      "with": { "drift": 0.6, "kLim": 3, "seed": 1 },
+      "expr": "firstAlarm",
+      "equals": 19,
+      "tol": 0.0001
+    },
+    {
+      "about": "Faster drift (1.2 mL/bottle) is caught earlier (bottle 15) than slower drift (bottle 19)",
+      "with": { "drift": 1.2, "kLim": 3, "seed": 1 },
+      "expr": "firstAlarm",
+      "equals": 15,
+      "tol": 0.0001
+    }
+  ]
+}
