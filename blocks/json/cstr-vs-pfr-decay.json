@@ -178,7 +178,7 @@
         0
       ],
       "r": 0.09,
-      "moved": "2*t",
+      "moved": "8*t/stay",
       "show": "i < N - 1.5",
       "about": "Leads to the next tank."
     },
@@ -195,7 +195,7 @@
         0
       ],
       "r": 0.12,
-      "moved": "2*t",
+      "moved": "8*t/stay",
       "tone": "accent",
       "about": "Polluted water runs in."
     },
@@ -212,7 +212,7 @@
         0
       ],
       "r": 0.12,
-      "moved": "2*t",
+      "moved": "8*t/stay",
       "about": "Water that leaves the tank."
     },
     "tube": {
@@ -240,7 +240,7 @@
       ],
       "to": "tube.in",
       "r": 0.12,
-      "moved": "2*t",
+      "moved": "8*t/stay",
       "tone": "accent",
       "about": "The same polluted water, at the same flow rate."
     },
@@ -253,7 +253,7 @@
         0
       ],
       "r": 0.12,
-      "moved": "2*t",
+      "moved": "8*t/stay",
       "about": "Water that leaves the tube."
     },
     "nameA": {
@@ -303,7 +303,7 @@
   },
   "plots": {
     "way": {
-      "title": "Pollutant along the way",
+      "title": "Pollutant along the way, in the end",
       "over": {
         "s": [
           0,
