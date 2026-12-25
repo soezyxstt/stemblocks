@@ -430,7 +430,7 @@
       "in": "mNH3",
       "at": [0, -1.42, 0],
       "side": "bottom",
-      "text": "NH₃ · {angA:3}",
+      "text": "NH₃ · {angA:4}",
       "tone": "ink"
     },
     "lblASub": {
@@ -604,7 +604,7 @@
       "show": "seen > 0.5"
     }
   },
-  "readouts": ["angM", "angA", "angW"],
+  "readouts": [{ "expr": "angM", "digits": 4 }, { "expr": "angA", "digits": 4 }, { "expr": "angW", "digits": 4 }],
   "equations": {
     "u": {
       "tex": "U = \\sum_{i<j} \\frac{q_i\\,q_j}{1 - \\cos\\theta_{ij}}",
@@ -638,7 +638,7 @@
       },
       "set": { "q": 1.28, "seen": 1 },
       "show": ["angM", "angA", "angW"],
-      "say": "Oxygen has two [lone pairs](wPair0) besides its two bonds, so four electron groups share the room around the atom. Watch water fold down to {angW:4} right beside methane ({angM:4}) and ammonia ({angA:3})."
+      "say": "Oxygen has two [lone pairs](wPair0) besides its two bonds, so four electron groups share the room around the atom. Watch water fold down to {angW:4} right beside methane ({angM:4}) and ammonia ({angA:4})."
     },
     {
       "id": "compare",
@@ -647,7 +647,7 @@
       "until": 6,
       "set": { "q": 1.28, "seen": 1 },
       "show": ["angM", "angA", "angW", "u"],
-      "say": "Compare all three at once. Methane has four equal bonds and sits at {angM:4}. Replacing one bond with a [lone pair](nPair0) in ammonia adds copper push arrows from above, closing the angle to {angA:3}. A second lone pair in water closes it further to {angW:4}."
+      "say": "Compare all three at once. Methane has four equal bonds and sits at {angM:4}. Replacing one bond with a [lone pair](nPair0) in ammonia adds copper push arrows from above, closing the angle to {angA:4}. A second lone pair in water closes it further to {angW:4}."
     },
     {
       "id": "equal",
@@ -665,7 +665,7 @@
       "until": 6,
       "set": { "q": 0, "seen": 1 },
       "show": ["q", "angM", "angA", "angW"],
-      "say": "Set the lone-pair push to 0. The copper push arrows vanish: ammonia flattens to {angA:3} and water opens straight to {angW:3}. Raise the push again to watch the lone pairs bend both back."
+      "say": "Set the lone-pair push to 0. The copper push arrows vanish: ammonia flattens to {angA:4} and water opens straight to {angW:3}. Raise the push again to watch the lone pairs bend both back."
     }
   ],
   "checks": [
