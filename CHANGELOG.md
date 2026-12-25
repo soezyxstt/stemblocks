@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- Linked equations and Show numbers: pointing, tapping or focusing a part in the scene, a curve in a plot or a `\sym` / `\term` in an equation highlights its match across all three views from existing dependencies; `terms` with `sum` add live values, direction bars, unit and sum checks, and story beats can highlight a term with `look`.
 - Layout: groups with `row`, `column` and `grid` that go by the real size of what is in them and can wrap on a phone, `"at": { "right": "pump" }` for a place beside another node, circuits and plants that are placed by their wires and pipes, and floating panels that find the empty part of the scene. Curves of a chart end exactly at the edge of its range.
 - Named moments: an event or a `time.moments` entry with a `label` gets a mark on the time bar and a button to jump to it. `time.slow` slows the play around it.
 - `time.tol` sets how accurately the motion is solved. A block with many moving points can start several times sooner with a looser one.

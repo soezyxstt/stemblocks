@@ -271,6 +271,14 @@ export function buildLinks(
   const { scope } = program;
   const visibleNodes = scene.nodes.filter((n) => n.type !== "group");
   const totalVisible = visibleNodes.length;
+  // Pure unit-helper hidden constants (e.g. `met = 1 m` with no label/tex) should not link unrelated formulas
+  const helperSlots = new Set<number>([program.t]);
+  for (const [n, p] of Object.entries(doc.params ?? {})) {
+    if (p.hidden && !p.label && !p.tex && p.min === undefined && !p.options) {
+      const sl = scope.find(n);
+      if (sl !== undefined) helperSlots.add(sl);
+    }
+  }
   const termByKey = new Map<string, CTerm>();
   for (const eq of equations) for (const t of eq.terms) termByKey.set(t.key, t);
 
@@ -299,7 +307,7 @@ export function buildLinks(
   /** Scene nodes derived purely from a model slot's direct appearance in node formulas. */
   const nodesBySlot = new Map<number, Set<string>>();
   const derivedNodesForSlot = (slot: number): ReadonlySet<string> => {
-    if (slot === program.t) return EMPTY;
+    if (helperSlots.has(slot)) return EMPTY;
     let out = nodesBySlot.get(slot);
     if (out) return out;
     out = new Set<string>();
@@ -312,7 +320,7 @@ export function buildLinks(
   /** Plot series derived from a model slot via direct deps or 1-step single-var deps. */
   const seriesBySlot = new Map<number, Set<string>>();
   const derivedSeriesForSlot = (slot: number): ReadonlySet<string> => {
-    if (slot === program.t) return EMPTY;
+    if (helperSlots.has(slot)) return EMPTY;
     let out = seriesBySlot.get(slot);
     if (out) return out;
     out = new Set<string>();
