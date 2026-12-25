@@ -11,6 +11,7 @@ import { stems } from "./registry.ts";
 import type { Stem } from "./stem.ts";
 import { askLine } from "./story.ts";
 import { pick, plain, sourceOf } from "./text.ts";
+import { darkOf, lightOf } from "./style.ts";
 import type { Issue } from "./types.ts";
 
 const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
@@ -28,6 +29,12 @@ export function describe(b: Block, locale = "en"): string {
   list("Fields along a line", Object.entries(doc.fields ?? {}).map(([n, f]) => `${n}, ${f.kind} over ${Object.entries(f.over).map(([x, [a, z]]) => `${x} from ${a} to ${z}`)}${f.unit ? `, in ${f.unit}` : ""}, read as ${READS[f.kind].map((r) => `${n}${r.end}(x)`).join(", ")}. ${say(f)}`));
   list("Formulas", Object.entries(doc.vars ?? {}).map(([n, v]) => `${n} = ${varOf(v).expr}${varOf(v).unit ? ` in ${varOf(v).unit}` : ""}. ${say(varOf(v))}`));
   if (doc.time) out.push("", `Time runs from 0 to ${doc.time.duration} ${doc.time.unit ?? "s"}.`);
+  list("Its own parts, used below like types", Object.entries(doc.parts ?? {}).map(([n, p]) => {
+    const inputs = Object.entries(p.inputs ?? {}).map(([k, x]) => (typeof x === "number" ? `${k} = ${x}` : `${k}${x.value === undefined ? " (needed)" : ` = ${JSON.stringify(x.value)}`}${x.unit ? ` ${x.unit}` : ""}${x.kind && x.kind !== "number" ? `, ${x.kind}` : ""}`));
+    return `${n}(${inputs.join("; ")}) is made of ${Object.keys(p.nodes).join(", ")}${p.ports ? `, with ports ${Object.keys(p.ports).join(", ")}` : ""}. ${pick(p.about, locale)}`.trim();
+  }));
+  list("Its own styles", Object.entries(doc.styles ?? {}).map(([n, { about, ...x }]) => `${n}: ${JSON.stringify(x)}${about ? `. ${pick(about as string, locale)}` : ""}`));
+  list("Its own colours", [...Object.entries(doc.tones ?? {}).map(([n, x]) => `tone ${n}: ${lightOf(x)} on light, ${darkOf(x)} on dark${typeof x === "object" && x.about ? `. ${pick(x.about, locale)}` : ""}`), ...Object.entries(doc.maps ?? {}).map(([n, x]) => `map ${n}: ${JSON.stringify(x)}`)]);
   list("Parts in the scene", Object.entries(doc.nodes).map(([id, n]) => `${id} (${n.type}${n.in ? ` in ${n.in}` : ""}) ${pick(n.about, locale)}`.trim()));
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
@@ -54,6 +61,7 @@ export function moment(s: Stem): string {
   if (snap.selected) {
     const n = doc.nodes[snap.selected];
     out.push(`Selected part: ${snap.selected} (${n.type}). ${pick(n.about, locale)} Definition: ${JSON.stringify(n)}`);
+    if (doc.parts && Object.hasOwn(doc.parts, n.type)) out.push(`It is one of the parts "${n.type}" of this document: ${JSON.stringify(doc.parts[n.type])}`);
   }
   out.push(...(s.duration ? [`t = ${num(s.t)} ${doc.time?.unit ?? "s"}`] : []), ...[...Object.keys(doc.params ?? {}), ...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {})].map(row));
   const read = b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => ({ ...r, id: n.id })));
@@ -132,7 +140,7 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
       }),
       execute: guard((a) => {
         const s = find(a.block);
-        const unknown = [...Object.keys((a.set ?? {}) as object).filter((n) => !s.block.doc.params?.[n]).map((n) => `parameter ${n}`), ...((a.focus ?? []) as string[]).concat((a.select as string) ?? []).filter((n) => !s.block.doc.nodes[n]).map((n) => `part ${n}`)];
+        const unknown = [...Object.keys((a.set ?? {}) as object).filter((n) => !s.block.doc.params?.[n]).map((n) => `parameter ${n}`), ...((a.focus ?? []) as string[]).concat((a.select as string) ?? []).filter((n) => !s.block.flat.nodes[n]).map((n) => `part ${n}`)];
         if (unknown.length) return `Failed: there is no ${unknown.join(", ")}. Parameters: ${Object.keys(s.block.doc.params ?? {}).join(", ")}. Parts: ${Object.keys(s.block.doc.nodes).join(", ")}`;
         if (a.reset) s.reset();
         if (a.beat !== undefined) {

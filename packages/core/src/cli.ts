@@ -36,8 +36,8 @@ const HELP = `stemblocks <command>
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
   patch <file> <patch.json | ->    Applies a JSON Merge Patch if the result passes. --write keeps it
-  format [section | node type | nodes | formulas]
-                                   The document format in short
+  format [section | node type | nodes | formulas] [file]
+                                   The document format in short. With a file also its own parts, styles, tones and maps
   schema                           The JSON Schema of a document`;
 
 // `| head` closes the pipe early. That is no error
@@ -185,8 +185,13 @@ switch (o.help ? "help" : cmd) {
     break;
   }
   case "format":
+    // A name of the document itself needs the document: format cell block.json
     if (!file) say(`${formatList()}\n\nMore: stemblocks format <section or node type>, format nodes for what every node takes, format formulas for the functions`);
-    else say(formatOf(file) ?? fail(noFormat(file)));
+    else if (!rest[0] && file.endsWith(".json")) say(formatList(read(file)));
+    else {
+      const doc = rest[0] ? read(rest[0]) : undefined;
+      say(formatOf(file, doc) ?? fail(noFormat(file, doc)));
+    }
     break;
   case "schema":
     say(JSON.stringify(docSchema()));

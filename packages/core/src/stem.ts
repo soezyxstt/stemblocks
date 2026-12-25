@@ -11,7 +11,9 @@ import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
 import { Sim, snapped } from "./model.ts";
 import { blend, left } from "./morph.ts";
+import { ownerOf } from "./parts.ts";
 import { applyPatch, type Patch } from "./patch.ts";
+import { themeOf } from "./style.ts";
 import { framesOf, holds, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item } from "./scene.ts";
 import { plain } from "./text.ts";
@@ -76,7 +78,14 @@ export class Stem {
   private model!: Sim;
   snap: Snap;
   t = 0;
-  theme: Theme = light;
+  private look_: Theme = light;
+  /** The colours that are painted with, those of the document among them */
+  get theme(): Theme {
+    return themeOf(this.block.doc, this.look_);
+  }
+  set theme(t: Theme) {
+    this.look_ = t;
+  }
   locale: string;
   /** No motion that the reader did not ask for */
   calm = false;
@@ -400,9 +409,11 @@ export class Stem {
     this.fly({ ...this.goal, center, span, width: (width * this.goal.width) / was.width }, ms);
   }
   focus(ids: readonly string[]): void {
-    this.emit({ focus: ids.filter((i) => this.block.doc.nodes[i]) });
+    this.emit({ focus: ids.filter((i) => this.block.flat.nodes[i]) });
   }
   select(id: string | null): void {
+    // What is inside an own part belongs to that part
+    if (id !== null && !this.block.doc.nodes[id]) id = ownerOf(id);
     if (id !== null && !this.block.doc.nodes[id]) return;
     if (id !== this.snap.selected) this.emit({ selected: id });
   }
@@ -564,7 +575,7 @@ export class Stem {
     const beat = this.beats.some((b) => b.id === this.snap.beat) ? this.snap.beat : null;
     const moved = Math.abs(this.frame().width / full - 1) > 0.06;
     if (moved || JSON.stringify(was.view) !== JSON.stringify(doc.view)) this.look(was.view?.mode === doc.view?.mode ? this.snap.mode : (doc.view?.mode ?? this.snap.mode), other ? 500 : 900);
-    this.emit({ version: this.snap.version + 1, canUndo: this.history.length > 0, selected: has(this.snap.selected), beat, focus: this.snap.focus.filter((f) => doc.nodes[f]), playing: this.snap.playing && this.duration > 0 });
+    this.emit({ version: this.snap.version + 1, canUndo: this.history.length > 0, selected: has(this.snap.selected), beat, focus: this.snap.focus.filter((f) => this.block.flat.nodes[f]), playing: this.snap.playing && this.duration > 0 });
     // The edit put a question before the beat that is open
     if (this.asking && this.t > this.point) this.goto(beat);
   }
@@ -681,7 +692,7 @@ export class Stem {
     return busy;
   }
   fade = (node: string): number => this.fades.get(node) ?? 1;
-  mark = (node: string): boolean => node === this.snap.selected;
+  mark = (node: string): boolean => node === this.snap.selected || (this.snap.selected !== null && node.startsWith(`${this.snap.selected}/`));
 
   /** What to draw now. */
   items(coarse = false): Item[] {

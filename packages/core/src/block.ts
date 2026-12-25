@@ -2,6 +2,7 @@
 import { nearest, Scope, type Fn } from "./expr.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
 import { gradientOf, type MapName } from "./look.ts";
+import { expand, innerOf, once, type Flat } from "./parts.ts";
 import { documentLimit } from "./patch.ts";
 import { compileModel, counts, Sim, tryCompile, type Program } from "./model.ts";
 import { compilePlots, type CPlot } from "./plot.ts";
@@ -15,7 +16,13 @@ import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./typ
 export type Words = Record<string, Part[]>;
 export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; digits: number };
 export type Block = {
+  /** As the author wrote it */
   doc: StemDoc;
+  /** The same with its own parts and styles written out, which is what is drawn. Without any it is `doc` itself */
+  flat: StemDoc;
+  /** Leads a finding about `flat` back to `doc` */
+  trace: Flat["trace"];
+  given: Flat["given"];
   program: Program;
   scene: SceneProgram;
   plots: CPlot[];
@@ -46,7 +53,10 @@ export function infoOf(doc: StemDoc, full: string): Info | undefined {
   if (s) return pick("state", s);
   if (l) return pick("list", l);
   if (f) return pick("field", f);
-  return v === undefined ? undefined : pick("var", typeof v === "object" ? v : undefined);
+  if (v !== undefined) return pick("var", typeof v === "object" ? v : undefined);
+  // A name inside an own part
+  const q = innerOf(doc)?.get(name);
+  return q && { ...pick("var", q), name: q.name };
 }
 
 export class StemError extends Error {
@@ -62,28 +72,30 @@ export function validateDoc(doc: unknown): Issue[] {
   if (typeof doc !== "object" || doc === null || Array.isArray(doc)) return [{ level: "error", path: "", message: "A document is a JSON object" }];
   const limit = documentLimit(doc as StemDoc);
   if (limit) return [{ level: "error", path: "", message: limit }];
-  fields(doc as Record<string, unknown>, DOC, "", out);
+  fields(doc as Record<string, unknown>, DOC, "", out, doc);
   const d = doc as StemDoc;
   if (d.stem !== undefined && d.stem !== 1) out.push({ level: "error", path: "stem", message: `Version ${d.stem} is not known`, hint: "This library reads version 1" });
-  if (typeof d.nodes === "object" && d.nodes) for (const id in d.nodes) validateNode(d.nodes[id], `nodes.${id}`, out);
-  return out;
+  if (typeof d.nodes === "object" && d.nodes) for (const id in d.nodes) validateNode(d.nodes[id], `nodes.${id}`, out, d);
+  return out.length ? out : expand(d).issues.filter((i) => i.level === "error");
 }
 
 /** Compiles a document. Check `issues`: with an error in it, the block cannot run. */
 export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
   const shape = validateDoc(doc);
   if (shape.length) return { issues: shape, doc };
-  const program = compileModel(doc);
+  const { doc: flat, trace, given } = expand(doc);
+  const program = compileModel(flat);
   const scene = compileScene(program);
   const { plots, issues: plotIssues } = compilePlots(program);
   const issues = [...program.issues, ...scene.issues, ...plotIssues];
   const { scope } = program;
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
   const known = (n: string) => infoOf(doc, n);
-  const nodeIds = Object.keys(doc.nodes);
+  const { nodes } = flat;
+  const nodeIds = Object.keys(nodes).filter((n) => !n.includes("/@"));
   const refs = (ps: Part[], path: string) => {
     for (const p of ps) {
-      if (p.t !== "ref" || doc.nodes[p.to] || infoOf(doc, p.to)) continue;
+      if (p.t !== "ref" || nodes[p.to] || infoOf(doc, p.to)) continue;
       const near = nearest(p.to, [...nodeIds, ...scope.names()]);
       err(path, `[${p.s}](${p.to}) points at nothing`, near ? `Did you mean "${near}"?` : "Use the id of a node, or the name of a parameter or variable");
     }
@@ -100,7 +112,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   });
   const equations = Object.entries(doc.equations ?? {}).map(([id, raw]) => {
     for (const m of raw.tex.matchAll(/\\sym\{([^{}]*)\}/g)) {
-      if (infoOf(doc, m[1]) || doc.nodes[m[1]]) continue;
+      if (infoOf(doc, m[1]) || nodes[m[1]]) continue;
       const near = nearest(m[1], scope.names());
       err(`equations.${id}.tex`, `\\sym{${m[1]}} is not in the model`, near && `Did you mean "${near}"?`);
     }
@@ -113,8 +125,8 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   for (const k of ["params", "vars", "states", "lists", "fields", "equations", "readouts", "legend"] as const) symbols(doc[k] as Record<string, unknown> | undefined, k);
   if (doc.time?.tex) checkTex(doc.time.tex, "time.tex", issues);
   for (const [id, q] of Object.entries(doc.plots ?? {})) symbols(q.y, `plots.${id}.y`);
-  const keys = Object.entries(doc.nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
-  const legend = compileLegend(doc, scope, scene, issues);
+  const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
+  const legend = compileLegend(flat, scope, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own
   const run = new Sim(program);
@@ -134,12 +146,12 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
       } else if (p.options ? !p.options.some((o) => o.value === v) : v < (p.min ?? -Infinity) || v > (p.max ?? Infinity)) err(`${path}.${at}.${k}`, p.options ? `${v} is not one of the options` : `${v} is outside ${p.min} to ${p.max}`);
     }
     for (const id of beat.focus ?? []) {
-      if (doc.nodes[id]) continue;
+      if (nodes[id]) continue;
       const near = nearest(id, nodeIds);
       err(`${path}.focus`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
     }
     const at = beat.view?.at;
-    if (at !== undefined && !doc.nodes[at]) {
+    if (at !== undefined && !nodes[at]) {
       const near = nearest(at, nodeIds);
       err(`${path}.view.at`, `There is no node "${at}"`, near && `Did you mean "${near}"?`);
     }
@@ -152,7 +164,20 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time, words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
-  return { doc, program, scene, plots, readouts, say, about, equations, legend, keys, issues };
+  // What a part is given is tested where it is given, also when nothing in the part reads it
+  for (const g of given) {
+    const own = scene.byId.get(g.node);
+    const bad: Issue[] = [];
+    if (own) {
+      const scope = new Scope(own.scope, true);
+      for (const n of innerOf(flat)?.keys() ?? []) scope.add(n);
+      tryCompile(g.src, scope, g.path, bad);
+    }
+    if (!bad.length) continue;
+    for (let k = issues.length - 1; k >= 0; k--) if (issues[k].path.startsWith(`nodes.${g.node}`) && bad.some((i) => i.message === issues[k].message)) issues.splice(k, 1);
+    issues.push(...bad);
+  }
+  return { doc, flat, trace, given, program, scene, plots, readouts, say, about, equations, legend, keys, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

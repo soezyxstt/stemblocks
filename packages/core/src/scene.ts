@@ -9,13 +9,15 @@ import { exit, faceOf, gone, lowest, wedge, type Cut } from "./cut.ts";
 import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
-import { colorAt, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
+import { colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
+import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, NODES } from "./spec.ts";
 import { compileSide } from "./side.ts";
+import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
 import type { CNode, Draw, End, Maker, Props, Vocab } from "./vocab.ts";
@@ -24,7 +26,7 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 export type { CNode } from "./vocab.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean; /** Not one line but many pieces: each two points belong together */ pieces?: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
@@ -45,6 +47,7 @@ export function compileScene(p: Program): SceneProgram {
     return name === "t" ? (doc.time?.unit ?? "s") : (doc.params?.[name]?.unit ?? doc.states?.[name]?.unit ?? doc.lists?.[name]?.unit ?? (typeof v === "object" ? v.unit : undefined));
   };
   const aboutOf = (name: string) => ({ unit: unitOf(name), digits: infoOf(doc, name)?.digits });
+  const inner = innerOf(doc);
   const byId = new Map<string, CNode>();
   const room = { left: ROOM };
   const active = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
@@ -132,7 +135,7 @@ export function compileScene(p: Program): SceneProgram {
     };
     const field = (x: Field, v: unknown, at: string): unknown => {
       if (x.or) {
-        const main = x.t === "expr" ? typeof v === "number" || typeof v === "string" : x.t === "enum" ? typeof v === "string" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
+        const main = x.t === "expr" ? typeof v === "number" || typeof v === "string" : x.t === "enum" || x.t === "string" ? typeof v === "string" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
         return field(main ? { ...x, or: undefined } : x.or, v, at);
       }
       const list = v as unknown[];
@@ -167,7 +170,9 @@ export function compileScene(p: Program): SceneProgram {
     });
     // One count that changes moves all the numbers after it
     if (!loops.every((l) => fixed.has(l.slot))) fixed.clear();
-    const lets = Object.entries((raw.let ?? {}) as Record<string, unknown>).map(([name, x]) => {
+    const lets = Object.entries((raw.let ?? {}) as Record<string, unknown>).flatMap(([name, x]) => {
+      // A name of an own part that the group around has worked out already
+      if (inner?.has(name) && own.has(name)) return [];
       const f = c(x, `${path}.let.${name}`);
       const one = { f, slot: bind(name, `${path}.let.${name}`) };
       if (still([x])) fixed.add(one.slot);
@@ -339,6 +344,8 @@ export class SceneRunner {
   /** Everything to draw, at the values that are in the environment now. */
   items(o: SceneOptions): Item[] {
     const e = this.sim.e;
+    const theme = themeOf(this.sim.p.doc, o.theme);
+    if (theme !== o.theme) o = { ...o, theme };
     e.work = 4 * LIMIT;
     e.flat = o.flat ?? 0;
     const out: Item[] = [];
@@ -373,7 +380,8 @@ export class SceneRunner {
     const vector = type === "arrow" || type === "angle";
     const own = !matName && (toneName || p.color || vector);
     const mat = materials[matName ?? (type === "spring" ? "steel" : "aluminium")];
-    const look: Surface = own ? painted : mat;
+    const finish = raw.finish === undefined ? undefined : finishOf(raw.finish);
+    const look: Surface = finish ?? (own ? painted : mat);
     const plainTone = toneName ?? (vector ? "force" : "ink");
     const base: RGB = own ? theme.tones[plainTone] : theme.dark ? onDark(mat.color) : mat.color;
     const baseAlpha = own ? 1 : mat.alpha;
@@ -387,10 +395,13 @@ export class SceneRunner {
       return Math.min(many, [8, 12, 16, 24, 32, 40, 56].find((q) => q >= want) ?? many);
     };
     let copies = 0;
+    const big = raw.labelSize as number | undefined;
+    const dash = (raw.dash as boolean | number | undefined) ?? false;
     const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
 
     const put = (geo: G.Geo, m: M4, alpha: number, edge = 0, s: Surface = look, color?: RGB, see = false) => {
       if (alpha < 0.004) return;
+      if (finish) s = look;
       if (det3(m) < 0) {
         geo = G.mirrored(geo);
         m = m.slice() as M4;
@@ -406,7 +417,7 @@ export class SceneRunner {
       if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
       b.add(m, c[0], c[1], c[2], alpha, edge);
     };
-    const line = (pts: number[], alpha: number, w: number, dash: boolean, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
+    const line = (pts: number[], alpha: number, w: number, dash: boolean | number, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
       if (pts.length < 6 || alpha < 0.004 || !pts.every(Number.isFinite)) return;
       const c = rgbCol ?? theme.tones[tone];
       out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
@@ -422,7 +433,7 @@ export class SceneRunner {
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? copyEnv(e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
-      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneName ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
+      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneName ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -599,14 +610,20 @@ export class SceneRunner {
           const L = len(d);
           const r = p.r ? (p.r as Fn)(e) : u * 0.55;
           if (!(L > r * 0.6) || !Number.isFinite(L)) return;
-          const h = Math.min(r * 6.5, L * 0.6);
-          const w = Math.min(r * 2.5, h * 0.42) * 2;
+          const tip = (raw.tip as string | undefined) ?? "cone";
+          const large = (raw.tipSize as number | undefined) ?? 1;
+          const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(r * 6.5 * large, L * (tip === "both" ? 0.4 : 0.6));
+          const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.min(r * 2.5 * large, h * 0.42) * 2;
           const tail: V3 = raw.head ? (d.map((x) => -x) as V3) : [0, 0, 0];
           const dir = unit(d);
           const neck = tail.map((x, i) => x + dir[i] * (L - h)) as V3;
-          const mid = tail.map((x, i) => (x + neck[i]) / 2) as V3;
-          if (L - h > 1e-6) put(G.rod(sides(8, 20)), mul(m, along(mid, d, 1, [2 * r, L - h, 2 * r])), a);
-          put(G.cone(sides(10, 28)), mul(m, along(neck, d, 1, [w, h, w])), a);
+          const start = tip === "both" ? h : 0;
+          const mid = tail.map((x, i) => (x + dir[i] * start + neck[i]) / 2) as V3;
+          if (L - h - start > 1e-6) put(G.rod(sides(8, 20)), mul(m, along(mid, d, 1, [2 * r, L - h - start, 2 * r])), a);
+          if (tip === "cone" || tip === "both") put(G.cone(sides(10, 28)), mul(m, along(neck, d, 1, [w, h, w])), a);
+          if (tip === "both") put(G.cone(sides(10, 28)), mul(m, along(tail.map((x, i) => x + dir[i] * h) as V3, d.map((x) => -x) as V3, 1, [w, h, w])), a);
+          if (tip === "bar") put(G.rod(sides(10, 28)), mul(m, along(tail.map((x, i) => x + dir[i] * (L - h / 2)) as V3, d, 1, [w, h, w])), a);
+          if (tip === "dot") put(G.ball(sides(10, 28)), mul(m, compose(tail.map((x, i) => x + dir[i] * (L - h / 2)) as V3, [0, 0, 0], [h, h, h])), a);
           const past = raw.labelAt === "middle" ? 0.5 : raw.labelAt === "tail" ? 0 : 1;
           // Beside the middle, or past one of the ends
           const [side, back] = past === 0.5 ? [Math.abs(d[1]) > 0.7 * L ? "right" : "top", 0]
@@ -659,7 +676,7 @@ export class SceneRunner {
             keep.at = copy;
           }
           if (raw.closed) pts.push(pts[0]);
-          line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, !!raw.dash, toneName ?? "ink", col);
+          line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneName ?? "ink", col);
           return words(m, pts[pts.length >> 1], a);
         }
         case "angle": {
@@ -891,13 +908,14 @@ export class SceneRunner {
   /** Follows a point through the past (and optionally future) of the run. */
   private trail(
     node: CNode, e: Env, o: SceneOptions,
-    line: (p: number[], a: number, w: number, d: boolean, t: Tone, col?: Float32Array) => void,
+    line: (p: number[], a: number, w: number, d: boolean | number, t: Tone, col?: Float32Array) => void,
     label?: (at: V3, alpha: number) => void,
     shade?: (v: number, c: Float32Array | number[], at: number) => void,
     range?: [number, number],
   ) {
     const { sim } = this;
     const { p, raw } = node;
+    const dash = (raw.dash as boolean | number | undefined) ?? false;
     const now = e[sim.p.t];
     const last = p.last ? (p.last as Fn)(e) : Infinity;
     const from = Math.max(0, now - last);
@@ -958,7 +976,7 @@ export class SceneRunner {
     }
     if (pts.length >= 6) {
       if (!(fadeAmt > 0)) {
-        line(pts, alpha, width, !!raw.dash, tone, cols ? Float32Array.from(cols) : undefined);
+        line(pts, alpha, width, dash, tone, cols ? Float32Array.from(cols) : undefined);
       } else {
         // Split into smooth opacity bands along age so WebGL, SVG and PNG all render the fade alike
         const count = pts.length / 3;
@@ -973,7 +991,7 @@ export class SceneRunner {
           const a = alpha * (1 - fadeAmt * 0.9 * age * (0.4 + 0.6 * age));
           const seg = pts.slice(i0 * 3, (i1 + 1) * 3);
           const segC = cols ? Float32Array.from(cols.slice(i0 * 3, (i1 + 1) * 3)) : undefined;
-          line(seg, a, width, !!raw.dash, tone, segC);
+          line(seg, a, width, dash, tone, segC);
         }
       }
     }
@@ -1003,7 +1021,7 @@ export class SceneRunner {
       at(to, tmpP, 0, tmpC, 0);
       addF(tmpP[0], tmpP[1], tmpP[2], tmpC?.[0], tmpC?.[1], tmpC?.[2]);
       if (fpts.length >= 6) {
-        line(fpts, alpha * 0.55, Math.max(1.2, width * 0.85), true, tone, fcols ? Float32Array.from(fcols) : undefined);
+        line(fpts, alpha * 0.55, Math.max(1.2, width * 0.85), typeof dash === "number" ? dash : true, tone, fcols ? Float32Array.from(fcols) : undefined);
         if (!labelAt || pts.length < 6) {
           const mid = Math.floor(fpts.length / 6) * 3;
           labelAt = [fpts[mid], fpts[mid + 1], fpts[mid + 2]];

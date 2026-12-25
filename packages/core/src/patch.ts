@@ -59,7 +59,7 @@ export function diff(a: unknown, b: unknown): Patch {
   return out;
 }
 
-const ROWS = new Set(["params", "vars", "fns", "states", "lists", "fields", "events", "nodes", "plots", "equations", "story", "checks"]);
+const ROWS = new Set(["params", "vars", "fns", "states", "lists", "fields", "events", "nodes", "plots", "equations", "story", "checks", "parts", "styles", "tones", "maps"]);
 /** JSON on one line, with room around what is inside braces. */
 const flat = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(flat).join(", ")}]`;
@@ -121,6 +121,13 @@ export function documentLimit(doc: StemDoc): string | undefined {
   for (const group of [doc.params, doc.fns, doc.vars, doc.checks, doc.events, doc.story]) {
     if (Object.keys(group ?? {}).length > 256) return "Too many entries in a document section (maximum 256)";
   }
+  for (const [k, most] of [["parts", 64], ["styles", 64], ["tones", 32], ["maps", 16]] as const) if (Object.keys(doc[k] ?? {}).length > most) return `Too many ${k} (maximum ${most})`;
+  let inside = 0;
+  for (const p of Object.values(doc.parts ?? {})) {
+    inside += Object.keys(p?.nodes ?? {}).length;
+    if (Object.keys(p?.inputs ?? {}).length > 32 || Object.keys(p?.vars ?? {}).length > 64 || Object.keys(p?.ports ?? {}).length > 32) return "A part can have at most 32 inputs, 64 formulas and 32 ports";
+  }
+  if (inside > 512) return "The parts of a document can have at most 512 nodes together";
   if (Object.keys(doc.fields ?? {}).length > 8) return "Too many fields (maximum 8)";
   const lists = Object.values(doc.lists ?? {});
   if (lists.length > 32) return "Too many lists (maximum 32)";

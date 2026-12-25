@@ -32,7 +32,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
   };
   const write = (s: Flat): string => {
     const c = hex(s.c);
-    if (s.k === "line") return `<path d="${path(s.p[0])}" fill="none" stroke="${c}" stroke-width="${n1(s.r)}" stroke-linecap="round"${s.dash ? ' stroke-dasharray="7 5"' : ""}${op(s.alpha)}/>`;
+    if (s.k === "line") return `<path d="${path(s.p[0])}" fill="none" stroke="${c}" stroke-width="${n1(s.r)}" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${n1(7 * +s.dash)} ${n1(5 * +s.dash)}"` : ""}${op(s.alpha)}/>`;
     if (s.k === "ball") {
       const id = `b${hex(s.base!).slice(1)}`;
       if (s.r > 2.5 && !defs.has(id)) {

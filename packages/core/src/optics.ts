@@ -1643,12 +1643,12 @@ function opticsModel(
 
   // Register formula reader functions on scope
   const reg0 = (id: string, suffix: string, read: (r: OpticsRun) => number) => {
-    const name = `${id.replaceAll("-", "_")}_${suffix}`;
+    const name = `${id.replace(/\W/g, "_")}_${suffix}`;
     if (scope.fns.has(name) || scope.has(name)) return;
     scope.fns.set(name, { args: [], slots: [], deps, native: true, ast: { k: "sym", name: "none", pos: 0 }, body: (e) => read(run.eval(e, run.lastDark)) });
   };
   const reg1 = (id: string, suffix: string, argName: string, read: (r: OpticsRun, a: number) => number) => {
-    const name = `${id.replaceAll("-", "_")}_${suffix}`;
+    const name = `${id.replace(/\W/g, "_")}_${suffix}`;
     if (scope.fns.has(name) || scope.has(name)) return;
     const inner = new Scope(scope);
     const s0 = inner.add(argName);
