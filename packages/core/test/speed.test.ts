@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { compile, Scope, type Env } from "../src/expr.ts";
-import { Pace } from "../src/pace.ts";
+import { forget, Pace } from "../src/pace.ts";
 import { samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
@@ -88,12 +88,15 @@ function after(p: Pace, n: number, gap: number, from = 0): number {
   return p.quality;
 }
 test("the slower a device, the sooner it gets fewer pixels", () => {
+  forget();
   assert.equal(after(new Pace(), 1000, 16.7), 1);
   assert.equal(after(new Pace(), 20, 40), 0.7);
+  forget();
   // A second for each picture, as without a graphics card: that was too slow to be noticed once
   assert.equal(after(new Pace(), 5, 1000), 0.5);
 });
 test("one long wait takes no pixels away, and a quick device gets them back", () => {
+  forget();
   const p = new Pace();
   after(p, 100, 16.7);
   assert.equal(after(p, 100, 16.7, 60000), 1);
@@ -117,10 +120,28 @@ function byHand(p: Pace, n: number, every: number, gap: number): number {
   return p.quality;
 }
 test("a slider on a slow device gets fewer pixels too, and a slow hand is no slow device", () => {
+  forget();
   assert.equal(byHand(new Pace(), 20, 16, 90), 0.5);
+  forget();
   assert.equal(byHand(new Pace(), 20, 16, 40), 0.7);
+  forget();
   assert.equal(byHand(new Pace(), 400, 16, 16.7), 1);
+  forget();
   assert.equal(byHand(new Pace(), 100, 300, 16.7), 1);
+});
+test("the next scene knows what the last one found out", () => {
+  forget();
+  const [slow, beside] = [new Pace(), new Pace()];
+  assert.equal(after(slow, 5, 1000), 0.5);
+  const next = new Pace();
+  assert.equal(next.quality, 0.5, "the next page need not find out again");
+  beside.moved(6000);
+  assert.equal(beside.quality, 0.5, "nor a scene that was there before");
+  assert.equal(after(next, 120, 16.7), 1, "a lighter one is sharp after two seconds");
+  assert.equal(new Pace().quality, 0.5, "which says nothing about the device");
+  assert.equal(after(slow, 2000, 16.7, 60000), 1);
+  assert.equal(new Pace().quality, 1, "a device that has become quicker is believed");
+  forget();
 });
 test("what nobody can see gets no triangles", () => {
   const size = (width: number, node: object, sharp = 1) => {

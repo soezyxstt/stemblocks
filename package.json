@@ -19,6 +19,7 @@
     "build": "pnpm --filter \"./packages/*\" build",
     "build:site": "pnpm --filter @stemblocks/site build",
     "check:docs": "node scripts/check-docs.mjs",
+    "smoke": "node scripts/smoke-browsers.mjs",
     "pack:all": "pnpm --filter \"./packages/*\" --filter ./blocks exec pnpm pack --pack-destination",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only"
@@ -31,6 +32,7 @@
     "@types/react-dom": "^19.2.3",
     "oxlint": "^1.99.0",
     "pkg-pr-new": "^0.0.96",
+    "playwright": "1.66.1",
     "typescript": "^7.1.2"
   }
 }

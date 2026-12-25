@@ -104,18 +104,24 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   layer.setAttribute("aria-hidden", "true");
   host.append(canvas, layer);
   const target = targetOn(stem, host, o.markLabel);
-  const gl = painter();
+  const card = painter();
   const ctx = canvas.getContext("2d");
+  /** The painter of now, or nothing while there is no graphics card */
+  let gl = card?.lost ? null : card;
   // Without WebGL the vector painter takes over. It is only loaded when it is needed
-  const still = gl ? null : host.appendChild(document.createElement("div"));
+  let still: HTMLElement | null = null;
   let svg: typeof import("./svg.ts") | null = null;
-  if (still) {
+  const vector = () => {
+    if (still) return;
+    still = document.createElement("div");
     still.dataset.slot = "stem-still";
+    canvas.after(still);
     void import("./svg.ts").then((m) => {
       svg = m;
       stem.touch();
     });
-  }
+  };
+  if (!gl) vector();
 
   let [w, h] = [host.clientWidth, host.clientHeight];
   const pace = new Pace();
@@ -138,6 +144,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const rings = mountLoupes(stem, host, o.loupeWords);
   const measure = mountMeasure(stem, host, o.measureWords);
 
+  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] }; /** It has a way of its own to follow the hand: the node, and how far from its middle the hand took hold */ reach?: { node: string; x: number; y: number } } };
+  let grab: Grab | null = null;
+
   const rested = () => {
     if (watching) sharpen = setTimeout(rested, REST);
     else paint(true);
@@ -148,7 +157,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     // A picture that comes alone is sharp at once. Those of a slider, or of a hand that turns the scene, follow each other,
     // even if a slow device needs longer than REST for each. While a run is worked out nothing moves
     const { solving } = stem;
-    const alone = !stem.snap.playing && (solving || (!watching && performance.now() - painted > REST));
+    const alone = !stem.snap.playing && (solving || (!watching && !stem.hurried && !grab?.moved && performance.now() - painted > REST));
     const quality = full || alone ? 1 : pace.quality;
     stem.fit(w);
     stem.theme = theme;
@@ -164,6 +173,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
     const focus = stem.focused;
     if (gl && ctx) {
+      if (canvas.style.display) {
+        canvas.style.display = "";
+        still?.replaceChildren();
+      }
       // Sharp when it stands still; nobody sees the difference while it moves
       const dpr = Math.min(window.devicePixelRatio || 1, stem.snap.playing ? 1.6 : 2) * quality;
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
@@ -178,7 +191,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         if (!watching) watching = requestAnimationFrame(watch);
       }
       if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(rested, REST);
-    } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    } else if (still && svg) {
+      // The last picture of a card that is lost stays until this one is there
+      canvas.style.display = "none";
+      still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    }
     else return; // Keep the waiting picture until the vector painter is ready.
     miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
     words();
@@ -301,8 +318,6 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- hands
 
-  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] }; /** It has a way of its own to follow the hand: the node, and how far from its middle the hand took hold */ reach?: { node: string; x: number; y: number } } };
-  let grab: Grab | null = null;
   let hoverAt = 0;
   let hoverNode: string | null = null;
   const spot = (e: PointerEvent): [number, number] => {
@@ -474,7 +489,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // By way of the next frame, which a tab in the background does not have
   const again = () => stem.touch();
-  gl?.restored.add(again);
+  const swap = () => {
+    gl = card?.lost ? null : card;
+    if (!gl) vector();
+    again();
+  };
+  card?.changed.add(swap);
+  // A phone that is short of memory takes the picture itself away too
+  canvas.addEventListener("contextrestored", again);
   let pending = 0;
   let due = 0;
   const draw = (t: number) => {
@@ -521,7 +543,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   return () => {
     off();
-    gl?.restored.delete(again);
+    card?.changed.delete(swap);
     if (pending) cancelAnimationFrame(pending);
     size.disconnect();
     sight.disconnect();
