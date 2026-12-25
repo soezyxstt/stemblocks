@@ -341,7 +341,7 @@
       "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
       "at": 0,
       "until": 0.45,
-      "show": ["vel"],
+      "show": [],
       "say": "The [copper ball](ball) launches at {v0:3|m/s} and {theta:2|deg}. The [steel ball](steelBall) starts at the same height with the same upward speed {vy0:3|m/s}, but zero sideways speed. The dashed line between them stays flat because gravity pulls both down at the same rate."
     },
     {
@@ -351,21 +351,14 @@
       "until": 1.1533,
       "ask": {
         "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 0 },
-        "question": "The [copper ball](ball) is climbing toward the top of its arc. At the very top, what happens to its horizontal speed and its vertical speed?",
-        "options": [
-          {
-            "text": "Both drop to zero for an instant",
-            "reply": "The ball stops rising at the peak, so it is tempting to picture a full stop. Watch the copper arrow at the top: vertical speed drops to zero, while horizontal speed never shrinks."
-          },
-          {
-            "text": "Vertical speed hits zero, while horizontal speed stays unchanged",
-            "right": true,
-            "reply": "Gravity pulls straight down, so it slows the rise to zero without touching the sideways motion. The copper arrow at the peak has the exact same length as at launch."
-          },
-          {
-            "text": "Horizontal speed hits zero, while vertical speed stays steady",
-            "reply": "Nothing pulls sideways to slow the ball, while gravity pulls down the whole time. At the peak, the upward blue arrow disappears and the sideways copper arrow stays full size."
-          }
+        "question": "The [copper ball](ball) is climbing toward the top of its arc. Draw its horizontal speed from here to the very top.",
+        "sketch": { "plot": "vel", "curve": "vxPlot" },
+        "replies": [
+          { "when": "my_end < 0.25*my_start", "text": "The ball stops rising at the top, so it is tempting to picture a full stop. But only the vertical speed drops to zero there. At the top the ball still flies sideways at {true_end:3}." },
+          { "when": "my_end < 0.85*my_start", "text": "The ball does get slower on the way up, so a falling line makes sense. But all of that loss is in the vertical speed. Gravity pulls straight down and never slows the sideways motion." },
+          { "when": "my_end > 1.15*my_start", "text": "To gain horizontal speed the ball would need a push from behind. After the launch only gravity acts, and it pulls straight down." },
+          { "when": "my_max - my_min < 0.4*my_start", "right": true, "text": "Gravity pulls straight down, so nothing changes the sideways motion. The horizontal speed at the top is still {true_end:3}." },
+          { "text": "Your line ends at the right height, but it does not stay there on the way. No force acts sideways, so nothing can change the horizontal speed even for a moment." }
         ]
       },
       "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
