@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- A truth check of 25 more blocks from thermodynamics, chemistry, medicine, electricity, light, waves, mechanics and control. Their models agree with separate calculations. Sentences in 11 of them were repaired: how much of the brown gas goes in the cold, what outlasts both reactors, which plastic saves the light in a tight bend.
 - A truth check of 25 more blocks from heat, fluids, soil, structures and fields. Their models agree with separate calculations. Sentences in 12 of them were repaired: what holds the water in a confined layer, what a front axle does to a bridge, which end of the gyroscope is free.
 - A truth check of 26 blocks. The magnet in the copper pipe has poles as wide as itself: it now sinks at 4.7 cm/s, where the old model with point poles gave 7.2, and a check adds up the field a second way. Sentences, replies and simplifications in 13 other blocks say exactly what holds.
 - Read as a first developer: every sample of the README and the docs was copied into fresh Vite, Next.js and Node projects, and repaired where it did not run. The page that loads a document in Next.js works with Cache Components. `stemblocks data` needs no second package. Every package has a README. The outputs in the docs are tested.

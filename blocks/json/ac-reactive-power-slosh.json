@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "ac-reactive-power-slosh",
   "title": "A coil draws as much current as a heater. What will its meter show?",
-  "about": "A heating wire and a coil hang on the same mains and draw the same current. Each has a meter whose disc turns with the energy that goes in. Everything is slowed down 200 times. A real meter is too sluggish for such short swings and would simply stand still.",
+  "about": "A heating wire and a coil hang on the same mains and draw the same current. Each has a meter whose disc turns with the energy that goes in. The wire of the coil is taken as free of resistance. Everything is slowed down 200 times. A real meter is too sluggish for such short swings and would simply stand still.",
   "topics": [
     "electric circuits",
     "AC power",
