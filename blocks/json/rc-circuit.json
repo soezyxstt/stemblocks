@@ -205,30 +205,24 @@
     {
       "id": "slower",
       "title": "A larger resistor only takes longer",
-      "say": "With {R:2} the first current is smaller: {V/R:2|mA}. So the plates fill more slowly. But current flows until the [capacitor](capacitor) has the voltage of the battery. The resistor sets the speed, the battery sets the end.",
-      "set": { "V": 9, "R": 15, "C": 0.2 },
       "at": 0,
       "until": 12,
-      "show": [ "voltage" ],
       "ask": {
-        "question": "We start again, with a larger [resistor](resistor). What voltage does the [capacitor](capacitor) reach in the end?",
-        "options": [
-          {
-            "text": "A lower one, because the resistor keeps a part",
-            "reply": "The resistor has a voltage only while current flows through it. As the current dies away, that part shrinks to nothing, and the capacitor gets it all."
-          },
-          {
-            "text": "The same one, but later",
-            "right": true,
-            "reply": "Current flows until nothing is left to drive it. That is the case only when the capacitor has the full voltage of the battery."
-          },
-          {
-            "text": "The same one, just as fast",
-            "reply": "The end is the same, but a larger resistor lets less charge through each second. The plates need more time to fill."
-          }
+        "question": "We start again, with a [resistor](resistor) of {R:2}. Before, it was 10 kΩ. The battery stays at {V:2}. The switch closes at {t0:1}. Draw the voltage of the [capacitor](capacitor).",
+        "sketch": { "plot": "voltage", "curve": "vC" },
+        "replies": [
+          { "when": "my_max - my_end > 0.2*V", "text": "A capacitor loses its voltage only when charge flows back out. Here the battery goes on pushing, so the voltage never falls." },
+          { "when": "my_end < 0.85*V", "text": "It seems that a larger resistor must keep a part of the voltage. But it has a voltage only while current flows. As the current dies away, that part shrinks to nothing, and the capacitor gets it all." },
+          { "when": "my_mean < 0.55*V", "text": "The end is right. But the current is largest at the start, so the voltage climbs fast at first and then ever more slowly." },
+          { "when": "my_mean > 0.72*V", "text": "The end is right. But charge has to come through the resistor, and a larger one lets less through each second. So it takes time." },
+          { "right": true, "text": "Fast at first, then ever more slowly, up to the full {V:2} of the battery." }
         ],
-        "set": { "V": 9, "R": 10, "C": 0.2 }
-      }
+        "set": { "V": 9, "R": 15, "C": 0.2 }
+      },
+      "say": "With {R:2} the first current is smaller: {V/R:2|mA}. So the plates fill more slowly. But current flows until the [capacitor](capacitor) has the voltage of the battery. The resistor sets the speed, the battery sets the end.",
+      "set": { "V": 9, "R": 15, "C": 0.2 },
+      "show": ["voltage"],
+      "pin": { "set": { "R": 10 }, "label": "With 10 kΩ" }
     }
   ],
   "checks": [

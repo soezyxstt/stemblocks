@@ -328,12 +328,22 @@
     {
       "id": "why",
       "title": "It breaks where it bends most",
+      "at": 7.9,
+      "until": 8.1,
+      "ask": {
+        "question": "On the upper plank {countP:1} bags lie on one pile in the middle. One more will break it. How hard is the wood bent at each place, from one support to the other? Draw it. The dashed line is where wood breaks.",
+        "sketch": { "plot": "bend", "curve": "100*bendP(x)/most" },
+        "replies": [
+          { "when": "my_max - my_min < 25", "text": "It is the same plank everywhere, so one height for all seems fair. But the pile bends it hardest right below, and at the supports nothing bends it at all." },
+          { "when": "my_end > 0.6*my_max || my_start > 0.6*my_max", "text": "The supports do carry the whole weight. But a plank that just lies on a support can turn there, so it is not bent. The bend grows with the distance from the support." },
+          { "when": "my_max < 60", "text": "The shape is right: nothing at the supports, most below the pile. But one more bag breaks this plank, so the top comes close to the dashed line." },
+          { "when": "abs(my_max_at - L/2) < 0.2*L", "right": true, "text": "Nothing at the supports, most below the pile. That is also where it breaks." },
+          { "text": "The pile stands in the middle, so the wood is bent most there. To both sides it gets less, down to nothing at the supports." }
+        ]
+      },
       "say": "Look at the wood in the middle. The lower side is pulled (orange) and the upper side is squeezed (blue). With {countP:1} bags the pile has used up {100*useP:2|%} of the strength, the spread bags only {100*useS:2|%}. Each support pushes up with half the weight and bends the plank like a lever. Spread bags sit on that lever and push half of the turning back.",
       "set": { "a": 2, "h": 0.04 },
-      "at": 0,
-      "until": 8.1,
       "play": true,
-      "view": { "at": "upplank", "zoom": 1.6 },
       "show": ["bend", "arm"]
     },
     {

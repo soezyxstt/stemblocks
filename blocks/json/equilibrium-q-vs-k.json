@@ -257,28 +257,23 @@
     {
       "id": "press",
       "title": "Press the lower syringe",
+      "at": 3.5,
+      "until": 20,
       "ask": {
-        "question": "Both syringes hold the same gas: brown NO₂, and pairs of it that have no colour. We press the lower one to half its room and hold it there, at the same temperature. What will its colour do?",
-        "set": { "v": 0.5, "T1": 330 },
-        "options": [
-          {
-            "text": "Get darker and stay as dark",
-            "reply": "It does get darker at once, because the same gas has less room. But it does not stay so."
-          },
-          {
-            "text": "Get darker, then paler again, but not as pale as before",
-            "right": true,
-            "reply": "Crowded molecules meet more often, so more of them join in pairs without colour."
-          },
-          { "text": "Get darker, then just as pale as before", "reply": "More pairs form, but they only make up for a part of it." }
-        ]
+        "question": "Both syringes hold the same gas: brown NO₂, and pairs of it that have no colour. At {4:1|s} we press the lower one to half its room and hold it there, at the same temperature. Draw how much brown NO₂ is then in each litre.",
+        "sketch": { "plot": "brown", "curve": "cB" },
+        "replies": [
+          { "when": "my_max < 1.2*my_start", "text": "No brown gas gets in or out, that is true. But it now has half the room, so each litre holds about twice as much at once." },
+          { "when": "my_end < 1.12*my_start", "text": "More pairs form, and they do take brown gas away. But they only make up for a part of the squeeze. It stays browner than before." },
+          { "when": "my_max - my_end < 0.12*my_max", "text": "The same gas in half the room is twice as brown, that is true at first. But crowded molecules meet more often, so more of them join in pairs without colour." },
+          { "right": true, "text": "Up at once, because the room is smaller. Then down a part of the way, because more molecules meet and join in pairs." }
+        ],
+        "set": { "v": 0.5, "T1": 330 }
       },
       "say": "Pressing packed the brown molecules twice as close, so the gas turned dark at once. Then more of them met and joined in pairs, and it got paler again. It ends {dark:3} times as brown as the gas above. The gas works against the squeeze, but only in part.",
       "set": { "v": 0.5, "T1": 330 },
-      "at": 0,
-      "until": 20,
       "play": true,
-      "show": ["brown"]
+      "show": []
     },
     {
       "id": "calm",

@@ -257,27 +257,19 @@
       "title": "The current stays at the top",
       "at": 0,
       "until": 6,
+      "ask": {
+        "question": "The [gate](gate) stays at {VG:2}. We raise the voltage of the drain from 0 to 6 V. At 2 V the channel just ends at the drain. Above that it ends before the drain and leaves a gap. Draw the current.",
+        "sketch": { "plot": "iv", "curve": "amps(v)" },
+        "replies": [
+          { "when": "my_end < 0.6*my_max", "text": "A gap in the channel looks like a pinched hose, which blocks the water. But here nothing blocks the electrons. A strong field in the gap pulls every electron across that arrives there." },
+          { "when": "my_mean < 0.68*my_max", "text": "Twice the voltage, twice the current: that is Ohm's law, and it holds at the start. But above {VO:2} the channel does not feel the extra voltage. The gap takes it." },
+          { "when": "my_start > 0.4*my_max", "text": "Without a voltage at the drain nothing pulls the electrons along, so the current starts at zero. The rest is right: it levels off." },
+          { "right": true, "text": "It climbs, and from {VO:2} on it stays nearly the same. The channel sends as many electrons as before, and the gap takes the extra voltage." }
+        ],
+        "set": { "VG": 3, "VD": 2, "lam": 0.05, "rule": 0, "asked": 1 }
+      },
       "set": { "VG": 3, "VD": 5, "lam": 0.05, "rule": 0, "asked": 0 },
       "show": ["iv"],
-      "ask": {
-        "question": "The drain is at 2 V, and the channel just ends at the drain. Now we raise the drain to 5 V, and the channel ends before the drain. What happens to the current?",
-        "set": { "VG": 3, "VD": 2, "lam": 0.05, "rule": 0, "asked": 1 },
-        "options": [
-          {
-            "text": "It stops, like water in a pinched hose",
-            "reply": "A pinched hose blocks the water. Here nothing blocks the electrons. The gap has a strong field that pulls every electron across that arrives at the end of the channel."
-          },
-          {
-            "text": "It stays nearly the same",
-            "right": true,
-            "reply": "The channel sends as many electrons as before, and the field in the gap pulls each of them across."
-          },
-          {
-            "text": "It goes up with the voltage, to more than twice as much",
-            "reply": "That is Ohm's law, and it holds while the channel is whole. But the channel does not feel the extra voltage. The gap takes it."
-          }
-        ]
-      },
       "say": "The current is {ID:3}, and at 2 V it was {amps(VO):3|mA}. The [gap](gap) looks nearly empty because electrons fly through it so fast."
     },
     {

@@ -277,10 +277,20 @@
     {
       "id": "drop",
       "title": "Once it moves, it does not stop by itself",
-      "at": 5.4,
-      "until": 7.6,
+      "at": 3,
+      "until": 7.4,
+      "ask": {
+        "question": "The bed tips further and further. Soon the crates will slip and slide down. Draw the [friction](hold2) on the big crate, until it is well on its way.",
+        "sketch": { "plot": "forces", "curve": "go2 < 1.5 ? fric2 : none" },
+        "replies": [
+          { "when": "my_end < 0.25*my_max", "text": "It feels as if friction is gone once a thing slides. But the bed still rubs under the crate. Friction gets smaller, not zero." },
+          { "when": "my_max < 1.15*my_start", "text": "Friction is not a fixed number. While the crate rests, it holds against the pull, and the pull grows as the bed tips. So friction has to grow too." },
+          { "when": "my_max - my_end < 0.08*my_max", "text": "It does grow with the pull, as long as the crate rests. But it has a limit. When the crate slips, friction falls below that limit at once." },
+          { "right": true, "text": "It grows with the pull up to its limit. Then the crate slips, and friction falls to a smaller value." }
+        ]
+      },
       "set": { "mu": 0.6, "m2": 90 },
-      "show": [ "forces" ],
+      "show": ["forces"],
       "say": "Watch the [friction](hold2) at the moment of the slip. It falls to three quarters of its limit, while the pull stays. The difference speeds the crates up. That is why a load does not creep but comes all at once."
     },
     {
