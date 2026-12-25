@@ -1,0 +1,610 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "solid-of-revolution-washer",
+  "title": "Spinning a region with a gap makes hollow washers, not a smaller disc",
+  "about": "The region between y = sqrt(x) and y = x spins around the x-axis to form a hollow bowl. A vertical strip sweeps out a hollow washer whose area is pi*(R^2 - r^2), much larger than a solid disc of radius R - r.",
+  "topics": [
+    "calculus",
+    "solid of revolution",
+    "washer method",
+    "integrals"
+  ],
+  "params": {
+    "xs": {
+      "label": "Slice position",
+      "tex": "x_s",
+      "unit": "1",
+      "value": 0.25,
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.05,
+      "about": "Where the highlighted vertical strip sits along the x-axis."
+    },
+    "n": {
+      "label": "Number of washers",
+      "tex": "n",
+      "unit": "1",
+      "value": 10,
+      "min": 4,
+      "max": 24,
+      "step": 2,
+      "about": "How many hollow slices stack together to approximate the bowl."
+    },
+    "gap": {
+      "label": "Extra gap from axis",
+      "tex": "c",
+      "unit": "1",
+      "value": 0,
+      "min": 0,
+      "max": 0.4,
+      "step": 0.05,
+      "about": "Lifts both curves away from the x-axis by the same amount without changing strip height."
+    },
+    "cut": {
+      "label": "Cut open",
+      "value": 1,
+      "options": [
+        { "value": 1, "label": "Cutaway (270 deg)" },
+        { "value": 0, "label": "Full bowl (360 deg)" }
+      ],
+      "about": "Leaves the front quarter open so you can see the hollow cavity inside."
+    },
+    "showSlices": {
+      "label": "Show stacked washers",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Smooth bowl" },
+        { "value": 1, "label": "Stacked washers" }
+      ]
+    },
+    "compare": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the true hollow washer face next to the wrong solid disc of radius R - r."
+    },
+    "showRadii": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the outer and inner radius arrows at xs."
+    },
+    "sc": {
+      "value": 2.1,
+      "hidden": true,
+      "unit": "1",
+      "about": "Scene scale factor."
+    }
+  },
+  "fns": {
+    "R": {
+      "args": ["u"],
+      "expr": "sqrt(max(0, u)) + gap",
+      "about": "Outer radius of the region at x = u."
+    },
+    "r": {
+      "args": ["u"],
+      "expr": "u + gap",
+      "about": "Inner radius of the region at x = u."
+    },
+    "areaW": {
+      "args": ["u"],
+      "expr": "pi*(R(u)^2 - r(u)^2)",
+      "about": "True cross-section area of the hollow washer at x = u."
+    },
+    "areaD": {
+      "args": ["u"],
+      "expr": "pi*(R(u) - r(u))^2",
+      "about": "Wrong solid disc area using (R - r)^2 at x = u."
+    },
+    "profX": {
+      "args": ["s"],
+      "expr": "s <= 1 ? s : 2 - s",
+      "about": "x coordinate along the closed region boundary."
+    },
+    "profY": {
+      "args": ["s"],
+      "expr": "s <= 1 ? R(s) : r(2 - s)",
+      "about": "y coordinate along the closed region boundary."
+    }
+  },
+  "vars": {
+    "ns": {
+      "expr": "max(1, round(n))",
+      "unit": "1",
+      "about": "Integer number of washers."
+    },
+    "angMax": {
+      "expr": "cut ? 1.5*pi : tau",
+      "unit": "rad",
+      "about": "Full sweep angle of the solid."
+    },
+    "ang": {
+      "expr": "t*angMax",
+      "unit": "rad",
+      "label": "Sweep angle"
+    },
+    "Rx": {
+      "expr": "R(xs)",
+      "unit": "1",
+      "label": "Outer radius",
+      "tex": "R"
+    },
+    "rx": {
+      "expr": "r(xs)",
+      "unit": "1",
+      "label": "Inner radius",
+      "tex": "r"
+    },
+    "thick": {
+      "expr": "Rx - rx",
+      "unit": "1",
+      "label": "Strip height",
+      "tex": "R - r"
+    },
+    "Aw": {
+      "expr": "areaW(xs)",
+      "unit": "1",
+      "label": "True washer area",
+      "tex": "A_{\\text{washer}}"
+    },
+    "Awrong": {
+      "expr": "areaD(xs)",
+      "unit": "1",
+      "label": "Wrong disc area",
+      "tex": "A_{\\text{wrong}}"
+    },
+    "ratioA": {
+      "expr": "Awrong > 0.00001 ? Aw/Awrong : 1",
+      "unit": "1",
+      "label": "Area ratio"
+    },
+    "dx": {
+      "expr": "1/ns",
+      "unit": "1",
+      "about": "Width of one washer slice."
+    },
+    "Vs": {
+      "expr": "sum(i, 0, ns - 1, areaW((i + 0.5)*dx)*dx)",
+      "unit": "1",
+      "label": "Sum of washers",
+      "tex": "V_n"
+    },
+    "Vexact": {
+      "expr": "integral(u, 0, 1, areaW(u))",
+      "unit": "1",
+      "label": "Exact volume",
+      "tex": "V"
+    },
+    "Vwrong": {
+      "expr": "integral(u, 0, 1, areaD(u))",
+      "unit": "1",
+      "label": "Wrong disc volume",
+      "tex": "V_{\\text{wrong}}"
+    }
+  },
+  "time": {
+    "duration": 1,
+    "rate": 0.35,
+    "loop": false,
+    "unit": "1",
+    "label": "Sweep progress"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.65,
+    "yaw": -28,
+    "pitch": 22,
+    "flat": {
+      "yaw": 0,
+      "pitch": 0
+    }
+  },
+  "nodes": {
+    "axX": {
+      "type": "arrow",
+      "legend": "none",
+      "at": [-0.35, 0, 0],
+      "vec": ["sc + 0.85", 0, 0],
+      "r": 0.02,
+      "tone": "ink",
+      "label": "$x$",
+      "about": "The axis of revolution."
+    },
+    "axY": {
+      "type": "arrow",
+      "legend": "none",
+      "at": [0, -0.35, 0],
+      "vec": [0, "sc*(1 + gap) + 0.55", 0],
+      "r": 0.02,
+      "tone": "ink",
+      "label": "$y$",
+      "about": "The vertical axis."
+    },
+    "ticksX2d": {
+      "type": "line",
+      "only": "2d",
+      "repeat": { "i": 2 },
+      "let": { "xv": "(i + 1)*0.5" },
+      "points": [["sc*xv", -0.07, 0], ["sc*xv", 0.07, 0]],
+      "tone": "ink",
+      "width": 1.5
+    },
+    "numsX2d": {
+      "type": "label",
+      "only": "2d",
+      "repeat": { "i": 2 },
+      "let": { "xv": "(i + 1)*0.5" },
+      "at": ["sc*xv", -0.18, 0],
+      "side": "bottom",
+      "text": "{xv:2}",
+      "tone": "ink"
+    },
+    "tickEnd3d": {
+      "type": "line",
+      "only": "3d",
+      "points": [["sc", -0.07, 0], ["sc", 0.07, 0]],
+      "tone": "ink",
+      "width": 1.5
+    },
+    "numEnd3d": {
+      "type": "label",
+      "only": "3d",
+      "at": ["sc", -0.18, 0],
+      "side": "bottom",
+      "text": "1.0",
+      "tone": "ink",
+      "show": "1 - showSlices"
+    },
+    "regionFill": {
+      "type": "surface",
+      "over": { "u": [0, 1, 24], "v": [0, 1, 4] },
+      "point": ["sc*u", "sc*mix(r(u), R(u), v)", -0.004],
+      "tone": "velocity",
+      "opacity": "t < 0.05 ? 0.35 : 0.12",
+      "show": "1 - showSlices",
+      "about": "The 2D region between y = sqrt(x) and y = x that spins around the x-axis."
+    },
+    "curveOuter": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 1, 48] },
+        "at": ["sc*u", "sc*R(u)", 0.018]
+      },
+      "tone": "ink",
+      "width": 3,
+      "show": "1 - showSlices",
+      "about": "The outer boundary curve R(x)."
+    },
+    "curveInner": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 1, 32] },
+        "at": ["sc*u", "sc*r(u)", 0.018]
+      },
+      "tone": "muted",
+      "width": 2.5,
+      "show": "1 - showSlices",
+      "about": "The inner boundary curve r(x)."
+    },
+    "outerCurveLabel": {
+      "type": "label",
+      "at": ["sc*0.44", "sc*R(0.44) + 0.18", 0.04],
+      "side": "top",
+      "text": "$R(x)$",
+      "tone": "ink",
+      "show": "1 - showSlices"
+    },
+    "innerCurveLabel": {
+      "type": "label",
+      "at": ["sc*0.68", "sc*r(0.68) - 0.14", 0.04],
+      "side": "bottom",
+      "text": "$r(x)$",
+      "tone": "muted",
+      "show": "(1 - showSlices)*(t < 0.05)"
+    },
+    "strip2d": {
+      "type": "box",
+      "at": ["sc*xs", "sc*(Rx + rx)/2", 0.02],
+      "size": ["sc*0.045", "sc*thick", 0.04],
+      "material": "copper",
+      "show": "t < 0.05",
+      "drag": {
+        "param": "xs",
+        "along": "x",
+        "gain": 0.476,
+        "handle": [0, 0, 0.1]
+      },
+      "about": "The vertical strip at xs. Drag it left or right to inspect any slice."
+    },
+    "stripOnly2d": {
+      "type": "box",
+      "only": "2d",
+      "at": ["sc*xs", "sc*(Rx + rx)/2", 0.02],
+      "size": ["sc*0.045", "sc*thick", 0.04],
+      "material": "copper",
+      "show": "t >= 0.05",
+      "drag": {
+        "param": "xs",
+        "along": "x",
+        "gain": 0.476,
+        "handle": [0, 0, 0.1]
+      },
+      "about": "The vertical strip at xs."
+    },
+    "outerArr": {
+      "type": "arrow",
+      "legend": "none",
+      "at": ["sc*xs - 0.14", 0, 0.05],
+      "vec": [0, "sc*Rx", 0],
+      "r": 0.017,
+      "tone": "accent",
+      "show": "showRadii*(1 - showSlices)",
+      "label": "$R$",
+      "about": "Outer radius R from the x-axis to the top of the strip."
+    },
+    "innerArr": {
+      "type": "arrow",
+      "legend": "none",
+      "at": ["sc*xs + 0.14", 0, 0.05],
+      "vec": [0, "sc*rx", 0],
+      "r": 0.017,
+      "tone": "velocity",
+      "show": "showRadii*(1 - showSlices)*(rx > 0.02)",
+      "label": "$r$",
+      "about": "Inner radius r from the x-axis to the bottom of the strip."
+    },
+    "bowl": {
+      "type": "lathe",
+      "only": "3d",
+      "axis": "x",
+      "profile": {
+        "over": { "s": [0, 2, 64] },
+        "at": ["sc*profY(s)", "sc*profX(s)"]
+      },
+      "arc": ["pi/2", "ang"],
+      "material": "aluminium",
+      "opacity": 0.58,
+      "show": "(t > 0.01)*(1 - showSlices)",
+      "about": "The hollow solid of revolution formed by spinning the region around the x-axis."
+    },
+    "focusWasher": {
+      "type": "cylinder",
+      "only": "3d",
+      "axis": "x",
+      "at": ["sc*xs", 0, 0],
+      "h": "sc*0.055",
+      "r": "sc*Rx",
+      "inner": "sc*rx",
+      "arc": ["pi/2", "ang"],
+      "material": "copper",
+      "show": "(t > 0.01)*(1 - showSlices)",
+      "about": "The hollow washer swept by the highlighted strip at xs."
+    },
+    "washersEven": {
+      "type": "cylinder",
+      "only": "3d",
+      "repeat": { "i": "ns" },
+      "let": { "xm": "(i + 0.5)*dx" },
+      "axis": "x",
+      "at": ["sc*xm", 0, 0],
+      "h": "sc*dx*0.9",
+      "r": "sc*R(xm)",
+      "inner": "sc*r(xm)",
+      "arc": ["pi/2", "ang"],
+      "material": "aluminium",
+      "show": "showSlices*(t > 0.01)*(i % 2 == 0)",
+      "about": "Stacked hollow washers approximating the solid."
+    },
+    "washersOdd": {
+      "type": "cylinder",
+      "only": "3d",
+      "repeat": { "i": "ns" },
+      "let": { "xm": "(i + 0.5)*dx" },
+      "axis": "x",
+      "at": ["sc*xm", 0, 0],
+      "h": "sc*dx*0.9",
+      "r": "sc*R(xm)",
+      "inner": "sc*r(xm)",
+      "arc": ["pi/2", "ang"],
+      "material": "copper",
+      "show": "showSlices*(t > 0.01)*(i % 2 == 1)",
+      "about": "Stacked hollow washers approximating the solid."
+    },
+    "cmpGroup": {
+      "type": "group",
+      "at": ["sc + 3.1 + sc*gap*0.55", 0, 0],
+      "show": "compare"
+    },
+    "trueFace": {
+      "type": "cylinder",
+      "in": "cmpGroup",
+      "axis": "z",
+      "at": [0, 0.85, 0],
+      "h": 0.08,
+      "r": "sc*Rx*0.6",
+      "inner": "sc*rx*0.6",
+      "material": "copper",
+      "about": "True washer face at xs. Its area is pi*(R^2 - r^2)."
+    },
+    "trueFaceLabel": {
+      "type": "label",
+      "in": "cmpGroup",
+      "at": [0, "0.85 + sc*Rx*0.6 + 0.16", 0.08],
+      "side": "top",
+      "text": "Washer {Aw:3}",
+      "tone": "accent"
+    },
+    "wrongFace": {
+      "type": "cylinder",
+      "in": "cmpGroup",
+      "axis": "z",
+      "at": [0, -0.82, 0],
+      "h": 0.08,
+      "r": "sc*thick*0.6",
+      "material": "steel",
+      "about": "Wrong solid disc with radius R - r. Its area is only pi*(R - r)^2."
+    },
+    "wrongFaceLabel": {
+      "type": "label",
+      "in": "cmpGroup",
+      "at": [0, "-0.82 - sc*thick*0.6 - 0.16", 0.08],
+      "side": "bottom",
+      "text": "Solid disc {Awrong:3}",
+      "tone": "muted"
+    }
+  },
+  "plots": {
+    "area": {
+      "title": "Slice area along x",
+      "over": { "u": [0, 1] },
+      "xLabel": "Position x",
+      "yLabel": "Area",
+      "now": "xs",
+      "y": [
+        {
+          "expr": "areaW(u)",
+          "label": "True washer",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "expr": "areaD(u)",
+          "label": "Wrong disc",
+          "tone": "muted",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "Aw",
+    "Awrong",
+    "Vs",
+    "Vexact",
+    "Vwrong"
+  ],
+  "equations": {
+    "washer": {
+      "tex": "\\sym{Aw} = \\pi\\left(\\sym{Rx}^2 - \\sym{rx}^2\\right)",
+      "about": "Outer disc area minus inner hole area."
+    },
+    "vol": {
+      "tex": "\\sym{Vexact} = \\pi \\int_0^1 \\left(R(x)^2 - r(x)^2\\right) dx",
+      "about": "Integrate the washer area from x = 0 to x = 1."
+    }
+  },
+  "story": [
+    {
+      "id": "region",
+      "title": "A strip sits above a gap",
+      "say": "Look at the region between $y = \\sqrt{x}$ and $y = x$. At $x$ = {xs:2}, the [strip](strip2d) reaches up to outer radius $R$ = {Rx:2} and starts at inner radius $r$ = {rx:2}. Between the strip and the $x$-axis sits an empty gap.",
+      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 0, "showRadii": 1 },
+      "at": 0,
+      "play": false,
+      "view": { "mode": "2d" },
+      "show": []
+    },
+    {
+      "id": "spin",
+      "title": "Spinning leaves a hollow cavity",
+      "say": "Spin the region around the $x$-axis. The empty gap below $r(x)$ sweeps out a hollow core inside the [bowl](bowl). The vertical strip sweeps out a [hollow washer](focusWasher), not a solid disc.",
+      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 0, "showRadii": 0 },
+      "at": 0,
+      "until": 1,
+      "view": { "mode": "3d" },
+      "show": []
+    },
+    {
+      "id": "compare",
+      "title": "Why the washer beats the small disc",
+      "ask": {
+        "question": "At $x$ = {xs:2}, the strip is {thick:2} tall ($R$ = {Rx:2}, $r$ = {rx:2}). How does the face area of this [hollow washer](focusWasher) compare with a solid disc of radius {thick:2}?",
+        "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 0, "showRadii": 1 },
+        "options": [
+          {
+            "text": "They have the same area",
+            "reply": "Both have radial thickness {thick:2}, so $\\pi(R - r)^2$ feels tempting. Look at the two faces on the right: the strip stretches around a wide ring of inner radius {rx:2}, giving {ratioA:2} times the area."
+          },
+          {
+            "text": "The hollow washer has a larger area",
+            "right": true,
+            "reply": "A strip far from the axis sweeps a much wider path. Subtracting the inner hole from the big outer disc leaves {Aw:3}, which is {ratioA:2} times the small solid disc ({Awrong:3})."
+          },
+          {
+            "text": "The hollow washer has a smaller area, because of the hole",
+            "reply": "The hole is cut out of the large disc of radius {Rx:2}, not out of a small disc of radius {thick:2}. What remains is still {ratioA:2} times larger."
+          }
+        ]
+      },
+      "say": "Compare the [copper washer](trueFace) ({Aw:3}) with the [solid disc](wrongFace) of radius $R - r$ ({Awrong:3}). Because $R^2 - r^2 = (R - r)(R + r)$, the washer is bigger whenever $r > 0$.",
+      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 0, "compare": 1, "showRadii": 0 },
+      "at": 1,
+      "play": false,
+      "view": { "mode": "3d" },
+      "show": ["area", "washer"]
+    },
+    {
+      "id": "stack",
+      "title": "Stacking washers builds the volume",
+      "say": "Slice the solid into {ns:2} [hollow washers](washersOdd) and add their volumes. Together they give {Vs:3}, close to the exact integral {Vexact:4}. The wrong formula $\\pi\\int(R - r)^2\\,dx$ gives only {Vwrong:4}, five times too small.",
+      "set": { "xs": 0.25, "gap": 0, "cut": 1, "showSlices": 1, "n": 10, "compare": 0, "showRadii": 0 },
+      "at": 1,
+      "play": false,
+      "view": { "mode": "3d" },
+      "show": ["n", "Vs", "Vexact", "Vwrong"]
+    },
+    {
+      "id": "lift",
+      "title": "A larger gap grows the volume",
+      "say": "Lift both curves away from the axis by {gap:2}. The strip height $R - r$ stays {thick:2}, so the wrong disc formula still predicts {Vwrong:4}. Yet the true [washer](trueFace) and total volume jump to {Vexact:3}, because the same strip travels around a wider circle.",
+      "set": { "xs": 0.25, "gap": 0.3, "cut": 1, "showSlices": 0, "compare": 1, "showRadii": 0 },
+      "at": 1,
+      "play": false,
+      "view": { "mode": "3d" },
+      "show": ["gap", "area", "Vexact", "Vwrong"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Washer integral matches exact analytic pi/6 when gap is zero (Stewart)",
+      "with": { "gap": 0 },
+      "expr": "Vexact",
+      "equals": "pi/6",
+      "tol": 0.0005
+    },
+    {
+      "about": "Wrong solid-disc integral equals pi/30, five times too small",
+      "with": { "gap": 0 },
+      "expr": "Vwrong",
+      "equals": "pi/30",
+      "tol": 0.0005
+    },
+    {
+      "about": "Shell method along y gives the same volume as washers for any gap",
+      "expr": "Vexact",
+      "equals": "integral(y, 0, 1, 2*pi*(y + gap)*(y - y^2))",
+      "tol": 0.0005
+    },
+    {
+      "about": "Pappus centroid theorem: V = 2*pi*(0.5 + gap)*(1/6) for any gap",
+      "expr": "Vexact",
+      "equals": "2*pi*(0.5 + gap)/6",
+      "tol": 0.0005
+    },
+    {
+      "about": "Extra area of washer over solid disc equals 2*pi*r*(R - r)",
+      "expr": "Aw - Awrong",
+      "equals": "2*pi*rx*thick",
+      "scale": "1",
+      "tol": 0.0005
+    },
+    {
+      "about": "Many thin washers converge to the exact volume",
+      "with": { "n": 24, "gap": 0 },
+      "expr": "Vs",
+      "equals": "Vexact",
+      "tol": 0.01
+    }
+  ]
+}
