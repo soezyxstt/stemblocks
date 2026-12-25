@@ -91,7 +91,7 @@ Steam engines, refrigerators, heat pumps, gas turbines and cooling circuits are 
 
 ### Structures and statics
 
-Name joints once. A support takes a joint as its `at`. Set `kind` to `pin`, `roller` or `fixed`. Give reactions `rx` and `ry` in drawing lengths. For a member use `color` and `range` for signed force. In `bend` and `w`, `px` runs from zero to one along the chord. Positive bend goes up and positive load points down. Scale the forces yourself.
+Name joints once. A support takes a joint as its `at`. Set `kind` to `pin`, `roller` or `fixed`. Give `rx`, `ry`, `weight`, `normal` and `friction` as real forces. Arrows in a group share a scale. Loads per length share a separate scale. For a member use `color` and `range` for signed force. In `bend` and `w`, `px` runs from zero to one along the chord. Positive bend goes up and positive load points down. Use model units. Change a caption with `ryLabel`, `wLabel` or `frictionLabel`.
 
 ```json
 {
@@ -103,7 +103,9 @@ Name joints once. A support takes a joint as its `at`. Set `kind` to `pin`, `rol
 }
 ```
 
-A cable can sag or end at `wheel.left` or `wheel.right` on a pulley. For a `slopeBlock`, give the ramp ends from left to right. The block sits at fraction `s`. Its name gives its centre. Write the force laws in the model. The part only draws the arrows.
+A `diagram` names its `member` and gives a signed `value` formula in `px`. Diagrams stack below the beam. Set `row` to zero for an overlay. Give the diagram and member the same `s` for a moving section. See `blocks/json/uniform-load.json`.
+
+A cable can sag or wrap over a pulley with `wheel.left` or `wheel.right`. For a `slopeBlock`, give the ramp ends from left to right. The block sits at fraction `s`. Its name gives its centre. Write the force laws in the model. The part only draws the arrows.
 
 ## The story
 

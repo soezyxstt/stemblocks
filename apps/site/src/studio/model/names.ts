@@ -153,7 +153,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     d = walk(d, { expr: (s) => s, text: links, place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
     return {
       ...d,
-      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from ? { ...n, ...(n.in === from && { in: to }), ...(n.loop === from && { loop: to }) } : n])),
+      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from || n?.member === from ? { ...n, ...(n.in === from && { in: to }), ...(n.loop === from && { loop: to }), ...(n.member === from && { member: to }) } : n])),
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }

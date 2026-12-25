@@ -10,7 +10,7 @@ const GROUPS: [string, string[]][] = [
   ["Motion and fields", ["trail", "stream", "flow"]],
   ["Circuit", ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]],
   ["Plant", ["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank", "pipe", "tracer"]],
-  ["Statics", ["joint", "support", "member", "load", "cable", "pulley", "slopeBlock"]],
+  ["Statics", ["joint", "support", "member", "load", "cable", "pulley", "slopeBlock", "diagram"]],
   ["Structure", ["group"]],
 ];
 const known = new Set(GROUPS.flatMap(([, t]) => t));
@@ -25,6 +25,7 @@ const START: Record<string, Obj> = {
   load: { ...ENDS, w: "0.12*px" },
   cable: { ...ENDS, sag: 0.08 },
   pulley: { r: 0.08 },
+  diagram: { member: "beam", value: "1-2*px" },
   slopeBlock: { ...ENDS, to: [0.2, 0.16, 0] },
   group: { at: [0, 0, 0] },
   box: { size: [0.3, 0.2, 0.2], round: 0.012, material: "aluminium" },

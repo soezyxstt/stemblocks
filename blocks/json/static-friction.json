@@ -2,37 +2,256 @@
   "stem": 1,
   "id": "static-friction",
   "title": "What holds a crate on a ramp?",
-  "about": "The crate stays at rest. The downward arrow shows weight. The ramp pushes out at right angles and friction acts uphill. All arrows use the same force scale.",
-  "topics": ["statics", "friction", "mechanical engineering"],
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "width": 9, "center": [0,0.3,0], "aspect": 1.4 },
+  "about": "Static friction adjusts to hold the crate until the downhill pull exceeds its limit. The ramp is rougher at rest than during sliding. Play to watch the first part of the slide.",
+  "topics": [
+    "statics",
+    "friction",
+    "mechanical engineering"
+  ],
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "width": 11,
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "aspect": 1.3
+  },
   "params": {
-    "angleDeg": { "label": "Ramp angle in degrees", "unit": "1", "value": 20, "min": 0, "max": 30, "step": 1 },
-    "mu": { "label": "Coefficient of static friction", "unit": "1", "value": 0.6, "min": 0.6, "max": 1, "step": 0.05 },
-    "weight": { "label": "Crate weight", "unit": "N", "value": 100, "hidden": true }
+    "angleDeg": {
+      "label": "Ramp angle in degrees",
+      "unit": "1",
+      "value": 20,
+      "min": 0,
+      "max": 40,
+      "step": 1
+    },
+    "mu": {
+      "label": "Coefficient of static friction",
+      "unit": "1",
+      "value": 0.6,
+      "min": 0.6,
+      "max": 1,
+      "step": 0.05
+    },
+    "weight": {
+      "label": "Crate weight",
+      "unit": "N",
+      "value": 100,
+      "hidden": true
+    },
+    "g": {
+      "value": 9.81,
+      "unit": "m/s^2",
+      "label": "Gravity",
+      "hidden": true
+    },
+    "length": {
+      "value": 8,
+      "unit": "m",
+      "label": "Ramp length",
+      "hidden": true
+    }
   },
   "vars": {
-    "theta": { "expr": "angleDeg*pi/180", "unit": "1", "label": "Angle in radians" },
-    "normal": { "expr": "weight*cos(theta)", "unit": "N", "label": "Normal force" },
-    "friction": { "expr": "weight*sin(theta)", "unit": "N", "label": "Static friction" },
-    "limit": { "expr": "mu*normal", "unit": "N", "label": "Maximum static friction" }
+    "theta": {
+      "expr": "angleDeg*pi/180",
+      "unit": "1",
+      "label": "Angle in radians"
+    },
+    "normal": {
+      "expr": "weight*cos(theta)",
+      "unit": "N",
+      "label": "Normal force"
+    },
+    "friction": {
+      "expr": "pull>limit ? 0.8*limit : pull",
+      "unit": "N",
+      "label": "Friction"
+    },
+    "limit": {
+      "expr": "mu*normal",
+      "unit": "N",
+      "label": "Maximum static friction"
+    },
+    "pull": {
+      "expr": "weight*sin(theta)",
+      "unit": "N",
+      "label": "Downhill pull"
+    },
+    "accel": {
+      "expr": "g*(pull-friction)/weight",
+      "unit": "m/s^2",
+      "label": "Downhill acceleration"
+    },
+    "distance": {
+      "expr": "accel*t^2/2",
+      "unit": "m",
+      "label": "Distance travelled"
+    }
   },
   "nodes": {
-    "crate": { "type": "slopeBlock", "from": ["-4*cos(theta)","-4*sin(theta)",0], "to": ["4*cos(theta)","4*sin(theta)",0], "size": 1.25, "weight": 2.5, "friction": "2.5*friction/weight", "normal": "2.5*normal/weight" }
+    "crate": {
+      "type": "slopeBlock",
+      "from": [
+        "-4*cos(theta)",
+        "-4*sin(theta)",
+        0
+      ],
+      "to": [
+        "4*cos(theta)",
+        "4*sin(theta)",
+        0
+      ],
+      "size": 1.25,
+      "weight": "weight",
+      "friction": "friction",
+      "normal": "normal",
+      "about": "The ramp pushes at the contact face. Gravity acts at the centre.",
+      "s": "0.52-distance/length"
+    }
   },
-  "readouts": ["friction","limit","normal"],
+  "readouts": [
+    "friction",
+    "limit",
+    "normal",
+    "accel",
+    "distance"
+  ],
   "checks": [
-    { "about": "No horizontal acceleration", "expr": "friction*cos(theta)-normal*sin(theta)", "equals": 0, "scale": 100 },
-    { "about": "Vertical balance", "expr": "normal*cos(theta)+friction*sin(theta)", "equals": "weight" },
-    { "about": "Enough grip at the steepest angle", "with": { "angleDeg": 30, "mu": 0.6 }, "expr": "min(limit-friction,0)", "equals": 0 },
-    { "about": "On level ground the limit depends on grip", "with": { "angleDeg": 0, "mu": 0.8 }, "expr": "limit", "equals": 80 }
+    {
+      "about": "Normal balance",
+      "expr": "normal-weight*cos(theta)",
+      "equals": 0,
+      "scale": 100
+    },
+    {
+      "about": "Force balance along the ramp",
+      "expr": "friction+weight*accel/g",
+      "equals": "pull"
+    },
+    {
+      "about": "Static friction below the limit",
+      "expr": "friction",
+      "equals": 50,
+      "with": {
+        "angleDeg": 30,
+        "mu": 1
+      }
+    },
+    {
+      "about": "Kinetic friction during sliding",
+      "expr": "friction",
+      "equals": "0.8*limit",
+      "with": {
+        "angleDeg": 40,
+        "mu": 0.6
+      }
+    },
+    {
+      "about": "Distance after release",
+      "expr": "distance",
+      "equals": 1.349,
+      "at": 1,
+      "tol": 0.005,
+      "with": {
+        "angleDeg": 40,
+        "mu": 0.6
+      }
+    }
   ],
   "story": [
-    { "id": "flat", "title": "Start on level ground", "set": { "angleDeg": 0 }, "say": "Weight pulls straight down. The ramp pushes straight up. Nothing pulls the crate along the surface, so there is no friction arrow.", "show": ["friction"] },
-    { "id": "tilt", "title": "Tilt the ramp", "set": { "angleDeg": 30, "mu": 0.6 }, "say": "Gravity now pulls partly downhill. The uphill arrow shows the {friction} of friction needed to keep the crate still.", "show": ["friction","limit"] },
-    { "id": "grip", "title": "The uphill arrow stays the same", "set": { "angleDeg": 30, "mu": 1 }, "ask": { "set": { "angleDeg": 30, "mu": 0.6 }, "question": "Add a rough mat without changing the slope. What happens to the uphill arrow?", "options": [
-      { "text": "It grows", "reply": "A longer arrow would give a net force uphill." },
-      { "text": "It stays the same", "right": true, "reply": "The downhill pull stays the same." }
-    ] }, "say": "The mat raises the limit to {limit}. The crate still needs only {friction}.", "show": ["friction","limit"] },
-    { "id": "lower", "title": "Lower the ramp", "set": { "angleDeg": 15, "mu": 1 }, "say": "The uphill arrow shrinks. The ramp carries more of the weight directly, so the friction limit rises even as the friction force falls.", "show": ["friction","limit"] }
-  ]
+    {
+      "id": "flat",
+      "title": "Start on level ground",
+      "set": {
+        "angleDeg": 0
+      },
+      "say": "Weight pulls straight down. The ramp pushes straight up. Nothing pulls the crate along the surface, so there is no friction arrow.",
+      "show": [
+        "friction"
+      ]
+    },
+    {
+      "id": "tilt",
+      "title": "Tilt the ramp",
+      "set": {
+        "angleDeg": 30,
+        "mu": 0.6
+      },
+      "say": "Gravity now pulls partly downhill. The uphill arrow shows the {friction} of friction needed to keep the crate still.",
+      "show": [
+        "friction",
+        "limit"
+      ]
+    },
+    {
+      "id": "grip",
+      "title": "The uphill arrow stays the same",
+      "set": {
+        "angleDeg": 30,
+        "mu": 1
+      },
+      "ask": {
+        "set": {
+          "angleDeg": 30,
+          "mu": 0.6
+        },
+        "question": "Add a rough mat without changing the slope. What happens to the uphill arrow?",
+        "options": [
+          {
+            "text": "It grows",
+            "reply": "A longer arrow would give a net force uphill."
+          },
+          {
+            "text": "It stays the same",
+            "right": true,
+            "reply": "The downhill pull stays the same."
+          }
+        ]
+      },
+      "say": "The mat raises the limit to {limit}. The crate still needs only {friction}.",
+      "show": [
+        "friction",
+        "limit"
+      ]
+    },
+    {
+      "id": "lower",
+      "title": "Lower the ramp",
+      "set": {
+        "angleDeg": 15,
+        "mu": 1
+      },
+      "say": "The uphill arrow shrinks. The ramp carries more of the weight directly, so the friction limit rises even as the friction force falls.",
+      "show": [
+        "friction",
+        "limit"
+      ]
+    },
+    {
+      "id": "slide",
+      "title": "The crate slips",
+      "say": "The downhill pull of {pull} exceeds the static limit of {limit}. Sliding friction is weaker here. The crate travels {distance} down the ramp.",
+      "set": {
+        "angleDeg": 40,
+        "mu": 0.6
+      },
+      "at": 0,
+      "until": 1,
+      "show": [
+        "accel",
+        "distance"
+      ]
+    }
+  ],
+  "time": {
+    "duration": 1,
+    "rate": 0.5
+  }
 }
