@@ -375,7 +375,7 @@
         "ratio": 0.5,
         "damping": 0.2
       },
-      "until": 2
+      "until": 4
     },
     {
       "id": "match",
@@ -389,7 +389,7 @@
         "ratio": 1,
         "damping": 0.2
       },
-      "until": 2,
+      "until": 4,
       "ask": {
         "question": "At the natural frequency, where is the stripe when the push is strongest to the right?",
         "options": [
@@ -436,7 +436,7 @@
         "ratio": 2,
         "damping": 0.2
       },
-      "until": 1
+      "until": 3
     },
     {
       "id": "peak",
@@ -452,7 +452,7 @@
         "ratio": 1,
         "damping": 0.4
       },
-      "until": 2
+      "until": 4
     }
   ],
   "checks": [
