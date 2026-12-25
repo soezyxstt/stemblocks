@@ -1,0 +1,1020 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "vsepr-lone-pair-squeeze",
+  "title": "Lone electron pairs claim more space and squeeze bond angles smaller",
+  "about": "Compare methane, ammonia, water and carbon dioxide in 3D. Translucent lobes show non-bonding lone pairs pushing harder than bonding pairs, squeezing the bond angle below 109.5 degrees while linear CO2 stays at 180 degrees with no lone pairs on carbon.",
+  "topics": [
+    "chemistry",
+    "VSEPR",
+    "molecular geometry",
+    "chemical bonding"
+  ],
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d",
+      "2d"
+    ],
+    "aspect": 1.48,
+    "yaw": -28,
+    "pitch": 16,
+    "flat": {
+      "yaw": -24,
+      "pitch": 12
+    }
+  },
+  "params": {
+    "mol": {
+      "label": "Molecule",
+      "value": 2,
+      "options": [
+        {
+          "value": 0,
+          "label": "CH₄ (0 lone pairs)"
+        },
+        {
+          "value": 1,
+          "label": "NH₃ (1 lone pair)"
+        },
+        {
+          "value": 2,
+          "label": "H₂O (2 lone pairs)"
+        },
+        {
+          "value": 3,
+          "label": "CO₂ (2 bonds, 0 LP)"
+        }
+      ],
+      "about": "Switch between tetrahedral CH4, pyramidal NH3, bent H2O and linear CO2."
+    },
+    "q": {
+      "label": "Lone-pair repulsion factor",
+      "tex": "q_{\\text{LP}}",
+      "value": 1.27,
+      "min": 1,
+      "max": 1.45,
+      "step": 0.01,
+      "unit": "1",
+      "about": "How strongly a lone pair repels compared with a bonding pair. At 1.00 all four domains are identical and every 4-domain angle sits at 109.5 degrees."
+    },
+    "showRef": {
+      "value": 1,
+      "hidden": true,
+      "unit": "1",
+      "about": "Shows dashed 109.5-degree tetrahedral reference rays on NH3 and H2O."
+    }
+  },
+  "fns": {
+    "cNH3Of": {
+      "args": [
+        "qv"
+      ],
+      "expr": "(-(3*qv + 2) + 2*sqrt(3*qv + 1))/(3*qv)",
+      "about": "Exact cos(psi) of the LP-to-bond angle in NH3 minimising 1/r^2 VSEPR repulsion."
+    },
+    "radNH3Of": {
+      "args": [
+        "qv"
+      ],
+      "expr": "acos((3*cNH3Of(qv)^2 - 1)/2)"
+    },
+    "uH2O": {
+      "args": [
+        "s",
+        "qv"
+      ],
+      "expr": "(-qv*(1 - s^2) + sqrt(qv^2*(1 - s^2)^2 + 4*s^2))/(2*s)",
+      "about": "Exact cos(LP half-angle) coupled to cos(bond half-angle) s in H2O."
+    },
+    "gH2O": {
+      "args": [
+        "s",
+        "qv"
+      ],
+      "expr": "s/(1 - s^2)^2 - 4*qv*uH2O(s, qv)/(1 + s*uH2O(s, qv))^2"
+    },
+    "stepH2O": {
+      "args": [
+        "s",
+        "qv"
+      ],
+      "expr": "clamp(s - gH2O(s, qv)/((gH2O(s + 1e-5, qv) - gH2O(s - 1e-5, qv))/2e-5), 0.15, 0.92)"
+    },
+    "sH2OOf": {
+      "args": [
+        "qv"
+      ],
+      "expr": "stepH2O(stepH2O(stepH2O(stepH2O(1/sqrt(3), qv), qv), qv), qv)"
+    },
+    "radH2OOf": {
+      "args": [
+        "qv"
+      ],
+      "expr": "2*acos(sH2OOf(qv))"
+    },
+    "uNH3Energy": {
+      "args": [
+        "degA",
+        "qv"
+      ],
+      "expr": "3*qv/(1 + sqrt(max(1e-6, (1 + 2*cos(degA*pi/180))/3))) + 3/(1 - cos(degA*pi/180))",
+      "about": "Total dimensionless repulsion energy of NH3 as a function of H-N-H bond angle in degrees."
+    },
+    "uH2OEnergy": {
+      "args": [
+        "degA",
+        "qv"
+      ],
+      "expr": "1/(2*sin(degA*pi/360)^2) + qv^2/(2*(1 - uH2O(cos(degA*pi/360), qv)^2)) + 4*qv/(1 + cos(degA*pi/360)*uH2O(cos(degA*pi/360), qv))",
+      "about": "Total dimensionless repulsion energy of H2O along the minimum-energy lone-pair valley."
+    },
+    "uCO2Energy": {
+      "args": [
+        "degA"
+      ],
+      "expr": "1/(1 - cos(degA*pi/180))"
+    }
+  },
+  "vars": {
+    "tetRad": {
+      "expr": "acos(-1/3)",
+      "unit": "rad"
+    },
+    "tetDeg": {
+      "expr": "tetRad*180/pi",
+      "unit": "deg",
+      "label": "Ideal tetrahedral angle"
+    },
+    "cPsi": {
+      "expr": "cNH3Of(q)",
+      "unit": "1"
+    },
+    "sPsi": {
+      "expr": "sqrt(1 - cPsi^2)",
+      "unit": "1"
+    },
+    "radNH3": {
+      "expr": "radNH3Of(q)",
+      "unit": "rad"
+    },
+    "degNH3": {
+      "expr": "radNH3*180/pi",
+      "unit": "deg",
+      "label": "NH₃ H-N-H angle"
+    },
+    "sH2O": {
+      "expr": "sH2OOf(q)",
+      "unit": "1"
+    },
+    "uLP": {
+      "expr": "uH2O(sH2O, q)",
+      "unit": "1"
+    },
+    "radH2O": {
+      "expr": "2*acos(sH2O)",
+      "unit": "rad"
+    },
+    "degH2O": {
+      "expr": "radH2O*180/pi",
+      "unit": "deg",
+      "label": "H₂O H-O-H angle"
+    },
+    "betaLP": {
+      "expr": "acos(uLP)",
+      "unit": "rad"
+    },
+    "lpAngleH2O": {
+      "expr": "2*betaLP*180/pi",
+      "unit": "deg",
+      "label": "H₂O lone-pair angle"
+    },
+    "theta": {
+      "expr": "mol < 0.5 ? tetDeg : mol < 1.5 ? degNH3 : mol < 2.5 ? degH2O : 180",
+      "unit": "deg",
+      "label": "Bond angle",
+      "tex": "\\theta"
+    },
+    "nLP": {
+      "expr": "mol < 0.5 ? 0 : mol < 1.5 ? 1 : mol < 2.5 ? 2 : 0",
+      "unit": "1",
+      "label": "Lone pairs on centre"
+    },
+    "nBP": {
+      "expr": "mol < 0.5 ? 4 : mol < 1.5 ? 3 : mol < 2.5 ? 2 : 2",
+      "unit": "1",
+      "label": "Bonding groups"
+    },
+    "domains": {
+      "expr": "nLP + nBP",
+      "unit": "1",
+      "label": "Total electron domains"
+    },
+    "squeeze": {
+      "expr": "mol < 2.5 ? tetDeg - theta : 0",
+      "unit": "deg",
+      "label": "Squeeze below 109.5°"
+    },
+    "nh3Tilt": {
+      "expr": "atan2(sPsi, -2*cPsi)",
+      "unit": "rad"
+    },
+    "lobeScale": {
+      "expr": "0.82 + 0.22*q",
+      "unit": "1"
+    },
+    "uMinCH4": {
+      "expr": "uNH3Energy(tetDeg, 1)",
+      "unit": "1"
+    },
+    "uMinNH3": {
+      "expr": "uNH3Energy(degNH3, q)",
+      "unit": "1"
+    },
+    "uMinH2O": {
+      "expr": "uH2OEnergy(degH2O, q)",
+      "unit": "1"
+    }
+  },
+  "nodes": {
+    "ch4": {
+      "type": "molecule",
+      "show": "mol < 0.5",
+      "atoms": [
+        {
+          "id": "C",
+          "element": "C",
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "H1",
+          "element": "H",
+          "at": [
+            "-1.12*sin(tetRad/2)",
+            "-1.12*cos(tetRad/2)",
+            0
+          ]
+        },
+        {
+          "id": "H2",
+          "element": "H",
+          "at": [
+            "1.12*sin(tetRad/2)",
+            "-1.12*cos(tetRad/2)",
+            0
+          ]
+        },
+        {
+          "id": "H3",
+          "element": "H",
+          "at": [
+            0,
+            "1.12*cos(tetRad/2)",
+            "1.12*sin(tetRad/2)"
+          ]
+        },
+        {
+          "id": "H4",
+          "element": "H",
+          "at": [
+            0,
+            "1.12*cos(tetRad/2)",
+            "-1.12*sin(tetRad/2)"
+          ]
+        }
+      ],
+      "bonds": [
+        {
+          "from": "C",
+          "to": "H1",
+          "order": 1
+        },
+        {
+          "from": "C",
+          "to": "H2",
+          "order": 1
+        },
+        {
+          "from": "C",
+          "to": "H3",
+          "order": 1
+        },
+        {
+          "from": "C",
+          "to": "H4",
+          "order": 1
+        }
+      ],
+      "about": "Methane (CH4): four identical C-H bonding pairs and zero lone pairs form a regular tetrahedron at 109.5 degrees."
+    },
+    "ch4Arc": {
+      "type": "angle",
+      "show": "mol < 0.5",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "from": "-pi/2 - tetRad/2",
+      "to": "-pi/2 + tetRad/2",
+      "r": 0.58,
+      "tone": "accent",
+      "about": "Regular tetrahedral H-C-H bond angle."
+    },
+    "ch4Tag": {
+      "type": "label",
+      "show": "mol < 0.5",
+      "at": [
+        0,
+        1.32,
+        0
+      ],
+      "text": "0 lone pairs",
+      "side": "top",
+      "tone": "muted",
+      "about": "Carbon shares all four valence electrons in C-H bonds, leaving zero lone pairs."
+    },
+    "nh3": {
+      "type": "molecule",
+      "show": "mol > 0.5 && mol < 1.5",
+      "atoms": [
+        {
+          "id": "N",
+          "element": "N",
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "H1",
+          "element": "H",
+          "at": [
+            "1.08*sPsi*0.866025",
+            "1.08*cPsi",
+            "-1.08*sPsi*0.5"
+          ]
+        },
+        {
+          "id": "H2",
+          "element": "H",
+          "at": [
+            "-1.08*sPsi*0.866025",
+            "1.08*cPsi",
+            "-1.08*sPsi*0.5"
+          ]
+        },
+        {
+          "id": "H3",
+          "element": "H",
+          "at": [
+            0,
+            "1.08*cPsi",
+            "1.08*sPsi"
+          ]
+        }
+      ],
+      "bonds": [
+        {
+          "from": "N",
+          "to": "H1",
+          "order": 1
+        },
+        {
+          "from": "N",
+          "to": "H2",
+          "order": 1
+        },
+        {
+          "from": "N",
+          "to": "H3",
+          "order": 1
+        }
+      ],
+      "about": "Ammonia (NH3): three N-H bonds and one lone pair at the apex form a trigonal pyramid."
+    },
+    "nh3ArcPlane": {
+      "type": "group",
+      "show": "mol > 0.5 && mol < 1.5",
+      "rot": [
+        "nh3Tilt",
+        0,
+        0
+      ]
+    },
+    "nh3Arc": {
+      "type": "angle",
+      "in": "nh3ArcPlane",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "from": "-pi/2 - radNH3/2",
+      "to": "-pi/2 + radNH3/2",
+      "r": 0.68,
+      "tone": "accent",
+      "about": "Squeezed H-N-H bond angle in ammonia."
+    },
+    "nh3Lobe": {
+      "type": "group",
+      "show": "mol > 0.5 && mol < 1.5"
+    },
+    "nh3Cloud": {
+      "type": "lathe",
+      "in": "nh3Lobe",
+      "profile": [
+        [
+          0,
+          0.16
+        ],
+        [
+          0.14,
+          0.36
+        ],
+        [
+          0.3,
+          0.66
+        ],
+        [
+          0.4,
+          0.95
+        ],
+        [
+          0.4,
+          1.16
+        ],
+        [
+          0.3,
+          1.34
+        ],
+        [
+          0.14,
+          1.44
+        ],
+        [
+          0,
+          1.47
+        ]
+      ],
+      "scale": "lobeScale",
+      "tone": "accent",
+      "opacity": 0.3,
+      "about": "Non-bonding lone pair on nitrogen. Held by one nucleus only, it spreads wide and pushes the three N-H bonds down."
+    },
+    "nh3LpTag": {
+      "type": "label",
+      "show": "mol > 0.5 && mol < 1.5",
+      "at": [
+        0,
+        1.64,
+        0
+      ],
+      "text": "1 lone pair",
+      "side": "top",
+      "tone": "accent",
+      "about": "One non-bonding lone pair sitting at the top of the ammonia pyramid."
+    },
+    "nh3E1": {
+      "type": "sphere",
+      "in": "nh3Lobe",
+      "at": [
+        -0.12,
+        1.14,
+        0
+      ],
+      "r": 0.072,
+      "tone": "accent",
+      "about": "First electron of the nitrogen lone pair."
+    },
+    "nh3E2": {
+      "type": "sphere",
+      "in": "nh3Lobe",
+      "at": [
+        0.12,
+        1.14,
+        0
+      ],
+      "r": 0.072,
+      "tone": "accent",
+      "about": "Second electron of the nitrogen lone pair."
+    },
+    "h2o": {
+      "type": "molecule",
+      "show": "mol > 1.5 && mol < 2.5",
+      "formula": "H2O",
+      "angle": "radH2O",
+      "length": 1.06,
+      "about": "Water (H2O): two O-H bonds and two lone pairs on oxygen bend the molecule below 109.5 degrees."
+    },
+    "h2oArc": {
+      "type": "angle",
+      "show": "mol > 1.5 && mol < 2.5",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "from": "-pi/2 - radH2O/2",
+      "to": "-pi/2 + radH2O/2",
+      "r": 0.56,
+      "tone": "accent",
+      "about": "Squeezed H-O-H bond angle in water."
+    },
+    "refL": {
+      "type": "line",
+      "show": "showRef*(mol > 1.5 && mol < 2.5 ? 1 : 0)",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          "-1.48*sin(tetRad/2)",
+          "-1.48*cos(tetRad/2)",
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.8,
+      "about": "Ideal 109.5-degree tetrahedral reference direction."
+    },
+    "refR": {
+      "type": "line",
+      "show": "showRef*(mol > 1.5 && mol < 2.5 ? 1 : 0)",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          "1.48*sin(tetRad/2)",
+          "-1.48*cos(tetRad/2)",
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.8,
+      "about": "Ideal 109.5-degree tetrahedral reference direction."
+    },
+    "h2oLobe1": {
+      "type": "group",
+      "show": "mol > 1.5 && mol < 2.5",
+      "rot": [
+        "betaLP",
+        0,
+        0
+      ]
+    },
+    "h2oCloud1": {
+      "type": "lathe",
+      "in": "h2oLobe1",
+      "profile": [
+        [
+          0,
+          0.16
+        ],
+        [
+          0.14,
+          0.36
+        ],
+        [
+          0.3,
+          0.66
+        ],
+        [
+          0.4,
+          0.95
+        ],
+        [
+          0.4,
+          1.16
+        ],
+        [
+          0.3,
+          1.34
+        ],
+        [
+          0.14,
+          1.44
+        ],
+        [
+          0,
+          1.47
+        ]
+      ],
+      "scale": "lobeScale",
+      "tone": "accent",
+      "opacity": 0.3,
+      "about": "Front lone-pair cloud on oxygen. Together the two lone pairs claim more than half the space around oxygen."
+    },
+    "h2oE1a": {
+      "type": "sphere",
+      "in": "h2oLobe1",
+      "at": [
+        -0.11,
+        1.12,
+        0
+      ],
+      "r": 0.068,
+      "tone": "accent"
+    },
+    "h2oE1b": {
+      "type": "sphere",
+      "in": "h2oLobe1",
+      "at": [
+        0.11,
+        1.12,
+        0
+      ],
+      "r": 0.068,
+      "tone": "accent"
+    },
+    "h2oLobe2": {
+      "type": "group",
+      "show": "mol > 1.5 && mol < 2.5",
+      "rot": [
+        "-betaLP",
+        0,
+        0
+      ]
+    },
+    "h2oCloud2": {
+      "type": "lathe",
+      "in": "h2oLobe2",
+      "profile": [
+        [
+          0,
+          0.16
+        ],
+        [
+          0.14,
+          0.36
+        ],
+        [
+          0.3,
+          0.66
+        ],
+        [
+          0.4,
+          0.95
+        ],
+        [
+          0.4,
+          1.16
+        ],
+        [
+          0.3,
+          1.34
+        ],
+        [
+          0.14,
+          1.44
+        ],
+        [
+          0,
+          1.47
+        ]
+      ],
+      "scale": "lobeScale",
+      "tone": "accent",
+      "opacity": 0.3,
+      "about": "Back lone-pair cloud on oxygen."
+    },
+    "h2oE2a": {
+      "type": "sphere",
+      "in": "h2oLobe2",
+      "at": [
+        -0.11,
+        1.12,
+        0
+      ],
+      "r": 0.068,
+      "tone": "accent"
+    },
+    "h2oE2b": {
+      "type": "sphere",
+      "in": "h2oLobe2",
+      "at": [
+        0.11,
+        1.12,
+        0
+      ],
+      "r": 0.068,
+      "tone": "accent"
+    },
+    "h2oLpTag": {
+      "type": "label",
+      "show": "mol > 1.5 && mol < 2.5",
+      "at": [
+        0,
+        1.42,
+        0
+      ],
+      "text": "2 lone pairs ({lpAngleH2O:4})",
+      "side": "top",
+      "tone": "accent",
+      "about": "Angle between the two wide lone pairs on oxygen."
+    },
+    "co2": {
+      "type": "molecule",
+      "show": "mol > 2.5",
+      "formula": "CO2",
+      "length": 1.2,
+      "about": "Carbon dioxide (CO2): two double bonds and zero lone pairs on carbon sit opposite each other at 180 degrees."
+    },
+    "co2Arc": {
+      "type": "angle",
+      "show": "mol > 2.5",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "from": "-pi",
+      "to": 0,
+      "r": 0.56,
+      "tone": "accent",
+      "about": "Straight 180-degree O=C=O bond angle."
+    },
+    "co2Tag": {
+      "type": "label",
+      "show": "mol > 2.5",
+      "at": [
+        0,
+        0.55,
+        0
+      ],
+      "text": "0 lone pairs on C",
+      "side": "top",
+      "tone": "muted",
+      "about": "Carbon uses all four valence electrons in two double bonds, leaving zero lone pairs."
+    },
+    "angleTag": {
+      "type": "label",
+      "at": [
+        0,
+        -1.28,
+        0
+      ],
+      "text": "Bond angle {theta:4}",
+      "side": "bottom",
+      "tone": "accent",
+      "about": "Current equilibrium bond angle set by minimum electron-pair repulsion."
+    },
+    "refTag": {
+      "type": "label",
+      "show": "showRef*(mol > 1.5 && mol < 2.5 ? 1 : 0)",
+      "at": [
+        "1.54*sin(tetRad/2)",
+        "-1.52*cos(tetRad/2)",
+        0
+      ],
+      "text": "109.5° ref",
+      "side": "right",
+      "tone": "muted",
+      "about": "Where the O-H bond would sit if lone pairs pushed no harder than bond pairs."
+    }
+  },
+  "plots": {
+    "energy": {
+      "title": "Repulsion valley shifts left",
+      "over": {
+        "a": [
+          98,
+          115
+        ]
+      },
+      "xLabel": "Bond angle",
+      "xUnit": "deg",
+      "yLabel": "Extra repulsion",
+      "yUnit": "1",
+      "now": "mol < 2.5 ? theta : none",
+      "y": [
+        {
+          "expr": "uNH3Energy(a, 1) - uMinCH4",
+          "label": "CH₄ (0 LP)",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        },
+        {
+          "expr": "uNH3Energy(a, q) - uMinNH3",
+          "label": "NH₃ (1 LP)",
+          "tone": "cold"
+        },
+        {
+          "expr": "uH2OEnergy(a, q) - uMinH2O",
+          "label": "H₂O (2 LP)",
+          "tone": "accent"
+        }
+      ],
+      "points": {
+        "ch4Min": {
+          "x": "tetDeg",
+          "y": 0,
+          "label": "CH₄",
+          "side": "right"
+        },
+        "nh3Min": {
+          "x": "degNH3",
+          "y": 0,
+          "label": "NH₃",
+          "side": "top"
+        },
+        "h2oMin": {
+          "x": "degH2O",
+          "y": 0,
+          "label": "H₂O",
+          "side": "left"
+        }
+      }
+    },
+    "trend": {
+      "title": "Bond angle vs lone-pair push",
+      "over": {
+        "s": [
+          1,
+          1.45
+        ]
+      },
+      "xLabel": "Lone-pair push",
+      "xUnit": "1",
+      "yLabel": "Bond angle",
+      "yUnit": "deg",
+      "now": "q",
+      "y": [
+        {
+          "expr": "tetDeg",
+          "label": "CH₄ (0 LP)",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        },
+        {
+          "expr": "radNH3Of(s)*180/pi",
+          "label": "NH₃ (1 LP)",
+          "tone": "cold"
+        },
+        {
+          "expr": "radH2OOf(s)*180/pi",
+          "label": "H₂O (2 LP)",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "theta",
+    "domains",
+    "nLP",
+    "squeeze"
+  ],
+  "equations": {
+    "repulsion": {
+      "tex": "U = \\sum_{i<j} \\frac{q_i\\,q_j}{1 - \\cos\\theta_{ij}}, \\qquad q_{\\text{LP}} > q_{\\text{BP}} = 1",
+      "about": "Minimising domain-domain repulsion with stronger lone pairs bends bonds closer together."
+    }
+  },
+  "story": [
+    {
+      "id": "methane",
+      "title": "Four equal bonds sit at 109.5°",
+      "say": "In [methane](ch4), carbon shares four identical C-H bonds and keeps zero lone pairs. With four equal domains pushing equally on a sphere, repulsion is lowest at the exact tetrahedral angle of {theta:4}.",
+      "set": {
+        "mol": 0,
+        "q": 1.27,
+        "showRef": 1
+      },
+      "show": [
+        "energy"
+      ]
+    },
+    {
+      "id": "ammonia",
+      "title": "One lone pair squeezes NH₃ below 109.5°",
+      "say": "Replace one bond with a [lone pair](nh3Cloud) on nitrogen. Because a lone pair is pulled by only one nucleus, it spreads wider and pushes harder. The three N-H bonds squeeze down by {squeeze:2} to {theta:4}.",
+      "set": {
+        "mol": 1,
+        "q": 1.27,
+        "showRef": 1
+      },
+      "show": [
+        "energy"
+      ]
+    },
+    {
+      "id": "water",
+      "title": "Two lone pairs bend water to 104.7°",
+      "ask": {
+        "question": "Carbon dioxide has two bonds around carbon and zero lone pairs, so it stands straight at 180°. Water (H₂O) also has two bonds around oxygen, plus two lone pairs on oxygen. What shape and bond angle does water take?",
+        "set": {
+          "mol": 3,
+          "q": 1.27,
+          "showRef": 0
+        },
+        "options": [
+          {
+            "text": "Straight at 180°, because two bonds always stay opposite",
+            "reply": "Counting only the two O-H bonds makes water look like CO2. Oxygen also carries two lone pairs, making four electron domains that force the bonds to bend."
+          },
+          {
+            "text": "Bent at 109.5°, like every four-domain molecule",
+            "reply": "Four domains do start from a tetrahedral layout, so 109.5 degrees is close. Because lone pairs spread wider than bonding pairs, they push the O-H bonds even closer together."
+          },
+          {
+            "text": "Bent below 109.5°, squeezed by the two wide lone pairs",
+            "right": true,
+            "reply": "The two lone pairs claim a wide angle of their own on top of oxygen and squeeze the two O-H bonds below the 109.5-degree dashed reference lines."
+          }
+        ]
+      },
+      "say": "Oxygen's [two lone pairs](h2oCloud1) open out to {lpAngleH2O:4} and squeeze the two O-H bonds inside the dashed [109.5° reference lines](refR), down to {theta:4}.",
+      "set": {
+        "mol": 2,
+        "q": 1.27,
+        "showRef": 1
+      },
+      "show": [
+        "energy",
+        "repulsion"
+      ]
+    },
+    {
+      "id": "equal",
+      "title": "Equal lone pairs stay at 109.5°",
+      "say": "Lower the lone-pair repulsion factor to {q:3} so lone pairs push no harder than bonds. Immediately [water](h2o) relaxes right back onto the dashed lines at {theta:4}. Extra lone-pair spread is what creates the squeeze.",
+      "set": {
+        "mol": 2,
+        "q": 1,
+        "showRef": 1
+      },
+      "show": [
+        "trend",
+        "q"
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Compare all four molecules in 3D",
+      "say": "Return to {q:3} and switch between CH₄, NH₃, H₂O and CO₂. Drag the molecule to turn it in 3D, or slide the lone-pair push to watch NH₃ and H₂O close together while CH₄ stays fixed.",
+      "set": {
+        "mol": 2,
+        "q": 1.27,
+        "showRef": 1
+      },
+      "show": [
+        "mol",
+        "q",
+        "trend"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Equal domains (q = 1) give the exact regular tetrahedral angle for CH4, NH3 and H2O",
+      "expr": "abs(degNH3 - tetDeg) < 1e-4 && abs(degH2O - tetDeg) < 1e-4",
+      "with": {
+        "q": 1
+      }
+    },
+    {
+      "about": "NH3 equilibrium angle minimises the VSEPR repulsion energy",
+      "expr": "uNH3Energy(degNH3, q) < uNH3Energy(degNH3 + 0.5, q) && uNH3Energy(degNH3, q) < uNH3Energy(degNH3 - 0.5, q)"
+    },
+    {
+      "about": "H2O equilibrium angle satisfies the exact stationary condition gH2O = 0",
+      "expr": "gH2O(sH2O, q)",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "Bond angle shrinks strictly with more lone pairs: H2O < NH3 < CH4 (Silberberg Ch. 10)",
+      "expr": "degH2O < degNH3 && degNH3 < tetDeg && lpAngleH2O > tetDeg",
+      "with": {
+        "q": 1.27
+      }
+    },
+    {
+      "about": "At q = 1.27, NH3 sits near 107 deg and H2O sits near 104.5 deg (Silberberg Ch. 10)",
+      "expr": "abs(degNH3 - 107.0) < 0.4 && abs(degH2O - 104.5) < 0.3",
+      "with": {
+        "q": 1.27
+      }
+    },
+    {
+      "about": "CO2 two-domain repulsion energy is minimised at 180 degrees",
+      "expr": "uCO2Energy(180) < uCO2Energy(170) && uCO2Energy(180) < uCO2Energy(120)"
+    }
+  ]
+}
