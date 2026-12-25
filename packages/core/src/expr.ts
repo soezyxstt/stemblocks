@@ -414,9 +414,11 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         else for (let k = 0; k < size; k++) deps.add(slot + k);
         pure = false;
         const at = go(n.i, s, bound);
+        const own = slotOf(n.i, s);
         // Between two values it goes straight from one to the other, so a curve can run over a row
         return (e) => {
-          const x = at(e);
+          const x = own === undefined ? at(e) : e[own];
+          if (x >= 0 && x < size && x === (x | 0)) return e[slot + x];
           const k = Math.floor(x + 1e-9);
           const f = x - k;
           if (!(k >= 0 && x <= size - 1 + 1e-9)) return NaN;
@@ -432,7 +434,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         return (e) => (c(e) ? a(e) : b(e));
       }
       case "bin":
-        return binary(n.op, go(n.a, s, bound), go(n.b, s, bound), n.b);
+        return binary(n.op, go(n.a, s, bound), go(n.b, s, bound), n.b, slotOf(n.a, s), slotOf(n.b, s));
       case "call":
         return call(n, s, bound);
     }
@@ -590,6 +592,7 @@ function reads(asts: Ast[], s: Scope): number[] {
     }
   return [...out];
 }
+const slotOf = (n: Ast, s: Scope) => (n.k === "sym" ? s.find(n.name) : undefined);
 const CELLS = 400;
 /** The running sum of a density is worked out once, and again only when something in it changes. */
 function draw(slot: number, weight: number, lo: Fn, hi: Fn, f: Fn, share: Fn, needs: number[]): Fn {
@@ -626,12 +629,13 @@ function draw(slot: number, weight: number, lo: Fn, hi: Fn, f: Fn, share: Fn, ne
   };
 }
 
-function binary(op: BinOp, a: Fn, b: Fn, right: Ast): Fn {
+/** `p` and `q` are the slots of sides that are a name alone: those are read without a call, which is most of the time of a long sum. */
+function binary(op: BinOp, a: Fn, b: Fn, right: Ast, p?: number, q?: number): Fn {
   switch (op) {
-    case "+": return (e) => a(e) + b(e);
-    case "-": return (e) => a(e) - b(e);
-    case "*": return (e) => a(e) * b(e);
-    case "/": return (e) => a(e) / b(e);
+    case "+": return p !== undefined ? (q !== undefined ? (e) => e[p] + e[q] : (e) => e[p] + b(e)) : q !== undefined ? (e) => a(e) + e[q] : (e) => a(e) + b(e);
+    case "-": return p !== undefined ? (q !== undefined ? (e) => e[p] - e[q] : (e) => e[p] - b(e)) : q !== undefined ? (e) => a(e) - e[q] : (e) => a(e) - b(e);
+    case "*": return p !== undefined ? (q !== undefined ? (e) => e[p] * e[q] : (e) => e[p] * b(e)) : q !== undefined ? (e) => a(e) * e[q] : (e) => a(e) * b(e);
+    case "/": return p !== undefined ? (q !== undefined ? (e) => e[p] / e[q] : (e) => e[p] / b(e)) : q !== undefined ? (e) => a(e) / e[q] : (e) => a(e) / b(e);
     case "%": return (e) => a(e) % b(e);
     case "^":
       if (right.k === "num" && right.v === 2) {

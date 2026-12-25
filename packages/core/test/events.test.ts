@@ -76,3 +76,9 @@ test("patches by key work on an empty or missing list, and checks report their o
   const r = check(doc({ time: { duration: 2 }, checks: [{ about: "x", expr: "t", equals: 0, at: 1 }] }));
   assert.match(r.issues.find((i) => i.level === "error")!.message, /At t = 1: /);
 });
+test("a value that only the change at an event needs is worked out when it happens, not before", () => {
+  const s = sim({ vars: { twice: "2*x", more: "twice + 1" }, states: { x: { init: 0, rate: 1 }, kept: { init: 0, rate: 0 } }, events: [{ when: "0.4 - t", set: { kept: "more" } }], time: { duration: 1 } });
+  assert.deepEqual([s.p.rateVars.length, s.p.setVars.map((v) => v.name)], [0, ["twice", "more"]]);
+  s.at(1);
+  near(s.get("kept"), 1.8);
+});

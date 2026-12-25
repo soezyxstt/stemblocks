@@ -187,17 +187,35 @@
     },
     "new": {
       "args": [
-        "j"
+        "j",
+        "b"
       ],
-      "expr": "bend(j) > 0/m1 ? clamp(1 + (first[j] + gw*d[j] - most[j])/(0.2*kPa), 0, 1) : 0",
-      "about": "1 while row j carries more than ever before, 0 once its load has fallen"
+      "expr": "b > 0/m1 ? clamp(1 + (first[j] + gw*d[j] - most[j])/(0.2*kPa), 0, 1) : 0",
+      "about": "1 while row j carries more than ever before, 0 once its load has fallen. b is the water that leaves it"
     },
     "soft": {
       "args": [
-        "j"
+        "j",
+        "n"
       ],
-      "expr": "Cc/ln(10)*(back/(first[j] + gw*d[j]) + (1 - back)*new(j)/most[j])",
-      "about": "Share by which row j gets thinner for each kPa on its grains. A load it has carried before does little"
+      "expr": "Cc/ln(10)*(back/(first[j] + gw*d[j]) + (1 - back)*n/most[j])",
+      "about": "Share by which row j gets thinner for each kPa on its grains. A load it has carried before does little: n is 0 then, and 1 for a new load"
+    },
+    "fall": {
+      "args": [
+        "j",
+        "b"
+      ],
+      "expr": "kv*b/(gw*soft(j, new(j, b)))",
+      "about": "How fast the level falls in row j when b is the water that leaves it"
+    },
+    "gain": {
+      "args": [
+        "j",
+        "b"
+      ],
+      "expr": "gw*new(j, b)*fall(j, b)",
+      "about": "How fast the largest load of row j grows"
     },
     "yr_": {
       "args": [
@@ -218,14 +236,14 @@
       "count": 10,
       "init": 0,
       "unit": "m",
-      "rate": "kv*bend(i)/(gw*soft(i))",
+      "rate": "fall(i, bend(i))",
       "label": "Water level in the rows of clay, below the start"
     },
     "most": {
       "count": 10,
       "init": "first[i]",
       "unit": "kPa",
-      "rate": "new(i)*bend(i)*kv/soft(i)",
+      "rate": "gain(i, bend(i))",
       "label": "Largest load that the grains of each row have carried"
     },
     "out": {

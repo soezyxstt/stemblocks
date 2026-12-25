@@ -11,8 +11,7 @@ export function mul(a: M4, b: M4, o: M4 = new Float64Array(16)): M4 {
   return o;
 }
 /** The same place and turn, with a size put in first. */
-export function scaled(m: M4, x: number, y: number, z: number): M4 {
-  const o = new Float64Array(16);
+export function scaled(m: M4, x: number, y: number, z: number, o: M4 = new Float64Array(16)): M4 {
   for (let r = 0; r < 4; r++) {
     o[r] = m[r] * x;
     o[4 + r] = m[4 + r] * y;
