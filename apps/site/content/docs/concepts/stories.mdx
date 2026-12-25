@@ -62,6 +62,51 @@ A student who only watches learns little. With `ask`, the scene stands still unt
 
 There are two to four options, and exactly one has `"right": true`. `ask.set` holds the parameters while the question waits. The `set` of the beat comes after the choice.
 
+## Let the reader draw
+
+In place of `options`, a question can hand over the pen. With `sketch`, the rest of a chart is blank and the reader draws it. After "Check", the real curve runs over their line, which stays in ink. Go to the second step here:
+
+<Block id="projectile-independence" />
+
+```json wrap
+{
+  "ask": {
+    "question": "The copper ball is climbing. Draw its horizontal speed from here to the very top.",
+    "sketch": { "plot": "vel", "curve": "vxPlot" },
+    "replies": [
+      { "when": "my_end < 0.25*my_start", "text": "Only the vertical speed drops to zero there." },
+      { "when": "my_end < 0.9*my_start", "text": "Nothing pushes the ball backwards." },
+      { "right": true, "text": "Nothing pushes it sideways, so this speed stays the same." }
+    ]
+  },
+  "at": 0.25,
+  "until": 1.15
+}
+```
+
+With `place`, the reader drags a mark to where something will end:
+
+```json wrap
+{ "place": { "of": "puck2", "start": [0, 0.01, 0], "over": "xz" } }
+```
+
+`of` is a node or a place. `over` names the directions in which the mark can move.
+
+### Replies
+
+The first reply whose `when` is true is shown. The last one has no `when`. These numbers are there for `when` and for the text:
+
+| Name | What it is |
+| --- | --- |
+| `my_start`, `my_end` | The first and the last value of the drawing |
+| `my_max`, `my_max_at`, `my_min`, `my_min_at` | Its highest and lowest value, and when |
+| `my_mean`, `my_slope` | Its average, and its change per time from start to end |
+| `my_x`, `my_y`, `my_z` | The place of the mark |
+| `true_end`, `true_x` and so on | The same for what really happens |
+| `miss` | How far off the answer is: on average for a drawing, the distance for a mark |
+
+Names of the model work too, with their values at the end of the beat. Test the shape and not the exact number: nobody draws a line to two decimals.
+
 ## Do not give the answer away
 
 The block hides what belongs to the beat. You look after the rest:
@@ -70,7 +115,7 @@ The block hides what belongs to the beat. You look after the rest:
 - a label or an arrow that already shows the result
 - the `title` and `about` of the whole block
 
-The checker finds two cases by itself: a question that names only the right option, and a beat where nothing changes after the choice.
+The checker finds some cases by itself: a question that names only the right option, a beat where nothing changes after the choice, a drawing over a curve that an earlier beat has shown, and a mark that starts at the answer.
 
 Look at the question and the answer next to each other:
 

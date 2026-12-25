@@ -137,18 +137,30 @@
             "reply": "The field stays in place. With no change in flux there is no voltage to drive the current.",
             "right": true
           },
-          { "text": "It reverses", "reply": "Stopping holds the flux steady. To reverse the current, pull the magnet back." }
+          { "text": "It reverses", "reply": "Something would have to push the charges the other way. Stopping only holds the flux steady, and then nothing pushes them." }
         ]
       }
     },
     {
       "id": "away",
       "title": "The beads reverse",
-      "say": "As the magnet moves away, less field passes through the coil. The current now runs clockwise as seen from the magnet. Its own field points into the page and helps keep the flux from falling.",
+      "say": "As the magnet moves away, less field passes through the coil. The current runs clockwise as seen from the magnet. Its own field points into the page and helps keep the flux from falling.",
       "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
       "show": [ "emfPlot" ],
-      "at": 4,
-      "until": 5
+      "at": 3,
+      "until": 5.75,
+      "ask": {
+        "question": "The coil gave a negative voltage while the magnet came closer. It rests until 4 s, and then goes back the way it came. Draw the voltage.",
+        "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
+        "sketch": { "plot": "emfPlot" },
+        "replies": [
+          { "when": "my_max - my_min < 0.2*true_max", "text": "A flat line fits a magnet that rests. But from 4 s it moves, so the field through the coil changes again, and a change of the field gives a voltage." },
+          { "when": "my_max < -my_min", "text": "The same magnet and the same speed suggest the same voltage. But now the field through the coil gets weaker instead of stronger, so the voltage turns around." },
+          { "when": "my_min < -0.35*my_max", "text": "The voltage does turn positive, but it does not swing to both sides. The field only gets weaker while the magnet leaves, so the voltage keeps one sign." },
+          { "when": "my_end > 0.7*my_max", "text": "The sign is right. But the voltage does not stay up: the magnet slows down again, and far away it hardly changes the field." },
+          { "right": true, "text": "The field through the coil now gets weaker instead of stronger, so the voltage has the other sign. It fades when the magnet slows down at the end." }
+        ]
+      }
     },
     {
       "id": "oppose",

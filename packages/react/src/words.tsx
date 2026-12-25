@@ -1,8 +1,9 @@
 "use client";
-import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, withUnit, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, withUnit, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
+import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
 
 /** Maths. The symbols in \sym{name} belong to the model. */
@@ -129,7 +130,7 @@ export function StemStory(props: ComponentProps<"div">) {
   const part = picked ? block.doc.nodes[picked] : undefined;
   const about = part && partAbout(stem, picked!);
   const text = (w: Parameters<typeof inLocale>[0]) => plain(inLocale(w, stem.locale), stem.env, stem.locale);
-  const reply = now?.ask && typeof chosen === "number" ? now.ask.options[chosen] : undefined;
+  const reply = now?.ask && replyOf(stem);
 
   useEffect(() => {
     tellers.set(stem, (tellers.get(stem) ?? 0) + 1);
@@ -193,7 +194,7 @@ export function StemStory(props: ComponentProps<"div">) {
           : !now ? <p><Rich parts={inLocale(block.about, stem.locale)} /></p>
           : (
             <>
-              {now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
+              {now.ask?.guess ? <Guessing ask={now.ask} guess={now.ask.guess} keep={keep} /> : now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
               {/* The title says what the reader will understand, so it comes after the choice */}
               {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title">{said(stem, now.beat.title)}</p><p><Rich parts={inLocale(now.words, stem.locale)} /></p></div>}
             </>
@@ -202,7 +203,7 @@ export function StemStory(props: ComponentProps<"div">) {
       </div>
       {!part && !now && bar}
       <span data-slot="stem-said" aria-live="polite">
-        {part ? about : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? words.right : words.wrong} ${text(reply.reply)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`}
+        {part ? about : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`}
       </span>
     </div>
   );
@@ -224,7 +225,7 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         ))}
       </div>
       {chosen === undefined && <Button data-kind="skip" onClick={skip}>{words.skip}</Button>}
-      {reply && <p key={chosen} data-slot="stem-reply"><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
+      {reply && <p key={String(chosen)} data-slot="stem-reply"><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
     </div>
   );
 }

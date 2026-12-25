@@ -145,7 +145,14 @@ export type Equation = { tex: string; about?: Text };
 /** A question that comes before a beat runs. */
 export type BeatAsk = {
   question: Text;
-  options: { text: Text; reply: Text; right?: boolean }[];
+  /** The reader chooses. Exactly one of `options`, `sketch` and `place` is there */
+  options?: { text: Text; reply: Text; right?: boolean }[];
+  /** The reader draws how a curve over time goes on */
+  sketch?: { plot: string; curve?: Expr };
+  /** The reader puts a mark where something will be at the end of the beat */
+  place?: { of: string | Expr[]; start: Expr[]; over?: "x" | "y" | "z" | "xy" | "xz" | "yz" };
+  /** What a drawing or a mark is answered with: the first one that is true */
+  replies?: { when?: Expr; text: Text; right?: boolean }[];
   /** Parameters while the question waits */
   set?: Record<string, number>;
 };

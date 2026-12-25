@@ -3,6 +3,7 @@
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
 import { arrange, type Memory } from "./dodge.ts";
+import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
 import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
@@ -19,6 +20,7 @@ import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
 import { framesOf, holds, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
+import { replyOf } from "./story.ts";
 import { plain } from "./text.ts";
 import type { Beat, BeatAsk, Issue, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
@@ -35,8 +37,10 @@ export type Snap = {
   mode: Mode;
   explode: number;
   beat: string | null;
-  /** What the reader chose at each question of the story: the number of the option, from 0 */
+  /** What the reader chose at each question of the story: the number of the option, from 0, or their drawing or mark */
   answers: Readonly<Record<string, Answer>>;
+  /** A drawing or a mark that is not handed in yet */
+  draft: Guess | null;
   /** The story moves on by itself */
   touring: boolean;
   focus: readonly string[];
@@ -48,7 +52,7 @@ export type Snap = {
   pin: Pinned | null;
 };
 export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string; /** Pinned values that differ from the document */ pin?: Record<string, number> };
-export type Answer = number | "skipped";
+export type Answer = number | "skipped" | Guess;
 export type Edit = { ok: boolean; issues: Issue[] };
 type Tween = { key: string; from: number; ms: number; step: (s: number) => void; done?: () => void };
 
@@ -127,7 +131,7 @@ export class Stem {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null };
     this.load(doc, {});
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -225,11 +229,13 @@ export class Stem {
     this.seat = params;
     // An answer belongs to the question as it was asked
     const asked = (d: StemDoc, id: string) => JSON.stringify(d.story?.find((x) => x.id === id)?.ask);
-    const answers = Object.fromEntries(Object.entries(this.snap.answers).filter(([id]) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id)));
+    const same = (id: string) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id);
+    const answers = Object.fromEntries(Object.entries(this.snap.answers).filter(([id]) => same(id)));
+    const draft = this.snap.beat !== null && same(this.snap.beat) ? this.snap.draft : null;
     // What the reader opened or closed stays so, unless the document now says something else
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
     const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
-    this.snap = { ...this.snap, doc, params, answers, folds };
+    this.snap = { ...this.snap, doc, params, answers, draft, folds };
     // A pin of the reader goes on to the edited model, with what it still has of the old settings
     this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
@@ -244,7 +250,7 @@ export class Stem {
     if (!this.duration) return;
     // Whoever presses play wants to see what happens
     if (this.asking) {
-      this.answer("skipped");
+      this.answer((this.ready && this.snap.draft) || "skipped");
       if (until === undefined && (this.snap.playing || isStill(this.beat))) return;
       if (until === undefined) {
         this.jump(this.point);
@@ -351,7 +357,7 @@ export class Stem {
   }
   /** The settings that the story has brought up to a beat. */
   private settingsAt(at: number): Record<string, number> {
-    return Object.assign(Object.fromEntries(Object.entries(this.block.doc.params ?? {}).map(([n, p]) => [n, p.value])), ...this.beats.slice(0, at + 1).map((b) => b.set));
+    return settingsAt(this.block.doc, at);
   }
   private recast(): void {
     this.cast.clear();
@@ -426,7 +432,7 @@ export class Stem {
     this.explode(0);
     this.look(this.view.mode ?? "3d");
     this.recast();
-    this.emit({ beat: null, answers: {}, touring: false, focus: [], selected: null, speed: 1 });
+    this.emit({ beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, speed: 1 });
     this.repin(this.given());
   }
 
@@ -605,17 +611,42 @@ export class Stem {
   /** Takes the choice of the reader and runs the beat from the question on. They may choose again. */
   answer(choice: Answer): boolean {
     const { beat } = this;
-    if (!beat?.ask || (choice !== "skipped" && !beat.ask.options[choice])) return false;
+    if (!beat?.ask) return false;
+    const own = askedOf(this);
+    if (typeof choice === "object") {
+      const fits = own && fitting(own.guess, choice, own.span);
+      if (!fits) return false;
+      choice = fits;
+    } else if (choice !== "skipped" && !beat.ask.options?.[choice]) return false;
     this.emit({ answers: { ...this.snap.answers, [beat.id]: choice } });
     this.goto(beat.id, this.snap.touring);
     return true;
+  }
+  /** Shows a drawing or a mark that the reader is still at work on. */
+  draw(draft: Guess | null): void {
+    const own = askedOf(this);
+    if (own?.waits && (!draft || isDrawn(draft) === (own.guess.kind === "sketch"))) this.emit({ draft });
+  }
+  /** The drawing has reached its end, or the mark has been moved: it can be handed in. */
+  get ready(): boolean {
+    const own = askedOf(this);
+    return !!own?.waits && !!this.snap.draft && whole(this.snap.draft, own.span);
+  }
+  /** Asks the question of this beat again, with the drawing or the mark of before to change. */
+  again(): void {
+    const own = askedOf(this);
+    if (!own || own.waits) return;
+    const { [this.snap.beat!]: _, ...answers } = this.snap.answers;
+    this.emit({ answers });
+    this.goto(this.snap.beat);
+    this.draw(own.shown);
   }
   /** Goes to a beat. What it shows does not depend on how the reader got there. */
   goto(id: string | null, tour = false): void {
     const at = this.beats.findIndex((b) => b.id === id);
     this.recast();
     if (at < 0) {
-      this.emit({ beat: null, answers: {}, touring: false, focus: [] });
+      this.emit({ beat: null, answers: {}, draft: null, touring: false, focus: [] });
       // What the reader has pinned stays, as the settings do
       if (this.snap.pin?.by !== "reader") this.repin(this.given());
       return;
@@ -655,7 +686,7 @@ export class Stem {
     this.stop = isStill(beat) ? null : (beat.until ?? null);
     this.spent = 0;
     const moves = !!this.duration && !waits && !still && !isStill(beat) && (beat.play ?? (!!beat.ask || beat.until !== undefined || this.snap.playing || tour));
-    this.emit({ beat: beat.id, touring: tour, mode, focus: beat.focus ?? [], selected: null, playing: moves && !(this.calm && !tour) });
+    this.emit({ beat: beat.id, draft: null, touring: tour, mode, focus: beat.focus ?? [], selected: null, playing: moves && !(this.calm && !tour) });
   }
   /** Plays the whole story, from this beat or from the start. */
   tour(): void {
@@ -675,8 +706,8 @@ export class Stem {
   /** How long a beat needs to be read, in seconds. */
   private reading(b: Beat): number {
     const said = this.block.say.find((s) => s.beat === b);
-    const chosen = this.snap.answers[b.id];
-    const all = [said?.words ?? {}, ...(typeof chosen === "number" && said?.ask ? [said.ask.options[chosen].reply] : [])];
+    const reply = replyOf(this);
+    const all = [said?.words ?? {}, ...(reply ? [reply.words] : [])];
     const words = all.reduce((n, w) => n + plain(inLocale(w, this.locale), this.env, this.locale).split(/\s+/).length, 0);
     return Math.max(b.hold ?? 0, 1.2 + words / 3.1);
   }

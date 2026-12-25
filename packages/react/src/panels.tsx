@@ -1,10 +1,11 @@
 "use client";
-import { alike, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, open, samplePlot, sizeOf, spot, stacks, stemOf, stretches, under, wide, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
+import { alike, askedOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { SketchPad } from "./sketch.tsx";
 import { inLocale, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 
@@ -230,6 +231,10 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
   // Before the answer the charts keep to themselves what comes
   const ahead = useSnap(stem, () => stem.ahead);
+  // The chart that the reader draws in, while time is in the part to draw
+  const drawn = useSnap(stem, () => (askedOf(stem)?.guess.kind === "sketch" && plots.some((p) => shutIn(stem, p)) ? askedOf(stem) : null));
+  const sketching = !!drawn;
+  const end = drawn ? windowOf(stem, plots) : undefined;
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(420);
   const [, again] = useState(0);
@@ -259,10 +264,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const pin = useSnap(stem, () => stem.pinned);
   const held = useMemo(() => pin && plots.map((plot, i) => pin.curves(plot, stem.t, settingsOf(pin.sim) === made ? curves[i] : undefined)), [pin, plots, stem, curves, made]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
-  const charts = useMemo(() => layout(plots.map((plot, i) => {
-    const all = held ? wide(curves[i], held[i]) : curves[i];
-    return { plot, curves: ahead && plot.kind === "time" && !plot.raw.future ? open(plot, all) : all, sides: sides.current[i] };
-  }), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, held, w, ahead, stem]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, held ? wide(curves[i], held[i]) : curves[i], end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, held, w, ahead, stem, sketching, end]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -275,7 +277,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   };
   const read = useRef(-Infinity);
   const root = useLive<HTMLDivElement>(stem, (_, s) => {
-    if (lively && key() !== inputs.current) again((n) => n + 1);
+    if ((lively && key() !== inputs.current) || (drawn && windowOf(s, plots) !== end)) again((n) => n + 1);
     // Numbers that run are read ten times a second at most. At rest they are exact
     const now = performance.now();
     const fresh = !s.snap.playing || now - read.current >= 100;
@@ -323,7 +325,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", withUnit(fmt(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
     });
   });
-  const shuts = (c: Chart) => ahead && c.plot.kind === "time" && !c.plot.raw.future;
+  const shuts = (c: Chart) => shutIn(stem, c.plot);
   // Another size or another curve moves the marker, also at rest
   useEffect(() => stem.touch(), [stem, charts]);
   const hold = useCallback((el: HTMLDivElement | null) => {
@@ -453,17 +455,8 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
     const mine = plot.y.filter((s) => s.right === right && !s.band);
     return c.y2 && mine.length === 1 ? { "data-tone": mine[0].tone, "data-own": "", style: toned(stem.block.doc, mine[0].tone) } : {};
   };
-  return (
-    <div data-slot="stem-plot">
-      <div data-slot="stem-plot-head">
-        {title && <span data-slot="stem-plot-title">{title}</span>}
-        {plot.y.map((s, i) => (
-          <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
-            <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
-            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
-          </span>
-        ))}
-      </div>
+  const asked = useSnap(stem, () => askedOf(stem));
+  const picture = (
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull}>
         {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
@@ -498,6 +491,19 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
           {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
       </svg>
+  );
+  return (
+    <div data-slot="stem-plot">
+      <div data-slot="stem-plot-head">
+        {title && <span data-slot="stem-plot-title">{title}</span>}
+        {plot.y.map((s, i) => (
+          <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
+            <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
+            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
+          </span>
+        ))}
+      </div>
+      {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
       {c.xName && <span data-slot="stem-plot-x">{c.xName}</span>}
     </div>
   );

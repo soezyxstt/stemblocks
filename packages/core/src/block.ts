@@ -1,5 +1,6 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { nearest, Scope, type Fn } from "./expr.ts";
+import { compileGuess } from "./guess.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
 import { gradientOf, type MapName } from "./look.ts";
 import { expand, innerOf, once, type Flat } from "./parts.ts";
@@ -104,7 +105,8 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     }
     return ps;
   };
-  const words = (x: Text | undefined, path: string): Words => Object.fromEntries(Object.entries(typeof x === "object" ? x : { "": x ?? "" }).map(([l, s]) => [l, refs(richText(s, scope, known, path, issues), path)]));
+  const wordsIn = (own: Scope, about: typeof known) => (x: Text | undefined, path: string): Words => Object.fromEntries(Object.entries(typeof x === "object" ? x : { "": x ?? "" }).map(([l, s]) => [l, refs(richText(s, own, about, path, issues), path)]));
+  const words = wordsIn(scope, known);
 
   const about = words(doc.about, "about");
   const readouts = (doc.readouts ?? []).flatMap((r, i): CReadout[] => {
@@ -172,7 +174,9 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
       for (const k of ["at", "until"] as const) if (beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > long * (1 + 1e-9))) err(`${path}.${k}`, `${beat[k]} is outside the run of ${+long.toPrecision(5)}${typeof doc.time.duration === "string" ? " with the settings of this beat" : ""}`);
     }
     if (beat.until !== undefined && beat.at !== undefined && beat.until < beat.at) err(`${path}.until`, "Cannot come before `at`", "The same moment as `at` makes a still beat");
-    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time && !isStill(beat), words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
+    const still = !doc.time || isStill(beat);
+    const guess = beat.ask && compileGuess(beat, `${path}.ask`, { doc: flat, program, scene, plots, still, out: issues, words: (x, at, own, units) => wordsIn(own, (n) => (units.has(n) ? { name: n, kind: "var", unit: units.get(n) } : known(n)))(x, at) });
+    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
   // What a part is given is tested where it is given, also when nothing in the part reads it

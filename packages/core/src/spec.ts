@@ -365,13 +365,27 @@ export const DOC: Fields = {
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
     ask: obj({
       question: req(text("What the reader predicts before the scene runs. It must be answerable from the picture")),
-      options: req(list(obj({
+      options: list(obj({
         text: req(text("What the reader may expect")),
         reply: req(text("Shown after this choice. For a wrong one: the idea it comes from, and what the scene shows instead")),
         right: f("bool", "True for exactly one option"),
-      }), 'The choices, as { "text", "reply" }. The right one also has "right": true', { min: 2, max: 4 })),
+      }), 'The choices, as { "text", "reply" }. The right one also has "right": true. Or let the reader draw or point: `sketch`, `place`', { min: 2, max: 4 }),
+      sketch: obj({
+        plot: req(f("string", "A plot over time. It stands under the question, blank from `at` to `until`")),
+        curve: expr("Which of its curves, by its formula. The first one by default"),
+      }, 'Instead of options: the reader draws how a curve goes on, and then the real run draws over it. { "plot": "vel", "curve": "vx" }'),
+      place: obj({
+        of: req(place("What will be somewhere at the end of the beat: a node, or [x, y, z] as formulas")),
+        start: req(f("vec", "Where the mark waits. Not at the answer")),
+        over: one(["x", "y", "z", "xy", "xz", "yz"], "Along what the mark moves, xy by default. xz for something on a table"),
+      }, 'Instead of options: the reader drags a mark to where something will end. { "of": "puck", "start": [0, 0, 0], "over": "xz" }'),
+      replies: list(obj({
+        when: expr("A formula over the answer. A sketch gives my_start, my_end, my_max, my_max_at, my_min, my_min_at, my_mean and my_slope, a mark my_x, my_y and my_z. true_... are the same for what really happens, and `miss` is how far off the answer is. The names of the model have their values at the end of the beat"),
+        text: req(text("What the reader reads then. For a wrong idea: where it comes from, and what the scene shows. {miss:2} and the other numbers work here")),
+        right: f("bool", "True where the idea is right"),
+      }), "Answers to a sketch or a mark. The first one that is true is read, and the last one has no `when`", { min: 2, max: 8 }),
       set: map(f("number"), "Parameters while the question waits. Those in the beat's own `set` come after the choice"),
-    }, "Asks first. The scene waits at `at`, or at 0, and plays on once the reader has chosen or skipped"),
+    }, "Asks first, with `options`, `sketch` or `place`. The scene waits at `at`, or at 0, and plays on once the reader has answered or skipped"),
     show: list(f("string"), "Plots, equations, parameters and readouts to show during this beat, by name. A readout goes by its formula. Without `show`: the controls of the parameters that the beat changes"),
     set: map(f("number"), "Parameters move to these values"),
     at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops. The same number as `at` keeps the scene still"), play: f("bool"),

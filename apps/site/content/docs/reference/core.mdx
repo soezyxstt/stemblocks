@@ -43,6 +43,7 @@ A block that runs. `new Stem(doc, options)` throws a `StemError` with `issues` i
 | `snap` | What changes at a click: `params`, `playing`, `mode`, `beat`, `selected`, `doc` and more |
 | `beats` | The story |
 | `asking` | The question that waits for an answer, or `null` |
+| `ready` | Whether the drawing or the mark can be handed in |
 | `cite()` | The [address](/docs/guides/links) of this moment |
 | `subscribe(f)` | Runs `f` when `snap` changes. Returns what stops it |
 | `onFrame(f)` | Runs `f(t)` when something visible moved. Returns what stops it |
@@ -61,7 +62,8 @@ A block that runs. `new Stem(doc, options)` throws a `StemError` with `issues` i
 | `explode(k, ms?)` | 0 together, 1 apart |
 | `focus(ids)`, `select(id)` | Parts that stay bright; the marked part |
 | `goto(beat)`, `next()`, `tour()` | The story: a beat, the next one, all of it |
-| `answer(choice)` | The number of the option from 0, or `"skipped"` |
+| `answer(choice)` | The number of the option from 0, `{ sketch: [[t, value], ...] }`, `{ place: [x, y, z] }` or `"skipped"`. `false` if it does not fit the question |
+| `draw(draft)`, `again()` | A drawing or a mark that is not handed in yet; the same question once more |
 | `go(cite)` | Goes to an address |
 
 ### Edit
