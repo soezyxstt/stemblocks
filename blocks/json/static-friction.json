@@ -5,7 +5,7 @@
   "title": "Which crate slides first off a tipping truck?",
   "about": "A truck tips its bed slowly with a small and a big crate on it. Friction gives each crate exactly what it needs to stay, up to a limit. Both limits are reached at the same angle.",
   "topics": [ "statics", "friction", "mechanical engineering" ],
-  "time": { "duration": "steep/w + sqrt(2*room1/acc) + 1.2", "rate": 1 },
+  "time": { "duration": "steep/w + sqrt(2*room1/acc) + 1.2", "rate": 1, "slow": { "factor": 0.2, "before": 0.25, "after": 0.75 } },
   "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.5, "yaw": -24, "pitch": 14 },
   "params": {
     "mu": {
@@ -42,17 +42,19 @@
     {
       "when": "pull1 - most1",
       "dir": "up",
+      "label": "Slip",
       "set": { "go1": "pull1 > 0.9999*most1 ? max(go1, 1) : go1", "go2": "pull2 > 0.9999*most2 ? max(go2, 1) : go2" },
       "about": "The pull on a crate passes the most that friction can give. Each crate is tested by its own forces, since both can let go in the same instant."
     },
     {
       "when": "pull2 - most2",
       "dir": "up",
+      "label": "Slip",
       "set": { "go1": "pull1 > 0.9999*most1 ? max(go1, 1) : go1", "go2": "pull2 > 0.9999*most2 ? max(go2, 1) : go2" },
       "about": "The same for the big crate, by its own forces."
     },
-    { "when": "s2 - room2", "dir": "up", "set": { "go2": 2, "v2": 0 }, "about": "The tailgate stops the big crate." },
-    { "when": "s1 - room1", "dir": "up", "set": { "go1": 2, "v1": 0 }, "about": "The big crate stops the small one." }
+    { "when": "s2 - room2", "dir": "up", "label": "Big crate stops", "slow": false, "set": { "go2": 2, "v2": 0 }, "about": "The tailgate stops the big crate." },
+    { "when": "s1 - room1", "dir": "up", "label": "Small crate stops", "slow": false, "set": { "go1": 2, "v1": 0 }, "about": "The big crate stops the small one." }
   ],
   "vars": {
     "reach": { "expr": "hypot(5*cos(a) + 0.2*sin(a) - 3, 5*sin(a) - 0.2*cos(a) + 0.35)", "unit": "1" },
