@@ -26,6 +26,7 @@ The reader has weak basics and finds pictures in space hard. So the screen holds
 - **After the choice** the scene runs. The chosen option gets an outline in ink and the words "Your choice", the reply begins with "Right." or "Not this one.", and the text of the beat follows. No green, no red, no score: a wrong guess is a good start.
 - **A pinned setting** is the same drawing, paler, and only where it differs. It has no colour, no names and no box of its own: dashes in a chart, a Δ in the second text colour beside a value, and one line of words below the scene. Where it would only cover the model, it stays out of the scene. Pin is a quiet button beside Reset.
 - **A drawing is an answer too.** The chart stands in the question, with its future blank and "Draw here" in it, and stays in the same place afterwards. The reader's line is ink. After Check it turns to quiet ink, and the real curve runs over it in its own colour. The reply gives no "Not this one.", because a line is rarely all wrong.
+- **The picture has three seats:** in the page, over the whole window, and in a small box in a corner. It is always the same picture, and only a reader moves it. The place it leaves in the page stays open, says where the picture went and has the way back. The box is the ground with a line in quiet ink, without a shadow.
 - New things appear below or beside what is there. Nothing that the reader is using moves.
 
 ## Values

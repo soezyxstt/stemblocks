@@ -64,7 +64,25 @@ The parts are `title`, `views`, `mini`, `keys`, `player`, `controls`, `legend`, 
 | `fold` | `false` leaves out the button that folds it |
 | `move` | `false` keeps readers from dragging it |
 
-`scene` sets the picture itself: `share` of the width (0.3 to 0.85), `side`, `height` in pixels, and `frame: false` for no line around the box.
+`scene` sets the picture itself: `share` of the width (0.3 to 0.85), `side`, `height` in pixels, and `frame: false` for no line around the box. `full` and `float` are the two buttons below.
+
+## Full screen, and a picture that stays in sight
+
+Two buttons stand beside the views of every block.
+
+**Full screen** gives the block the whole window: a large scene, with the settings and the story in a column beside it. On a phone the scene stays on top and the rest scrolls below it. Escape or the same button leaves it.
+
+**Keep the picture in sight** moves the scene, play and the time bar into a small box in a corner of the window. Everything else stays in the page and still drives it, so a reader can scroll to a plot or a question and watch the scene at the same time. Drag the box by its upper edge to another corner, and pull its side edge to change the size. With the keyboard, the arrow keys do both. One block floats at a time.
+
+Time, settings, answers and the camera stay as they are in both. A block can leave a button out:
+
+```json wrap
+{ "ui": { "scene": { "full": false, "float": false } } }
+```
+
+The box and the full screen stay clear of a fixed header when the page sets its height in `--stem-top`. A layout of your own from single parts does not get the two buttons.
+
+This is not the small second picture of [`view.mini`](/docs/concepts/views), which shows the same moment from another side. A block can have both: while the scene floats, the second picture waits in the page.
 
 ## The legend
 
