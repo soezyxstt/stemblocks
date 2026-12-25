@@ -51,7 +51,7 @@ export function targetOn(stem: Stem, host: HTMLElement, label: NonNullable<Stage
   const make = () => {
     el = document.createElement("button");
     el.type = "button";
-    el.dataset.slot = "stem-mark";
+    el.dataset.slot = "stem-target";
     // It moves in two directions. A reader hears where it stands after each step
     el.setAttribute("role", "slider");
     el.setAttribute("aria-valuemin", "0");

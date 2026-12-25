@@ -91,15 +91,15 @@
   [data-slot="stem-handle"]:hover::before { scale: 1.12; }
   [data-slot="stem-handle"]:active::before { scale: 1.2; }
   /* The mark of a guess. The ring is what is seen, and the button around it is as large as a thumb */
-  [data-slot="stem-mark"] { position: absolute; left: 0; top: 0; z-index: 1; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--stem-text); font: inherit; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
-  [data-slot="stem-mark"]:active { cursor: grabbing; }
-  [data-slot="stem-mark"] > i { position: absolute; inset: 12px; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 2px var(--stem-page), inset 0 0 0 2px var(--stem-page); background: radial-gradient(circle, currentColor 2.5px, transparent 3px); transition: scale var(--stem-quick) var(--stem-out); }
-  [data-slot="stem-mark"]:not(:disabled):hover > i { scale: 1.12; }
-  [data-slot="stem-mark"] > span { position: absolute; left: 50%; top: 38px; translate: -50% 0; white-space: nowrap; font-size: 0.8125rem; font-weight: 600; -webkit-text-stroke: 4px var(--stem-page); paint-order: stroke fill; stroke-linejoin: round; }
-  [data-slot="stem-mark"][data-above] > span { top: auto; bottom: 38px; }
-  [data-slot="stem-mark"]:focus-visible { outline: 2px solid var(--stem-ring, var(--ring, currentColor)); outline-offset: -6px; }
-  [data-slot="stem-mark"][data-done] { pointer-events: none; opacity: 0.75; }
-  [data-slot="stem-mark"][data-done] > i { border-style: dashed; }
+  [data-slot="stem-target"] { position: absolute; left: 0; top: 0; z-index: 1; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--stem-text); font: inherit; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+  [data-slot="stem-target"]:active { cursor: grabbing; }
+  [data-slot="stem-target"] > i { position: absolute; inset: 12px; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 2px var(--stem-page), inset 0 0 0 2px var(--stem-page); background: radial-gradient(circle, currentColor 2.5px, transparent 3px); transition: scale var(--stem-quick) var(--stem-out); }
+  [data-slot="stem-target"]:not(:disabled):hover > i { scale: 1.12; }
+  [data-slot="stem-target"] > span { position: absolute; left: 50%; top: 38px; translate: -50% 0; white-space: nowrap; font-size: 0.8125rem; font-weight: 600; -webkit-text-stroke: 4px var(--stem-page); paint-order: stroke fill; stroke-linejoin: round; }
+  [data-slot="stem-target"][data-above] > span { top: auto; bottom: 38px; }
+  [data-slot="stem-target"]:focus-visible { outline: 2px solid var(--stem-ring, var(--ring, currentColor)); outline-offset: -6px; }
+  [data-slot="stem-target"][data-done] { pointer-events: none; opacity: 0.75; }
+  [data-slot="stem-target"][data-done] > i { border-style: dashed; }
   [data-slot="stem-said"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* ---------------------------------------------------------------- buttons and sliders */
