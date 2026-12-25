@@ -3,13 +3,13 @@
   "stem": 1,
   "id": "confined-artesian-theis",
   "title": "What happens in a deep aquifer when a well pumps?",
-  "about": "A well takes water from sand between two tight layers. Two pipes show the water pressure at different distances, so that you can see where the pressure changes, how fast, and where the pumped water comes from.",
+  "about": "A well takes water from sand between two tight layers. Two pipes show the water pressure at different distances, so that you can see where the pressure changes, how fast, and where the pumped water comes from. In the picture heights are drawn about nine times larger than distances, and the pipes are far too wide.",
   "topics": ["groundwater", "wells", "confined aquifer", "Theis equation", "storage"],
   "params": {
     "Q": { "value": 80, "min": 0, "max": 120, "step": 5, "label": "Pumping rate", "tex": "Q", "unit": "m^3/h" },
     "T": {
       "value": 12,
-      "min": 6,
+      "min": 9,
       "max": 40,
       "step": 1,
       "label": "Transmissivity",
@@ -36,8 +36,9 @@
     "por": { "value": 0.3, "unit": "1", "hidden": true, "about": "Porosity: share of the sand that is gaps. A usual value for sand" },
     "sx": { "value": 0.016, "unit": "1/m", "hidden": true, "about": "Scene units for one metre along the ground" },
     "sy": { "value": 0.15, "unit": "1/m", "hidden": true, "about": "Scene units for one metre of height" },
-    "flowOn": { "value": 0, "hidden": true, "about": "Shows the water that moves to the well" },
-    "t1": { "value": 1, "unit": "h", "hidden": true, "about": "One hour, to compare with" }
+    "flowOn": { "value": 0, "hidden": true, "about": "Shows marks in the water of the sand" },
+    "t1": { "value": 1, "unit": "h", "hidden": true, "about": "One hour, to compare with" },
+    "dr": { "value": 12, "unit": "m", "hidden": true, "about": "Distance between two marks at the start" }
   },
   "vars": {
     "sw": { "expr": "s(rw, t)", "unit": "m", "label": "Drop in the well", "tex": "s_w" },
@@ -47,8 +48,8 @@
     "give": { "expr": "S*sw", "unit": "m", "label": "Given per area beside the well" },
     "full": { "expr": "por*bs", "unit": "m", "label": "Water in the gaps per area" },
     "dec": { "expr": "ln(10)*Q/(4*pi*T)", "unit": "m", "label": "Drop for ten times the time" },
-    "Reach": { "expr": "1.5*sqrt(T*t/S)", "unit": "m", "label": "Reach of the cone", "tex": "R" },
-    "over": { "expr": "top - h0 - sw", "unit": "m", "label": "Water level above the sand" }
+    "over": { "expr": "top - h0 - sw", "unit": "m", "label": "Water level above the sand" },
+    "taken": { "expr": "sqrt(V/(pi*bs*por))", "unit": "m", "label": "Water from this ring has reached the well" }
   },
   "fns": {
     "uu": { "args": ["r", "q"], "expr": "r^2*S/(4*T*q)" },
@@ -58,7 +59,9 @@
       "expr": "Q/(4*pi*T)*(-0.5772156649 - ln(uu(r, q)))",
       "about": "Cooper and Jacob: the straight line that Theis comes to when u is small"
     },
-    "Y": { "args": ["x"], "expr": "-sy*(h0 + s(max(abs(x)/sx, rw), t))", "about": "Water level in the scene" }
+    "Y": { "args": ["x"], "expr": "-sy*(h0 + s(max(abs(x)/sx, rw), t))", "about": "Water level in the scene" },
+    "through": { "args": ["r", "q"], "expr": "q > 0 ? Q*(q*exp(-uu(r, q)) - r^2*S/(4*T)*expint(uu(r, q))) : 0", "about": "Water that has passed the distance r on its way to the well after the time q: the flow of Theis, Q exp(-u), added up over time" },
+    "place": { "args": ["r", "q"], "expr": "sqrt(max(0, r^2 - through(r, q)/(pi*bs*por)))", "about": "Where the water is now that was at the distance r at the start" }
   },
   "time": { "duration": 24, "rate": 3, "unit": "h", "loop": false },
   "view": { "mode": "2d", "modes": ["2d"] },
@@ -87,17 +90,7 @@
       "about": "The aquifer. All gaps between the grains are full of water."
     },
     "rock": { "type": "stratum", "kind": "rock", "under": "sand", "thick": 0.7, "side": "left", "label": "Tight rock" },
-    "move": {
-      "type": "seepage",
-      "layer": "sand",
-      "show": "flowOn",
-      "from": "edges",
-      "lines": 4,
-      "beads": 7,
-      "field": ["-x/(abs(x) + 0.05)", 0],
-      "moved": "0.25*t",
-      "tone": "cold"
-    },
+    "move": { "type": "sphere", "repeat": { "i": 24, "j": 2, "k": 3 }, "let": { "now": "place((i + 1)*dr, t)" }, "at": ["(2*j - 1)*sx*now", "-sy*(top + bs*(k + 0.8)/4)", 1.05], "r": 0.045, "tone": "cold", "show": "flowOn*(now > 0)", "about": "Marks that move with the water in the sand, at their true speed. They stood in even steps of 12 m. The pressure drops hundreds of metres away, but the water itself creeps." },
     "before": {
       "type": "water",
       "kind": "pressure",
@@ -118,7 +111,7 @@
       "side": "bottom",
       "about": "Pressure level: how high the water would stand in a pipe at that place."
     },
-    "well": { "type": "well", "from": "clay", "to": "sand", "into": 0.9, "open": "0.8*sy*bs", "r": 0.13, "reads": "cone", "flow": "0.3*t", "on": "Q", "side": "left", "label": "Well" },
+    "well": { "type": "well", "from": "clay", "to": "sand", "into": 0.9, "open": "0.8*sy*bs", "r": 0.13, "reads": "cone", "flow": "0.00375*V", "on": "Q", "side": "left", "label": "Well" },
     "p1": {
       "type": "piezometer",
       "x": "sx*r1",
@@ -218,7 +211,7 @@
     {
       "id": "source",
       "title": "Where the water comes from",
-      "say": "{V:4} have been pumped. No sand ran dry. When the pressure drops, the water expands a little and the grains move closer. Beside the well this frees a layer of only {1000*give:2|mm}, out of {full:2} of water in the gaps. The cone covers a huge area, so that is enough.",
+      "say": "{V:4} have been pumped. No sand ran dry. When the pressure drops, the water expands a little and the grains move closer. Beside the well this frees a layer of only {1000*give:2|mm}, out of {full:2} of water in the gaps. The cone covers a huge area, so that is enough. The water itself creeps: after {t:2} only the [marks](move) from the nearest {taken:2} have reached the well.",
       "set": { "Q": 80, "T": 12, "S": 0.001, "flowOn": 1 },
       "at": 12,
       "until": 24,
@@ -259,6 +252,9 @@
     },
     { "about": "Ten times the time adds one equal step", "expr": "s(rw, 20*t1) - s(rw, 2*t1)", "equals": "dec", "tol": 0.0001 },
     { "about": "The level stays above the sand, so the aquifer stays full", "expr": "over > 0", "with": { "Q": 80, "T": 12 } },
-    { "about": "The drop is larger close to the well", "expr": "sw >= s1 && s1 >= s2" }
+    { "about": "The drop is larger close to the well", "expr": "sw >= s1 && s1 >= s2" },
+    { "about": "What passes a ring at 240 m is the pumped water less what the sand inside the ring gave", "expr": "through(r2, t)", "equals": "Q*t - integral(y, 0, ln(r2/rw), S*s(rw*exp(y), t)*2*pi*rw^2*exp(2*y))", "tol": 0.002, "at": 12 },
+    { "about": "The marks move as fast as the water in the gaps of the sand", "expr": "(place(r1, t) - place(r1, t + 0.01*t1))/(0.01*t1)", "equals": "Q*exp(-uu(r1, t))/(2*pi*place(r1, t)*bs*por)", "tol": 0.002, "at": 12 },
+    { "about": "The strongest pumping in the tightest sand still leaves the level above the sand", "expr": "over > 0", "at": 24, "with": { "Q": 120, "T": 9, "S": 0.0002 } }
   ]
 }

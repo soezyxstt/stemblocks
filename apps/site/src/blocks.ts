@@ -128,7 +128,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "galvanic-cell": { say: "Halve the resistance of the lamp and watch how fast the electrons run.", patch: { params: { R: { value: 5 } } } },
   "thin-lens-image": { say: "Move the object inside the focal point to 0.9 m and watch the rays and image flip.", patch: { params: { s: { value: 0.9 } } } },
   "total-internal-reflection-fibre": { say: "Steepen the launch angle to 32 degrees and compare the beam with the dashed acceptance cone.", patch: { params: { theta0: { value: 32 } } } },
-  "confined-artesian-theis": { say: "Make the sand less permeable and watch the cone get deep and narrow", patch: { params: { T: { value: 7 } } } },
+  "confined-artesian-theis": { say: "Make the sand less permeable and watch the cone get deep and narrow.", patch: { params: { T: { value: 9 } } } },
   "slope-stability-slices": { say: "Fill the soil with water up to 80 % and watch the slope slide", patch: { params: { m: { value: 0.8 } } } },
   "hodgkin-huxley-action-potential": { say: "Block 80% of the sodium channels, as the poison of the puffer fish does, and see that even a strong push no longer fires.", patch: { params: { block: { value: 80 } } } },
   "limiting-reagent-stoichiometry": { say: "Take 32 g of oxygen for the 4 g of hydrogen. Now the amounts fit the recipe and nothing is left.", patch: { params: { mO: { value: 32 } } } },
