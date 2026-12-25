@@ -187,7 +187,7 @@ export function StemStory(props: ComponentProps<"div">) {
             <Button onClick={() => { keep(); stem.goto(null); }}>{words.close}</Button>
           </>
         ) : beats.length > 0 && <Button data-first="" data-kind="main" onClick={() => { keep(); stem.tour(); }}><Icon name="play" />{words.walk}</Button>}
-      {onAsk && <Button onClick={() => onAsk(askOf(stem))}><Icon name="ask" />{part ? words.askPart : words.ask}</Button>}
+      {onAsk && <Button data-of="ask" onClick={() => onAsk(askOf(stem))}><Icon name="ask" />{part ? words.askPart : words.ask}</Button>}
     </div>
   );
   return (

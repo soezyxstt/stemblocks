@@ -128,7 +128,7 @@ export type UiBox = {
   move?: boolean;
 };
 export type Ui = Partial<Record<UiPart, UiPlace | UiBox>> & {
-  scene?: { /** Its share of the width when something stands beside it */ share?: number; side?: "left" | "right"; /** Pixels */ height?: number; frame?: boolean };
+  scene?: { /** Its share of the width when something stands beside it */ share?: number; side?: "left" | "right"; /** Pixels */ height?: number; frame?: boolean; /** The buttons for the full screen, and for a small picture that stays in sight. Both are there by default */ full?: boolean; float?: boolean };
 };
 /** What an own part is given. Without a value every part must say it. */
 export type PartInput = { value?: unknown; kind?: "number" | "place" | "text" | "tone" | "material" | "word"; label?: Text; tex?: string; unit?: string; about?: Text };

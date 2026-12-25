@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compileBlock, Stem, uiOf, type Block, type StemDoc } from "../src/index.ts";
+import { compileBlock, Stem, uiOf, validateDoc, type Block, type StemDoc } from "../src/index.ts";
 
 const base: StemDoc = {
   stem: 1, id: "push", title: "Push", about: "A push.",
@@ -51,9 +51,15 @@ test("what a reader folds stays folded through an edit that does not speak of it
 });
 
 test("no two parts of the interface share the name of a style", () => {
-  const css = readFileSync(new URL("../../react/src/styles.css", import.meta.url), "utf8");
+  const css = ["styles", "seat"].map((f) => readFileSync(new URL(`../../react/src/${f}.css`, import.meta.url), "utf8")).join("\n");
   // The first rule of a part stands at the outer level. A second one means that two parts have the same name
   const names = [...css.matchAll(/^ {2}\[data-slot="([\w-]+)"\] \{/gm)].map((m) => m[1]);
   assert.ok(names.length > 40);
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test("a document can leave out the full screen and the floating picture", () => {
+  const ui = (scene: object) => validateDoc({ ...base, ui: { scene } });
+  assert.deepEqual(ui({ full: false, float: false }), []);
+  assert.match(JSON.stringify(ui({ float: "left" })), /ui\.scene\.float/);
 });
