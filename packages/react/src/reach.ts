@@ -22,6 +22,8 @@ export type Room = {
   pad: number;
   /** The scene may give up its place */
   alone: boolean;
+  /** Goes right below the scene, so that no half of a button stays between them */
+  close?: boolean;
 };
 /** Air above and below, in pixels. The lower one is in the style sheet as well */
 export const AIR = 8;
@@ -34,7 +36,7 @@ export function roomOf(r: Room): { clear: number; margin: number; free: boolean;
   const above = (r.scene ? r.bar + r.scene : r.bar) + AIR;
   const free = r.alone && r.scene > 0 && r.height > r.window - above - AIR;
   const clear = Math.max(free ? r.bar + AIR : above, r.pad);
-  return { clear, margin: clear - r.pad, free, block: r.height > r.window - clear - AIR ? "start" : "nearest" };
+  return { clear, margin: clear - r.pad, free, block: r.height > r.window - clear - AIR || (r.close && !free) ? "start" : "nearest" };
 }
 /** How far the page goes down for a part whose top is at `top`: what the browser does with the answer above. */
 export function shiftOf(top: number, height: number, window: number, room: { clear: number; block: "start" | "nearest" }): number {

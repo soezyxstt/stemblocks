@@ -44,6 +44,12 @@ test("a question that does not fit takes the place of the scene, one that fits d
   assert.equal(roomOf({ ...phone, height: 900, alone: true }).block, "start");
 });
 
+test("a question goes right below the scene, so that no half of the steps shows", () => {
+  const at = after(450, { ...phone, close: true });
+  assert.equal(at.top, 56 + 360 + AIR);
+  assert.equal(roomOf({ ...phone, height: 420, alone: true, close: true }).block, "nearest", "a scene that has given up its place may show in part");
+});
+
 test("the place that the page keeps free is not counted twice", () => {
   const { clear, margin } = roomOf(phone);
   assert.equal(margin + phone.pad, clear);
