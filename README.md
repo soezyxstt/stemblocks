@@ -198,7 +198,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
-| [A hammer flies and spins. Does any point of it take a simple path?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
+| [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [The bottom of a rolling wheel stands still](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |

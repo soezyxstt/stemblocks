@@ -108,7 +108,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Look at the tip of a sharp ridge and zoom in. The corner never goes away.", patch: { params: { shape: { value: 1 }, x0: { value: 0 } } } },
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
-  "center-of-mass-throw": { say: "Double the head mass to 3 kg and watch the handle loops grow wider while the parabola stays put.", patch: { params: { mHead: { value: 3 } } } },
+  "center-of-mass-throw": { say: "Keep the body stiff and put the bar at 1.80 m. That is all the same jump can clear.", patch: { params: { arc: { value: 0 }, bar: { value: 1.8 } } } },
   "simple-harmonic-phase": { say: "Double the right mass to 2 kg and watch it fall behind the left block.", patch: { params: { m2: { value: 2.0 } } } },
   "gauss-shell-field": { say: "Start with the charge even over the shell and watch the beads inside.", patch: { params: { h: { value: 0 } } } },
   "maxwell-arrhenius-tail": { say: "Heat the right box to 500 K. The molecules get only a little faster, but far more of them react.", patch: { params: { T: { value: 500 } } } },
