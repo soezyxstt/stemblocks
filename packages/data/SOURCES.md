@@ -11,7 +11,7 @@ The exported sources list gives titles, publishers, years, URLs and terms. For l
 - EPA EPANET Table 3.2 gives new pipe roughness in thousandths of a foot. Multiply by 0.3048 for millimetres.
 - U.S. Standard Atmosphere, 1976 (NOAA-S/T 76-1562, public domain) defines temperature, pressure and density from 0 to 11000 m geopotential altitude using its defining constants (T0 = 288.15 K, P0 = 101325 Pa, g0 = 9.80665 m/s^2, M0 = 28.9644 kg/kmol, R* = 8314.32 J/(kmol*K), L = -0.0065 K/m).
 - JPL Planetary Physical Parameters gives equatorial radii and equatorial gravitational acceleration (GM/R^2, without rotation). NASA NSSDCA Planetary Fact Sheets (public domain) give the Moon and Sun.
-- NIST Chemistry WebBook (public domain) supplies the 1 atm fluid property curves for carbon monoxide gas (200 to 500 K) and liquid R134a (170 to 246 K), selected so linear interpolation stays within 0.5 %, plus the ammonia triple point.
+- NIST Chemistry WebBook gives the triple point of ammonia. The tests also use a few of its values to check CoolProp. The database is under copyright, so no curve comes from it.
 - NIST Technical Note 2312 (2025, public domain) gives the ITS-90 freezing point of aluminum (933.473 K) and the atmospheric sublimation point of arsenic (887 K; 1090 K is the triple point at 37 atm), and confirms that carbon has no melting point at 1 atm.
 - NBS/NIST NSRDS-NBS 8 (1966, public domain), Table 2b, gives the recommended thermal conductivities of pure aluminum (237 W/m/K at 300 K) and pure copper (401 W/m/K at 273 K).
 - NBS/NIST Ledbetter and Naimon, J. Phys. Chem. Ref. Data 3, 897 (1974, public domain), Table 10, gives polycrystalline room-temperature elastic moduli and Poisson's ratio of pure copper.
@@ -31,7 +31,7 @@ The exported sources list gives titles, publishers, years, URLs and terms. For l
 
 ## Not included
 
-- No open source was found for the viscosity and conductivity of mercury, neon, krypton, nitrous oxide and acetone. Nitrous oxide and acetone have no record. The others have a record without these properties.
+- No open source was found for the viscosity and conductivity of mercury, neon, krypton, carbon monoxide, nitrous oxide and acetone. Nitrous oxide and acetone have no record. The others have a record without these properties.
 - SAE motor oils, gasoline density, and the dynamic viscosities of olive oil and non-Newtonian whole blood are omitted where OpenStax tables contain known errors or blend variation and no single open primary value exists. Glycerol has no conductivity curve.
 - Generic aluminum and CP-1 titanium omit inconsistent shear moduli; 6061-T6 omits the cryogenic-edge `cp` fit; copper has no strength, because it depends on the temper. Concrete has minimum strengths and no mean values.
 - Duplicate element densities and phase points are not repeated across `solid/*`, `liquid/*`, `gas/*`, `phase/*` and `element/*` unless the name states a distinct allotrope or phase (for example porous graphite vs crystalline carbon, red vs white phosphorus, R134a vapor vs liquid).
