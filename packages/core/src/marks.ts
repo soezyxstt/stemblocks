@@ -147,7 +147,21 @@ function symbolRoot(label: Text | undefined): string | null {
 }
 
 function makeParts(base: Words | undefined, locale: string, value?: number, unitStr?: string, digits = 3, fallback = ""): Words {
-  const src = base ? (base[""] ?? base[locale] ?? base.en ?? Object.values(base)[0] ?? []) : fallback ? [{ t: "text" as const, s: fallback }] : [];
+  let src: Part[];
+  if (base) {
+    src = base[""] ?? base[locale] ?? base.en ?? Object.values(base)[0] ?? [];
+  } else if (fallback) {
+    src = [];
+    let i = 0;
+    for (const m of fallback.matchAll(/\$([^$]+)\$/g)) {
+      if (m.index! > i) src.push({ t: "text", s: fallback.slice(i, m.index!) });
+      src.push({ t: "tex", s: m[1] });
+      i = m.index! + m[0].length;
+    }
+    if (i < fallback.length) src.push({ t: "text", s: fallback.slice(i) });
+  } else {
+    src = [];
+  }
   const parts: Part[] = [...src];
   if (value !== undefined) {
     if (parts.length) parts.push({ t: "text", s: " " });
@@ -361,7 +375,7 @@ function drawMark(n: CNode, kit: Draw): void {
   const bg = pageBg(theme.dark);
   const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
   const look2d = flatly();
-  const z2d = u * 0.35;
+  const z2d = u * 2.2;
   const orig = p.at ? v3(p.at, e) : ([0, 0, 0] as V3);
   const sidePick = (raw.side as string | undefined);
 
@@ -621,6 +635,11 @@ function projectionBasis(n: CNode, rawWorld: V3, kit: Draw): { dirs: V3[]; kind:
           const rm = ref.parent ? matrixOf(ref.parent, e) : ident();
           const d = sub(apply(rm, ...v3(ref.p.to, e)), apply(rm, ...v3(ref.p.from, e)));
           if (len(d) > 1e-8) e1 = unit(d);
+        } else if (Array.isArray(ref.p.points) && ref.p.points.length >= 2) {
+          const rm = ref.parent ? matrixOf(ref.parent, e) : ident();
+          const pts = ref.p.points as Fn[][];
+          const d = sub(apply(rm, ...v3(pts[pts.length - 1], e)), apply(rm, ...v3(pts[0], e)));
+          if (len(d) > 1e-8) e1 = unit(d);
         } else if (ref.type === "trail" || ref.moves) {
           const kin = velocityOf(kit, ref.id, e[kit.sim.p.t]);
           if (kin && len(kin.vel) > 1e-6) e1 = unit(kin.vel);
@@ -696,11 +715,13 @@ function drawProjection(n: CNode, kit: Draw): void {
   const active = comps.filter((c) => c.active);
   if (!active.length) return;
 
-  const tip: V3 = [info.origin[0] + info.visWorld[0], info.origin[1] + info.visWorld[1], info.origin[2] + info.visWorld[2]];
+  const zLift = flat > 0.5 ? u * 2.0 : 0;
+  const origZ: V3 = [info.origin[0], info.origin[1], info.origin[2] + zLift];
+  const tip: V3 = [origZ[0] + info.visWorld[0], origZ[1] + info.visWorld[1], origZ[2] + info.visWorld[2]];
 
   // Component arrows
   for (const c of active) {
-    arrowShape(kit, ident(), info.origin, c.vis, shaftR, a, theme.tones[c.tone], flat);
+    arrowShape(kit, ident(), origZ, c.vis, shaftR, a, theme.tones[c.tone], flat);
   }
 
   // Dashed projection box
@@ -709,13 +730,13 @@ function drawProjection(n: CNode, kit: Draw): void {
     const tLoc = toLocal(tip);
     if (active.length === 2) {
       for (const c of active) {
-        const pLoc = toLocal(c.end);
+        const pLoc = toLocal([c.end[0], c.end[1], c.end[2] + zLift]);
         kit.stroke([pLoc[0], pLoc[1], pLoc[2], tLoc[0], tLoc[1], tLoc[2]], a * 0.6, 1.35, boxTone, dashed);
       }
     } else {
       const [c0, c1, c2] = active;
-      const sum2 = (x: Comp, y: Comp): V3 => toLocal([info.origin[0] + x.vis[0] + y.vis[0], info.origin[1] + x.vis[1] + y.vis[1], info.origin[2] + x.vis[2] + y.vis[2]]);
-      const p0 = toLocal(c0.end), p1 = toLocal(c1.end), p2 = toLocal(c2.end);
+      const sum2 = (x: Comp, y: Comp): V3 => toLocal([origZ[0] + x.vis[0] + y.vis[0], origZ[1] + x.vis[1] + y.vis[1], origZ[2] + x.vis[2] + y.vis[2]]);
+      const p0 = toLocal([c0.end[0], c0.end[1], c0.end[2] + zLift]), p1 = toLocal([c1.end[0], c1.end[1], c1.end[2] + zLift]), p2 = toLocal([c2.end[0], c2.end[1], c2.end[2] + zLift]);
       const p01 = sum2(c0, c1), p02 = sum2(c0, c2), p12 = sum2(c1, c2);
       for (const [q0, q1] of [[p0, p01], [p1, p01], [p0, p02], [p2, p02], [p1, p12], [p2, p12], [p01, tLoc], [p02, tLoc], [p12, tLoc]] as const) {
         kit.stroke([q0[0], q0[1], q0[2], q1[0], q1[1], q1[2]], a * 0.5, 1.2, boxTone, dashed);
@@ -730,11 +751,11 @@ function drawProjection(n: CNode, kit: Draw): void {
     const outDir: V3 = other
       ? unit([-other.vis[0], -other.vis[1], -other.vis[2]])
       : unit(cross(Math.abs(cDir[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], cDir));
-    const lift = shaftR * 2.4 + u * 1.3;
+    const lift = shaftR * 2.5 + u * 1.9;
     const wPos: V3 = [
-      info.origin[0] + c.vis[0] * 0.55 + outDir[0] * lift,
-      info.origin[1] + c.vis[1] * 0.55 + outDir[1] * lift,
-      info.origin[2] + c.vis[2] * 0.55 + outDir[2] * lift,
+      info.origin[0] + c.vis[0] * 0.65 + outDir[0] * lift,
+      info.origin[1] + c.vis[1] * 0.65 + outDir[1] * lift,
+      info.origin[2] + c.vis[2] * 0.65 + outDir[2] * lift,
     ];
     const fallbackName = root ? `$${root}_{${defSub[c.i]}}$` : `$${defSub[c.i]}$`;
     const numVal = showValues ? (signed ? c.val : Math.abs(c.val)) : undefined;
@@ -844,6 +865,8 @@ function drawFbd(n: CNode, kit: Draw): void {
 
   const keepTails = raw.tails === "keep";
   const drawForces = movedAside || !keepTails;
+  const zLift = flat > 0.5 ? u * 2.4 : 0;
+  const centerZ: V3 = [center[0], center[1], center[2] + zLift];
   let [sumRx, sumRy, sumRz] = [0, 0, 0];
   let [sumVx, sumVy, sumVz] = [0, 0, 0];
   let maxShaft = u * 0.55;
@@ -867,10 +890,10 @@ function drawFbd(n: CNode, kit: Draw): void {
 
     if (!drawForces) continue;
     const tail: V3 = keepTails
-      ? [info.origin[0] + delta[0], info.origin[1] + delta[1], info.origin[2] + delta[2]]
+      ? [info.origin[0] + delta[0], info.origin[1] + delta[1], info.origin[2] + delta[2] + zLift]
       : movedAside
-        ? center
-        : [mix(info.origin[0], center[0], alpha), mix(info.origin[1], center[1], alpha), mix(info.origin[2], center[2], alpha)];
+        ? centerZ
+        : [mix(info.origin[0], center[0], alpha), mix(info.origin[1], center[1], alpha), mix(info.origin[2], center[2], alpha) + zLift];
     arrowShape(kit, ident(), tail, info.visWorld, info.r, alpha * info.alpha, theme.tones[info.tone], flat);
     const dir = unit(info.visWorld);
     const tip: V3 = [tail[0] + info.visWorld[0] + dir[0] * u * 1.4, tail[1] + info.visWorld[1] + dir[1] * u * 1.4, tail[2] + info.visWorld[2] + dir[2] * u * 1.4];
@@ -878,6 +901,11 @@ function drawFbd(n: CNode, kit: Draw): void {
     if (arr.label) {
       kit.say(toLocal(tip), sideOf(dir), arr.label, { tone: info.tone, key: `f${i}`, alpha: alpha * info.alpha });
     }
+  }
+  // Small dot at the shared tail origin in 2D FBD mode
+  if (drawForces && !keepTails && countForces > 0 && flat > 0.5) {
+    const dr = maxShaft * 2.6;
+    kit.put(G.rod(14), along([centerZ[0], centerZ[1], centerZ[2] + u * 0.4], [0, 0, 1], 1, [dr, 0.005, dr]), alpha, 0, flatly(), theme.tones.ink);
   }
 
   // Optional net force (resultant) arrow
@@ -892,23 +920,32 @@ function drawFbd(n: CNode, kit: Draw): void {
       const dir = unit(sumVis);
       // Slight perpendicular nudge if a force arrow already runs collinear with the sum
       const perp = unit(cross(Math.abs(dir[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], dir));
-      const tip: V3 = [center[0] + sumVis[0] + dir[0] * u * 1.5, center[1] + sumVis[1] + dir[1] * u * 1.5, center[2] + sumVis[2] + dir[2] * u * 1.5];
+      const tip: V3 = [centerZ[0] + sumVis[0] + dir[0] * u * 1.5, centerZ[1] + sumVis[1] + dir[1] * u * 1.5, centerZ[2] + sumVis[2] + dir[2] * u * 1.5];
       const nearTip = placedTips.some((q) => len(sub(q, tip)) < u * 4.5);
-      const start: V3 = nearTip ? [center[0] + perp[0] * maxShaft * 2.4, center[1] + perp[1] * maxShaft * 2.4, center[2] + perp[2] * maxShaft * 2.4] : center;
+      const start: V3 = nearTip ? [centerZ[0] + perp[0] * maxShaft * 2.4, centerZ[1] + perp[1] * maxShaft * 2.4, centerZ[2] + perp[2] * maxShaft * 2.4] : centerZ;
       arrowShape(kit, ident(), start, sumVis, maxShaft * 1.15, alpha, theme.tones[sumTone], flat);
       const labPos: V3 = nearTip
         ? [start[0] + sumVis[0] + perp[0] * u * 1.6 + dir[0] * u * 1.2, start[1] + sumVis[1] + perp[1] * u * 1.6 + dir[1] * u * 1.2, start[2] + sumVis[2]]
         : tip;
+      placedTips.push(labPos);
       const words = makeParts(sumName, kit.locale, len(sumRaw), unitStr, 3, sumName ? "" : "$\\Sigma F$");
       kit.say(toLocal(labPos), sideOf(nearTip ? perp : dir), words, { tone: sumTone, key: "sum", alpha });
     } else {
       const words = makeParts(undefined, kit.locale, undefined, undefined, 3, "$\\Sigma F = 0$");
-      kit.say(toLocal([center[0], center[1] + Math.max(bodyRadius * 0.85, u * 4.2), center[2]]), "top", words, { tone: sumTone, key: "sum", alpha });
+      const eqPos: V3 = [centerZ[0], centerZ[1] + Math.max(bodyRadius * 0.95, u * 4.6), centerZ[2]];
+      placedTips.push(eqPos);
+      kit.say(toLocal(eqPos), "top", words, { tone: sumTone, key: "sum", alpha });
     }
   }
 
   if (n.label) {
-    kit.say(toLocal([center[0], center[1] - Math.max(bodyRadius * 1.25, u * 5.8), center[2]]), "bottom", n.label, { tone: (raw.tone as Tone | undefined) ?? "ink", alpha });
+    const rLab = Math.max(bodyRadius * 1.32, u * 6.2);
+    const topPos: V3 = [centerZ[0], centerZ[1] + rLab, centerZ[2]];
+    const botPos: V3 = [centerZ[0], centerZ[1] - rLab, centerZ[2]];
+    const topClear = placedTips.reduce((d, q) => Math.min(d, len(sub(q, topPos))), Infinity);
+    const botClear = placedTips.reduce((d, q) => Math.min(d, len(sub(q, botPos))), Infinity);
+    const useTop = topClear >= botClear;
+    kit.say(toLocal(useTop ? topPos : botPos), useTop ? "top" : "bottom", n.label, { tone: (raw.tone as Tone | undefined) ?? "ink", alpha });
   }
 }
 
@@ -925,8 +962,7 @@ function postFbd(nodes: readonly CNode[], items: Item[], e: Env): Item[] {
     const restFade = mix(1, n.p.fade ? clamp((n.p.fade as Fn)(e), 0, 1) : 0.12, k);
     const bodyNodes = (n.p.bodyNodes as CNode[] | undefined) ?? [];
     const forceNodes = (n.p.forceNodes as CNode[] | undefined) ?? [];
-    const projNodes = (n.p.projNodes as CNode[] | undefined) ?? [];
-    const keep = new Set<string>([n.id, target.id, ...bodyNodes.map((b) => b.id), ...projNodes.map((q) => q.id)]);
+    const keep = new Set<string>([n.id, target.id, ...bodyNodes.map((b) => b.id)]);
     const swapForces = new Set<string>();
     if (!aside) {
       if (n.raw.tails === "keep") for (const f_ of forceNodes) keep.add(f_.id);
@@ -1151,15 +1187,16 @@ export const marks: Vocab = {
       const unit = (n.raw.unit as string | undefined) ?? (n.p.inferredUnit as string | undefined);
       if (!unit || unit === "1") return [];
       const names = (n.raw.names as Text[] | undefined) ?? [];
+      const plainLabel = (t: Text | undefined): Text | undefined => (typeof t === "string" && /^\$.*\$$/.test(t.trim()) ? undefined : t);
       const tones = (n.raw.tones as Tone[] | undefined) ?? (n.raw.tone ? [n.raw.tone as Tone, n.raw.tone as Tone] : arr.raw.tone === "force" ? ["accent", "reaction"] : ["accent", "velocity"]);
       const out: Row[] = [];
       if (n.raw.angle === undefined && n.raw.along === undefined) {
-        if (!/^\s*-?0*\.?0*\s*$/.test(vx)) out.push({ src: [vx], label: names[0], or: "Horizontal component", unit, tone: tones[0], signed: n.raw.signed === true });
-        if (!/^\s*-?0*\.?0*\s*$/.test(vy)) out.push({ src: [vy], label: names[1], or: "Vertical component", unit, tone: tones[1], signed: n.raw.signed === true });
+        if (!/^\s*-?0*\.?0*\s*$/.test(vx)) out.push({ src: [vx], label: plainLabel(names[0]), or: "Horizontal component", unit, tone: tones[0], signed: n.raw.signed === true });
+        if (!/^\s*-?0*\.?0*\s*$/.test(vy)) out.push({ src: [vy], label: plainLabel(names[1]), or: "Vertical component", unit, tone: tones[1], signed: n.raw.signed === true });
       } else if (n.raw.angle !== undefined) {
         const a = String(n.raw.angle);
-        out.push({ src: [`(${vx})*cos(${a})+(${vy})*sin(${a})`], label: names[0], or: "Along component", unit, tone: tones[0], signed: n.raw.signed === true });
-        out.push({ src: [`-(${vx})*sin(${a})+(${vy})*cos(${a})`], label: names[1], or: "Normal component", unit, tone: tones[1], signed: n.raw.signed === true });
+        out.push({ src: [`(${vx})*cos(${a})+(${vy})*sin(${a})`], label: plainLabel(names[0]), or: "Along component", unit, tone: tones[0], signed: n.raw.signed === true });
+        out.push({ src: [`-(${vx})*sin(${a})+(${vy})*cos(${a})`], label: plainLabel(names[1]), or: "Normal component", unit, tone: tones[1], signed: n.raw.signed === true });
       }
       return out;
     }

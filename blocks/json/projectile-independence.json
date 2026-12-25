@@ -198,46 +198,23 @@
     "arc": {
       "type": "trail",
       "at": "ball",
+      "fade": 0.35,
+      "future": true,
       "tone": "accent",
       "width": 2.4,
-      "about": "Path traced by the copper ball."
+      "about": "Path traced by the copper ball, with its future arc dashed."
     },
     "strobe": {
-      "type": "sphere",
-      "r": 0.28,
-      "repeat": { "i": 10 },
-      "let": { "ts": "dtStrobe * (i + 1)" },
-      "at": ["vx0 * ts", "h0 + vy0 * ts - 0.5 * g * ts^2 + 0.62", 0],
+      "type": "ghosts",
+      "of": "ball",
+      "from": "dtStrobe",
+      "step": "dtStrobe",
+      "until": "tFlight - 0.02",
+      "ticks": "x",
       "tone": "accent",
-      "opacity": 0.7,
-      "show": "t >= ts && ts <= tFlight - 0.02",
-      "legend": "none",
-      "about": "Snapshot of the copper ball every 0.3 seconds."
-    },
-    "strobeDrops": {
-      "type": "line",
-      "repeat": { "i": 10 },
-      "let": { "ts": "dtStrobe * (i + 1)" },
-      "points": [["vx0 * ts", "h0 + vy0 * ts - 0.5 * g * ts^2 + 0.62", 0], ["vx0 * ts", 0.02, 0]],
-      "dash": true,
-      "width": 1.0,
-      "tone": "accent",
-      "opacity": 0.2,
-      "show": "t >= ts && ts <= tFlight - 0.02",
-      "legend": "none",
-      "about": "Faint drop line from each 0.3-second snapshot to its ground mark."
-    },
-    "groundTicks": {
-      "type": "line",
-      "repeat": { "i": 10 },
-      "let": { "ts": "dtStrobe * (i + 1)" },
-      "points": [["vx0 * ts", 0.02, 0], ["vx0 * ts", 1.0, 0]],
-      "width": 2.4,
-      "tone": "accent",
-      "opacity": 0.75,
-      "show": "t >= ts && ts <= tFlight - 0.02",
-      "legend": "none",
-      "about": "Ground marks every 0.3 seconds showing equal horizontal steps."
+      "opacity": 0.65,
+      "fade": 0.35,
+      "about": "Stroboscopic copies of the copper ball every 0.3 seconds with ground ticks showing equal horizontal steps."
     },
     "dropGuide": {
       "type": "line",
@@ -258,44 +235,6 @@
       "show": "x > 0.2",
       "legend": "none",
       "about": "Ground shadow directly below the copper ball."
-    },
-    "vxArrow": {
-      "type": "arrow",
-      "at": ["x", "y + 0.62", 0],
-      "vec": ["vx", 0, 0],
-      "len": 0.3,
-      "r": 0.14,
-      "tone": "accent",
-      "show": "showComp > 0.5 && flying > 0.5 && vx > 0.2",
-      "about": "Horizontal velocity. Gravity cannot change it.",
-      "legend": { "value": "vx", "label": "Horizontal velocity", "tex": "v_x" }
-    },
-    "vxTag": {
-      "type": "label",
-      "at": ["x + 0.3 * vx + 0.6", "y + 1.35", 0],
-      "text": "$v_x$",
-      "side": "top",
-      "tone": "accent",
-      "show": "showComp > 0.5 && flying > 0.5 && vx > 0.2"
-    },
-    "vyArrow": {
-      "type": "arrow",
-      "at": ["x", "y + 0.62", 0],
-      "vec": [0, "vy", 0],
-      "len": 0.3,
-      "r": 0.14,
-      "tone": "velocity",
-      "show": "showComp > 0.5 && flying > 0.5 && abs(vy) > 0.35",
-      "about": "Vertical velocity. Gravity pulls it down at a steady rate.",
-      "legend": { "value": "vyDisp", "label": "Vertical velocity", "tex": "v_y" }
-    },
-    "vyTag": {
-      "type": "label",
-      "at": ["x - 0.9", "y + 0.62 + 0.18 * vy", 0],
-      "text": "$v_y$",
-      "side": "left",
-      "tone": "velocity",
-      "show": "showComp > 0.5 && flying > 0.5 && abs(vy) > 1.2"
     },
     "vySteelArrow": {
       "type": "arrow",
@@ -319,6 +258,16 @@
       "show": "flying > 0.5 && speed > 0.2",
       "about": "Total velocity tangent to the path.",
       "legend": { "value": "speed", "label": "Total speed", "tex": "v" }
+    },
+    "velParts": {
+      "type": "projection",
+      "of": "vTotalArrow",
+      "names": ["$v_x$", "$v_y$"],
+      "values": false,
+      "signed": true,
+      "tones": ["accent", "velocity"],
+      "show": "showComp > 0.5 && flying > 0.5",
+      "about": "Horizontal and vertical velocity components of the copper ball."
     },
     "peakDot": {
       "type": "sphere",
@@ -416,7 +365,7 @@
       },
       "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
       "show": ["vel"],
-      "say": "At the peak, the [steel ball](steelBall) stops completely. The [copper ball](ball) crosses zero vertical speed, yet its [horizontal arrow](vxArrow) still runs at {vx:3|m/s}. Look at the chart: the copper line stays flat while the blue line crosses zero."
+      "say": "At the peak, the [steel ball](steelBall) stops completely. The [copper ball](ball) crosses zero vertical speed, yet its [horizontal arrow](velParts) still runs at {vx:3|m/s}. Look at the chart: the copper line stays flat while the blue line crosses zero."
     },
     {
       "id": "fall",

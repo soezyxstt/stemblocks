@@ -20,6 +20,7 @@ The first version. Not on npm yet.
 - Electronics, logic and signals: diodes, transistors, op-amps, meters, transformers, gates and control blocks, wires that find their way, and `layout: "flow"`.
 - Earth and sea: strata, wells, waves, hulls, wave orbits and seepage.
 - Matter: atoms, bonds, molecules, electron shells and crystals.
+- Marks of motion and forces: trails with age fade and dashed future paths, stroboscopic `ghosts`, diagram `mark` symbols (including auto-computed centre of mass), vector `projection`, and free-body diagram (`fbd`) mode.
 - Maps of fields: colours and contour lines over a region, arrows, streamlines, a probe that reads one place, and `layout: "table"`.
 - One interface for all of these vocabularies. A new field of study is one file and one line.
 - A frame of its own for phones, so that words fit in the picture. `stemblocks render --phone` draws it.

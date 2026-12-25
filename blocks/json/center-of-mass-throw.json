@@ -1,0 +1,153 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "center-of-mass-throw",
+  "title": "A spinning hammer still follows a parabola",
+  "about": "A lopsided hammer is thrown with spin through the air. While the handle end swings in wild loops, the centre of mass traces a clean parabola because gravity acts through it with zero torque.",
+  "topics": ["mechanics", "dynamics", "centre of mass", "rotation", "projectile motion"],
+  "params": {
+    "v0": { "value": 9.5, "min": 6, "max": 13, "step": 0.5, "label": "Throw speed", "tex": "v_0", "unit": "m/s" },
+    "theta": { "value": 55, "min": 30, "max": 75, "step": 5, "label": "Throw angle", "tex": "\\theta", "unit": "deg" },
+    "omega": { "value": -10, "min": -16, "max": 16, "step": 2, "label": "Spin rate", "tex": "\\omega", "unit": "rad/s" },
+    "mHead": { "value": 1.6, "min": 0.4, "max": 3.2, "step": 0.2, "label": "Head mass", "tex": "m_h", "unit": "kg" },
+    "showTip": { "value": 1, "label": "Handle loop", "options": [{ "value": 1, "label": "Show loop" }, { "value": 0, "label": "Hide loop" }] },
+    "showFbd": { "value": 0, "label": "Free-body diagram", "options": [{ "value": 0, "label": "Full scene" }, { "value": 1, "label": "FBD" }] },
+    "showComPath": { "value": 1, "hidden": true },
+    "mHandle": { "value": 0.4, "hidden": true, "unit": "kg", "label": "Handle mass", "tex": "m_s" },
+    "L": { "value": 1.1, "hidden": true, "unit": "m", "label": "Handle length" },
+    "d": { "value": 0.72, "hidden": true, "unit": "m", "label": "Head to handle centre" },
+    "h0": { "value": 1.6, "hidden": true, "unit": "m", "label": "Release height" },
+    "g": { "value": 9.81, "hidden": true, "unit": "m/s^2", "label": "Gravity" }
+  },
+  "vars": {
+    "rad": { "expr": "theta*pi/180", "unit": "rad" },
+    "vx0": { "expr": "v0*cos(rad)", "unit": "m/s" },
+    "vy0": { "expr": "v0*sin(rad)", "unit": "m/s" },
+    "M": { "expr": "mHead + mHandle", "unit": "kg", "label": "Total mass", "tex": "M" },
+    "fHead": { "expr": "mHead / M", "unit": "1" },
+    "xHandle": { "expr": "-fHead * d", "unit": "m" },
+    "xHead": { "expr": "(1 - fHead) * d", "unit": "m" },
+    "rTip": { "expr": "xHandle - L/2", "unit": "m" },
+    "tipX": { "expr": "x + rTip * cos(phi)", "unit": "m", "label": "Handle tip x" },
+    "tipY": { "expr": "y + rTip * sin(phi)", "unit": "m", "label": "Handle tip height", "tex": "y_{\\text{tip}}" },
+    "yAnalytic": { "expr": "h0 + vy0*t - 0.5*g*t^2", "unit": "m" },
+    "xAnalytic": { "expr": "vx0*t", "unit": "m" },
+    "I": { "expr": "mHandle*(xHandle^2 + L^2/12) + mHead*xHead^2", "unit": "kg*m^2", "label": "Moment of inertia", "tex": "I" },
+    "keTrans": { "expr": "0.5*M*(vx^2 + vy^2)", "unit": "J", "label": "Translational kinetic energy" },
+    "keRot": { "expr": "0.5*I*omega^2", "unit": "J", "label": "Rotational kinetic energy" },
+    "energy": { "expr": "keTrans + keRot + M*g*y", "unit": "J", "label": "Total energy", "tex": "E" },
+    "tFlight": { "expr": "(vy0 + sqrt(vy0^2 + 2*g*h0))/g", "unit": "s" },
+    "rangeX": { "expr": "vx0*tFlight", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": 0, "rate": "vx", "unit": "m", "label": "Centre of mass x", "tex": "x_{\\text{cm}}" },
+    "y": { "init": "h0", "rate": "vy", "unit": "m", "label": "Centre of mass height", "tex": "y_{\\text{cm}}" },
+    "vx": { "init": "vx0", "rate": 0, "unit": "m/s", "label": "Horizontal velocity", "tex": "v_x" },
+    "vy": { "init": "vy0", "rate": "-g", "unit": "m/s", "label": "Vertical velocity", "tex": "v_y" },
+    "phi": { "init": 0.4, "rate": "omega", "unit": "rad", "label": "Spin angle", "tex": "\\phi" }
+  },
+  "time": { "duration": 1.65, "rate": 0.65 },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.7, "yaw": -14, "pitch": 18, "ground": 0 },
+  "nodes": {
+    "ground": { "type": "box", "size": ["max(14, rangeX + 4)", 0.35, 3.2], "at": ["max(14, rangeX + 4)/2 - 2", -0.18, 0], "material": "concrete", "about": "Ground below the throw." },
+    "hammer": { "type": "group", "at": ["x", "y", 0], "rot": [0, 0, "phi"] },
+    "handle": { "type": "box", "in": "hammer", "at": ["xHandle", 0, 0], "size": ["L", 0.14, 0.14], "round": 0.03, "material": "wood", "about": "Light wooden handle." },
+    "head": { "type": "box", "in": "hammer", "at": ["xHead", 0, 0], "size": [0.34, 0.56, 0.28], "round": 0.04, "material": "steel", "about": "Heavy steel head." },
+    "tipDot": { "type": "sphere", "in": "hammer", "at": ["rTip", 0, 0], "r": 0.09, "tone": "velocity", "legend": "none", "about": "End of the wooden handle." },
+    "com": {
+      "type": "mark",
+      "kind": "com",
+      "of": [{ "at": "head", "mass": "mHead" }, { "at": "handle", "mass": "mHandle" }],
+      "size": 0.28,
+      "tone": "accent",
+      "show": "showComPath",
+      "label": "COM",
+      "side": "top",
+      "about": "Centre of mass computed from the head and handle masses."
+    },
+    "comPath": { "type": "trail", "at": "com", "future": true, "tone": "accent", "width": 3, "show": "showComPath", "about": "Smooth parabola traced by the centre of mass." },
+    "tipPath": { "type": "trail", "at": "tipDot", "fade": 0.55, "tone": "velocity", "width": 2.2, "show": "showTip", "about": "Looping path traced by the end of the handle." },
+    "strobe": { "type": "ghosts", "of": "hammer", "from": 0.22, "step": 0.26, "until": 1.56, "opacity": 0.34, "fade": 0.55, "about": "Stroboscopic copies of the spinning hammer." },
+    "gravity": { "type": "arrow", "at": "com", "body": "hammer", "vec": [0, "-M*g", 0], "len": 0.08, "r": 0.06, "tone": "force", "label": "$Mg$", "legend": { "value": "M*g", "label": "Weight", "tex": "Mg", "unit": "N" }, "about": "Gravity pulls straight down through the centre of mass." },
+    "diagram": { "type": "fbd", "of": "hammer", "show": "showFbd", "sum": true, "sumTone": "accent", "legend": "none", "about": "Free-body diagram isolating the hammer with only gravity acting on it." }
+  },
+  "plots": {
+    "heights": {
+      "title": "Centre of mass vs handle tip height",
+      "yLabel": "Height",
+      "yUnit": "m",
+      "y": [
+        { "expr": "y", "label": "Centre of mass", "tex": "y_{\\text{cm}}", "tone": "accent" },
+        { "expr": "tipY", "label": "Handle tip", "tex": "y_{\\text{tip}}", "tone": "velocity" }
+      ],
+      "about": "The centre of mass traces a smooth parabola while the handle end oscillates around it."
+    }
+  },
+  "readouts": [
+    { "expr": "y", "label": "Centre of mass height", "tex": "y_{\\text{cm}}", "unit": "m" },
+    { "expr": "tipY", "label": "Handle tip height", "tex": "y_{\\text{tip}}", "unit": "m" },
+    { "expr": "keTrans", "label": "Translational energy", "unit": "J" },
+    { "expr": "keRot", "label": "Rotational energy", "unit": "J" }
+  ],
+  "equations": {
+    "comLaw": {
+      "tex": "M\\,\\vec{a}_{\\text{cm}} = \\sum \\vec{F}_{\\text{ext}} = M\\vec{g}",
+      "about": "Internal forces cancel, so only gravity sets the path of the centre of mass."
+    },
+    "spinLaw": {
+      "tex": "\\tau_{\\text{cm}} = 0 \\implies \\sym{omega} = \\text{const}",
+      "about": "Gravity acts right at the centre of mass, so it creates no torque and spin stays steady."
+    }
+  },
+  "story": [
+    {
+      "id": "throw",
+      "title": "A tumbling hammer looks messy",
+      "set": { "v0": 9.5, "theta": 55, "omega": -10, "mHead": 1.6, "showTip": 1, "showComPath": 0, "showFbd": 0 },
+      "at": 0,
+      "until": 0.9,
+      "say": "Throw a lopsided [hammer](hammer) with a fast spin of {omega:3|rad/s}. The heavy [head](head) and light [handle](handle) tumble end over end, and the [blue end](tipDot) loops through the air."
+    },
+    {
+      "id": "predict",
+      "title": "One point still traces a pure parabola",
+      "at": 0.2,
+      "until": 1.55,
+      "ask": {
+        "set": { "v0": 9.5, "theta": 55, "omega": -10, "mHead": 1.6, "showTip": 1, "showComPath": 0, "showFbd": 0 },
+        "question": "The [hammer](hammer) spins rapidly in flight. Which point follows a smooth parabola?",
+        "options": [
+          { "text": "None of it, because the spin bends the flight", "reply": "The ends really do loop wildly, so it looks like nothing moves simply. Watch the copper mark: it ignores the spin completely and rides a smooth parabola." },
+          { "text": "Only the centre of mass", "right": true, "reply": "Gravity pulls on the whole hammer as if all its mass sat at the centre of mass, so that one point moves just like a thrown ball." },
+          { "text": "The middle of the wooden handle", "reply": "The iron head is much heavier than the wood, so the balance point sits close to the head. The handle middle swings in loops around the parabola." }
+        ]
+      },
+      "set": { "v0": 9.5, "theta": 55, "omega": -10, "mHead": 1.6, "showTip": 1, "showComPath": 1, "showFbd": 0 },
+      "show": ["heights"],
+      "say": "The [centre of mass](com) lies near the heavy head and follows the [copper parabola](comPath). On the chart, the copper curve is a clean arc while the blue handle tip waves above and below it."
+    },
+    {
+      "id": "heavy",
+      "title": "Heavier head, wider loops, same parabola",
+      "set": { "v0": 9.5, "theta": 55, "omega": -10, "mHead": 3.0, "showTip": 1, "showComPath": 1, "showFbd": 0 },
+      "at": 0.2,
+      "until": 1.55,
+      "show": ["mHead", "heights"],
+      "say": "Raise the head mass to {mHead:2|kg}. The [centre of mass](com) shifts even closer to the iron head, making the handle loops wider, yet the copper parabola does not move."
+    },
+    {
+      "id": "fbd",
+      "title": "Only gravity acts in flight",
+      "set": { "v0": 9.5, "theta": 55, "omega": -10, "mHead": 1.6, "showTip": 1, "showComPath": 1, "showFbd": 1 },
+      "at": 0.85,
+      "show": ["comLaw", "spinLaw"],
+      "say": "In FBD mode, only [gravity](gravity) acts on the hammer, straight down through the [centre of mass](com). With no lever arm about that point, gravity produces zero torque, so the spin rate stays at {omega:3|rad/s}."
+    }
+  ],
+  "checks": [
+    { "about": "Total translational, rotational and potential energy stays constant in flight", "expr": "energy", "constant": true, "tol": 0.001 },
+    { "about": "Centre of mass height follows the exact parabolic formula", "expr": "y", "equals": "yAnalytic", "tol": 0.001 },
+    { "about": "Centre of mass horizontal position moves at constant speed", "expr": "x", "equals": "xAnalytic", "tol": 0.001 },
+    { "about": "Head and handle moments balance exactly about the centre of mass", "expr": "mHead*xHead + mHandle*xHandle", "equals": 0, "scale": 1, "tol": 1e-6 }
+  ]
+}
