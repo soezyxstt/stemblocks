@@ -2,634 +2,2293 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "simple-harmonic-phase",
-  "title": "Pull a swing further back. Does it take longer?",
-  "about": "Two blocks hang side by side on springs and are let go together from different distances. They have the same mass and the same spring.",
+  "title": "How do you weigh an astronaut who floats?",
+  "about": "Two people in a space station, each strapped to a chair on a spring. The chairs and the springs are the same. Someone pulls both chairs back and lets them go. Friction on the rails is left out, and the station does not move. Space stations have carried chairs like these since the 1970s.",
   "topics": [
     "oscillations",
     "simple harmonic motion",
     "Hooke's law",
-    "period"
+    "period",
+    "mass and weight"
   ],
   "params": {
-    "A1": {
-      "value": 1.6,
-      "min": 0.4,
-      "max": 1.8,
-      "step": 0.1,
-      "unit": "m",
-      "label": "Left pull",
-      "tex": "A_1",
-      "about": "How far the left block is pulled down before release"
+    "m": {
+      "label": "Mass of the person in blue",
+      "tex": "m",
+      "value": 100,
+      "min": 45,
+      "max": 120,
+      "step": 1,
+      "unit": "kg"
     },
-    "m2": {
-      "value": 1.0,
-      "min": 0.5,
-      "max": 3.0,
-      "step": 0.25,
+    "pull": {
+      "label": "Pull on the blue chair",
+      "tex": "A",
+      "value": 0.3,
+      "min": 0.1,
+      "max": 0.42,
+      "step": 0.01,
+      "unit": "m"
+    },
+    "k": {
+      "label": "Stiffness of both springs",
+      "tex": "k",
+      "value": 600,
+      "min": 300,
+      "max": 900,
+      "step": 25,
+      "unit": "N/m"
+    },
+    "mB": {
+      "value": 50,
+      "hidden": true,
       "unit": "kg",
-      "label": "Right mass",
-      "tex": "m_2",
-      "about": "Mass of the right block (left block stays at 1 kg)"
+      "about": "Mass of the person in red"
     },
-    "k2": {
-      "value": 16,
-      "min": 8,
-      "max": 32,
-      "step": 2,
-      "unit": "N/m",
-      "label": "Right stiffness",
-      "tex": "k_2",
-      "about": "Stiffness of the right spring (left spring stays at 16 N/m)"
-    },
-    "A2": {
-      "value": 0.7,
+    "pullB": {
+      "value": 0.3,
+      "hidden": true,
       "unit": "m",
-      "hidden": true,
-      "tex": "A_2",
-      "about": "Starting pull of the right block"
+      "about": "Pull on the red chair"
     },
-    "m1": {
-      "value": 1.0,
+    "chair": {
+      "value": 10,
+      "hidden": true,
       "unit": "kg",
-      "hidden": true,
-      "tex": "m_1",
-      "about": "Mass of the left block"
-    },
-    "k1": {
-      "value": 16,
-      "unit": "N/m",
-      "hidden": true,
-      "tex": "k_1",
-      "about": "Stiffness of the left spring"
-    },
-    "showForce": {
-      "value": 0,
-      "hidden": true,
-      "about": "Show the spring restoring force arrows on both blocks"
-    },
-    "showT": {
-      "value": 1,
-      "hidden": true,
-      "about": "Show the periods above the beam"
+      "about": "Mass of an empty chair"
     },
     "m0": {
       "value": 1,
+      "hidden": true,
       "unit": "m",
-      "hidden": true
+      "about": "One metre"
     },
-    "N1": {
+    "s1": {
       "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    }
+  },
+  "maps": {
+    "wall": [
+      "#dfe3e4",
+      "#dfe3e4"
+    ],
+    "frame": [
+      "#8d989e",
+      "#8d989e"
+    ],
+    "night": [
+      "#10182b",
+      "#10182b"
+    ],
+    "earth": [
+      "#3f86c4",
+      "#3f86c4"
+    ],
+    "rail": [
+      "#6d777d",
+      "#6d777d"
+    ],
+    "white1": [
+      "#f3f4f2",
+      "#f3f4f2"
+    ],
+    "apple": [
+      "#7fae3c",
+      "#7fae3c"
+    ],
+    "skin": [
+      "#c98f68",
+      "#c98f68"
+    ],
+    "hair": [
+      "#3b2a20",
+      "#3b2a20"
+    ],
+    "blue": [
+      "#2f6fb3",
+      "#2f6fb3"
+    ],
+    "red": [
+      "#b8323f",
+      "#b8323f"
+    ],
+    "trousers": [
+      "#46525c",
+      "#46525c"
+    ],
+    "chair": [
+      "#aab3b7",
+      "#aab3b7"
+    ]
+  },
+  "vars": {
+    "gA": {
+      "expr": "sqrt(m/(7.5*chair))",
+      "about": "How stout the person in blue is"
+    },
+    "gB": {
+      "expr": "sqrt(mB/(7.5*chair))",
+      "about": "How stout the person in red is"
+    },
+    "FA": {
+      "expr": "-k*xA",
       "unit": "N",
-      "hidden": true
+      "label": "Force of the blue spring"
+    },
+    "FB": {
+      "expr": "-k*xB",
+      "unit": "N",
+      "label": "Force of the red spring"
+    },
+    "TA": {
+      "expr": "2*pi*sqrt((m + chair)/k)",
+      "unit": "s",
+      "label": "Time of a swing of the blue chair",
+      "about": "From the formula. The labels show the time measured in the run"
+    },
+    "TB": {
+      "expr": "2*pi*sqrt((mB + chair)/k)",
+      "unit": "s",
+      "label": "Time of a swing of the red chair"
+    },
+    "read": {
+      "expr": "lapA > 0*s1 ? k*(lapA/(2*pi))^2 - chair : 0*chair",
+      "unit": "kg",
+      "label": "Mass found from the time of a swing"
     }
   },
   "states": {
-    "y1": {
-      "init": "-A1",
-      "rate": "v1",
+    "xA": {
+      "init": "pull",
+      "rate": "vA",
       "unit": "m",
-      "tex": "y_1",
-      "label": "Left block"
+      "label": "Blue"
     },
-    "v1": {
+    "vA": {
       "init": 0,
-      "rate": "-k1*y1/m1",
+      "rate": "FA/(m + chair)",
       "unit": "m/s",
-      "tex": "v_1",
-      "label": "Left speed"
+      "label": "Speed of the blue chair"
     },
-    "y2": {
-      "init": "-A2",
-      "rate": "v2",
+    "xB": {
+      "init": "pullB",
+      "rate": "vB",
       "unit": "m",
-      "tex": "y_2",
-      "label": "Right block"
+      "label": "Red"
     },
-    "v2": {
+    "vB": {
       "init": 0,
-      "rate": "-k2*y2/m2",
+      "rate": "FB/(mB + chair)",
       "unit": "m/s",
-      "tex": "v_2",
-      "label": "Right speed"
+      "label": "Speed of the red chair"
+    },
+    "lastA": {
+      "init": -1,
+      "rate": "0",
+      "unit": "s",
+      "about": "Last time the chair came forward through the middle, or -1"
+    },
+    "lapA": {
+      "init": 0,
+      "rate": "0",
+      "unit": "s",
+      "about": "Time from one such moment to the next"
+    },
+    "lastB": {
+      "init": -1,
+      "rate": "0",
+      "unit": "s",
+      "about": "Last time the chair came forward through the middle, or -1"
+    },
+    "lapB": {
+      "init": 0,
+      "rate": "0",
+      "unit": "s",
+      "about": "Time from one such moment to the next"
     }
   },
-  "vars": {
-    "F1": {
-      "expr": "-k1*y1",
-      "unit": "N",
-      "tex": "F_1",
-      "label": "Left spring force"
+  "events": [
+    {
+      "when": "xA",
+      "dir": "down",
+      "set": {
+        "lapA": "lastA < 0*s1 ? 0*s1 : t - lastA",
+        "lastA": "t"
+      },
+      "label": "",
+      "slow": false
     },
-    "F2": {
-      "expr": "-k2*y2",
-      "unit": "N",
-      "tex": "F_2",
-      "label": "Right spring force"
-    },
-    "T1": {
-      "expr": "2*pi*sqrt(m1/k1)",
-      "unit": "s",
-      "tex": "T_1",
-      "label": "Left period"
-    },
-    "T2": {
-      "expr": "2*pi*sqrt(m2/k2)",
-      "unit": "s",
-      "tex": "T_2",
-      "label": "Right period"
-    },
-    "E1": {
-      "expr": "0.5*k1*y1^2 + 0.5*m1*v1^2",
-      "unit": "J",
-      "label": "Left energy"
-    },
-    "ratio": {
-      "expr": "A1/A2",
-      "unit": "1",
-      "label": "Pull ratio"
-    },
-    "s2": {
-      "expr": "(m2/m1)^(1/3)",
-      "unit": "1"
+    {
+      "when": "xB",
+      "dir": "down",
+      "set": {
+        "lapB": "lastB < 0*s1 ? 0*s1 : t - lastB",
+        "lastB": "t"
+      },
+      "label": "",
+      "slow": false
     }
-  },
+  ],
   "time": {
-    "duration": 6.3,
-    "rate": 1,
+    "duration": 8,
     "unit": "s",
-    "loop": false,
+    "rate": 1,
+    "loop": true,
     "label": "Time"
   },
   "view": {
-    "mode": "2d",
+    "mode": "3d",
     "modes": [
-      "2d"
+      "3d"
     ],
-    "aspect": 1.45,
-    "phone": 1.05
+    "aspect": 1.35,
+    "phone": 1.05,
+    "yaw": 14,
+    "pitch": 6
   },
   "nodes": {
-    "beam": {
+    "back": {
       "type": "box",
       "at": [
-        0,
+        0.02,
+        0.72,
+        -0.62
+      ],
+      "size": [
+        3.5,
         3.1,
+        0.06
+      ],
+      "round": 0.04,
+      "about": "The wall of the space station.",
+      "legend": "none",
+      "map": "wall",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "end": {
+      "type": "box",
+      "at": [
+        -1.68,
+        0.72,
+        -0.1
+      ],
+      "size": [
+        0.1,
+        3.1,
+        1.0
+      ],
+      "round": 0.03,
+      "about": "The frame that holds both springs. It belongs to the station.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "night": {
+      "type": "cylinder",
+      "from": [
+        1.27,
+        1.72,
+        -0.6
+      ],
+      "to": [
+        1.27,
+        1.72,
+        -0.57
+      ],
+      "r": 0.36,
+      "about": "A window.",
+      "legend": "none",
+      "map": "night",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "earth": {
+      "type": "extrude",
+      "at": [
+        1.27,
+        1.72,
+        -0.56
+      ],
+      "curve": {
+        "over": {
+          "q": [
+            "-0.85*pi",
+            "0.0*pi",
+            40
+          ]
+        },
+        "at": [
+          "0.355*cos(q)",
+          "0.355*sin(q)"
+        ]
+      },
+      "depth": 0.015,
+      "about": "The Earth outside.",
+      "legend": "none",
+      "map": "earth",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "rim": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            "2*pi",
+            60
+          ]
+        },
+        "at": [
+          "1.27 + 0.37*cos(q)",
+          "1.72 + 0.37*sin(q)",
+          -0.55
+        ]
+      },
+      "r": 0.03,
+      "about": "The frame of the window.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "scales": {
+      "type": "group",
+      "at": [
+        1.24,
+        "0.74 + 0.012*t/s1",
+        0.1
+      ],
+      "rot": [
+        0.7,
+        "-0.3 + 0.02*t/s1",
+        0.16
+      ],
+      "about": "A bathroom scale that floats. Nobody can press on it, so it shows zero.",
+      "legend": "none"
+    },
+    "plate": {
+      "in": "scales",
+      "type": "box",
+      "at": [
+        0,
+        0,
         0
       ],
       "size": [
-        7.6,
+        0.36,
+        0.05,
+        0.34
+      ],
+      "round": 0.03,
+      "about": "A bathroom scale.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "dial": {
+      "in": "scales",
+      "type": "box",
+      "at": [
+        0,
+        0.03,
+        -0.09
+      ],
+      "size": [
+        0.16,
+        0.012,
+        0.07
+      ],
+      "round": 0.005,
+      "about": "Its display.",
+      "legend": "none",
+      "map": "night",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "zero": {
+      "type": "label",
+      "at": [
+        1.27,
+        0.55,
+        0.2
+      ],
+      "side": "bottom",
+      "text": "Scale: 0 kg"
+    },
+    "apple": {
+      "type": "group",
+      "at": [
+        "0.62 + 0.02*t/s1",
+        "1.0 - 0.008*t/s1",
+        0.25
+      ],
+      "rot": [
+        0,
+        0,
+        "0.3*t/s1"
+      ],
+      "about": "An apple floats by.",
+      "legend": "none"
+    },
+    "fruit": {
+      "in": "apple",
+      "type": "sphere",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "r": 0.05,
+      "about": "An apple.",
+      "legend": "none",
+      "map": "apple",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "stem1": {
+      "in": "apple",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.045,
+        0
+      ],
+      "to": [
+        0.012,
+        0.08,
+        0
+      ],
+      "r": 0.007,
+      "about": "Its stem.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "rest0": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          -0.45,
+          -0.3
+        ],
+        [
+          0,
+          2.22,
+          -0.3
+        ]
+      ],
+      "dash": true,
+      "width": 1.2,
+      "tone": "muted",
+      "about": "The middle: a head is here when its spring is at rest.",
+      "legend": "none"
+    },
+    "whoA": {
+      "type": "group",
+      "at": [
+        "xA/m0",
+        1.45,
+        0
+      ],
+      "about": "The person in blue, strapped to a chair on a spring.",
+      "legend": "none"
+    },
+    "thighaA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        0.1
+      ],
+      "to": [
+        0.4,
+        0.19,
+        0.1
+      ],
+      "r": "0.075*gA",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "kneeaA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.4,
+        0.19,
+        0.1
+      ],
+      "r": "0.072*gA",
+      "about": "A knee.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shinaA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.4,
+        0.19,
+        0.1
+      ],
+      "to": [
         0.34,
-        0.4
+        -0.2,
+        0.1
       ],
-      "material": "steel",
+      "r": "0.052*gA",
+      "about": "A leg.",
       "legend": "none",
-      "about": "Fixed support beam holding both springs"
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "midLine": {
-      "type": "line",
-      "points": [
-        [
-          -3.8,
-          0,
-          -0.2
-        ],
-        [
-          3.8,
-          0,
-          -0.2
-        ]
-      ],
-      "width": 1.8,
-      "dash": true,
-      "tone": "ink",
-      "opacity": 0.55,
-      "legend": "none",
-      "about": "Rest position (middle) of both blocks"
-    },
-    "startTick1": {
-      "type": "line",
-      "points": [
-        [
-          -2.45,
-          "-A1/m0",
-          -0.15
-        ],
-        [
-          -1.15,
-          "-A1/m0",
-          -0.15
-        ]
-      ],
-      "width": 1.5,
-      "dash": true,
-      "tone": "accent",
-      "opacity": 0.45,
-      "legend": "none",
-      "about": "Starting pull of the left block"
-    },
-    "startTick2": {
-      "type": "line",
-      "points": [
-        [
-          1.15,
-          "-A2/m0",
-          -0.15
-        ],
-        [
-          2.45,
-          "-A2/m0",
-          -0.15
-        ]
-      ],
-      "width": 1.5,
-      "dash": true,
-      "tone": "cold",
-      "opacity": 0.45,
-      "legend": "none",
-      "about": "Starting pull of the right block"
-    },
-    "spring1": {
-      "type": "spring",
+    "footaA": {
+      "in": "whoA",
+      "type": "cylinder",
       "from": [
-        -1.8,
-        2.93,
-        0
+        0.34,
+        -0.2,
+        0.1
       ],
       "to": [
-        -1.8,
-        "y1/m0 + 0.4",
-        0
+        0.5,
+        -0.2,
+        0.1
       ],
-      "r": 0.22,
-      "wire": 0.05,
-      "turns": 10,
-      "material": "steel",
+      "r": "0.042*gA",
+      "about": "A sock.",
       "legend": "none",
-      "about": "Left spring, stiffness {k1}"
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "mass1": {
-      "type": "box",
+    "heelaA": {
+      "in": "whoA",
+      "type": "sphere",
       "at": [
-        -1.8,
-        "y1/m0",
+        0.34,
+        -0.2,
+        0.1
+      ],
+      "r": "0.05*gA",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "toeaA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.5,
+        -0.2,
+        0.1
+      ],
+      "r": "0.042*gA",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hipaA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0,
+        0.03,
         0.05
       ],
-      "size": [
-        0.9,
-        0.8,
-        0.4
-      ],
-      "round": 0.06,
-      "tone": "accent",
+      "r": "0.095*gA",
+      "about": "The hips.",
       "legend": "none",
-      "about": "Left block ({m1}), pulled down by {A1:2}"
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "spring2": {
-      "type": "spring",
+    "bodyaA": {
+      "in": "whoA",
+      "type": "cylinder",
       "from": [
-        1.8,
-        2.93,
-        0
+        0,
+        0.03,
+        0.06
       ],
       "to": [
-        1.8,
-        "y2/m0 + 0.4*s2",
-        0
+        -0.05,
+        0.47,
+        0.06
       ],
-      "r": 0.22,
-      "wire": "0.02 + 0.03*(k2/k1)",
-      "turns": 10,
-      "material": "steel",
+      "r": "0.105*gA",
+      "about": "The body.",
       "legend": "none",
-      "about": "Right spring, stiffness {k2}. Thicker wire means a stiffer spring."
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "mass2": {
-      "type": "box",
+    "shouldaA": {
+      "in": "whoA",
+      "type": "sphere",
       "at": [
-        1.8,
-        "y2/m0",
-        0.05
+        -0.05,
+        0.47,
+        0.08000000000000002
       ],
-      "size": [
-        "0.9*s2",
-        "0.8*s2",
-        0.4
-      ],
-      "round": 0.06,
-      "tone": "cold",
+      "r": "0.1*gA",
+      "about": "A shoulder.",
       "legend": "none",
-      "about": "Right block ({m2}), pulled down by {A2:2}. Larger size means more mass."
-    },
-    "force1": {
-      "type": "arrow",
-      "at": [
-        -1.05,
-        "y1/m0",
-        0.2
-      ],
-      "vec": [
+      "map": "blue",
+      "color": 0,
+      "range": [
         0,
-        "0.065*F1/N1",
-        0
-      ],
-      "len": 1,
-      "r": 0.065,
-      "tone": "force",
-      "show": "showForce > 0.5 && abs(F1/N1) > 1.5",
-      "about": "Restoring force of the left spring"
+        1
+      ]
     },
-    "force2": {
-      "type": "arrow",
-      "at": [
-        "1.8 + 0.6*s2 + 0.2",
-        "y2/m0",
-        0.2
+    "armaA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        -0.05,
+        0.47,
+        0.17500000000000002
       ],
-      "vec": [
-        0,
-        "0.065*F2/N1",
-        0
-      ],
-      "len": 1,
-      "r": 0.065,
-      "tone": "force",
-      "show": "showForce > 0.5 && abs(F2/N1) > 1.5",
-      "about": "Restoring force of the right spring"
-    },
-    "lblLeft": {
-      "type": "label",
-      "at": [
-        -1.8,
-        3.62,
-        0.3
-      ],
-      "side": "center",
-      "tone": "accent",
-      "labelSize": 1.1,
-      "text": "Left  T = {T1:3}",
-      "show": "showT > 0.5"
-    },
-    "lblRight": {
-      "type": "label",
-      "at": [
-        1.8,
-        3.62,
-        0.3
-      ],
-      "side": "center",
-      "tone": "cold",
-      "labelSize": 1.1,
-      "text": "Right  T = {T2:3}",
-      "show": "showT > 0.5"
-    },
-    "lblLeftAsk": {
-      "type": "label",
-      "at": [
-        -1.8,
-        3.62,
-        0.3
-      ],
-      "side": "center",
-      "tone": "accent",
-      "labelSize": 1.1,
-      "text": "Left",
-      "show": "showT <= 0.5"
-    },
-    "lblRightAsk": {
-      "type": "label",
-      "at": [
-        1.8,
-        3.62,
-        0.3
-      ],
-      "side": "center",
-      "tone": "cold",
-      "labelSize": 1.1,
-      "text": "Right",
-      "show": "showT <= 0.5"
-    },
-    "lblMid": {
-      "type": "label",
-      "at": [
-        0,
+      "to": [
+        0.17,
         0.25,
-        0.3
+        0.17500000000000002
       ],
-      "side": "center",
-      "tone": "ink",
-      "text": "Middle"
+      "r": "0.042*gA",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "lblF1": {
+    "elbowaA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.17,
+        0.25,
+        0.17500000000000002
+      ],
+      "r": "0.042*gA",
+      "about": "An elbow.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "foreaA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.17,
+        0.25,
+        0.17500000000000002
+      ],
+      "to": [
+        0.37,
+        0.33,
+        0.17500000000000002
+      ],
+      "r": "0.033*gA",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "handaA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.37,
+        0.33,
+        0.17500000000000002
+      ],
+      "r": "0.042*gA",
+      "about": "A hand.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "capaA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        0.17500000000000002
+      ],
+      "r": "0.05*gA",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "thighbA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        -0.1
+      ],
+      "to": [
+        0.4,
+        0.19,
+        -0.1
+      ],
+      "r": "0.075*gA",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "kneebA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.4,
+        0.19,
+        -0.1
+      ],
+      "r": "0.072*gA",
+      "about": "A knee.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shinbA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.4,
+        0.19,
+        -0.1
+      ],
+      "to": [
+        0.34,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.052*gA",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "footbA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.34,
+        -0.2,
+        -0.1
+      ],
+      "to": [
+        0.5,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.042*gA",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "heelbA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.34,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.05*gA",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "toebA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.5,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.042*gA",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hipbA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0,
+        0.03,
+        -0.05
+      ],
+      "r": "0.095*gA",
+      "about": "The hips.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "bodybA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        -0.06
+      ],
+      "to": [
+        -0.05,
+        0.47,
+        -0.06
+      ],
+      "r": "0.105*gA",
+      "about": "The body.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shouldbA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        -0.08000000000000002
+      ],
+      "r": "0.1*gA",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "armbA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        -0.05,
+        0.47,
+        -0.17500000000000002
+      ],
+      "to": [
+        0.17,
+        0.25,
+        -0.17500000000000002
+      ],
+      "r": "0.042*gA",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "elbowbA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.17,
+        0.25,
+        -0.17500000000000002
+      ],
+      "r": "0.042*gA",
+      "about": "An elbow.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "forebA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.17,
+        0.25,
+        -0.17500000000000002
+      ],
+      "to": [
+        0.37,
+        0.33,
+        -0.17500000000000002
+      ],
+      "r": "0.033*gA",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "handbA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0.37,
+        0.33,
+        -0.17500000000000002
+      ],
+      "r": "0.042*gA",
+      "about": "A hand.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "capbA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        -0.17500000000000002
+      ],
+      "r": "0.05*gA",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "headA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        0,
+        0.66,
+        0
+      ],
+      "r": 0.115,
+      "about": "The head.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hairA": {
+      "in": "whoA",
+      "type": "sphere",
+      "at": [
+        -0.028,
+        0.69,
+        0
+      ],
+      "r": 0.112,
+      "about": "Hair.",
+      "legend": "none",
+      "map": "hair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "gripA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.37,
+        0.33,
+        -0.22
+      ],
+      "to": [
+        0.37,
+        0.33,
+        0.22
+      ],
+      "r": 0.016,
+      "about": "A bar to hold.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "postA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.12,
+        -0.1,
+        0
+      ],
+      "to": [
+        0.37,
+        0.33,
+        0
+      ],
+      "r": 0.014,
+      "about": "A bar to hold.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "seatA": {
+      "in": "whoA",
+      "type": "box",
+      "at": [
+        0.06,
+        -0.11,
+        0
+      ],
+      "size": [
+        0.42,
+        0.04,
+        0.36
+      ],
+      "round": 0.015,
+      "about": "The chair.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "restA": {
+      "in": "whoA",
+      "type": "box",
+      "at": [
+        -0.2,
+        0.14,
+        0
+      ],
+      "size": [
+        0.04,
+        0.52,
+        0.34
+      ],
+      "rot": [
+        0,
+        0,
+        0.1
+      ],
+      "round": 0.015,
+      "about": "The back of the chair.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shoeA": {
+      "in": "whoA",
+      "type": "box",
+      "at": [
+        0.06,
+        -0.29,
+        0
+      ],
+      "size": [
+        0.3,
+        0.07,
+        0.12
+      ],
+      "round": 0.015,
+      "about": "A slide that runs along the rail.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "footA": {
+      "in": "whoA",
+      "type": "cylinder",
+      "from": [
+        0.06,
+        -0.27,
+        0
+      ],
+      "to": [
+        0.06,
+        -0.12,
+        0
+      ],
+      "r": 0.03,
+      "about": "The foot of the chair.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "railA": {
+      "type": "cylinder",
+      "from": [
+        -1.63,
+        1.15,
+        0
+      ],
+      "to": [
+        1.0,
+        1.15,
+        0
+      ],
+      "r": 0.022,
+      "about": "A smooth rail.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "springA": {
+      "type": "spring",
+      "from": [
+        -1.62,
+        1.55,
+        0
+      ],
+      "to": [
+        "xA/m0 - 0.22",
+        1.55,
+        0
+      ],
+      "r": 0.075,
+      "wire": 0.012,
+      "turns": 9,
+      "material": "steel",
+      "about": "The spring. It pulls when it is long and pushes when it is short.",
+      "legend": "none"
+    },
+    "whoB": {
+      "type": "group",
+      "at": [
+        "xB/m0",
+        0,
+        0
+      ],
+      "about": "The person in red, strapped to a chair on a spring.",
+      "legend": "none"
+    },
+    "thighaB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        0.1
+      ],
+      "to": [
+        0.4,
+        0.19,
+        0.1
+      ],
+      "r": "0.075*gB",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "kneeaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.4,
+        0.19,
+        0.1
+      ],
+      "r": "0.072*gB",
+      "about": "A knee.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shinaB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.4,
+        0.19,
+        0.1
+      ],
+      "to": [
+        0.34,
+        -0.2,
+        0.1
+      ],
+      "r": "0.052*gB",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "footaB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.34,
+        -0.2,
+        0.1
+      ],
+      "to": [
+        0.5,
+        -0.2,
+        0.1
+      ],
+      "r": "0.042*gB",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "heelaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.34,
+        -0.2,
+        0.1
+      ],
+      "r": "0.05*gB",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "toeaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.5,
+        -0.2,
+        0.1
+      ],
+      "r": "0.042*gB",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hipaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0,
+        0.03,
+        0.05
+      ],
+      "r": "0.095*gB",
+      "about": "The hips.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "bodyaB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        0.06
+      ],
+      "to": [
+        -0.05,
+        0.47,
+        0.06
+      ],
+      "r": "0.105*gB",
+      "about": "The body.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shouldaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        0.08000000000000002
+      ],
+      "r": "0.1*gB",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "armaB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        -0.05,
+        0.47,
+        0.17500000000000002
+      ],
+      "to": [
+        0.17,
+        0.25,
+        0.17500000000000002
+      ],
+      "r": "0.042*gB",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "elbowaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.17,
+        0.25,
+        0.17500000000000002
+      ],
+      "r": "0.042*gB",
+      "about": "An elbow.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "foreaB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.17,
+        0.25,
+        0.17500000000000002
+      ],
+      "to": [
+        0.37,
+        0.33,
+        0.17500000000000002
+      ],
+      "r": "0.033*gB",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "handaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.37,
+        0.33,
+        0.17500000000000002
+      ],
+      "r": "0.042*gB",
+      "about": "A hand.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "capaB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        0.17500000000000002
+      ],
+      "r": "0.05*gB",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "thighbB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        -0.1
+      ],
+      "to": [
+        0.4,
+        0.19,
+        -0.1
+      ],
+      "r": "0.075*gB",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "kneebB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.4,
+        0.19,
+        -0.1
+      ],
+      "r": "0.072*gB",
+      "about": "A knee.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shinbB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.4,
+        0.19,
+        -0.1
+      ],
+      "to": [
+        0.34,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.052*gB",
+      "about": "A leg.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "footbB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.34,
+        -0.2,
+        -0.1
+      ],
+      "to": [
+        0.5,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.042*gB",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "heelbB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.34,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.05*gB",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "toebB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.5,
+        -0.2,
+        -0.1
+      ],
+      "r": "0.042*gB",
+      "about": "A sock.",
+      "legend": "none",
+      "map": "white1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hipbB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0,
+        0.03,
+        -0.05
+      ],
+      "r": "0.095*gB",
+      "about": "The hips.",
+      "legend": "none",
+      "map": "trousers",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "bodybB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.03,
+        -0.06
+      ],
+      "to": [
+        -0.05,
+        0.47,
+        -0.06
+      ],
+      "r": "0.105*gB",
+      "about": "The body.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shouldbB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        -0.08000000000000002
+      ],
+      "r": "0.1*gB",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "armbB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        -0.05,
+        0.47,
+        -0.17500000000000002
+      ],
+      "to": [
+        0.17,
+        0.25,
+        -0.17500000000000002
+      ],
+      "r": "0.042*gB",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "elbowbB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.17,
+        0.25,
+        -0.17500000000000002
+      ],
+      "r": "0.042*gB",
+      "about": "An elbow.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "forebB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.17,
+        0.25,
+        -0.17500000000000002
+      ],
+      "to": [
+        0.37,
+        0.33,
+        -0.17500000000000002
+      ],
+      "r": "0.033*gB",
+      "about": "An arm.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "handbB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0.37,
+        0.33,
+        -0.17500000000000002
+      ],
+      "r": "0.042*gB",
+      "about": "A hand.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "capbB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        -0.05,
+        0.47,
+        -0.17500000000000002
+      ],
+      "r": "0.05*gB",
+      "about": "A shoulder.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "headB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        0,
+        0.66,
+        0
+      ],
+      "r": 0.115,
+      "about": "The head.",
+      "legend": "none",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hairB": {
+      "in": "whoB",
+      "type": "sphere",
+      "at": [
+        -0.028,
+        0.69,
+        0
+      ],
+      "r": 0.112,
+      "about": "Hair.",
+      "legend": "none",
+      "map": "hair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "gripB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.37,
+        0.33,
+        -0.22
+      ],
+      "to": [
+        0.37,
+        0.33,
+        0.22
+      ],
+      "r": 0.016,
+      "about": "A bar to hold.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "postB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.12,
+        -0.1,
+        0
+      ],
+      "to": [
+        0.37,
+        0.33,
+        0
+      ],
+      "r": 0.014,
+      "about": "A bar to hold.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "seatB": {
+      "in": "whoB",
+      "type": "box",
+      "at": [
+        0.06,
+        -0.11,
+        0
+      ],
+      "size": [
+        0.42,
+        0.04,
+        0.36
+      ],
+      "round": 0.015,
+      "about": "The chair.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "restB": {
+      "in": "whoB",
+      "type": "box",
+      "at": [
+        -0.2,
+        0.14,
+        0
+      ],
+      "size": [
+        0.04,
+        0.52,
+        0.34
+      ],
+      "rot": [
+        0,
+        0,
+        0.1
+      ],
+      "round": 0.015,
+      "about": "The back of the chair.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shoeB": {
+      "in": "whoB",
+      "type": "box",
+      "at": [
+        0.06,
+        -0.29,
+        0
+      ],
+      "size": [
+        0.3,
+        0.07,
+        0.12
+      ],
+      "round": 0.015,
+      "about": "A slide that runs along the rail.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "footB": {
+      "in": "whoB",
+      "type": "cylinder",
+      "from": [
+        0.06,
+        -0.27,
+        0
+      ],
+      "to": [
+        0.06,
+        -0.12,
+        0
+      ],
+      "r": 0.03,
+      "about": "The foot of the chair.",
+      "legend": "none",
+      "map": "chair",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "railB": {
+      "type": "cylinder",
+      "from": [
+        -1.63,
+        -0.3,
+        0
+      ],
+      "to": [
+        1.0,
+        -0.3,
+        0
+      ],
+      "r": 0.022,
+      "about": "A smooth rail.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "springB": {
+      "type": "spring",
+      "from": [
+        -1.62,
+        0.1,
+        0
+      ],
+      "to": [
+        "xB/m0 - 0.22",
+        0.1,
+        0
+      ],
+      "r": 0.075,
+      "wire": 0.012,
+      "turns": 9,
+      "material": "steel",
+      "about": "The spring. It pulls when it is long and pushes when it is short.",
+      "legend": "none"
+    },
+    "nameA": {
       "type": "label",
       "at": [
-        -1.8,
-        -2.45,
-        0.3
+        "xA/m0 + 0.17",
+        2.16,
+        0.2
       ],
-      "side": "center",
-      "tone": "force",
-      "text": "Force {F1:2}",
-      "show": "showForce > 0.5"
+      "side": "right",
+      "text": "{m:2}"
     },
-    "lblF2": {
+    "nameB": {
       "type": "label",
       "at": [
-        1.8,
-        -2.45,
-        0.3
+        "xB/m0 + 0.17",
+        0.71,
+        0.2
       ],
-      "side": "center",
-      "tone": "force",
-      "text": "Force {F2:2}",
-      "show": "showForce > 0.5"
+      "side": "right",
+      "text": "{mB:2}"
+    },
+    "timeA": {
+      "type": "label",
+      "at": [
+        -1.55,
+        2.02,
+        0.2
+      ],
+      "side": "right",
+      "text": "{lapA:3} a swing",
+      "tone": "accent",
+      "show": "lapA > 0*s1 ? 1 : 0"
+    },
+    "timeB": {
+      "type": "label",
+      "at": [
+        -1.55,
+        0.57,
+        0.2
+      ],
+      "side": "right",
+      "text": "{lapB:3} a swing",
+      "tone": "accent",
+      "show": "lapB > 0*s1 ? 1 : 0"
     }
   },
+  "legend": [],
   "plots": {
-    "pos": {
+    "swing": {
+      "title": "Where the chairs are",
       "future": false,
-      "title": "Height of both blocks",
-      "xLabel": "Time",
-      "xUnit": "s",
-      "yLabel": "Height",
-      "yUnit": "m",
-      "range": [
-        -2,
-        2
-      ],
       "y": [
         {
-          "expr": "y1",
-          "label": "Left",
-          "unit": "m",
-          "tone": "accent"
+          "expr": "xA",
+          "label": "Blue"
         },
         {
-          "expr": "y2",
-          "label": "Right",
-          "unit": "m",
-          "tone": "cold"
+          "expr": "xB",
+          "label": "Red"
         }
-      ]
+      ],
+      "yLabel": "From the middle"
     }
   },
   "readouts": [
-    "T1",
-    "T2",
-    "F1",
-    "F2"
+    "read"
   ],
-  "equations": {
-    "law": {
-      "tex": "\\sym{T2} = 2\\pi\\sqrt{\\frac{\\sym{m2}}{\\sym{k2}}}",
-      "about": "The time for one full swing depends on mass and spring stiffness, not on how far you pull."
+  "checks": [
+    {
+      "about": "A swing, timed in the run, takes 2 pi times the square root of mass over stiffness.",
+      "expr": "t > 5.5*s1 ? lapA : 2*pi*sqrt((m + chair)/k)",
+      "equals": "2*pi*sqrt((m + chair)/k)",
+      "tol": 0.002
+    },
+    {
+      "about": "The same for the light person.",
+      "expr": "t > 5.5*s1 ? lapB : 2*pi*sqrt((mB + chair)/k)",
+      "equals": "2*pi*sqrt((mB + chair)/k)",
+      "tol": 0.002
+    },
+    {
+      "about": "No energy is lost.",
+      "expr": "(m + chair)*vA^2/2 + k*xA^2/2",
+      "equals": "k*pull^2/2",
+      "tol": 0.002
+    },
+    {
+      "about": "The time of a swing gives the mass of the person.",
+      "expr": "t > 5.5*s1 ? read : m",
+      "equals": "m",
+      "tol": 0.005
     }
-  },
+  ],
   "story": [
     {
-      "id": "predict",
-      "title": "Which block crosses the middle first?",
+      "id": "mass",
+      "title": "More mass, slower swing",
       "at": 0,
-      "until": 3.15,
+      "until": 8,
       "set": {
-        "A1": 1.6,
-        "m2": 1.0,
-        "k2": 16,
-        "showForce": 0,
-        "showT": 1
+        "m": 100,
+        "pull": 0.3,
+        "pullB": 0.3,
+        "mB": 50,
+        "k": 600
       },
       "show": [
-        "pos"
+        "swing"
       ],
       "ask": {
-        "question": "Both blocks have the same mass and the same spring. The left one is pulled more than twice as far. Let both go together. Which one crosses the middle first?",
-        "set": {
-          "A1": 1.6,
-          "m2": 1.0,
-          "k2": 16,
-          "showForce": 0,
-          "showT": 0
-        },
+        "question": "Both people float, so a [bathroom scale](scales) shows zero for each of them. Both chairs are pulled back equally far and let go. Which one swings back first?",
         "options": [
           {
-            "text": "The right one, because it has less far to go",
-            "reply": "It has less far to go, but its spring also pulls less hard. Watch both cross the middle."
+            "text": "Both together, because neither weighs anything",
+            "reply": "Weight is gone, but mass is not. The spring still has to get each body moving, and stop it again."
           },
           {
-            "text": "The left one, because its spring pulls harder",
-            "reply": "Its spring pulls harder, but it also has farther to travel. Watch both cross the middle."
+            "text": "The light one",
+            "right": true,
+            "reply": "Equal springs push equally hard. The lighter body gets faster sooner."
+          },
+          {
+            "text": "The heavy one, because it keeps its speed better",
+            "reply": "It does keep its speed better. But it also gains speed more slowly, and that costs more time."
+          }
+        ]
+      },
+      "say": "The [heavy person](whoA) falls behind. The scale needs weight, but the spring feels the mass: a swing takes {TA:3} with {m:2} on the chair, and {TB:3} with {mB:2}."
+    },
+    {
+      "id": "pull",
+      "title": "A longer pull, but the same time",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "m": 50,
+        "pull": 0.42,
+        "pullB": 0.14,
+        "mB": 50,
+        "k": 600
+      },
+      "show": [
+        "swing"
+      ],
+      "ask": {
+        "question": "Now both have the same mass. The [blue chair](whoA) is pulled back three times as far as the [red one](whoB). Which one gets back first?",
+        "options": [
+          {
+            "text": "The red one, because its way is shorter",
+            "reply": "Its way is shorter, but its spring also pulls less, so it moves more slowly."
+          },
+          {
+            "text": "The blue one, because its spring pulls harder",
+            "reply": "It does pull harder, and the chair is faster. But the way is longer in the same measure."
           },
           {
             "text": "Both at the same moment",
             "right": true,
-            "reply": "Right. Pulling farther gives a stronger pull in the exact same ratio, so they stay in step."
+            "reply": "Three times the way, three times the force, three times the speed."
           }
         ]
       },
-      "say": "They cross the [middle](midLine) at the exact same instant, reach the top together, and complete every swing in {T1:3}. How far you pull does not change the period."
+      "say": "They pass the middle together every time. So nobody has to measure the pull. That makes the chair a good scale."
     },
     {
-      "id": "why",
-      "title": "Farther out means a stronger pull back",
+      "id": "weigh",
+      "title": "Read the mass from a clock",
       "at": 0,
-      "until": 1.6,
+      "until": 8,
       "set": {
-        "A1": 1.6,
-        "m2": 1.0,
-        "k2": 16,
-        "showForce": 1
+        "m": 80,
+        "pull": 0.3,
+        "pullB": 0.3,
+        "mB": 50,
+        "k": 600
       },
       "show": [
-        "law",
-        "F1",
-        "F2"
+        "m",
+        "pull",
+        "k",
+        "read"
       ],
-      "say": "The [left spring](spring1) is stretched {ratio:2} times as far, so its [pull back](force1) is {ratio:2} times as strong. Twice the distance with twice the pull takes the exact same time."
-    },
-    {
-      "id": "heavy",
-      "title": "More mass falls behind",
-      "at": 0,
-      "until": 6.3,
-      "set": {
-        "A1": 1.6,
-        "m2": 2.0,
-        "k2": 16,
-        "showForce": 0
-      },
-      "show": [
-        "pos",
-        "T1",
-        "T2"
-      ],
-      "say": "Double the [right mass](mass2) to {m2}. The same spring now has more inertia to move, so the right block lags behind with a period of {T2:3} instead of {T1:3}."
-    },
-    {
-      "id": "try",
-      "title": "Change pull, mass or stiffness",
-      "at": 0,
-      "until": 6.3,
-      "set": {
-        "A1": 1.6,
-        "m2": 1.0,
-        "k2": 28,
-        "showForce": 0
-      },
-      "show": [
-        "A1",
-        "m2",
-        "k2",
-        "pos"
-      ],
-      "say": "A stiffer [right spring](spring2) ({k2}) pulls harder and beats the left block ({T2:3} against {T1:3}). Try sliding the left pull: its curve grows taller, yet its crossings never shift."
-    }
-  ],
-  "checks": [
-    {
-      "about": "Left block ODE matches the exact cosine solution",
-      "expr": "y1",
-      "equals": "-A1*cos(sqrt(k1/m1)*t)",
-      "at": 2.5,
-      "tol": 0.005
-    },
-    {
-      "about": "Right block ODE matches the exact cosine solution for changed mass and stiffness",
-      "expr": "y2",
-      "equals": "-A2*cos(sqrt(k2/m2)*t)",
-      "at": 2.5,
-      "with": {
-        "m2": 2.0,
-        "k2": 24
-      },
-      "tol": 0.005
-    },
-    {
-      "about": "Mechanical energy of the left block is conserved",
-      "expr": "E1",
-      "equals": "0.5*k1*A1^2",
-      "at": 5.0,
-      "tol": 0.005
-    },
-    {
-      "about": "Both blocks cross the middle at a quarter period regardless of pull",
-      "expr": "abs(y1) + abs(y2)",
-      "equals": 0,
-      "scale": "A1",
-      "at": 0.392699,
-      "with": {
-        "A1": 1.8,
-        "m2": 1.0,
-        "k2": 16
-      },
-      "tol": 0.01
-    },
-    {
-      "about": "Doubling mass stretches the period by the square root of 2",
-      "expr": "T2/T1",
-      "equals": "sqrt(2)",
-      "with": {
-        "m2": 2.0,
-        "k2": 16
-      }
+      "say": "Change the mass and time a swing. The chair turns that time into kilograms. Then change the pull: the result stays the same. With softer springs each swing takes longer, so it is easier to time."
     }
   ]
 }
