@@ -16,6 +16,7 @@ export const STILL: Record<string, number> = {
   "forced-resonance-phase": 27.2,
   "standing-wave-harmonics": 38,
   "simple-harmonic-phase": 4,
+  "matrix-2d-transformation-det": 8.5,
 };
 /**
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.

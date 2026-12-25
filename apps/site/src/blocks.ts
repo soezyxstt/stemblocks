@@ -97,7 +97,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "influence-line-moving-load": { say: "Move the gauge to 9 m near the far end. Now the front axle makes the worst peak before the rear axle arrives.", patch: { params: { a: { value: 9 } } } },
   "isothermal-vs-adiabatic": { say: "Take the jacket off after the shot is poured, and watch the right piston sink.", patch: { params: { off: { value: 1 } } } },
   "kirchhoff-series-parallel": { say: "Unscrew one of the two lamps. In a row both go dark, side by side the other one burns on.", patch: { params: { out: { value: 1 } } } },
-  "matrix-2d-transformation-det": { say: "Pull both lines by the same factor and see that no arrow turns any more.", patch: { params: { k1: { value: 1.5 }, k2: { value: 1.5 } } } },
+  "matrix-2d-transformation-det": { say: "Turn the photo by 90 degrees. It leans a lot on the way, and then every tile sits exactly right.", patch: { params: { deg: { value: 90 } } } },
   "nyquist-sampling-aliasing": { say: "Let the fan turn exactly 24 times a second. In the film it stands still.", patch: { params: { f: { value: 24 } } } },
   "rlc-resonance-voltage-gain": { say: "Let the source push 200 times a second. The plates hardly fill, and the lamp stays dark.", patch: { params: { f: { value: 200 } } } },
   "rolling-vs-sliding-ramp": { say: "Make each body wider. Watch the dots turn less on the way to the same finish times.", patch: { params: { R: { value: 0.42 } } } },

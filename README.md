@@ -227,7 +227,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
-| [Pull a sheet askew. Which arrows keep their direction?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
+| [Can you turn a photo by only sliding its rows and columns?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [How much of a sideways pull moves the cart?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |
