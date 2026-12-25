@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "bernoulli-venturi-throat",
   "title": "What happens to pressure where a pipe narrows?",
-  "about": "Water flows through a level round pipe. Open tubes show the pressure along the pipe. The model ignores friction.",
+  "about": "Water flows through a level round pipe, 1 m wide at the inlet. Open tubes show the pressure along the pipe. The water columns are drawn 2.7 times taller than the pipe is to scale. The model ignores friction.",
   "topics": [
     "fluid mechanics",
     "Bernoulli’s law"
@@ -721,6 +721,12 @@
       "about": "The marked volume fills the entire half pipe.",
       "expr": "place(edge+1.3)",
       "equals": 4.5
+    },
+    {
+      "about": "A dot moves with the local mean speed: it has passed exactly the volume behind it",
+      "expr": "place(integral(x, 0, 1.3, area(x)) + integral(x, 1.3, 2.5, area(x)))",
+      "equals": 2.5,
+      "tol": 0.001
     }
   ],
   "time": {
