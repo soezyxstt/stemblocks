@@ -1,0 +1,591 @@
+{
+  "stem": 1,
+  "id": "euler-column-buckling",
+  "title": "Which steel column bends first?",
+  "about": "Compare two slender steel bars under the same load. The curves show the shape at buckling, with the bend enlarged.",
+  "topics": [
+    "mechanics of materials",
+    "stability"
+  ],
+  "params": {
+    "L": {
+      "value": 2,
+      "unit": "m",
+      "label": "Long column length",
+      "min": 2,
+      "max": 3,
+      "step": 0.1
+    },
+    "P": {
+      "value": 500,
+      "unit": "N",
+      "label": "Load on each column",
+      "min": 0,
+      "max": 2000,
+      "step": 25
+    },
+    "K": {
+      "value": 1,
+      "label": "End supports",
+      "options": [
+        {
+          "value": 1,
+          "label": "Both pinned"
+        },
+        {
+          "value": 0.5,
+          "label": "Both clamped"
+        },
+        {
+          "value": 2,
+          "label": "Clamped base, free top"
+        }
+      ]
+    },
+    "E": {
+      "value": 200000000000.0,
+      "unit": "Pa",
+      "hidden": true
+    },
+    "a": {
+      "value": 0.01,
+      "unit": "m",
+      "hidden": true
+    },
+    "Y": {
+      "value": 250000000.0,
+      "unit": "Pa",
+      "hidden": true
+    },
+    "reveal": {
+      "value": 1,
+      "hidden": true
+    }
+  },
+  "vars": {
+    "I": {
+      "expr": "a^4/12",
+      "unit": "m^4"
+    },
+    "short": {
+      "expr": "L/2",
+      "unit": "m"
+    },
+    "limit": {
+      "expr": "pi^2*E*I/(K*L)^2",
+      "unit": "N",
+      "label": "Long column limit"
+    },
+    "other": {
+      "expr": "pi^2*E*I/(K*short)^2",
+      "unit": "N",
+      "label": "Short column limit"
+    },
+    "stress": {
+      "expr": "P/a^2/1000000",
+      "unit": "MPa",
+      "label": "Average compressive stress"
+    },
+    "yieldLoad": {
+      "expr": "Y*a^2",
+      "unit": "N",
+      "label": "Load for uniform yielding"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.22
+  },
+  "nodes": {
+    "left": {
+      "type": "group",
+      "at": [
+        -1,
+        0,
+        0
+      ]
+    },
+    "leftaxis": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          "short",
+          0
+        ]
+      ],
+      "width": 1.5,
+      "tone": "muted",
+      "dash": true,
+      "in": "left"
+    },
+    "leftbar": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            48
+          ]
+        },
+        "at": [
+          "P >= other ? 0.41*(K == 1 ? sin(pi*u) : K == 2 ? 1-cos(pi*u/2) : (1-cos(2*pi*u))/2) : 0",
+          "short*u",
+          0.01
+        ]
+      },
+      "width": 9,
+      "tone": "accent",
+      "about": "Square steel bar. The dashed line marks its straight position.",
+      "in": "left"
+    },
+    "leftpin0": {
+      "type": "sphere",
+      "at": [
+        0,
+        0,
+        0.1
+      ],
+      "r": 0.085,
+      "material": "steel",
+      "show": "K == 1",
+      "in": "left"
+    },
+    "leftclamp0": {
+      "type": "box",
+      "at": [
+        0,
+        0,
+        0.1
+      ],
+      "size": [
+        0.54,
+        0.12,
+        0.1
+      ],
+      "material": "graphite",
+      "show": "K != 1",
+      "in": "left"
+    },
+    "leftpin1": {
+      "type": "sphere",
+      "at": [
+        0,
+        "short",
+        0.1
+      ],
+      "r": 0.085,
+      "material": "steel",
+      "show": "K == 1",
+      "in": "left"
+    },
+    "leftclamp1": {
+      "type": "box",
+      "at": [
+        0,
+        "short",
+        0.1
+      ],
+      "size": [
+        0.54,
+        0.12,
+        0.1
+      ],
+      "material": "graphite",
+      "show": "K == 0.5",
+      "in": "left"
+    },
+    "leftload": {
+      "type": "arrow",
+      "at": [
+        "K == 2 && P >= other ? 0.41 : 0",
+        "short+0.1",
+        0
+      ],
+      "head": true,
+      "vec": [
+        0,
+        "-P",
+        0
+      ],
+      "len": "0.00055 + 0.36/max(P,1)",
+      "r": 0.03,
+      "tone": "force",
+      "about": "Axial load. The arrow shows direction. Read the load above the bars.",
+      "in": "left"
+    },
+    "leftlength": {
+      "type": "label",
+      "at": [
+        -0.45,
+        "short/2",
+        0.4
+      ],
+      "text": "{short}",
+      "tone": "ink",
+      "in": "left"
+    },
+    "leftvalue": {
+      "type": "label",
+      "at": [
+        0,
+        -0.28,
+        0.4
+      ],
+      "text": "{other:3}",
+      "tone": "accent",
+      "in": "left",
+      "show": "reveal"
+    },
+    "right": {
+      "type": "group",
+      "at": [
+        1,
+        0,
+        0
+      ]
+    },
+    "rightaxis": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          "L",
+          0
+        ]
+      ],
+      "width": 1.5,
+      "tone": "muted",
+      "dash": true,
+      "in": "right"
+    },
+    "rightbar": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            48
+          ]
+        },
+        "at": [
+          "P >= limit ? 0.41*(K == 1 ? sin(pi*u) : K == 2 ? 1-cos(pi*u/2) : (1-cos(2*pi*u))/2) : 0",
+          "L*u",
+          0.01
+        ]
+      },
+      "width": 9,
+      "tone": "accent",
+      "about": "Square steel bar. The dashed line marks its straight position.",
+      "in": "right"
+    },
+    "rightpin0": {
+      "type": "sphere",
+      "at": [
+        0,
+        0,
+        0.1
+      ],
+      "r": 0.085,
+      "material": "steel",
+      "show": "K == 1",
+      "in": "right"
+    },
+    "rightclamp0": {
+      "type": "box",
+      "at": [
+        0,
+        0,
+        0.1
+      ],
+      "size": [
+        0.54,
+        0.12,
+        0.1
+      ],
+      "material": "graphite",
+      "show": "K != 1",
+      "in": "right"
+    },
+    "rightpin1": {
+      "type": "sphere",
+      "at": [
+        0,
+        "L",
+        0.1
+      ],
+      "r": 0.085,
+      "material": "steel",
+      "show": "K == 1",
+      "in": "right"
+    },
+    "rightclamp1": {
+      "type": "box",
+      "at": [
+        0,
+        "L",
+        0.1
+      ],
+      "size": [
+        0.54,
+        0.12,
+        0.1
+      ],
+      "material": "graphite",
+      "show": "K == 0.5",
+      "in": "right"
+    },
+    "rightload": {
+      "type": "arrow",
+      "at": [
+        "K == 2 && P >= limit ? 0.41 : 0",
+        "L+0.1",
+        0
+      ],
+      "head": true,
+      "vec": [
+        0,
+        "-P",
+        0
+      ],
+      "len": "0.00055 + 0.36/max(P,1)",
+      "r": 0.03,
+      "tone": "force",
+      "about": "Axial load. The arrow shows direction. Read the load above the bars.",
+      "in": "right"
+    },
+    "rightlength": {
+      "type": "label",
+      "at": [
+        -0.45,
+        "L/2",
+        0.4
+      ],
+      "text": "{L}",
+      "tone": "ink",
+      "in": "right"
+    },
+    "rightvalue": {
+      "type": "label",
+      "at": [
+        0,
+        -0.28,
+        0.4
+      ],
+      "text": "{limit:3}",
+      "tone": "accent",
+      "in": "right",
+      "show": "reveal"
+    },
+    "key": {
+      "type": "label",
+      "at": [
+        0,
+        -0.62,
+        0.4
+      ],
+      "text": "Buckling load",
+      "tone": "ink",
+      "show": "reveal"
+    },
+    "loadText": {
+      "type": "label",
+      "at": [
+        0,
+        "L+0.34",
+        0.4
+      ],
+      "text": "{P}",
+      "tone": "force"
+    }
+  },
+  "plots": {
+    "span": {
+      "title": "Buckling load",
+      "over": {
+        "L": [
+          2,
+          3
+        ]
+      },
+      "xLabel": "Long column length",
+      "xUnit": "m",
+      "yUnit": "N",
+      "y": [
+        {
+          "expr": "limit",
+          "label": "Long",
+          "tone": "accent"
+        },
+        {
+          "expr": "other",
+          "label": "Short",
+          "tone": "ink"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "limit",
+    "other",
+    "stress",
+    "yieldLoad"
+  ],
+  "story": [
+    {
+      "id": "pair",
+      "title": "The same load on the same steel",
+      "say": "Both steel bars have the same square cross section. Each pin lets the end turn. The bar on the right is twice as long. Both carry {P}.",
+      "set": {
+        "L": 2,
+        "P": 100,
+        "K": 1,
+        "reveal": 0
+      },
+      "show": []
+    },
+    {
+      "id": "bow",
+      "title": "The long bar loses stability",
+      "say": "The [long bar](rightbar) bows away from the dashed line. A small bend gives the load a lever arm. That makes the bend grow. The curve shows the shape only. The numbers below the bars give their buckling loads.",
+      "set": {
+        "L": 2,
+        "P": 500,
+        "K": 1,
+        "reveal": 1
+      },
+      "show": [],
+      "ask": {
+        "question": "The same load rises on both pinned bars. Which bar buckles first?",
+        "set": {
+          "L": 2,
+          "P": 100,
+          "K": 1,
+          "reveal": 0
+        },
+        "options": [
+          {
+            "text": "The longer bar",
+            "reply": "A longer bar bends more easily. Its limit is only {limit:3}.",
+            "right": true
+          },
+          {
+            "text": "Both together",
+            "reply": "Equal loads give equal average stress. The shorter bar still stands straight when the longer one bows."
+          },
+          {
+            "text": "The shorter bar",
+            "reply": "The shorter span resists bending better. Look at the gap beside the long bar."
+          }
+        ]
+      }
+    },
+    {
+      "id": "steel",
+      "title": "The steel is still elastic at the limit",
+      "say": "Uniform compression would take {yieldLoad:3} to make the steel yield. The long bar can buckle at {limit:3}. Double the length and the buckling load falls to a quarter.",
+      "set": {
+        "L": 2,
+        "P": 500,
+        "K": 1,
+        "reveal": 1
+      },
+      "show": [
+        "span",
+        "L"
+      ]
+    },
+    {
+      "id": "grip",
+      "title": "Clamps stop the ends turning",
+      "say": "Look at the flat grips. Both ends must stay vertical. The long bar now carries {P} without buckling. Raise the load until the middle bows.",
+      "set": {
+        "L": 2,
+        "P": 500,
+        "K": 0.5,
+        "reveal": 1
+      },
+      "show": [
+        "P"
+      ]
+    },
+    {
+      "id": "free",
+      "title": "A free end can swing out",
+      "say": "Keep the bottom clamp and release the top. The top now moves sideways too. Compare the limits as you switch supports.",
+      "set": {
+        "L": 2,
+        "P": 150,
+        "K": 2,
+        "reveal": 1
+      },
+      "show": [
+        "K",
+        "P"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "A pinned steel bar of the reference size buckles at about 1645 N over a metre.",
+      "expr": "other",
+      "equals": 1644.934,
+      "with": {
+        "L": 2,
+        "K": 1
+      }
+    },
+    {
+      "about": "First mode load for 1 effective lengths at two metres.",
+      "expr": "limit",
+      "equals": 411.234,
+      "with": {
+        "L": 2,
+        "K": 1
+      }
+    },
+    {
+      "about": "First mode load for 0.5 effective lengths at two metres.",
+      "expr": "limit",
+      "equals": 1644.934,
+      "with": {
+        "L": 2,
+        "K": 0.5
+      }
+    },
+    {
+      "about": "First mode load for 2 effective lengths at two metres.",
+      "expr": "limit",
+      "equals": 102.808,
+      "with": {
+        "L": 2,
+        "K": 2
+      }
+    },
+    {
+      "about": "Doubling the span quarters the load.",
+      "expr": "other/limit",
+      "equals": 4
+    },
+    {
+      "about": "Both bars buckle in the elastic range.",
+      "expr": "other < yieldLoad",
+      "equals": 1
+    }
+  ]
+}
