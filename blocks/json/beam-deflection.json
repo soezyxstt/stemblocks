@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "beam-deflection",
   "title": "Why does a pile break the plank?",
-  "about": "Two equal wooden planks get the same sandbags, one after the other. On the upper plank they go on one pile, on the lower one they lie spread out. The planks bend as real ones would, nothing is enlarged. The colour shows how hard the wood is pulled or squeezed, and a plank breaks when the wood reaches its strength.",
+  "about": "Two equal wooden planks get the same sandbags, one after the other. On the upper plank they go on one pile, on the lower one they lie spread out. The planks bend as real ones would, nothing is enlarged. Only the round picture, a look into the upper plank, draws the bend 60 times stronger. The colour shows how hard the wood is pulled or squeezed, and a plank breaks when the wood reaches its strength.",
   "topics": ["mechanics of materials", "civil engineering", "bending", "deflection", "stress"],
   "tones": {
     "sack": { "light": "#a87838", "dark": "#d3a868" }
@@ -11,6 +11,7 @@
   "params": {
     "a": { "value": 2, "min": 0.5, "max": 2, "step": 0.25, "unit": "m", "hidden": true, "label": "Pile, from the left support", "tex": "a" },
     "h": { "value": 0.04, "min": 0.03, "max": 0.055, "step": 0.005, "unit": "m", "hidden": true, "label": "Thickness of both planks", "tex": "h" },
+    "look": { "value": 2, "min": 0.1, "max": 3.9, "step": 0.05, "unit": "m", "hidden": true, "label": "Spot under the lens, from the left support" },
     "L": { "value": 4, "unit": "m", "hidden": true, "label": "Length", "tex": "L" },
     "wide": { "value": 0.25, "unit": "m", "hidden": true, "about": "Width of a plank" },
     "c": { "value": 0.5, "unit": "m", "hidden": true, "about": "Length of a bag" },
@@ -33,6 +34,13 @@
     "bagsS": { "expr": "sum(i, 0, 23, on(i, min(t, brokeS)))", "about": "Bags that the lower plank carries" },
     "countP": { "expr": "ceil(bagsP - 0.01)", "label": "Bags in the pile" },
     "countS": { "expr": "ceil(bagsS - 0.01)", "label": "Bags spread out" },
+    "eps": { "expr": "t <= brokeP ? bendP(look)*h/(2*E*shape) : 0*1", "label": "Stretch of the lowest fibre under the lens" },
+    "wideL": { "expr": "0.033*m1", "unit": "m", "about": "What the lens shows, from its middle to its rim" },
+    "more": { "expr": "60", "about": "How many times the lens exaggerates the bend" },
+    "turnL": { "expr": "max(0.0001, more*eps*2*wideL/h)", "about": "Turn of the wood from the middle of the lens to its rim" },
+    "leftL": { "expr": "look <= xP ? 1 : 0", "about": "The lens looks at the left half" },
+    "tiltL": { "expr": "t <= brokeP ? 0*1 : leftL > 0.5 ? tilt(0) : tilt(1)" },
+    "farL": { "expr": "leftL > 0.5 ? look : L - look", "unit": "m" },
     "useP": { "expr": "bendP(xP)/most", "label": "Load on the wood, pile" },
     "useS": { "expr": "bendS(L/2)/most", "label": "Load on the wood, spread" }
   },
@@ -268,7 +276,40 @@
       "show": "due > brokeS + 0.1*sec ? 0 : clamp(3*(1 - way), 0, 1)",
       "about": "The same bags, spread over the whole plank."
     },
-    "upname": { "type": "label", "in": "up", "at": [1.45, 1.15, 0], "text": "In one pile: {countP:1} bags", "labelSize": 1.15, "tone": "ink" },
+    "lens": {
+      "type": "group",
+      "magnify": {
+        "on": ["t <= brokeP ? look - L/2 : (2*leftL - 1)*(farL*cos(tiltL) - L/2)", "t <= brokeP ? yP(look) : -farL*sin(tiltL)", 0],
+        "r": "wideL",
+        "at": ["(1.5 - 3*smooth(1.25*m1, 1.5*m1, a))*m1", 1.04, 0],
+        "size": 0.66,
+        "label": "Bend drawn {more:2} times stronger",
+        "drag": "look"
+      },
+      "rot": [0, 0, "(1 - 2*leftL)*tiltL"],
+      "about": "A look into the wood where the ring sits. Fibres below get longer, fibres above get shorter, and the one in the middle keeps its length. The bend in the lens is drawn 60 times as strong as it is."
+    },
+    "fibres": {
+      "type": "box",
+      "in": "lens",
+      "repeat": { "j": 9, "i": 8 },
+      "let": {
+        "y": "(j - 4)*h/(9*wideL)",
+        "s": "(i - 3.5)*0.4",
+        "q": "turnL*s",
+        "edge": "(xP - look)/wideL + 0.32*sin(2.4*j)"
+      },
+      "at": ["(s*sin(q)/q - y*sin(q))*m1", "((1 - cos(q))/turnL + y*cos(q))*m1", 0],
+      "rot": [0, 0, "q"],
+      "size": ["(0.4*(1 - turnL*y) - 0.03)*m1", "h/(9*wideL)*0.86*m1", 0.5],
+      "round": 0.03,
+      "color": "t <= brokeP ? -bendP(look)*y*wideL/shape : 0*strong",
+      "map": "signed",
+      "range": ["-strong/2", "strong/2"],
+      "show": "t <= brokeP ? 1 : (2*leftL - 1)*(edge - s) > 0 ? 1 : 0",
+      "about": "Fibres of the wood in nine layers, cut into equal pieces so that their length can be compared. Real fibres are far thinner."
+    },
+    "upname": { "type": "label", "in": "up", "at": ["(-0.08 + 1.53*smooth(1.25*m1, 1.5*m1, a))*m1", 1.15, 0], "text": "In one pile: {countP:1} bags", "labelSize": 1.15, "tone": "ink" },
     "upsnap": { "type": "label", "in": "up", "at": [1.45, 0.85, 0], "text": "broken", "tone": "warn", "show": "t > brokeP" },
     "lowname": { "type": "label", "in": "low", "at": [0, 0.72, 0], "text": "Spread out: {countS:1} bags", "labelSize": 1.15, "tone": "ink" },
     "lowsnap": { "type": "label", "in": "low", "at": [0, -0.75, 0], "text": "broken", "tone": "warn", "show": "t > brokeS" }
@@ -308,7 +349,7 @@
       "title": "The same bags on two planks",
       "ask": {
         "question": "Bags of sand are put on two equal planks, one at a time. On the upper plank they all go on one pile in the middle. It will break at the 12th bag. On the lower plank they are spread out. How many bags does it take?",
-        "set": { "a": 2, "h": 0.04 },
+        "set": { "a": 2, "h": 0.04, "look": 2 },
         "options": [
           {
             "text": "Also 12, the weight is the same",
@@ -319,7 +360,7 @@
         ]
       },
       "say": "The pile broke its plank with bag {countP:1}. The other plank held until bag {countS:1}, which is {countS*bag/(1000*1):2|t}. Both are the same wood. So weight alone does not tell you if a plank holds. It matters where the weight lies.",
-      "set": { "a": 2, "h": 0.04 },
+      "set": { "a": 2, "h": 0.04, "look": 2 },
       "at": 0,
       "until": 18,
       "play": true,
@@ -341,16 +382,16 @@
           { "text": "The pile stands in the middle, so the wood is bent most there. To both sides it gets less, down to nothing at the supports." }
         ]
       },
-      "say": "Look at the wood in the middle. The lower side is pulled (orange) and the upper side is squeezed (blue). With {countP:1} bags the pile has used up {100*useP:2|%} of the strength, the spread bags only {100*useS:2|%}. Each support pushes up with half the weight and bends the plank like a lever. Spread bags sit on that lever and push half of the turning back.",
-      "set": { "a": 2, "h": 0.04 },
+      "say": "Look into the wood below the pile. The lower [fibres](fibres) are pulled longer (orange), the upper ones are squeezed shorter (blue), and the one in the middle keeps its length. The lowest is really only {100*eps:2|%} longer. Drag the ring to a support, where the wood is hardly bent. With {countP:1} bags the pile has used up {100*useP:2|%} of the strength, the spread bags only {100*useS:2|%}. Each support pushes up with half the weight and bends the plank like a lever. Spread bags sit on that lever and push half of the turning back.",
+      "set": { "a": 2, "h": 0.04, "look": 2 },
       "play": true,
-      "show": ["bend", "arm"]
+      "show": ["bend", "arm", "look"]
     },
     {
       "id": "where",
       "title": "The pile can win",
       "say": "Now the pile stands {a:2} from the left support. All {countP:1} bags lie on it and it holds, while the spread load has broken its plank. Close to a support the lever is short. Move the pile and find where it starts to break the plank.",
-      "set": { "a": 0.5, "h": 0.04 },
+      "set": { "a": 0.5, "h": 0.04, "look": 2 },
       "at": 0,
       "until": 18,
       "play": true,
@@ -360,7 +401,7 @@
       "id": "thick",
       "title": "A little more wood",
       "say": "The pile is back in the middle, and both planks are {1000*h/m1:2|mm} thick instead of 40 mm. That is a quarter more wood, but it takes {countP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
-      "set": { "a": 2, "h": 0.05 },
+      "set": { "a": 2, "h": 0.05, "look": 2 },
       "at": 0,
       "until": 18,
       "play": true,
@@ -368,6 +409,19 @@
     }
   ],
   "checks": [
+    {
+      "about": "The stretch of the lowest fibre in the lens times the stiffness is the stress of the bending formula.",
+      "expr": "E*eps",
+      "equals": "6*bendP(look)/(wide*h^2)",
+      "at": 3,
+      "tol": 0.001
+    },
+    {
+      "about": "At a support the lens shows straight fibres.",
+      "expr": "eps < 0.0004",
+      "at": 7,
+      "with": { "look": 0.1 }
+    },
     {
       "about": "The bend curves as the moment says: added up twice, it gives the sag.",
       "expr": "yP(L/2)*E*shape",
