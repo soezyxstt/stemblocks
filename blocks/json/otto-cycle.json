@@ -67,8 +67,8 @@
   "vars": {
     "turnsA": { "expr": "(thA - pi)/(2*pi)", "label": "Turns of the left engine" },
     "turnsB": { "expr": "(thB - pi)/(2*pi)", "label": "Turns of the right engine" },
-    "liftA": "-2.75 + 5.6*turnsA/full",
-    "liftB": "-2.75 + 5.6*turnsB/full",
+    "liftA": "remap(turnsA, 0, full, -2.75, 2.85)",
+    "liftB": "remap(turnsB, 0, full, -2.75, 2.85)",
     "TA": { "expr": "T1*press(rA, thA)*gas(rA, thA)/(p1*high)", "unit": "K", "label": "Gas on the left" },
     "TB": { "expr": "T1*press(rB, thB)*gas(rB, thB)/(p1*high)", "unit": "K", "label": "Gas on the right" },
     "workA": { "expr": "Q*share(rA)", "unit": "J", "label": "Work from a turn, left" },
@@ -108,24 +108,17 @@
       "about": "The piston."
     },
     "wheelA": {
-      "type": "cylinder",
+      "type": "wheel",
       "at": [ -3.3, -1.7, -0.4 ],
-      "axis": "z",
       "r": 1.45,
       "inner": 1.2,
-      "h": 0.12,
+      "thick": 0.12,
+      "kind": "spokes",
+      "count": 6,
+      "angle": "-thA",
+      "hub": 0.22,
       "material": "graphite",
       "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
-    },
-    "spkA": {
-      "type": "line",
-      "repeat": { "i": 3 },
-      "points": [
-        [ "-3.3 - 1.2*sin(thA + i*pi/3)", "-1.7 - 1.2*cos(thA + i*pi/3)", -0.4 ],
-        [ "-3.3 + 1.2*sin(thA + i*pi/3)", "-1.7 + 1.2*cos(thA + i*pi/3)", -0.4 ]
-      ],
-      "width": 3,
-      "tone": "muted"
     },
     "crankA": {
       "type": "tube",
@@ -155,7 +148,7 @@
       "width": 2,
       "tone": "ink"
     },
-    "pulleyA": { "type": "cylinder", "at": [ -0.7299999999999998, 3.68, 0.2 ], "axis": "z", "r": 0.2, "h": 0.1, "material": "steel" },
+    "pulleyA": { "type": "wheel", "at": [ -0.73, 3.68, 0.2 ], "r": 0.2, "thick": 0.1, "kind": "disc", "angle": "-thA/2", "mark": true, "material": "steel" },
     "weightA": {
       "type": "box",
       "at": [ -0.5499999999999998, "liftA", 0.2 ],
@@ -197,24 +190,17 @@
       "about": "The piston."
     },
     "wheelB": {
-      "type": "cylinder",
+      "type": "wheel",
       "at": [ 2.6, -1.7, -0.4 ],
-      "axis": "z",
       "r": 1.45,
       "inner": 1.2,
-      "h": 0.12,
+      "thick": 0.12,
+      "kind": "spokes",
+      "count": 6,
+      "angle": "-thB",
+      "hub": 0.22,
       "material": "graphite",
       "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
-    },
-    "spkB": {
-      "type": "line",
-      "repeat": { "i": 3 },
-      "points": [
-        [ "2.6 - 1.2*sin(thB + i*pi/3)", "-1.7 - 1.2*cos(thB + i*pi/3)", -0.4 ],
-        [ "2.6 + 1.2*sin(thB + i*pi/3)", "-1.7 + 1.2*cos(thB + i*pi/3)", -0.4 ]
-      ],
-      "width": 3,
-      "tone": "muted"
     },
     "crankB": {
       "type": "tube",
@@ -239,7 +225,7 @@
       "width": 2,
       "tone": "ink"
     },
-    "pulleyB": { "type": "cylinder", "at": [ 5.17, 3.68, 0.2 ], "axis": "z", "r": 0.2, "h": 0.1, "material": "steel" },
+    "pulleyB": { "type": "wheel", "at": [ 5.17, 3.68, 0.2 ], "r": 0.2, "thick": 0.1, "kind": "disc", "angle": "-thB/2", "mark": true, "material": "steel" },
     "weightB": {
       "type": "box",
       "at": [ 5.35, "liftB", 0.2 ],

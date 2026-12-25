@@ -127,8 +127,8 @@ function bucketPlace(n: CNode, port: string | undefined, e: Env): End | null {
     }
     case "spout": {
       const sgn = n.raw.spout === "left" ? -1 : 1;
-      const sa = clamp(num(n.p.spoutAt, e, 0.85), 0.05, 0.96);
-      const spLen = Math.min(0.45, w * 0.25);
+      const sa = clamp(num(n.p.spoutAt, e, 0.85), 0.03, 0.96);
+      const spLen = Math.min(0.65, w * 0.32);
       return { at: [sgn * (hw + spLen), -hh + sa * h, 0], out: [sgn, 0, 0] };
     }
     default: return null;
@@ -150,8 +150,8 @@ function drawBucket(n: CNode, kit: Draw): void {
 
   const tone: Tone = kit.tone ?? (n.raw.tone as Tone | undefined) ?? "cold";
   const liquidColor: RGB = kit.shade ?? theme.tones[tone];
-  const liquidLook: Surface = n.raw.finish ? (finishOf(n.raw.finish) ?? painted) : { rough: 0.25, metal: 0, glow: flat ? 0.35 : 0.12 };
-  const liquidAlpha = alpha * (round ? 0.82 : 0.88);
+  const liquidLook: Surface = n.raw.finish ? (finishOf(n.raw.finish) ?? painted) : flat > 0.5 ? painted : { rough: 0.25, metal: 0, glow: 0.12 };
+  const liquidAlpha = alpha * (round && flat < 0.5 ? 0.85 : 1);
   const wallColor: RGB = theme.dark ? GLASS_DARK : GLASS_LIGHT;
   const glassLook: Surface = { rough: 0.08, metal: 0, glow: 0 };
   const wallT = Math.min(0.045, Math.min(w, h) * 0.025);
@@ -230,10 +230,10 @@ function drawBucket(n: CNode, kit: Draw): void {
 
   // 2. Container walls (2D U-outline + 3D translucent shell)
   const spout = n.raw.spout as "left" | "right" | undefined;
-  const sa = spout ? clamp(num(n.p.spoutAt, e, 0.85), 0.08, 0.95) : 0;
-  const spY = -hh + sa * h;
-  const spGap = Math.min(0.18, h * 0.08);
-  const spLen = Math.min(0.45, w * 0.25);
+  const sa = spout ? clamp(num(n.p.spoutAt, e, 0.85), 0.03, 0.95) : 0;
+  const spGap = Math.min(0.28, h * 0.08);
+  const spY = Math.max(-hh + spGap * 0.5, -hh + sa * h);
+  const spLen = Math.min(0.65, w * 0.32);
 
   if (solid > 0.004) {
     if (round) {

@@ -21,7 +21,7 @@
   "fns": {
     "x": {
       "args": [ "a" ],
-      "expr": "(shape < 0.5 ? (a < 3*sec ? 1 : 0) : shape < 1.5 ? (a < 6*sec ? sin(pi*a/(6*sec))^2 : 0) : (a < 1*sec || (a > 4*sec && a < 5*sec) ? 1 : 0))*lit/sec",
+      "expr": "pick(shape, a < 3*sec ? 1 : 0, a < 6*sec ? sin(pi*a/(6*sec))^2 : 0, a < 1*sec || (a > 4*sec && a < 5*sec) ? 1 : 0)*lit/sec",
       "about": "What the tap gives at each time."
     },
     "h": { "args": [ "a" ], "expr": "a < 0*sec ? 0 : exp(-k*a)", "about": "What is left of a splash after a time." },
@@ -55,32 +55,21 @@
     "top": "-2 + 1.75*y/lit"
   },
   "nodes": {
-    "layers": {
-      "type": "box",
-      "repeat": { "j": 12 },
-      "let": { "below": "sum(q, 0, 11, q < j ? m[q] : 0*lit)" },
-      "at": [ -3.6, "-2 + 1.75*(below + m[j]/2)/lit", 0 ],
-      "size": [ 2.3, "max(0.001, 1.75*m[j]/lit)", 0.3 ],
-      "round": 0.0005,
-      "color": "j",
+    "bucket": {
+      "type": "bucket",
+      "at": [ -3.6, 0.025, 0 ],
+      "size": [ 2.45, 4.15 ],
+      "wall": 6,
+      "spout": "right",
+      "spoutAt": 0.045,
+      "layers": { "count": 12, "height": "m[i]/(2.3*lit)", "color": "i" },
       "map": "when",
       "range": [ 0, 11 ],
-      "show": "m[j] > 0.001*lit",
-      "about": "One half second of pouring. The oldest lies at the bottom."
-    },
-    "bucket": { "type": "line", "points": [ [ -4.85, 2.1, 0.2 ], [ -4.8, -2.05, 0.2 ], [ -2.4, -2.05, 0.2 ] ], "width": 6, "tone": "ink" },
-    "bucketR": { "type": "line", "points": [ [ -2.35, 2.1, 0.2 ], [ -2.38, -1.7, 0.2 ] ], "width": 6, "tone": "ink" },
-    "pipe": { "type": "line", "points": [ [ -2.38, -1.72, 0.2 ], [ -1.55, -1.72, 0.2 ] ], "width": 3, "tone": "ink" },
-    "pipe2": {
-      "type": "line",
-      "points": [ [ -2.4, -2.05, 0.2 ], [ -1.55, -2.05, 0.2 ] ],
-      "width": 3,
-      "tone": "ink",
-      "about": "A long thin pipe. The higher the water stands, the faster it runs out."
+      "about": "A leaky bucket. Each half second of pouring lies as its own coloured layer, oldest at the bottom."
     },
     "jet": {
       "type": "tube",
-      "curve": { "over": { "s": [ 0, 1, 20 ] }, "at": [ "-1.55 + 0.9*s*sqrt(min(2, y/lit))", "-1.88 - 1.1*s*s", 0.1 ] },
+      "curve": { "over": { "s": [ 0, 1, 20 ] }, "at": [ "-1.72 + 0.9*s*sqrt(min(2, y/lit))", "-1.91 - 1.1*s*s", 0.1 ] },
       "r": "0.012 + 0.07*leak*sec/lit",
       "tone": "cold",
       "show": "y > 0.02*lit",
@@ -100,10 +89,14 @@
       "about": "Water from the tap. Its colour changes every half second."
     },
     "drops": {
-      "type": "sphere",
-      "repeat": { "i": 5 },
-      "at": [ "-3.6 + 0.05*sin(9*i)", "2.75 - (2.75 - top)*fract(i/5 + 1.6*t/sec)", 0.1 ],
+      "type": "particles",
+      "kind": "rise",
+      "from": [ -3.6, 2.75, 0.1 ],
+      "to": [ -3.6, "top", 0.1 ],
+      "width": 0.1,
+      "count": 6,
       "r": 0.045,
+      "speed": 4,
       "material": "white",
       "legend": "none",
       "show": "tap > 0.1*lit/sec"
@@ -111,7 +104,7 @@
     "poured": {
       "type": "box",
       "repeat": { "j": 12 },
-      "at": [ "0.1 + 0.42*(j + 0.5)", "-2 + 2.5*1.75*p[j]/lit/2", -0.1 ],
+      "at": [ "slot(j, 12, 0.1, 5.14)", "-2 + 2.5*1.75*p[j]/lit/2", -0.1 ],
       "size": [ 0.38, "max(0.001, 2.5*1.75*p[j]/lit)", 0.05 ],
       "round": 0.0005,
       "tone": "muted",
@@ -122,7 +115,7 @@
     "left": {
       "type": "box",
       "repeat": { "j": 12 },
-      "at": [ "0.1 + 0.42*(j + 0.5)", "-2 + 2.5*1.75*m[j]/lit/2", 0 ],
+      "at": [ "slot(j, 12, 0.1, 5.14)", "-2 + 2.5*1.75*m[j]/lit/2", 0 ],
       "size": [ 0.38, "max(0.001, 2.5*1.75*m[j]/lit)", 0.1 ],
       "round": 0.0005,
       "color": "j",
@@ -142,7 +135,7 @@
       "show": "rule",
       "about": "What is left of a splash, read backwards from now: all of a new one, little of an old one."
     },
-    "level": { "type": "label", "at": [ -4.95, "top", 0.3 ], "side": "left", "text": "{y:2}", "tone": "cold" }
+    "level": { "type": "label", "at": [ -4.95, "top", 0.3 ], "side": "left", "text": "{y:2}", "tone": "y > 0.05*lit ? cold : muted" }
   },
   "maps": { "when": [ "#173f7a", "#2f86c8", "#59b8a8", "#e8b23a", "#d9572b" ] },
   "plots": {
