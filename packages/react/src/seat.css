@@ -17,9 +17,8 @@
     [data-slot="stem-tools"], [data-slot="stem-tools"] > [data-slot="stem-views"] { display: contents; }
     [data-slot="stem-views"]:has(> [data-slot="toggle"]) > [data-slot="stem-sides"] { flex: 0 1 auto; }
     [data-slot="stem-tools"] [data-slot="stem-sides"] { order: 1; margin-left: -0.625rem; }
-    [data-slot="stem-tools"] > [data-slot="stem-measure"] { order: 2; margin-left: auto; }
-    [data-slot="stem-tools"] > [data-slot="stem-seats"] { order: 2; }
-    [data-slot="stem-tools"] > [data-slot="stem-measure"] + [data-slot="stem-seats"] { margin-left: 0; }
+    [data-slot="stem-tools"] > [data-slot="stem-seats"] { order: 2; margin-left: auto; }
+    [data-slot="stem-tools"] > [data-slot="stem-measure"] { order: 4; margin-left: auto; }
     [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-measure"] { order: 4; margin-left: auto; }
     [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-seats"] { order: 4; margin-left: 0; }
     [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"], [data-slot="stem-measure"])) > [data-slot="stem-seats"] { margin-left: auto; }

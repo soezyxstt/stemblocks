@@ -364,7 +364,7 @@ export function mountMeasure(stem: Stem, host: HTMLElement, own?: Partial<Measur
         }
       }
 
-      // Position readout pill cleanly inside the scene, avoiding the held handle
+      // Position readout pill cleanly inside the scene, avoiding every handle ring
       const ap = screenOf(anchor);
       if (!ap || !tag) {
         if (tag) tag.hidden = true;
@@ -373,20 +373,39 @@ export function mountMeasure(stem: Stem, host: HTMLElement, own?: Partial<Measur
       if (tag.textContent !== pillText) tag.textContent = pillText;
       tag.hidden = false;
       const [tw, th] = [tag.offsetWidth, tag.offsetHeight];
-      let px = ap[0] - tw / 2;
-      let py = ap[1] - th - 14;
-      if (py < 4) py = ap[1] + 18;
-      // Keep clear of the held handle so a finger never covers the reading
-      if (held) {
-        const hp = screenOf(pointOf(held.hand.role));
-        if (hp && Math.abs(hp[0] - (px + tw / 2)) < tw / 2 + 26 && Math.abs(hp[1] - (py + th / 2)) < th / 2 + 26) {
-          py = hp[1] - th - 32;
-          if (py < 4) py = hp[1] + 32;
+      const handlePts = roles.map((r) => screenOf(pointOf(r))).filter((q): q is [number, number] => !!q);
+      const candidates: [number, number][] = [
+        [ap[0] - tw / 2, ap[1] - th - 16],
+        [ap[0] - tw / 2, ap[1] + 20],
+        [ap[0] + 24, ap[1] - th / 2],
+        [ap[0] - tw - 24, ap[1] - th / 2],
+        [ap[0] - tw / 2, ap[1] - th - 36],
+        [ap[0] - tw / 2, ap[1] + 36],
+      ];
+      const pad = 22;
+      const score = (x: number, y: number): number => {
+        let hit = 0;
+        for (const hp of handlePts) {
+          const ox = Math.max(0, Math.min(x + tw, hp[0] + pad) - Math.max(x, hp[0] - pad));
+          const oy = Math.max(0, Math.min(y + th, hp[1] + pad) - Math.max(y, hp[1] - pad));
+          hit += ox * oy;
+        }
+        return hit;
+      };
+      let bestX = clamp(candidates[0][0], 4, Math.max(4, w - tw - 4));
+      let bestY = clamp(candidates[0][1], 4, Math.max(4, h - th - 4));
+      let bestHit = score(bestX, bestY);
+      for (let i = 1; i < candidates.length && bestHit > 0; i++) {
+        const cx = clamp(candidates[i][0], 4, Math.max(4, w - tw - 4));
+        const cy = clamp(candidates[i][1], 4, Math.max(4, h - th - 4));
+        const hVal = score(cx, cy);
+        if (hVal < bestHit) {
+          bestHit = hVal;
+          bestX = cx;
+          bestY = cy;
         }
       }
-      px = clamp(px, 4, Math.max(4, w - tw - 4));
-      py = clamp(py, 4, Math.max(4, h - th - 4));
-      tag.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+      tag.style.transform = `translate(${bestX.toFixed(1)}px, ${bestY.toFixed(1)}px)`;
     },
 
     off(): void {
