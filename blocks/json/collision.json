@@ -85,8 +85,8 @@
     "parts": { "type": "group", "at": ["x1", 0.19, "-y1"], "show": "split" },
     "partA": { "type": "arrow", "in": "parts", "vec": ["along*ax", 0, "-along*ay"], "len": 0.42, "r": 0.013, "tone": "accent", "about": "The part along the line. The push changes it." },
     "partB": { "type": "arrow", "in": "parts", "vec": ["-across*ay", 0, "-across*ax"], "len": 0.42, "r": 0.013, "tone": "reaction", "about": "The part across the line. It is the same before and after." },
-    "push2": { "type": "arrow", "at": ["x2", 0.24, "-y2"], "vec": ["Jx", 0, "-Jy"], "len": 0.3, "r": 0.022, "tone": "accent", "show": "met*smooth(0.3, 0.1, t - hit)", "about": "The push on the steel puck." },
-    "push1": { "type": "arrow", "at": ["x1", 0.24, "-y1"], "vec": ["-Jx", 0, "Jy"], "len": 0.3, "r": 0.022, "tone": "accent", "show": "met*smooth(0.3, 0.1, t - hit)", "about": "The push on the copper puck: just as strong, the other way." },
+    "push2": { "type": "arrow", "at": ["x2", 0.24, "-y2"], "vec": ["Jx", 0, "-Jy"], "len": 0.42, "r": 0.022, "tone": "accent", "show": "met*smooth(0.3, 0.1, t - hit)", "about": "The push on the steel puck, on the same scale as the momentum. It lasts only a moment. The arrow stays a little longer so that you can see it." },
+    "push1": { "type": "arrow", "at": ["x1", 0.24, "-y1"], "vec": ["-Jx", 0, "Jy"], "len": 0.42, "r": 0.022, "tone": "accent", "show": "met*smooth(0.3, 0.1, t - hit)", "about": "The push on the copper puck: just as strong, the other way." },
 
     "sum": { "type": "group", "at": [-1.55, 0.02, 0.78] },
     "sum1": { "type": "arrow", "in": "sum", "vec": ["px1", 0, "-py1"], "len": 0.75, "r": 0.012, "tone": "force" },
@@ -117,6 +117,7 @@
     { "about": "Momentum across the table is kept", "expr": "py1 + py2", "constant": true, "scale": "m1*v0" },
     { "about": "A perfect bounce keeps the kinetic energy", "with": { "e": 1 }, "expr": "E", "constant": true },
     { "about": "A perfect bounce between equal masses ends at a right angle", "with": { "e": 1, "m1": 1, "m2": 1, "b": 0.2 }, "at": 1.3, "expr": "turn", "equals": 90 },
-    { "about": "The centre of mass runs straight on", "expr": "xc", "equals": "(m1*(x0 + v0*t) + m2*xr)/(m1 + m2)", "scale": "R" }
+    { "about": "The centre of mass runs straight on", "expr": "xc", "equals": "(m1*(x0 + v0*t) + m2*xr)/(m1 + m2)", "scale": "R" },
+    { "about": "The push is exactly the momentum that the steel puck gets", "at": 1.2, "expr": "hypot(px2 - Jx, py2 - Jy)", "equals": 0, "scale": "m1*v0" }
   ]
 }

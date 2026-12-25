@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "contours",
   "title": "Why does water turn as it runs downhill?",
-  "about": "Move the copper survey point on the hill and its map. The arrow shows the steepest way down. The blue drop traces the route from that point.",
+  "about": "Move the copper survey point on the hill and its map. The arrow shows the steepest way down. The blue drop traces the route from that point. It shows the way of the water, not its real speed.",
   "topics": [
     "geomatics",
     "contour maps",

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "mccabe-thiele-distillation-stages",
   "title": "Less reflux saves heat, but below a limit no number of trays is enough",
-  "about": "A distillation column parts benzene from toluene. Each step of the copper stairs is one tray. The reflux, the liquid that is sent back down, decides how large the steps are.",
+  "about": "A distillation column parts benzene from toluene. Each step of the copper stairs is one tray. The reflux, the liquid that is sent back down, decides how large the steps are. The model takes each tray as perfect, and the flows of vapour and liquid as the same on all trays above the feed, and on all below it.",
   "topics": [
     "chemical engineering",
     "distillation",
@@ -195,6 +195,11 @@
     },
     "trayY": {
       "expr": "-0.2 + S*mix(0.72, -0.62, tick/max(1, trays - 1))"
+    },
+    "needed": {
+      "expr": "ok > 0.5 ? steps : none",
+      "label": "Steps",
+      "about": "Nothing below the smallest reflux: there the count has no end"
     }
   },
   "time": {
@@ -600,7 +605,7 @@
   },
   "readouts": [
     {
-      "expr": "steps",
+      "expr": "needed",
       "digits": 1
     },
     {
@@ -664,7 +669,7 @@
         "R": 4
       },
       "show": [
-        "steps"
+        "needed"
       ],
       "say": "The [stairs](stairs) go from {100*xD:2|%} benzene down to {100*xB:1|%}. That takes {steps:1} steps: {trays:1} trays, and the heated pot at the foot does the last one."
     },
@@ -679,7 +684,7 @@
         "R": 1.5
       },
       "show": [
-        "steps",
+        "needed",
         "boiled"
       ],
       "say": "Reflux is the liquid sent back down from the top. We cut it from 4 parts to {R:2} for each part of product. The [blue lines](upper) move towards the curve, so each step gets smaller. Now it takes {steps:1} steps. But only {boiled:2} parts of vapour must be boiled, not 5."

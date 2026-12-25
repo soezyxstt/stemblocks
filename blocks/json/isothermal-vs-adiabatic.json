@@ -81,20 +81,38 @@
       "value": 0.44,
       "hidden": true,
       "unit": "1"
+    },
+    "Tref": {
+      "value": 300,
+      "hidden": true,
+      "unit": "K",
+      "about": "Temperature at which a drawn bead has speed 1."
     }
   },
   "states": {
     "phaseIso": {
       "init": 0,
-      "rate": 1,
+      "rate": "sqrt(T1/Tref)",
       "unit": "1",
       "about": "Travel phase for gas beads in the thermal bath cylinder."
     },
     "phaseAd": {
       "init": 0,
-      "rate": "sqrt(Tad/T1)",
+      "rate": "sqrt(Tad/Tref)",
       "unit": "1",
       "about": "Travel phase for gas beads in the insulated cylinder, speeding up as temperature rises."
+    },
+    "upIso": {
+      "init": 0,
+      "rate": "1.13*sqrt(T1/Tref)/(hV - 0.14)",
+      "unit": "1",
+      "about": "The same for the way up and down. The lower the piston, the shorter the way, so beads hit it more often."
+    },
+    "upAd": {
+      "init": 0,
+      "rate": "1.13*sqrt(Tad/Tref)/(hV - 0.14)",
+      "unit": "1",
+      "about": "The same in the insulated cylinder."
     }
   },
   "vars": {
@@ -203,7 +221,16 @@
       "unit": "1"
     },
     "heatShow": {
-      "expr": "t > 0.04 ? 1 : 0",
+      "expr": "t > 0 ? 1 : 0",
+      "unit": "1"
+    },
+    "heatRate": {
+      "expr": "Piso*abs(V2 - V1)",
+      "unit": "J",
+      "label": "Heat crossing the wall, per stroke at this rate"
+    },
+    "heatLen": {
+      "expr": "0.0017*Piso/P1*abs(V2 - V1)/Vbase*100",
       "unit": "1"
     }
   },
@@ -285,7 +312,7 @@
       "h": "hV",
       "color": "Tiso",
       "map": "thermal",
-      "range": [180, 500],
+      "range": [120, 680],
       "opacity": 0.34,
       "about": "Ideal gas held at constant temperature by the thermal bath."
     },
@@ -295,14 +322,14 @@
       "repeat": { "i": 16 },
       "let": {
         "bx": "mix(-Rcyl + 0.08, Rcyl - 0.08, tri(rand(i, 1) + phaseIso*(0.9 + 0.7*rand(i, 2))))",
-        "by": "mix(0.07, hV - 0.07, tri(rand(i, 3) + phaseIso*(1.0 + 0.8*rand(i, 4))))",
+        "by": "mix(0.07, hV - 0.07, tri(rand(i, 3) + upIso*(1.0 + 0.8*rand(i, 4))))",
         "bz": "mix(-0.18, 0.18, tri(rand(i, 5) + phaseIso*(0.7 + 0.6*rand(i, 6))))"
       },
       "at": ["bx", "by", "bz"],
       "r": 0.032,
       "color": "Tiso",
       "map": "thermal",
-      "range": [180, 500],
+      "range": [120, 680],
       "about": "Gas molecules in the bath cylinder. Their average speed stays steady."
     },
     "isoPiston": {
@@ -336,20 +363,20 @@
     "heatOutL": {
       "type": "arrow",
       "in": "isoGroup",
-      "at": ["-Rcyl - 0.05 + (mode < 0.5 ? 0 : -0.34)", "0.35*hV", 0],
-      "vec": ["heatDir*0.34", 0, 0],
+      "at": ["-Rcyl - 0.05 + (mode < 0.5 ? 0 : -heatLen)", "0.35*hV", 0],
+      "vec": ["heatDir*heatLen", 0, 0],
       "len": 1,
       "r": 0.02,
       "tone": "hot",
       "show": "heatShow",
       "legend": "none",
-      "about": "Heat crossing the conducting wall between gas and bath."
+      "about": "Heat crossing the conducting wall between gas and bath. The arrow follows the rate: the piston moves steadily, so heat crosses as fast as the pressure is high."
     },
     "heatOutR": {
       "type": "arrow",
       "in": "isoGroup",
-      "at": ["Rcyl + 0.05 + (mode < 0.5 ? 0 : 0.34)", "0.35*hV", 0],
-      "vec": ["-heatDir*0.34", 0, 0],
+      "at": ["Rcyl + 0.05 + (mode < 0.5 ? 0 : heatLen)", "0.35*hV", 0],
+      "vec": ["-heatDir*heatLen", 0, 0],
       "len": 1,
       "r": 0.02,
       "tone": "hot",
@@ -425,9 +452,9 @@
       "h": "hV",
       "color": "Tad",
       "map": "thermal",
-      "range": [180, 500],
+      "range": [120, 680],
       "opacity": 0.34,
-      "key": ["Cold 180 K", "Hot 500 K"],
+      "key": ["Cold 120 K", "Hot 680 K"],
       "about": "Insulated ideal gas. Its temperature rises when compressed and falls when expanded."
     },
     "adBeads": {
@@ -436,14 +463,14 @@
       "repeat": { "i": 16 },
       "let": {
         "bx": "mix(-Rcyl + 0.08, Rcyl - 0.08, tri(rand(i, 1) + phaseAd*(0.9 + 0.7*rand(i, 2))))",
-        "by": "mix(0.07, hV - 0.07, tri(rand(i, 3) + phaseAd*(1.0 + 0.8*rand(i, 4))))",
+        "by": "mix(0.07, hV - 0.07, tri(rand(i, 3) + upAd*(1.0 + 0.8*rand(i, 4))))",
         "bz": "mix(-0.18, 0.18, tri(rand(i, 5) + phaseAd*(0.7 + 0.6*rand(i, 6))))"
       },
       "at": ["bx", "by", "bz"],
       "r": 0.032,
       "color": "Tad",
       "map": "thermal",
-      "range": [180, 500],
+      "range": [120, 680],
       "about": "Gas molecules in the insulated cylinder. They bounce faster as the gas warms."
     },
     "adPiston": {
@@ -678,6 +705,12 @@
       "expr": "(PadOf(V1*1.001) - PadOf(V1*0.999))/(PisoOf(V1*1.001) - PisoOf(V1*0.999))",
       "equals": "gamma",
       "tol": 0.001
+    },
+    {
+      "about": "The heat arrow follows the first law: at constant temperature, heat out in a small step is the work done in that step",
+      "expr": "heatRate",
+      "equals": "abs(integral(v, V, V + (V2 - V1)*0.001, PisoOf(v)))/0.001",
+      "tol": 0.002
     }
   ]
 }

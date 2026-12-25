@@ -151,7 +151,7 @@
         "j": 6
       },
       "let": {
-        "s": "2.2*fract(t/4+i/8+0.37*j)",
+        "s": "2.2*fract(rate*t/2.2+i/8+0.37*j)",
         "y0": "(j<3 ? -1 : 1)*(0.35+0.65*(j%3))"
       },
       "at": [
@@ -264,18 +264,18 @@
     "leftFlow": {
       "type": "arrow",
       "at": [
-        "X-1-(-1*sign(left)*(0.3+0.04*abs(left)/(rate*area*half)*4))/2",
+        "X-1+0.15*left/(rate*area*half)",
         0,
         0
       ],
       "vec": [
-        "-1*sign(left)*(0.3+0.04*abs(left)/(rate*area*half)*4)",
+        "-0.3*left/(rate*area*half)",
         0,
         0
       ],
       "tone": "force",
       "r": 0.05,
-      "about": "Fluid crossing the left face"
+      "about": "Fluid crossing the left face. Three times the length means three times the flow."
     },
     "leftName": {
       "type": "label",
@@ -290,12 +290,12 @@
     "rightFlow": {
       "type": "arrow",
       "at": [
-        "X+1-(1*sign(right)*(0.3+0.04*abs(right)/(rate*area*half)*4))/2",
+        "X+1-0.15*right/(rate*area*half)",
         0,
         0
       ],
       "vec": [
-        "1*sign(right)*(0.3+0.04*abs(right)/(rate*area*half)*4)",
+        "0.3*right/(rate*area*half)",
         0,
         0
       ],
@@ -317,12 +317,12 @@
       "type": "arrow",
       "at": [
         "X",
-        "1-(1*sign(top)*(0.3+0.04*abs(top)/(rate*area*half)*4))/2",
+        "1-0.15*top/(rate*area*half)",
         0
       ],
       "vec": [
         0,
-        "1*sign(top)*(0.3+0.04*abs(top)/(rate*area*half)*4)",
+        "0.3*top/(rate*area*half)",
         0
       ],
       "tone": "force",
@@ -343,12 +343,12 @@
       "type": "arrow",
       "at": [
         "X",
-        "-1-(-1*sign(bottom)*(0.3+0.04*abs(bottom)/(rate*area*half)*4))/2",
+        "-1+0.15*bottom/(rate*area*half)",
         0
       ],
       "vec": [
         0,
-        "-1*sign(bottom)*(0.3+0.04*abs(bottom)/(rate*area*half)*4)",
+        "-0.3*bottom/(rate*area*half)",
         0
       ],
       "tone": "force",
@@ -476,8 +476,10 @@
     }
   ],
   "time": {
-    "duration": 4,
+    "duration": 2.2,
     "loop": true,
-    "label": "Time"
+    "label": "Time",
+    "unit": "s",
+    "rate": 0.55
   }
 }

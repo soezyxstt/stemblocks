@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "water-polarity",
   "title": "A water molecule is polar because it is bent",
-  "about": "A water molecule whose H-O-H bond angle can be bent from 90 degrees to 180 degrees. Oxygen pulls shared electrons from both hydrogens, so each O-H bond has a dipole. The bent shape stops those two pulls from cancelling, which lets neighbouring water molecules attract each other.",
+  "about": "A water molecule whose H-O-H bond angle can be bent from 90 degrees to 180 degrees. Oxygen pulls shared electrons from both hydrogens, so each O-H bond has a dipole. The bent shape stops those two pulls from cancelling, so the whole molecule has a negative and a positive side. The arrows run from plus to minus, as chemists draw them. Physicists draw them the other way.",
   "topics": [
     "chemistry",
     "molecular polarity",
@@ -66,6 +66,42 @@
       "value": 0,
       "hidden": true,
       "unit": "1"
+    },
+    "dOO": {
+      "value": 2.95e-10,
+      "hidden": true,
+      "unit": "m",
+      "about": "Distance between the two oxygens of a hydrogen bond, 295 pm"
+    },
+    "guestHalf": {
+      "value": 0.911935,
+      "hidden": true,
+      "unit": "rad",
+      "about": "Half the bond angle of the neighbour, 52.25 degrees"
+    },
+    "kC": {
+      "value": 8987551792.3,
+      "hidden": true,
+      "unit": "N*m^2/C^2",
+      "about": "Coulomb constant"
+    },
+    "NA": {
+      "value": 6.02214076e+23,
+      "hidden": true,
+      "unit": "1/mol",
+      "about": "Avogadro constant"
+    },
+    "qCO2": {
+      "value": 0.35,
+      "hidden": true,
+      "unit": "1",
+      "about": "Charge on each oxygen of CO2 in e, from the TraPPE model"
+    },
+    "LCO2": {
+      "value": 1.16e-10,
+      "hidden": true,
+      "unit": "m",
+      "about": "C=O bond length, 116 pm"
     }
   },
   "vars": {
@@ -112,11 +148,41 @@
       "unit": "1",
       "about": "Net dipole moment measured in Debye (water is 1.85 D)"
     },
-    "hbStrength": {
-      "label": "Hydrogen bond strength",
-      "expr": "min(1, pNetD / 1.85)",
-      "unit": "1",
-      "about": "Relative pull on a neighbour water molecule"
+    "gx": {
+      "expr": "dOO + L*cos(guestHalf)",
+      "unit": "m",
+      "about": "Hydrogens of the neighbour, along the hydrogen bond"
+    },
+    "gy": {
+      "expr": "L*sin(guestHalf)",
+      "unit": "m",
+      "about": "Hydrogens of the neighbour, across it"
+    },
+    "hx": {
+      "expr": "L*cos(rad)",
+      "unit": "m",
+      "about": "The other hydrogen of the first molecule, along the hydrogen bond"
+    },
+    "hy": {
+      "expr": "L*sin(rad)",
+      "unit": "m"
+    },
+    "pairSum": {
+      "expr": "4/dOO - 4/hypot(gx, gy) - 2/(dOO - L) + 2/hypot(gx - L, gy) - 2/hypot(dOO - hx, hy) + 1/hypot(gx - hx, gy - hy) + 1/hypot(gx - hx, gy + hy)",
+      "unit": "1/m",
+      "about": "All nine pairs of charges, one from each molecule: product of the charges over the distance"
+    },
+    "bondE": {
+      "label": "Pull between the two molecules",
+      "tex": "E",
+      "expr": "-kC*(qFrac*eCharge)^2*pairSum*NA/1000",
+      "unit": "kJ/mol",
+      "about": "Energy to take the two molecules apart, counting only the partial charges at the atoms"
+    },
+    "pCO": {
+      "label": "One C=O bond dipole (D)",
+      "expr": "qCO2*eCharge*LCO2/debye",
+      "unit": "1"
     }
   },
   "fns": {
@@ -211,7 +277,7 @@
         "pNetD",
         0
       ],
-      "len": 0.48,
+      "len": 0.44,
       "r": 0.052,
       "tone": "accent",
       "show": "showNet * (pNetD > 0.03 ? 1 : 0)",
@@ -253,11 +319,11 @@
         0
       ],
       "vec": [
-        -1.5,
+        "-pCO",
         0,
         0
       ],
-      "len": 0.56,
+      "len": 0.44,
       "r": 0.036,
       "tone": "field",
       "show": "showCO2",
@@ -271,11 +337,11 @@
         0
       ],
       "vec": [
-        1.5,
+        "pCO",
         0,
         0
       ],
-      "len": 0.56,
+      "len": 0.44,
       "r": 0.036,
       "tone": "field",
       "show": "showCO2",
@@ -285,14 +351,14 @@
       "type": "molecule",
       "formula": "H2O",
       "at": [
-        3.05,
-        -0.88,
+        "2.95*sin(rad/2)",
+        "-2.95*cos(rad/2)",
         0
       ],
       "rot": [
         0,
         0,
-        0.72
+        "rad/2"
       ],
       "charges": true,
       "show": "showGuest",
@@ -304,10 +370,9 @@
       "from": "water.H2",
       "to": "guest.O",
       "kind": "hydrogen",
-      "order": "hbStrength",
       "show": "showGuest",
       "side": "bottom",
-      "label": "H-bond",
+      "label": "H-bond {bondE:2}",
       "about": "Hydrogen bond between the positive hydrogen of one water molecule and the negative oxygen of its neighbour."
     }
   },
@@ -374,6 +439,11 @@
       "label": "Net dipole (D)",
       "tex": "p_{\\text{net}}",
       "digits": 3
+    },
+    {
+      "expr": "bondE",
+      "label": "Pull on the neighbour",
+      "digits": 2
     }
   ],
   "equations": {
@@ -477,7 +547,7 @@
     },
     {
       "id": "hbond",
-      "title": "Polarity drives hydrogen bonds",
+      "title": "Charged ends make hydrogen bonds",
       "set": {
         "theta": 104.5,
         "qFrac": 0.328,
@@ -486,10 +556,11 @@
         "showCO2": 0,
         "showGuest": 1
       },
-      "say": "Because water stays polar, the positive hydrogen on one molecule attracts the negative oxygen on a [neighbour](guest), forming a [hydrogen bond](hbond). Open the bond angle towards 180 degrees and watch that attraction fade away.",
+      "say": "The positive hydrogen of one molecule attracts the negative oxygen of a [neighbour](guest): a [hydrogen bond](hbond). Taking the two apart costs about {bondE:2}. Now open the angle to 180 degrees. The net dipole vanishes, but most of this pull stays. It comes from the charged ends, and they are still there.",
       "show": [
         "theta",
-        "pNetD"
+        "pNetD",
+        "bondE"
       ]
     }
   ],
@@ -533,6 +604,22 @@
       "expr": "pNetD <= 2 * pBondD + 1e-6",
       "equals": 1,
       "tol": 0.000001
+    },
+    {
+      "about": "The charges alone give the size of a real hydrogen bond in water, about 21 kJ/mol",
+      "with": {
+        "theta": 104.5,
+        "qFrac": 0.328
+      },
+      "expr": "bondE > 10 && bondE < 30"
+    },
+    {
+      "about": "A straight molecule has no net dipole, but its hydrogen still holds the neighbour",
+      "with": {
+        "theta": 180,
+        "qFrac": 0.328
+      },
+      "expr": "pNetD < 0.001 && bondE > 10"
     }
   ]
 }
