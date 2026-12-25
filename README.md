@@ -208,7 +208,7 @@ There are one hundred and eight. They use ready-made parts for structures, circu
 | [Two lamps on one battery: in a row it lasts longest, side by side it is empty first](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [The heater that takes the most current does not get the most heat](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [Hot soup makes a simple scale lie](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
-| [A strong magnet at rest drives no current](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
+| [A magnet does not stick to copper. How does it fall through a copper pipe?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Pure lithium lands in two places](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [A stick of chalk you twist breaks on a slant](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Why are drive shafts hollow?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |

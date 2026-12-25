@@ -91,7 +91,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "central-limit-theorem-skewed": { say: "Raise the group size to 16 and watch the lower pile narrow around the mean.", patch: { params: { n: { value: 16 } } } },
   "critical-insulation-radius": { say: "Wrap a hot pipe in place of the thin cable. Now the jacket keeps the heat in.", patch: { params: { a: { value: 0.025 }, d: { value: 20 } } } },
   "euler-column-buckling": { say: "Clamp both ends and play again: the long bar now carries the load.", patch: { params: { K: { value: 0.5 } } } },
-  "faraday-lenz-induction": { say: "Double the turns at the same resistance and compare the voltage peaks.", patch: { params: { N: { value: 200 } } } },
+  "faraday-lenz-induction": { say: "Make the copper wall only half a millimetre thick. The magnet falls much faster, but still far slower than in plastic.", patch: { params: { w: { value: 0.5 } } } },
   "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
   "hohmann-orbit-transfer": { say: "Switch Burn 2 off and follow the craft after it passes apogee.", patch: { params: { burn2On: { value: 0 } } } },
   "influence-line-moving-load": { say: "Move the gauge to 9 m near the far end. Now the front axle makes the worst peak before the rear axle arrives.", patch: { params: { a: { value: 9 } } } },
