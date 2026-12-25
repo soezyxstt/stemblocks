@@ -134,12 +134,12 @@
     },
     "goz": {
       "count": 200,
-      "expr": "0.02 + tall*sum(n, 1, i, rnorm(n, 57))/sqrt(200)",
+      "expr": "0.02 + tall*sum(n, 1, i, rnorm(n, 67))/sqrt(200)",
       "about": "The way of one bit of sugar: 200 steps by chance, up or down"
     },
     "gox": {
       "count": 200,
-      "expr": "0.5 + wide*sum(n, 1, i, rnorm(n, 58))/sqrt(200)",
+      "expr": "0.5 + wide*sum(n, 1, i, rnorm(n, 68))/sqrt(200)",
       "about": "The same to the side"
     }
   },
