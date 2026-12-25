@@ -437,6 +437,8 @@ export function drawJet(n: CNode, kit: Draw): void {
   const t = e[kit.sim.p.t];
   // Waves run down with the liquid. The time between two of them is a power of two, so it rarely changes
   const beat = 2 ** Math.round(Math.log2(k.T / 3));
+  // A short and thick jet has no room for waves, and would only look torn
+  const wavy = 0.07 * clamp((Math.hypot(k.vx * k.T, k.vy * k.T - (k.g * k.T * k.T) / 2, k.vz * k.T) / k.r - 6) / 12, 0, 1);
   const low = k.y + k.vy * k.T - (k.g * k.T * k.T) / 2;
   let far = 0;
   for (let q = 0; q <= STEPS; q++) {
@@ -450,7 +452,7 @@ export function drawJet(n: CNode, kit: Draw): void {
     const [ax, ay] = flatly > 1e-5 ? [-uy / flatly, ux / flatly] : [1, 0];
     const [bx, by, bz] = [-uz * ay, uz * ax, ux * ay - uy * ax];
     const grow = Math.min(1, q / 5);
-    const r = radius(k, s) * (1 + 0.07 * grow * Math.sin(((s - t) / beat) * Math.PI * 2));
+    const r = radius(k, s) * (1 + wavy * grow * Math.sin(((s - t) / beat) * Math.PI * 2));
     far = Math.max(far, Math.hypot(x, y, z) + r);
     for (let j = 0, o = q * ROUND * 3; j < ROUND; j++, o += 3) {
       const nx = ax * COS[j] + bx * SIN[j], ny = ay * COS[j] + by * SIN[j], nz = bz * SIN[j];
