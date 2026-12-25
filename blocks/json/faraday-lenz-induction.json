@@ -1,0 +1,582 @@
+{
+  "stem": 1,
+  "id": "faraday-lenz-induction",
+  "title": "Can a magnet keep a current flowing?",
+  "about": "Watch a magnet approach a closed coil, pause and move away. The side and end views show the same coil. The model neglects self-inductance.",
+  "topics": [
+    "electromagnetism",
+    "induction"
+  ],
+  "params": {
+    "N": {
+      "value": 100,
+      "unit": "1",
+      "label": "Coil turns",
+      "min": 50,
+      "max": 200,
+      "step": 10
+    },
+    "R": {
+      "value": 4,
+      "unit": "ohm",
+      "label": "Circuit resistance",
+      "min": 2,
+      "max": 10,
+      "step": 0.5
+    },
+    "Bmax": {
+      "value": 0.4,
+      "unit": "T",
+      "label": "Peak mean field",
+      "min": 0.1,
+      "max": 0.6,
+      "step": 0.05
+    },
+    "travel": {
+      "value": 0.1,
+      "unit": "m",
+      "label": "Magnet travel",
+      "min": 0.05,
+      "max": 0.1,
+      "step": 0.01
+    },
+    "span": {
+      "value": 0.1,
+      "unit": "m",
+      "hidden": true
+    },
+    "cycle": {
+      "value": 6,
+      "unit": "s",
+      "hidden": true
+    },
+    "Tmove": {
+      "value": 2,
+      "unit": "s",
+      "label": "Time for each move",
+      "min": 1.5,
+      "max": 2.5,
+      "step": 0.1
+    },
+    "A": {
+      "value": 0.01,
+      "unit": "m^2",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "w": {
+      "expr": "pi/Tmove",
+      "unit": "1/s"
+    },
+    "pause": {
+      "expr": "t >= Tmove && t <= cycle-Tmove",
+      "unit": "1"
+    },
+    "x": {
+      "expr": "travel*(1-cos(w*max(0,min(t,cycle-t,Tmove))))/2",
+      "unit": "m"
+    },
+    "speed": {
+      "expr": "pause || t >= cycle ? 0 : (t < Tmove ? 1 : -1)*travel*w*sin(w*min(t,cycle-t))/2",
+      "unit": "m/s",
+      "label": "Magnet velocity"
+    },
+    "B": {
+      "expr": "Bmax*(1+(travel-x)/span)^(-2)",
+      "unit": "T",
+      "label": "Mean field through the coil"
+    },
+    "flux": {
+      "expr": "B*A",
+      "unit": "Wb",
+      "label": "Flux through one turn"
+    },
+    "slope": {
+      "expr": "2*flux/(span+travel-x)",
+      "unit": "Wb/m"
+    },
+    "emf": {
+      "expr": "-N*slope*speed",
+      "unit": "V",
+      "label": "Induced voltage"
+    },
+    "current": {
+      "expr": "emf/R",
+      "unit": "A",
+      "label": "Current (clockwise positive)"
+    },
+    "brake": {
+      "expr": "N*current*slope",
+      "unit": "N",
+      "label": "Magnetic force on magnet"
+    },
+    "charge": {
+      "expr": "N*(Bmax*A/(1+travel/span)^2-flux)/R",
+      "unit": "C"
+    },
+    "mx": {
+      "expr": "-4.1+1.6*x/span",
+      "unit": "1"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.9
+  },
+  "nodes": {
+    "side": {
+      "type": "label",
+      "at": [
+        -2.7,
+        1.92,
+        0.4
+      ],
+      "text": "Side view",
+      "tone": "ink"
+    },
+    "end": {
+      "type": "label",
+      "at": [
+        2.45,
+        1.92,
+        0.4
+      ],
+      "text": "From the magnet",
+      "tone": "ink"
+    },
+    "Spole": {
+      "type": "box",
+      "at": [
+        "mx-.57",
+        0,
+        0
+      ],
+      "size": [
+        1.14,
+        0.91,
+        0.25
+      ],
+      "tone": "cold"
+    },
+    "Slabel": {
+      "type": "label",
+      "at": [
+        "mx-.57",
+        0,
+        0.4
+      ],
+      "text": "S",
+      "tone": "ink"
+    },
+    "Npole": {
+      "type": "box",
+      "at": [
+        "mx+.57",
+        0,
+        0
+      ],
+      "size": [
+        1.14,
+        0.91,
+        0.25
+      ],
+      "tone": "hot"
+    },
+    "Nlabel": {
+      "type": "label",
+      "at": [
+        "mx+.57",
+        0,
+        0.4
+      ],
+      "text": "N",
+      "tone": "ink"
+    },
+    "motion": {
+      "type": "arrow",
+      "at": [
+        "mx",
+        0.79,
+        0
+      ],
+      "vec": [
+        "speed",
+        0,
+        0
+      ],
+      "len": 14,
+      "r": 0.045,
+      "tone": "velocity",
+      "about": "Magnet velocity. The arrow follows the moving pole."
+    },
+    "edgeCoil": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "-1+.65*u",
+          "1.14*cos(10*pi*u)",
+          "1.14*sin(10*pi*u)"
+        ]
+      },
+      "r": 0.045,
+      "material": "copper",
+      "about": "A few turns stand for the whole coil."
+    },
+    "field": {
+      "type": "arrow",
+      "repeat": {
+        "i": 3
+      },
+      "at": [
+        -1.29,
+        "(i-1)*.52",
+        1.4
+      ],
+      "vec": [
+        "B",
+        0,
+        0
+      ],
+      "len": 3.1,
+      "r": 0.044,
+      "tone": "field",
+      "about": "Magnetic field. The model uses an inverse square profile for the mean field. The field points away from the north pole through the coil."
+    },
+    "strength": {
+      "type": "label",
+      "at": [
+        -1,
+        -1.62,
+        0.4
+      ],
+      "text": "{B:3}",
+      "tone": "field"
+    },
+    "rest": {
+      "type": "label",
+      "at": [
+        -2.8,
+        0.85,
+        0.4
+      ],
+      "text": "Held still",
+      "tone": "ink",
+      "show": "pause"
+    },
+    "ring": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            "tau",
+            80
+          ]
+        },
+        "at": [
+          "2.45+1.26*cos(u)",
+          "-1.26*sin(u)",
+          0
+        ]
+      },
+      "r": 0.074,
+      "material": "copper",
+      "about": "Look from the north pole towards the coil. A clockwise current counts as positive."
+    },
+    "beads": {
+      "type": "flow",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            "tau",
+            80
+          ]
+        },
+        "at": [
+          "2.45+1.26*cos(u)",
+          "-1.26*sin(u)",
+          0
+        ]
+      },
+      "moved": "charge*58",
+      "gap": 0.52,
+      "r": 0.112,
+      "tone": "current",
+      "about": "Charge in the wire. Each bead follows conventional current."
+    },
+    "turn-1": {
+      "type": "arrow",
+      "at": [
+        "2.45-(-1)*sign(current)*.48",
+        -0.78,
+        0.2
+      ],
+      "vec": [
+        "-1*sign(current)",
+        0,
+        0
+      ],
+      "len": 0.96,
+      "r": 0.048,
+      "tone": "current",
+      "legend": "none",
+      "show": "abs(current) > .000001",
+      "about": "Current direction around the coil."
+    },
+    "turn1": {
+      "type": "arrow",
+      "at": [
+        "2.45-(1)*sign(current)*.48",
+        0.78,
+        0.2
+      ],
+      "vec": [
+        "1*sign(current)",
+        0,
+        0
+      ],
+      "len": 0.96,
+      "r": 0.048,
+      "tone": "current",
+      "legend": "none",
+      "show": "abs(current) > .000001",
+      "about": "Current direction around the coil."
+    },
+    "meter": {
+      "type": "label",
+      "at": [
+        2.45,
+        -1.62,
+        0.4
+      ],
+      "text": "{current:3}",
+      "tone": "current"
+    },
+    "zero": {
+      "type": "label",
+      "at": [
+        2.45,
+        0,
+        0.4
+      ],
+      "text": "No current",
+      "tone": "ink",
+      "show": "abs(current) <= .000001"
+    }
+  },
+  "plots": {
+    "fluxPlot": {
+      "title": "Flux per turn",
+      "y": [
+        {
+          "expr": "flux",
+          "label": "Flux per turn",
+          "tone": "field"
+        }
+      ]
+    },
+    "emfPlot": {
+      "title": "Induced voltage",
+      "y": [
+        {
+          "expr": "emf",
+          "label": "Induced voltage",
+          "tone": "current"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "speed",
+    "B",
+    "flux",
+    "emf",
+    "current",
+    "brake"
+  ],
+  "story": [
+    {
+      "id": "near",
+      "title": "Watch the north pole approach",
+      "say": "The field arrows pass through the [coil](edgeCoil). On the right you look along those arrows. Follow the beads around the wire as the magnet comes closer.",
+      "set": {
+        "N": 100,
+        "R": 4,
+        "Bmax": 0.4,
+        "travel": 0.1,
+        "Tmove": 2
+      },
+      "show": [],
+      "at": 0,
+      "until": 1
+    },
+    {
+      "id": "hold",
+      "title": "A strong field can give zero current",
+      "say": "The field arrows stay long. The beads stop. Flux measures how much magnetic field passes through a turn. A flat stretch of the flux graph means zero induced voltage.",
+      "set": {
+        "N": 100,
+        "R": 4,
+        "Bmax": 0.4,
+        "travel": 0.1,
+        "Tmove": 2
+      },
+      "show": [
+        "fluxPlot",
+        "emfPlot"
+      ],
+      "at": 1,
+      "until": 3,
+      "ask": {
+        "question": "As the magnet approaches the coil, current flows. What happens to that current when the magnet stops beside the coil?",
+        "set": {
+          "N": 100,
+          "R": 4,
+          "Bmax": 0.4,
+          "travel": 0.1,
+          "Tmove": 2
+        },
+        "options": [
+          {
+            "text": "It keeps flowing",
+            "reply": "The field stays strong, but the flux stops changing. The beads come to rest."
+          },
+          {
+            "text": "It stops",
+            "reply": "The field stays in place. With no change in flux there is no voltage to drive the current.",
+            "right": true
+          },
+          {
+            "text": "It reverses",
+            "reply": "Stopping holds the flux steady. To reverse the current, pull the magnet back."
+          }
+        ]
+      }
+    },
+    {
+      "id": "away",
+      "title": "The beads reverse",
+      "say": "As the magnet moves away, less field passes through the coil. The current now runs clockwise as seen from the magnet. Its own field points into the page and helps keep the flux from falling.",
+      "set": {
+        "N": 100,
+        "R": 4,
+        "Bmax": 0.4,
+        "travel": 0.1,
+        "Tmove": 2
+      },
+      "show": [
+        "emfPlot"
+      ],
+      "at": 4,
+      "until": 5
+    },
+    {
+      "id": "oppose",
+      "title": "The coil resists the motion both ways",
+      "say": "On approach the current runs anticlockwise. The near face becomes a north pole and repels the magnet. On retreat the near face becomes a south pole and attracts it. Your hand supplies the energy that warms the wire. Try a shorter travel time.",
+      "set": {
+        "N": 100,
+        "R": 4,
+        "Bmax": 0.4,
+        "travel": 0.1,
+        "Tmove": 2
+      },
+      "show": [
+        "brake",
+        "Tmove"
+      ],
+      "at": 0,
+      "until": 5.25
+    },
+    {
+      "id": "turns",
+      "title": "Each turn adds voltage",
+      "say": "Double the number of turns while keeping the total resistance fixed. Compare the voltage peaks. Then raise the resistance and watch the current reading.",
+      "set": {
+        "N": 100,
+        "R": 4,
+        "Bmax": 0.4,
+        "travel": 0.1,
+        "Tmove": 2
+      },
+      "show": [
+        "N",
+        "R",
+        "emfPlot"
+      ],
+      "at": 0,
+      "until": 6
+    }
+  ],
+  "checks": [
+    {
+      "about": "Work against magnetic drag becomes heat in the wire.",
+      "expr": "-brake*speed",
+      "equals": "current^2*R",
+      "scale": 1
+    },
+    {
+      "about": "The strongest steady field gives no voltage.",
+      "expr": "emf",
+      "equals": 0,
+      "at": 3,
+      "with": {
+        "Bmax": 0.6
+      }
+    },
+    {
+      "about": "At half travel the current reverses with motion.",
+      "expr": "current",
+      "equals": -0.0465421,
+      "at": 1,
+      "with": {
+        "Tmove": 2,
+        "N": 100,
+        "Bmax": 0.4,
+        "R": 4,
+        "travel": 0.1
+      }
+    },
+    {
+      "about": "At half travel the current reverses with motion.",
+      "expr": "current",
+      "equals": 0.0465421,
+      "at": 5,
+      "with": {
+        "Tmove": 2,
+        "N": 100,
+        "Bmax": 0.4,
+        "R": 4,
+        "travel": 0.1
+      }
+    },
+    {
+      "about": "The voltage pulse accounts for the entire change in flux linkage.",
+      "expr": "integral(z,0,pi,-N*Bmax*A*travel/span*sin(z)/(1+travel*(1+cos(z))/(2*span))^3)",
+      "equals": "charge*R",
+      "at": 3
+    },
+    {
+      "about": "No net charge goes round over a return trip.",
+      "expr": "charge",
+      "equals": 0,
+      "at": 6
+    }
+  ],
+  "time": {
+    "duration": 6,
+    "rate": 0.8
+  }
+}
