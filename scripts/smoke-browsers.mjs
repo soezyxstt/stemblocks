@@ -54,7 +54,9 @@ async function run(name) {
   const browser = await playwright[name].launch();
   const open = async (where, width, script, then) => {
     const label = `${name} ${width} /${where}${script === without ? " without WebGL" : ""}`;
-    const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 600, reducedMotion: "reduce" });
+    const phone = width < 600;
+    // Playwright's Firefox has no phones
+    const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone && name !== "firefox" ? true : undefined, reducedMotion: "reduce" });
     // Nothing from outside: a test must not depend on it
     await context.route((url) => url.origin !== base, (r) => r.abort());
     const page = await context.newPage();
