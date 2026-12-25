@@ -72,7 +72,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "complex-exponential": { say: "Let the arrow shrink while it turns and watch the path its tip traces.", patch: { params: { s: { value: -0.3 } } } },
   "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },
   tunnelling: { say: "Give the electron more energy than the wall needs and watch what happens at the barrier.", patch: { params: { E: { value: 0.8 }, V: { value: 0.6 } } } },
-  "mohr-circle": { say: "Remove the pull and push, leaving only shear, and see where the centre of the circle moves.", patch: { params: { sx: { value: 0 }, sy: { value: 0 } } } },
+  "mohr-circle": { say: "Twist clay instead of chalk. It slips straight across, because the largest shear is there.", patch: { params: { mat: { value: 1 } } } },
   gyroscope: { say: "Let the wheel spin the other way and watch how the axle responds.", patch: { params: { spin: { value: -9 } } } },
   "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },
   "rc-circuit": { say: "Halve the capacitance and see how quickly the capacitor fills.", patch: { params: { C: { value: 0.1 } } } },
