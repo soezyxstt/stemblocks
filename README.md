@@ -280,7 +280,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [One point at the edge turns the whole rod](blocks/json/regression-leverage.json) | statistics, regression |
 | [Better in both wards, worse in total](blocks/json/simpsons-paradox.json) | statistics, Simpson's paradox |
 | [Which of these two is real rain?](blocks/json/rain-random-clumps.json) | probability, statistics, Poisson distribution |
-| [Your sample always looks less spread out than it is](blocks/json/variance-bessel-correction.json) | statistics, variance |
+| [Why divide by n - 1?](blocks/json/variance-bessel-correction.json) | statistics, variance |
 | [Every hole you count is on a plane that made it home](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
 | [The fish never moves; only the net does](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
 | [Shuffle the pot labels to see how rare a gap really is](blocks/json/p-value-shuffling.json) | statistics, p-value |
