@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "acid-base-buffer-curve",
   "title": "A weak acid resists pH change most strongly when half neutralised",
-  "about": "Titrate 50 mL of a weak acid with strong NaOH base. Watch the stirred flask indicator, the split between weak acid HA and conjugate base A-, and the titration curve as added base crosses the buffer plateau and equivalence cliff.",
+  "about": "Titrate 50 mL of a weak acid with strong NaOH base. Watch the stirred flask indicator, the split between weak acid HA and conjugate base A-, and the titration curve as added base crosses the buffer plateau.",
   "topics": [
     "chemistry",
     "acid-base titration",
@@ -67,6 +67,12 @@
       "value": 1,
       "unit": "mol/L",
       "hidden": true
+    },
+    "reveal": {
+      "value": 1,
+      "unit": "1",
+      "hidden": true,
+      "about": "Shows the full curve past the current volume and the equivalence marker after the question."
     }
   },
   "fns": {
@@ -106,11 +112,12 @@
       ],
       "expr": "Va*((Ca/cUnit)*(Ka/(10^(-p) + Ka)) + 10^(p - 14) - 10^(-p))/((Cb/cUnit) + 10^(-p) - 10^(p - 14))"
     },
-    "betaAt": {
+    "betaMolAt": {
       "args": [
         "p"
       ],
-      "expr": "ln(10)*cUnit*(10^(-p) + 10^(p - 14) + (Ca/cUnit)*(Va/(Va + max(0, vbAt(p))))*Ka*10^(-p)/(10^(-p) + Ka)^2)"
+      "expr": "ln(10)*Ka*10^(-p)/(10^(-p) + Ka)^2",
+      "about": "Weak-acid buffer capacity per mole of total acid. Peaks strictly at pH = pKa (half-equivalence) at ln(10)/4."
     }
   },
   "vars": {
@@ -218,22 +225,27 @@
       "expr": "cBnum*cUnit",
       "unit": "mol/L"
     },
-    "beta": {
-      "expr": "ln(10)*cUnit*(hNum + ohNum + cAnum*Ka*hNum/(hNum + Ka)^2)",
-      "unit": "mol/L",
-      "label": "Buffer capacity",
-      "tex": "\\beta"
+    "betaMol": {
+      "expr": "ln(10)*fHA*fA",
+      "unit": "1",
+      "label": "Buffer capacity per mol",
+      "tex": "\\beta / C_A"
+    },
+    "convRate": {
+      "expr": "Vb > 0.4 ? clamp(fHA/0.06, 0, 1) : 0",
+      "unit": "1",
+      "about": "Active conversion of HA into A- per added drop of NaOH. Drops to zero once HA runs out at equivalence."
     },
     "pHhh": {
       "expr": "Vb > 1 && Vb < Veq - 1 ? pKa + log10(fA/fHA) : none",
       "unit": "1"
     },
     "phPos": {
-      "expr": "-3.15 + 6.3*(clamp(pH, 1, 13) - 1)/12",
+      "expr": "-3.15 + 6.3*clamp(pH, 0, 14)/14",
       "unit": "1"
     },
     "pkaPos": {
-      "expr": "-3.15 + 6.3*(clamp(pKa, 1, 13) - 1)/12",
+      "expr": "-3.15 + 6.3*clamp(pKa, 0, 14)/14",
       "unit": "1"
     },
     "cAeq": {
@@ -285,6 +297,18 @@
       "side": "left",
       "label": "Flask",
       "about": "Stirred titration flask starting with 50 mL of weak acid. Its indicator colour shifts from warm acid to cool base as pH climbs."
+    },
+    "phRead": {
+      "type": "label",
+      "at": [
+        -2.25,
+        -2.02,
+        0.06
+      ],
+      "text": "pH {pH:3}",
+      "side": "bottom",
+      "tone": "accent",
+      "about": "Live pH of the solution in the flask."
     },
     "drip": {
       "type": "exchange",
@@ -341,43 +365,104 @@
       "type": "exchange",
       "from": "poolHA.bottom",
       "to": "poolA.top",
-      "rate": "fA",
+      "rate": "convRate",
       "max": 1,
-      "width": 0.34,
+      "width": 0.3,
       "tone": "accent",
       "side": "right",
       "label": "HA → A⁻",
-      "about": "Fraction of weak acid converted to its conjugate base A- by added NaOH."
+      "legend": "none",
+      "about": "Active neutralisation of HA into A- per added drop of NaOH. Drops to zero once HA runs out at equivalence."
     },
     "scaleTrack": {
       "type": "line",
       "points": [
         [
           -3.15,
-          -3.95,
+          -3.8,
           0
         ],
         [
           3.15,
-          -3.95,
+          -3.8,
           0
         ]
       ],
       "tone": "muted",
       "width": 2.5,
-      "about": "pH scale from 1 (strongly acidic) to 13 (strongly basic)."
+      "about": "pH scale from 0 (strongly acidic) to 14 (strongly basic)."
+    },
+    "end0Tick": {
+      "type": "line",
+      "points": [
+        [
+          -3.15,
+          -3.94,
+          0.02
+        ],
+        [
+          -3.15,
+          -3.66,
+          0.02
+        ]
+      ],
+      "tone": "muted",
+      "width": 2,
+      "about": "Low end of the pH scale at 0."
+    },
+    "end14Tick": {
+      "type": "line",
+      "points": [
+        [
+          3.15,
+          -3.94,
+          0.02
+        ],
+        [
+          3.15,
+          -3.66,
+          0.02
+        ]
+      ],
+      "tone": "muted",
+      "width": 2,
+      "about": "High end of the pH scale at 14."
+    },
+    "end0Label": {
+      "type": "label",
+      "at": [
+        -3.28,
+        -3.8,
+        0.04
+      ],
+      "text": "0",
+      "side": "left",
+      "tone": "muted",
+      "about": "pH 0."
+    },
+    "end14Label": {
+      "type": "label",
+      "at": [
+        3.28,
+        -3.8,
+        0.04
+      ],
+      "text": "14",
+      "side": "right",
+      "tone": "muted",
+      "about": "pH 14."
     },
     "neutralTick": {
       "type": "line",
       "points": [
         [
           0,
-          -4.15,
+          -3.98,
           0.02
         ],
         [
           0,
-          -3.75,
+          -3.8,
           0.02
         ]
       ],
@@ -389,42 +474,41 @@
       "type": "label",
       "at": [
         0,
-        -4.26,
+        -4.08,
         0.04
       ],
       "text": "pH 7",
       "side": "bottom",
       "tone": "ink",
-      "about": "Neutral pH = 7. Weak-acid equivalence sits above this mark."
+      "about": "Neutral pH = 7."
     },
     "pkaTick": {
       "type": "line",
       "points": [
         [
           "pkaPos",
-          -4.88,
+          -3.8,
           0.02
         ],
         [
           "pkaPos",
-          -3.8,
+          -3.58,
           0.02
         ]
       ],
       "tone": "hot",
-      "dash": true,
-      "width": 1.8,
+      "width": 2,
       "about": "Half-equivalence centre where pH equals pKa."
     },
     "pkaLabel": {
       "type": "label",
       "at": [
         "pkaPos",
-        -4.96,
+        -3.5,
         0.04
       ],
       "text": "pKa {pKa:3}",
-      "side": "bottom",
+      "side": "top",
       "tone": "hot",
       "about": "Acid pKa: centre of the flat buffer zone."
     },
@@ -432,24 +516,12 @@
       "type": "sphere",
       "at": [
         "phPos",
-        -3.95,
+        -3.8,
         0.05
       ],
       "r": 0.13,
       "tone": "accent",
-      "about": "Live pH marker on the scale."
-    },
-    "phTag": {
-      "type": "label",
-      "at": [
-        "phPos",
-        -3.68,
-        0.06
-      ],
-      "text": "pH {pH:3}",
-      "side": "top",
-      "tone": "accent",
-      "about": "Live solution pH."
+      "about": "Live pH marker on the 0 to 14 scale."
     }
   },
   "plots": {
@@ -465,17 +537,21 @@
       "xUnit": "mL",
       "yLabel": "pH",
       "yUnit": "1",
+      "range": [
+        2,
+        13
+      ],
       "now": "pH",
       "y": [
         {
-          "expr": "vbAt(p) >= 0 && vbAt(p) <= 75 ? p : none",
+          "expr": "vbAt(p) >= 0 && vbAt(p) <= (reveal > 0.5 ? 75 : max(Vb + 0.05, 1.5)) ? p : none",
           "x": "clamp(vbAt(p), 0, 75)",
           "label": "Solution",
           "tone": "accent"
         },
         {
-          "expr": "vbAt(p) >= 0 && vbAt(p) <= 75 ? 7 : none",
-          "x": "clamp(vbAt(p), 0, 75)",
+          "expr": 7,
+          "x": "75*(p - 2)/10.6",
           "label": "Neutral (7)",
           "tone": "muted",
           "dash": true,
@@ -484,13 +560,13 @@
       ],
       "points": {
         "half": {
-          "x": "Vhalf",
+          "x": "Vb >= Vhalf - 0.1 || reveal > 0.5 ? Vhalf : none",
           "y": "pKa",
           "label": "Half-eq",
           "side": "bottom"
         },
         "eq": {
-          "x": "Veq",
+          "x": "reveal > 0.5 ? Veq : none",
           "y": "pHeq",
           "label": "Equiv",
           "side": "left"
@@ -498,24 +574,24 @@
       }
     },
     "capacity": {
-      "title": "Buffer capacity peaks at half-equivalence",
+      "title": "Buffer capacity per mole of acid",
       "over": {
         "p": [
           2.2,
-          12.3
+          11.5
         ]
       },
       "xLabel": "Added NaOH",
       "xUnit": "mL",
-      "yLabel": "Capacity",
-      "yUnit": "mol/L",
+      "yLabel": "Per mole of acid",
+      "yUnit": "1",
       "now": "pH",
       "y": [
         {
-          "expr": "vbAt(p) >= 0 && vbAt(p) <= 75 ? min(betaAt(p), 0.06*cUnit) : none",
+          "expr": "vbAt(p) >= 0 && vbAt(p) <= (reveal > 0.5 ? 75 : 42) ? betaMolAt(p) : none",
           "x": "clamp(vbAt(p), 0, 75)",
-          "label": "Buffer capacity",
-          "unit": "mol/L",
+          "label": "Capacity per mol",
+          "unit": "1",
           "tone": "cold",
           "fill": true
         }
@@ -523,7 +599,7 @@
       "points": {
         "peak": {
           "x": "Vhalf",
-          "y": "betaAt(pKa)",
+          "y": "betaMolAt(pKa)",
           "label": "Best buffer",
           "side": "top"
         }
@@ -532,7 +608,7 @@
   },
   "readouts": [
     "pH",
-    "beta",
+    "betaMol",
     "cHA",
     "cAion",
     "Veq"
@@ -551,11 +627,12 @@
     {
       "id": "start",
       "title": "Pure weak acid starts mostly intact",
-      "say": "Before any [NaOH](burette) drips in, {100*fHA:3|%} of the weak acid stays intact as [HA](poolHA). Only a tiny share dissociates, giving a starting pH of {pH:3}.",
+      "say": "Before any [NaOH](burette) drips in, {100*fHA:3|%} of the weak acid stays intact as [HA](poolHA). Only a tiny share dissociates, giving a starting [pH](phRead) of {pH:3}.",
       "set": {
         "Vb": 0,
         "pKa": 4.76,
-        "Ca": 0.1
+        "Ca": 0.1,
+        "reveal": 0
       },
       "show": [
         "curve"
@@ -564,11 +641,12 @@
     {
       "id": "half",
       "title": "Half-neutralised acid buffers best",
-      "say": "Add {Vb:2} of NaOH, half of the {Veq:2} equivalence volume. Now [HA](poolHA) and [A⁻](poolA) stand equal at {100*fHA:2|%} each, so pH matches pKa at {pH:3}. Buffer capacity peaks at {beta:3}, flattening the curve into a plateau.",
+      "say": "Add {Vb:2} of NaOH, half of the {Veq:2} equivalence volume. Now [HA](poolHA) and [A⁻](poolA) stand equal at {100*fHA:2|%} each, so pH matches pKa at {pH:3}. Buffer capacity per mole of acid peaks right here at {betaMol:3}, flattening the curve into a plateau.",
       "set": {
         "Vb": 25,
         "pKa": 4.76,
-        "Ca": 0.1
+        "Ca": 0.1,
+        "reveal": 0
       },
       "show": [
         "curve",
@@ -578,11 +656,12 @@
     {
       "id": "drift",
       "title": "A buffer slows pH change, not stops it",
-      "say": "Add {Vb - Vhalf:2|mL} more NaOH to reach {Vb:2}. Some [HA](poolHA) turns into [A⁻](poolA), shifting the split to {100*fHA:2|%} against {100*fA:2|%}. The [pH](phDot) still climbs from {pKa:3} to {pH:3}, because a buffer resists change rather than freezing it.",
+      "say": "Add {Vb - Vhalf:2|mL} more NaOH to reach {Vb:2}. Some [HA](poolHA) turns into [A⁻](poolA), shifting the split to {100*fHA:2|%} against {100*fA:2|%}. The [pH](phRead) still climbs from {pKa:3} to {pH:3}, because a buffer resists change rather than freezing it.",
       "set": {
         "Vb": 35,
         "pKa": 4.76,
-        "Ca": 0.1
+        "Ca": 0.1,
+        "reveal": 0
       },
       "show": [
         "curve",
@@ -597,7 +676,8 @@
         "set": {
           "Vb": 25,
           "pKa": 4.76,
-          "Ca": 0.1
+          "Ca": 0.1,
+          "reveal": 0
         },
         "options": [
           {
@@ -615,11 +695,12 @@
           }
         ]
       },
-      "say": "At {Vb:2}, [HA](poolHA) drops to {100*fHA:1|%} and [A⁻](poolA) fills to {100*fA:3|%}. Because A⁻ is a weak base, the [equivalence pH](phDot) lands at {pH:3}, well above neutral pH 7.",
+      "say": "At {Vb:2}, [HA](poolHA) drops to {100*fHA:1|%} and [A⁻](poolA) fills to {100*fA:3|%}, so the [conversion arrow](convert) dies away. Because A⁻ is a weak base, the [equivalence pH](phDot) lands at {pH:3}, well above neutral pH 7.",
       "set": {
         "Vb": 50,
         "pKa": 4.76,
-        "Ca": 0.1
+        "Ca": 0.1,
+        "reveal": 1
       },
       "show": [
         "curve",
@@ -633,7 +714,8 @@
       "set": {
         "Vb": 25,
         "pKa": 6.5,
-        "Ca": 0.1
+        "Ca": 0.1,
+        "reveal": 1
       },
       "show": [
         "Vb",
@@ -691,8 +773,8 @@
       "tol": 1e-05
     },
     {
-      "about": "Buffer capacity at half-equivalence exceeds buffer capacity at equivalence",
-      "expr": "betaAt(pKa) > 50*betaAt(pHeq)",
+      "about": "Molar buffer capacity peaks strictly at pH = pKa with value ln(10)/4 and collapses at equivalence",
+      "expr": "abs(betaMolAt(pKa) - ln(10)/4) < 1e-6 && betaMolAt(pKa) > betaMolAt(pKa + 0.5) && betaMolAt(pKa) > 50*betaMolAt(pHeq)",
       "with": {
         "Vb": 25,
         "pKa": 4.76,
