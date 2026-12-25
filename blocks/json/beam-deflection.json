@@ -416,12 +416,7 @@
       "at": 3,
       "tol": 0.001
     },
-    {
-      "about": "At a support the lens shows straight fibres.",
-      "expr": "eps < 0.0004",
-      "at": 7,
-      "with": { "look": 0.1 }
-    },
+    { "about": "Close to a support the fibres are hardly stretched.", "expr": "bendP(0.1*m1)*h/(2*E*shape) < 0.0004", "at": 3 },
     {
       "about": "The bend curves as the moment says: added up twice, it gives the sag.",
       "expr": "yP(L/2)*E*shape",
