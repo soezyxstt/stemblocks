@@ -2,7 +2,7 @@
  * A block on a page: a canvas, its labels, and what hands can do with them. No framework here;
  * the React package wraps it, and a plain page can use it as it is.
  */
-import { project, type Camera } from "./camera.ts";
+import { project, ray, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -221,7 +221,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- hands
 
-  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] } } };
+  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] }; /** It has a way of its own to follow the hand: the node, and how far from its middle the hand took hold */ reach?: { node: string; x: number; y: number } } };
   let grab: Grab | null = null;
   let hoverAt = 0;
   const spot = (e: PointerEvent): [number, number] => {
@@ -252,10 +252,17 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         const b = project(cam, ...((flat && stem.placeOf(id, s)) || (from.map((v, i) => v + s[i]) as V3)));
         return [((b[0] - a[0]) * w) / small, ((b[1] - a[1]) * h) / small];
       };
-      const o0 = project(cam, ...(stem.placeOf(id) ?? grab.at));
+      const kind = vocabOf(stem.block.doc.nodes[id].type);
+      // What is given by an angle turns about the middle of its axes
+      const o0 = project(cam, ...(stem.placeOf(id, along === "turn" && kind?.hold ? [0, 0, 0] : undefined) ?? grab.at));
       const mid: [number, number] = [o0[0] * w, o0[1] * h];
       const hold = stem.shapesStart(d.param);
       grab.drag = { param: d.param, value: stem.snap.params[d.param], along, gain: d.gain, axis: axisOf(along), mid, angle: Math.atan2(mid[1] - y * h, x * w - mid[0]), hold, was: stem.snap.playing, ...(second && { also: { param: second.param, value: stem.snap.params[second.param], axis: axisOf(second.along) } }) };
+      const held = flat && kind?.reach && stem.placeOf(id);
+      if (held) {
+        const q = project(cam, ...held);
+        grab.drag.reach = { node: id, x: x - q[0], y: y - q[1] };
+      }
     }
     host.setPointerCapture(e.pointerId);
   };
@@ -285,6 +292,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (!drag) {
       stem.orbit((dx / w) * 3.4, (dy / h) * 1.8);
       [grab.x, grab.y] = [e.clientX, e.clientY];
+      return;
+    }
+    if (drag.reach) {
+      const [x, y] = spot(e);
+      const { from, dir } = ray(cam, x - drag.reach.x, y - drag.reach.y);
+      const next = stem.reach(drag.reach.node, from, dir);
+      if (next) stem.set(next);
+      if (drag.hold) stem.seek(0);
       return;
     }
     if (drag.also) {
