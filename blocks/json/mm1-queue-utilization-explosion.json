@@ -1,0 +1,82 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mm1-queue-utilization-explosion",
+  "title": "A desk that is always busy has a line that never ends",
+  "about": "People come to a service desk at random times. The desk can serve 60 people an hour. Let more of them come and watch the line. The desk uses its time a little better, and the wait grows without limit.",
+  "topics": ["industrial engineering", "operations research", "queueing theory", "Little's law"],
+
+  "params": {
+    "come": { "value": 36, "min": 12, "max": 57, "step": 3, "unit": "1/h", "label": "People who come", "tex": "\\lambda" },
+    "desks": { "value": 1, "options": [{ "value": 1, "label": "One desk" }, { "value": 2, "label": "Two desks" }], "label": "Desks" },
+    "luck": { "value": 1, "options": [{ "value": 1, "label": "At random" }, { "value": 0, "label": "Like clockwork" }], "label": "Arrivals and service" },
+    "able": { "value": 60, "hidden": true, "unit": "1/h", "label": "People that one desk can serve", "tex": "\\mu" },
+    "pct": { "value": 100, "hidden": true, "unit": "%" },
+    "hour": { "value": 60, "hidden": true, "unit": "min/h" },
+    "day": { "value": 32, "hidden": true, "about": "Picks the day: who comes when, and how long each one takes" }
+  },
+  "fns": {
+    "wait1": { "args": ["r"], "expr": "hour/able*r/(1 - r)", "about": "Mean wait at one desk, for the busy share r" },
+    "wait2": { "args": ["r"], "expr": "hour/able*r^2/(1 - r^2)", "about": "The same for two desks with one line, where r is the busy share of each" }
+  },
+  "vars": {
+    "rho": "come/(able*desks)",
+    "busy": { "expr": "rho*pct", "unit": "%", "label": "Desk is busy", "tex": "\\rho" },
+    "wait": { "expr": "luck*(desks > 1 ? wait2(rho) : wait1(rho))", "unit": "min", "label": "Mean wait over many days", "tex": "W" },
+    "today": { "expr": "desk_mean_wait(t)", "unit": "min", "label": "Mean wait today, so far" },
+    "line": { "expr": "desk_waiting(t)", "label": "People waiting now" }
+  },
+  "time": { "duration": 240, "rate": 8, "unit": "min", "label": "Time since opening" },
+
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2, "phone": 1.5, "yaw": -16, "pitch": 16 },
+  "nodes": {
+    "desk": { "type": "queue", "arrive": "come/hour", "work": "able/hour", "servers": "desks", "spread": "luck", "seed": "day", "columns": 12, "rows": 3, "label": "{line:1} waiting", "about": "The line and the desk. A green frame is a desk at work, and its bar shows how far it is with this person.", "legend": "none" }
+  },
+  "plots": {
+    "line": { "title": "People waiting", "y": [{ "expr": "desk_waiting(t)", "label": "In the line", "tone": "velocity", "fill": true }], "high": 130, "range": [0, 35] },
+    "curve": {
+      "title": "Mean wait over many days", "high": 220, "over": { "r": [0, 97] }, "now": "busy", "xLabel": "Desk is busy", "xUnit": "%", "yLabel": "Mean wait", "range": [0, 24],
+      "y": [
+        { "expr": "wait1(r/100)", "label": "One desk", "unit": "min", "tone": "velocity", "mark": false },
+        { "expr": "wait2(r/100)", "label": "Two desks, one line", "unit": "min", "tone": "reaction", "dash": true, "mark": false }
+      ],
+      "points": { "now": { "x": "busy", "y": "wait", "label": "Now" } }
+    }
+  },
+  "readouts": ["busy", "today", "wait"],
+  "equations": {
+    "wait": { "tex": "\\sym{wait} = \\frac{1}{\\sym{able}} \\cdot \\frac{\\sym{busy}}{1 - \\sym{busy}}", "about": "For one desk with random arrivals and random service. What counts is the free share of the time, below the line. It goes to zero." },
+    "little": { "tex": "L = \\sym{come} \\cdot W", "about": "Little's law: the mean number of people in the line is the arrival rate times the mean wait." }
+  },
+
+  "story": [
+    { "id": "calm", "title": "A desk with time to spare", "say": "People come at random, and some take longer than others. [The desk](desk) serves one in 1 minute on average, so it could serve 60 an hour. Only {come*1:2} come. The desk is busy for {busy:2|%} of the time. Still, a short line builds now and then, because some people come close together.", "set": { "come": 36, "desks": 1, "luck": 1 }, "at": 0, "until": 52, "show": ["line"] },
+    { "id": "three", "title": "Busy for three quarters of the time", "say": "Now {come*1:2} people come each hour. A manager may say that the desk still wastes a quarter of its time. Over many days the mean wait is {wait:2|min}. The line comes and goes: in the free minutes the desk catches up.", "set": { "come": 45, "desks": 1, "luck": 1 }, "at": 0, "until": 53, "show": ["line", "wait"] },
+    {
+      "id": "full", "title": "The last free minutes are worth the most",
+      "ask": {
+        "question": "The desk is busy for 75% of the time, and people wait 3 minutes on average. Now 57 people come each hour in place of 45, so it is busy for 95%. How long do they wait on average, over many days?",
+        "options": [
+          { "text": "About 4 minutes, a quarter longer", "reply": "A quarter more people come, so a quarter more waiting seems fair. But the wait does not follow the number of people. It follows the free time that is left." },
+          { "text": "About 6 minutes, twice as long", "reply": "It is worse than that. The free time does not halve, it falls from 25% to 5%." },
+          { "text": "About 19 minutes, six times as long", "right": true, "reply": "The free time falls to a fifth, and it is only in free time that a line gets shorter." }
+        ],
+        "set": { "come": 45, "desks": 1, "luck": 1 }
+      },
+      "say": "The line grows and hardly ever empties: {line:1} people wait now. Over many days the mean wait is {wait:2|min}. The desk can only catch up in its free time, and just {100 - busy:1|%} is left. A single day may be better or worse. Today it is {today:2|min} so far.",
+      "set": { "come": 57, "desks": 1, "luck": 1 }, "at": 0, "until": 200, "show": ["line", "today", "wait"]
+    },
+    { "id": "curve", "title": "The curve has a wall at 100%", "say": "From 60% to 75% busy costs little. From 90% on each step costs more than all steps before it. The wait is the busy share over the free share, so it has no limit at 100%. Move the slider and compare the point with [the line](desk).", "set": { "come": 54, "desks": 1, "luck": 1 }, "at": 0, "until": 160, "show": ["curve", "come"] },
+    { "id": "clock", "title": "Chance makes the line", "say": "The same {come*1:2} people an hour, but now they come at equal times and each takes exactly 1 minute. The desk is busy for {busy:2|%}, and nobody waits. So the line does not come from too much work alone. It comes from chance: a minute without a customer is lost and cannot be saved for later.", "set": { "come": 57, "desks": 1, "luck": 0 }, "at": 0, "until": 60.5, "show": ["line", "luck"] },
+    { "id": "pool", "title": "A second desk brings back free time", "say": "Chance is back, and so are the 57 people an hour. A second desk takes from the same line. Each is busy for only {busy:2|%}, and the mean wait falls to {wait:1|min}. That is far less than half. To shorten a line, look at the free time and not at the busy time.", "set": { "come": 57, "desks": 2, "luck": 1 }, "at": 0, "until": 110, "show": ["line", "curve", "desks"] }
+  ],
+
+  "checks": [
+    { "about": "Little's law for this day: people in the line, summed over time, are all the waiting that they did. Those who still wait at the end count until then", "expr": "desk_mean_waiting(240)*240", "equals": "sum(i, 0, 299, desk_arrive(i) <= 240 ? (desk_start(i) <= 240 ? desk_start(i) : 240) - desk_arrive(i) : 0)", "at": 240, "tol": 0.000001, "scale": 1 },
+    { "about": "One desk: the chance of k people is (1 - rho) rho^k. The mean line from it, over the arrival rate, is the mean wait", "with": { "desks": 1, "luck": 1 }, "expr": "sum(k, 1, 900, (k - 1)*(1 - rho)*rho^k)/(come/hour)", "equals": "wait", "tol": 0.001 },
+    { "about": "Two desks: the balance of rates gives the chance of each number of people, and from it the same mean wait", "with": { "desks": 2, "luck": 1 }, "expr": "sum(k, 3, 400, (k - 2)*2*rho^k)*(1 - rho)/(1 + rho)/(come/hour)", "equals": "wait", "tol": 0.001 },
+    { "about": "From 75% to 95% busy the wait is 19/3 times as long", "expr": "wait1(0.95)/wait1(0.75)", "equals": "19/3", "tol": 0.000001 },
+    { "about": "Nobody waits when everything goes like clockwork", "with": { "luck": 0 }, "expr": "desk_mean_wait(t) < 0.000001" },
+    { "about": "The desk is busy for about the share that the rates say", "with": { "come": 36, "desks": 1, "luck": 1 }, "expr": "desk_use(240)", "equals": 0.6, "at": 240, "tol": 0.2 }
+  ]
+}

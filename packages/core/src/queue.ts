@@ -82,7 +82,7 @@ export function tokensAt(r: Run, s: Shape, t: number, w: number): { all: Token[]
       all.push({ who: v.who, at: mixed(start, desk, gone), state: "serve", alpha: waited || last ? 1 : clamp((t - v.join) / w * 2, 0, 1), share: (t - v.start) / (v.end - v.start) });
     } else {
       const k = clamp((t - v.end) / w, 0, 1);
-      all.push({ who: v.who, at: [desk[0] + 1.1 * ease(k), desk[1]], state: "go", alpha: 1 - k * k, share: 1 });
+      all.push({ who: v.who, at: [desk[0] + 0.6 * ease(k), desk[1]], state: "go", alpha: (1 - k) * (1 - k), share: 1 });
     }
   }
   r.arrive.forEach((a, i) => {
