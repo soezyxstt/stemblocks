@@ -534,7 +534,7 @@
       "until": 0.28,
       "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 0 },
       "show": [],
-      "say": "Now the whole [block](block) sits under the surface. The catch beaker holds {Vsub*1000:2|L}, the full volume of the cube. Red arrows now press down on the top face as well."
+      "say": "Now the whole [block](block) sits under the surface. The catch beaker holds {Vsub*1000:2|L}, the full volume of the cube. Orange arrows now press down on the top face as well."
     },
     {
       "id": "deeper",
@@ -547,7 +547,7 @@
         "options": [
           {
             "text": "It gets larger, because deeper water pushes harder",
-            "reply": "Water pressure on the bottom face really does grow deeper down. Look at the red arrows on top: they grow by the exact same amount, so the extra downward push cancels the extra upward push."
+            "reply": "Water pressure on the bottom face really does grow deeper down. Look at the orange arrows on top: they grow by the exact same amount, so the extra downward push cancels the extra upward push."
           },
           {
             "text": "It stays the same",

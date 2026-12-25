@@ -111,21 +111,28 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
     description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
-    inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]') }),
+    inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]'), ...source }),
     outputSchema: z.object({ guide: z.string() }),
     annotations: READS,
-  }, async ({ topics }) => {
+  }, async ({ topics, ...from }) => {
     const parts: string[] = [];
-    if (!topics?.length) parts.push(`${formatList()}\n\nAsk again with topics for the fields: a section, a node type, "nodes" for what every node takes, "formulas" for the functions, "skill" for how to write a good block.`);
+    // With a document it also explains what that defines for itself
+    let doc: StemDoc | undefined;
+    if (Object.values(from).some((x) => x !== undefined)) try {
+      doc = (await load(from)).doc;
+    } catch (e) {
+      return failed(e);
+    }
+    if (!topics?.length) parts.push(`${formatList(doc)}\n\nAsk again with topics for the fields: a section, a node type, "nodes" for what every node takes, "formulas" for the functions, "skill" for how to write a good block.`);
     const missing: string[] = [];
     for (const t of new Set(topics)) {
-      const s = t === "skill" ? skill() : formatOf(t);
+      const s = t === "skill" ? skill() : formatOf(t, doc);
       if (s === undefined) missing.push(t);
       else parts.push(s.replaceAll("See: format nodes", 'See the topic "nodes"'));
     }
     // One wrong name does not cost the others
     if (missing.length) {
-      const note = `${missing.map(noFormat)[0].replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill`;
+      const note = `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill`;
       if (!parts.length) return failed(new Error(note));
       parts.unshift(note);
     }

@@ -27,6 +27,7 @@ The first version. Not on npm yet.
 - Maps of fields: colours and contour lines over a region, arrows, streamlines, and `layout: "table"`.
 - Probes and cutaways: a `probe` reads a place, a node or a map as a mark, thermometer, gauge, meter, spring balance or scope, a reader can drag it, and formulas use its reading. `cut` opens any solid with a plane or a wedge, as far as a formula says, and hatches the face.
 - Axes and phasors: cartesian, polar, cylindrical and spherical axes, points with projections, angles and unit vectors, the plane of complex numbers, and phasors that turn and draw their waves.
+- Parts, styles and colours of your own, as data: `parts` with inputs, formulas, ports and a legend row, `styles` for a whole document, a type or a node, `tones` for light and dark pages and colour `maps`. New are `finish`, `tip`, `labelSize`, longer dashes and the map `incandescent`. The tones `force` (now red) and `hot` (now orange) no longer look like `accent`.
 - One interface for all of these vocabularies. A new field of study is one file and one line.
 - A frame of its own for phones, so that words fit in the picture. `stemblocks render --phone` draws it.
 - A legend under the picture with the name and the value of each force, load, velocity, heat and exchange rate. It makes itself, with six rows at most.
@@ -38,6 +39,6 @@ The first version. Not on npm yet.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: seventy-eight blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: seventy-nine blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.

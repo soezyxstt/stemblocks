@@ -1,7 +1,7 @@
 "use client";
-import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, withUnit, type Answer, type CAsk, type Part, type Stem } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, withUnit, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Icon } from "./icons.tsx";
 
@@ -45,6 +45,12 @@ function LivePart({ p }: { p: Part & { t: "value" } }) {
   return <span data-slot="stem-value" ref={ref} suppressHydrationWarning>{partText(p, stem.env, stem.locale)}</span>;
 }
 
+/** An own colour of the document, where the page needs it. */
+export function toned(doc: StemDoc, tone: string): CSSProperties | undefined {
+  const own = toneCss(doc, tone);
+  return own ? ({ "--tone": own } as CSSProperties) : undefined;
+}
+
 /** Points at a part of the scene, or at a name in the model. The rest steps back while it is pointed at. */
 export function StemRef({ to, of, children, ...props }: { to: string; of?: string } & ComponentProps<"button">) {
   const stem = useStem(of as string);
@@ -53,7 +59,7 @@ export function StemRef({ to, of, children, ...props }: { to: string; of?: strin
   const off = () => stem && unlight(stem);
   return (
     <button type="button" data-slot="stem-ref" data-on={marked || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && on()} onPointerLeave={off} onFocus={on} onBlur={off}
-      onClick={() => stem?.select(marked || !stem.block.doc.nodes[to] ? null : to)} {...props}>
+      onClick={() => stem?.select(marked || !stem.block.flat.nodes[to] ? null : to)} {...props}>
       {children}
     </button>
   );
@@ -61,7 +67,7 @@ export function StemRef({ to, of, children, ...props }: { to: string; of?: strin
 const lit = new WeakMap<Stem, readonly string[]>();
 /** Shows where something is, until unlight. */
 export function light(stem: Stem, to: string): void {
-  const { doc, program, scene } = stem.block;
+  const { flat: doc, program, scene } = stem.block;
   if (!lit.has(stem)) lit.set(stem, stem.snap.focus);
   if (doc.nodes[to]) return stem.focus([to]);
   // A quantity is wherever a formula of the scene uses it
@@ -231,8 +237,8 @@ function partName(stem: Stem, id: string): string {
   return s[0].toUpperCase() + s.slice(1);
 }
 function partAbout(stem: Stem, id: string): string {
-  for (let n: string | undefined = id; n; n = stem.block.doc.nodes[n]?.in) {
-    const t = said(stem, stem.block.doc.nodes[n]?.about);
+  for (let n: string | undefined = id; n; n = stem.block.flat.nodes[n]?.in) {
+    const t = said(stem, stem.block.flat.nodes[n]?.about);
     if (t) return t;
   }
   return "";

@@ -59,12 +59,12 @@ export function tools(b: Bench): Tool[] {
     },
     {
       name: "format_guide",
-      description: 'Explains the document format. Without topics it lists all sections and node types. A topic is a section ("states"), a node type ("spring"), "nodes" (what every node takes) or "formulas" (operators and functions). Do not guess a field: ask for all topics you need at once.',
+      description: 'Explains the document format. Without topics it lists all sections and node types. A topic is a section ("states"), a node type ("spring"), "nodes" (what every node takes) or "formulas" (operators and functions), or a name of a part, style, tone or map that this block defines itself. Do not guess a field: ask for all topics you need at once.',
       schema: obj({ topics: { type: "array", items: { type: "string" }, maxItems: 16 } }),
       run: async (a) => {
         const topics = (a.topics as string[] | undefined) ?? [];
-        if (!topics.length) return formatList();
-        return topics.map((t) => formatOf(t) ?? noFormat(t)).join("\n\n");
+        if (!topics.length) return formatList(now());
+        return topics.map((t) => formatOf(t, now()) ?? noFormat(t, now())).join("\n\n");
       },
     },
     {

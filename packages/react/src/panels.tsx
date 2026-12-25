@@ -6,7 +6,7 @@ import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { inLocale, said, useBlock, useLive, useSnap } from "./root.tsx";
-import { light, Rich, StemTex, symbolOf, unlight } from "./words.tsx";
+import { light, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
 export function StemControls({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
@@ -336,7 +336,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
       <div data-slot="stem-plot-head">
         {title && <span data-slot="stem-plot-title">{title}</span>}
         {plot.y.map((s, i) => (
-          <span key={i} data-slot="stem-plot-key" data-tone={s.tone}>
+          <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
             <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.as === "line" ? undefined : s.as} />
             {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} <b ref={(el) => void (at.vals[i] = el)} />
           </span>
@@ -350,7 +350,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
           {(c.small.x.length > 0 || c.small.y.length > 0) && <path data-small="" d={[...c.small.x.map((x) => `M${x.toFixed(1)} ${c.b}v-4`), ...c.small.y.map((y) => `M${c.l} ${y.toFixed(1)}h4`)].join("")} />}
           {c.yName && <text x={0} y={11}>{c.yName}</text>}
         </g>
-        {plot.y.map((s, i) => <g key={i} data-tone={s.tone}>{draw(i)}</g>)}
+        {plot.y.map((s, i) => <g key={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.points.map((q, i) => (
           <g key={q.id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
             <circle cx={q.x} cy={q.y} r={3.4} />
@@ -359,7 +359,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
         ))}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} y1={c.t} y2={c.b} />}
-          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} />)}
+          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
       </svg>
       {c.xName && <span data-slot="stem-plot-x">{c.xName}</span>}

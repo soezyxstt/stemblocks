@@ -157,6 +157,31 @@
     "yaw": -16,
     "pitch": 20
   },
+  "parts": {
+    "phase": {
+      "about": "One phase between the two star points: a source, a switch and a load.",
+      "inputs": {
+        "on": { "value": 1, "about": "1 when the switch is closed" },
+        "R": { "unit": "ohm", "label": "Load" },
+        "moved": { "about": "How far the charge has moved" },
+        "i": { "unit": "A", "label": "Current now" },
+        "paint": { "kind": "tone" },
+        "name": { "kind": "text" }
+      },
+      "vars": { "fade": "0.35 + 0.65*on" },
+      "nodes": {
+        "source": { "type": "source", "kind": "ac", "from": [-3.9, 0, 0], "to": [-2.8, 0, 0], "size": 0.56, "tone": "paint", "side": "top", "label": "{name}", "opacity": "fade" },
+        "switch": { "type": "switch", "from": [-2.35, 0, 0], "to": [-1.45, 0, 0], "size": 0.44, "on": "on", "tone": "paint" },
+        "load": { "type": "resistor", "from": [-0.35, 0, 0], "to": [0.65, 0, 0], "size": 0.38, "value": "R", "tone": "paint", "side": "top", "label": "{R:2}", "opacity": "fade" },
+        "wire1": { "type": "wire", "points": [[-4.35, 0, 0], "source.from"], "dots": "start", "tone": "paint", "opacity": "fade" },
+        "wire2": { "type": "wire", "points": ["source.to", "switch.from"], "tone": "paint", "opacity": "fade" },
+        "wire3": { "type": "wire", "points": ["switch.to", "load.from"], "tone": "paint", "opacity": "fade" },
+        "wire4": { "type": "wire", "points": ["load.to", [1.05, 0, 0]], "dots": "end", "tone": "paint", "opacity": "fade" },
+        "charge": { "type": "flow", "points": [[-4.35, 0, 0], [1.05, 0, 0]], "moved": "moved", "gap": 0.56, "r": 0.072, "tone": "paint", "show": "on" },
+        "arrow": { "type": "arrow", "at": [-0.9, 0.25, 0.02], "vec": ["i", 0, 0], "len": "cScale", "r": 0.036, "tone": "paint", "show": "on", "legend": "none" }
+      }
+    }
+  },
   "nodes": {
     "board": {
       "type": "box",
@@ -211,49 +236,9 @@
       "label": "A",
       "about": "Phase A alternating source at 0 degrees."
     },
-    "srcB": {
-      "type": "source",
-      "kind": "ac",
-      "from": [-3.9, 0.65, 0],
-      "to": [-2.8, 0.65, 0],
-      "size": 0.56,
-      "tone": "moment",
-      "side": "top",
-      "label": "B",
-      "opacity": "0.35 + 0.65*onBC",
-      "about": "Phase B alternating source lagging Phase A by a third of a cycle."
-    },
-    "srcC": {
-      "type": "source",
-      "kind": "ac",
-      "from": [-3.9, -0.65, 0],
-      "to": [-2.8, -0.65, 0],
-      "size": 0.56,
-      "tone": "reaction",
-      "side": "top",
-      "label": "C",
-      "opacity": "0.35 + 0.65*onBC",
-      "about": "Phase C alternating source leading Phase A by a third of a cycle."
-    },
+    "phaseB": { "type": "phase", "at": [0, 0.65, 0], "on": "onBC", "R": "Rb", "moved": "qb", "i": "ib", "paint": "moment", "name": "B", "about": "Phase B: an alternating source, a switch and its load. It lags Phase A by a third of a cycle." },
+    "phaseC": { "type": "phase", "at": [0, -0.65, 0], "on": "onBC", "R": "Rc", "moved": "qc", "i": "ic", "paint": "reaction", "name": "C", "about": "Phase C: an alternating source, a switch and its load. It leads Phase A by a third of a cycle." },
 
-    "swB": {
-      "type": "switch",
-      "from": [-2.35, 0.65, 0],
-      "to": [-1.45, 0.65, 0],
-      "size": 0.44,
-      "on": "onBC",
-      "tone": "moment",
-      "about": "Switch connecting Phase B to its load."
-    },
-    "swC": {
-      "type": "switch",
-      "from": [-2.35, -0.65, 0],
-      "to": [-1.45, -0.65, 0],
-      "size": 0.44,
-      "on": "onBC",
-      "tone": "reaction",
-      "about": "Switch connecting Phase C to its load."
-    },
 
     "loadA": {
       "type": "resistor",
@@ -266,44 +251,12 @@
       "label": "{Ra:2}",
       "about": "Phase A load impedance."
     },
-    "loadB": {
-      "type": "resistor",
-      "from": [-0.35, 0.65, 0],
-      "to": [0.65, 0.65, 0],
-      "size": 0.38,
-      "value": "Rb",
-      "tone": "moment",
-      "side": "top",
-      "label": "{Rb:2}",
-      "opacity": "0.35 + 0.65*onBC",
-      "about": "Phase B load impedance."
-    },
-    "loadC": {
-      "type": "resistor",
-      "from": [-0.35, -0.65, 0],
-      "to": [0.65, -0.65, 0],
-      "size": 0.38,
-      "value": "Rc",
-      "tone": "reaction",
-      "side": "top",
-      "label": "{Rc:2}",
-      "opacity": "0.35 + 0.65*onBC",
-      "about": "Phase C load impedance."
-    },
 
     "wireA1": { "type": "wire", "points": [[-4.35, 1.95, 0], [-3.9, 1.95, 0]], "tone": "velocity" },
     "wireA2": { "type": "wire", "points": [[-2.8, 1.95, 0], [-0.35, 1.95, 0]], "tone": "velocity" },
     "wireA3": { "type": "wire", "points": [[0.65, 1.95, 0], [1.05, 1.95, 0]], "tone": "velocity" },
 
-    "wireB1": { "type": "wire", "points": [[-4.35, 0.65, 0], [-3.9, 0.65, 0]], "dots": "start", "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
-    "wireB2": { "type": "wire", "points": [[-2.8, 0.65, 0], [-2.35, 0.65, 0]], "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
-    "wireB3": { "type": "wire", "points": [[-1.45, 0.65, 0], [-0.35, 0.65, 0]], "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
-    "wireB4": { "type": "wire", "points": [[0.65, 0.65, 0], [1.05, 0.65, 0]], "dots": "end", "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
 
-    "wireC1": { "type": "wire", "points": [[-4.35, -0.65, 0], [-3.9, -0.65, 0]], "dots": "start", "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
-    "wireC2": { "type": "wire", "points": [[-2.8, -0.65, 0], [-2.35, -0.65, 0]], "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
-    "wireC3": { "type": "wire", "points": [[-1.45, -0.65, 0], [-0.35, -0.65, 0]], "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
-    "wireC4": { "type": "wire", "points": [[0.65, -0.65, 0], [1.05, -0.65, 0]], "dots": "end", "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
 
     "wireN": {
       "type": "wire",
@@ -321,26 +274,6 @@
       "r": 0.072,
       "tone": "velocity",
       "about": "Charge beads oscillating in Phase A."
-    },
-    "flowB": {
-      "type": "flow",
-      "points": [[-4.35, 0.65, 0], [1.05, 0.65, 0]],
-      "moved": "qb",
-      "gap": 0.56,
-      "r": 0.072,
-      "tone": "moment",
-      "show": "onBC",
-      "about": "Charge beads oscillating in Phase B."
-    },
-    "flowC": {
-      "type": "flow",
-      "points": [[-4.35, -0.65, 0], [1.05, -0.65, 0]],
-      "moved": "qc",
-      "gap": 0.56,
-      "r": 0.072,
-      "tone": "reaction",
-      "show": "onBC",
-      "about": "Charge beads oscillating in Phase C."
     },
     "flowN": {
       "type": "flow",
@@ -361,28 +294,6 @@
       "tone": "velocity",
       "legend": "none",
       "about": "Phase A instantaneous current direction and size."
-    },
-    "arrB": {
-      "type": "arrow",
-      "at": [-0.9, 0.9, 0.02],
-      "vec": ["ib", 0, 0],
-      "len": "cScale",
-      "r": 0.036,
-      "tone": "moment",
-      "show": "onBC",
-      "legend": "none",
-      "about": "Phase B instantaneous current direction and size."
-    },
-    "arrC": {
-      "type": "arrow",
-      "at": [-0.9, -0.4, 0.02],
-      "vec": ["ic", 0, 0],
-      "len": "cScale",
-      "r": 0.036,
-      "tone": "reaction",
-      "show": "onBC",
-      "legend": "none",
-      "about": "Phase C instantaneous current direction and size."
     },
     "arrN": {
       "type": "arrow",
@@ -590,7 +501,7 @@
           }
         ]
       },
-      "say": "Switches [B](swB) and [C](swC) close. All three phase wires carry {Ia:3} each, yet the [charge beads](flowN) in the neutral wire stop completely. The neutral RMS current is {In:2}. Each phase uses the other two wires as its return path.",
+      "say": "Switches [B](phaseB) and [C](phaseC) close. All three phase wires carry {Ia:3} each, yet the [charge beads](flowN) in the neutral wire stop completely. The neutral RMS current is {In:2}. Each phase uses the other two wires as its return path.",
       "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
       "at": 0,
       "until": 1.15,
@@ -611,7 +522,7 @@
     {
       "id": "unbalanced",
       "title": "Only an imbalance sends current through the neutral",
-      "say": "Raise [Phase C load](loadC) to {Rc:2}, so Phase C carries only {Ic:2} while Phases A and B still carry {Ia:3}. The [triangle](vecC) no longer closes, and the [copper arrow](vecN) bridges the gap. Now the neutral carries {In:2}: only the difference between the phases.",
+      "say": "Raise [Phase C load](phaseC) to {Rc:2}, so Phase C carries only {Ic:2} while Phases A and B still carry {Ia:3}. The [triangle](vecC) no longer closes, and the [copper arrow](vecN) bridges the gap. Now the neutral carries {In:2}: only the difference between the phases.",
       "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 60, "phi": 0 },
       "at": 0,
       "until": 1.15,

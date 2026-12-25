@@ -114,6 +114,21 @@ export type UiBox = {
 export type Ui = Partial<Record<UiPart, UiPlace | UiBox>> & {
   scene?: { /** Its share of the width when something stands beside it */ share?: number; side?: "left" | "right"; /** Pixels */ height?: number; frame?: boolean };
 };
+/** What an own part is given. Without a value every part must say it. */
+export type PartInput = { value?: unknown; kind?: "number" | "place" | "text" | "tone" | "material" | "word"; label?: Text; tex?: string; unit?: string; about?: Text };
+/** A part of the document's own, used like a type of node. */
+export type Part = {
+  about?: Text;
+  inputs?: Record<string, number | PartInput>;
+  vars?: Record<string, Expr | Var>;
+  nodes: Record<string, SceneNode>;
+  /** Places that others can join, in the space of the part: three numbers, or "child.port" */
+  ports?: Record<string, Vec | string>;
+  legend?: Expr | LegendRow;
+};
+/** A colour of the document's own, on a light and on a dark page. */
+export type OwnTone = string | { light: string; dark?: string; about?: Text };
+export type OwnMap = (string | [number, string])[];
 export type Equation = { tex: string; about?: Text };
 /** A question that comes before a beat runs. */
 export type BeatAsk = {
@@ -173,6 +188,12 @@ export type StemDoc = {
   readouts?: (string | Readout)[];
   legend?: (string | LegendRow)[];
   ui?: Ui;
+  /** Parts of its own, used like types of nodes */
+  parts?: Record<string, Part>;
+  /** Looks by name: `all`, a type of node, or a name that nodes ask for with `style` */
+  styles?: Record<string, Record<string, unknown>>;
+  tones?: Record<string, OwnTone>;
+  maps?: Record<string, OwnMap>;
   equations?: Record<string, Equation>;
   story?: Beat[];
   checks?: Check[];

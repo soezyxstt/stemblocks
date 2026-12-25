@@ -8,6 +8,7 @@ export type { Side } from "./side.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
+export { toneCss } from "./style.ts";
 export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withUnit, type Part } from "./text.ts";
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";

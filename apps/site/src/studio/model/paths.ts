@@ -26,7 +26,7 @@ export function put<T>(root: T, path: string | string[], value: unknown): T {
 export const rekey = (o: Obj, from: string, to: string): Obj => Object.fromEntries(Object.entries(o).map(([k, v]) => [k === from ? to : k, v]));
 
 /** Sections whose entries have a name or a number, so that an entry can be selected. */
-export const ENTRIES = ["nodes", "params", "states", "lists", "vars", "fns", "fields", "events", "plots", "readouts", "equations", "story", "checks"] as const;
+export const ENTRIES = ["nodes", "params", "states", "lists", "vars", "fns", "fields", "events", "plots", "readouts", "equations", "story", "checks", "parts", "styles", "tones", "maps"] as const;
 /** The entry a place belongs to: "nodes.spring.from.0" is in "nodes.spring", "time.rate" in "time". */
 export function entryOf(path: string): string | null {
   const [a, b] = split(path);

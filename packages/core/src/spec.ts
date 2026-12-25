@@ -3,7 +3,7 @@
  * for agents all come from here, so they cannot disagree.
  */
 import { nearest } from "./expr.ts";
-import { ENDS, expr, f, freeSide, list, map, MAPS, node, obj, one, PAINT, place, req, side, text, TONES, vec, type Field, type Fields } from "./form.ts";
+import { DASH, ENDS, expr, f, FINISH, freeSide, LABEL_SIZE, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TIP, TIP_SIZE, TONES, vec, type Field, type Fields } from "./form.ts";
 import { BESIDE, LAYOUT_DOCS, LAYOUT_FIELDS } from "./layout.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
@@ -61,6 +61,8 @@ export const COMMON: Fields = {
     }, "Opens it with a plane or a wedge, and closes the face. Lines and labels stay. Groups pass it on. \"none\" keeps a part in such a group whole"),
     or: one(["none"]),
   },
+  style: { ...f("string", "A style of `styles`, or several: the later one wins. A group passes it on to what is in it. What the node says itself always wins", { style: true }), or: list(f("string", undefined, { style: true })) },
+  finish: FINISH,
   drag: obj({
     param: req(f("string", "The parameter that dragging changes")),
     along: one(["x", "y", "z", "turn"], "Direction of the drag in the scene, x by default. turn: angle about the node's own origin, seen from the front"),
@@ -134,7 +136,7 @@ export const NODES: Record<string, NodeType> = {
     doc: "A vector: force, velocity, field. Tail at `at`, unless `head` is true.",
     fields: { vec: req(vec("Components, in the unit of the quantity")), len: expr("Length in the scene for one unit of the quantity, 1 by default"), head: f("bool", "The tip, not the tail, is at `at`"), r: expr("Radius of the shaft"), body: node([], "The body this force acts on, for free-body diagrams"),
       labelAt: one(["tip", "middle", "tail"], "Where along the arrow its label stands, past the tip by default"),
-      side: freeSide('Side of the label. By default it is chosen so that it keeps off lines and other words. A word, or a formula such as "F < 0 ? left : right"'), ...PAINT },
+      side: freeSide('Side of the label. By default it is chosen so that it keeps off lines and other words. A word, or a formula such as "F < 0 ? left : right"'), tip: TIP, tipSize: TIP_SIZE, ...PAINT },
   },
   spring: { doc: "A coil spring between two points.", fields: { ...ENDS, r: expr("Radius of the coil"), wire: expr("Radius of the wire"), turns: f("number", "8 by default"), ...PAINT } },
   damper: { doc: "A dashpot between two points: cylinder, piston and rod.", fields: { ...ENDS, r: expr("Radius of the cylinder"), ...PAINT } },
@@ -143,7 +145,7 @@ export const NODES: Record<string, NodeType> = {
     fields: { along: list(place(), "The parts and wires it runs through, in this order: [\"source\", \"w1\", \"diode\", \"w2\"]. Through a part with ports name both: \"q.collector\", \"q.emitter\"", { min: 1 }), points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
     oneOf: [["points", "curve", "along"]],
   },
-  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: f("bool"), closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
+  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: DASH, closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
   trail: {
     doc: "The path of `at`: where it has been over the last `last` seconds, optionally faded with age, and where it will go as a dashed line with `future`.",
     fields: {
@@ -151,7 +153,7 @@ export const NODES: Record<string, NodeType> = {
       future: f("expr", "Seconds ahead to draw as a dashed path, or true for the whole rest of the run", { or: f("bool") }),
       fade: f("expr", "Fade older parts of the trail with age: true (or 1) fades the tail out, 0 keeps it solid", { or: f("bool") }),
       width: f("number", "Line width in pixels, 2 by default"),
-      dash: f("bool", "Dashed line"),
+      dash: DASH,
       tone: one(TONES, "velocity by default"),
       color: expr("A value shown as colour along the trail, through `map` over `range`"),
       map: one(MAPS),
@@ -170,12 +172,60 @@ export const NODES: Record<string, NodeType> = {
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
-for (const [k, n] of Object.entries(NODES)) if (k !== "label" && k !== "group") n.fields.label ??= text("Words next to it. $...$ is maths, {name} is a value");
+for (const [k, n] of Object.entries(NODES)) if (k !== "group") {
+  if (k !== "label") n.fields.label ??= text("Words next to it. $...$ is maths, {name} is a value");
+  n.fields.labelSize ??= LABEL_SIZE;
+}
+
+/** What a style can say. Each node takes what its type knows. */
+export const STYLE: Fields = {
+  tone: PAINT.tone, material: PAINT.material, finish: FINISH, map: PAINT.map, opacity: PAINT.opacity,
+  width: f("number", "Of lines, in pixels"), dash: DASH, labelSize: LABEL_SIZE, tip: TIP, tipSize: TIP_SIZE,
+  hatch: obj({ face: (COMMON.cut.fields!).face, tone: COMMON.cut.fields!.tone, gap: COMMON.cut.fields!.gap, angle: COMMON.cut.fields!.angle }, "The face of a cut, for nodes that have one"),
+  about: text("What it is for"),
+};
+
+/** What an input of an own part can be, and how it is written */
+export const KINDS: Record<string, Field> = {
+  number: expr("A number or a formula"), place: place("Three numbers, or a node such as \"pump.out\""), text: text("Words. {name} in a text of the part puts them there"),
+  tone: one(TONES, "A colour of meaning"), material: one(MATERIALS, "A material"), word: f("any", "Any other plain value, such as \"left\" or true"),
+};
+/** Names that an input cannot have: every node has these fields */
+export const TAKEN = new Set(["type", ...Object.keys(COMMON)]);
+export const inputKind = (x: unknown): string => (isObj(x) && typeof x.kind === "string" ? x.kind : "number");
+const made = new WeakMap<object, NodeType>();
+/** An own part as a type of node. */
+export function ownType(doc: unknown, name: unknown): NodeType | undefined {
+  const parts = isObj(doc) ? doc.parts : undefined;
+  if (typeof name !== "string" || !isObj(parts) || !Object.hasOwn(parts, name) || Object.hasOwn(NODES, name)) return undefined;
+  const def = parts[name];
+  if (!isObj(def)) return undefined;
+  let t = made.get(def);
+  if (!t) {
+    const say = (v: unknown) => (typeof v === "string" ? v : isObj(v) ? String(v.en ?? Object.values(v)[0] ?? "") : "");
+    const fields = Object.fromEntries(Object.entries(isObj(def.inputs) ? def.inputs : {}).map(([k, x]): [string, Field] => {
+      const q = isObj(x) ? x : { value: x };
+      const doc = [say(q.label), q.unit ? `in ${String(q.unit)}` : "", say(q.about), q.value === undefined ? "" : `${JSON.stringify(q.value)} by default`].filter(Boolean).join(". ");
+      return [k, { ...(KINDS[inputKind(x)] ?? KINDS.number), doc, req: q.value === undefined }];
+    }));
+    made.set(def, (t = { doc: say(def.about) || `A part of this document`, fields: { ...fields, label: fields.label ?? text("Words next to it, at the port `label` if there is one") } }));
+  }
+  return t;
+}
+export const typeIn = (doc: unknown, name: unknown): NodeType | undefined => (typeof name === "string" && Object.hasOwn(NODES, name) ? NODES[name] : ownType(doc, name));
+/** The words that a field accepts in this document: those of the format, and its own tones and maps. */
+export function choices(doc: unknown, f: Field): readonly string[] {
+  const own = isObj(doc) ? (f.values === TONES ? doc.tones : f.values === MAPS ? doc.maps : undefined) : undefined;
+  return isObj(own) ? [...new Set([...f.values!, ...Object.keys(own)])] : (f.values ?? []);
+}
 
 const SYMBOL: Fields = { label: text("Name for readers"), tex: f("string", "Symbol in TeX, as in \\omega_n"), unit: f("string", 'Unit, as in "N/m". Formulas are checked with it'), about: text("Meaning") };
 const NUMS = map(f("number"));
 
 const END = obj({ value: expr("Held at this value"), slope: expr("Given this slope, du/dx. 0 lets nothing through"), to: expr("Coupled to surroundings at this value"), by: expr("How strongly, with `to`: h/k for a wall in air"), open: f("bool", "A wave leaves without coming back") }, "What happens at this end. Held at 0 by default");
+
+/** The row of an own part. Its tone may be an input, which is looked at when the part is used */
+const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields!.tone, doc: "A tone, or an input that is one. By default the first input that is one", or: f("string") } } };
 
 export const DOC: Fields = {
   $schema: f("string"),
@@ -242,6 +292,21 @@ export const DOC: Fields = {
     ...Object.fromEntries(UI_PARTS.map((p) => [p, UI_BOX])),
     scene: obj({ share: f("number", "Its share of the width when something stands beside it, 0.3 to 0.85"), side: one(["left", "right"], "left by default"), height: f("number", "Pixels"), frame: f("bool", "false leaves out the line around the box") }),
   }, "Where the parts of the interface stand and how large they are. All of it can be left out"),
+  parts: map(obj({
+    about: text("What it is. Readers see it when they click one"),
+    inputs: map({ ...obj({
+      value: f("any", "Used when a part does not say it. Without it, every part must"),
+      kind: one(Object.keys(KINDS), "number by default. place: where something of it goes. text: words for a label. tone, material: a colour. word: any other plain value"),
+      ...SYMBOL,
+    }), or: f("number") }, "What each one is given: { \"V\": { \"value\": 3.7, \"unit\": \"V\" }, \"r\": 0.2 }. The formulas inside use these names"),
+    vars: map({ ...obj({ expr: req(expr()), ...SYMBOL }), or: expr() }, "Formulas over the inputs, for use inside. Order does not matter"),
+    nodes: req(map(f("any", "A scene node"), "What it is made of. Places are seen from its own origin. Other own parts may stand in it")),
+    ports: map(place(), 'Places that lines and other parts can join: { "plus": [0, 1, 0], "minus": "plate.from" }. A port `label` holds the words of the part'),
+    legend: { ...expr("The value of its row in the legend"), or: PART_ROW },
+  }), 'Parts of your own, used like the types of the format: { "type": "cell", "V": 4 }. A name inside never meets a name outside'),
+  styles: map(f("any", "Fields of a style"), "Looks by name. `all` is for every node, the name of a type (`arrow`, or a part of your own) for all of that type, any other name for the nodes that ask for it with `style`"),
+  tones: map({ ...obj({ light: req(f("string", "On a light page, as #rrggbb", { hex: true })), dark: f("string", "On a dark page. The same by default", { hex: true }), about: text("What it stands for") }), or: f("string", "One colour for both pages, as #rrggbb", { hex: true }) }, "Colours of your own, for every `tone`. The name of a tone of the format changes that tone"),
+  maps: map(list({ ...f("string", "#rrggbb", { hex: true }), or: list(f("any"), "[place from 0 to 1, colour]", { min: 2, max: 2 }) }, undefined, { min: 2, max: 32 }), 'Colour maps of your own, from low to high: { "ice": ["#ffffff", "#7fb4d8", "#123a63"] }, or with places: [[0, "#ffffff"], [0.2, "#7fb4d8"], [1, "#123a63"]]'),
   equations: map(obj({ tex: req(f("string", "\\sym{k} links a symbol to the model")), about: text() })),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
@@ -272,8 +337,8 @@ export const SCHEMA_URL = "https://raw.githubusercontent.com/soezyxstt/stemblock
 
 // ------------------------------------------------------------------ validation
 
-/** A node, or a port of one: pump, pump.out, water.H1 */
-export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z0-9_]+)?$/;
+/** A node, or a port of one: pump, pump.out, water.H1. What is inside an own part is "cell1/plate" */
+export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\/@?[A-Za-z_][A-Za-z0-9_-]*)*(\.[A-Za-z0-9_]+)?$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const WANT: Record<Field["t"], string> = {
@@ -281,7 +346,8 @@ const WANT: Record<Field["t"], string> = {
   enum: "", list: "a list", map: "an object of names", object: "an object", any: "",
 };
 
-export function validate(v: unknown, x: Field, path: string, out: Issue[]): void {
+/** `doc` tells which own tones, maps and parts there are. */
+export function validate(v: unknown, x: Field, path: string, out: Issue[], doc?: unknown): void {
   const err = (message: string, hint?: string, at = path) => void out.push({ level: "error", path: at, message, hint });
   const isExpr = (e: unknown) => (typeof e === "number" && Number.isFinite(e)) || typeof e === "string";
   const tuple = (lo: number, hi: number) => Array.isArray(v) && v.length >= lo && v.length <= hi && v.every(isExpr);
@@ -289,8 +355,8 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[]): void
   if (x.or) {
     const a: Issue[] = [];
     const b: Issue[] = [];
-    validate(v, { ...x, or: undefined }, path, a);
-    if (a.length) validate(v, x.or, path, b);
+    validate(v, { ...x, or: undefined }, path, a, doc);
+    if (a.length) validate(v, x.or, path, b, doc);
     // Report against the shape the author seems to have meant
     if (a.length && b.length) out.push(...(isObj(v) === (x.t === "object") || (Array.isArray(v) && x.t === "list") ? a : b));
     return;
@@ -300,37 +366,40 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[]): void
     case "expr": return isExpr(v) ? undefined : bad();
     case "vec": return tuple(2, 3) || (x.place && typeof v === "string" && PLACE.test(v)) ? undefined : bad();
     case "point": case "span": return tuple(2, 2) ? undefined : bad();
-    case "string": return typeof v === "string" ? undefined : bad();
+    case "string":
+      if (x.hex && typeof v === "string" && !/^#[0-9a-f]{6}$/i.test(v)) return err(`"${v}" is not a colour`, "Write it as #rrggbb, such as #2a7fd0");
+      return typeof v === "string" ? undefined : bad();
     case "text": return typeof v === "string" || (isObj(v) && Object.values(v).every((s) => typeof s === "string")) ? undefined : bad();
     case "number": return typeof v === "number" && Number.isFinite(v) ? undefined : bad();
     case "bool": return typeof v === "boolean" ? undefined : bad();
     case "enum": {
-      if (typeof v === "string" && x.values!.includes(v)) return;
-      const near = typeof v === "string" ? nearest(v, x.values!) : undefined;
-      return err(`"${String(v)}" is not one of ${x.values!.join(", ")}`, near && `Did you mean "${near}"?`);
+      const values = choices(doc, x);
+      if (typeof v === "string" && values.includes(v)) return;
+      const near = typeof v === "string" ? nearest(v, values) : undefined;
+      return err(`"${String(v)}" is not one of ${values.join(", ")}`, near && `Did you mean "${near}"?`);
     }
     case "list":
       if (!Array.isArray(v)) return bad();
       if (v.length < (x.min ?? 0) || v.length > (x.max ?? Infinity)) err(`Needs ${x.min === x.max ? x.min : x.max ? `${x.min ?? 0} to ${x.max}` : `at least ${x.min}`} entries, has ${v.length}`, x.doc);
-      return v.forEach((e, i) => validate(e, x.of!, `${path}.${i}`, out));
+      return v.forEach((e, i) => validate(e, x.of!, `${path}.${i}`, out, doc));
     case "map":
       if (!isObj(v)) return bad();
       for (const k in v) {
         if (!NAME.test(k)) err(`"${k}" is not a valid name`, "Use letters, digits, _ and -", `${path}.${k}`);
-        validate(v[k], x.of!, `${path}.${k}`, out);
+        validate(v[k], x.of!, `${path}.${k}`, out, doc);
       }
       const n = Object.keys(v).length;
       if (n < (x.min ?? 0) || n > (x.max ?? Infinity)) err(`Needs ${x.min} name${x.min === 1 ? "" : "s"}, has ${n}`, x.doc);
       return;
     case "object":
       if (!isObj(v)) return bad();
-      return fields(v, x.fields!, path, out);
+      return fields(v, x.fields!, path, out, doc);
   }
 }
-export function fields(v: Record<string, unknown>, x: Fields, path: string, out: Issue[]): void {
+export function fields(v: Record<string, unknown>, x: Fields, path: string, out: Issue[], doc?: unknown): void {
   const at = (k: string) => (path ? `${path}.${k}` : k);
   for (const k in v) {
-    if (Object.hasOwn(x, k)) validate(v[k], x[k], at(k), out);
+    if (Object.hasOwn(x, k)) validate(v[k], x[k], at(k), out, doc);
     else {
       const near = nearest(k, Object.keys(x));
       out.push({ level: "error", path: at(k), message: `Unknown field "${k}"`, hint: near ? `Did you mean "${near}"?` : `Known fields: ${Object.keys(x).join(", ")}` });
@@ -338,16 +407,20 @@ export function fields(v: Record<string, unknown>, x: Fields, path: string, out:
   }
   for (const k in x) if (x[k].req && !(k in v)) out.push({ level: "error", path: at(k), message: `Missing "${k}"`, hint: x[k].doc });
 }
-export function validateNode(v: unknown, path: string, out: Issue[]): void {
+export function validateNode(v: unknown, path: string, out: Issue[], doc?: unknown): void {
   if (!isObj(v)) return void out.push({ level: "error", path, message: "Expected an object with a type" });
   const { type, ...rest } = v;
-  if (typeof type !== "string" || !Object.hasOwn(NODES, type)) {
-    const near = typeof type === "string" ? nearest(type, Object.keys(NODES)) : undefined;
-    return void out.push({ level: "error", path: `${path}.type`, message: `Unknown node type "${String(type)}"`, hint: near ? `Did you mean "${near}"?` : `Types: ${Object.keys(NODES).join(", ")}` });
+  const kind = typeIn(doc, type);
+  if (!kind) {
+    const all = [...(isObj(doc) && isObj(doc.parts) ? Object.keys(doc.parts) : []), ...Object.keys(NODES)];
+    const near = typeof type === "string" ? nearest(type, all) : undefined;
+    return void out.push({ level: "error", path: `${path}.type`, message: `Unknown node type "${String(type)}"`, hint: near ? `Did you mean "${near}"?` : `Types: ${all.join(", ")}` });
   }
-  fields(rest, { ...COMMON, ...NODES[type].fields }, path, out);
+  // What an own part needs may also come from a style, so that is looked at when it is written out
+  const own = Object.hasOwn(NODES, type as string) ? kind.fields : Object.fromEntries(Object.entries(kind.fields).map(([k, f]) => [k, { ...f, req: false }]));
+  fields(rest, { ...COMMON, ...own }, path, out, doc);
   // One shape can be given in several ways, but only in one at a time. After a patch the old way may still be there
-  for (const ways of NODES[type].oneOf ?? []) {
+  for (const ways of kind.oneOf ?? []) {
     const has = ways.filter((w) => w in rest);
     if (has.length > 1) out.push({ level: "error", path: `${path}.${has[1]}`, message: `Has ${has.join(" and ")}, which say the same thing twice`, hint: `Keep one. In a patch, set the other to null` });
   }
@@ -367,10 +440,11 @@ function schemaOf(x: Field): Record<string, unknown> {
     }
     case "point": case "span": return { ...d, type: "array", items: E, minItems: 2, maxItems: 2 };
     case "text": return { ...d, anyOf: [{ type: "string" }, { type: "object", additionalProperties: { type: "string" } }] };
-    case "string": return { ...d, type: "string" };
+    case "string": return { ...d, type: "string", ...(x.hex && { pattern: "^#[0-9a-fA-F]{6}$" }) };
     case "number": return { ...d, type: "number" };
     case "bool": return { ...d, type: "boolean" };
-    case "enum": return { ...d, enum: x.values };
+    // A document may have tones and maps of its own
+    case "enum": return x.values === TONES || x.values === MAPS ? { ...d, $ref: x.values === TONES ? "#/$defs/tone" : "#/$defs/map" } : { ...d, enum: x.values };
     case "list": return { ...d, type: "array", items: schemaOf(x.of!), ...(x.min ? { minItems: x.min } : {}), ...(x.max ? { maxItems: x.max } : {}) };
     case "map": return { ...d, type: "object", additionalProperties: schemaOf(x.of!), ...(x.min ? { minProperties: x.min } : {}), ...(x.max ? { maxProperties: x.max } : {}) };
     case "object": return { ...d, ...objectOf(x.fields!) };
@@ -385,6 +459,7 @@ function objectOf(x: Fields): Record<string, unknown> {
     additionalProperties: false,
   };
 }
+const named = (values: readonly string[], section: string) => ({ anyOf: [{ enum: values }, { type: "string", pattern: NAME.source, description: `A name of \`${section}\`` }] });
 /** JSON Schema of a document, for editors and for structured output. */
 export function docSchema(): Record<string, unknown> {
   const doc = objectOf(DOC) as { properties: Record<string, unknown> };
@@ -396,11 +471,15 @@ export function docSchema(): Record<string, unknown> {
   doc.properties.nodes = {
     description: DOC.nodes.doc, type: "object",
     additionalProperties: {
-      oneOf: Object.entries(NODES).map(([type, n]) => {
+      oneOf: [...Object.entries(NODES).map(([type, n]) => {
         const o = objectOf({ ...COMMON, ...n.fields }) as { properties: Record<string, unknown>; required: string[] };
         return { description: n.doc, ...o, properties: { type: { const: type }, ...o.properties }, required: ["type", ...o.required] };
-      }),
+      }), {
+        description: "A part of `parts`. It takes the inputs of that part as well",
+        ...objectOf(COMMON), properties: { type: { type: "string", not: { enum: Object.keys(NODES) } }, label: schemaOf(text()), ...(objectOf(COMMON) as { properties: object }).properties }, required: ["type"], additionalProperties: true,
+      }],
     },
   };
-  return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: SCHEMA_URL, title: "StemBlocks document", ...doc };
+  return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: SCHEMA_URL, title: "StemBlocks document", ...doc,
+    $defs: { tone: named(TONES, "tones"), map: named(MAPS, "maps") } };
 }

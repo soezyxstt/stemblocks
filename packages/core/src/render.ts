@@ -63,7 +63,7 @@ export const widthOf = (o: Shot): number => Math.round(Math.min(2400, Math.max(2
 
 /** Draws what `aim` has brought the block to. */
 export function draw(s: Stem, o: Shot): Drawn {
-  const { doc } = s.block;
+  const { doc, flat } = s.block;
   const width = widthOf(o);
   // A document can ask for a very tall picture
   if (!((width * width) / s.aspect <= (o.limit ?? 12e6))) throw new Error(`A picture of ${width} by ${Math.round(width / s.aspect)} pixels is too large. Check view.aspect, or ask for a smaller width`);
@@ -75,7 +75,7 @@ export function draw(s: Stem, o: Shot): Drawn {
     const marks = o.marks ? marksOf(s.items()) : undefined;
     const plain = o.plain || o.marks;
     const page = pageView(s, { ...look, plain, marks }, plain ? "" : [pick(s.beats.find((b) => b.id === s.snap.beat)?.title, s.locale), clock()].filter(Boolean).join(", "));
-    return { picture: page.picture, count: 1, trouble: page.trouble, marks: (marks ?? []).map((m) => ({ n: m.n, node: m.node, type: doc.nodes[m.node].type, about: pick(doc.nodes[m.node].about, "en") })) };
+    return { picture: page.picture, count: 1, trouble: page.trouble, marks: (marks ?? []).map((m) => ({ n: m.n, node: m.node, type: flat.nodes[m.node].type, about: pick(flat.nodes[m.node].about, "en") })) };
   }
   const pages: Canvas[] = [];
   const add = (title: string, where: string) => {

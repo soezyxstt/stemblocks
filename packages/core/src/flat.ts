@@ -78,7 +78,8 @@ export type Flat = {
   alpha: number;
   /** Radius of a ball, width of a line */
   r: number;
-  dash?: boolean;
+  /** A number makes the dashes longer */
+  dash?: boolean | number;
   /** Cumulative pixel offset along a dashed line split into chunks */
   dashOff?: number;
   glass?: boolean;
@@ -93,7 +94,7 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     return [q[0] * W, q[1] * H, q[2]] as V3;
   };
   const scale = W / cam.width;
-  const line = (node: string, pts: V3[], c: C3, alpha: number, r: number, dash = false, dashOff = 0) => {
+  const line = (node: string, pts: V3[], c: C3, alpha: number, r: number, dash: boolean | number = false, dashOff = 0) => {
     const q = pts.map(at);
     // Pulled a little towards the eye, so a line on a surface is not half inside it
     out.push({ k: "line", node, p: [q.map((v) => [v[0], v[1]])], iw: q.map((v) => 1 / (v[2] - cam.width * 0.004)), z: q.reduce((s, v) => s + v[2], 0) / q.length, c, alpha, r, dash, dashOff });
@@ -234,7 +235,7 @@ export function cover(s: Flat, w: number, h: number, cell: number, f: (at: numbe
     const p = s.p[0];
     const r = s.r / 2;
     const dashed = !!(s.dash && cell <= 1);
-    const period = Math.max(10, s.r * 4.8);
+    const period = Math.max(10, s.r * 4.8) * (+(s.dash ?? 1) || 1);
     let acc = s.dashOff ?? 0;
     for (let k = 0; k + 1 < p.length; k++) {
       const [[ax, ay], [bx, by]] = [p[k], p[k + 1]];

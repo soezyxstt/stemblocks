@@ -4,7 +4,7 @@ import { duplicate, name as rename, nameOf, ONE, remove, step } from "./actions.
 import { useDesk, useStudio } from "./context.tsx";
 import { FormContext, Inside, Note, Row, shapeOf } from "./fields.tsx";
 import { Icon } from "./icons.tsx";
-import { COMMON, DOC, NODES, type Field, type Fields } from "./model/core.ts";
+import { COMMON, DOC, NODES, ownType, styleFields, typeIn, type Field, type Fields } from "./model/core.ts";
 import { retype } from "./model/ops.ts";
 import { ENTRIES, get, isObj, put as putAt, split, within, type Obj } from "./model/paths.ts";
 import { Naming } from "./tree.tsx";
@@ -52,8 +52,8 @@ export function Inspector() {
   const named = at !== "block" && !/^\d+$/.test(key);
   const title = nameOf(v.doc, at);
   const node = section === "nodes" && isObj(value) ? (value as Obj) : null;
-  const type = node && Object.hasOwn(NODES, String(node.type)) ? NODES[String(node.type)] : null;
-  const of: Field = section === "nodes" ? { t: "object", fields: { ...type?.fields, ...COMMON } } : at === "block" ? { t: "object", fields: TOP } : DOC[section].of!;
+  const type = node ? typeIn(v.doc, node.type) : undefined;
+  const of: Field = section === "nodes" ? { t: "object", fields: { ...type?.fields, ...COMMON } } : at === "block" ? { t: "object", fields: TOP } : section === "styles" ? { t: "object", fields: styleFields(v.doc, key) } : DOC[section].of!;
   const shape = shapeOf(of, value);
   // Errors about the entry as a whole, or about something that has no row yet
   const loose = issues.filter((i) => i.path === (at === "block" ? "" : at) || (isObj(value) && at !== "block" && i.path !== at && !Object.hasOwn(value, split(i.path)[2]) && !shape.fields?.[split(i.path)[2]]?.req));
@@ -77,13 +77,14 @@ export function Inspector() {
             aria-label="Type of part"
             value={String(node.type)}
             disabled={!!v.slip}
-            options={[...(!type ? [{ value: String(node.type), label: String(node.type) }] : []), ...Object.keys(NODES).map((t) => ({ value: t, label: t }))]}
+            options={[...(!type ? [{ value: String(node.type), label: String(node.type) }] : []), ...Object.keys(v.doc.parts ?? {}).map((t) => ({ value: t, label: `${t}, of this block` })), ...Object.keys(NODES).map((t) => ({ value: t, label: t }))]}
             onValueChange={(t) => desk.edit(retype(v.doc, key, t), `Make ${key} a ${t}`)}
           />
           <p><Note text={type?.doc} /></p>
+          {ownType(v.doc, node.type) && <button type="button" className="st-swap" onClick={() => desk.select(`parts.${String(node.type)}`)}>{`Edit what a ${String(node.type)} is made of`}</button>}
         </div>
       )}
-      {at !== "block" && !node && <p className="st-kind"><Note text={DOC[section].doc} /></p>}
+      {at !== "block" && !node && <div className="st-kind"><p><Note text={DOC[section].doc} /></p></div>}
       {loose.length > 0 && <ul className="st-loose">{loose.map((i, k) => <li key={k} className={i.level === "error" ? "st-bad" : undefined}>{i.message}{i.hint ? `. ${i.hint}` : ""}</li>)}</ul>}
       <FormContext value={form}>
         {/* Another entry starts with its own fields, not with what was being typed */}

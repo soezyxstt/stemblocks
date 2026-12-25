@@ -13,6 +13,7 @@ A document is a JSON object. Only `stem`, `id`, `title`, `about` and `nodes` are
 pnpm stem format           # sections and node types
 pnpm stem format states    # one section
 pnpm stem format spring    # one node type
+pnpm stem format cell battery.json    # a part that the document defines itself
 ```
 
 ## How to read the tables
@@ -32,6 +33,18 @@ pnpm stem format spring    # one node type
 | `about` | What it shows, in one or two sentences. Screen readers say it |
 | `topics` | Words to find it by |
 | `readouts` | Names or formulas whose values stand next to the scene |
+
+## parts, styles, tones and maps
+
+Parts and looks of your own. See [Parts and styles of your own](/docs/guides/own-parts).
+
+<Fields section="parts" />
+
+| Section | Holds |
+| --- | --- |
+| `styles` | Looks by name: fields that many nodes share |
+| `tones` | Colours by name: `{ "light": "#7a2fd0", "dark": "#c79bff" }`, or one colour for both pages |
+| `maps` | Colour maps by name: a list of colours from low to high, or of `[place, colour]` |
 
 ## params
 

@@ -368,7 +368,7 @@
     {
       "id": "slow",
       "title": "A slow push sets the pace",
-      "say": "Look at how far each tip lies left or right of the dial centre. Orange shows the push. Blue shows where the [stripe](stripe) sits relative to the dashed line. With a slow drive the hands nearly agree.",
+      "say": "Look at how far each tip lies left or right of the dial centre. Red shows the push. Blue shows where the [stripe](stripe) sits relative to the dashed line. With a slow drive the hands nearly agree.",
       "at": 0,
       "show": [],
       "set": {
@@ -412,7 +412,7 @@
     {
       "id": "later",
       "title": "A quarter turn later",
-      "say": "Now the stripe reaches the right end. The orange hand points straight up, so the drive force is zero. The spring pulls the mass back.",
+      "say": "Now the stripe reaches the right end. The red hand points straight up, so the drive force is zero. The spring pulls the mass back.",
       "at": 2,
       "show": [
         "delayPlot"

@@ -5,9 +5,11 @@ import { Fold } from "../ui/fold.tsx";
 import { CheckField, SelectField } from "../ui/select.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
-import { compile, Scope, type Field, type Fields, type Issue } from "./model/core.ts";
-import { blank } from "./model/parts.ts";
-import { isObj, rekey, within, type Obj } from "./model/paths.ts";
+import { choices, COMMON, compile, inputKind, KINDS, MATERIALS, NODES, Scope, TONES, typeIn, type Field, type Fields, type Issue, type SceneNode } from "./model/core.ts";
+import { renameInner, type Inner } from "./model/names.ts";
+import { turned as retyped } from "./model/ops.ts";
+import { blank, starter } from "./model/parts.ts";
+import { get, isObj, put as putIn, rekey, within, type Obj } from "./model/paths.ts";
 
 type Form = {
   /** Puts a value at a place. `undefined` takes it out */
@@ -141,7 +143,7 @@ function Raw({ path, value, label }: { path: string; value: unknown; label: stri
   };
   return <span className="st-value"><textarea rows={2} className="st-mono" value={text ?? JSON.stringify(value)} disabled={off} aria-label={label} aria-invalid={bad || undefined} data-path={path} onChange={(e) => set(e.target.value)} onBlur={() => !bad && setText(null)} />{bad && <span className="st-bad" role="alert">This is not JSON yet</span>}</span>;
 }
-function Pick({ path, value, label, options, req, bad }: { path: string; value: unknown; label: string; options: readonly string[]; req?: boolean; bad?: boolean }) {
+function Pick({ path, value, label, options, req, bad, take }: { path: string; value: unknown; label: string; options: readonly string[]; req?: boolean; bad?: boolean; /** Does something else with the choice than putting it there */ take?: (v: string) => void }) {
   const { put, off } = useForm();
   const now = shown(value);
   const items = [
@@ -157,8 +159,19 @@ function Pick({ path, value, label, options, req, bad }: { path: string; value: 
       data-path={path}
       placeholder={!req && !now ? "None" : undefined}
       options={items}
-      onValueChange={(v) => put(path, v, label)}
+      onValueChange={(v) => (take ? take(v) : put(path, v, label))}
     />
+  );
+}
+/** A colour, picked or written as #rrggbb. */
+function Colour({ path, value, label, bad }: { path: string; value: unknown; label: string; bad?: boolean }) {
+  const { put, off } = useForm();
+  const now = shown(value);
+  return (
+    <span className="st-colour">
+      <input type="color" value={/^#[0-9a-f]{6}$/i.test(now) ? now.toLowerCase() : "#808080"} disabled={off} aria-label={`Pick ${label}`} onChange={(e) => put(path, e.target.value, label, path)} />
+      <Formula path={path} value={value} label={label} words bad={bad} />
+    </span>
   );
 }
 
@@ -210,7 +223,13 @@ function KeyName({ id, value, onName }: { id: string; value: string; onName: (to
 
 function Value({ path, name, field: f, value }: { path: string; name: string; field: Field; value: unknown }): ReactNode {
   const { put, off, issues } = useForm();
+  const { desk } = useStudio();
   const doc = useDesk((v) => v.doc);
+  // Inside an own part the names are those of the part
+  const [top, part, group] = path.split(".");
+  const def = top === "parts" ? get(doc, `parts.${part}`) : undefined;
+  const nodes = ((isObj(def) ? def.nodes : doc.nodes) ?? {}) as Record<string, SceneNode>;
+  const given = (kind: string) => (isObj(def) && isObj(def.inputs) ? Object.keys(def.inputs).filter((k) => inputKind((def.inputs as Obj)[k]) === kind) : []);
   const wrong = (at: string) => issues.some((i) => i.level === "error" && within(i.path, at));
   const label = `Edit ${name}`;
   const axes = AXES[f.t] ?? (f.t === "list" && f.of?.t === "expr" && (f.max ?? 9) <= 3 ? ["1", "2", "3"].slice(0, Math.max(Array.isArray(value) ? value.length : 0, f.min ?? 0)) : null);
@@ -232,13 +251,15 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
   if (f.t === "text" && isObj(value)) return <div className="st-in">{Object.entries(value).map(([l, s]) => <Row key={l} path={`${path}.${l}`} name={l} field={{ t: "text", doc: `The text in the language ${l}` }} value={s} />)}</div>;
   if (f.t === "text") return <Words path={path} value={value} label={name} bad={wrong(path)} />;
   if (f.t === "string") {
-    const parts = doc.nodes ?? {};
-    if (f.node) return <Pick path={path} value={value} label={name} options={Object.keys(parts).filter((n) => (!f.node!.length || f.node!.includes(parts[n]?.type)) && n !== path.split(".")[1])} req={f.req} bad={wrong(path)} />;
+    if (f.hex) return <Colour path={path} value={value} label={name} bad={wrong(path)} />;
+    if (f.style) return <Pick path={path} value={value} label={name} options={Object.keys(doc.styles ?? {})} bad={wrong(path)} />;
+    if (f.node) return <Pick path={path} value={value} label={name} options={Object.keys(nodes).filter((n) => (!f.node!.length || f.node!.includes(nodes[n]?.type)) && n !== path.split(".")[isObj(def) ? 3 : 1])} req={f.req} bad={wrong(path)} />;
     if (name === "param") return <Pick path={path} value={value} label={name} options={Object.keys(doc.params ?? {})} req bad={wrong(path)} />;
-    if (/^story\.\d+\.focus\.\d+$/.test(path) || /^story\.\d+\.view\.at$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(parts)} bad={wrong(path)} />;
+    if (/^story\.\d+\.focus\.\d+$/.test(path) || /^story\.\d+\.view\.at$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(nodes)} bad={wrong(path)} />;
     return <Formula path={path} value={value} label={name} words bad={wrong(path)} />;
   }
-  if (f.t === "enum") return <Pick path={path} value={value} label={name} options={f.values!} req={f.req} bad={wrong(path)} />;
+  if (f.t === "enum" && top === "parts" && group === "nodes" && path.split(".").length === 5 && name === "type") return <Pick path={path} value={value} label={name} options={f.values!} req bad={wrong(path)} take={(t) => desk.edit(putIn(doc, path.slice(0, -5), retyped(doc, get(doc, path.slice(0, -5)) as SceneNode, t)), `Make it a ${t}`)} />;
+  if (f.t === "enum") return <Pick path={path} value={value} label={name} options={[...given(f.values === TONES ? "tone" : f.values === MATERIALS ? "material" : ""), ...choices(doc, f)]} req={f.req} bad={wrong(path)} />;
   if (f.t === "bool") return <CheckField checked={value === true} disabled={off} data-path={path} label={value === true ? "Yes" : "No"} onCheckedChange={(c) => put(path, c, label)} />;
   if (f.t === "object") return isObj(value) ? <div className="st-in"><Inside path={path} fields={f.fields!} value={value} /></div> : <Raw path={path} value={value} label={name} />;
   if (f.t === "map") {
@@ -249,12 +270,23 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     };
     // Where the names are those of the model, only those can be added
     const known = /\.(set|with)$/.test(path) ? (path.startsWith("events") ? Object.keys(doc.states ?? {}) : Object.keys(doc.params ?? {})) : null;
+    const inner = isObj(def) && path === `parts.${part}.${group}` && ["inputs", "vars", "nodes", "ports"].includes(group) ? (group as Inner) : null;
+    const of = (x: unknown): Field => (inner === "nodes" && isObj(x) ? { t: "object", doc: typeIn(doc, x.type)?.doc, fields: { type: { t: "enum", values: [...Object.keys(doc.parts ?? {}).filter((t) => t !== part), ...Object.keys(NODES)], req: true, doc: "What it is" }, ...typeIn(doc, x.type)?.fields, ...COMMON } } : f.of!);
+    const fresh = () => (inner === "nodes" ? starter("box") : inner === "inputs" ? { value: 1 } : inner === "ports" ? [0, 0, 0] : blank(f.of!));
     const left = known?.filter((n) => !Object.hasOwn(v, n));
     return (
       <div className="st-in">
         {Object.entries(v).map(([k, x]) => (
-          <Row key={k} path={`${path}.${k}`} name={k} field={f.of!} value={x} onRemove={() => put(`${path}.${k}`, undefined, `Remove ${k}`)}
+          <Row key={k} path={`${path}.${k}`} name={k} field={of(x)} value={x} onRemove={() => put(`${path}.${k}`, undefined, `Remove ${k}`)}
             onName={known ? undefined : (to) => {
+              if (inner) {
+                try {
+                  desk.edit(renameInner(doc, part, inner, k, to), `Rename ${k} to ${to}`);
+                  return null;
+                } catch (e) {
+                  return (e as Error).message;
+                }
+              }
               if (!/^[A-Za-z_]\w*$/.test(to)) return "Use letters, digits and _";
               if (Object.hasOwn(v, to)) return `"${to}" is already used`;
               put(path, rekey(v, k, to), `Rename ${k} to ${to}`);
@@ -272,7 +304,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
             onValueChange={(n) => put(path, { ...v, [n]: (path.startsWith("events") ? 0 : doc.params?.[n]?.value) ?? 0 }, `Add ${n}`)}
           />
         )
-          : Object.keys(v).length < (f.max ?? 99) && <button type="button" className="st-swap" onClick={() => put(path, { ...v, [free()]: blank(f.of!) }, `Add to ${name}`)}><Icon name="plus" />Add a name</button>)}
+          : Object.keys(v).length < (f.max ?? 99) && <button type="button" className="st-swap" onClick={() => put(path, { ...v, [free()]: fresh() }, `Add to ${name}`)}><Icon name="plus" />Add a name</button>)}
       </div>
     );
   }
@@ -297,7 +329,10 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
       </div>
     );
   }
-  return <Raw path={path} value={value} label={name} />;
+  // The value of an input is what its kind says
+  const kind = isObj(def) && isObj(def.inputs) && group === "inputs" && /^parts\.[^.]+\.inputs\.[^.]+\.value$/.test(path) ? KINDS[inputKind(def.inputs[path.split(".")[3]])] : undefined;
+  if (kind && kind.t !== "any") return <Value path={path} name={name} field={shapeOf(kind, value)} value={value} />;
+  return typeof value === "object" && value !== null ? <Raw path={path} value={value} label={name} /> : <Formula path={path} value={value} label={name} />;
 }
 
 /** The fields that are set, and a list of those that can be added. */

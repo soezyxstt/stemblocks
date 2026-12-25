@@ -105,6 +105,8 @@ test("the guide and the bundled blocks", async () => {
   const half = await call(reads, "stem_guide", { topics: ["spring", "rod"] });
   assert.ok(!half.isError && /There is no "rod"[\s\S]*Radius of the coil/.test(words(half)), "one wrong name does not cost the others");
   refused(await call(reads, "stem_guide", { topics: ["constructor"] }), /Sections: /);
+  const own = { stem: 1, id: "own", title: "Own", about: "A.", parts: { cell: { about: "One cell.", inputs: { V: { value: 3, unit: "V" } }, nodes: { b: { type: "sphere", r: 1 } } } }, nodes: { c: { type: "cell" } } };
+  assert.match(words(await call(reads, "stem_guide", { topics: ["cell"], document: own })), /One cell[\s\S]*V[\s\S]*3 by default/);
   const found = await call(reads, "stem_blocks", { query: "vibration" });
   assert.ok(found.structuredContent!.blocks.some((b: { id: string }) => b.id === "coupled-carts"));
   assert.match((await call(reads, "stem_blocks", { query: "zzzz" })).structuredContent!.note, /No bundled block/);
