@@ -3,6 +3,7 @@
  * the React package wraps it, and a plain page can use it as it is.
  */
 import { project, ray, type Camera } from "./camera.ts";
+import { mountCuts, type CutWords } from "./cuthands.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -43,6 +44,8 @@ export type StageOptions = {
   markLabel?: () => { name: string; help: string; at: string };
   /** Words for an arrow that can be dragged by its end */
   tipWords?: Partial<TipWords>;
+  /** Words for the tab of a cut that can be pulled */
+  cutWords?: Partial<CutWords>;
 };
 
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
@@ -117,6 +120,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   frame.dataset.scheme = theme.dark ? "dark" : "light";
   let visible = false;
   const tips = mountTips(stem, host, o.tipWords);
+  const cuts = mountCuts(stem, host, o.cutWords);
 
   const paint = () => {
     if (!w || !h || !visible) return;
@@ -144,6 +148,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     words();
     target.put(cam, w, h);
     tips.draw(cam, [w, h], put);
+    cuts.draw(items, cam, w, h);
     host.dataset.live = "";
   };
   /** A device that cannot keep up gets fewer pixels, not fewer frames. */
@@ -494,6 +499,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (hoverNode !== null) stem.hover(null);
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     tips.off();
+    cuts.off();
     canvas.remove();
     layer.remove();
     target.remove();

@@ -1101,9 +1101,19 @@ export const geoId = (g: G.Geo) => {
   return i;
 };
 
-type CutProps = { at?: Fn[]; normal?: Fn[]; wedge?: Fn; axis?: string; amount?: Fn; local?: boolean; face?: string; tone?: Tone; gap?: Fn; angle?: Fn };
+export type CutProps = { at?: Fn[]; normal?: Fn[]; wedge?: Fn; axis?: string; amount?: Fn; local?: boolean; face?: string; tone?: Tone; gap?: Fn; angle?: Fn };
 /** Which way a wedge opens when nothing is said: towards the reader */
 const OPENS: Record<string, V3> = { x: [0, 1, 1], y: [-1, 0, 1], z: [-1, 1, 0] };
+/** Where a cut stands when it is open all the way, in the scene. `turned` brings a direction of its node there. */
+export function cutAt(owner: CNode, p: CutProps, e: Env, explode: number): { at: V3; turned: (v: V3) => V3 } {
+  let m = ident();
+  if (p.local || !p.at) for (const n of owner.chain) {
+    const w = own(n.p, e, explode);
+    if (w) m = mul(m, w);
+  }
+  return { at: !p.at ? [m[12], m[13], m[14]] : p.local ? apply(m, ...v3Of(p.at, e)) : v3Of(p.at, e), turned: (v) => unit(p.local ? turn(m, ...v) : v) };
+}
+export const keepsOf = (p: CutProps, e: Env): V3 => (p.normal ? v3Of(p.normal, e) : [0, 0, -1]);
 /** The cut through a node, from the nearest group that has one. Gives it for a part of some colour. */
 function cutOf(node: CNode, e: Env, o: SceneOptions): ((own: ArrayLike<number>) => Cut) | undefined {
   const owner = node.chain.findLast((n) => n.p.cut);
@@ -1112,13 +1122,7 @@ function cutOf(node: CNode, e: Env, o: SceneOptions): ((own: ArrayLike<number>) 
   const amount = p.amount ? clamp(p.amount(e), 0, 1) : 1;
   const angle = p.wedge ? p.wedge(e) * amount : 0;
   if (!(amount > 0) || (p.wedge && !(angle > 1e-6))) return undefined;
-  let m = ident();
-  if (p.local || !p.at) for (const n of owner.chain) {
-    const w = own(n.p, e, o.explode ?? 0);
-    if (w) m = mul(m, w);
-  }
-  const at: V3 = !p.at ? [m[12], m[13], m[14]] : p.local ? apply(m, ...v3Of(p.at, e)) : v3Of(p.at, e);
-  const turned = (v: V3) => unit(p.local ? turn(m, ...v) : v);
+  const { at, turned } = cutAt(owner, p, e, o.explode ?? 0);
   let planes: Pick<Cut, "a" | "b" | "either" | "way">;
   if (p.wedge) {
     const axis = turned(AXES[p.axis ?? "y"]);
@@ -1127,7 +1131,7 @@ function cutOf(node: CNode, e: Env, o: SceneOptions): ((own: ArrayLike<number>) 
     const k = dot(d, axis);
     planes = wedge(at, axis, unit(d.map((v, i) => v - axis[i] * k) as V3), angle);
   } else {
-    const n = turned(p.normal ? v3Of(p.normal, e) : [0, 0, -1]);
+    const n = turned(keepsOf(p, e));
     const w = -dot(n, at);
     planes = { a: [...n, w], way: amount < 1 ? { owner: owner.id, amount, w } : undefined };
   }

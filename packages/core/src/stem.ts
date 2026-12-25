@@ -1105,6 +1105,10 @@ export class Stem {
   get deep(): number {
     return 1 - this.plan;
   }
+  /** How far the parts are taken apart now, 0 to 1. */
+  get apart(): number {
+    return this.boom;
+  }
   /** How much of the shadow on the floor is drawn. Straight from above it lies under everything and looks like a part. */
   get floor(): number {
     return this.deep * clamp((1.5 - this.pose.pitch) / 0.25, 0, 1);

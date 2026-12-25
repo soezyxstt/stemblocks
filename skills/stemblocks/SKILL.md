@@ -570,6 +570,7 @@ A `probe` is an instrument that the reader puts somewhere to see what is there. 
 - The instrument stands above its place. `aside` moves it, `size` makes it larger, `side` moves the words. Look at `--phone` too.
 - `"cut": {}` takes the front half off. `at` and `normal` give another plane, both in the scene, and `normal` points to the side that stays. `"wedge": "pi/2"` takes out a quarter around the `axis` (y unless you say so).
 - `amount` from 0 (whole) to 1 (cut) can be a parameter with a slider, or change from beat to beat: first the outside, then the inside.
+- `"amount": "open", "drag": true` puts a tab on the rim of a plane, and the reader pulls it open. `open` is a parameter with `min` and `max`. Not for a `wedge`. Use it only where the inside is worth finding.
 - A cut on a `group` goes through all solids in it at one plane. `"cut": "none"` keeps one of them whole, as drawings do with shafts, bolts and balls. Lines, arrows and labels always stay.
 - Only a solid has a face. The `profile` of a lathe has to end where it starts, or on the axis at both ends. An open one is a thin shell.
 - The face is copper with lines. `"face": "part"` uses the colour of each part, with lines that turn from part to part: good for many parts that touch. `"local": true` lets the cut turn with a moving part.

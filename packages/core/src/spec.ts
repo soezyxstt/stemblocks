@@ -55,6 +55,7 @@ export const COMMON: Fields = {
       wedge: expr("Takes out a slice of this angle, in radians, in place of a half: \"pi/2\" opens a quarter"),
       axis: one(["x", "y", "z"], "The edge of the wedge, y by default"),
       amount: expr("0 is whole, 1 is cut all the way. A parameter here makes the cut a slider, and a story can move it"),
+      drag: f("bool", "A tab on its rim, for a hand to pull the plane. `amount` follows from one parameter with `min` and `max`. Use it where the cut opens something worth seeing. Not in the 2d view"),
       local: f("bool", "`at` and `normal` are those of the node, so the cut moves and turns with it"),
       face: one(["hatch", "part", "plain"], "The face of the cut. hatch: copper with lines, by default. part: the colour of each part with lines, turned from one part to the next. plain: copper without lines"),
       tone: one(TONES, "Another colour for the face"),

@@ -12,6 +12,7 @@ export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
 export { mountMini } from "./mini.ts";
 export type { TipWords } from "./tiphands.ts";
+export type { CutWords } from "./cuthands.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
 export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments, type EventHit, type Moment, type SlowState } from "./moments.ts";
