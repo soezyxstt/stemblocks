@@ -40,9 +40,22 @@ Call it with `$stemblocks`, or describe the task. In `~/.agents/skills` it works
 </Tab>
 </TabGroup>
 
-The skill uses the command line to check and to draw. The packages are not on npm yet, so `npx` cannot get it. Tell the agent where the clone is:
+The skill uses the command line to check and to draw.
+
+<BeforeNpm>
+
+The packages are not on npm yet, so `npx` cannot get it. Tell the agent where the clone is:
 
 > Use `node /path/to/stemblocks/packages/core/src/cli.ts` as the command line of StemBlocks.
+
+</BeforeNpm>
+<OnNpm>
+
+Install `@stemblocks/core` and `@stemblocks/blocks` in your project, and tell the agent:
+
+> Use `npx stemblocks` as the command line of StemBlocks. Finished blocks are in `node_modules/@stemblocks/blocks/json`.
+
+</OnNpm>
 
 Or give it the [MCP server](/docs/agents/mcp), which needs no terminal.
 

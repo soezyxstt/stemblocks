@@ -58,13 +58,26 @@ A document can also come from a file or a database. Type it as `StemDoc`:
 import { StemBlock, type StemDoc } from "@stemblocks/react";
 import { readFile } from "node:fs/promises";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }> };
+
+async function Lesson({ params }: Props) {
   const { id } = await params;
-  if (!/^[a-z0-9-]+$/.test(id)) notFound();
-  const doc = JSON.parse(await readFile(`lessons/${id}.json`, "utf8")) as StemDoc;
-  return <StemBlock doc={doc} />;
+  const text = /^[a-z0-9-]+$/.test(id) ? await readFile(`lessons/${id}.json`, "utf8").catch(() => null) : null;
+  if (!text) notFound();
+  return <StemBlock doc={JSON.parse(text) as StemDoc} />;
+}
+
+export default function Page({ params }: Props) {
+  return (
+    <Suspense fallback={<p>The lesson is loading.</p>}>
+      <Lesson params={params} />
+    </Suspense>
+  );
 }
 ```
+
+The file `lessons/my-block.json` in your project is now at `/lesson/my-block`. New projects of Next.js switch on Cache Components, and those need the `Suspense` around everything that reads an address or a file.
 
 If the document has an error, the block shows a list of what is wrong instead of the scene. If strangers can write these documents, read [Safety of untrusted documents](/docs/agents/untrusted) first.

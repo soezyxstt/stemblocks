@@ -28,7 +28,7 @@ export const Page = () => <StemBlock doc={doc} heading={2} hide={["equations"]} 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `ui` | `Ui` | [Place and size](/docs/guides/layout) of each part |
-| `hide` | `StemPart[]` | Leaves parts out: `title`, `views`, `mini`, `keys`, `legend`, `player`, `story`, `controls`, `readouts`, `plots`, `equations` |
+| `hide` | `StemPart[]` | Leaves parts out: `title`, `views`, `mini`, `keys`, `legend`, `player`, `story`, `controls`, `trials`, `readouts`, `plots`, `equations`, `units` |
 | `heading` | `1` to `6` | Makes the title a heading of this level |
 
 ## StemRoot
@@ -66,6 +66,8 @@ They must stand inside `StemRoot` or `StemBlock`.
 | `StemReset` | A button that goes back to the start | |
 | `StemPin` | A button that [pins](/docs/guides/compare) this setting | |
 | `StemPinned` | A line that says what is pinned | |
+| `StemTrials` | Settings that the reader saves, to compare them and to go back | |
+| `StemMeasure` | Buttons for the [ruler and the protractor](/docs/guides/measure) | |
 | `StemReadouts` | Values | `only`: entries of `readouts` |
 | `StemUnits` | What the [units](/docs/guides/units) are made of, and the others they can be shown in | |
 | `StemPlots` | Plots | `only`: names of plots |
