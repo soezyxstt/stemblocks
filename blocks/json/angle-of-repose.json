@@ -1,0 +1,581 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "angle-of-repose",
+  "title": "Is a higher heap of sand steeper?",
+  "about": "Two boxes of the same dry sand lose their sides. Both heaps come to rest, one twice as high as the other. Compare their slopes, and find out what sets the steepest angle.",
+  "topics": [
+    "granular matter",
+    "friction",
+    "angle of repose",
+    "geotechnics"
+  ],
+  "params": {
+    "roll": {
+      "value": 0.5,
+      "min": 0.1,
+      "max": 0.7,
+      "step": 0.1,
+      "label": "Corners of the grains",
+      "about": "How hard a grain is to roll. 0 is a smooth ball, 0.5 is like sand with sharp corners"
+    },
+    "mu": {
+      "value": 0.5,
+      "min": 0.2,
+      "max": 0.9,
+      "step": 0.1,
+      "label": "Friction of two grains",
+      "about": "Largest force along the contact of two grains, as a share of the force that presses them together"
+    },
+    "seed": {
+      "value": 1,
+      "label": "Packing",
+      "about": "The same sand, filled in another way",
+      "options": [
+        {
+          "value": 1,
+          "label": "First"
+        },
+        {
+          "value": 2,
+          "label": "Second"
+        },
+        {
+          "value": 4,
+          "label": "Third"
+        }
+      ]
+    },
+    "lines": {
+      "value": 0,
+      "hidden": true,
+      "about": "Shows the triangle with the shape of each heap"
+    },
+    "forces": {
+      "value": 0,
+      "hidden": true,
+      "about": "Shows the forces from grain to grain"
+    },
+    "h": {
+      "value": 7.5,
+      "unit": "cm",
+      "hidden": true,
+      "about": "Height of the low box. The other one is twice as high"
+    },
+    "d": {
+      "value": 1,
+      "unit": "cm",
+      "hidden": true,
+      "about": "Mean size of a grain"
+    },
+    "up": {
+      "value": 21,
+      "unit": "cm",
+      "hidden": true,
+      "about": "Height of the shelf of the low heap"
+    },
+    "g": {
+      "value": 980.665,
+      "unit": "cm/s^2",
+      "hidden": true,
+      "about": "Standard acceleration of gravity (CODATA 2022, exact)"
+    },
+    "load": {
+      "value": 1,
+      "min": 1,
+      "max": 3,
+      "step": 0.5,
+      "label": "Weight on this grain",
+      "about": "Weight of the grain and of what lies on it, as a multiple of a single grain"
+    },
+    "one": {
+      "value": 0,
+      "hidden": true,
+      "about": "Shows the pull and its two parts on one grain"
+    }
+  },
+  "vars": {
+    "n1": {
+      "expr": "low_count(t)"
+    },
+    "n2": {
+      "expr": "high_count(t)"
+    },
+    "x1": {
+      "expr": "sum(i, 0, n1 - 1, low_x(i, t))/n1",
+      "unit": "cm"
+    },
+    "x2": {
+      "expr": "sum(i, 0, n2 - 1, high_x(i, t))/n2",
+      "unit": "cm"
+    },
+    "H1": {
+      "expr": "3*(sum(i, 0, n1 - 1, low_y(i, t))/n1 - up)",
+      "unit": "cm",
+      "label": "Height of the low heap",
+      "about": "Three times the height of the centre of mass, as in every triangle"
+    },
+    "H2": {
+      "expr": "3*sum(i, 0, n2 - 1, high_y(i, t))/n2",
+      "unit": "cm",
+      "label": "Height of the high heap",
+      "about": "Three times the height of the centre of mass, as in every triangle"
+    },
+    "b1": {
+      "expr": "sqrt(6*sum(i, 0, n1 - 1, (low_x(i, t) - x1)^2)/n1)",
+      "unit": "cm",
+      "about": "Half of the width of the triangle that spreads as the low heap does"
+    },
+    "b2": {
+      "expr": "sqrt(6*sum(i, 0, n2 - 1, (high_x(i, t) - x2)^2)/n2)",
+      "unit": "cm",
+      "about": "Half of the width of the triangle that spreads as the high heap does"
+    },
+    "A1": {
+      "expr": "atan(H1/b1)*180/pi",
+      "unit": "deg",
+      "label": "Slope of the low heap"
+    },
+    "A2": {
+      "expr": "atan(H2/b2)*180/pi",
+      "unit": "deg",
+      "label": "Slope of the high heap"
+    },
+    "f1": {
+      "expr": "low_force(t)"
+    },
+    "f2": {
+      "expr": "high_force(t)"
+    },
+    "times": {
+      "expr": "f1 > 0 ? f2/f1 : 1",
+      "label": "Force between grains, high over low"
+    },
+    "rest": {
+      "expr": "t > 1 ? 1 : 0",
+      "about": "1 once the heaps are at rest"
+    },
+    "share": {
+      "expr": "(load*sin(A2*pi/180))/(load*cos(A2*pi/180))",
+      "unit": "1",
+      "label": "Push over press"
+    }
+  },
+  "time": {
+    "duration": 1.3,
+    "rate": 0.26,
+    "loop": false
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ]
+  },
+  "nodes": {
+    "low": {
+      "type": "grains",
+      "fill": [
+        "-h",
+        "h"
+      ],
+      "ground": "up",
+      "top": "up + h",
+      "floor": [
+        -24,
+        24
+      ],
+      "size": "d",
+      "density": 2.65,
+      "gravity": "g",
+      "friction": "mu",
+      "roll": "roll",
+      "wallFriction": 0.8,
+      "seed": "seed",
+      "chains": "forces",
+      "walls": [
+        [
+          [
+            "-h",
+            "up"
+          ],
+          [
+            "-h",
+            "up + max(0, (h + 2)*(1 - t/0.8))"
+          ]
+        ],
+        [
+          [
+            "h",
+            "up"
+          ],
+          [
+            "h",
+            "up + max(0, (h + 2)*(1 - t/0.8))"
+          ]
+        ],
+        [
+          [
+            -24,
+            "up"
+          ],
+          [
+            -24,
+            "up + 2"
+          ]
+        ],
+        [
+          [
+            24,
+            "up"
+          ],
+          [
+            24,
+            "up + 2"
+          ]
+        ]
+      ],
+      "about": "Low heap. Every pebble is one grain, and its way is calculated.",
+      "stiff": 150,
+      "chainSize": 1.6
+    },
+    "high": {
+      "type": "grains",
+      "fill": [
+        "-2*h",
+        "2*h"
+      ],
+      "top": "2*h",
+      "floor": [
+        -42,
+        42
+      ],
+      "size": "d",
+      "density": 2.65,
+      "gravity": "g",
+      "friction": "mu",
+      "roll": "roll",
+      "wallFriction": 0.8,
+      "seed": "seed",
+      "chains": "forces",
+      "walls": [
+        [
+          [
+            "-2*h",
+            0
+          ],
+          [
+            "-2*h",
+            "max(0, (2*h + 2)*(1 - t/0.8))"
+          ]
+        ],
+        [
+          [
+            "2*h",
+            0
+          ],
+          [
+            "2*h",
+            "max(0, (2*h + 2)*(1 - t/0.8))"
+          ]
+        ],
+        [
+          [
+            -42,
+            0
+          ],
+          [
+            -42,
+            2
+          ]
+        ],
+        [
+          [
+            42,
+            0
+          ],
+          [
+            42,
+            2
+          ]
+        ]
+      ],
+      "about": "High heap. The same sand, from a box that is twice as high and twice as wide.",
+      "stiff": 150,
+      "chainSize": 1.6
+    },
+    "shape1": {
+      "type": "line",
+      "points": [
+        [
+          "x1 - b1",
+          "up",
+          0.8
+        ],
+        [
+          "x1",
+          "up + H1",
+          0.8
+        ],
+        [
+          "x1 + b1",
+          "up",
+          0.8
+        ]
+      ],
+      "tone": "accent",
+      "show": "lines*rest",
+      "legend": "none",
+      "width": 2.5
+    },
+    "shape2": {
+      "type": "line",
+      "points": [
+        [
+          "x2 - b2",
+          0,
+          0.8
+        ],
+        [
+          "x2",
+          "H2",
+          0.8
+        ],
+        [
+          "x2 + b2",
+          0,
+          0.8
+        ]
+      ],
+      "tone": "accent",
+      "show": "lines*rest",
+      "legend": "none",
+      "width": 2.5
+    },
+    "spot": {
+      "type": "group",
+      "at": [
+        "x2 + 0.55*b2",
+        "0.45*H2",
+        0.8
+      ]
+    },
+    "weight": {
+      "type": "arrow",
+      "in": "spot",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "vec": [
+        0,
+        "-load",
+        0
+      ],
+      "len": 3,
+      "tone": "force",
+      "label": "Weight",
+      "show": "one",
+      "legend": "none",
+      "about": "Weight. It pulls straight down."
+    },
+    "split": {
+      "type": "projection",
+      "of": "weight",
+      "angle": "-A2*pi/180",
+      "names": [
+        "Push",
+        "Press"
+      ],
+      "legend": "none",
+      "show": "one"
+    },
+    "lowName": {
+      "type": "label",
+      "at": [
+        -18,
+        "up + 6.5",
+        0
+      ],
+      "text": "Low heap",
+      "show": "1 - one"
+    },
+    "highName": {
+      "type": "label",
+      "at": [
+        -31,
+        13,
+        0
+      ],
+      "text": "High heap",
+      "show": "1 - one"
+    }
+  },
+  "readouts": [
+    "A1",
+    "A2",
+    "times",
+    "share"
+  ],
+  "story": [
+    {
+      "id": "boxes",
+      "title": "The same sand in two boxes",
+      "say": "Dry sand fills two boxes. The [upper box](low) holds a low pile. The [lower box](high) is twice as high and twice as wide. The grains are drawn about {d:2} wide, much larger than real sand, so that you can see each one.",
+      "set": {
+        "roll": 0.5,
+        "mu": 0.5,
+        "seed": 1,
+        "load": 1,
+        "lines": 0,
+        "forces": 0,
+        "one": 0
+      },
+      "at": 0,
+      "until": 0,
+      "show": []
+    },
+    {
+      "id": "rest",
+      "title": "One slope for both",
+      "at": 0,
+      "until": 1.3,
+      "ask": {
+        "question": "Now the side walls sink slowly, and the sand flows out until it rests. Which heap ends up with the steeper sides?",
+        "set": {
+          "roll": 0.5,
+          "mu": 0.5,
+          "seed": 1,
+          "load": 1,
+          "lines": 0,
+          "forces": 0,
+          "one": 0
+        },
+        "options": [
+          {
+            "text": "The high one",
+            "reply": "It looks right, because there is more sand to pile up. But a high heap also grows wider at its foot, by the same factor."
+          },
+          {
+            "text": "The low one",
+            "reply": "You may think that the extra weight pushes a high heap flat. The weight does push harder. But it also presses the grains together harder, and that gives more grip."
+          },
+          {
+            "text": "Both are equally steep",
+            "right": true,
+            "reply": "The high heap is also the wider one. Its shape is the same, only larger."
+          }
+        ]
+      },
+      "say": "The low heap rests at {A1:2} and the high heap at {A2:2}. Heaps of so few grains differ by a few degrees from one packing to the next, but not because of their height. This steepest slope at rest is called the angle of repose.",
+      "set": {
+        "roll": 0.5,
+        "mu": 0.5,
+        "seed": 1,
+        "load": 1,
+        "lines": 1,
+        "forces": 0,
+        "one": 0
+      },
+      "show": [
+        "A1",
+        "A2",
+        "seed"
+      ]
+    },
+    {
+      "id": "forces",
+      "title": "More weight, more force",
+      "say": "The red lines join grains that press on each other. A wider line is a larger force. In the high heap the force between two grains is on average {times:2} times as large. So the push down the slope is larger too. Why does the high heap not slide further?",
+      "set": {
+        "roll": 0.5,
+        "mu": 0.5,
+        "seed": 1,
+        "load": 1,
+        "lines": 0,
+        "forces": 1,
+        "one": 0
+      },
+      "at": 1.3,
+      "until": 1.3,
+      "show": [
+        "times"
+      ]
+    },
+    {
+      "id": "grain",
+      "title": "Push and press grow together",
+      "view": {
+        "at": "spot",
+        "zoom": 2.6
+      },
+      "say": "Take one grain on the side. One part of its weight, the push, pulls it down the slope. The other part presses it onto the grains below, and this gives grip. Put more weight on it: both parts grow, but push over press stays {share:2}. Only a steeper slope changes that share.",
+      "set": {
+        "roll": 0.5,
+        "mu": 0.5,
+        "seed": 1,
+        "load": 2,
+        "lines": 0,
+        "forces": 0,
+        "one": 1
+      },
+      "at": 1.3,
+      "until": 1.3,
+      "show": [
+        "load",
+        "share"
+      ]
+    },
+    {
+      "id": "corners",
+      "title": "Round grains make a flat heap",
+      "say": "So the grains set the slope, not the height. These grains have hardly any corners. They roll over each other more easily, and both heaps are flatter: {A1:2} and {A2:2}. Try other grains. Damp sand is another matter: water glues its grains together, and then a low wall can stand upright.",
+      "set": {
+        "roll": 0.1,
+        "mu": 0.5,
+        "seed": 1,
+        "load": 1,
+        "lines": 1,
+        "forces": 0,
+        "one": 0
+      },
+      "at": 0,
+      "until": 1.3,
+      "show": [
+        "roll",
+        "mu",
+        "A1",
+        "A2"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "At rest the two heaps have nearly the same slope. A few hundred grains leave some degrees of chance",
+      "expr": "rest*abs(A1 - A2) < 9"
+    },
+    {
+      "about": "A second way to the slope: the line through the highest grains of each side",
+      "expr": "t > 1.25 ? high_angle(t)*180/pi : A2",
+      "equals": "A2",
+      "tol": 0.3
+    },
+    {
+      "about": "The ground and the walls carry the whole weight of the high heap once it is at rest",
+      "expr": "t > 1.25 ? -sum(k, 0, 4, high_wall_y(k, t)) : high_weight(t)",
+      "equals": "high_weight(t)",
+      "tol": 0.05
+    },
+    {
+      "about": "No grain is lost",
+      "expr": "n1 == low_count(0) && n2 == high_count(0)"
+    },
+    {
+      "about": "Push over press depends on the slope alone",
+      "expr": "share",
+      "equals": "tan(A2*pi/180)",
+      "tol": 1e-09
+    }
+  ]
+}

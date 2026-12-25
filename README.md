@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are ninety-three. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are ninety-four. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -240,7 +240,8 @@ There are ninety-three. They use ready-made parts for structures, circuits, elec
 | [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
-| [How can slices of soil tell whether a slope will hold?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability |
+| [Why does a slope that stood for years slide after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
+| [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [What happens in a deep aquifer when a well pumps?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [A stricter alarm rings less often, also when it should ring](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |

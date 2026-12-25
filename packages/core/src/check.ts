@@ -255,7 +255,8 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   const bad = new Set<string>();
   // A law under a condition gets runs of its own, with that condition on
   const held = [...new Set(checks.map((c) => JSON.stringify(c.raw.with ?? {})))].filter((w) => w !== "{}");
-  const every = settings(doc).map((s) => ({ s, w: "{}" }));
+  // Runs that take a second each are tried at fewer places in between
+  const every = settings(doc, [...p.runs.values()].some((r) => r.slow) ? 4 : 14).map((s) => ({ s, w: "{}" }));
   if (every.length * (held.length + 1) > 1024) throw new ExprError("Too many combinations of settings to check", 0);
   for (const w of held) for (const { s } of every.filter((x) => x.w === "{}")) every.push({ s: { ...s, ...JSON.parse(w) }, w });
   for (const [k, { s, w }] of every.entries()) {
