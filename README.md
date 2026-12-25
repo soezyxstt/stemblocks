@@ -215,7 +215,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Two lamps on one battery: in which circuit is it empty first?](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [Which wire heats the water best?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
-| [Hot soup stands on a kitchen scale. Does the number stay?](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
+| [How does a kitchen scale feel half a kilo?](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
 | [A magnet does not stick to copper. How does it fall through a copper pipe?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Is every atom of lithium equally heavy?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [Twist a stick of chalk. How does it break?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
