@@ -32,7 +32,7 @@
       "about": "Place p of the line, which turns after every 12 people"
     },
     "across": { "args": ["p"], "expr": "0.9*floor(p/12)" },
-    "mean": { "args": ["r"], "expr": "luck*hour/able*r/(1 - r)", "about": "Mean wait over many days for the busy share r" }
+    "mean": { "args": ["r"], "expr": "luck*hour/able*r/(1 - r)", "about": "Mean wait in the long run, for the busy share r. A shop that opens empty takes many hours to get there" }
   },
   "vars": {
     "gone_calm": { "expr": "calm_arrived(t) - calm_waiting(t)", "about": "People who have left the line" },
@@ -48,8 +48,8 @@
       "about": "The line moves up when the first one goes to the desk"
     },
     "rho": { "expr": "come/able", "label": "Share of the time that the front clerk works", "tex": "\\rho" },
-    "wait": { "expr": "mean(rho)", "unit": "min", "label": "Mean wait over many days, front", "tex": "W" },
-    "waitB": { "expr": "mean(back/able)", "unit": "min", "label": "Mean wait over many days, back" },
+    "wait": { "expr": "mean(rho)", "unit": "min", "label": "Mean wait in the long run, front", "tex": "W" },
+    "waitB": { "expr": "mean(back/able)", "unit": "min", "label": "Mean wait in the long run, back" },
     "freeB": { "expr": "t - calm_use(t)*t", "unit": "min", "label": "Free minutes so far, back clerk" },
     "freeF": { "expr": "t - full_use(t)*t", "unit": "min", "label": "Free minutes so far, front clerk" }
   },
@@ -314,7 +314,7 @@
       ]
     },
     "curve": {
-      "title": "Mean wait over many days",
+      "title": "Mean wait in the long run",
       "high": 190,
       "over": { "r": [0, 97] },
       "now": "100*rho",
@@ -349,7 +349,7 @@
           { "text": "The front line is many times longer", "right": true, "reply": "The front clerk has almost no free time left to catch up." }
         ]
       },
-      "say": "{full_waiting(t):1} people stand in the front shop and {calm_waiting(t):1} in the back shop. Red people have waited about 20 minutes. Yet no clerk is too slow: both can serve more people than come. This is one afternoon, and other days differ. Over many days the mean wait is {wait:2|min} in front and {waitB:1|min} at the back.",
+      "say": "{full_waiting(t):1} people stand in the front shop and {calm_waiting(t):1} in the back shop. Red people have waited 20 minutes or more. Yet no clerk is too slow: both can serve more people than come. This is one afternoon, and other days differ. If the shops never closed, the mean wait would be {wait:2|min} in front and {waitB:1|min} at the back.",
       "set": { "come": 57, "luck": 1 },
       "at": 0,
       "until": 200,
@@ -369,7 +369,7 @@
     {
       "id": "days",
       "title": "No two afternoons are alike",
-      "say": "The bold lines are the afternoon you saw. The pale lines are 10 others, just as busy. In front you saw a bad day: on most others the line stays far shorter, and one gets even longer. At the back the days differ much less. So the mean of {wait:2|min} tells you little about any one afternoon.",
+      "say": "The bold lines are the afternoon you saw. The pale lines are 10 others, just as busy. In front you saw a bad day: on most others the line stays far shorter, and one gets even longer. At the back the days differ much less. So the long-run mean of {wait:2|min} tells you little about any one afternoon.",
       "set": { "come": 57, "luck": 1 },
       "at": 0,
       "until": 240,
@@ -380,7 +380,7 @@
     {
       "id": "curve",
       "title": "The last few percent cost the most",
-      "say": "With {come*h1:2} people an hour the front clerk works {100*rho:2|%} of the time, and the mean wait falls to {wait:2|min}. Going from 45 to 54 people adds 6 minutes. Going from 54 to 57 adds 10 more. At 100% there is no end to it. Change the number of people and watch the line.",
+      "say": "With {come*h1:2} people an hour the front clerk works {100*rho:2|%} of the time, and the mean wait in the long run falls to {wait:2|min}. Going from 45 to 54 people adds 6 minutes. Going from 54 to 57 adds 10 more. At 100% there is no end to it. Change the number of people and watch the line.",
       "set": { "come": 54, "luck": 1 },
       "at": 0,
       "until": 200,

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "dijkstra",
   "title": "A short road reaches home first. Can the search stop?",
-  "about": "A delivery rider leaves the shop on a town map where every street has its own travel time. A blue wave spreads out along the streets at the clock's pace, crossing one minute mark per minute, so clogged streets fill slowly and clear roads fill fast. Follow when each corner is settled and see when the search stops.",
+  "about": "A delivery rider leaves the shop on a town map where every street has its own travel time. A blue wave spreads out along the streets at the clock's pace, crossing one minute mark per minute, so clogged streets fill slowly and clear roads fill fast. Follow when each corner is settled and see when the search stops. The ride at the end is shown much faster than it is.",
   "topics": [
     "informatics",
     "graphs",
@@ -170,7 +170,7 @@
       "type": "line",
       "curve": {
         "over": { "u": [0, 1, 24] },
-        "at": ["2.55 + 2.15*u + 0.2*sin(pi*u)", "-3.25 + 2.25*u - 0.35*sin(pi*u)", -0.35]
+        "at": ["1.9 + 2.8*u", "-0.55 - 2.25*u + 0.12*sin(2*pi*u)", -0.35]
       },
       "width": 18,
       "tone": "river",
@@ -872,6 +872,16 @@
       "with": { "jam": 9, "bridge": 3 },
       "expr": "tHill",
       "equals": "6*min1"
+    },
+    {
+      "about": "When the search stops, the way that is left on High St takes as long as High St is slower than the winner.",
+      "with": {
+        "jam": 9,
+        "bridge": 3
+      },
+      "at": 12,
+      "expr": "(1 - sHigh)*jam",
+      "equals": "tViaHigh - tHome"
     }
   ]
 }

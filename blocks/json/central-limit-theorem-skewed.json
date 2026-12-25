@@ -402,7 +402,7 @@
   "story": [
     {
       "id": "predict",
-      "title": "Averaging turns a lopsided pile into an even hill",
+      "title": "Averaging turns a lopsided pile into a nearly even hill",
       "at": 0,
       "until": 14,
       "ask": {
@@ -414,23 +414,23 @@
             "reply": "Single loads stay lopsided, yet an average only lands far right when almost all 9 loads are extreme together. Watch how the short loads counter-balance the rare long ones."
           },
           {
-            "text": "An even hill centred near the mean",
+            "text": "A nearly even hill round the mean",
             "right": true,
-            "reply": "Short and long loads balance each other on the steel beam, so their averages gather evenly around the true mean."
+            "reply": "Short and long loads balance each other on the steel beam, so their averages gather around the true mean, nearly as many on one side as on the other."
           },
           {
             "text": "A flat wall spread evenly from 0 to 8 min",
-            "reply": "An average near 0 or 8 needs all 9 loads to fall at the same edge at once, which is very rare."
+            "reply": "An average near 0 needs all 9 loads to be short at once, and one near 8 needs several very long ones. Both are very rare."
           }
         ]
       },
       "set": { "n": 9, "shape": 0, "showBell": 0 },
       "show": ["sdPop", "sdMeanEmp"],
-      "say": "The top bin stays lopsided, yet the averages of {n:0} loads build an even hill around {mu:2}. One load has a spread of {sdPop:2}. The averages so far have only {sdMeanEmp:2}."
+      "say": "The top bin stays lopsided, yet the averages of {n:0} loads build a nearly even hill around {mu:2}. It still leans a little to the right. One load has a spread of {sdPop:2}. The averages so far have only {sdMeanEmp:2}."
     },
     {
       "id": "balance",
-      "title": "Why the lopsided tail disappears on the beam",
+      "title": "Why the lopsided tail shrinks on the beam",
       "at": 0,
       "until": 4.9,
       "set": { "n": 9, "shape": 0, "showBell": 0 },
@@ -453,7 +453,7 @@
       "until": 14,
       "set": { "n": 16, "shape": 0, "showBell": 1 },
       "show": ["n", "shape", "spread", "cltEq"],
-      "say": "With {n:0} loads per group, the expected spread shrinks to {sdMeanTh:2}, one quarter of {sdPop:2}. Try dragging Loads per group down to 1 to see the lower bin copy the top bin exactly, or switch the single-load shape."
+      "say": "With {n:0} loads per group, the expected spread shrinks to {sdMeanTh:2}, one quarter of {sdPop:2}. Try dragging Loads per group down to 1 to see the lower bin take the lopsided shape of the top bin, or switch the single-load shape."
     }
   ],
   "checks": [

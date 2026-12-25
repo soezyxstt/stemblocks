@@ -340,7 +340,7 @@
     {
       "id": "shallow",
       "title": "The seabed flattens deep orbits",
-      "say": "In shallow water ({H} deep for a {L} wave), the wave reaches the [sand seabed](seabed). Water cannot move down into the sand, so vertical motion drops to zero at the bottom while water still sways back and forth by {100*aBedX:2|cm}. Look at the two curves splitting apart on the chart.",
+      "say": "In shallow water ({H} deep for a {L} wave), the wave reaches the [sand seabed](seabed). Water cannot move down into the sand, so vertical motion drops to zero at the bottom while water still sways by {100*aBedX:2|cm} to each side. Look at the two curves splitting apart on the chart.",
       "at": 0.4,
       "until": 3.2,
       "set": {
@@ -379,7 +379,7 @@
     {
       "id": "slow",
       "title": "Shallow water slows the wave",
-      "say": "When depth falls below half a wavelength ({ratio} here), the [seabed](seabed) holds back the wave and lowers its phase speed to {c:2}. Slide the water depth and follow the curve to see where the wave begins to feel the bottom.",
+      "say": "When depth falls below half a wavelength ({ratio} here), the [seabed](seabed) begins to limit the motion of the water, and the wave slows down to {c:2}. Slide the water depth and follow the curve to see where the wave begins to feel the bottom.",
       "at": 0,
       "until": 3.0,
       "set": {

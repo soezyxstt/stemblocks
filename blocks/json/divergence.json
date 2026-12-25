@@ -186,7 +186,7 @@
       "set": { "heat": 1, "narrow": 1 },
       "focus": [ "dotsA", "patchA", "wallA", "nameA", "sizeA" ],
       "show": [ "div", "stretch", "squeeze" ],
-      "say": "The water is stretched along its way at {stretch} and squeezed from the sides at {squeeze}. The sum is zero. This sum is called the divergence. Look at the dots: they never move apart."
+      "say": "The water is stretched along its way at {stretch} and squeezed from the sides at {squeeze}. The sum is zero. This sum is called the divergence. Look at the dots: they move apart along the way and closer together across it, so each patch of the same size holds as many as before."
     },
     {
       "id": "source",
@@ -196,7 +196,7 @@
       "set": { "heat": 1, "narrow": 1 },
       "focus": [ "dotsB", "patchB", "wallB", "flames", "nameB", "sizeB" ],
       "show": [ "divB", "size" ],
-      "say": "The air is stretched too, but nothing squeezes it. Its divergence is {divB}: each patch grows by that share of itself in a second. The dots move apart, and more air volume leaves the pipe than comes in."
+      "say": "The air is stretched too, but nothing squeezes it. Its divergence is {divB}: in a hundredth of a second each patch grows by {divB*sec:2} % of its size. The dots move apart, and more air volume leaves the pipe than comes in."
     },
     {
       "id": "try",

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "bayes-base-rate-updating",
   "title": "A good test rings. Is the part really bad?",
-  "about": "A thousand parts run through a scanner. It finds 95 % of the bad parts and also gives an alarm for a few good ones. Parts with an alarm fall into the box. Chance decides for each part, so a batch can differ a little from the calculated mean.",
+  "about": "A thousand parts run through a scanner. It finds 95 % of the bad parts and also gives an alarm for a few good ones. Parts with an alarm fall into the box. Chance decides for each part, so a batch can differ a little from the calculated mean. The second scanner errs independently of the first.",
   "topics": [
     "probability and statistics",
     "Bayes theorem",
@@ -421,7 +421,7 @@
     {
       "id": "again",
       "title": "Scan the alarms once more",
-      "say": "Each part with an alarm now meets a [second scanner](scanner2). A bad part gets a second alarm nearly always, a good part seldom. So the box holds mostly bad parts again, and an alarm is right in {post:2} of cases.",
+      "say": "Each part with an alarm now meets a [second scanner](scanner2). A bad part gets a second alarm nearly always, a good part seldom. So the box holds mostly bad parts again, and a part with two alarms is bad in {post:2} of cases.",
       "set": {
         "prior": 1,
         "fpr": 5,

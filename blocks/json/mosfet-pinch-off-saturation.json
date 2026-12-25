@@ -842,7 +842,7 @@
         "rule": 1
       },
       "show": [],
-      "say": "The light takes {Vl:2}. The channel always has {VO:2} from end to end, whatever the battery does, and that sets the current. All the rest, {Vd - VO:2|V}, lies across the [gap](gap). The channel gets a little shorter, so the current still creeps up."
+      "say": "The light takes {Vl:2}. Once there is a gap, the channel has {VO:2} from end to end, whatever the battery does, and that sets the current. All the rest, {Vd - VO:2|V}, lies across the [gap](gap). The channel gets a little shorter, so the current still creeps up."
     },
     {
       "id": "try",
@@ -862,7 +862,7 @@
         "VB",
         "iv"
       ],
-      "say": "Turn the gate down to 2 V. Only half as much is left above {Vt:2}, and the current falls to about a quarter. Then change the battery: hardly anything happens. So a small voltage at the gate steers the light."
+      "say": "Turn the gate down to 2 V. Only half as much is left above {Vt:2}, and the current falls to about a quarter. Then change the battery: as long as it has more than {Vl + VO:2|V}, hardly anything happens. So a small voltage at the gate steers the light."
     }
   ],
   "checks": [

@@ -1033,7 +1033,7 @@
     {
       "id": "race",
       "title": "The middle one wins",
-      "say": "The left circuit has by far the largest current. But most of its energy stays in the [battery](bata), which gets hot. The middle wire has {Rb:2}, just as much as the inside of its battery. No other wire gets more heat into the water.",
+      "say": "The left circuit has the largest current. But most of its energy stays in the [battery](bata), which gets hot. The middle wire has {Rb:2}, just as much as the inside of its battery. No other wire gets more heat into the water.",
       "set": {
         "Ra": 2,
         "Rb": 6,

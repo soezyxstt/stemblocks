@@ -27,7 +27,7 @@
       "value": 2.5,
       "unit": "L/mol/s",
       "hidden": true,
-      "about": "How readily two NO₂ join. Chosen small so that you can watch. The real value is about a billion times larger, but it speeds up both directions alike."
+      "about": "How readily two NO₂ join. Chosen small so that you can watch. The real value is about ten million times larger, but it speeds up both directions alike."
     },
     "dH": { "value": 57200, "unit": "J/mol", "hidden": true, "about": "Heat that it takes to break a mole of pairs" },
     "Rg": { "value": 8.3145, "unit": "J/mol/K", "hidden": true },
@@ -300,7 +300,7 @@
     {
       "id": "heat",
       "title": "Heat moves the goal itself",
-      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {darkEnd:2} times as brown. Pressing left K as it was, and Q came back to it. Only the temperature changes K. Cool the syringe and the colour almost goes.",
+      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {darkEnd:2} times as brown. Pressing left K as it was, and Q came back to it. Only the temperature changes K. Cool the syringe instead, and the gas gets much paler.",
       "set": { "v": 1, "T1": 360 },
       "at": 0,
       "until": 20,
