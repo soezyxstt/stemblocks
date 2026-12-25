@@ -93,7 +93,7 @@ export type Known = { d: Dim; f: number | null; lit?: boolean; v?: number } | nu
 export class UnitError extends Error {}
 
 type Lookup = (name: string) => Known | undefined;
-type FnLookup = (name: string) => { args: string[]; ast: Ast } | undefined;
+type FnLookup = (name: string) => { args: string[]; ast: Ast; table?: { input: string; output: string } } | undefined;
 
 const ANGLE = new Set(["sin", "cos", "tan"]);
 const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan"]);
@@ -177,7 +177,7 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
           return { d: inner.d.map((x, i) => x + lim.d[i]), f: inner.f === null || lim.f === null ? null : inner.f * lim.f };
         }
         const user = fn(n.fn);
-        if (user) {
+        if (user && !user.table) {
           // y(0) means the start of the beam: a zero has whatever unit is asked for
           const given = n.args.map((a) => go(a, sym)).map((a) => (a?.lit && a.v === 0 ? null : a));
           return go(user.ast, (s) => {
@@ -186,7 +186,7 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
           });
         }
         const args = n.args.map((a) => go(a, sym));
-        const own = BUILTINS[n.fn]?.units;
+        const own = user?.table ? [[user.table.input], user.table.output] as const : BUILTINS[n.fn]?.units;
         if (own) {
           own[0].forEach((u, i) => {
             const want = parseUnit(u)!;

@@ -62,6 +62,10 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   const laws = full ? yield* physics(b, issues) : [];
   yield* composition(b, issues);
   drawing(b.doc, issues);
+  for (const [name, { table }] of Object.entries(b.doc.fns ?? {})) {
+    const at = b.program.scope.fns.get(name)?.missed?.at;
+    if (table && at !== undefined && !Number.isNaN(at)) issues.push({ level: "error", path: `fns.${name}`, message: `"${name}" knows ${table.x[0]} to ${table.x.at(-1)} ${table.input}, and it is asked for ${+at.toPrecision(5)}`, hint: "Narrow the sliders, or keep its argument in range with clamp()" });
+  }
   const seen = new Set<string>();
   const once = issues.filter((i) => !seen.has(i.path + i.message) && seen.add(i.path + i.message));
   return { ok: !once.some((i) => i.level === "error"), issues: once, laws };
@@ -92,7 +96,7 @@ function units(b: Block, out: Issue[]) {
     const r = !d && b.program.scope.fns.get(name);
     if (r) return { args: r.args, ast: { k: "sym" as const, name: Object.hasOwn(doc.fields ?? {}, name) ? name : "none", pos: 0 } };
     const f = b.program.scope.fns.get(name);
-    return d && f ? { args: d.args, ast: f.ast } : undefined;
+    return d && f ? { args: d.args, ast: f.ast, table: d.table } : undefined;
   };
   const busy = new Set<string>();
   // A variable without a unit gets the one that follows from its formula

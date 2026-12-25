@@ -10,6 +10,7 @@ export const StemLink = lazy(() => import("@stemblocks/react").then((m) => ({ de
 export const StemValue = lazy(() => import("@stemblocks/react").then((m) => ({ default: m.StemValue })));
 export const Functions = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Functions })));
 export const Fluids = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Fluids })));
+export const Properties = lazy(() => import("./properties.tsx").then((m) => ({ default: m.Properties })));
 export const Binders = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Binders })));
 
 /** The block of the tutorial after so many steps. */

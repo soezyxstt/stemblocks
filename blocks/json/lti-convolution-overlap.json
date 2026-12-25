@@ -1,0 +1,517 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "lti-convolution-overlap",
+  "title": "Convolution slides a flipped response across the input",
+  "about": "An input pulse feeds a linear time-invariant system with memory. The flipped impulse response slides past the pulse as time advances, and the shaded overlap area at each instant equals the output value below.",
+  "topics": [
+    "signals and systems",
+    "convolution",
+    "LTI systems",
+    "impulse response",
+    "calculus"
+  ],
+  "params": {
+    "W": {
+      "label": "Input pulse width",
+      "tex": "W",
+      "unit": "s",
+      "value": 1.5,
+      "min": 0.5,
+      "max": 2.5,
+      "step": 0.25,
+      "about": "Duration of the rectangular input pulse x(t)."
+    },
+    "a": {
+      "label": "Decay rate",
+      "tex": "a",
+      "unit": "1/s",
+      "value": 1.2,
+      "min": 0.4,
+      "max": 2.4,
+      "step": 0.2,
+      "about": "How fast the exponential impulse response fades away."
+    },
+    "shape": {
+      "label": "Impulse response",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Exponential decay" },
+        { "value": 1, "label": "Unit box pulse" }
+      ],
+      "about": "Choose between an exponential RC filter and a unit-width box average."
+    },
+    "showNaive": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 draws the direct product x(t)*h(t) for comparison."
+    },
+    "hideFuture": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 hides the faint preview of y(t) ahead of the current time."
+    },
+    "Hb": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "Width of the unit box impulse response."
+    }
+  },
+  "fns": {
+    "xOf": {
+      "args": ["u"],
+      "expr": "u >= 0 && u <= W ? 1 : 0",
+      "about": "Input rectangular pulse x(u) of height 1 on [0, W]."
+    },
+    "hOf": {
+      "args": ["u"],
+      "expr": "isBox ? (u >= 0 && u <= Hb ? 1/Hb : 0/Hb) : (u >= 0 ? a*exp(-a*u) : 0*a)",
+      "about": "Causal impulse response h(u), normalised to unit area."
+    },
+    "yAt": {
+      "args": ["ts"],
+      "expr": "isBox ? max(0*Hb, min(ts, W) - max(0*Hb, ts - Hb))/Hb : (ts <= 0 ? 0 : ts <= W ? 1 - exp(-a*ts) : exp(-a*(ts - W)) - exp(-a*ts))",
+      "about": "Exact closed-form convolution output y(ts)."
+    },
+    "naiveAt": {
+      "args": ["ts"],
+      "expr": "xOf(ts)*hOf(ts)*Hb",
+      "about": "Direct pointwise product x(ts)*h(ts) (scaled by 1 s) without flipping or integrating."
+    },
+    "hFlipScene": {
+      "args": ["q"],
+      "expr": "isBox ? (q >= 0 && q <= 1 ? 1/Hb : 0/Hb) : a*exp(-a*q*tailLen)",
+      "about": "Height of the flipped impulse response along parameter q in [0, 1]."
+    }
+  },
+  "vars": {
+    "isBox": { "expr": "shape > 0.5 ? 1 : 0", "unit": "1" },
+    "tailLen": { "expr": "isBox ? Hb : min(4.2*Hb, 3.6/a)", "unit": "s", "about": "Visible support length of the flipped impulse response." },
+    "y": { "expr": "yAt(t)", "unit": "1", "label": "Output y(t)", "tex": "y(t)" },
+    "xNow": { "expr": "xOf(t)", "unit": "1", "label": "Input x(t)", "tex": "x(t)" },
+    "naive": { "expr": "naiveAt(t)", "unit": "1", "label": "Direct product", "tex": "x(t)h(t)" },
+    "ovL": { "expr": "isBox ? max(0*Hb, t - Hb) : 0*Hb", "unit": "s", "about": "Left edge of the overlap interval on the tau axis." },
+    "ovR": { "expr": "min(t, W)", "unit": "s", "about": "Right edge of the overlap interval on the tau axis." },
+    "ovW": { "expr": "max(0*Hb, ovR - ovL)", "unit": "s", "about": "Width of the overlap interval." },
+    "ovSpan": { "expr": "max(0.02*Hb, ovW)", "unit": "s" },
+    "yQuad": {
+      "expr": "ovW > 0.00001*Hb ? integral(u, ovL, ovR, hOf(t - u)) : 0",
+      "unit": "1",
+      "about": "Direct Gauss quadrature of the overlap integral over [ovL, ovR]."
+    },
+    "yComm": {
+      "expr": "isBox ? (ovW > 0.00001*Hb ? integral(u, max(0*Hb, t - W), min(t, Hb), 1/Hb) : 0) : (t > 0 ? integral(u, max(0*Hb, t - W), t, a*exp(-a*u)) : 0)",
+      "unit": "1",
+      "about": "Swapped convolution integral int h(u)*x(t - u) du to verify commutativity."
+    },
+    "areaX": { "expr": "W", "unit": "s", "label": "Area of x", "tex": "A_x" },
+    "areaY": { "expr": "integral(u, 0, 12*Hb, yAt(u))", "unit": "s", "label": "Area of y", "tex": "A_y" },
+    "hScale": { "expr": "0.62*Hb", "unit": "s", "about": "Scene height per unit of h(tau) in the top strip." },
+    "yScale": { "expr": "1.25", "unit": "1", "about": "Scene height per unit of y(t) in the bottom strip." },
+    "topY": { "expr": "0.85", "unit": "1", "about": "Baseline y of the upper overlap strip." },
+    "botY": { "expr": "-2.15", "unit": "1", "about": "Baseline y of the lower output strip." },
+    "xShift": { "expr": "1.6", "unit": "1", "about": "Horizontal offset so tau = 1.6 sits at scene centre x = 0." },
+    "uScale": { "expr": "1/Hb", "unit": "1/s" },
+    "tMax": { "expr": "max(0.02*Hb, t)", "unit": "s" }
+  },
+  "time": {
+    "duration": 5,
+    "rate": 0.45,
+    "unit": "s",
+    "label": "Time t"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.7
+  },
+  "nodes": {
+    "topTitle": {
+      "type": "label",
+      "at": [0, 3.05, 0],
+      "side": "top",
+      "text": "Overlap: $x(\\tau)$ and $h(t - \\tau)$",
+      "tone": "ink"
+    },
+    "topBase": {
+      "type": "line",
+      "points": [[-3.4, "topY", 0], [3.6, "topY", 0]],
+      "tone": "muted",
+      "width": 1.6,
+      "legend": "none"
+    },
+    "botBase": {
+      "type": "line",
+      "points": [[-3.4, "botY", 0], [3.6, "botY", 0]],
+      "tone": "muted",
+      "width": 1.6,
+      "legend": "none"
+    },
+    "zeroMark": {
+      "type": "line",
+      "points": [["-xShift", "botY - 0.14", 0], ["-xShift", "topY + 1.85", 0]],
+      "tone": "muted",
+      "dash": true,
+      "opacity": 0.45,
+      "legend": "none"
+    },
+    "zeroLabel": {
+      "type": "label",
+      "at": ["-xShift - 0.12", "botY - 0.22", 0],
+      "side": "left",
+      "text": "0 s",
+      "tone": "muted"
+    },
+    "endPulseLabel": {
+      "type": "label",
+      "at": ["W*uScale/2 - xShift", "topY - 0.18", 0],
+      "side": "bottom",
+      "text": "$x(\\tau)$ ({W:2})",
+      "tone": "velocity"
+    },
+
+    "pulseFill": {
+      "type": "extrude",
+      "points": [
+        ["-xShift", "topY"],
+        ["W*uScale - xShift", "topY"],
+        ["W*uScale - xShift", "topY + 1.05"],
+        ["-xShift", "topY + 1.05"]
+      ],
+      "depth": 0.02,
+      "at": [0, 0, -0.02],
+      "tone": "velocity",
+      "opacity": 0.22,
+      "legend": { "value": "xNow", "label": "Input", "tex": "x(t)", "sign": "area" },
+      "about": "Fixed rectangular input pulse x(tau) from 0 to W."
+    },
+    "pulseEdge": {
+      "type": "line",
+      "points": [
+        ["-xShift", "topY", 0.01],
+        ["-xShift", "topY + 1.05", 0.01],
+        ["W*uScale - xShift", "topY + 1.05", 0.01],
+        ["W*uScale - xShift", "topY", 0.01]
+      ],
+      "tone": "velocity",
+      "width": 2.6,
+      "about": "Outline of the fixed input pulse x(tau)."
+    },
+
+    "kernelFill": {
+      "type": "extrude",
+      "curve": {
+        "over": { "q": [0, 1, 44] },
+        "at": [
+          "q < 0.001 ? t*uScale - xShift : q > 0.999 ? (t - tailLen)*uScale - xShift : (t - q*tailLen)*uScale - xShift",
+          "q < 0.001 || q > 0.999 ? topY : topY + hFlipScene(q)*hScale"
+        ]
+      },
+      "depth": 0.02,
+      "at": [0, 0, -0.01],
+      "tone": "moment",
+      "opacity": 0.2,
+      "about": "Flipped impulse response h(t - tau). Its tall leading edge sits at tau = t and its tail reaches into the past."
+    },
+    "kernelEdge": {
+      "type": "line",
+      "curve": {
+        "over": { "q": [0, 1, 56] },
+        "at": [
+          "(t - q*tailLen)*uScale - xShift",
+          "topY + hFlipScene(q)*hScale",
+          0.02
+        ]
+      },
+      "tone": "moment",
+      "width": 2.6,
+      "about": "Curve of the flipped impulse response h(t - tau)."
+    },
+    "kernelFront": {
+      "type": "line",
+      "points": [
+        ["t*uScale - xShift", "topY", 0.02],
+        ["t*uScale - xShift", "topY + hFlipScene(0)*hScale", 0.02]
+      ],
+      "tone": "moment",
+      "width": 2.6,
+      "legend": "none"
+    },
+    "kernelBack": {
+      "type": "line",
+      "points": [
+        ["(t - tailLen)*uScale - xShift", "topY", 0.02],
+        ["(t - tailLen)*uScale - xShift", "topY + hFlipScene(1)*hScale", 0.02]
+      ],
+      "tone": "moment",
+      "width": 2.4,
+      "show": "isBox",
+      "legend": "none"
+    },
+
+    "overlapFill": {
+      "type": "extrude",
+      "curve": {
+        "over": { "q": [0, 1, 40] },
+        "at": [
+          "q < 0.001 ? ovL*uScale - xShift : q > 0.999 ? (ovL + ovSpan)*uScale - xShift : (ovL + q*ovSpan)*uScale - xShift",
+          "q < 0.001 || q > 0.999 ? topY : topY + hOf(t - (ovL + q*ovSpan))*hScale"
+        ]
+      },
+      "depth": 0.03,
+      "at": [0, 0, 0.03],
+      "tone": "accent",
+      "opacity": 0.72,
+      "show": "ovW > 0.01*Hb ? 1 : 0",
+      "legend": { "value": "y", "label": "Overlap area", "tex": "y(t)", "sign": "area" },
+      "about": "Shaded overlap x(tau)*h(t - tau). Its area equals the output y(t) below."
+    },
+
+    "slideArrow": {
+      "type": "arrow",
+      "at": ["t*uScale - xShift + 0.14", "topY + 1.32", 0.04],
+      "vec": [0.7, 0, 0],
+      "r": 0.035,
+      "tone": "moment",
+      "legend": "none",
+      "about": "Direction in which the flipped response slides as time t increases."
+    },
+    "kernelTag": {
+      "type": "label",
+      "at": ["t*uScale - xShift + 0.14", "topY + 1.62", 0],
+      "side": "right",
+      "text": "$h(t - \\tau)$",
+      "tone": "moment"
+    },
+
+    "cursorLine": {
+      "type": "line",
+      "points": [
+        ["t*uScale - xShift", "botY - 0.12", 0.04],
+        ["t*uScale - xShift", "topY + 1.8", 0.04]
+      ],
+      "tone": "accent",
+      "dash": true,
+      "width": 1.8,
+      "legend": "none",
+      "about": "Aligns the leading edge tau = t above with the current output time t below."
+    },
+    "cursorLabel": {
+      "type": "label",
+      "at": ["t*uScale - xShift + 0.14", "botY - 0.22", 0],
+      "side": "right",
+      "text": "t = {t:2}",
+      "tone": "accent",
+      "show": "t > 0.25*Hb ? 1 : 0"
+    },
+
+    "botTitle": {
+      "type": "label",
+      "at": [-3.35, -0.45, 0],
+      "side": "right",
+      "text": "Output $y(t)$",
+      "tone": "ink"
+    },
+    "yPreview": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 5, 100] },
+        "at": ["u - xShift", "botY + yAt(u*Hb)*yScale", 0.01]
+      },
+      "tone": "muted",
+      "dash": true,
+      "width": 1.6,
+      "opacity": 0.55,
+      "show": "hideFuture < 0.5 ? 1 : 0",
+      "about": "Full output trajectory y(t) over time."
+    },
+    "yTrace": {
+      "type": "line",
+      "curve": {
+        "over": { "q": [0, 1, 80] },
+        "at": ["q*tMax*uScale - xShift", "botY + yAt(q*tMax)*yScale", 0.03]
+      },
+      "tone": "accent",
+      "width": 3.2,
+      "show": "t > 0.02*Hb ? 1 : 0",
+      "about": "Output y(t) traced so far as the flipped response slides right."
+    },
+    "yBar": {
+      "type": "line",
+      "points": [
+        ["t*uScale - xShift", "botY", 0.04],
+        ["t*uScale - xShift", "botY + y*yScale", 0.04]
+      ],
+      "tone": "accent",
+      "width": 4.2,
+      "show": "y > 0.01 ? 1 : 0",
+      "legend": "none",
+      "about": "Current output height y(t) equal to the copper overlap area above."
+    },
+    "yDot": {
+      "type": "sphere",
+      "at": ["t*uScale - xShift", "botY + y*yScale", 0.05],
+      "r": 0.085,
+      "tone": "accent",
+      "about": "Live output point (t, y(t))."
+    },
+
+    "naiveCurve": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 5, 120] },
+        "at": ["u - xShift", "botY + naiveAt(u*Hb)*yScale", 0.02]
+      },
+      "tone": "reaction",
+      "dash": true,
+      "width": 2.4,
+      "show": "showNaive > 0.5 ? 1 : 0",
+      "legend": "none",
+      "about": "Wrong direct product x(t)*h(t): jumps instantly at zero and drops dead when the pulse ends."
+    }
+  },
+  "plots": {
+    "output": {
+      "title": "System output y(t)",
+      "y": [
+        { "expr": "y", "label": "Convolution", "tone": "accent", "fill": true },
+        { "expr": "xNow", "label": "Input", "tone": "velocity", "dash": true }
+      ],
+      "range": [0, 1.2],
+      "about": "Input pulse x(t) compared with the smoothed, lingering convolution output y(t)."
+    },
+    "compare": {
+      "title": "Convolution vs direct product",
+      "y": [
+        { "expr": "y", "label": "Convolution", "tone": "accent", "fill": true },
+        { "expr": "naive", "label": "Direct product", "tone": "reaction", "dash": true }
+      ],
+      "about": "Direct multiplication drops to zero the instant x(t) stops; convolution remembers past inputs."
+    }
+  },
+  "readouts": [
+    "y",
+    "xNow",
+    "areaX",
+    "areaY"
+  ],
+  "equations": {
+    "conv": {
+      "tex": "\\sym{y} = \\int_{-\\infty}^{\\infty} x(\\tau)\\,h(t - \\tau)\\,d\\tau",
+      "about": "Each past input x(tau) is weighted by how much of the impulse response remains after elapsed time t - tau."
+    },
+    "area": {
+      "tex": "\\int y(t)\\,dt = \\left(\\int x(\\tau)\\,d\\tau\\right)\\left(\\int h(\\tau)\\,d\\tau\\right)",
+      "about": "Total area under the output equals the product of the areas under the input and the impulse response."
+    }
+  },
+  "story": [
+    {
+      "id": "flip",
+      "title": "Why the impulse response flips backward",
+      "say": "The fixed blue block is the [input pulse](pulseFill), lasting {W:2}. The sliding amber curve is the [flipped impulse response](kernelEdge) $h(t - \\tau)$. Its tall front sits at the present time $t$, and its tail points left into the past because earlier inputs have faded longer. The [copper overlap area](overlapFill) equals the output: {y:2}.",
+      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 1 },
+      "at": 0,
+      "until": 0.75,
+      "show": ["conv"]
+    },
+    {
+      "id": "build",
+      "title": "The output climbs while the pulse is on",
+      "say": "As time $t$ moves to the end of the pulse at {W:2}, more of the [flipped response](kernelEdge) enters the blue pulse. The [copper area](overlapFill) grows smoothly from zero and reaches its peak of {y:3} right at $t = W$, never jumping instantaneously.",
+      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 1 },
+      "at": 0.75,
+      "until": 1.5,
+      "show": []
+    },
+    {
+      "id": "predict",
+      "title": "Memory keeps the output alive after the input stops",
+      "ask": {
+        "question": "Time has reached the right edge of the [input pulse](pulseFill) at 1.5 s, so x(t) drops to zero for all later times. What happens to the output y(t) just after 1.5 s, compared with the direct product x(t)*h(t) (which is zero)?",
+        "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 1 },
+        "options": [
+          {
+            "text": "It drops straight to zero as soon as x(t) stops",
+            "reply": "That is what the direct product x(t)*h(t) does, because it only looks at the present instant. In convolution, the tail of h(t - tau) still covers the past pulse on [0, 1.5], so the output fades smoothly instead of stopping dead."
+          },
+          {
+            "text": "It stays positive and decays smoothly as the tail slides past",
+            "right": true,
+            "reply": "Even with x(t) = 0 now, the flipped tail still overlaps the past input pulse. As the tail slides right, the shaded area shrinks gradually."
+          },
+          {
+            "text": "It stays frozen at its peak value forever",
+            "reply": "Past inputs linger, but their weight fades as the elapsed time t - tau grows. So the overlap area shrinks toward zero instead of staying flat."
+          }
+        ]
+      },
+      "say": "Compare the [copper output](yTrace) with the teal [direct product](naiveCurve) $x(t)\\,h(t)$. At {t:2} the input is already {xNow:2} and the direct product is dead at {naive:2}, yet the true output is still {y:2} because the tail of the [flipped response](kernelEdge) overlaps the past pulse.",
+      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 1, "hideFuture": 0 },
+      "at": 1.5,
+      "until": 2.3,
+      "show": ["compare"]
+    },
+    {
+      "id": "memory",
+      "title": "Slower decay stretches the memory",
+      "say": "Lower the decay rate to {a:2}. The [flipped curve](kernelEdge) is now lower and stretches much further left. Even at {t:2} the [output](yTrace) is still {y:2}, and its total area still equals the input area {areaX:2} because $h$ has area 1.",
+      "set": { "W": 1.5, "a": 0.5, "shape": 0, "showNaive": 0, "hideFuture": 0 },
+      "at": 0,
+      "until": 2.6,
+      "show": ["a", "W", "output", "area"]
+    },
+    {
+      "id": "boxes",
+      "title": "Two equal boxes convolve into a triangle",
+      "say": "Switch to a unit-width box impulse response and set the input pulse width to {W:2}. The [overlap](overlapFill) of two unit boxes grows linearly to {yAt(1*Hb):2} at $t = 1$ s and falls linearly back to zero at $t = 2$ s (now {y:2} at {t:2}): a symmetric triangle whose area {areaY:2} equals {areaX:2} times 1.",
+      "set": { "W": 1, "a": 1.2, "shape": 1, "showNaive": 0, "hideFuture": 0 },
+      "at": 0,
+      "until": 1.4,
+      "show": ["shape", "W", "output"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Closed-form convolution y(t) matches direct Gauss quadrature of x(tau)*h(t - tau) at every time",
+      "expr": "y",
+      "equals": "yQuad",
+      "tol": 0.001
+    },
+    {
+      "about": "Convolution is commutative: x * h equals h * x",
+      "expr": "y",
+      "equals": "yComm",
+      "tol": 0.001
+    },
+    {
+      "about": "Two unit-width box pulses convolve to a triangle peaking at 1 when t = 1 s",
+      "with": { "shape": 1, "W": 1 },
+      "at": 1,
+      "expr": "y",
+      "equals": 1,
+      "tol": 0.001
+    },
+    {
+      "about": "Total area under y(t) equals Area(x) * Area(h) = W for two boxes",
+      "with": { "shape": 1, "W": 1.5 },
+      "expr": "integral(u, 0, 3*Hb, yAt(u))",
+      "equals": "W",
+      "tol": 0.005
+    },
+    {
+      "about": "Total area under y(t) equals Area(x) * Area(h) = W for exponential decay",
+      "with": { "shape": 0, "W": 1.5, "a": 1.2 },
+      "expr": "integral(u, 0, 14*Hb, yAt(u))",
+      "equals": "W",
+      "tol": 0.002
+    },
+    {
+      "about": "After the input pulse ends, direct product is zero while true convolution stays positive",
+      "with": { "shape": 0, "W": 1.5, "a": 1.2 },
+      "at": 2.0,
+      "expr": "naive == 0 && y > 0.4"
+    }
+  ]
+}
