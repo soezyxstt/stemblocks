@@ -315,6 +315,20 @@ For service desks, machines, processors and routers. The run goes from event to 
 - `crowd`: packs up to 2,000 items (`look`: `dots`, `people`, `boxes`, `parts`) into named `rooms` (`shape`: `box` or `circle`). Give `where` (room index using `i`), optional `from` and `progress` for smooth movement between rooms, `trace: true` to leave pale copies in starting rooms after a walk, `cols` for fixed grid columns across rooms, `kind` for class colour and outline shape, `sort` (0 to 1) to separate classes into columns, `counts: true` to show live present headcounts, and `hide` on a room to cover it. Readouts: `<id>_total()`, `<id>_in(room)`, `<id>_kind_in(room, kind)` and `<id>_share(room, kind)`. Each room `id` is a port.
 - `pile`: drops up to 2,000 `balls` or `blocks` into non-overlapping columns along a floor. Tie `shown` to `t` or pass `born` times for falling motion. `cut` draws a gate and recolours items strictly above it; `mark` draws a reference line; `fulcrum: true` draws a small fulcrum triangle under the floor at the sample mean; `clip: true` keeps out-of-range values off the floor instead of stacking them at the edge; `cap` fixes peak bin scaling so two piles share ball size and height; `density` overlays a theoretical curve in `px` scaled to match the pile area. Readouts: `<id>_count()`, `<id>_mean()`, `<id>_sd()`, `<id>_above()`, `<id>_below()`, `<id>_over()`, `<id>_under()` and `<id>_value(i)`. Ports: `left`, `right`, `mean`, `cut`, `mark`, `top`.
 
+### Many runs at once
+
+Where one path would look like the law, run the model many times: other days of a queue, other patients, a start that is a little off.
+
+```json
+"ensemble": { "runs": 12, "vary": { "angle": "angle + 0.02*randn(k)" }, "nodes": ["path", "ball"], "label": "12 throws" }
+```
+
+- It stands in the document, or in one beat, as `pin` does. `k` is the number of the run, from 0. A formula in `vary` reads the parameters of now, and has to stay inside their `min` and `max`.
+- Charts over time show the runs by themselves. `nodes` adds a trail and the thing that leaves it to the scene. Only trails, lines, arrows, balls, rods and boxes work.
+- Say what the pale lines are and what to see in them. Compare the run of now with them first: it may be an unusual one. Numbers about the runs come from a formula, such as `sum(k, 0, 11, ...)`.
+- Two settings side by side are a `pin`, not an ensemble. Not for grains.
+- `blocks/json/pharmacokinetics-two-compartment-dosing.json` is a whole example.
+
 ### Compartments, body and reactors
 
 Drug kinetics, cell membranes, circulation and stirred chemical reactors are built from `compartment`, `exchange`, `membrane`, `vessel`, `heart` and `reactor`, combined with `pipe`, `tank` and `layout: "loop"` from plants where they fit.

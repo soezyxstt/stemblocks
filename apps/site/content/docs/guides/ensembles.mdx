@@ -1,0 +1,44 @@
+---
+title: Many runs at once
+description: Show a spread of outcomes, where one path would look like a law.
+---
+
+One run looks like the law. But another day, another patient or a start that is a little off gives another path. An ensemble runs the same model many times with slightly different settings and draws all runs together, at the same time t. The [busy desk](/blocks/mm1-queue-utilization-explosion) shows ten other afternoons, and the [pills](/blocks/pharmacokinetics-two-compartment-dosing) show 12 more patients.
+
+## Make one
+
+Give the document an `ensemble`, or one beat of the story. In a beat it belongs to that beat alone.
+
+```json wrap
+{
+  "ensemble": {
+    "runs": 12,
+    "vary": { "angle": "angle + 0.02*randn(k)" },
+    "nodes": ["path", "ball"],
+    "label": "12 throws"
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `runs` | How many, from 2 to 24. About ten show a spread |
+| `vary` | The parameters that differ. Each has a formula in `k`, the number of the run from 0 |
+| `nodes` | What of the scene is drawn for every run: a trail and the thing that leaves it, as a rule |
+| `label` | What the runs are, for the line of words below the scene |
+
+A formula in `vary` may read the parameters as they are now. So when a reader moves a slider, all runs follow. `rand(k)` and `randn(k)` give the same numbers each time, and a `seed` that depends on `k` gives another day of a [queue](/docs/subjects/algorithms-and-queues).
+
+## What the reader sees
+
+- Charts over time draw every run as a thin, pale line. The run of now stays bold.
+- The scene draws the named nodes pale. The others stand there once, for the run of now.
+- While a question waits, or a slider moves, the runs are away.
+
+There is no button for it. Say in the story what the pale lines are, and what the reader should see in them.
+
+## What it costs
+
+Each run is solved once when a setting changes, a few in each frame. The charts then cost nothing more while the block plays. In the scene the named nodes are drawn once for each run, so name one or two. A block with [grains](/docs/subjects/earth-and-sea) takes too long to be solved many times, and cannot have an ensemble.
+
+`stemblocks check` finds runs that all look the same, runs that nobody sees, settings outside the limits of a parameter, and paths that leave the picture.
