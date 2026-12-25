@@ -1,0 +1,380 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "simpsons-paradox",
+  "title": "Better in both wards, worse in total",
+  "about": "A fictional example with two clinics and patients split into mild and severe wards. Clinic A heals a higher share in the mild ward and also in the severe ward, yet has a lower total share when most severe cases go to Clinic A. Watch the same people walk into the combined totals below while pale copies remain in each ward.",
+  "topics": [
+    "probability and statistics",
+    "Simpson's paradox",
+    "confounding",
+    "conditional probability"
+  ],
+  "params": {
+    "nSevA": {
+      "label": "Severe cases sent to Clinic A",
+      "tex": "n_{\\text{sev}, A}",
+      "value": 70,
+      "min": 10,
+      "max": 70,
+      "step": 10,
+      "about": "How many of the 80 severe cases go to Clinic A. Clinic A always sees 80 patients in total; the rest are mild."
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "N": {
+      "value": 80,
+      "hidden": true,
+      "about": "Patients per clinic, and also total mild or severe patients."
+    },
+    "pMildA": {
+      "value": 0.9,
+      "hidden": true,
+      "about": "Fictional mild recovery share at Clinic A."
+    },
+    "pSevA": {
+      "value": 0.4,
+      "hidden": true,
+      "about": "Fictional severe recovery share at Clinic A."
+    },
+    "pMildB": {
+      "value": 0.8,
+      "hidden": true,
+      "about": "Fictional mild recovery share at Clinic B."
+    },
+    "pSevB": {
+      "value": 0.3,
+      "hidden": true,
+      "about": "Fictional severe recovery share at Clinic B."
+    }
+  },
+  "lists": {
+    "ward": {
+      "count": 160,
+      "expr": "i < (N - nSevA) ? 0 : i < N ? 1 : i < (N + nSevA) ? 2 : 3",
+      "about": "0: A mild, 1: A severe, 2: B mild, 3: B severe."
+    },
+    "healed": {
+      "count": 160,
+      "expr": "i < (N - nSevA) ? ((i % 10) < 9 ? 0 : 1) : i < N ? (((i - (N - nSevA)) % 10) < 4 ? 0 : 1) : i < (N + nSevA) ? (((i - N) % 10) < 8 ? 0 : 1) : (((i - N - nSevA) % 10) < 3 ? 0 : 1)",
+      "about": "0: healed (solid teal, left side of every row of 10). 1: not yet healed (hollow grey, right side)."
+    },
+    "stagger": {
+      "count": 160,
+      "expr": "hash01(i, 17)",
+      "about": "Staggers when each person starts walking to the combined total."
+    }
+  },
+  "fns": {
+    "totalA": {
+      "args": ["s"],
+      "expr": "pct*(pMildA*(N - s) + pSevA*s)/N",
+      "about": "Combined recovery share of Clinic A when s severe cases go to A."
+    },
+    "totalB": {
+      "args": ["s"],
+      "expr": "pct*(pMildB*s + pSevB*(N - s))/N",
+      "about": "Combined recovery share of Clinic B when s severe cases go to A."
+    }
+  },
+  "vars": {
+    "nMildA": {
+      "expr": "N - nSevA",
+      "label": "Mild cases at Clinic A"
+    },
+    "nMildB": {
+      "expr": "nSevA",
+      "label": "Mild cases at Clinic B"
+    },
+    "nSevB": {
+      "expr": "N - nSevA",
+      "label": "Severe cases at Clinic B"
+    },
+    "rateMildA": {
+      "expr": "pct*pMildA",
+      "unit": "%",
+      "label": "Clinic A mild healed"
+    },
+    "rateSevA": {
+      "expr": "pct*pSevA",
+      "unit": "%",
+      "label": "Clinic A severe healed"
+    },
+    "rateMildB": {
+      "expr": "pct*pMildB",
+      "unit": "%",
+      "label": "Clinic B mild healed"
+    },
+    "rateSevB": {
+      "expr": "pct*pSevB",
+      "unit": "%",
+      "label": "Clinic B severe healed"
+    },
+    "rateAllA": {
+      "expr": "totalA(nSevA)",
+      "unit": "%",
+      "label": "Clinic A total healed",
+      "tex": "R_A"
+    },
+    "rateAllB": {
+      "expr": "totalB(nSevA)",
+      "unit": "%",
+      "label": "Clinic B total healed",
+      "tex": "R_B"
+    },
+    "hSevA": {
+      "expr": "(nSevA/N)*2.24",
+      "about": "Height of the severe band in Clinic A total (exact 0.28 per row of 10)."
+    },
+    "hMildA": {
+      "expr": "((N - nSevA)/N)*2.24",
+      "about": "Height of the mild band in Clinic A total."
+    },
+    "hSevB": {
+      "expr": "((N - nSevA)/N)*2.24",
+      "about": "Height of the severe band in Clinic B total."
+    },
+    "hMildB": {
+      "expr": "(nSevA/N)*2.24",
+      "about": "Height of the mild band in Clinic B total."
+    },
+    "arrived": {
+      "expr": "smooth(5.2, 6.2, t)",
+      "about": "1 once the crowd has arrived in the combined totals."
+    }
+  },
+  "time": {
+    "duration": 8,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 0.92,
+    "phone": 0.78
+  },
+  "nodes": {
+    "folk": {
+      "type": "crowd",
+      "count": 160,
+      "look": "people",
+      "r": 0.088,
+      "cols": 10,
+      "trace": true,
+      "tones": ["reaction", "muted"],
+      "rooms": [
+        { "id": "mildA", "at": [-1.85, 3.55], "size": [2.85, 1.96], "tone": "ink", "label": "A mild: {rateMildA:2}" },
+        { "id": "sevA", "at": [-1.85, 0.85], "size": [2.85, 1.96], "tone": "accent", "label": "A severe: {rateSevA:2}" },
+        { "id": "mildB", "at": [1.85, 3.55], "size": [2.85, 1.96], "tone": "ink", "label": "B mild: {rateMildB:2}" },
+        { "id": "sevB", "at": [1.85, 0.85], "size": [2.85, 1.96], "tone": "accent", "label": "B severe: {rateSevB:2}" },
+        { "id": "allSevA", "at": [-1.85, "-3.24 + hSevA/2"], "size": [2.85, "hSevA"], "tone": "accent" },
+        { "id": "allMildA", "at": [-1.85, "-1.00 - hMildA/2"], "size": [2.85, "hMildA"], "tone": "ink" },
+        { "id": "allSevB", "at": [1.85, "-3.24 + hSevB/2"], "size": [2.85, "hSevB"], "tone": "accent" },
+        { "id": "allMildB", "at": [1.85, "-1.00 - hMildB/2"], "size": [2.85, "hMildB"], "tone": "ink" }
+      ],
+      "from": "ward[i]",
+      "where": "ward[i] == 0 ? 5 : ward[i] == 1 ? 4 : ward[i] == 2 ? 7 : 6",
+      "progress": "smooth(1.8 + 1.0*stagger[i], 4.6 + 1.0*stagger[i], t)",
+      "kind": "healed[i]",
+      "about": "Fictional patients packed in equal rows of ten. Solid teal figures healed; hollow grey figures did not. Warm-tinted bottom bands hold severe cases; neutral top bands hold mild cases."
+    },
+    "splitA": {
+      "type": "line",
+      "points": [[-3.32, "-3.24 + hSevA", 0.08], [-0.38, "-3.24 + hSevA", 0.08]],
+      "width": 2.4,
+      "tone": "accent",
+      "show": "arrived"
+    },
+    "splitB": {
+      "type": "line",
+      "points": [[0.38, "-3.24 + hSevB", 0.08], [3.32, "-3.24 + hSevB", 0.08]],
+      "width": 2.4,
+      "tone": "accent",
+      "show": "arrived"
+    },
+    "poolA": {
+      "type": "label",
+      "at": [-1.85, -3.62, 0.1],
+      "text": "Clinic A total",
+      "tone": "ink",
+      "side": "center",
+      "show": "1 - arrived"
+    },
+    "poolB": {
+      "type": "label",
+      "at": [1.85, -3.62, 0.1],
+      "text": "Clinic B total",
+      "tone": "ink",
+      "side": "center",
+      "show": "1 - arrived"
+    },
+    "totA": {
+      "type": "label",
+      "at": [-1.85, -3.62, 0.1],
+      "text": "Clinic A: {rateAllA:2}",
+      "tone": "reaction",
+      "side": "center",
+      "show": "arrived"
+    },
+    "totB": {
+      "type": "label",
+      "at": [1.85, -3.62, 0.1],
+      "text": "Clinic B: {rateAllB:2}",
+      "tone": "reaction",
+      "side": "center",
+      "show": "arrived"
+    }
+  },
+  "plots": {
+    "flip": {
+      "title": "Combined healed share flips as severe cases shift to A",
+      "over": {
+        "s": [10, 70]
+      },
+      "now": "nSevA",
+      "xLabel": "Severe cases sent to Clinic A",
+      "yUnit": "%",
+      "range": [0, 100],
+      "y": [
+        {
+          "expr": "totalA(s)",
+          "label": "Clinic A total",
+          "tone": "accent",
+          "unit": "%"
+        },
+        {
+          "expr": "totalB(s)",
+          "label": "Clinic B total",
+          "tone": "velocity",
+          "unit": "%"
+        }
+      ]
+    }
+  },
+  "readouts": ["rateAllA", "rateAllB", "nSevA", "nMildA"],
+  "equations": {
+    "weighted": {
+      "tex": "\\sym{rateAllA} = \\frac{n_{\\text{mild},A}\\,p_{\\text{mild},A} + \\sym{nSevA}\\,p_{\\text{sev},A}}{N}",
+      "about": "A combined share is a weighted average of the two wards. Changing how many severe cases enter a clinic shifts the weights without changing either ward's skill."
+    }
+  },
+  "story": [
+    {
+      "id": "ask-pool",
+      "title": "The better clinic loses in total",
+      "at": 1.2,
+      "until": 8,
+      "ask": {
+        "question": "Solid teal people healed; hollow grey people did not. Clinic A heals a higher share in the mild ward and also in the severe ward. When both wards walk into the combined totals below, which clinic will have the higher total share?",
+        "set": {
+          "nSevA": 70
+        },
+        "options": [
+          {
+            "text": "Clinic A, because it is better in both wards",
+            "reply": "That sounds unavoidable when you look only at the percentages. Watch the crowd walk down: Clinic A's mild ward has only one row, while its severe ward is packed."
+          },
+          {
+            "text": "Both clinics end up tied",
+            "reply": "Each clinic treats the same total number of patients, yet they do not carry the same mix of mild and severe cases."
+          },
+          {
+            "text": "Clinic B ends up higher in total",
+            "right": true,
+            "reply": "Clinic A takes most of the severe cases, while Clinic B mostly treats mild cases."
+          }
+        ]
+      },
+      "set": {
+        "nSevA": 70
+      },
+      "show": ["rateAllA", "rateAllB"],
+      "say": "Clinic A heals {rateMildA:2} of mild cases against {rateMildB:2} at B, and {rateSevA:2} of severe cases against {rateSevB:2} at B. Yet in total Clinic A heals {rateAllA:2} while Clinic B heals {rateAllB:2}."
+    },
+    {
+      "id": "why",
+      "title": "Who went to which ward decides the total",
+      "at": 8,
+      "until": 8,
+      "set": {
+        "nSevA": 70
+      },
+      "show": ["nSevA", "nMildA", "weighted"],
+      "say": "Look at the copper dividing line inside each total. Severe cases sit below the line and mild cases above. Clinic A has {nSevA:1} severe cases and only {nMildA:1} mild ones, while Clinic B has {nMildB:1} mild cases and only {nSevB:1} severe ones."
+    },
+    {
+      "id": "fair",
+      "title": "Give both clinics the same mix and the paradox vanishes",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "nSevA": 40
+      },
+      "show": ["rateAllA", "rateAllB"],
+      "say": "Not a single ward's healing rate changed. Both clinics now get the same mix: {nSevA:1} severe cases below the line and {nMildA:1} mild cases above. With the line at the same height in both boxes, Clinic A leads in total, {rateAllA:2} against {rateAllB:2}."
+    },
+    {
+      "id": "shift",
+      "title": "Move patients between wards and watch the total flip",
+      "at": 8,
+      "until": 8,
+      "set": {
+        "nSevA": 70
+      },
+      "show": ["nSevA", "flip"],
+      "say": "Send fewer severe cases to Clinic A. Watch the copper line drop in Clinic A and rise in Clinic B. Every ward rate stays frozen, yet the combined winner flips cleanly across the crossing point."
+    }
+  ],
+  "checks": [
+    {
+      "about": "At default skew (70 severe to A), Clinic A beats B in both wards yet loses overall (37/80 vs 59/80)",
+      "with": { "nSevA": 70 },
+      "expr": "rateAllA/pct",
+      "equals": "37/80",
+      "tol": 0.0001
+    },
+    {
+      "about": "Clinic B total at default skew equals exact 59/80",
+      "with": { "nSevA": 70 },
+      "expr": "rateAllB/pct",
+      "equals": "59/80",
+      "tol": 0.0001
+    },
+    {
+      "about": "At equal mix (40 severe each), Clinic A wins overall at exact 52/80 against 44/80",
+      "with": { "nSevA": 40 },
+      "expr": "rateAllA/pct",
+      "equals": "52/80",
+      "tol": 0.0001
+    },
+    {
+      "about": "Crowd healed count across Clinic A total bands matches exact arithmetic",
+      "at": 8,
+      "expr": "folk_kind_in(4, 0) + folk_kind_in(5, 0)",
+      "equals": "round(pMildA*(N - nSevA)) + round(pSevA*nSevA)",
+      "scale": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "Crowd healed count across Clinic B total bands matches exact arithmetic",
+      "at": 8,
+      "expr": "folk_kind_in(6, 0) + folk_kind_in(7, 0)",
+      "equals": "round(pMildB*nSevA) + round(pSevB*(N - nSevA))",
+      "scale": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "Both clinics tie at exactly 60 % when 48 severe cases go to Clinic A",
+      "expr": "totalA(48) - totalB(48)",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.0001
+    }
+  ]
+}

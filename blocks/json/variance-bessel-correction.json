@@ -1,0 +1,360 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "variance-bessel-correction",
+  "title": "Your sample always looks less spread out than it is",
+  "about": "Samples of n points drop onto two parallel tracks with springs. On the top track the post is bolted at the true mean; on the bottom track a free trolley slides to the sample's own average, letting every spring relax. Across 500 samples, the blue fulcrum for dividing by n sits left of the true variance while the green fulcrum for dividing by n minus 1 sits right under it. Rare samples past 16 stay in both means and fulcrums and are counted at the right edge.",
+  "topics": [
+    "probability and statistics",
+    "variance",
+    "Bessel's correction",
+    "sampling distribution"
+  ],
+  "params": {
+    "n": {
+      "label": "Points in each sample",
+      "tex": "n",
+      "value": 3,
+      "min": 2,
+      "max": 10,
+      "step": 1
+    },
+    "sigma": {
+      "label": "True spread (SD)",
+      "tex": "\\sigma",
+      "value": 2,
+      "min": 1,
+      "max": 2.5,
+      "step": 0.5
+    }
+  },
+  "lists": {
+    "xbar": {
+      "count": 500,
+      "expr": "sum(j, 0, n - 1, sigma*rnorm(i*10 + j, 41))/n",
+      "about": "Sample mean of each of the 500 independent normal samples (true mean 0)."
+    },
+    "ssFree": {
+      "count": 500,
+      "expr": "sum(j, 0, n - 1, (sigma*rnorm(i*10 + j, 41) - xbar[i])^2)",
+      "about": "Sum of squared distances to the sample's own mean."
+    },
+    "varN": {
+      "count": 500,
+      "expr": "ssFree[i]/n",
+      "about": "Variance estimate dividing by n."
+    },
+    "varN1": {
+      "count": 500,
+      "expr": "ssFree[i]/(n - 1)",
+      "about": "Variance estimate dividing by n minus 1."
+    }
+  },
+  "vars": {
+    "vTrue": {
+      "expr": "sigma^2",
+      "label": "True variance",
+      "tex": "\\sigma^2"
+    },
+    "cur": {
+      "expr": "t < 2.2 ? 102 : clamp(102 + floor((t - 2.2)/9.8*397), 102, 499)",
+      "about": "Starts at sample 102 so 103 samples are already down at t = 0; then collects all 500."
+    },
+    "sampleAge": {
+      "expr": "t < 2.2 ? t*2.0 : 10",
+      "about": "Relaxation clock for the free trolley on the opening sample."
+    },
+    "shown": {
+      "expr": "clamp(cur + 1, 103, 500)",
+      "label": "Samples collected"
+    },
+    "sseTrue": {
+      "expr": "clamped_sse()",
+      "label": "Sum of squares from true mean"
+    },
+    "sseSamp": {
+      "expr": "free_sse()",
+      "label": "Sum of squares from sample mean"
+    },
+    "lostGap": {
+      "expr": "n*free_center()^2",
+      "label": "Spread absorbed by the trolley slide",
+      "tex": "n(\\bar{x} - \\mu)^2"
+    },
+    "meanN": {
+      "expr": "pileN_mean()",
+      "label": "Mean of divided-by-n pile"
+    },
+    "meanN1": {
+      "expr": "pileN1_mean()",
+      "label": "Mean of divided-by-(n-1) pile"
+    },
+    "overN": {
+      "expr": "pileN_over()",
+      "label": "Divided-by-n samples past 16"
+    },
+    "overN1": {
+      "expr": "pileN1_over()",
+      "label": "Divided-by-(n-1) samples past 16"
+    },
+    "shortfall": {
+      "expr": "100/n",
+      "unit": "%",
+      "label": "Expected shortfall of dividing by n"
+    }
+  },
+  "time": {
+    "duration": 12,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 0.88,
+    "phone": 0.7
+  },
+  "nodes": {
+    "clamped": {
+      "type": "springFit",
+      "mode": "trolley",
+      "at": [0, 4.05, 0],
+      "size": [6.8, 1.35],
+      "x": "sigma*rnorm(cur*10 + i, 41)",
+      "count": "n",
+      "clamp": 0,
+      "xRange": [-6.5, 6.5],
+      "springTone": "velocity",
+      "label": "Bolted at true mean: sum {sseTrue:2}",
+      "about": "The current sample tied by springs to a post bolted at the true mean."
+    },
+    "free": {
+      "type": "springFit",
+      "mode": "trolley",
+      "at": [0, 1.65, 0],
+      "size": [6.8, 1.65],
+      "x": "sigma*rnorm(cur*10 + i, 41)",
+      "count": "n",
+      "anchor": 0,
+      "settle": "sampleAge",
+      "xRange": [-6.5, 6.5],
+      "springTone": "reaction",
+      "label": "Free trolley: sum {sseSamp:2}",
+      "about": "The exact same sample tied to a free trolley that slides to the sample mean, relaxing every spring."
+    },
+    "pileN": {
+      "type": "pile",
+      "at": [0, -1.25, 0],
+      "size": [6.8, 1.55],
+      "values": "varN[i]",
+      "count": 500,
+      "shown": "shown",
+      "range": [0, 16],
+      "step": 0.5,
+      "r": 0.024,
+      "cap": "n == 2 ? 196 : 84",
+      "clip": true,
+      "fulcrum": true,
+      "mark": "vTrue",
+      "markTone": "accent",
+      "tone": "velocity",
+      "label": "Divided by n (mean {meanN:2})",
+      "about": "500 sample variance estimates dividing by n. The blue fulcrum under the floor stops left of the dashed true variance line."
+    },
+    "pileN1": {
+      "type": "pile",
+      "at": [0, -4.05, 0],
+      "size": [6.8, 1.55],
+      "values": "varN1[i]",
+      "count": 500,
+      "shown": "shown",
+      "range": [0, 16],
+      "step": 0.5,
+      "r": 0.024,
+      "cap": "n == 2 ? 196 : 84",
+      "clip": true,
+      "fulcrum": true,
+      "mark": "vTrue",
+      "markTone": "accent",
+      "tone": "reaction",
+      "label": "Divided by n - 1 (mean {meanN1:2})",
+      "about": "The same 500 samples dividing by n minus 1. The green fulcrum under the floor centres on the true variance line."
+    },
+    "vLineTag": {
+      "type": "label",
+      "at": ["-3.4 + (vTrue/16)*6.8", -5.28, 0.1],
+      "side": "bottom",
+      "text": "True variance {vTrue:2}",
+      "tone": "accent"
+    },
+    "overTagN": {
+      "type": "label",
+      "at": [3.35, -0.75, 0.1],
+      "side": "left",
+      "text": "+{overN:0} past 16",
+      "tone": "muted",
+      "show": "overN > 0.5"
+    },
+    "overTag": {
+      "type": "label",
+      "at": [3.35, -3.55, 0.1],
+      "side": "left",
+      "text": "+{overN1:0} past 16",
+      "tone": "muted",
+      "show": "overN1 > 0.5"
+    }
+  },
+  "plots": {
+    "bias": {
+      "title": "Expected estimate against sample size n",
+      "over": {
+        "ns": [2, 10, 8]
+      },
+      "now": "n",
+      "xLabel": "Sample size n",
+      "yLabel": "Expected variance",
+      "range": [0, 7],
+      "y": [
+        {
+          "expr": "vTrue*(ns - 1)/ns",
+          "label": "Divided by n",
+          "tone": "velocity"
+        },
+        {
+          "expr": "vTrue",
+          "label": "Divided by n - 1 (true)",
+          "tone": "accent",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "readouts": ["vTrue", "meanN", "meanN1", "shortfall"],
+  "equations": {
+    "steiner": {
+      "tex": "\\sum_{i=1}^{\\sym{n}} (x_i - \\mu)^2 = \\sum_{i=1}^{\\sym{n}} (x_i - \\bar{x})^2 + \\sym{n}\\,(\\bar{x} - \\mu)^2",
+      "about": "Unclamping the trolley releases exact spring energy n(xbar - mu)^2. On average that copper spring holds one part in n of the spread, leaving (n - 1)/n behind."
+    }
+  },
+  "story": [
+    {
+      "id": "ask-relax",
+      "title": "Unclamping always lets the springs relax",
+      "at": 0,
+      "until": 2.1,
+      "ask": {
+        "question": "The same sample of {n:1} points sits on both tracks. On the top track the post is bolted at the true mean; on the bottom track the brass trolley is free to slide. When the trolley settles, which set of springs is stretched less?",
+        "set": {
+          "n": 3,
+          "sigma": 2
+        },
+        "options": [
+          {
+            "text": "The top springs, bolted at the true mean",
+            "reply": "The true mean can sit off to one side of a small sample. Freeing the trolley lets it move right into the middle of the points."
+          },
+          {
+            "text": "The bottom springs, on the free trolley",
+            "right": true,
+            "reply": "A free trolley always moves to the sample mean, where the spring pulls cancel and total spring energy is as small as possible."
+          },
+          {
+            "text": "Half the time top, half the time bottom",
+            "reply": "The sample mean minimises the sum of squared distances for every single sample, never larger than around any other point."
+          }
+        ]
+      },
+      "set": {
+        "n": 3,
+        "sigma": 2
+      },
+      "show": ["steiner"],
+      "say": "The top sum of squares is {sseTrue:2}, while the free trolley drops it to {sseSamp:2}. The missing {lostGap:2} sits in the copper spring below the rail, measuring how far the trolley slid."
+    },
+    {
+      "id": "piles",
+      "title": "Across 500 samples, the blue fulcrum stops left of true",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "n": 3,
+        "sigma": 2
+      },
+      "show": ["vTrue", "meanN", "meanN1"],
+      "say": "In real data we never know the true mean, so we only have the relaxed springs on the free trolley. Watch the triangles under the floors: dividing by $n$ stops left of {vTrue:2} at {meanN:2}, while dividing by $n - 1$ puts the green fulcrum under {vTrue:2} at {meanN1:2}. The {overN1:0} rare draws past 16 stay in the mean rather than piling against the edge."
+    },
+    {
+      "id": "two",
+      "title": "With two points, dividing by n loses half the spread",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "n": 2,
+        "sigma": 2
+      },
+      "show": ["bias", "shortfall"],
+      "say": "With only {n:1} points, the free trolley lands straight halfway between them and takes {shortfall:2} of the true variance. The blue fulcrum sits at {meanN:2}, half of the green fulcrum at {meanN1:2}."
+    },
+    {
+      "id": "large",
+      "title": "With larger samples, the gap nearly vanishes",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "n": 10,
+        "sigma": 2
+      },
+      "show": ["n", "sigma", "bias"],
+      "say": "With {n:1} points, the free trolley barely wanders from the true mean, so the copper spring is tiny. The shortfall shrinks to {shortfall:2}, and both fulcrums sit close together ({meanN:2} against {meanN1:2})."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Steiner parallel-axis identity holds on the opening sample once the trolley settles",
+      "at": 2.1,
+      "expr": "clamped_sse()",
+      "equals": "free_sse() + n*free_center()^2",
+      "tol": 0.002
+    },
+    {
+      "about": "Sum of squares around the sample mean is never larger than around the true mean",
+      "at": 2.1,
+      "expr": "free_sse() <= clamped_sse() + 0.001"
+    },
+    {
+      "about": "Across all 500 samples, dividing by n equals exactly (n - 1)/n times dividing by n - 1",
+      "at": 12,
+      "expr": "pileN_mean()/pileN1_mean()",
+      "equals": "(n - 1)/n",
+      "tol": 0.0001
+    },
+    {
+      "about": "At n = 2, dividing by n gives exactly half the estimate of dividing by n - 1",
+      "with": { "n": 2, "sigma": 2 },
+      "at": 12,
+      "expr": "pileN_mean()/pileN1_mean()",
+      "equals": 0.5,
+      "tol": 0.0001
+    },
+    {
+      "about": "Across 500 samples at n = 3, the divided-by-(n-1) mean lands close to the true variance 4.0",
+      "with": { "n": 3, "sigma": 2 },
+      "at": 12,
+      "expr": "abs(pileN1_mean() - 4) < 0.25"
+    },
+    {
+      "about": "Across 500 samples at n = 3, the divided-by-n mean lands close to the biased expectation 8/3",
+      "with": { "n": 3, "sigma": 2 },
+      "at": 12,
+      "expr": "abs(pileN_mean() - 8/3) < 0.2"
+    },
+    {
+      "about": "Across 500 samples at n = 10, the divided-by-(n-1) mean lands close to 4.0 and divided-by-n close to 3.6",
+      "with": { "n": 10, "sigma": 2 },
+      "at": 12,
+      "expr": "abs(pileN1_mean() - 4) < 0.15 && abs(pileN_mean() - 3.6) < 0.15"
+    }
+  ]
+}

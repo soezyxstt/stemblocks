@@ -137,7 +137,7 @@ type Lookup = (name: string) => Known | undefined;
 type FnLookup = (name: string) => { args: string[]; ast: Ast; table?: { input: string; output: string } } | undefined;
 
 const ANGLE = new Set(["sin", "cos", "tan"]);
-const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan", "expint", "erf", "erfc", "gamma_fn", "bessel_J0", "bessel_J1"]);
+const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan", "expint", "erf", "erfc", "gamma_fn", "bessel_J0", "bessel_J1", "norm_cdf", "norm_inv"]);
 const KEEP = new Set(["abs", "floor", "ceil", "round", "fract", "passed"]);
 /** Numbers such as 4, 1/2 or 4/3 come from the shape of a law, not from a change of units. 1000, 60, 3.6 or 180 may be such a change. */
 const shape = (k: NonNullable<Known>) => k.v !== undefined && [1, 2, 3, 4, 6, 8].some((q) => {

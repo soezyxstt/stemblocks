@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
-import { besselJ0, besselJ1, erf, erfc, expint, gamma } from "../src/special.ts";
+import { besselJ0, besselJ1, erf, erfc, expint, gamma, hash01, normCdf, normInv, rnorm } from "../src/special.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -42,4 +42,57 @@ test("formulas know these names, want a plain number, and lead other names to th
   assert.match(said("ln(r)"), /Divide by a reference/);
   assert.match(said("E1(2)"), /expint/);
   assert.match(said("log(2)"), /ln/);
+  assert.match(said("norm_cdf(r)"), /without a unit/);
+  assert.match(said("norm_inv(r)"), /without a unit/);
+});
+
+test("hash01, rnorm, norm_cdf and norm_inv are accurate, seeded and well distributed", () => {
+  near(normCdf, [[-3, 0.0013498980316300933], [-1.959963984540054, 0.025], [0, 0.5], [1, 0.8413447460685429], [1.959963984540054, 0.975], [3, 0.9986501019683699]], 1e-12);
+  near(normInv, [[0.001, -3.090232306167813], [0.025, -1.959963984540054], [0.5, 0], [0.8413447460685429, 1], [0.975, 1.959963984540054], [0.999, 3.090232306167813]], 1e-10, 1e-12);
+  assert.ok(Math.abs(normInv(0.975) - 1.959964) < 1e-6);
+  for (const p of [1e-8, 0.001, 0.02425, 0.1, 0.5, 0.975, 1 - 1e-8]) assert.ok(Math.abs(normCdf(normInv(p)) - p) < 1e-12, `roundtrip at ${p}`);
+  assert.equal(normInv(0), -Infinity);
+  assert.equal(normInv(1), Infinity);
+  assert.ok(Number.isNaN(normInv(-0.1)) && Number.isNaN(normInv(1.1)));
+
+  // Uniformity and open-interval guarantee of hash01
+  const N = 10000;
+  let sumU = 0, sumU2 = 0, lag1 = 0, prev = 0;
+  let sumZ = 0, sumZ2 = 0;
+  for (let i = 0; i < N; i++) {
+    const u = hash01(i, 7);
+    assert.ok(u > 0 && u < 1, `out of (0,1): ${u}`);
+    assert.equal(u, hash01(i, 7));
+    assert.notEqual(u, hash01(i, 8));
+    sumU += u;
+    sumU2 += u * u;
+    if (i > 0) lag1 += (u - 0.5) * (prev - 0.5);
+    prev = u;
+    const z = rnorm(i, 7);
+    assert.ok(Number.isFinite(z));
+    sumZ += z;
+    sumZ2 += z * z;
+  }
+  const meanU = sumU / N;
+  const varU = sumU2 / N - meanU * meanU;
+  assert.ok(Math.abs(meanU - 0.5) < 0.015, `meanU=${meanU}`);
+  assert.ok(Math.abs(varU - 1 / 12) < 0.008, `varU=${varU}`);
+  assert.ok(Math.abs(lag1 / N) < 0.01, `lag1=${lag1 / N}`);
+  const meanZ = sumZ / N;
+  const varZ = sumZ2 / N - meanZ * meanZ;
+  assert.ok(Math.abs(meanZ) < 0.05, `meanZ=${meanZ}`);
+  assert.ok(Math.abs(varZ - 1) < 0.06, `varZ=${varZ}`);
+
+  // Wired into formulas
+  const doc: StemDoc = {
+    stem: 1, id: "nf", title: "Normal functions", about: "Test normal formula helpers.",
+    vars: { a: "norm_inv(0.975)", b: "norm_cdf(1.959963984540054)", c: "hash01(5, 3)", d: "rnorm(5, 3)" },
+    nodes: { s: { type: "sphere", r: 1 } },
+  };
+  const st = new Stem(doc);
+  const val = (k: string) => st.env[st.block.program.scope.slots.get(k)!];
+  assert.ok(Math.abs(val("a") - 1.959963984540054) < 1e-10);
+  assert.ok(Math.abs(val("b") - 0.975) < 1e-12);
+  assert.equal(val("c"), hash01(5, 3));
+  assert.equal(val("d"), rnorm(5, 3));
 });

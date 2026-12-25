@@ -267,7 +267,7 @@ export function compileScene(p: Program): SceneProgram {
       if (d.tip && type !== "arrow") err(`${path}.drag.tip`, "Only an arrow has a tip to take", "Use `param` and `along`");
       if (d.tip && d.param !== undefined) err(`${path}.drag`, "`param` and `tip` are two ways to drag, and a hand has one", "Keep one of them");
     }
-    if (raw.cut && typeof raw.cut === "object") {
+    if (isCommon(type, "cut") && raw.cut && typeof raw.cut === "object") {
       const q = raw.cut as { at?: unknown; local?: boolean; axis?: string; wedge?: unknown };
       if ((q.local || !q.at) && (loops.length || parent?.chain.some((n) => n.loops.length))) err(`${path}.cut`, "A node that is repeated has no single place to cut", q.local ? "Leave out local, and give `at` in the scene" : "Give the cut `at`, a place in the scene");
       if (q.axis && q.wedge === undefined) err(`${path}.cut.axis`, "`axis` is the edge of a wedge", 'Give the cut `wedge`, such as "pi/2", or use `normal` for a plane');
