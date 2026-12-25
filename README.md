@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are eighty-nine. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are ninety-three. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -236,6 +236,7 @@ There are eighty-nine. They use ready-made parts for structures, circuits, elect
 | [At equilibrium, forward and reverse reactions keep running at equal speed](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [The same volume cleans far better as a tube than as a stirred tank](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [Less reflux saves heat, but below a limit no number of trays is enough](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
+| [The nearer end of the bar has the larger share](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
@@ -256,12 +257,15 @@ There are eighty-nine. They use ready-made parts for structures, circuits, elect
 | [Which first road leads to the cheapest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [Why can one misplaced value cost so much?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [A desk that is always busy has a line that never ends](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
+| [The best plan sits on a corner](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Where air is squeezed, its pressure falls](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [Why a drug leaves the blood in two stages](blocks/json/drug-compartments.json) | biomedical engineering, pharmacokinetics |
+| [Equal pills climb to a steady level, not for ever](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [A stronger push does not make a taller nerve spike](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [More substrate can beat one inhibitor, but not the other](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
+| [A pinched channel still carries its full current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
 | [Lone electron pairs claim more space and squeeze bond angles smaller](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
