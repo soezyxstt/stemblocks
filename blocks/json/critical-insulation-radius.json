@@ -192,6 +192,10 @@
   },
   "legend": [],
   "readouts": ["area", "crit", "lossB", "lossJ"],
+  "log": [
+    "d",
+    { "expr": "20*K + settles(d*mm)", "label": "Final temperature", "unit": "degC", "digits": 3 }
+  ],
   "plots": {
     "warm": {
       "title": "Temperature above the room",
@@ -284,7 +288,7 @@
           { "right": true, "text": "Cooler, although it is wrapped up. The first millimetres help most. Beyond about {1000*(k/h - a)/m1:2|mm} the curve turns and climbs again, very slowly." }
         ]
       },
-      "say": "The curve shows where the metal settles for each thickness. It is lowest where the outer radius is {1000*k/h:2|mm}, the critical radius. The cable starts far below it, so a jacket cools it. The pipe starts above it, so a jacket keeps it warm. Try both. The model keeps the air the same for every size.",
+      "say": "The curve shows where the metal settles for each thickness. It is lowest where the outer radius is {1000*k/h:2|mm}, the critical radius. The cable starts far below it, so a jacket cools it. The pipe starts above it, so a jacket keeps it warm. Open Trials and save several thicknesses for the thin cable, then switch to the thick pipe: see where the final temperature stops falling and turns back up. The model keeps the air the same for every size.",
       "set": { "a": 0.002, "d": 14 },
       "play": true,
       "show": ["d", "a"]
