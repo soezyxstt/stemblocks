@@ -126,7 +126,7 @@ export function compileScene(p: Program): SceneProgram {
     };
     const field = (x: Field, v: unknown, at: string): unknown => {
       if (x.or) {
-        const main = x.t === "expr" ? !Array.isArray(v) && typeof v !== "object" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
+        const main = x.t === "expr" ? typeof v === "number" || typeof v === "string" : x.t === "enum" ? typeof v === "string" : x.t === "list" ? Array.isArray(v) : typeof v === "object";
         return field(main ? { ...x, or: undefined } : x.or, v, at);
       }
       const list = v as unknown[];
@@ -210,7 +210,7 @@ export function compileScene(p: Program): SceneProgram {
             if (!doc.nodes[to]) {
               const near = nearest(to, Object.keys(doc.nodes));
               err(`${path}.${k}`, `There is no node "${to}"`, near && `Did you mean "${near}"?`);
-            } else if (!x.node.includes(doc.nodes[to].type)) err(`${path}.${k}`, `"${to}" is a ${doc.nodes[to].type}, not ${x.node.join(" or ")}`);
+            } else if (x.node.length && !x.node.includes(doc.nodes[to].type)) err(`${path}.${k}`, `"${to}" is a ${doc.nodes[to].type}, not ${x.node.join(" or ")}`);
             else if (busy.has(to)) err(`${path}.${k}`, `"${id}" and "${to}" depend on each other`);
             else follow(to);
           }
@@ -307,10 +307,14 @@ export class SceneRunner {
   readonly s: SceneProgram;
   readonly sim: Sim;
   private readonly memo = new Map<string, { sig: string; vals: Float64Array; items: Item[] }>();
+  private readonly postVocabs: Vocab[];
   private probe: Env | null = null;
+  private snapEnv: Env | null = null;
+  private sampling = false;
   constructor(s: SceneProgram, sim: Sim) {
     this.s = s;
     this.sim = sim;
+    this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
   /** Everything to draw, at the values that are in the environment now. */
   items(o: SceneOptions): Item[] {
@@ -329,7 +333,10 @@ export class SceneRunner {
       }
       for (const it of m.items) out.push(it);
     }
-    return out;
+    if (!this.postVocabs.length) return out;
+    let cur: Item[] = out;
+    for (const v of this.postVocabs) cur = v.post!(this.s.nodes, cur, e, { width: o.width, flat: o.flat ?? 0 });
+    return cur;
   }
 
   private draw(node: CNode, e: Env, o: SceneOptions): Item[] {
@@ -684,6 +691,46 @@ export class SceneRunner {
               if (!h) this.homes.set(key, (h = {}));
               return h;
             },
+            snapshot: (ids, t) => {
+              if (this.sampling) return [];
+              const env: Env = (this.snapEnv ??= new Float64Array(e.length));
+              env.set(e);
+              env.flat = e.flat;
+              if (t !== undefined && t !== e[this.sim.p.t]) this.sim.fill(env, t);
+              this.sampling = true;
+              try {
+                const res: Item[] = [];
+                for (const id of ids) {
+                  const sub = this.s.byId.get(id);
+                  if (!sub || sub.type === "group" || (sub.only && !(sub.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
+                  for (const it of this.draw(sub, env, o)) if (it.t !== "label") res.push(it);
+                }
+                return res;
+              } finally {
+                this.sampling = false;
+              }
+            },
+            where: (id, t) => {
+              const sub = this.s.byId.get(id);
+              if (!sub) return null;
+              let env = e;
+              if (t !== undefined && t !== e[this.sim.p.t]) {
+                env = (this.snapEnv ??= new Float64Array(e.length));
+                env.set(e);
+                env.flat = e.flat;
+                this.sim.fill(env, t);
+              }
+              const held = sub.vocab?.hold?.(sub, (key) => this.homes.get(key));
+              const pEnd = sub.vocab?.place?.(sub, undefined, env);
+              let pt: V3 | null = null;
+              eachCopy(sub, env, o.explode ?? 0, (m) => {
+                const { from, to } = sub.p as { from?: Fn[]; to?: Fn[] };
+                const local: V3 = pEnd ? pEnd.at : from?.length === 3 && to?.length === 3 ? from.map((f, i) => (f(env) + to[i](env)) / 2) as V3 : (held ?? [0, 0, 0]);
+                pt = apply(m, ...local);
+                return false;
+              });
+              return pt;
+            },
           };
           return node.vocab!.draw(node, kit);
         }
@@ -769,7 +816,7 @@ export class SceneRunner {
       }
     };
 
-    if (type === "trail") this.trail(node, e, o, line);
+    if (type === "trail") this.trail(node, e, o, line, (at, alpha_) => words(ident(), at, alpha_, (raw.side as string) ?? "top"), p.color ? (v, c, at_) => shade(v, c, at_) : undefined, p.range ? span(p.range as Fn[], [0, 1]) : undefined);
     else {
       const k = o.explode ?? 0;
       eachCopy(node, e, k, (m, alpha) => {
@@ -801,13 +848,30 @@ export class SceneRunner {
     return out;
   }
 
-  /** Follows a point through the past of the run. */
-  private trail(node: CNode, e: Env, o: SceneOptions, line: (p: number[], a: number, w: number, d: boolean, t: Tone) => void) {
+  /** Follows a point through the past (and optionally future) of the run. */
+  private trail(
+    node: CNode, e: Env, o: SceneOptions,
+    line: (p: number[], a: number, w: number, d: boolean, t: Tone, col?: Float32Array) => void,
+    label?: (at: V3, alpha: number) => void,
+    shade?: (v: number, c: Float32Array | number[], at: number) => void,
+    range?: [number, number],
+  ) {
     const { sim } = this;
+    const { p, raw } = node;
     const now = e[sim.p.t];
-    const last = node.p.last ? (node.p.last as Fn)(e) : Infinity;
+    const last = p.last ? (p.last as Fn)(e) : Infinity;
     const from = Math.max(0, now - last);
-    const at = (t: number, out: number[] | Float32Array, k: number) => {
+    const futureVal = raw.future === true ? Infinity : raw.future === false || p.future === undefined ? 0 : Math.max(0, (p.future as Fn)(e));
+    const to = futureVal > 0 ? Math.min(sim.duration, now + futureVal) : now;
+    const fadeAmt = raw.fade === true ? 1 : raw.fade === false || p.fade === undefined ? 0 : clamp((p.fade as Fn)(e), 0, 1);
+    const tone = (raw.tone as Tone) ?? "velocity";
+    const width = (raw.width as number) ?? 2;
+    const show = p.show ? clamp((p.show as Fn)(e), 0, 1) : 1;
+    const alpha = (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * show;
+    if (alpha < 0.004) return;
+    const hasCol = !!(p.color && shade);
+    const colorFn = p.color as Fn | undefined;
+    const at = (t: number, out: number[] | Float32Array, k: number, colOut?: Float32Array | number[], ck = 0) => {
       const probe: Env = (this.probe ??= new Float64Array(e.length));
       probe.set(e);
       probe.flat = e.flat;
@@ -816,28 +880,100 @@ export class SceneRunner {
         for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
         return false;
       });
+      if (colOut && colorFn && shade) shade(colorFn(probe), colOut, ck);
     };
     // The way of the whole run is known; only the settings change it. Measured once, then cut to length
-    const sig = `${o.explode ?? 0}|${this.s.settings.map((q) => e[q]).join()}`;
+    const sig = `${o.explode ?? 0}|${range ? range.join() : ""}|${this.s.settings.map((q) => e[q]).join()}`;
     const n = 480;
     const gap = sim.duration / n || 1;
     let way = this.ways.get(node.id);
     if (way?.sig !== sig) {
-      way = { sig, p: new Float32Array((n + 1) * 3).fill(NaN) };
+      way = { sig, p: new Float32Array((n + 1) * 3).fill(NaN), c: hasCol ? new Float32Array((n + 1) * 3) : undefined };
       this.ways.set(node.id, way);
     }
+    const ensure = (k: number) => {
+      if (Number.isNaN(way!.p[k * 3])) at(k * gap, way!.p, k * 3, way!.c, k * 3);
+    };
+    // Past path: [from, now]
     const pts: number[] = [];
-    at(from, pts, 0);
+    const cols: number[] | undefined = hasCol ? [] : undefined;
+    const ts: number[] | undefined = fadeAmt > 0 ? [] : undefined;
+    const pushPt = (x: number, y: number, z: number, t: number, r?: number, g?: number, b?: number) => {
+      pts.push(x, y, z);
+      if (ts) ts.push(t);
+      if (cols && r !== undefined) cols.push(r, g!, b!);
+    };
+    const tmpP = [NaN, NaN, NaN];
+    const tmpC = hasCol ? [0, 0, 0] : undefined;
+    at(from, tmpP, 0, tmpC, 0);
+    if (Number.isFinite(tmpP[0])) pushPt(tmpP[0], tmpP[1], tmpP[2], from, tmpC?.[0], tmpC?.[1], tmpC?.[2]);
     for (let k = Math.floor(from / gap) + 1; k * gap < now && k <= n; k++) {
-      if (Number.isNaN(way.p[k * 3])) at(k * gap, way.p, k * 3);
-      pts.push(way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2]);
+      ensure(k);
+      if (Number.isFinite(way.p[k * 3])) pushPt(way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2], k * gap, way.c?.[k * 3], way.c?.[k * 3 + 1], way.c?.[k * 3 + 2]);
     }
-    if (now > from) at(now, pts, pts.length);
-    const alpha = node.p.opacity ? clamp((node.p.opacity as Fn)(e), 0, 1) : 1;
-    line(pts, alpha * (node.p.show ? clamp((node.p.show as Fn)(e), 0, 1) : 1), (node.raw.width as number) ?? 2, !!node.raw.dash, (node.raw.tone as Tone) ?? "velocity");
+    if (now > from) {
+      tmpP[0] = NaN;
+      at(now, tmpP, 0, tmpC, 0);
+      if (Number.isFinite(tmpP[0])) pushPt(tmpP[0], tmpP[1], tmpP[2], now, tmpC?.[0], tmpC?.[1], tmpC?.[2]);
+    }
+    if (pts.length >= 6) {
+      if (!(fadeAmt > 0)) {
+        line(pts, alpha, width, !!raw.dash, tone, cols ? Float32Array.from(cols) : undefined);
+      } else {
+        // Split into smooth opacity bands along age so WebGL, SVG and PNG all render the fade alike
+        const count = pts.length / 3;
+        const bands = Math.min(12, count - 1);
+        const spanT = Number.isFinite(last) ? Math.max(last, 1e-6) : Math.max(now - from, 1e-6);
+        for (let b = 0; b < bands; b++) {
+          const i0 = Math.floor((b * (count - 1)) / bands);
+          const i1 = Math.floor(((b + 1) * (count - 1)) / bands);
+          if (i1 <= i0) continue;
+          const midT = (ts![i0] + ts![i1]) * 0.5;
+          const age = clamp((now - midT) / spanT, 0, 1);
+          const a = alpha * (1 - fadeAmt * 0.9 * age * (0.4 + 0.6 * age));
+          const seg = pts.slice(i0 * 3, (i1 + 1) * 3);
+          const segC = cols ? Float32Array.from(cols.slice(i0 * 3, (i1 + 1) * 3)) : undefined;
+          line(seg, a, width, !!raw.dash, tone, segC);
+        }
+      }
+    }
+    // Future path: [now, to], dashed
+    let labelAt: V3 | null = pts.length >= 3 ? [pts[pts.length - 3], pts[pts.length - 2], pts[pts.length - 1]] : null;
+    if (to > now + 1e-6 && sim.duration > 0) {
+      const fpts: number[] = [];
+      const fcols: number[] | undefined = hasCol ? [] : undefined;
+      const addF = (x: number, y: number, z: number, r?: number, g?: number, b?: number) => {
+        if (!Number.isFinite(x + y + z)) return;
+        const m = fpts.length;
+        if (m >= 3) {
+          const [dx, dy, dz] = [x - fpts[m - 3], y - fpts[m - 2], z - fpts[m - 1]];
+          if (dx * dx + dy * dy + dz * dz < 1e-12) return;
+        }
+        fpts.push(x, y, z);
+        if (fcols && r !== undefined) fcols.push(r, g!, b!);
+      };
+      tmpP[0] = NaN;
+      at(now, tmpP, 0, tmpC, 0);
+      addF(tmpP[0], tmpP[1], tmpP[2], tmpC?.[0], tmpC?.[1], tmpC?.[2]);
+      for (let k = Math.floor(now / gap) + 1; k * gap < to && k <= n; k++) {
+        ensure(k);
+        addF(way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2], way.c?.[k * 3], way.c?.[k * 3 + 1], way.c?.[k * 3 + 2]);
+      }
+      tmpP[0] = NaN;
+      at(to, tmpP, 0, tmpC, 0);
+      addF(tmpP[0], tmpP[1], tmpP[2], tmpC?.[0], tmpC?.[1], tmpC?.[2]);
+      if (fpts.length >= 6) {
+        line(fpts, alpha * 0.55, Math.max(1.2, width * 0.85), true, tone, fcols ? Float32Array.from(fcols) : undefined);
+        if (!labelAt || pts.length < 6) {
+          const mid = Math.floor(fpts.length / 6) * 3;
+          labelAt = [fpts[mid], fpts[mid + 1], fpts[mid + 2]];
+        }
+      }
+    }
+    if (node.label && label && labelAt && Number.isFinite(labelAt[0])) label(labelAt, alpha);
   }
   private readonly homes = new Map<string, object>();
-  private readonly ways = new Map<string, { sig: string; p: Float32Array }>();
+  private readonly ways = new Map<string, { sig: string; p: Float32Array; c?: Float32Array }>();
 }
 
 const AXES: Record<string, V3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };

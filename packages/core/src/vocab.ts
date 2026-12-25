@@ -106,6 +106,10 @@ export type Draw = Kit & {
   stroke: (pts: number[], alpha: number, w: number, tone: Tone, dash?: boolean, color?: RGB) => void;
   /** What stays from frame to frame: for this copy, or under a name */
   home: () => object; stay: (key: string) => object;
+  /** Draws other nodes at a given time (current time by default), without their labels */
+  snapshot: (ids: readonly string[], t?: number) => Item[];
+  /** World position of a node at a given time (current time by default) */
+  where: (id: string, t?: number) => V3 | null;
   /** Everything that is drawn, for shapes that are not in the kit */
   out: Item[];
 };
@@ -149,6 +153,8 @@ export type Vocab = {
   through?: (n: CNode, a: string, b: string, e: Env, flat: number) => V3[];
 
   draw: (n: CNode, kit: Draw) => void;
+  /** Optional post-pass over all drawn items of a frame */
+  post?: (nodes: readonly CNode[], items: Item[], e: Env, o: { width: number; flat: number }) => Item[];
 
   // Readers
   legend?: (n: CNode, /** Its label, when that is a plain name */ name?: Text) => Row[];
