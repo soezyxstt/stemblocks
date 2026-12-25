@@ -509,7 +509,7 @@
   "story": [
     {
       "id": "ask-two",
-      "title": "With 2 darts, dividing by 2 lands at half",
+      "title": "With 2 darts, dividing by 2 lands near half",
       "at": 0,
       "until": 12,
       "ask": {
@@ -541,7 +541,7 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanNEnd", "uFreeEnd", "uLostEnd"],
-      "say": "Count the two variance slots in the middle bar. Across 500 pairs, the sample midpoint keeps {uFreeEnd:2} units (teal) and eats {uLostEnd:2} units (copper). Dividing those {uFreeEnd:2} units by {n:0} puts the blue fulcrum at {meanNEnd:2}, right at half of {vTrue:2}."
+      "say": "Count the two variance slots in the middle bar. Across 500 pairs, the sample midpoint keeps {uFreeEnd:2} units (teal) and eats {uLostEnd:2} units (copper). Dividing those {uFreeEnd:2} units by {n:0} puts the blue fulcrum at {meanNEnd:2}, near half of {vTrue:2}."
     },
     {
       "id": "repair",
@@ -554,11 +554,11 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanN1End"],
-      "say": "Now divide the exact same 500 pairs by n - 1 (which is 1 for pairs). Because only 1 unit of true variance stayed around the midpoint, dividing by 1 stretches the pile right and places the teal fulcrum at {meanN1End:2}, matching {vTrue:2}."
+      "say": "Now divide the exact same 500 pairs by n - 1 (which is 1 for pairs). Because only {uFreeEnd:2} of the 2 units stayed around the midpoint (1 unit on average), dividing by 1 stretches the pile right and places the teal fulcrum at {meanN1End:2}, close to {vTrue:2}."
     },
     {
       "id": "count-n",
-      "title": "The wandering middle always eats 1 unit out of n",
+      "title": "The wandering middle averages 1 lost unit out of n",
       "at": 12,
       "until": 12,
       "set": {
@@ -567,7 +567,7 @@
         "sigma": 2
       },
       "show": ["uFreeEnd", "uLostEnd", "steiner"],
-      "say": "Throw {n:0} darts per round and count the {n:0} slots in the bar. Across 500 rounds, the wandering sample middle still eats {uLostEnd:2} unit (copper), leaving {uFreeEnd:2} units (teal) around the middle. Dividing by {n:0} misses one part in {n:0} ({shortfall:2}); dividing by n - 1 puts the mean back on {vTrue:2}."
+      "say": "Throw {n:0} darts per round and count the {n:0} slots in the bar. Across 500 rounds, the wandering sample middle still eats {uLostEnd:2} units (copper), leaving {uFreeEnd:2} units (teal) around the middle. Dividing by {n:0} misses one part in {n:0} on average ({shortfall:2}); dividing by n - 1 puts the mean back near {vTrue:2} (here {meanN1End:2})."
     },
     {
       "id": "explore",
@@ -580,7 +580,7 @@
         "sigma": 2
       },
       "show": ["n", "divMode", "sigma", "bias"],
-      "say": "Slide the number of darts from 2 up to 10 and toggle the divisor. The copper slot always averages 1 unit, so its share shrinks from half at 2 darts to a tenth at 10 darts. Rare rounds past $16\\,\\text{cm}^2$ stay included in the mean and fulcrum."
+      "say": "Slide the number of darts from 2 up to 10 and toggle the divisor. In the long run, the copper slot always averages 1 unit, so its share shrinks from half at 2 darts to a tenth at 10 darts. Rare rounds past $16\\,\\text{cm}^2$ stay included in the mean and fulcrum."
     }
   ],
   "checks": [

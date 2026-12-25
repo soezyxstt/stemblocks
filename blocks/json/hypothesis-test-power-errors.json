@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "hypothesis-test-power-errors",
   "title": "Where should the alarm limit stand?",
-  "about": "Two bottle-filling machines run side by side: the top machine is set to 500 mL, while the bottom machine overfills by a fixed amount. Each day, n bottles are poured (level differences are drawn enlarged so a few millilitres are easy to see) and weighed together; their daily average drops as a ball onto that machine's pile. Past the copper alarm line the alarm lamp lights up.",
+  "about": "Two bottle-filling machines run side by side: the top machine is set to its target fill, while the bottom machine overfills by a fixed amount. Each day, n bottles are poured (level differences are drawn enlarged so a few millilitres are easy to see) and weighed together; their daily average drops as a ball onto that machine's pile. Past the copper alarm line the alarm lamp lights up.",
   "topics": [
     "probability and statistics",
     "hypothesis test",
@@ -525,12 +525,12 @@
     },
     {
       "id": "more",
-      "title": "Weighing more bottles pulls both piles apart",
+      "title": "Weighing more bottles narrows both piles",
       "at": 0,
       "until": 14,
       "set": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
       "show": ["se"],
-      "say": "Now {n:0} bottles are weighed each day. Random bottle variation averages down, cutting the spread of each day's mean to {se:2}. Both piles narrow and pull apart, leaving {wrongGEnd:0} false alarms and {wrongBEnd:0} missed faults in this 100-day run."
+      "say": "Now {n:0} bottles are weighed each day. Random bottle variation averages down, cutting the spread of each day's mean to {se:2}. Both piles narrow around the same two centres and overlap far less, leaving {wrongGEnd:0} false alarms and {wrongBEnd:0} missed faults in this 100-day run."
     },
     {
       "id": "try",
