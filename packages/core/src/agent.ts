@@ -56,7 +56,7 @@ export function moment(s: Stem): string {
     const label = pick(i?.label, locale);
     return `${n} = ${num(s.sim.get(n))}${i?.unit ? " " + i.unit : ""}${label ? ` (${label})` : ""}`;
   };
-  const out = [`The reader looks at "${pick(doc.title, locale)}" at ${s.cite()}, ${snap.playing ? "playing" : "paused"}, in the ${snap.mode} view.`];
+  const out = [`The reader looks at "${pick(doc.title, locale)}" at ${s.cite()}, ${snap.playing ? "playing" : "paused"}, in the ${snap.mode} view${snap.face ? `, straight from the ${snap.face}` : ""}.`];
   const beat = b.say.find((x) => x.beat.id === snap.beat);
   if (beat) out.push(`Story beat "${pick(beat.beat.title, locale)}": ${plain(inLocale(beat.words, locale), s.env, locale)}`);
   const ask = askLine(s);
@@ -156,7 +156,7 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
       description: "Shows the reader something: moves parameters, goes to a time, plays, changes the view, takes the model apart, points at parts, opens a story beat, answers its question when the reader wants you to, or pins a setting to compare another one with. Everything glides there while the reader watches.",
       inputSchema: obj({
         block: BLOCK, set: { ...NUMBERS, description: "Parameters and their new values" }, t: { type: "number", description: "Time to go to" }, play: { type: "boolean" }, until: { type: "number", description: "Plays to this time and stops" }, speed: { type: "number", description: "0.25 is slow motion" },
-        view: { type: "string", enum: ["2d", "iso", "3d"] }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" }, pin: { ...NUMBERS, description: "Holds a setting fast beside the live one: pale in the scene, dashed in the charts, as a difference beside each value. {} pins what the reader sees now, before `set` moves on; names change it first, as in {\"w\": 0.4}. Then `set` the other one" }, unpin: { type: "boolean", description: "Lets the pinned setting go" },
+        view: { type: "string", enum: ["2d", "iso", "3d"] }, from: { type: "string", enum: ["front", "top", "side", "own"], description: "Looks at a 3D scene straight from one side, without perspective. own goes back to the view of the author" }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" }, pin: { ...NUMBERS, description: "Holds a setting fast beside the live one: pale in the scene, dashed in the charts, as a difference beside each value. {} pins what the reader sees now, before `set` moves on; names change it first, as in {\"w\": 0.4}. Then `set` the other one" }, unpin: { type: "boolean", description: "Lets the pinned setting go" },
         answer: obj({ option: { type: "number", description: "An option, counted from 0" }, sketch: { type: "array", items: { type: "array", items: { type: "number" } }, description: "A curve to draw, as [[t, value], ...]" }, place: { type: "array", items: { type: "number" }, description: "Where to put the mark, as [x, y, z]" }, skip: { type: "boolean", description: "Shows the answer without one" } }), reset: { type: "boolean" },
       }),
       execute: guard((a) => {
@@ -178,6 +178,7 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
         }
         if (a.set) s.set(a.set as Record<string, number>, 700);
         if (a.view) s.look(a.view as "2d");
+        if (a.from) s.from(a.from === "own" ? null : (a.from as "top"));
         if (a.explode !== undefined) s.explode(a.explode as number);
         if (a.focus) s.focus(a.focus as string[]);
         if (a.select !== undefined) s.select(a.select as string);

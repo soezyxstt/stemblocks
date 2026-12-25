@@ -23,6 +23,26 @@ Try the buttons on this circuit. In 3D it is a board with real parts, and in 2D 
 
 <Block id="rc-circuit" hide={["story", "controls"]} />
 
+## Look straight from one side
+
+In a 3D scene the reader has three quiet buttons: **Front**, **Top** and **Side**. The camera travels there and looks along an axis, without perspective, so lengths and angles across the line of sight are true. The house brings the first view back. A hand on the scene lets go of the side.
+
+The front is where the 2D view looks from (`flat.yaw`). The side is the one that is nearer to your own view. An address keeps it: `stem:gyroscope?from=top`.
+
+### A small second picture
+
+Some scenes have two angles, or a depth, that look alike in one picture. `mini` adds a small picture of the same moment from one side.
+
+```json wrap
+{ "view": { "mode": "3d", "mini": "top" } }
+```
+
+<Block id="vector-dot-projection-3d" hide={["story", "controls"]} />
+
+The eye in the small picture stands where the large one looks from. A press on it swaps the two. It goes to a free corner of the scene by itself, or to the one you give in `ui`, such as `"mini": { "at": "top-left" }`. The reader can close it, and on a phone it is closed until they open it.
+
+Use it where it answers a question that the large picture leaves open. Most scenes do not need it.
+
 ## You do not place the camera
 
 Leave out `center` and `width`. The library measures the scene over the whole run, with its words, and picks a frame that holds all of it. When a setting makes the machine larger, the camera steps back.

@@ -8,7 +8,7 @@ export type Ask = { stem: Stem; /** A link back to this moment */ cite: string; 
 
 /** Words of the interface. Replace them to translate it. */
 export const strings = {
-  play: "Play", pause: "Pause", time: "Time", restart: "Start again", speed: "Speed", view: "View", flat: "2D", iso: "2.5D", deep: "3D", apart: "Take apart", together: "Put back together",
+  play: "Play", pause: "Pause", time: "Time", restart: "Start again", speed: "Speed", view: "View", flat: "2D", iso: "2.5D", deep: "3D", from: "Look from", front: "Front", top: "Top", side: "Side", home: "Back to the first view", small: "Small picture", smallHow: "Small picture. It looks from: {view}. Press to change places with the large one", apart: "Take apart", together: "Put back together",
   predict: "What do you expect?", skip: "Show me without choosing", right: "Right.", wrong: "Not this one.", chosen: "Your choice",
   check: "Check", again: "Try again", drawHere: "Draw here", drawHow: "Draw to the right edge with a finger or the mouse. With the keyboard, move the five points.", drawKeys: "The up and down keys move this point. The left and right keys go to the next one.", point: "Point", yours: "Your line goes from {from} to {to}.",
   mark: "Your mark", markHow: "Drag the mark in the picture, or move it with the arrow keys.", markAt: "{x}% from the left, {y}% from the top",

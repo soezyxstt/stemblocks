@@ -5,7 +5,7 @@
 import type { StemDoc, Ui, UiBox, UiPart, UiPlace } from "./types.ts";
 
 const DEFAULTS: Record<UiPart, UiPlace> = {
-  title: "above", views: "above", keys: "box", player: "box", controls: "box", legend: "box", story: "beside", readouts: "more", plots: "more", equations: "more",
+  title: "above", views: "above", mini: "over", keys: "box", player: "box", controls: "box", legend: "box", story: "beside", readouts: "more", plots: "more", equations: "more",
 };
 export const UI = Object.keys(DEFAULTS) as UiPart[];
 export type Placed = UiBox & { place: UiPlace; /** Nobody chose the place */ free: boolean };

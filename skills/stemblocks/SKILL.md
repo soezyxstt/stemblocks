@@ -52,6 +52,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 
 - x is right, y is up, z points at the reader.
 - Leave out `view.center` and `view.width`. The whole run is measured and framed.
+- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
 - Put moving parts in a `group` with `at` and `rot`, and place the rest `in` it.
 - `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else. `tone` also accepts a state formula such as `"bad[i] ? accent : cold"` or `"pick(k, cold, warn, accent)"` (using built-in or document `tones`), so do not create fake two-colour `maps` just to switch between states.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.

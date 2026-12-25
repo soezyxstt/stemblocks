@@ -7,6 +7,7 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Icon } from "./icons.tsx";
 import { useLegendLink } from "./links.tsx";
+import { StemSides } from "./mini.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
 import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
@@ -109,9 +110,10 @@ export function StemViews(props: ComponentProps<"div">) {
   const apart = useSnap(stem, (s) => s.explode > 0);
   const modes = doc.view?.modes ?? [];
   const name: Record<Mode, string> = { "2d": words.flat, iso: words.iso, "3d": words.deep };
-  if (modes.length < 2 && !stem.block.scene.explodes) return null;
+  if (modes.length < 2 && mode === "2d" && !stem.block.scene.explodes) return null;
   return (
     <div data-slot="stem-views" {...props}>
+      <StemSides />
       {stem.block.scene.explodes && (
         <Toggle pressed={apart} onPressedChange={(on: boolean) => stem.explode(on ? 1 : 0)}>{apart ? words.together : words.apart}</Toggle>
       )}

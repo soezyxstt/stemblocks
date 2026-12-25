@@ -5,13 +5,14 @@
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera, type Pose } from "./camera.ts";
 import { finish, type Env } from "./expr.ts";
+import { FACES, facePose, isFace } from "./facing.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { SceneRunner, type Item, type LabelItem } from "./scene.ts";
 import { plain } from "./text.ts";
-import type { Mode } from "./types.ts";
+import type { Face, Mode } from "./types.ts";
 
 /** `span` is the share of the width that the scene takes up, from whichever side it is seen. */
 export type Frame = { center: V3; width: number; span: number };
@@ -136,7 +137,7 @@ function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
   return [left, top, left + w, top + h];
 }
 
-const known = new WeakMap<Block, Map<string, Record<Mode, Frame>>>();
+const known = new WeakMap<Block, Map<string, Record<string, Frame>>>();
 /**
  * The frames of a block, whole or taken apart. A setting can change the scene as a whole (a wall
  * instead of two supports, a longer rod), so each combination of settings has its own.
@@ -145,35 +146,41 @@ export function framesOf(b: Block, apart = false, params: Readonly<Record<string
   return finish(frameSteps(b, apart, params, small));
 }
 export function* frameSteps(b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Generator<void, Record<Mode, Frame>> {
+  return yield* steps(b, apart, params, small, MODES);
+}
+/** The same for a look from the front, the top and the side. Only measured when somebody looks from there. */
+export const sidesOf = (b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Record<Face, Frame> => finish(steps(b, apart, params, small, FACES));
+function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonly<Record<string, number>>, small: boolean, looks: readonly K[]): Generator<void, Record<K, Frame>> {
   const boom = apart && b.scene.explodes;
   const picks = Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, params[n] ?? p.value] as const);
-  const key = `${boom}|${small}|${picks.map((p) => p[1]).join()}`;
+  const key = `${looks[0]}|${boom}|${small}|${picks.map((p) => p[1]).join()}`;
   let map = known.get(b);
   if (!map) known.set(b, (map = new Map()));
   let f = map.get(key);
   if (!f) {
     if (map.size > 30) map.delete(map.keys().next().value!);
-    map.set(key, (f = yield* measure(b, boom, picks, small)));
+    map.set(key, (f = yield* measure(b, boom, picks, small, looks)));
   }
-  return f;
+  return f as Record<K, Frame>;
 }
 /** Whether a new frame still lies inside the old one, and is not lost in it. */
 export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
 // Uneven, so that a part that turns is not always met on the same side
 export const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
-function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean): Generator<void, Record<Mode, Frame>> {
-  const view = b.doc.view ?? {};
+function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean, from: readonly (Mode | Face)[]): Generator<void, Record<string, Frame>> {
+  // What the author framed by hand was framed for the view of the author
+  const view = isFace(from[0]) ? { ...b.doc.view, center: undefined, width: undefined } : (b.doc.view ?? {});
   const own = { center: view.center as V3, width: view.width!, span: 1 };
-  if (view.center && view.width) return { "2d": own, iso: own, "3d": own };
+  if (view.center && view.width) return Object.fromEntries(from.map((m) => [m, own]));
   const sim = new Sim(b.program, 2);
   for (const [n, v] of picks) sim.set(n, v);
   yield* sim.prepare();
   const run = new SceneRunner(b.scene, sim);
   const aspect = aspectOf(b.doc, small);
-  const poses = MODES.map((mode) => poseOf(view, mode));
+  const poses = from.map((m) => (isFace(m) ? facePose(view, m) : poseOf(view, m)));
   /** What the flat view shows can be another picture than the rest */
-  const looks = b.scene.twofold ? [0, 1] : [0];
+  const looks = b.scene.twofold && from[0] === "2d" ? [0, 1] : [0];
   let hulls: Hull[] = [];
   let words: { l: LabelItem; s: string }[][] = [];
   let widths = looks.map(() => 6);
@@ -239,6 +246,6 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     yield;
     look(t);
   }
-  return Object.fromEntries(MODES.map((mode, i) => [mode, fit(poses[i], mode === "2d")])) as Record<Mode, Frame>;
+  return Object.fromEntries(from.map((m, i) => [m, fit(poses[i], m === "2d")]));
 }
 const NOWHERE: Frame = { center: [0, 0, 0], width: 6, span: 1 };

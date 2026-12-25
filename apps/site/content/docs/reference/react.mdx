@@ -28,7 +28,7 @@ export const Page = () => <StemBlock doc={doc} heading={2} hide={["equations"]} 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `ui` | `Ui` | [Place and size](/docs/guides/layout) of each part |
-| `hide` | `StemPart[]` | Leaves parts out: `title`, `views`, `keys`, `legend`, `player`, `story`, `controls`, `readouts`, `plots`, `equations` |
+| `hide` | `StemPart[]` | Leaves parts out: `title`, `views`, `mini`, `keys`, `legend`, `player`, `story`, `controls`, `readouts`, `plots`, `equations` |
 | `heading` | `1` to `6` | Makes the title a heading of this level |
 
 ## StemRoot
@@ -54,7 +54,8 @@ They must stand inside `StemRoot` or `StemBlock`.
 | Component | What it shows | Own props |
 | --- | --- | --- |
 | `StemStage` | The scene | |
-| `StemViews` | Buttons for 2D, 2.5D, 3D and "Take apart" | |
+| `StemViews` | Buttons for 2D, 2.5D, 3D, the sides and "Take apart" | |
+| `StemMini` | The small second picture of `view.mini`, for a layout of your own | |
 | `StemKeys` | What the colours mean | |
 | `StemLegend` | What arrows and parts stand for, with their values | |
 | `StemPanel` | One part with its name, at any place and size | `part`, `only`, and the settings of [`ui`](/docs/guides/layout) |

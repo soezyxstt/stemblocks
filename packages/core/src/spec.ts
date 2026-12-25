@@ -21,7 +21,7 @@ const ROW = obj({
   digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
 });
 
-export const UI_PARTS = ["title", "views", "keys", "player", "controls", "legend", "story", "readouts", "plots", "equations"] as const;
+export const UI_PARTS = ["title", "views", "mini", "keys", "player", "controls", "legend", "story", "readouts", "plots", "equations"] as const;
 const PLACES = one(["above", "box", "over", "beside", "below", "more", "none"], "box: under the scene, in its box. over: floats on the scene. more: folded away at the end. none: left out");
 const UI_BOX: Field = {
   ...obj({
@@ -310,6 +310,7 @@ export const DOC: Fields = {
     pitch: f("number", "Degrees above the horizon"),
     flat: obj({ yaw: f("number"), pitch: f("number") }, "Direction of the 2d view, from the front by default"),
     ground: f("number", "Height of the floor that catches shadows"),
+    mini: one(["front", "top", "side"], "A second, small picture of the same moment from there, in a free corner, with a mark that shows from where the large one looks. For a scene where two angles or depths are easily mixed up. Not in the 2d view, and on a phone only when the reader asks for it"),
   }),
   pin: PIN("A second setting to compare with, there from the start: pale in the scene, dashed in the charts, and as a difference beside each value, all at the same time t. Readers can pin a setting themselves in every block, so use it only where the comparison is the point"),
   nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),

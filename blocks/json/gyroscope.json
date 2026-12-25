@@ -59,6 +59,7 @@
     "mode": "3d",
     "modes": ["2d", "3d"],
     "aspect": 1.25,
+    "mini": "top",
     "yaw": -20,
     "pitch": 26,
     "flat": {"yaw": 0, "pitch": 90},
