@@ -579,14 +579,18 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
         const v = q.when(e);
         g[i] = i === hit || Math.abs(v) < 1e-9 ? 0 : v;
       });
-      // A switch goes on through its line, a bounce turns back from it
+      // A switch goes on through its line, a bounce turns back from it. The same for one that ran
+      // just before at this moment: else it looks like a ball that cannot leave the ground
+      const here = p.events.map((q) => q.when(e));
       const eps = duration * 1e-9;
       for (let i = 0; i < n; i++) mid[i] = y[i] + eps * k[0][i];
-      const here = ev.when(e);
       put(t + eps, mid);
-      const side = Math.sign(ev.when(e) - here);
-      if (side < 0 && ev.dir !== "up") g[hit] = -Number.MIN_VALUE;
-      if (side > 0 && ev.dir === "up") g[hit] = Number.MIN_VALUE;
+      p.events.forEach((q, i) => {
+        if (i !== hit && (hits[i] !== t || g[i] !== 0)) return;
+        const side = Math.sign(q.when(e) - here[i]);
+        if (side < 0 && q.dir !== "up") g[i] = -Number.MIN_VALUE;
+        if (side > 0 && q.dir === "up") g[i] = Number.MIN_VALUE;
+      });
       // A ball that bounces ever faster has come to rest
       quick = t > hits[hit] && t - hits[hit] < duration * 1e-5 ? quick + 1 : 0;
       hits[hit] = t;

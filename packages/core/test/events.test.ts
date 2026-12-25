@@ -38,6 +38,20 @@ test("a touch shorter than a step is seen, a very short one with maxStep", () =>
   b.at(1);
   near(b.get("flag"), 1);
 });
+test("two that pass their lines at the same moment both go on", () => {
+  // Two equal springs, pulled unequally: they cross the middle together, again and again
+  const s = sim({
+    states: { a: { init: 1, rate: "va" }, va: { init: 0, rate: "-a" }, b: { init: 0.3, rate: "vb" }, vb: { init: 0, rate: "-b" }, n: { init: 0, rate: 0 }, m: { init: 0, rate: 0 } },
+    events: [{ when: "a", dir: "down", set: { n: "n + 1" } }, { when: "b", dir: "down", set: { m: "m + 1" } }],
+    time: { duration: 20 },
+  });
+  s.at(20);
+  near(s.get("a"), Math.cos(20), 1e-5);
+  near(s.get("b"), 0.3 * Math.cos(20), 1e-5);
+  near(s.get("n"), 3);
+  near(s.get("m"), 3);
+});
+
 test("two contacts at the same moment both act", () => {
   // Three equal balls in a row, the first one moving: its speed arrives at the last one
   const s = sim({
