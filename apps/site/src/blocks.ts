@@ -91,7 +91,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "influence-line-moving-load": { say: "Move the cut towards the far support and find the new peak.", patch: { params: { a: { value: 9 } } } },
   "isothermal-vs-adiabatic": { say: "Take the jacket off after the shot is poured, and watch the right piston sink.", patch: { params: { off: { value: 1 } } } },
   "kirchhoff-series-parallel": { say: "Unscrew one of the two lamps. In a row both go dark, side by side the other one burns on.", patch: { params: { out: { value: 1 } } } },
-  "matrix-2d-transformation-det": { say: "Make the off-diagonal entries larger than the diagonal ones and watch the letter F flip over.", patch: { params: { a: { value: 0.5 }, b: { value: 1.5 }, c: { value: 1.5 }, d: { value: 0.5 } } } },
+  "matrix-2d-transformation-det": { say: "Pull both lines by the same factor and see that no arrow turns any more.", patch: { params: { k1: { value: 1.5 }, k2: { value: 1.5 } } } },
   "nyquist-sampling-aliasing": { say: "Shift the phase to 90 degrees at 5 Hz and watch where every sample dot lands.", patch: { params: { f0: { value: 5 }, phase: { value: 90 } } } },
   "rlc-resonance-voltage-gain": { say: "Let the source push 200 times a second. The plates hardly fill, and the lamp stays dark.", patch: { params: { f: { value: 200 } } } },
   "rolling-vs-sliding-ramp": { say: "Make each body wider. Watch the dots turn less on the way to the same finish times.", patch: { params: { R: { value: 0.42 } } } },
