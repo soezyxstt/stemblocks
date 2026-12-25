@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "variance-bessel-correction",
   "title": "Why divide by n - 1?",
-  "about": "Darts land on a horizontal target strip around a hidden bullseye at 0 cm. Without knowing the bullseye, you measure spread from the darts' own middle. Watch how many units of true variance stay around the sample middle and how much is eaten by the wandering middle across 500 rounds.",
+  "about": "Darts land on a horizontal target strip around a bullseye at 0 cm. We can see the bullseye, but the thrower cannot, so the thrower measures spread from the sample middle of the darts. Watch how much squared distance stays around the sample middle across 500 rounds.",
   "topics": [
     "probability and statistics",
     "variance",
@@ -82,7 +82,7 @@
     "xbar": {
       "count": 500,
       "expr": "sum(j, 0, n - 1, drawX(i, j))/n",
-      "about": "Sample midpoint (cm) of each of the 500 independent dart rounds."
+      "about": "Sample middle (cm) of each of the 500 independent dart rounds."
     },
     "ssTrue": {
       "count": 500,
@@ -92,7 +92,7 @@
     "ssFree": {
       "count": 500,
       "expr": "sum(j, 0, n - 1, (drawX(i, j) - xbar[i])^2)",
-      "about": "Sum of squared distances from the round's own middle (cm^2)."
+      "about": "Sum of squared distances from the sample middle (cm^2)."
     },
     "varN": {
       "count": 500,
@@ -107,12 +107,12 @@
     "cumFree": {
       "count": 500,
       "expr": "(i > 0 ? cumFree[i - 1] : 0) + ssFree[i]",
-      "about": "Running total of sample-middle squared distances across rounds."
+      "about": "Running total of squared distances from the sample middle across rounds."
     },
     "cumLost": {
       "count": 500,
       "expr": "(i > 0 ? cumLost[i - 1] : 0) + n*xbar[i]^2",
-      "about": "Running total of squared shift n*(xbar - mu)^2 eaten by the wandering middle."
+      "about": "Running total of n*(sample middle - bullseye)^2 missing from the sample-middle sum."
     }
   },
   "vars": {
@@ -143,39 +143,51 @@
     },
     "uFreeNow": {
       "expr": "shown > 0.5 ? (cumFree[max(0, shown - 1)]/shown)/(vTrue/cm1^2) : (ssFree[0] + n*(xbar[0] - pinCm)^2)/(vTrue/cm1^2)",
-      "about": "Average kept spread in units of true variance sigma^2."
+      "about": "Average squared distance around the sample middle, in units of one true variance."
     },
     "uLostNow": {
       "expr": "shown > 0.5 ? (cumLost[max(0, shown - 1)]/shown)/(vTrue/cm1^2) : max(0, ssTrue[0] - (ssFree[0] + n*(xbar[0] - pinCm)^2))/(vTrue/cm1^2)",
-      "about": "Average lost spread eaten by the wandering sample middle, in units of sigma^2."
+      "about": "Average missing squared distance from shifting to the sample middle, in units of one true variance."
     },
     "uFreeEnd": {
       "expr": "(cumFree[499]/500)/(vTrue/cm1^2)",
-      "label": "Kept units of true variance (out of n)"
+      "label": "Blocks around sample middle (out of n)"
     },
     "uLostEnd": {
       "expr": "(cumLost[499]/500)/(vTrue/cm1^2)",
-      "label": "Units eaten by wandering middle"
+      "label": "Missing blocks (sample-middle shift)"
+    },
+    "ssFreeAvgEnd": {
+      "expr": "(cumFree[499]/500)*cm1^2",
+      "unit": "cm^2",
+      "label": "Average sum around sample middle"
     },
     "meanNEnd": {
       "expr": "(cumFree[499]/(500*n))*cm1^2",
       "unit": "cm^2",
-      "label": "500-round mean dividing by n"
+      "label": "500-round average dividing by n"
     },
     "meanN1End": {
       "expr": "(cumFree[499]/(500*(n - 1)))*cm1^2",
       "unit": "cm^2",
-      "label": "500-round mean dividing by n - 1"
+      "label": "500-round average dividing by n - 1"
     },
     "meanN": {
       "expr": "cm1^2*pileN_mean()",
       "unit": "cm^2",
-      "label": "Mean when dividing by n"
+      "label": "Average dividing by n"
     },
     "meanN1": {
       "expr": "cm1^2*pileN1_mean()",
       "unit": "cm^2",
-      "label": "Mean when dividing by n - 1"
+      "label": "Average dividing by n - 1"
+    },
+    "meanNow": {
+      "expr": "divMode < 0.5 ? meanN : meanN1",
+      "unit": "cm^2"
+    },
+    "fulcrumX": {
+      "expr": "-3.3 + clamp((meanNow/cm1^2)/16, 0, 1)*6.6"
     },
     "overNow": {
       "expr": "divMode < 0.5 ? pileN_over() : pileN1_over()"
@@ -399,7 +411,7 @@
       "type": "label",
       "at": [-3.3, 0.84, 0.12],
       "side": "right",
-      "text": "Variance units (of {n:0})",
+      "text": "1 block = {vTrue:2}",
       "tone": "ink",
       "labelSize": 0.88,
       "show": "pileOpen"
@@ -408,9 +420,9 @@
       "type": "label",
       "at": [3.3, 0.84, 0.12],
       "side": "left",
-      "text": "{uFreeNow:2} kept + {uLostNow:2} lost",
+      "text": "{uFreeNow:2} measured + {uLostNow:2} missing",
       "tone": "lost",
-      "labelSize": 0.88,
+      "labelSize": 0.86,
       "show": "pileOpen"
     },
 
@@ -431,7 +443,7 @@
       "markTone": "lost",
       "tone": "velocity",
       "show": "pileOpen && divMode < 0.5 ? 1 : 0",
-      "label": "Divided by n: mean {meanN:2} ({shown:0} rounds)",
+      "label": "Divided by n: {meanN:3} ({shown:0} rounds)",
       "about": "500 rounds dividing by n. The blue fulcrum stops left of the dashed true variance."
     },
     "pileN1": {
@@ -451,20 +463,30 @@
       "markTone": "lost",
       "tone": "kept",
       "show": "pileOpen && divMode > 0.5 ? 1 : 0",
-      "label": "Divided by n - 1: mean {meanN1:2} ({shown:0} rounds)",
+      "label": "Divided by n - 1: {meanN1:3} ({shown:0} rounds)",
       "about": "The exact same 500 rounds dividing by n - 1. The teal fulcrum centres on the true variance."
     },
     "vLineTag": {
       "type": "label",
-      "at": ["-3.3 + (vTrue/(16*cm1^2))*6.6", -3.34, 0.1],
-      "side": "bottom",
+      "at": ["-3.3 + (vTrue/(16*cm1^2))*6.6 + 0.14", -1.06, 0.12],
+      "side": "right",
       "text": "True variance {vTrue:2}",
       "tone": "lost",
+      "labelSize": 0.86,
+      "show": "pileOpen"
+    },
+    "fulcrumTag": {
+      "type": "label",
+      "at": ["max(-2.75, fulcrumX)", -3.32, 0.12],
+      "side": "bottom",
+      "text": "Average",
+      "tone": "divMode < 0.5 ? 'velocity' : 'kept'",
+      "labelSize": 0.88,
       "show": "pileOpen"
     },
     "overTag": {
       "type": "label",
-      "at": [3.3, -1.25, 0.1],
+      "at": [3.3, -1.55, 0.1],
       "side": "left",
       "text": "+{overNow:0} past 16",
       "tone": "muted",
@@ -503,17 +525,17 @@
   "equations": {
     "steiner": {
       "tex": "\\sum_{i=1}^{\\sym{n}} (x_i - \\mu)^2 = \\sum_{i=1}^{\\sym{n}} (x_i - \\bar{x})^2 + \\sym{n}\\,(\\bar{x} - \\mu)^2",
-      "about": "Total squared distance from the bullseye splits into two parts: squared distance from the sample middle, plus n times the squared wander of the sample middle. On average the left side holds n units of true variance and the wander eats 1 unit, leaving n - 1 units behind."
+      "about": "Total squared distance from the bullseye splits into two parts: squared distance from the sample middle, plus n times the squared shift of the sample middle. On average the left side holds n blocks of true variance and the shift takes 1 block, leaving n - 1 blocks behind."
     }
   },
   "story": [
     {
       "id": "ask-two",
-      "title": "With 2 darts, dividing by 2 lands near half",
+      "title": "Two darts, divided by 2",
       "at": 0,
       "until": 12,
       "ask": {
-        "question": "You throw 2 darts at a hidden bullseye, so you measure spread from their own midpoint instead of the bullseye. Over 500 pairs, if you average their squared distances to the midpoint (dividing by 2), how will that average compare with the true variance around the bullseye?",
+        "question": "A thrower tosses 2 darts at a bullseye they cannot see (we see it in gold), so they measure spread from the darts' own sample middle instead. Over 500 pairs, if they average the squared distances to the sample middle (dividing by 2), how will that average compare with the true variance around the bullseye?",
         "set": {
           "n": 2,
           "divMode": 0,
@@ -522,16 +544,16 @@
         "options": [
           {
             "text": "About the same, because misses left and right cancel out",
-            "reply": "Misses left and right do not cancel in squared distance. Moving from the bullseye to the darts' own midpoint always shortens the distances."
+            "reply": "Misses left and right do not cancel in squared distance. Measuring from the sample middle instead of the bullseye always makes the sum of squared distances smaller."
           },
           {
             "text": "Too small, about half of the true variance",
             "right": true,
-            "reply": "The midpoint sits halfway between the two darts, eating one of the two units of true variance on average."
+            "reply": "With 2 darts, the sample middle sits halfway between them, so half of the true squared distance is missing on average."
           },
           {
-            "text": "Too large, because the midpoint jumps from pair to pair",
-            "reply": "The midpoint does jump from pair to pair, yet it always jumps toward its own two darts, shrinking their distances."
+            "text": "Too large, because the sample middle jumps from pair to pair",
+            "reply": "The sample middle does jump from pair to pair, yet it always jumps toward its own 2 darts, shortening their distances."
           }
         ]
       },
@@ -541,11 +563,11 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanNEnd", "uFreeEnd", "uLostEnd"],
-      "say": "Count the two variance slots in the middle bar. Across 500 pairs, the sample midpoint keeps {uFreeEnd:2} units (teal) and eats {uLostEnd:2} units (copper). Dividing those {uFreeEnd:2} units by {n:0} puts the blue fulcrum at {meanNEnd:2}, near half of {vTrue:2}."
+      "say": "Each block in the bar is one unit of true variance: the average squared distance of one dart to the bullseye, here {vTrue:3}. Across 500 pairs, measuring from the sample middle leaves {uFreeEnd:2} blocks ({ssFreeAvgEnd:3}) in teal, while {uLostEnd:2} blocks are missing in copper. Dividing {ssFreeAvgEnd:3} by {n:0} puts the blue average at {meanNEnd:3}, near half of {vTrue:3}."
     },
     {
       "id": "repair",
-      "title": "Dividing by n - 1 restores the true variance",
+      "title": "Same pairs, divided by 1",
       "at": 12,
       "until": 12,
       "set": {
@@ -554,11 +576,11 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanN1End"],
-      "say": "Now divide the exact same 500 pairs by n - 1 (which is 1 for pairs). Because only {uFreeEnd:2} of the 2 units stayed around the midpoint (1 unit on average), dividing by 1 stretches the pile right and places the teal fulcrum at {meanN1End:2}, close to {vTrue:2}."
+      "say": "Now divide the exact same 500 pairs by n - 1 (which is 1 for pairs). Because only {uFreeEnd:2} of the 2 blocks ({ssFreeAvgEnd:3}, averaging 1 block) stayed around the sample middle, dividing {ssFreeAvgEnd:3} by 1 stretches the pile right and puts the teal average at {meanN1End:3}, close to {vTrue:3}."
     },
     {
       "id": "count-n",
-      "title": "The wandering middle averages 1 lost unit out of n",
+      "title": "Four darts per round",
       "at": 12,
       "until": 12,
       "set": {
@@ -567,11 +589,11 @@
         "sigma": 2
       },
       "show": ["uFreeEnd", "uLostEnd", "steiner"],
-      "say": "Throw {n:0} darts per round and count the {n:0} slots in the bar. Across 500 rounds, the wandering sample middle still eats {uLostEnd:2} units (copper), leaving {uFreeEnd:2} units (teal) around the middle. Dividing by {n:0} misses one part in {n:0} on average ({shortfall:2}); dividing by n - 1 puts the mean back near {vTrue:2} (here {meanN1End:2})."
+      "say": "Throw {n:0} darts per round and count the {n:0} blocks in the bar. Across 500 rounds, shifting to the sample middle still loses {uLostEnd:2} blocks (copper), leaving {uFreeEnd:2} blocks ({ssFreeAvgEnd:3}) in teal. Dividing {ssFreeAvgEnd:3} by {n:0} puts the blue average at {meanNEnd:3} (missing {shortfall:2} on average); dividing by n - 1 puts the average back near {vTrue:3} (here {meanN1End:3})."
     },
     {
       "id": "explore",
-      "title": "Small samples miss most; large samples close the gap",
+      "title": "From 2 to 10 darts",
       "at": 12,
       "until": 12,
       "set": {
@@ -580,7 +602,7 @@
         "sigma": 2
       },
       "show": ["n", "divMode", "sigma", "bias"],
-      "say": "Slide the number of darts from 2 up to 10 and toggle the divisor. In the long run, the copper slot always averages 1 unit, so its share shrinks from half at 2 darts to a tenth at 10 darts. Rare rounds past $16\\,\\text{cm}^2$ stay included in the mean and fulcrum."
+      "say": "Slide the number of darts from 2 up to 10 and switch the divisor. In the long run, the sample middle always loses 1 block out of n, so the missing share shrinks from half at 2 darts to a tenth at 10 darts. Rare rounds past $16\\,\\text{cm}^2$ stay included in the average."
     }
   ],
   "checks": [

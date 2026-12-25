@@ -320,8 +320,8 @@
     },
     "countG": {
       "type": "label",
-      "at": [4.55, 3.16, 0.15],
-      "side": "left",
+      "at": [-4.55, 0.28, 0.15],
+      "side": "right",
       "text": "False alarms: {wrongG:0}",
       "tone": "alarm",
       "labelSize": 0.94
@@ -419,8 +419,8 @@
     },
     "countB": {
       "type": "label",
-      "at": [4.55, -0.44, 0.15],
-      "side": "left",
+      "at": [-4.55, -3.32, 0.15],
+      "side": "right",
       "text": "Missed: {wrongB:0}",
       "tone": "velocity",
       "labelSize": 0.94
