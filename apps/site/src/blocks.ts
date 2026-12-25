@@ -118,7 +118,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 3 and watch the data vector drop closer to the column-space plane.", patch: { params: { b2: { value: 3 } } } },
   "thevenin-maximum-power": { say: "Double the source resistance to 12 ohm and watch where the load-power peak moves on the chart.", patch: { params: { Rth: { value: 12 } } } },
   "vector-dot-projection-3d": { say: "Lift u to height 3 and turn v to 30 degrees, then compare the 3D drop with the coordinate sum.", patch: { params: { uz: { value: 3 }, vAng: { value: 30 } } } },
-  "acid-base-buffer-curve": { say: "Raise acid pKa to 6.5 and watch the buffer plateau lift on the titration curve.", patch: { params: { pKa: { value: 6.5 } } } },
+  "acid-base-buffer-curve": { say: "Put five times less buffer into the right beaker. It gives way after the first few millilitres.", patch: { params: { c: { value: 0.02 } } } },
   "equilibrium-q-vs-k": { say: "Warm the vessel to 390 K and watch K climb while the forward arrow widens.", patch: { params: { T: { value: 390 } } } },
   "vsepr-lone-pair-squeeze": { say: "Lower the lone-pair repulsion factor to 1 and watch the bonds relax back to the dashed 109.5-degree lines.", patch: { params: { q: { value: 1 } } } },
   "ac-reactive-power-slosh": { say: "Set resistance to 0 ohm and watch large current oscillate while net work drops to zero.", patch: { params: { R: { value: 0 } } } },
