@@ -214,7 +214,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [Why are drive shafts hollow?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire, and nothing flows in it](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
-| [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [Keep the lighthouse at your side, and you never get past it](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Near the pole, the same turn is a shorter way](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |

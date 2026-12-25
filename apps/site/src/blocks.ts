@@ -75,7 +75,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   collision: { say: "Make the copper puck twice as heavy and watch how much speed it keeps after the hit.", patch: { params: { m1: { value: 2 } } } },
   "double-integral": { say: "Cut the space into 24 slices instead of 6 and watch the columns follow the surface.", patch: { params: { n: { value: 24 } } } },
   "rotating-field": { say: "Swap two of the three wires and watch how the turning field responds.", patch: { params: { swap: { value: 1 } } } },
-  "complex-exponential": { say: "Let the arrow shrink while it turns and watch the path its tip traces.", patch: { params: { s: { value: -0.3 } } } },
+  "complex-exponential": { say: "Keep the lighthouse at 85 degrees, only 5 less than a right angle. The ship still ends on the rocks.", patch: { params: { hold: { value: 85 } } } },
   "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },
   tunnelling: { say: "Give the electron more energy than the wall needs and watch what happens at the barrier.", patch: { params: { E: { value: 0.8 }, V: { value: 0.6 } } } },
   "mohr-circle": { say: "Twist clay instead of chalk. It slips straight across, because the largest shear is there.", patch: { params: { mat: { value: 1 } } } },

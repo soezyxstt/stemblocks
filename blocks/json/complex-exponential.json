@@ -2,83 +2,756 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "complex-exponential",
-  "title": "Cosine and sine are two shadows of one turning arrow",
-  "about": "An arrow turns in the complex plane while time runs to the right, so its tip draws a coil. Seen from above the coil is a cosine, seen from the front it is a sine. Both come from one simple motion.",
-  "topics": ["complex numbers", "Euler's formula", "phasors", "signals", "damped vibration"],
-
-  "params": {
-    "w": { "value": 3, "min": 1, "max": 6, "step": 0.25, "label": "How fast it turns", "tex": "\\omega", "unit": "rad/s" },
-    "s": { "value": 0, "min": -0.5, "max": 0.04, "step": 0.01, "label": "Growing or shrinking", "tex": "\\sigma", "unit": "1/s", "about": "Below zero the arrow gets shorter, as when a vibration dies out. Above zero it gets longer." },
-    "p": { "value": 0, "min": 0, "max": 360, "step": 15, "label": "Angle at the start", "tex": "\\varphi", "unit": "deg" },
-    "rate": { "value": 0, "hidden": true, "about": "1 shows the velocity of the tip" },
-    "ticks": { "value": 0, "hidden": true, "about": "1 marks each full turn of the arrow on the wall" },
-    "u": { "value": 0.72, "hidden": true, "about": "Length in the scene for one second" }
-  },
-
-  "fns": {
-    "A": { "args": ["q"], "expr": "exp(s*q)", "about": "Length of the arrow at time q" },
-    "Re": { "args": ["q"], "expr": "A(q)*cos(w*q + p*pi/180)", "about": "Real part at time q" },
-    "Im": { "args": ["q"], "expr": "A(q)*sin(w*q + p*pi/180)", "about": "Imaginary part at time q" },
-    "X": { "args": ["q"], "expr": "u*q - 2.9" }
-  },
-
-  "vars": {
-    "re": { "expr": "Re(t)", "label": "Real part", "tex": "\\operatorname{Re}z" },
-    "im": { "expr": "Im(t)", "label": "Imaginary part", "tex": "\\operatorname{Im}z" },
-    "len": { "expr": "A(t)", "label": "Length of the arrow", "tex": "|z|" },
-    "angle": { "expr": "360*fract((w*t + p*pi/180)/tau)", "unit": "deg", "label": "Its angle", "tex": "\\theta" },
-    "T": { "expr": "tau/w", "unit": "s", "label": "Time for one turn", "tex": "T" }
-  },
-  "time": { "duration": 8 },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.85, "yaw": -31, "pitch": 21, "flat": { "yaw": -90, "pitch": 0 } },
-
-  "nodes": {
-    "floor": { "type": "box", "at": [0.15, -1.5, 0], "size": [6.3, 0.04, 2.9], "round": 0.01, "material": "white", "about": "The floor catches the shadow seen from above: the real part." },
-    "wall": { "type": "box", "at": [0.15, 0, -1.5], "size": [6.3, 2.96, 0.04], "round": 0.01, "material": "white", "about": "The wall catches the shadow seen from the front: the imaginary part." },
-    "zeroF": { "type": "line", "points": [["X(0)", -1.475, 0], ["X(8)", -1.475, 0]], "tone": "muted" },
-    "zeroW": { "type": "line", "points": [["X(0)", 0, -1.475], ["X(8)", 0, -1.475]], "tone": "muted" },
-    "disc": { "type": "cylinder", "axis": "x", "at": ["X(0) - 0.03", 0, 0], "h": 0.03, "r": 1.4, "material": "glass", "only": "3d", "about": "The complex plane. Real numbers lie across, imaginary numbers up." },
-    "plane": { "type": "axes", "system": "complex", "at": ["X(0)", 0, 0], "rot": [0, "-pi/2", 0], "r": 1.35, "ticks": 0, "tones": ["force", "velocity"], "about": "The complex plane. Real numbers lie across, imaginary numbers up. All numbers of length 1 lie on the circle." },
-    "middle": { "type": "line", "points": [["X(0)", 0, 0], ["X(8)", 0, 0]], "tone": "muted", "about": "The middle of the coil, where the number would be 0." },
-    "axisT": { "type": "arrow", "at": ["X(0)", -1.48, 1.62], "vec": ["8.4*u", 0, 0], "r": 0.012, "tone": "ink", "label": "$t$", "about": "Time runs to the right." },
-    "nameF": { "type": "label", "at": ["X(8) + 0.4", -1.46, 0], "text": "real part", "tone": "force", "side": "right" },
-    "nameW": { "type": "label", "at": ["X(8) - 0.5", 1.2, -1.46], "text": "imaginary part", "tone": "velocity", "side": "center" },
-    "whole": { "type": "line", "curve": { "over": { "q": [0, 8, 400] }, "at": ["X(q)", "Im(q)", "Re(q)"] }, "tone": "muted", "opacity": 0.5 },
-    "coil": { "type": "tube", "curve": { "over": { "q": [0, "max(t, 0.01)", 220] }, "at": ["X(q)", "Im(q)", "Re(q)"] }, "r": 0.028, "material": "copper", "about": "The path of the tip. It turns and moves on in time, and that makes a coil." },
-    "cosine": { "type": "line", "curve": { "over": { "q": [0, "max(t, 0.01)", 300] }, "at": ["X(q)", -1.472, "Re(q)"] }, "tone": "force", "width": 3, "about": "Shadow on the floor: a cosine." },
-    "sine": { "type": "line", "curve": { "over": { "q": [0, "max(t, 0.01)", 300] }, "at": ["X(q)", "Im(q)", -1.472] }, "tone": "velocity", "width": 3, "about": "Shadow on the wall: a sine." },
-    "turns": { "type": "line", "repeat": { "k": 9 }, "let": { "q": "(k*tau - p*pi/180)/w" }, "points": [["X(q)", -1.2, -1.474], ["X(q)", 1.2, -1.474]], "tone": "ink", "width": 1.5, "show": "ticks && q >= 0 && q <= 8", "about": "One line for each full turn of the arrow. They stand equally far apart." },
-    "arrow": { "type": "arrow", "at": ["X(t)", 0, 0], "vec": [0, "im", "re"], "r": 0.035, "tone": "ink", "about": "The number at this moment. It has a length and an angle." },
-    "tip": { "type": "sphere", "at": ["X(t)", "im", "re"], "r": 0.06, "material": "copper" },
-    "down": { "type": "line", "points": [["X(t)", "im", "re"], ["X(t)", -1.47, "re"]], "tone": "force", "dash": true },
-    "back": { "type": "line", "points": [["X(t)", "im", "re"], ["X(t)", "im", -1.47]], "tone": "velocity", "dash": true },
-    "dotF": { "type": "sphere", "at": ["X(t)", -1.45, "re"], "r": 0.05, "tone": "force" },
-    "dotW": { "type": "sphere", "at": ["X(t)", "im", -1.45], "r": 0.05, "tone": "velocity" },
-    "speed": { "type": "arrow", "at": ["X(t)", "im", "re"], "vec": [0, "(s*im + w*re)/w", "(s*re - w*im)/w"], "len": 0.8, "r": 0.03, "tone": "acceleration", "show": "rate", "about": "Where the tip is heading. While the arrow keeps its length, this is always at a right angle to it. It is drawn divided by ω so that it fits into the picture." }
-  },
-
-  "plots": {
-    "parts": { "title": "The two shadows", "y": [{ "expr": "re", "label": "Real part", "tone": "force" }, { "expr": "im", "label": "Imaginary part", "tone": "velocity" }], "range": [-1.6, 1.6] }
-  },
-  "readouts": ["angle", "len", "T"],
-
-  "equations": {
-    "euler": { "tex": "e^{j\\sym{w}t} = \\cos\\sym{w}t + j\\,\\sin\\sym{w}t", "about": "The left side is the arrow that turns. The right side names its two shadows." },
-    "general": { "tex": "z(t) = e^{\\sym{s}t + j(\\sym{w}t + \\sym{p})}, \\quad \\frac{dz}{dt} = (\\sym{s} + j\\sym{w})\\,z", "about": "Differentiating only multiplies. This is why engineers write vibrations and alternating currents this way." }
-  },
-
-  "story": [
-    { "id": "turn", "title": "A number that turns", "say": "A complex number is an [arrow](arrow) in a plane, with a real part along [Re](plane) and an imaginary part along [Im](plane). The letter $j$ marks one unit up along the imaginary axis ($j^2 = -1$; engineers use $j$ instead of $i$). The number $e^{j\\omega t}$ is an arrow of length 1 that turns around the centre. Here $\\omega$ (omega) is the turning speed and $t$ is time.", "set": { "s": 0, "w": 3, "p": 0, "rate": 0, "ticks": 0}, "at": 0, "until": 4.2, "view": { "mode": "2d"}, "focus": ["arrow", "tip", "plane", "disc"], "show": []},
-    { "id": "coil", "title": "Now let time run to the side", "say": "Look at the same arrow from the side. It still only turns, but now it also moves to the right as time passes. Its [tip](tip) draws a [coil](coil).", "set": { "s": 0, "w": 3, "p": 0, "rate": 0, "ticks": 0}, "at": 0, "until": 6, "view": { "mode": "3d"}, "focus": ["arrow", "tip", "plane", "disc", "coil", "axisT", "middle", "whole"], "show": []},
-    { "id": "shadows", "title": "Two shadows", "say": "Light from above throws the shadow of the coil on the [floor](cosine). This shadow is the real part, and it is a cosine. Light from the front throws a shadow on the [wall](sine). This one is the imaginary part, and it is a sine. The formula says the same: the arrow on the left, its two shadows on the right.", "set": { "s": 0, "w": 3, "p": 0, "rate": 0, "ticks": 0}, "at": 0, "until": 8, "view": { "mode": "3d"}, "focus": ["arrow", "coil", "tip", "cosine", "sine", "dotF", "dotW", "down", "back", "floor", "wall", "zeroF", "zeroW", "nameF", "nameW"], "show": ["euler"]},
-    { "id": "decay", "title": "Shrinking does not change the rhythm", "ask": { "question": "Now the arrow gets shorter while it turns, always at the same speed of turning. What happens to its shadow on the [wall](sine)?", "options": [{ "text": "The wave gets lower, and its crests move closer together", "reply": "A smaller wave looks as if it should also be quicker. But one wave takes one full turn of the arrow, and the turns still take the same time. The [thin lines](turns) stand equally far apart."}, { "text": "The wave gets lower, and its crests keep their distance", "right": true, "reply": "The length of the arrow sets the height of the wave. The speed of turning sets the distance of the crests, and that has not changed."}, { "text": "The wave gets lower, and its crests move further apart", "reply": "A vibration that dies out seems to get slower too. But the arrow still needs the same time for each turn, so the [thin lines](turns) stand equally far apart."}], "set": { "s": 0, "w": 3, "p": 0, "rate": 0, "ticks": 0}}, "say": "The wave on the wall gets lower, but its rhythm stays the same. The [thin lines](turns) mark each full turn of the arrow, and the wave rises through zero at every one of them. Multiplying by $e^{\\sigma t}$ shrinks the length while $e^{j\\omega t}$ turns it, giving $e^{(\\sigma + j\\omega)t}$ (here $\\sigma$ is {s:2}). A vibration that dies out, like a spring with friction, follows this rule.", "set": { "s": -0.35, "w": 3, "p": 0, "rate": 0, "ticks": 1}, "at": 0, "until": 8, "view": { "mode": "3d"}, "focus": ["arrow", "coil", "tip", "sine", "dotW", "back", "wall", "zeroW", "nameW", "turns", "axisT", "floor"], "show": ["parts"]},
-    { "id": "rate", "title": "The derivative is a quarter turn ahead", "ask": { "question": "The [arrow](arrow) keeps its length and turns to the left (anticlockwise). In which direction does its [tip](tip) move at this moment?", "options": [{ "text": "Outwards, in the direction of the arrow", "reply": "Then the arrow would get longer. This happens to $e^{t}$ without the $j$: it grows in its own direction. Here the length stays 1, so the tip can only move sideways."}, { "text": "Sideways, at a right angle to the arrow", "right": true, "reply": "The tip moves on a circle around the origin. Its motion follows the edge of the circle, and that is at a right angle to the arrow."}, { "text": "Inwards, to the middle of the circle", "reply": "Something that moves in a circle does accelerate towards the middle. But the question is where it moves, and the tip never gets closer to the middle."}], "set": { "s": 0, "w": 2, "p": 0, "rate": 0, "ticks": 0}}, "say": "The derivative tells how the number changes. The [arrow at the tip](speed) shows it: this is where the tip moves. It always stands at a right angle to the [long arrow](arrow), a quarter turn ahead. That is what the letter $j$ does: multiply by $j$, and an arrow makes a quarter turn. So the derivative of $e^{j\\omega t}$ is $j\\omega$ times $e^{j\\omega t}$.", "set": { "s": 0, "w": 2, "p": 0, "rate": 1, "ticks": 0}, "at": 0.35, "until": 6, "view": { "mode": "2d"}, "focus": ["arrow", "tip", "plane", "disc", "speed"], "show": []}
+  "title": "Keep the lighthouse at your side, and you never get past it",
+  "about": "A captain steers by one rule: the lighthouse always stays at the same angle to the left of the bow. The ship makes 18 km an hour and starts {R/km:0} km from the light. Ship, tower and rocks are drawn much too large.",
+  "topics": [
+    "complex numbers",
+    "Euler's formula"
   ],
-
+  "params": {
+    "hold": {
+      "label": "Angle between bow and lighthouse",
+      "value": 90,
+      "min": 60,
+      "max": 90,
+      "step": 1,
+      "unit": "°"
+    },
+    "R": {
+      "value": 2,
+      "hidden": true,
+      "unit": "km",
+      "about": "Distance at the start"
+    },
+    "v": {
+      "value": 18,
+      "hidden": true,
+      "unit": "km/h",
+      "about": "Speed of the ship"
+    },
+    "rock": {
+      "value": 0.36,
+      "hidden": true,
+      "unit": "km",
+      "about": "Here the ship runs onto the rocks"
+    },
+    "hour": {
+      "value": 1,
+      "hidden": true,
+      "unit": "h",
+      "about": "One hour"
+    },
+    "km": {
+      "value": 1,
+      "hidden": true,
+      "unit": "km",
+      "about": "One kilometre"
+    }
+  },
+  "maps": {
+    "sea": [
+      "#2f6f96",
+      "#2f6f96"
+    ],
+    "rock": [
+      "#8b8478",
+      "#8b8478"
+    ],
+    "light": [
+      "#ffd45e",
+      "#ffd45e"
+    ],
+    "foam": [
+      "#eef6fa",
+      "#eef6fa"
+    ],
+    "sand": [
+      "#d9c69a",
+      "#d9c69a"
+    ],
+    "hull": [
+      "#26343f",
+      "#26343f"
+    ]
+  },
+  "vars": {
+    "a": {
+      "expr": "hold*pi/180"
+    },
+    "r": {
+      "expr": "sqrt(x^2 + y^2)",
+      "label": "Distance to the lighthouse",
+      "unit": "km"
+    },
+    "aim": {
+      "expr": "atan2(-y, -x) - a",
+      "about": "Way of the bow. The lighthouse is to the left of it by the angle that is kept"
+    },
+    "hx": {
+      "expr": "cos(aim)"
+    },
+    "hy": {
+      "expr": "sin(aim)"
+    },
+    "free": {
+      "expr": "r > rock ? 1 : 0",
+      "about": "0 on the rocks"
+    },
+    "each": {
+      "expr": "exp(-2*pi*cos(a)/sin(a))",
+      "label": "Distance after one more round, as a share"
+    },
+    "stuck": {
+      "expr": "cos(a) > 1e-9 ? (R - rock)/(v*cos(a)) : 1000*(R/v)",
+      "unit": "h",
+      "about": "When it reaches the rocks. It comes nearer by the same way in each minute"
+    }
+  },
+  "states": {
+    "x": {
+      "init": "R",
+      "rate": "free*v*hx",
+      "unit": "km",
+      "label": "East of the lighthouse"
+    },
+    "y": {
+      "init": 0,
+      "rate": "free*v*hy",
+      "unit": "km",
+      "label": "North of the lighthouse"
+    },
+    "turn": {
+      "init": 0,
+      "rate": "free*v*sin(a)/r",
+      "label": "Angle round the lighthouse"
+    }
+  },
+  "fns": {
+    "way": {
+      "args": [
+        "w"
+      ],
+      "expr": "R*exp(-w*cos(a)/sin(a))",
+      "about": "Distance after the angle w"
+    },
+    "past_x": {
+      "args": [
+        "q"
+      ],
+      "expr": "way(q*turn)*cos(q*turn)"
+    },
+    "past_y": {
+      "args": [
+        "q"
+      ],
+      "expr": "way(q*turn)*sin(q*turn)"
+    }
+  },
+  "time": {
+    "duration": 1.4,
+    "unit": "h",
+    "rate": 0.1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.3,
+    "yaw": 0,
+    "pitch": 58
+  },
+  "nodes": {
+    "sea": {
+      "type": "box",
+      "at": [
+        0,
+        -0.06,
+        0.35
+      ],
+      "size": [
+        7.6,
+        0.1,
+        6.1
+      ],
+      "round": 0,
+      "legend": "none",
+      "about": "The sea, seen from above. There is no wind and no current.",
+      "map": "sea",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "island": {
+      "type": "lathe",
+      "at": [
+        0,
+        -0.01,
+        0
+      ],
+      "axis": "y",
+      "profile": [
+        [
+          0.36,
+          0
+        ],
+        [
+          0.33,
+          0.05
+        ],
+        [
+          0.2,
+          0.1
+        ],
+        [
+          0,
+          0.12
+        ]
+      ],
+      "legend": "none",
+      "about": "Rocks round the lighthouse.",
+      "map": "rock",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "tower": {
+      "type": "lathe",
+      "at": [
+        0,
+        0.08,
+        0
+      ],
+      "axis": "y",
+      "profile": [
+        [
+          0.12,
+          0
+        ],
+        [
+          0.075,
+          0.75
+        ],
+        [
+          0,
+          0.75
+        ]
+      ],
+      "material": "white",
+      "legend": "none",
+      "about": "The lighthouse."
+    },
+    "bands": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 2
+      },
+      "axis": "y",
+      "at": [
+        0,
+        "0.3 + 0.27*k",
+        0
+      ],
+      "r": "0.113 - 0.016*k",
+      "h": 0.12,
+      "tone": "accent",
+      "legend": "none",
+      "about": "The lighthouse."
+    },
+    "lampL": {
+      "type": "sphere",
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "r": 0.085,
+      "finish": "glow",
+      "legend": "none",
+      "about": "The light.",
+      "map": "light",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "cap": {
+      "type": "lathe",
+      "at": [
+        0,
+        0.95,
+        0
+      ],
+      "axis": "y",
+      "profile": [
+        [
+          0.11,
+          0
+        ],
+        [
+          0,
+          0.1
+        ]
+      ],
+      "tone": "accent",
+      "legend": "none",
+      "about": "The lighthouse."
+    },
+    "straight": {
+      "type": "line",
+      "points": [
+        [
+          "R",
+          0.02,
+          0.3
+        ],
+        [
+          "R",
+          0.02,
+          -2.6
+        ]
+      ],
+      "dash": true,
+      "width": 2,
+      "opacity": 0.7,
+      "legend": "none",
+      "about": "The way that the bow pointed at the start.",
+      "map": "foam",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "wake": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            260
+          ]
+        },
+        "at": [
+          "past_x(q)",
+          0.02,
+          "-past_y(q)"
+        ]
+      },
+      "width": 3.5,
+      "legend": "none",
+      "about": "The way of the ship so far.",
+      "map": "foam",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sight": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.12,
+          0
+        ],
+        [
+          "x",
+          0.12,
+          "-y"
+        ]
+      ],
+      "width": 3,
+      "about": "From the lighthouse to the ship: the number z.",
+      "map": "light",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "ship": {
+      "type": "group",
+      "at": [
+        "x",
+        0,
+        "-y"
+      ],
+      "rot": [
+        0,
+        "atan2(hy, hx)",
+        0
+      ]
+    },
+    "shipHull": {
+      "type": "extrude",
+      "in": "ship",
+      "rot": [
+        "-pi/2",
+        0,
+        0
+      ],
+      "at": [
+        0,
+        0.0805,
+        0
+      ],
+      "points": [
+        [
+          -0.345,
+          -0.11499999999999999
+        ],
+        [
+          0.13799999999999998,
+          -0.11499999999999999
+        ],
+        [
+          0.414,
+          0
+        ],
+        [
+          0.13799999999999998,
+          0.11499999999999999
+        ],
+        [
+          -0.345,
+          0.11499999999999999
+        ]
+      ],
+      "depth": 0.161,
+      "legend": "none",
+      "about": "The ship. It always goes the way its bow points.",
+      "map": "hull",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shipHouse": {
+      "type": "box",
+      "in": "ship",
+      "at": [
+        -0.13799999999999998,
+        0.22999999999999998,
+        0
+      ],
+      "size": [
+        0.22999999999999998,
+        0.161,
+        0.1495
+      ],
+      "material": "white",
+      "legend": "none",
+      "about": "The ship."
+    },
+    "shipFunnel": {
+      "type": "cylinder",
+      "in": "ship",
+      "axis": "y",
+      "at": [
+        -0.1955,
+        0.3795,
+        0
+      ],
+      "r": 0.04025,
+      "h": 0.1495,
+      "tone": "accent",
+      "legend": "none",
+      "about": "The ship."
+    },
+    "ahead": {
+      "type": "arrow",
+      "at": [
+        "x + 0.42*hx",
+        0.12,
+        "-(y + 0.42*hy)"
+      ],
+      "vec": [
+        "0.6*hx",
+        0,
+        "-0.6*hy"
+      ],
+      "tone": "accent",
+      "legend": "none",
+      "about": "The way ahead of the ship."
+    },
+    "held": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            30
+          ]
+        },
+        "at": [
+          "x + 0.5*cos(aim + q*a)",
+          0.12,
+          "-(y + 0.5*sin(aim + q*a))"
+        ]
+      },
+      "width": 3,
+      "tone": "accent",
+      "legend": "none",
+      "about": "The angle that the captain keeps between the bow and the lighthouse."
+    },
+    "ang": {
+      "type": "label",
+      "at": [
+        "x + 0.78*cos(aim + a/2)",
+        0.12,
+        "-(y + 0.78*sin(aim + a/2))"
+      ],
+      "text": "{hold:0}",
+      "side": "center"
+    },
+    "coast": {
+      "type": "box",
+      "at": [
+        0,
+        -0.03,
+        3.02
+      ],
+      "size": [
+        7.6,
+        0.1,
+        0.76
+      ],
+      "round": 0,
+      "legend": "none",
+      "about": "The coast, far to the south. Somebody stands there and looks north.",
+      "map": "sand",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "lineS": {
+      "type": "line",
+      "points": [
+        [
+          -3.6,
+          0.04,
+          3.0
+        ],
+        [
+          3.6,
+          0.04,
+          3.0
+        ]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "legend": "none",
+      "about": "How far east or west the ship is."
+    },
+    "zero": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.04,
+          2.86
+        ],
+        [
+          0,
+          0.04,
+          3.14
+        ]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "legend": "none",
+      "about": "The lighthouse, seen from the coast."
+    },
+    "drop": {
+      "type": "line",
+      "points": [
+        [
+          "x",
+          0.03,
+          "-y"
+        ],
+        [
+          "x",
+          0.04,
+          3.0
+        ]
+      ],
+      "dash": true,
+      "width": 1.5,
+      "legend": "none",
+      "about": "Straight down to the coast.",
+      "map": "foam",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "seen": {
+      "type": "sphere",
+      "at": [
+        "x",
+        0.1,
+        3.0
+      ],
+      "r": 0.1,
+      "tone": "accent",
+      "about": "The ship as the coast sees it: only its place to the east or west."
+    }
+  },
+  "legend": [],
+  "plots": {
+    "coastP": {
+      "title": "East or west of the lighthouse",
+      "y": [
+        "x"
+      ]
+    }
+  },
+  "readouts": [
+    "r"
+  ],
+  "equations": {
+    "euler": {
+      "tex": "z = R\\,e^{i\\varphi} = R\\cos\\varphi + i\\,R\\sin\\varphi",
+      "about": "The number z is the place of the ship, seen from the lighthouse: east plus i times north. Times i turns an arrow by a right angle. So a ship that always goes at a right angle to z follows this circle."
+    },
+    "spiral": {
+      "tex": "z = R\\,e^{(i - \\cot\\alpha)\\,\\varphi}",
+      "about": "With another angle a part of the way points to the lighthouse, and the distance shrinks by the same share in every round."
+    }
+  },
   "checks": [
-    { "about": "There is a line for every full turn of the run", "expr": "(9*tau - p*pi/180)/w > 8" },
-    { "about": "The length only follows the growth", "expr": "hypot(re, im)", "equals": "exp(s*t)" },
-    { "about": "The rate of the real part is what the formula says", "expr": "re - Re(0)", "equals": "integral(q, 0, t, s*Re(q) - w*Im(q))", "scale": 1, "tol": 0.002 },
-    { "about": "The rate of the imaginary part is what the formula says", "expr": "im - Im(0)", "equals": "integral(q, 0, t, s*Im(q) + w*Re(q))", "scale": 1, "tol": 0.002 }
+    {
+      "about": "At a right angle the distance never changes.",
+      "expr": "r",
+      "equals": "R",
+      "with": {
+        "hold": 90
+      }
+    },
+    {
+      "about": "The steered way is the complex exponential, east part.",
+      "expr": "x",
+      "equals": "way(turn)*cos(turn)",
+      "tol": 0.003
+    },
+    {
+      "about": "The steered way is the complex exponential, north part.",
+      "expr": "y",
+      "equals": "way(turn)*sin(turn)",
+      "tol": 0.003
+    },
+    {
+      "about": "The lighthouse stays at the kept angle to the left of the bow.",
+      "expr": "(-x*hx - y*hy)/r",
+      "equals": "cos(a)"
+    },
+    {
+      "about": "The ship comes nearer by the same way in each minute.",
+      "expr": "r",
+      "equals": "t < stuck ? R - v*cos(a)*t : rock",
+      "tol": 0.01
+    }
+  ],
+  "story": [
+    {
+      "id": "side",
+      "title": "It goes round for ever",
+      "at": 0,
+      "until": 1.4,
+      "set": {
+        "hold": 90
+      },
+      "ask": {
+        "question": "A captain wants to pass a [lighthouse](tower). \"Keep it exactly to our left, all the time,\" the captain says. The [ship](shipHull) steers so and never stops. Where does it go?",
+        "options": [
+          {
+            "text": "Past the lighthouse and on, along the dashed line",
+            "reply": "Only a ship that keeps its course does that. After a short while the lighthouse would be behind its left side, and the rule says exactly to the left. So the ship has to turn."
+          },
+          {
+            "text": "Round the lighthouse, always at the same distance",
+            "right": true,
+            "reply": "All of its way goes to the side. Nothing of it goes nearer or farther away."
+          },
+          {
+            "text": "Slowly nearer, until it hits the rocks",
+            "reply": "For that a part of the way has to point to the lighthouse. At exactly 90° no part of it does."
+          }
+        ]
+      },
+      "say": "The [line](sight) from the lighthouse to the ship is a number with two parts, east and north. Mathematicians write it as one number z. To turn an arrow by a right angle, they multiply it by i. So \"always to the side\" means: the change of z is i times z. That is the rule of $e^{i\\varphi}$, and its path is a circle."
+    },
+    {
+      "id": "near",
+      "title": "Ten degrees less, and it ends on the rocks",
+      "at": 0,
+      "until": 0.75,
+      "set": {
+        "hold": 80
+      },
+      "ask": {
+        "question": "Now the captain keeps the [lighthouse](tower) a little further in front, at 80° instead of 90°. What does the ship do?",
+        "options": [
+          {
+            "text": "It sails a circle again, only a smaller one",
+            "reply": "On a circle the lighthouse is exactly to the side. At 80° the ship always comes a little nearer, on the small rounds too."
+          },
+          {
+            "text": "It runs onto the rocks in less than an hour",
+            "right": true,
+            "reply": "A part of its way always points to the lighthouse. That part is small, but it never stops."
+          },
+          {
+            "text": "It passes the lighthouse and sails away",
+            "reply": "Then the lighthouse would get behind the ship. The rule does not let it."
+          }
+        ]
+      },
+      "say": "After {60*stuck/hour:0} minutes the ship is on the rocks. In each round the distance shrinks to {100*each:0} % of what it was. The power of e now has two parts: the part with i turns the ship, and the part without i makes the distance smaller."
+    },
+    {
+      "id": "coast",
+      "title": "From the side, the circle is a cosine",
+      "at": 0,
+      "until": 1.4,
+      "set": {
+        "hold": 90
+      },
+      "show": [
+        "coastP",
+        "hold"
+      ],
+      "ask": {
+        "question": "The ship sails its circle again, always equally fast. Somebody on the [coast](coast) far in the south sees only how far east or west it is. How does [this point](seen) move?",
+        "options": [
+          {
+            "text": "To and fro, always equally fast",
+            "reply": "The ship is equally fast. But at the far left and right it sails north or south, and from the coast that looks like standing still."
+          },
+          {
+            "text": "To and fro, slowly at the ends and fast in the middle",
+            "right": true,
+            "reply": "At the ends the ship sails straight away from the coast or towards it. In the middle all of its speed goes to the side."
+          }
+        ]
+      },
+      "say": "The [point](seen) follows a cosine. How far north the ship is follows a sine, a quarter of a round later. Both are parts of one number: $e^{i\\varphi} = \\cos\\varphi + i\\sin\\varphi$. Now change the angle and watch the swing get smaller."
+    }
   ]
 }
