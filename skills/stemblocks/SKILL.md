@@ -89,6 +89,22 @@ Steam engines, refrigerators, heat pumps, gas turbines and cooling circuits are 
 - For the chart write functions of the place in the cycle, such as `P(u)` and `S(u)`, and give the curve its own `x`: `{ "expr": "water_T_ps(P(u), S(u))", "x": "S(u)", "inside": true }`. The dome is `{ "expr": "water_dome_T(u/4)", "x": "water_dome_s(u/4)", "mark": false }`. `points` names the states.
 - `blocks/json/rankine-cycle.json` is a whole example.
 
+### Structures and statics
+
+Name joints once. A support takes a joint as its `at`. Set `kind` to `pin`, `roller` or `fixed`. Give reactions `rx` and `ry` in drawing lengths. For a member use `color` and `range` for signed force. In `bend` and `w`, `px` runs from zero to one along the chord. Positive bend goes up and positive load points down. Scale the forces yourself.
+
+```json
+{
+  "a": { "type": "joint" },
+  "b": { "type": "joint", "at": [4,0,0] },
+  "beam": { "type": "member", "from": "a", "to": "b", "s": 0.25 },
+  "seat": { "type": "support", "at": "a", "kind": "pin" },
+  "rain": { "type": "load", "from": "beam.station", "to": "beam.to", "w": "px" }
+}
+```
+
+A cable can sag or end at `wheel.left` or `wheel.right` on a pulley. For a `slopeBlock`, give the ramp ends from left to right. The block sits at fraction `s`. Its name gives its centre. Write the force laws in the model. The part only draws the arrows.
+
 ## The story
 
 - Four to six beats. Each has one idea: what to look at, what happens, why.

@@ -194,6 +194,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
+| [What holds a crate on a ramp?](blocks/json/static-friction.json) | statics, friction |
 | [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |

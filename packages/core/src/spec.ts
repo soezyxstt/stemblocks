@@ -193,6 +193,13 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
   label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point") } },
+  joint: { doc: "A named hinge. Use its name as an end of a member or cable.", fields: { r: expr("Pin radius") } },
+  support: { doc: "Support at a joint. Rotate about z to change the bearing face.", fields: { kind: req(one(["pin", "roller", "fixed"], "Fixed wall faces right")), size: expr("Symbol height"), rx: expr("Horizontal reaction in drawing lengths"), ry: expr("Vertical reaction in drawing lengths"), moment: expr("Signed moment arrow radius, positive anticlockwise") } },
+  member: { doc: "A bar between joints. Set color to its axial force and give a range. Places .from, .mid, .to and .station follow the bend.", fields: { ...ENDS, size: expr("Thickness"), bend: expr("Vertical displacement at fraction px from 0 to 1. Use zero at both ends"), s: expr("Fraction for .station, default 0.5"), ...SHADE } },
+  load: { doc: "Distributed load between places such as beam.from and beam.to.", fields: { ...ENDS, w: req(expr("Arrow length at fraction px from 0 to 1. Positive points down")) } },
+  pulley: { doc: "Wheel at its axle with cable places .left, .right, .top and .bottom.", fields: { r: req(expr("Wheel radius")) } },
+  cable: { doc: "A cable between places. Join two legs at a pulley's left and right ports.", fields: { ...ENDS, sag: expr("Vertical drop at midspan"), r: expr("Cable radius") } },
+  slopeBlock: { doc: "A ramp and a block resting on it in the xy plane. Name the node to attach at the block centre.", fields: { ...ENDS, s: expr("Fraction along ramp, default 0.5"), size: expr("Block width, default one fifth of ramp length"), weight: expr("Downward arrow length"), normal: expr("Outward arrow length"), friction: expr("Signed arrow length towards to") } },
 };
 // A label can sit on anything
 for (const [k, n] of Object.entries(NODES)) if (k !== "label" && k !== "group") n.fields.label = text("Words next to it. $...$ is maths, {name} is a value");
