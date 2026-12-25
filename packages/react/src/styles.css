@@ -80,7 +80,7 @@
   [data-slot="stem-label"] {
     position: absolute; left: 0; top: 0; white-space: nowrap; color: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); font-variant-numeric: tabular-nums; will-change: transform;
     /* A crisp casing, as names have on a map: readable on metal and on the page */
-    -webkit-text-stroke: 4px var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
+    -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
   [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
   [data-slot="stem-handle"] {
@@ -242,6 +242,7 @@
   [data-slot="stem-trial-del"]:focus-visible { outline: 2px solid var(--stem-ring); outline-offset: 2px; }
   [data-slot="stem-pinned"] > p { display: flex; align-items: baseline; gap: 0.625rem; margin: 0; padding: 0.375rem 0 0.5rem; }
   [data-slot="stem-pinned"] i { flex: none; width: 1.125rem; border-top: 2px dashed var(--stem-soft); translate: 0 -0.28em; }
+  [data-slot="stem-pinned"] [data-runs] i { border-top: 1.25px solid; opacity: 0.6; }
   [data-slot="stem-pinned"] b { font-weight: 600; color: var(--stem-text); font-variant-numeric: tabular-nums; }
   [data-slot="stem-dock"] [data-slot="stem-fold-inner"] { min-width: 0; max-width: 100%; padding-bottom: 0.5rem; }
   :is([data-slot="stem-dock"], [data-slot="stem-box"]) [data-slot="stem-controls"] { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); font-size: 0.875em; }
@@ -474,6 +475,7 @@
   [data-slot="stem-plot"] [data-slot="stem-trial-curves"] path[data-linked="dim"] { opacity: 0.08; }
   [data-slot="stem-plot"] [data-pinned] path { fill: none; stroke: var(--tone); stroke-width: 1.75; stroke-dasharray: 3 4; stroke-linejoin: round; opacity: 0.75; }
   [data-slot="stem-plot"] [data-pinned] path:is([data-as="dots"], [data-as="stems"]) { stroke-dasharray: none; stroke-width: 1.25; }
+  [data-slot="stem-plot"] [data-runs] path { fill: none; stroke: var(--tone); stroke-width: 1.25; stroke-linejoin: round; stroke-opacity: 0.42; }
   [data-slot="stem-plot"] [data-was] circle { fill: var(--stem-page); stroke: var(--tone); stroke-width: 1.5; }
   [data-slot="stem-plot-grid"] :is(circle, [data-ray]) { fill: none; stroke: var(--stem-line); }
   [data-slot="stem-plot-grid"] [data-rim] { stroke: color-mix(in oklab, var(--stem-soft) 70%, var(--stem-page)); }

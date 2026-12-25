@@ -11,6 +11,7 @@ import { framesOf } from "./frame.ts";
 import { bars, baseOf, edges, layout, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { alike, wide } from "./pin.ts";
+import { PALE_CURVE, spread, strands } from "./ensemble.ts";
 import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
@@ -40,7 +41,7 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
   // As the page would do it, whatever the size of this picture
   s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
   const pale = s.pale(items);
-  const p = toPixels([...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
+  const p = toPixels([...s.runs(), ...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];
@@ -107,7 +108,8 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
     const shut = shutIn(s, plot);
     sim.at(s.t);
     const was = s.pinned?.curves(plot, s.t);
-    return { plot, shut, was, curves: shownTo(s, plot, was ? wide(c, was) : c, end), now: markerOf(plot, sim, scratch) };
+    const runs = s.ensemble?.curves(plot, s.t) ?? [];
+    return { plot, shut, was, runs, curves: shownTo(s, plot, spread(was ? wide(c, was) : c, runs), end), now: markerOf(plot, sim, scratch) };
   });
   sim.at(s.t);
   const charts = layout(all, w, { doc: s.block.doc, locale, measure: (t, size, bold) => line(t, size, bold).w });
@@ -120,7 +122,7 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
   }
   return out;
 }
-function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?: Chart["curves"]; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
+function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean; was?: Chart["curves"]; runs: Omit<Chart["curves"], "now">[]; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
   const { theme, locale } = s;
   const { plot, curves, w, h } = c;
   const dark = theme.dark;
@@ -227,6 +229,13 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
     const tone = ink(theme.tones[y.tone]);
     for (const p of bandOf(c, i, most)) cv.fill([p.map((q) => at(...q))], tone, 0.22);
     if (time && !shut) for (const p of bandOf(c, i)) cv.fill([p.map((q) => at(...q))], tone, 0.07);
+  });
+  // The other runs, thin and pale, as far as time has come
+  plot.y.forEach((y, i) => {
+    for (const q of strands(plot, curves, runs, i)) for (const run of stretches({ ...c, curves: { ...q, x: curves.x, y: curves.y, y2: curves.y2 } }, i)) {
+      const past = run.at.findIndex((n) => curves.run[n] > s.t + 1e-9 * curves.run.at(-1)!);
+      cv.stroke((past < 0 ? run.p : run.p.slice(0, past)).map((p) => at(...p)), 1.25 * k, ink(theme.tones[y.tone]), PALE_CURVE);
+    }
   });
   // The pinned setting, dashed. Only lines and the tops of bars, stems and dots, and nothing before a question
   if (was && (!shut || (time && !free))) {

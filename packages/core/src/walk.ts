@@ -5,7 +5,7 @@
  */
 import { BINDERS, BUILTINS, parse, type Ast } from "./expr.ts";
 import type { Field, Fields } from "./form.ts";
-import { DOC, NODES } from "./spec.ts";
+import { DOC, NODES, VARY } from "./spec.ts";
 import type { NodeType } from "./vocab.ts";
 
 export type Visit = {
@@ -24,6 +24,8 @@ export const plus = (a: ReadonlySet<string>, names: Iterable<string>): ReadonlyS
 const keys = (v: unknown) => (isObj(v) ? Object.keys(v) : []);
 const WHEN = DOC.events.of!.fields!.when;
 const TEX = DOC.equations.of!.fields!.tex;
+/** `req` makes a copy of a field, with the same inside */
+const isVary = (f: Field) => f.t === "map" && f.of === VARY.of;
 
 export function visit(v: unknown, f: Field, bound: ReadonlySet<string>, h: Visit): unknown {
   if (h.whole) {
@@ -31,6 +33,7 @@ export function visit(v: unknown, f: Field, bound: ReadonlySet<string>, h: Visit
     if (w !== undefined) return w;
   }
   if (f === WHEN) return typeof v === "string" ? h.expr(v, bound) : v;
+  if (isVary(f)) return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visit(x, f.of!, plus(bound, ["k"]), h)])) : v;
   if (f === TEX) return typeof v === "string" ? h.text(v, bound) : v;
   if (f.or) {
     // A side is a word, or a formula that chooses between the words

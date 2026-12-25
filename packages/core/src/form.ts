@@ -37,6 +37,9 @@ export const list = (of: Field, doc?: string, more: Partial<Field> = {}) => f("l
 export const map = (of: Field, doc?: string) => f("map", doc, { of });
 export const obj = (fields: Fields, doc?: string) => f("object", doc, { fields });
 
+/** Shapes that stay readable when many of them lie on each other: the runs of an ensemble */
+export const DRAWN = ["trail", "line", "sphere", "cylinder", "box", "extrude", "arrow"] as const;
+
 export const MATERIALS = ["aluminium", "steel", "iron", "graphite", "copper", "brass", "white", "glass", "water", "rubber", "concrete", "wood"] as const;
 export const TONES = ["ink", "muted", "accent", "force", "reaction", "velocity", "acceleration", "moment", "field", "current", "hot", "cold", "ok", "warn"] as const;
 export const MAPS = ["thermal", "signed", "depth", "phase", "incandescent"] as const;

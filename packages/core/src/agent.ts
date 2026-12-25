@@ -86,6 +86,8 @@ export function moment(s: Stem): string {
     const both = (n: string) => `${n} = ${num(of(n))} there, ${num(s.sim.get(n))} now${infoOf(doc, n)?.unit ? `, in ${infoOf(doc, n)!.unit}` : ""}`;
     out.push(`${pinned.of.by === "reader" ? "The reader has pinned a setting" : "The document has pinned a setting"}${pinned.of.label ? ` called "${pick(pinned.of.label, locale)}"` : ""}, to compare it with the one of now${pinned.crowded || pinned.of.scene === false ? ". It is shown in the charts and beside the values only" : ""}. ${set.length || went.length ? `At this time: ${[...set, ...went].map(both).join("; ")}.` : "Both are the same so far."}`);
   }
+  const many = s.ensemble;
+  if (many) out.push(`The document runs the model ${many.of.runs} more times with other values of ${many.of.vary.map((v) => v.name).join(", ")}${many.of.label ? `, called "${pick(many.of.label, locale)}"` : ""}. They are pale in the ${many.of.nodes.length ? "scene and the charts over time" : "charts over time"}.`);
   const logged = describeTrials(b, s.snap.trials, locale, !!s.asking);
   if (logged) out.push(logged);
   const read = b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => ({ ...r, id: n.id })));

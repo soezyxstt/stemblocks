@@ -136,8 +136,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.arrange(items, cam, w, h);
     // Behind the scene of now, and out of reach of hands and names
     const pale = stem.pale(items, !gl);
+    const runs = stem.runs(!gl);
     const ways = tips.items(theme);
-    const all = pale.length || ways.length ? [...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items] : items;
+    const all = pale.length || ways.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items] : items;
     const focus = stem.focused;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves
@@ -220,8 +221,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       if (!q) pool.set(l.key, (q = build(l)));
       q.seen = round;
-      if (l.size) q.el.style.fontSize = `${l.size}em`;
-      else if (q.el.style.fontSize) q.el.style.removeProperty("font-size");
+      if (l.size) {
+        q.el.style.fontSize = `${l.size}em`;
+        // The casing gets thin faster than the letters: as thick as their strokes, it looks like a second word
+        q.el.style.setProperty("--casing", `${(4 * Math.min(1, l.size) ** 3).toFixed(1)}px`);
+      } else if (q.el.style.fontSize) {
+        q.el.style.removeProperty("font-size");
+        q.el.style.removeProperty("--casing");
+      }
       const env: Env = l.values ?? stem.env;
       for (const one of q.live) {
         const x = l.text[one.k];
