@@ -91,7 +91,9 @@ async function run(name) {
     open("blocks/projectile-independence", 390, null, async ({ page, need }) => {
       const input = page.locator("[data-slot=stem-control] input[type=range]").first();
       const rail = page.locator("[data-slot=stem-control] [data-slot=slider-control]").first();
-      await rail.scrollIntoViewIfNeeded();
+      // To the lower edge of the window. In the middle the slider may lie half behind the scene, which stays in view: a tap on
+      // the very edge of that goes to the slider in one browser and to the scene in another. A reader taps what can be seen
+      await rail.evaluate((e) => e.scrollIntoView({ block: "end" }));
       const was = await input.inputValue();
       const box = await rail.boundingBox();
       await page.touchscreen.tap(box.x + box.width * 0.9, box.y + box.height / 2);
