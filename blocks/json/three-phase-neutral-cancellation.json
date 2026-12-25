@@ -1,0 +1,669 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "three-phase-neutral-cancellation",
+  "title": "Does three-phase power need a neutral wire three times as thick?",
+  "about": "Three alternating voltage sources sit a third of a cycle apart and feed three star-connected loads through a shared neutral return wire. Watch the charge beads in all four wires and the tip-to-tail current triangle as the three loads match or differ.",
+  "topics": [
+    "electric power",
+    "three-phase",
+    "power systems",
+    "AC circuits",
+    "phasors"
+  ],
+  "params": {
+    "active": {
+      "label": "Phases connected",
+      "value": 3,
+      "options": [
+        { "value": 1, "label": "Phase A only" },
+        { "value": 3, "label": "All three phases" }
+      ],
+      "about": "Connects only Phase A, or all three phases together."
+    },
+    "Ra": {
+      "label": "Phase A load",
+      "tex": "Z_A",
+      "unit": "ohm",
+      "value": 24,
+      "min": 12,
+      "max": 60,
+      "step": 4,
+      "about": "Impedance magnitude of the Phase A load."
+    },
+    "Rb": {
+      "label": "Phase B load",
+      "tex": "Z_B",
+      "unit": "ohm",
+      "value": 24,
+      "min": 12,
+      "max": 60,
+      "step": 4,
+      "about": "Impedance magnitude of the Phase B load."
+    },
+    "Rc": {
+      "label": "Phase C load",
+      "tex": "Z_C",
+      "unit": "ohm",
+      "value": 24,
+      "min": 12,
+      "max": 60,
+      "step": 4,
+      "about": "Impedance magnitude of the Phase C load."
+    },
+    "phi": {
+      "label": "Load phase lag",
+      "tex": "\\varphi",
+      "unit": "deg",
+      "value": 0,
+      "min": 0,
+      "max": 60,
+      "step": 15,
+      "about": "Angle by which current lags voltage in an inductive load. Zero means a pure resistor with power factor 1."
+    },
+    "V": {
+      "value": 240,
+      "hidden": true,
+      "unit": "V",
+      "label": "Phase RMS voltage",
+      "tex": "V_{ph}"
+    }
+  },
+  "fns": {
+    "iaAt": {
+      "args": ["u"],
+      "expr": "Iam*cos(tau*u - lag)",
+      "about": "Phase A current at cycle fraction u."
+    },
+    "ibAt": {
+      "args": ["u"],
+      "expr": "Ibm*cos(tau*u - tau/3 - lag)",
+      "about": "Phase B current at cycle fraction u."
+    },
+    "icAt": {
+      "args": ["u"],
+      "expr": "Icm*cos(tau*u + tau/3 - lag)",
+      "about": "Phase C current at cycle fraction u."
+    },
+    "inAt": {
+      "args": ["u"],
+      "expr": "iaAt(u) + ibAt(u) + icAt(u)",
+      "about": "Neutral return current at cycle fraction u."
+    }
+  },
+  "vars": {
+    "wt": { "expr": "tau*t", "unit": "1", "tex": "\\omega t" },
+    "lag": { "expr": "phi*pi/180", "unit": "rad", "tex": "\\varphi" },
+    "pf": { "expr": "cos(lag)", "unit": "1", "label": "Power factor", "tex": "\\cos\\varphi" },
+    "onBC": { "expr": "active > 1.5 ? 1 : 0", "unit": "1" },
+    "Vm": { "expr": "sqrt(2)*V", "unit": "V", "label": "Peak phase voltage", "tex": "V_m" },
+    "Ia": { "expr": "V/Ra", "unit": "A", "label": "Phase A RMS current", "tex": "I_A" },
+    "Ib": { "expr": "onBC*V/Rb", "unit": "A", "label": "Phase B RMS current", "tex": "I_B" },
+    "Ic": { "expr": "onBC*V/Rc", "unit": "A", "label": "Phase C RMS current", "tex": "I_C" },
+    "Iam": { "expr": "sqrt(2)*Ia", "unit": "A" },
+    "Ibm": { "expr": "sqrt(2)*Ib", "unit": "A" },
+    "Icm": { "expr": "sqrt(2)*Ic", "unit": "A" },
+    "va": { "expr": "Vm*cos(wt)", "unit": "V", "label": "Phase A voltage", "tex": "v_A" },
+    "vb": { "expr": "Vm*cos(wt - tau/3)", "unit": "V", "label": "Phase B voltage", "tex": "v_B" },
+    "vc": { "expr": "Vm*cos(wt + tau/3)", "unit": "V", "label": "Phase C voltage", "tex": "v_C" },
+    "ia": { "expr": "Iam*cos(wt - lag)", "unit": "A", "label": "Phase A current", "tex": "i_A" },
+    "ib": { "expr": "Ibm*cos(wt - tau/3 - lag)", "unit": "A", "label": "Phase B current", "tex": "i_B" },
+    "ic": { "expr": "Icm*cos(wt + tau/3 - lag)", "unit": "A", "label": "Phase C current", "tex": "i_C" },
+    "inw": { "expr": "ia + ib + ic", "unit": "A", "label": "Neutral current", "tex": "i_N" },
+    "ax": { "expr": "Iam*cos(wt - lag)", "unit": "A" },
+    "ay": { "expr": "Iam*sin(wt - lag)", "unit": "A" },
+    "bx": { "expr": "Ibm*cos(wt - tau/3 - lag)", "unit": "A" },
+    "by": { "expr": "Ibm*sin(wt - tau/3 - lag)", "unit": "A" },
+    "cx": { "expr": "Icm*cos(wt + tau/3 - lag)", "unit": "A" },
+    "cy": { "expr": "Icm*sin(wt + tau/3 - lag)", "unit": "A" },
+    "nx": { "expr": "ax + bx + cx", "unit": "A" },
+    "ny": { "expr": "ay + by + cy", "unit": "A" },
+    "In": { "expr": "hypot(nx, ny)/sqrt(2)", "unit": "A", "label": "Neutral RMS current", "tex": "I_N" },
+    "InFormula": {
+      "expr": "sqrt(max(0*Ia^2, Ia^2 + Ib^2 + Ic^2 - Ia*Ib - Ib*Ic - Ic*Ia))",
+      "unit": "A",
+      "about": "Closed-form RMS neutral current from the 120-degree law of cosines."
+    },
+    "qScale": { "expr": "0.055", "unit": "1/A" },
+    "qa": { "expr": "qScale*Iam*sin(wt - lag)", "unit": "1" },
+    "qb": { "expr": "qScale*Ibm*sin(wt - tau/3 - lag)", "unit": "1" },
+    "qc": { "expr": "qScale*Icm*sin(wt + tau/3 - lag)", "unit": "1" },
+    "qn": { "expr": "qa + qb + qc", "unit": "1" },
+    "pa": { "expr": "va*ia/1000", "unit": "kW", "label": "Phase A power", "tex": "p_A" },
+    "pb": { "expr": "vb*ib/1000", "unit": "kW", "label": "Phase B power", "tex": "p_B" },
+    "pc": { "expr": "vc*ic/1000", "unit": "kW", "label": "Phase C power", "tex": "p_C" },
+    "ptot": { "expr": "pa + pb + pc", "unit": "kW", "label": "Total power", "tex": "p_{tot}" },
+    "Pavg": { "expr": "V*(Ia + Ib + Ic)*pf/1000", "unit": "kW", "label": "Average total power", "tex": "P" },
+    "pScale": { "expr": "1.6/max(16, Iam, Ibm, Icm)", "unit": "1/A", "about": "Scene length per ampere on the phasor triangle." },
+    "cScale": { "expr": "0.042", "unit": "1/A", "about": "Scene length per ampere for wire current arrows." },
+    "px0": { "expr": "3.45", "unit": "1" },
+    "py0": { "expr": "0.0", "unit": "1" },
+    "axEnd": { "expr": "px0 + ax*pScale", "unit": "1" },
+    "ayEnd": { "expr": "py0 + ay*pScale", "unit": "1" },
+    "bxEnd": { "expr": "axEnd + bx*pScale", "unit": "1" },
+    "byEnd": { "expr": "ayEnd + by*pScale", "unit": "1" }
+  },
+  "time": {
+    "duration": 2,
+    "rate": 0.22,
+    "unit": "1",
+    "label": "Cycles",
+    "loop": true
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.85,
+    "yaw": -16,
+    "pitch": 20
+  },
+  "nodes": {
+    "board": {
+      "type": "box",
+      "only": "3d",
+      "at": [-1.65, 0.0, -0.34],
+      "size": [6.3, 4.9, 0.16],
+      "round": 0.05,
+      "material": "wood",
+      "about": "Wooden board supporting the three-phase star circuit."
+    },
+    "posts": {
+      "type": "cylinder",
+      "only": "3d",
+      "repeat": { "ix": 2, "iy": 2 },
+      "at": ["-4.35 + 5.4*ix", "-1.95 + 3.9*iy", 0],
+      "from": [0, 0, -0.26],
+      "to": [0, 0, 0.05],
+      "r": 0.06,
+      "material": "brass",
+      "about": "Brass posts holding the star neutral buses."
+    },
+
+    "circuitTitle": {
+      "type": "label",
+      "at": [-1.65, 3.05, 0],
+      "side": "top",
+      "text": "Star circuit",
+      "tone": "ink"
+    },
+
+    "busLeft": {
+      "type": "wire",
+      "points": [[-4.35, 1.95, 0], [-4.35, -1.95, 0]],
+      "dots": "both",
+      "about": "Generator star point joining the return ends of all three sources to the neutral wire."
+    },
+    "busRight": {
+      "type": "wire",
+      "points": [[1.05, 1.95, 0], [1.05, -1.95, 0]],
+      "dots": "both",
+      "about": "Load star point where all three phase currents meet before entering the neutral wire."
+    },
+
+    "srcA": {
+      "type": "source",
+      "kind": "ac",
+      "from": [-3.9, 1.95, 0],
+      "to": [-2.8, 1.95, 0],
+      "size": 0.56,
+      "tone": "velocity",
+      "side": "top",
+      "label": "A",
+      "about": "Phase A alternating source at 0 degrees."
+    },
+    "srcB": {
+      "type": "source",
+      "kind": "ac",
+      "from": [-3.9, 0.65, 0],
+      "to": [-2.8, 0.65, 0],
+      "size": 0.56,
+      "tone": "moment",
+      "side": "top",
+      "label": "B",
+      "opacity": "0.35 + 0.65*onBC",
+      "about": "Phase B alternating source lagging Phase A by a third of a cycle."
+    },
+    "srcC": {
+      "type": "source",
+      "kind": "ac",
+      "from": [-3.9, -0.65, 0],
+      "to": [-2.8, -0.65, 0],
+      "size": 0.56,
+      "tone": "reaction",
+      "side": "top",
+      "label": "C",
+      "opacity": "0.35 + 0.65*onBC",
+      "about": "Phase C alternating source leading Phase A by a third of a cycle."
+    },
+
+    "swB": {
+      "type": "switch",
+      "from": [-2.35, 0.65, 0],
+      "to": [-1.45, 0.65, 0],
+      "size": 0.44,
+      "on": "onBC",
+      "tone": "moment",
+      "about": "Switch connecting Phase B to its load."
+    },
+    "swC": {
+      "type": "switch",
+      "from": [-2.35, -0.65, 0],
+      "to": [-1.45, -0.65, 0],
+      "size": 0.44,
+      "on": "onBC",
+      "tone": "reaction",
+      "about": "Switch connecting Phase C to its load."
+    },
+
+    "loadA": {
+      "type": "resistor",
+      "from": [-0.35, 1.95, 0],
+      "to": [0.65, 1.95, 0],
+      "size": 0.38,
+      "value": "Ra",
+      "tone": "velocity",
+      "side": "top",
+      "label": "{Ra:2}",
+      "about": "Phase A load impedance."
+    },
+    "loadB": {
+      "type": "resistor",
+      "from": [-0.35, 0.65, 0],
+      "to": [0.65, 0.65, 0],
+      "size": 0.38,
+      "value": "Rb",
+      "tone": "moment",
+      "side": "top",
+      "label": "{Rb:2}",
+      "opacity": "0.35 + 0.65*onBC",
+      "about": "Phase B load impedance."
+    },
+    "loadC": {
+      "type": "resistor",
+      "from": [-0.35, -0.65, 0],
+      "to": [0.65, -0.65, 0],
+      "size": 0.38,
+      "value": "Rc",
+      "tone": "reaction",
+      "side": "top",
+      "label": "{Rc:2}",
+      "opacity": "0.35 + 0.65*onBC",
+      "about": "Phase C load impedance."
+    },
+
+    "wireA1": { "type": "wire", "points": [[-4.35, 1.95, 0], [-3.9, 1.95, 0]], "tone": "velocity" },
+    "wireA2": { "type": "wire", "points": [[-2.8, 1.95, 0], [-0.35, 1.95, 0]], "tone": "velocity" },
+    "wireA3": { "type": "wire", "points": [[0.65, 1.95, 0], [1.05, 1.95, 0]], "tone": "velocity" },
+
+    "wireB1": { "type": "wire", "points": [[-4.35, 0.65, 0], [-3.9, 0.65, 0]], "dots": "start", "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
+    "wireB2": { "type": "wire", "points": [[-2.8, 0.65, 0], [-2.35, 0.65, 0]], "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
+    "wireB3": { "type": "wire", "points": [[-1.45, 0.65, 0], [-0.35, 0.65, 0]], "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
+    "wireB4": { "type": "wire", "points": [[0.65, 0.65, 0], [1.05, 0.65, 0]], "dots": "end", "tone": "moment", "opacity": "0.35 + 0.65*onBC" },
+
+    "wireC1": { "type": "wire", "points": [[-4.35, -0.65, 0], [-3.9, -0.65, 0]], "dots": "start", "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
+    "wireC2": { "type": "wire", "points": [[-2.8, -0.65, 0], [-2.35, -0.65, 0]], "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
+    "wireC3": { "type": "wire", "points": [[-1.45, -0.65, 0], [-0.35, -0.65, 0]], "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
+    "wireC4": { "type": "wire", "points": [[0.65, -0.65, 0], [1.05, -0.65, 0]], "dots": "end", "tone": "reaction", "opacity": "0.35 + 0.65*onBC" },
+
+    "wireN": {
+      "type": "wire",
+      "points": [[1.05, -1.95, 0], [-4.35, -1.95, 0]],
+      "tone": "accent",
+      "r": 0.038,
+      "about": "Neutral return wire connecting the load star point back to the generator star point."
+    },
+
+    "flowA": {
+      "type": "flow",
+      "points": [[-4.35, 1.95, 0], [1.05, 1.95, 0]],
+      "moved": "qa",
+      "gap": 0.56,
+      "r": 0.072,
+      "tone": "velocity",
+      "about": "Charge beads oscillating in Phase A."
+    },
+    "flowB": {
+      "type": "flow",
+      "points": [[-4.35, 0.65, 0], [1.05, 0.65, 0]],
+      "moved": "qb",
+      "gap": 0.56,
+      "r": 0.072,
+      "tone": "moment",
+      "show": "onBC",
+      "about": "Charge beads oscillating in Phase B."
+    },
+    "flowC": {
+      "type": "flow",
+      "points": [[-4.35, -0.65, 0], [1.05, -0.65, 0]],
+      "moved": "qc",
+      "gap": 0.56,
+      "r": 0.072,
+      "tone": "reaction",
+      "show": "onBC",
+      "about": "Charge beads oscillating in Phase C."
+    },
+    "flowN": {
+      "type": "flow",
+      "points": [[1.05, -1.95, 0], [-4.35, -1.95, 0]],
+      "moved": "qn",
+      "gap": 0.56,
+      "r": 0.082,
+      "tone": "accent",
+      "about": "Charge beads in the neutral wire. They stand still when all three phases balance."
+    },
+
+    "arrA": {
+      "type": "arrow",
+      "at": [-1.55, 2.2, 0.02],
+      "vec": ["ia", 0, 0],
+      "len": "cScale",
+      "r": 0.036,
+      "tone": "velocity",
+      "legend": "none",
+      "about": "Phase A instantaneous current direction and size."
+    },
+    "arrB": {
+      "type": "arrow",
+      "at": [-0.9, 0.9, 0.02],
+      "vec": ["ib", 0, 0],
+      "len": "cScale",
+      "r": 0.036,
+      "tone": "moment",
+      "show": "onBC",
+      "legend": "none",
+      "about": "Phase B instantaneous current direction and size."
+    },
+    "arrC": {
+      "type": "arrow",
+      "at": [-0.9, -0.4, 0.02],
+      "vec": ["ic", 0, 0],
+      "len": "cScale",
+      "r": 0.036,
+      "tone": "reaction",
+      "show": "onBC",
+      "legend": "none",
+      "about": "Phase C instantaneous current direction and size."
+    },
+    "arrN": {
+      "type": "arrow",
+      "at": [-1.65, -1.62, 0.02],
+      "vec": ["-inw", 0, 0],
+      "len": "cScale",
+      "r": 0.045,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Neutral return current arrow pointing from load back to generator when positive."
+    },
+
+    "neutralLabel": {
+      "type": "label",
+      "at": [-1.65, -2.35, 0],
+      "side": "bottom",
+      "tone": "accent",
+      "text": "Neutral: {In:2}",
+      "about": "RMS current carried by the neutral return wire."
+    },
+
+    "phasorTitle": {
+      "type": "label",
+      "at": ["px0", 3.05, 0],
+      "side": "top",
+      "text": "Current sum",
+      "tone": "ink"
+    },
+    "phasorAxisX": {
+      "type": "line",
+      "points": [["px0 - 1.85", "py0", 0], ["px0 + 1.85", "py0", 0]],
+      "tone": "muted",
+      "opacity": 0.45,
+      "legend": "none"
+    },
+    "phasorAxisY": {
+      "type": "line",
+      "points": [["px0", "py0 - 1.85", 0], ["px0", "py0 + 1.85", 0]],
+      "tone": "muted",
+      "opacity": 0.45,
+      "legend": "none"
+    },
+    "phasorRing": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, "tau", 72] },
+        "at": ["px0 + Iam*pScale*cos(u)", "py0 + Iam*pScale*sin(u)", 0]
+      },
+      "tone": "muted",
+      "dash": true,
+      "width": 1.4,
+      "opacity": 0.65,
+      "about": "Circle of radius equal to Phase A peak current."
+    },
+    "originDot": {
+      "type": "sphere",
+      "at": ["px0", "py0", 0.03],
+      "r": 0.075,
+      "tone": "ink",
+      "about": "Zero-current origin. When the triangle closes back onto this dot, neutral current is zero."
+    },
+
+    "vecA": {
+      "type": "arrow",
+      "at": ["px0", "py0", 0.02],
+      "vec": ["ax", "ay", 0],
+      "len": "pScale",
+      "r": 0.05,
+      "tone": "velocity",
+      "legend": { "value": "Ia", "label": "Phase A", "tex": "I_A" },
+      "about": "Phase A current phasor starting from zero."
+    },
+    "vecB": {
+      "type": "arrow",
+      "at": ["axEnd", "ayEnd", 0.025],
+      "vec": ["bx", "by", 0],
+      "len": "pScale",
+      "r": 0.05,
+      "tone": "moment",
+      "show": "onBC",
+      "legend": { "value": "Ib", "label": "Phase B", "tex": "I_B" },
+      "about": "Phase B current phasor placed at the tip of Phase A."
+    },
+    "vecC": {
+      "type": "arrow",
+      "at": ["bxEnd", "byEnd", 0.03],
+      "vec": ["cx", "cy", 0],
+      "len": "pScale",
+      "r": 0.05,
+      "tone": "reaction",
+      "show": "onBC",
+      "legend": { "value": "Ic", "label": "Phase C", "tex": "I_C" },
+      "about": "Phase C current phasor placed at the tip of Phase B."
+    },
+    "vecN": {
+      "type": "arrow",
+      "at": ["px0", "py0 - 0.16*(1 - onBC)", 0.05],
+      "vec": ["nx", "ny", 0],
+      "len": "pScale",
+      "r": 0.06,
+      "tone": "accent",
+      "legend": { "value": "In", "label": "Neutral", "tex": "I_N" },
+      "about": "Neutral current phasor from zero to the end of the sum. Shrinks to zero when balanced."
+    },
+    "phasorNote": {
+      "type": "label",
+      "at": ["px0", -2.35, 0],
+      "side": "bottom",
+      "tone": "ink",
+      "text": "Closed: $I_N = 0$",
+      "show": "onBC > 0.5 && In < 0.05 ? 1 : 0"
+    },
+    "phasorOpenNote": {
+      "type": "label",
+      "at": ["px0", -2.35, 0],
+      "side": "bottom",
+      "tone": "accent",
+      "text": "Open gap = $I_N$",
+      "show": "onBC > 0.5 && In >= 0.05 ? 1 : 0"
+    },
+    "phasorSingleNote": {
+      "type": "label",
+      "at": ["px0", -2.35, 0],
+      "side": "bottom",
+      "tone": "accent",
+      "text": "One phase: $I_N = I_A$",
+      "show": "onBC < 0.5 ? 1 : 0"
+    }
+  },
+  "plots": {
+    "currents": {
+      "title": "Phase and neutral currents over time",
+      "y": [
+        { "expr": "ia", "label": "Phase A", "tone": "velocity" },
+        { "expr": "ib", "label": "Phase B", "tone": "moment" },
+        { "expr": "ic", "label": "Phase C", "tone": "reaction" },
+        { "expr": "inw", "label": "Neutral", "tone": "accent" }
+      ],
+      "yUnit": "A",
+      "about": "The three staggered phase waves and their sum in the neutral wire."
+    },
+    "power": {
+      "title": "Instantaneous power",
+      "y": [
+        { "expr": "pa", "label": "Phase A", "tone": "velocity", "dash": true },
+        { "expr": "pb", "label": "Phase B", "tone": "moment", "dash": true },
+        { "expr": "pc", "label": "Phase C", "tone": "reaction", "dash": true },
+        { "expr": "ptot", "label": "Total", "tone": "accent", "fill": true }
+      ],
+      "yUnit": "kW",
+      "about": "Each single phase pulses twice per cycle, yet balanced three-phase total power stays flat."
+    }
+  },
+  "readouts": [
+    "In",
+    "Ia",
+    "Pavg",
+    "pf"
+  ],
+  "equations": {
+    "kcl": {
+      "tex": "\\sym{inw}(t) = \\sym{ia}(t) + \\sym{ib}(t) + \\sym{ic}(t)",
+      "about": "By Kirchhoff's current law at the star point, the neutral carries the sum of the three phase currents."
+    },
+    "rms": {
+      "tex": "\\sym{In} = \\sqrt{\\sym{Ia}^2 + \\sym{Ib}^2 + \\sym{Ic}^2 - \\sym{Ia}\\sym{Ib} - \\sym{Ib}\\sym{Ic} - \\sym{Ic}\\sym{Ia}}",
+      "about": "RMS neutral current when the three loads share the same phase lag. Equal currents make it vanish."
+    },
+    "power": {
+      "tex": "\\sym{Pavg} = 3\\,V_{ph}\\,I_{ph}\\,\\cos\\varphi",
+      "about": "Balanced three-phase power stays steady at every instant, even when each phase pulses."
+    }
+  },
+  "story": [
+    {
+      "id": "single",
+      "title": "One phase needs a full return wire",
+      "say": "Only [Phase A](srcA) is switched on. Every ampere leaving the generator flows through [load A](loadA) and comes straight back through the [neutral wire](wireN). The RMS current in Phase A is {Ia:3}, and the neutral carries the exact same {In:3}.",
+      "set": { "active": 1, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+      "at": 0,
+      "until": 1.12,
+      "view": { "mode": "2d" },
+      "focus": ["srcA", "loadA", "wireA1", "wireA2", "wireA3", "flowA", "arrA", "busLeft", "busRight", "wireN", "flowN", "arrN", "neutralLabel", "vecA", "vecN", "originDot", "phasorTitle", "phasorSingleNote", "circuitTitle"],
+      "show": ["currents"]
+    },
+    {
+      "id": "predict",
+      "title": "Three balanced currents cancel completely",
+      "ask": {
+        "question": "Right now only Phase A is connected, carrying 10 A out and 10 A back along the [neutral wire](wireN). We now close the switches on Phase B and Phase C with identical loads, each carrying 10 A shifted by a third of a cycle. What happens to the RMS current in the neutral wire?",
+        "set": { "active": 1, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+        "options": [
+          {
+            "text": "It triples to 30 A, so the neutral wire must be three times as thick",
+            "reply": "Adding three amplitudes directly assumes all three push the same way at once. Because the three phases peak a third of a cycle apart, one pushes right while the others pull left, so they cancel to zero."
+          },
+          {
+            "text": "It stays at 10 A, the same as one phase",
+            "reply": "With one phase alone, the neutral must carry all 10 A back. Once equal Phase B and Phase C loads join a third of a cycle apart, their currents return through each other and the neutral drops to zero."
+          },
+          {
+            "text": "It drops to zero",
+            "right": true,
+            "reply": "At every instant the three equal sine waves shifted by 120 degrees add to zero. The beads in the neutral wire stop moving."
+          }
+        ]
+      },
+      "say": "Switches [B](swB) and [C](swC) close. All three phase wires carry {Ia:3} each, yet the [charge beads](flowN) in the neutral wire stop completely. The neutral RMS current is {In:2}. Each phase uses the other two wires as its return path.",
+      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+      "at": 0,
+      "until": 1.15,
+      "view": { "mode": "2d" },
+      "show": ["currents"]
+    },
+    {
+      "id": "triangle",
+      "title": "Three equal arrows form a closed triangle",
+      "say": "Look at the tip-to-tail sum on the right. [Phase A](vecA), [Phase B](vecB) and [Phase C](vecC) are equal in length and sit 120 degrees apart, so they always form a closed equilateral triangle ending right back at [zero](originDot). On the wave chart, the copper neutral line stays flat at {inw:2}.",
+      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+      "at": 0,
+      "until": 1.15,
+      "view": { "mode": "2d" },
+      "focus": ["phasorTitle", "phasorAxisX", "phasorAxisY", "phasorRing", "originDot", "vecA", "vecB", "vecC", "vecN", "phasorNote", "wireN", "flowN", "neutralLabel"],
+      "show": ["currents", "kcl"]
+    },
+    {
+      "id": "unbalanced",
+      "title": "Only an imbalance sends current through the neutral",
+      "say": "Raise [Phase C load](loadC) to {Rc:2}, so Phase C carries only {Ic:2} while Phases A and B still carry {Ia:3}. The [triangle](vecC) no longer closes, and the [copper arrow](vecN) bridges the gap. Now the neutral carries {In:2}: only the difference between the phases.",
+      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 60, "phi": 0 },
+      "at": 0,
+      "until": 1.15,
+      "view": { "mode": "2d" },
+      "show": ["Rc", "currents", "rms"]
+    },
+    {
+      "id": "power",
+      "title": "Balanced three-phase power never pulses",
+      "say": "Restore equal loads ({Ra:2} each) and add a {phi:2} inductive lag (power factor {pf:2}). Each phase power dips negative twice a cycle, yet the [total power](loadA) stays completely steady at {ptot:3} while the neutral stays at {In:2}. Motors run smoothly without twice-frequency vibration.",
+      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
+      "at": 0,
+      "until": 1.15,
+      "view": { "mode": "2d" },
+      "show": ["power", "phi"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Balanced three-phase neutral current is identically zero at every instant, even with reactive lag",
+      "with": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
+      "expr": "inw",
+      "equals": "0*Ia",
+      "scale": "Ia"
+    },
+    {
+      "about": "Time-domain RMS of neutral current over one cycle matches the 120-degree phasor law of cosines",
+      "with": { "active": 3, "Ra": 20, "Rb": 32, "Rc": 60, "phi": 15 },
+      "expr": "sqrt(integral(u, 0, 1, inAt(u)^2))",
+      "equals": "InFormula",
+      "scale": "Ia",
+      "tol": 0.002
+    },
+    {
+      "about": "When Phase C carries half the current of A and B (48 ohm vs 24 ohm), neutral RMS equals half of Phase A current (5 A)",
+      "with": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 48, "phi": 0 },
+      "expr": "In/Ia",
+      "equals": 0.5,
+      "tol": 0.001
+    },
+    {
+      "about": "With only Phase A connected, neutral RMS equals Phase A RMS",
+      "with": { "active": 1, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
+      "expr": "In",
+      "equals": "Ia"
+    },
+    {
+      "about": "Balanced total instantaneous power is constant in time and equals 3*V*I*cos(phi)",
+      "with": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
+      "expr": "ptot",
+      "equals": "3*V*Ia*cos(lag)/1000",
+      "scale": "Pavg"
+    }
+  ]
+}
