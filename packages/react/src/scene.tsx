@@ -164,7 +164,7 @@ function TimeSlider() {
   const text = () => `${num.format(stem.t * k)}${unit}`;
   const slider = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
-  const was = useRef({ step: -1, text: "" });
+  const was = useRef({ step: -1, text: "", stuck: false });
   const root = useLive<HTMLDivElement>(stem, () => {
     const step = Math.round((stem.t / stem.duration) * STEPS);
     if (step !== was.current.step) {
@@ -173,10 +173,13 @@ function TimeSlider() {
       slider.current!.style.setProperty("--at", String(step / STEPS));
     }
     const now = text();
-    if (now === was.current.text) return;
+    const { stuck } = stem;
+    if (now === was.current.text && stuck === was.current.stuck) return;
     was.current.text = now;
+    was.current.stuck = stuck;
     clock.current!.textContent = now;
-    slider.current!.setAttribute("aria-valuetext", now);
+    slider.current!.toggleAttribute("data-stuck", stuck);
+    slider.current!.setAttribute("aria-valuetext", stuck ? `${now}, ${words.counting}` : now);
   }, 30);
   return (
     <div data-slot="stem-time" ref={root}>

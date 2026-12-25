@@ -7,8 +7,8 @@ const dist = new URL("../apps/site/dist/", import.meta.url);
 const file = new URL("weight.json", import.meta.url);
 const kB = (page) => {
   const html = fs.readFileSync(new URL(`${page}index.html`, dist));
-  // The page names all that it needs: scripts/finish.ts of the site follows the imports
-  const names = new Set([...html.toString().matchAll(/<(?:link|script)[^>]*(?:href|src)="[^"]*\/assets\/([\w.-]+)/g)].map((m) => m[1]));
+  // The page names all that it needs: scripts/finish.ts of the site follows the imports. The styles are in the page itself
+  const names = new Set([...html.toString().matchAll(/\/assets\/([\w.-]+\.js)\b|<link[^>]*href="[^"]*\/assets\/([\w.-]+\.woff2)/g)].map((m) => m[1] ?? m[2]));
   if (names.size < 5) throw new Error(`/${page} names hardly any files`);
   const size = (name) => {
     const data = fs.readFileSync(new URL(`assets/${name}`, dist));

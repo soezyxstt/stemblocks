@@ -690,10 +690,11 @@ export class Sim {
   ahead(ms: number): boolean {
     if (!this.slow.length) return false;
     this.settle();
-    let more = false;
-    for (const r of this.slow) if (!more) more = r.ahead(this.e, ms);
+    // The one that is furthest behind comes first: time can only go as far as all of them are solved
+    const { known } = this;
+    const more = this.slow.find((r) => r.solved(this.e) === known)!.ahead(this.e, ms);
     this.stale = true;
-    return more;
+    return more || this.known < Infinity;
   }
   set(name: string, v: number): void {
     const s = this.p.params.find((q) => q.name === name);

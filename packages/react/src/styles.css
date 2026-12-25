@@ -343,6 +343,15 @@
   [data-slot="stem-range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--stem-ring); outline-offset: 2px; }
   [data-slot="stem-range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--stem-ring); outline-offset: 2px; }
   [data-slot="stem-range"]:disabled { opacity: 0.38; cursor: default; }
+  /* A light on the line while the run is not solved up to this moment. Not at once, so that a short wait does not blink */
+  [data-slot="stem-track"]:has([data-stuck])::after {
+    content: ""; position: absolute; z-index: 1; inset: calc(50% - 2px) 0 auto; height: 4px; border-radius: 2px; pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--stem-text), transparent) 50% 0 / 40% 100% no-repeat;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="stem-track"]:has([data-stuck])::after { animation: stem-stuck 1.1s 0.2s linear infinite backwards; }
+  }
+  @keyframes stem-stuck { from { background-position-x: -67%; } to { background-position-x: 167%; } }
   [data-slot="stem-clock"] { min-width: 4.2rem; text-align: right; font-variant-numeric: tabular-nums; }
   /* Quiet slow-motion note beside the speed button; width is kept so the slider does not shift */
   [data-slot="stem-slow"] {
