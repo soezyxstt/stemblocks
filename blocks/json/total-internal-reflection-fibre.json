@@ -2,211 +2,550 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "total-internal-reflection-fibre",
-  "title": "Why can light stay trapped inside a bent glass fibre?",
-  "about": "A beam enters a step-index optical fibre made of a dense crown-glass core inside a lighter cladding. Change the launch angle, cladding index and bend to see when total internal reflection guides light and when it leaks out.",
-  "topics": ["optics", "total internal reflection", "optical fibre", "refraction"],
+  "title": "Bend a glass fibre too tightly, and its light runs out through the wall",
+  "about": "Light runs through a glass fibre, half a millimetre thick, as 300 small packets. At the wall each packet stays in or goes out, with the chance that the laws of reflection give for its angle. The glass around the core reaches beyond the picture. Light is of course far faster than drawn.",
+  "topics": [
+    "optics",
+    "total internal reflection",
+    "optical fibre",
+    "refraction"
+  ],
   "params": {
-    "theta0": { "value": 20, "min": 2, "max": 42, "step": 1, "label": "Launch angle", "tex": "\\theta_0", "unit": "deg" },
-    "n2": {
-      "value": 1.458,
-      "min": 1.33,
-      "max": 1.51,
-      "step": 0.002,
-      "label": "Cladding index",
-      "tex": "n_2",
-      "unit": "1",
-      "about": "Starts at optics/fused-quartz.n = 1.458 (589 nm vacuum wavelength at 20 C). The Propagation of Light, OpenStax 2023"
+    "bend": {
+      "label": "Radius of the bend",
+      "unit": "mm",
+      "value": 10,
+      "min": 3,
+      "max": 12,
+      "step": 0.5
     },
-    "bend": { "value": 0, "min": 0, "max": 55, "step": 1, "label": "Fibre bend", "unit": "deg" },
+    "n2": {
+      "label": "Refractive index of the glass outside",
+      "tex": "n_2",
+      "value": 1.458,
+      "min": 1.36,
+      "max": 1.5,
+      "step": 0.002,
+      "hidden": true,
+      "about": "1.458 is quartz glass. Near 1.36 are clear plastics with fluorine."
+    },
     "n1": {
       "value": 1.52,
       "hidden": true,
-      "unit": "1",
-      "label": "Core index",
+      "label": "Refractive index of the core",
       "tex": "n_1",
-      "about": "optics/crown-glass.n (589 nm vacuum wavelength at 20 C). The Propagation of Light, OpenStax 2023"
+      "about": "Crown glass"
+    },
+    "w": {
+      "value": 0.25,
+      "unit": "mm",
+      "hidden": true,
+      "about": "Half the thickness of the core"
+    },
+    "len": {
+      "value": 13,
+      "unit": "mm",
+      "hidden": true,
+      "about": "Length of the fibre"
+    },
+    "mm": {
+      "value": 1,
+      "unit": "mm",
+      "hidden": true
+    },
+    "speed": {
+      "value": 3.5,
+      "unit": "mm/s",
+      "hidden": true,
+      "about": "Light in the core, slowed very much"
+    },
+    "last": {
+      "value": 9,
+      "unit": "s",
+      "hidden": true,
+      "about": "The lamp is on for this long"
+    }
+  },
+  "lists": {
+    "b": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "(bend + 0.12*mm*(rand(i, 1) - 0.5))*cos((rand(i, 2) - 0.5)*0.05)",
+      "about": "Closest that the line of the packet comes to the centre of the bend. It stays the same at each reflection"
+    },
+    "from": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "start(b[i], (bend + 0.12*mm*(rand(i, 1) - 0.5))*sin((rand(i, 2) - 0.5)*0.05))",
+      "about": "Way from the last reflection outside to the start"
+    },
+    "leave": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "min(hits(refl(b[i]/Ro), rand(i, 3))*period(b[i]), b[i] < Ri ? leg(b[i]) + (hits(refl(b[i]/Ri), rand(i, 4)) - (from[i] < leg(b[i]) ? 1 : 0))*period(b[i]) : 1e6*mm)",
+      "about": "Way at which the packet goes out through the wall"
+    },
+    "stop": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "arrive(b[i], len/bend + turned(b[i], from[i]))",
+      "about": "Way at which it comes to the end of the fibre"
+    }
+  },
+  "fns": {
+    "refl": {
+      "args": [
+        "s"
+      ],
+      "expr": "s >= n2/n1 ? 1 : (((n1*sqrt(1 - s^2) - n2*sqrt(1 - (s*n1/n2)^2))/(n1*sqrt(1 - s^2) + n2*sqrt(1 - (s*n1/n2)^2)))^2 + ((n2*sqrt(1 - s^2) - n1*sqrt(1 - (s*n1/n2)^2))/(n2*sqrt(1 - s^2) + n1*sqrt(1 - (s*n1/n2)^2)))^2)/2",
+      "about": "Share of the light that the wall sends back, by Fresnel. s is the sine of the angle to the normal of the wall"
+    },
+    "hits": {
+      "args": [
+        "f",
+        "u"
+      ],
+      "expr": "f >= 1 ? 1e6 : 1 + floor(ln(max(u, 1e-9))/ln(max(f, 1e-9)))",
+      "about": "The reflection at which the packet goes out"
+    },
+    "leg": {
+      "args": [
+        "q"
+      ],
+      "expr": "sqrt(Ro^2 - q^2) - (q < Ri ? sqrt(Ri^2 - q^2) : 0*mm)"
+    },
+    "period": {
+      "args": [
+        "q"
+      ],
+      "expr": "2*leg(q)"
+    },
+    "start": {
+      "args": [
+        "q",
+        "u0"
+      ],
+      "expr": "q < Ri && u0 > 0*mm ? leg(q) + u0 - sqrt(Ri^2 - q^2) : u0 + sqrt(Ro^2 - q^2)"
+    },
+    "half": {
+      "args": [
+        "q"
+      ],
+      "expr": "acos(q/Ro) - (q < Ri ? acos(q/Ri) : 0)",
+      "about": "Angle round the bend from one wall to the other"
+    },
+    "along": {
+      "args": [
+        "q",
+        "d"
+      ],
+      "expr": "q < Ri && d > leg(q) ? sqrt(Ri^2 - q^2) + d - leg(q) : d - sqrt(Ro^2 - q^2)",
+      "about": "Place on the straight line between two reflections"
+    },
+    "inturn": {
+      "args": [
+        "q",
+        "d"
+      ],
+      "expr": "q < Ri && d > leg(q) ? half(q) + atan2(along(q, d), q) - acos(q/Ri) : atan2(along(q, d), q) + acos(q/Ro)"
+    },
+    "turned": {
+      "args": [
+        "q",
+        "d"
+      ],
+      "expr": "2*half(q)*floor(d/period(q) + 1e-9) + inturn(q, d - period(q)*floor(d/period(q) + 1e-9))",
+      "about": "Angle round the bend after this way"
+    },
+    "arrive": {
+      "args": [
+        "q",
+        "g"
+      ],
+      "expr": "period(q)*floor(g/(2*half(q))) + back(q, g - 2*half(q)*floor(g/(2*half(q))))"
+    },
+    "back": {
+      "args": [
+        "q",
+        "g"
+      ],
+      "expr": "q < Ri && g > half(q) ? leg(q) + q*tan(g - half(q) + acos(q/Ri)) - sqrt(Ri^2 - q^2) : q*tan(g - acos(q/Ro)) + sqrt(Ro^2 - q^2)"
     }
   },
   "vars": {
-    "thRad": { "expr": "theta0 * pi / 180", "unit": "rad" },
-    "coreAng": { "expr": "beam_refract() * 180 / pi", "label": "Angle in core", "tex": "\\theta_1", "unit": "deg" },
-    "wallAng": { "expr": "90 - coreAng", "label": "Wall incidence angle", "tex": "\\theta_w", "unit": "deg" },
-    "critDeg": { "expr": "fibre_critical() * 180 / pi", "label": "Critical angle", "tex": "\\theta_c", "unit": "deg" },
-    "na": { "expr": "fibre_na()", "label": "Numerical aperture", "tex": "\\mathrm{NA}", "unit": "1" },
-    "acceptDeg": { "expr": "fibre_accept() * 180 / pi", "label": "Acceptance angle", "tex": "\\theta_{\\max}", "unit": "deg" },
-    "trapped": { "expr": "beam_tir()", "label": "Guided by TIR", "unit": "1" }
+    "Ro": {
+      "expr": "bend + w",
+      "unit": "mm"
+    },
+    "Ri": {
+      "expr": "bend - w",
+      "unit": "mm"
+    },
+    "wall": {
+      "expr": "asin(bend/Ro)*180/pi",
+      "label": "Light meets the outer wall at, in degrees"
+    },
+    "limit": {
+      "expr": "asin(n2/n1)*180/pi",
+      "label": "All light stays in above, in degrees"
+    },
+    "through": {
+      "expr": "sum(i, 0, 299, stop[i] < leave[i] && i*last/300 + (stop[i] - from[i])/speed < t)",
+      "label": "Packets at the end"
+    },
+    "lost": {
+      "expr": "sum(i, 0, 299, leave[i] < stop[i] && i*last/300 + (leave[i] - from[i])/speed < t)",
+      "label": "Packets lost"
+    }
   },
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.8 },
+  "time": {
+    "duration": 9,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35,
+    "phone": 1.1
+  },
+  "tones": {
+    "light": {
+      "light": "#c4491b",
+      "dark": "#ffb066",
+      "about": "Light"
+    }
+  },
   "nodes": {
-    "fibre": {
-      "type": "fibre",
-      "at": [0.4, 0, 0],
-      "length": 6.4,
-      "core": 0.9,
-      "cladding": 1.65,
-      "n": "n1",
-      "nClad": "n2",
-      "bend": "bend * pi / 180",
-      "label": "Core and cladding",
-      "about": "Step-index glass fibre: dense crown-glass core (n1) surrounded by lower-index cladding (n2) and a dark outer jacket."
+    "core": {
+      "type": "extrude",
+      "at": [
+        0,
+        0,
+        -0.2
+      ],
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            2,
+            161
+          ]
+        },
+        "at": [
+          "(u < 1 ? Ro : Ri)/mm*sin((u < 1 ? u : 2 - u)*len/bend)",
+          "-bend/mm + (u < 1 ? Ro : Ri)/mm*cos((u < 1 ? u : 2 - u)*len/bend)"
+        ]
+      },
+      "depth": 0.05,
+      "tone": "cold",
+      "opacity": 0.3,
+      "about": "Core of the fibre: glass in which light is slower than in the glass outside"
     },
-    "coneTop": {
+    "edgeO": {
       "type": "line",
-      "points": ["fibre.in", ["-2.8 - 1.35 * cos(fibre_accept())", "1.35 * sin(fibre_accept())", 0.02]],
-      "dash": true,
-      "width": 1.3,
-      "tone": "muted",
-      "about": "Upper boundary of the fibre acceptance cone in air."
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "Ro/mm*sin(u*len/bend)",
+          "-bend/mm + Ro/mm*cos(u*len/bend)",
+          -0.1
+        ]
+      },
+      "tone": "cold",
+      "width": 2,
+      "about": "Outer wall of the core"
     },
-    "coneBot": {
+    "edgeI": {
       "type": "line",
-      "points": ["fibre.in", ["-2.8 - 1.35 * cos(fibre_accept())", "-1.35 * sin(fibre_accept())", 0.02]],
-      "dash": true,
-      "width": 1.3,
-      "tone": "muted",
-      "about": "Lower boundary of the fibre acceptance cone in air."
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "Ri/mm*sin(u*len/bend)",
+          "-bend/mm + Ri/mm*cos(u*len/bend)",
+          -0.1
+        ]
+      },
+      "tone": "cold",
+      "width": 2
     },
-    "axis": {
-      "type": "line",
-      "points": [[-4.3, 0, 0.01], [-2.8, 0, 0.01]],
-      "dash": true,
-      "width": 1.1,
-      "tone": "muted",
-      "about": "Entrance axis normal to the fibre end face."
+    "lamp": {
+      "type": "box",
+      "at": [
+        -0.6,
+        0,
+        0
+      ],
+      "size": [
+        1.1,
+        0.8,
+        0.3
+      ],
+      "round": 0.1,
+      "material": "graphite",
+      "about": "Laser. It sends the light along the middle of the core."
     },
-    "beam": {
-      "type": "ray",
-      "at": ["-2.8 - 1.35 * cos(thRad)", "-1.35 * sin(thRad)", 0],
-      "angle": "thRad",
-      "wavelength": 635,
-      "bounces": 24,
-      "length": 9,
-      "tail": 1.35,
-      "width": 2.3,
-      "about": "Laser ray entering the core from air and bouncing at the core-cladding boundary."
+    "meter": {
+      "type": "group",
+      "at": [
+        "(bend/mm)*sin(len/bend) + 0.35*cos(len/bend)",
+        "-bend/mm + bend/mm*cos(len/bend) - 0.35*sin(len/bend)",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-len/bend"
+      ]
+    },
+    "meterBox": {
+      "type": "box",
+      "in": "meter",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        1,
+        0.3
+      ],
+      "round": 0.1,
+      "material": "steel",
+      "about": "Counts the light that comes out at the end"
+    },
+    "packets": {
+      "type": "sphere",
+      "repeat": {
+        "i": 300
+      },
+      "let": {
+        "s": "speed*(t - i*last/300)",
+        "d": "from[i] + s",
+        "gone": "d > leave[i] && leave[i] < stop[i]",
+        "e": "min(d, leave[i])",
+        "g": "turned(b[i], gone ? leave[i] - 1e-6*mm : e) - turned(b[i], from[i])",
+        "v": "e - period(b[i])*floor(e/period(b[i]) + 1e-9)",
+        "outer": "abs(leave[i]/period(b[i]) - round(leave[i]/period(b[i]))) < 1e-6",
+        "r": "gone ? (outer ? Ro : Ri)/mm : hypot(b[i], along(b[i], v))/mm",
+        "si": "b[i]/(outer ? Ro : Ri)*n1/n2",
+        "far": "gone ? (d - leave[i])/mm*n1/n2 : 0",
+        "up": "gone ? (outer ? 1 : -1)*sqrt(max(0, 1 - si^2)) : 0"
+      },
+      "at": [
+        "r*sin(g) + far*(up*sin(g) + si*cos(g))",
+        "-bend/mm + r*cos(g) + far*(up*cos(g) - si*sin(g))",
+        0.1
+      ],
+      "r": 0.055,
+      "tone": "light",
+      "finish": "glow",
+      "show": "s > 0*mm && (gone ? far < 2.6 : d < stop[i])",
+      "opacity": "gone ? clamp((2.6 - far)/1.2, 0, 1) : 1",
+      "about": "Packets of light"
+    },
+    "nEnd": {
+      "type": "label",
+      "at": [
+        "(bend/mm)*sin(len/bend) + 2.3*cos(len/bend)",
+        "-bend/mm + bend/mm*cos(len/bend) - 1.15*sin(len/bend)",
+        0.4
+      ],
+      "text": "At the end: {through:1}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.15
+    },
+    "nLost": {
+      "type": "label",
+      "at": [
+        -1.1,
+        -1.3,
+        0.4
+      ],
+      "text": "Lost: {lost:1}",
+      "side": "right",
+      "tone": "light",
+      "labelSize": 1.15
     }
   },
   "plots": {
-    "angles": {
-      "title": "Wall angle vs critical angle",
-      "over": { "u": [1.33, 1.51] },
-      "xLabel": "Cladding index n2",
-      "xUnit": "1",
-      "yLabel": "Angle",
-      "yUnit": "deg",
-      "range": [55, 90],
-      "now": "n2",
+    "cliff": {
+      "title": "What the wall sends back",
+      "over": {
+        "a": [
+          60,
+          90
+        ]
+      },
+      "now": "wall",
+      "xLabel": "Angle to the normal of the wall",
+      "xUnit": "deg",
+      "yUnit": "%",
+      "range": [
+        0,
+        100
+      ],
       "y": [
-        { "expr": "asin(u / n1) * 180 / pi", "label": "Critical angle", "tone": "accent" },
-        { "expr": "wallAng", "label": "Wall incidence angle", "tone": "velocity", "dash": true }
-      ]
-    },
-    "coneCurve": {
-      "title": "Acceptance angle vs cladding index",
-      "over": { "u": [1.33, 1.51] },
-      "xLabel": "Cladding index n2",
-      "xUnit": "1",
-      "yLabel": "Acceptance angle",
-      "yUnit": "deg",
-      "range": [0, 50],
-      "now": "n2",
-      "y": [
-        { "expr": "asin(sqrt(max(0, n1^2 - u^2))) * 180 / pi", "label": "Acceptance angle", "tone": "accent" },
-        { "expr": "theta0", "label": "Launch angle", "tone": "velocity", "dash": true }
+        {
+          "expr": "100*refl(sin(a*pi/180))",
+          "label": "Sent back, %",
+          "tone": "accent"
+        }
       ]
     }
   },
   "readouts": [
-    { "expr": "wallAng", "label": "Wall angle", "tex": "\\theta_w", "unit": "deg", "digits": 3 },
-    { "expr": "critDeg", "label": "Critical angle", "tex": "\\theta_c", "unit": "deg", "digits": 3 },
-    { "expr": "acceptDeg", "label": "Acceptance angle", "tex": "\\theta_{\\max}", "unit": "deg", "digits": 3 },
-    { "expr": "na", "label": "Numerical aperture", "tex": "\\mathrm{NA}", "unit": "1", "digits": 3 }
+    "wall",
+    "limit"
   ],
   "equations": {
-    "critical": { "tex": "\\sin\\sym{critDeg} = \\frac{\\sym{n2}}{\\sym{n1}}", "about": "Critical angle for total internal reflection at the core-cladding wall." },
-    "acceptance": { "tex": "\\sin\\sym{acceptDeg} = \\sym{na} = \\sqrt{\\sym{n1}^2 - \\sym{n2}^2}", "about": "Maximum air launch angle that stays guided inside a straight fibre." }
+    "limit": {
+      "tex": "\\sin\\theta_c = \\frac{\\sym{n2}}{\\sym{n1}}",
+      "about": "Light that meets the wall at a larger angle than this cannot go out."
+    }
   },
   "story": [
     {
-      "id": "entry",
-      "title": "Refraction at the entrance bends the ray closer to the axis",
-      "set": { "theta0": 20, "n2": 1.458, "bend": 0 },
-      "say": "The [beam](beam) enters the crown-glass [core](fibre) ($n_1 =$ {n1:3}) at {theta0:3|deg} in air. Snell's law bends it to {coreAng:3|deg} inside the core, so it strikes the cladding wall at a grazing angle of {wallAng:3|deg} from the normal.",
-      "show": ["wallAng", "critDeg"]
+      "id": "wide",
+      "title": "No mirror, and still nothing gets out",
+      "say": "A [laser](lamp) sends light into the [core](core). The packets meet the outer wall again and again. There is no mirror, only clearer and lighter glass outside. Yet not one packet is lost.",
+      "set": {
+        "bend": 10,
+        "n2": 1.458
+      },
+      "at": 0,
+      "until": 9,
+      "show": []
     },
     {
-      "id": "cladding-step",
-      "title": "Total internal reflection needs a lower-index cladding, not a mirror",
+      "id": "tight",
+      "title": "Now nearly all of it is out at the first turn",
+      "say": "In the tight bend the light runs more steeply into the outer wall, and the wall sends back only a small part. What stays in soon meets the wall again.",
+      "set": {
+        "bend": 4,
+        "n2": 1.458
+      },
+      "at": 0,
+      "until": 9,
+      "show": [],
       "ask": {
-        "question": "At a launch angle of {theta0:2|deg}, the [beam](beam) bounces cleanly all the way down the [fibre](fibre). Now replace the cladding ($n_2 = 1.458$) with a denser glass closer to the core ($n_2 = 1.49$). What happens to the ray?",
-        "set": { "theta0": 20, "n2": 1.458, "bend": 0 },
+        "question": "We bend the fibre from 10 mm to a radius of 4 mm. How much of the light still comes to the end?",
         "options": [
           {
-            "text": "It still bounces inside, because the wall acts like a silver mirror",
-            "reply": "There is no metal mirror on the core wall. Reflection happens only while the cladding index stays far enough below the core index to keep the critical angle below the ray's wall angle."
+            "text": "All of it, as before",
+            "reply": "Watch the outer wall. The light meets it at another angle now."
           },
           {
-            "text": "It bounces at steeper angles and makes more reflections",
-            "reply": "Raising the cladding index shrinks the refractive step between core and cladding. That raises the critical angle instead of tightening guidance, so the ray escapes."
+            "text": "About half",
+            "reply": "One would expect it to fade little by little. Watch the outer wall."
           },
           {
-            "text": "It stops reflecting and leaks out into the cladding",
+            "text": "Next to nothing",
             "right": true,
-            "reply": "Raising the cladding index toward the core index raises the critical angle above the ray's wall angle, breaking total internal reflection so light refracts into the cladding."
+            "reply": "Yes. Watch the outer wall."
           }
         ]
+      }
+    },
+    {
+      "id": "cliff",
+      "title": "A sharp limit",
+      "say": "The light meets the wall at {wall:3}° to its normal. From {limit:3}° on, all light is sent back. A few degrees less, and most of it goes out. So a fibre bears a wide bend without any loss, and then fails at once.",
+      "set": {
+        "bend": 5,
+        "n2": 1.458
       },
-      "set": { "theta0": 20, "n2": 1.49, "bend": 0 },
-      "say": "With $n_2 =$ {n2:4}, the critical angle climbs to {critDeg:3|deg}, above the ray's wall angle of {wallAng:3|deg}. The dashed acceptance cone shrinks to {acceptDeg:3|deg}, and the [beam](beam) leaks straight through the cladding wall.",
-      "show": ["n2", "angles"]
+      "at": 0,
+      "until": 9,
+      "show": [
+        "cliff",
+        "bend"
+      ]
     },
     {
-      "id": "acceptance",
-      "title": "Only rays inside the acceptance cone stay guided",
-      "set": { "theta0": 32, "n2": 1.458, "bend": 0 },
-      "say": "Return to fused-quartz cladding ($n_2 =$ {n2:4}), where the acceptance half-angle is {acceptDeg:3|deg}. Launching steeper at {theta0:3|deg} places the [beam](beam) outside the dashed cone: its wall angle ({wallAng:3|deg}) falls below {critDeg:3|deg} and light escapes.",
-      "show": ["theta0", "coneCurve"]
-    },
-    {
-      "id": "bend-loss",
-      "title": "A sharp bend makes rays strike the outer wall too steeply",
-      "set": { "theta0": 20, "n2": 1.458, "bend": 48 },
-      "say": "Even a launch angle of {theta0:3|deg} inside the straight acceptance cone ({acceptDeg:3|deg}) can fail when the [fibre](fibre) bends by {bend:2|deg}. On the outer curve the ray meets the wall closer to the normal and leaks out.",
-      "show": ["bend", "acceptance"]
+      "id": "glass",
+      "title": "Other glass outside saves the tight bend",
+      "say": "The bend is as tight as before, 4 mm. But the glass outside now has an index of only {n2:3}, and the limit falls to {limit:3}°. All light stays in. Fibres for narrow corners in houses are made in this way.",
+      "set": {
+        "bend": 4,
+        "n2": 1.36
+      },
+      "at": 0,
+      "until": 9,
+      "show": [
+        "n2",
+        "bend"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "Entrance refraction obeys Snell's law sin(theta0) = n1 * sin(theta1)",
-      "expr": "sin(beam_refract()) * n1",
-      "equals": "sin(thRad)"
+      "about": "At the limit of total reflection the wall sends all light back, just below it less",
+      "expr": "refl(n2/n1 - 0.02) < 0.5 && refl(n2/n1 + 1e-9) == 1"
     },
     {
-      "about": "Critical angle equals arcsin(n2 / n1)",
-      "expr": "fibre_critical()",
-      "equals": "asin(n2 / n1)"
+      "about": "Light straight at the wall: ((n1 - n2)/(n1 + n2))²",
+      "expr": "refl(0)",
+      "equals": "((n1 - n2)/(n1 + n2))^2"
     },
     {
-      "about": "Numerical aperture equals sqrt(n1^2 - n2^2)",
-      "expr": "fibre_na()",
-      "equals": "sqrt(n1^2 - n2^2)"
+      "about": "In the wide bend nothing is lost",
+      "with": {
+        "bend": 10,
+        "n2": 1.458
+      },
+      "at": 9,
+      "expr": "lost == 0 && through > 150"
     },
     {
-      "about": "Acceptance half-angle equals arcsin(NA)",
-      "expr": "fibre_accept()",
-      "equals": "asin(sqrt(n1^2 - n2^2))"
+      "about": "In the tight bend next to nothing arrives",
+      "with": {
+        "bend": 4,
+        "n2": 1.458
+      },
+      "at": 9,
+      "expr": "lost > 260 && through < 5"
     },
     {
-      "about": "Ray at 20 deg is trapped with fused-quartz cladding (n2 = 1.458)",
-      "expr": "beam_tir()",
-      "equals": "1",
-      "with": { "theta0": 20, "n2": 1.458, "bend": 0 }
+      "about": "With an index of 1.36 outside the tight bend loses nothing",
+      "with": {
+        "bend": 4,
+        "n2": 1.36
+      },
+      "at": 9,
+      "expr": "lost == 0 && through > 150"
     },
     {
-      "about": "Ray at 20 deg leaks when cladding rises to n2 = 1.49",
-      "expr": "beam_tir()",
-      "equals": "0",
-      "with": { "theta0": 20, "n2": 1.49, "bend": 0 }
+      "about": "The way to the end leads to the end",
+      "expr": "turned(b[7], stop[7]) - turned(b[7], from[7])",
+      "equals": "len/bend",
+      "tol": 0.0001
+    },
+    {
+      "about": "Limit for crown glass in quartz glass",
+      "with": {
+        "n2": 1.458
+      },
+      "expr": "limit",
+      "equals": 73.58,
+      "tol": 0.001
     }
   ]
 }

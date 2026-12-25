@@ -137,11 +137,11 @@
     "pitch": 30,
     "ground": 0,
     "center": [
-      2.9,
+      1.65,
       0.45,
       -0.6
     ],
-    "width": 14
+    "width": 17.3
   },
   "nodes": {
     "rails": {
@@ -595,24 +595,24 @@
     "far0": {
       "type": "label",
       "at": [
-        "X0",
-        1.35,
+        -3.65,
+        0,
         -2.6
       ],
       "text": "{x0:2}",
-      "side": "top",
+      "side": "left",
       "tone": "ink",
       "labelSize": 1.15
     },
     "far1": {
       "type": "label",
       "at": [
-        "X - 0.5",
-        1.3,
+        -3.65,
+        0,
         0.8
       ],
       "text": "{x:2}",
-      "side": "top",
+      "side": "left",
       "tone": "accent",
       "labelSize": 1.15
     }
