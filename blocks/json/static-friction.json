@@ -59,7 +59,7 @@
     "steep": { "expr": "atan(mu)", "unit": "1", "label": "Angle at which the grip ends" },
     "slide": { "expr": "0.75*mu", "unit": "1", "label": "Coefficient while sliding" },
     "acc": { "expr": "g*(sin(steep) - slide*cos(steep))", "unit": "m/s^2", "label": "Acceleration down the bed" },
-    "deg": { "expr": "a*180/pi", "unit": "1", "label": "Tilt of the bed" },
+    "deg": { "expr": "a*180/pi", "unit": "deg", "label": "Tilt of the bed" },
     "L1": { "expr": "(m1/dens)^(1/3)", "unit": "m" },
     "L2": { "expr": "(m2/dens)^(1/3)", "unit": "m", "label": "Side of the big crate" },
     "room2": { "expr": "2.1 - 0.1 - L2/2", "unit": "m", "label": "Way of the big crate to the tailgate" },

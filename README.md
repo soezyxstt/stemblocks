@@ -172,13 +172,13 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are ninety-seven. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are ninety-six. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
 | [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
-| [Which wire loses more heat?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
-| [How fast does radiated heat grow as a surface gets hotter?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
+| [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
+| [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
 | [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Seasons come from the lean of the Earth, not from its distance to the Sun](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
@@ -191,8 +191,8 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |
-| [What happens to a definite integral below the axis?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
-| [Does a flat tangent always mean a peak or a valley?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [Bars below the axis bring the engine home](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
+| [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [Spinning a region with a gap makes hollow washers, not a smaller disc](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
@@ -200,7 +200,7 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [How fast does a mark on a wheel move?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
-| [What does a charge feel near the inside wall?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
+| [Inside an even shell of charge, nothing pushes](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [Does a coil waste energy like a resistor?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
@@ -225,7 +225,7 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [The determinant measures how a matrix scales or flips every area](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [How does the angle change the dot product?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
-| [Divergence counts what leaves a box](blocks/json/divergence.json) | vector calculus, divergence |
+| [Faster does not mean spreading](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
 | [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
 | [Does the same squeeze take the same work?](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
@@ -239,8 +239,8 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [Less reflux saves heat, but below a limit no number of trays is enough](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [The nearer end of the bar has the larger share](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
-| [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
-| [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
+| [How does a buffer hold its pH?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
+| [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Why does a slope that stood for years slide after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [What happens in a deep aquifer when a well pumps?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
@@ -251,7 +251,7 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
-| [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
+| [A little more power, and boiling water stops cooling](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
@@ -262,7 +262,6 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [The best plan sits on a corner](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Where air is squeezed, its pressure falls](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
-| [Why a drug leaves the blood in two stages](blocks/json/drug-compartments.json) | biomedical engineering, pharmacokinetics |
 | [Blood pressure opens and shuts the valves of the heart](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [Equal pills climb to a steady level, not for ever](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |

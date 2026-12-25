@@ -1,485 +1,241 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "divergence",
-  "title": "Divergence counts what leaves a box",
-  "about": "Dots drift with the flow. Every arrow through a face shows fluid crossing it. Out counts as positive and in as negative, in cubic metres per second. Move the box to the right, where the flow is faster, and add up the six faces.",
-  "topics": [
-    "vector calculus",
-    "divergence",
-    "fluid flow"
-  ],
+  "title": "Faster does not mean spreading",
+  "about": "Water speeds up in a nozzle, and air speeds up over a flame. Follow a marked patch in each. The water patch only changes its shape. The air patch grows. How fast a patch grows is the divergence.",
+  "topics": [ "vector calculus", "divergence", "fluid flow" ],
+  "time": { "duration": "max(stayA, stayB) - 0.35*sec", "rate": 0.3, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.35 },
   "params": {
-    "flowType": {
-      "label": "Flow",
-      "value": 0,
-      "unit": "1",
-      "options": [
-        {
-          "label": "Side squeeze",
-          "value": 0
-        },
-        {
-          "label": "Uniform source",
-          "value": 1
-        }
-      ]
-    },
-    "place": {
-      "label": "Box centre",
-      "value": 2,
-      "min": 1.5,
-      "max": 3.5,
-      "step": 0.5,
-      "unit": "m"
-    },
-    "half": {
-      "label": "Half side",
+    "heat": {
       "value": 1,
-      "hidden": true,
-      "unit": "m"
+      "min": 0,
+      "max": 1,
+      "step": 0.1,
+      "label": "Flame",
+      "about": "How much the air speeds up on its way. 1 makes it three times as fast and three times as hot in kelvin."
     },
-    "rate": {
-      "label": "Horizontal velocity gradient",
-      "value": 1,
-      "hidden": true,
-      "unit": "1/s"
+    "narrow": { "value": 1, "min": 0, "max": 1, "step": 0.1, "label": "Narrowing of the nozzle", "about": "1 narrows the nozzle to a third." },
+    "u0": { "value": 1, "unit": "m/s", "hidden": true, "label": "Speed at the inlet" },
+    "len": { "value": 1, "unit": "m", "hidden": true },
+    "sec": { "value": 1, "unit": "s", "hidden": true }
+  },
+  "fns": {
+    "px": {
+      "args": [ "x" ],
+      "expr": "3.3*(x/len - 2)",
+      "about": "Place in the drawing: the inlet at x = 1 m on the left, the outlet at 3 m on the right."
+    },
+    "far": {
+      "args": [ "g", "s" ],
+      "expr": "g < 0.001 ? len + u0*s : len + len*(exp(g*u0*s/len) - 1)/g",
+      "about": "Place of something that came in a time s ago, when the speed grows along the way by the share g for each metre: the solution of dx/dt = u0 (1 + g (x - 1))."
     }
   },
   "vars": {
-    "area": {
-      "expr": "4*half^2",
-      "label": "Face area",
-      "unit": "m^2"
-    },
-    "left": {
-      "expr": "-(place-half)*rate*area",
-      "label": "Left flux",
-      "unit": "m^3/s"
-    },
-    "right": {
-      "expr": "(place+half)*rate*area",
-      "label": "Right flux",
-      "unit": "m^3/s"
-    },
-    "top": {
-      "expr": "(2*flowType-1)*half*rate*area",
-      "label": "Top flux",
-      "unit": "m^3/s"
-    },
-    "bottom": {
-      "expr": "(2*flowType-1)*half*rate*area",
-      "label": "Bottom flux",
-      "unit": "m^3/s"
-    },
-    "front": {
-      "expr": "0*half*rate*area",
-      "label": "Front flux",
-      "unit": "m^3/s"
-    },
-    "back": {
-      "expr": "0*half*rate*area",
-      "label": "Back flux",
-      "unit": "m^3/s"
-    },
-    "net": {
-      "expr": "left+right+top+bottom+front+back",
-      "label": "Net outflow",
-      "unit": "m^3/s"
-    },
-    "div": {
-      "expr": "net/(8*half^3)",
-      "label": "Divergence",
-      "unit": "1/s"
-    },
-    "X": {
-      "expr": "place/half",
-      "label": "Box centre in the drawing",
-      "unit": "1"
-    },
-    "dir": {
-      "expr": "2*flowType-1",
-      "label": "Out or in at the top and bottom",
-      "unit": "1"
-    }
-  },
-  "view": {
-    "mode": "iso",
-    "modes": [
-      "2d",
-      "iso",
-      "3d"
-    ],
-    "aspect": 1.25,
-    "yaw": -24,
-    "pitch": 16,
-    "center": [
-      2.6,
-      0,
-      0
-    ],
-    "width": 7.8
+    "stayA": { "expr": "narrow < 0.001 ? 2*len/u0 : ln(1 + 2*narrow)*len/(narrow*u0)", "unit": "s", "label": "Time in the nozzle" },
+    "stayB": { "expr": "heat < 0.001 ? 2*len/u0 : ln(1 + 2*heat)*len/(heat*u0)", "unit": "s", "label": "Time over the flame" },
+    "tailA": { "expr": "far(narrow, t)", "unit": "m" },
+    "headA": { "expr": "far(narrow, t + 0.35*sec)", "unit": "m" },
+    "tailB": { "expr": "far(heat, t)", "unit": "m" },
+    "headB": { "expr": "far(heat, t + 0.35*sec)", "unit": "m" },
+    "areaA": { "expr": "integral(x, tailA, headA, 2*(0.95*len/(len + narrow*(x - len))))", "unit": "m", "label": "Water patch" },
+    "areaB": { "expr": "(headB - tailB)*1.9", "unit": "m", "label": "Air patch" },
+    "firstA": { "expr": "integral(x, len, far(narrow, 0.35*sec), 2*(0.95*len/(len + narrow*(x - len))))", "unit": "m" },
+    "firstB": { "expr": "(far(heat, 0.35*sec) - len)*1.9", "unit": "m" },
+    "growA": { "expr": "areaA/firstA", "label": "Water patch, times its first area" },
+    "growB": { "expr": "areaB/firstB", "label": "Air patch, times its first area" },
+    "stretch": { "expr": "narrow*u0/len", "unit": "1/s", "label": "Stretch of the water along the way" },
+    "squeeze": { "expr": "-narrow*u0/len", "unit": "1/s", "label": "Squeeze of the water from the sides" },
+    "divB": { "expr": "heat*u0/len", "unit": "1/s", "label": "Divergence of the air" },
+    "outA": { "expr": "1 + 2*narrow" },
+    "outB": { "expr": "1 + 2*heat" }
   },
   "nodes": {
-    "field": {
-      "type": "arrow",
-      "repeat": {
-        "i": 6,
-        "j": 5
-      },
-      "let": {
-        "x": "i*0.9+0.3",
-        "y": "(j-2)*0.8"
-      },
-      "at": [
-        "x",
-        "y",
-        0
-      ],
-      "vec": [
-        "0.13*x",
-        "0.13*y*dir",
-        0
-      ],
-      "tone": "muted",
-      "r": 0.012,
-      "about": "Velocity of the fluid. It grows to the right, and away from the middle line."
-    },
-    "drops": {
+    "dotsA": {
       "type": "sphere",
-      "repeat": {
-        "i": 8,
-        "j": 6
-      },
-      "let": {
-        "s": "2.2*fract(rate*t/2.2+i/8+0.37*j)",
-        "y0": "(j<3 ? -1 : 1)*(0.35+0.65*(j%3))"
-      },
-      "at": [
-        "0.55*exp(s)",
-        "flowType==0 ? 1.7*y0*exp(-s) : 0.35*y0*exp(s)",
-        0
-      ],
-      "r": 0.035,
-      "tone": "velocity",
-      "show": "flowType==0 || abs(0.35*y0*exp(s))<1.9",
-      "about": "Dots carried by the flow"
+      "repeat": { "i": 130 },
+      "let": { "s": "wrap(t + stayA*i/130, stayA)", "x": "far(narrow, s)", "y": "(2*fract(i*0.61803 + 0.05) - 1)*0.92" },
+      "at": [ "px(x)", "1.45 + y*0.95*len/(len + narrow*(x - len))", 0.1 ],
+      "r": 0.05,
+      "color": "s < t + 0.35*sec && s >= t && t + 0.35*sec < stayA ? 1 : 0",
+      "map": "patch",
+      "range": [ 0, 1 ],
+      "about": "Water. It keeps its density: the dots stay equally close."
     },
-    "box": {
-      "type": "box",
-      "at": [
-        "X",
-        0,
-        0
-      ],
-      "size": [
-        2,
-        2,
-        2
-      ],
-      "material": "glass",
-      "opacity": 0.16,
-      "round": 0.01,
-      "about": "The closed box, 2 m wide. Fluid passes through its faces."
-    },
-    "rim0": {
+    "patchA": {
       "type": "line",
       "points": [
-        [
-          "X-1",
-          -1,
-          1
-        ],
-        [
-          "X+1",
-          -1,
-          1
-        ],
-        [
-          "X+1",
-          1,
-          1
-        ],
-        [
-          "X-1",
-          1,
-          1
-        ]
+        [ "px(tailA)", "1.45 + -1*0.95*len/(len + narrow*(tailA - len))", 0.12 ],
+        [ "px(headA)", "1.45 + -1*0.95*len/(len + narrow*(headA - len))", 0.12 ],
+        [ "px(headA)", "1.45 + 1*0.95*len/(len + narrow*(headA - len))", 0.12 ],
+        [ "px(tailA)", "1.45 + 1*0.95*len/(len + narrow*(tailA - len))", 0.12 ]
       ],
       "closed": true,
-      "width": 2,
+      "width": 3,
+      "tone": "accent",
+      "show": "t + 0.35*sec < stayA",
+      "about": "A marked patch that drifts along. The same water or air stays inside."
+    },
+    "wallA": {
+      "type": "line",
+      "repeat": { "i": 2 },
+      "curve": { "over": { "q": [ 0, 1, 40 ] }, "at": [ "px(len*(1 + 2*q))", "1.45 + (2*i - 1)*0.95*len/(len + narrow*(len*(1 + 2*q) - len))", 0 ] },
+      "width": 4,
       "tone": "ink"
     },
-    "rim1": {
+    "dotsB": {
+      "type": "sphere",
+      "repeat": { "i": 130 },
+      "let": { "s": "wrap(t + stayB*i/130, stayB)", "x": "far(heat, s)", "y": "(2*fract(i*0.61803 + 0.05) - 1)*0.92" },
+      "at": [ "px(x)", "-1.35 + y*0.95", 0.1 ],
+      "r": 0.05,
+      "color": "s < t + 0.35*sec && s >= t && t + 0.35*sec < stayB ? 1 : 0",
+      "map": "patch",
+      "range": [ 0, 1 ],
+      "about": "Air. The flame makes it expand: the dots move apart."
+    },
+    "patchB": {
       "type": "line",
       "points": [
-        [
-          "X-1",
-          -1,
-          -1
-        ],
-        [
-          "X+1",
-          -1,
-          -1
-        ],
-        [
-          "X+1",
-          1,
-          -1
-        ],
-        [
-          "X-1",
-          1,
-          -1
-        ]
+        [ "px(tailB)", "-1.35 + -1*0.95", 0.12 ],
+        [ "px(headB)", "-1.35 + -1*0.95", 0.12 ],
+        [ "px(headB)", "-1.35 + 1*0.95", 0.12 ],
+        [ "px(tailB)", "-1.35 + 1*0.95", 0.12 ]
       ],
       "closed": true,
-      "width": 2,
-      "tone": "ink"
+      "width": 3,
+      "tone": "accent",
+      "show": "t + 0.35*sec < stayB",
+      "about": "A marked patch that drifts along. The same water or air stays inside."
     },
-    "edges": {
+    "wallB": {
       "type": "line",
-      "repeat": {
-        "i": 4
+      "repeat": { "i": 2 },
+      "curve": { "over": { "q": [ 0, 1, 40 ] }, "at": [ "px(len*(1 + 2*q))", "-1.35 + (2*i - 1)*0.95", 0 ] },
+      "width": 4,
+      "tone": "hot"
+    },
+    "flames": {
+      "type": "extrude",
+      "repeat": { "i": 11 },
+      "at": [ "-3 + 0.6*i", -3.2, 0 ],
+      "curve": {
+        "over": { "q": [ 0, "tau", 24 ] },
+        "at": [ "0.13*sin(q)*(1 - 0.5*cos(q))", "0.05 + (0.08 + 0.2*heat*(1 + 0.12*sin(9*t/sec + 2*i)))*(1 - cos(q))" ]
       },
-      "let": {
-        "x": "(i%2)*2-1",
-        "y": "i<2 ? -1 : 1"
-      },
-      "points": [
-        [
-          "X+x",
-          "y",
-          -1
-        ],
-        [
-          "X+x",
-          "y",
-          1
-        ]
-      ],
-      "width": 2,
-      "tone": "ink"
+      "depth": 0.05,
+      "tone": "hot",
+      "opacity": 0.8,
+      "show": "heat > 0.02",
+      "about": "The flame heats the air all along the pipe."
     },
-    "leftFlow": {
-      "type": "arrow",
-      "at": [
-        "X-1+0.15*left/(rate*area*half)",
-        0,
-        0
-      ],
-      "vec": [
-        "-0.3*left/(rate*area*half)",
-        0,
-        0
-      ],
-      "tone": "force",
-      "r": 0.05,
-      "about": "Fluid crossing the left face. Three times the length means three times the flow."
-    },
-    "leftName": {
-      "type": "label",
-      "text": "Left {left:2|1}",
-      "at": [
-        "X-2.05",
-        0.4,
-        0.05
-      ],
-      "tone": "force"
-    },
-    "rightFlow": {
-      "type": "arrow",
-      "at": [
-        "X+1-0.15*right/(rate*area*half)",
-        0,
-        0
-      ],
-      "vec": [
-        "0.3*right/(rate*area*half)",
-        0,
-        0
-      ],
-      "tone": "force",
-      "r": 0.05,
-      "about": "Fluid crossing the right face"
-    },
-    "rightName": {
-      "type": "label",
-      "text": "Right {right:2|1}",
-      "at": [
-        "X+1.95",
-        0.75,
-        0.05
-      ],
-      "tone": "force"
-    },
-    "topFlow": {
-      "type": "arrow",
-      "at": [
-        "X",
-        "1-0.15*top/(rate*area*half)",
-        0
-      ],
-      "vec": [
-        0,
-        "0.3*top/(rate*area*half)",
-        0
-      ],
-      "tone": "force",
-      "r": 0.05,
-      "about": "Fluid crossing the top face"
-    },
-    "topName": {
-      "type": "label",
-      "text": "Top {top:2|1}",
-      "at": [
-        "X",
-        2.05,
-        0
-      ],
-      "tone": "force"
-    },
-    "bottomFlow": {
-      "type": "arrow",
-      "at": [
-        "X",
-        "-1+0.15*bottom/(rate*area*half)",
-        0
-      ],
-      "vec": [
-        0,
-        "-0.3*bottom/(rate*area*half)",
-        0
-      ],
-      "tone": "force",
-      "r": 0.05,
-      "about": "Fluid crossing the bottom face"
-    },
-    "bottomName": {
-      "type": "label",
-      "text": "Bottom {bottom:2|1}",
-      "at": [
-        "X",
-        -2.05,
-        0
-      ],
-      "tone": "force"
-    },
-    "total": {
-      "type": "label",
-      "text": "Net {net:2}",
-      "at": [
-        "X",
-        0.35,
-        1
-      ],
-      "tone": "ink"
+    "nameA": { "type": "label", "at": [ -3.3, 2.55, 0 ], "side": "right", "text": "Water in a nozzle" },
+    "nameB": { "type": "label", "at": [ -3.3, -0.2, 0 ], "side": "right", "text": "Air over a flame" },
+    "sizeA": { "type": "label", "at": [ 3.3, 2.55, 0 ], "side": "left", "text": "Patch × {growA:2}", "tone": "accent", "show": "t + 0.35*sec < stayA" },
+    "sizeB": { "type": "label", "at": [ 3.3, -0.2, 0 ], "side": "left", "text": "Patch × {growB:2}", "tone": "accent", "show": "t + 0.35*sec < stayB" }
+  },
+  "maps": { "patch": [ "#3b7fc4", "#d2400a" ] },
+  "plots": {
+    "size": {
+      "title": "Area of the patch, times its first area",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "range": [ 0, 3 ],
+      "y": [
+        { "expr": "t + 0.35*sec < stayA ? growA : none", "label": "Water", "tone": "cold" },
+        { "expr": "t + 0.35*sec < stayB ? growB : none", "label": "Air", "tone": "hot" }
+      ]
     }
   },
-  "readouts": [
-    "net",
-    "div"
-  ],
+  "readouts": [ "growA", "growB", "divB", "stretch", "squeeze" ],
+  "equations": {
+    "div": {
+      "tex": "\\operatorname{div}\\vec v = \\frac{\\partial v_x}{\\partial x} + \\frac{\\partial v_y}{\\partial y}",
+      "about": "Stretch along the way plus stretch across it. In the nozzle one is as large as the other, with the opposite sign."
+    }
+  },
   "story": [
     {
-      "id": "sign",
-      "title": "Follow the arrows",
-      "say": "The left face takes in {-left} m³/s. The right face lets out {right}. The top and bottom take in the rest. No flow crosses the front or back.",
-      "set": {
-        "flowType": 0,
-        "place": 2
-      },
-      "show": []
-    },
-    {
-      "id": "move",
-      "title": "Faster flow can still balance",
-      "say": "The extra flow comes in through the top and bottom. Add all the faces. The net flow is {net}.",
-      "set": {
-        "flowType": 0,
-        "place": 3.5
-      },
-      "show": [
-        "place"
-      ],
+      "id": "same",
+      "title": "Both flows get three times as fast",
+      "at": 0,
+      "until": 0.74,
+      "set": { "heat": 1, "narrow": 1 },
       "ask": {
-        "question": "Move the box farther right. What happens to net outflow?",
+        "question": "At the end of the way, water and air both run three times as fast as at the start. The marked patches drift along. Which patch grows?",
         "options": [
           {
-            "text": "It increases",
-            "reply": "More leaves on the right, but more enters on the left too."
+            "text": "Both, because their front runs ahead of their back",
+            "reply": "Both do get longer. But the nozzle squeezes the water from the sides by just as much."
           },
-          {
-            "text": "It stays the same",
-            "reply": "The two horizontal flows grow by the same amount.",
-            "right": true
-          }
-        ],
-        "set": {
-          "place": 2,
-          "flowType": 0
-        }
-      }
+          { "text": "Only the water patch", "reply": "Water hardly expands at all. That is why the nozzle has to be narrow for it to run faster." },
+          { "text": "Only the air patch", "right": true, "reply": "Hot air takes up more room. Water does not." }
+        ]
+      },
+      "show": [ "size" ],
+      "say": "Both patches get longer. The water patch gets thinner by as much, so its area stays the same. The air patch keeps its height, and its area is now {growB:2} times what it was."
+    },
+    {
+      "id": "add",
+      "title": "Stretch and squeeze cancel",
+      "at": 0,
+      "until": 0.74,
+      "set": { "heat": 1, "narrow": 1 },
+      "focus": [ "dotsA", "patchA", "wallA", "nameA", "sizeA" ],
+      "show": [ "div", "stretch", "squeeze" ],
+      "say": "The water is stretched along its way at {stretch} and squeezed from the sides at {squeeze}. The sum is zero. This sum is called the divergence. Look at the dots: they never move apart."
     },
     {
       "id": "source",
-      "title": "Turn the squeeze outwards",
-      "say": "Now the top and bottom let fluid out. A source spread through the box supplies {net}.",
-      "set": {
-        "flowType": 1,
-        "place": 2
-      },
-      "show": [
-        "net"
-      ]
+      "title": "Divergence is how fast a patch grows",
+      "at": 0,
+      "until": 0.74,
+      "set": { "heat": 1, "narrow": 1 },
+      "focus": [ "dotsB", "patchB", "wallB", "flames", "nameB", "sizeB" ],
+      "show": [ "divB", "size" ],
+      "say": "The air is stretched too, but nothing squeezes it. Its divergence is {divB}: each patch grows by that share of itself in a second. The dots move apart, and more air volume leaves the pipe than comes in."
     },
     {
-      "id": "volume",
-      "title": "Divide by the volume",
-      "say": "Net outflow per cubic metre gives the average divergence. Here the velocity slopes are constant, so every smaller box gives the same result.",
-      "set": {
-        "flowType": 1,
-        "place": 2
-      },
-      "show": [
-        "div",
-        "place",
-        "flowType"
-      ]
+      "id": "try",
+      "title": "Turn down the flame",
+      "at": 0,
+      "until": 1,
+      "set": { "heat": 0.3, "narrow": 0.5 },
+      "show": [ "heat", "narrow" ],
+      "say": "With a small flame the air patch grows slowly. Change the nozzle as you like: the water patch takes another shape, but never another size. The speed is taken as the same over the whole width of each pipe."
     }
   ],
   "checks": [
     {
-      "about": "Squeeze balances horizontal acceleration",
-      "expr": "net",
-      "equals": "0*rate*half^3",
-      "with": {
-        "flowType": 0
-      }
+      "about": "What drifts comes in at the inlet and leaves at the outlet of the drawn pipe",
+      "expr": "px(far(heat, 0*sec)) + px(far(heat, stayB))",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.001
     },
     {
-      "about": "Two expanding directions",
-      "expr": "div",
-      "equals": "2*rate",
-      "with": {
-        "flowType": 1
-      }
+      "about": "The front of the patch reaches the outlet when the run ends",
+      "expr": "px(headB)",
+      "equals": 3.3,
+      "at": 0.748,
+      "tol": 0.005,
+      "with": { "heat": 1, "narrow": 1 }
+    },
+    { "about": "The water patch keeps its area, whatever the nozzle", "expr": "growA", "equals": 1, "at": 0.6, "tol": 0.002 },
+    { "about": "The air patch grows by the share that the divergence names, all the time", "expr": "growB", "equals": "exp(divB*t)", "tol": 0.002 },
+    {
+      "about": "What leaves the air pipe beyond what enters is the divergence added up over the pipe",
+      "expr": "(outB - 1)*u0*1.9",
+      "equals": "divB*2*len*1.9"
     },
     {
-      "about": "Inflow at the far setting",
-      "expr": "left",
-      "equals": "-10*rate*half^3",
-      "with": {
-        "flowType": 0,
-        "place": 3.5
-      }
-    }
-  ],
-  "time": {
-    "duration": 2.2,
-    "loop": true,
-    "label": "Time",
-    "unit": "s",
-    "rate": 0.55
-  }
+      "about": "The same water goes through both ends of the nozzle",
+      "expr": "outA*(0.95*len/(len + narrow*(3*len - len)))",
+      "equals": 0.95,
+      "tol": 0.0001
+    },
+    { "about": "Water with full narrowing leaves after ln 3 seconds", "expr": "stayA/sec", "equals": 1.0986, "tol": 0.001, "with": { "narrow": 1 } }
+  ]
 }

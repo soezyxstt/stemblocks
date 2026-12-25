@@ -29,7 +29,8 @@
     "C40": { "value": 40, "unit": "mg/L", "hidden": true },
     "Clow": { "value": 10, "unit": "mg/L", "hidden": true, "label": "Lowest level that works", "about": "Theophylline, a medicine for asthma" },
     "Chigh": { "value": 20, "unit": "mg/L", "hidden": true, "label": "Highest safe level", "about": "Theophylline, a medicine for asthma" },
-    "real": { "value": 0, "hidden": true, "about": "1 shows the bottle in place of the chart" }
+    "real": { "value": 0, "hidden": true, "about": "1 shows the bottle in place of the chart" },
+    "shot": { "value": 0, "hidden": true, "about": "1 gives one dose straight into the blood, and no pills" }
   },
   "fns": {
     "part": {
@@ -49,18 +50,18 @@
     }
   },
   "states": {
-    "G": { "init": "first*D", "rate": "-ka*G", "unit": "mg", "label": "Medicine in the stomach" },
-    "A1": { "init": 0, "rate": "ka*G + k21*A2 - (k12 + k10)*A1", "unit": "mg", "label": "Medicine in the blood" },
+    "G": { "init": "shot ? 0*D : first*D", "rate": "-ka*G", "unit": "mg", "label": "Medicine in the stomach" },
+    "A1": { "init": "shot ? D : 0*D", "rate": "ka*G + k21*A2 - (k12 + k10)*A1", "unit": "mg", "label": "Medicine in the blood" },
     "A2": { "init": 0, "rate": "k12*A1 - k21*A2", "unit": "mg", "label": "Medicine in the tissue" },
     "Out": { "init": 0, "rate": "k10*A1", "unit": "mg", "label": "Gone from the body" },
     "doses": { "init": 0, "rate": 0, "label": "Pills after the first" }
   },
-  "events": [{"when": "t - (doses + 1)*tau_d", "dir": "up", "set": {"G": "G + D", "doses": "doses + 1"}, "about": "The next pill"}],
+  "events": [{"when": "t - (doses + 1)*tau_d", "dir": "up", "set": {"G": "shot ? G : G + D", "doses": "shot ? doses : doses + 1"}, "about": "The next pill"}],
   "vars": {
     "rMax": { "expr": "max(ka*D*first, k12*Cmax*V1)*1.02", "unit": "mg/h", "about": "Rate of the widest arrow" },
     "Gmax": { "expr": "D*max(2, first*1.02)", "unit": "mg" },
     "Cmax": { "expr": "C40*ceil(peak/C40)", "unit": "mg/L", "about": "Top of the chart and of the pools. It grows in steps of 40, so that nothing is cut off" },
-    "peak": { "expr": "1.02*D/V1*max(sum(j, 0, 18, part((1.2 + j*tau_d/tau_1)*tau_1)), first*part(1.2*tau_1))", "unit": "mg/L", "about": "Highest level of the run, from the exact curves" },
+    "peak": { "expr": "shot ? 1.02*D/V1 : 1.02*D/V1*max(sum(j, 0, 18, part((1.2 + j*tau_d/tau_1)*tau_1)), first*part(1.2*tau_1))", "unit": "mg/L", "about": "Highest level of the run, from the exact curves" },
     "beta": { "expr": "ln(2)/th", "unit": "1/h", "label": "Slow rate" },
     "k10": { "expr": "beta*(k12 + k21 - beta)/(k21 - beta)", "unit": "1/h", "label": "Share of the blood pool cleaned each hour" },
     "alpha": { "expr": "k21*k10/beta", "unit": "1/h", "label": "Fast rate" },
@@ -248,7 +249,7 @@
       "rect": { "w": 0.13, "h": 0.26, "round": 0.06 },
       "depth": 0.05,
       "tone": "accent",
-      "show": "real < 0.5 && i < doses + 0.5 && i*tau_d <= span",
+      "show": "real < 0.5 && shot < 0.5 && i < doses + 0.5 && i*tau_d <= span",
       "about": "The pills taken so far."
     }
   },
@@ -280,7 +281,7 @@
       "title": "A pill is on its way out from the start",
       "at": 0,
       "until": 2,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 1 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 1, "shot": 0 },
       "show": [],
       "say": "Many medicines say: one pill every 8 hours. The pill dissolves in the [stomach](stomach) and goes into the [blood](blood). Part of it moves on into the [muscles](tissue). All the time the liver and kidneys take it [out](out) again. So why this pill, and why every 8 hours?"
     },
@@ -289,7 +290,7 @@
       "title": "One pill is not enough",
       "at": 0,
       "until": 7.9,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": [],
       "say": "The chart follows the medicine in the blood. In the green band it works. Below, there is too little. Above, it harms. This is a medicine for asthma with {D:3} in each pill. One pill hardly reaches the band, and after 8 hours only {C:2} is left. A real body has many more pools than these two."
     },
@@ -298,7 +299,7 @@
       "title": "The level climbs, then it settles",
       "at": 23.9,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": [],
       "ask": {
         "question": "After three pills in one day there is more medicine in the blood than after the first pill. The patient goes on with the same pill every 8 hours. What does the level do in the next two days?",
@@ -325,7 +326,7 @@
       "title": "Out becomes equal to in",
       "at": 72,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": ["budget"],
       "say": "Each pill brings in {D:3}. After the first pill only {outBy(1):2|mg} goes out before the next one. The rest stays, so the level climbs. More medicine in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in. This is the steady state."
     },
@@ -334,7 +335,7 @@
       "title": "A double pill does not get there sooner",
       "at": 0,
       "until": 72,
-      "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0 },
+      "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": ["D"],
       "say": "With {D:3} in each pill everything doubles, and the steady level is too much. The time to get there stays the same: about five half-lives, here {5*th:2|h}. The half-life alone sets this time."
     },
@@ -343,16 +344,28 @@
       "title": "Two pills at the start save the wait",
       "at": 0,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 2, "real": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 2, "real": 0, "shot": 0 },
       "show": ["first", "th"],
       "say": "The first time the patient takes two pills, and then one every 8 hours as before. Now the level is in the band within the first hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: the same pills are then too much."
+    },
+    {
+      "id": "shot",
+      "title": "One injection leaves in two stages",
+      "at": 0,
+      "until": 24,
+      "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 1 },
+      "show": [],
+      "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours. Most of that has not left the body: it moved into the [muscles](tissue). From then on they give it back while the body cleans the blood. So the curve bends, and the rest leaves slowly, by half in {th:1|h}."
     }
   ],
   "checks": [
     { "about": "Nothing is cut off: the chart, the pools and the stomach are large enough at any setting", "expr": "C <= Cmax && C2 <= Cmax && G <= Gmax && ka*G <= rMax && k12*A1 <= rMax && k21*A2 <= rMax" },
-    { "about": "No medicine is lost: what was swallowed is in the body or has gone out", "expr": "G + A1 + A2 + Out", "equals": "D*(first + doses)" },
+    { "about": "One injection follows the exact curve with its fast and its slow stage", "expr": "A1", "equals": "D*((alpha - k21)*exp(-alpha*t) + (k21 - beta)*exp(-beta*t))/(alpha - beta)", "scale": "D", "tol": 0.002, "with": { "shot": 1 } },
+    { "about": "In the first two hours after an injection more goes into the tissue than out of the body", "expr": "A2 > Out", "at": 2, "with": { "shot": 1, "D": 700, "th": 8 } },
+    { "about": "No medicine is lost: what was swallowed is in the body or has gone out", "expr": "G + A1 + A2 + Out", "equals": "shot ? D : D*(first + doses)" },
     {
       "about": "Solving in time agrees with adding up the exact curves of single pills",
+      "with": { "shot": 0 },
       "expr": "A1",
       "equals": "D*((first - 1)*part(t) + sum(j, 0, 19, j < doses + 0.5 ? part(t - j*tau_d) : 0))",
       "scale": "D",
@@ -360,6 +373,7 @@
     },
     {
       "about": "What went out agrees with the exact curves too",
+      "with": { "shot": 0 },
       "expr": "Out",
       "equals": "D*((first - 1)*gone1(t) + sum(j, 0, 19, j < doses + 0.5 ? gone1(t - j*tau_d) : 0))",
       "scale": "D",
@@ -390,7 +404,7 @@
       "about": "With the usual pill the level stays in the band on the third day",
       "expr": "C > Clow && C < Chigh",
       "at": 71,
-      "with": { "D": 350, "tau_d": 8, "th": 8, "first": 1 }
+      "with": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "shot": 0 }
     }
   ]
 }
