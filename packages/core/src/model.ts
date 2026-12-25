@@ -6,6 +6,7 @@ import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError,
 import { tidy } from "./tidy.ts";
 import { parseUnit } from "./units.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
+import { compileMoments, type CMoment, type EventHit } from "./moments.ts";
 import type { Work } from "./vocab.ts";
 import { VOCABS } from "./vocabularies.ts";
 import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
@@ -22,7 +23,10 @@ export type Program = {
   /** In an order in which each one only needs those before it */
   vars: (Slot & { f: Fn; deps: Set<number>; ast: Ast; moves: boolean })[];
   states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string; deps: Set<number> })[];
-  events: { when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
+  events: { index: number; when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
+  /** Named moments from time.moments, and the slots they read */
+  moments: CMoment[];
+  momentDeps: number[];
   /** Slots that shape the start of a run */
   starts: Set<number>;
   /** Vars the rates need, so that solving does not touch the rest */
@@ -337,9 +341,11 @@ export function compileModel(doc: StemDoc): Program {
       c?.deps.forEach(want);
       return c ? [{ slot: stateSlots[at], f: c.f }] : [];
     });
-    return when ? [{ when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
+    return when ? [{ index: i, when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
   });
-  return { doc, runs, scope, issues, t, params, vars, states, events, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
+  const moments = compileMoments(doc, scope, moving, (s) => !!bySlot.get(s)?.moves, tryCompile, issues);
+  const momentDeps = [...new Set(moments.flatMap((m) => m.deps))];
+  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
 }
 
 /** The longest list */
@@ -391,6 +397,8 @@ export class Run {
   readonly ts: number[] = [];
   readonly ys: Float64Array[] = [];
   readonly ds: Float64Array[] = [];
+  /** Exact event crossings recorded while solving */
+  readonly hits: EventHit[] = [];
   /** Why it ended early, if it did */
   trouble?: string;
   private i = 0;
@@ -431,6 +439,9 @@ function hermite(s: number, h: number, y0: Float64Array, d0: Float64Array, y1: F
   for (let k = 0; k < out.length; k++) out[k] = a * y0[k] + b * d0[k] + c * y1[k] + d * d1[k];
 }
 
+/** The accuracy a document asks for, inside of what the solver can do. */
+const looseness = (tol?: number): number | undefined => (tol && tol > 0 ? Math.min(0.01, Math.max(1e-12, tol)) : undefined);
+
 // Dormand-Prince 5(4)
 const A = [
   [1 / 5], [3 / 40, 9 / 40], [44 / 45, -56 / 15, 32 / 9], [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
@@ -466,7 +477,8 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
   rate(0, y, k[0]);
   run.push(0, y, k[0]);
   const g = p.events.map((ev) => ev.when(e));
-  const hmax = Math.min(duration / 240, p.doc.time?.maxStep ?? Infinity);
+  // With a looser accuracy the steps may also be longer: 60 smooth pieces still make a smooth path
+  const hmax = Math.min(duration / (tol > 1e-6 ? 60 : 240), p.doc.time?.maxStep ?? Infinity);
   let t = 0;
   let h = hmax / 8;
   const hits = p.events.map(() => -Infinity);
@@ -548,6 +560,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       rate(t, y, k[0]);
       if (when > 0) run.push(t, y, k[0]);
       const ev = p.events[hit];
+      run.hits.push({ event: ev.index, t });
       const now = ev.set.map((s) => s.f(e));
       ev.set.forEach((s, i) => {
         const at = S.findIndex((q) => q.slot === s.slot);
@@ -727,7 +740,7 @@ export class Sim {
     }
     e[p.t] = 0;
     e.fields = this.fields;
-    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration)) : null;
+    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
     e.reach = this.run?.reach(p.states.filter((s) => !s.live).map((s) => s.slot));
     this.dirty = false;
   }

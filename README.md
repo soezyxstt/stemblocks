@@ -206,7 +206,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [Two lamps on one battery: in a row it lasts longest, side by side it is empty first](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [The heater that takes the most current does not get the most heat](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [A strong magnet at rest drives no current](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
-| [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
+| [A stick of chalk you twist breaks on a slant](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Why are drive shafts hollow?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire, and nothing flows in it](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
@@ -254,7 +254,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [A little more power, and boiling water stops cooling](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Why bridge panels carry two crossed cables](blocks/json/truss.json) | civil engineering, trusses |
-| [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
+| [Two raindrops land side by side and never meet again](blocks/json/contours.json) | geomatics, contour maps |
 | [The cheapest first road can lead to the longer route](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [Why does a busy desk have such a long line?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |

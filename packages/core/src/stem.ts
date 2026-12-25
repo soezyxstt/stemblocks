@@ -11,6 +11,7 @@ import type { CLegend } from "./legend.ts";
 import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
 import { Sim, snapped } from "./model.ts";
+import { hasAutoSlow, momentsOf, slowAt, stepMoment as nextMomentOf, visibleMoments, type Moment, type SlowState } from "./moments.ts";
 import { blend, left } from "./morph.ts";
 import { ownerOf } from "./parts.ts";
 import { applyPatch, type Patch } from "./patch.ts";
@@ -103,6 +104,7 @@ export class Stem {
   private readonly fades = new Map<string, number>();
   private old: { items: Item[]; s: number } | null = null;
   private stop: number | null = null;
+  private readonly slowed: SlowState = { factor: 1, moment: null };
   private readonly history: StemDoc[] = [];
   private readonly changes = new Set<() => void>();
   private readonly frames = new Set<(t: number) => void>();
@@ -252,6 +254,8 @@ export class Stem {
   pause(): void {
     this.begun = true;
     this.stop = null;
+    this.slowed.factor = 1;
+    this.slowed.moment = null;
     this.emit({ playing: false, touring: false });
   }
   toggle(): void {
@@ -350,6 +354,28 @@ export class Stem {
   }
   setSpeed(speed: number): void {
     this.emit({ speed });
+  }
+  /** Named events and moments visible on the time bar right now. */
+  moments(): readonly Moment[] {
+    if (!this.duration) return [];
+    return visibleMoments(momentsOf(this.sim), this.t, !!this.asking, this.ahead);
+  }
+  /** Whether this block can slow down automatically at any event or moment. */
+  get hasSlow(): boolean {
+    return hasAutoSlow(this.block.doc);
+  }
+  /** Current automatic slow-motion state. Always normal speed when paused, scrubbing or calm. */
+  slow(): SlowState {
+    if (!this.snap.playing || this.calm) return { factor: 1, moment: null };
+    return this.slowed;
+  }
+  /** Jumps to the previous (-1) or next (1) visible moment on the time bar. */
+  stepMoment(dir: -1 | 1): boolean {
+    const m = nextMomentOf(this.moments(), this.t, dir, this.duration);
+    if (!m) return false;
+    this.pause();
+    this.seek(m.t);
+    return true;
   }
 
   // ---------------------------------------------------------------- settings
@@ -713,20 +739,26 @@ export class Stem {
     // A page with few frames gets more done in each, and blocks that run together share the time
     if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) busy = true;
     if (playing && time && seen) {
-      const d = dt * (time.rate ?? 1) * speed;
+      const ms = momentsOf(this.sim);
+      const warp = this.calm ? 1 : slowAt(ms, this.t, this.slowed).factor;
+      const d = dt * (time.rate ?? 1) * speed * warp;
       this.sim.at(this.t);
       this.sim.advance(d);
       // It plays as fast as a slow run is solved
       this.t = Math.min(this.t + d, Math.max(this.t, this.sim.known));
       const end = Math.min(this.stop ?? Infinity, this.duration);
       if (this.t >= end) {
-        if (this.stop === null && time.loop !== false && !touring) this.t %= this.duration;
-        else {
+        if (this.stop === null && time.loop !== false && !touring) {
+          this.t %= this.duration;
+          if (!this.calm) slowAt(ms, this.t, this.slowed);
+        } else {
           this.t = end;
           this.stop = null;
+          [this.slowed.factor, this.slowed.moment] = [1, null];
           this.emit({ playing: false });
         }
-      }
+      } else if (!this.calm) slowAt(ms, this.t, this.slowed);
+      if (this.calm) [this.slowed.factor, this.slowed.moment] = [1, null];
       busy = true;
     }
     if (touring && seen && !this.asking) {

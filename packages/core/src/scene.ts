@@ -17,7 +17,7 @@ import { Arranger } from "./arrange.ts";
 import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
-import { COMMON, NODES } from "./spec.ts";
+import { COMMON, isCommon, NODES } from "./spec.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
@@ -208,6 +208,8 @@ export function compileScene(p: Program): SceneProgram {
     }
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...kind.fields }, rest, path);
+    // What the type means by a common name is its own to read from `raw`. Here it would pass for a size or a handle
+    for (const k in props) if (Object.hasOwn(COMMON, k) && !isCommon(raw.type, k)) delete props[k];
     if (plan.laid.has(id)) {
       const s = scope.size.n;
       scope.size.n += 2;
@@ -252,7 +254,7 @@ export function compileScene(p: Program): SceneProgram {
         },
       };
     };
-    if (raw.drag) {
+    if (props.drag) {
       const d = raw.drag as { param: string };
       if (!doc.params?.[d.param]) {
         const near = nearest(String(d.param), Object.keys(doc.params ?? {}));
