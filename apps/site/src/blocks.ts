@@ -73,7 +73,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "beam-deflection": { say: "Put the pile 1 m from the support and count the bags until the plank breaks.", patch: { params: { a: { value: 1 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and watch how the rhythm of the two carts changes.", patch: { params: { kc: { value: 120 } } } },
   collision: { say: "Make the copper puck twice as heavy and watch how much speed it keeps after the hit.", patch: { params: { m1: { value: 2 } } } },
-  "double-integral": { say: "Cut the space into 24 slices instead of 6 and watch the columns follow the surface.", patch: { params: { n: { value: 24 } } } },
+  "double-integral": { say: "Make the block only 3 cm high. The pan gets lower too, and it is still one sixth full.", patch: { params: { c: { value: 3 } } } },
   "rotating-field": { say: "Swap two of the three wires and watch how the turning field responds.", patch: { params: { swap: { value: 1 } } } },
   "complex-exponential": { say: "Keep the lighthouse at 85 degrees, only 5 less than a right angle. The ship still ends on the rocks.", patch: { params: { hold: { value: 85 } } } },
   "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },

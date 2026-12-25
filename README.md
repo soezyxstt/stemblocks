@@ -192,7 +192,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [Touch a sounding string, and it goes on higher](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
-| [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |
+| [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [Bars below the axis bring the engine home](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
