@@ -1,0 +1,585 @@
+{
+  "stem": 1,
+  "id": "influence-line-moving-load",
+  "title": "What changes as a truck crosses a marked section?",
+  "about": "A slow truck crosses a simply supported bridge. Track the bending moment at the copper mark due to the axle loads alone.",
+  "topics": [
+    "structural analysis",
+    "influence lines",
+    "moving loads"
+  ],
+  "params": {
+    "a": {
+      "value": 5,
+      "unit": "m",
+      "min": 3,
+      "max": 9,
+      "step": 0.5,
+      "label": "Cut from left end"
+    },
+    "d": {
+      "value": 3,
+      "unit": "m",
+      "min": 2,
+      "max": 4,
+      "step": 0.5,
+      "label": "Axle spacing"
+    },
+    "L": {
+      "value": 12,
+      "unit": "m",
+      "hidden": true
+    },
+    "P": {
+      "value": 80,
+      "unit": "kN",
+      "hidden": true
+    },
+    "F": {
+      "value": 40,
+      "unit": "kN",
+      "hidden": true
+    },
+    "speed": {
+      "value": 1,
+      "unit": "m/s",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "x": {
+      "expr": "speed*t",
+      "unit": "m",
+      "label": "Front axle position"
+    },
+    "w": {
+      "expr": "x-d",
+      "unit": "m",
+      "label": "Rear axle position"
+    },
+    "left": {
+      "expr": "(F*onSpan(x)*(L-x)+P*onSpan(w)*(L-w))/L",
+      "unit": "kN",
+      "label": "Left reaction"
+    },
+    "right": {
+      "expr": "(F*onSpan(x)*x+P*onSpan(w)*w)/L",
+      "unit": "kN",
+      "label": "Right reaction"
+    },
+    "M": {
+      "expr": "F*influence(x)+P*influence(w)",
+      "unit": "kN*m",
+      "label": "Moment at cut"
+    }
+  },
+  "fns": {
+    "influence": {
+      "args": [
+        "s"
+      ],
+      "expr": "max(0,min(s*(L-a),a*(L-s))/L)"
+    },
+    "onSpan": {
+      "args": [
+        "s"
+      ],
+      "expr": "s>=0 && s<=L ? 1 : 0"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.65
+  },
+  "nodes": {
+    "deck": {
+      "type": "box",
+      "at": [
+        6,
+        0,
+        0
+      ],
+      "size": [
+        12,
+        0.38,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "cut": {
+      "type": "box",
+      "at": [
+        "a",
+        0,
+        0.2
+      ],
+      "size": [
+        0.19,
+        0.85,
+        0.1
+      ],
+      "tone": "accent",
+      "about": "The section where we measure bending."
+    },
+    "mark": {
+      "type": "label",
+      "at": [
+        "a",
+        -1,
+        0.6
+      ],
+      "text": "Cut {a}",
+      "tone": "accent"
+    },
+    "value": {
+      "type": "label",
+      "at": [
+        6,
+        -3.15,
+        0.6
+      ],
+      "text": "Moment {M:4}",
+      "tone": "moment"
+    },
+    "bed": {
+      "type": "box",
+      "at": [
+        "x-d/2",
+        1.22,
+        0
+      ],
+      "size": [
+        "d+1.6",
+        0.35,
+        0.1
+      ],
+      "tone": "ink"
+    },
+    "cargo": {
+      "type": "box",
+      "at": [
+        "w+.35",
+        1.99,
+        0
+      ],
+      "size": [
+        "d-.2",
+        1.18,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "cab": {
+      "type": "box",
+      "at": [
+        "x+.35",
+        1.86,
+        0
+      ],
+      "size": [
+        1.3,
+        0.96,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "glass": {
+      "type": "box",
+      "at": [
+        "x+.61",
+        2,
+        0.15
+      ],
+      "size": [
+        0.67,
+        0.47,
+        0.1
+      ],
+      "tone": "cold"
+    },
+    "bearingL": {
+      "type": "cylinder",
+      "at": [
+        0,
+        -0.5,
+        0
+      ],
+      "r": 0.31,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "ink"
+    },
+    "groundL": {
+      "type": "box",
+      "at": [
+        0,
+        -0.9,
+        0
+      ],
+      "size": [
+        1.3,
+        0.18,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "reactionL": {
+      "type": "arrow",
+      "at": [
+        0,
+        -1.06,
+        0
+      ],
+      "vec": [
+        0,
+        "left",
+        0
+      ],
+      "head": true,
+      "len": 0.018,
+      "tone": "reaction",
+      "about": "Left support force."
+    },
+    "supportL": {
+      "type": "label",
+      "at": [
+        0,
+        -3.65,
+        0.6
+      ],
+      "text": "{left:3}",
+      "tone": "reaction"
+    },
+    "wheelL": {
+      "type": "cylinder",
+      "at": [
+        "w",
+        0.64,
+        0.2
+      ],
+      "r": 0.45,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "ink"
+    },
+    "hubL": {
+      "type": "cylinder",
+      "at": [
+        "w",
+        0.64,
+        0.3
+      ],
+      "r": 0.21,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "muted"
+    },
+    "axleL": {
+      "type": "arrow",
+      "at": [
+        "w",
+        0.64,
+        0.5
+      ],
+      "vec": [
+        0,
+        "-P",
+        0
+      ],
+      "len": 0.029,
+      "head": true,
+      "tone": "force",
+      "about": "Rear axle load."
+    },
+    "bearingR": {
+      "type": "cylinder",
+      "at": [
+        12,
+        -0.5,
+        0
+      ],
+      "r": 0.31,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "ink"
+    },
+    "groundR": {
+      "type": "box",
+      "at": [
+        12,
+        -0.9,
+        0
+      ],
+      "size": [
+        1.3,
+        0.18,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "reactionR": {
+      "type": "arrow",
+      "at": [
+        12,
+        -1.06,
+        0
+      ],
+      "vec": [
+        0,
+        "right",
+        0
+      ],
+      "head": true,
+      "len": 0.018,
+      "tone": "reaction",
+      "about": "Right support force."
+    },
+    "supportR": {
+      "type": "label",
+      "at": [
+        12,
+        -3.65,
+        0.6
+      ],
+      "text": "{right:3}",
+      "tone": "reaction"
+    },
+    "wheelR": {
+      "type": "cylinder",
+      "at": [
+        "x",
+        0.64,
+        0.2
+      ],
+      "r": 0.45,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "ink"
+    },
+    "hubR": {
+      "type": "cylinder",
+      "at": [
+        "x",
+        0.64,
+        0.3
+      ],
+      "r": 0.21,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "muted"
+    },
+    "axleR": {
+      "type": "arrow",
+      "at": [
+        "x",
+        0.64,
+        0.5
+      ],
+      "vec": [
+        0,
+        "-F",
+        0
+      ],
+      "len": 0.029,
+      "head": true,
+      "tone": "force",
+      "about": "Front axle load."
+    }
+  },
+  "plots": {
+    "triangle": {
+      "title": "Influence line for the marked cut",
+      "y": [
+        {
+          "expr": "influence(s)",
+          "label": "Moment per unit force",
+          "tone": "accent",
+          "unit": "m"
+        }
+      ],
+      "over": {
+        "s": [
+          0,
+          12
+        ]
+      },
+      "xLabel": "Load position",
+      "xUnit": "m",
+      "points": {
+        "w": {
+          "x": "w",
+          "y": "influence(w)",
+          "label": "Rear"
+        },
+        "x": {
+          "x": "x",
+          "y": "influence(x)",
+          "label": "Front"
+        }
+      }
+    },
+    "history": {
+      "title": "Bending at the cut as the truck passes",
+      "y": [
+        {
+          "expr": "M",
+          "label": "Moment",
+          "tone": "moment",
+          "unit": "kN*m"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "x",
+    "w",
+    "left",
+    "right",
+    "M"
+  ],
+  "story": [
+    {
+      "id": "read",
+      "title": "Pick a section of the bridge",
+      "say": "Imagine cutting the deck at the copper mark. The bending moment measures how hard the two sides try to turn each other there. The front axle enters first.",
+      "show": [],
+      "set": {
+        "a": 5,
+        "d": 3
+      },
+      "at": 0,
+      "until": 3
+    },
+    {
+      "id": "front",
+      "title": "Read each wheel on the same line",
+      "say": "The horizontal axis gives the position of a load. The height gives its effect at the cut per unit of force. The front axle reaches the tip first.",
+      "show": [
+        "triangle"
+      ],
+      "set": {
+        "a": 5,
+        "d": 3
+      },
+      "at": 3,
+      "until": 5
+    },
+    {
+      "id": "rear",
+      "title": "The mark stays put",
+      "say": "The rear axle pushes with {P} and the front with {F}. Multiply each force by the height under its dot. Add the results to get {M} at the cut.",
+      "show": [
+        "triangle"
+      ],
+      "set": {
+        "a": 5,
+        "d": 3
+      },
+      "at": 5,
+      "until": 8,
+      "ask": {
+        "question": "The front axle crosses the marked cut, then the rear axle crosses it. What happens to the peak of the influence line for that cut between those crossings?",
+        "options": [
+          {
+            "text": "It follows the heavier axle",
+            "reply": "The heavier axle matters more in the sum. But the line measures the effect of a unit load at every possible position."
+          },
+          {
+            "text": "It stays over the cut",
+            "reply": "Only the dots move. The line depends on the supports and the chosen cut.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "pass",
+      "title": "The moment changes as the wheels move",
+      "say": "This curve shows the sum over time. Each change of slope marks an axle crossing a support or the cut. Move the cut and play again.",
+      "show": [
+        "history",
+        "a",
+        "d"
+      ],
+      "set": {
+        "a": 5,
+        "d": 3
+      },
+      "at": 0,
+      "until": 16
+    }
+  ],
+  "checks": [
+    {
+      "about": "Midspan unit load gives a quarter span",
+      "expr": "influence(L/2)",
+      "equals": "L/4",
+      "with": {
+        "a": 6
+      }
+    },
+    {
+      "about": "Moment balance on the left piece",
+      "expr": "M",
+      "equals": "left*a-P*onSpan(w)*max(0,a-w)-F*onSpan(x)*max(0,a-x)",
+      "at": 2,
+      "scale": "P*L"
+    },
+    {
+      "about": "Moment balance on the left piece",
+      "expr": "M",
+      "equals": "left*a-P*onSpan(w)*max(0,a-w)-F*onSpan(x)*max(0,a-x)",
+      "at": 6,
+      "scale": "P*L"
+    },
+    {
+      "about": "Moment balance on the left piece",
+      "expr": "M",
+      "equals": "left*a-P*onSpan(w)*max(0,a-w)-F*onSpan(x)*max(0,a-x)",
+      "at": 9,
+      "scale": "P*L"
+    },
+    {
+      "about": "Moment balance on the left piece",
+      "expr": "M",
+      "equals": "left*a-P*onSpan(w)*max(0,a-w)-F*onSpan(x)*max(0,a-x)",
+      "at": 13,
+      "scale": "P*L"
+    },
+    {
+      "about": "Vertical forces balance",
+      "expr": "left+right",
+      "equals": "P*onSpan(w)+F*onSpan(x)",
+      "at": 7
+    }
+  ],
+  "time": {
+    "duration": 16,
+    "rate": 1.5,
+    "label": "Crossing time"
+  }
+}

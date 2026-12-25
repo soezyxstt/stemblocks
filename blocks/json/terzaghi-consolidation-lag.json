@@ -1,0 +1,494 @@
+{
+  "stem": 1,
+  "id": "terzaghi-consolidation-lag",
+  "title": "When does loaded clay settle?",
+  "about": "The same steady pressure acts on two beds of saturated clay. Watch water pressure and settlement as water escapes through the sand.",
+  "topics": [
+    "soil mechanics",
+    "consolidation",
+    "Terzaghi"
+  ],
+  "params": {
+    "H": {
+      "value": 4,
+      "unit": "m",
+      "min": 2,
+      "max": 5,
+      "step": 0.5,
+      "label": "Clay thickness"
+    },
+    "q": {
+      "value": 100,
+      "unit": "kPa",
+      "min": 50,
+      "max": 150,
+      "step": 10,
+      "label": "Added pressure"
+    },
+    "cv": {
+      "value": 0.01,
+      "unit": "m^2/h",
+      "hidden": true
+    },
+    "mv": {
+      "value": 0.0002,
+      "unit": "1/kPa",
+      "hidden": true
+    },
+    "scaleMM": {
+      "value": 1000,
+      "unit": "mm/m",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "Tv": {
+      "expr": "cv*t/H^2",
+      "unit": "1"
+    },
+    "finalDrop": {
+      "expr": "mv*q*H*scaleMM",
+      "unit": "mm",
+      "label": "Final settlement"
+    },
+    "dropA": {
+      "expr": "finalDrop*degree(1*Tv)",
+      "unit": "mm",
+      "label": "Top drain"
+    },
+    "topA": {
+      "expr": "4-1.6*dropA/finalDrop",
+      "unit": "1"
+    },
+    "dropB": {
+      "expr": "finalDrop*degree(4*Tv)",
+      "unit": "mm",
+      "label": "Both faces"
+    },
+    "topB": {
+      "expr": "4-1.6*dropB/finalDrop",
+      "unit": "1"
+    }
+  },
+  "fns": {
+    "mode": {
+      "args": [
+        "j"
+      ],
+      "expr": "(j+0.5)*pi"
+    },
+    "degree": {
+      "args": [
+        "u"
+      ],
+      "expr": "u<=0 ? 0 : u<0.02 ? 2*sqrt(u/pi) : 1-sum(j,0,15,2*exp(-mode(j)^2*u)/mode(j)^2)"
+    },
+    "pressure": {
+      "args": [
+        "z",
+        "u"
+      ],
+      "expr": "u<=0 ? 1 : sum(j,0,23,2*sin(mode(j)*z)*exp(-mode(j)^2*u)/mode(j))"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.65
+  },
+  "nodes": {
+    "soilA": {
+      "type": "box",
+      "at": [
+        -2.6,
+        "(i+0.5)*topA/36",
+        0
+      ],
+      "repeat": {
+        "i": 36
+      },
+      "size": [
+        3.7,
+        "topA/36+.006",
+        0.1
+      ],
+      "color": "pressure(1*(1-(i+0.5)/36),1*Tv)",
+      "map": "thermal",
+      "range": [
+        0,
+        1
+      ],
+      "key": [
+        "Drained",
+        "Full excess pressure"
+      ],
+      "about": "Colour shows the share of the added pressure still carried by water here."
+    },
+    "sandA": {
+      "type": "box",
+      "at": [
+        -2.6,
+        "topA+.12",
+        0
+      ],
+      "size": [
+        3.9,
+        0.24,
+        0.1
+      ],
+      "tone": "accent"
+    },
+    "baseA": {
+      "type": "box",
+      "at": [
+        -2.6,
+        -0.12,
+        0
+      ],
+      "size": [
+        3.9,
+        0.24,
+        0.1
+      ],
+      "tone": "ink"
+    },
+    "plateA": {
+      "type": "box",
+      "at": [
+        -2.6,
+        "topA+.39",
+        0
+      ],
+      "size": [
+        3.9,
+        0.3,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "loadA": {
+      "type": "arrow",
+      "at": [
+        "-2.6+1.25*(i-1)",
+        "topA+.56",
+        0
+      ],
+      "repeat": {
+        "i": 3
+      },
+      "vec": [
+        0,
+        "-q",
+        0
+      ],
+      "head": true,
+      "len": 0.009,
+      "tone": "force",
+      "legend": {
+        "value": "q",
+        "label": "Applied pressure"
+      },
+      "about": "Applied pressure on the plate."
+    },
+    "titleA": {
+      "type": "label",
+      "at": [
+        -2.6,
+        6,
+        0.6
+      ],
+      "text": "Top drain",
+      "tone": "ink"
+    },
+    "valA": {
+      "type": "label",
+      "at": [
+        -2.6,
+        -0.8,
+        0.6
+      ],
+      "text": "{dropA:3} down",
+      "tone": "ink"
+    },
+    "oldA": {
+      "type": "line",
+      "points": [
+        [
+          -4.85,
+          4,
+          0.4
+        ],
+        [
+          -4.2,
+          4,
+          0.4
+        ]
+      ],
+      "tone": "ink",
+      "width": 2,
+      "dash": true,
+      "show": "t>0"
+    },
+    "soilB": {
+      "type": "box",
+      "at": [
+        2.6,
+        "(i+0.5)*topB/36",
+        0
+      ],
+      "repeat": {
+        "i": 36
+      },
+      "size": [
+        3.7,
+        "topB/36+.006",
+        0.1
+      ],
+      "color": "pressure(2*(1-(i+0.5)/36),4*Tv)",
+      "map": "thermal",
+      "range": [
+        0,
+        1
+      ],
+      "key": [
+        "Drained",
+        "Full excess pressure"
+      ],
+      "about": "Colour shows the share of the added pressure still carried by water here."
+    },
+    "sandB": {
+      "type": "box",
+      "at": [
+        2.6,
+        "topB+.12",
+        0
+      ],
+      "size": [
+        3.9,
+        0.24,
+        0.1
+      ],
+      "tone": "accent"
+    },
+    "baseB": {
+      "type": "box",
+      "at": [
+        2.6,
+        -0.12,
+        0
+      ],
+      "size": [
+        3.9,
+        0.24,
+        0.1
+      ],
+      "tone": "accent"
+    },
+    "plateB": {
+      "type": "box",
+      "at": [
+        2.6,
+        "topB+.39",
+        0
+      ],
+      "size": [
+        3.9,
+        0.3,
+        0.1
+      ],
+      "tone": "muted"
+    },
+    "loadB": {
+      "type": "arrow",
+      "at": [
+        "2.6+1.25*(i-1)",
+        "topB+.56",
+        0
+      ],
+      "repeat": {
+        "i": 3
+      },
+      "vec": [
+        0,
+        "-q",
+        0
+      ],
+      "head": true,
+      "len": 0.009,
+      "tone": "force",
+      "legend": "none",
+      "about": "Applied pressure on the plate."
+    },
+    "titleB": {
+      "type": "label",
+      "at": [
+        2.6,
+        6,
+        0.6
+      ],
+      "text": "Both faces",
+      "tone": "ink"
+    },
+    "valB": {
+      "type": "label",
+      "at": [
+        2.6,
+        -0.8,
+        0.6
+      ],
+      "text": "{dropB:3} down",
+      "tone": "ink"
+    },
+    "oldB": {
+      "type": "line",
+      "points": [
+        [
+          0.3500000000000001,
+          4,
+          0.4
+        ],
+        [
+          1.0,
+          4,
+          0.4
+        ]
+      ],
+      "tone": "ink",
+      "width": 2,
+      "dash": true,
+      "show": "t>0"
+    }
+  },
+  "plots": {
+    "settle": {
+      "title": "Settlement under the same load",
+      "y": [
+        {
+          "expr": "dropA",
+          "label": "Top drain",
+          "tone": "ink",
+          "unit": "mm"
+        },
+        {
+          "expr": "dropB",
+          "label": "Both faces",
+          "tone": "accent",
+          "unit": "mm"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "finalDrop",
+    "dropA",
+    "dropB"
+  ],
+  "story": [
+    {
+      "id": "load",
+      "title": "The water takes the first push",
+      "say": "The downward arrows show {q} on each plate. Red means water between the grains carries the added pressure. The copper strips are sand drains. The dark base blocks water.",
+      "show": [],
+      "set": {
+        "H": 4,
+        "q": 100
+      },
+      "at": 0
+    },
+    {
+      "id": "wait",
+      "title": "The plate keeps sinking",
+      "say": "As water leaves, the grains move closer and carry more load. Blue spreads in from each drain. The short marks show the old surface. Motion is enlarged to show the fraction of final settlement.",
+      "show": [],
+      "set": {
+        "H": 4,
+        "q": 100
+      },
+      "at": 0,
+      "until": 340,
+      "ask": {
+        "question": "Compare the clay surface just after loading with its height hours later under the same load. What changes?",
+        "options": [
+          {
+            "text": "It stays at the same height",
+            "reply": "That would mean all settlement happened at once. Water needs time to escape. Both plates keep moving."
+          },
+          {
+            "text": "It sinks further",
+            "reply": "Water trapped between grains delays the settlement. Watch the plates move below their starting level.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "path",
+      "title": "A shorter path saves time",
+      "say": "On the right the longest path to sand is {H/2|m}. On the left it is {H}. Drainage time grows with the square of that path. Compare the time to reach {0.9*finalDrop|mm} on each curve.",
+      "show": [
+        "settle"
+      ],
+      "set": {
+        "H": 4,
+        "q": 100
+      },
+      "at": 340,
+      "until": 1357
+    },
+    {
+      "id": "end",
+      "title": "Both beds approach the same depth",
+      "say": "The drains change the wait. The same thickness and load give the same final settlement of {finalDrop}. Change the load and compare the curves.",
+      "show": [
+        "settle",
+        "q"
+      ],
+      "set": {
+        "H": 4,
+        "q": 100
+      },
+      "at": 1357,
+      "until": 2200
+    }
+  ],
+  "checks": [
+    {
+      "about": "Standard time factor for half settlement",
+      "expr": "degree(0.197)",
+      "equals": 0.5,
+      "tol": 0.001
+    },
+    {
+      "about": "Time to nine tenths of settlement with top drainage",
+      "expr": "dropA/finalDrop",
+      "equals": 0.9,
+      "tol": 0.001,
+      "at": 1356.8,
+      "with": {
+        "H": 4
+      }
+    },
+    {
+      "about": "Time to nine tenths of settlement with two drains",
+      "expr": "dropB/finalDrop",
+      "equals": 0.9,
+      "tol": 0.001,
+      "at": 339.2,
+      "with": {
+        "H": 4
+      }
+    },
+    {
+      "about": "Mean excess pressure plus grain share equals the load",
+      "expr": "integral(z,0,1,pressure(z,Tv))+dropA/finalDrop",
+      "equals": 1,
+      "at": 340,
+      "tol": 0.001
+    }
+  ],
+  "time": {
+    "duration": 2200,
+    "rate": 150,
+    "unit": "h",
+    "label": "Time under load"
+  }
+}
