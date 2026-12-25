@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are seventy-eight. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are seventy-nine. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -219,6 +219,7 @@ There are seventy-eight. They use ready-made parts for structures, circuits, ele
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
+| [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [Some arrows keep their direction as the grid stretches](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [The determinant measures how a matrix scales or flips every area](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [How does the angle change the dot product?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |

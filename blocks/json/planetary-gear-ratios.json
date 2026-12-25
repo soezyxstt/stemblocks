@@ -1,0 +1,362 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "planetary-gear-ratios",
+  "title": "The gear you hold decides how the others turn",
+  "about": "A planetary gear set has a sun gear in the middle, a ring gear around it, and planets between them on a carrier. Hold a different one still, and the same teeth give a slow gear, a reverse gear or a fast gear.",
+  "topics": ["kinematics", "machine elements", "gears", "automatic transmission"],
+  "params": {
+    "hold": {
+      "value": 0,
+      "label": "Hold still",
+      "options": [{ "value": 0, "label": "Ring" }, { "value": 1, "label": "Carrier" }, { "value": 2, "label": "Sun" }],
+      "about": "The part that a brake keeps still"
+    },
+    "Ns": {
+      "value": 20,
+      "min": 12,
+      "max": 28,
+      "step": 4,
+      "label": "Teeth of the sun",
+      "tex": "N_s",
+      "about": "The ring keeps its 60 teeth, so a larger sun leaves smaller planets."
+    },
+    "Nr": { "value": 60, "hidden": true, "about": "Teeth of the ring", "tex": "N_r", "label": "Teeth of the ring" },
+    "mod": { "value": 0.2, "hidden": true, "unit": "cm", "about": "Size of a tooth: the pitch diameter over the number of teeth" },
+    "n1": { "value": 0.5, "hidden": true, "unit": "1/s", "about": "Turns per second of the sun when it drives" },
+    "lever": { "value": 0, "hidden": true, "about": "1 shows the speeds along one planet" },
+    "names": { "value": 0, "hidden": true, "about": "1 names the parts" }
+  },
+  "vars": {
+    "Np": { "expr": "(Nr - Ns)/2", "label": "Teeth of a planet", "tex": "N_p" },
+    "rs": { "expr": "mod*Ns/2", "unit": "cm" },
+    "rr": { "expr": "mod*Nr/2", "unit": "cm" },
+    "rp": { "expr": "mod*Np/2", "unit": "cm" },
+    "rc": { "expr": "rs + rp", "unit": "cm", "about": "From the middle to the pin of a planet" },
+    "ws": { "expr": "hold == 2 ? 0 : tau*n1", "unit": "rad/s", "label": "Speed of the sun", "tex": "\\omega_s" },
+    "wc": {
+      "expr": "hold == 0 ? ws*Ns/(Ns + Nr) : hold == 1 ? 0 : 0.75*tau*n1",
+      "unit": "rad/s",
+      "label": "Speed of the carrier",
+      "tex": "\\omega_c"
+    },
+    "wr": { "expr": "hold == 0 ? 0 : wc - (ws - wc)*Ns/Nr", "unit": "rad/s", "label": "Speed of the ring", "tex": "\\omega_r" },
+    "wp": { "expr": "wc - (ws - wc)*Ns/Np", "unit": "rad/s", "label": "Speed of a planet about its own centre" },
+    "vs": { "expr": "ws*rs", "unit": "cm/s", "label": "Sun teeth" },
+    "vc": { "expr": "wc*rc", "unit": "cm/s", "label": "Planet pin" },
+    "vr": { "expr": "wr*rr", "unit": "cm/s", "label": "Ring teeth" },
+    "Ts": { "expr": "ws*t/tau", "label": "Sun" },
+    "Tc": { "expr": "wc*t/tau", "label": "Carrier" },
+    "Tr": { "expr": "wr*t/tau", "label": "Ring" },
+    "long": { "expr": "hold == 2 ? 0.17 : 0.36", "unit": "s", "about": "Length of an arrow for one unit of speed" }
+  },
+  "time": { "duration": 8 },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.35, "yaw": -24, "pitch": 22 },
+  "parts": {
+    "teeth": {
+      "about": "A row of equal teeth around a circle.",
+      "inputs": {
+        "N": { "label": "Number of teeth" },
+        "mod": { "unit": "cm" },
+        "side": { "value": 1, "about": "1 points outwards, -1 inwards" },
+        "depth": { "unit": "cm" },
+        "skin": { "kind": "material", "value": "steel" }
+      },
+      "vars": { "r": "mod*N/2" },
+      "nodes": {
+        "tooth": {
+          "type": "extrude",
+          "repeat": { "i": "N" },
+          "rot": [0, 0, "i*tau/N"],
+          "depth": "depth",
+          "material": "skin",
+          "points": [
+            ["r - 1.25*side*mod", "-1.18*mod"],
+            ["r - 0.1*side*mod", "-0.76*mod"],
+            ["r + 0.9*side*mod", "-0.36*mod"],
+            ["r + 0.9*side*mod", "0.36*mod"],
+            ["r - 0.1*side*mod", "0.76*mod"],
+            ["r - 1.25*side*mod", "1.18*mod"]
+          ]
+        }
+      }
+    },
+    "gear": {
+      "about": "A gear with teeth on the outside.",
+      "inputs": {
+        "N": { "label": "Number of teeth" },
+        "mod": { "unit": "cm", "value": 0.2 },
+        "turn": { "unit": "rad", "value": 0, "label": "Angle" },
+        "depth": { "value": 1, "unit": "cm" },
+        "skin": { "kind": "material", "value": "steel" }
+      },
+      "vars": { "r": "mod*N/2" },
+      "nodes": {
+        "spin": { "type": "group", "rot": [0, 0, "turn"] },
+        "disc": { "type": "cylinder", "in": "spin", "axis": "z", "r": "r - 1.15*mod", "h": "depth", "material": "skin" },
+        "row": { "type": "teeth", "in": "spin", "N": "N", "mod": "mod", "depth": "depth", "skin": "skin" },
+        "dot": {
+          "type": "cylinder",
+          "in": "spin",
+          "axis": "z",
+          "at": ["r - 2.4*mod", 0, "depth/2"],
+          "r": "0.8*mod",
+          "h": 0.06,
+          "about": "A dot of paint, to see the gear turn.",
+          "material": "white"
+        }
+      }
+    },
+    "lock": {
+      "about": "The brake. This part is held still.",
+      "nodes": {
+        "sign": { "type": "cylinder", "axis": "z", "r": 0.68, "h": 0.1, "material": "white" },
+        "body": { "type": "box", "at": [0, -0.17, 0.12], "size": [0.72, 0.52, 0.14], "round": 0.06, "material": "graphite" },
+        "bow": {
+          "type": "tube",
+          "curve": { "over": { "s": [0, "pi", 16] }, "at": ["0.22*cos(s)", "0.09 + 0.3*sin(s)", 0.12] },
+          "r": 0.06,
+          "material": "graphite"
+        }
+      }
+    },
+    "name": {
+      "about": "A name with a line to the part it belongs to.",
+      "inputs": { "word": { "kind": "text" }, "of": { "kind": "place" }, "y": { "unit": "cm" } },
+      "nodes": {
+        "line": { "type": "line", "points": ["of", [7.5, "y", 1.4]], "width": 1.5 },
+        "end": { "type": "sphere", "at": "of", "r": 0.1, "tone": "ink" },
+        "text": { "type": "label", "at": [7.7, "y", 1.4], "text": "{word}", "side": "right" }
+      }
+    },
+    "speed": {
+      "about": "The speed of one place on the planet.",
+      "inputs": { "v": { "unit": "cm/s" }, "r": { "unit": "cm" } },
+      "nodes": {
+        "foot": { "type": "sphere", "at": [0, "r", 1.2], "r": 0.13, "tone": "velocity" },
+        "arrow": { "type": "arrow", "at": [0, "r", 1.2], "vec": ["-v*long", 0, 0], "tone": "velocity", "legend": "none" },
+        "size": {
+          "type": "label",
+          "at": ["v < 0 ? -0.3 : 0.3", "r", 1.2],
+          "text": "{abs(v):3|cm/s}",
+          "side": "v < 0 ? left : right",
+          "labelSize": 1.1
+        }
+      }
+    }
+  },
+  "nodes": {
+    "sun": {
+      "type": "gear",
+      "N": "Ns",
+      "mod": "mod",
+      "turn": "ws*t",
+      "skin": "brass",
+      "about": "Sun gear. It sits on the shaft in the middle.",
+      "legend": { "value": "Ts", "label": "Sun, turns", "tone": "moment" }
+    },
+    "ring": {
+      "type": "group",
+      "rot": [0, 0, "wr*t"],
+      "about": "Ring gear. Its teeth point inwards.",
+      "legend": { "value": "Tr", "label": "Ring, turns", "tone": "ink" }
+    },
+    "rim": { "type": "cylinder", "in": "ring", "axis": "z", "r": "rr + 4*mod", "inner": "rr + 1.15*mod", "h": 1, "material": "graphite" },
+    "ringTeeth": { "type": "teeth", "in": "ring", "N": "Nr", "mod": "mod", "side": -1, "depth": 1, "skin": "graphite" },
+    "ringDot": {
+      "type": "cylinder",
+      "in": "ring",
+      "axis": "z",
+      "at": [0, "rr + 2.6*mod", 0.5],
+      "r": "0.8*mod",
+      "h": 0.06,
+      "about": "A dot of paint, to see the ring turn.",
+      "material": "white"
+    },
+    "carrier": {
+      "type": "group",
+      "rot": [0, 0, "wc*t"],
+      "about": "Carrier. A plate that holds the pins of all four planets.",
+      "legend": { "value": "Tc", "label": "Carrier, turns", "tone": "accent" }
+    },
+    "plate": {
+      "type": "cylinder",
+      "in": "carrier",
+      "axis": "z",
+      "at": [0, 0, 0.75],
+      "r": "rc + 0.34",
+      "inner": "rc - 0.34",
+      "h": 0.2,
+      "material": "copper"
+    },
+    "pin": {
+      "type": "cylinder",
+      "in": "carrier",
+      "axis": "z",
+      "repeat": { "k": 4 },
+      "at": ["rc*cos(k*pi/2)", "rc*sin(k*pi/2)", 0.35],
+      "r": 0.24,
+      "h": 1.3,
+      "material": "steel"
+    },
+    "planets": {
+      "type": "gear",
+      "in": "carrier",
+      "repeat": { "k": 4 },
+      "at": ["rc*cos(k*pi/2)", "rc*sin(k*pi/2)", 0],
+      "N": "Np",
+      "mod": "mod",
+      "turn": "k*pi/2 + pi + Ns*k*pi/2/Np - pi/Np + (wp - wc)*t",
+      "skin": "aluminium",
+      "about": "Planet gears. They mesh with the sun and with the ring at the same time."
+    },
+    "carrierDot": {
+      "type": "cylinder",
+      "in": "carrier",
+      "axis": "z",
+      "at": ["rc*cos(pi/4)", "rc*sin(pi/4)", 0.86],
+      "r": "0.8*mod",
+      "h": 0.06,
+      "material": "white",
+      "about": "A dot of paint, to see the carrier turn."
+    },
+    "holdRing": { "type": "lock", "at": ["(rr + 2.6*mod)*cos(pi/6)", "-(rr + 2.6*mod)*sin(pi/6)", 0.7], "show": "hold == 0 && !names" },
+    "holdCarrier": { "type": "lock", "at": ["rc*cos(3*pi/4)", "rc*sin(3*pi/4)", 1], "show": "hold == 1 && !names" },
+    "holdSun": { "type": "lock", "at": [0, 0, 0.7], "show": "hold == 2 && !names" },
+    "lever": { "type": "group", "in": "carrier", "show": "lever" },
+    "vSun": { "type": "speed", "in": "lever", "v": "vs", "r": "rs", "legend": "none" },
+    "vPin": { "type": "speed", "in": "lever", "v": "vc", "r": "rc", "legend": "none" },
+    "vRing": { "type": "speed", "in": "lever", "v": "vr", "r": "rr", "legend": "none" },
+    "tips": {
+      "type": "line",
+      "in": "lever",
+      "points": [["-vs*long", "rs", 1.2], ["-vr*long", "rr", 1.2]],
+      "tone": "accent",
+      "dash": true,
+      "width": 2
+    },
+    "nameRing": {
+      "type": "name",
+      "word": "Ring gear",
+      "of": ["(rr + 2.6*mod)*cos(0.62)", "(rr + 2.6*mod)*sin(0.62)", 0.6],
+      "y": 4.6,
+      "show": "names"
+    },
+    "namePlanet": { "type": "name", "word": "Planet gear", "of": ["rc + 0.55*rp", "0.3*rp", 0.6], "y": 1.5, "show": "names" },
+    "nameCarrier": { "type": "name", "word": "Carrier", "of": ["rc*cos(0.85)", "-rc*sin(0.85)", 0.9], "y": -4.6, "show": "names" },
+    "nameSun": { "type": "name", "word": "Sun gear", "of": ["0.5*rs", "-0.3*rs", 0.6], "y": -1.6, "show": "names" }
+  },
+  "story": [
+    {
+      "id": "parts",
+      "title": "Gears inside a gear",
+      "say": "The [sun](sun) sits in the middle. Around it run four [planets](planets), and a plate holds their pins: the [carrier](carrier). The [ring](ring) goes around everything, with its teeth inside. An automatic gearbox and an electric screwdriver both use this set.",
+      "at": 0,
+      "play": false,
+      "set": { "hold": 0, "Ns": 20, "lever": 0, "names": 1 },
+      "show": []
+    },
+    {
+      "id": "slow",
+      "title": "Hold the ring: slow and strong",
+      "say": "A brake [locks the ring](holdRing), and a motor turns the sun. Follow the white dots. The sun has made {Ts:3} turns, and the [carrier](carrier) only {Tc:3}. It goes the same way, four times slower.",
+      "at": 0,
+      "until": 8,
+      "set": { "hold": 0, "Ns": 20, "lever": 0, "names": 0 },
+      "show": []
+    },
+    {
+      "id": "lever",
+      "title": "Why the carrier is slow",
+      "say": "Look at one planet. At the bottom the [teeth of the sun](vSun) push it with {vs:3|cm/s}. At the top it touches the ring, which stands still. So the planet rolls along the ring like a wheel on a road, and its [middle](vPin) gets half the speed: {vc:3|cm/s}. The three speeds always end on [one straight line](tips).",
+      "at": 0,
+      "until": 0.35,
+      "view": { "center": [0, 3.2, 0], "width": 10.5 },
+      "set": { "hold": 0, "Ns": 20, "lever": 1, "names": 0 },
+      "show": []
+    },
+    {
+      "id": "reverse",
+      "title": "Hold the carrier: backwards",
+      "ask": {
+        "question": "Now the brake holds the carrier, so the pins of the planets stay where they are. The sun turns as before, against the clock. What does the ring do?",
+        "options": [
+          {
+            "text": "It turns the same way as the sun, four times slower",
+            "reply": "That was the carrier when the ring was held. Now the pins are fixed, so each planet only spins in its place."
+          },
+          {
+            "text": "It turns the other way, and slower",
+            "right": true,
+            "reply": "A planet with a fixed pin passes the push to its other side, and there it points backwards."
+          },
+          { "text": "It stands still", "reply": "The planets mesh with the ring as well. When they spin, their teeth push it along." }
+        ],
+        "set": { "hold": 1, "Ns": 20, "lever": 0, "names": 0 }
+      },
+      "say": "The pin of a planet cannot move now, so the line of speeds turns about its [middle](vPin). What pushes left at [the sun](vSun) pushes right at [the ring](vRing), just as fast. The ring has 60 teeth and the sun 20, so it needs three turns of the sun for one of its own. This is a reverse gear, from the same teeth.",
+      "at": 0,
+      "until": 1.2,
+      "view": { "center": [0, 3.2, 0], "width": 10.5 },
+      "set": { "hold": 1, "Ns": 20, "lever": 1, "names": 0 },
+      "show": []
+    },
+    {
+      "id": "fast",
+      "title": "Hold the sun: faster than the motor",
+      "say": "Now the sun is locked, and the motor turns the [carrier](carrier) instead. It has made {Tc:3} turns and the [ring](ring) {Tr:3}. The planets roll around the fixed sun, so their outer side is twice as fast as their pins. A car uses this on the motorway.",
+      "at": 0,
+      "until": 8,
+      "set": { "hold": 2, "Ns": 20, "lever": 0, "names": 0 },
+      "show": []
+    },
+    {
+      "id": "try",
+      "title": "Three gears from one set",
+      "say": "Choose what to hold, and change the sun. One law covers all three cases: seen from the carrier, the set is a plain pair of gears, and $N_r/N_s$ is fixed. A smaller sun makes the slow gear even slower.",
+      "at": 0,
+      "until": 8,
+      "set": { "hold": 0, "Ns": 20, "lever": 0, "names": 0 },
+      "show": ["hold", "Ns", "willis"]
+    }
+  ],
+  "equations": {
+    "willis": {
+      "tex": "\\frac{\\sym{ws} - \\sym{wc}}{\\sym{wr} - \\sym{wc}} = -\\frac{\\sym{Nr}}{\\sym{Ns}}",
+      "about": "Speeds as seen from the carrier. Held parts have speed 0."
+    }
+  },
+  "checks": [
+    {
+      "about": "Ring held: 4 turns of the sun for one of the carrier (Shigley, ch. 13)",
+      "expr": "ws/wc",
+      "equals": 4,
+      "with": { "hold": 0, "Ns": 20 }
+    },
+    {
+      "about": "Carrier held: 3 turns of the sun for one of the ring, backwards (Shigley, ch. 13)",
+      "expr": "ws/wr",
+      "equals": -3,
+      "with": { "hold": 1, "Ns": 20 }
+    },
+    {
+      "about": "Where a planet meets the ring, both teeth move equally fast",
+      "expr": "wc*rc + wp*rp",
+      "equals": "wr*rr",
+      "scale": "tau*n1*rr"
+    },
+    {
+      "about": "Where a planet meets the sun, both teeth move equally fast",
+      "expr": "wc*rc - wp*rp",
+      "equals": "ws*rs",
+      "scale": "tau*n1*rr"
+    },
+    {
+      "about": "The pin moves with the mean of the two speeds beside it",
+      "expr": "vc",
+      "equals": "(vs + vr)/2",
+      "scale": "tau*n1*rr"
+    },
+    { "about": "The planets fit between sun and ring", "expr": "rs + 2*rp", "equals": "rr" }
+  ]
+}
