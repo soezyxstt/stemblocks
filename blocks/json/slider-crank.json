@@ -881,11 +881,11 @@
         "heights"
       ],
       "ask": {
-        "question": "The crank makes {fs*sec:0} turns a second, less than a third of a car engine that stands at a traffic light. A [coin](coin) lies on the [piston](body). What does it do?",
+        "question": "The crank makes {fs*sec:0} turns a second, about a third of a car engine that stands at a traffic light. A [coin](coin) lies on the [piston](body). What does it do?",
         "options": [
           {
             "text": "It rides up and down with the piston",
-            "reply": "On the way up it does. But nothing holds it when the piston goes down."
+            "reply": "For most of the way up it does. But nothing holds it when the piston slows down faster than a stone."
           },
           {
             "text": "It lifts off near the top",
