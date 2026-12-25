@@ -172,12 +172,13 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are seventy-two. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are seventy-five. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
 | [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
 | [Which wire loses more heat?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
+| [How fast does radiated heat grow as a surface gets hotter?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
 | [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Where a beam sags, and where its stress peaks](blocks/json/beam-deflection.json) | mechanics of materials, bending |
@@ -200,6 +201,7 @@ There are seventy-two. They use ready-made parts for structures, circuits, elect
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [What does a charge feel near the inside wall?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
+| [Does a coil waste energy like a resistor?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [Does peak power to the load mean high efficiency?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
@@ -233,6 +235,7 @@ There are seventy-two. They use ready-made parts for structures, circuits, elect
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
+| [Where is fluid friction strongest inside a pipe?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |

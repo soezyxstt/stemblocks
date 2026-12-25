@@ -8,7 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
-- `@stemblocks/data`, `stemblocks data` and `stem_data` look up 540 materials, fluids, elements, constants and units, with conditions and sources. `data "g, R, k_B"` gives constants as parameters, and `data 100 psi in kPa` converts. `--curve T` writes a property as a function of temperature.
+- `@stemblocks/data`, `stemblocks data` and `stem_data` look up 490 materials, fluids, elements, constants and units, with conditions and sources. `data "g, R, k_B"` gives constants as parameters, and `data 100 psi in kPa` converts. `--curve T` writes a property as a function of temperature.
 - Charts: log axes, stems, bars and dots, charts below each other (`under`), names that keep off the curves, and no look at the future while a question lies ahead. `lists` hold numbers worked out once per setting, `time.duration` may be a formula, names of arrows step aside, and `{name}` works in maths.
 - The document format: one JSON file with a model, a scene, plots and a story, and no code.
 - Stories that ask before they show. The scene waits, the reader predicts, and then it runs (`ask`). `show` names what stands beside the scene in a beat.
@@ -35,6 +35,6 @@ The first version. Not on npm yet.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: seventy-two blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: seventy-five blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.
