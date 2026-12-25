@@ -159,7 +159,7 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
     },
     {
       name: "example",
-      description: "Reads a finished block that comes with StemBlocks. find looks for blocks by words of the title, such as \"lens focus\". id reads one, about 4000 tokens: with only it is much shorter. One close example shows how a good block is written.",
+      description: "Reads a finished block that comes with StemBlocks. find looks for blocks by words of the title, such as \"lens focus\". id reads one, about 6000 tokens, a few up to 25,000: with only it is much shorter. One close example shows how a good block is written.",
       schema: obj({ find: { type: "string" }, id: { type: "string" }, only: ONLY }),
       run: async (a) => {
         if (a.id === undefined) {
