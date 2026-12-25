@@ -3,24 +3,22 @@
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
 import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
-import { GRAPH, graphLayout, drawGraph, cellAt, edgePath } from "./graph.ts";
-import { drawPart, PARTS, route, type Kit } from "./circuit.ts";
+import { route } from "./circuit.ts";
+import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
-import { prepareStructures, STRUCTURES, drawStructure, structurePlace, structurePorts } from "./structure.ts";
-import { drawField, FIELDS, readsOf, type FieldNode } from "./fieldmap.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
 import { colorAt, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
-import { drawPipe, drawPlant, lengthOf, loopPlaces, onWay, pipeWay, PLANT, portOf, PORTS, type End } from "./plant.ts";
-import { COMPARTMENTS, compPort, drawCompartment, halfBoxOf, LOOP_EXTRA, portsOf } from "./compartment.ts";
-import { chipHalf, chipPort, CHIPS, drawLink, drawSignal, flowPlaces, joined, LINKS, portsOf as chipPorts, routeAll, SIZE, throughPart, TWO, wordSpot, type Body, type Spot } from "./signal.ts";
-import { drawGround, groundLocals, groundPort, groundPorts, groundRefs, isGround } from "./ground.ts";
-import { drawMatter, knownMolecule, MATTER, matterPortOf, matterPorts, MOLECULES, type MatterEnd } from "./matter.ts";
-import { COMMON, NODES, type Field, type Fields } from "./spec.ts";
+import { alongOf, own, placeOf, portsOf } from "./place.ts";
+import { COMMON, NODES } from "./spec.ts";
 import { richText, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
+import type { CNode, Draw, End, Maker, Props, Vocab } from "./vocab.ts";
+import { VOCABS, vocabOf } from "./vocabularies.ts";
+
+export type { CNode } from "./vocab.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean; /** Not one line but many pieces: each two points belong together */ pieces?: boolean };
@@ -29,20 +27,6 @@ export type Item = MeshItem | LineItem | LabelItem;
 
 type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
 type Curve = { over: Range[]; at: Fn[] };
-/** The fields of a node, with every formula compiled. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Props = Record<string, any>;
-export type CNode = {
-  id: string; type: string; raw: SceneNode; parent?: CNode; chain: CNode[]; scope: Scope;
-  loops: { slot: number; count: Fn }[]; lets: { slot: number; f: Fn }[];
-  p: Props; deps: number[]; keep: Keep; /** Local names whose value belongs to the copy or the point, whatever the time */ fixed: Set<number>; label?: Record<string, Part[]>; /** Words of the energy arrow */ tells?: Record<string, Part[]>; /** Words inside a block, or the bit of a wire */ inner?: Record<string, Part[]>; /** The wires of its group, for a wire that finds its own way */ net?: Net; /** The same, before the first value and from there on */ split?: { head?: Record<string, Part[]>; value?: Record<string, Part[]> }; moves: boolean;
-  /** Looks different in the flat view: a circuit part, or something that only one view shows */
-  twofold: boolean; only?: "2d" | "3d";
-  /** For fields: slots that the region and the lines need, and whether the region stands still */
-  shape?: number[]; uses?: number[]; rules?: number[]; firm?: boolean; /** Probes on a map */ guests?: CNode[];
-};
-/** All wires of a group that find their own way, and the parts they go round. Worked out again when one of these moves. */
-type Net = { group?: CNode; parts: CNode[]; wires: CNode[]; slots: number[]; vals?: Float64Array; way: V3[][]; dots: { at: V3; job: number }[]; spots: (Spot | null)[]; head: number };
 export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[] };
 
 const MAX_COPIES = 12000;
@@ -59,25 +43,18 @@ export function compileScene(p: Program): SceneProgram {
   const room = { left: ROOM };
   const active = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const known = new Set([...active, ...p.params.map((q) => q.slot), ...p.vars.map((v) => v.slot)]);
-  const graph = graphLayout(doc.nodes);
   const busy = new Set<string>();
   /** The nodes that a node takes its place or its way from */
   const uses = new Map<string, Set<string>>();
 
-  /** The machines of a loop, in order */
-  const inLoop = (id: string) => Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === id && (Object.hasOwn(PLANT, doc.nodes[k].type) || LOOP_EXTRA.has(doc.nodes[k].type)) && doc.nodes[k].at === undefined);
-  const flows = new Map<string, ReturnType<typeof flowPlaces>>();
-  const inFlow = (id: string) => {
-    let all = flows.get(id);
-    if (!all) {
-      const own = Object.entries(doc.nodes).filter(([, n]) => n.in === id);
-      flows.set(id, (all = flowPlaces(
-        Object.fromEntries(own.filter(([, n]) => CHIPS.has(n.type) && n.at === undefined)),
-        own.filter(([, n]) => LINKS.has(n.type) && typeof n.from === "string" && typeof n.to === "string").map(([, n]) => ({ from: String(n.from), to: String(n.to) })),
-        Array.isArray(doc.nodes[id].size) ? (doc.nodes[id].size as unknown[]).map(Number) : undefined,
-      )));
-    }
-    return all;
+  const typeOf = (n: SceneNode) => (Object.hasOwn(NODES, n.type) ? NODES[n.type] : undefined);
+  /** What a vocabulary adds to its nodes, and what a layout adds to the nodes in a group. Each worked out once */
+  const plans = new Map<Vocab, ReturnType<NonNullable<Vocab["plan"]>>>();
+  const spots = new Map<string, Record<string, Partial<SceneNode>>>();
+  const placed = (group: CNode, id: string) => {
+    let all = spots.get(group.id);
+    if (!all) spots.set(group.id, (all = VOCABS.find((v) => v.layouts?.[String(group.raw.layout)]?.place)?.layouts![String(group.raw.layout)].place!(doc, group.id, typeOf) ?? {}));
+    return all[id];
   };
   const make = (id: string): CNode | undefined => {
     const old = byId.get(id);
@@ -85,6 +62,7 @@ export function compileScene(p: Program): SceneProgram {
     let raw = doc.nodes[id];
     if (!raw || !Object.hasOwn(NODES, raw.type)) return undefined;
     const path = `nodes.${id}`;
+    const vocab = vocabOf(raw.type);
     if (busy.has(id)) return void err(`${path}.in`, "A group cannot be inside itself");
     busy.add(id);
     let parent: CNode | undefined;
@@ -95,31 +73,13 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.in`, `There is no node "${raw.in}"`, near && `Did you mean "${near}"?`);
       } else parent = make(raw.in);
     }
-    if (raw.on !== undefined && FIELDS.has(raw.type)) {
-      // What lies on a map moves, turns and shows with it
-      const to = String(raw.on);
-      if (doc.nodes[to]?.type === "fieldmap") parent = make(to);
-      else err(`${path}.on`, doc.nodes[to] ? `"${to}" is not a fieldmap` : `There is no node "${to}"`, `Maps here: ${Object.keys(doc.nodes).filter((k) => doc.nodes[k].type === "fieldmap").join(", ") || "none yet"}`);
+    parent = vocab?.carrier?.(raw, { doc, path, err, make }) ?? parent;
+    if (vocab?.plan) {
+      let plan = plans.get(vocab);
+      if (!plan) plans.set(vocab, (plan = vocab.plan(doc)));
+      raw = plan(id, raw);
     }
-    if (raw.type === "vertex" && raw.at === undefined && graph.positions.has(id)) raw = { ...raw, at: graph.positions.get(id) };
-    if (raw.type === "edge" && raw.bend === undefined) raw = { ...raw, bend: graph.bends.get(id) ?? 0 };
-    const machine = Object.hasOwn(PLANT, raw.type) || LOOP_EXTRA.has(raw.type);
-    if (parent?.raw.layout === "flow" && CHIPS.has(raw.type) && raw.at === undefined) raw = { ...inFlow(parent.id)[id], ...raw } as SceneNode;
-    if (parent?.raw.layout === "loop" && machine && raw.at === undefined) {
-      const all = inLoop(parent.id);
-      const [w, h] = Array.isArray(parent.raw.size) ? parent.raw.size.map(Number) : [9, 6];
-      raw = { ...raw, ...loopPlaces(all.length, w, h)[all.indexOf(id)] } as SceneNode;
-    }
-    // Only the inputs that are connected get a sign
-    if (raw.type === "sum") {
-      const ends = Object.values(doc.nodes).flatMap((n) => (LINKS.has(n.type) ? [String(n.to)] : []));
-      const own = Object.entries({ in: "+", top: "+", bottom: "-" }).filter(([k]) => ends.includes(`${id}.${k}`));
-      if (own.length) raw = { ...raw, signs: { ...Object.fromEntries(own), ...(raw.signs as object) } };
-    }
-    if ((Object.hasOwn(PLANT, raw.type) || raw.type === "reactor" || (raw.type === "compartment" && raw.count !== undefined)) && raw.run === undefined) raw = { ...raw, run: "t" };
-    if ((raw.type === "pipe" || raw.type === "vessel") && raw.moved === undefined) raw = { ...raw, moved: "t" };
-    if (raw.type === "vessel" && raw.pulse !== undefined && raw.phase === undefined) raw = { ...raw, phase: "t" };
-    if (raw.type === "seepage" && raw.moved === undefined) raw = { ...raw, moved: "t" };
+    if (parent?.raw.layout && raw.at === undefined) raw = { ...raw, ...placed(parent, id) };
     const own = new Scope(parent?.scope ?? scope);
     const deps = new Set<number>();
     const local = new Set<number>();
@@ -156,12 +116,12 @@ export function compileScene(p: Program): SceneProgram {
       if (busy.has(name)) return err(at, `"${id}" and "${name}" take their place from each other`), [none, none, none];
       const to = make(name);
       if (!to) return [none, none, none];
-      const ports = structurePorts(to.type) ?? (to.type === "array" ? (to.p.values as Fn[]).map((_, i) => "cell" + i) : PLANT[to.type] ? [...PORTS] : CHIPS.has(to.type) ? Object.keys(chipPorts(to.type, to.raw)) : isGround(to.type) ? [...groundPorts(to.type)] : MATTER.has(to.type) ? matterPorts(to.type, to.raw) : COMPARTMENTS.has(to.type) ? [...portsOf(to.type)] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" || to.type === "edge" || LINKS.has(to.type) ? ["mid"] : [])] : []);
-      if (port && !ports.includes(port as never)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
+      const ports = portsOf(to);
+      if (port && !ports.includes(port)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
       if ([...to.chain, ...(parent?.chain ?? [])].some((c) => c.loops.length)) return err(at, "A node that is repeated has no single place", "Write the place as [x, y, z]"), [none, none, none];
       to.deps.forEach((d) => deps.add(d));
-      let q: End & MatterEnd = { at: [NaN, NaN, NaN] };
-      const work = (e: Env) => (q = placeOf(to, port, e, parent, byId));
+      let q: End = { at: [NaN, NaN, NaN] };
+      const work = (e: Env) => (q = placeOf(to, port, e, parent));
       return Object.assign([(e: Env) => work(e).at[0], () => q.at[1], () => q.at[2]], { out: () => q.out, loose: () => q.loose, r: () => q.r, node: to });
     };
     const field = (x: Field, v: unknown, at: string): unknown => {
@@ -214,89 +174,49 @@ export function compileScene(p: Program): SceneProgram {
         if (Array.isArray(o[name]) && still(o[name] as unknown[])) fixed.add(slot);
       }
     }
-    if (raw.type === "member" || raw.type === "load" || raw.type === "diagram") local.add(own.add("px"));
-    const indices = raw.type === "grid" ? ["i","j"].map(k => bind(k,path)) : undefined;
+    const kind = NODES[raw.type];
+    for (const n of kind.counts ?? []) bind(n, path);
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
-    for (const n of groundLocals(raw.type)) local.add(own.add(n));
-    const region = FIELDS.has(raw.type);
-    const firm = region && still([raw.x, raw.y, raw.where].flat().filter((x) => x !== undefined && typeof x !== "object"));
-    if (region) for (const n of ["px", "py"]) {
+    const firm = !!vocab?.frozen && still(vocab.frozen(raw));
+    for (const n of kind.locals ?? []) {
       const s = own.add(n);
       local.add(s);
-      // The points of a map stay where they are, so what only depends on them is kept
       if (firm) fixed.add(s);
     }
-    const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, legend: _legend, ...rest } = raw;
-    const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
-    if (type === "diagram") {
-      const beam = String(raw.member);
-      if (doc.nodes[beam]?.type !== "member") err(path + ".member", "Name a member to draw the diagram along");
-      else {
-        props.from = ref(beam + ".from", path + ".member");
-        props.to = ref(beam + ".to", path + ".member");
-        props.row ??= 1 + [...byId.values()].filter(n => n.type === "diagram" && n.raw.member === beam).length;
-      }
-    }
-    if (type === "cable") for (const end of ["from", "to"]) {
-      const [wheel, side] = String(raw[end]).split(".");
-      if (doc.nodes[wheel]?.type === "pulley" && (side === "left" || side === "right")) {
-        props[end + "Wheel"] = ref(wheel, path + "." + end);
-        props[end + "Side"] = side === "left" ? -1 : 1;
-      }
-    }
+    const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, legend: _legend, ...rest } = raw;
+    const props = fields({ ...COMMON, ...kind.fields }, rest, path);
     const words = (type === "label" ? text : label) as Text | undefined;
     const say = (words: Text | undefined, key: string) => words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {
       const ps = richText(s, own, unitOf, `${path}.${key}`, issues);
       for (const q of ps) if (q.t === "value") q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));
-    if (type === "token") {
-      const link = doc.nodes[String(raw.edge)];
-      if (link?.type !== "edge" || link.in !== parent?.id) err(path, "Name an edge in the same group");
-      else {
-        const edge = make(String(raw.edge));
-        props.route = edge?.p;
-        edge?.deps.forEach(d => deps.add(d));
-      }
-    }
-    if (indices) props.indices = indices;
-    const run = p.runs.get(id);
-    if (run && type !== "group") {
-      props.algorithm = run;
-      props.progress = c(run.step, path + ".step");
-      run.deps.forEach(d => deps.add(d));
-    }
-    if (GRAPH.has(type)) {
-      props.radius = graph.radii.get(id);
-      props.named = label !== undefined;
-    }
-    const auto = type === "vertex" ? id : undefined;
-    const parts = say(words ?? auto, type === "label" ? "text" : "label");
-    const kind = PLANT[type];
-    const tells = raw.energy === undefined || !kind?.energy ? undefined
-      : say((energyLabel as Text | undefined) ?? `${kind.energy === "work" ? "Work" : "Heat"} ${kind.into ? "in" : "out"} {${raw.energy}:3}`, "energyLabel");
-    const inner = type === "transfer" ? say(text as Text, "text") : type === "wire" && raw.bit !== undefined ? say(`{(${raw.bit}) > 0.5 ? 1 : 0:1}`, "bit") : undefined;
-    if (type === "tracer") {
-      const loop = String(raw.loop);
-      if (doc.nodes[loop]?.layout !== "loop") err(`${path}.loop`, `"${loop}" is not a group with a layout`, 'Give a group "layout": "loop" and put the machines in it');
-      else for (const k of [loop, ...Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === loop && (PLANT[doc.nodes[k].type] || LOOP_EXTRA.has(doc.nodes[k].type) || doc.nodes[k].type === "pipe" || doc.nodes[k].type === "vessel"))]) make(k)?.deps.forEach((d) => deps.add(d));
-    }
-    if (type === "membrane") {
-      const ch = (raw.channels ?? []) as Record<string, unknown>[];
-      const pm = (raw.pumps ?? []) as Record<string, unknown>[];
-      if (ch.some((q) => q.moved === undefined && q.flux !== undefined) || pm.some((q) => q.moved === undefined && q.rate !== undefined)) deps.add(p.t);
-    }
-    for (const r of groundRefs(type, raw)) {
-      if (!doc.nodes[r.id]) {
-        const near = nearest(r.id, Object.keys(doc.nodes));
-        err(`${path}.${r.field}`, `There is no node "${r.id}"`, near && `Did you mean "${near}"?`);
-      } else if (!r.kinds.includes(doc.nodes[r.id].type)) {
-        err(`${path}.${r.field}`, `"${r.id}" is a ${doc.nodes[r.id].type}, not ${r.kinds.join(" or ")}`);
-      } else if (busy.has(r.id)) {
-        err(`${path}.${r.field}`, `"${id}" and "${r.id}" depend on each other`);
-      } else make(r.id)?.deps.forEach((d) => deps.add(d));
-    }
+    const parts = say(words, type === "label" ? "text" : "label");
+    /** What the vocabulary of the node can use */
+    const maker = (): Maker => {
+      const follow = (id: string) => {
+        const to = make(id);
+        to?.deps.forEach((d) => deps.add(d));
+        return to;
+      };
+      const slots = (xs: unknown): number[] => (Array.isArray(xs) ? xs : xs && typeof xs === "object" ? Object.values(xs) : [xs]).flatMap((x) => (x && typeof x === "object" ? slots(x) : x === undefined ? [] : [...(tryCompile(x, own, "", [])?.deps ?? [])]));
+      return {
+        doc, program: p, path, deps, err, formula: c, place: ref, say, typeOf, follow, slots, known: (s) => known.has(s), active: (s) => active.has(s),
+        followAll: () => {
+          for (const [k, x] of Object.entries(kind.fields)) {
+            const to = raw[k];
+            if (!x.node || x.t !== "string" || !to || typeof to !== "string") continue;
+            if (!doc.nodes[to]) {
+              const near = nearest(to, Object.keys(doc.nodes));
+              err(`${path}.${k}`, `There is no node "${to}"`, near && `Did you mean "${near}"?`);
+            } else if (!x.node.includes(doc.nodes[to].type)) err(`${path}.${k}`, `"${to}" is a ${doc.nodes[to].type}, not ${x.node.join(" or ")}`);
+            else if (busy.has(to)) err(`${path}.${k}`, `"${id}" and "${to}" depend on each other`);
+            else follow(to);
+          }
+        },
+      };
+    };
     if (raw.drag) {
       const d = raw.drag as { param: string };
       if (!doc.params?.[d.param]) {
@@ -304,95 +224,34 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
       }
     }
-    if ((type === "vectors" || type === "streamlines") && parent?.type !== "fieldmap" && raw.on === undefined && !(raw.x && raw.y)) err(path, `${type === "vectors" ? "Vectors need" : "Streamlines need"} a region`, 'Put them on a map: "on": "map", or give x and y');
     if (type === "extrude" && !["points", "curve", "link", "rect", "disc"].some((k) => k in raw)) err(path, "An extrude needs an outline", "Give it points, curve, link, rect or disc");
     if (type === "sweep" && !["points", "curve", "rect", "disc"].some((k) => k in raw)) err(path, "A sweep needs an outline", "Give it points, curve, rect or disc");
     if (type === "surface" && Object.keys((raw.over ?? {}) as object).length !== 2) err(`${path}.over`, "A surface runs over two variables");
     if (type === "cylinder" && !(raw.from && raw.to) && raw.h === undefined) err(path, "A cylinder needs from and to, or h");
     if (type === "flow" && !raw.points && !raw.curve && !raw.along) err(path, "A flow needs a way", "Give it along, points or a curve");
-    if (type === "wire" && !raw.points && !(raw.from && raw.to)) err(path, "A wire needs two ends", 'Give it from and to, such as "from": "battery.to", "to": "lamp.from", or points');
     if ((type === "tube" || type === "line") && !raw.points && !raw.curve) err(path, `A ${type} needs points or a curve`);
-    if (type === "molecule" && !raw.formula && !raw.atoms) err(path, "A molecule needs formula or atoms", 'Give a formula such as "H2O", or a list of atoms');
-    if (type === "molecule" && typeof raw.formula === "string" && !knownMolecule(raw.formula)) {
-      const near = nearest(raw.formula, MOLECULES);
-      err(`${path}.formula`, `Unknown molecule "${raw.formula}"`, near ? `Did you mean "${near}"?` : `Known: ${MOLECULES.join(", ")}`);
-    }
+    const node: CNode = { id, type, raw, vocab, parent, chain: [], all: byId, scope: own, loops, lets, p: props, deps: [], keep, fixed, firm, label: parts, moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
+    vocab?.compile?.(node, maker());
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
-    const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, inner, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    if (region) {
-      const slots = (xs: unknown): number[] => (Array.isArray(xs) ? xs : xs && typeof xs === "object" ? Object.values(xs) : [xs]).flatMap((x) => (x && typeof x === "object" ? slots(x) : x === undefined ? [] : [...(tryCompile(x, own, "", [])?.deps ?? [])]));
-      const free = (xs: unknown[]) => [...new Set(slots(xs))].filter((s) => s !== own.slots.get("px") && s !== own.slots.get("py"));
-      Object.assign(node, { firm, shape: free([raw.x, raw.y, raw.where]) });
-      // What a value over the whole run depends on. A quantity with a course of its own may depend on every setting
-      const all = free([raw.x, raw.y, raw.where, raw.value, raw.field, ...(parent?.type === "fieldmap" ? [parent.raw.x, parent.raw.y, parent.raw.where] : [])]).filter((s) => s !== p.t);
-      node.rules = all.every((s) => known.has(s) && !active.has(s)) ? all : undefined;
-      node.uses = [...new Set([...(parent?.shape ?? node.shape!), ...free([raw.field, typeof raw.from === "string" ? undefined : raw.from])])];
-      if (type === "probe" && parent?.type === "fieldmap") {
-        props.reads = readsOf(parent as FieldNode, own);
-        // The hand takes hold of it where it stands on the map
-        if (Array.isArray(raw.at) && raw.at.some((v) => typeof v === "string" && doc.params?.[v.trim()]) && !props.drag) props.drag = { param: String(raw.at.find((v) => typeof v === "string" && doc.params?.[v.trim()])).trim() };
-      }
-    }
-    node.twofold = STRUCTURES.has(type) || GRAPH.has(type) || COMPARTMENTS.has(type) || isGround(type) || MATTER.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only || TWO.has(type) || CHIPS.has(type) || LINKS.has(type) || !!raw.along || region || raw.layout === "table" || !!parent?.twofold;
+    node.deps = [...deps];
+    node.twofold = !!vocab || !!node.only || !!raw.along || raw.layout === "table" || !!parent?.twofold;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
     return node;
   };
   Object.keys(doc.nodes).forEach(make);
-  weave([...byId.values()], uses);
   // Slots that belong to a parent's own loops are not inputs either
   const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
   const nodes = [...byId.values()];
-  prepareStructures(nodes, p, unitOf);
-  // The numbers on a map make room for its probes
-  for (const n of nodes) if (n.type === "probe" && n.parent?.type === "fieldmap") {
-    (n.parent.guests ??= []).push(n);
-    n.parent.deps = [...new Set([...n.parent.deps, ...n.deps])];
-  }
-  // One scale for all energies of a plant, so each arrow depends on all of them
-  const powered = nodes.filter((n) => n.tells);
-  const energy = new Map(powered.map((n) => [n, n.deps]));
-  for (const n of powered) n.deps = [...new Set(powered.filter((q) => q.parent === n.parent).flatMap((q) => energy.get(q)!))];
-  const exchanges = nodes.filter((n) => n.type === "exchange" && n.p.max === undefined);
-  const exDeps = new Map(exchanges.map((n) => [n, n.deps]));
-  for (const n of exchanges) n.deps = [...new Set(exchanges.filter((q) => q.parent === n.parent).flatMap((q) => exDeps.get(q)!))];
+  for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
     n.deps = n.deps.filter((d) => inputs.has(d));
     n.moves = n.deps.some((d) => active.has(d));
     n.keep.watch(n.deps.filter((d) => !active.has(d)));
   }
   return { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), twofold: nodes.some((n) => n.twofold && n.type !== "group"), settings: p.params.map((q) => q.slot) };
-}
-
-/** Finds the wires that go round the parts of their group, and lets them follow these parts. */
-function weave(nodes: CNode[], uses: Map<string, Set<string>>): void {
-  const free = (n: CNode) => !n.loops.length;
-  const nets = new Map<CNode | undefined, Net>();
-  for (const n of nodes) if (LINKS.has(n.type) && n.p.from && n.p.to && free(n)) {
-    let net = nets.get(n.parent);
-    if (!net) {
-      const parts = nodes.filter((q) => q.parent === n.parent && free(q) && (CHIPS.has(q.type) || TWO.has(q.type) || (PARTS.has(q.type) && q.type !== "wire")));
-      nets.set(n.parent, (net = { group: n.parent, parts, wires: [], slots: [], way: [], dots: [], spots: [], head: 0 }));
-      net.slots = [...new Set(parts.flatMap((q) => q.deps))];
-    }
-    net.wires.push(n);
-    n.net = net;
-  }
-  for (const net of nets.values()) {
-    net.slots = [...new Set([...net.slots, ...net.wires.flatMap((w) => w.deps)])];
-    for (const w of net.wires) w.deps = net.slots;
-  }
-  // What follows a wire has to know all of this too
-  for (let grew = nets.size > 0; grew; ) {
-    grew = false;
-    for (const n of nodes) for (const id of uses.get(n.id) ?? []) {
-      const to = nodes.find((q) => q.id === id);
-      const more = to && (to.net || uses.has(id)) ? to.deps.filter((d) => !n.deps.includes(d)) : [];
-      if (more.length) [n.deps, grew] = [[...n.deps, ...more], true];
-    }
-  }
 }
 
 // ------------------------------------------------------------------ batches
@@ -529,13 +388,12 @@ export class SceneRunner {
       line(pts, alpha * 0.9, w + 3, false, tone, Float32Array.from(pts, () => (theme.dark ? 0.01 : 0.9)));
       line(pts, alpha, w, false, tone);
     };
-    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "") => {
+    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number) => {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && parts.some(q => q.t === "value") ? e.slice() : null;
-      const size = !o.small && type === "vertex" ? clamp((p.radius ?? .35) / (u * 2.4), 1, 1.65) : undefined;
-      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? (type === "pipe" ? "ink" : (toneName ?? (vector ? "force" : "ink"))), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
+      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneName ?? (vector ? "force" : "ink"), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -807,109 +665,27 @@ export class SceneRunner {
           return stream(m, a, alpha);
         case "flow":
           return flow(m, a);
-        case "tracer": {
-          const q = this.onLoop(String(raw.loop), (p.s as Fn)(e), e);
-          if (!q) return;
-          const r = p.r ? (p.r as Fn)(e) : u * 1.5;
-          const w = apply(m, q[0], q[1], q[2] + r + 0.12);
-          for (const [k, c] of [[1.35, theme.dark ? [0.02, 0.02, 0.02] : [1, 1, 1]], [1, theme.tones[toneName ?? "accent"]]] as [number, RGB][]) put(k > 1 ? G.rod(sides(20, 40)) : G.ball(sides(16, 32)), k > 1 ? along(w, [0, 0, 1], 1, [2 * r * k, r * 0.02, 2 * r * k]) : compose(w, [0, 0, 0], [2 * r, 2 * r, 2 * r]), a, 0, { ...painted, glow: k > 1 ? 1 : 0.5 }, c);
-          return words(m, [q[0] + r * 1.4, q[1], q[2] + r], a);
-        }
-        case "fieldmap": case "vectors": case "streamlines": case "probe":
-          return drawField(node as FieldNode, {
-            e, m, theme, sim: this.sim, out, settings: this.s.settings, alpha, flat: o.flat ?? 0, u, width: o.width, coarse: !!coarse, small: !!o.small, locale: o.locale ?? "en", copy: copies,
-            stay: (id) => {
-              let h = this.homes.get(id);
-              if (!h) this.homes.set(id, (h = {}));
+        default: {
+          const kit: Draw = {
+            e, m, theme, u, sides, scene: this.s, sim: this.sim, out, fade: alpha, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0,
+            width: o.width, small: !!o.small, coarse: !!coarse, locale: o.locale ?? "en", copy: copies, shade: p.color && !node.vocab!.frozen ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
+            put: (geo, w, alpha_, edge, s, color, see) => put(geo, w, alpha_, edge, s, color, see),
+            stroke: (pts, alpha_, w, tone, dash = false, color) => {
+              const q: number[] = [];
+              for (let k = 0; k < pts.length; k += 3) q.push(...apply(m, pts[k], pts[k + 1], pts[k + 2]));
+              line(q, alpha_, w, dash, tone, undefined, color);
+            },
+            line: (pts, alpha_, w, tone) => kit.stroke(pts, alpha_, w, tone),
+            words: (at, side) => words(m, at, a, side),
+            say: (at, side, own, more) => words(m, at, more?.alpha ?? a, side, typeof own === "string" ? { "": [{ t: "text", s: own }] } : own, more?.tone, more?.key, more?.size),
+            home,
+            stay: (key) => {
+              let h = this.homes.get(key);
+              if (!h) this.homes.set(key, (h = {}));
               return h;
             },
-            words: (at, side, own, opacity = 1) => words(m, at, alpha * opacity, side, own),
-          });
-        default: {
-          const kit: Kit = {
-            e, m, theme, u, sides, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0, shade: p.color ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
-            put: (geo, w, alpha_, edge, s, color, see) => put(geo, w, alpha_, edge, s, color, see),
-            line: (pts, alpha_, w, tone) => {
-              const q: number[] = [];
-              for (let k = 0; k < pts.length; k += 3) q.push(...apply(m, pts[k], pts[k + 1], pts[k + 2]));
-              line(q, alpha_, w, false, tone);
-            },
-            words: (at, side) => words(m, at, a, side),
           };
-          if (STRUCTURES.has(type)) return drawStructure(type, p, kit, node.scope.slots.get("px"), (key, at, side, tone, name, value, unit) => {
-            const title = p[key + "Label"] ?? name;
-            const parts: Part[] = title ? [{ t: "text", s: title + " " }] : [];
-            parts.push({ t: "value", f: () => value, src: key, unit, digits: 3, deps: new Set() });
-            words(m, at, a, side, { "": parts }, tone, key);
-          });
-          if (GRAPH.has(type)) return drawGraph(type, p, kit, (key, at, content, colour) => {
-            const cache: Map<string, Record<string, Part[]>> = p.wordCache ??= new Map();
-            let parts = cache.get(content);
-            if (!parts) {
-              if (cache.size >= 512) cache.clear();
-              cache.set(content, parts = { "": [{ t: "text", s: content }] });
-            }
-            words(m, at, a, "center", parts, colour ?? "ink", key);
-          });
-          if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
-          if (COMPARTMENTS.has(type)) {
-            const sibs = type === "exchange" ? this.s.nodes.filter((n) => n.type === "exchange" && n.parent === node.parent) : [];
-            const most = type === "exchange" && p.max === undefined ? Math.max(...sibs.map((n) => Math.abs((n.p.rate as Fn)(e))).filter(Number.isFinite), 0) : 0;
-            const head = (v: unknown) => (typeof v === "string" ? v.split(".")[0] : "");
-            const autoShift = type === "exchange" && head(raw.from) && head(raw.to) && sibs.some((n) => n !== node && head(n.raw.from) === head(raw.to) && head(n.raw.to) === head(raw.from)) ? 0.34 : 0;
-            const trimEnd = (v: unknown): [number, number] | null => {
-              if (typeof v !== "string" || v.includes(".")) return null;
-              const target = this.s.byId.get(v);
-              return target ? halfBoxOf(target.type, target.p, e) : null;
-            };
-            return drawCompartment(type, p, raw, {
-              ...kit, t: e[this.sim.p.t], most, autoShift,
-              trim: type === "exchange" ? [trimEnd(raw.from), trimEnd(raw.to)] : undefined,
-              way: type === "vessel" ? pipeOf(node, e) : undefined,
-              note: (at_, side_, text_, tone_, key_) => words(m, at_, a, side_, { "": [{ t: "text", s: text_ }] }, tone_, key_),
-              home,
-            });
-          }
-          if (CHIPS.has(type) || TWO.has(type)) return drawSignal(type, p, raw, { ...kit, inner: (at) => words(m, at, a, "center", node.inner, "ink", "in") });
-          if (LINKS.has(type) && !p.points) {
-            const k = node.net?.wires.indexOf(node) ?? -1;
-            const way = wayOf(node, e)!;
-            const dots = node.net ? node.net.dots.filter((d) => d.job === k).map((d) => d.at) : [];
-            if (raw.dots === "start" || raw.dots === "both") dots.push(way[0]);
-            if (raw.dots === "end" || raw.dots === "both") dots.push(way.at(-1)!);
-            const head = type === "signal" && this.sim.p.doc.nodes[String(raw.to).split(".")[0]]?.type !== "takeoff" ? (node.net?.head ?? 0.17 * SIZE) : 0;
-            return drawLink(type, way, dots, node.net ? node.net.spots[k] : wordSpot(way, raw.side as string | undefined, [], [], 0.16 * SIZE), p, raw, node.inner ? { ...kit, words: (at, side) => words(m, at, a, side, node.label ? { "": [...(node.label[""] ?? node.label[o.locale ?? "en"] ?? Object.values(node.label)[0]), { t: "text", s: " = " }, ...node.inner![""]] } : node.inner, +((p.bit as Fn)(e) > 0.5) ? "current" : "muted") } : kit, head);
-          }
-          if (isGround(type)) {
-            return drawGround(node, e, {
-              ...kit, small: !!o.small, home, nodeOf: (id) => this.s.byId.get(id),
-              stroke: (pts, alpha_, w, tone, dash = false, color) => {
-                const q: number[] = [];
-                for (let k = 0; k < pts.length; k += 3) q.push(...apply(m, pts[k], pts[k + 1], pts[k + 2]));
-                line(q, alpha_, w, dash, tone, undefined, color);
-              },
-              tag: (at, side, text, tone, key) => words(m, at, a, side, { "": [{ t: "text", s: text }] }, tone, key),
-              wordsAt: (at, side) => words(m, at, a, side, node.label, undefined, "in"),
-            });
-          }
-          if (MATTER.has(type)) return drawMatter(type, p, raw, {
-            ...kit, small: !!o.small,
-            dash: (pts, alpha_, w, tone) => {
-              const q: number[] = [];
-              for (let k = 0; k < pts.length; k += 3) q.push(...apply(m, pts[k], pts[k + 1], pts[k + 2]));
-              line(q, alpha_, w, true, tone);
-            },
-            say: (at, text, side, tone, name, alpha_) => words(m, at, alpha_ ?? a, side, { "": [{ t: "text", s: text }] }, tone, name),
-          });
-          if (!PLANT[type]) return drawPart(type, p, raw, kit);
-          const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
-          drawPlant(type, p, raw, {
-            ...kit, small: !!o.small, row: o.width * (o.small ? 17 / 360 : 20 / 720), most: Math.max(...all.map((n) => Math.abs((n.p.energy as Fn)(e))).filter(Number.isFinite), 0),
-            tell: (at, side, tone, part) => {
-              const own = part ? node.split![part] : node.tells;
-              if (own) words(m, at, a, side, own, tone, part ?? "e");
-            },
-          });
+          return node.vocab!.draw(node, kit);
         }
       }
     };
@@ -1014,44 +790,15 @@ export class SceneRunner {
   /** Where a point of a node is, for its first copy. What lies between two ends is in their middle. */
   placeOf(id: string, local?: readonly Fn[]): V3 | null {
     const node = this.s.byId.get(id);
-    // A probe rises with its map
-    const z = node?.type === "probe" ? ((this.homes.get(`${id}#1`) as { z?: number } | undefined)?.z ?? 0) : 0;
+    const held = node?.vocab?.hold?.(node, (key) => this.homes.get(key)) ?? [0, 0, 0];
     let out: V3 | null = null;
     if (node) eachCopy(node, this.sim.e, 0, (m) => {
       const { from, to } = node.p as { from?: Fn[]; to?: Fn[] };
       const { e } = this.sim;
-      out = apply(m, ...((local ? local.map((f) => f(e)) : from?.length === 3 && to?.length === 3 ? from.map((f, i) => (f(e) + to[i](e)) / 2) : [0, 0, z]) as V3));
+      out = apply(m, ...((local ? local.map((f) => f(e)) : from?.length === 3 && to?.length === 3 ? from.map((f, i) => (f(e) + to[i](e)) / 2) : held) as V3));
       return false;
     });
     return out;
-  }
-
-  /** Where a tracer is: half of a pipe, then a machine, then half of the next pipe. */
-  private onLoop(id: string, s: number, e: Env): V3 | null {
-    const { nodes, byId } = this.s;
-    const loop = byId.get(id);
-    const all = nodes.filter((n) => n.parent === loop && (PLANT[n.type] || LOOP_EXTRA.has(n.type)));
-    if (!loop || !all.length || !Number.isFinite(s)) return null;
-    // In the order of the document, whatever order they were compiled in
-    const order = Object.keys(this.sim.p.doc.nodes);
-    all.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    const n = all.length;
-    const k = ((Math.floor(s) % n) + n) % n;
-    const f = s - Math.floor(s);
-    const between = (a: CNode, b: CNode, w: number): V3 => {
-      const pipe = nodes.find((q) => (q.type === "pipe" || q.type === "vessel") && q.parent === loop && q.raw.from === `${a.id}.out` && q.raw.to === `${b.id}.in`);
-      const way = pipe ? pipeOf(pipe, e) : pipeWay(placeOf(a, "out", e, loop), placeOf(b, "in", e, loop), [], 0.4);
-      return onWay(way, lengthOf(way) * w).at;
-    };
-    const m = matrixOf(loop, e);
-    let q: V3;
-    if (f < 0.2) q = between(all[(k - 1 + n) % n], all[k], 0.5 + f * 2.5);
-    else if (f > 0.8) q = between(all[k], all[(k + 1) % n], (f - 0.8) * 2.5);
-    else {
-      const [a, b] = [placeOf(all[k], "in", e, loop).at, placeOf(all[k], "out", e, loop).at];
-      q = a.map((v, i) => v + ((b[i] - v) * (f - 0.2)) / 0.6) as V3;
-    }
-    return apply(m, ...q);
   }
 
   /** Follows a point through the past of the run. */
@@ -1112,158 +859,6 @@ export const geoId = (g: G.Geo) => {
   if (!i) ids.set(g, (i = nextId++));
   return i;
 };
-
-/** The place and turn of a node inside its group, or null when it has none. */
-function own(p: Props, e: Env, explode = 0): M4 | null {
-  const m = stand(p, e, explode);
-  if (p.layout !== "table") return m;
-  // Lies down on the way from the flat view to the others
-  const a = (1 - (e.flat ?? 0)) * -Math.PI / 2;
-  const w = compose([0, 0, 0], [a, 0, 0], [1, 1, 1]);
-  return m ? mul(m, w) : w;
-}
-function stand(p: Props, e: Env, explode: number): M4 | null {
-  const at: V3 = p.at ? [p.at[0](e), p.at[1](e), p.at[2](e)] : [0, 0, 0];
-  if (explode && p.explode) for (let i = 0; i < 3; i++) at[i] += (p.explode as Fn[])[i](e) * explode;
-  if (p.aim || p.rot || p.scale) {
-    const s: V3 = !p.scale ? [1, 1, 1] : Array.isArray(p.scale) ? [p.scale[0](e), p.scale[1](e), p.scale[2](e)] : [p.scale(e), p.scale(e), p.scale(e)];
-    const r: V3 = p.rot ? [p.rot[0](e), p.rot[1](e), p.rot[2](e)] : [0, 0, 0];
-    return p.aim ? mul(along(at, [p.aim[0](e), p.aim[1](e), p.aim[2](e)], 0, [1, 1, 1]), compose([0, 0, 0], r, s)) : compose(at, r, s);
-  }
-  if (!(at[0] || at[1] || at[2])) return null;
-  const m = ident();
-  m[12] = at[0];
-  m[13] = at[1];
-  m[14] = at[2];
-  return m;
-}
-/** The place of a node in the scene. Only for nodes that are not repeated. */
-function matrixOf(node: CNode, e: Env): M4 {
-  let m = ident();
-  for (const c of node.chain) {
-    for (const l of c.lets) e[l.slot] = l.f(e);
-    const w = own(c.p, e);
-    if (w) m = mul(m, w);
-  }
-  return m;
-}
-/** Words before the first value, and from there on. */
-function halves(all: Record<string, Part[]>) {
-  const cut = (from: boolean) => {
-    const rows = Object.entries(all).flatMap(([l, ps]) => {
-      const k = ps.findIndex((q) => q.t === "value");
-      const own = k < 0 ? (from ? [] : ps) : from ? ps.slice(k) : ps.slice(0, k);
-      return own.length ? [[l, own] as const] : [];
-    });
-    return rows.length ? Object.fromEntries(rows) : undefined;
-  };
-  return { head: cut(false), value: cut(true) };
-}
-/** A node or one of its ports, seen from the group `from`. */
-function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode, byId?: Map<string, CNode>): End & MatterEnd {
-  const { p, type, raw } = node;
-  const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
-  let here: End & MatterEnd = { at: [0, 0, 0] };
-  if (structurePorts(type)) here.at = structurePlace(type, p, port, e, node.scope.slots.get("px"));
-  else if (port && type === "array") {
-    const n = p.count ? clamp(Math.floor(p.count(e)),1,p.values.length) : p.values.length;
-    here = { at: cellAt(Number(port.slice(4)), n) };
-  }
-  else if (port && CHIPS.has(type)) here = chipPort(type, raw, p.size ? (p.size as Fn)(e) : SIZE, port)!;
-  else if (isGround(type) && byId) {
-    const def = type === "well" ? "top" : type === "hull" ? "waterline" : "mid";
-    here = groundPort(node, port ?? def, e, (id) => byId.get(id)) ?? here;
-  } else if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
-  else if (MATTER.has(type) && type !== "bond") here = matterPortOf(type, p, raw, e, port) ?? here;
-  else if (port && COMPARTMENTS.has(type) && compPort(type, p, raw, e, port)) here = compPort(type, p, raw, e, port)!;
-  else if (p.from && p.to) {
-    if (port === "from" || port === "to") here = { at: v3(p[port]), out: PARTS.has(type) || TWO.has(type) ? unit(sub(v3(p[port]), v3(p[port === "from" ? "to" : "from"]))) : undefined, loose: true };
-    else if (type === "edge") {
-      const path = edgePath({ from: p.from, to: p.to, bend: p.bend, radius: p.radius }, e);
-      here = { at: path[path.length >> 1] };
-    } else if (LINKS.has(type)) {
-      const way = wayOf(node, e)!;
-      here = { at: onWay(way, lengthOf(way) / 2).at };
-    } else if (type === "pipe" || type === "vessel") {
-      const way = pipeOf(node, e);
-      here = { at: onWay(way, lengthOf(way) / 2).at };
-    } else {
-      const [a, b] = [v3(p.from), v3(p.to)];
-      here = { at: a.map((v, i) => (v + b[i]) / 2) as V3 };
-    }
-  }
-  // Inside the same group only the node itself counts
-  let m = node.parent === from ? (own(p, e) ?? ident()) : matrixOf(node, e);
-  if (node.parent === from) for (const l of node.lets) e[l.slot] = l.f(e);
-  if (node.parent !== from && from) m = mul(invert(matrixOf(from, e)), m);
-  return { at: apply(m, ...here.at), out: here.out && unit(turn(m, ...here.out)), loose: here.loose, r: here.r !== undefined ? here.r * len(turn(m, 1, 0, 0)) : undefined };
-}
-/** The way of a pipe, in its own group. */
-function pipeOf(node: CNode, e: Env): V3[] {
-  const { p } = node;
-  const end = (f: Fn[] & { out?: () => V3 | undefined }): End => ({ at: [f[0](e), f[1](e), f[2](e)], out: f.out?.() });
-  return pipeWay(end(p.from), end(p.to), ((p.via ?? []) as Fn[][]).map((f) => [f[0](e), f[1](e), f[2](e)] as V3), 0.4);
-}
-
-const endOf = (f: Fn[] & { out?: () => V3 | undefined; loose?: () => boolean | undefined }, e: Env): End => ({ at: [f[0](e), f[1](e), f[2](e)], out: f.out?.(), loose: f.loose?.() });
-/** The size that the lanes and the arrowheads of a group go by. */
-function unitOf(net: Net, e: Env): number {
-  const all = net.parts.filter((q) => CHIPS.has(q.type)).map((q) => (q.p.size ? (q.p.size as Fn)(e) : SIZE));
-  const ends = net.parts.filter((q) => !CHIPS.has(q.type)).map((q) => len(sub(endOf(q.p.to, e).at, endOf(q.p.from, e).at))).filter((l) => l > 0);
-  return Math.min(...all, ends.length ? ends.reduce((a, b) => a + b, 0) / ends.length : all.length ? Infinity : SIZE);
-}
-/** The way of a wire, pipe or part between two ends, in its own group. Null for anything else. */
-function wayOf(node: CNode, e: Env): V3[] | null {
-  const { p, net } = node;
-  if (node.type === "pipe") return pipeOf(node, e);
-  if (node.type === "wire" && p.points) return route((p.points as Fn[][]).map((f) => [f[0](e), f[1](e), f[2](e)] as V3));
-  if (!p.from || !p.to) return null;
-  if (!LINKS.has(node.type)) return [endOf(p.from, e).at, endOf(p.to, e).at];
-  if (!net) return route([endOf(p.from, e).at, endOf(p.to, e).at]);
-  if (!net.vals || !net.slots.every((s, i) => net.vals![i] === e[s])) {
-    const size = unitOf(net, e);
-    const m = size * 0.16;
-    const bodies = net.parts.map((q): Body => {
-      if (CHIPS.has(q.type)) {
-        const [a, b] = chipHalf(q.type, q.raw, q.p.size ? (q.p.size as Fn)(e) : SIZE);
-        const [x, y] = placeOf(q, undefined, e, net.group).at;
-        return [x - a, y - b, x + a, y + b];
-      }
-      // Its ends stick out of the body, and its thickness is not known before it is drawn
-      const [a, b] = [placeOf(q, "from", e, net.group).at, placeOf(q, "to", e, net.group).at];
-      const l = len(sub(b, a));
-      const thick = Math.min(q.p.size ? (q.p.size as Fn)(e) / 2 : Infinity, l * 0.3);
-      const [ex, ey] = [0, 1].map((i) => Math.abs(b[i] - a[i]) * 0.4 + thick * Math.abs(b[1 - i] - a[1 - i]) / (l || 1));
-      return [(a[0] + b[0]) / 2 - ex, (a[1] + b[1]) / 2 - ey, (a[0] + b[0]) / 2 + ex, (a[1] + b[1]) / 2 + ey, Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 0 : 1, Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 1 : 0];
-    }).filter((b) => b.every(Number.isFinite) && b[2] > b[0]);
-    const r = routeAll(bodies, net.wires.map((w) => ({ a: endOf(w.p.from, e), b: endOf(w.p.to, e), straight: w.type === "signal" })), m);
-    net.way = r.ways;
-    net.dots = r.dots;
-    net.head = size * 0.17;
-    // One bit is enough for all wires that hang together
-    const first = r.nets.map((n, k) => !net.wires[k].inner || net.wires.findIndex((w, i) => r.nets[i] === n && w.inner) === k);
-    net.spots = net.wires.map((w, k) => (first[k] ? wordSpot(r.ways[k], w.raw.side as string | undefined, bodies, r.ways.filter((_, i) => i !== k), m) : null));
-    net.vals = Float64Array.from(net.slots, (s) => e[s]);
-  }
-  return net.way[net.wires.indexOf(node)];
-}
-/** The way through several parts and wires, in the group of the flow. */
-function alongOf(node: CNode, e: Env, flat: number): V3[] {
-  const names = node.raw.along as unknown[];
-  return joined((node.p.along as (Fn[] & { node?: CNode })[]).map((f, i): V3[] => {
-    const to = typeof names[i] === "string" && !(names[i] as string).includes(".") ? f.node : undefined;
-    const way = to && wayOf(to, e);
-    if (!way) {
-      const [q, port, after] = [String(names[i]).split(".")[0], String(names[i]).split(".")[1], String(names[i + 1]).split(".")];
-      const inner = f.node && port && after[0] === q && after[1] ? throughPart(f.node.type, f.node.raw, f.node.p.size ? (f.node.p.size as Fn)(e) : SIZE, port, after[1], flat) : [];
-      const m = f.node && inner.length ? mul(node.parent ? invert(matrixOf(node.parent, e)) : ident(), matrixOf(f.node, e)) : undefined;
-      return [[f[0](e), f[1](e), f[2](e)], ...inner.map((v) => apply(m!, ...v))];
-    }
-    if (to.parent === node.parent) return way;
-    const m = mul(node.parent ? invert(matrixOf(node.parent, e)) : ident(), to.parent ? matrixOf(to.parent, e) : ident());
-    return way.map((q) => apply(m, ...q));
-  }));
-}
 
 /** Runs through every copy of a node, with the loops and places of its groups. */
 function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number) => void | false): void {

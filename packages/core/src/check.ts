@@ -10,6 +10,7 @@ import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { SceneRunner, type LabelItem } from "./scene.ts";
+import { NODES } from "./spec.ts";
 import { pick } from "./text.ts";
 import type { Issue, StemDoc } from "./types.ts";
 import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
@@ -233,7 +234,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       sim.at(t);
       for (const [id,run] of p.runs) {
         if (!doc.nodes[id].run || bad.has("run:"+id)) continue;
-        const message = run.valid(sim.e);
+        const message = run.valid?.(sim.e);
         if (message) {
           bad.add("run:"+id);
           out.push({ level: "error", path: "nodes."+id+".run", message, hint: "With "+show(doc,s) });
@@ -377,7 +378,7 @@ function* composition(b: Block, out: Issue[]) {
       // Seven things are about what a reader keeps apart at a glance; a diagram with short names bears some more
       // Count a vertex with its distance, or a row of cells, as one labelled object.
       // Still check every individual word for collisions below.
-      const objects = new Set(labels.map((l,i) => ["vertex","array","grid"].includes(doc.nodes[l.id]?.type) ? l.id : i));
+      const objects = new Set(labels.map((l,i) => NODES[doc.nodes[l.id]?.type]?.whole ? l.id : i));
       if (objects.size > MANY && !said.has("many")) {
         said.add("many");
         out.push({ level: "warning", path: "nodes", message: `${objects.size} labelled objects stand in the picture at the same time in the ${mode} view`, hint: "Keep what this moment is about. Move numbers to `readouts` or the text, or show a label only when it matters: \"show\": \"t > 1\"" });

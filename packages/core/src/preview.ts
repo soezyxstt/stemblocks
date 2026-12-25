@@ -102,7 +102,7 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const top = Math.max(Math.abs(c.y[0]), Math.abs(c.y[1]));
     const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
-    return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], plot.whole && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
+    return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
   });
   const rows: { x: number; row: number }[] = [];
   let [x, row] = [title ? name.w + 20 * k : 0, 0];

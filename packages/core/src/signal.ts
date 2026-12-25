@@ -2,12 +2,15 @@
  * Electronics, logic and control: parts with named ports, the way of the wires between them, and a layout
  * that runs from left to right. In the round the parts are things on a bench, in the flat view their symbols.
  */
-import type { Fn } from "./expr.ts";
-import { bent, type Kit } from "./circuit.ts";
+import type { Env, Fn } from "./expr.ts";
+import { bent, drawPart, leadOf, PART, PARTS, route, type Kit } from "./circuit.ts";
+import { expr, f, list, MATERIALS, obj, one, place, req, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, clamp, cross, dot, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
-import { onWay, lengthOf, type End } from "./plant.ts";
+import { endOf, lengthOf, onWay, placeOf } from "./place.ts";
+import type { SceneNode, StemDoc, Text } from "./types.ts";
+import type { CNode, End, Vocab, Words } from "./vocab.ts";
 
 type P2 = [number, number];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -419,18 +422,6 @@ export function throughPart(type: string, raw: Raw, size: number, a: string, b: 
   const x = (a[0] === "p" ? -1 : 1) * mix(0.42, 0.17, flat);
   return [a, b].map((q): V3 => [...spun(raw, [x * size, (q[1] === "1" ? 0.4 : -0.4) * size]), 0]);
 }
-/** One way through several, each turned so that it starts where the one before it ended. */
-export function joined(ways: readonly V3[][]): V3[] {
-  const out: V3[] = [];
-  ways.forEach((w, k) => {
-    const [a, b] = [w[0], w.at(-1)!];
-    const next = ways[k + 1];
-    const gap = (p: V3, q: V3[]) => Math.min(len(sub(p, q[0])), len(sub(p, q.at(-1)!)));
-    const turned = out.length ? len(sub(out.at(-1)!, b)) < len(sub(out.at(-1)!, a)) - 1e-9 : !!next && gap(a, next) < gap(b, next) - 1e-9;
-    for (const q of turned ? [...w].reverse() : w) if (!out.length || len(sub(q, out.at(-1)!)) > 1e-9) out.push(q);
-  });
-  return out;
-}
 
 // ------------------------------------------------------------------ drawing
 
@@ -784,3 +775,174 @@ function gateShape(kind: string, S: number, n: number): { body: P2[]; more?: P2[
   };
 }
 const at = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
+
+// ------------------------------------------------------------------ wires of a group
+
+/** All wires of a group that find their own way, and the parts they go round. Worked out again when one of these moves. */
+type Net = { group?: CNode; parts: CNode[]; wires: CNode[]; slots: number[]; vals?: Float64Array; way: V3[][]; dots: { at: V3; job: number }[]; spots: (Spot | null)[]; head: number };
+const sizeOf = (n: CNode, e: Env): number => (n.p.size ? (n.p.size as Fn)(e) : SIZE);
+
+/** Finds the wires that go round the parts of their group, and lets them follow these parts. */
+function weave(nodes: readonly CNode[], uses: ReadonlyMap<string, ReadonlySet<string>>): void {
+  const free = (n: CNode) => !n.loops.length;
+  const nets = new Map<CNode | undefined, Net>();
+  for (const n of nodes) if (LINKS.has(n.type) && n.p.from && n.p.to && free(n)) {
+    let net = nets.get(n.parent);
+    if (!net) {
+      const parts = nodes.filter((q) => q.parent === n.parent && free(q) && (CHIPS.has(q.type) || TWO.has(q.type) || (PARTS.has(q.type) && q.type !== "wire")));
+      nets.set(n.parent, (net = { group: n.parent, parts, wires: [], slots: [], way: [], dots: [], spots: [], head: 0 }));
+      net.slots = [...new Set(parts.flatMap((q) => q.deps))];
+    }
+    net.wires.push(n);
+    n.p.net = net;
+  }
+  for (const net of nets.values()) {
+    net.slots = [...new Set([...net.slots, ...net.wires.flatMap((w) => w.deps)])];
+    for (const w of net.wires) w.deps = net.slots;
+  }
+  // What follows a wire has to know all of this too
+  for (let grew = nets.size > 0; grew; ) {
+    grew = false;
+    for (const n of nodes) for (const id of uses.get(n.id) ?? []) {
+      const to = nodes.find((q) => q.id === id);
+      const more = to && (to.p.net || uses.has(id)) ? to.deps.filter((d) => !n.deps.includes(d)) : [];
+      if (more.length) [n.deps, grew] = [[...n.deps, ...more], true];
+    }
+  }
+}
+/** The size that the lanes and the arrowheads of a group go by. */
+function laneOf(net: Net, e: Env): number {
+  const all = net.parts.filter((q) => CHIPS.has(q.type)).map((q) => sizeOf(q, e));
+  const ends = net.parts.filter((q) => !CHIPS.has(q.type)).map((q) => len(sub(endOf(q.p.to, e).at, endOf(q.p.from, e).at))).filter((l) => l > 0);
+  return Math.min(...all, ends.length ? ends.reduce((a, b) => a + b, 0) / ends.length : all.length ? Infinity : SIZE);
+}
+/** The way of a wire or a signal, in its own group. Null for a part. */
+function linkWay(node: CNode, e: Env): V3[] | null {
+  const { p } = node;
+  if (!LINKS.has(node.type)) return null;
+  if (p.points) return route((p.points as Fn[][]).map((q) => [q[0](e), q[1](e), q[2](e)] as V3));
+  if (!p.from || !p.to) return null;
+  const net = p.net as Net | undefined;
+  if (!net) return route([endOf(p.from, e).at, endOf(p.to, e).at]);
+  if (!net.vals || !net.slots.every((s, i) => net.vals![i] === e[s])) {
+    const size = laneOf(net, e);
+    const m = size * 0.16;
+    const bodies = net.parts.map((q): Body => {
+      if (CHIPS.has(q.type)) {
+        const [a, b] = chipHalf(q.type, q.raw, sizeOf(q, e));
+        const [x, y] = placeOf(q, undefined, e, net.group).at;
+        return [x - a, y - b, x + a, y + b];
+      }
+      // Its ends stick out of the body, and its thickness is not known before it is drawn
+      const [a, b] = [placeOf(q, "from", e, net.group).at, placeOf(q, "to", e, net.group).at];
+      const l = len(sub(b, a));
+      const thick = Math.min(q.p.size ? (q.p.size as Fn)(e) / 2 : Infinity, l * 0.3);
+      const [ex, ey] = [0, 1].map((i) => Math.abs(b[i] - a[i]) * 0.4 + thick * Math.abs(b[1 - i] - a[1 - i]) / (l || 1));
+      return [(a[0] + b[0]) / 2 - ex, (a[1] + b[1]) / 2 - ey, (a[0] + b[0]) / 2 + ex, (a[1] + b[1]) / 2 + ey, Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 0 : 1, Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 1 : 0];
+    }).filter((b) => b.every(Number.isFinite) && b[2] > b[0]);
+    const r = routeAll(bodies, net.wires.map((w) => ({ a: endOf(w.p.from, e), b: endOf(w.p.to, e), straight: w.type === "signal" })), m);
+    net.way = r.ways;
+    net.dots = r.dots;
+    net.head = size * 0.17;
+    // One bit is enough for all wires that hang together
+    const first = r.nets.map((n, k) => !net.wires[k].p.inner || net.wires.findIndex((w, i) => r.nets[i] === n && w.p.inner) === k);
+    net.spots = net.wires.map((w, k) => (first[k] ? wordSpot(r.ways[k], w.raw.side as string | undefined, bodies, r.ways.filter((_, i) => i !== k), m) : null));
+    net.vals = Float64Array.from(net.slots, (s) => e[s]);
+  }
+  return net.way[net.wires.indexOf(node)];
+}
+const pickWords = (w: Words, locale: string) => w[""] ?? w[locale] ?? w.en ?? Object.values(w)[0];
+
+// ------------------------------------------------------------------ the vocabulary
+
+const CHIP: Fields = {
+  size: expr("1.5 by default. The body is a little smaller"),
+  dir: one(["right", "up", "left", "down"], "The way the signal goes through it, right by default. left mirrors it, so what is on top stays there. A flow layout sets it"),
+  side: side("Where its label stands"),
+  tone: one(TONES, "Of the label and of the symbol in the flat view"),
+  opacity: expr("0 to 1"),
+};
+const LINK: Fields = {
+  from: place('Where it starts, such as "amp.out"'), to: place('Where it ends, such as "load.from". It finds its own way at right angles, round the parts in the same group'),
+};
+
+export const signals: Vocab = {
+  name: "Logic and control",
+  types: {
+    wire: {
+      doc: "A wire of a circuit. With `from` and `to` it finds its own way round the parts, and gets a dot where it leaves another wire. With `points` it goes along x first, then y, then z.",
+      fields: { ...LINK, points: list(place(), "Where it starts, passes and ends, instead of from and to", { min: 2 }), bit: expr("A logic value. Writes 0 or 1 at the wire and colours it when it is 1"), side: side("Where its label or its bit stands"), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
+      sign: "line", group: "Circuit", oneOf: [["points", "from"]], start: { from: [-0.2, 0, 0], to: [0.2, 0, 0] },
+    },
+    diode: { doc: "A diode. Current goes from `from` to `to` only.", fields: { ...PART, size: expr("Its height"), on: expr("How strongly it conducts, 0 to 1. Fills the symbol and the body with the colour of current") }, group: "Electronics", start: { on: 1 }, words: "rectifier" },
+    led: { doc: "A light emitting diode. Current goes from `from` to `to`.", fields: { ...PART, size: expr("Its height"), light: expr("How bright it is, 0 to 1"), glow: one(["red", "green", "blue", "yellow", "white"], "The colour of its light, red by default") }, group: "Electronics", start: { light: 1 }, words: "light" },
+    ammeter: { doc: "Measures the current through it, so it stands in the line. Give the reading in its label: \"{i:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") }, group: "Electronics" },
+    voltmeter: { doc: "Measures the voltage between its two ends, so it stands beside a part. Give the reading in its label: \"{v:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") }, group: "Electronics" },
+    transistor: { doc: "A transistor at `at`. Ports of npn and pnp: base, collector, emitter. Ports of nmos and pmos: gate, drain, source. The control port is on the left and current runs downwards, so pnp and pmos have their emitter or source on top.", fields: { ...CHIP, kind: one(["npn", "pnp", "nmos", "pmos"], "npn by default"), on: expr("How strongly it conducts, 0 to 1. Colours the way of the current") }, group: "Electronics", start: { size: 0.4 }, words: "bjt mosfet npn pnp nmos" },
+    opamp: { doc: "An operational amplifier. Its ports are plus, minus and out.", fields: { ...CHIP, top: one(["minus", "plus"], "Which input is on top, minus by default") }, group: "Electronics", start: { size: 0.4 }, words: "operational amplifier" },
+    transformer: { doc: "Two coils on one core. Its ports are p1 (top) and p2 of the primary coil on the left, s1 (top) and s2 of the secondary coil on the right.", fields: { ...CHIP, turns: f("point", "Turns of both coils as they are drawn, [6, 6] by default. [8, 4] halves the voltage") }, group: "Electronics", start: { size: 0.4 } },
+    gate: { doc: "A logic gate. Its inputs are the ports a, b, c and d from the top, its output is out. Work out its output in `vars`, such as \"a && b\", and show it with `bit` on the wires.", fields: { ...CHIP, kind: req(one(["and", "or", "not", "nand", "nor", "xor", "xnor", "buffer"])), inputs: f("number", "2 to 4, 2 by default. not and buffer have one, a") }, start: { size: 0.4, kind: "and" }, words: "logic and or not nand xor" },
+    transfer: { doc: "A block of a block diagram, with its transfer function in it. Its ports are in, out, top and bottom.", fields: { ...CHIP, text: req(text("What the block does to its signal, short: \"$K$\", \"$1/(s+1)$\"")) }, start: { size: 0.4, text: "$G$" }, words: "block diagram control" },
+    sum: { doc: "A summing point of a block diagram. Its ports are in, out, top and bottom.", fields: { ...CHIP, signs: obj({ in: one(["+", "-"]), top: one(["+", "-"]), bottom: one(["+", "-"]) }, "The sign of each input. in is + and bottom is - by default") }, start: { size: 0.4 }, words: "summing point" },
+    takeoff: { doc: "A point where a signal splits. Its ports are in, out, top and bottom, all at the dot.", fields: { ...CHIP }, start: { size: 0.4 }, words: "branch" },
+    terminal: { doc: "Where a signal or a wire comes in or goes out: an input, an output, a supply. Its label names it. Its ports are in, out, top and bottom.", fields: { ...CHIP }, start: { size: 0.4 }, words: "input output pin" },
+    signal: { doc: "A line with an arrowhead between two blocks. It finds its own way round the parts of its group.", fields: { from: req(LINK.from), to: req(LINK.to), side: side("Where its label stands"), r: expr("Radius in 3d"), tone: one(TONES, "ink by default"), opacity: expr("0 to 1") }, sign: "line", words: "block diagram arrow" },
+  },
+  layouts: {
+    flow: {
+      doc: "flow: gates, blocks and op-amps stand from left to right, as the wires and signals between them say, and feedback goes below. Leave out their `at` and `dir`.",
+      place: (doc, group) => {
+        const own = Object.entries(doc.nodes).filter(([, n]) => n.in === group);
+        const { size } = doc.nodes[group];
+        const spots = flowPlaces(
+          Object.fromEntries(own.filter(([, n]) => CHIPS.has(n.type) && n.at === undefined)),
+          own.filter(([, n]) => LINKS.has(n.type) && typeof n.from === "string" && typeof n.to === "string").map(([, n]) => ({ from: String(n.from), to: String(n.to) })),
+          Array.isArray(size) ? size.map(Number) : undefined,
+        );
+        // What the author says goes first
+        return Object.fromEntries(Object.entries(spots).map(([id, s]) => [id, Object.fromEntries(Object.entries(s).filter(([k]) => doc.nodes[id][k] === undefined)) as Partial<SceneNode>]));
+      },
+    },
+  },
+  group: { size: f("point", "For a flow: from the middle of the first part to that of the last. It follows from the parts by default.") },
+  plan: (doc: StemDoc) => {
+    const ends = new Set(Object.values(doc.nodes).flatMap((n) => (LINKS.has(n.type) ? [String(n.to)] : [])));
+    return (id, raw) => {
+      if (raw.type !== "sum") return raw;
+      // Only the inputs that are connected get a sign
+      const own = Object.entries({ in: "+", top: "+", bottom: "-" }).filter(([k]) => ends.has(`${id}.${k}`));
+      return own.length ? { ...raw, signs: { ...Object.fromEntries(own), ...(raw.signs as object) } } : raw;
+    };
+  },
+  compile: (n, c) => {
+    const { type, raw } = n;
+    // Words inside a block, or the bit of a wire
+    if (type === "transfer") n.p.inner = c.say(raw.text as Text, "text");
+    if (type === "wire" && raw.bit !== undefined) n.p.inner = c.say(`{(${raw.bit}) > 0.5 ? 1 : 0:1}`, "bit");
+    if (type === "wire" && !raw.points && !(raw.from && raw.to)) c.err(c.path, "A wire needs two ends", 'Give it from and to, such as "from": "battery.to", "to": "lamp.from", or points');
+  },
+  link: (nodes, c) => weave(nodes, c.uses),
+  ports: (n) => (CHIPS.has(n.type) ? Object.keys(portsOf(n.type, n.raw)) : LINKS.has(n.type) && n.p.from && n.p.to ? ["from", "to", "mid"] : undefined),
+  place: (n, port, e) => (!port ? undefined : CHIPS.has(n.type) ? chipPort(n.type, n.raw, sizeOf(n, e), port) : TWO.has(n.type) || n.type === "wire" ? leadOf(n, port, e) : undefined),
+  way: linkWay,
+  through: (n, a, b, e, flat) => throughPart(n.type, n.raw, sizeOf(n, e), a, b, flat),
+  draw: (n, kit) => {
+    const { type, p, raw } = n;
+    const { e } = kit;
+    if (!LINKS.has(type)) return drawSignal(type, p, raw, { ...kit, inner: (at) => kit.say(at, "center", p.inner, { tone: "ink", key: "in" }) });
+    if (p.points) return drawPart(type, p, raw, kit);
+    const net = p.net as Net | undefined;
+    const way = linkWay(n, e)!;
+    const k = net?.wires.indexOf(n) ?? -1;
+    const dots = net ? net.dots.filter((d) => d.job === k).map((d) => d.at) : [];
+    if (raw.dots === "start" || raw.dots === "both") dots.push(way[0]);
+    if (raw.dots === "end" || raw.dots === "both") dots.push(way.at(-1)!);
+    const head = type === "signal" && n.all.get(String(raw.to).split(".")[0])?.type !== "takeoff" ? (net?.head ?? 0.17 * SIZE) : 0;
+    const spot = net ? net.spots[k] : wordSpot(way, raw.side as string | undefined, [], [], 0.16 * SIZE);
+    const bit = p.inner as Words | undefined;
+    drawLink(type, way, dots, spot, p, raw, !bit ? kit : {
+      ...kit, words: (at, side) => kit.say(at, side, n.label ? { "": [...pickWords(n.label, kit.locale), { t: "text", s: " = " }, ...bit[""]] } : bit, { tone: (p.bit as Fn)(e) > 0.5 ? "current" : "muted" }),
+    }, head);
+  },
+  legend: (n) => (n.raw.value === undefined || !/^(am|volt)meter$/.test(n.type) ? [] : [{ src: [String(n.raw.value)], or: n.type === "ammeter" ? "Current" : "Voltage", unit: n.type === "ammeter" ? "A" : "V", signed: true }]),
+};

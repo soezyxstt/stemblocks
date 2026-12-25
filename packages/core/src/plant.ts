@@ -3,11 +3,16 @@
  * A part has a direction: the fluid goes in at one end and out at the other. What it takes in or gives off
  * crosses its left side, seen along the flow. In a loop that runs clockwise this is the outside.
  */
-import { rand, type Fn } from "./expr.ts";
+import { rand, type Env, type Fn } from "./expr.ts";
 import { bent, route, type Kit } from "./circuit.ts";
+import { ENDS, expr, f, list, node, one, place, req, SHADE, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
-import { along, clamp, dot, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
+import { along, apply, clamp, compose, dot, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
+import { endOf, lengthOf, matrixOf, onWay, placeOf, wayOf } from "./place.ts";
+import type { Part } from "./text.ts";
+import type { Text } from "./types.ts";
+import type { CNode, Draw, End, Vocab, Words } from "./vocab.ts";
 
 type P2 = [number, number];
 type Kind = {
@@ -62,7 +67,6 @@ export function loopPlaces(n: number, w: number, h: number): { at: V3; dir: stri
   return out;
 }
 
-export type End = { at: V3; out?: V3; /** A bare end, where a wire may also leave sideways */ loose?: boolean };
 /** The way of a pipe, at right angles. It leaves and enters along the directions of its two ends. */
 export function pipeWay(a: End, b: End, via: V3[], stub: number): V3[] {
   if (via.length) return route([a.at, ...via, b.at]);
@@ -93,18 +97,6 @@ export function pipeWay(a: End, b: End, via: V3[], stub: number): V3[] {
   }
   return best;
 }
-/** A point at a distance along a way, and the direction there. */
-export function onWay(way: readonly V3[], s: number): { at: V3; dir: V3 } {
-  for (let k = 1; k < way.length; k++) {
-    const d = sub(way[k], way[k - 1]);
-    const l = len(d);
-    if (s <= l || k === way.length - 1) return { at: way[k - 1].map((v, i) => v + (d[i] / (l || 1)) * Math.min(s, l)) as V3, dir: unit(d) };
-    s -= l;
-  }
-  return { at: way[0], dir: [1, 0, 0] };
-}
-export const lengthOf = (way: readonly V3[]) => way.reduce((s, q, k) => (k ? s + len(sub(q, way[k - 1])) : 0), 0);
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Props = Record<string, any>;
 export type PlantKit = Kit & {
@@ -339,3 +331,156 @@ export function drawPlant(type: string, p: Props, raw: Props, kit: PlantKit): vo
   else kit.tell([tip[0] + wing + u * 0.8, tip[1] + Math.sign(tip[1]) * (kit.small ? long / 2 : 0), S * 0.06], "right", tone);
 }
 const at = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
+
+// ------------------------------------------------------------------ the vocabulary
+
+const roleOf = (n: CNode) => n.vocab?.types[n.type].role;
+/** The way of a pipe or a vessel, in its own group. */
+export const pipeOf = ({ p }: CNode, e: Env): V3[] => pipeWay(endOf(p.from, e), endOf(p.to, e), ((p.via ?? []) as Fn[][]).map((q) => [q[0](e), q[1](e), q[2](e)] as V3), 0.4);
+
+/** Where a tracer is: half of a pipe, then a machine, then half of the next pipe. */
+function onLoop(n: CNode, s: number, e: Env, kit: Draw): V3 | null {
+  const loop = n.all.get(String(n.raw.loop));
+  const all = kit.scene.nodes.filter((q) => q.parent === loop && roleOf(q) === "machine");
+  if (!loop || !all.length || !Number.isFinite(s)) return null;
+  // In the order of the document, whatever order they were compiled in
+  const order = Object.keys(kit.sim.p.doc.nodes);
+  all.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const count = all.length;
+  const k = ((Math.floor(s) % count) + count) % count;
+  const rest = s - Math.floor(s);
+  const between = (a: CNode, b: CNode, w: number): V3 => {
+    const pipe = kit.scene.nodes.find((q) => roleOf(q) === "pipe" && q.parent === loop && q.raw.from === `${a.id}.out` && q.raw.to === `${b.id}.in`);
+    const way = (pipe && wayOf(pipe, e)) ?? pipeWay(placeOf(a, "out", e, loop), placeOf(b, "in", e, loop), [], 0.4);
+    return onWay(way, lengthOf(way) * w).at;
+  };
+  const m = matrixOf(loop, e);
+  let q: V3;
+  if (rest < 0.2) q = between(all[(k - 1 + count) % count], all[k], 0.5 + rest * 2.5);
+  else if (rest > 0.8) q = between(all[k], all[(k + 1) % count], (rest - 0.8) * 2.5);
+  else {
+    const [a, b] = [placeOf(all[k], "in", e, loop).at, placeOf(all[k], "out", e, loop).at];
+    q = a.map((v, i) => v + ((b[i] - v) * (rest - 0.2)) / 0.6) as V3;
+  }
+  return apply(m, ...q);
+}
+function drawTracer(n: CNode, kit: Draw): void {
+  const { e, theme, sides } = kit;
+  const q = onLoop(n, (n.p.s as Fn)(e), e, kit);
+  if (!q) return;
+  const r = n.p.r ? (n.p.r as Fn)(e) : kit.u * 1.5;
+  const w = apply(kit.m, q[0], q[1], q[2] + r + 0.12);
+  kit.put(G.rod(sides(20, 40)), along(w, [0, 0, 1], 1, [2.7 * r, r * 0.02, 2.7 * r]), kit.alpha, 0, { ...painted, glow: 1 }, theme.dark ? [0.02, 0.02, 0.02] : [1, 1, 1]);
+  kit.put(G.ball(sides(16, 32)), compose(w, [0, 0, 0], [2 * r, 2 * r, 2 * r]), kit.alpha, 0, { ...painted, glow: 0.5 }, theme.tones[(n.raw.tone as Tone | undefined) ?? "accent"]);
+  kit.words([q[0] + r * 1.4, q[1], q[2] + r], "right");
+}
+/** Words before the first value, and from there on. */
+function halves(all: Words) {
+  const cut = (from: boolean) => {
+    const rows = Object.entries(all).flatMap(([l, ps]) => {
+      const k = ps.findIndex((q) => q.t === "value");
+      const own: Part[] = k < 0 ? (from ? [] : ps) : from ? ps.slice(k) : ps.slice(0, k);
+      return own.length ? [[l, own] as const] : [];
+    });
+    return rows.length ? Object.fromEntries(rows) : undefined;
+  };
+  return { head: cut(false), value: cut(true) };
+}
+const energyWords = (k: Kind) => `${k.energy === "work" ? "Work" : "Heat"} ${k.into ? "in" : "out"}`;
+
+const MACHINE: Fields = {
+  size: expr("2 by default"),
+  dir: one(["right", "up", "left", "down"], "The way the fluid goes through it. right by default; a loop sets it"),
+  run: expr("How far it has run, in turns. Moves the rotor, the bubbles and the drops. t by default"),
+  side: side("Where its name stands. On the inside of a loop by default"),
+  opacity: expr("0 to 1"),
+};
+const WORK: Fields = {
+  energy: expr("Work or heat that crosses its side. Draws an arrow with its value. In one plant all these arrows share a scale, so their widths compare"),
+  energyLabel: text("Words of that arrow, instead of the usual \"Work out {value}\""),
+};
+const HAS = "Its ports are in, out and side.";
+
+export const plants: Vocab = {
+  name: "Plant",
+  types: {
+    pump: { doc: `A pump: raises the pressure of a liquid. ${HAS}`, fields: { ...MACHINE, ...WORK }, sign: "arrow", tone: "accent", role: "machine", start: { size: 0.4 } },
+    compressor: { doc: `A compressor for gas: wide at the inlet, narrow at the outlet. ${HAS}`, fields: { ...MACHINE, ...WORK }, tone: "accent", role: "machine", sign: "arrow", start: { size: 0.4 } },
+    turbine: { doc: `A turbine: narrow at the inlet, wide at the outlet. ${HAS}`, fields: { ...MACHINE, ...WORK }, sign: "arrow", tone: "accent", role: "machine", start: { size: 0.4 } },
+    boiler: { doc: `A vessel where liquid boils on a hot tube. ${HAS}`, fields: { ...MACHINE, ...WORK }, tone: "hot", role: "machine", sign: "arrow", start: { size: 0.4 }, words: "steam heat" },
+    evaporator: { doc: `A vessel where cold liquid boils and takes in heat, as in a refrigerator. ${HAS}`, fields: { ...MACHINE, ...WORK }, tone: "hot", role: "machine", sign: "arrow", start: { size: 0.4 }, words: "refrigerator heat exchanger" },
+    condenser: { doc: `A vessel where vapour turns to liquid on a cooled tube. ${HAS}`, fields: { ...MACHINE, ...WORK }, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 } },
+    valve: { doc: `A valve, or anything else that throttles. ${HAS}`, fields: MACHINE, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 }, words: "throttle expansion" },
+    tank: { doc: `A closed tank with liquid. ${HAS}`, fields: { ...MACHINE, level: expr("How full it is, 0 to 1") }, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 }, words: "vessel reservoir" },
+    pipe: {
+      doc: "A pipe with the fluid that moves in it. Between two ports it finds its own way at right angles.",
+      fields: {
+        ...ENDS, via: list(place(), "Corners it has to pass"), r: expr("Radius"),
+        moved: expr("How far the fluid has gone. t by default"), dry: expr("Share of vapour: 0 liquid, 1 vapour. In between, slugs of liquid move with the vapour"),
+        tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1"),
+      },
+      sign: "line", role: "pipe", start: { r: 0.02, dry: 0 }, words: "tube duct",
+    },
+    tracer: {
+      doc: "A marked bit of fluid that goes round a loop. Give a chart the same place with passed(s), and both move together.",
+      fields: { loop: req(node(["group"], "The group with `layout`")), s: req(expr("Its place. From k to k + 1 it passes machine number k, counted from 0; at whole numbers it is in the middle of a pipe")), r: expr("Radius"), tone: one(TONES, "accent by default"), opacity: expr("0 to 1") },
+      sign: "dot", start: { loop: "loop", s: "t" },
+      with: { loop: { type: "group", layout: "loop", size: [1.6, 1] }, ...Object.fromEntries(["pump", "boiler", "turbine", "condenser"].map((type) => [type, { type, in: "loop", size: 0.4 }])) }, words: "drop particle follow",
+    },
+  },
+  layouts: {
+    loop: {
+      doc: "loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document.",
+      place: (doc, group, typeOf) => {
+        const all = Object.entries(doc.nodes).filter(([, n]) => n.in === group && n.at === undefined && typeOf(n)?.role === "machine");
+        const { size } = doc.nodes[group];
+        const [w, h] = Array.isArray(size) ? size.map(Number) : [9, 6];
+        const spots = loopPlaces(all.length, w, h);
+        return Object.fromEntries(all.map(([id], k) => [id, spots[k]]));
+      },
+    },
+  },
+  group: { size: f("point", "Width and height of the loop, [9, 6] by default.") },
+  // Rotors and fluid move with the clock when nobody says how far they are
+  plan: () => (_, raw) => (PLANT[raw.type] && raw.run === undefined ? { ...raw, run: "t" } : raw.type === "pipe" && raw.moved === undefined ? { ...raw, moved: "t" } : raw),
+  compile: (n, c) => {
+    const { type, raw } = n;
+    const kind = PLANT[type];
+    if (raw.energy !== undefined && kind?.energy) {
+      n.p.tells = c.say((raw.energyLabel as Text | undefined) ?? `${energyWords(kind)} {${raw.energy}:3}`, "energyLabel");
+      n.p.split = halves(n.p.tells);
+    }
+    if (type !== "tracer") return;
+    const loop = String(raw.loop);
+    if (c.doc.nodes[loop]?.layout !== "loop") c.err(`${c.path}.loop`, `"${loop}" is not a group with a layout`, 'Give a group "layout": "loop" and put the machines in it');
+    else for (const [id, q] of Object.entries(c.doc.nodes)) if (id === loop || (q.in === loop && c.typeOf(q)?.role)) c.follow(id);
+  },
+  link: (nodes) => {
+    // One scale for all energies of a plant, so each arrow depends on all of them
+    const powered = nodes.filter((n) => n.p.tells);
+    const own = new Map(powered.map((n) => [n, n.deps]));
+    for (const n of powered) n.deps = [...new Set(powered.filter((q) => q.parent === n.parent).flatMap((q) => own.get(q)!))];
+  },
+  ports: (n) => (PLANT[n.type] ? PORTS : n.type === "pipe" ? ["from", "to", "mid"] : undefined),
+  place: (n, port, e) => (port && PLANT[n.type] ? portOf(n.type, n.raw, n.p.size ? (n.p.size as Fn)(e) : 2, port) : undefined),
+  way: (n, e) => (n.type === "pipe" ? pipeOf(n, e) : null),
+  draw: (n, kit) => {
+    const { type, p, raw } = n;
+    if (type === "tracer") return drawTracer(n, kit);
+    if (type === "pipe") return drawPipe(pipeOf(n, kit.e), p, raw, { ...kit, words: (at, side) => kit.say(at, side, undefined, { tone: "ink" }) }, 2);
+    const all = p.tells ? kit.scene.nodes.filter((q) => q.p.tells && q.parent === n.parent) : [];
+    drawPlant(type, p, raw, {
+      ...kit, row: kit.width * (kit.small ? 17 / 360 : 20 / 720), most: Math.max(...all.map((q) => Math.abs((q.p.energy as Fn)(kit.e))).filter(Number.isFinite), 0),
+      tell: (at, side, tone, part) => {
+        const own = part ? p.split[part] : p.tells;
+        if (own) kit.say(at, side, own, { tone, key: part ?? "e" });
+      },
+    });
+  },
+  legend: (n, name) => {
+    const kind = PLANT[n.type];
+    if (!kind?.energy || n.raw.energy === undefined) return [];
+    const words = energyWords(kind);
+    return [{ src: [String(n.raw.energy)], label: typeof name === "string" ? `${name}: ${words.toLowerCase()}` : words }];
+  },
+};

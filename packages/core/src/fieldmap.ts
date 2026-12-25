@@ -11,12 +11,12 @@ import * as G from "./geo.ts";
 import type { Keep } from "./hoist.ts";
 import { colorAt, light, painted, type MapName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { clamp, type M4, type V3 } from "./math.ts";
+import { expr, f, list, MAPS, node, obj, one, req, SHADE, side, text, TONES, vec, type Fields } from "./form.ts";
 import type { Sim } from "./model.ts";
 import type { Item } from "./scene.ts";
+import type { Pull, Vocab } from "./vocab.ts";
 import { fmt, unitText, type Part } from "./text.ts";
 import type { StemDoc } from "./types.ts";
-
-export const FIELDS: ReadonlySet<string> = new Set(["fieldmap", "vectors", "streamlines", "probe"]);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Props = Record<string, any>;
@@ -1051,14 +1051,103 @@ export function readsOf(map: FieldNode, own: Scope): Words {
 
 // ------------------------------------------------------------------ hands
 
-/** What dragging a node changes. A probe that stands at two parameters follows the hand in both directions. */
-export function pullsOf(doc: StemDoc, id: string): { param: string; along: string; gain: number }[] {
+/** A probe that stands at two parameters follows the hand in both directions. */
+export function pullsOf(doc: StemDoc, id: string): Pull[] {
   const n = doc.nodes[id];
-  if (!n) return [];
-  if (n.drag) {
-    const d = n.drag as { param: string; along?: string; gain?: number };
-    return [{ param: d.param, along: d.along ?? "x", gain: d.gain ?? 1 }];
-  }
-  if (n.type !== "probe" || !Array.isArray(n.at)) return [];
+  if (n?.type !== "probe" || !Array.isArray(n.at)) return [];
   return n.at.slice(0, 2).flatMap((v, i) => (typeof v === "string" && doc.params?.[v.trim()] ? [{ param: v.trim(), along: "xy"[i], gain: 1 }] : []));
 }
+
+// ------------------------------------------------------------------ the vocabulary
+
+const REGION: Fields = {
+  x: f("span", "Left and right edge"),
+  y: f("span", "Lower and upper edge"),
+  where: expr("The map exists only where this is true, in px and py: \"hypot(px, py) > R\" cuts a hole, \"py < h(px)\" gives it a shape"),
+};
+const ON = node(["fieldmap"], "The `fieldmap` it lies on. It takes the region, the hole and the height of that map, so leave out x, y, where and `in`");
+
+export const maps: Vocab = {
+  name: "Maps of fields",
+  types: {
+    fieldmap: {
+      doc: "A map of a quantity over a plane region: colours with a scale, and contour lines with their values. Temperature, stress, potential, pressure, height of land. Flat in 2d; with `height` it rises as a surface in 3d.",
+      fields: {
+        ...REGION, x: req(REGION.x), y: req(REGION.y),
+        value: req(expr("The quantity at the point (px, py). May use t")), unit: f("string", 'Unit of the value, as in "kPa". Stands at the scale and in a probe'),
+        map: one(MAPS, "thermal by default. signed for values on both sides of zero, depth for land and other heights, phase for angles"),
+        range: f("span", "Values at both ends of the colours. Found from the whole run by default, and then it changes with the settings. Give it when readers compare settings"),
+        levels: { ...expr("About how many contour lines, 8 by default. 0 draws none"), or: list(expr(), "The values that get a line") },
+        values: f("bool", "false: no numbers on the lines"),
+        scale: one(["right", "left", "bottom", "none"], "Where the scale stands. Right by default, and below the map on a phone. The label of the map is its title"),
+        height: expr("How far the map rises in 3d for one unit of the value. Put it in a group with the layout `table`"),
+        n: f("number", "Cells across, 80 by default, at most 200"), opacity: expr("0 to 1"),
+      },
+      locals: ["px", "py"], start: { x: [-0.4, 0.4], y: [-0.25, 0.25], value: "sin(6*px)*cos(8*py)", map: "signed" }, words: "heatmap contour colour map temperature pressure potential",
+    },
+    vectors: {
+      doc: "A vector field as arrows on an even grid. Their length is the size of the vector, and the longest just fits between its neighbours.",
+      fields: {
+        on: ON, ...REGION, field: req(vec("[along x, along y] at the point (px, py)")), gap: expr("From one arrow to the next"),
+        most: expr("Size of the vector that gets the longest arrow. Found from the whole run by default. Larger ones do not get longer"),
+        equal: f("bool", "All arrows are as long, for the direction alone. Good near a point where the field has no limit"),
+        unit: f("string", "Unit of the vector. Draws one arrow above the field with its value"),
+        tone: one(TONES, "velocity by default. On a map without a tone: dark on light colours, light on dark ones"), ...SHADE, color: expr("A value shown as colour, may use px and py"), opacity: expr("0 to 1"),
+      },
+      locals: ["px", "py"], start: { x: [-0.4, 0.4], y: [-0.25, 0.25], field: ["-py", "px"], tone: "velocity" }, words: "quiver arrows velocity field",
+    },
+    streamlines: {
+      doc: "Many lines that follow a vector field, with heads that show the way. They fill the region evenly, or start where you say. Use it for flow, field lines and paths of steepest descent.",
+      fields: {
+        on: ON, ...REGION, field: req(vec("[along x, along y] at the point (px, py)")),
+        from: { ...list(obj({ at: req(f("point", "Centre")), r: expr("Radius of the circle on which the lines start"), lines: expr("How many, 12 by default. Give charges lines in proportion to their size") }), "Circles where lines start, such as charges and wells"), or: one(["even", "left", "right", "top", "bottom"], "even fills the region. An edge starts them there at equal distances: where a uniform flow comes in, lines that come close then mean faster flow") },
+        gap: expr("Distance between two lines, at their start or everywhere"),
+        run: expr('Sends particles along the lines at the speed of the field, and says for how long they have moved. "t" for a steady flow. Leave it out for field lines where nothing moves'),
+        width: f("number", "In pixels, 1.5 by default"), tone: one(TONES, "field by default. On a map without a tone: dark on light colours, light on dark ones"), ...SHADE, color: expr("A value shown as colour, may use px and py"), opacity: expr("0 to 1"),
+      },
+      locals: ["px", "py"], start: { x: [-0.4, 0.4], y: [-0.25, 0.25], field: [1, "cos(8*px)"], tone: "field" }, words: "flow lines field lines",
+    },
+    probe: {
+      doc: "A mark that reads a map at its place. When `at` is made of two parameters, as in [\"qx\", \"qy\"], a reader can drag it over the map. Without a label it shows the value of the map.",
+      fields: { label: text("Words next to it. $...$ is maths, {name} is a value. px and py are its place"), on: req(node(["fieldmap"], "The `fieldmap` that it reads")), tone: one(TONES, "accent by default"), side: side("Where its words stand"), opacity: expr("0 to 1") },
+      locals: ["px", "py"], start: { on: "map", at: [0.1, 0.05] }, with: { map: { type: "fieldmap", x: [-0.4, 0.4], y: [-0.25, 0.25], value: "sin(6*px)*cos(8*py)", map: "signed" } }, words: "read value point sensor",
+    },
+  },
+  // What lies on a map moves, turns and shows with it
+  carrier: ({ on }, c) => {
+    if (on === undefined) return;
+    const [to, { nodes }] = [String(on), c.doc];
+    if (nodes[to]?.type === "fieldmap") return c.make(to);
+    c.err(`${c.path}.on`, nodes[to] ? `"${to}" is not a fieldmap` : `There is no node "${to}"`, `Maps here: ${Object.keys(nodes).filter((k) => nodes[k].type === "fieldmap").join(", ") || "none yet"}`);
+  },
+  // The points of a map stay where they are, so what only depends on them is kept
+  frozen: (raw) => [raw.x, raw.y, raw.where].flat().filter((x) => x !== undefined && typeof x !== "object"),
+  compile: (n, c) => {
+    const { type, raw, scope } = n;
+    const me = n as FieldNode;
+    const map = n.parent?.type === "fieldmap" ? (n.parent as FieldNode) : undefined;
+    if ((type === "vectors" || type === "streamlines") && !map && raw.on === undefined && !(raw.x && raw.y)) c.err(c.path, `${type === "vectors" ? "Vectors need" : "Streamlines need"} a region`, 'Put them on a map: "on": "map", or give x and y');
+    const free = (xs: unknown[]) => [...new Set(c.slots(xs))].filter((s) => s !== scope.slots.get("px") && s !== scope.slots.get("py"));
+    me.shape = free([raw.x, raw.y, raw.where]);
+    // What a value over the whole run depends on. A quantity with a course of its own may depend on every setting
+    const all = free([raw.x, raw.y, raw.where, raw.value, raw.field, ...(map ? [map.raw.x, map.raw.y, map.raw.where] : [])]).filter((s) => s !== c.program.t);
+    me.rules = all.every((s) => c.known(s) && !c.active(s)) ? all : undefined;
+    me.uses = [...new Set([...((n.parent as FieldNode | undefined)?.shape ?? me.shape), ...free([raw.field, typeof raw.from === "string" ? undefined : raw.from])])];
+    if (type !== "probe" || !map) return;
+    n.p.reads = readsOf(map, scope);
+    // The hand takes hold of it where it stands on the map
+    const [pull] = pullsOf(c.doc, n.id);
+    if (pull) n.p.drag ??= { param: pull.param };
+  },
+  link: (nodes) => {
+    // The numbers on a map make room for its probes
+    for (const n of nodes) if (n.type === "probe" && n.parent?.type === "fieldmap") {
+      ((n.parent as FieldNode).guests ??= []).push(n as FieldNode);
+      n.parent.deps = [...new Set([...n.parent.deps, ...n.deps])];
+    }
+  },
+  draw: (n, kit) => drawField(n as FieldNode, { ...kit, settings: kit.scene.settings, alpha: kit.fade, words: (at, side, own, opacity = 1) => kit.say(at, side, own, { alpha: kit.fade * opacity }) }),
+  // A probe rises with its map
+  hold: (n, stay) => [0, 0, n.type === "probe" ? ((stay(`${n.id}#1`) as { z?: number } | undefined)?.z ?? 0) : 0],
+  pulls: pullsOf,
+};

@@ -7,13 +7,11 @@ import { spend, type Env, type Fn } from "./expr.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, clamp, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
-import type { CNode } from "./scene.ts";
-import type { End } from "./plant.ts";
+import { expr, f, list, MATERIALS, node, one, req, SHADE, side, TONES } from "./form.ts";
+import type { CNode, End, Vocab } from "./vocab.ts";
 
 export const STRATA_KINDS = ["sand", "clay", "rock", "water", "oil", "gas", "air"] as const;
 export type StratumKind = (typeof STRATA_KINDS)[number];
-export const GROUND_TYPES = new Set(["stratum", "well", "water", "hull", "orbit", "seepage"]);
-export const isGround = (type: string): boolean => GROUND_TYPES.has(type);
 
 const LAYER_PORTS = ["top", "mid", "bottom", "left", "right"] as const;
 const WELL_PORTS = ["top", "shoe", "open", "bottom"] as const;
@@ -23,36 +21,6 @@ export function groundPorts(type: string): readonly string[] {
   if (type === "stratum" || type === "water") return LAYER_PORTS;
   if (type === "well") return WELL_PORTS;
   if (type === "hull") return HULL_PORTS;
-  return [];
-}
-
-/** Node references declared on a ground-vocabulary node: [fieldName, targetId, allowedTypes]. */
-export function groundRefs(type: string, raw: Record<string, unknown>): { field: string; id: string; kinds: readonly string[] }[] {
-  const out: { field: string; id: string; kinds: readonly string[] }[] = [];
-  const add = (field: string, kinds: readonly string[]) => {
-    if (typeof raw[field] === "string" && raw[field]) out.push({ field, id: raw[field] as string, kinds });
-  };
-  if (type === "stratum") {
-    add("under", ["stratum", "water"]);
-    add("above", ["stratum", "water"]);
-  } else if (type === "water") {
-    add("above", ["stratum"]);
-    add("across", ["stratum"]);
-  } else if (type === "well") {
-    add("from", ["stratum", "water"]);
-    add("to", ["stratum", "water"]);
-  } else if (type === "hull") {
-    add("on", ["water", "stratum"]);
-  } else if (type === "orbit" || type === "seepage") {
-    add("layer", ["water", "stratum"]);
-  }
-  return out;
-}
-
-/** Local formula variables bound inside each ground node type. */
-export function groundLocals(type: string): readonly string[] {
-  if (type === "stratum" || type === "water") return ["x"];
-  if (type === "orbit" || type === "seepage") return ["x", "y", "d"];
   return [];
 }
 
@@ -1128,3 +1096,129 @@ function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
   }
   if (labelAt) kit.words(labelAt, (raw.side as string | undefined) ?? "top");
 }
+
+// ------------------------------------------------------------------ the vocabulary
+
+/** Where a node is when no port is named */
+const MAIN: Record<string, string> = { well: "top", hull: "waterline" };
+
+export const earth: Vocab = {
+  name: "Earth and sea",
+  types: {
+    stratum: {
+      doc: "A layer of rock, soil or fluid in a cross-section, with a textbook pattern and its name inside. Its ports are top, mid, bottom, left and right.",
+      fields: {
+        kind: req(one(["sand", "clay", "rock", "water", "oil", "gas", "air"], "Material and textbook hatch pattern")),
+        under: node(["stratum", "water"], "Name of the stratum or water directly above this layer"),
+        above: node(["stratum", "water"], "Name of the stratum directly below this layer"),
+        top: expr("Top elevation, may be a formula of x for folds and faults"),
+        bottom: expr("Bottom elevation, may be a formula of x"),
+        thick: expr("Thickness, may be a formula of x. 1.5 by default"),
+        width: expr("Width of the cross-section. Inherited from under/above, or 10"),
+        depth: expr("Depth in z for the 3d block. Inherited from under/above, or 2.4"),
+        side: one(["center", "left", "right"], "Where its name sits inside the layer, center by default"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      locals: ["x"], start: { kind: "sand", width: 1, thick: 0.25, depth: 0.3 },
+    },
+    water: {
+      doc: "A sea surface with waves by formula, or a groundwater table across layers. Its ports are top, mid, bottom, left and right.",
+      fields: {
+        kind: one(["sea", "table"], "sea: water body down to the seabed. table: groundwater table line with inverted triangle"),
+        level: expr("Still-water level or phreatic elevation, may be a formula of x. 0 by default"),
+        wave: expr("Surface wave displacement above level, as a formula of x and t"),
+        above: node(["stratum"], "Name of the seabed stratum directly below the water"),
+        across: node(["stratum"], "Name of a stratum this water table crosses, to inherit its width"),
+        bottom: expr("Bottom elevation for a sea without an above stratum"),
+        thick: expr("Water depth below level when neither above nor bottom is set. 3 by default"),
+        width: expr("Width across x. Inherited from above/across, or 10"),
+        depth: expr("Depth in z in 3d. Inherited from above/across, or 2.4"),
+        mark: expr("x position of the water-table triangle mark"),
+        tone: one(TONES, "cold by default"),
+        side: one(["center", "left", "right", "top", "bottom"], "Where its label sits"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      locals: ["x"], start: { kind: "sea", width: 1, level: 0, thick: 0.4, depth: 0.3 },
+    },
+    well: {
+      doc: "A borehole or well with steel casing and an open or perforated bottom part that attaches to named layers. Its ports are top, shoe, open and bottom.",
+      fields: {
+        x: expr("Horizontal position in the cross-section, 0 by default"),
+        from: node(["stratum", "water"], "Name of the top layer where the wellhead sits"),
+        to: node(["stratum", "water"], "Name of the target layer the well reaches"),
+        top: expr("Wellhead elevation, overrides from"),
+        bottom: expr("Bottom elevation, overrides to and depth"),
+        depth: expr("Penetration below to's top (or below wellhead when to is omitted)"),
+        into: expr("Fraction of the target layer thickness to penetrate (0 to 1, 0.65 by default)"),
+        open: expr("Length of the open or perforated part at the bottom"),
+        r: expr("Borehole radius, 0.16 by default"),
+        flow: expr("Fluid travel inside the borehole: positive flows up, negative injects down"),
+        tone: one(TONES, "Fluid colour, cold by default"),
+        side: one(["top", "left", "right", "bottom"], "Where its label stands, top by default"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      start: { top: 0.3, bottom: -0.3, open: 0.2, r: 0.03 },
+    },
+    hull: {
+      doc: "A floating or sunken hull with waterline, centre of gravity (G) and centre of buoyancy (B). Its ports are cg, cb, keel, deck and waterline.",
+      fields: {
+        on: node(["water", "stratum"], "Name of the water or stratum whose surface sets the waterline"),
+        x: expr("Horizontal position, 0 by default"),
+        width: expr("Beam of the hull, 2.4 by default"),
+        height: expr("Depth from keel to deck, 1.1 by default"),
+        length: expr("Length along z in 3d"),
+        draft: expr("Submerged depth from waterline to keel. Greater than height means sunken"),
+        heel: expr("Heel angle in radians, positive tilts clockwise (to the right)"),
+        cg: f("expr", "Centre of gravity height above keel (KG), or [x, y] in hull coordinates", { or: f("point") }),
+        cb: f("expr", "Centre of buoyancy height above keel (KB), or [x, y] in hull coordinates", { or: f("point") }),
+        shape: one(["ship", "barge", "sub"], "Cross-section shape, ship by default"),
+        material: one(MATERIALS, "steel by default"),
+        side: one(["top", "left", "right", "bottom"], "Where its label sits, top by default"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      start: { width: 0.45, height: 0.22, draft: 0.12, shape: "ship" },
+    },
+    orbit: {
+      doc: "Water particles moving in wave orbits inside a named water or stratum layer. Formulas may use x, y and d (depth below mean surface).",
+      fields: {
+        layer: req(node(["water", "stratum"], "Name of the water or stratum layer that holds the particles")),
+        rows: expr("Number of depth rows, 4 by default"),
+        cols: expr("Number of columns across the layer, 5 by default"),
+        depths: list(expr("Depth below the layer's mean surface"), "Explicit depths instead of evenly spaced rows", { min: 1 }),
+        rx: req(expr("Horizontal orbit semi-axis, may use x, y and d")),
+        ry: expr("Vertical orbit semi-axis, may use x, y and d. Equals rx by default"),
+        phase: expr("Orbit phase in radians (e.g. k*x - w*t), may use x, y and d"),
+        r: expr("Radius of each particle bead"),
+        tone: one(TONES, "accent by default"),
+        side: side("Where its label sits"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      locals: ["x", "y", "d"], with: { sea: { type: "water", kind: "sea", width: 1, level: 0, thick: 0.4, depth: 0.3 } }, start: { layer: "sea", rows: 3, cols: 4, rx: "0.06*exp(-3*d)", phase: "8*x - t" },
+    },
+    seepage: {
+      doc: "Streamlines and moving droplets seeping through a named stratum or water layer. Field formulas may use x, y and d (depth below top).",
+      fields: {
+        layer: req(node(["stratum", "water"], "Name of the stratum or water layer the fluid seeps through")),
+        field: req(f("point", "Seepage velocity [vx, vy] at (x, y) with depth d")),
+        from: one(["left", "right", "edges", "bottom", "top"], "Boundary where streamlines start, left by default"),
+        lines: expr("Number of streamlines, 6 by default"),
+        beads: expr("Moving droplets per line, 4 by default"),
+        moved: expr("Distance droplets have travelled along each line, t by default"),
+        r: expr("Radius of droplets"),
+        tone: one(TONES, "cold by default"),
+        side: side("Where its label sits"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      locals: ["x", "y", "d"], with: { sand: { type: "stratum", kind: "sand", width: 1, thick: 0.25, depth: 0.3 } }, start: { layer: "sand", field: [1, 0], from: "left", lines: 4, beads: 3, moved: "t" },
+    },
+  },
+  plan: () => (_, raw) => (raw.type === "seepage" && raw.moved === undefined ? { ...raw, moved: "t" } : raw),
+  compile: (_, c) => c.followAll(),
+  ports: (n) => groundPorts(n.type),
+  place: (n, port, e) => groundPort(n, port ?? MAIN[n.type] ?? "mid", e, (id) => n.all.get(id)) ?? { at: [0, 0, 0] },
+  draw: (n, kit) => drawGround(n, kit.e, {
+    ...kit, nodeOf: (id) => n.all.get(id),
+    tag: (at, side, text, tone, key) => kit.say(at, side, text, { tone, key }),
+    wordsAt: (at, side) => kit.say(at, side, undefined, { key: "in" }),
+  }),
+};

@@ -6,10 +6,11 @@
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
-import { PLANT } from "./plant.ts";
-import type { CNode, SceneProgram } from "./scene.ts";
+import type { SceneProgram } from "./scene.ts";
+import { NODES } from "./spec.ts";
 import type { Text, Tone, Issue, LegendRow, SceneNode, StemDoc } from "./types.ts";
 import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
+import type { CNode, Row } from "./vocab.ts";
 
 export type Sign = "arrow" | "line" | "dot" | "area";
 export type CLegend = {
@@ -50,10 +51,10 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value)), digits: r.digits ?? 3, f: c.f });
   };
   for (const node of scene.nodes) {
-    const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; energy?: string | number; about?: Text };
-    const kind = PLANT[node.type];
-    const sign: Sign = node.type === "arrow" || node.type === "angle" || kind ? "arrow" : ["line", "trail", "stream", "wire", "pipe"].includes(node.type) ? "line" : ["sphere", "tracer", "flow"].includes(node.type) ? "dot" : "area";
-    const tone: Tone = raw.tone ?? (kind ? (kind.energy === "work" ? "accent" : kind.into ? "hot" : "cold") : node.type === "arrow" ? "force" : "accent");
+    const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };
+    const kind = NODES[node.type];
+    const sign: Sign = kind.sign ?? (node.type === "arrow" || node.type === "angle" ? "arrow" : ["line", "trail", "stream"].includes(node.type) ? "line" : ["sphere", "flow"].includes(node.type) ? "dot" : "area");
+    const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? "force" : "accent");
     const base = { node: node.id, sign, tone, on: shows(node) };
     const plain = raw.label !== undefined && !live(raw.label) ? raw.label : undefined;
     const tex = symbol(raw.label);
@@ -63,22 +64,19 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     }
     // A copy has a value of its own, so a row cannot speak for all of them
     if (node.chain.some((c) => c.loops.length)) continue;
-    const add = (src: string[], label: Text | undefined) => {
+    const add = ({ src, label, or, signed, ...own }: Row) => {
       const names = src.map((s) => infoOf(doc, s.replace(/^\s*-|\s/g, "")));
       const one = names.length === 1 ? names[0] : undefined;
-      const said = label ?? one?.label ?? first(raw.about);
-      const u = one?.unit ?? unit(src.length === 1 ? src[0] : `hypot(${src.join(", ")})`);
+      const said = label ?? one?.label ?? or ?? first(raw.about);
+      const u = one?.unit ?? unit(src.length === 1 ? src[0] : `hypot(${src.join(", ")})`) ?? own.unit;
       if (said === undefined || !u || u === "1") return;
-      const c = tryCompile(src.length === 1 ? `abs(${src[0]})` : `hypot(${src.join(", ")})`, scope, "", []);
-      if (c) auto.push({ ...base, label: cap(said), tex: tex ?? one?.tex, unit: u, digits: 3, f: c.f });
+      const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, scope, "", []);
+      if (c) auto.push({ ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, digits: 3, f: c.f });
     };
     if (node.type === "arrow" && Array.isArray(raw.vec)) {
       const src = raw.vec.map(String).filter((s) => !/^\s*-?0*\.?0*\s*$/.test(s));
-      if (src.some((s) => Number.isNaN(+s))) add(src, plain);
-    } else if (kind?.energy && raw.energy !== undefined) {
-      const words = `${kind.energy === "work" ? "Work" : "Heat"} ${kind.into ? "in" : "out"}`;
-      add([String(raw.energy)], typeof plain === "string" ? `${plain}: ${words.toLowerCase()}` : words);
-    }
+      if (src.some((s) => Number.isNaN(+s))) add({ src, label: plain });
+    } else node.vocab?.legend?.(node, plain).forEach(add);
   }
   const list = doc.legend ?? [];
   list.forEach((r, i) => row(typeof r === "object" ? r : { value: r }, `legend.${i}`, { sign: "area", tone: "ink", on: shows() }));

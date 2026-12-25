@@ -1,5 +1,5 @@
 /** Materials, the colours of meaning, and colour maps. Everything here is linear RGB. */
-import type { MAPS, MATERIALS, TONES } from "./spec.ts";
+import type { MAPS, MATERIALS, TONES } from "./form.ts";
 
 export type RGB = [number, number, number];
 export type Tone = (typeof TONES)[number];

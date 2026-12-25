@@ -1,10 +1,13 @@
-import { frameAt, type Run } from "./algorithms.ts";
+import { algorithms, frameAt, type Run } from "./algorithms.ts";
 import type { Kit } from "./circuit.ts";
 import type { Env, Fn } from "./expr.ts";
 import * as G from "./geo.ts";
 import { colorAt, rgb, painted, type MapName, type Tone } from "./look.ts";
 import { along, clamp, compose, len, mul, sub, unit, type V3 } from "./math.ts";
+import { expr, f, list, MAPS, node, one, place, req, TONES } from "./form.ts";
+import type { Part } from "./text.ts";
 import type { SceneNode } from "./types.ts";
+import type { Vocab, Words } from "./vocab.ts";
 
 const mix = (a: V3, b: V3, t: number): V3 => [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const paper = [rgb("#eeeeec"), rgb("#323437")];
@@ -245,3 +248,89 @@ export function drawGraph(type: string, p: Props, kit: Kit, value: (key: string,
   if (weight !== undefined && !p.named) value("weight",mid,number(weight));
   else words(mid,"center");
 }
+
+// ------------------------------------------------------------------ the vocabulary
+
+/** Two vertices for a new edge */
+const PAIR: Record<string, SceneNode> = { A: { type: "vertex", at: [-1.3, 0] }, B: { type: "vertex", at: [1.3, 0] } };
+
+export const graphs: Vocab = {
+  name: "Graphs and memory",
+  types: {
+    vertex: { doc: "A graph node. Put it in a group with layout tree, layered or circle. Leave out at. Its name is the default label.", fields: {
+      visited: expr("Nonzero marks a settled node"), current: expr("Nonzero highlights this node"), distance: expr("Value beside the name. A custom label replaces both"), tone: one(TONES),
+    }, whole: true, start: { label: "A" } },
+    edge: { doc: "Link two vertices by name. Routes around a middle vertex and separates opposite directions. A link to itself makes a loop.", fields: {
+      from: req(place("Start vertex", { node: ["vertex"], here: true })), to: req(place("End vertex", { node: ["vertex"], here: true })), directed: f("bool","Arrow at the end"), weight: expr("Cost or probability, shown unless label is given"), bend: expr("Signed distance of the midpoint to the left of the straight line"), current: expr("Nonzero highlights this link"), tone: one(TONES),
+    }, start: { from: "A", to: "B", directed: true }, with: PAIR },
+    token: { doc: "A marker on an edge. Put both in the same group.", fields: { edge: req(node(["edge"], "Name of the edge", { here: true })), s: req(expr("From 0 at the start to 1 at the end")), tone: one(TONES), opacity: expr() }, start: { edge: "link", s: 0.5 }, with: { ...PAIR, link: { type: "edge", from: "A", to: "B", directed: true } } },
+    array: { doc: "A row of memory cells. Address the first place as row.cell0. Use head alone for a stack or both pointers for a queue.", fields: {
+      run: one(["bubble", "insertion", "selection", "quick", "merge", "binary"], "Sort or search. For row use row_steps(), row_comparisons(s), row_value(i,s) or row_found(s) for binary search"),
+      step: expr("Comparison or move from zero, t by default. Fractions animate swaps"), count: expr("Use this many leading cells"), target: expr("Value to find with binary search on ascending values"),
+      values: req(list(expr(),"One formula per cell. none leaves a blank",{ min: 1 })), head: expr("Index from zero, above the row"), tail: expr("Index below the row"), swap: list(expr(),"[first index, second index, progress from 0 to 1]. Keep values in their original order",{ min: 3, max: 3 }), tone: one(TONES),
+    }, whole: true, start: { values: [4, 2, 6], head: 0 } },
+    grid: { doc: "A table or image. Give the names of the rows and columns. The formula runs over i (row) and j (column), both from zero.", fields: {
+      rows: req(list(f("string"), "Row names, empty strings hide them", { min: 1, max: 64 })),
+      columns: req(list(f("string"), "Column names", { min: 1, max: 64 })),
+      value: req(expr("Entry as a function of i and j, none for blank")), map: one(MAPS), range: f("span","Colour limits, [0,1] by default"), numbers: f("bool","False for an image"),
+      current: f("point","Highlighted [row,column]"), depends: list(f("point"),"Arrows from these [row,column] addresses to current"),
+    }, whole: true, counts: ["i", "j"], start: { rows: ["A", "B"], columns: ["X", "Y"], value: "i+j", range: [0,2] } },
+  },
+  layouts: {
+    tree: { doc: "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge." },
+    layered: { doc: "" }, circle: { doc: "" },
+  },
+  group: {
+    run: one(["bfs", "dfs", "dijkstra", "prim", "kruskal"], "Visit vertices in this group by named edges. Dijkstra needs nonnegative weights. Prim and Kruskal need undirected edges. For a group net use net_steps(), net_comparisons(s) and net_distance(i,s), with vertex index i from zero in document order"),
+    start: node(["vertex"], "First vertex by default"),
+    step: expr("Edge inspection number from zero, t by default. A fraction moves the token"),
+  },
+  model: algorithms,
+  gives: ["steps", "comparisons", "distance", "value", "found"],
+  plan: (doc) => {
+    const { positions, bends, radii } = graphLayout(doc.nodes);
+    return (id, raw) => ({
+      ...raw, radius: radii.get(id),
+      ...(raw.type === "vertex" && raw.at === undefined && positions.has(id) && { at: positions.get(id) }),
+      ...(raw.type === "edge" && raw.bend === undefined && { bend: bends.get(id) ?? 0 }),
+    });
+  },
+  compile: (n, c) => {
+    const { type, raw, p, id } = n;
+    if (type === "token") {
+      const edge = String(raw.edge), link = c.doc.nodes[edge];
+      if (link?.type !== "edge" || link.in !== n.parent?.id) c.err(c.path, "Name an edge in the same group");
+      else p.route = c.follow(edge)?.p;
+    }
+    if (type === "grid") p.indices = ["i", "j"].map(k => n.scope.slots.get(k));
+    const run = c.program.runs.get(id) as Run | undefined;
+    if (run) {
+      p.algorithm = run;
+      p.progress = c.formula(run.step, c.path + ".step");
+      run.deps.forEach(d => c.deps.add(d));
+    }
+    p.radius = raw.radius;
+    p.named = raw.label !== undefined;
+    if (type === "vertex") n.label ??= c.say(id, "label");
+  },
+  ports: (n) => n.type === "array" ? (n.p.values as Fn[]).map((_, i) => "cell" + i) : n.type === "edge" ? ["from", "to", "mid"] : undefined,
+  place: ({ type, p }, port, e) => {
+    if (type === "array" && port) return { at: cellAt(Number(port.slice(4)), p.count ? clamp(Math.floor(p.count(e)),1,p.values.length) : p.values.length) };
+    if (type !== "edge" || port === "from" || port === "to") return;
+    const path = edgePath({ from: p.from, to: p.to, bend: p.bend, radius: p.radius }, e);
+    return { at: path[path.length >> 1] };
+  },
+  draw: ({ type, p }, kit) => {
+    const size = !kit.small && type === "vertex" ? clamp((p.radius ?? .35) / (kit.u * 2.4), 1, 1.65) : undefined;
+    const own = size === undefined ? kit : { ...kit, words: (at: V3, side: string) => kit.say(at, side, undefined, { size }) };
+    drawGraph(type, p, own, (key, at, content, tone) => {
+      const cache: Map<string, Words> = p.wordCache ??= new Map();
+      let parts = cache.get(content);
+      if (!parts) {
+        if (cache.size >= 512) cache.clear();
+        cache.set(content, parts = { "": [{ t: "text", s: content } satisfies Part] });
+      }
+      kit.say(at, "center", parts, { tone: tone ?? "ink", key, size });
+    });
+  },
+};

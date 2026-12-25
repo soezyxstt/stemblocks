@@ -2,15 +2,17 @@
  * The model: parameters, formulas and differential equations, compiled once. A run is solved
  * ahead of time and kept, so a reader can go to any moment, in both directions, at no cost.
  */
-import { algorithms } from "./algorithms.ts";
 import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
+import type { Work } from "./vocab.ts";
+import { VOCABS } from "./vocabularies.ts";
 import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
 
 type Slot = { name: string; slot: number };
 export type Program = {
   doc: StemDoc;
-  runs: ReturnType<typeof algorithms>;
+  /** What nodes work out for formulas, by the name of the node */
+  runs: Map<string, Work>;
   scope: Scope;
   issues: Issue[];
   t: number;
@@ -126,7 +128,7 @@ export function compileModel(doc: StemDoc): Program {
     scope.fns.set(name, { args: d.args, slots, body: c.f, cost: c.cost, ast: c.ast, deps });
   };
   Object.keys(fns).forEach(addFn);
-  const runs = algorithms(doc, scope, (x, path) => tryCompile(x, scope, path, issues), err);
+  const runs = new Map(VOCABS.flatMap((v) => [...(v.model?.(doc, scope, (x, path) => tryCompile(x, scope, path, issues), err) ?? [])]));
 
   const raw = varNames.flatMap((name, i) => {
     const v = doc.vars![name];

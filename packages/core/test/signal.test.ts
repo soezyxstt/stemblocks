@@ -5,7 +5,8 @@ import { light } from "../src/look.ts";
 import type { V3 } from "../src/math.ts";
 import { Sim } from "../src/model.ts";
 import { SceneRunner, type Item } from "../src/scene.ts";
-import { CHIPS, chipPort, flowPlaces, joined, portsOf, routeAll, TWO, type Body, type Job } from "../src/signal.ts";
+import { joined } from "../src/place.ts";
+import { CHIPS, chipPort, flowPlaces, portsOf, routeAll, TWO, type Body, type Job } from "../src/signal.ts";
 import { plain } from "../src/text.ts";
 import type { StemDoc } from "../src/types.ts";
 

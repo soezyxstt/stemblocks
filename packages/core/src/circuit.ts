@@ -3,8 +3,11 @@
  * in the flat view they are the symbols of IEC 60617. Both have the same place and about the same size.
  */
 import type { Env, Fn } from "./expr.ts";
+import { ENDS, expr, f, one, req, SHADE, side, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
+import { v3 as v3At } from "./place.ts";
+import type { CNode, End, Vocab } from "./vocab.ts";
 import { along, clamp, cross, dot, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 
 export const PARTS = new Set(["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]);
@@ -312,3 +315,34 @@ export function drawPart(type: string, p: Props, raw: Props, kit: Kit): void {
   }
 }
 const at = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
+
+// ------------------------------------------------------------------ the vocabulary
+
+/** An end of a part, with the way out along the part. */
+export function leadOf(n: CNode, port: string | undefined, e: Env): End | undefined {
+  const { from, to } = n.p;
+  if (!from || !to || (port !== "from" && port !== "to")) return undefined;
+  const [a, b] = port === "from" ? [v3At(from, e), v3At(to, e)] : [v3At(to, e), v3At(from, e)];
+  return { at: a, out: unit(sub(a, b)), loose: true };
+}
+export const PART: Fields = {
+  ...ENDS,
+  side: side("Where its label sits. Above a part that lies and right of one that stands, by default"),
+  tone: one(TONES, "Of the label, and of the symbol in the flat view"),
+  opacity: expr("0 to 1"),
+};
+
+export const circuits: Vocab = {
+  name: "Circuit",
+  types: {
+    resistor: { doc: "A resistor. The circuit parts are real things in 3d and IEC symbols in 2d.", fields: { ...PART, size: expr("Its thickness"), value: expr("Resistance in ohms. Paints the colour bands for it"), ...SHADE } },
+    capacitor: { doc: "A capacitor with two plates.", fields: { ...PART, size: expr("Width of the plates"), gap: expr("Between the plates"), charge: expr("How full the plates are, -1 to 1. Above 0 the plate at `from` is positive") } },
+    inductor: { doc: "A coil on an iron core.", fields: { ...PART, size: expr("Diameter of the coil"), turns: f("number", "9 by default, in 3d"), ...SHADE } },
+    source: { doc: "A source of voltage. Its minus end is `from`, its plus end is `to`.", fields: { ...PART, size: expr("Its thickness"), kind: one(["battery", "dc", "ac"], "battery by default. dc and ac are supplies, drawn as a circle") }, words: "battery voltage" },
+    switch: { doc: "A switch with a blade that turns.", fields: { ...PART, size: expr("Its thickness"), on: req(expr("1 closed, 0 open. The blade turns in between")) }, start: { on: 0 } },
+    lamp: { doc: "A lamp with a filament.", fields: { ...PART, size: expr("Diameter of the glass"), light: expr("How bright it is, 0 to 1") }, start: { light: 1 } },
+    ground: { doc: "A connection to earth. `from` is on the circuit, `to` is in the ground.", fields: { ...PART, size: expr("Its width") }, start: { from: [0, 0, 0], to: [0, -0.08, 0] } },
+  },
+  place: leadOf,
+  draw: (n, kit) => drawPart(n.type, n.p, n.raw, kit),
+};

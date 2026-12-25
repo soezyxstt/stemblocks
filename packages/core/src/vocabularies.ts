@@ -1,0 +1,18 @@
+/** All vocabularies. A new field of study is one more line here, and the file that it names. */
+import { circuits } from "./circuit.ts";
+import { compartments } from "./compartment.ts";
+import { maps } from "./fieldmap.ts";
+import { graphs } from "./graph.ts";
+import { earth } from "./ground.ts";
+import { matters } from "./matter.ts";
+import { plants } from "./plant.ts";
+import { signals } from "./signal.ts";
+import { structures } from "./structure.ts";
+import type { Vocab } from "./vocab.ts";
+
+/** In the order in which the documentation and the Studio show them */
+export const VOCABS: readonly Vocab[] = [signals, circuits, plants, structures, graphs, maps, compartments, earth, matters];
+
+const table = new Map(VOCABS.flatMap((v) => Object.keys(v.types).map((type) => [type, v] as const)));
+/** The vocabulary that a type belongs to. None for the basic shapes and marks, which scene.ts draws itself. */
+export const vocabOf = (type: string): Vocab | undefined => table.get(type);

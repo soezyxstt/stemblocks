@@ -4,13 +4,22 @@
  */
 import { project, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
-import { pullsOf } from "./fieldmap.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { math, partText } from "./text.ts";
+import type { StemDoc } from "./types.ts";
+import type { Pull } from "./vocab.ts";
+import { vocabOf } from "./vocabularies.ts";
 import { painter } from "./webgl.ts";
+
+/** What dragging a node changes: what its `drag` says, or what its vocabulary says. */
+function pullsOf(doc: StemDoc, id: string): Pull[] {
+  const n = doc.nodes[id];
+  const d = n?.drag as { param: string; along?: string; gain?: number } | undefined;
+  return d ? [{ param: d.param, along: d.along ?? "x", gain: d.gain ?? 1 }] : ((n && vocabOf(n.type)?.pulls?.(doc, id)) ?? []);
+}
 
 /** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
 export function gesture(dx: number, dy: number, panY: boolean): "wait" | "scroll" | "drag" {

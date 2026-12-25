@@ -8,14 +8,14 @@ import { bent, type Kit } from "./circuit.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, clamp, cross, dot, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
-import { DIRS, lengthOf, onWay } from "./plant.ts";
+import { ENDS, expr, f, list, obj, one, place, req, SHADE, side, TONES } from "./form.ts";
+import { lengthOf, onWay } from "./place.ts";
+import { DIRS, pipeOf } from "./plant.ts";
+import type { Vocab } from "./vocab.ts";
 
 type P2 = [number, number];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Props = Record<string, any>;
-
-export const COMPARTMENTS = new Set(["compartment", "exchange", "membrane", "vessel", "heart", "reactor"]);
-export const LOOP_EXTRA = new Set(["compartment", "heart", "reactor"]);
 
 const TURN: P2[] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const turnOf = (raw: { dir?: unknown }) => Math.max(0, DIRS.indexOf(raw.dir as "right"));
@@ -1009,3 +1009,88 @@ function drawReactor(p: Props, raw: Props, kit: CompKit): void {
   };
   kit.words(off[side] ?? off.bottom, side);
 }
+
+// ------------------------------------------------------------------ the vocabulary
+
+export const compartments: Vocab = {
+  name: "Compartments",
+  types: {
+    compartment: {
+      doc: "A named pool or volume whose amount or concentration shows as liquid fill, countable particles, or both. Ports: left, right, top, bottom, in, out, side.",
+      fields: { size: f("point", "Width and height, [2.2, 1.8] by default"), level: expr("Liquid fill height, 0 to 1"), count: expr("Number of countable particles inside, 0 to 200"), run: expr("Moves the particles gently. t by default"), dir: one(["right", "up", "left", "down"], "Flow direction in a loop. right by default"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands. top by default"), opacity: expr("0 to 1") },
+      role: "machine", start: { size: [0.44, 0.36], level: 0.6, count: 12 },
+    },
+    exchange: {
+      doc: "A transfer arrow between two compartments or places whose shaft width follows `rate`. Opposite arrows between the same pair shift apart automatically.",
+      fields: { ...ENDS, rate: req(expr("Transfer rate. Sets the width of the arrow; a negative value reverses it")), max: expr("Rate at full arrow width. If left out, exchanges in the same group share the largest current rate"), width: expr("Full shaft width in scene units"), moved: expr("How far chevrons travel along the shaft. Leave out for a steady ribbon"), shift: expr("Sideways offset from the straight line. Set automatically for two opposite arrows"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
+      start: { rate: 1, max: 1, width: 0.08 },
+    },
+    membrane: {
+      doc: "A phospholipid bilayer between `from` and `to` with passive channels and active pumps that particles cross. Ports: from, to, out, in.",
+      fields: {
+        ...ENDS, thickness: expr("Thickness of the bilayer, 0.42 by default"),
+        channels: list(obj({ at: expr("Place along the membrane, 0 to 1"), open: expr("Gate opening, 0 closed to 1 open. 1 by default"), flux: expr("Crossing rate; positive moves to the upper/left side, negative the other way"), moved: expr("Cumulative travel of particles, flux * t by default"), tone: one(TONES, "cold by default"), label: f("string", "Short name of the channel") }), "Passive channels"),
+        pumps: list(obj({ at: expr("Place along the membrane, 0 to 1"), rate: expr("Pumping rate; 0 stops the pump"), moved: expr("Cumulative pump cycles, rate * t by default"), tone: one(TONES, "accent by default"), outTone: one(TONES, "Colour of particles pumped to the upper/left side"), inTone: one(TONES, "Colour of particles pumped to the lower/right side"), label: f("string", "Short name of the pump") }), "Active pumps"),
+        tone: one(TONES, "Colour of the lipid bilayer. muted by default"), side: side("Where its label stands"), opacity: expr("0 to 1"),
+      },
+      start: { thickness: 0.1, channels: [{ at: 0.35, open: 1, flux: 1 }], pumps: [{ at: 0.72, rate: 1 }] },
+    },
+    vessel: {
+      doc: "A blood or fluid vessel between `from` and `to` whose radius follows a formula and pulses. Ports: from, to, mid.",
+      fields: { ...ENDS, via: list(place(), "Points it curves through"), r: expr("Mean inner radius, 0.24 by default. May be a formula"), pulse: expr("Relative wall expansion of a travelling pulse wave, 0 by default"), phase: expr("Position of the pulse peak along the vessel, 0 to 1. t by default"), moved: expr("How far blood or fluid markers travel. t by default"), wall: expr("Relative wall thickness, 0.18 by default"), tone: one(TONES, "hot by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
+      role: "pipe", start: { r: 0.05, pulse: 0.25 },
+    },
+    heart: {
+      doc: "A four-chambered heart with valves that open by formula. Ports: vc (vena cava), pa (pulmonary artery), pv (pulmonary vein), ao (aorta), in, out.",
+      fields: { size: expr("Overall size, 2.6 by default"), ra: expr("Right atrium fill, 0 to 1"), rv: expr("Right ventricle fill, 0 to 1"), la: expr("Left atrium fill, 0 to 1"), lv: expr("Left ventricle fill, 0 to 1"), tricuspid: expr("Tricuspid valve (RA to RV): 0 closed, 1 open"), pulmonary: expr("Pulmonary valve (RV to PA): 0 closed, 1 open"), mitral: expr("Mitral valve (LA to LV): 0 closed, 1 open"), aortic: expr("Aortic valve (LV to aorta): 0 closed, 1 open"), side: side("Where its label stands. bottom by default"), opacity: expr("0 to 1") },
+      role: "machine", start: { size: 0.55, ra: 0.6, rv: 0.6, la: 0.6, lv: 0.6, tricuspid: 1, mitral: 1, pulmonary: 0, aortic: 0 },
+    },
+    reactor: {
+      doc: "A stirred tank reactor with an agitator, liquid level and optional thermal jacket. Works in plant loops. Ports: in, out, side, left, right, top, bottom.",
+      fields: { size: expr("2 by default"), dir: one(["right", "up", "left", "down"], "Flow direction, right by default; a loop sets it"), level: expr("Liquid fill height, 0 to 1. 0.72 by default"), run: expr("Turns of the stirrer shaft. t by default"), jacket: expr("Thermal jacket: positive warms, negative cools, 0 hides it"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
+      role: "machine", start: { size: 0.42, level: 0.7, jacket: 0.6 },
+    },
+  },
+  // Particles, blood and stirrers move with the clock when nobody says how far they are
+  plan: () => (_, raw) => ({
+    ...raw,
+    ...((raw.type === "reactor" || (raw.type === "compartment" && raw.count !== undefined)) && raw.run === undefined && { run: "t" }),
+    ...(raw.type === "vessel" && raw.moved === undefined && { moved: "t" }),
+    ...(raw.type === "vessel" && raw.pulse !== undefined && raw.phase === undefined && { phase: "t" }),
+  }),
+  compile: ({ type, raw }, c) => {
+    if (type !== "membrane") return;
+    const goes = (list: unknown, by: string) => ((list ?? []) as Props[]).some((q) => q.moved === undefined && q[by] !== undefined);
+    if (goes(raw.channels, "flux") || goes(raw.pumps, "rate")) c.deps.add(c.program.t);
+  },
+  link: (nodes) => {
+    // Exchanges of one group share a scale
+    const all = nodes.filter((n) => n.type === "exchange" && n.p.max === undefined);
+    const own = new Map(all.map((n) => [n, n.deps]));
+    for (const n of all) n.deps = [...new Set(all.filter((q) => q.parent === n.parent).flatMap((q) => own.get(q)!))];
+  },
+  ports: (n) => portsOf(n.type),
+  place: (n, port, e) => (port ? compPort(n.type, n.p, n.raw, e, port) : undefined),
+  way: (n, e) => (n.type === "vessel" ? pipeOf(n, e) : null),
+  draw: (n, kit) => {
+    const { type, p, raw, all } = n;
+    const { e } = kit;
+    const own: CompKit = {
+      ...kit, t: e[kit.sim.p.t], most: 0, autoShift: 0, way: type === "vessel" ? pipeOf(n, e) : undefined,
+      note: (at, side, text, tone, key) => kit.say(at, side, text, { tone, key }),
+    };
+    if (type === "exchange") {
+      const sibs = kit.scene.nodes.filter((q) => q.type === "exchange" && q.parent === n.parent);
+      const head = (v: unknown) => (typeof v === "string" ? v.split(".")[0] : "");
+      const trim = (v: unknown) => {
+        const to = typeof v === "string" && !v.includes(".") ? all.get(v) : undefined;
+        return to ? halfBoxOf(to.type, to.p, e) : null;
+      };
+      if (p.max === undefined) own.most = Math.max(...sibs.map((q) => Math.abs((q.p.rate as Fn)(e))).filter(Number.isFinite), 0);
+      if (head(raw.from) && head(raw.to) && sibs.some((q) => q !== n && head(q.raw.from) === head(raw.to) && head(q.raw.to) === head(raw.from))) own.autoShift = 0.34;
+      own.trim = [trim(raw.from), trim(raw.to)];
+    }
+    drawCompartment(type, p, raw, own);
+  },
+  legend: (n, name) => (n.type === "exchange" ? [{ src: [String(n.raw.rate)], label: name, or: "Rate", signed: true }] : []),
+};

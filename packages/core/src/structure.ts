@@ -4,7 +4,11 @@ import * as G from "./geo.ts";
 import { painted, type Tone } from "./look.ts";
 import { along, compose, len, mix, mul, sub, type V3 } from "./math.ts";
 
-import type { CNode } from "./scene.ts";
+import { ENDS, expr, f, node, one, place, req, SHADE, TONES, type Field } from "./form.ts";
+import { v3 } from "./place.ts";
+import type { Part } from "./text.ts";
+import type { Text } from "./types.ts";
+import type { CNode, Vocab } from "./vocab.ts";
 import type { Program } from "./model.ts";
 import { infer, ONE, parseUnit, sameDim } from "./units.ts";
 
@@ -13,7 +17,7 @@ const forces = ["weight", "normal", "friction", "rx", "ry"];
 
 /** Freeze the reference at compile time. Sample each control at both ends with
  * the others at their defaults. No time integration or field solves here. */
-export function prepareStructures(nodes: CNode[], model: Program, unitOf: (name: string) => string | undefined) {
+export function prepareStructures(nodes: readonly CNode[], model: Program, unitOf: (name: string) => string | undefined) {
   const groups = new Map<CNode | undefined, Record<string, number>>();
   const probes: ((e: Env) => void)[] = [];
   for (const n of nodes) {
@@ -87,13 +91,12 @@ export function structurePorts(type: string) {
     case "slopeBlock": case "cable": case "load": return ends;
   }
 }
-const point = (f: Fn[], e: Env): V3 => [f[0](e), f[1](e), f[2](e)];
 function span(type: string, p: Props, e: Env, slot?: number) {
-  const a = point(p.from, e), b = point(p.to, e);
+  const a = v3(p.from, e), b = v3(p.to, e);
   const wraps: { centre: V3; radius: number; angle: number }[] = [];
   if (type === "cable") for (const end of ["from","to"]) {
     if (!p[end+"Wheel"]) continue;
-    const centre = point(p[end+"Wheel"],e), rim = end === "from" ? a : b;
+    const centre = v3(p[end+"Wheel"],e), rim = end === "from" ? a : b;
     const radius = len(sub(rim,centre)), other = end === "from" ? b : a;
     const dx = other[0]-centre[0], dy = other[1]-centre[1], distance = Math.hypot(dx,dy);
     if (distance <= radius) continue;
@@ -340,3 +343,55 @@ export function drawStructure(type: string, p: Props, k: Kit, slot: number | und
   }
   k.words(at(0.5,width/2),"top");
 }
+
+// ------------------------------------------------------------------ the vocabulary
+
+/** A field for the name of each value that is drawn */
+const named = (...keys: string[]): Record<string, Field> => Object.fromEntries(keys.map((key) => [key + "Label", f("string", "Name before the " + key + " value and its unit")]));
+/** What the legend says when the quantity has no name of its own */
+const SHOWN: Record<string, [key: string, name: string, tone: Tone][]> = {
+  support: [["rx", "Horizontal reaction", "reaction"], ["ry", "Vertical reaction", "reaction"], ["moment", "Reaction moment", "moment"]],
+  slopeBlock: [["weight", "Weight", "force"], ["normal", "Normal force", "reaction"], ["friction", "Friction", "moment"]],
+  load: [["w", "Load per length", "force"]],
+};
+
+export const structures: Vocab = {
+  name: "Statics",
+  types: {
+    joint: { doc: "A named hinge. Use its name as an end of a member or cable.", fields: { r: expr("Pin radius") }, start: { r: 0.02 } },
+    support: { doc: "Support at a joint. Rotate about z to change the bearing face.", fields: { kind: req(one(["pin", "roller", "fixed"], "Fixed wall faces right")), size: expr("Symbol height"), rx: expr("Horizontal force, positive right"), ry: expr("Vertical force, positive up"), moment: expr("Reaction moment, positive anticlockwise"), ...named("rx", "ry", "moment") }, start: { kind: "roller", ry: 0.16 } },
+    member: { doc: "A bar between joints. Set color to its axial force and give a range. Places .from, .mid, .to and .station follow the bend.", fields: { ...ENDS, size: expr("Thickness"), bend: expr("Vertical displacement at fraction px from 0 to 1. Use zero at both ends"), s: expr("Fraction for .station, default 0.5"), ...SHADE }, locals: ["px"], start: { size: 0.02 } },
+    load: { doc: "Distributed load between places such as beam.from and beam.to.", fields: { ...ENDS, w: req(expr("Load per length at fraction px from 0 to 1. Positive points down")), ...named("w") }, locals: ["px"], start: { w: "0.12*px" } },
+    cable: { doc: "A cable between places. Use wheel.left and wheel.right for tangent legs with an automatic wrap.", fields: { ...ENDS, sag: expr("Vertical drop at midspan"), r: expr("Cable radius") }, start: { sag: 0.08 } },
+    pulley: { doc: "Wheel at its axle with cable places .left, .right, .top and .bottom.", fields: { r: req(expr("Wheel radius")) }, start: { r: 0.08 } },
+    slopeBlock: { doc: "A ramp and a block resting on it in the xy plane. Name the node to attach at the block centre.", fields: { ...ENDS, s: expr("Fraction along ramp, default 0.5"), size: expr("Block width, default one fifth of ramp length"), weight: expr("Weight force down"), normal: expr("Normal force out"), friction: expr("Friction force, positive towards to"), ...named("weight", "normal", "friction", "angle") }, start: { to: [0.2, 0.16, 0] } },
+    diagram: { doc: "Filled signed graph along a member, with its largest absolute value. Add a section with s.", fields: { member: req(node(["member"], "Member name", { here: true })), value: req(expr("Ordinate at fraction px from 0 to 1")), row: f("number", "0 on the chord, 1 below, 2 below that. Defaults to order on this member"), s: expr("Mark and read this fraction along the member"), tone: one(TONES), ...named("value") }, locals: ["px"], start: { member: "beam", value: "1-2*px" }, with: { beam: { type: "member", from: [-0.2, 0, 0], to: [0.2, 0, 0], size: 0.02 } } },
+  },
+  compile: (n, c) => {
+    const { type, raw, p } = n;
+    if (type === "diagram") {
+      const beam = String(raw.member);
+      if (c.doc.nodes[beam]?.type !== "member") return c.err(c.path + ".member", "Name a member to draw the diagram along");
+      p.from = c.place(beam + ".from", c.path + ".member");
+      p.to = c.place(beam + ".to", c.path + ".member");
+      p.row ??= 1 + [...n.all.values()].filter(q => q.type === "diagram" && q.raw.member === beam).length;
+    }
+    if (type === "cable") for (const end of ["from", "to"]) {
+      const [wheel, side] = String(raw[end]).split(".");
+      if (c.doc.nodes[wheel]?.type === "pulley" && (side === "left" || side === "right")) {
+        p[end + "Wheel"] = c.place(wheel, c.path + "." + end);
+        p[end + "Side"] = side === "left" ? -1 : 1;
+      }
+    }
+  },
+  link: (nodes, c) => prepareStructures(nodes, c.program, c.unitOf),
+  ports: (n) => structurePorts(n.type),
+  place: (n, port, e) => (structurePorts(n.type) ? { at: structurePlace(n.type, n.p, port, e, n.scope.slots.get("px")) } : undefined),
+  draw: (n, kit) => drawStructure(n.type, n.p, kit, n.scope.slots.get("px"), (key, at, side, tone, name, value, unit) => {
+    const title = n.p[key + "Label"] ?? name;
+    const parts: Part[] = title ? [{ t: "text", s: title + " " }] : [];
+    parts.push({ t: "value", f: () => value, src: key, unit, digits: 3, deps: new Set() });
+    kit.say(at, side, { "": parts }, { tone, key });
+  }),
+  legend: (n) => (SHOWN[n.type] ?? []).flatMap(([key, or, tone]) => (n.raw[key] === undefined ? [] : [{ src: [String(n.raw[key])], label: n.raw[key + "Label"] as Text | undefined, or, tone, unit: n.p.units?.[key], signed: true }])),
+};
