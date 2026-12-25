@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are sixty-seven. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are seventy. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -226,6 +226,8 @@ There are sixty-seven. They use ready-made parts for structures, circuits, elect
 | [What sets the buoyant push on a sunken block?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [If a 95% accurate test says positive, how likely is a defect?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why can a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [At equilibrium, forward and reverse reactions keep running at equal speed](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
+| [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
@@ -243,6 +245,7 @@ There are sixty-seven. They use ready-made parts for structures, circuits, elect
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
+| [Lone electron pairs claim more space and squeeze bond angles smaller](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
