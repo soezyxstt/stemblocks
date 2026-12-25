@@ -3,6 +3,7 @@
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
 import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { GRAPH, graphLayout, drawGraph, cellAt, edgePath } from "./graph.ts";
 import { drawPart, PARTS, route, type Kit } from "./circuit.ts";
 import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
@@ -48,6 +49,7 @@ export function compileScene(p: Program): SceneProgram {
   const room = { left: ROOM };
   const active = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const known = new Set([...active, ...p.params.map((q) => q.slot), ...p.vars.map((v) => v.slot)]);
+  const graph = graphLayout(doc.nodes);
   const busy = new Set<string>();
 
   /** The machines of a loop, in order */
@@ -68,6 +70,8 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.in`, `There is no node "${raw.in}"`, near && `Did you mean "${near}"?`);
       } else parent = make(raw.in);
     }
+    if (raw.type === "vertex" && raw.at === undefined && graph.positions.has(id)) raw = { ...raw, at: graph.positions.get(id) };
+    if (raw.type === "edge" && raw.bend === undefined) raw = { ...raw, bend: graph.bends.get(id) ?? 0 };
     const machine = Object.hasOwn(PLANT, raw.type);
     if (parent?.raw.layout === "loop" && machine && raw.at === undefined) {
       const all = inLoop(parent.id);
@@ -111,7 +115,7 @@ export function compileScene(p: Program): SceneProgram {
       if (busy.has(name)) return err(at, `"${id}" and "${name}" take their place from each other`), [none, none, none];
       const to = make(name);
       if (!to) return [none, none, none];
-      const ports = PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : [];
+      const ports = to.type === "array" ? (to.p.values as Fn[]).map((_, i) => "cell" + i) : PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" || to.type === "edge" ? ["mid"] : [])] : [];
       if (port && !ports.includes(port as never)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
       if ([...to.chain, ...(parent?.chain ?? [])].some((c) => c.loops.length)) return err(at, "A node that is repeated has no single place", "Write the place as [x, y, z]"), [none, none, none];
       to.deps.forEach((d) => deps.add(d));
@@ -179,7 +183,19 @@ export function compileScene(p: Program): SceneProgram {
       for (const q of ps) if (q.t === "value") q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));
-    const parts = say(words, type === "label" ? "text" : "label");
+    if (type === "token") {
+      const link = doc.nodes[String(raw.edge)];
+      if (link?.type !== "edge" || link.in !== parent?.id) err(path, "Name an edge in the same group");
+      else {
+        const edge = make(String(raw.edge));
+        props.route = edge?.p;
+        edge?.deps.forEach(d => deps.add(d));
+      }
+    }
+    if (type === "array") props.cells = (raw.values as unknown[]).map((v, i) => say(`{${v}:3}`, "values." + i));
+    const auto = type === "vertex" ? id + (raw.distance === undefined ? "" : ` {${raw.distance}:2}`)
+      : type === "edge" && raw.weight !== undefined ? `{${raw.weight}:2}` : undefined;
+    const parts = say(words ?? auto, type === "label" ? "text" : "label");
     const kind = PLANT[type];
     const tells = raw.energy === undefined || !kind?.energy ? undefined
       : say((energyLabel as Text | undefined) ?? `${kind.energy === "work" ? "Work" : "Heat"} ${kind.into ? "in" : "out"} {${raw.energy}:3}`, "energyLabel");
@@ -204,7 +220,7 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    node.twofold = PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
+    node.twofold = GRAPH.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -655,6 +671,7 @@ export class SceneRunner {
             },
             words: (at, side) => words(m, at, a, side),
           };
+          if (GRAPH.has(type)) return drawGraph(type, p, kit, (i, at) => words(m, at, a, "center", p.cells[i], "ink", "cell" + i));
           if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
           if (!PLANT[type]) return drawPart(type, p, raw, kit);
           const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
@@ -908,10 +925,14 @@ function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode): E
   const { p, type, raw } = node;
   const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
   let here: End = { at: [0, 0, 0] };
-  if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
+  if (port && type === "array") here = { at: cellAt(Number(port.slice(4)), p.values.length) };
+  else if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
   else if (p.from && p.to) {
     if (port === "from" || port === "to") here = { at: v3(p[port]) };
-    else if (type === "pipe") {
+    else if (type === "edge") {
+      const path = edgePath({ from: p.from, to: p.to, bend: p.bend }, e);
+      here = { at: path[path.length >> 1] };
+    } else if (type === "pipe") {
       const way = pipeOf(node, e);
       here = { at: onWay(way, lengthOf(way) / 2).at };
     } else {

@@ -89,6 +89,22 @@ Steam engines, refrigerators, heat pumps, gas turbines and cooling circuits are 
 - For the chart write functions of the place in the cycle, such as `P(u)` and `S(u)`, and give the curve its own `x`: `{ "expr": "water_T_ps(P(u), S(u))", "x": "S(u)", "inside": true }`. The dome is `{ "expr": "water_dome_T(u/4)", "x": "water_dome_s(u/4)", "mark": false }`. `points` names the states.
 - `blocks/json/rankine-cycle.json` is a whole example.
 
+### Graphs and memory
+
+```json
+{
+  "net": { "type": "group", "layout": "tree" },
+  "A": { "type": "vertex", "in": "net", "current": "t<1" },
+  "B": { "type": "vertex", "in": "net", "visited": "t>=1" },
+  "branch": { "type": "edge", "from": "A", "to": "B", "directed": true, "weight": 0.6 },
+  "dot": { "type": "token", "edge": "branch", "s": "t" }
+}
+```
+
+- Leave out vertex positions. Tree grows down from parents to children. Layered grows right. Circle follows document order and suits state diagrams. Use a short name. A custom label replaces the name and distance or the weight.
+- Weights can be probabilities. Write the probabilities, distances and visit rules in the model. An edge back to its start makes a loop. Use `bend` for crowded routes. Put a token in the same group as its edge. Progress runs from zero to one.
+- An `array` holds `values`. Give `head` the top index of a stack or add `tail` for a queue. Indices start at zero. Use `none` for empty cells. With `"swap": [0, 2, "t"]`, keep the original values and run time to one. The address `row.cell0` stays put.
+
 ## The story
 
 - Four to six beats. Each has one idea: what to look at, what happens, why.

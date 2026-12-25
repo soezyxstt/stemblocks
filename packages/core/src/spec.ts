@@ -97,7 +97,7 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   group: {
     doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines.",
     fields: {
-      layout: one(["loop"], "loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
+      layout: one(["loop", "tree", "layered", "circle"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
       size: f("point", "Width and height of the loop, [9, 6] by default"),
     },
   },
@@ -193,6 +193,16 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
   label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point") } },
+  vertex: { doc: "A graph node. Put it in a group with layout tree, layered or circle. Leave out at. Its name is the default label.", fields: {
+    visited: expr("Nonzero marks a settled node"), current: expr("Nonzero highlights this node"), distance: expr("Value beside the name. A custom label replaces both"), tone: one(TONES),
+  } },
+  edge: { doc: "Link two vertices by name. Routes around a middle vertex and separates opposite directions. A link to itself makes a loop.", fields: {
+    from: req(place("Start vertex")), to: req(place("End vertex")), directed: f("bool","Arrow at the end"), weight: expr("Cost or probability, shown unless label is given"), bend: expr("Signed distance of the midpoint to the left of the straight line"), current: expr("Nonzero highlights this link"), tone: one(TONES),
+  } },
+  token: { doc: "A marker on an edge. Put both in the same group.", fields: { edge: req(f("string","Name of the edge")), s: req(expr("From 0 at the start to 1 at the end")), tone: one(TONES), opacity: expr() } },
+  array: { doc: "A row of memory cells. Address the first place as row.cell0. Use head alone for a stack or both pointers for a queue.", fields: {
+    values: req(list(expr(),"One formula per cell. none leaves a blank",{ min: 1 })), head: expr("Index from zero, above the row"), tail: expr("Index below the row"), swap: list(expr(),"[first index, second index, progress from 0 to 1]. Keep values in their original order",{ min: 3, max: 3 }), tone: one(TONES),
+  } },
 };
 // A label can sit on anything
 for (const [k, n] of Object.entries(NODES)) if (k !== "label" && k !== "group") n.fields.label = text("Words next to it. $...$ is maths, {name} is a value");
@@ -283,7 +293,7 @@ export const SCHEMA_URL = "https://raw.githubusercontent.com/soezyxstt/stemblock
 // ------------------------------------------------------------------ validation
 
 /** A node, or a port of one: pump, pump.out */
-export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[a-z]+)?$/;
+export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.(?:[a-z]+|cell[0-9]+))?$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const WANT: Record<Field["t"], string> = {
