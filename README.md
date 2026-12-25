@@ -245,7 +245,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
-| [A stricter alarm rings less often, also when it should ring](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
+| [A stricter alarm misses more real faults](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [Why does the pressure drop when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
@@ -253,7 +253,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [A little more power, and boiling water stops cooling](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
-| [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
+| [Why bridge panels carry two crossed cables](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
 | [Which first road leads to the cheapest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [Why can one misplaced value cost so much?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
@@ -269,7 +269,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [A pinched channel still carries its full current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
-| [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
+| [A bent molecule follows the field, a straight one does not](blocks/json/water-polarity.json) | chemistry, molecular polarity |
 | [Water is bent by electrons that hold no atom](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
