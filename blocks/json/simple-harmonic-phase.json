@@ -159,7 +159,7 @@
       "label": "Time of a swing of the red chair"
     },
     "read": {
-      "expr": "lapA > 0*s1 ? k*(lapA/(2*pi))^2 - chair : 0*chair",
+      "expr": "lapA > 0*s1 ? k*(lapA/(2*pi))^2 - chair : none*chair",
       "unit": "kg",
       "label": "Mass found from the time of a swing"
     }
