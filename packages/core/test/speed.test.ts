@@ -6,6 +6,7 @@ import { compile, Scope, type Env } from "../src/expr.ts";
 import { forget, Pace } from "../src/pace.ts";
 import { samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
+import type { MeshItem } from "../src/scene.ts";
 import type { StemDoc } from "../src/types.ts";
 
 /** Counts how often a function of the document is asked for. */
@@ -165,4 +166,18 @@ test("a run that is still worked out does not count as something that moves", ()
   s.touch();
   s.step(0.016);
   assert.ok(!s.solving, "a hand asked for this picture");
+});
+
+test("a small figure of a person has fewer triangles than a large one, and in the drawing no limb twice", () => {
+  const cost = (width: number, mode: "2d" | "3d", pose = "stand") => {
+    const s = new Stem({ stem: 1, id: "p", title: "P", about: "A person.", nodes: { p: { type: "person", height: 1, pose } }, view: { mode, modes: [mode], width, center: [0, 0.5, 0] } } as unknown as StemDoc, { calm: true });
+    const all = s.items(false).filter((i) => i.t === "mesh" && i.node === "p") as MeshItem[];
+    return { bits: all.reduce((n, i) => n + i.n, 0), triangles: all.reduce((n, i) => n + (i.n * i.geo.i.length) / 3, 0) };
+  };
+  const [small, large] = [cost(16, "2d"), cost(1.5, "2d")];
+  assert.ok(small.triangles < 2200, `${small.triangles}`);
+  assert.ok(large.triangles > small.triangles * 1.5, `${large.triangles}`);
+  assert.equal(small.bits, large.bits);
+  assert.ok(small.bits < cost(16, "3d").bits, "the far arm and leg lie behind the near ones");
+  assert.equal(cost(16, "2d", "push").bits, cost(16, "3d", "push").bits, "here all four limbs are seen");
 });

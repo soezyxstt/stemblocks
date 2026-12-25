@@ -105,6 +105,8 @@ export type Draw = Kit & {
   /** A question of the story waits for its answer */
   asking: boolean;
   width: number; small: boolean; coarse: boolean; locale: string;
+  /** Sides of something round of this radius: no more than its size on the page can show */
+  beads: (r: number) => number;
   /** Which copy of the node this is, from 1 */
   copy: number;
   /** Resolved tone for this copy, when `tone` is a formula or set */
