@@ -305,6 +305,7 @@
   "plots": {
     "line": {
       "title": "People waiting",
+      "high": 190,
       "range": [0, 36],
       "y": [
         { "expr": "calm_waiting(t)", "label": "Back", "tone": "muted" },
@@ -363,6 +364,17 @@
       "until": 120,
       "play": true,
       "show": ["freeB", "freeF"]
+    },
+    {
+      "id": "days",
+      "title": "No two afternoons are alike",
+      "say": "The bold lines are the afternoon you saw. The pale lines are 10 others, just as busy. In front you saw a bad day: on most others the line stays far shorter, and one gets even longer. At the back the days differ much less. So the mean of {wait:2|min} tells you little about any one afternoon.",
+      "set": { "come": 57, "luck": 1 },
+      "at": 0,
+      "until": 240,
+      "play": true,
+      "show": ["line"],
+      "ensemble": { "runs": 10, "vary": { "day": "day + 1 + k" }, "label": "10 other afternoons" }
     },
     {
       "id": "curve",

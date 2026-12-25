@@ -43,6 +43,11 @@
       "expr": "u < 0*span ? 0 : k10*ka*((k21 - alpha)/((ka - alpha)*(beta - alpha))*(1 - exp(-alpha*u))/alpha + (k21 - beta)/((ka - beta)*(alpha - beta))*(1 - exp(-beta*u))/beta + (k21 - ka)/((alpha - ka)*(beta - ka))*(1 - exp(-ka*u))/ka)",
       "about": "Share of one pill that has left the body a time u after it was taken"
     },
+    "level": {
+      "args": ["h"],
+      "expr": "D*(k21 - ln(2)/h)/(ln(2)/h*(k12 + k21 - ln(2)/h)*V1*tau_d)",
+      "about": "Steady mean level in a patient with half-life h"
+    },
     "outBy": {
       "args": ["k"],
       "expr": "D*((first - 1)*gone1(k*tau_d) + sum(j, 0, 19, j < k ? gone1((k - j)*tau_d) : 0))",
@@ -349,6 +354,16 @@
       "say": "The first time the patient takes two pills, and then one every 8 hours as before. Now the level is in the band within the first hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: the same pills are then too much."
     },
     {
+      "id": "others",
+      "title": "One pill does not fit all",
+      "at": 0,
+      "until": 72,
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
+      "show": [],
+      "ensemble": { "runs": 12, "vary": { "th": "4.5 + 0.75*k" }, "nodes": ["line", "pen"], "label": "12 more patients" },
+      "say": "The bold line is the patient from before. The pale lines are 12 more patients who take the same pills. Only their half-life differs, from {4.5:2|h} to {12.75:3|h}. All of them settle, but not at one level. The mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} of them and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So with this medicine doctors measure the blood and then change the dose."
+    },
+    {
       "id": "shot",
       "title": "One injection leaves in two stages",
       "at": 0,
@@ -392,6 +407,7 @@
       "equals": "mean",
       "tol": 0.004
     },
+    { "about": "The level that the text counts patients with is the mean of the model", "expr": "level(th)", "equals": "mean" },
     { "about": "Long after a pill the blood halves in one half-life", "expr": "part(11*th)/part(10*th)", "equals": 0.5, "tol": 0.002 },
     {
       "about": "After five half-lives the lowest level between two pills is 97 percent of its last value",
