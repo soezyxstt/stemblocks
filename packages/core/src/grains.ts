@@ -242,7 +242,7 @@ function sands(doc: StemDoc, scope: Scope, _: unknown, error: (path: string, mes
           }
           const bed = JSON.stringify([s.size, s.spread, s.count, s.seed, s.fill, s.density, s.gravity, s.bounce, s.stiff, s.waterDensity, s.until / s.frames, steps, !!s.pour && s.pour.count, Math.max(s.friction, 0.9), Math.max(s.wallFriction, 0.9), Math.max(s.roll, 0.3),
             [...s.walls(0)].map((w) => [...w]), s.water && [...(s.water(0).level ?? s.water(0).u!)], s.fill && Array.from({ length: 41 }, (_, i) => { const x = s.fill![0] + ((s.fill![1] - s.fill![0]) * i) / 40; return [s.top(x), s.ground(x)]; })]);
-          const run = new Grains(s, runs.find((r) => r.bed === bed && r.run.start)?.run);
+          const run = new Grains(s, (runs.find((r) => r.bed === bed && r.run.start) ?? runs.find((r) => r.bed === bed))?.run);
           Object.defineProperty(run, "trouble", { get: () => say });
           if (many > WORK) said.set(run, `Would take ${Math.round(many / 1e6)} million steps of a grain, and ${WORK / 1e6} million are allowed. Use fewer grains, larger ones or a shorter run`);
           runs.unshift({ key: settings.map((q) => e[q]), bed, run });

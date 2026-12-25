@@ -118,6 +118,10 @@ test("the run is the same however it is cut up, and starts from a kept bed as fr
   c.finish();
   const d = run({ ...o, friction: 0.3 });
   assert.deepEqual(last(c), last(d));
+  // Also when the kept one has not settled yet
+  const e = new Grains(setup({ ...o, friction: 0.3 }), new Grains(setup(o)));
+  e.finish();
+  assert.deepEqual(last(e), last(d));
 });
 
 // ------------------------------------------------------------------ in a document
@@ -151,6 +155,16 @@ test("on a page a run is solved in slices, and nothing is told that is not known
   assert.ok(turns > 5 && sim.known === Infinity);
   sim.at(4);
   assert.ok(sim.get("a") > 0.2 && sim.get("now") === 300);
+});
+test("a sum over grains waits on a page until their number is known", () => {
+  const { program } = new Stem(doc({}, { vars: { n: "sand_count(t)", x: "sum(i, 0, n - 1, sand_x(i, t))/n" } })).block;
+  const sim = new Sim(program, 1);
+  sim.set("mu", 0.35);
+  sim.at(1);
+  assert.ok(Number.isNaN(sim.get("x")));
+  while (sim.ahead(20));
+  sim.at(1);
+  assert.ok(Math.abs(sim.get("x")) < 0.3);
 });
 test("what does not fit is refused with a reason", () => {
   assert.match(errors(doc({ count: 5000 })).join(), /5000 grains, and it takes 1200/);

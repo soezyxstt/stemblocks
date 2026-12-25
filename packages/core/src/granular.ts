@@ -123,7 +123,7 @@ export class Grains {
   readonly dt: number;
   readonly kn: number;
   /** Where they were packed, before they settle */
-  readonly packed: Float32Array;
+  readonly packed: Float64Array;
   settled = false;
   live = 0;
   t = 0;
@@ -157,7 +157,7 @@ export class Grains {
   private broken = 0;
   private low: number;
 
-  /** With a bed, the same grains that have settled already, it starts from there. */
+  /** With a bed, the same grains in the same room, it starts from there. */
   constructor(s: Setup, bed?: Grains) {
     this.s = s;
     const { kn, dt, high } = scaleOf(s);
@@ -183,7 +183,9 @@ export class Grains {
     this.low = Math.min(...this.walls.map((q) => q.reduce((a, v, i) => (i % 2 ? Math.min(a, v) : a), Infinity)), s.pour?.at[1] ?? Infinity, s.ground(s.fill?.[0] ?? 0)) - 3 * high - 10 * s.size;
     if (s.fill && !bed) this.pack(s.fill);
     this.live = this.filled;
-    this.packed = bed?.packed ?? this.places();
+    this.packed = bed?.packed ?? Float64Array.from({ length: 3 * this.filled }, (_, k) => (k % 3 === 2 ? 0 : (k % 3 ? this.y : this.x)[(k / 3) | 0]));
+    // The same room was packed before, and has perhaps not settled yet
+    if (bed && !bed.start) for (let i = 0; i < this.filled; i++) [this.x[i], this.y[i]] = [bed.packed[3 * i], bed.packed[3 * i + 1]];
     this.from = new Float64Array(2 * n);
     if (bed?.start) this.resume(bed.start);
     else if (this.filled) this.near();
@@ -257,7 +259,7 @@ export class Grains {
         }
       }
       for (let i = 0; i < n; i++) inside(i);
-      if (worst < 0.01) break;
+      if (worst < 0.02) break;
     }
     // A little smaller, so that no force is left between them that no weight has made
     for (let i = 0; i < n; i++) {

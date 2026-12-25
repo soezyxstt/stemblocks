@@ -440,7 +440,10 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       if (n.fn === "sum") {
         return (e) => {
           const from = lo(e);
-          const n = terms(from, hi(e));
+          const to = hi(e);
+          // A page does not know yet how far it goes
+          if (e.soon && (from !== from || to !== to)) return NaN;
+          const n = terms(from, to);
           spend(e, n * weight);
           let total = 0;
           for (let i = 0; i < n; i++) {
