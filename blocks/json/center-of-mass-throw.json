@@ -58,7 +58,6 @@
       "type": "mark",
       "kind": "com",
       "of": [{ "at": "head", "mass": "mHead" }, { "at": "handle", "mass": "mHandle" }],
-      "size": 0.28,
       "tone": "accent",
       "show": "showComPath",
       "label": "COM",
@@ -68,7 +67,7 @@
     "comPath": { "type": "trail", "at": "com", "future": true, "tone": "accent", "width": 3, "show": "showComPath", "about": "Smooth parabola traced by the centre of mass." },
     "tipPath": { "type": "trail", "at": "tipDot", "fade": 0.55, "tone": "velocity", "width": 2.2, "show": "showTip", "about": "Looping path traced by the end of the handle." },
     "strobe": { "type": "ghosts", "of": "hammer", "from": 0.22, "step": 0.26, "until": 1.56, "opacity": 0.34, "fade": 0.55, "about": "Stroboscopic copies of the spinning hammer." },
-    "gravity": { "type": "arrow", "at": "com", "body": "hammer", "vec": [0, "-M*g", 0], "len": 0.08, "r": 0.06, "tone": "force", "label": "$Mg$", "legend": { "value": "M*g", "label": "Weight", "tex": "Mg", "unit": "N" }, "about": "Gravity pulls straight down through the centre of mass." },
+    "gravity": { "type": "arrow", "at": "com", "body": "hammer", "vec": [0, "-M*g", 0], "len": 0.036, "r": 0.055, "tone": "force", "show": "showComPath", "label": "$Mg$", "legend": { "value": "M*g", "label": "Weight", "tex": "Mg", "unit": "N" }, "about": "Gravity pulls straight down through the centre of mass." },
     "diagram": { "type": "fbd", "of": "hammer", "show": "showFbd", "sum": true, "sumTone": "accent", "legend": "none", "about": "Free-body diagram isolating the hammer with only gravity acting on it." }
   },
   "plots": {

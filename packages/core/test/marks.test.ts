@@ -193,7 +193,7 @@ test("fbd isolates body in place or aside, moves force tails to body, and draws 
   const floorOff = off.find((i): i is MeshItem => i.t === "mesh" && i.node === "floor")!;
   assert.ok(floorOff.c[3] > 0.99);
 
-  // On with push = 0 (equilibrium): floor fades, vel fades, sum label reads ΣF = 0 with no literal $
+  // On with push = 0 (equilibrium): floor fades, crate becomes pale with outline, vel fades, sum label reads ΣF = 0
   const sim = new Sim(b.program);
   sim.set("on", 1);
   sim.set("push", 0);
@@ -204,12 +204,39 @@ test("fbd isolates body in place or aside, moves force tails to body, and draws 
   const crateOn = eqItems.find((i): i is MeshItem => i.t === "mesh" && i.node === "crate")!;
   const velOn = eqItems.find((i): i is MeshItem => i.t === "mesh" && i.node === "vel")!;
   assert.ok(floorOn.c[3] < 0.2, "unrelated floor fades in place");
-  assert.ok(crateOn.c[3] > 0.99, "isolated body stays full brightness");
+  assert.ok(crateOn.c[3] > 0.2 && crateOn.c[3] < 0.4, "isolated body becomes pale so force tails show through");
+  assert.ok(eqItems.some((i): i is LineItem => i.t === "line" && i.node === "fbdIn" && !!i.pieces), "pale body gets an outline");
   assert.ok(velOn.c[3] < 0.2, "velocity arrow is excluded from FBD forces");
   const sumLabel = eqItems.find((i): i is LabelItem => i.t === "label" && i.node === "fbdIn" && i.key.endsWith("sum"))!;
   const sumText = plain(sumLabel.text, sim.e);
   assert.ok(!sumText.includes("$"), `TeX parsed cleanly without $: ${sumText}`);
   assert.ok(sumText.includes("0"), `equilibrium says 0: ${sumText}`);
+
+  // Single force: sum: true does NOT draw a duplicate net force arrow
+  const bOne = make({
+    crate: { type: "box", size: [1, 1, 1], at: [0, 0, 0] },
+    W: { type: "arrow", at: "crate", vec: [0, -1, 0], tone: "force", label: "W" },
+    fbd1: { type: "fbd", of: "crate", sum: true },
+  });
+  const oneItems = runItems(bOne, 0, 1).items;
+  assert.equal(oneItems.filter((i): i is LabelItem => i.t === "label" && i.node === "fbd1" && i.key.endsWith("sum")).length, 0, "no duplicate sum arrow for one force");
+
+  // Dashed line renders with gaps in CPU pixel rasteriser
+  const bDash = make({
+    solid: { type: "line", points: [[-3, 0.5, 0], [3, 0.5, 0]], width: 2, tone: "ink" },
+    dashed: { type: "line", points: [[-3, -0.5, 0], [3, -0.5, 0]], width: 2, dash: true, tone: "ink" },
+  }, { view: { mode: "2d" } });
+  const sDash = new Stem(bDash.doc, { calm: true });
+  const pxDash = toPixels(sDash.items(), sDash.camera(), { width: 300, theme: light, background: "#ffffff" });
+  const darkCount = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < pxDash.width; x++) if (pxDash.data[(y * pxDash.width + x) * 4] < 200) n++;
+    return n;
+  };
+  let [topInk, botInk] = [0, 0];
+  for (let y = 0; y < pxDash.height / 2; y++) topInk = Math.max(topInk, darkCount(y));
+  for (let y = Math.floor(pxDash.height / 2); y < pxDash.height; y++) botInk = Math.max(botInk, darkCount(y));
+  assert.ok(topInk > 80 && botInk > 30 && botInk < topInk * 0.78, `dashed line has visible gaps (${botInk} vs ${topInk})`);
 
   // On with push = 60 N: net force label shows 60
   sim.set("push", 60);

@@ -108,8 +108,6 @@
       "dir": "down",
       "set": {
         "y": 0,
-        "vx": 0,
-        "vy": 0,
         "flying": 0,
         "tLand": "t",
         "xLand": "x"
@@ -121,7 +119,6 @@
       "dir": "down",
       "set": {
         "yd": 0,
-        "vyd": 0,
         "flyingD": 0,
         "tLandD": "t"
       }
@@ -267,6 +264,7 @@
       "signed": true,
       "tones": ["accent", "velocity"],
       "show": "showComp > 0.5 && flying > 0.5",
+      "legend": "none",
       "about": "Horizontal and vertical velocity components of the copper ball."
     },
     "peakDot": {
@@ -280,9 +278,9 @@
     },
     "peakLabel": {
       "type": "label",
-      "at": ["vx0 * tPeak", "yPeak + 1.85", 0],
+      "at": ["vx0 * tPeak - 1.4", "yPeak + 2.15", 0],
       "text": "Peak",
-      "side": "top",
+      "side": "left",
       "tone": "ink",
       "show": "theta > 3 && t >= tPeak - 0.04"
     },
@@ -297,6 +295,11 @@
       "about": "Horizontal distance covered by the copper ball."
     }
   },
+
+  "legend": [
+    { "value": "vx", "label": "Horizontal velocity", "tex": "v_x", "tone": "accent", "sign": "arrow" },
+    { "value": "vyDisp", "label": "Vertical velocity", "tex": "v_y", "tone": "velocity", "sign": "arrow" }
+  ],
 
   "plots": {
     "vel": {
