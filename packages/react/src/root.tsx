@@ -18,6 +18,7 @@ export const strings = {
   ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", cut: "Cut", cutOpen: "{x}% open", lens: "Zoom lens",
   measure: "Measure", ruler: "Ruler", protractor: "Protractor", rulerStart: "Ruler start", rulerEnd: "Ruler end", protractorVertex: "Protractor vertex", protractorArmA: "First arm", protractorArmB: "Second arm", planeXY: "xy plane", planeXZ: "xz plane", planeYZ: "yz plane", snappedTo: "snapped to {part}",
   arrow: "Arrow", limit: "limit", arrowRight: "right", arrowLeft: "left", arrowUp: "up", arrowDown: "down", arrowNear: "towards you", arrowAway: "away from you", and: "and", above: "above level", below: "below level", long: "length",
+  counting: "being calculated", countingAll: "The grains are still being calculated. Their numbers follow in a moment.",
   settings: "Settings", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
   full: "Full screen", unfull: "Leave full screen", float: "Keep the picture in sight", floatBack: "Put the picture back", floatAway: "The picture is in a corner of the window. The settings here still drive it.",
@@ -144,6 +145,8 @@ export function useMaybeSnap<T>(stem: Stem | undefined, pick: (s: Snap) => T): T
   const get = () => stem && pick(stem.snap);
   return useSyncExternalStore(stem?.subscribe ?? never, get, get);
 }
+/** A number for people, or words where a slow run has not reached it yet. */
+export const orWait = (stem: Stem, words: Strings, v: number, s: string): string => (Number.isNaN(v) && stem.counting ? words.counting : s);
 const watched = new WeakMap<Element, (e: IntersectionObserverEntry) => void>();
 let sight: IntersectionObserver | undefined;
 /**
