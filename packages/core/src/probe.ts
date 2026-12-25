@@ -13,6 +13,7 @@ import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, dot, ident, invert, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 import { own, v3 } from "./place.ts";
+import { isTemperature } from "./shown.ts";
 import type { Part } from "./text.ts";
 import type { StemDoc, Text } from "./types.ts";
 import type { CNode, Draw, Pull, Vocab, Words, Work } from "./vocab.ts";
@@ -603,7 +604,7 @@ export const probes: Vocab = {
         p.other = other;
         other.p.rival ??= n;
         run.apart = (e) => read(n, e) - read(other, e);
-        p.differs = { t: "value", src: `${nameOf(n.id)}_minus()`, f: run.apart, unit: p.unitOf, digits: (raw.digits as number | undefined) ?? 3, deps: new Set() } satisfies Part;
+        p.differs = { t: "value", src: `${nameOf(n.id)}_minus()`, f: run.apart, unit: p.unitOf, ...(isTemperature(p.unitOf as string | undefined) && { gap: true }), digits: (raw.digits as number | undefined) ?? 3, deps: new Set() } satisfies Part;
       }
     }
     // The hand takes hold of it where it stands

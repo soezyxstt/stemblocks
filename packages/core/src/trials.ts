@@ -7,6 +7,7 @@ import { Scope, type Env } from "./expr.ts";
 import { alike } from "./pin.ts";
 import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { Sim, tryCompile } from "./model.ts";
+import { isGap, told, toldStep, type Gap } from "./shown.ts";
 import { fmt, pick, withUnit } from "./text.ts";
 import { tidy } from "./tidy.ts";
 import type { Issue, Param, Readout, StemDoc, Text } from "./types.ts";
@@ -62,6 +63,7 @@ export type TrialColumn = {
   label?: Text;
   tex?: string;
   unit?: string;
+  gap?: Gap;
   digits: number;
 };
 
@@ -104,6 +106,7 @@ export function compileLog(
       label: q.label ?? about?.label,
       tex: q.tex ?? about?.tex,
       unit: q.unit ?? about?.unit,
+      gap: isGap(src, q.unit ?? about?.unit, known),
       digits: q.digits ?? about?.digits ?? 3,
     }];
   });
@@ -143,7 +146,7 @@ function defaultOutputs(block: Block): CLogCol[] {
   const out: CLogCol[] = [];
   for (const r of block.legend) {
     if (out.length >= 2) break;
-    out.push({ id: `legend:${out.length}`, f: r.f, src: `legend:${out.length}`, label: r.label, tex: r.tex, unit: r.unit, digits: r.digits });
+    out.push({ id: `legend:${out.length}`, f: r.f, src: `legend:${out.length}`, label: r.label, tex: r.tex, unit: r.unit, gap: r.gap, digits: r.digits });
   }
   if (out.length) return out;
   const { scope } = block.program;
@@ -211,13 +214,12 @@ export function captureTrial(id: number, block: Block, sim: Sim, t: number): Tri
   return { id, t, params, changed, values, points, curves };
 }
 
-/** Formats one parameter value using its option label or step precision. */
-export function formatTrialParam(p: Param, v: number, locale: string): string {
+/** Formats one parameter value using its option label or step precision. With the values of a running block it is in the unit that the reader chose. */
+export function formatTrialParam(p: Param, v: number, locale: string, e?: Env): string {
   if (p.options) return pick(p.options.find((o) => o.value === v)?.label, locale) || String(v);
-  if (p.min === undefined || p.max === undefined) return withUnit(fmt(v, 3, locale), p.unit);
+  if (p.min === undefined || p.max === undefined) return told(v, 3, p, e, locale);
   const step = p.step ?? (p.max - p.min) / 100;
-  const digits = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
-  return withUnit(new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v), p.unit);
+  return toldStep(v, step, p, e, locale);
 }
 
 /** Reads the value of one column from a saved trial. */
@@ -228,13 +230,13 @@ export function trialCellValue(trial: Trial, col: TrialColumn): number {
 }
 
 /** Formats one cell of a saved trial as shown to the reader. */
-export function formatTrialCell(block: Block, trial: Trial, col: TrialColumn, locale = "en"): string {
+export function formatTrialCell(block: Block, trial: Trial, col: TrialColumn, locale = "en", e?: Env): string {
   const v = trialCellValue(trial, col);
   if (col.kind === "param" && col.param) {
     const p = block.doc.params?.[col.param];
-    if (p) return formatTrialParam(p, v, locale);
+    if (p) return formatTrialParam(p, v, locale, e);
   }
-  return withUnit(fmt(v, col.digits, locale), col.unit);
+  return told(v, col.digits, col, e, locale);
 }
 
 /**
@@ -257,6 +259,7 @@ export function trialLayout(block: Block, trials: readonly Trial[]): TrialLayout
       label: c.label ?? (c.param ? doc.params?.[c.param]?.label : undefined),
       tex: c.tex,
       unit: c.unit,
+      gap: c.gap,
       digits: c.digits,
     }));
     if (trials.length < 2) return { columns: all, same: [] };
@@ -297,7 +300,7 @@ export function trialLayout(block: Block, trials: readonly Trial[]): TrialLayout
     : null;
   const outputCols: TrialColumn[] = defaultOutputs(block)
     .filter((r) => !(r.param && seen.has(r.param)) && !(r.time && timeCol))
-    .map((r) => ({ key: r.id, kind: r.param ? "param" : r.time ? "time" : "value", param: r.param, label: r.label ?? r.src, tex: r.tex, unit: r.unit, digits: r.digits }));
+    .map((r) => ({ key: r.id, kind: r.param ? "param" : r.time ? "time" : "value", param: r.param, label: r.label ?? r.src, tex: r.tex, unit: r.unit, gap: r.gap, digits: r.digits }));
 
   if (trials.length < 2) {
     return { columns: [...paramCols, ...(timeCol ? [timeCol] : []), ...outputCols.slice(0, 3)], same: [] };

@@ -287,7 +287,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
                   return (e as Error).message;
                 }
               }
-              if (!/^[A-Za-z_]\w*$/.test(to)) return "Use letters, digits and _";
+              if (!f.units && !/^[A-Za-z_]\w*$/.test(to)) return "Use letters, digits and _";
               if (Object.hasOwn(v, to)) return `"${to}" is already used`;
               put(path, rekey(v, k, to), `Rename ${k} to ${to}`);
               return null;

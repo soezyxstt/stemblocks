@@ -10,10 +10,11 @@ import { StemTrials } from "./trials.tsx";
 import { near, said, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { Tools, useSeat } from "./seat.tsx";
+import { StemUnits } from "./units.tsx";
 import { StemStory } from "./words.tsx";
 
 /** Parts with a name and a button that folds them. The others are only what they are. */
-const FOLDS = ["controls", "legend", "trials", "readouts", "plots", "equations"] as const;
+const FOLDS = ["controls", "legend", "trials", "readouts", "plots", "equations", "units"] as const;
 type Folding = (typeof FOLDS)[number];
 const folds = (p: UiPart): p is Folding => (FOLDS as readonly string[]).includes(p);
 /** What a beat of the story picks from. A legend belongs to the picture and stays whole. */
@@ -22,6 +23,7 @@ type Only = Partial<Record<Folding, readonly string[]>>;
 function filled(stem: Stem, part: Folding, only?: readonly string[]): boolean {
   const { doc, legend, readouts } = stem.block;
   const some = (names: readonly string[]) => names.some((n) => !only || only.includes(n));
+  if (part === "units") return stem.units().length > 0;
   if (part === "legend") return legend.length > 0;
   if (part === "readouts") return some(readouts.map((r) => r.id));
   if (part === "controls") return some(Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).map(([n]) => n));
@@ -38,6 +40,7 @@ function inside(part: Folding, only?: readonly string[]): ReactNode {
   if (part === "legend") return <StemLegend />;
   if (part === "trials") return <StemTrials />;
   if (part === "readouts") return <StemReadouts only={only} />;
+  if (part === "units") return <StemUnits />;
   if (part === "plots") return <StemPlots only={only} />;
   return <StemEquations only={only} />;
 }
@@ -172,7 +175,7 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
   const away = seat.at === "float";
   const top = above.filter((p) => !folds(p));
   const wide = scene?.share ? Math.min(Math.max(scene.share, 0.3), 0.85) : undefined;
-  const more = now ? parts("more").filter((p) => !at[p].free) : parts("more");
+  const more = now ? parts("more").filter((p) => p === "units" || !at[p].free) : parts("more");
   return (
     <figure
       data-slot="stem" data-stem={doc.id} id={doc.id} aria-labelledby={at.title.place === "none" ? undefined : title}
@@ -318,12 +321,13 @@ function More({ parts, put }: { parts: readonly UiPart[]; put: (p: UiPart) => Re
   const plain = parts.filter(folds).filter((p) => filled(stem, p));
   const rest = parts.filter((p) => !folds(p));
   if (!plain.length && !rest.length) return null;
-  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.map((p) => (p === "controls" || p === "legend" || p === "trials" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
+  // Units are asked for seldom, so they are only named where nothing else is folded
+  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.filter((p) => p !== "units" || plain.length === 1).map((p) => (p === "controls" || p === "legend" || p === "trials" || p === "units" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
   return (
     <div data-slot="stem-more">
       <StemFold open={open} onOpenChange={setOpen} trigger={<><Icon name="more" />{open ? words.less : words.more} {names}</>} triggerProps={{ "data-kind": "more" }}>
         <div data-slot="stem-rest">
-          {(["plots", "equations", "readouts", "controls", "legend", "trials"] as const).filter((p) => plain.includes(p)).map((p) => <Bare key={p}>{inside(p)}</Bare>)}
+          {(["plots", "equations", "readouts", "controls", "legend", "trials", "units"] as const).filter((p) => plain.includes(p)).map((p) => <Bare key={p}>{inside(p)}</Bare>)}
           {rest.map(put)}
         </div>
       </StemFold>

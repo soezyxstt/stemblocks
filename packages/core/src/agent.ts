@@ -12,7 +12,7 @@ import { stems } from "./registry.ts";
 import type { Stem } from "./stem.ts";
 import { wayOf } from "./guess.ts";
 import { askLine } from "./story.ts";
-import { pick, plain, sourceOf } from "./text.ts";
+import { pick, plain, sourceOf, unitText } from "./text.ts";
 import { describeTrials } from "./trials.ts";
 import { darkOf, lightOf } from "./style.ts";
 import type { Issue } from "./types.ts";
@@ -59,6 +59,8 @@ export function moment(s: Stem): string {
     return `${n} = ${num(s.sim.get(n))}${i?.unit ? " " + i.unit : ""}${label ? ` (${label})` : ""}`;
   };
   const out = [`The reader looks at "${pick(doc.title, locale)}" at ${s.cite()}, ${snap.playing ? "playing" : "paused"}, in the ${snap.mode} view${snap.face ? `, straight from the ${snap.face}` : ""}.`];
+  const units = Object.entries(snap.units);
+  if (units.length) out.push(`The reader has the values shown in other units: ${units.map(([u, to]) => `${u} as ${unitText(to)}`).join(", ")}. The numbers below are in the units of the document, but for the words of the story.`);
   const beat = b.say.find((x) => x.beat.id === snap.beat);
   if (beat) out.push(`Story beat "${pick(beat.beat.title, locale)}": ${plain(inLocale(beat.words, locale), s.env, locale)}`);
   const ask = askLine(s);

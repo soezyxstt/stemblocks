@@ -30,3 +30,4 @@ export type { Panel, Room } from "./float.ts";
 /** Room for panels on the scene. It comes when it is asked for, because few blocks need it. */
 export const roomFinder = () => import("./float.ts");
 export { conversion, convert } from "./units.ts";
+export { changeOf, decimals, told, toldStep, typed, unitNow, type Quantity, type ShownUnits, type UnitRow } from "./shown.ts";
