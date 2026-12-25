@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { data, labels, lookup, search, sources } from "../src/index.ts";
-import { parseUnit } from "../../core/src/units.ts";
+import { parseUnit, sameDim } from "../../core/src/units.ts";
 import { check } from "../../core/src/check.ts";
 import type { StemDoc } from "../../core/src/types.ts";
 
@@ -129,4 +129,50 @@ test("a curve for a document", async () => {
   const meters = doc(900);
   meters.params!.temp.unit = "m";
   assert.match(errors(meters), /takes K/);
+});
+
+test("constants come by their symbol", async () => {
+  const { params } = await data("g, R, k_B, c, \\epsilon_0") as { params: Record<string, { value: number; unit: string; about: string }> };
+  assert.deepEqual(Object.entries(params).map(([k, p]) => [k, p.value, p.unit]), [["g", 9.80665, "m/s^2"], ["R", 8.314462618, "J/(mol*K)"], ["k_B", 1.380649e-23, "J/K"], ["c", 299792458, "m/s"], ["epsilon_0", 8.8541878188e-12, "F/m"]]);
+  assert.match(params.k_B.about, /Boltzmann.*exact.*NIST 2022/);
+  for (const s of ["ε₀", "$\\varepsilon_0$", "eps0", "epsilon_0"]) assert.deepEqual(Object.keys((await data(s) as typeof params & { params: object }).params), ["epsilon_0"], s);
+  assert.deepEqual(Object.keys((await data("G") as { params: object }).params), ["G"]);
+  assert.deepEqual(Object.keys((await data("c", { as: "c_light" }) as { params: object }).params), ["c_light"]);
+  await assert.rejects(data("g, blorp"), /symbol blorp/);
+  await assert.rejects(data("g, R", { as: "x" }), /own symbols/);
+  assert.equal((await search("speed of light"))[0].id, "constant/speed-of-light-in-vacuum");
+  const symbols = rows.filter((r) => r.id.startsWith("constant/")).map((r) => r.symbol);
+  assert.equal(new Set(symbols).size, symbols.length);
+  assert.ok(symbols.every((s) => s && /^[A-Za-z_]\w*$/.test(s)));
+});
+
+test("constants agree with each other", async () => {
+  const v = Object.fromEntries(rows.filter((r) => r.id.startsWith("constant/")).map((r) => [r.symbol!, Number(r.properties.value.value)]));
+  const pi = Math.PI;
+  close(v.R, v.N_A * v.k_B, 1e-9); close(v.F, v.N_A * v.e, 1e-9); close(v.hbar, v.h / 2 / pi, 1e-9);
+  close(v.sigma, 2 * pi ** 5 * v.k_B ** 4 / 15 / v.h ** 3 / v.c ** 2, 1e-9);
+  close(v.epsilon_0 * v.mu_0 * v.c ** 2, 1, 1e-9); close(v.k_e, 1 / (4 * pi * v.epsilon_0), 1e-9); close(v.Z_0, v.mu_0 * v.c, 1e-9);
+  close(v.alpha, v.k_e * v.e ** 2 / v.hbar / v.c, 1e-9); close(v.a_0, v.hbar / v.m_e / v.c / v.alpha, 1e-9);
+  close(v.R_inf, v.alpha ** 2 * v.m_e * v.c / 2 / v.h, 1e-9); close(v.Ry, v.R_inf * v.h * v.c, 1e-9); close(v.E_h, 2 * v.Ry, 1e-9);
+  close(v.mu_B, v.e * v.hbar / 2 / v.m_e, 1e-9); close(v.lambda_C, v.h / v.m_e / v.c, 1e-9); close(v.r_e, v.alpha ** 2 * v.a_0, 1e-9);
+  close(v.V_m_atm, v.R * v.T_0 / v.P_atm, 1e-9); close(v.V_m, v.R * v.T_0 / v.P_std, 1e-9); close(v.n_0, v.N_A / v.V_m_atm, 1e-9);
+  close(v.c_2, v.h * v.c / v.k_B, 1e-9); close(v.c_1L, 2 * pi * v.h * v.c ** 2, 1e-9); close(v.e_m, -v.e / v.m_e, 1e-9);
+  close(v.l_P, Math.sqrt(v.hbar * v.G / v.c ** 3), 1e-5); close(v.m_P, Math.sqrt(v.hbar * v.c / v.G), 1e-5);
+  // The Earth: its mass and radius give g, before the spin
+  close(v.G * v.M_earth / 6378136.6 ** 2, 9.798, 1e-3);
+});
+
+test("the units are those of the checker and of NIST SP 811", async () => {
+  const nist: Record<string, number> = JSON.parse(readFileSync(new URL("sp811.json", import.meta.url), "utf8"));
+  const units = rows.filter((r) => r.id.startsWith("unit/"));
+  assert.ok(units.length > 60 && Object.keys(nist).length > 55);
+  for (const r of units) {
+    const { value, unit } = r.properties.value;
+    const [own, si] = [parseUnit(r.symbol!), parseUnit(unit)];
+    assert.ok(own && si && sameDim(own.d, si.d), r.symbol);
+    close(own.f / si.f, Number(value), 1e-11, r.symbol);
+    // The guide prints seven digits
+    if (nist[r.symbol!]) close(Number(value), nist[r.symbol!], 6e-7, r.symbol);
+  }
+  assert.equal((await data("psi") as { id: string }).id, "unit/pound-force-per-square-inch");
 });

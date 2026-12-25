@@ -310,10 +310,12 @@ Edits are JSON Merge Patches: send only what changes. `null` deletes.
 - Point at what you talk about: `[words](stem:block-id?t=2.4&k=300&sel=part&view=2d)`. `beat=<id>` opens a step of the story.
 - "What happens if" is a change of a parameter. Show it with `stem_control`, and do not only describe it.
 
-## Physical properties
+## Properties, constants and units
 
-Look up each property. Never type it from memory.
+Look up each property and constant. Never type it from memory.
 
+- Constants by symbol, several at once: `pnpm stem data "g, R, k_B, c, epsilon_0"`, or `stem_data` with that query. It gives hidden parameters. Merge them into `params`. Case matters: `g` is not `G`. `pnpm stem data constant` lists all.
+- A conversion: `pnpm stem data 100 psi in kPa`. Formulas also know `psi`, `ft`, `lbf`, `Btu`, `hp`, `mmHg`, `M` and more (`pnpm stem data unit`), so you can keep the unit of the problem.
 - Search with `pnpm stem data copper conductivity`, or `stem_data` with that query. Read a record by its id: `pnpm stem data gas/air --kelvin 300`. Check its condition.
 - One value: add `--property mu --as air_mu`. It gives a hidden parameter. Merge it into `params` and keep its `about`.
 - A temperature that the reader changes: `--property mu --curve T --as air_mu` gives a function. Merge it into `fns` and call `air_mu(temp)`. Keep the slider inside the range of the table, or the check fails.

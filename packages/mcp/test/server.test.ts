@@ -92,6 +92,8 @@ test("tools, resources and prompts are described", async () => {
 test("physical properties, as a value and as a curve", async () => {
   assert.match(words(await call(reads, "stem_data", { query: "aluminium conductivity" })), /solid\/aluminum/);
   assert.match(words(await call(reads, "stem_data", { query: "gas/air", kelvin: 300, property: "mu", as: "air_mu" })), /params[\s\S]*Pa\*s[\s\S]*CoolProp/);
+  assert.match(words(await call(reads, "stem_data", { query: "k_B, c" })), /1\.380649e-23[\s\S]*299792458/);
+  assert.match(words(await call(reads, "stem_data", { query: "1 atm in psi" })), /14\.69594/);
   assert.match(words(await call(reads, "stem_data", { query: "gas/air", property: "mu", as: "air_mu", curve: "T" })), /fns[\s\S]*table/);
 });
 

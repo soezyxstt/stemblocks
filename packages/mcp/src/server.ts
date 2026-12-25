@@ -1,5 +1,5 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
-import { print, type Issue, type Patch, type StemDoc } from "@stemblocks/core";
+import { conversion, print, type Issue, type Patch, type StemDoc } from "@stemblocks/core";
 import { docSchema, formatList, formatOf, noFormat, tooLarge } from "@stemblocks/core/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
@@ -93,15 +93,15 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
   };
 
   server.registerTool("stem_data", {
-    title: "Look up physical properties",
-    description: "Physical properties with units, conditions and sources: metals, alloys, woods, rocks, soils, gases, liquids, elements, constants and more. Search by words, such as \"copper conductivity\". Then give an exact id, and kelvin for a fluid, to read the values. With property and as you get a hidden parameter to merge into a document, and with curve (the name of the argument, such as \"T\") a function of temperature in K for fns. Look a value up here, and do not type it from memory.",
+    title: "Look up properties and constants, convert units",
+    description: "Physical properties with units, conditions and sources: metals, alloys, woods, rocks, soils, gases, liquids, elements and more. Constants come by symbol: \"g, R, k_B, c, epsilon_0\" gives hidden parameters to merge into a document. \"100 psi in kPa\" converts a unit. Search by words, such as \"copper conductivity\". Then give an exact id, and kelvin for a fluid, to read the values. With property and as you get a hidden parameter to merge into a document, and with curve (the name of the argument, such as \"T\") a function of temperature in K for fns. Look a value up here, and do not type it from memory.",
     inputSchema: z.strictObject({ query: z.string().max(120), kelvin: number.optional(), property: z.string().max(60).optional(), as: z.string().max(60).optional(), curve: z.string().max(60).optional() }),
     outputSchema: z.object({ result: z.unknown() }),
     annotations: READS,
   }, async ({ query, ...ask }) => {
     try {
       const { data } = await import("../../data/src/index.ts");
-      const result = await data(query, ask);
+      const result = conversion(query) ?? await data(query, ask);
       return { content: [text(JSON.stringify(result))], structuredContent: { result } };
     } catch (e) {
       return failed(e);
