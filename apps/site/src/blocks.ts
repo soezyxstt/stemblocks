@@ -49,7 +49,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "bond-energy": { say: "Give the atoms a stronger kick and watch for a turn.", patch: { params: { kick: { value: 5.5 } } } },
   "film-boiling": { say: "Raise the wall superheat and compare the bubbles with the peak.", patch: { params: { heat: { value: 35 } } } },
   "uniform-load": { say: "Move the section to midspan and compare the shear and moment.", patch: { params: { s: { value: 0.5 } } } },
-  "static-friction": { say: "Make the ramp rougher and compare the friction force with its limit.", patch: { params: { mu: { value: 1 } } } },
+  "static-friction": { say: "Wet the bed and see how early both crates let go.", patch: { params: { mu: { value: 0.2 } } } },
   truss: { say: "Start at the middle and watch the diagonal as the load moves right.", patch: { params: { start: { value: 0.25 } } } },
   "cylinder-flow": { say: "Drag the mark along the wall and find the place where the pressure is that of the open air.", patch: { params: { qx: { value: -0.9 }, qy: { value: 0.55 } } } },
   contours: { say: "Move the survey point south and compare the bend in the water path.", patch: { params: { south: { value: 0.65 } } } },
