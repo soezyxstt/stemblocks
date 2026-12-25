@@ -40,8 +40,8 @@ export function drawBulb(n: CNode, kit: Draw): void {
   if (alpha < 0.004) return;
   const r = radius(n, e), s = foot(n);
   const p = clamp(num(n.p.power, e, 1), 0, 2);
-  // The eye sees differences in weak light better, so the pictures follow the root of the power
-  const lit = Math.sqrt(p), full = Math.min(1, lit);
+  // The glass follows the root of the power, because the eye sees weak light well. Halo and rays tell more of the difference
+  const lit = Math.sqrt(p), reach = p ** 0.75, full = Math.min(1, lit);
   const tone = kit.tone ?? (n.raw.tone as Tone | undefined);
   const off = theme.dark ? OFF_DARK : OFF_LIGHT;
   const white = clamp((p - 0.6) / 1.4, 0, 1);
@@ -55,7 +55,7 @@ export function drawBulb(n: CNode, kit: Draw): void {
 
   // The halo is behind the glass in the drawing and around it in the round
   if (p > 0.004) for (let k = 0; k < 2; k++) {
-    const w = 2 * r * (1.12 + (k ? 0.95 : 0.5) * lit);
+    const w = 2 * r * (1.12 + (k ? 0.95 : 0.5) * reach);
     piece(kit, ball, kit.m, 0, 0, drawn ? -r * 1.2 - 0.01 * k : 0, w, w, drawn ? 0.02 : w, GLOW, light, alpha * (k ? 0.16 : 0.24) * full, 0, 0, true);
   }
   piece(kit, ball, kit.m, 0, 0, 0, 2 * r, 2 * r, 2 * r, { ...painted, glow: 0.25 + 0.75 * Math.min(1, p) }, NOW, alpha * (drawn ? 1 : 0.55 + 0.4 * full));
@@ -78,7 +78,7 @@ export function drawBulb(n: CNode, kit: Draw): void {
 
   // Rays: longer for more power, and none for a lamp that is off
   if (lit < 0.12) return void words(n, kit, r, s);
-  const [a, b] = [r * 1.2, r * (1.24 + 0.85 * lit)];
+  const [a, b] = [r * 1.2, r * (1.24 + 0.85 * reach)];
   for (let k = 0; k < RAYS; k++) {
     const u = (k / RAYS) * Math.PI * 2;
     const [x, y] = [Math.sin(u), Math.cos(u)];
@@ -91,7 +91,7 @@ export function drawBulb(n: CNode, kit: Draw): void {
 }
 const home = (kit: Draw): { pts: number[]; ray: number[] } => {
   const h = kit.home() as { pts?: number[]; ray?: number[] };
-  h.pts ??= new Array(WIRE.length).fill(0);
+  h.pts ??= WIRE.map(() => 0);
   h.ray ??= [0, 0, 0, 0];
   return h as { pts: number[]; ray: number[] };
 };

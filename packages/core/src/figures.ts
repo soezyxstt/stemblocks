@@ -123,11 +123,11 @@ const BUILD: Record<Kind, Build> = {
   bicycle: { long: 1.74, from: -0.87, high: 1, axle: 0.53, wheel: 0.34, wide: 0.45, deck: 0.92 },
   cart: { long: 1.3, from: -0.65, high: 0.55, axle: 0.4, wheel: 0.2, wide: 0.9, deck: 0.55 },
 };
-const CAR: G.P2[] = [[-2.1, 0.3], [2.08, 0.3], [2.13, 0.6], [1.98, 0.8], [1.02, 0.93], [0.36, 1.41], [0.1, 1.45], [-0.95, 1.45], [-1.2, 1.38], [-1.8, 0.96], [-2.13, 0.88]];
-const CAR_FRONT: G.P2[] = [[0, 0.95], [0.82, 0.95], [0.27, 1.35], [0, 1.37]];
-const CAR_REAR: G.P2[] = [[-1.5, 0.95], [-0.1, 0.95], [-0.1, 1.37], [-0.95, 1.37]];
-const CAB: G.P2[] = [[1.8, 0.62], [3.7, 0.62], [3.7, 1.55], [3.42, 2.6], [1.8, 2.6]];
-const CAB_GLASS: G.P2[] = [[2.45, 1.6], [3.5, 1.6], [3.28, 2.38], [2.45, 2.38]];
+const CAR: [number, number][] = [[-2.1, 0.3], [2.08, 0.3], [2.13, 0.6], [1.98, 0.8], [1.02, 0.93], [0.36, 1.41], [0.1, 1.45], [-0.95, 1.45], [-1.2, 1.38], [-1.8, 0.96], [-2.13, 0.88]];
+const CAR_FRONT: [number, number][] = [[0, 0.95], [0.82, 0.95], [0.27, 1.35], [0, 1.37]];
+const CAR_REAR: [number, number][] = [[-1.5, 0.95], [-0.1, 0.95], [-0.1, 1.37], [-0.95, 1.37]];
+const CAB: [number, number][] = [[1.8, 0.62], [3.7, 0.62], [3.7, 1.55], [3.42, 2.6], [1.8, 2.6]];
+const CAB_GLASS: [number, number][] = [[2.45, 1.6], [3.5, 1.6], [3.28, 2.38], [2.45, 2.38]];
 const FRAME: readonly (readonly [number, number, number, number])[] = [
   [-0.08, 0.3, -0.2, 0.84], [-0.08, 0.3, 0.36, 0.7], [-0.172, 0.72, 0.34, 0.78], [-0.53, 0.34, -0.08, 0.3],
   [-0.53, 0.34, -0.172, 0.72], [0.53, 0.34, 0.33, 0.9], [0.33, 0.9, 0.42, 0.95],
@@ -167,7 +167,7 @@ function wheel(kit: Draw, m: M4, x: number, z: number, r: number, thick: number,
   }
 }
 
-const shapeOf = (name: string, outline: G.P2[]) => G.shape(`vehicle-${name}`, () => G.extrude(outline, [], 1));
+const shapeOf = (name: string, outline: [number, number][]) => G.shape(`vehicle-${name}`, () => G.extrude(outline, [], 1));
 export function drawVehicle(n: CNode, kit: Draw): void {
   if (kit.alpha < 0.004) return;
   const { e, theme } = kit, kind = kindOf(n), b = BUILD[kind], k = sizeOf(n, e);
@@ -176,7 +176,7 @@ export function drawVehicle(n: CNode, kit: Draw): void {
   const glass: RGB = theme.dark ? [0.03, 0.04, 0.05] : [0.12, 0.15, 0.18];
   const dark = metal(kit, "graphite");
   const drawn = kit.flat > 0.5, w = drawn && kind !== "bicycle" ? Math.min(b.wide, 0.4) : b.wide;
-  const body = (name: string, outline: G.P2[], wide: number, s: Surface, c: RGB) => piece(kit, shapeOf(name, outline), m, 0, 0, 0, k, k, wide * k, s, c);
+  const body = (name: string, outline: [number, number][], wide: number, s: Surface, c: RGB) => piece(kit, shapeOf(name, outline), m, 0, 0, 0, k, k, wide * k, s, c);
 
   if (kind === "car") {
     body("car", CAR, w, look, color);
