@@ -13,6 +13,7 @@
   "params": {
     "roof": {
       "label": "Height of the roof",
+      "tex": "h",
       "value": 49,
       "min": 10,
       "max": 61,
@@ -32,13 +33,15 @@
       "value": 30,
       "hidden": true,
       "unit": "m",
-      "about": "Radius of the wheel"
+      "about": "Radius of the wheel",
+      "tex": "R"
     },
     "hub": {
       "value": 34,
       "hidden": true,
       "unit": "m",
-      "about": "Height of the axle"
+      "about": "Height of the axle",
+      "tex": "h_0"
     },
     "s10": {
       "value": 10,
