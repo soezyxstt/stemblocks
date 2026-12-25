@@ -11,6 +11,7 @@ import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
 import { math, partText, texNow } from "./text.ts";
 import type { StemDoc } from "./types.ts";
+import { isCommon } from "./spec.ts";
 import type { Pull } from "./vocab.ts";
 import { vocabOf } from "./vocabularies.ts";
 import { painter } from "./webgl.ts";
@@ -18,7 +19,7 @@ import { painter } from "./webgl.ts";
 /** What dragging a node changes: what its `drag` says, or what its vocabulary says. */
 function pullsOf(doc: StemDoc, id: string): Pull[] {
   const n = doc.nodes[id];
-  const d = n?.drag as { param: string; along?: string; gain?: number } | undefined;
+  const d = (n && isCommon(n.type, "drag") ? n.drag : undefined) as { param: string; along?: string; gain?: number } | undefined;
   return d ? [{ param: d.param, along: d.along ?? "x", gain: d.gain ?? 1 }] : ((n && vocabOf(n.type)?.pulls?.(doc, id)) ?? []);
 }
 

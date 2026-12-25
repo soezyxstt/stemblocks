@@ -190,6 +190,12 @@ export const KINDS: Record<string, Field> = {
   number: expr("A number or a formula"), place: place("Three numbers, or a node such as \"pump.out\""), text: text("Words. {name} in a text of the part puts them there"),
   tone: one(TONES, "A colour of meaning"), material: one(MATERIALS, "A material"), word: f("any", "Any other plain value, such as \"left\" or true"),
 };
+/**
+ * Whether a field of this type is the common one. A type may use its name for something of its own: the `scale`
+ * beside a map is a place, the `drag` on grains is a friction. A place stays a place, in whatever way it is given.
+ */
+export const isCommon = (type: string, k: string): boolean =>
+  Object.hasOwn(COMMON, k) && (k === "at" || !Object.hasOwn(NODES, type) || !Object.hasOwn(NODES[type].fields, k) || NODES[type].fields[k].t === COMMON[k].t);
 /** Names that an input cannot have: every node has these fields */
 export const TAKEN = new Set(["type", ...Object.keys(COMMON)]);
 export const inputKind = (x: unknown): string => (isObj(x) && typeof x.kind === "string" ? x.kind : "number");
