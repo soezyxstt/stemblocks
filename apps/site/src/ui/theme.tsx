@@ -12,7 +12,11 @@ const choice = (): Choice => (document.documentElement.dataset.choice as Choice)
 const apply = (c: Choice) => {
   const d = document.documentElement;
   d.dataset.choice = c;
+  d.dataset.swap = "";
   d.dataset.theme = c === "system" ? (dark().matches ? "dark" : "light") : c;
+  // Reading a size settles the new colours while no transition may start
+  void d.offsetHeight;
+  delete d.dataset.swap;
   listeners.forEach((f) => f());
 };
 const listen = (f: () => void) => {

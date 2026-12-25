@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "truss",
   "title": "A bridge brace can switch from pushing to pulling",
-  "about": "A load moves between the inner deck joints. Each joint takes a share in proportion to the distance from the opposite joint. Thicker bars carry more force. The upward arrows show the support reactions.",
+  "about": "A load moves between the inner deck joints. Each joint takes a share in proportion to the distance from the opposite joint. Thicker and stronger coloured bars carry more force. The upward arrows show the support reactions.",
   "topics": [
     "civil engineering",
     "trusses",
@@ -136,11 +136,11 @@
         ]
       ],
       "r": ".045+.002*abs(westForce)",
-      "color": "max(-1,min(1,100*westForce))",
+      "color": "westForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "westMark": {
@@ -168,11 +168,11 @@
         ]
       ],
       "r": ".045+.002*abs(eastForce)",
-      "color": "max(-1,min(1,100*eastForce))",
+      "color": "eastForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "eastMark": {
@@ -200,11 +200,11 @@
         ]
       ],
       "r": ".045+.002*abs(topForce)",
-      "color": "max(-1,min(1,100*topForce))",
+      "color": "topForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "topMark": {
@@ -232,11 +232,11 @@
         ]
       ],
       "r": ".045+.002*abs(lowerLeftForce)",
-      "color": "max(-1,min(1,100*lowerLeftForce))",
+      "color": "lowerLeftForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "lowerLeftMark": {
@@ -264,11 +264,11 @@
         ]
       ],
       "r": ".045+.002*abs(lowerMiddleForce)",
-      "color": "max(-1,min(1,100*lowerMiddleForce))",
+      "color": "lowerMiddleForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "lowerMiddleMark": {
@@ -296,11 +296,11 @@
         ]
       ],
       "r": ".045+.002*abs(lowerRightForce)",
-      "color": "max(-1,min(1,100*lowerRightForce))",
+      "color": "lowerRightForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "lowerRightMark": {
@@ -328,11 +328,11 @@
         ]
       ],
       "r": ".045+.002*abs(postForce)",
-      "color": "max(-1,min(1,100*postForce))",
+      "color": "postForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "postMark0": {
@@ -372,11 +372,11 @@
         ]
       ],
       "r": ".045+.002*abs(uprightForce)",
-      "color": "max(-1,min(1,100*uprightForce))",
+      "color": "uprightForce",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "uprightMark": {
@@ -404,11 +404,11 @@
         ]
       ],
       "r": ".045+.002*abs(brace)",
-      "color": "max(-1,min(1,100*brace))",
+      "color": "brace",
       "map": "signed",
       "range": [
-        -1,
-        1
+        "-load",
+        "load"
       ]
     },
     "diagonalMark0": {
@@ -536,7 +536,7 @@
       "head": true,
       "vec": [
         0,
-        ".05*left"
+        ".04*left"
       ],
       "r": 0.08,
       "tone": "reaction"
@@ -593,7 +593,7 @@
       "head": true,
       "vec": [
         0,
-        ".05*right"
+        ".04*right"
       ],
       "r": 0.08,
       "tone": "reaction"
@@ -639,7 +639,7 @@
       ],
       "vec": [
         0,
-        "-.016*load-1.85"
+        "-.04*load"
       ],
       "r": 0.1,
       "tone": "force"
@@ -648,7 +648,7 @@
       "type": "label",
       "at": [
         "place",
-        "-2.7-.016*load",
+        "-0.85-.04*load",
         0.35
       ],
       "text": "{load}",

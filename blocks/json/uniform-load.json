@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "uniform-load",
   "title": "Where does a loaded beam bend most?",
-  "about": "A uniform load presses on a simply supported beam. The deflection is magnified. Move the section to read shear and bending moment directly below the same point.",
+  "about": "A uniform load presses on a simply supported beam. The deflection is drawn 20 times larger. Move the section to read shear and bending moment directly below the same point.",
   "topics": [
     "civil engineering",
     "statics",
@@ -201,7 +201,7 @@
     {
       "id": "balance",
       "title": "The supports share the load",
-      "say": "The load is uniform. Each support lifts with {R}, half the total load. The deflection is enlarged so you can see the curve.",
+      "say": "The load is uniform. Each support lifts with {R}, half the total load. The deflection is drawn 20 times larger, so you can see the curve.",
       "set": {
         "s": 0,
         "w": 4

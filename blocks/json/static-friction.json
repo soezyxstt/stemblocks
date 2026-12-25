@@ -1,76 +1,322 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "static-friction",
-  "title": "What holds a crate on a ramp?",
-  "about": "Static friction adjusts to hold the crate until the downhill pull exceeds its limit. The ramp is rougher at rest than during sliding. Toggle FBD mode to isolate the crate and see the net force.",
-  "topics": ["statics", "friction", "mechanical engineering"],
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.45 },
+  "title": "Which crate slides first off a tipping truck?",
+  "about": "A truck tips its bed slowly with a small and a big crate on it. Friction gives each crate exactly what it needs to stay, up to a limit. Both limits are reached at the same angle.",
+  "topics": [ "statics", "friction", "mechanical engineering" ],
+  "time": { "duration": "steep/w + sqrt(2*room1/acc) + 1.2", "rate": 1 },
+  "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.5, "yaw": -24, "pitch": 14 },
   "params": {
-    "angleDeg": { "label": "Ramp angle in degrees", "unit": "1", "value": 20, "min": 0, "max": 40, "step": 1 },
-    "mu": { "label": "Coefficient of static friction", "unit": "1", "value": 0.6, "min": 0.6, "max": 1, "step": 0.05 },
-    "showFbd": { "label": "Free-body diagram", "value": 0, "options": [{ "value": 0, "label": "Full scene" }, { "value": 1, "label": "FBD" }] },
-    "weight": { "label": "Crate weight", "unit": "N", "value": 100, "hidden": true },
-    "g": { "value": 9.81, "unit": "m/s^2", "label": "Gravity", "hidden": true },
-    "length": { "value": 8, "unit": "m", "label": "Ramp length", "hidden": true }
+    "mu": {
+      "label": "Grip of the bed",
+      "tex": "\\mu",
+      "value": 0.6,
+      "min": 0.2,
+      "max": 0.7,
+      "step": 0.05,
+      "about": "Coefficient of static friction. Wet steel 0.2, dry steel 0.4, a rough mat 0.7. Sliding friction is taken as three quarters of it."
+    },
+    "m2": { "label": "Mass of the big crate", "value": 90, "min": 30, "max": 100, "step": 10, "unit": "kg" },
+    "m1": { "label": "Mass of the small crate", "value": 30, "unit": "kg", "hidden": true },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true, "label": "Gravity" },
+    "w": {
+      "value": 0.0873,
+      "unit": "1/s",
+      "hidden": true,
+      "label": "Speed of tipping",
+      "about": "5 degrees in a second, so slow that it adds no force worth counting."
+    },
+    "dens": { "value": 160, "unit": "kg/m^3", "hidden": true, "label": "Mass of a crate for its volume" }
   },
+  "states": {
+    "a": { "init": 0, "rate": "go1 > 0.5 && go2 > 0.5 ? 0*w : w", "unit": "1", "label": "Tilt of the bed, in radians" },
+    "s1": { "init": 0, "rate": "v1", "unit": "m", "label": "Way of the small crate" },
+    "v1": { "init": 0, "rate": "go1 > 0.5 && go1 < 1.5 ? (pull1 - fric1)/m1 : 0*g", "unit": "m/s", "label": "Speed of the small crate" },
+    "s2": { "init": 0, "rate": "v2", "unit": "m", "label": "Way of the big crate" },
+    "v2": { "init": 0, "rate": "go2 > 0.5 && go2 < 1.5 ? (pull2 - fric2)/m2 : 0*g", "unit": "m/s", "label": "Speed of the big crate" },
+    "go1": { "init": 0, "rate": "0*w", "label": "0 rests, 1 slides, 2 has arrived" },
+    "go2": { "init": 0, "rate": "0*w", "label": "0 rests, 1 slides, 2 has arrived" }
+  },
+  "events": [
+    {
+      "when": "pull1 - most1",
+      "dir": "up",
+      "set": { "go1": "pull1 > 0.9999*most1 ? max(go1, 1) : go1", "go2": "pull2 > 0.9999*most2 ? max(go2, 1) : go2" },
+      "about": "The pull on a crate passes the most that friction can give. Each crate is tested by its own forces, since both can let go in the same instant."
+    },
+    {
+      "when": "pull2 - most2",
+      "dir": "up",
+      "set": { "go1": "pull1 > 0.9999*most1 ? max(go1, 1) : go1", "go2": "pull2 > 0.9999*most2 ? max(go2, 1) : go2" },
+      "about": "The same for the big crate, by its own forces."
+    },
+    { "when": "s2 - room2", "dir": "up", "set": { "go2": 2, "v2": 0 }, "about": "The tailgate stops the big crate." },
+    { "when": "s1 - room1", "dir": "up", "set": { "go1": 2, "v1": 0 }, "about": "The big crate stops the small one." }
+  ],
   "vars": {
-    "theta": { "expr": "angleDeg*pi/180", "unit": "1", "label": "Angle in radians" },
-    "normal": { "expr": "weight*cos(theta)", "unit": "N", "label": "Normal force" },
-    "friction": { "expr": "pull>limit ? 0.8*limit : pull", "unit": "N", "label": "Friction" },
-    "limit": { "expr": "mu*normal", "unit": "N", "label": "Maximum static friction" },
-    "pull": { "expr": "weight*sin(theta)", "unit": "N", "label": "Downhill pull" },
-    "accel": { "expr": "g*(pull-friction)/weight", "unit": "m/s^2", "label": "Downhill acceleration" },
-    "distance": { "expr": "accel*t^2/2", "unit": "m", "label": "Distance travelled" },
-    "s": "0.52-distance/length",
-    "x0": "-length/2*cos(theta)",
-    "y0": "-length/2*sin(theta)",
-    "x1": "length/2*cos(theta)",
-    "y1": "length/2*sin(theta)",
-    "fx": "x0+(x1-x0)*s",
-    "fy": "y0+(y1-y0)*s",
-    "cx": "fx-0.045*length*sin(theta)",
-    "cy": "fy+0.045*length*cos(theta)"
+    "reach": { "expr": "hypot(5*cos(a) + 0.2*sin(a) - 3, 5*sin(a) - 0.2*cos(a) + 0.35)", "unit": "1" },
+    "steep": { "expr": "atan(mu)", "unit": "1", "label": "Angle at which the grip ends" },
+    "slide": { "expr": "0.75*mu", "unit": "1", "label": "Coefficient while sliding" },
+    "acc": { "expr": "g*(sin(steep) - slide*cos(steep))", "unit": "m/s^2", "label": "Acceleration down the bed" },
+    "deg": { "expr": "a*180/pi", "unit": "1", "label": "Tilt of the bed" },
+    "L1": { "expr": "(m1/dens)^(1/3)", "unit": "m" },
+    "L2": { "expr": "(m2/dens)^(1/3)", "unit": "m", "label": "Side of the big crate" },
+    "room2": { "expr": "2.1 - 0.1 - L2/2", "unit": "m", "label": "Way of the big crate to the tailgate" },
+    "room1": { "expr": "4.6 - 0.1 - L2 - L1/2", "unit": "m", "label": "Way of the small crate until it meets the big one" },
+    "pull1": { "expr": "m1*g*sin(a)", "unit": "N", "label": "Pull on the small crate" },
+    "most1": { "expr": "mu*m1*g*cos(a)", "unit": "N", "label": "Most friction, small crate" },
+    "fric1": { "expr": "go1 < 0.5 ? pull1 : slide*m1*g*cos(a)", "unit": "N", "label": "Friction on the small crate" },
+    "pull2": { "expr": "m2*g*sin(a)", "unit": "N", "label": "Pull on the big crate" },
+    "most2": { "expr": "mu*m2*g*cos(a)", "unit": "N", "label": "Most friction, big crate" },
+    "fric2": { "expr": "go2 < 0.5 ? pull2 : slide*m2*g*cos(a)", "unit": "N", "label": "Friction on the big crate" }
   },
   "nodes": {
-    "ramp": { "type": "extrude", "points": [["x0", "y0-0.35"], ["x1", "y0-0.35"], ["x1", "y1"], ["x0", "y0"]], "depth": 1.3, "material": "concrete", "opacity": 0.45 },
-    "surface": { "type": "line", "points": [["x0", "y0", 0], ["x1", "y1", 0]], "width": 2.6, "tone": "ink", "legend": "none" },
-    "floor": { "type": "line", "points": [["x0-0.3", "y0-0.35", 0], ["x1+0.3", "y0-0.35", 0]], "width": 1.6, "tone": "muted", "legend": "none" },
-    "slopeArc": { "type": "angle", "at": ["x0", "y0", 0], "from": 0, "to": "theta", "r": 1.35, "tone": "ink", "show": "angleDeg>2", "label": "{angleDeg:2|deg}", "legend": "none" },
-    "crate": { "type": "box", "at": ["cx", "cy", 0], "rot": [0, 0, "theta"], "size": [1.04, 0.72, 0.72], "material": "copper", "about": "Crate on the ramp." },
-    "W": { "type": "arrow", "at": "crate", "vec": [0, "-weight", 0], "len": 0.03, "r": 0.075, "tone": "force", "label": "Weight {weight:3|N}" },
-    "Wparts": { "type": "projection", "of": "W", "along": "surface", "names": ["$W_\\parallel$", "$W_\\perp$"], "tones": ["force", "muted"], "show": "angleDeg>2 && showFbd<0.5", "legend": "none" },
-    "N": { "type": "arrow", "at": ["fx", "fy", 0], "body": "crate", "vec": ["-normal*sin(theta)", "normal*cos(theta)", 0], "len": 0.03, "r": 0.075, "tone": "reaction", "label": "Normal {normal:3|N}" },
-    "F": { "type": "arrow", "at": ["fx", "fy", 0], "body": "crate", "vec": ["friction*cos(theta)", "friction*sin(theta)", 0], "len": 0.03, "r": 0.075, "tone": "moment", "show": "friction>0.5", "label": "Friction {friction:3|N}" },
-    "diagram": { "type": "fbd", "of": "crate", "show": "showFbd", "sum": true, "sumTone": "accent" }
+    "road": { "type": "line", "points": [ [ -2.9, -1.25, 0 ], [ 8.9, -1.25, 0 ] ], "width": 2, "tone": "muted" },
+    "frame": { "type": "box", "at": [ 4.1, -0.45, 0 ], "size": [ 8.6, 0.24, 0.9 ], "material": "iron", "about": "Frame of the truck." },
+    "wheels": {
+      "type": "cylinder",
+      "repeat": { "i": 3 },
+      "at": [ "i < 0.5 ? 0.9 : i < 1.5 ? 2.05 : 7.3", -0.75, 0.55 ],
+      "axis": "z",
+      "r": 0.5,
+      "h": 0.35,
+      "material": "rubber"
+    },
+    "hubs": {
+      "type": "cylinder",
+      "repeat": { "i": 3 },
+      "at": [ "i < 0.5 ? 0.9 : i < 1.5 ? 2.05 : 7.3", -0.75, 0.6 ],
+      "axis": "z",
+      "r": 0.2,
+      "h": 0.36,
+      "material": "aluminium"
+    },
+    "cab": {
+      "type": "extrude",
+      "points": [ [ 6.75, -0.33 ], [ 8.55, -0.33 ], [ 8.55, 0.55 ], [ 8.15, 1.5 ], [ 6.75, 1.5 ] ],
+      "depth": 1.5,
+      "tone": "velocity"
+    },
+    "glass": {
+      "type": "extrude",
+      "at": [ 0, 0, 0.7 ],
+      "points": [ [ 7.3, 0.55 ], [ 8.3, 0.55 ], [ 7.98, 1.28 ], [ 7.3, 1.28 ] ],
+      "depth": 0.15,
+      "tone": "muted"
+    },
+    "ram": {
+      "type": "cylinder",
+      "from": [ 3, -0.35, 0 ],
+      "to": [ "3 + 1.7*(5*cos(a) + 0.2*sin(a) - 3)/reach", "-0.35 + 1.7*(5*sin(a) - 0.2*cos(a) + 0.35)/reach", 0 ],
+      "r": 0.13,
+      "material": "steel",
+      "about": "The hydraulic ram lifts the bed."
+    },
+    "rod": {
+      "type": "cylinder",
+      "from": [ 3, -0.35, 0 ],
+      "to": [ "5*cos(a) + 0.2*sin(a)", "5*sin(a) - 0.2*cos(a)", 0 ],
+      "r": 0.07,
+      "material": "aluminium"
+    },
+    "bed": { "type": "group", "at": [ 0, 0, 0 ], "rot": [ 0, 0, "a" ] },
+    "floor": {
+      "type": "box",
+      "in": "bed",
+      "at": [ 3.2, -0.11, 0 ],
+      "size": [ 6.5, 0.22, 1.4 ],
+      "material": "steel",
+      "about": "The bed. Both crates stand on the same steel."
+    },
+    "gate": { "type": "box", "in": "bed", "at": [ 0.05, 0.35, 0 ], "size": [ 0.1, 0.7, 1.4 ], "material": "steel", "about": "The tailgate, closed." },
+    "front": { "type": "box", "in": "bed", "at": [ 6.4, 0.45, 0 ], "size": [ 0.1, 0.9, 1.4 ], "material": "steel" },
+    "tilt": { "type": "angle", "at": [ 0, -0.33, 0 ], "from": 0, "to": "a", "r": 2.3, "tone": "ink", "show": "deg > 12", "legend": "none" },
+    "tiltName": { "type": "label", "at": [ 5.75, 0.15, 0 ], "text": "{deg:2|deg}", "show": "deg > 12" },
+    "crate1": { "type": "box", "in": "bed", "at": [ "4.6 - s1", "L1/2", 0 ], "size": [ "L1", "L1", "L1" ], "material": "wood", "about": "The small crate." },
+    "mass1": { "type": "label", "in": "bed", "at": [ "4.6 - s1", "L1 + 0.12", 0 ], "side": "top", "text": "{m1:2}", "show": "go1 < 1.5" },
+    "pull1": {
+      "type": "arrow",
+      "in": "bed",
+      "at": [ "4.6 - s1", "L1/2", 0.78 ],
+      "vec": [ "-pull1", 0, 0 ],
+      "len": 0.004,
+      "r": 0.06,
+      "tone": "force",
+      "legend": "none",
+      "show": "go1 < 1.5 && pull1 > 8",
+      "about": "The part of the weight that points down the slope."
+    },
+    "hold1": {
+      "type": "arrow",
+      "in": "bed",
+      "at": [ "4.6 - s1", -0.11, 0.78 ],
+      "vec": [ "fric1", 0, 0 ],
+      "len": 0.004,
+      "r": 0.06,
+      "tone": "moment",
+      "legend": "none",
+      "show": "go1 < 1.5 && pull1 > 8",
+      "about": "Friction of the bed on this crate, uphill. While the crate rests it is exactly as large as the pull."
+    },
+    "limit1": {
+      "type": "line",
+      "in": "bed",
+      "points": [ [ "4.6 - s1 + 0.004*most1", -0.3, 0.79 ], [ "4.6 - s1 + 0.004*most1", 0.12, 0.79 ] ],
+      "width": 3,
+      "tone": "moment",
+      "show": "go1 < 0.5",
+      "about": "The most that friction can give. It moves in a little as the bed tips, because the crate presses on the bed less."
+    },
+    "crate2": {
+      "type": "box",
+      "in": "bed",
+      "at": [ "2.1 - s2", "L2/2", 0 ],
+      "size": [ "L2", "L2", "L2" ],
+      "material": "wood",
+      "about": "The big crate. The same wood as the small one, only more of it."
+    },
+    "mass2": { "type": "label", "in": "bed", "at": [ "2.1 - s2", "L2 + 0.12", 0 ], "side": "top", "text": "{m2:2}" },
+    "pull2": {
+      "type": "arrow",
+      "in": "bed",
+      "at": [ "2.1 - s2", "L2/2", 0.78 ],
+      "vec": [ "-pull2", 0, 0 ],
+      "len": 0.004,
+      "r": 0.06,
+      "tone": "force",
+      "legend": "none",
+      "show": "go2 < 1.5 && pull2 > 8",
+      "label": "Pull",
+      "labelAt": "tip",
+      "side": "left",
+      "about": "The part of the weight that points down the slope."
+    },
+    "hold2": {
+      "type": "arrow",
+      "in": "bed",
+      "at": [ "2.1 - s2", -0.11, 0.78 ],
+      "vec": [ "fric2", 0, 0 ],
+      "len": 0.004,
+      "r": 0.06,
+      "tone": "moment",
+      "legend": "none",
+      "show": "go2 < 1.5 && pull2 > 8",
+      "label": "Friction",
+      "labelAt": "middle",
+      "side": "bottom",
+      "about": "Friction of the bed on this crate, uphill. While the crate rests it is exactly as large as the pull."
+    },
+    "limit2": {
+      "type": "line",
+      "in": "bed",
+      "points": [ [ "2.1 - s2 + 0.004*most2", -0.3, 0.79 ], [ "2.1 - s2 + 0.004*most2", 0.12, 0.79 ] ],
+      "width": 3,
+      "tone": "moment",
+      "show": "go2 < 0.5",
+      "about": "The most that friction can give. It moves in a little as the bed tips, because the crate presses on the bed less."
+    }
   },
-  "readouts": ["friction", "limit", "normal", "accel", "distance"],
-  "checks": [
-    { "about": "Normal balance", "expr": "normal-weight*cos(theta)", "equals": 0, "scale": 100 },
-    { "about": "Force balance along the ramp", "expr": "friction+weight*accel/g", "equals": "pull" },
-    { "about": "Static friction below the limit", "expr": "friction", "equals": 50, "with": { "angleDeg": 30, "mu": 1 } },
-    { "about": "Kinetic friction during sliding", "expr": "friction", "equals": "0.8*limit", "with": { "angleDeg": 40, "mu": 0.6 } },
-    { "about": "Distance after release", "expr": "distance", "equals": 1.349, "at": 1, "tol": 0.005, "with": { "angleDeg": 40, "mu": 0.6 } }
-  ],
+  "plots": {
+    "forces": {
+      "title": "On the big crate",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Force",
+      "yUnit": "N",
+      "y": [
+        { "expr": "go2 < 1.5 ? pull2 : none", "label": "Pull", "tone": "force" },
+        { "expr": "go2 < 1.5 ? fric2 : none", "label": "Friction", "tone": "moment" }
+      ]
+    }
+  },
+  "readouts": [ "deg", "pull2", "fric2" ],
+  "equations": {
+    "rest": {
+      "tex": "F = m g \\sin\\theta \\le \\mu\\, m g \\cos\\theta",
+      "about": "At rest, friction equals the pull down the slope. It cannot pass its limit."
+    },
+    "slip": { "tex": "\\tan\\theta = \\sym{mu}", "about": "Where the pull meets the limit. The mass stands on both sides and drops out." }
+  },
   "story": [
-    { "id": "flat", "title": "Start on level ground", "set": { "angleDeg": 0, "showFbd": 0 }, "say": "Weight pulls straight down. The ramp pushes straight up. Nothing pulls the crate along the surface, so there is no friction arrow.", "show": ["friction"] },
-    { "id": "tilt", "title": "Tilt the ramp", "set": { "angleDeg": 30, "mu": 0.6, "showFbd": 0 }, "say": "Gravity splits into a downhill pull and a push into the ramp. The uphill arrow shows the {friction} of friction needed to keep the crate still.", "show": ["friction", "limit"] },
     {
-      "id": "grip",
-      "title": "The uphill arrow stays the same",
-      "set": { "angleDeg": 30, "mu": 1, "showFbd": 0 },
+      "id": "hold",
+      "title": "Friction gives just what is needed",
+      "at": 0,
+      "until": 4,
+      "set": { "mu": 0.6, "m2": 90 },
+      "show": [ "pull2", "fric2" ],
+      "say": "The truck tips its bed slowly. The [pull](pull2) down the slope grows, and [friction](hold2) grows with it, always the same length. The [short mark](limit2) shows the most that friction can give."
+    },
+    {
+      "id": "race",
+      "title": "Both let go together",
+      "at": 4,
+      "until": 9.6,
+      "set": { "mu": 0.6, "m2": 90 },
+      "show": [ "deg", "slip" ],
       "ask": {
-        "set": { "angleDeg": 30, "mu": 0.6, "showFbd": 0 },
-        "question": "Add a rough mat without changing the slope. What happens to the uphill arrow?",
+        "question": "The big crate has three times the mass of the small one. The bed keeps tipping. Which crate slides first?",
         "options": [
-          { "text": "It grows", "reply": "A longer arrow would give a net force uphill." },
-          { "text": "It stays the same", "right": true, "reply": "The downhill pull stays the same." }
+          {
+            "text": "The big one, because more weight pulls on it",
+            "reply": "Three times the weight does pull three times as hard. But it also presses three times as hard on the bed, and that triples the friction it can get."
+          },
+          { "text": "The small one, because it grips less", "reply": "It does get less friction. But it needs less too, in the same proportion." },
+          {
+            "text": "Both at the same moment",
+            "right": true,
+            "reply": "A crate with three times the mass needs three times the friction, and its limit is three times as high."
+          }
         ]
       },
-      "say": "The mat raises the limit to {limit}. The crate still needs only {friction}.",
-      "show": ["friction", "limit"]
+      "say": "Both let go at {deg:2|deg}. Three times the mass means three times the pull, and also three times the grip. Only the surface decides the angle."
     },
-    { "id": "lower", "title": "Lower the ramp", "set": { "angleDeg": 15, "mu": 1, "showFbd": 1 }, "say": "In FBD mode the ramp fades away and all forces start at the crate centre. They sum to zero while the crate stays at rest.", "show": ["friction", "limit"] },
-    { "id": "slide", "title": "The crate slips", "set": { "angleDeg": 40, "mu": 0.6, "showFbd": 1 }, "at": 0, "until": 1, "say": "The downhill pull of {pull} exceeds the static limit of {limit}. Sliding friction is weaker, leaving a downhill net force. The crate travels {distance}.", "show": ["accel", "distance"] }
+    {
+      "id": "drop",
+      "title": "Once it moves, it does not stop by itself",
+      "at": 5.4,
+      "until": 7.6,
+      "set": { "mu": 0.6, "m2": 90 },
+      "show": [ "forces" ],
+      "say": "Watch the [friction](hold2) at the moment of the slip. It falls to three quarters of its limit, while the pull stays. The difference speeds the crates up. That is why a load does not creep but comes all at once."
+    },
+    {
+      "id": "wet",
+      "title": "Now wet the bed",
+      "at": 0,
+      "until": 6.2,
+      "set": { "mu": 0.3, "m2": 90 },
+      "show": [ "mu", "m2" ],
+      "say": "With half the grip both crates go already at {steep*180/pi:2|deg}. Change the mass of the big crate: its arrows change, the angle does not. Tailgate and crates stop here without a bounce."
+    }
   ],
-  "time": { "duration": 1, "rate": 0.5 }
+  "checks": [
+    {
+      "about": "Each crate lets go by its own forces, and both at the angle whose tangent is the grip",
+      "expr": "tan(a)",
+      "equals": "mu",
+      "at": 9,
+      "tol": 0.002
+    },
+    {
+      "about": "Neither slides before that angle",
+      "expr": "(s1 > 0*room1 ? 1 : 0) + (s2 > 0*room1 ? 1 : 0)",
+      "equals": 0,
+      "at": 6.1,
+      "with": { "mu": 0.6 }
+    },
+    { "about": "Both crates have the same speed until one arrives", "expr": "v1", "equals": "v2", "at": 7.2, "with": { "mu": 0.6 }, "tol": 0.002 },
+    {
+      "about": "Energy: what the slope gives, less what friction takes, is the energy of motion",
+      "expr": "m1*v1^2/2",
+      "equals": "(pull1 - fric1)*s1",
+      "at": 7.2,
+      "with": { "mu": 0.6 },
+      "tol": 0.003
+    },
+    { "about": "At rest friction never passes its limit", "expr": "go2 < 0.5 ? fric2 <= most2*1.0001 : 1" },
+    { "about": "Three times the mass, three times the friction needed", "expr": "fric2", "equals": "3*fric1", "at": 4, "with": { "m2": 90 } },
+    { "about": "Handbook case: at 0.6 a crate holds up to 31 degrees", "expr": "steep*180/pi", "equals": 30.96, "with": { "mu": 0.6 }, "tol": 0.001 }
+  ]
 }

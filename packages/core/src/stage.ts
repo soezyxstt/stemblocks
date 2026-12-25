@@ -58,6 +58,14 @@ function themeOf(el: HTMLElement): Theme {
   return id === base.id ? base : { ...base, id, tones: { ...base.tones, ...own } };
 }
 
+/**
+ * Ends the fades of colour that a new theme has started. The page turns in one frame, so a text that
+ * fades stands on it in the colour of the ground, and for longer when the scene is busy.
+ */
+export function settle(el: Pick<Element, "getAnimations">): void {
+  for (const a of el.getAnimations?.({ subtree: true }) ?? []) if (/color|shadow/.test((a as CSSTransition).transitionProperty ?? "")) a.finish();
+}
+
 const SIDE: Record<string, string> = { left: "translate(calc(-100% - 9px), -50%)", right: "translate(9px, -50%)", top: "translate(-50%, calc(-100% - 6px))", bottom: "translate(-50%, 7px)", center: "translate(-50%, -50%)" };
 
 /** The same as a property of its own, which can move without the place */
@@ -112,7 +120,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      gl.paint(ctx, pw, ph, { items, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       adapt();
     } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
@@ -421,7 +429,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (t.id === theme.id) return;
     theme = t;
     frame.dataset.scheme = theme.dark ? "dark" : "light";
-    stem.touch();
+    settle(frame);
+    // In the same frame as the page, or the names stand on the new ground beside the old picture
+    paint();
   };
   const media = matchMedia("(prefers-color-scheme: dark)");
   media.addEventListener("change", retheme);

@@ -7,7 +7,17 @@ import { tryCompile } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { Issue, Text } from "./types.ts";
 
-export const pick = (x: Text | undefined, locale = "en"): string => (x === undefined ? "" : typeof x === "string" ? x : (x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? ""));
+/** `\$` is a dollar sign. One that stands alone starts maths. */
+export const dollars = (s: string): string => s.replaceAll("\\$", "$");
+/** Maths between two dollar signs, for a regular expression. Its first group is what stands between them. */
+export const MATHS = String.raw`(?<!\\)\$((?:[^$\\]|\\[^])+)\$`;
+/** The words of a text in one language, as plain words. */
+export const pick = (x: Text | undefined, locale = "en"): string => dollars(x === undefined ? "" : typeof x === "string" ? x : (x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? ""));
+
+/** The signs beside ASCII that glyphs.ts has outlines for. They stand here so that a page can check words without the font. */
+export const DRAWN = "°²³·×±µßæøåéèêëáàäãâíïóöôõúüçñÆØÅÄÖÜÉ–—‘’“”…′″αβγδεζηθϑικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩℏℓ∞∂∇≈≤≥≠∓→←⇒⇐⇔↔↑↓⇌∝≡∼≃≅¬∧∨∀∃∉⊂⊆∪∩∅∘•⊕⊗∠⌊⌋⌈⌉∴ıȷ∫∑∏√∬∮⊥∥‖∣∗÷≪≫∈⋯⟨⟩−⁰¹⁴⁵⁶⁷⁸⁹⁺⁻ⁿ₀₁₂₃₄₅₆₇₈₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ";
+/** The signs of a text that a PNG would draw as a box, or without their accent. */
+export const undrawn = (s: string): string[] => [...new Set(s.normalize("NFC").match(/[^\s -~]/gu) ?? [])].filter((c) => !DRAWN.includes(c));
 
 const formats = new Map<string, Intl.NumberFormat>();
 /**
@@ -116,17 +126,17 @@ export function liveIn(src: string, put: (body: string) => string): string {
 
 export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
   const out: Part[] = [];
-  const re = /\$([^$]+)\$|\{([^{}]+)\}|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)`, "g");
   let last = 0;
   const value = (s: string): ValuePart | null => {
     const { body, digits, unit } = slot(s);
     const c = tryCompile(body, scope, path, issues);
     if (!c) return null;
     const about = known(body);
-    return { t: "value", f: tidy(c, scope), src: body, unit: unit ?? about?.unit, digits: digits ?? about?.digits ?? 3, deps: c.deps };
+    return { t: "value", f: tidy(c, scope), src: body, unit: unit === undefined ? about?.unit : dollars(unit), digits: digits ?? about?.digits ?? 3, deps: c.deps };
   };
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m.index > last) out.push({ t: "text", s: src.slice(last, m.index) });
+    if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
     last = re.lastIndex;
     if (m[1]) {
       checkTex(m[1], path, issues);
@@ -139,9 +149,9 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     } else if (m[2]) {
       const v = value(m[2]);
       if (v) out.push(v);
-    } else out.push({ t: "ref", s: m[3], to: m[4] });
+    } else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
   }
-  if (last < src.length) out.push({ t: "text", s: src.slice(last) });
+  if (last < src.length) out.push({ t: "text", s: dollars(src.slice(last)) });
   return out;
 }
 /** All live values of a text, also those inside its maths. */
@@ -258,7 +268,7 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
     if (cmd in GAPS) return { t: "gap", w: GAPS[cmd] };
     if (FRACS.has(cmd)) return { t: "frac", a: group(), b: group() };
     if (cmd === "sqrt") return { t: "root", a: group() };
-    if (WORDS.has(cmd)) return { t: "w", v: word() };
+    if (WORDS.has(cmd)) return { t: "w", v: dollars(word()) };
     if (GROUPED.has(cmd)) return group();
     if (IDLE.has(cmd)) return (cmd === "left" || cmd === "right") && src[p] === "." ? (p++, null) : null;
     if (cmd === "sym") {

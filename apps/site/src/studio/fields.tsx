@@ -241,7 +241,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     const used = f.t === "vec" ? axes.slice(0, Math.max(2, v.length)) : axes;
     return (
       <span className="st-axes">
-        {used.map((a, i) => <span key={a} className="st-axis"><i aria-hidden="true">{f.t === "list" ? "" : a}</i><Formula path={`${path}.${i}`} value={v[i]} label={`${name}, ${a}`} req bad={wrong(`${path}.${i}`)} /></span>)}
+        {used.map((a, i) => <span key={a} className="st-axis" data-word={a.length > 1 || undefined}><i aria-hidden="true">{f.t === "list" ? "" : a}</i><Formula path={`${path}.${i}`} value={v[i]} label={`${name}, ${a}`} req bad={wrong(`${path}.${i}`)} /></span>)}
         {f.t === "vec" && v.length === 2 && !off && <button type="button" className="st-swap" onClick={() => put(path, [...v, 0], label)}>Add z</button>}
         {f.t === "list" && v.length < (f.max ?? 0) && !off && <button type="button" className="st-tool" aria-label={`Add a value to ${name}`} onClick={() => put(path, [...v, 40], label)}><Icon name="plus" /></button>}
       </span>

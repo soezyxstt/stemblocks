@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "critical-insulation-radius",
   "title": "Which wire loses more heat?",
-  "about": "Compare equal lengths of hot wire in the same air. The metal stays at a fixed temperature as the jacket grows.",
+  "about": "Compare equal lengths of hot wire in the same air. The metal stays at a fixed temperature as the jacket grows. The model keeps the air heat transfer coefficient the same for every radius.",
   "topics": [
     "heat transfer",
     "cylindrical insulation",

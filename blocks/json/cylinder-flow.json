@@ -74,7 +74,7 @@
     {
       "id": "wind", "title": "The air has to go around", "at": 0, "until": 1.6,
       "set": { "U": 10, "R": 1, "paint": 0, "quiver": 0 }, "focus": ["air", "chimney"], "show": [],
-      "say": "Wind comes from the left and meets a [round chimney](chimney), seen from above. The [dots](air) move with the air. Watch one row of dots. Beside the chimney the lines come close together, and the dots there move ahead of the row."
+      "say": "Wind comes from the left and meets a [round chimney](chimney), seen from above. The [dots](air) move with the air, slowed down about seven times. Watch one row of dots. Beside the chimney the lines come close together, and the dots there move ahead of the row."
     },
     {
       "id": "fast", "title": "A narrow way makes the air fast", "at": 1.6, "until": 2.4,

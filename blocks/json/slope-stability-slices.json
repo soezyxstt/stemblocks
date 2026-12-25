@@ -2,9 +2,16 @@
   "$schema": "../../packages/core/schema.json",
   "stem": 1,
   "id": "slope-stability-slices",
-  "title": "How can slices of soil tell whether a slope will hold?",
-  "about": "A slope of soil can move as one body along a curved surface. Cut the body into slices, compare the push of the weight with the grip at the base of every slice, and see what water in the soil changes.",
-  "topics": ["geotechnics", "slope stability", "method of slices", "factor of safety", "pore pressure"],
+  "title": "Why does a slope that stood for years slide after rain?",
+  "about": "A slope of sandy soil, first as grains that press and rub on each other, with their motion calculated, and then as an engineer sees it: one body cut into slices. Rain lifts the grains, and both views say when the slope fails.",
+  "topics": [
+    "geotechnics",
+    "slope stability",
+    "granular matter",
+    "effective stress",
+    "method of slices",
+    "factor of safety"
+  ],
   "params": {
     "m": {
       "value": 0,
@@ -14,25 +21,72 @@
       "label": "Water in the soil",
       "tex": "m",
       "unit": "1",
-      "about": "Height of the water above the slip surface, as a share of the soil above it. 0 is drained, 1 is water up to the ground"
+      "about": "Height of the water above the firm base, as a share of the soil above that base. 0 is dry, 1 is water up to the ground"
     },
-    "c": { "value": 10, "min": 2, "max": 30, "step": 1, "label": "Cohesion", "tex": "c", "unit": "kPa", "about": "Grip that is there without any pressure" },
-    "phi": {
-      "value": 30,
+    "c": {
+      "value": 0,
       "min": 0,
-      "max": 40,
+      "max": 30,
+      "step": 1,
+      "label": "Cohesion",
+      "tex": "c",
+      "unit": "kPa",
+      "about": "Grip that is there without any pressure, as in clay. This sandy soil has none",
+      "hidden": true
+    },
+    "phi": {
+      "value": 36,
+      "min": 25,
+      "max": 45,
       "step": 1,
       "label": "Friction angle",
       "tex": "\\varphi",
       "unit": "deg",
-      "about": "How much grip each unit of pressure between the grains gives: its tangent is the coefficient of friction"
+      "about": "Friction angle of the whole soil, for the slices. A slope of the grains in this model, dry and cut steeper and steeper, stands up to about this angle. It is larger than the angle for two grains that touch, because grains also hook into each other",
+      "hidden": true
     },
-    "n": { "value": 12, "min": 8, "max": 20, "step": 1, "label": "Number of slices", "tex": "n" },
-    "k": { "value": 8, "min": 1, "max": 20, "step": 1, "label": "Slice to look at", "tex": "k" },
-    "H": { "value": 10, "unit": "m", "hidden": true, "about": "Height of the slope" },
-    "X": { "value": 15, "unit": "m", "hidden": true, "about": "Horizontal length of the slope face" },
-    "Xe": { "value": 17, "unit": "m", "hidden": true, "about": "Horizontal distance from the foot of the slope to the upper end of the slip surface" },
-    "x0": { "value": -8.5625, "unit": "m", "hidden": true, "about": "Place of the foot in the scene" },
+    "n": {
+      "value": 12,
+      "min": 8,
+      "max": 20,
+      "step": 1,
+      "label": "Number of slices",
+      "tex": "n",
+      "hidden": true
+    },
+    "k": {
+      "value": 8,
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "label": "Slice to look at",
+      "tex": "k",
+      "hidden": true
+    },
+    "H": {
+      "value": 10,
+      "unit": "m",
+      "hidden": true,
+      "about": "Height of the slope"
+    },
+    "X": {
+      "value": 15,
+      "unit": "m",
+      "hidden": true,
+      "about": "Horizontal length of the slope face"
+    },
+    "Xe": {
+      "value": 17,
+      "unit": "m",
+      "hidden": true,
+      "about": "Horizontal distance from the foot of the slope to the upper end of the slip surface"
+    },
+    "x0": {
+      "value": -8.5625,
+      "unit": "m",
+      "hidden": true,
+      "about": "Place of the foot in the scene"
+    },
     "a0": {
       "value": -8,
       "unit": "deg",
@@ -45,246 +99,681 @@
       "hidden": true,
       "about": "Weight of the soil per volume. It is kept the same with and without rain, so that only the water pressure changes"
     },
-    "rhow": { "value": 1, "unit": "t/m^3", "hidden": true, "about": "Density of water, rounded" },
-    "g": { "value": 9.80665, "unit": "m/s^2", "tex": "g", "hidden": true, "about": "Standard acceleration of gravity (CODATA 2022, exact)" },
-    "parts": { "value": 0, "hidden": true, "about": "Shows the weight of one slice and its two parts" },
-    "base": { "value": 0, "hidden": true, "about": "Shows the forces at the base of one slice" },
-    "cuts": { "value": 1, "hidden": true, "about": "Shows the cuts between the slices" }
+    "rhow": {
+      "value": 1,
+      "unit": "t/m^3",
+      "hidden": true,
+      "about": "Density of water, rounded"
+    },
+    "g": {
+      "value": 9.80665,
+      "unit": "m/s^2",
+      "tex": "g",
+      "hidden": true,
+      "about": "Standard acceleration of gravity (CODATA 2022, exact)"
+    },
+    "base0": {
+      "value": -3,
+      "unit": "m",
+      "hidden": true,
+      "about": "Elevation of the firm base"
+    },
+    "mu": {
+      "value": 0.5,
+      "hidden": true,
+      "about": "Coefficient of friction where two grains touch"
+    },
+    "N": {
+      "value": 400,
+      "hidden": true,
+      "about": "Number of grains"
+    },
+    "view": {
+      "value": 0,
+      "hidden": true,
+      "about": "0 shows the grains, 1 the slices"
+    },
+    "chains": {
+      "value": 0,
+      "hidden": true,
+      "about": "Shows the forces from grain to grain"
+    },
+    "way": {
+      "value": 0,
+      "hidden": true,
+      "about": "Colours the grains by how far they have come, with the slip surface of the slices on top"
+    },
+    "one": {
+      "value": 0,
+      "hidden": true,
+      "about": "Shows the forces on one slice"
+    }
   },
   "vars": {
-    "ar": { "expr": "a0*pi/180" },
-    "R": { "expr": "(Xe^2 + H^2)/(2*(H*cos(ar) - Xe*sin(ar)))", "unit": "m", "label": "Radius of the slip surface", "tex": "R" },
-    "xc": { "expr": "x0 - R*sin(ar)", "unit": "m" },
-    "yc": { "expr": "R*cos(ar)", "unit": "m" },
-    "tf": { "expr": "tan(phi*pi/180)", "label": "Coefficient of friction" },
-    "b": { "expr": "Xe/n", "unit": "m", "label": "Width of a slice", "tex": "b" },
-    "j": { "expr": "min(k, n) - 1" },
-    "aj": { "expr": "al(j)" },
-    "Wk": { "expr": "w(j)", "unit": "kN/m", "label": "Weight of the slice", "tex": "W" },
-    "Uk": { "expr": "u(j, m)*len(j)", "unit": "kN/m", "label": "Carried by water", "tex": "U" },
-    "Nk": { "expr": "grain(j, m)", "unit": "kN/m", "label": "Carried by grains", "tex": "N'" },
-    "push": { "expr": "sum(i, 0, n - 1, w(i)*sin(al(i)))", "unit": "kN/m", "label": "Push of all slices" },
-    "grip": { "expr": "grips(m)", "unit": "kN/m", "label": "Grip of all slices" },
-    "F": { "expr": "ord(m)", "unit": "1", "label": "Factor of safety", "tex": "F" },
-    "FB": { "expr": "bishop(m)", "unit": "1", "label": "Factor of safety, Bishop", "tex": "F_B" },
-    "Wall": { "expr": "sum(i, 0, n - 1, w(i))", "unit": "kN/m", "label": "Weight of the whole body" },
-    "A": { "expr": "sum(i, 0, n - 1, w(i)*(xm(i) - xc))", "unit": "kN" },
-    "B": { "expr": "sum(i, 0, n - 1, w(i)*(yc - ym(i)))", "unit": "kN" },
-    "J": {
-      "expr": "sum(i, 0, n - 1, w(i)/g*((xm(i) - xc)^2 + (yc - ym(i))^2 + (b^2 + h(i)^2)/12))",
-      "unit": "kN*s^2",
-      "about": "Moment of inertia of the body about the centre of the slip surface, per metre of slope"
+    "ar": {
+      "expr": "a0*pi/180"
     },
-    "slid": { "expr": "R*th", "unit": "m", "label": "The body has moved" }
+    "R": {
+      "expr": "(Xe^2 + H^2)/(2*(H*cos(ar) - Xe*sin(ar)))",
+      "unit": "m",
+      "label": "Radius of the slip surface",
+      "tex": "R"
+    },
+    "xc": {
+      "expr": "x0 - R*sin(ar)",
+      "unit": "m"
+    },
+    "yc": {
+      "expr": "R*cos(ar)",
+      "unit": "m"
+    },
+    "tf": {
+      "expr": "tan(phi*pi/180)",
+      "label": "Coefficient of friction"
+    },
+    "b": {
+      "expr": "Xe/n",
+      "unit": "m",
+      "label": "Width of a slice",
+      "tex": "b"
+    },
+    "j": {
+      "expr": "min(k, n) - 1"
+    },
+    "aj": {
+      "expr": "al(j)"
+    },
+    "Wk": {
+      "expr": "w(j)",
+      "unit": "kN/m",
+      "label": "Weight of the slice",
+      "tex": "W"
+    },
+    "Uk": {
+      "expr": "u(j, m)*len(j)",
+      "unit": "kN/m",
+      "label": "Carried by water",
+      "tex": "U"
+    },
+    "Nk": {
+      "expr": "grain(j, m)",
+      "unit": "kN/m",
+      "label": "Carried by grains",
+      "tex": "N'"
+    },
+    "push": {
+      "expr": "sum(i, 0, n - 1, w(i)*sin(al(i)))",
+      "unit": "kN/m",
+      "label": "Push of all slices"
+    },
+    "grip": {
+      "expr": "grips(m)",
+      "unit": "kN/m",
+      "label": "Grip of all slices"
+    },
+    "F": {
+      "expr": "ord(m)",
+      "unit": "1",
+      "label": "Factor of safety, simple slices",
+      "tex": "F"
+    },
+    "FB": {
+      "expr": "bishop(m)",
+      "unit": "1",
+      "label": "Factor of safety, Bishop",
+      "tex": "F_B"
+    },
+    "Wall": {
+      "expr": "sum(i, 0, n - 1, w(i))",
+      "unit": "kN/m",
+      "label": "Weight of the whole body"
+    },
+    "moved": {
+      "expr": "soil_moved(t)",
+      "label": "Grains that have moved"
+    },
+    "between": {
+      "expr": "soil_force(t)",
+      "unit": "kN/m",
+      "label": "Mean force between grains"
+    },
+    "before": {
+      "expr": "soil_force(0)",
+      "unit": "kN/m",
+      "label": "Mean force before the rain"
+    },
+    "steep": {
+      "expr": "soil_angle(t)*180/pi",
+      "unit": "deg",
+      "label": "Slope of the surface"
+    },
+    "steep0": {
+      "expr": "soil_angle(0)*180/pi",
+      "unit": "deg"
+    },
+    "big": {
+      "expr": "soil_size(t)",
+      "unit": "m",
+      "label": "Size of a grain"
+    },
+    "touch": {
+      "expr": "atan(mu)*180/pi",
+      "unit": "deg",
+      "label": "Friction angle of two grains"
+    }
   },
   "fns": {
-    "yt": { "args": ["x"], "expr": "H*clamp((x - x0)/X, 0, 1)", "about": "Ground" },
-    "yb": { "args": ["x"], "expr": "yc - sqrt(R^2 - min((x - xc)^2, R^2))", "about": "Slip surface" },
-    "xm": { "args": ["i"], "expr": "x0 + (i + 0.5)*b" },
-    "h": { "args": ["i"], "expr": "yt(xm(i)) - yb(xm(i))" },
-    "ym": { "args": ["i"], "expr": "(yt(xm(i)) + yb(xm(i)))/2" },
-    "al": { "args": ["i"], "expr": "asin((xm(i) - xc)/R)", "about": "Slant of the base of slice i" },
-    "len": { "args": ["i"], "expr": "b/cos(al(i))", "about": "Length of the base of slice i" },
-    "w": { "args": ["i"], "expr": "gamma*b*h(i)", "about": "Weight of slice i, for one metre of slope" },
-    "u": { "args": ["i", "q"], "expr": "rhow*g*q*h(i)", "about": "Water pressure at the base of slice i" },
-    "grain": { "args": ["i", "q"], "expr": "max(0, w(i)*cos(al(i)) - u(i, q)*len(i))", "about": "Force between the grains at the base" },
-    "hold": { "args": ["i", "q"], "expr": "c*len(i) + grain(i, q)*tf", "about": "Largest grip at the base of slice i" },
-    "grips": { "args": ["q"], "expr": "sum(i, 0, n - 1, hold(i, q))" },
-    "ord": { "args": ["q"], "expr": "grips(q)/push", "about": "Factor of safety, ordinary method of slices" },
+    "yt": {
+      "args": [
+        "x"
+      ],
+      "expr": "H*clamp((x - x0)/X, 0, 1)",
+      "about": "Ground"
+    },
+    "yb": {
+      "args": [
+        "x"
+      ],
+      "expr": "yc - sqrt(R^2 - min((x - xc)^2, R^2))",
+      "about": "Slip surface"
+    },
+    "xm": {
+      "args": [
+        "i"
+      ],
+      "expr": "x0 + (i + 0.5)*b"
+    },
+    "h": {
+      "args": [
+        "i"
+      ],
+      "expr": "yt(xm(i)) - yb(xm(i))"
+    },
+    "al": {
+      "args": [
+        "i"
+      ],
+      "expr": "asin((xm(i) - xc)/R)",
+      "about": "Slant of the base of slice i"
+    },
+    "len": {
+      "args": [
+        "i"
+      ],
+      "expr": "b/cos(al(i))",
+      "about": "Length of the base of slice i"
+    },
+    "w": {
+      "args": [
+        "i"
+      ],
+      "expr": "gamma*b*h(i)",
+      "about": "Weight of slice i, for one metre of slope"
+    },
+    "u": {
+      "args": [
+        "i",
+        "q"
+      ],
+      "expr": "rhow*g*max(0, level(xm(i), q) - yb(xm(i)))",
+      "about": "Water pressure at the base of slice i"
+    },
+    "grain": {
+      "args": [
+        "i",
+        "q"
+      ],
+      "expr": "max(0, w(i)*cos(al(i)) - u(i, q)*len(i))",
+      "about": "Force between the grains at the base"
+    },
+    "hold": {
+      "args": [
+        "i",
+        "q"
+      ],
+      "expr": "c*len(i) + grain(i, q)*tf",
+      "about": "Largest grip at the base of slice i"
+    },
+    "grips": {
+      "args": [
+        "q"
+      ],
+      "expr": "sum(i, 0, n - 1, hold(i, q))"
+    },
+    "ord": {
+      "args": [
+        "q"
+      ],
+      "expr": "grips(q)/push",
+      "about": "Factor of safety, ordinary method of slices"
+    },
     "step": {
-      "args": ["q", "f"],
+      "args": [
+        "q",
+        "f"
+      ],
       "expr": "sum(i, 0, n - 1, (c*b + max(0, w(i) - u(i, q)*b)*tf)/(cos(al(i)) + sin(al(i))*tf/f))/push",
       "about": "One round of the method of Bishop"
     },
-    "bishop": { "args": ["q"], "expr": "step(q, step(q, step(q, step(q, step(q, step(q, step(q, ord(q))))))))", "about": "Factor of safety, method of Bishop" }
+    "bishop": {
+      "args": [
+        "q"
+      ],
+      "expr": "step(q, step(q, step(q, step(q, step(q, step(q, step(q, ord(q))))))))",
+      "about": "Factor of safety, method of Bishop"
+    },
+    "level": {
+      "args": [
+        "x",
+        "q"
+      ],
+      "expr": "base0 + q*(yt(x) - base0)",
+      "about": "Level of the water, for grains and slices"
+    }
   },
-  "states": {
-    "th": { "init": 0, "rate": "om", "label": "Turn of the body" },
-    "om": { "init": 0, "rate": "om <= 0 && A*cos(th) - B*sin(th) <= R*grip ? 0 : (A*cos(th) - B*sin(th) - R*grip)/J", "unit": "1/s" }
+  "time": {
+    "duration": 8,
+    "loop": false
   },
-  "events": [{ "when": "om", "dir": "down", "set": { "om": 0 }, "about": "The body stops when friction has used up its speed" }],
-  "time": { "duration": 5, "loop": false },
-  "view": { "mode": "2d", "modes": ["2d", "iso"] },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ]
+  },
   "nodes": {
     "soil": {
+      "type": "grains",
+      "fill": [
+        -14,
+        16
+      ],
+      "top": "yt(x)",
+      "ground": "base0",
+      "sides": "both",
+      "count": "N",
+      "density": "gamma/g/0.82",
+      "friction": "mu",
+      "roll": 0.3,
+      "gravity": "g",
+      "stiff": 150,
+      "water": "level(x, m*clamp((t - 0.5)/2, 0, 1))",
+      "waterDensity": "rhow",
+      "chains": "chains",
+      "color": "way > 0 ? shift : none",
+      "layers": 2,
+      "lines": 0.35,
+      "show": "1 - view",
+      "about": "Soil as grains. Each one presses, rubs, rolls and slides by the laws of motion."
+    },
+    "arc": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            "x0",
+            "x0 + Xe",
+            60
+          ]
+        },
+        "at": [
+          "s",
+          "yb(s)",
+          1
+        ]
+      },
+      "tone": "accent",
+      "width": 3,
+      "show": "way",
+      "legend": "none"
+    },
+    "arcName": {
+      "type": "label",
+      "at": [
+        "x0 + Xe + 0.3",
+        "H + 2.4",
+        1
+      ],
+      "text": "Curve of the slices",
+      "tone": "accent",
+      "show": "way"
+    },
+    "ground": {
       "type": "stratum",
-      "kind": "clay",
+      "kind": "sand",
       "width": 30,
       "depth": 3,
       "top": "yt(x)",
-      "bottom": -4.5,
+      "bottom": "base0",
       "without": "body",
-      "label": "Firm ground",
-      "about": "Firm ground. The soil below the slip surface does not move."
+      "about": "Soil below the slip surface. It is taken as firm.",
+      "show": "view"
     },
     "body": {
       "type": "slices",
       "top": "yt(x)",
-      "circle": { "at": ["xc", "yc"], "r": "R" },
+      "circle": {
+        "at": [
+          "xc",
+          "yc"
+        ],
+        "r": "R"
+      },
       "count": "n",
-      "wet": "m",
-      "turn": "th",
-      "cuts": "cuts",
-      "chosen": "max(parts, base) > 0 ? k : 0",
+      "wet": "clamp((level(x, m) - yb(x))/max(0.01, yt(x) - yb(x)), 0, 1)",
+      "chosen": "one > 0 ? k : 0",
       "depth": 3,
-      "about": "The soil that can move, cut into upright slices, and the slip surface below it. The blue part has gaps that are full of water."
+      "about": "The part that can slide, cut into upright slices, and the slip surface below it. The blue part has gaps that are full of water.",
+      "show": "view"
     },
-    "slipName": { "type": "label", "at": "body.slip", "text": "Slip surface", "tone": "accent", "side": "bottom", "show": "1 - parts - base" },
-    "one": { "type": "group", "at": "body.base" },
+    "slipName": {
+      "type": "label",
+      "at": "body.slip",
+      "text": "Slip surface",
+      "tone": "accent",
+      "side": "bottom",
+      "show": "view*(1 - one)"
+    },
+    "base": {
+      "type": "group",
+      "at": "body.base"
+    },
     "weight": {
       "type": "arrow",
       "at": "body.mid",
-      "vec": [0, "-Wk", 0],
+      "vec": [
+        0,
+        "-Wk",
+        0
+      ],
       "len": 0.022,
       "tone": "force",
       "label": "Weight",
-      "show": "parts",
+      "show": "one*view",
       "about": "Weight of the slice, for one metre of slope."
     },
-    "split": { "type": "projection", "of": "weight", "angle": "aj", "names": ["Push", "Press"], "legend": "none", "show": "parts" },
-    "water": {
-      "type": "arrow",
-      "in": "one",
-      "head": true,
-      "at": ["-0.3*cos(aj)", "-0.3*sin(aj)", 0],
-      "vec": ["-Uk*sin(aj)", "Uk*cos(aj)", 0],
-      "len": 0.042,
-      "tone": "cold",
-      "label": "Water",
-      "labelAt": "tail",
-      "side": "bottom",
-      "show": "base",
-      "about": "Water. The share of the pressure that the water in the gaps carries."
-    },
-    "grains": {
-      "type": "arrow",
-      "in": "one",
-      "head": true,
-      "at": ["0.3*cos(aj)", "0.3*sin(aj)", 0],
-      "vec": ["-Nk*sin(aj)", "Nk*cos(aj)", 0],
-      "len": 0.042,
-      "tone": "reaction",
-      "label": "Grains",
-      "labelAt": "tail",
-      "side": "right",
-      "show": "base",
-      "about": "Grains. The share that presses grain on grain. Only this share gives friction."
+    "split": {
+      "type": "projection",
+      "of": "weight",
+      "angle": "aj",
+      "names": [
+        "Push",
+        "Press"
+      ],
+      "legend": "none",
+      "show": "one*view"
     }
   },
   "plots": {
     "bars": {
       "title": "Push and grip of each slice",
-      "over": { "s": [1, "n"] },
+      "over": {
+        "s": [
+          1,
+          "n"
+        ]
+      },
       "xLabel": "Slice, from the foot upwards",
       "yLabel": "Force",
       "yUnit": "kN/m",
       "y": [
-        { "expr": "w(s - 1)*sin(al(s - 1))", "x": "s - 0.2", "as": "bars", "width": 0.38, "label": "Push", "tone": "force" },
-        { "expr": "hold(s - 1, m)", "x": "s + 0.2", "as": "bars", "width": 0.38, "label": "Grip", "tone": "ok" }
+        {
+          "expr": "w(s - 1)*sin(al(s - 1))",
+          "x": "s - 0.2",
+          "as": "bars",
+          "width": 0.38,
+          "label": "Push",
+          "tone": "force"
+        },
+        {
+          "expr": "hold(s - 1, m)",
+          "x": "s + 0.2",
+          "as": "bars",
+          "width": 0.38,
+          "label": "Grip",
+          "tone": "ok"
+        }
       ]
     },
     "fs": {
       "title": "Factor of safety and water",
-      "over": { "q": [0, 1] },
+      "over": {
+        "q": [
+          0,
+          1
+        ]
+      },
       "now": "m",
       "xLabel": "Water in the soil",
       "yLabel": "Factor of safety",
-      "range": [0.5, 2],
+      "range": [
+        0,
+        2
+      ],
       "y": [
-        { "expr": "ord(q)", "label": "Simple slices", "tone": "accent" },
-        { "expr": "bishop(q)", "label": "Bishop", "tone": "field", "dash": true },
-        { "expr": "1", "label": "Limit", "tone": "warn", "mark": false }
+        {
+          "expr": "ord(q)",
+          "label": "Simple slices",
+          "tone": "accent"
+        },
+        {
+          "expr": "bishop(q)",
+          "label": "Bishop",
+          "tone": "field",
+          "dash": true
+        },
+        {
+          "expr": "1",
+          "label": "Limit",
+          "tone": "warn",
+          "mark": false
+        }
       ]
     }
   },
-  "readouts": ["F", "FB", "grip", "push", "slid"],
-  "legend": [
-    { "value": "F", "label": "Factor of safety", "tone": "accent", "sign": "dot" },
-    { "value": "push", "label": "Push of all slices", "tone": "force", "sign": "area" },
-    { "value": "grip", "label": "Grip of all slices", "tone": "ok", "sign": "area" }
+  "readouts": [
+    "F",
+    "FB",
+    "grip",
+    "push",
+    "moved",
+    "between",
+    "before",
+    "steep"
   ],
   "equations": {
     "F": {
-      "tex": "\\sym{F} = \\frac{\\sum (\\sym{c}\\,l + N' \\tan\\sym{phi})}{\\sum W \\sin\\alpha}",
-      "about": "Grip of all slices over push of all slices"
+      "tex": "\\sym{F} = \\frac{\\sum N' \\tan\\sym{phi}}{\\sum W \\sin\\alpha}",
+      "about": "Grip of all slices over push of all slices, for soil without cohesion"
     },
-    "N": { "tex": "N' = W\\cos\\alpha - U", "about": "The grains carry what the water does not carry" }
+    "N": {
+      "tex": "N' = W\\cos\\alpha - U",
+      "about": "The grains carry what the water does not carry"
+    }
   },
   "story": [
     {
-      "id": "body",
-      "title": "One big body on a curved surface",
-      "say": "Soil on a slope does not fall grain by grain. A large part moves as one body along a curved [slip surface](body), like a ball in a bowl. Its weight pulls it down the curve. The grip along the curve holds it back.",
-      "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "k": 8, "parts": 0, "base": 0, "cuts": 0 },
+      "id": "grains",
+      "title": "A slope is a heap of grains",
+      "say": "The [soil](soil) here is {N} grains. The red lines show where they press on each other, and a wider line is a larger force. The weight goes down along such chains, and where grains press they also rub. This rubbing holds the slope. Real sand grains are more than a thousand times smaller, so these few stand for a huge number.",
+      "set": {
+        "m": 0,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 0,
+        "chains": 1,
+        "way": 0,
+        "one": 0
+      },
       "at": 0,
       "until": 0,
-      "show": []
+      "show": [
+        "between"
+      ]
+    },
+    {
+      "id": "rain",
+      "title": "The slope runs down",
+      "at": 0,
+      "until": 8,
+      "ask": {
+        "question": "Dry, this slope stands still. Now long rain fills most of the gaps between the [grains](soil) with water. The grains stay as rough and as heavy as before. What happens?",
+        "set": {
+          "m": 0,
+          "phi": 36,
+          "n": 12,
+          "k": 8,
+          "view": 0,
+          "chains": 0,
+          "way": 0,
+          "one": 0
+        },
+        "options": [
+          {
+            "text": "It stands, because the grains are as rough as before",
+            "reply": "They are just as rough. But friction also needs grains that press on each other, and water changes that."
+          },
+          {
+            "text": "It stands, because wet sand sticks together",
+            "reply": "A little water does hold a sand castle together. But here the gaps are full, and then nothing pulls the grains together."
+          },
+          {
+            "text": "It slides",
+            "right": true,
+            "reply": "The water lifts the grains. They press on each other less, so they rub less, but nothing takes away the pull down the slope."
+          }
+        ]
+      },
+      "say": "Nobody told the grains to slide. Each one only follows the forces on it. In the end {moved:3} of {N} have moved by more than their own size, and the surface went from {steep0:2} to {steep:2}. In this model the water level stays where it was. Real mud would drag the water along.",
+      "set": {
+        "m": 0.9,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 0,
+        "chains": 0,
+        "way": 0,
+        "one": 0
+      },
+      "show": [
+        "moved",
+        "steep"
+      ]
+    },
+    {
+      "id": "lift",
+      "title": "Water carries, but it does not rub",
+      "say": "Here there is a little less water, and the slope just stands. Look at the chains: they are thinner than in the dry soil. The mean force between two grains fell from {before:2} to {between:2}, because the water now carries a part of the weight. Water gives no friction. Move the water slider up to find where the slope fails.",
+      "set": {
+        "m": 0.8,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 0,
+        "chains": 1,
+        "way": 0,
+        "one": 0
+      },
+      "at": 8,
+      "until": 8,
+      "show": [
+        "m",
+        "before",
+        "between",
+        "moved"
+      ]
+    },
+    {
+      "id": "where",
+      "title": "The top part went together",
+      "say": "The colour shows how far each grain has come. The blue ones stayed almost where they were. The red ones near the surface left together. So an engineer does not follow every grain. They draw one [curve](arc) and ask: will the soil above it slide?",
+      "set": {
+        "m": 0.9,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 0,
+        "chains": 0,
+        "way": 1,
+        "one": 0
+      },
+      "at": 8,
+      "until": 8,
+      "show": [
+        "moved"
+      ]
     },
     {
       "id": "slice",
-      "title": "Each slice has its own slant",
-      "say": "The curve is steep at the top and flat at the foot. So we cut the body into slices. The base of each slice is almost a straight ramp. This slice weighs {Wk:3}. One part of the weight, the push, acts along the base. The other part presses on the base and gives friction.",
-      "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "k": 8, "parts": 1, "base": 0, "cuts": 1 },
+      "title": "Cut the body into slices",
+      "view": {
+        "at": "base",
+        "zoom": 2
+      },
+      "say": "The curve is steep at the top and flat at the foot, so we cut the [body](body) into slices. The base of each one is almost a straight ramp. This slice weighs {Wk:3}. The push pulls it along the base. The other part presses on the base, and grains that press can rub.",
+      "set": {
+        "m": 0,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 1,
+        "chains": 0,
+        "way": 0,
+        "one": 1
+      },
       "at": 0,
       "until": 0,
-      "view": { "at": "one", "zoom": 2 },
-      "show": ["k"]
+      "show": [
+        "k"
+      ]
     },
     {
       "id": "sum",
       "title": "Add up push and grip",
-      "say": "Grip has two sources: cohesion, and friction from the pressure between the grains. Some steep slices push more than they can hold. Flat slices near the foot hold more than they push, so they help. All together the grip is {grip:3} and the push is {push:3}. Their ratio is the factor of safety: $F = {F:3}$. Above 1 the slope holds.",
-      "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "parts": 0, "base": 0, "cuts": 1 },
-      "at": 0,
-      "until": 0,
-      "show": ["bars", "F"]
-    },
-    {
-      "id": "rain",
-      "title": "Same soil, less grip",
-      "at": 0,
-      "until": 5,
-      "ask": {
-        "question": "Long rain fills most of the gaps in the [soil](body) with water. Take the cohesion, the friction angle and the weight as unchanged. What does the body do?",
-        "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "parts": 0, "base": 0, "cuts": 1 },
-        "options": [
-          {
-            "text": "It stays, because the soil is as strong as before",
-            "reply": "Cohesion and friction angle are the same, so this sounds right. But friction also needs pressure between the grains, and the water takes over a part of that pressure."
-          },
-          {
-            "text": "It stays, because wet sand sticks together",
-            "reply": "A little water does hold a sand castle together. But here the gaps are full, and then the water pushes the grains apart."
-          },
-          {
-            "text": "It slides down along the curve",
-            "right": true,
-            "reply": "The water carries a part of the weight. The grains press on each other less, so friction drops. The push stays the same."
-          }
-        ]
+      "say": "The same rain again. At each base we take the water pressure off the press, and the rest gives the grip. The push of all slices is {push:3}, the grip only {grip:3}. Grip over push is the factor of safety, $F = {F:2}$. Below 1 the slope slides, just as the grains did. Dry it was {ord(0):3}.",
+      "set": {
+        "m": 0.9,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 1,
+        "chains": 0,
+        "way": 0,
+        "one": 0
       },
-      "say": "The push is still {push:3}, but the grip has dropped to {grip:3}. So $F = {F:3}$, below 1. The body slides {slid:2} and stops where its weight pulls less along the curve.",
-      "set": { "m": 0.8, "c": 10, "phi": 30, "n": 12, "parts": 0, "base": 0, "cuts": 1 },
-      "show": ["slid", "F"]
-    },
-    {
-      "id": "why",
-      "title": "Water carries, but it does not rub",
-      "say": "Look at the base of one slice. The [water](water) now carries {Uk:3} and the [grains](grains) only {Nk:3}. Water cannot hold a slice back, because it has no friction. Only the force between the grains does. Move the water slider and watch the two arrows share the load.",
-      "set": { "m": 0.8, "c": 10, "phi": 30, "n": 12, "k": 8, "parts": 0, "base": 1, "cuts": 1 },
       "at": 0,
       "until": 0,
-      "view": { "at": "one", "zoom": 2 },
-      "show": ["m", "N"]
+      "show": [
+        "bars",
+        "F",
+        "grip",
+        "push",
+        "n"
+      ]
     },
     {
-      "id": "drain",
-      "title": "A drain gives the grip back",
-      "say": "With the water lowered to {100*m:2|%} of the height, $F = {F:3}$ and the slope holds. Bishop's method also counts the sideways forces between slices and gives {FB:3}. The two ways differ a little, but both fall with every rise of the water. This is why engineers put drains into slopes.",
-      "set": { "m": 0.3, "c": 10, "phi": 30, "n": 12, "parts": 0, "base": 0, "cuts": 1 },
+      "id": "compare",
+      "title": "Two views, not quite the same answer",
+      "say": "At this water level the grains still stood, but the simple slices give {F:2} and Bishop's better method {FB:2}. The simple sum leaves out how slices lean on each other, so it warns too early. Our grains are also few and very large, and they hook together over the whole slope. Both agree on the main point: lower the water, and the slope is safe. That is what drains are for.",
+      "set": {
+        "m": 0.8,
+        "phi": 36,
+        "n": 12,
+        "k": 8,
+        "view": 1,
+        "chains": 0,
+        "way": 0,
+        "one": 0
+      },
       "at": 0,
-      "until": 5,
-      "show": ["fs", "m"]
+      "until": 0,
+      "show": [
+        "fs",
+        "m",
+        "phi"
+      ]
     }
   ],
   "checks": [
@@ -304,26 +793,74 @@
       "about": "Known limit without friction: the factor of safety is cohesion times arc over push, in both methods",
       "expr": "F",
       "equals": "c*R*2*asin(hypot(Xe, H)/(2*R))/push",
-      "with": { "phi": 0 },
+      "with": {
+        "phi": 0,
+        "c": 10
+      },
       "tol": 0.02
     },
-    { "about": "Without friction the two methods agree", "expr": "FB", "equals": "F", "with": { "phi": 0 }, "tol": 0.000001 },
-    { "about": "The factor of safety of Bishop solves its own equation", "expr": "step(m, FB)", "equals": "FB", "tol": 0.001 },
-    { "about": "The simple method is on the safe side of Bishop", "expr": "F <= FB + 1e-9" },
-    { "about": "Water takes grip away and leaves the push", "expr": "ord(m) <= ord(0) && grip <= grips(0)" },
+    {
+      "about": "Without friction the two methods agree",
+      "expr": "FB",
+      "equals": "F",
+      "with": {
+        "phi": 0,
+        "c": 10
+      },
+      "tol": 0.000001
+    },
+    {
+      "about": "The factor of safety of Bishop solves its own equation",
+      "expr": "step(m, FB)",
+      "equals": "FB",
+      "tol": 0.001
+    },
+    {
+      "about": "The simple method is on the safe side of Bishop",
+      "expr": "F <= FB + 1e-9"
+    },
+    {
+      "about": "Water takes grip away and leaves the push",
+      "expr": "ord(m) <= ord(0) && grip <= grips(0)"
+    },
     {
       "about": "On each base, water and grains together carry the part of the weight that presses",
       "expr": "Uk + Nk",
       "equals": "Wk*cos(aj)",
-      "with": { "m": 0.5, "k": 5 }
+      "with": {
+        "m": 0.9,
+        "k": 5
+      }
     },
-    { "about": "The body moves only when the grip is smaller than the push", "expr": "F >= 1 ? th == 0 : th >= 0" },
     {
-      "about": "Energy: height lost equals speed gained plus work of friction",
-      "expr": "J*om^2/2 - A*sin(th) + B*(1 - cos(th)) + R*grip*th",
-      "equals": 0,
-      "scale": "B*0.01",
-      "tol": 0.01
+      "about": "Dry or with little water the grains stand, as the slices say",
+      "expr": "m <= 0.6 ? moved <= 4 && FB > 1 : 1",
+      "with": {
+        "phi": 36
+      }
+    },
+    {
+      "about": "With water up to the ground the grains slide, as the slices say",
+      "expr": "m >= 0.95 && t == 8 ? moved > 60 && FB < 1 : 1",
+      "with": {
+        "phi": 36
+      }
+    },
+    {
+      "about": "Before the rain, ground and walls carry the weight of all grains",
+      "expr": "t == 0 ? -(soil_wall_y(0, 0.3) + soil_wall_y(1, 0.3) + soil_wall_y(2, 0.3)) : soil_weight(0)",
+      "equals": "soil_weight(0)",
+      "tol": 0.03
+    },
+    {
+      "about": "The grains weigh what the slices take the soil to weigh, for the same room",
+      "expr": "soil_weight(0)",
+      "equals": "integral(x, x0 - 5.4375, x0 + 24.5625, gamma*(yt(x) - base0))",
+      "tol": 0.12
+    },
+    {
+      "about": "Two grains that touch slip at a smaller angle than the whole soil",
+      "expr": "touch < 30 && touch > 20"
     }
   ]
 }

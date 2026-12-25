@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "gyroscope",
   "title": "Spin changes what the weight does to a wheel",
-  "about": "A wheel hangs on one end of its axle, and the other end is free. The weight pulls the wheel straight down. Let the wheel go without spin, then with spin, and see what the same weight does.",
+  "about": "A wheel hangs on one end of its axle, and the other end is free. The weight pulls the wheel straight down. Let the wheel go without spin, then with spin, and see what the same weight does. Everything runs at half its real speed.",
   "topics": ["dynamics", "gyroscope", "angular momentum", "precession", "nutation"],
   "params": {
     "spin": {"value": 9, "min": -14, "max": 14, "step": 1, "label": "Spin of the wheel", "unit": "rev/s", "about": "Turns in one second. With a minus sign the wheel spins the other way."},
@@ -16,7 +16,9 @@
     "ph0": {"value": -2.65, "hidden": true, "unit": "rad", "about": "Where the axle points at the start"},
     "dt": {"value": 0.25, "hidden": true, "unit": "s", "about": "Length of one step in the picture of the sum"},
     "n0": {"value": 9, "hidden": true, "unit": "rev/s", "about": "Spin of the wheel that the dark ball stands for"},
-    "stage": {"value": 0, "hidden": true, "about": "What the story draws: 0 the free model, 1 the fall, 2 the question, 3 the spin arrow, 4 the tipping, 5 the sum, 6 the race"}
+    "stage": {"value": 0, "hidden": true, "about": "What the story draws: 0 the free model, 1 the fall, 2 the question, 3 the spin arrow, 4 the tipping, 5 the sum, 6 the race"},
+    "post": { "value": 0.013, "hidden": true, "unit": "m", "about": "Radius of the post" },
+    "half": { "value": 0.016, "hidden": true, "unit": "m", "about": "Half the width of the rim" }
   },
   "vars": {
     "w": {"expr": "spin*tau", "unit": "rad/s", "tex": "\\omega", "about": "Speed of the spin"},
@@ -36,7 +38,8 @@
     "lap": {"expr": "abs(W) > 0 ? abs(tau/W) : none", "unit": "s", "label": "Time for one way around the post"},
     "W0": {"expr": "m*g*r/(I*n0*tau)", "unit": "rad/s", "about": "Steady speed around the post of the wheel that the dark ball stands for"},
     "lap0": {"expr": "tau/W0", "unit": "s"},
-    "pace": {"expr": "ph0 + W0*t", "unit": "rad", "about": "Where the dark ball is"}
+    "pace": {"expr": "ph0 + W0*t", "unit": "rad", "about": "Where the dark ball is"},
+    "hit": { "expr": "pi - atan2(a, r - half) - asin(post/hypot(a, r - half))", "unit": "rad", "about": "Angle of the axle at which the rim touches the post" }
   },
   "states": {
     "th": {"init": "pi/2", "rate": "free*om", "unit": "rad", "about": "Angle of the axle from the vertical"},
@@ -46,7 +49,7 @@
     "free": {"init": 1, "rate": 0, "about": "0 when the wheel has struck the stand"}
   },
   "events": [
-    {"about": "The wheel strikes the stand", "when": "th - 2.45", "dir": "up", "set": {"free": 0, "om": 0}}
+    {"about": "The rim strikes the post. The model stops there and does not follow the bounce", "when": "th - hit", "dir": "up", "set": {"free": 0, "om": 0}}
   ],
   "time": {
     "duration": 8,
@@ -112,7 +115,8 @@
     {"about": "The gold pieces add up to the turn that the wheel really makes", "with": {"push": 1, "spin": 9}, "at": 2, "expr": "ph", "equals": "ph0 + 8*2*asin(T*dt/(2*L))", "scale": "tau", "tol": 0.01},
     {"about": "With the opposite spin the wheel goes around the other way", "with": {"push": 1, "spin": -9}, "expr": "dph", "equals": "-W0"},
     {"about": "After the wobble the axle has dropped only a little", "with": {"push": 0, "spin": 9, "r": 0.2}, "at": 8, "expr": "dip > 0 && dip < 6"},
-    {"about": "A wheel without spin falls straight down and does not go around", "with": {"push": 0, "spin": 0}, "at": 1.2, "expr": "dip > 45 && abs(ph - ph0) < 1e-6"},
-    {"about": "Without friction no energy is lost", "with": {"damp": 0, "push": 0, "spin": 9}, "expr": "A*om^2/2 + A*(dph*sin(th))^2/2 + m*g*r*cos(th)", "constant": true, "scale": "m*g*r"}
+    {"about": "A wheel without spin falls straight down and does not go around", "with": {"push": 0, "spin": 0}, "at": 1.2, "expr": "dip > 30 && abs(ph - ph0) < 1e-6"},
+    {"about": "Without friction no energy is lost", "with": {"damp": 0, "push": 0, "spin": 9}, "expr": "A*om^2/2 + A*(dph*sin(th))^2/2 + m*g*r*cos(th)", "constant": true, "scale": "m*g*r"},
+    { "about": "When the wheel stops, its rim touches the post and does not pass through it", "with": { "push": 0, "spin": 0, "r": 0.3 }, "at": 3, "expr": "(r - half)*sin(th) + a*cos(th)", "equals": "post", "scale": "a", "tol": 0.002 }
   ]
 }

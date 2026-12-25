@@ -192,7 +192,7 @@ export class Arranger {
   private shoot(values: Values, moments: readonly number[], width: number, at: Float64Array, small: boolean, only?: ReadonlySet<CNode>, quick = false): Shot[] {
     const { s, p } = this;
     const { sim, run } = (this.tools ??= (() => {
-      const sim = new Sim(p);
+      const sim = new Sim(p, 2);
       return { sim, run: new SceneRunner(s, sim, true) };
     })());
     run.only = only;

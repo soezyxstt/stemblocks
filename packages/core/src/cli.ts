@@ -26,7 +26,7 @@ const HELP = `stemblocks <command>
   check <files...>                 Names, units, numbers, physics and layout. Exits with 1 on an error
   render <file> [-o out.png]       What a reader sees: the scene with its words, and the plots. PNG, or the scene as SVG.
                                    Lists words that cover each other or leave the picture
-      --t 2.4  --set k=300,m=2     A moment and settings
+      --t 2.4  --set k=300,m=2     A moment and settings. --set may come several times
       --beat <id>                  What a story beat shows at its end
       --beats                      Every beat on one sheet, with its question first if it has one
       --times 0,0.5,2              Several moments on one sheet
@@ -55,7 +55,8 @@ const read = (path: string): StemDoc => {
   }
 };
 const show = (i: Issue) => `  ${i.level} ${i.path || "document"}: ${i.message}${i.hint ? `\n      ${i.hint}` : ""}`;
-const numbers = (s: string | undefined) => Object.fromEntries((s ?? "").split(",").filter(Boolean).map((p) => {
+/** `--set a=1,b=2 --set c=3`: all of them count, and the last one wins for a name */
+const numbers = (s: readonly string[] | undefined) => Object.fromEntries((s ?? []).join(",").split(",").filter(Boolean).map((p) => {
   const [k, v] = p.split("=");
   return Number.isFinite(+v) && v !== "" ? [k.trim(), +v] : fail(`--set wants name=number, not "${p}"`);
 })) as Record<string, number>;
@@ -64,7 +65,7 @@ const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: {
     into: { type: "string" }, kelvin: { type: "string" }, property: { type: "string" }, as: { type: "string" }, curve: { type: "string" },
-    out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string" }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
+    out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string", multiple: true }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
     dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
 });

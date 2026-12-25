@@ -60,7 +60,7 @@
     }
   },
   "time": {
-    "duration": 4,
+    "duration": "period",
     "rate": 0.45
   },
   "view": {

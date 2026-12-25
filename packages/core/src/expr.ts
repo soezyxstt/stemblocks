@@ -22,13 +22,15 @@ export type Ast =
 export type BinOp = "+" | "-" | "*" | "/" | "%" | "^" | "<" | ">" | "<=" | ">=" | "==" | "!=" | "&&" | "||";
 
 /** The values of every symbol, addressed by slot, and the fields that go with them. */
-export type Env = Float64Array & { fields?: Solved[]; work?: number; /** The largest size of each state in this run, by slot */ reach?: ReadonlyMap<number, number>; /** What each list in it was worked out from, by its mark */ lists?: Map<number, Float64Array>; /** How far the view is a flat drawing */ flat?: number };
+export type Env = Float64Array & { fields?: Solved[]; work?: number; /** The largest size of each state in this run, by slot */ reach?: ReadonlyMap<number, number>; /** What each list in it was worked out from, by its mark */ lists?: Map<number, Float64Array>; /** How far the view is a flat drawing */ flat?: number;
+  /** Nobody waits for a slow run. 1: a page shows what is known by now. 2: only the outline is measured, before anything is solved */ soon?: number };
 export type Fn = (e: Env) => number;
 /** The values as they are now, for words that are read later. */
 export function copyEnv(e: Env): Env {
   const out: Env = e.slice();
   out.fields = e.fields;
   out.reach = e.reach;
+  out.soon = e.soon;
   return out;
 }
 
@@ -438,7 +440,10 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       if (n.fn === "sum") {
         return (e) => {
           const from = lo(e);
-          const n = terms(from, hi(e));
+          const to = hi(e);
+          // A page does not know yet how far it goes
+          if (e.soon && (from !== from || to !== to)) return NaN;
+          const n = terms(from, to);
           spend(e, n * weight);
           let total = 0;
           for (let i = 0; i < n; i++) {

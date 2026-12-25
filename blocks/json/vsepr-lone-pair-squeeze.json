@@ -56,7 +56,7 @@
       "max": 1.45,
       "step": 0.01,
       "unit": "1",
-      "about": "How strongly a lone pair repels compared with a bonding pair. At 1.00 all four domains are identical and every 4-domain angle sits at 109.5 degrees."
+      "about": "How strongly a lone pair repels compared with a bonding pair. At 1.00 all four domains are identical and every 4-domain angle sits at 109.5 degrees. 1.27 is chosen so that the model gives the measured angles of NH3 and H2O."
     },
     "showRef": {
       "value": 1,
@@ -459,7 +459,7 @@
       "scale": "lobeScale",
       "tone": "accent",
       "opacity": 0.3,
-      "about": "Non-bonding lone pair on nitrogen. Held by one nucleus only, it spreads wide and pushes the three N-H bonds down."
+      "about": "Non-bonding lone pair on nitrogen. Held by one nucleus only, it spreads wide and pushes the three N-H bonds down. The lobe is a sign for the pair, not a calculated cloud."
     },
     "nh3LpTag": {
       "type": "label",
@@ -588,7 +588,7 @@
       "scale": "lobeScale",
       "tone": "accent",
       "opacity": 0.3,
-      "about": "Front lone-pair cloud on oxygen. Together the two lone pairs claim more than half the space around oxygen."
+      "about": "Front lone-pair cloud on oxygen. The lobe is a sign for the pair, not a calculated cloud. Its direction is calculated."
     },
     "h2oE1a": {
       "type": "sphere",
@@ -973,6 +973,10 @@
     {
       "about": "CO2 two-domain repulsion energy is minimised at 180 degrees",
       "expr": "uCO2Energy(180) < uCO2Energy(170) && uCO2Energy(180) < uCO2Energy(120)"
+    },
+    {
+      "about": "The H2O angle is the bottom of the valley on the chart",
+      "expr": "uH2OEnergy(degH2O, q) < uH2OEnergy(degH2O + 0.5, q) && uH2OEnergy(degH2O, q) < uH2OEnergy(degH2O - 0.5, q)"
     }
   ]
 }

@@ -128,7 +128,7 @@
     "curveLeft": {
       "type": "line",
       "curve": {
-        "over": { "s": ["-xMax", 0, 48] },
+        "over": { "s": ["min(-xMax, x0)", 0, 48] },
         "at": ["s", "f(s)", 0]
       },
       "width": 2.8,
@@ -139,7 +139,7 @@
     "curveRight": {
       "type": "line",
       "curve": {
-        "over": { "s": [0, "xMax", 48] },
+        "over": { "s": [0, "max(xMax, x1)", 48] },
         "at": ["s", "f(s)", 0]
       },
       "width": 2.8,
