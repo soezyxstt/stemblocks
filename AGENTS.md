@@ -35,7 +35,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `living.ts`, `nerve.ts` | Whole cells with organelles, ions on both sides of a membrane, blood in a vessel; a neuron and its travelling spike |
 | `events.ts`, `queue.ts` | Runs of queues from event to event; the line, its servers and the schedule |
 | `marking.ts`, `polar.ts` | Shaded regions, error bars and box plots; round charts |
-| `basics.ts`, `streams.ts`, `bars.ts`, `brush.ts` | Everyday parts: bucket, wheel and piston; particles and falling jets; bars in the scene; the shapes and strokes all of them draw with |
+| `basics.ts`, `streams.ts`, `bars.ts`, `bulb.ts`, `figures.ts`, `brush.ts` | Everyday parts: bucket, wheel and piston; particles and falling jets; bars in the scene; a lamp; people and vehicles; the shapes and strokes all of them draw with |
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
 | `section.ts`, `slices.ts` | Curves of x that are sampled where they bend, and slabs between two; the slices of a slope |
 | `granular.ts`, `grains.ts` | Sand and soil as grains: the physics of the discs; the node, its kept runs and its picture |

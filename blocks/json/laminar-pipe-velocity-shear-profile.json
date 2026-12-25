@@ -286,11 +286,11 @@
       "text": "{v1:3}",
       "show": "arrows > 0.5"
     },
-    "stream1": { "type": "jet", "r": "0.02 + 0.09*Q1/max(Q1, Q2)", "tone": "oil", "legend": "none", "from": [9, "2.2 - R1/u5 + 0.12", 0], "to": "cup1.surface", "vx": 1.9, "g": 4, "splash": false, "about": "Oil that leaves the pipe. A wider stream carries more." },
+    "stream1": { "type": "jet", "r": "0.11*R1/R1", "tone": "oil", "legend": "none", "from": [9, "2.2 - R1/u5 + 0.12", 0], "to": "cup1.surface", "vx": "1.4*(1 - exp(-v1/(12*pace)))", "g": 4, "splash": false, "about": "Oil that leaves the pipe. The faster it flows, the further it reaches. The reach is not to scale: the same rule for both streams keeps even a fast one in its cup." },
     "cup1": {
       "type": "bucket",
-      "at": [ 10.5, 0.025, 0 ],
-      "size": [ 1.9, 1.85 ],
+      "at": [ 9.75, 0.125, 0 ],
+      "size": [ 1.9, 1.65 ],
       "level": "0.94*V1/room",
       "mark": 0.94,
       "wall": 3,
@@ -301,8 +301,8 @@
     "amount1": {
       "type": "label",
       "at": [
-        11.6,
-        "2.2 - 3.1 + 1.7*V1/room",
+        10.85,
+        "2.2 - 2.9 + 1.5*V1/room",
         0.1
       ],
       "side": "right",
@@ -419,11 +419,11 @@
       "text": "{v2:3}",
       "show": "arrows > 0.5"
     },
-    "stream2": { "type": "jet", "r": "0.02 + 0.09*Q2/max(Q1, Q2)", "tone": "oil", "legend": "none", "from": [9, "-2 - R2/u5 + 0.12", 0], "to": "cup2.surface", "vx": 1.9, "g": 4, "splash": false, "about": "Oil that leaves the pipe. A wider stream carries more." },
+    "stream2": { "type": "jet", "r": "0.11*R2/R1", "tone": "oil", "legend": "none", "from": [9, "-2 - R2/u5 + 0.12", 0], "to": "cup2.surface", "vx": "1.4*(1 - exp(-v2/(12*pace)))", "g": 4, "splash": false, "about": "Oil that leaves the pipe. The faster it flows, the further it reaches. The reach is not to scale: the same rule for both streams keeps even a fast one in its cup." },
     "cup2": {
       "type": "bucket",
-      "at": [ 10.5, -4.175, 0 ],
-      "size": [ 1.9, 1.85 ],
+      "at": [ 9.75, -4.075, 0 ],
+      "size": [ 1.9, 1.65 ],
       "level": "0.94*V2/room",
       "mark": 0.94,
       "wall": 3,
@@ -434,8 +434,8 @@
     "amount2": {
       "type": "label",
       "at": [
-        11.6,
-        "-2 - 3.1 + 1.7*V2/room",
+        10.85,
+        "-2 - 2.9 + 1.5*V2/room",
         0.1
       ],
       "side": "right",

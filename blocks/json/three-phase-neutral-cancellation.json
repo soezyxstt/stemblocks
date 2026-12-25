@@ -231,18 +231,6 @@
     ],
     "width": 11
   },
-  "maps": {
-    "light": [
-      "#ffcf4a",
-      "#ffcf4a"
-    ],
-    "heat": [
-      "#6d7276",
-      "#d9992f",
-      "#ffd45a",
-      "#fff3c4"
-    ]
-  },
   "nodes": {
     "hotA": {
       "type": "line",
@@ -368,41 +356,7 @@
       "opacity": 0.18,
       "about": "House A"
     },
-    "haloA": {
-      "type": "sphere",
-      "at": [
-        2.2,
-        2.37,
-        -0.2
-      ],
-      "r": "0.3 + 0.2*bA",
-      "color": 1,
-      "map": "light",
-      "range": [
-        0,
-        1
-      ],
-      "finish": "glow",
-      "opacity": "min(0.8, 0.42*bA)",
-      "show": 1,
-      "about": "Light of the lamp"
-    },
-    "lampA": {
-      "type": "sphere",
-      "at": [
-        2.2,
-        2.37,
-        0.1
-      ],
-      "r": 0.27,
-      "color": "bA",
-      "map": "heat",
-      "range": [
-        0,
-        1.8
-      ],
-      "about": "Lamp for 230 V and 100 W"
-    },
+    "lampA": { "type": "bulb", "at": [2.2, 2.37, 0.1], "r": 0.27, "socket": "none", "power": "bA", "about": "Lamp for 230 V and 100 W" },
     "nameA": {
       "type": "label",
       "at": [
@@ -577,41 +531,7 @@
       "opacity": 0.18,
       "about": "House B"
     },
-    "haloB": {
-      "type": "sphere",
-      "at": [
-        2.2,
-        0.37,
-        -0.2
-      ],
-      "r": "0.3 + 0.2*bB",
-      "color": 1,
-      "map": "light",
-      "range": [
-        0,
-        1
-      ],
-      "finish": "glow",
-      "opacity": "min(0.8, 0.42*bB)",
-      "show": "on > 1.5",
-      "about": "Light of the lamp"
-    },
-    "lampB": {
-      "type": "sphere",
-      "at": [
-        2.2,
-        0.37,
-        0.1
-      ],
-      "r": 0.27,
-      "color": "bB",
-      "map": "heat",
-      "range": [
-        0,
-        1.8
-      ],
-      "about": "Lamp for 230 V and 100 W"
-    },
+    "lampB": { "type": "bulb", "at": [2.2, 0.37, 0.1], "r": 0.27, "socket": "none", "power": "on > 1.5 ? bB : 0", "about": "Lamp for 230 V and 100 W" },
     "nameB": {
       "type": "label",
       "at": [
@@ -787,48 +707,7 @@
       "opacity": 0.18,
       "about": "House C"
     },
-    "haloC": {
-      "type": "sphere",
-      "repeat": {
-        "m": 4
-      },
-      "at": [
-        "1.15 + 0.7*m",
-        -1.6300000000000001,
-        -0.2
-      ],
-      "r": "0.3 + 0.2*bC",
-      "color": 1,
-      "map": "light",
-      "range": [
-        0,
-        1
-      ],
-      "finish": "glow",
-      "opacity": "min(0.8, 0.42*bC)",
-      "show": "on > 1.5 && m < nC - 0.5",
-      "about": "Light of the lamp"
-    },
-    "lampC": {
-      "type": "sphere",
-      "repeat": {
-        "m": 4
-      },
-      "at": [
-        "1.15 + 0.7*m",
-        -1.6300000000000001,
-        0.1
-      ],
-      "r": 0.27,
-      "color": "bC",
-      "map": "heat",
-      "range": [
-        0,
-        1.8
-      ],
-      "show": "m < nC - 0.5",
-      "about": "Lamp for 230 V and 100 W"
-    },
+    "lampC": { "type": "bulb", "repeat": { "m": 4 }, "at": ["1.15 + 0.7*m", -1.6300000000000001, 0.1], "r": 0.27, "show": "m < nC - 0.5", "socket": "none", "power": "on > 1.5 ? bC : 0", "about": "Lamp for 230 V and 100 W" },
     "nameC": {
       "type": "label",
       "at": [

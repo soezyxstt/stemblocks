@@ -168,7 +168,7 @@ test("wheel draws all five kinds and rotates rim/mark ports with angle", () => {
       bl: { type: "wheel", at: [-2, 0, 0], r: 0.8, kind: "blades", count: 8, angle: "th", tone: "accent", label: "Turbine" },
       gr: { type: "wheel", at: [0, 0, 0], r: 0.8, kind: "gear", count: 14, angle: "-th", mark: true, label: "Gear" },
       ds: { type: "wheel", at: [2, 0, 0], r: 0.8, kind: "disc", angle: "th", label: "Disc" },
-      tr: { type: "wheel", at: [4, 0, 0], r: 0.8, kind: "tire", angle: "-th", mark: true, label: "Tire" },
+      tr: { type: "wheel", at: [4, 0, 0], r: 0.8, kind: "tyre", angle: "-th", mark: true, label: "Tyre" },
       pin: { type: "sphere", at: "sp.rim", r: 0.08, tone: "accent" },
     },
   });
@@ -281,12 +281,12 @@ test("the liquid in a drawn bucket goes from wall to wall and fills the spout", 
 });
 
 test("a wheel is round, and its spokes reach from the hub into the rim", () => {
-  for (const kind of ["spokes", "tire"]) {
+  for (const kind of ["spokes", "tyre"]) {
     const [rim, ...rest] = pieces(draw(make({ nodes: { w: { type: "wheel", r: 2, kind, count: 4, mark: false } } })), "w");
     near(rim.x1, 2); near(rim.y1, 2);
     // Outer and inner edge, front and back, two normals each: at least 32 corners in each circle
     assert.ok(rim.corners >= 32 * 4, `${rim.corners} corners`);
-    const inner = 2 * (kind === "tire" ? 0.62 : 0.82);
+    const inner = 2 * (kind === "tyre" ? 0.62 : 0.82);
     const spoke = rest.find((p) => p.x0 > 0 && p.x1 - p.x0 > 0.5 && p.y1 - p.y0 < 0.5)!;
     assert.ok(spoke.x0 < 2 * 0.18 && spoke.x1 > inner && spoke.x1 < 2, JSON.stringify(spoke));
   }
@@ -382,4 +382,55 @@ test("in the Otto engine a spoke turns with the crank", () => {
     const pin = placeOf(engine, "pin", sim.e).at;
     near(Math.sin(Math.atan2(pin[1] - hub[1], pin[0] - hub[0]) - Math.atan2(spot[1] - hub[1], spot[0] - hub[0])), 0, 1e-6);
   }
+});
+
+test("a bulb grows its halo and its rays with the power, and an off one has none", () => {
+  const at = (power: number, theme = light) => draw(make({ nodes: { b: { type: "bulb", r: 1, power, socket: "none" } } }), 0, theme, 1);
+  const wide = (items: Item[]) => Math.max(...pieces(items, "b").map((p) => p.x1));
+  const lines = (items: Item[]) => items.filter((i) => i.t === "line" && i.node === "b").length;
+  for (const theme of [light, dark]) {
+    const [off, dim, full] = [0, 0.2, 1].map((p) => at(p, theme));
+    near(wide(off), 1);
+    assert.ok(wide(dim) > 1.2 && wide(full) > wide(dim) + 0.3);
+    assert.equal(lines(off), 1, "only its wire");
+    assert.ok(lines(full) > 8, "rays, which can be read without colour");
+  }
+  const at2 = placed(make({ nodes: { b: { type: "bulb", at: [1, 2, 0], r: 0.5, socket: "up" } } }));
+  near(at2("b", "base")[1], 2 + 0.5 * 1.72); near(at2("b", "left")[0], 0.5);
+});
+
+test("a person is as tall as said, stands on the ground, and reaches its hands", () => {
+  const box = (more: object) => {
+    const all = pieces(draw(make({ nodes: { p: { type: "person", height: 2, ...more } } })), "p");
+    return { x0: Math.min(...all.map((p) => p.x0)), x1: Math.max(...all.map((p) => p.x1)), y0: Math.min(...all.map((p) => p.y0)), y1: Math.max(...all.map((p) => p.y1)) };
+  };
+  const tall = box({});
+  near(tall.y1, 2, 0.03);
+  for (const pose of ["stand", "push", "pull", "sit"]) {
+    const b = box({ pose });
+    near(b.y0, 0, 0.03);
+    assert.ok(b.y1 <= 2.02, pose);
+    const [r, l] = ["right", "left"].map((dir) => placed(make({ nodes: { p: { type: "person", height: 2, pose, dir } } }))("p", "hands"));
+    near(r[0], -l[0]); near(r[1], l[1]);
+  }
+  near(box({ pose: "push" }).x1, placed(make({ nodes: { p: { type: "person", height: 2, pose: "push" } } }))("p", "hands")[0], 0.06);
+});
+
+test("the wheels of a vehicle turn as far as it goes, and stand on the ground", () => {
+  for (const [kind, r] of [["car", 0.33], ["truck", 0.5], ["bicycle", 0.34], ["cart", 0.2]] as const) {
+    for (const [dir, s] of [["right", 1], ["left", -1]] as const) {
+      const at = (moved: number) => (draw(make({ nodes: { v: { type: "vehicle", kind, dir, moved } } })) as MeshItem[]).filter((i) => i.t === "mesh" && i.node === "v");
+      const all = pieces(at(0), "v");
+      near(Math.min(...all.map((p) => p.y0)), 0, 1e-3);
+      // A turn of 2*pi*r brings every hole or spoke back, and a small way does not
+      const flat = (items: MeshItem[]) => items.flatMap((i) => [...i.m.subarray(0, i.n * 16)]);
+      const [a, b, c] = [flat(at(0)), flat(at(2 * Math.PI * r)), flat(at(0.05))];
+      assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-4), `${kind} comes round`);
+      assert.ok(a.some((v, i) => Math.abs(v - c[i]) > 1e-3), `${kind} turns`);
+      const p = placed(make({ nodes: { v: { type: "vehicle", kind, dir } } }));
+      assert.ok(p("v", "front")[0] * s > 0 && p("v", "axle2")[0] * s > 0 && p("v", "axle1")[0] * s < 0);
+    }
+  }
+  const v = placed(make({ nodes: { v: { type: "vehicle", kind: "truck", length: 4 } } }));
+  near(v("v", "front")[0] - v("v", "back")[0], 4);
 });

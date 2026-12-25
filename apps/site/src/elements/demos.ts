@@ -510,6 +510,141 @@ export const DEMOS: Record<string, Demo> = {
     main: "wave", pick: [{ field: "kind", label: "Kind", values: ["circular", "linear", "elliptical"] }], say: "A transverse electromagnetic wave with turning E-field arrows, optional B-field and live polarization ellipse.",
     doc: { view: both, time: { duration: 6 }, params: { d: p(90, 0, 180, 10, "Phase shift") }, nodes: { wave: { type: "polarization", at: [0, 0], kind: "circular", delta: "d*pi/180", length: 5.5, wavelength: 2.2, phase: "t*2.5", magnetic: true } } },
   },
+  bucket: {
+    main: "cup",
+    pick: [{ field: "shape", label: "Shape", values: ["rect", "round"] }],
+    say: "An open container that fills from the bottom. Fill it past the spout and it runs over. It can also have layers, waves and a mark.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { h: p(0.6, 0, 0.9, 0.05, "Fill level") },
+      nodes: {
+        cup: { type: "bucket", size: [1.8, 2.2], shape: "rect", level: "min(h, 0.8)", spout: "right", spoutAt: 0.8, mark: 0.5, markLabel: "Half full", wave: "0.02*sin(8*px - 4*t)", tone: "cold" },
+        bench: { type: "box", at: [0.6, -1.18, 0], size: [4.4, 0.12, 2.2], material: "wood" },
+        over: { type: "jet", from: "cup.spout", vx: 0.7, g: 5, r: "h > 0.8 ? 0.07 : 0", floor: -1.12, tone: "cold" },
+      },
+    },
+  },
+  wheel: {
+    main: "wheel",
+    pick: [{ field: "kind", label: "Kind", values: ["spokes", "blades", "gear", "disc", "tyre"] }],
+    say: "A flywheel, fan, gear, disc or tyre. One marked spoke or spot shows how far it has turned.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { w: p(1.5, -4, 4, 0.25, "Spin speed"), n: p(6, 3, 16, 1, "Spokes, blades or teeth") },
+      nodes: {
+        wheel: { type: "wheel", at: [0, 0.2, 0], r: 1, kind: "spokes", count: "n", angle: "w*t", mark: true },
+        axle: { type: "cylinder", at: [0, 0.2, -0.22], r: 0.07, h: 0.4, axis: "z", material: "steel" },
+        post: { type: "box", at: [0, -0.5, -0.36], size: [0.22, 1.6, 0.14], material: "wood" },
+        foot: { type: "box", at: [0, -1.32, -0.16], size: [1.8, 0.1, 1], material: "wood" },
+      },
+    },
+  },
+  particles: {
+    main: "flow",
+    pick: [{ field: "count", label: "How many", values: [80, 200, 400] }],
+    say: "Specks in the oil of a pipe, in one node. The speed may change across the stream: the middle is fast, and at the wall it rests. Bubbles, gas and bursts work too.",
+    doc: {
+      view: flat, time: { duration: 6 },
+      params: { v: p(2, 0.2, 4, 0.2, "Speed in the middle") },
+      nodes: {
+        oil: { type: "box", at: [0, 0, -0.15], size: [4.8, 1.4, 0.05], tone: "cold", opacity: 0.14 },
+        top: { type: "box", at: [0, 0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
+        bottom: { type: "box", at: [0, -0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
+        flow: { type: "particles", kind: "stream", from: [-2.35, 0, 0.05], to: [2.35, 0, 0.05], width: 1.3, count: 200, r: 0.045, speed: "v*(1 - (2*py)^2)", fade: true, tone: "cold" },
+      },
+    },
+  },
+  piston: {
+    main: "engine",
+    pick: [{ field: "shape", label: "Shape", values: ["rect", "round"] }],
+    say: "A cylinder with a piston and its gas. Give it a crank, as here, or a `volume` for a plain piston. A wheel on the port `crank` turns with the shaft.",
+    doc: {
+      view: both, time: { duration: 8 },
+      params: { w: p(1.5, 0.2, 4, 0.1, "Shaft speed"), r: p(0.5, 0.25, 0.6, 0.05, "Crank arm") },
+      vars: { A: "w*t" },
+      nodes: {
+        engine: { type: "piston", at: [0, 0.75, 0], size: [1.3, 1.9], dir: "down", shape: "rect", crank: { r: "r", rod: 2.1, angle: "A", clearance: 0.25 }, tone: "hot" },
+        wheel: { type: "wheel", at: "engine.crank", r: 0.72, angle: "pi/2 - A", mark: false },
+      },
+    },
+  },
+  jet: {
+    main: "leak",
+    pick: [{ field: "splash", label: "Splash", values: [true, false] }],
+    say: "Water leaves a hole in a tank, falls and lands in a tray. The higher the water stands above the hole, the farther it goes.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { h: p(1.1, 0.1, 1.5, 0.05, "Water above the hole"), r: p(0.07, 0.03, 0.1, 0.01, "Radius of the hole") },
+      nodes: {
+        tank: { type: "bucket", at: [-1.7, 0.4, 0], size: [1.4, 2.2], level: "(h + 0.5)/2.2", spout: "right", spoutAt: 0.2273, tone: "cold" },
+        stand: { type: "box", at: [-1.7, -1.02, 0], size: [1.2, 0.56, 1], material: "wood" },
+        tray: { type: "bucket", at: [0.95, -1.05, 0], size: [3, 0.5], level: 0.5, tone: "cold" },
+        leak: { type: "jet", from: "tank.spout", to: "tray.surface", vx: "sqrt(2*3*h)", g: 3, r: "r", splash: true, tone: "cold" },
+      },
+    },
+  },
+  bulb: {
+    main: "lamp",
+    pick: [{ field: "socket", label: "Socket", values: ["up", "down", "none"] }],
+    say: "A lamp over a table. Its glass, its halo and the length of its rays follow the power, so it can be read without colour too.",
+    doc: {
+      view: both,
+      params: { P: p(40, 0, 60, 1, "Power in watts") },
+      nodes: {
+        lamp: { type: "bulb", at: [0, 0.5, 0], r: 0.4, power: "P/60", socket: "up" },
+        cord: { type: "line", points: [[0, 1.19, 0], [0, 2, 0]], width: 3, tone: "ink" },
+        table: { type: "box", at: [0, -1.1, 0], size: [2.6, 0.1, 1.2], material: "wood" },
+        legs: { type: "box", repeat: { i: 2 }, at: ["2.2*i - 1.1", -1.45, 0], size: [0.1, 0.6, 1], material: "wood" },
+      },
+    },
+  },
+  person: {
+    main: "worker",
+    pick: [{ field: "pose", label: "Pose", values: ["push", "pull", "stand", "sit"] }],
+    say: "A quiet figure with a real height, for scale or for who does the work. Join things to the port `hands`.",
+    doc: {
+      view: both,
+      params: { h: p(1.75, 1.2, 2, 0.05, "Height in metres"), c: p(1.3, 0.8, 1.6, 0.1, "Size of the crate") },
+      nodes: {
+        worker: { type: "person", at: ["-0.43*h - 0.2", 0, 0], height: "h", pose: "push" },
+        crate: { type: "box", at: ["c/2 - 0.2", "c/2", 0], size: ["c", "c", "c"], material: "wood" },
+        floor: { type: "box", at: [0.1, -0.06, 0], size: [4, 0.12, 2], material: "concrete" },
+      },
+    },
+  },
+  vehicle: {
+    main: "ride",
+    pick: [{ field: "kind", label: "Kind", values: ["car", "truck", "bicycle", "cart"] }, { field: "dir", label: "Way", values: ["right", "left"] }],
+    say: "A car, a truck, a bicycle or a cart in its real size. The wheels turn exactly as far as it goes. The person beside it is 1.75 m tall.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { v: p(0.6, -1, 1, 0.1, "Speed") },
+      nodes: {
+        ride: { type: "vehicle", at: ["v*(t - 3)", 0, 0], kind: "car", dir: "right", moved: "v*t", tone: "velocity" },
+        person: { type: "person", at: [-5.4, 0, 0], height: 1.75 },
+        road: { type: "box", at: [-0.2, -0.08, 0], size: [12.4, 0.16, 3], material: "graphite" },
+      },
+    },
+  },
+  bars: {
+    main: "energy",
+    pick: [{ field: "dir", label: "Way", values: ["up", "right"] }],
+    say: "Bars in the scene, next to the thing they measure. Here a cart on a spring swaps motion for tension, and the sum stays.",
+    doc: {
+      view: flat, time: { duration: 8 },
+      params: { a: p(0.9, 0.2, 1, 0.05, "Pull at the start"), k: p(6, 1, 8, 0.5, "Stiffness") },
+      vars: { x: "a*cos(sqrt(k)*t)", Es: "0.5*k*x^2", Em: "0.5*k*a^2 - Es" },
+      nodes: {
+        energy: { type: "bars", at: [0, 0.1, 0], size: [2.6, 1.4], dir: "up", values: ["Em", "Es", "Em + Es"], max: 4, labels: ["Motion", "Spring", "Sum"], tone: "pick(i, velocity, force, ink)" },
+        floor: { type: "box", at: [0, -1.3, 0], size: [4.6, 0.12, 1.2], material: "graphite" },
+        wall: { type: "box", at: [-2.2, -0.85, 0], size: [0.16, 0.8, 1], material: "graphite" },
+        cart: { type: "box", at: ["0.4 + x", -0.88, 0], size: [0.9, 0.4, 0.5], material: "aluminium" },
+        rear: { type: "wheel", at: ["0.12 + x", -1.1, 0.32], r: 0.14, kind: "tyre", angle: "-x/0.14" },
+        front: { type: "wheel", at: ["0.68 + x", -1.1, 0.32], r: 0.14, kind: "tyre", angle: "-x/0.14" },
+        spring: { type: "spring", from: [-2.12, -0.88, 0], to: ["-0.05 + x", -0.88, 0], r: 0.14 },
+      },
+    },
+  },
   springFit: {
     main: "rig",
     pick: [
@@ -600,98 +735,6 @@ export const DEMOS: Record<string, Demo> = {
           density: "exp(-0.5*(px - mu)^2)/sqrt(tau)",
           label: "{draws_above():1} above {gate:2}",
         },
-      },
-    },
-  },
-  bucket: {
-    main: "cup",
-    pick: [{ field: "shape", label: "Shape", values: ["rect", "round"] }],
-    say: "An open container that fills from the bottom. Fill it past the spout and it runs over. It can also have layers, waves and a mark.",
-    doc: {
-      view: both, time: { duration: 6 },
-      params: { h: p(0.6, 0, 0.9, 0.05, "Fill level") },
-      nodes: {
-        cup: { type: "bucket", size: [1.8, 2.2], shape: "rect", level: "min(h, 0.8)", spout: "right", spoutAt: 0.8, mark: 0.5, markLabel: "Half full", wave: "0.02*sin(8*px - 4*t)", tone: "cold" },
-        bench: { type: "box", at: [0.6, -1.18, 0], size: [4.4, 0.12, 2.2], material: "wood" },
-        over: { type: "jet", from: "cup.spout", vx: 0.7, g: 5, r: "h > 0.8 ? 0.07 : 0", floor: -1.12, tone: "cold" },
-      },
-    },
-  },
-  wheel: {
-    main: "wheel",
-    pick: [{ field: "kind", label: "Kind", values: ["spokes", "blades", "gear", "disc", "tire"] }],
-    say: "A flywheel, fan, gear, disc or tyre. One marked spoke or spot shows how far it has turned.",
-    doc: {
-      view: both, time: { duration: 6 },
-      params: { w: p(1.5, -4, 4, 0.25, "Spin speed"), n: p(6, 3, 16, 1, "Spokes, blades or teeth") },
-      nodes: {
-        wheel: { type: "wheel", at: [0, 0.2, 0], r: 1, kind: "spokes", count: "n", angle: "w*t", mark: true },
-        axle: { type: "cylinder", at: [0, 0.2, -0.22], r: 0.07, h: 0.4, axis: "z", material: "steel" },
-        post: { type: "box", at: [0, -0.5, -0.36], size: [0.22, 1.6, 0.14], material: "wood" },
-        foot: { type: "box", at: [0, -1.32, -0.16], size: [1.8, 0.1, 1], material: "wood" },
-      },
-    },
-  },
-  particles: {
-    main: "flow",
-    pick: [{ field: "count", label: "How many", values: [80, 200, 400] }],
-    say: "Specks in the oil of a pipe, in one node. The speed may change across the stream: the middle is fast, and at the wall it rests. Bubbles, gas and bursts work too.",
-    doc: {
-      view: flat, time: { duration: 6 },
-      params: { v: p(2, 0.2, 4, 0.2, "Speed in the middle") },
-      nodes: {
-        oil: { type: "box", at: [0, 0, -0.15], size: [4.8, 1.4, 0.05], tone: "cold", opacity: 0.14 },
-        top: { type: "box", at: [0, 0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
-        bottom: { type: "box", at: [0, -0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
-        flow: { type: "particles", kind: "stream", from: [-2.35, 0, 0.05], to: [2.35, 0, 0.05], width: 1.3, count: 200, r: 0.045, speed: "v*(1 - (2*py)^2)", fade: true, tone: "cold" },
-      },
-    },
-  },
-  piston: {
-    main: "engine",
-    pick: [{ field: "shape", label: "Shape", values: ["rect", "round"] }],
-    say: "A cylinder with a piston and its gas. Give it a crank, as here, or a `volume` for a plain piston. A wheel on the port `crank` turns with the shaft.",
-    doc: {
-      view: both, time: { duration: 8 },
-      params: { w: p(1.5, 0.2, 4, 0.1, "Shaft speed"), r: p(0.5, 0.25, 0.6, 0.05, "Crank arm") },
-      vars: { A: "w*t" },
-      nodes: {
-        engine: { type: "piston", at: [0, 0.75, 0], size: [1.3, 1.9], dir: "down", shape: "rect", crank: { r: "r", rod: 2.1, angle: "A", clearance: 0.25 }, tone: "hot" },
-        wheel: { type: "wheel", at: "engine.crank", r: 0.72, angle: "pi/2 - A", mark: false },
-      },
-    },
-  },
-  jet: {
-    main: "leak",
-    pick: [{ field: "splash", label: "Splash", values: [true, false] }],
-    say: "Water leaves a hole in a tank, falls and lands in a tray. The higher the water stands above the hole, the farther it goes.",
-    doc: {
-      view: both, time: { duration: 6 },
-      params: { h: p(1.1, 0.1, 1.5, 0.05, "Water above the hole"), r: p(0.07, 0.03, 0.1, 0.01, "Radius of the hole") },
-      nodes: {
-        tank: { type: "bucket", at: [-1.7, 0.4, 0], size: [1.4, 2.2], level: "(h + 0.5)/2.2", spout: "right", spoutAt: 0.2273, tone: "cold" },
-        stand: { type: "box", at: [-1.7, -1.02, 0], size: [1.2, 0.56, 1], material: "wood" },
-        tray: { type: "bucket", at: [0.95, -1.05, 0], size: [3, 0.5], level: 0.5, tone: "cold" },
-        leak: { type: "jet", from: "tank.spout", to: "tray.surface", vx: "sqrt(2*3*h)", g: 3, r: "r", splash: true, tone: "cold" },
-      },
-    },
-  },
-  bars: {
-    main: "energy",
-    pick: [{ field: "dir", label: "Way", values: ["up", "right"] }],
-    say: "Bars in the scene, next to the thing they measure. Here a cart on a spring swaps motion for tension, and the sum stays.",
-    doc: {
-      view: flat, time: { duration: 8 },
-      params: { a: p(0.9, 0.2, 1, 0.05, "Pull at the start"), k: p(6, 1, 8, 0.5, "Stiffness") },
-      vars: { x: "a*cos(sqrt(k)*t)", Es: "0.5*k*x^2", Em: "0.5*k*a^2 - Es" },
-      nodes: {
-        energy: { type: "bars", at: [0, 0.1, 0], size: [2.6, 1.4], dir: "up", values: ["Em", "Es", "Em + Es"], max: 4, labels: ["Motion", "Spring", "Sum"], tone: "pick(i, velocity, force, ink)" },
-        floor: { type: "box", at: [0, -1.3, 0], size: [4.6, 0.12, 1.2], material: "graphite" },
-        wall: { type: "box", at: [-2.2, -0.85, 0], size: [0.16, 0.8, 1], material: "graphite" },
-        cart: { type: "box", at: ["0.4 + x", -0.88, 0], size: [0.9, 0.4, 0.5], material: "aluminium" },
-        rear: { type: "wheel", at: ["0.12 + x", -1.1, 0.32], r: 0.14, kind: "tire", angle: "-x/0.14" },
-        front: { type: "wheel", at: ["0.68 + x", -1.1, 0.32], r: 0.14, kind: "tire", angle: "-x/0.14" },
-        spring: { type: "spring", from: [-2.12, -0.88, 0], to: ["-0.05 + x", -0.88, 0], r: 0.14 },
       },
     },
   },
