@@ -1,122 +1,703 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "cylinder-flow",
-  "title": "Where does the wind press least on a chimney?",
-  "about": "Wind blows around a round chimney, seen from above. The dots are carried by the air. The colours show how far the pressure is above or below that of the open air. Drag the mark to read it anywhere.",
-  "topics": ["fluid mechanics", "Bernoulli", "aerodynamics"],
+  "title": "Does a storm press a round roof down?",
+  "about": "A greenhouse of foil on round hoops, cut open and seen from the side. A storm rises from the left, and the foil goes where the air pushes it. The model has no friction. Real air leaves the roof behind the top and swirls there, so that part is made of boards here, and the real pull at the top is weaker.",
+  "topics": [
+    "fluid mechanics",
+    "Bernoulli",
+    "aerodynamics"
+  ],
   "params": {
-    "U": { "label": "Wind speed", "tex": "U", "value": 10, "min": 5, "max": 20, "step": 1, "unit": "m/s" },
-    "R": { "label": "Radius of the chimney", "tex": "R", "value": 1, "min": 0.6, "max": 1.4, "step": 0.1, "unit": "m" },
-    "qx": { "label": "Mark, downwind", "value": -3, "min": -3.9, "max": 3.9, "step": 0.05, "unit": "m" },
-    "qy": { "label": "Mark, across", "value": 1.6, "min": -2.4, "max": 2.4, "step": 0.05, "unit": "m" },
-    "rho": { "label": "Density of air", "tex": "\\rho", "value": 1.2, "unit": "kg/m^3", "hidden": true },
-    "paint": { "label": "Show the pressure", "value": 1, "min": 0, "max": 1, "step": 1, "hidden": true },
-    "quiver": { "label": "Show the speed", "value": 0, "min": 0, "max": 1, "step": 1, "hidden": true }
-  },
-  "fns": {
-    "u": { "args": ["x", "y"], "expr": "U*(1 - R^2*(x^2 - y^2)/(x^2 + y^2)^2)" },
-    "v": { "args": ["x", "y"], "expr": "-2*U*R^2*x*y/(x^2 + y^2)^2" },
-    "p": { "args": ["x", "y"], "expr": "rho*(U^2 - u(x, y)^2 - v(x, y)^2)/2" },
-    "wall": { "args": ["a"], "expr": "p(-R*cos(a), R*sin(a))" }
-  },
-  "vars": {
-    "front": { "label": "Pressure at the front", "expr": "wall(0)", "unit": "Pa" },
-    "side": { "label": "Pressure at the side", "expr": "wall(pi/2)", "unit": "Pa" },
-    "back": { "label": "Pressure at the back", "expr": "wall(pi)", "unit": "Pa" },
-    "beside": { "label": "Speed at the side", "expr": "hypot(u(0, R), v(0, R))", "unit": "m/s" },
-    "here": { "label": "Speed at the mark", "expr": "hypot(qx, qy) >= 0.999*R ? hypot(u(qx, qy), v(qx, qy)) : none", "unit": "m/s" }
-  },
-  "time": { "duration": 4, "rate": 0.15, "unit": "s" },
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "pitch": 42, "yaw": -22 },
-  "nodes": {
-    "site": { "type": "group", "layout": "table" },
-    "map": {
-      "type": "fieldmap", "in": "site", "x": [-4, 4], "y": [-2.5, 2.5], "where": "hypot(px, py) > 0.999*R",
-      "value": "p(px, py)", "unit": "Pa", "map": "signed", "range": ["-1.5*rho*U^2", "1.5*rho*U^2"], "levels": 6,
-      "height": "0.6/(1.5*rho*U^2)", "opacity": "paint", "label": "Pressure above open air",
-      "about": "The pressure of the air, compared with the air far away. Red is above it, blue is below it. In 3D a high place means a high pressure."
+    "U": {
+      "label": "Wind of the storm",
+      "tex": "U",
+      "value": 25,
+      "min": 10,
+      "max": 35,
+      "step": 1,
+      "unit": "m/s",
+      "about": "25 m/s is a storm that breaks branches."
     },
-    "air": {
-      "type": "streamlines", "on": "map", "field": ["u(px, py)", "v(px, py)"], "from": "left", "gap": 0.5, "run": "t", "opacity": "1 - 0.35*quiver",
-      "about": "The paths of the air. The same amount of air flows between each two lines, and dots in one row came in together."
+    "door": {
+      "value": 0,
+      "label": "Foil on the side of the wind",
+      "options": [
+        {
+          "value": 0,
+          "label": "Down to the ground"
+        },
+        {
+          "value": 1,
+          "label": "Rolled up"
+        }
+      ]
     },
-    "speed": {
-      "type": "vectors", "on": "map", "field": ["u(px, py)", "v(px, py)"], "gap": 0.55, "most": "2*U", "unit": "m/s", "tone": "velocity", "opacity": "quiver",
-      "about": "How fast the air moves and where to. A longer arrow means a higher speed."
+    "R": {
+      "value": 3,
+      "unit": "m",
+      "label": "Radius of the roof",
+      "tex": "R",
+      "hidden": true
     },
-    "chimney": {
-      "type": "cylinder", "in": "site", "axis": "z", "at": [0, 0, -0.4], "h": 0.7, "r": "0.99*R", "material": "aluminium",
-      "about": "A round chimney, cut and seen from above. The air cannot go through it."
+    "qx": {
+      "label": "Mark, along the ground",
+      "value": 0,
+      "min": -6.5,
+      "max": 6.5,
+      "step": 0.05,
+      "unit": "m",
+      "hidden": true
     },
-    "mark": { "type": "probe", "on": "map", "at": ["qx", "qy"], "opacity": "paint", "show": "paint > 0.5", "about": "Reads the pressure at its place. Drag it over the map." }
-  },
-  "plots": {
-    "round": {
-      "title": "Pressure along the wall",
-      "over": { "a": [-0.25, "pi + 0.25"] }, "x": "a*180/pi", "xLabel": "Angle from the front", "xUnit": "deg",
-      "y": [{ "expr": "wall(a)", "label": "Pressure", "unit": "Pa", "tone": "accent", "mark": false }], "range": ["-1.9*rho*U^2", "1.1*rho*U^2"],
-      "points": { "f": { "x": 0, "y": "front", "label": "Front" }, "s": { "x": 90, "y": "side", "label": "Side" }, "b": { "x": 180, "y": "back", "label": "Back" } }
+    "qy": {
+      "label": "Mark, height",
+      "value": 3.8,
+      "min": 0.1,
+      "max": 5.9,
+      "step": 0.05,
+      "unit": "m",
+      "hidden": true
+    },
+    "rho": {
+      "label": "Density of air",
+      "tex": "\\rho",
+      "value": 1.2,
+      "unit": "kg/m^3",
+      "hidden": true
+    },
+    "bay": {
+      "value": 2.5,
+      "unit": "m",
+      "label": "Distance of the hoops",
+      "hidden": true
+    },
+    "T": {
+      "value": 2000,
+      "unit": "N/m",
+      "label": "Pull in the foil",
+      "hidden": true
+    },
+    "g": {
+      "value": 9.81,
+      "unit": "m/s^2",
+      "hidden": true
+    },
+    "paint": {
+      "label": "Show the pressure",
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "hidden": true
+    },
+    "quiver": {
+      "label": "Show the speed",
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "hidden": true
+    },
+    "end": {
+      "value": 2,
+      "hidden": true,
+      "about": "Angle where the foil ends and the boards begin"
+    },
+    "met": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
     }
   },
-  "readouts": [{ "expr": "here", "label": "Speed at the mark", "unit": "m/s" }, "beside", "front", "side", "back"],
+  "fns": {
+    "u": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "1 - R^2*(x^2 - y^2)/(x^2 + y^2)^2",
+      "about": "Speed along the ground, as a share of the wind"
+    },
+    "v": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "-2*R^2*x*y/(x^2 + y^2)^2"
+    },
+    "p": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "rho*wind^2*(1 - u(x, y)^2 - v(x, y)^2)/2",
+      "about": "Pressure above that of the open air, from Bernoulli"
+    },
+    "height": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "rho*U^2*(1 - u(x, y)^2 - v(x, y)^2)/2",
+      "about": "The same when the storm is at its height"
+    },
+    "skin": {
+      "args": [
+        "a"
+      ],
+      "expr": "p(-R*cos(a), R*sin(a))",
+      "about": "The same at the roof. a is the angle from the ground on the side of the wind"
+    },
+    "out": {
+      "args": [
+        "a"
+      ],
+      "expr": "(inside - skin(a))*bay^2/(8*T)*(1 - exp(-pi*R*max(0, a - from)/bay))*(1 - exp(-pi*R*max(0, end - a)/bay))",
+      "about": "How far the foil goes outwards halfway between two hoops: a taut skin under the difference in pressure. The ground and the boards hold its edges"
+    },
+    "fx": {
+      "args": [
+        "a"
+      ],
+      "expr": "-(R + out(a))*cos(a)/met"
+    },
+    "fy": {
+      "args": [
+        "a"
+      ],
+      "expr": "(R + out(a))*sin(a)/met"
+    }
+  },
+  "vars": {
+    "wind": {
+      "expr": "U*(0.02 + 0.98*smooth(0, 5*sec, t))",
+      "unit": "m/s",
+      "label": "Wind now"
+    },
+    "from": {
+      "expr": "door == 1 ? 0.35 : 0",
+      "about": "Angle where the foil begins"
+    },
+    "inside": {
+      "expr": "door == 1 ? integral(a, 0, 0.35, skin(a))/0.35 : 0*rho*U^2",
+      "unit": "Pa",
+      "label": "Pressure inside"
+    },
+    "crest": {
+      "expr": "skin(pi/2)",
+      "unit": "Pa",
+      "label": "Pressure on the top"
+    },
+    "front": {
+      "expr": "skin(0)",
+      "unit": "Pa",
+      "label": "Pressure at the front"
+    },
+    "over": {
+      "expr": "wind*hypot(u(0, R), v(0, R))",
+      "unit": "m/s",
+      "label": "Speed over the top"
+    },
+    "rise": {
+      "expr": "out(pi/2)",
+      "unit": "m",
+      "label": "Foil at the top, outwards"
+    },
+    "dent": {
+      "expr": "-out(0.35)",
+      "unit": "m",
+      "label": "Foil at the front, inwards"
+    },
+    "full": {
+      "expr": "(U/wind)^2",
+      "about": "How many times larger every pressure is at the height of the storm"
+    },
+    "lift": {
+      "expr": "bay*integral(a, from, end, (inside - skin(a))*sin(a)*R)",
+      "unit": "N",
+      "label": "Pull upwards on each hoop"
+    },
+    "mass": {
+      "expr": "lift/g",
+      "unit": "kg",
+      "label": "The same as a weight of"
+    }
+  },
+  "states": {
+    "gone": {
+      "init": "0*met",
+      "rate": "wind",
+      "unit": "m",
+      "label": "Way of the wind"
+    }
+  },
+  "time": {
+    "duration": 10
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "phone": 1.15
+  },
+  "nodes": {
+    "map": {
+      "type": "fieldmap",
+      "x": [
+        -7,
+        7
+      ],
+      "y": [
+        0,
+        6
+      ],
+      "n": 100,
+      "where": "hypot(px, py) > 1.001*R",
+      "value": "height(px*met, py*met)",
+      "map": "signed",
+      "range": [
+        "-1.5*rho*U^2",
+        "1.5*rho*U^2"
+      ],
+      "levels": 0,
+      "scale": "none",
+      "opacity": "paint*(0.6 + 0.4*(wind/U)^2)",
+      "about": "The pressure of the air when the storm is at its height, compared with the open air far away. Red is above it, blue is below it."
+    },
+    "air": {
+      "type": "streamlines",
+      "on": "map",
+      "field": [
+        "u(px*met, py*met)",
+        "v(px*met, py*met)"
+      ],
+      "from": "left",
+      "gap": 0.75,
+      "run": "0.1*gone/met",
+      "opacity": "1 - 0.6*quiver",
+      "about": "The paths of the air, slowed down ten times. The same amount of air flows between each two lines."
+    },
+    "speed": {
+      "type": "vectors",
+      "on": "map",
+      "field": [
+        "wind*u(px*met, py*met)",
+        "wind*v(px*met, py*met)"
+      ],
+      "gap": 1.25,
+      "most": "2*U",
+      "unit": "m/s",
+      "tone": "velocity",
+      "opacity": "quiver",
+      "show": "quiver > 0.5",
+      "about": "How fast the air moves and where to. A longer arrow means a higher speed."
+    },
+    "ground": {
+      "type": "box",
+      "at": [
+        0,
+        -0.15,
+        0
+      ],
+      "size": [
+        14,
+        0.3,
+        0.2
+      ],
+      "tone": "soil",
+      "about": "The ground."
+    },
+    "room": {
+      "type": "extrude",
+      "curve": {
+        "over": {
+          "a": [
+            0,
+            "pi",
+            60
+          ]
+        },
+        "at": [
+          "a > from && a < end ? fx(a) : -R*cos(a)/met",
+          "a > from && a < end ? fy(a) : R*sin(a)/met"
+        ]
+      },
+      "at": [
+        0,
+        0,
+        0.15
+      ],
+      "depth": 0.02,
+      "color": "inside*paint",
+      "map": "signed",
+      "range": [
+        "-1.5*rho*U^2",
+        "1.5*rho*U^2"
+      ],
+      "opacity": 1,
+      "about": "The air inside. It stands still. While the foil is closed, its pressure is that of the open air."
+    },
+    "hoop": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "a": [
+            0,
+            "pi",
+            60
+          ]
+        },
+        "at": [
+          "-R*cos(a)/met",
+          "R*sin(a)/met",
+          0.2
+        ]
+      },
+      "width": 2,
+      "tone": "muted",
+      "about": "A round hoop of steel. It shows where the foil was before the storm."
+    },
+    "foil": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "a": [
+            "from",
+            "end",
+            60
+          ]
+        },
+        "at": [
+          "fx(a)",
+          "fy(a)",
+          0.28
+        ]
+      },
+      "width": 5,
+      "tone": "accent",
+      "about": "The foil, halfway between two hoops."
+    },
+    "boards": {
+      "type": "extrude",
+      "curve": {
+        "over": {
+          "b": [
+            0,
+            2,
+            40
+          ]
+        },
+        "at": [
+          "b <= 1 ? -R*cos(end + b*(pi - end))/met : -0.94*R*cos(pi - (b - 1)*(pi - end))/met",
+          "b <= 1 ? R*sin(end + b*(pi - end))/met : 0.94*R*sin(pi - (b - 1)*(pi - end))/met"
+        ]
+      },
+      "at": [
+        0,
+        0,
+        0.22
+      ],
+      "depth": 0.1,
+      "material": "wood",
+      "about": "Boards on the side away from the wind."
+    },
+    "roll": {
+      "type": "cylinder",
+      "axis": "z",
+      "at": [
+        "fx(from)",
+        "fy(from)",
+        0.35
+      ],
+      "r": 0.14,
+      "h": 0.2,
+      "tone": "accent",
+      "show": "door == 1",
+      "about": "The foil on this side is rolled up, and the wind gets in."
+    },
+    "gardener": {
+      "type": "person",
+      "at": [
+        0.55,
+        0,
+        0.3
+      ],
+      "height": 1.75,
+      "dir": "left"
+    },
+    "plants": {
+      "type": "group",
+      "at": [
+        0,
+        0,
+        0.3
+      ]
+    },
+    "stems": {
+      "type": "cylinder",
+      "in": "plants",
+      "repeat": {
+        "i": 3
+      },
+      "at": [
+        "-1.7 + 0.65*i",
+        0.45,
+        0
+      ],
+      "r": 0.03,
+      "h": 0.9,
+      "tone": "leaf"
+    },
+    "leaves": {
+      "type": "sphere",
+      "in": "plants",
+      "repeat": {
+        "i": 9
+      },
+      "at": [
+        "-1.7 + 0.65*floor(i/3) + 0.1*(i - 3*floor(i/3) - 1)",
+        "0.42 + 0.26*(i - 3*floor(i/3))",
+        0.05
+      ],
+      "r": 0.19,
+      "tone": "leaf"
+    },
+    "pull": {
+      "type": "arrow",
+      "at": [
+        0,
+        "fy(pi/2) + 0.1",
+        0.4
+      ],
+      "vec": [
+        0,
+        "lift",
+        0
+      ],
+      "len": "1.3/(800*g)",
+      "r": 0.1,
+      "tone": "force",
+      "legend": "none",
+      "show": "wind > 0.25*U && quiver < 0.5",
+      "about": "Pull on the foil between two hoops, upwards."
+    },
+    "pullName": {
+      "type": "label",
+      "at": [
+        "0.35",
+        "fy(pi/2) + 0.75",
+        0.5
+      ],
+      "side": "right",
+      "text": "Lifts {mass:2}",
+      "tone": "force",
+      "show": "wind > 0.25*U && quiver < 0.5"
+    },
+    "mark": {
+      "type": "probe",
+      "on": "map",
+      "unit": "Pa",
+      "at": [
+        "qx",
+        "qy"
+      ],
+      "opacity": "quiver",
+      "show": "quiver > 0.5",
+      "about": "Reads the pressure at its place. Drag it over the map."
+    }
+  },
+  "tones": {
+    "soil": {
+      "light": "#8a745c",
+      "dark": "#a58d72"
+    },
+    "leaf": {
+      "light": "#4d8a4a",
+      "dark": "#74b46e"
+    }
+  },
+  "readouts": [
+    "wind",
+    "over",
+    "front",
+    "crest",
+    "lift"
+  ],
   "equations": {
     "bernoulli": {
       "tex": "\\term{stat}{p} + \\term{dyn}{\\tfrac{1}{2}\\sym{rho}\\,v^2} = \\text{the same along a line}",
-      "sum": "0.5*rho*U^2",
+      "sum": "0.5*rho*wind^2",
       "terms": {
-        "stat": { "expr": "hypot(qx, qy) >= 0.999*R ? p(qx, qy) : wall(pi/2)", "label": "Pressure", "unit": "Pa", "nodes": ["mark", "map"], "series": ["round"] },
-        "dyn": { "expr": "hypot(qx, qy) >= 0.999*R ? 0.5*rho*(u(qx, qy)^2 + v(qx, qy)^2) : 0.5*rho*beside^2", "label": "From speed", "unit": "Pa", "nodes": ["mark", "speed"], "series": [] }
+        "stat": {
+          "expr": "crest",
+          "label": "Pressure on the top",
+          "unit": "Pa",
+          "nodes": [
+            "map"
+          ]
+        },
+        "dyn": {
+          "expr": "0.5*rho*over^2",
+          "label": "From speed",
+          "unit": "Pa",
+          "nodes": [
+            "speed"
+          ]
+        }
       },
       "about": "Where the speed goes up, the pressure goes down"
     }
   },
-  "checks": [
-    { "about": "Newton's second law for a bit of air: the drop in pressure gives the acceleration along x", "expr": "rho*(u(-1.3*R, 1.1*R)*(u(-1.299*R, 1.1*R) - u(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(u(-1.3*R, 1.101*R) - u(-1.3*R, 1.099*R)))", "equals": "p(-1.301*R, 1.1*R) - p(-1.299*R, 1.1*R)", "tol": 0.001 },
-    { "about": "The same across the wind", "expr": "rho*(u(-1.3*R, 1.1*R)*(v(-1.299*R, 1.1*R) - v(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(v(-1.3*R, 1.101*R) - v(-1.3*R, 1.099*R)))", "equals": "p(-1.3*R, 1.099*R) - p(-1.3*R, 1.101*R)", "tol": 0.001 },
-    { "about": "No air goes through the wall", "expr": "u(R*cos(2.3), R*sin(2.3))*cos(2.3) + v(R*cos(2.3), R*sin(2.3))*sin(2.3)", "equals": 0, "scale": "U" },
-    { "about": "The air that comes in below a line far away also passes the gap beside the chimney", "expr": "integral(s, R, 2.5*R, u(0, s))", "equals": "integral(s, 0, 2.1*R, u(-400*R, s))", "tol": 0.001 },
-    { "about": "Beside a round body the air is twice as fast as the wind", "expr": "beside", "equals": "2*U" },
-    { "about": "Without friction, front and back balance: no net push", "expr": "integral(a, 0, pi, wall(a)*cos(a))", "equals": 0, "scale": "rho*U^2" }
-  ],
   "story": [
     {
-      "id": "wind", "title": "The air has to go around", "at": 0, "until": 1.6,
-      "set": { "U": 10, "R": 1, "paint": 0, "quiver": 0 }, "focus": ["air", "chimney"], "show": [],
-      "say": "Wind comes from the left and meets a [round chimney](chimney), seen from above. The [dots](air) move with the air, slowed down about seven times. Watch one row of dots. Beside the chimney the lines come close together, and the dots there move ahead of the row."
-    },
-    {
-      "id": "fast", "title": "A narrow way makes the air fast", "at": 1.6, "until": 2.4,
-      "set": { "U": 10, "R": 1, "paint": 0, "quiver": 1 }, "focus": ["speed", "chimney"], "show": ["beside"],
-      "say": "The same air has to pass through less room, so it must hurry. Longer [arrows](speed) mean faster air. Right beside the chimney it reaches {beside}, twice the speed of the wind."
-    },
-    {
-      "id": "squeeze", "title": "Low pressure beside the chimney", "at": 2.4, "until": 3.4,
+      "id": "lift",
+      "title": "The storm pulls the roof up",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "U": 25,
+        "door": 0,
+        "paint": 0,
+        "quiver": 0
+      },
       "ask": {
-        "question": "Beside the [chimney](chimney) the air is squeezed into a narrow way. How is its pressure there, compared with the open air?",
-        "set": { "U": 10, "R": 1, "paint": 0, "quiver": 0 },
+        "question": "A storm comes up from the left. It will push the [foil](foil) in at the front. What does the foil at the top of the roof do?",
         "options": [
-          { "text": "Higher, because the air is squeezed", "reply": "This is true for air in a closed pump. But here the air is free to move on. It does not get denser, it gets faster. The map is blue beside the chimney: the pressure is lower." },
-          { "text": "The same, because it is the same air", "reply": "It is the same air, but its speed has changed. Something must have pushed it to make it faster, and only a difference in pressure can do that." },
-          { "text": "Lower", "right": true, "reply": "The air gets faster on its way to the side. So the pressure behind it must be higher than the pressure ahead of it." }
+          {
+            "text": "The wind presses it down",
+            "reply": "The wind does not come from above. It slides over the top, and there the foil goes out, not in."
+          },
+          {
+            "text": "It stays as it is, the wind only passes",
+            "reply": "The air passes, but it does not press there as it did before. The still air inside still presses, and it wins."
+          },
+          {
+            "text": "It goes up and out",
+            "right": true,
+            "reply": "The air over the top presses less than the still air inside."
+          }
         ]
       },
-      "set": { "U": 10, "R": 1, "paint": 1, "quiver": 0, "qx": 0, "qy": -1.05 }, "focus": ["map", "air", "mark", "chimney"], "show": ["bernoulli"],
-      "say": "At the side the pressure is {-side:3|Pa} below that of the open air. Air speeds up only when it is pushed from high pressure towards low pressure. So the fast place has to be the place with low pressure."
+      "show": [
+        "U"
+      ],
+      "say": "At the front the foil is dented by {full*dent*100:2} cm. At the top it stands {full*rise*100:2} cm out from the [hoops](hoop). Between two hoops the storm pulls hard enough to lift {full*mass:2|kg}. That is how roofs fly away. The model leaves out friction: a real storm pulls less, but it pulls up too."
     },
     {
-      "id": "stop", "title": "High pressure where the air stops", "at": 0, "until": 1,
-      "set": { "U": 10, "R": 1, "paint": 1, "quiver": 0, "qx": -1.05, "qy": 0 }, "focus": ["map", "air", "mark", "chimney"], "show": ["round"],
-      "say": "In front, the air runs against the wall and comes to rest. Here the map is red, with {front:3|Pa} above the open air. The chart follows the wall from the front to the back: high, deep at the side, and high again."
+      "id": "fast",
+      "title": "Fast air presses less",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "U": 25,
+        "door": 0,
+        "paint": 1,
+        "quiver": 1,
+        "qx": 0,
+        "qy": 3.45
+      },
+      "show": [
+        "bernoulli"
+      ],
+      "say": "The air has to get over the roof, through less room, so it hurries. Over the top it is twice as fast as the wind, {2*U:2|m/s}. Air gets faster only where the pressure ahead of it is lower. So the [map](map) is blue there, and the [mark](mark) reads {-mark_value():3|Pa} less than in the open air. In front, where the air is stopped, it is red."
     },
     {
-      "id": "double", "title": "Twice the wind, four times the pressure", "at": 1, "until": 2,
-      "set": { "U": 20, "R": 1, "paint": 1, "quiver": 0, "qx": 0, "qy": -1.05 }, "focus": ["map", "air", "mark", "chimney"], "show": ["side", "U"],
-      "say": "Now the wind blows with {U}. The lines and the colours look as before, but read the numbers: at the side it is now {-side:3|Pa} below the open air, four times as much. Such a pull can tear the plates off a round tank."
+      "id": "door",
+      "title": "Shut the side of the wind",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "U": 25,
+        "door": 1,
+        "paint": 1,
+        "quiver": 0
+      },
+      "show": [
+        "door",
+        "U"
+      ],
+      "say": "The foil on the side of the wind is [rolled up](roll). Now the storm gets in and presses from below as well: {full*inside:2|Pa} more inside. The lift grows to {full*mass:2|kg}. So in a storm close the doors that face the wind."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Newton's second law for a bit of air: the drop in pressure gives the acceleration along the ground",
+      "expr": "rho*wind^2*(u(-1.3*R, 1.1*R)*(u(-1.299*R, 1.1*R) - u(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(u(-1.3*R, 1.101*R) - u(-1.3*R, 1.099*R)))",
+      "equals": "p(-1.301*R, 1.1*R) - p(-1.299*R, 1.1*R)",
+      "tol": 0.001,
+      "at": 8
     },
     {
-      "id": "real", "title": "What this model leaves out", "at": 2, "until": 3,
-      "set": { "U": 10, "R": 1, "paint": 1, "quiver": 0, "qx": 1.3, "qy": 0 }, "focus": ["map", "mark", "chimney"], "show": ["front", "back"],
-      "say": "The model has no friction. So the pressure at the back is as high as in front, and the wind does not push the chimney at all. Real air leaves the wall near the side and makes eddies. The pressure behind stays low, and that is why wind pushes. At the side the real pull is also weaker. Only the front is close to reality. Now drag the [mark](mark) and explore."
+      "about": "The same upwards",
+      "expr": "rho*wind^2*(u(-1.3*R, 1.1*R)*(v(-1.299*R, 1.1*R) - v(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(v(-1.3*R, 1.101*R) - v(-1.3*R, 1.099*R)))",
+      "equals": "p(-1.3*R, 1.099*R) - p(-1.3*R, 1.101*R)",
+      "tol": 0.001,
+      "at": 8
+    },
+    {
+      "about": "No air goes through the roof",
+      "expr": "u(R*cos(2.3), R*sin(2.3))*cos(2.3) + v(R*cos(2.3), R*sin(2.3))*sin(2.3)",
+      "equals": 0,
+      "scale": "1"
+    },
+    {
+      "about": "No air goes through the ground",
+      "expr": "v(-1.7*R, 0*R)",
+      "equals": 0,
+      "scale": "1"
+    },
+    {
+      "about": "The air that comes in below a line far away also passes over the top",
+      "expr": "integral(s, R, 2.5*R, u(0, s))",
+      "equals": "integral(s, 0, 2.1*R, u(-400*R, s))",
+      "tol": 0.001
+    },
+    {
+      "about": "Over a round top the air is twice as fast as the wind",
+      "expr": "over",
+      "equals": "2*wind"
+    },
+    {
+      "about": "The known lift on a round roof without friction: 5/3 rho U^2 R for each metre",
+      "expr": "-integral(a, 0, pi, skin(a)*sin(a)*R)",
+      "equals": "5/3*rho*wind^2*R",
+      "at": 8,
+      "tol": 0.002
+    },
+    {
+      "about": "The foil goes in at the front and out at the top",
+      "expr": "out(0.3) < 0*met && out(pi/2) > 0*met",
+      "equals": 1,
+      "at": 8,
+      "with": {
+        "door": 0
+      }
+    },
+    {
+      "about": "Halfway between two hoops the pull in the bent foil balances the pressure: T times bend = pressure",
+      "expr": "T*8*rise/bay^2",
+      "equals": "-crest*(1 - exp(-pi*R*(end - pi/2)/bay))",
+      "at": 8,
+      "with": {
+        "door": 0
+      },
+      "tol": 0.01
+    },
+    {
+      "about": "With the front open the inside pushes too, and the lift is larger",
+      "expr": "lift/(-bay*integral(a, 0.35, end, skin(a)*sin(a)*R)) > 1.3",
+      "equals": 1,
+      "at": 8,
+      "with": {
+        "door": 1
+      }
     }
   ]
 }
