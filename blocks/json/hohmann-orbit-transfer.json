@@ -1,0 +1,656 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "hohmann-orbit-transfer",
+  "title": "Two forward burns lift a craft to a higher orbit",
+  "about": "A spacecraft circles Earth on an inner orbit, fires forward at Burn 1 to coast out along a Hohmann transfer ellipse, and fires forward again at Burn 2 to enter the outer orbit.",
+  "topics": [
+    "orbital mechanics",
+    "dynamics",
+    "gravity",
+    "Hohmann transfer"
+  ],
+  "params": {
+    "r2": {
+      "value": 24000,
+      "min": 14000,
+      "max": 42500,
+      "step": 500,
+      "label": "Outer orbit radius",
+      "tex": "r_2",
+      "unit": "km",
+      "about": "Radius of the target circular orbit from Earth's centre."
+    },
+    "r1": {
+      "value": 8000,
+      "min": 6678,
+      "max": 12000,
+      "step": 200,
+      "label": "Inner orbit radius",
+      "tex": "r_1",
+      "unit": "km",
+      "about": "Radius of the starting circular orbit from Earth's centre."
+    },
+    "burn2On": {
+      "value": 1,
+      "options": [
+        { "value": 1, "label": "On (circularise)" },
+        { "value": 0, "label": "Off (stay on ellipse)" }
+      ],
+      "label": "Burn 2",
+      "about": "Turn Burn 2 off to see the spacecraft fall back along the transfer ellipse."
+    },
+    "mu": {
+      "value": 398600.44,
+      "hidden": true,
+      "unit": "km^3/s^2",
+      "about": "Earth's standard gravitational parameter GM."
+    },
+    "Re": {
+      "value": 6378,
+      "hidden": true,
+      "unit": "km",
+      "about": "Mean radius of Earth."
+    },
+    "Lscale": {
+      "value": 10000,
+      "hidden": true,
+      "unit": "km",
+      "about": "Kilometres per scene unit."
+    },
+    "sPerH": {
+      "value": 3600,
+      "hidden": true,
+      "unit": "s/h"
+    },
+    "clues": {
+      "value": 1,
+      "hidden": true,
+      "unit": "1",
+      "about": "1 shows reference speed and burn arrows; 0 hides clues before a question."
+    }
+  },
+  "states": {
+    "x": {
+      "init": 0,
+      "rate": "vx*dtScale",
+      "unit": "km",
+      "label": "Horizontal position"
+    },
+    "y": {
+      "init": "-r1",
+      "rate": "vy*dtScale",
+      "unit": "km",
+      "label": "Vertical position"
+    },
+    "vx": {
+      "init": "vc1",
+      "rate": "(-mu*x/r^3)*dtScale",
+      "unit": "km/s"
+    },
+    "vy": {
+      "init": 0,
+      "rate": "(-mu*y/r^3)*dtScale",
+      "unit": "km/s"
+    },
+    "stage": {
+      "init": 0,
+      "rate": 0,
+      "unit": "1",
+      "about": "0 inner orbit, 1 transfer coast, 2 after Burn 2"
+    }
+  },
+  "vars": {
+    "a": {
+      "expr": "(r1 + r2)/2",
+      "unit": "km",
+      "label": "Transfer semi-major axis",
+      "tex": "a"
+    },
+    "ecc": {
+      "expr": "(r2 - r1)/(r2 + r1)",
+      "unit": "1",
+      "label": "Transfer eccentricity",
+      "tex": "e"
+    },
+    "bsemi": {
+      "expr": "sqrt(r1*r2)",
+      "unit": "km"
+    },
+    "vc1": {
+      "expr": "sqrt(mu/r1)",
+      "unit": "km/s",
+      "label": "Inner circular speed",
+      "tex": "v_{c1}"
+    },
+    "vc2": {
+      "expr": "sqrt(mu/r2)",
+      "unit": "km/s",
+      "label": "Outer circular speed",
+      "tex": "v_{c2}"
+    },
+    "vp": {
+      "expr": "sqrt(mu*(2/r1 - 1/a))",
+      "unit": "km/s",
+      "label": "Perigee transfer speed",
+      "tex": "v_p"
+    },
+    "va": {
+      "expr": "sqrt(mu*(2/r2 - 1/a))",
+      "unit": "km/s",
+      "label": "Apogee transfer speed",
+      "tex": "v_a"
+    },
+    "dv1": {
+      "expr": "vp - vc1",
+      "unit": "km/s",
+      "label": "Burn 1 boost",
+      "tex": "\\Delta v_1"
+    },
+    "dv2": {
+      "expr": "vc2 - va",
+      "unit": "km/s",
+      "label": "Burn 2 boost",
+      "tex": "\\Delta v_2"
+    },
+    "dvTot": {
+      "expr": "dv1 + dv2",
+      "unit": "km/s",
+      "label": "Total delta-v",
+      "tex": "\\Delta v"
+    },
+    "T1": {
+      "expr": "2*pi*sqrt(r1^3/mu)",
+      "unit": "s"
+    },
+    "T2": {
+      "expr": "2*pi*sqrt(r2^3/mu)",
+      "unit": "s"
+    },
+    "Ttrans": {
+      "expr": "pi*sqrt(a^3/mu)",
+      "unit": "s"
+    },
+    "TtransH": {
+      "expr": "Ttrans/sPerH",
+      "unit": "h",
+      "label": "Transfer coast time",
+      "tex": "t_{trans}"
+    },
+    "dtScale": {
+      "expr": "stage < 0.5 ? 0.25*T1/0.4 : stage < 1.5 ? Ttrans : (burn2On > 0.5 ? 0.45*T2/0.8 : Ttrans/0.8)",
+      "unit": "s"
+    },
+    "r": {
+      "expr": "hypot(x, y)",
+      "unit": "km",
+      "label": "Orbital radius",
+      "tex": "r"
+    },
+    "v": {
+      "expr": "hypot(vx, vy)",
+      "unit": "km/s",
+      "label": "Orbital speed",
+      "tex": "v"
+    },
+    "specE": {
+      "expr": "0.5*v^2 - mu/r",
+      "unit": "km^2/s^2",
+      "label": "Specific energy",
+      "tex": "\\varepsilon"
+    },
+    "specH": {
+      "expr": "x*vy - y*vx",
+      "unit": "km^2/s",
+      "label": "Specific angular momentum",
+      "tex": "h"
+    },
+    "sx": {
+      "expr": "x/Lscale",
+      "unit": "1"
+    },
+    "sy": {
+      "expr": "y/Lscale",
+      "unit": "1"
+    },
+    "r1s": {
+      "expr": "r1/Lscale",
+      "unit": "1"
+    },
+    "r2s": {
+      "expr": "r2/Lscale",
+      "unit": "1"
+    },
+    "Res": {
+      "expr": "Re/Lscale",
+      "unit": "1"
+    },
+    "as": {
+      "expr": "a/Lscale",
+      "unit": "1"
+    },
+    "bs": {
+      "expr": "bsemi/Lscale",
+      "unit": "1"
+    },
+    "burn1Show": {
+      "expr": "clues*(0.58 + 0.42*smooth(0.36, 0.40, t)*smooth(0.75, 0.46, t))",
+      "unit": "1"
+    },
+    "burn2Show": {
+      "expr": "clues*burn2On*(0.58 + 0.42*smooth(1.36, 1.40, t)*smooth(1.75, 1.46, t))",
+      "unit": "1"
+    }
+  },
+  "events": [
+    {
+      "about": "Burn 1: prograde impulse at perigee",
+      "when": "t - 0.4",
+      "dir": "up",
+      "set": {
+        "vx": "vx + dv1*vx/v",
+        "vy": "vy + dv1*vy/v",
+        "stage": 1
+      }
+    },
+    {
+      "about": "Burn 2: prograde impulse at apogee",
+      "when": "t - 1.4",
+      "dir": "up",
+      "set": {
+        "vx": "vx + burn2On*dv2*vx/v",
+        "vy": "vy + burn2On*dv2*vy/v",
+        "stage": 2
+      }
+    }
+  ],
+  "time": {
+    "duration": 2.2,
+    "rate": 0.36,
+    "maxStep": 0.004,
+    "unit": "1",
+    "label": "Mission phase"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.35,
+    "yaw": -14,
+    "pitch": 26
+  },
+  "nodes": {
+    "earth": {
+      "type": "sphere",
+      "at": [0, 0, 0],
+      "r": "Res",
+      "tone": "cold",
+      "about": "Earth at one focus of the elliptical transfer orbit."
+    },
+    "earthLbl": {
+      "type": "label",
+      "at": [0, 0, 0],
+      "text": "Earth",
+      "side": "center",
+      "tone": "ink"
+    },
+    "innerOrbit": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, "2*pi", 96] },
+        "at": ["r1s*cos(u)", "r1s*sin(u)", 0]
+      },
+      "width": 1.8,
+      "tone": "ink",
+      "opacity": 0.45,
+      "about": "Starting circular orbit at radius r1."
+    },
+    "outerOrbit": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, "2*pi", 120] },
+        "at": ["r2s*cos(u)", "r2s*sin(u)", 0]
+      },
+      "width": 1.8,
+      "tone": "ink",
+      "opacity": 0.45,
+      "about": "Target circular orbit at radius r2."
+    },
+    "transferArc": {
+      "type": "line",
+      "curve": {
+        "over": { "E": [0, "pi", 80] },
+        "at": ["as*(cos(E) - ecc)", "bs*sin(E)", 0]
+      },
+      "width": 2,
+      "dash": true,
+      "tone": "accent",
+      "opacity": 0.65,
+      "about": "Hohmann transfer half-ellipse tangent to both circular orbits."
+    },
+    "returnArc": {
+      "type": "line",
+      "curve": {
+        "over": { "E": ["pi", "2*pi", 80] },
+        "at": ["as*(cos(E) - ecc)", "bs*sin(E)", 0]
+      },
+      "width": 1.6,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.5,
+      "show": "1 - burn2On",
+      "about": "Return half of the ellipse if Burn 2 does not fire."
+    },
+    "innerLbl": {
+      "type": "label",
+      "at": [0, "-r1s - 0.14", 0],
+      "text": "Inner orbit",
+      "side": "bottom",
+      "tone": "muted"
+    },
+    "outerLbl": {
+      "type": "label",
+      "at": [0, "r2s + 0.12", 0],
+      "text": "Outer orbit",
+      "side": "top",
+      "tone": "muted"
+    },
+    "burn1Dot": {
+      "type": "sphere",
+      "at": ["r1s", 0, 0],
+      "r": 0.068,
+      "tone": "accent",
+      "about": "Burn 1 point at perigee, where the craft speeds up into the transfer ellipse."
+    },
+    "burn1Lbl": {
+      "type": "label",
+      "at": ["r1s + 0.16", -0.24, 0],
+      "text": "Burn 1",
+      "side": "right",
+      "tone": "accent"
+    },
+    "burn2Dot": {
+      "type": "sphere",
+      "at": ["-r2s", 0, 0],
+      "r": 0.068,
+      "tone": "accent",
+      "about": "Burn 2 point at apogee, where the craft speeds up again to circularise."
+    },
+    "burn2Lbl": {
+      "type": "label",
+      "at": ["-r2s - 0.16", 0.36, 0],
+      "text": "Burn 2",
+      "side": "left",
+      "tone": "accent"
+    },
+    "craftTrail": {
+      "type": "trail",
+      "at": ["sx", "sy", 0],
+      "width": 2.8,
+      "tone": "accent",
+      "about": "Path traced by the spacecraft."
+    },
+    "craft": {
+      "type": "group",
+      "at": ["sx", "sy", 0],
+      "rot": [0, 0, "atan2(vy, vx)"]
+    },
+    "craftBody": {
+      "type": "sphere",
+      "in": "craft",
+      "r": 0.085,
+      "material": "copper",
+      "about": "The spacecraft."
+    },
+    "solarL": {
+      "type": "box",
+      "in": "craft",
+      "at": [0, 0.16, 0],
+      "size": [0.07, 0.18, 0.02],
+      "tone": "velocity"
+    },
+    "solarR": {
+      "type": "box",
+      "in": "craft",
+      "at": [0, -0.16, 0],
+      "size": [0.07, 0.18, 0.02],
+      "tone": "velocity"
+    },
+    "startVelRef": {
+      "type": "arrow",
+      "at": ["r1s", 0, 0],
+      "vec": [0, "vc1", 0],
+      "len": 0.15,
+      "r": 0.024,
+      "tone": "muted",
+      "opacity": 0.48,
+      "show": "clues",
+      "legend": "none",
+      "about": "Reference arrow showing the starting inner circular speed for comparison."
+    },
+    "startVelLbl": {
+      "type": "label",
+      "at": ["r1s + 0.15", "0.52*0.15*vc1", 0],
+      "text": "$v_{start}$",
+      "side": "right",
+      "tone": "muted",
+      "show": "clues"
+    },
+    "velArrow": {
+      "type": "arrow",
+      "at": ["sx", "sy", 0],
+      "vec": ["vx", "vy", 0],
+      "len": 0.15,
+      "r": 0.036,
+      "tone": "velocity",
+      "label": "$v$",
+      "about": "Craft velocity. Points along the path and shrinks as the craft climbs."
+    },
+    "burn1Arrow": {
+      "type": "arrow",
+      "at": ["r1s", "0.15*vc1", 0],
+      "vec": [0, "dv1", 0],
+      "len": 0.15,
+      "r": 0.038,
+      "tone": "hot",
+      "show": "burn1Show",
+      "label": "$\\Delta v_1$",
+      "about": "Burn 1 boost. Forward push at perigee."
+    },
+    "burn2Arrow": {
+      "type": "arrow",
+      "at": ["-r2s - 0.10", 0, 0],
+      "vec": [0, "-dv2", 0],
+      "len": 0.15,
+      "r": 0.038,
+      "tone": "hot",
+      "show": "burn2Show",
+      "label": "$\\Delta v_2$",
+      "about": "Burn 2 boost. Forward push at apogee."
+    }
+  },
+  "plots": {
+    "speed": {
+      "title": "Orbital speed through both burns",
+      "xLabel": "Mission phase",
+      "yLabel": "Speed",
+      "yUnit": "km/s",
+      "high": 190,
+      "y": [
+        { "expr": "v", "label": "Craft speed", "tone": "velocity", "unit": "km/s" },
+        { "expr": "vc1", "label": "Inner orbit", "tone": "muted", "dash": true, "mark": false, "unit": "km/s" },
+        { "expr": "vc2", "label": "Outer orbit", "tone": "accent", "dash": true, "mark": false, "unit": "km/s" }
+      ],
+      "points": {
+        "b1": { "x": 0.4, "y": "vp", "label": "Burn 1", "side": "right" },
+        "b2": { "x": 1.4, "y": "va", "label": "Burn 2", "side": "right" }
+      }
+    },
+    "energy": {
+      "title": "Specific mechanical energy",
+      "xLabel": "Mission phase",
+      "yLabel": "Energy per mass",
+      "yUnit": "km^2/s^2",
+      "y": [
+        { "expr": "specE", "label": "Total energy", "tone": "accent", "unit": "km^2/s^2" }
+      ]
+    }
+  },
+  "readouts": [
+    "v",
+    "vc1",
+    "vc2",
+    "dv1",
+    "dv2",
+    "TtransH"
+  ],
+  "equations": {
+    "visviva": {
+      "tex": "v^2 = \\mu\\!\\left(\\frac{2}{r} - \\frac{1}{a}\\right)",
+      "about": "The vis-viva equation links speed, distance from Earth and orbit size."
+    },
+    "circ": {
+      "tex": "v_c = \\sqrt{\\frac{\\mu}{r}}",
+      "about": "A wider circular orbit has weaker gravity and a lower circular speed."
+    }
+  },
+  "story": [
+    {
+      "id": "inner",
+      "title": "Start on the inner circular orbit",
+      "at": 0,
+      "until": 0.36,
+      "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 0 },
+      "view": { "mode": "2d" },
+      "show": [],
+      "say": "The [spacecraft](craftBody) circles [Earth](earth) at radius {r1:4}, moving at {vc1:3}. To reach the [outer orbit](outerOrbit) at {r2:5}, it will fire its engine forward twice: once at [Burn 1](burn1Dot) and once at [Burn 2](burn2Dot)."
+    },
+    {
+      "id": "paradox",
+      "title": "Two forward burns end in a slower orbit",
+      "at": 0.36,
+      "until": 1.78,
+      "ask": {
+        "question": "The craft fires forward at [Burn 1](burn1Dot), coasts along the dashed ellipse, and fires forward again at [Burn 2](burn2Dot) to circle on the outer orbit. Compare the craft's final speed on the outer orbit with its starting speed on the inner orbit.",
+        "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 0 },
+        "options": [
+          {
+            "text": "Faster on the outer orbit",
+            "reply": "Two forward boosts sound like they must leave the craft moving faster. Burn 1 does speed it up at first, yet climbing uphill against Earth's gravity slows it so much that even after Burn 2 it ends up slower."
+          },
+          {
+            "text": "The same speed on both orbits",
+            "reply": "Each circular orbit has only one speed. Further from Earth, gravity is weaker, so the outer orbit needs a lower speed."
+          },
+          {
+            "text": "Slower on the outer orbit",
+            "right": true,
+            "reply": "Both burns push forward, yet the long climb trades speed for height. On the outer orbit, weaker gravity matches a lower circular speed."
+          }
+        ]
+      },
+      "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["speed"],
+      "say": "Burn 1 adds {dv1:3} and Burn 2 adds {dv2:3}. Yet on the outer orbit the [velocity arrow](velArrow) is shorter than [the starting speed](startVelRef): {vc2:3} instead of {vc1:3}."
+    },
+    {
+      "id": "climb",
+      "title": "Climbing uphill trades speed for height",
+      "at": 0.42,
+      "until": 0.88,
+      "set": { "r1": 8000, "r2": 24000, "burn2On": 1, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["speed", "energy"],
+      "say": "Watch the coast from Burn 1 to Burn 2. Total energy stays flat at {specE:3}, while Earth's pull drains speed from {vp:3} down toward {va:3}. Both burns raised total energy, which went into height rather than final speed."
+    },
+    {
+      "id": "no-burn2",
+      "title": "Without Burn 2, the craft falls back",
+      "at": 1.35,
+      "until": 1.72,
+      "set": { "r1": 8000, "r2": 24000, "burn2On": 0, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["burn2On"],
+      "say": "Switch Burn 2 off. At the top of the transfer ellipse, the craft moves at only {va:3}, too slow to stay at {r2:5}. Earth's gravity pulls it right back down to the inner orbit."
+    },
+    {
+      "id": "geo",
+      "title": "Low Earth orbit to geostationary orbit",
+      "at": 0.4,
+      "until": 1.75,
+      "set": { "r1": 6678, "r2": 42164, "burn2On": 1, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["r2", "dv1", "dv2", "vc2"],
+      "say": "Move to a real transfer from {r1:4} to geostationary orbit at {r2:5}. Burn 1 takes {dv1:3}, Burn 2 takes {dv2:3}, and the coast lasts {TtransH:3}. Final speed drops from {vc1:3} all the way to {vc2:3}."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Specific energy during the transfer coast equals analytical -mu/(2*a)",
+      "at": 0.9,
+      "expr": "specE",
+      "equals": "-mu/(2*a)",
+      "tol": 0.002
+    },
+    {
+      "about": "Specific angular momentum during the transfer coast equals r1*vp",
+      "at": 0.9,
+      "expr": "specH",
+      "equals": "r1*vp",
+      "tol": 0.002
+    },
+    {
+      "about": "Newtonian ODE carries the spacecraft to apogee radius r2 at the end of the coast",
+      "at": 1.399,
+      "expr": "r",
+      "equals": "r2",
+      "tol": 0.003
+    },
+    {
+      "about": "After Burn 2, spacecraft stays on circular outer orbit at radius r2 and speed vc2 < vc1",
+      "with": { "burn2On": 1 },
+      "at": 1.9,
+      "expr": "r",
+      "equals": "r2",
+      "tol": 0.003
+    },
+    {
+      "about": "After Burn 2, final orbital speed is strictly slower than starting inner speed",
+      "with": { "burn2On": 1 },
+      "at": 1.9,
+      "expr": "v < vc1"
+    },
+    {
+      "about": "Without Burn 2, spacecraft returns along the ellipse to perigee radius r1",
+      "with": { "burn2On": 0 },
+      "at": 2.2,
+      "expr": "r",
+      "equals": "r1",
+      "tol": 0.004
+    },
+    {
+      "about": "Curtis Ch. 6 LEO (6678 km) to GEO (42164 km): dv1 = 2.426 km/s",
+      "with": { "r1": 6678, "r2": 42164 },
+      "at": 0,
+      "expr": "dv1",
+      "equals": 2.426,
+      "tol": 0.003
+    },
+    {
+      "about": "Curtis Ch. 6 LEO (6678 km) to GEO (42164 km): dv2 = 1.467 km/s",
+      "with": { "r1": 6678, "r2": 42164 },
+      "at": 0,
+      "expr": "dv2",
+      "equals": 1.467,
+      "tol": 0.003
+    },
+    {
+      "about": "Curtis Ch. 6 GEO circular speed is 3.075 km/s vs LEO 7.726 km/s",
+      "with": { "r1": 6678, "r2": 42164 },
+      "at": 0,
+      "expr": "vc2",
+      "equals": 3.075,
+      "tol": 0.003
+    }
+  ]
+}

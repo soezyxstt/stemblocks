@@ -1,0 +1,712 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "standing-wave-harmonics",
+  "title": "Two opposite waves meet on a fixed string",
+  "about": "A taut string is pinned at both ends. Two equal waves travel in opposite directions along the string and add together.",
+  "topics": [
+    "waves",
+    "standing waves",
+    "harmonics",
+    "superposition"
+  ],
+  "params": {
+    "n": {
+      "value": 2,
+      "options": [
+        { "value": 1, "label": "1st (fundamental)" },
+        { "value": 2, "label": "2nd" },
+        { "value": 3, "label": "3rd" },
+        { "value": 4, "label": "4th" }
+      ],
+      "label": "Harmonic",
+      "tex": "n",
+      "unit": "1",
+      "about": "Number of half-wavelength loops between the two pinned ends."
+    },
+    "tension": {
+      "value": 64,
+      "min": 16,
+      "max": 256,
+      "step": 8,
+      "label": "String tension",
+      "tex": "T",
+      "unit": "N",
+      "about": "Pull along the string. Tighter strings carry faster waves."
+    },
+    "L": {
+      "value": 0.8,
+      "min": 0.4,
+      "max": 1.2,
+      "step": 0.05,
+      "label": "String length",
+      "tex": "L",
+      "unit": "m",
+      "about": "Distance between the two fixed bridges."
+    },
+    "parts": {
+      "value": 1,
+      "options": [
+        { "value": 0, "label": "Sum only" },
+        { "value": 1, "label": "Show both waves" }
+      ],
+      "label": "Travelling waves",
+      "about": "Show or hide the rightward and leftward waves that add to form the string shape."
+    },
+    "mu": {
+      "value": 0.0004,
+      "hidden": true,
+      "unit": "kg/m",
+      "about": "Mass per metre of the string."
+    },
+    "A": {
+      "value": 0.004,
+      "hidden": true,
+      "unit": "m",
+      "about": "Amplitude of each travelling wave."
+    },
+    "yscale": {
+      "value": 20,
+      "hidden": true,
+      "unit": "1",
+      "about": "Vertical display magnification so small string vibrations are easy to see."
+    },
+    "clues": {
+      "value": 1,
+      "hidden": true,
+      "unit": "1",
+      "about": "1 shows the envelope, wavelength mark and node labels; 0 hides them before a question."
+    },
+    "msUnit": {
+      "value": 0.001,
+      "hidden": true,
+      "unit": "s/ms",
+      "about": "Seconds per millisecond."
+    },
+    "mmUnit": {
+      "value": 1000,
+      "hidden": true,
+      "unit": "mm/m",
+      "about": "Millimetres per metre."
+    }
+  },
+  "vars": {
+    "v": {
+      "expr": "sqrt(tension/mu)",
+      "unit": "m/s",
+      "label": "Wave speed",
+      "tex": "v"
+    },
+    "f1": {
+      "expr": "v/(2*L)",
+      "unit": "Hz",
+      "label": "Fundamental frequency",
+      "tex": "f_1"
+    },
+    "fn": {
+      "expr": "n*f1",
+      "unit": "Hz",
+      "label": "Harmonic frequency",
+      "tex": "f_n"
+    },
+    "lam": {
+      "expr": "2*L/n",
+      "unit": "m",
+      "label": "Wavelength",
+      "tex": "\\lambda_n"
+    },
+    "halfLam": {
+      "expr": "L/n",
+      "unit": "m",
+      "label": "Half-wavelength"
+    },
+    "k": {
+      "expr": "n*pi/L",
+      "unit": "1/m",
+      "label": "Wavenumber",
+      "tex": "k"
+    },
+    "w": {
+      "expr": "2*pi*fn",
+      "unit": "1/s",
+      "label": "Angular frequency",
+      "tex": "\\omega"
+    },
+    "ts": {
+      "expr": "t*msUnit",
+      "unit": "s"
+    },
+    "phase": {
+      "expr": "w*ts",
+      "unit": "rad"
+    },
+    "peakAmp": {
+      "expr": "2*A*mmUnit",
+      "unit": "mm",
+      "label": "Peak amplitude"
+    },
+    "xAnti": {
+      "expr": "L/(2*n)",
+      "unit": "m"
+    },
+    "yAnti": {
+      "expr": "yS(xAnti)",
+      "unit": "m"
+    },
+    "yAntiMm": {
+      "expr": "yAnti*mmUnit",
+      "unit": "mm",
+      "label": "Peak bead height"
+    },
+    "vyAnti": {
+      "expr": "vyFn(xAnti)",
+      "unit": "m/s",
+      "label": "Peak bead speed"
+    },
+    "xMid": {
+      "expr": "L/n",
+      "unit": "m"
+    },
+    "hasMid": {
+      "expr": "n >= 1.5 ? 1 : 0",
+      "unit": "1"
+    },
+    "yRMid": {
+      "expr": "yR(xMid)",
+      "unit": "m"
+    },
+    "yLMid": {
+      "expr": "yL(xMid)",
+      "unit": "m"
+    },
+    "yMid": {
+      "expr": "yS(xMid)",
+      "unit": "m"
+    },
+    "yRMidMm": {
+      "expr": "yRMid*mmUnit",
+      "unit": "mm",
+      "label": "Right wave at middle"
+    },
+    "yLMidMm": {
+      "expr": "yLMid*mmUnit",
+      "unit": "mm",
+      "label": "Left wave at middle"
+    },
+    "yMidMm": {
+      "expr": "yMid*mmUnit",
+      "unit": "mm",
+      "label": "String at middle"
+    },
+    "xCRRaw": {
+      "expr": "wrap((phase + pi/2)/k, lam)",
+      "unit": "m"
+    },
+    "xCR": {
+      "expr": "xCRRaw <= L ? xCRRaw : xCRRaw - L",
+      "unit": "m"
+    },
+    "yCR": {
+      "expr": "yR(xCR)",
+      "unit": "m"
+    },
+    "xCLRaw": {
+      "expr": "wrap((pi/2 - phase)/k, lam)",
+      "unit": "m"
+    },
+    "xCL": {
+      "expr": "xCLRaw <= L ? xCLRaw : xCLRaw - L",
+      "unit": "m"
+    },
+    "yCL": {
+      "expr": "yL(xCL)",
+      "unit": "m"
+    },
+    "Knum": {
+      "expr": "integral(s, 0, L, 0.5*mu*vyFn(s)^2)",
+      "unit": "J",
+      "label": "Kinetic energy"
+    },
+    "Unum": {
+      "expr": "integral(s, 0, L, 0.5*tension*dydx(s)^2)",
+      "unit": "J",
+      "label": "Elastic energy"
+    },
+    "Etot": {
+      "expr": "Knum + Unum",
+      "unit": "J",
+      "label": "Total wave energy"
+    }
+  },
+  "fns": {
+    "yR": {
+      "args": ["x"],
+      "expr": "A*sin(k*x - phase)",
+      "about": "Travelling wave moving to the right"
+    },
+    "yL": {
+      "args": ["x"],
+      "expr": "A*sin(k*x + phase)",
+      "about": "Travelling wave moving to the left"
+    },
+    "yS": {
+      "args": ["x"],
+      "expr": "yR(x) + yL(x)",
+      "about": "Standing wave displacement as the sum of both travelling waves"
+    },
+    "vyFn": {
+      "args": ["x"],
+      "expr": "-2*A*w*sin(k*x)*sin(phase)",
+      "about": "Vertical speed of the string"
+    },
+    "dydx": {
+      "args": ["x"],
+      "expr": "2*A*k*cos(k*x)*cos(phase)",
+      "about": "Slope of the string"
+    },
+    "fOfT": {
+      "args": ["m", "Ts"],
+      "expr": "m*sqrt(Ts/mu)/(2*L)",
+      "about": "Frequency of harmonic m at tension Ts"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "rate": 0.6,
+    "unit": "ms",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.75,
+    "yaw": -14,
+    "pitch": 16
+  },
+  "nodes": {
+    "rail": {
+      "type": "box",
+      "at": ["L/2", -0.215, 0],
+      "size": ["L + 0.14", 0.032, 0.08],
+      "material": "wood",
+      "only": "3d",
+      "about": "Bench rail supporting the two fixed bridges."
+    },
+    "leftPost": {
+      "type": "box",
+      "at": [-0.022, -0.09, 0],
+      "size": [0.044, 0.22, 0.055],
+      "material": "steel",
+      "about": "Left fixed bridge. It pins the string end at zero height."
+    },
+    "rightPost": {
+      "type": "box",
+      "at": ["L + 0.022", -0.09, 0],
+      "size": [0.044, 0.22, 0.055],
+      "material": "steel",
+      "about": "Right fixed bridge. Waves reflect here and travel back to the left."
+    },
+    "leftPin": {
+      "type": "sphere",
+      "at": [0, 0, 0],
+      "r": 0.013,
+      "material": "brass",
+      "about": "Left fixed end node."
+    },
+    "rightPin": {
+      "type": "sphere",
+      "at": ["L", 0, 0],
+      "r": 0.013,
+      "material": "brass",
+      "about": "Right fixed end node."
+    },
+    "restLine": {
+      "type": "line",
+      "points": [[0, 0, 0], ["L", 0, 0]],
+      "dash": true,
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.65,
+      "about": "Flat rest line of the unplucked string."
+    },
+    "envTop": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, "L", 96] },
+        "at": ["s", "2*A*yscale*sin(k*s)", 0]
+      },
+      "dash": true,
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.55,
+      "show": "clues",
+      "about": "Upper boundary of the standing wave loops."
+    },
+    "envBot": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, "L", 96] },
+        "at": ["s", "-2*A*yscale*sin(k*s)", 0]
+      },
+      "dash": true,
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.55,
+      "show": "clues",
+      "about": "Lower boundary of the standing wave loops."
+    },
+    "waveR": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, "L", 96] },
+        "at": ["s", "yR(s)*yscale", 0]
+      },
+      "width": 2,
+      "dash": true,
+      "tone": "velocity",
+      "show": "parts",
+      "legend": { "value": "v", "label": "Right wave", "sign": "line", "tone": "velocity" },
+      "about": "Travelling wave moving to the right at the wave speed."
+    },
+    "waveL": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, "L", 96] },
+        "at": ["s", "yL(s)*yscale", 0]
+      },
+      "width": 2,
+      "dash": true,
+      "tone": "reaction",
+      "show": "parts",
+      "legend": { "value": "v", "label": "Left wave", "sign": "line", "tone": "reaction" },
+      "about": "Equal travelling wave reflected back to the left."
+    },
+    "crestR": {
+      "type": "sphere",
+      "at": ["xCR", "yCR*yscale", 0],
+      "r": 0.011,
+      "tone": "velocity",
+      "show": "parts",
+      "about": "Moving marker riding the rightward wave."
+    },
+    "dirR": {
+      "type": "arrow",
+      "at": ["xCR", "yCR*yscale", 0],
+      "vec": [0.095, 0, 0],
+      "len": 1,
+      "r": 0.0045,
+      "tone": "velocity",
+      "show": "parts*(xCR < L - 0.11 ? 1 : 0)",
+      "legend": "none",
+      "about": "Direction of the rightward travelling wave."
+    },
+    "crestL": {
+      "type": "sphere",
+      "at": ["xCL", "yCL*yscale", 0],
+      "r": 0.011,
+      "tone": "reaction",
+      "show": "parts",
+      "about": "Moving marker riding the leftward wave."
+    },
+    "dirL": {
+      "type": "arrow",
+      "at": ["xCL", "yCL*yscale", 0],
+      "vec": [-0.095, 0, 0],
+      "len": 1,
+      "r": 0.0045,
+      "tone": "reaction",
+      "show": "parts*(xCL > 0.11 ? 1 : 0)",
+      "legend": "none",
+      "about": "Direction of the leftward travelling wave."
+    },
+    "string": {
+      "type": "tube",
+      "curve": {
+        "over": { "s": [0, "L", 96] },
+        "at": ["s", "yS(s)*yscale", 0]
+      },
+      "r": 0.0085,
+      "tone": "accent",
+      "legend": { "value": "fn", "label": "String (sum)", "sign": "line", "tone": "accent" },
+      "about": "The actual string shape: the sum of the right and left travelling waves."
+    },
+    "peakTrack": {
+      "type": "line",
+      "points": [["xAnti", "-2*A*yscale", 0], ["xAnti", "2*A*yscale", 0]],
+      "dash": true,
+      "width": 1.3,
+      "tone": "ink",
+      "opacity": 0.4,
+      "show": "clues",
+      "about": "Vertical path swept by the peak bead."
+    },
+    "peakBead": {
+      "type": "sphere",
+      "at": ["xAnti", "yAnti*yscale", 0],
+      "r": 0.019,
+      "tone": "ink",
+      "about": "Peak bead at an antinode. It swings up and down by the full sum of both waves."
+    },
+    "peakVel": {
+      "type": "arrow",
+      "at": ["xAnti", "yAnti*yscale", 0],
+      "vec": [0, "vyAnti", 0],
+      "len": 0.0038,
+      "r": 0.006,
+      "tone": "velocity",
+      "show": "clues*(abs(vyAnti) > 1.2 ? 1 : 0)",
+      "label": "$v_y$",
+      "about": "Peak bead velocity: fastest as it crosses the centre line."
+    },
+    "peakLbl": {
+      "type": "label",
+      "at": ["xAnti", "2*A*yscale + 0.045", 0],
+      "text": "Peak bead",
+      "side": "top",
+      "tone": "ink"
+    },
+    "cancelR": {
+      "type": "arrow",
+      "at": ["xMid - 0.014", 0, 0],
+      "vec": [0, "yRMid*yscale", 0],
+      "len": 1,
+      "r": 0.0055,
+      "tone": "velocity",
+      "show": "parts*clues*hasMid*(abs(yRMid) > 0.0005 ? 1 : 0)",
+      "legend": "none",
+      "about": "Right wave pull at the node."
+    },
+    "cancelL": {
+      "type": "arrow",
+      "at": ["xMid + 0.014", 0, 0],
+      "vec": [0, "yLMid*yscale", 0],
+      "len": 1,
+      "r": 0.0055,
+      "tone": "reaction",
+      "show": "parts*clues*hasMid*(abs(yLMid) > 0.0005 ? 1 : 0)",
+      "legend": "none",
+      "about": "Left wave pull at the node: always equal and opposite to the right wave."
+    },
+    "midBead": {
+      "type": "sphere",
+      "at": ["xMid", "yMid*yscale", 0],
+      "r": 0.02,
+      "tone": "moment",
+      "show": "hasMid",
+      "about": "Middle bead placed at a node, where the two travelling waves always cancel."
+    },
+    "midStem": {
+      "type": "line",
+      "points": [["xMid", -0.022, 0], ["xMid", -0.175, 0]],
+      "width": 1.1,
+      "tone": "ink",
+      "opacity": 0.55,
+      "show": "hasMid"
+    },
+    "midLbl": {
+      "type": "label",
+      "at": ["xMid", -0.185, 0],
+      "text": "Middle bead",
+      "side": "bottom",
+      "tone": "ink",
+      "show": "hasMid*(1 - clues)"
+    },
+    "nodeLbl": {
+      "type": "label",
+      "at": ["xMid", -0.185, 0],
+      "text": "Node (fixed)",
+      "side": "bottom",
+      "tone": "accent",
+      "show": "hasMid*clues"
+    },
+    "extraNodes": {
+      "type": "sphere",
+      "repeat": { "m": "n - 1" },
+      "at": ["(m + 1)*L/n", 0, 0],
+      "r": 0.015,
+      "tone": "moment",
+      "show": "clues*(m > 0.5 ? 1 : 0)",
+      "about": "Other interior nodes along the string."
+    },
+    "halfWave": {
+      "type": "dimension",
+      "from": [0, 0.175, 0],
+      "to": ["L/n", 0.175, 0],
+      "offset": [0, 0.045, 0],
+      "tone": "muted",
+      "show": "clues*(1 - hasMid)",
+      "label": "{halfLam:3}"
+    },
+    "halfWaveRight": {
+      "type": "dimension",
+      "from": ["(n - 1)*L/n", 0.175, 0],
+      "to": ["L", 0.175, 0],
+      "offset": [0, 0.045, 0],
+      "tone": "muted",
+      "show": "clues*hasMid",
+      "label": "{halfLam:3}"
+    }
+  },
+  "plots": {
+    "cancel": {
+      "title": "At the middle bead, both waves cancel",
+      "xLabel": "Time",
+      "xUnit": "ms",
+      "yLabel": "Height",
+      "yUnit": "mm",
+      "y": [
+        { "expr": "yRMidMm", "label": "Right wave", "tone": "velocity", "dash": true, "unit": "mm" },
+        { "expr": "yLMidMm", "label": "Left wave", "tone": "reaction", "dash": true, "unit": "mm" },
+        { "expr": "yMidMm", "label": "Middle bead (sum)", "tone": "accent", "unit": "mm" },
+        { "expr": "yAntiMm", "label": "Peak bead", "tone": "ink", "unit": "mm" }
+      ]
+    },
+    "harmonics": {
+      "title": "Allowed frequencies vs tension",
+      "over": { "Ts": [16, 256] },
+      "now": "tension",
+      "xLabel": "String tension",
+      "xUnit": "N",
+      "yLabel": "Frequency",
+      "yUnit": "Hz",
+      "y": [
+        { "expr": "fOfT(1, Ts)", "label": "n = 1", "tone": "muted", "unit": "Hz" },
+        { "expr": "fOfT(2, Ts)", "label": "n = 2", "tone": "accent", "unit": "Hz" },
+        { "expr": "fOfT(3, Ts)", "label": "n = 3", "tone": "velocity", "unit": "Hz" },
+        { "expr": "fOfT(4, Ts)", "label": "n = 4", "tone": "reaction", "unit": "Hz" }
+      ]
+    }
+  },
+  "readouts": [
+    "fn",
+    "lam",
+    "v"
+  ],
+  "equations": {
+    "sum": {
+      "tex": "y(x,t) = A\\sin(kx - \\omega t) + A\\sin(kx + \\omega t) = 2A\\sin(kx)\\cos(\\omega t)",
+      "about": "Two equal travelling waves going opposite ways add into a fixed spatial shape times a beat in time."
+    },
+    "freq": {
+      "tex": "f_n = \\frac{\\sym{n}}{2\\sym{L}}\\sqrt{\\frac{\\sym{tension}}{\\mu}}",
+      "about": "Only whole numbers of half-waves fit between the pinned ends."
+    }
+  },
+  "story": [
+    {
+      "id": "start",
+      "title": "Two marked beads on a taut string",
+      "say": "The [string](string) is pinned at both [bridges](leftPost) and is {L:2} long. Watch two marks on it: the [peak bead](peakBead) on the left and the [middle bead](midBead) halfway along.",
+      "at": 0,
+      "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 0 },
+      "view": { "mode": "2d" },
+      "show": []
+    },
+    {
+      "id": "node",
+      "title": "The middle bead never moves",
+      "at": 0,
+      "until": 1.6,
+      "ask": {
+        "question": "Compare the [middle bead](midBead) with the [peak bead](peakBead) as the wave runs. How does the middle bead move?",
+        "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 0 },
+        "options": [
+          {
+            "text": "It slides sideways along the string with the wave",
+            "reply": "A moving wave shape makes it look as if the string itself slides along. In fact each point can only move up and down, and the middle bead does not move at all."
+          },
+          {
+            "text": "It moves up and down, just later than the peak bead",
+            "reply": "That happens in a single travelling wave. On this pinned string, the wave reflects at the ends and locks the middle bead at zero."
+          },
+          {
+            "text": "It stays still while the peak bead moves up and down",
+            "right": true,
+            "reply": "The peak bead swings up and down by {peakAmp:2}, while the middle bead stays fixed on the centre line. A fixed zero point is a node."
+          }
+        ]
+      },
+      "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": [],
+      "say": "The [peak bead](peakBead) swings up and down by {peakAmp:2} at {fn:3}. The [middle bead](midBead) stays pinned at zero the whole time."
+    },
+    {
+      "id": "two",
+      "title": "Two opposite waves cancel at the node",
+      "at": 0,
+      "until": 2.4,
+      "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 1, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["cancel"],
+      "say": "Turn on the two travelling waves. The [rightward wave](waveR) and the [leftward wave](waveL) both travel at {v:3}. At the [node](midBead) they are always equal and opposite, so their sum stays zero. At the [peak bead](peakBead) they line up and double."
+    },
+    {
+      "id": "fit",
+      "title": "Only whole half-waves fit between the ends",
+      "at": 0,
+      "until": 1.65,
+      "set": { "n": 3, "tension": 64, "L": 0.8, "parts": 1, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["n", "fn", "lam"],
+      "say": "Both bridges pin the string at zero, so the length {L:2} must hold a whole number of half-waves. At harmonic {n:1}, each loop is {halfLam:3} long and the frequency jumps to {fn:3}. Try other harmonics."
+    },
+    {
+      "id": "tight",
+      "title": "Four times the tension doubles the speed",
+      "at": 0,
+      "until": 2.18,
+      "set": { "n": 2, "tension": 256, "L": 0.8, "parts": 0, "clues": 1 },
+      "view": { "mode": "2d" },
+      "show": ["harmonics", "tension", "v"],
+      "say": "Raise the tension fourfold to {tension:3}. Because wave speed grows as the square root of tension, the wave runs twice as fast at {v:3} and the frequency doubles to {fn:3}."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Sum of right and left travelling waves equals 2*A*sin(k*x)*cos(w*t)",
+      "expr": "yS(0.37*L)",
+      "equals": "2*A*sin(k*0.37*L)*cos(phase)",
+      "scale": "2*A"
+    },
+    {
+      "about": "Interior node stays at zero displacement at all times for n = 2",
+      "with": { "n": 2 },
+      "expr": "yS(L/2)",
+      "equals": 0,
+      "scale": "2*A"
+    },
+    {
+      "about": "Interior nodes stay at zero displacement at all times for n = 3",
+      "with": { "n": 3 },
+      "expr": "yS(L/3) + abs(yS(2*L/3))",
+      "equals": 0,
+      "scale": "2*A"
+    },
+    {
+      "about": "Total string energy (kinetic plus elastic integral) stays constant in time",
+      "expr": "Etot",
+      "constant": true
+    },
+    {
+      "about": "Total integrated energy matches analytical standing wave energy mu*A^2*w^2*L",
+      "expr": "Etot",
+      "equals": "mu*A^2*w^2*L",
+      "tol": 0.002
+    },
+    {
+      "about": "Halliday & Resnick Ch. 16 guitar string: L = 0.65 m, v = 429 m/s gives f1 = 330 Hz",
+      "with": { "L": 0.65, "tension": 73.6164, "n": 1 },
+      "expr": "fn",
+      "equals": 330,
+      "tol": 0.002
+    },
+    {
+      "about": "Doubling tension multiplies fundamental frequency by sqrt(2)",
+      "with": { "tension": 128, "L": 0.8, "n": 1 },
+      "expr": "fn",
+      "equals": "250*sqrt(2)",
+      "tol": 0.001
+    }
+  ]
+}
