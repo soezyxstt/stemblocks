@@ -355,8 +355,8 @@
     "batLab": {
       "type": "label",
       "in": "bench",
-      "at": [-3.85, 0, 0.14],
-      "side": "left",
+      "at": [-2.95, -0.2, 0.14],
+      "side": "right",
       "text": "{Vth:2}",
       "tone": "ink"
     },
