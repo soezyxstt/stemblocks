@@ -74,7 +74,8 @@
   @supports not (scale: calc(1px / 1px)) { .st-tabs [data-slot="tabs-indicator"] { width: calc(var(--active-tab-width) - 1.25rem); transform: translateX(calc(var(--active-tab-left, 0px) + 0.625rem)); } }
   .st-tabs > [role="tabpanel"] { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; outline-offset: -2px; scroll-padding: 3rem 0 4.5rem; }
   .st-tabs > [role="tabpanel"]:not([hidden]) { animation: st-panel-in var(--quick) var(--out); }
-  .st-tabs > [role="tabpanel"][hidden] { display: none; }
+  /* The one that leaves does not stand below the new one while a scene holds the frames back */
+  .st-tabs > [role="tabpanel"]:is([hidden], [data-ending-style]) { display: none; }
   .st-count { min-width: 1.25rem; padding: 0 0.3125rem; border-radius: 0.625rem; background: var(--muted); color: var(--foreground); font-size: 0.75rem; line-height: 1.25rem; text-align: center; font-variant-numeric: tabular-nums; }
   .st-count[data-bad] { background: var(--wrong); color: var(--background); }
   .st-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 0.5rem; background: var(--background); }
@@ -182,6 +183,8 @@
   .st-axis > i { position: absolute; z-index: 1; left: 0.375rem; top: 0; font-style: normal; font-size: 0.75rem; line-height: 1.75rem; color: var(--muted-foreground); pointer-events: none; }
   .st .st-axis:has(> i:not(:empty)) input:not(#_) { padding-left: 1.125rem; padding-right: 0.25rem; }
   .st-axis:has(> i:not(:empty)) .st-live { padding-left: 1.125rem; }
+  /* "from" and "to" need more room than x and y */
+  .st .st-axis[data-word]:has(> i:not(:empty)) input:not(#_), .st-axis[data-word]:has(> i:not(:empty)) .st-live { padding-left: 2.5rem; }
   /* A formula needs room */
   .st-axis:has([data-formula]) { flex-basis: 8rem; }
   /* ---------------------------------------------------------------- shared select, combobox & checkbox (ui/select.tsx) */

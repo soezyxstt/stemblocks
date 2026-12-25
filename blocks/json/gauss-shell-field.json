@@ -27,17 +27,17 @@
       "step": 0.05
     },
     "Q": {
-      "value": 1e-09,
-      "unit": "C",
+      "value": 1,
+      "unit": "nC",
       "label": "Shell charge",
       "tex": "Q",
-      "min": 5e-10,
-      "max": 1.5e-09,
-      "step": 1e-10
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.1
     },
     "Q0": {
-      "value": 1e-09,
-      "unit": "C",
+      "value": 1,
+      "unit": "nC",
       "hidden": true
     },
     "R": {
@@ -46,8 +46,8 @@
       "hidden": true
     },
     "eps": {
-      "value": 8.8541878128e-12,
-      "unit": "C^2/N/m^2",
+      "value": 0.0088541878128,
+      "unit": "nC/(V*m)",
       "hidden": true
     },
     "pair": {
@@ -364,7 +364,7 @@
       "say": "Every small patch of charge has an equal patch straight across the sphere. Their pushes on the [positive test charge](probe) cancel by symmetry.",
       "set": {
         "r": 0,
-        "Q": 1e-09,
+        "Q": 1,
         "pair": 0
       },
       "show": []
@@ -375,7 +375,7 @@
       "say": "Look through two opposite cones from the probe. The [far cap](far) is much wider than the [near cap](near). The two stacked arrows show equal pushes in opposite directions, so they cancel.",
       "set": {
         "r": 0.6,
-        "Q": 1e-09,
+        "Q": 1,
         "pair": 1
       },
       "show": [],
@@ -383,7 +383,7 @@
         "question": "Move a positive test charge from the centre of a uniformly positive spherical shell towards the inner wall. How does the net force on it change?",
         "set": {
           "r": 0.6,
-          "Q": 1e-09,
+          "Q": 1,
           "pair": 0
         },
         "options": [
@@ -409,7 +409,7 @@
       "say": "Move closer to the wall at {r}. The far wall is {(R+r)/(R-r):2} times further away than the near wall, so the far cap carries {((R+r)/(R-r))^2:2} times the charge. Because Coulomb's force falls with distance squared, the [blue](farPush) and [red](nearPush) pushes still balance.",
       "set": {
         "r": 0.75,
-        "Q": 1e-09,
+        "Q": 1,
         "pair": 1
       },
       "show": [
@@ -423,7 +423,7 @@
       "say": "Outside the shell, all the charge acts like a point charge at the centre. The plot marks the outside value at the surface. Drag the [test charge](probe) out to twice the shell radius and watch the field fall to a quarter.",
       "set": {
         "r": 1,
-        "Q": 1e-09,
+        "Q": 1,
         "pair": 1
       },
       "show": [

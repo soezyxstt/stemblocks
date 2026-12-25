@@ -50,7 +50,8 @@
   :is(.pair, .source) section > p, .source > div > p { max-width: 48ch; }
   .source > div > p + p { margin-top: 1rem; }
   .source .copy { margin-left: -0.625rem; }
-  .way { display: grid; }
+  /* The widest way, a long line of code, may not make the page wider than a phone */
+  .way { display: grid; grid-template-columns: minmax(0, 1fr); }
   .way > [role="tabpanel"] { grid-area: 1 / 1; display: block !important; transition: opacity var(--step), visibility var(--step); }
   .way > [role="tabpanel"]:not([data-selected]) { opacity: 0; visibility: hidden; }
   .desk { display: grid; gap: 0.75rem; min-height: 14rem; align-content: start; margin-top: 1rem; }

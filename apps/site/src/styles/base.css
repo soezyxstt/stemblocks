@@ -60,6 +60,8 @@
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
   *, ::before, ::after { box-sizing: border-box; }
+  /* Another theme comes at once. The page turns in one frame, and a text that fades would stand on it in the colour of the ground */
+  :root[data-swap] :is(*, ::before, ::after) { transition: none !important; }
   body { margin: 0; overflow-x: clip; }
   :is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, fieldset) { margin: 0; }
   :is(p, li, small, figcaption, dd) { text-wrap: pretty; }

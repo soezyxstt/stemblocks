@@ -984,7 +984,8 @@ function drawOneAtom(
   const col = atomColor(el, kit, opts.tone);
 
   if (solid > 0.004) {
-    kit.put(G.ball(sides(14, 32)), scaled(mul(kit.m, atM(pos)), 2 * r, 2 * r, 2 * r), solid, 0, atomSurface(el), col);
+    // One atom that fills the picture must not show corners
+    kit.put(G.ball(sides(14, r > kit.u * 12 ? 64 : 32)), scaled(mul(kit.m, atM(pos)), 2 * r, 2 * r, 2 * r), solid, 0, atomSurface(el), col);
   }
   if (drawn > 0.004) {
     const fillCol = theme.dark ? col : mixColor(col, [1, 1, 1], el.symbol === "C" ? 0.25 : 0.14);

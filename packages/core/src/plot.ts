@@ -32,6 +32,8 @@ export type CPlot = {
   /** What has to be worked out again for each point */
   kind: "time" | "param" | "local";
   from: Fn; to: Fn; x: Fn; y: CSeries[]; now?: Fn; range?: [Fn, Fn]; deps: number[];
+  /** Over a parameter that changes the motion, and a curve that shows it: the equations are solved again for each point */
+  solve: boolean;
   /** How many steps the author wants */
   steps?: Fn;
   /** Runs over something that is counted: only whole steps exist, so only those are worked out */
@@ -126,7 +128,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
       y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
+      deps: [], solve: false, lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
       yUnit: raw.yUnit ?? y[0]?.unit,
       points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
@@ -136,6 +138,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
+    out.solve = kind === "param" && p.states.length > 0 && [...deps].some((d) => moving.has(d));
     const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
     if (slow.length && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
     const goes = [...told].filter((d) => moving.has(d));
@@ -222,7 +225,7 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   const said = c.steps && Math.max(1, Math.min(2000, Math.round(c.steps(e)) || 1));
   const lone = c.y.some(single);
   // A parameter that runs changes the solution of the equations too, so they are solved again
-  const other = c.kind === "param" && p.states.length ? sweep(sim) : null;
+  const other = c.solve ? sweep(sim) : null;
   const xss: Float64Array[] = [];
   const ys: Float64Array[] = [];
   const more: (More | undefined)[] = c.y.map((s) => (s.to || s.err || s.errX || s.sample ? {} : undefined));
@@ -398,7 +401,7 @@ const place = (c: CPlot, q: Env) => {
 export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
   const { e, p } = sim;
   if (c.kind === "local" && !c.now) return null;
-  if (c.now && c.kind === "param" && p.states.length) {
+  if (c.now && c.solve) {
     const other = sweep(sim);
     other.set(c.name, c.now(e));
     const q = other.at(e[p.t]);
