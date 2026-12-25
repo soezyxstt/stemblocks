@@ -91,8 +91,10 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     if (many(node)) return (e: Env, flat: boolean) => side(flat) && copies(node, e, () => true);
     return (e: Env, flat: boolean) => side(flat) && node.chain.every((c) => !c.p.show || (c.p.show as Fn)(e) > 0.05);
   };
+  // Names of `let` are only right after they are worked out for this node
+  const bound = (node: CNode) => node.chain.some((c) => c.loops.length || c.lets.length);
   const value = (f: Fn, node?: CNode): Pick<CLegend, "f" | "most"> => {
-    if (!node || !many(node)) return { f };
+    if (!node || !bound(node)) return { f };
     const most = { now: false };
     return { f: largest(node, f, most), most };
   };
@@ -112,11 +114,12 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     const kind = NODES[node.type];
     const sign: Sign = kind.sign ?? (node.type === "arrow" || node.type === "angle" ? "arrow" : ["line", "trail", "stream"].includes(node.type) ? "line" : ["sphere", "flow"].includes(node.type) ? "dot" : "area");
     const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? "force" : "accent");
-    const base = { node: node.id, sign, tone, on: shows(node) };
+    // The row of an own part belongs to the part as a whole
+    const base = { node: node.id.replace(/\/@.*$/, ""), sign, tone, on: shows(node) };
     const plain = raw.label !== undefined && !live(raw.label) ? raw.label : undefined;
     const tex = symbol(raw.label);
     if (raw.legend !== undefined) {
-      row(typeof raw.legend === "object" ? raw.legend : { value: raw.legend }, `nodes.${node.id}.legend`, { ...base, tex, label: plain ?? first(raw.about) }, many(node) ? node : undefined);
+      row(typeof raw.legend === "object" ? raw.legend : { value: raw.legend }, `nodes.${node.id}.legend`, { ...base, tex, label: plain ?? first(raw.about) }, bound(node) ? node : undefined);
       continue;
     }
     // One row speaks for all copies of an arrow. Copies of a machine are each their own

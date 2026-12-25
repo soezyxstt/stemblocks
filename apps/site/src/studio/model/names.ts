@@ -3,58 +3,25 @@
  * parts, equations, and the lists of the story. The walk follows the format table, so a new field
  * with a formula in it is covered without a change here.
  */
-import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, liveIn, NODES, parse, READS, VOCABS, type Ast, type Field, type Fields, type StemDoc } from "./core.ts";
+import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, inputKind, inside, KINDS, liveIn, localsOf, MAPS, NODES, plus, READS, renameIn, slotOf, styleFields, TAKEN, TONES, typeIn, visit, VOCABS, type StemDoc, type Visit } from "./core.ts";
 import { isObj, rekey, type Obj } from "./paths.ts";
 
-type Visit = {
-  /** A formula, and the names that mean something of their own there */
-  expr: (src: string, bound: ReadonlySet<string>) => string;
-  text: (src: string, bound: ReadonlySet<string>) => string;
-  /** The name of a part that stands for a place: "pump" or "pump.out" */
-  place?: (src: string) => string;
-};
+export { localsOf, renameIn };
 const none: ReadonlySet<string> = new Set();
-const plus = (a: ReadonlySet<string>, names: Iterable<string>): ReadonlySet<string> => new Set([...a, ...names]);
 const keys = (v: unknown) => (isObj(v) ? Object.keys(v) : []);
-const WHEN = DOC.events.of!.fields!.when;
-const TEX = DOC.equations.of!.fields!.tex;
+const each = (v: Obj, f: (x: unknown, k: string) => unknown): Obj => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, f(x, k)]));
 
-function visit(v: unknown, f: Field, bound: ReadonlySet<string>, h: Visit): unknown {
-  if (f === WHEN) return typeof v === "string" ? h.expr(v, bound) : v;
-  if (f === TEX) return typeof v === "string" ? h.text(v, bound) : v;
-  if (f.or) {
-    const main = Array.isArray(v) ? f.t === "list" || f.t === "vec" : isObj(v) ? f.t === "object" || f.t === "map" : typeof v === "string" ? f.t === "expr" || f.t === "enum" || f.t === "string" || !!f.place : f.t === "expr";
-    if (main) return visit(v, { ...f, or: undefined }, bound, h);
-    // A curve or a readout may be given by its formula alone
-    return typeof v === "string" ? h.expr(v, bound) : visit(v, f.or, bound, h);
-  }
-  switch (f.t) {
-    case "expr": return typeof v === "string" ? h.expr(v, bound) : v;
-    case "vec": case "point": case "span": return Array.isArray(v) ? v.map((x) => (typeof x === "string" ? h.expr(x, bound) : x)) : typeof v === "string" && f.place && h.place ? h.place(v) : v;
-    case "text": return typeof v === "string" ? h.text(v, bound) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([l, s]) => [l, typeof s === "string" ? h.text(s, bound) : s])) : v;
-    case "string": return typeof v === "string" && f.node && h.place ? h.place(v) : v;
-    case "list": return Array.isArray(v) ? v.map((x) => visit(x, f.of!, bound, h)) : v;
-    case "map": return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visit(x, f.of!, bound, h)])) : v;
-    case "object": return isObj(v) ? inside(v, f.fields!, bound, h) : v;
-    default: return v;
-  }
-}
-const inside = (v: Obj, fs: Fields, bound: ReadonlySet<string>, h: Visit): Obj =>
-  Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Object.hasOwn(fs, k) ? visit(x, fs[k], bound, h) : x]));
-
-/** Names that a node counts or runs with. What is in a group knows those of the group. */
-export function localsOf(nodes: Obj, id: string): Set<string> {
-  const out = new Set<string>();
-  const seen = new Set<string>();
-  for (let at: string | undefined = id; at !== undefined && !seen.has(at); ) {
-    seen.add(at);
-    const n: unknown = Object.hasOwn(nodes, at) ? nodes[at] : undefined;
-    if (!isObj(n)) break;
-    for (const m of [n.repeat, n.let, n.over, ...[n.curve, n.profile, n.path].map((c) => (isObj(c) ? c.over : undefined))]) keys(m).forEach((k) => out.add(k));
-    const type = Object.hasOwn(NODES, String(n.type)) ? NODES[String(n.type)] : undefined;
-    for (const k of [...(type?.locals ?? []), ...(type?.counts ?? [])]) out.add(k);
-    at = typeof n.in === "string" ? n.in : undefined;
-  }
+const nodesOf = (doc: StemDoc, nodes: Obj, own: ReadonlySet<string>, h: Visit): Obj =>
+  each(nodes, (n, id) => (isObj(n) ? inside(n, { ...COMMON, ...typeIn(doc, n.type)?.fields }, plus(own, localsOf(nodes, id)), h) : n));
+/** The names that the formulas inside an own part have for themselves. */
+const innerOf = (def: unknown) => new Set(isObj(def) ? [...keys(def.inputs), ...keys(def.vars)] : []);
+function partOf(doc: StemDoc, def: Obj, own: ReadonlySet<string>, h: Visit): Obj {
+  const fs = DOC.parts.of!.fields!;
+  const out = { ...def };
+  // What an input is without a value from outside, so its own names mean nothing there
+  if (isObj(def.inputs)) out.inputs = each(def.inputs, (x) => (isObj(x) && x.value !== undefined ? { ...x, value: visit(x.value, KINDS[inputKind(x)] ?? KINDS.word, none, h) } : x));
+  if (isObj(def.nodes)) out.nodes = nodesOf(doc, def.nodes, own, h);
+  for (const k of ["about", "vars", "ports", "legend"]) if (def[k] !== undefined) out[k] = visit(def[k], fs[k], own, h);
   return out;
 }
 
@@ -64,12 +31,12 @@ export function walk(doc: StemDoc, h: Visit, params: object = doc.params ?? {}):
   for (const [k, v] of Object.entries(doc as unknown as Obj)) {
     const f = Object.hasOwn(DOC, k) ? DOC[k] : undefined;
     if (!f) out[k] = v;
-    else if (k === "nodes" && isObj(v)) {
-      out[k] = Object.fromEntries(Object.entries(v).map(([id, n]) => {
-        const type = isObj(n) ? String(n.type) : "";
-        return [id, isObj(n) ? inside(n, { ...COMMON, ...(Object.hasOwn(NODES, type) ? NODES[type].fields : {}) }, localsOf(v, id), h) : n];
-      }));
-    } else if (["fns", "states", "lists", "fields", "plots"].includes(k) && isObj(v)) {
+    else if (k === "nodes" && isObj(v)) out[k] = nodesOf(doc, v, none, h);
+    else if (k === "parts" && isObj(v)) out[k] = each(v, (def) => (isObj(def) ? partOf(doc, def, innerOf(def), h) : def));
+    else if (k === "styles" && isObj(v)) out[k] = each(v, (x, name) => (isObj(x) ? inside(x, styleFields(doc, name), none, h) : x));
+    // Colours hold no names
+    else if (k === "tones" || k === "maps") out[k] = v;
+    else if (["fns", "states", "lists", "fields", "plots"].includes(k) && isObj(v)) {
       out[k] = Object.fromEntries(Object.entries(v).map(([id, x]) => {
         const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : k === "lists" ? [String(x.index ?? "i")] : keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n)));
         return [id, visit(x, f.of!, plus(none, own), h)];
@@ -77,40 +44,6 @@ export function walk(doc: StemDoc, h: Visit, params: object = doc.params ?? {}):
     } else out[k] = visit(v, f, none, h);
   }
   return out as unknown as StemDoc;
-}
-
-type Spot = { at: number; name: string };
-/** Where names stand in a formula, without the ones that a sum or an integral brings itself. */
-function spots(n: Ast, out: Spot[], bound: ReadonlySet<string>): void {
-  const go = (a: Ast, b = bound) => spots(a, out, b);
-  switch (n.k) {
-    case "sym": if (!bound.has(n.name)) out.push({ at: n.pos, name: n.name }); return;
-    case "at": if (!bound.has(n.name)) out.push({ at: n.pos, name: n.name }); return go(n.i);
-    case "un": return go(n.a);
-    case "bin": go(n.a); return go(n.b);
-    case "cond": go(n.c); go(n.a); return go(n.b);
-    case "call": {
-      const first = n.args[0];
-      const binds = n.fn in BINDERS && first?.k === "sym" ? first.name : undefined;
-      if (!(n.fn in BINDERS) && !(n.fn in BUILTINS)) out.push({ at: n.pos, name: n.fn });
-      return n.args.forEach((a, i) => (binds !== undefined && i === 0 ? undefined : go(a, binds !== undefined && i === 3 ? plus(bound, [binds]) : bound)));
-    }
-  }
-}
-export function renameIn(src: string, to: (name: string) => string | undefined, bound: ReadonlySet<string> = none): string {
-  const found: Spot[] = [];
-  try {
-    spots(parse(src), found, bound);
-  } catch {
-    // A formula that is not finished yet: every whole word counts
-    return src.replace(/(?<![\w.])[A-Za-z_]\w*/g, (w) => (bound.has(w) ? w : (to(w) ?? w)));
-  }
-  let out = src;
-  for (const s of found.sort((a, b) => b.at - a.at)) {
-    const next = to(s.name);
-    if (next !== undefined) out = out.slice(0, s.at) + next + out.slice(s.at + s.name.length);
-  }
-  return out;
 }
 
 /** Names that formulas share. The same name may not stand in two of these. */
@@ -138,12 +71,67 @@ export function badName(doc: StemDoc, section: string, name: string): string | n
   const all = doc as unknown as Obj;
   for (const s of inFormulas ? SHARED : [section]) if (isObj(all[s]) && Object.hasOwn(all[s] as Obj, name)) return `"${name}" is already used`;
   if (inFormulas && (name in BUILTINS || name in BINDERS || name in CONSTANTS || ["t", "px", "py", "pz"].includes(name))) return `"${name}" is reserved. Pick another name`;
+  if (section === "parts" && Object.hasOwn(NODES, name)) return `"${name}" is a type of the format already. Pick another name`;
   if (inFormulas && locals(doc).has(name)) return `"${name}" already runs or counts inside another part`;
   return null;
 }
 
 /** Functions that a part gives to formulas, such as `row_steps()` */
 const GIVEN = new RegExp(`\\b([A-Za-z_]\\w*)_(${VOCABS.flatMap((v) => v.gives ?? []).join("|")})(?=\\s*\\()`, "g");
+const linked = (s: string, from: string, to: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m));
+const placed = (from: string, to: string) => (s: string) => (s === from || s.startsWith(`${from}.`) || s.startsWith(`${from}/`) ? to + s.slice(from.length) : s);
+/** Texts with other names in the values between braces, the symbols and the links. */
+const wording = (next: (n: string) => string | undefined, link: (id: string) => boolean) => (s: string, bound: ReadonlySet<string>): string => {
+  const live = (value: string) => {
+    const [body, tail] = slotOf(value);
+    return `{${renameIn(body, next, bound)}${tail}}`;
+  };
+  // In maths the braces that belong to a command are not a value
+  return s.replace(/\$([^$]+)\$/g, (_, tex: string) => `$${liveIn(tex, live)}$`).replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
+    if (value !== undefined) {
+      // Maths is done already
+      if ((all!.slice(0, at).match(/\$/g)?.length ?? 0) % 2) return m;
+      return live(value);
+    }
+    if (sym !== undefined) return next(sym) !== undefined ? `\\sym{${next(sym)}}` : m;
+    return ref !== undefined && next(ref) !== undefined && link(ref) ? `](${next(ref)})` : m;
+  });
+};
+/** Does something to the nodes of the document and to those inside its own parts. */
+const everywhere = (doc: StemDoc, f: (nodes: Obj) => Obj): StemDoc => ({
+  ...doc, nodes: f(doc.nodes as Obj) as StemDoc["nodes"],
+  ...(doc.parts && { parts: each(doc.parts as Obj, (def) => (isObj(def) && isObj(def.nodes) ? { ...def, nodes: f(def.nodes) } : def)) as StemDoc["parts"] }),
+});
+
+export type Inner = "inputs" | "vars" | "nodes" | "ports";
+/** Gives something inside an own part another name. The part itself and all who use it follow. */
+export function renameInner(doc: StemDoc, part: string, group: Inner, from: string, to: string): StemDoc {
+  if (from === to) return doc;
+  const def = doc.parts![part] as unknown as Obj;
+  const nodes = (def.nodes ?? {}) as Obj;
+  const formulas = group === "inputs" || group === "vars";
+  if (!(formulas ? /^[A-Za-z_]\w*$/ : /^[A-Za-z_][\w-]*$/).test(to)) throw new Error(formulas ? "Use letters, digits and _" : "Use letters, digits, _ and -");
+  if (formulas ? innerOf(def).has(to) : Object.hasOwn(def[group] as Obj, to)) throw new Error(`"${to}" is already used`);
+  if (group === "inputs" && TAKEN.has(to)) throw new Error(`Every node has a field "${to}" already. Pick another name`);
+  if (formulas && (to in BUILTINS || to in BINDERS || to in CONSTANTS || ["t", "px", "py", "pz"].includes(to))) throw new Error(`"${to}" is reserved. Pick another name`);
+  if (formulas && Object.keys(nodes).some((id) => localsOf(nodes, id).has(to))) throw new Error(`"${to}" already runs or counts inside this part`);
+  const next = (n: string) => (n === from ? to : undefined);
+  const same: Visit = { expr: (s) => s, text: (s) => s };
+  const keep = (now: Obj): StemDoc => ({ ...doc, parts: { ...doc.parts, [part]: { ...now, [group]: rekey(now[group] as Obj, from, to) } } }) as unknown as StemDoc;
+  const uses = (n: unknown): n is Obj => isObj(n) && n.type === part;
+  if (group === "nodes") return keep(partOf(doc, def, none, { ...same, text: (s) => linked(s, from, to), place: placed(from, to) }));
+  if (group === "ports") return everywhere(keep(def), (ns) => nodesOf(doc, ns, none, { ...same, place: (s) => (s.endsWith(`.${from}`) && uses(ns[s.slice(0, -from.length - 1)]) ? s.slice(0, -from.length) + to : s) }));
+  const kind = group === "inputs" ? inputKind((def.inputs as Obj)[from]) : "number";
+  const d = keep(partOf(doc, def, none, {
+    expr: (s, bound) => renameIn(s, next, bound), text: wording(next, () => false), place: kind === "place" ? placed(from, to) : undefined,
+    whole: (v, f) => (v === from && (kind === "number" ? f.t === "number" || f === COMMON.drag.fields!.param : f.t !== "text" && f.t !== "expr") ? to : undefined),
+  }));
+  if (group === "vars") return d;
+  const styles = d.styles as Obj | undefined;
+  const given = (n: Obj) => (Object.hasOwn(n, from) ? rekey(n, from, to) : n);
+  return everywhere({ ...d, ...(isObj(styles?.[part]) && { styles: { ...styles, [part]: given(styles![part] as Obj) } as StemDoc["styles"] }) }, (ns) => each(ns, (n) => (uses(n) ? given(n) : n)));
+}
+
 /** Gives an entry of a section another name. Everything that uses it follows. */
 export function rename(doc: StemDoc, section: string, from: string, to: string): StemDoc {
   const bad = from === to ? null : badName(doc, section, to);
@@ -154,10 +142,31 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const list = (l: string[] | undefined, was = from, next = to) => l?.map((x) => (x === was ? next : x));
   const model = (n: string) => SHARED.some((s) => isObj(all[s]) && Object.hasOwn(all[s] as Obj, n));
 
+  if (section === "parts" || section === "styles") {
+    // The style of an own part has the name of the part
+    if (section === "parts" && isObj(all.styles) && Object.hasOwn(all.styles, from) && !Object.hasOwn(all.styles, to)) d = { ...d, styles: rekey(all.styles, from, to) as StemDoc["styles"] };
+    const swap = (nodes: Obj) => each(nodes, (n) => {
+      if (!isObj(n)) return n;
+      if (section === "parts") return n.type === from ? { ...n, type: to } : n;
+      return n.style === from ? { ...n, style: to } : Array.isArray(n.style) ? { ...n, style: n.style.map((x) => (x === from ? to : x)) } : n;
+    });
+    return everywhere(d, swap);
+  }
+  if (section === "tones" || section === "maps") {
+    const words = section === "tones" ? TONES : MAPS;
+    const h: Visit = { expr: (x) => x, text: (x) => x, whole: (v, f) => (v === from && f.values === words ? to : undefined) };
+    const next = walk(d, h);
+    // Where a part has an input of that name, the word means the input
+    if (next.parts) next.parts = Object.fromEntries(Object.entries(next.parts).map(([k, def]) => [k, Object.hasOwn(def.inputs ?? {}, from) ? d.parts![k] : def]));
+    return next;
+  }
   if (section === "nodes") {
-    const links = (s: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m)).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
+    const links = (s: string) => linked(s, from, to).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
     const calls = (s: string) => s.replace(GIVEN, (m, id, end) => (id === from.replaceAll("-", "_") && !(doc.fns && Object.hasOwn(doc.fns, m)) ? `${to.replaceAll("-", "_")}_${end}` : m));
-    d = walk(d, { expr: calls, text: s => calls(links(s)), place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
+    const parts = d.parts;
+    d = walk(d, { expr: calls, text: (s) => calls(links(s)), place: placed(from, to) });
+    // A part that has a node of this name means its own
+    if (parts) d = { ...d, parts: Object.fromEntries(Object.entries(d.parts!).map(([k, def]) => [k, Object.hasOwn(parts[k].nodes ?? {}, from) ? parts[k] : def])) };
     return {
       ...d,
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
@@ -179,24 +188,12 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const map = new Map([[from, to]]);
   if (section === "fields") for (const r of READS[doc.fields![from].kind] ?? []) map.set(from + r.end, to + r.end);
   const next = (n: string) => map.get(n);
-  const formula = (s: string, bound: ReadonlySet<string> = none) => renameIn(s, next, bound);
-  const live = (value: string, bound: ReadonlySet<string>) => {
-    const [, body, tail] = /^(.*?)((?::\s*\d\s*)?(?:\|(?!\|)[^|]*)?)$/.exec(value)!;
-    return `{${formula(body, bound)}${tail}}`;
-  };
-  const words = (s: string, bound: ReadonlySet<string>) =>
-    // In maths the braces that belong to a command are not a value
-    s.replace(/\$([^$]+)\$/g, (_, tex: string) => `$${liveIn(tex, (body) => live(body, bound))}$`).replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
-      if (value !== undefined) {
-        // Maths is done already
-        if ((all!.slice(0, at).match(/\$/g)?.length ?? 0) % 2) return m;
-        return live(value, bound);
-      }
-      if (sym !== undefined) return map.has(sym) ? `\\sym{${next(sym)}}` : m;
-      return ref !== undefined && map.has(ref) && !Object.hasOwn(doc.nodes, ref) ? `](${next(ref)})` : m;
-    });
+  const formula = (s: string, bound: ReadonlySet<string>) => renameIn(s, next, bound);
+  const words = wording(next, (id) => !Object.hasOwn(doc.nodes, id));
   const before = (d.readouts ?? []).map((r) => String(typeof r === "object" ? r.expr : r));
+  const parts = d.parts;
   d = walk(d, { expr: formula, text: words }, doc.params);
+  for (const k in parts) if (innerOf(parts[k]).has(to) && JSON.stringify(parts[k]) !== JSON.stringify(d.parts![k])) throw new Error(`The part "${k}" has a "${to}" of its own. Pick another name`);
   (d.readouts ?? []).forEach((r, i) => {
     const now = String(typeof r === "object" ? r.expr : r);
     if (now !== before[i] && before[i] !== from) shown(before[i], now, []);

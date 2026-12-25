@@ -1,5 +1,5 @@
 /** Edits of a document. Each one takes a document and gives a new one; nothing is changed in place. */
-import { DOC, NODES, type SceneNode, type StemDoc } from "./core.ts";
+import { DOC, typeIn, type SceneNode, type StemDoc } from "./core.ts";
 import { SHARED } from "./names.ts";
 import { blank, starter } from "./parts.ts";
 import { get, isObj, put, split, type Obj } from "./paths.ts";
@@ -92,7 +92,7 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   const id = freeName((n) => has(nodes, n), type);
   // Into the selected group, or beside the selected part
   const up = near === undefined || !has(nodes, near) ? undefined : nodes[near].type === "group" ? near : parentOf(nodes, near);
-  const { type: t, ...rest } = starter(type);
+  const { type: t, ...rest } = starter(type, doc);
   const node: Obj = { type: t, ...(up !== undefined && { in: up }), ...rest };
   const extra: Record<string, SceneNode> = {};
   complete(type, node, near, up);
@@ -102,7 +102,7 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
 
   /** Gives every field that must name another part one that is there, or one that comes along. */
   function complete(type: string, node: Obj, near?: string, up?: string) {
-    const { fields, with: more = {} } = NODES[type];
+    const { fields, with: more = {} } = typeIn(doc, type)!;
     const used = new Set<string>();
     for (const [k, f] of Object.entries(fields)) {
       if (!f.node || !f.req) continue;
@@ -136,7 +136,7 @@ export function duplicateNode(doc: StemDoc, id: string): Made {
   for (const n of family(nodes, id)) names.set(n, freeName((x) => has(nodes, x) || [...names.values()].includes(x), n));
   const copies = [...names].map(([was, now]) => {
     const n = structuredClone(nodes[was]);
-    for (const [k, f] of Object.entries(NODES[n.type]?.fields ?? {})) if (f.t === "string" && f.node && names.has(String(n[k]))) n[k] = names.get(String(n[k]));
+    for (const [k, f] of Object.entries(typeIn(doc, n.type)?.fields ?? {})) if (f.t === "string" && f.node && names.has(String(n[k]))) n[k] = names.get(String(n[k]));
     return [now, was !== id && n.in !== undefined ? { ...n, in: names.get(n.in) ?? n.in } : n] as const;
   });
   const last = [...names.keys()].at(-1);
@@ -193,7 +193,7 @@ export function stepNode(doc: StemDoc, id: string, by: 1 | -1): StemDoc {
 
 // ------------------------------------------------------------------ entries of every section
 
-const FIRST: Record<string, string> = { params: "a", states: "x", lists: "draw", vars: "y", fns: "f", fields: "T", plots: "plot", equations: "equation", nodes: "part" };
+const FIRST: Record<string, string> = { params: "a", states: "x", lists: "draw", vars: "y", fns: "f", fields: "T", plots: "plot", equations: "equation", nodes: "part", parts: "piece", styles: "quiet", tones: "mine", maps: "scale" };
 /** Adds an entry to a section, as small as the format allows. */
 export function addEntry(doc: StemDoc, section: string): Made {
   const f = DOC[section];
@@ -226,6 +226,10 @@ export function addEntry(doc: StemDoc, section: string): Made {
     fields: { kind: "heat", over: { [along]: [0, 1] }, c: 0.01, start: `sin(pi*${along})` },
     plots: { title: "New plot", y: [y] },
     equations: { tex: "y = 0" },
+    parts: { inputs: { r: { value: 0.1, unit: "m" } }, nodes: { body: { type: "sphere", r: "r", material: "steel" } } },
+    styles: { opacity: 0.4 },
+    tones: { light: "#7a2fd0", dark: "#c79bff" },
+    maps: ["#1b2a6b", "#3f8fc4", "#f2d06b"],
   };
   // A quantity that changes needs a clock
   const time = (section === "states" || section === "fields" || section === "plots") && !doc.time ? { time: { duration: 6 } } : {};
@@ -268,12 +272,15 @@ export function stepEntry(doc: StemDoc, at: string, by: 1 | -1): Made {
 }
 /** Another kind of part under the same name. What both kinds understand stays. */
 export function retype(doc: StemDoc, id: string, type: string): StemDoc {
-  const old = doc.nodes[id];
-  const next = starter(type);
-  const { fields } = NODES[type];
-  const kept = Object.fromEntries(Object.entries(old).filter(([k]) => k !== "type" && (!Object.hasOwn(NODES[old.type]?.fields ?? {}, k) || (Object.hasOwn(fields, k) && fields[k].t === NODES[old.type]?.fields[k].t && ["material", "tone", "color", "map", "range", "key", "opacity", "from", "to", "label"].includes(k)))));
+  return put(doc, `nodes.${id}`, turned(doc, doc.nodes[id], type));
+}
+export function turned(doc: StemDoc, old: SceneNode, type: string): SceneNode {
+  const next = starter(type, doc);
+  const { fields } = typeIn(doc, type)!;
+  const was = typeIn(doc, old.type)?.fields ?? {};
+  const kept = Object.fromEntries(Object.entries(old).filter(([k]) => k !== "type" && (!Object.hasOwn(was, k) || (Object.hasOwn(fields, k) && fields[k].t === was[k].t && ["material", "tone", "color", "map", "range", "key", "opacity", "from", "to", "label"].includes(k)))));
   const { at, ...rest } = next;
-  return put(doc, `nodes.${id}`, { ...rest, ...(at !== undefined && !("at" in kept) && { at }), ...kept });
+  return { ...rest, ...(at !== undefined && !("at" in kept) && { at }), ...kept } as SceneNode;
 }
 /** Sections in the order of the format, so that a new one stands where a reader of the JSON looks for it. */
 export function ordered(doc: StemDoc): StemDoc {

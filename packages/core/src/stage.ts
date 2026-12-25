@@ -8,6 +8,7 @@ import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
+import { toneCss } from "./style.ts";
 import { math, partText, texNow } from "./text.ts";
 import type { StemDoc } from "./types.ts";
 import type { Pull } from "./vocab.ts";
@@ -111,9 +112,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items, cam, theme, ground: stem.block.doc.view?.ground, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      gl.paint(ctx, pw, ph, { items, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       adapt();
-    } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
     words();
     host.dataset.live = "";
@@ -146,11 +147,13 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const p = project(cam, ...at);
     return p[2] > 0 && p[0] > -0.1 && p[0] < 1.1 && p[1] > -0.1 && p[1] < 1.1 ? [p[0] * w, p[1] * h] : null;
   };
-  const maths = (s: string) => (o.tex ? o.tex(s) : math(s, (n) => stem.block.doc.params?.[n]?.tex));
+  const maths = (s: string) => (o.tex ? o.tex(s) : math(s, (n) => stem.block.flat.params?.[n]?.tex));
   const build = (l: LabelItem): Word => {
     const el = document.createElement("span");
     el.dataset.slot = "stem-label";
     el.dataset.tone = l.tone;
+    const own = toneCss(stem.block.doc, l.tone);
+    if (own) el.style.setProperty("--tone", own);
     el.dataset.node = l.node;
     const live: Word["live"] = [];
     l.text.forEach((q, k) => {
@@ -222,7 +225,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         el = document.createElement("span");
         el.dataset.slot = "stem-handle";
         el.dataset.node = node;
-        el.dataset.along = pullsOf(stem.block.doc, node).map((q) => q.along).join("");
+        el.dataset.along = pullsOf(stem.block.flat, node).map((q) => q.along).join("");
         el.title = o.handleLabel?.(param) ?? "";
         layer.append(el);
         knobs.set(node, el);
@@ -248,7 +251,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   };
   const dragOf = (id: string | null): string | null => {
-    for (let n = id; n; n = stem.block.doc.nodes[n]?.in ?? null) if (pullsOf(stem.block.doc, n).length) return n;
+    for (let n = id; n; n = stem.block.flat.nodes[n]?.in ?? null) if (pullsOf(stem.block.flat, n).length) return n;
     return null;
   };
   const down = (e: PointerEvent) => {
@@ -259,11 +262,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     grab = { panY: e.pointerType === "touch" && !knob, x: e.clientX, y: e.clientY, moved: false, node: hit?.node ?? null, at: hit?.at ?? null, drag: null };
     const id = dragOf(grab.node);
     if (id && grab.at) {
-      const [d, second] = pullsOf(stem.block.doc, id);
+      const [d, second] = pullsOf(stem.block.flat, id);
       const { along } = d;
       const small = cam.width * 0.01;
       // A probe goes along its map, everything else along the axes of the scene
-      const flat = !stem.block.doc.nodes[id].drag;
+      const flat = !stem.block.flat.nodes[id].drag;
       const from = (flat && stem.placeOf(id, [0, 0, 0])) || grab.at;
       const a = project(cam, ...from);
       const axisOf = (along: string): [number, number] => {
@@ -271,7 +274,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         const b = project(cam, ...((flat && stem.placeOf(id, s)) || (from.map((v, i) => v + s[i]) as V3)));
         return [((b[0] - a[0]) * w) / small, ((b[1] - a[1]) * h) / small];
       };
-      const kind = vocabOf(stem.block.doc.nodes[id].type);
+      const kind = vocabOf(stem.block.flat.nodes[id].type);
       // What is given by an angle turns about the middle of its axes
       const o0 = project(cam, ...(stem.placeOf(id, along === "turn" && kind?.hold ? [0, 0, 0] : undefined) ?? grab.at));
       const mid: [number, number] = [o0[0] * w, o0[1] * h];
@@ -410,7 +413,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.show(visible);
     if (!visible || met) return;
     met = true;
-    if (!stem.begun && !stem.calm && stem.block.doc.time && stem.block.doc.time.autoplay !== false && !stem.snap.touring) stem.play();
+    if (!stem.begun && !stem.calm && stem.block.flat.time && stem.block.flat.time.autoplay !== false && !stem.snap.touring) stem.play();
   }, { rootMargin: "80px" });
   sight.observe(host);
   const retheme = () => {

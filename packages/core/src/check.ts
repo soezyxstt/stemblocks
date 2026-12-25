@@ -5,7 +5,7 @@
 import { compileBlock, compiled, type Block } from "./block.ts";
 import { cameraOf, poseOf } from "./camera.ts";
 import { arrange } from "./dodge.ts";
-import { copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
+import { CONSTANTS, copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
@@ -13,8 +13,10 @@ import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { SceneRunner, type LabelItem } from "./scene.ts";
-import { NODES } from "./spec.ts";
+import { MAPS, NODES, TONES } from "./spec.ts";
 import { pick } from "./text.ts";
+import { innerOf, once as dedupe } from "./parts.ts";
+import { faint } from "./style.ts";
 import type { Issue, StemDoc } from "./types.ts";
 import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
 
@@ -64,13 +66,15 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   yield* frameSteps(b);
   const laws = full ? yield* physics(b, issues) : [];
   yield* composition(b, issues);
-  drawing(b.doc, issues);
+  drawing(b.flat, issues);
+  if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
+  issues.push(...faint(b.doc));
   for (const [name, { table }] of Object.entries(b.doc.fns ?? {})) {
     const at = b.program.scope.fns.get(name)?.missed?.at;
     if (table && at !== undefined && !Number.isNaN(at)) issues.push({ level: "error", path: `fns.${name}`, message: `"${name}" knows ${table.x[0]} to ${table.x.at(-1)} ${table.input}, and it is asked for ${+at.toPrecision(5)}`, hint: "Narrow the sliders, or keep its argument in range with clamp()" });
   }
-  const seen = new Set<string>();
-  const once = issues.filter((i) => !seen.has(i.path + i.message) && seen.add(i.path + i.message));
+  // Findings about the flat document go back to what the author wrote
+  const once = dedupe(b.flat === b.doc ? issues : issues.map((i) => (i.path.startsWith("nodes.") ? b.trace(i) : i)));
   return { ok: !once.some((i) => i.level === "error"), issues: once, laws };
 }
 
@@ -78,6 +82,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
 
 function units(b: Block, out: Issue[]) {
   const { doc } = b;
+  const inner = innerOf(b.flat);
   const table = new Map<string, Known>();
   const say = (path: string, message: string, hint?: string) => out.push({ level: "error", path, message, hint });
   const declare = (name: string, unit: string | undefined, path: string) => {
@@ -92,6 +97,9 @@ function units(b: Block, out: Issue[]) {
   for (const [n, l] of Object.entries(doc.lists ?? {})) declare(n, l.unit, `lists.${n}`);
   for (const [n, f] of Object.entries(doc.fields ?? {})) declare(n, f.unit, `fields.${n}`);
   for (const [n, v] of Object.entries(doc.vars ?? {})) if (varOf(v).unit !== undefined) declare(n, varOf(v).unit, `vars.${n}`);
+  for (const [part, p] of Object.entries(doc.parts ?? {})) for (const kind of ["inputs", "vars"] as const) for (const [n, x] of Object.entries(p[kind] ?? {})) {
+    if (typeof x === "object" && x.unit !== undefined && !parseUnit(x.unit)) say(`parts.${part}.${kind}.${n}.unit`, `The unit "${x.unit}" is not known`, "Write it like N/m, kg*m^2, W/(m^2*K), or leave it out");
+  }
   let calls = 0;
   const fn = (name: string) => {
     if (++calls > 50000) throw new ExprError("Unit checks exceed the work limit", 0);
@@ -107,11 +115,13 @@ function units(b: Block, out: Issue[]) {
   const sym = (name: string): Known | undefined => {
     if (table.has(name)) return table.get(name);
     const v = doc.vars?.[name];
-    if (v === undefined || busy.has(name)) return undefined;
+    const q = v === undefined ? inner?.get(name) : undefined;
+    if (q?.unit !== undefined) return void declare(name, q.unit, ""), table.get(name);
+    if ((v === undefined && !q) || busy.has(name)) return undefined;
     busy.add(name);
     let k: Known = null;
     try {
-      k = infer(parse(varOf(v).expr), sym, fn);
+      k = infer(parse(q ? q.src : varOf(v!).expr), sym, fn);
     } catch (e) {
       if (!(e instanceof UnitError)) throw e;
     }
@@ -132,6 +142,12 @@ function units(b: Block, out: Issue[]) {
     }
   };
   for (const [n, v] of Object.entries(doc.vars ?? {})) test(varOf(v).expr, varOf(v).unit === undefined ? undefined : table.get(n), typeof v === "object" ? `vars.${n}.expr` : `vars.${n}`, `"${n}"`);
+  for (const g of b.given) {
+    const u = g.unit === undefined ? null : parseUnit(g.unit);
+    // The number of a copy has no unit, but 0.2*i may well be metres
+    const names = String(g.src).match(/(?<![\w.])[A-Za-z_]\w*(?!\s*\(|\w)/g) ?? [];
+    if (u && names.every((n) => table.has(n) || doc.vars?.[n] !== undefined || inner?.has(n) || n in CONSTANTS)) test(g.src, { d: u.d, f: u.f }, g.path, `"${g.name}"`);
+  }
   const t = table.get("t")!;
   for (const [n, l] of Object.entries(doc.lists ?? {})) test(l.expr, table.get(n), `lists.${n}.expr`, `"${n}"`);
   if (doc.time) test(doc.time.duration, t, "time.duration", "The length of the run");
@@ -248,7 +264,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       yield;
       sim.at(t);
       for (const [id,run] of p.runs) {
-        if (!doc.nodes[id].run || bad.has("run:"+id)) continue;
+        if (!b.flat.nodes[id]?.run || bad.has("run:"+id)) continue;
         const message = run.valid?.(sim.e);
         if (message) {
           bad.add("run:"+id);
@@ -366,6 +382,17 @@ function drawing(doc: StemDoc, out: Issue[]) {
   }
 }
 
+/** What a document defines for itself and never uses. */
+function idle(doc: StemDoc, out: Issue[]) {
+  const nodes = [...Object.values(doc.nodes), ...Object.values(doc.parts ?? {}).flatMap((p) => Object.values(p.nodes))];
+  const text = JSON.stringify([doc.nodes, doc.parts, doc.styles, doc.plots, doc.legend]);
+  const types = new Set(nodes.map((n) => n.type));
+  const say = (section: string, name: string, hint: string) => out.push({ level: "warning", path: `${section}.${name}`, message: `"${name}" is not used`, hint });
+  for (const k in doc.parts) if (!types.has(k)) say("parts", k, `Add a node { "type": "${k}" }, or take the part out`);
+  for (const k in doc.styles) if (k !== "all" && !types.has(k) && !nodes.some((n) => [n.style].flat().includes(k))) say("styles", k, 'Nodes ask for it with "style". A style with the name of a type is for all of that type, and `all` is for everything');
+  for (const [section, own, base] of [["tones", doc.tones, TONES], ["maps", doc.maps, MAPS]] as const) for (const k in own) if (!(base as readonly string[]).includes(k) && !text.includes(`:"${k}"`)) say(section, k, section === "tones" ? 'Use it as "tone"' : 'Use it as "map"');
+}
+
 // ------------------------------------------------------------------ composition
 
 const MANY = 14;
@@ -410,7 +437,7 @@ function* composition(b: Block, out: Issue[]) {
       // Seven things are about what a reader keeps apart at a glance; a diagram with short names bears some more
       // Count a vertex with its distance, or a row of cells, as one labelled object.
       // Still check every individual word for collisions below.
-      const objects = new Set(labels.map((l,i) => NODES[doc.nodes[l.id]?.type]?.whole ? l.id : i));
+      const objects = new Set(labels.map((l,i) => NODES[b.flat.nodes[l.id]?.type]?.whole ? l.id : i));
       if (objects.size > MANY && !said.has("many")) {
         said.add("many");
         out.push({ level: "warning", path: "nodes", message: `${objects.size} labelled objects stand in the picture at the same time in the ${mode} view`, hint: "Keep what this moment is about. Move numbers to `readouts` or the text, or show a label only when it matters: \"show\": \"t > 1\"" });
@@ -445,7 +472,7 @@ function inputs(d: StemDoc) {
   });
   return JSON.stringify([values({ time: d.time }), values(d.params), values(d.vars), values(d.states), values(d.lists), values(d.fields),
     values(d.fns), values(d.events), values(d.checks), d.story?.flatMap((b) => [b.set, b.ask?.set]).filter(Boolean),
-    Object.entries(d.nodes).map(([id, { about, label, text, ...node }]) => [id, node])]);
+    Object.entries(d.nodes).map(([id, { about, label, text, ...node }]) => [id, node]), d.parts, d.styles, d.maps]);
 }
 
 const reports = new WeakMap<StemDoc, Report>();

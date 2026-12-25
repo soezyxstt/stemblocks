@@ -1,0 +1,69 @@
+---
+title: Parts and styles of your own
+description: Define a part once and use it many times, and set the look of a whole block in one place.
+order: 21
+group: Guides
+---
+
+Three pendulums, and one description of a pendulum:
+
+```json live title="pendulums.json" wrap
+{
+  "stem": 1,
+  "id": "docs-own-parts",
+  "title": "A longer pendulum swings more slowly",
+  "about": "Three pendulums start together. The bob does not matter, the length does.",
+  "params": { "L": { "value": 1, "min": 0.4, "max": 1.6, "unit": "m", "label": "Length of the middle one" }, "g": { "value": 9.81, "unit": "m/s^2", "hidden": true } },
+  "time": { "duration": 6 },
+  "view": { "aspect": 1.8, "mode": "2d" },
+  "parts": {
+    "pendulum": {
+      "about": "A bob on a light rod. It swings by a small angle.",
+      "inputs": { "L": { "unit": "m", "label": "Length" }, "paint": { "kind": "tone", "value": "cold" } },
+      "vars": { "a": { "expr": "0.35*cos(sqrt(g/L)*t)", "about": "Angle from the vertical" } },
+      "nodes": {
+        "pin": { "type": "sphere", "r": 0.035, "material": "graphite" },
+        "swing": { "type": "group", "rot": [0, 0, "a"] },
+        "rod": { "type": "cylinder", "in": "swing", "at": [0, "-L/2", 0], "r": 0.012, "h": "L" },
+        "bob": { "type": "sphere", "in": "swing", "at": [0, "-L", 0], "r": 0.09, "tone": "paint" }
+      },
+      "ports": { "bob": "bob", "label": [0, 0.16, 0] },
+      "legend": { "value": "L", "tone": "paint" }
+    }
+  },
+  "tones": { "slow": { "light": "#7a2fd0", "dark": "#c79bff" } },
+  "styles": { "cylinder": { "material": "graphite", "finish": "matt" } },
+  "nodes": {
+    "p1": { "type": "pendulum", "at": [-1, 0, 0], "L": 0.6, "label": "Short" },
+    "p2": { "type": "pendulum", "L": "L", "label": "Middle" },
+    "p3": { "type": "pendulum", "at": [1, 0, 0], "L": 1.6, "paint": "slow", "label": "Long" }
+  },
+  "checks": [{ "about": "One full swing of the middle one takes 2 pi sqrt(L/g)", "expr": "cos(sqrt(g/L)*t)", "equals": 1, "at": 2.00607, "with": { "L": 1 }, "tol": 0.001 }]
+}
+```
+
+`pendulum` works like a type of the format. Each use says only what is different.
+
+## What a part holds
+
+- `inputs`: what a use can set. Most are numbers or formulas with a unit. With `kind` an input is a `place`, a `text`, a `tone`, a `material` or a plain `word`. An input without a `value` must be set each time.
+- `vars`: formulas over the inputs. They can also read the parameters of the document.
+- `nodes`: what it is made of, seen from its own origin. Other parts of your own can stand in it.
+- `ports`: places that a line or another part can join, as in `"p1.bob"`. A `label` stands at the port `label`.
+- `legend`: a row under the picture for each use.
+
+Names inside a part never meet names outside. So two parts can both have a `rod`.
+
+The document is written out once, before the first frame. A part of your own costs no more than the same nodes written by hand.
+
+## Styles
+
+`styles` holds looks by name. `all` is for every node, and `arrow` or `pendulum` for all nodes of that type. Any other name waits for a node with `"style": "name"`. A group passes its style on to what is in it.
+
+The closest word wins: the node itself, then its own style, the groups around it, the type, and `all` last.
+
+## Colours
+
+- `tones` are colours for `tone`. Give one for a light and one for a dark page. The checker warns when one of them is hard to see.
+- A tone with the name of a tone of the format, such as `force`, changes that one in this block.
+- `maps` are colour maps, from low to high: `"ice": ["#ffffff", "#7fb4d8", "#123a63"]`.

@@ -25,7 +25,7 @@ const LETTER: Partial<Record<Look, string>> = { voltmeter: "V", ammeter: "A" };
 const toneOf = (raw: object): Tone => (raw as { tone?: Tone }).tone ?? ({ thermometer: "hot", force: "force", speed: "velocity" } as Partial<Record<Look, Tone>>)[lookOf(raw)] ?? "accent";
 type Reading = Work & { deps: Set<number>; read?: (e: Env) => number; apart?: (e: Env) => number };
 const PLACE = ["px", "py", "pz"] as const;
-const nameOf = (id: string) => id.replaceAll("-", "_");
+const nameOf = (id: string) => id.replace(/\W/g, "_");
 const param = (doc: StemDoc, x: unknown): string | undefined => (typeof x === "string" && doc.params && Object.hasOwn(doc.params, x.trim()) ? x.trim() : undefined);
 
 // ------------------------------------------------------------------ what it reads

@@ -143,6 +143,7 @@ export function Naming({ value, label, save, done }: { value: string; label: str
 const unit = (v: Record<string, unknown>) => (typeof v.unit === "string" && v.unit !== "1" ? ` ${v.unit}` : "");
 /** What stands at the end of a row: enough to know the entry again. */
 function sum(section: string, v: unknown): string {
+  if (Array.isArray(v)) return `${v.length} colours`;
   if (!isObj(v)) return section === "readouts" ? "" : String(v);
   if (section === "params") return `${String(v.value)}${unit(v)}`;
   if (section === "states") return `rate ${String(v.rate)}`;
@@ -151,6 +152,9 @@ function sum(section: string, v: unknown): string {
   if (section === "fns") return `(${Array.isArray(v.args) ? v.args.join(", ") : ""})`;
   if (section === "fields") return String(v.kind);
   if (section === "equations") return "";
+  if (section === "parts") return Object.keys(isObj(v.inputs) ? v.inputs : {}).join(", ");
+  if (section === "styles") return Object.keys(v).filter((k) => k !== "about").join(", ");
+  if (section === "tones") return String(v.light);
   if (section === "plots") return typeof v.title === "string" ? v.title : "";
   return section === "story" && v.ask ? "asks first" : "";
 }

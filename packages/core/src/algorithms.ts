@@ -221,7 +221,7 @@ export function algorithms(doc: StemDoc, scope: Scope, compile: (x: unknown, pat
     names.forEach((k,index) => runs.set(k,{ ...run,index }));
     edges.forEach(([k],index) => runs.set(k,{ ...run,index }));
     const register = (suffix: string, args: string[], read: (frames: Frame[], a: number, b: number) => number) => {
-      const name = id.replaceAll("-","_")+"_"+suffix;
+      const name = id.replace(/\W/g,"_")+"_"+suffix;
       if (scope.fns.has(name) || scope.has(name)) return error(path,"Choose another name. "+name+" is taken");
       const inner = new Scope(scope), slots = args.map(a => inner.add(a));
       scope.fns.set(name,{ args, slots, deps, native: true, ast: { k: "sym", name: "none", pos: 0 },

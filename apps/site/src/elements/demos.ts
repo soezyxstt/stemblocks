@@ -28,8 +28,8 @@ export const DEMOS: Record<string, Demo> = {
     doc: { params: { w: p(1.5, 0.5, 2, 0.05, "Width"), h: p(0.8, 0.3, 1.4, 0.05, "Height"), q: p(0.06, 0, 0.15, 0.01, "Edge radius") }, nodes: { block: { type: "box", size: ["w", "h", 0.8], round: "q", material: "aluminium" } } },
   },
   sphere: {
-    main: "ball", pick: [METALS], say: "A ball bearing, a bob or a planet. With repeat it becomes the bead of a flow, a cloud of electrons or a gas.",
-    doc: { params: { r: p(0.6, 0.25, 0.9, 0.05, "Radius") }, nodes: { ball: { type: "sphere", r: "r", material: "copper" } } },
+    main: "ball", pick: [METALS, { field: "finish", label: "Finish", values: ["matt", "satin", "gloss", "metal", "glow"] }], say: "A ball bearing, a bob or a planet. With repeat it becomes the bead of a flow, a cloud of electrons or a gas.",
+    doc: { params: { r: p(0.6, 0.25, 0.9, 0.05, "Radius") }, nodes: { ball: { type: "sphere", r: "r", material: "copper", finish: "metal" } } },
   },
   cylinder: {
     main: "pipe", pick: [METALS], say: "A shaft, a disc or a pipe. Give two ends, or a height. An inner radius makes it hollow, and an arc leaves it open.",
@@ -185,8 +185,8 @@ export const DEMOS: Record<string, Demo> = {
     a: { type: "signal", in: "loop", from: "want.out", to: "error.in" }, b: { type: "signal", in: "loop", from: "error.out", to: "motor.in" }, c: { type: "signal", in: "loop", from: "motor.out", to: "split.in" }, d: { type: "signal", in: "loop", from: "split.out", to: "speed.in" }, back: { type: "signal", in: "loop", from: "split.bottom", to: "error.bottom" },
   } } }])),
   arrow: {
-    main: "push", pick: [{ field: "labelAt", label: "Place of the name", values: ["tip", "middle", "tail"] }, { field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
-    doc: { params: { x: p(1.1, -1.4, 1.4, 0.05, "To the right"), y: p(0.7, -0.6, 1.2, 0.05, "Up") }, nodes: { push: { type: "arrow", at: [0, 0, 0], vec: ["x", "y", 0], tone: "force", r: 0.045, label: "$F$" }, ball: { type: "sphere", r: 0.22, material: "graphite" } } },
+    main: "push", pick: [{ field: "labelAt", label: "Place of the name", values: ["tip", "middle", "tail"] }, { field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }, { field: "tip", label: "Tip", values: ["cone", "bar", "dot", "both", "none"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
+    doc: { params: { x: p(1.1, -1.4, 1.4, 0.05, "To the right"), y: p(0.7, -0.6, 1.2, 0.05, "Up") }, nodes: { push: { type: "arrow", at: [0, 0, 0], vec: ["x", "y", 0], tone: "force", tip: "cone", r: 0.045, label: "$F$" }, ball: { type: "sphere", r: 0.22, material: "graphite" } } },
   },
   angle: {
     main: "turn", pick: [{ field: "arrow", label: "Arrowhead", values: [true, false] }], say: "Shows an angle, or a turning moment when it has an arrowhead.",
@@ -213,7 +213,7 @@ export const DEMOS: Record<string, Demo> = {
     doc: { time: { duration: 40 }, params: { v: p(0.6, 0, 1.6, 0.05, "Speed of the beads"), R: p(0.5, 0.1, 0.7, 0.01, "Radius of the pillar") }, view: { yaw: -18, pitch: 26 }, nodes: { lines: { type: "stream", repeat: { i: 9 }, at: [-1.7, "(i - 4)*0.22 + 0.01", 0], field: ["1 - R^2*(px^2 - py^2)/(px^2 + py^2)^2", "-2*R^2*px*py/(px^2 + py^2)^2", 0], length: 3.4, beads: 5, speed: "v", r: 0.03, tone: "field" }, pillar: { type: "cylinder", axis: "z", h: 0.5, r: "R", material: "aluminium" } } },
   },
   surface: {
-    main: "sheet", pick: [{ field: "map", label: "Colours", values: ["signed", "thermal", "depth", "phase"] }], say: "A sheet over two variables: a graph, a membrane, a potential. The colour can show the height or any other value.",
+    main: "sheet", pick: [{ field: "map", label: "Colours", values: ["signed", "thermal", "depth", "phase", "incandescent"] }], say: "A sheet over two variables: a graph, a membrane, a potential. The colour can show the height or any other value.",
     doc: { time: { duration: 6.283 }, params: { A: p(0.32, 0, 0.6, 0.01, "Height"), n: p(2, 1, 4, 0.1, "Waves") }, view: { yaw: -35, pitch: 28 }, nodes: { sheet: { type: "surface", over: { x: [-1.2, 1.2, 40], z: [-1.2, 1.2, 40] }, point: ["x", "A*sin(n*hypot(x, z)*2.6 - t)", "z"], color: "sin(n*hypot(x, z)*2.6 - t)", map: "signed", range: [-1, 1], grid: true } } },
   },
   fieldmap: {

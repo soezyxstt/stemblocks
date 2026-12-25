@@ -7,9 +7,9 @@ import { DOC, NODES, print, type StemDoc } from "../model/core.ts";
 import { History } from "../model/history.ts";
 import { pathAt, rangeOf, readJson } from "../model/json.ts";
 import { compare } from "../model/lines.ts";
-import { badName, rename, renameIn } from "../model/names.ts";
+import { badName, rename, renameIn, renameInner } from "../model/names.ts";
 import { addEntry, addNode, duplicateEntry, duplicateNode, moveNode, removeEntry, removeNode, retype, stepNode, treeOf } from "../model/ops.ts";
-import { PALETTE } from "../model/parts.ts";
+import { PALETTE, paletteOf } from "../model/parts.ts";
 import { get, put } from "../model/paths.ts";
 import { fromHash, linkTo, pack, unpack } from "../model/share.ts";
 import { EMPTY, TEMPLATES } from "../model/templates.ts";
@@ -193,4 +193,52 @@ test("the difference shows only the lines and the words that changed", () => {
   const n = compare(print(a), print(addNode(a, "spring").doc));
   assert.equal(n.added - n.removed, 1);
   assert.deepEqual(compare("a", "a").lines, []);
+});
+
+test("own parts, styles and colours: a rename reaches everything that uses them, and nothing else", () => {
+  const doc = {
+    ...EMPTY, params: { V: { value: 4, min: 0, max: 8, unit: "V" }, w: { value: 1, min: 0, max: 2 } },
+    parts: {
+      cell: {
+        inputs: { V: { value: 3, unit: "V" }, paint: { kind: "tone", value: "mine" }, end: { kind: "place", value: [0, 0, 0] } },
+        vars: { h: "V/4*w" },
+        nodes: { body: { type: "box", size: [1, "h", 1], tone: "paint" }, dots: { type: "sphere", r: 0.1, repeat: { i: 2 }, at: ["i*1.5", 1, 0] }, tip: { type: "arrow", at: "body", vec: [0, "V", 0], label: "{V:1} [body](body)", tone: "mine" }, lead: { type: "line", points: ["end", [0, 1, 0]] } },
+        ports: { top: [0, "h", 0], low: "body" }, legend: { value: "V" },
+      },
+      pack: { nodes: { a: { type: "cell", V: 2, style: "dim" }, l: { type: "line", points: ["a.top", "a.low"] } } },
+    },
+    styles: { dim: { opacity: 0.5 }, cell: { V: 5, tone: "mine" } }, tones: { mine: "#7a2fd0" }, maps: { ice: ["#ffffff", "#123a63"] },
+    nodes: { c1: { type: "cell", V: "V" }, p: { type: "pack", style: ["dim"], at: [4, 0, 0] }, l: { type: "line", points: ["c1.top", "p"] }, m: { type: "sphere", r: 1, color: "w", map: "ice" } },
+  } as unknown as StemDoc;
+  assert.deepEqual(errors(doc), []);
+  const back = (d: StemDoc, f: (d: StemDoc) => StemDoc) => (assert.deepEqual(errors(d), []), assert.deepEqual(f(d), doc), JSON.parse(JSON.stringify(d)));
+  let d = back(rename(doc, "parts", "cell", "battery"), (x) => rename(x, "parts", "battery", "cell"));
+  assert.deepEqual([d.nodes.c1.type, d.parts.pack.nodes.a.type, Object.keys(d.styles)], ["battery", "battery", ["dim", "battery"]]);
+  d = back(rename(doc, "styles", "dim", "soft"), (x) => rename(x, "styles", "soft", "dim"));
+  assert.deepEqual([d.nodes.p.style, d.parts.pack.nodes.a.style], [["soft"], "soft"]);
+  d = back(rename(doc, "tones", "mine", "gas"), (x) => rename(x, "tones", "gas", "mine"));
+  assert.deepEqual([d.styles.cell.tone, d.parts.cell.inputs.paint.value, d.parts.cell.nodes.tip.tone, d.parts.cell.nodes.body.tone], ["gas", "gas", "gas", "paint"]);
+  assert.equal(back(rename(doc, "maps", "ice", "snow"), (x) => rename(x, "maps", "snow", "ice")).nodes.m.map, "snow");
+  // The V outside is another one than the V inside
+  d = back(rename(doc, "params", "V", "U"), (x) => rename(x, "params", "U", "V"));
+  assert.deepEqual([d.nodes.c1.V, d.parts.cell.vars.h, d.parts.cell.nodes.tip.label], ["U", "V/4*w", "{V:1} [body](body)"]);
+  assert.equal(back(rename(doc, "params", "w", "k"), (x) => rename(x, "params", "k", "w")).parts.cell.vars.h, "V/4*k");
+  assert.throws(() => rename(doc, "params", "w", "h"), /The part "cell" has a "h" of its own/);
+
+  d = back(renameInner(doc, "cell", "inputs", "V", "volt"), (x) => renameInner(x, "cell", "inputs", "volt", "V"));
+  assert.deepEqual([d.nodes.c1, d.styles.cell, d.parts.pack.nodes.a.volt, d.parts.cell.vars.h, d.parts.cell.legend, d.parts.cell.nodes.tip.label], [{ type: "cell", volt: "V" }, { volt: 5, tone: "mine" }, 2, "volt/4*w", { value: "volt" }, "{volt:1} [body](body)"]);
+  d = back(renameInner(doc, "cell", "inputs", "paint", "look"), (x) => renameInner(x, "cell", "inputs", "look", "paint"));
+  assert.equal(d.parts.cell.nodes.body.tone, "look");
+  assert.equal(back(renameInner(doc, "cell", "inputs", "end", "foot"), (x) => renameInner(x, "cell", "inputs", "foot", "end")).parts.cell.nodes.lead.points[0], "foot");
+  d = back(renameInner(doc, "cell", "nodes", "body", "block"), (x) => renameInner(x, "cell", "nodes", "block", "body"));
+  assert.deepEqual([d.parts.cell.ports.low, d.parts.cell.nodes.tip.at, d.parts.cell.nodes.tip.label], ["block", "block", "{V:1} [body](block)"]);
+  d = back(renameInner(doc, "cell", "ports", "top", "plus"), (x) => renameInner(x, "cell", "ports", "plus", "top"));
+  assert.deepEqual([d.nodes.l.points[0], d.parts.pack.nodes.l.points[0]], ["c1.plus", "a.plus"]);
+  for (const [to, why] of [["h", /already used/], ["at", /Every node/], ["pi", /reserved/], ["i", /runs or counts/]] as const) assert.throws(() => renameInner(doc, "cell", "inputs", "V", to), why);
+
+  assert.deepEqual(paletteOf(doc)[0], { group: "Parts of this block", types: ["cell", "pack"] });
+  const more = addNode(doc, "cell", "c1");
+  assert.deepEqual([more.at, errors(more.doc)], ["nodes.cell", []]);
+  assert.deepEqual(errors(retype(retype(doc, "m", "cell"), "m", "sphere")), []);
+  assert.deepEqual(errors(duplicateNode(doc, "c1").doc), []);
 });

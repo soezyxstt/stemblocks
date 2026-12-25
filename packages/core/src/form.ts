@@ -16,6 +16,10 @@ export type Field = {
   node?: readonly string[];
   /** The node must be in the same group */
   here?: boolean;
+  /** A colour, written as #rrggbb */
+  hex?: boolean;
+  /** The name of a style of the document */
+  style?: boolean;
 };
 export type Fields = Record<string, Field>;
 
@@ -35,18 +39,29 @@ export const obj = (fields: Fields, doc?: string) => f("object", doc, { fields }
 
 export const MATERIALS = ["aluminium", "steel", "iron", "graphite", "copper", "brass", "white", "glass", "water", "rubber", "concrete", "wood"] as const;
 export const TONES = ["ink", "muted", "accent", "force", "reaction", "velocity", "acceleration", "moment", "field", "current", "hot", "cold", "ok", "warn"] as const;
-export const MAPS = ["thermal", "signed", "depth", "phase"] as const;
+export const MAPS = ["thermal", "signed", "depth", "phase", "incandescent"] as const;
+export const FINISHES = ["matt", "satin", "polished", "metal", "glow"] as const;
+export const TIPS = ["cone", "both", "dot", "bar", "none"] as const;
 
 export const PAINT: Fields = {
   material: one(MATERIALS, "What it is made of"),
-  tone: one(TONES, "Meaning instead of material: forces, velocities, fields"),
+  tone: one(TONES, "Meaning instead of material: forces, velocities, fields. Or a colour of `tones`"),
   color: expr("A value shown as colour, through `map` over `range`"),
-  map: one(MAPS, "thermal: cold to hot. signed: compression to tension. depth: low to high. phase: cyclic"),
+  map: one(MAPS, "thermal: cold to hot. signed: compression to tension. depth: low to high. phase: cyclic. incandescent: hot bodies, right for a temperature in K with the range [800, 3000]. Or a map of `maps`"),
   range: f("span", "The values at both ends of the colour map"),
   opacity: expr("0 to 1"),
   key: list(text(), 'Words for both ends of the colour map: ["Squeezed", "Pulled"], or ["{Tci}", "{Thi}"]. Shows a key below the scene', { min: 2, max: 2 }),
 };
 export const SHADE: Fields = { color: PAINT.color, map: PAINT.map, range: PAINT.range, key: PAINT.key };
+const share = (doc: string) => f("number", doc);
+export const FINISH: Field = {
+  ...one(FINISHES, "How its surfaces take the light, with any colour: matt, satin, polished, metal, or glow, which shows its colour in any light"),
+  or: obj({ rough: share("0 is a mirror, 1 is chalk"), metal: share("0 to 1"), glow: share("0 to 1") }, "Its own mixture"),
+};
+export const DASH: Field = { ...f("bool", "true, or a number that makes the dashes longer: 2 is twice as long"), or: f("number") };
+export const LABEL_SIZE = f("number", "Size of its words, 1 by default");
+export const TIP = one(TIPS, "Its head: cone by default, both ends, a dot, a bar or none");
+export const TIP_SIZE = f("number", "Size of the head, 1 by default");
 export const ENDS: Fields = { from: req(place("One end")), to: req(place("Other end")) };
 /** Where a label stands */
 export const side = (doc: string) => one(["left", "right", "top", "bottom"], doc);

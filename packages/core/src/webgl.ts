@@ -588,7 +588,7 @@ export class Painter {
       gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW, 0, n * 14);
       gl.uniform1f(this.lines.u.uW, l.width * scale);
       gl.uniform1f(this.lines.u.uA, l.c[3] * fade(l.node));
-      gl.uniform1f(this.lines.u.uDash, l.dash ? f.cam.width * 0.016 : 0);
+      gl.uniform1f(this.lines.u.uDash, l.dash ? f.cam.width * 0.016 * +l.dash : 0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     }
   }
