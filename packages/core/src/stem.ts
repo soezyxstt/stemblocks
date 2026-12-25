@@ -695,7 +695,7 @@ export class Stem {
     return this.runner.placeOf(node, own?.map((v) => () => v));
   }
   /** What the parameters of a node become when a hand holds it on a line of sight. Null when its kind has no such way. */
-  reach(node: string, from: V3, dir: V3): Record<string, number> | null {
+  follow(node: string, from: V3, dir: V3): Record<string, number> | null {
     this.start();
     return this.runner.reach(node, from, dir);
   }

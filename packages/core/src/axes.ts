@@ -8,11 +8,11 @@
  */
 import { cameraOf, poseOf } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
-import { levelsOf, nice, said } from "./fieldmap.ts";
+import { nice, said } from "./fieldmap.ts";
 import { expr, f, list, node, obj, one, place, req, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { painted, type RGB, type Tone } from "./look.ts";
-import { along, clamp, cross, dot, invert, len, mul, scaled, sub, turn, unit, type V3 } from "./math.ts";
+import { along, apply, clamp, cross, dot, invert, len, mul, scaled, sub, turn, unit, type V3 } from "./math.ts";
 import { texText, unitText, type Part } from "./text.ts";
 import type { StemDoc, Text } from "./types.ts";
 import type { CNode, Draw, Maker, Vocab, Words } from "./vocab.ts";
@@ -59,7 +59,7 @@ type Frame = { system: System; /** How many axes are drawn */ n: number; /** Has
 const RIGHT: V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 /** z up, x to the reader, y to the right: as in most books */
 const POLE: V3[] = [[0, 0, 1], [1, 0, 0], [0, 1, 0]];
-const systemOf = (raw: { system?: unknown }): System => (raw.system as System | undefined) ?? "cartesian";
+const systemOf = (raw: CNode["raw"]): System => (raw as { system?: System }).system ?? "cartesian";
 const solidOf = (raw: CNode["raw"]) => ["cylindrical", "spherical"].includes(systemOf(raw)) || (systemOf(raw) === "cartesian" && (!!raw.z || raw.up !== undefined || !!raw.triad));
 
 export function frameOf(n: CNode, e: Env): Frame {
@@ -69,8 +69,10 @@ export function frameOf(n: CNode, e: Env): Frame {
   const lo: V3 = [0, 0, 0];
   const hi: V3 = [0, 0, 0];
   if (raw.triad) hi.fill(1);
-  else if (system === "cartesian") [lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]] = solid ? [-2, 2, -2, 2, -2, 2] : [-3, 3, -2, 2, 0, 0];
-  if (system === "cartesian" && p.r && !raw.triad) for (let i = 0, R = (p.r as Fn)(e); i < (solid ? 3 : 2); i++) [lo[i], hi[i]] = [-R, R];
+  else if (system === "cartesian") {
+    [lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]] = solid ? [-2, 2, -2, 2, -2, 2] : [-3, 3, -2, 2, 0, 0];
+    if (p.r) for (let i = 0; i < (solid ? 3 : 2); i++) [lo[i], hi[i]] = [-(p.r as Fn)(e), (p.r as Fn)(e)];
+  }
   else {
     const R = p.r ? (p.r as Fn)(e) : system === "complex" ? 1.5 : 1;
     hi.fill(R);
@@ -336,12 +338,13 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     const [x, y] = look[i].map(Math.abs);
     for (let q = 0; q < 9; q++, s = nice(s * 1.5)) {
-      const w = (said(top, s, top, locale).length + (lo[i] < 0 ? 1 : 0) + 1.2) * letter(kit) * 0.85;
-      if (s * k[i] * Math.hypot(x, y) >= Math.min(w / Math.max(x, 1e-3), (row(kit) * 1.05) / Math.max(y, 1e-3)) && s * k[i] >= u * (small ? 7 : 5)) break;
+      const w = (said(top, s, top, locale).length + (lo[i] < 0 ? 1 : 0) + (small ? 1.6 : 1.2)) * letter(kit) * 0.85;
+      // What is further away is smaller
+      if (s * k[i] * Math.hypot(x, y) * (small ? 1 - 0.2 * (1 - kit.flat) : 1) >= Math.min(w / Math.max(x, 1e-3), (row(kit) * (small ? 1.25 : 1.05)) / Math.max(y, 1e-3)) && s * k[i] >= u * (small ? 7 : 5)) break;
     }
     // One number is better than none
     const far = Math.max(hi[i] - c[i], c[i] - lo[i]);
-    return s > far && !c[i] ? nice(far * 0.4) : s;
+    return s > far && !c[i] ? [1, 0.7, 0.4].map((q) => nice(far * q)).find((q) => q <= far * 1.001) ?? s : s;
   });
   const marked = !plain && (p.ticks ? (p.ticks as Fn)(e) >= 1 : !!p.step || system === "cartesian" || system === "polar" || system === "complex");
   const inner = (i: number) => {
@@ -418,12 +421,17 @@ function drawAxes(n: CNode, kit: Draw): void {
       continue;
     }
     const at = (s: number): V3 => d[i].map((v) => v * s) as V3;
-    const room = heads === "none" ? 0 : plain ? 0 : h * (F.solid ? 1.7 : 1.25);
+    // Seen from the side an axis is short, and its name needs more room behind the last number
+    const deep = F.solid ? 1 : 1 - kit.flat;
+    const room = heads === "none" || plain ? 0 : h * (1.25 + deep * (small && numbered(raw) && marked ? 1.1 : 0.45));
     const [s, t] = [from[i] - (heads === "both" ? room : 0), to[i] + room];
-    still(kit, n.id, `axis${i}`, `${sig},${heads}`, () => [...at(heads === "both" ? s + h * 0.6 : s), ...at(heads === "none" ? t : t - h * 0.6)], width, tone, a, true, !!raw.dash);
+    still(kit, n.id, `axis${i}`, `${sig},${heads},${room.toPrecision(5)}`, () => [...at(heads === "both" ? s + h * 0.6 : s), ...at(heads === "none" ? t : t - h * 0.6)], width, tone, a, true, !!raw.dash);
     if (heads !== "none") pen.head(at(t - h), d[i], h, w, color, a);
     if (heads === "both") pen.head(at(s + h), at(-1), h, w, color, a);
     if (names[i]) pen.name(at(t), d[i], names[i]!, `n${i}`, { tone, alpha: a, gap: u * 0.6 });
+    // The frame is measured at a width that is only near the final one, and on a phone words are large
+    const spare = (q: number, l: number) => kit.out.push({ t: "line", node: n.id, p: Float32Array.from([...apply(kit.m, ...at(q)), ...apply(kit.m, ...at(q + l))]), c: [0, 0, 0, 0], width: 1, dash: false });
+    if (small && kit.coarse && names[i]) spare(t, row(kit) * 1.45);
     if (!marked || !(steps[i] > 0) || Math.hypot(look[i][0], look[i][1]) < 0.12) continue;
     const by = asideOf(i);
     // None where the axes cross, unless that is a corner with a value of its own
@@ -432,6 +440,8 @@ function drawAxes(n: CNode, kit: Draw): void {
     still(kit, n.id, `ticks${i}`, `${net},${by.join()}`, () => list.flatMap((v) => [-half, half].flatMap((q) => at((v - c[i]) * k[i]).map((x, w) => x + by[w] * q))), 1.25, tone, a * 0.9);
     if (!numbered(raw)) continue;
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
+    // At another width a number can come to stand at the very end
+    if (small && kit.coarse && from[i] < 0) spare(from[i], -row(kit) * 0.8);
     for (const v of list) pen.name(at((v - c[i]) * k[i]), by, said(v, steps[i], top, locale), `t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
   }
 
@@ -835,7 +845,7 @@ export const axes: Vocab = {
         label: text("A title above the axes"), tone: one(TONES, "ink by default"), tones: list(one(TONES), "A tone for each axis"),
         width: f("number", "In pixels, 1.75 by default"), dash: f("bool"), opacity: expr("0 to 1"),
       },
-      sign: "line", tone: "ink", start: { system: "cartesian", x: [-1, 1], y: [-1, 1], size: 0.8 }, words: "coordinate system frame triad grid cartesian polar cylindrical spherical complex plane real imaginary argand",
+      whole: true, sign: "line", tone: "ink", start: { system: "cartesian", x: [-1, 1], y: [-1, 1], size: 0.8 }, words: "coordinate system frame triad grid cartesian polar cylindrical spherical complex plane real imaginary argand",
     },
     point: {
       doc: "A point given by its coordinates on `axes`. It can show its position vector, dashed projections, its angles, and the unit vectors there. When a coordinate is a parameter, as in [\"r\", \"th*pi/180\"], a reader can drag it.",
@@ -848,7 +858,7 @@ export const axes: Vocab = {
         basis: expr("Length of the unit vectors at the point, such as e_r. None by default"), basisNames: list(text(), "Their names"), basisTone: one(TONES, "ink by default"),
         r: expr("Radius of the dot. 0 leaves it out"), width: f("number", "Of the dashed lines, in pixels"), side: side("Where its label stands. Away from the origin by default"), ...LOOK,
       },
-      sign: "dot", start: { on: "axes", at: [0.6, 0.4] }, with: { axes: { type: "axes", x: [-1, 1], y: [-1, 1], size: 0.8 } }, words: "coordinates position vector projection theta phi unit vectors",
+      whole: true, sign: "dot", start: { on: "axes", at: [0.6, 0.4] }, with: { axes: { type: "axes", x: [-1, 1], y: [-1, 1], size: 0.8 } }, words: "coordinates position vector projection theta phi unit vectors",
     },
     phasor: {
       doc: "A complex number or a phasor: an arrow on complex `axes`. Give its value, or name the phasors that it is made from. The `turn` of the axes turns all of them.",
@@ -863,7 +873,7 @@ export const axes: Vocab = {
         wave: f("bool", "false: no wave of this one on axes that have a `wave`"),
         shift: expr("Moves it sideways. By itself when it runs back along the one before it"), r: expr("Radius of the shaft"), ...LOOK, tone: one(TONES, "accent by default, ink for a sum"),
       },
-      oneOf: [["at", "polar", "sum", "product", "conjugate", "root"]], sign: "arrow",
+      oneOf: [["at", "polar", "sum", "product", "conjugate", "root"]], whole: true, sign: "arrow",
       start: { on: "plane", polar: [1, 0.7], label: "$z$" }, with: { plane: { type: "axes", system: "complex", size: 0.8 } }, words: "complex number modulus argument conjugate roots impedance alternating current three-phase",
     },
   },
@@ -886,7 +896,7 @@ export const axes: Vocab = {
     // Coordinates are no place in the scene, so the node itself stays where the axes cross
     if (p.at) [p.coords, p.at] = [p.at, undefined];
     if (type === "point") {
-      const want = system === "spherical" || (solidOf(base.raw) && system !== "spherical") ? 3 : 2;
+      const want = solidOf(base.raw) ? 3 : 2;
       if (Array.isArray(raw.at) && raw.at.length < want && want === 3) c.err(`${c.path}.at`, `A point on ${system} axes needs three coordinates`, { cartesian: "[x, y, z]", cylindrical: "[r, angle around, z]", spherical: "[r, angle from the pole, angle around], in radians" }[system as string]);
       p.feet = words(raw.feet, "feet");
       p.angles = words(raw.angles, "angles") ?? base.p.angles;
@@ -916,7 +926,7 @@ export const axes: Vocab = {
       n.p.order = c.n++;
       n.p.arcs = c.arcs;
       if (n.raw.arc || n.raw.arcFrom || n.raw.arcLabel) c.arcs++;
-      const to = n.raw.after && n.all.get(String(n.raw.after));
+      const to = n.raw.after === undefined ? undefined : n.all.get(String(n.raw.after));
       if (to) to.p.leads = true;
     }
   },

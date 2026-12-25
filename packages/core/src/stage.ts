@@ -297,7 +297,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (drag.reach) {
       const [x, y] = spot(e);
       const { from, dir } = ray(cam, x - drag.reach.x, y - drag.reach.y);
-      const next = stem.reach(drag.reach.node, from, dir);
+      const next = stem.follow(drag.reach.node, from, dir);
       if (next) stem.set(next);
       if (drag.hold) stem.seek(0);
       return;

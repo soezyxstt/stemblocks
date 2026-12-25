@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compileBlock, type Block } from "../src/block.ts";
 import { basisAt, toCoords, toValues } from "../src/axes.ts";
+import type { Env } from "../src/expr.ts";
 import { light } from "../src/look.ts";
 import { cross, dot, type V3 } from "../src/math.ts";
 import { Sim } from "../src/model.ts";
 import { SceneRunner, type Item, type LabelItem, type LineItem } from "../src/scene.ts";
+import { Stem } from "../src/stem.ts";
 import { plain } from "../src/text.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -28,7 +30,7 @@ const placeOf = (nodes: Record<string, unknown>, at: string, t = 0, more: object
   const line = scene({ ...nodes, probe: { type: "line", points: [at, [9, 9, 9]] } }, more).draw(1, t).find((i): i is LineItem => i.node === "probe" && i.t === "line")!;
   return Array.from(line.p.slice(0, 3));
 };
-const words = (items: Item[], node: string) => items.filter((i): i is LabelItem => i.node === node && i.t === "label").map((l) => plain(l.text, l.values ?? {}));
+const words = (items: Item[], node: string, e: Env = new Float64Array()) => items.filter((i): i is LabelItem => i.node === node && i.t === "label").map((l) => plain(l.text, l.values ?? e));
 const { sin, cos, PI } = Math;
 
 test("coordinates and places lead back to each other in every system", () => {
@@ -129,6 +131,9 @@ test("a hand moves the parameters behind a point and a phasor", () => {
   c.draw(1);
   const next = c.run.reach("q", [2 * 2 * cos(1.2), 2 * 2 * sin(1.2), 9], [0, 0, -1])!;
   near([next.V, next.f], [2, 0.7], 1e-6);
+  // The page asks the block itself
+  const stem = new Stem(docOf({ a: { type: "axes", system: "complex" }, q: { type: "phasor", on: "a", polar: ["V", "f"] } }, { params }));
+  near(Object.values(stem.follow("q", [0, 2, 9], [0, 0, -1])!), [2, PI / 2], 1e-6);
   assert.equal(scene({ ...C, z }).run.reach("z", [0, 0, 9], [0, 0, -1]), null);
 });
 
@@ -137,6 +142,13 @@ test("ticks are round numbers, and a turning plane has none", () => {
   const said = words(scene(nodes).draw(), "a");
   assert.ok(said.includes("1000") && said.includes("0.4") && said.includes("Load (N)"), said.join());
   assert.ok(!words(scene({ ...C, a: { ...C.a, turn: "t" }, z }, { time: { duration: 2 } }).draw(), "a").some((q) => /\d/.test(q)));
+});
+
+test("axes without a span have one, and r gives it to all of them", () => {
+  near(placeOf({ a: { type: "axes" } }, "a.x"), [3, 0, 0], 0.5);
+  near(placeOf({ a: { type: "axes" } }, "a.y"), [0, 2, 0], 0.5);
+  near(placeOf({ a: { type: "axes", r: 5, y: [0, 1] } }, "a.x"), [5, 0, 0], 0.5);
+  near(placeOf({ a: { type: "axes", r: 5, y: [0, 1] } }, "a.y"), [0, 1, 0], 0.5);
 });
 
 test("names of angles follow the axes, and other books have others", () => {
