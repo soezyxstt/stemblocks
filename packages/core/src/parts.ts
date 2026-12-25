@@ -348,6 +348,8 @@ class Work {
     const out = inside(row, ROW, new Set(), this.reader(body, new Map(), needs, new Set()));
     const known = typeof row.value === "string" ? (body.def!.inputs?.[row.value] ?? body.def!.vars?.[row.value]) : undefined;
     if (isObj(known)) for (const k of ["label", "tex", "unit"] as const) if (out[k] === undefined && known[k] !== undefined) out[k] = known[k];
+    const paint = Object.entries(body.def!.inputs ?? {}).find(([, x]) => inputKind(x) === "tone");
+    if (paint && row.tone === undefined) out.tone = body.values.get(paint[0])?.v;
     const said = done.label ?? body.values.get("label")?.v;
     const name = typeof said === "string" ? said : isObj(said) ? said : undefined;
     const plain = name !== undefined && !Object.values(isObj(name) ? name : { "": name }).some((s) => /[{$[]/.test(String(s)));

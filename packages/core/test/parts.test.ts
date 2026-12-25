@@ -204,3 +204,12 @@ test("the guide, the description and the names know own parts", () => {
   assert.match(describe(b), /cell\(V = 3\.7 V; r = 0\.2; name = "", text; c = "accent", tone\) is made of can, beads, name, with ports plus, minus, can/);
   assert.deepEqual(infoOf(b.flat, "a__V"), { name: "V", kind: "var", label: "Voltage", tex: undefined, unit: "V", about: undefined });
 });
+
+test("the row of a part takes the tone of the part, or another input", () => {
+  const doc = (legend: unknown) => ({ stem: 1, id: "x", title: "Rows", about: "Rows of the legend with colours.", parts: { p: { inputs: { v: { unit: "m" }, paint: { kind: "tone", value: "cold" }, two: { kind: "tone", value: "ok" } }, nodes: { b: { type: "sphere", r: 1, tone: "paint" } }, legend } }, nodes: { a: { type: "p", v: 1 }, b: { type: "p", v: 2, paint: "field", at: [3, 0, 0] } } }) as unknown as StemDoc;
+  const tones = (legend: unknown) => { const f = expand(doc(legend)); assert.deepEqual(f.issues, []); return ["a", "b"].map((k) => (f.doc.nodes[`${k}/@legend`].legend as { tone: string }).tone); };
+  assert.deepEqual(tones("v"), ["cold", "field"]);
+  assert.deepEqual(tones({ value: "v", tone: "two" }), ["ok", "ok"]);
+  assert.deepEqual(tones({ value: "v", tone: "warn" }), ["warn", "warn"]);
+  assert.match(expand(doc({ value: "v", tone: "nope" })).issues[0].message, /"nope" is not one of/);
+});

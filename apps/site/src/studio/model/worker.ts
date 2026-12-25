@@ -2,6 +2,7 @@ import { check } from "../../../../../packages/core/src/check.ts";
 import { compute, describe } from "../../../../../packages/core/src/agent.ts";
 import { compileBlock, compiled, StemError } from "../../../../../packages/core/src/block.ts";
 import { pageView } from "../../../../../packages/core/src/preview.ts";
+import { ownerOf } from "../../../../../packages/core/src/parts.ts";
 import { marksOf } from "../../../../../packages/core/src/raster.ts";
 import { Stem } from "../../../../../packages/core/src/stem.ts";
 import type { Shot } from "../ai/tools.ts";
@@ -41,7 +42,7 @@ async function look(doc: StemDoc, o: Shot): Promise<Drawing> {
   const fade = (id: string) => (!on.length || s.block.scene.byId.get(id)!.chain.some((c) => on.includes(c.id)) ? 1 : 0.13);
   const marks = o.marks ? marksOf(s.items()) : undefined;
   const page = pageView(s, { width, background: "#ffffff", fade, marks, plain: o.marks }, "");
-  return { mime: "image/png", base64: await base64(page.picture), notes: [...(marks ?? []).map((m) => `${m.n}: ${m.node} (${doc.nodes[m.node].type})`), ...page.trouble] };
+  return { mime: "image/png", base64: await base64(page.picture), notes: [...(marks ?? []).map((m) => `${m.n}: ${m.node} (${doc.nodes[ownerOf(m.node)].type})`), ...page.trouble] };
 }
 
 self_.onmessage = async ({ data: { job, doc, arg } }) => {

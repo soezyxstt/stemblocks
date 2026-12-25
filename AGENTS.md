@@ -24,6 +24,8 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
 | `scene.ts`, `geo.ts` | From nodes to shapes. Draws the basic shapes and marks itself |
 | `vocab.ts`, `vocabularies.ts` | The interface of a vocabulary, and the table of all of them |
+| `parts.ts`, `walk.ts` | Own parts of a document: written out once before anything is compiled. `walk.ts` goes through its formulas, texts and names |
+| `style.ts`, `look.ts` | Own styles, tones and colour maps; the themes, materials, finishes and maps of the format |
 | `form.ts`, `place.ts` | Builders for fields of a node, and places of nodes and ports. Vocabularies use both |
 | `circuit.ts`, `signal.ts` | Circuits; electronics, logic, control and wires |
 | `structure.ts`, `graph.ts` | Joints, supports and loads; graphs, arrays and their algorithms |

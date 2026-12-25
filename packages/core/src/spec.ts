@@ -221,6 +221,9 @@ const NUMS = map(f("number"));
 
 const END = obj({ value: expr("Held at this value"), slope: expr("Given this slope, du/dx. 0 lets nothing through"), to: expr("Coupled to surroundings at this value"), by: expr("How strongly, with `to`: h/k for a wall in air"), open: f("bool", "A wave leaves without coming back") }, "What happens at this end. Held at 0 by default");
 
+/** The row of an own part. Its tone may be an input, which is looked at when the part is used */
+const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields!.tone, doc: "A tone, or an input that is one. By default the first input that is one", or: f("string") } } };
+
 export const DOC: Fields = {
   $schema: f("string"),
   stem: req(f("number", "Version of the format: 1")),
@@ -295,7 +298,7 @@ export const DOC: Fields = {
     vars: map({ ...obj({ expr: req(expr()), ...SYMBOL }), or: expr() }, "Formulas over the inputs, for use inside. Order does not matter"),
     nodes: req(map(f("any", "A scene node"), "What it is made of. Places are seen from its own origin. Other own parts may stand in it")),
     ports: map(place(), 'Places that lines and other parts can join: { "plus": [0, 1, 0], "minus": "plate.from" }. A port `label` holds the words of the part'),
-    legend: { ...expr("The value of its row in the legend"), or: ROW },
+    legend: { ...expr("The value of its row in the legend"), or: PART_ROW },
   }), 'Parts of your own, used like the types of the format: { "type": "cell", "V": 4 }. A name inside never meets a name outside'),
   styles: map(f("any", "Fields of a style"), "Looks by name. `all` is for every node, the name of a type (`arrow`, or a part of your own) for all of that type, any other name for the nodes that ask for it with `style`"),
   tones: map({ ...obj({ light: req(f("string", "On a light page, as #rrggbb", { hex: true })), dark: f("string", "On a dark page. The same by default", { hex: true }), about: text("What it stands for") }), or: f("string", "One colour for both pages, as #rrggbb", { hex: true }) }, "Colours of your own, for every `tone`. The name of a tone of the format changes that tone"),

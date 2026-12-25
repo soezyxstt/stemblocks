@@ -1,5 +1,5 @@
 /** What a new part looks like before anybody has touched it. Sizes are for a scene about 1 wide. */
-import { NODES, VOCABS, type Field, type SceneNode } from "./core.ts";
+import { NODES, typeIn, VOCABS, type Field, type SceneNode, type StemDoc } from "./core.ts";
 import type { Obj } from "./paths.ts";
 
 /** The basic shapes and marks, in groups. The vocabularies follow, each with the heading that it gives. */
@@ -16,6 +16,11 @@ for (const v of VOCABS) for (const [type, { group = v.name }] of Object.entries(
 }
 GROUPS.push(["Structure", ["group"]]);
 const known = new Set(GROUPS.flatMap(([, t]) => t));
+/** The parts of the document itself come first. */
+export const paletteOf = (doc: StemDoc): typeof PALETTE => {
+  const own = Object.keys(doc.parts ?? {}).filter((t) => !Object.hasOwn(NODES, t));
+  return own.length ? [{ group: "Parts of this block", types: own }, ...PALETTE] : PALETTE;
+};
 export const PALETTE: { group: string; types: string[] }[] = [...GROUPS.map(([group, types]) => ({ group, types })), { group: "More", types: Object.keys(NODES).filter((t) => !known.has(t)) }].filter((g) => g.types.length);
 
 const ENDS: Obj = { from: [-0.2, 0, 0], to: [0.2, 0, 0] };
@@ -41,11 +46,11 @@ const START: Record<string, Obj> = {
   damper: { ...ENDS, r: 0.03, material: "aluminium" },
   flow: { points: [[-0.2, 0, 0], [0.2, 0, 0]], moved: 0, gap: 0.05, r: 0.008 },
 };
-export function starter(type: string): SceneNode {
-  const { fields } = NODES[type];
+export function starter(type: string, doc?: StemDoc): SceneNode {
+  const { fields, start = {} } = typeIn(doc, type)!;
   const needed: Obj = {};
-  for (const [k, f] of Object.entries(fields)) if (f.req) needed[k] = blank(f, k);
-  return { type, ...needed, ...structuredClone(START[type] ?? NODES[type].start ?? {}) };
+  for (const [k, f] of Object.entries(fields)) if (f.req) needed[k] = f.t === "any" ? "left" : blank(f, k);
+  return { type, ...needed, ...structuredClone(START[type] ?? start) };
 }
 
 /** The smallest value that a field accepts. */
@@ -55,7 +60,8 @@ export function blank(f: Field, name = ""): unknown {
     case "vec": return ENDS[name] ?? [0, 0, 0];
     case "point": return [0, 0];
     case "span": return [0, 1];
-    case "text": case "string": return "";
+    case "text": return "";
+    case "string": return f.hex ? "#7a2fd0" : "";
     case "number": return f.min ?? 1;
     case "bool": return true;
     case "enum": return f.values![0];
