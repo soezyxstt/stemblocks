@@ -119,7 +119,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Let the robot read its speed only 5 times and see how far from the shed it stops.", patch: { params: { N: { value: 5 } } } },
   "spherical-coordinates": { say: "Move both cities to 80 degrees north. The bend past the pole now saves even more of the way.", patch: { params: { lat: { value: 80 } } } },
-  "unit-circle-trig-waves": { say: "Turn the wheel twice as fast and watch the crests pack closer on the moving strip.", patch: { params: { omega: { value: 2.0 } } } },
+  "unit-circle-trig-waves": { say: "Lower the roof to 19 m. Three quarters of the height are free now, but only two thirds of the time.", patch: { params: { roof: { value: 19 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
   "thevenin-maximum-power": { say: "Give the left wire 6 Ω, as much as the inside of its battery. Its cup now gets as warm as the best one.", patch: { params: { Ra: { value: 6 } } } },
   "vector-dot-projection-3d": { say: "Turn the pull to 90° and see whether the cart moves at all.", patch: { params: { side: { value: 90 } } } },
