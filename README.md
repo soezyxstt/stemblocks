@@ -207,7 +207,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
-| [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
+| [Ball, drum or ring: which one rolls down first?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [Does a capacitor fill up at a steady pace?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [Would you sit in a metal ball at 200,000 volts?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
