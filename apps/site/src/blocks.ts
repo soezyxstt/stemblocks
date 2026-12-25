@@ -63,7 +63,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "mm1-queue-utilization-explosion": { say: "Let 54 people an hour come on another day, and see how much luck decides.", patch: { params: { come: { value: 54 }, day: { value: 8 } } } },
   "sorting-work": { say: "Lengthen both rows and compare the work.", patch: { params: { n: { value: 12 } } } },
   refrigerator: { say: "Let the condenser work at a higher pressure and compare the two heat arrows with the work.", patch: { params: { high: { value: 1300 } } } },
-  eigenvectors: { say: "Give the diagonal entries different values and track the copper arrows.", patch: { params: { a: { value: 1.2 }, d: { value: 0.9 } } } },
+  eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },
   "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },
   "beam-deflection": { say: "Make the beam 32 cm tall instead of 20 cm and watch how much less it sags.", patch: { params: { h: { value: 0.32 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and watch how the rhythm of the two carts changes.", patch: { params: { kc: { value: 120 } } } },
