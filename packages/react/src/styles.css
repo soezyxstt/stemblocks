@@ -190,7 +190,7 @@
   [data-slot="stem"] [data-slot="button"][data-kind="clear"] { margin-left: auto; min-height: 2rem; color: var(--stem-soft); }
   [data-slot="stem-trials-empty"], [data-slot="stem-trials-note"] { margin: 0; color: var(--stem-soft); font-size: 0.8125rem; }
   [data-slot="stem-trials-wrap"] { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  [data-slot="stem-trials-table"] { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  [data-slot="stem-trials-table"] { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
   [data-slot="stem-trials-table"] :is(th, td) { padding: 0.375rem 0.45rem; text-align: right; white-space: nowrap; border-top: 1px solid var(--stem-line); }
   [data-slot="stem-trials-table"] thead th { border-top: 0; padding-top: 0.125rem; padding-bottom: 0.375rem; font-weight: 500; font-size: 0.75rem; line-height: 1.25; color: var(--stem-soft); white-space: normal; max-width: 8.5rem; vertical-align: bottom; }
   [data-slot="stem-trials-table"] thead th [data-slot="stem-math"] { margin-left: 0.25em; }
@@ -583,19 +583,19 @@
     [data-slot="stem-slow"]:not([data-on]) { display: none; }
     [data-slot="stem-screen"] > [data-slot="stem-keys"] { padding-inline: 0; }
     [data-slot="stem-dock"] { padding-inline: 0; }
-    [data-slot="stem"] [data-slot="stem-dock"] [data-slot="collapsible-trigger"][data-kind="more"] { margin-left: 0; margin-right: 0.25rem; }
-    [data-slot="stem"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="reset"] { margin: 0; }
-    [data-slot="stem"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="pin"] { margin: 0 0 0 0.25rem; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) { grid-template-columns: repeat(3, auto) minmax(0, 1fr) auto; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="reset"] { grid-row: 2; grid-column: 1 / -2; justify-self: end; margin: 0; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="pin"] { grid-row: 2; grid-column: -2 / -1; justify-self: end; margin: 0; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(1) [data-slot="collapsible-panel"] { grid-row: 3; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(2) [data-slot="collapsible-panel"] { grid-row: 4; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(3) [data-slot="collapsible-panel"] { grid-row: 5; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(4) [data-slot="collapsible-panel"] { grid-row: 6; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(5) [data-slot="collapsible-panel"] { grid-row: 7; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(6) [data-slot="collapsible-panel"] { grid-row: 8; }
-    [data-slot="stem"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="stem-pinned"] { grid-row: 9; }
+    [data-slot="stem-body"] [data-slot="stem-dock"] [data-slot="collapsible-trigger"][data-kind="more"] { margin-left: 0; margin-right: 0.25rem; }
+    [data-slot="stem-body"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="reset"] { margin: 0; }
+    [data-slot="stem-body"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="pin"] { margin: 0 0 0 0.25rem; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) { grid-template-columns: repeat(3, auto) minmax(0, 1fr) auto; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="reset"] { grid-row: 2; grid-column: 1 / -2; justify-self: end; margin: 0; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="pin"] { grid-row: 2; grid-column: -2 / -1; justify-self: end; margin: 0; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(1) [data-slot="collapsible-panel"] { grid-row: 3; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(2) [data-slot="collapsible-panel"] { grid-row: 4; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(3) [data-slot="collapsible-panel"] { grid-row: 5; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(4) [data-slot="collapsible-panel"] { grid-row: 6; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(5) [data-slot="collapsible-panel"] { grid-row: 7; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(6) [data-slot="collapsible-panel"] { grid-row: 8; }
+    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="stem-pinned"] { grid-row: 9; }
     /* No room to float: the parts stand under the scene, in reach of the thumb */
     [data-slot="stem-over"], [data-slot="stem-corner"], [data-slot="stem-float"], [data-slot="stem-over"] > [data-slot="stem-box"] { position: static; opacity: 1; translate: none !important; margin: 0; max-width: none; }
     [data-slot="stem-screen"] { display: flex; flex-direction: column; }
