@@ -180,7 +180,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
-| [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
+| [Let go of a spinning wheel on a post. Which way does it go?](blocks/json/gyroscope.json) | dynamics, gyroscope |
 | [How do you catch a space station ahead of you?](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Does summer come when the Earth is nearest to the Sun?](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
@@ -202,7 +202,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [How does a capacitor fill up?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
-| [What does a charged shell do to a bead inside it?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
+| [Would you sit in a metal ball at 200,000 volts?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Two lamps on one battery: in which circuit is it empty first?](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
@@ -221,15 +221,15 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [What does a fan do in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
-| [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
+| [Electrons arrive one by one. What pattern do they make?](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [How can a needle feel atoms without touching them?](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [A coin lies on a piston. Does it stay there?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
-| [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
+| [The engine only turns one way. How can the car go backwards?](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
 | [Can you turn a photo by only sliding its rows and columns?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [How much of a sideways pull moves the cart?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
-| [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
+| [Three springs pull on a stick. Where does it come to rest?](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |
 | [Water carries a wheel round in a circle. Does the wheel turn?](blocks/json/curl.json) | vector calculus, curl |
 | [Two engines, the same fuel. Which one gets stuck?](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
@@ -245,7 +245,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [How much of a cooling solder is already solid?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [The same lye drips into water and into a buffer. What happens?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
-| [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
+| [Why does a building on clay go on sinking for years?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
 | [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
@@ -262,13 +262,13 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
 | [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
 | [Does the shortest first road lead to the shortest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
-| [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
+| [Two helpers sort a line of children. Who is done first?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Which plan earns a workshop the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Does a storm press a round roof down?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [Can an open fridge cool the kitchen?](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
-| [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
+| [Can a controller flood the tank it should only fill?](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [Can more substrate beat an inhibitor?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |

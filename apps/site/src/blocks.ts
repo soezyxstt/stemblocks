@@ -46,7 +46,7 @@ export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
-  "planetary-gear-ratios": { say: "Take a sun with 12 teeth and count how often it turns for one turn of the carrier.", patch: { params: { Ns: { value: 12 } } } },
+  "planetary-gear-ratios": { say: "Put in a middle gear with 12 teeth. How often must the engine turn now for one turn at the wheels?", patch: { params: { Ns: { value: 12 } } } },
   "bond-energy": { say: "Put a helium atom beside the meeting point and see whether the two stay together.", patch: { params: { he: { value: 1 } } } },
   "film-boiling": { say: "Take a little less power, 1100 in place of 1200, and see how hot the strip gets.", patch: { params: { P: { value: 1100 } } } },
   "meatball-biot-number": { say: "Take the ball out three minutes later, and see if its middle still gets to 70 °C.", patch: { params: { out: { value: 28 } } } },
@@ -65,7 +65,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   dijkstra: { say: "Open the road from B to E and watch who settles E and F first.", patch: { params: { shortcut: { value: 1 } } } },
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
-  "sorting-work": { say: "Turn the whole row upside down and see who wins now.", patch: { params: { order: { value: 1 } } } },
+  "sorting-work": { say: "Put the tallest child at the short end instead. Who is done first now?", patch: { params: { order: { value: 3 } } } },
   refrigerator: { say: "Open the fridge door wide and see which way the kitchen temperature goes.", patch: { params: { door: { value: 100 } } } },
   "svd-photo-few-numbers": { say: "Turn the cat by 45 degrees. The same six patterns now lose more of it.", patch: { params: { tilt: { value: 45 } } } },
   eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },
@@ -110,7 +110,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Keep the body stiff and put the bar at 1.80 m. That is all the same jump can clear.", patch: { params: { arc: { value: 0 }, bar: { value: 1.8 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
-  "gauss-shell-field": { say: "Start with the charge even over the shell and watch the beads inside.", patch: { params: { h: { value: 0 } } } },
+  "gauss-shell-field": { say: "Carry the strip far away from the ball. How much of the push is left?", patch: { params: { at: { value: 1.9 } } } },
   "maxwell-arrhenius-tail": { say: "Lower the barrier to 10 kJ/mol, as a catalyst does, and count how many more balls cross the wall in both gases.", patch: { params: { Ea: { value: 10 } } } },
   "shaft-torsion-shear": { say: "Make the wall of the tube thinner. It keeps its weight and turns even less.", patch: { params: { hole: { value: 0.85 } } } },
   "bayes-base-rate-updating": { say: "Cut the false alarms from 5 % to 1 % and compare the two piles in the box.", patch: { params: { fpr: { value: 1 } } } },
