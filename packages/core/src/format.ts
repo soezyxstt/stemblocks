@@ -1,7 +1,7 @@
 /** The document format in short, made from the spec. The command line and the MCP server show it. */
 import { BINDERS, BUILTINS, CONSTANTS } from "./expr.ts";
 import { DASH, LABEL_SIZE, PAINT, TIP, TIP_SIZE } from "./form.ts";
-import { COMMON, DOC, NODES, ownType, STYLE, type Field } from "./spec.ts";
+import { COMMON, DOC, isCommon, NODES, ownType, STYLE, type Field } from "./spec.ts";
 import { styleFields } from "./style.ts";
 
 export const SECTIONS: readonly string[] = Object.keys(DOC);
@@ -56,7 +56,7 @@ export function formatOf(topic: string, doc?: Own): string | undefined {
     const def = doc!.parts![topic] as { ports?: Record<string, unknown>; nodes: Record<string, { type: string }> };
     return [`${topic}, a part of this document: ${type.doc}`, ...table(type.fields), ...(names(def.ports).length ? [`Ports: ${names(def.ports).map((p) => `<id>.${p}`).join(", ")}`] : []), `Made of ${Object.entries(def.nodes).map(([k, n]) => `${k} (${n.type})`).join(", ")}`, `Like every node it also takes ${Object.keys(COMMON).join(", ")}. See: format nodes`].join("\n");
   }
-  if (Object.hasOwn(NODES, topic)) return [`${topic}: ${NODES[topic].doc}`, ...table(NODES[topic].fields), `Like every node it also takes ${Object.keys(COMMON).join(", ")}. See: format nodes`].join("\n");
+  if (Object.hasOwn(NODES, topic)) return [`${topic}: ${NODES[topic].doc}`, ...table(NODES[topic].fields), `Like every node it also takes ${Object.keys(COMMON).filter((k) => isCommon(topic, k)).join(", ")}. See: format nodes`].join("\n");
   if (topic === "nodes") return ["What every node takes:", ...table(COMMON)].join("\n");
   if (topic === "formulas") return [
     `A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, lists, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians.\nFunctions:`,

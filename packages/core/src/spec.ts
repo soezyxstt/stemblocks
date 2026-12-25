@@ -190,6 +190,12 @@ export const KINDS: Record<string, Field> = {
   number: expr("A number or a formula"), place: place("Three numbers, or a node such as \"pump.out\""), text: text("Words. {name} in a text of the part puts them there"),
   tone: one(TONES, "A colour of meaning"), material: one(MATERIALS, "A material"), word: f("any", "Any other plain value, such as \"left\" or true"),
 };
+/**
+ * Whether a field of this type is the common one. A type may use its name for something of its own: the `scale`
+ * beside a map is a place, the `drag` on grains is a friction. A place stays a place, in whatever way it is given.
+ */
+export const isCommon = (type: string, k: string): boolean =>
+  Object.hasOwn(COMMON, k) && (k === "at" || !Object.hasOwn(NODES, type) || !Object.hasOwn(NODES[type].fields, k) || NODES[type].fields[k].t === COMMON[k].t);
 /** Names that an input cannot have: every node has these fields */
 export const TAKEN = new Set(["type", ...Object.keys(COMMON)]);
 export const inputKind = (x: unknown): string => (isObj(x) && typeof x.kind === "string" ? x.kind : "number");
@@ -255,7 +261,7 @@ export const DOC: Fields = {
     expr: req(expr("One value. It may read parameters, formulas that do not change with time, other lists, and its own earlier values")), ...SYMBOL,
   }), "Numbers worked out once for each setting, such as 500 random draws: { \"draw\": { \"count\": 500, \"expr\": \"rand(i)\" } }. Read one as draw[i], add them up with sum(k, 0, 499, draw[k])"),
   events: list(obj({ when: req(f("string", "Acts when this crosses zero")), dir: one(["up", "down", "any"], "Direction of the crossing, down by default"), set: req(map(expr(), "New values of states")), about: text() }), "Impacts, switches, stops"),
-  time: obj({ duration: req(expr("Length of the run, in the unit of t. It may be a formula of the parameters: \"3*T\"")), rate: f("number", "Units of t for one real second, 1 by default"), maxStep: f("number", "Longest step of the solver. Only for events that are over in less than a thousandth of the run"), loop: f("bool", "true by default"), autoplay: f("bool", "true by default"), label: text(), tex: f("string"), unit: f("string", "s by default") }),
+  time: obj({ duration: req(expr("Length of the run, in the unit of t. It may be a formula of the parameters: \"3*T\"")), rate: f("number", "Units of t for one real second, 1 by default"), maxStep: f("number", "Longest step of the solver. Only for events that are over in less than a thousandth of the run"), tol: f("number", "Largest error of one step of the solver, for each state beside its size and 1. 1e-8 by default. 0.001 solves a run of many bodies several times faster, when it is only looked at. Not for a run whose numbers must be exact"), loop: f("bool", "true by default"), autoplay: f("bool", "true by default"), label: text(), tex: f("string"), unit: f("string", "s by default") }),
   view: obj({
     mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
     modes: list(one(["2d", "iso", "3d"]), "Views on offer"),

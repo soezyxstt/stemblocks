@@ -158,3 +158,17 @@ test("faults have a place and say what to do", () => {
   assert.deepEqual(errs({ b: { type: "box", size: [1, 1, 1] }, v: { type: "probe", on: "b" } }), ["nodes.v.on"]);
   assert.deepEqual(errs({ v: { type: "streamlines", field: [1, 0] } }), ["nodes.v"]);
 });
+
+test("the scale of a map is a place beside it, not a size", () => {
+  const words = (scale: string, more: object) => {
+    const s = scene({ m: { ...MAP, unit: "m", scale, ...more } });
+    return [1, 0].map((flat) => of<LabelItem>(s.draw(flat), "m", "label").length);
+  };
+  for (const more of [{}, { height: 0.2 }, { rot: [0.3, 0, 0] }]) {
+    const none = words("none", more);
+    for (const place of ["right", "left", "bottom"]) words(place, more).forEach((n, i) => assert.ok(n > none[i], `${place} has numbers, none has not`));
+  }
+  // It does not grow or shrink the map either
+  const wide = (more: object) => Math.max(...of<MeshItem>(scene({ m: { ...MAP, ...more } }).draw(), "m", "mesh")[0].m);
+  assert.equal(wide({ scale: "left" }), wide({}));
+});
