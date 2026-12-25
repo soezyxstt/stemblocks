@@ -32,6 +32,9 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows, streamlines and probes |
 | `marks.ts` | Ghosts, centre of mass, pivots and nodes, projections and free-body diagrams |
 | `axes.ts` | Systems of coordinates, points in them, the complex plane and phasors |
+| `plot.ts`, `chart.ts` | Charts: the values of the curves, and where everything stands in pixels |
+| `dodge.ts` | Names of arrows that step aside, and the gap in the line of a dimension |
+| `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
 | `check.ts` | The checker |

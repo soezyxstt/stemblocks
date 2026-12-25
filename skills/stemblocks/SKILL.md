@@ -31,6 +31,8 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `states` follow a differential equation: `init` and `rate`. `events` change them at a crossing of zero, for impacts and switches.
 - `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves, by formula or by a table of points.
 - `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`.
+- `lists` are numbers worked out once for each setting: `"draw": { "count": 500, "expr": "rand(i)" }`. Read one as `draw[i]`, and add them up with `sum(k, 0, 499, draw[k])`. They may read parameters and other lists, not time. Use them for random draws and long sums.
+- `time.duration` may be a formula of parameters. With `"3*T"` the run always shows three periods.
 - Give every quantity a `unit`. The checker walks through each formula with them.
 - Angles are in radians. For a parameter in degrees write `a*pi/180`.
 - A product needs its `*`. A name cannot be `t`, `pi`, `tau`, `none`, `px`, `py` or `pz`.
@@ -63,10 +65,30 @@ A block can pass every check and still teach nothing. Judge the picture as stric
 - Keep one layout for the whole story. Each beat has one highlighted process and one main quantity.
 - Names and values stand at the thing they belong to. Everything second goes to `readouts` or the text. More than about eight labels at once is too many.
 - The legend under the picture gives arrows and machines a name and a value by itself. Give an arrow a `label` or an `about` that starts with its short name. `"legend": "none"` on a node leaves out an axis or a helper, `"legend": { "value": "omega", "label": "Spin" }` adds a row for any other part.
+- Arrows that `repeat` share one row: their common value, or `≤` and the largest one.
+- The name of an arrow stands past the tip and steps aside from lines and words. `"labelAt": "middle"` or `"tail"` and `"side": "left"` put it where you want it.
 - `ui` places controls, legend, values and plots, such as `"ui": { "legend": { "at": "top-right" } }`. Leave it out unless the picture has free room there or the user asks.
 - A colour keeps its meaning for the whole block: hot, cold, force. `accent` marks the one thing to follow.
 - Show the same moment in the scene and in the chart, so that the eye can go from one to the other.
 - Render the story for a phone as well: `--beats --phone`. Many students read there.
+
+### Charts
+
+```json
+{
+  "x": { "title": "Position", "y": ["x"], "points": { "top": { "x": "T/4", "y": "A", "label": "Highest" } } },
+  "v": { "title": "Speed", "under": "x", "y": ["v"] },
+  "bode": { "title": "Gain", "over": { "w": [1, 100000] }, "log": "both", "y": [{ "expr": "gain(w)", "label": "Gain" }] },
+  "tones": { "title": "Harmonics", "over": { "k": [1, 15, 14] }, "y": [{ "expr": "1/k", "as": "stems", "label": "Size" }] }
+}
+```
+
+- These stand in `plots`. A curve runs over time, or over a parameter or a name of its own in `over`. A third number there is how many steps it takes.
+- `"log": "x"`, `"y"` or `"both"` gives an axis in powers of ten. Nothing at or below zero can stand on it.
+- `"as": "stems"`, `"bars"` or `"dots"` is for values that stand alone: samples, spectra, shares. Put a plain curve beside them to show the law.
+- `under` puts a chart below another one with the same x axis, so that a reader can compare one moment: position and speed, shear and moment.
+- Names of `points` keep off the curves by themselves. Leave out `side`.
+- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway.
 
 ### Plants and cycles
 
@@ -309,6 +331,7 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 
 - Four to six beats. Each has one idea: what to look at, what happens, why.
 - `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
+- It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
 - `set` moves parameters, `at` and `until` play a stretch of time, `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.

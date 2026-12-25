@@ -59,7 +59,7 @@ export function diff(a: unknown, b: unknown): Patch {
   return out;
 }
 
-const ROWS = new Set(["params", "vars", "fns", "states", "fields", "events", "nodes", "plots", "equations", "story", "checks"]);
+const ROWS = new Set(["params", "vars", "fns", "states", "lists", "fields", "events", "nodes", "plots", "equations", "story", "checks"]);
 /** JSON on one line, with room around what is inside braces. */
 const flat = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(flat).join(", ")}]`;
@@ -122,6 +122,9 @@ export function documentLimit(doc: StemDoc): string | undefined {
     if (Object.keys(group ?? {}).length > 256) return "Too many entries in a document section (maximum 256)";
   }
   if (Object.keys(doc.fields ?? {}).length > 8) return "Too many fields (maximum 8)";
+  const lists = Object.values(doc.lists ?? {});
+  if (lists.length > 32) return "Too many lists (maximum 32)";
+  if (lists.reduce((n, l) => n + (Number(l?.count) || 0), 0) > 4000) return "Too many values in lists (maximum 4000 together)";
   let states = 0;
   for (const s of Object.values(doc.states ?? {})) states += Math.max(1, Number(s?.count) || 1);
   if (states > 1200) return "Too many state values (maximum 1200)";

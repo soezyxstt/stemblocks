@@ -1,5 +1,5 @@
 "use client";
-import { fmt, infoOf, inLocale, math, parseCite, partText, plain, withUnit, type Answer, type CAsk, type Part, type Stem } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, withUnit, type Answer, type CAsk, type Part, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -8,8 +8,20 @@ import { Icon } from "./icons.tsx";
 /** Maths. The symbols in \sym{name} belong to the model. */
 export function StemTex({ children, ...props }: { children: string } & Omit<ComponentProps<"span">, "children">) {
   const { stem, tex } = useBlock();
-  const html = useMemo(() => (tex ? tex(children) : math(children, (n) => infoOf(stem.block.doc, n)?.tex ?? texName(n))), [children, tex, stem]);
+  const html = useMemo(() => drawTex(stem, tex, children), [children, tex, stem]);
   return <span data-slot="stem-tex" {...props} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+const drawTex = (stem: Stem, tex: ((s: string) => string) | undefined, s: string) => (tex ? tex(s) : math(s, (n) => infoOf(stem.block.doc, n)?.tex ?? texName(n)));
+/** Maths with values in it that move with the block. */
+function LiveTex({ p }: { p: Part & { t: "tex" } }) {
+  const { stem, tex } = useBlock();
+  const was = useRef("");
+  const ref = useLive<HTMLSpanElement>(stem, (el, s) => {
+    const now = texNow(p, s.env, s.locale);
+    if (now !== was.current) el.innerHTML = drawTex(s, tex, (was.current = now));
+  }, 100);
+  const html = useMemo(() => ({ __html: drawTex(stem, tex, texNow(p, stem.env, stem.locale)) }), [stem, tex, p]);
+  return <span data-slot="stem-tex" ref={ref} suppressHydrationWarning dangerouslySetInnerHTML={html} />;
 }
 /** x1 reads as x with a small 1. */
 const texName = (n: string) => n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
@@ -17,10 +29,10 @@ const texName = (n: string) => n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
 export const symbolOf = (stem: Stem, name: string, tex?: string): string => tex ?? infoOf(stem.block.doc, name)?.tex ?? texName(name);
 
 /** A number from the model that stays right while the block runs. */
-export function StemValue({ name, of, digits = 3, unit, ...props }: { /** A name in the model */ name: string; /** Id of the block, when this is not inside it */ of?: string; digits?: number; unit?: string } & ComponentProps<"span">) {
+export function StemValue({ name, of, digits, unit, ...props }: { /** A name in the model */ name: string; /** Id of the block, when this is not inside it */ of?: string; digits?: number; unit?: string } & ComponentProps<"span">) {
   const stem = useStem(of as string);
   const top = useRef(0);
-  const text = (s: Stem) => withUnit(fmt(s.sim.get(name), digits, s.locale, (top.current = Math.max(top.current, Math.abs(s.sim.get(name)) || 0))), unit ?? infoOf(s.block.doc, name)?.unit);
+  const text = (s: Stem) => withUnit(fmt(s.sim.read(name), digits ?? infoOf(s.block.doc, name)?.digits ?? 3, s.locale, (top.current = Math.max(top.current, Math.abs(s.sim.get(name)) || 0))), unit ?? infoOf(s.block.doc, name)?.unit);
   const ref = useLive<HTMLSpanElement>(stem, (el, s) => put(el, text(s)), 100);
   return <span data-slot="stem-value" ref={ref} suppressHydrationWarning {...props}>{stem ? text(stem) : "…"}</span>;
 }
@@ -69,7 +81,7 @@ export function unlight(stem: Stem): void {
 export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: boolean }): ReactNode {
   return parts.map((p, i) => (
     <Fragment key={i}>
-      {p.t === "text" ? p.s : p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.t === "ref" ? flat ? p.s : <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />}
+      {p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? flat ? p.s : <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />}
     </Fragment>
   ));
 }

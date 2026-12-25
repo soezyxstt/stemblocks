@@ -2,8 +2,9 @@
  * Words with values and maths in them: "At {t} the force is {F}, so $\ddot{x}$ is zero."
  * Maths is a small part of TeX, drawn with plain elements and read aloud as text.
  */
-import type { Env, Fn, Scope } from "./expr.ts";
+import { nearest, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
+import { tidy } from "./tidy.ts";
 import type { Issue, Text } from "./types.ts";
 
 export const pick = (x: Text | undefined, locale = "en"): string => (x === undefined ? "" : typeof x === "string" ? x : (x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? ""));
@@ -11,16 +12,19 @@ export const pick = (x: Text | undefined, locale = "en"): string => (x === undef
 const formats = new Map<string, Intl.NumberFormat>();
 /**
  * A number for people: three significant digits, powers of ten when it is very large or small.
- * `top` is the largest size it is known to reach; the number of decimals follows that.
+ * `top` is the largest size it is known to reach; the number of decimals follows that, and what is a
+ * billion times smaller is zero. Without it no value is too small to print: "zero but for rounding" is
+ * for tidy.ts, which knows the formula.
  */
 export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
   if (!Number.isFinite(v)) return "–";
-  if (Math.abs(v) < 1e-12) v = 0;
-  if (top >= 1e-3 && Math.abs(v) < top * 1e-9) v = 0;
+  if (Math.abs(v) < top * 1e-9) v = 0;
   const a = Math.max(Math.abs(v), top >= 1e-3 && top < 1e6 ? top : 0);
   if (v !== 0 && (a >= 1e6 || a < 1e-3)) {
-    const p = Math.floor(Math.log10(a));
-    return `${fmt(v / 10 ** p, digits, locale)}×10${[...String(p)].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")}`;
+    let p = Math.floor(Math.log10(a));
+    // 9.999 reads as 10.0, and that is the next power
+    if (+(a / 10 ** p).toPrecision(Math.max(1, digits)) >= 10) p++;
+    return `${fmt(+(v / 10 ** p).toPrecision(Math.max(1, digits)), digits, locale)}×10${[...String(p)].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")}`;
   }
   // The number of decimals follows the size, and stays put while the value moves inside it
   const d = a === 0 ? 0 : Math.max(0, Math.min(6, digits - 1 - Math.floor(Math.log10(a * 1.0000001))));
@@ -36,41 +40,118 @@ export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "�
 
 // ------------------------------------------------------------------ rich text
 
+export type ValuePart = { t: "value"; f: Fn; src: string; unit?: string; digits: number; deps: Set<number> };
 export type Part =
   | { t: "text"; s: string }
-  | { t: "tex"; s: string }
-  | { t: "value"; f: Fn; src: string; unit?: string; digits: number; deps: Set<number> }
+  /** `live` are the values in it. They stand in `s` as \live{0}, \live{1}, and `src` is what the author wrote */
+  | { t: "tex"; s: string; src?: string; live?: ValuePart[] }
+  | ValuePart
   | { t: "ref"; s: string; to: string };
 
-type UnitOf = (name: string) => string | undefined;
+/** What the document says about a name: its unit, and the digits it needs when it only comes whole. */
+export type Known = (name: string) => { unit?: string; digits?: number } | undefined;
 
 /** Reads `expression:digits|unit`. A colon that belongs to `a ? b : c` stays in the expression. */
-function slot(s: string): { body: string; digits: number; unit?: string } {
+function slot(s: string): { body: string; digits?: number; unit?: string } {
   const [, left, unit] = /^(.*[^|])\|(?!\|)([^|]*)$/.exec(s) ?? [null, s, undefined];
   const d = /^(.*):\s*(\d)\s*$/.exec(left!);
   const count = (x: string, c: string) => x.split(c).length - 1;
-  return d && count(d[1], "?") === count(d[1], ":") ? { body: d[1].trim(), digits: +d[2], unit } : { body: left!.trim(), digits: 3, unit };
+  return d && count(d[1], "?") === count(d[1], ":") ? { body: d[1].trim(), digits: +d[2], unit } : { body: left!.trim(), unit };
 }
 
-export function richText(src: string, scope: Scope, unitOf: UnitOf, path: string, issues: Issue[]): Part[] {
+/**
+ * Finds the live values in maths: braces that nothing asks for, as in `v = {v}`. The braces of `x_{0}`,
+ * `\frac{a}{b}` and `\text{m}` belong to TeX; a value in there has braces of its own, `\frac{{a}}{{b}}`.
+ */
+export function liveIn(src: string, put: (body: string) => string): string {
+  let p = 0;
+  const close = () => {
+    let depth = 0;
+    const from = p;
+    for (; p < src.length; p++) {
+      if (src[p] === "{") depth++;
+      else if (src[p] === "}" && --depth === 0) return src.slice(from + 1, p++);
+    }
+    return src.slice(from + 1);
+  };
+  const run = (end: string): string => {
+    let out = "";
+    // How many groups that follow belong to what stands before them
+    let wants = 0;
+    while (p < src.length && src[p] !== end) {
+      const ch = src[p];
+      if (ch === "\\") {
+        const cmd = /^\\([A-Za-z]+|.?)/.exec(src.slice(p))![0];
+        p += cmd.length;
+        out += cmd;
+        const name = cmd.slice(1);
+        if (WORDS.has(name) || name === "sym") {
+          for (let k = 0; src[p] === "{" && k < (name === "sym" ? 2 : 1); k++) out += `{${close()}}`;
+          wants = 0;
+        } else wants = FRACS.has(name) ? 2 : name === "sqrt" || OVER.has(name) || GROUPED.has(name) ? 1 : 0;
+      } else if (ch === "{" && !wants) {
+        const from = p;
+        const body = close();
+        if (/[\\{}]/.test(body) || !body.trim()) {
+          p = from + 1;
+          out += `{${run("}")}}`;
+          p++;
+        } else out += put(body);
+      } else if (ch === "{") {
+        p++;
+        out += `{${run("}")}}`;
+        p++;
+        wants--;
+      } else {
+        p++;
+        out += ch;
+        if (ch === "_" || ch === "^") wants = 1;
+        else if (ch !== " ") wants = Math.max(0, wants - 1);
+      }
+    }
+    return out;
+  };
+  return run("");
+}
+
+export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
   const out: Part[] = [];
   const re = /\$([^$]+)\$|\{([^{}]+)\}|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
+  const value = (s: string): ValuePart | null => {
+    const { body, digits, unit } = slot(s);
+    const c = tryCompile(body, scope, path, issues);
+    if (!c) return null;
+    const about = known(body);
+    return { t: "value", f: tidy(c, scope), src: body, unit: unit ?? about?.unit, digits: digits ?? about?.digits ?? 3, deps: c.deps };
+  };
   for (let m = re.exec(src); m; m = re.exec(src)) {
     if (m.index > last) out.push({ t: "text", s: src.slice(last, m.index) });
     last = re.lastIndex;
-    if (m[1]) out.push({ t: "tex", s: m[1] });
-    else if (m[2]) {
-      const { body, digits, unit } = slot(m[2]);
-      const c = tryCompile(body, scope, path, issues);
-      if (c) out.push({ t: "value", f: c.f, src: body, unit: unit ?? unitOf(body), digits, deps: c.deps });
+    if (m[1]) {
+      checkTex(m[1], path, issues);
+      const live: ValuePart[] = [];
+      const s = liveIn(m[1], (body) => {
+        const v = value(body);
+        return v ? `\\live{${live.push(v) - 1}}` : "?";
+      });
+      out.push(live.length ? { t: "tex", s, src: m[1], live } : { t: "tex", s });
+    } else if (m[2]) {
+      const v = value(m[2]);
+      if (v) out.push(v);
     } else out.push({ t: "ref", s: m[3], to: m[4] });
   }
   if (last < src.length) out.push({ t: "text", s: src.slice(last) });
   return out;
 }
+/** All live values of a text, also those inside its maths. */
+export const valuesOf = (ps: readonly Part[]): ValuePart[] => ps.flatMap((p) => (p.t === "value" ? [p] : p.t === "tex" ? (p.live ?? []) : []));
+/** What the author wrote, near enough to compare and to read. */
+export const sourceOf = (p: Part): string => (p.t === "value" ? `{${p.src}}` : p.t === "tex" ? (p.src ?? p.s) : p.s);
+/** The maths of a part with its values as they are now. */
+export const texNow = (p: Part & { t: "tex" }, e: Env, locale: string): string => (p.live ? p.s.replace(/\\live\{(\d+)\}/g, (_, k: string) => `\\text{${partText(p.live![+k], e, locale)}}`) : p.s);
 export const partText = (p: Part, e: Env, locale: string): string =>
-  p.t === "value" ? withUnit(fmt(p.f(e), p.digits, locale), p.unit) : p.t === "tex" ? texText(p.s) : p.s;
+  p.t === "value" ? withUnit(fmt(p.f(e), p.digits, locale), p.unit) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.s;
 export const plain = (ps: readonly Part[], e: Env, locale = "en") => ps.map((p) => partText(p, e, locale)).join("");
 
 // ------------------------------------------------------------------ TeX
@@ -85,18 +166,25 @@ export type Tex =
   | { t: "sym"; name: string; a: Tex }
   | { t: "gap"; w: number };
 
-const GREEK = "alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta ϑ iota ι kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω hbar ℏ ell ℓ infty ∞ partial ∂ nabla ∇ degree °";
-const OPER = "cdot · times × approx ≈ le ≤ leq ≤ ge ≥ geq ≥ ne ≠ neq ≠ pm ± mp ∓ to → rightarrow → Rightarrow ⇒ propto ∝ equiv ≡ int ∫ iint ∬ oint ∮ sum ∑ prod ∏ perp ⊥ parallel ∥ ll ≪ gg ≫ in ∈ cdots ⋯ dots … langle ⟨ rangle ⟩ lvert | rvert | Vert ‖";
+const GREEK = "alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta ϑ iota ι kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω hbar ℏ ell ℓ imath ı jmath ȷ infty ∞ partial ∂ nabla ∇ degree °";
+const OPER = "cdot · times × approx ≈ le ≤ leq ≤ ge ≥ geq ≥ ne ≠ neq ≠ pm ± mp ∓ to → rightarrow → longrightarrow → mapsto → longmapsto → Rightarrow ⇒ Longrightarrow ⇒ propto ∝ equiv ≡ int ∫ iint ∬ oint ∮ sum ∑ prod ∏ perp ⊥ parallel ∥ ll ≪ gg ≫ in ∈ cdots ⋯ dots … langle ⟨ rangle ⟩ lvert | rvert | vert | Vert ‖ lfloor ⌊ rfloor ⌋ lceil ⌈ rceil ⌉ mid ∣ neg ¬ lnot ¬ circ ∘ ast ∗ star ∗ bullet • land ∧ wedge ∧ lor ∨ vee ∨ forall ∀ exists ∃ notin ∉ subset ⊂ subseteq ⊆ cup ∪ cap ∩ emptyset ∅ varnothing ∅ leftarrow ← longleftarrow ← gets ← leftrightarrow ↔ longleftrightarrow ↔ Longleftrightarrow ⇔ Leftarrow ⇐ Leftrightarrow ⇔ iff ⇔ implies ⇒ uparrow ↑ downarrow ↓ rightleftharpoons ⇌ sim ∼ simeq ≃ cong ≅ oplus ⊕ otimes ⊗ angle ∠ therefore ∴ div ÷ ldots … prime ′ colon :";
 const dict = (s: string) => {
   const w = s.split(" ");
   return new Map(w.flatMap((k, i) => (i % 2 ? [] : [[k, w[i + 1]] as const])));
 };
 const [greek, oper] = [dict(GREEK), dict(OPER)];
-const NAMED = new Set(["sin", "cos", "tan", "exp", "ln", "log", "max", "min", "arctan", "arcsin", "arccos", "sinh", "cosh", "tanh", "det", "lim"]);
+const NAMED = new Set(["sin", "cos", "tan", "exp", "ln", "log", "max", "min", "arctan", "arcsin", "arccos", "sinh", "cosh", "tanh", "det", "lim", "sec", "csc", "cot", "arg", "gcd", "sup", "inf", "Pr"]);
 const OVER = new Map([["dot", "˙"], ["ddot", "¨"], ["vec", "→"], ["hat", "^"], ["bar", "¯"], ["overline", "¯"], ["tilde", "~"]]);
+const FRACS = new Set(["frac", "dfrac", "tfrac"]);
+/** What takes plain words */
+const WORDS = new Set(["text", "mathrm", "operatorname", "mathbf", "textbf", "textit", "textrm", "live"]);
+/** Only a change of style: what is in it is drawn as it is */
+const GROUPED = new Set(["mathit", "boldsymbol", "mathcal", "mathbb"]);
+/** Asked for by habit, and not needed here */
+const IDLE = new Set(["left", "right", "displaystyle", "textstyle", "limits", "nolimits", "big", "Big", "bigl", "bigr", "Bigl", "Bigr"]);
 const GAPS: Record<string, number> = { ",": 0.17, ":": 0.22, ";": 0.28, "!": 0, quad: 1, qquad: 2, " ": 0.25 };
 
-export function parseTex(src: string, symTex: (name: string) => string | undefined = () => undefined): Tex {
+export function parseTex(src: string, symTex: (name: string) => string | undefined = () => undefined, unknown?: (cmd: string) => void): Tex {
   let p = 0;
   const row = (end?: string): Tex => {
     const c: Tex[] = [];
@@ -107,6 +195,12 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
       while (src[p] === "_" || src[p] === "^") {
         const k = src[p++];
         const s = group();
+        // Degrees: 90^\circ
+        if (k === "^" && s.t === "o" && s.v === "∘") {
+          c.push(q);
+          q = { t: "n", v: "°" };
+          continue;
+        }
         const old = q.t === "script" ? q : { t: "script" as const, a: q };
         q = k === "_" ? { ...old, sub: s } : { ...old, sup: s };
       }
@@ -154,20 +248,23 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
     const cmd = /^([A-Za-z]+|.)/.exec(src.slice(p))?.[0] ?? "";
     p += cmd.length;
     if (cmd in GAPS) return { t: "gap", w: GAPS[cmd] };
-    if (cmd === "frac" || cmd === "dfrac" || cmd === "tfrac") return { t: "frac", a: group(), b: group() };
+    if (FRACS.has(cmd)) return { t: "frac", a: group(), b: group() };
     if (cmd === "sqrt") return { t: "root", a: group() };
-    if (cmd === "text" || cmd === "mathrm" || cmd === "operatorname" || cmd === "mathbf") return { t: "w", v: word() };
-    if (cmd === "left" || cmd === "right") return src[p] === "." ? (p++, null) : null;
+    if (WORDS.has(cmd)) return { t: "w", v: word() };
+    if (GROUPED.has(cmd)) return group();
+    if (IDLE.has(cmd)) return (cmd === "left" || cmd === "right") && src[p] === "." ? (p++, null) : null;
     if (cmd === "sym") {
       const name = word();
       const own = src[p] === "{" ? word() : symTex(name);
-      return { t: "sym", name, a: parseTex(own ?? name) };
+      return { t: "sym", name, a: parseTex(own ?? name, undefined, unknown) };
     }
     const o = OVER.get(cmd);
     if (o) return { t: "over", v: o, a: group() };
     if (greek.has(cmd)) return { t: "i", v: greek.get(cmd)! };
     if (oper.has(cmd)) return { t: "o", v: oper.get(cmd)! };
     if (NAMED.has(cmd)) return { t: "w", v: cmd };
+    if (cmd === "|") return { t: "o", v: "‖" };
+    if (/^[A-Za-z]/.test(cmd)) unknown?.(cmd);
     return { t: "o", v: cmd };
   };
   const all: Tex[] = [];
@@ -178,10 +275,40 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
   return all.length === 1 ? all[0] : { t: "row", c: all };
 }
 
+/** A command that is not known would be printed as its own name. */
+export function checkTex(src: string, path: string, issues: Issue[]): void {
+  parseTex(src, undefined, (cmd) => {
+    const near = nearest(cmd, [...oper.keys(), ...greek.keys(), ...NAMED, ...OVER.keys(), ...FRACS, ...WORDS, "sqrt"]);
+    issues.push({ level: "warning", path, message: `The maths command \\${cmd} is not known, so its name is printed`, hint: near && near !== "live" ? `Did you mean \\${near}?` : `For words write \\text{${cmd}}` });
+  });
+}
+
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-const RELATION = /^[=<>≈≤≥≠→⇒∝≡≪≫∈]$/;
-const BINARY = /^[+−±∓×·]$/;
+const RELATION = /^[=<>≈≤≥≠→⇒∝≡≪≫∈∣∼≃≅⊂⊆∉←⇐⇔↔⇌]$/;
+const BINARY = /^[+−±∓×·÷∧∨∪∩⊕⊗∘∗]$/;
+/** Signs that need room on both sides also where there is no stylesheet */
+export const ROOMY = "∣∼≃≅⊂⊆∉←⇐⇔↔⇌÷∧∨∪∩⊕⊗∘∗";
+/** A sign between two things, as in `a = b` and not in `-a`: a line may break before it. */
+const joint = (c: readonly Tex[], i: number): "r" | "b" | null => {
+  const x = c[i];
+  if (x.t !== "o") return null;
+  const before = c[i - 1];
+  const lone = !before || (before.t === "o" && !/^[)\]|]$/.test(before.v)) || before.t === "gap";
+  return RELATION.test(x.v) ? "r" : BINARY.test(x.v) && !lone ? "b" : null;
+};
+/** Maths in the parts between which a line may break. */
+export function pieces(x: Tex): Tex[] {
+  if (x.t !== "row") return [x];
+  const out: Tex[][] = [[]];
+  x.c.forEach((q, i) => {
+    if (i && joint(x.c, i)) out.push([]);
+    out.at(-1)!.push(q);
+  });
+  return out.map((c) => ({ t: "row", c }));
+}
+/** The bar of "given" is drawn as the plain one: many fonts have no other */
+export const drawn = (s: string) => (s === "∣" ? "|" : s);
 /**
  * Maths as plain elements, laid out by a few rules in the stylesheet. Many phones have no font
  * for MathML and draw roots and fractions badly; this looks the same everywhere, and breaks
@@ -202,9 +329,8 @@ export function math(src: string, symTex?: (n: string) => string | undefined): s
     return c.map((x, i) => {
       if (tall[i]) return go(x, false, true);
       if (x.t !== "o") return go(x, top);
-      const before = c[i - 1];
-      const lone = !before || (before.t === "o" && !/^[)\]|]$/.test(before.v)) || before.t === "gap";
-      if (RELATION.test(x.v) || (BINARY.test(x.v) && !lone)) return `${top && i ? "<wbr>" : ""}<b data-o="${RELATION.test(x.v) ? "r" : "b"}">${esc(x.v)}</b>`;
+      const kind = joint(c, i);
+      if (kind) return `${top && i ? "<wbr>" : ""}<b data-o="${kind}">${esc(drawn(x.v))}</b>`;
       return go(x, false);
     }).join("");
   };
@@ -239,7 +365,7 @@ export function texText(src: string, symTex?: (n: string) => string | undefined)
   const go = (x: Tex): string => {
     switch (x.t) {
       case "i": case "n": return x.v;
-      case "o": return /^[=<>≈≤≥≠+±→⇒∝≡]$/.test(x.v) ? ` ${x.v} ` : x.v;
+      case "o": return /^[=<>≈≤≥≠+±→⇒∝≡]$/.test(x.v) || ROOMY.includes(x.v) ? ` ${drawn(x.v)} ` : x.v;
       case "w": return NAMED.has(x.v) ? `${x.v} ` : x.v;
       case "gap": return x.w > 0.2 ? " " : "";
       case "row": return x.c.map(go).join("");

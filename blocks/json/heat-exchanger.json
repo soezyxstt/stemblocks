@@ -38,8 +38,8 @@
     "wind": {"args": ["z"], "expr": "-0.86*cos(5*pi*z)", "about": "Height of the middle of the cold stream, up and down through the openings of the baffles"},
     "T2y": {"args": ["T"], "expr": "-2.75 + 0.024*T", "about": "Height of a temperature in the drawing below the pipe"},
     "heatOf": {"args": ["g"], "expr": "UA*(Thi - Tci)*(g > 0 ? grow(Nh - Nc, 1)/(exp(Nc - Nh) + Nh*grow(Nh - Nc, 1)) : grow(Nh + Nc, 1))", "about": "Heat that crosses in one second when the cold water runs in the same direction (-1) or in the opposite one (1)"},
-    "high": {"args": ["z"], "expr": "T2y((Th(z) + Tc(z))/2) + max(0.2, 0.012*(Th(z) - Tc(z)))", "about": "Height of a name for the hot curve, kept away from the cold one"},
-    "low": {"args": ["z"], "expr": "T2y((Th(z) + Tc(z))/2) - max(0.2, 0.012*(Th(z) - Tc(z)))"}
+    "high": {"args": ["z"], "expr": "T2y((Th(z) + Tc(z))/2) + max(0.27, 0.012*(Th(z) - Tc(z)))", "about": "Height of a name for the hot curve, kept away from the cold one"},
+    "low": {"args": ["z"], "expr": "T2y((Th(z) + Tc(z))/2) - max(0.27, 0.012*(Th(z) - Tc(z)))"}
   },
   "states": {
     "ph": {"init": 0, "rate": "mh/3", "live": true},

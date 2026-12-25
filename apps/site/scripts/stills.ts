@@ -25,7 +25,7 @@ const list = new URL("list.json", out);
 const old: Record<string, string> = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};
 const now: Record<string, string> = {};
 
-type Shot = { name: string; doc: StemDoc; t?: number; explode?: number; width: number; plain?: boolean };
+type Shot = { name: string; doc: StemDoc; t?: number; /** The moment as a share of the run */ at?: number; explode?: number; width: number; plain?: boolean };
 const read = (f: string): StemDoc => JSON.parse(readFileSync(new URL(`blocks/json/${f}`, REPO), "utf8"));
 const blocks = readdirSync(new URL("blocks/json/", REPO)).filter((f) => f.endsWith(".json")).map(read);
 const { NODES } = await import("../../../packages/core/src/spec.ts");
@@ -34,14 +34,14 @@ const shots: Shot[] = [
   ...blocks.filter((doc) => STILL[doc.id]).map((doc) => ({ name: `start-${doc.id}`, doc, width: 960 })),
   ...Object.keys(NODES).flatMap((type) => {
     const doc = demoOf(type);
-    return doc ? [{ name: `el-${type}`, doc, t: doc.time ? 0.3 * doc.time.duration : 0, width: 640 }] : [];
+    return doc ? [{ name: `el-${type}`, doc, at: 0.3, width: 640 }] : [];
   }),
   { name: "hero", doc: heroDoc(blocks.find((b) => b.id === "slider-crank")!), explode: 1, width: 1400, plain: true },
 ];
 const picture = (s: Shot, theme: "light" | "dark", width: number) => {
   const stem = new Stem(s.doc, { calm: true });
   if (s.explode) stem.explode(s.explode, 0);
-  if (s.t) stem.seek(s.t);
+  if (s.t || s.at) stem.seek(s.t ?? s.at! * stem.duration);
   stem.theme = theme === "dark" ? dark : light;
   const { picture: p } = sceneView(stem, { width, background: GROUND[theme], plain: s.plain });
   return sharp(Buffer.from(p.data.buffer, p.data.byteOffset, p.data.byteLength), { raw: { width: p.width, height: p.height, channels: 4 } });

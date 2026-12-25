@@ -55,7 +55,7 @@
       "title": "Pressure along the wall",
       "over": { "a": [-0.25, "pi + 0.25"] }, "x": "a*180/pi", "xLabel": "Angle from the front", "xUnit": "deg",
       "y": [{ "expr": "wall(a)", "label": "Pressure", "unit": "Pa", "tone": "accent", "mark": false }], "range": ["-1.9*rho*U^2", "1.1*rho*U^2"],
-      "points": { "f": { "x": 0, "y": "front", "label": "Front", "side": "top" }, "s": { "x": 90, "y": "side", "label": "Side", "side": "bottom" }, "b": { "x": 180, "y": "back", "label": "Back", "side": "top" } }
+      "points": { "f": { "x": 0, "y": "front", "label": "Front" }, "s": { "x": 90, "y": "side", "label": "Side" }, "b": { "x": 180, "y": "back", "label": "Back" } }
     }
   },
   "readouts": [{ "expr": "here", "label": "Speed at the mark", "unit": "m/s" }, "beside", "front", "side", "back"],

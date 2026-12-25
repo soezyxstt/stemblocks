@@ -44,7 +44,9 @@ export type Field = {
   about?: Text;
 };
 export type StemEvent = { when: string; dir?: "up" | "down" | "any"; set: Record<string, Expr>; about?: Text };
-export type Time = { duration: number; rate?: number; maxStep?: number; loop?: boolean; autoplay?: boolean; label?: Text; tex?: string; unit?: string };
+/** Numbers worked out once for each setting, such as 500 random draws. */
+export type List = { count: number; index?: string; expr: Expr; label?: Text; tex?: string; unit?: string; about?: Text };
+export type Time = { duration: Expr; rate?: number; maxStep?: number; loop?: boolean; autoplay?: boolean; label?: Text; tex?: string; unit?: string };
 
 export type Mode = "2d" | "iso" | "3d";
 export type View = {
@@ -63,12 +65,17 @@ export type View = {
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
 
-export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean };
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots"; width?: Expr };
 export type Plot = {
-  points?: Record<string, { x: Expr; y: Expr; label?: Text; side?: "left" | "right" | "top" | "bottom" }>;
+  points?: Record<string, { x: Expr; y: Expr; label?: Text; side?: Expr }>;
   high?: number;
+  log?: "x" | "y" | "both";
+  /** The plot above this one, with which it shares its x axis */
+  under?: string;
+  /** Shows what is still to come also before a question */
+  future?: boolean;
   title?: Text;
-  over?: Record<string, [Expr, Expr]>;
+  over?: Record<string, [Expr, Expr] | [Expr, Expr, Expr]>;
   x?: Expr;
   xLabel?: Text;
   xUnit?: string;
@@ -154,6 +161,7 @@ export type StemDoc = {
   vars?: Record<string, Expr | Var>;
   fns?: Record<string, UserFunction>;
   states?: Record<string, State>;
+  lists?: Record<string, List>;
   fields?: Record<string, Field>;
   events?: StemEvent[];
   time?: Time;

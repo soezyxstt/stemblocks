@@ -346,14 +346,12 @@
         "water": {
           "x": 104.5,
           "y": "netAt(104.5)",
-          "label": "H₂O",
-          "side": "top"
+          "label": "H₂O"
         },
         "linear": {
           "x": 180,
           "y": 0,
-          "label": "180°",
-          "side": "left"
+          "label": "180°"
         }
       }
     }

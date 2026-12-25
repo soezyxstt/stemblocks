@@ -27,7 +27,7 @@ export function formatOf(topic: string): string | undefined {
   if (Object.hasOwn(NODES, topic)) return [`${topic}: ${NODES[topic].doc}`, ...table(NODES[topic].fields), `Like every node it also takes ${Object.keys(COMMON).join(", ")}. See: format nodes`].join("\n");
   if (topic === "nodes") return ["What every node takes:", ...table(COMMON)].join("\n");
   if (topic === "formulas") return [
-    `A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians.\nFunctions:`,
+    `A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, lists, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians.\nFunctions:`,
     ...Object.entries(BUILTINS).filter(([, b]) => !b.units).map(([k, b]) => `  ${b.doc.startsWith(`${k}(`) ? b.doc : `${k}: ${b.doc}`}`), ...Object.values(BINDERS).map((b) => `  ${b}`),
     "Properties of water, steam and R134a, such as water_h(P, T): see format fluids",
   ].join("\n");

@@ -27,6 +27,7 @@ A document that asks for too much is refused, or its run stops with a message. T
 | Nodes | 512, and 12,000 copies through `repeat` |
 | Parameters, formulas, functions, events, checks, beats | 256 of each |
 | Values with a differential equation | 1,200 |
+| Lists | 32, with 2,000 values each and 4,000 together |
 | Fields | 8 |
 | Work of a formula, a run and a drawing | counted, and stopped at a fixed amount |
 

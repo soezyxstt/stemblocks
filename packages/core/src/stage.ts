@@ -8,7 +8,7 @@ import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
-import { math, partText } from "./text.ts";
+import { math, partText, texNow } from "./text.ts";
 import type { StemDoc } from "./types.ts";
 import type { Pull } from "./vocab.ts";
 import { vocabOf } from "./vocabularies.ts";
@@ -59,6 +59,9 @@ function themeOf(el: HTMLElement): Theme {
 
 const SIDE: Record<string, string> = { left: "translate(calc(-100% - 9px), -50%)", right: "translate(9px, -50%)", top: "translate(-50%, calc(-100% - 6px))", bottom: "translate(-50%, 7px)", center: "translate(-50%, -50%)" };
 
+/** The same as a property of its own, which can move without the place */
+const GOES: Record<string, string> = Object.fromEntries(Object.entries(SIDE).map(([k, v]) => [k, v.slice(10, -1).replace(/, (?=[^,]*$)/, " ").replace(/^(calc\(.*?\)|[^ ]+) /, "$1 ")]));
+
 /** Puts a block into an element. Returns what takes it away again. */
 export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}): () => void {
   const canvas = document.createElement("canvas");
@@ -100,6 +103,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.theme = theme;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
+    stem.arrange(items, cam, w, h);
     const focus = stem.snap.focus.length > 0;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves
@@ -135,13 +139,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- words
 
-  type Word = { el: HTMLElement; src: unknown; live: { at: Text; k: number }[]; seen: number };
+  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string };
   const pool = new Map<string, Word>();
   let round = 0;
   const put = (at: V3): [number, number] | null => {
     const p = project(cam, ...at);
     return p[2] > 0 && p[0] > -0.1 && p[0] < 1.1 && p[1] > -0.1 && p[1] < 1.1 ? [p[0] * w, p[1] * h] : null;
   };
+  const maths = (s: string) => (o.tex ? o.tex(s) : math(s, (n) => stem.block.doc.params?.[n]?.tex));
   const build = (l: LabelItem): Word => {
     const el = document.createElement("span");
     el.dataset.slot = "stem-label";
@@ -151,7 +156,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     l.text.forEach((q, k) => {
       if (q.t === "tex") {
         const s = el.appendChild(document.createElement("span"));
-        s.innerHTML = o.tex ? o.tex(q.s) : math(q.s, (n) => stem.block.doc.params?.[n]?.tex);
+        if (q.live) live.push({ at: s, k });
+        else s.innerHTML = maths(q.s);
       } else {
         const at = el.appendChild(document.createTextNode(""));
         if (q.t === "value") live.push({ at, k });
@@ -175,14 +181,27 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       if (l.size) q.el.style.fontSize = `${l.size}em`;
       else if (q.el.style.fontSize) q.el.style.removeProperty("font-size");
       const env: Env = l.values ?? stem.env;
-      for (const { at, k } of q.live) {
-        const s = partText(l.text[k], env, stem.locale);
-        if (at.data !== s) at.data = s;
+      for (const one of q.live) {
+        const x = l.text[one.k];
+        const s = x.t === "tex" ? texNow(x, env, stem.locale) : partText(x, env, stem.locale);
+        if (one.was === s) continue;
+        one.was = s;
+        if (x.t === "tex") (one.at as HTMLElement).innerHTML = maths(s);
+        else (one.at as Text).data = s;
       }
       const p = put(l.at);
       const a = l.alpha * stem.fade(l.node);
       q.el.style.opacity = p && a > 0.2 ? String(Math.round(a * 100) / 100) : "0";
-      if (p) q.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) ${SIDE[l.side] ?? SIDE.right}`;
+      if (p) {
+        const side = SIDE[l.side] ?? SIDE.right;
+        q.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)${l.free ? "" : ` ${side}`}`;
+        // A name that steps aside goes there, and does not jump
+        if (l.free && q.side !== l.side) {
+          q.el.style.translate = GOES[l.side] ?? GOES.right;
+          if (q.side) q.el.dataset.steps = "";
+          q.side = l.side;
+        }
+      }
     }
     for (const [k, q] of pool) {
       if (q.seen === round) continue;

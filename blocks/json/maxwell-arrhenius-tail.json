@@ -369,8 +369,7 @@
         "bar": {
           "x": "barrier",
           "y": 0,
-          "label": "Barrier",
-          "side": "top"
+          "label": "Barrier"
         }
       }
     },

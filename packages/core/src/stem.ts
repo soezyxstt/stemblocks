@@ -2,6 +2,7 @@
  * A block that runs: time, settings, view, story and edits in one place. Interfaces, articles
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
+import { arrange, type Memory } from "./dodge.ts";
 import { compileBlock, compiled, inLocale, StemError, type Block } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
@@ -240,6 +241,11 @@ export class Stem {
   seek(t: number): void {
     this.jump(this.asking ? Math.min(t, this.point) : t);
   }
+  /** The run may have become shorter with a setting. */
+  private within(): void {
+    const end = this.model.duration;
+    if (this.t > end) this.t = end;
+  }
   private jump(t: number): void {
     this.begun = true;
     this.t = clamp(t, 0, this.duration);
@@ -249,11 +255,17 @@ export class Stem {
   fold(part: UiPart, open: boolean): void {
     this.emit({ folds: { ...this.snap.folds, [part]: open } });
   }
-  /** The rows of the legend with their values now. Empty while a question waits: they could answer it. */
-  rows(): (CLegend & { value: number; seen: boolean })[] {
-    if (this.asking) return [];
-    const flat = this.snap.mode === "2d";
-    return this.block.legend.map((r) => ({ ...r, value: r.f(this.env), seen: r.on(this.env, flat) }));
+  /**
+   * The rows of the legend with their values now. A question must not be answered here: while it waits
+   * there are no values (`told` is false), and a part that is not in the picture gives no row (`away`)
+   * until the last question is answered. Its place stays free, so that nothing jumps.
+   */
+  rows(): (CLegend & { value: number; seen: boolean; told: boolean; away: boolean })[] {
+    const [flat, told, ahead] = [this.snap.mode === "2d", !this.asking, this.ahead];
+    return this.block.legend.map((r) => {
+      const seen = r.on(this.env, flat);
+      return { ...r, value: told ? r.f(this.env) : NaN, seen, told, away: ahead && !seen };
+    });
   }
   setSpeed(speed: number): void {
     this.emit({ speed });
@@ -286,6 +298,7 @@ export class Stem {
         });
       }
     }
+    this.within();
     if (wait) this.emit({ params });
     else
       this.reframe(() => {
@@ -410,6 +423,11 @@ export class Stem {
   get asking(): BeatAsk | null {
     const { beat } = this;
     return (beat && !Object.hasOwn(this.snap.answers, beat.id) && beat.ask) || null;
+  }
+  /** A question of the story still waits or lies ahead. What comes after it is not for the charts to tell. */
+  get ahead(): boolean {
+    const at = this.beats.findIndex((b) => b.id === this.snap.beat);
+    return at >= 0 && this.beats.some((b, i) => i >= at && !!b.ask && !Object.hasOwn(this.snap.answers, b.id));
   }
   /** Takes the choice of the reader and runs the beat from the question on. They may choose again. */
   answer(choice: Answer): boolean {
@@ -605,12 +623,13 @@ export class Stem {
     }
     const { playing, touring, speed } = this.snap;
     const { time } = this.block.doc;
+    this.within();
     if (playing && time && seen) {
       const d = dt * (time.rate ?? 1) * speed;
       this.sim.at(this.t);
       this.sim.advance(d);
       this.t += d;
-      const end = this.stop ?? this.duration;
+      const end = Math.min(this.stop ?? Infinity, this.duration);
       if (this.t >= end) {
         if (this.stop === null && time.loop !== false && !touring) this.t %= this.duration;
         else {
@@ -669,6 +688,11 @@ export class Stem {
     this.start();
     const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, width: this.frame().width });
     return this.old ? blend(this.old.items, items, this.old.s) : items;
+  }
+  private readonly sides: Memory = new Map();
+  /** Lets the names of arrows keep off lines and other words, in a picture of w by h pixels. */
+  arrange(items: readonly Item[], cam: Camera, w: number, h: number): void {
+    arrange(items, cam, { env: this.env, w, h, letter: this.phone ? 7.4 : 8.4, locale: this.locale, memory: this.sides });
   }
   /** The shape of the picture the author had in mind. */
   get aspect(): number {
