@@ -8,7 +8,7 @@ export const STILL: Record<string, number> = {
   "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 9.3, "kitchen-scale-bridge": 54, "laminar-pipe-velocity-shear-profile": 9.8, "limiting-reagent-stoichiometry": 2.5,
   "linear-programming-feasible-corner": 5.7, "lti-convolution-overlap": 4.6, "mass-spectrometer-isotopes": 9.5, "maxwell-arrhenius-tail": 8, "meatball-biot-number": 21,
   "mm1-queue-utilization-explosion": 144, "mohr-circle": 9.5, "otto-cycle": 0.72, "pharmacokinetics-two-compartment-dosing": 43, "pid-terms-windup-tradeoff": 6,
-  "projectile-independence": 1.9, "rain-random-clumps": 9.4, rectifier: 150, "riemann-sum-signed-area": 7.6, "rlc-resonance-voltage-gain": 47.1,
+  "projectile-independence": 1.05, "rain-random-clumps": 9.4, rectifier: 150, "riemann-sum-signed-area": 7.6, "rlc-resonance-voltage-gain": 47.1,
   "rolling-vs-sliding-ramp": 1.26, "rolling-without-slipping": 0.05, "simpsons-paradox": 4.8, "solid-of-revolution-washer": 8.2, "static-friction": 5.8,
   "svd-photo-few-numbers": 9.5, "terzaghi-consolidation-lag": 432, "thevenin-maximum-power": 570, "total-internal-reflection-fibre": 5.4, truss: 7.2,
   "unit-circle-trig-waves": 5, "variance-bessel-correction": 11.4, "vector-dot-projection-3d": 1.44, "michaelis-menten-enzyme-inhibition": 12, "isothermal-vs-adiabatic": 4.8,
