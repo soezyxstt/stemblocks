@@ -478,6 +478,8 @@ function drawGrains(n: CNode, kit: Draw): void {
     const d = 2 * g.r[i];
     for (let q = 0; q < deep; q++) kinds[balls ? 0 : (i + q) % KINDS].add(m, x, y, -q * s.size * 0.86, Math.cos(a + q), Math.sin(a + q), d, d, d, c, own);
   }
+  // The picture has room for the place they come from
+  if (e.soon === 2 && s.pour) for (const w of [-0.5, 0.5]) kinds[0].add(m, s.pour.at[0] + w * s.pour.width, s.pour.at[1] + s.size, 0, 1, 0, s.size, s.size, s.size, color, 1);
   kinds.forEach((q, i) => {
     if (q.n) out.push({ t: "mesh", node: n.id, geo: balls ? G.ball(seg) : pebble(i, seg), n: q.n, m: q.m, c: q.c, b: q.b, look, glass: false });
   });

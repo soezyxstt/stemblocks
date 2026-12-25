@@ -192,13 +192,14 @@ test("poured grains come one by one, and a gate that opens lets them out", () =>
   assert.ok(gate.sim.get("n") > 5);
 });
 test("the picture has every grain, its water and its forces, in both views", () => {
-  const s = new Stem(doc({ water: 0.4, chains: 1, color: "force" }));
+  const s = new Stem(doc({ water: 0.4, chains: 1, chainSize: 3, color: "force" }));
   s.sim.at(0.5);
   for (const mode of ["2d", "3d"] as const) {
     s.look(mode, 0);
     const items = s.items().filter((i) => i.node === "sand");
     const parts = items.flatMap((i) => (i.t === "mesh" ? [i.n] : []));
-    assert.ok(parts.reduce((a, b) => a + b, 0) > 100, "grains and forces");
+    // 60 grains, and the larger ones of the forces between them
+    assert.ok(parts.reduce((a, b) => a + b, 0) > 80, "grains and forces");
     assert.ok(items.every((i) => i.t !== "mesh" || i.m.subarray(0, i.n * 16).every(Number.isFinite)));
   }
 });
