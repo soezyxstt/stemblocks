@@ -10,6 +10,8 @@ const WORDS: readonly (Side | "auto")[] = ["auto", "left", "right", "top", "bott
 export function compileSide(src: string | number | undefined, scope: Scope, path: string, issues: Issue[], deps?: Set<number>): (e: Float64Array) => Side | undefined {
   if (src === undefined || src === "auto") return () => undefined;
   if (WORDS.includes(src as Side)) return () => src as Side;
+  // The words may stand in quotes
+  if (typeof src === "string") src = src.replace(/(["'])(auto|left|right|top|bottom|center)\1/g, "$2");
   const free = (n: string) => scope.find(n) === undefined && !scope.rows.has(n);
   const put = (n: Ast): Ast => {
     if (n.k === "sym") return free(n.name) && WORDS.includes(n.name as Side) ? { k: "num", v: WORDS.indexOf(n.name as Side) } : n;

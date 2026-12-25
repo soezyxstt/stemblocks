@@ -323,7 +323,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     const q = samplePlot(c, plain, copyEnv(plain.e));
     const none = (vs: readonly ArrayLike<number>[]) => vs.every((v) => Array.from(v).every((x) => !(x > 0)));
     for (const [axis, on, vs] of [["x", c.log.x, q.xss], ["y", c.log.y, q.ys]] as const) {
-      if (on && vs.length && none(vs)) out.push({ level: "warning", path: `plots.${b.plots.indexOf(c)}.log`, message: `Nothing on the ${axis} axis is above 0, so it cannot be drawn in powers of ten`, hint: "Leave `log` out for this axis, or plot the size with abs()" });
+      if (on && vs.length && none(vs)) out.push({ level: "warning", path: `plots.${c.id}.log`, message: `Nothing on the ${axis} axis is above 0, so it cannot be drawn in powers of ten`, hint: "Leave `log` out for this axis, or plot the size with abs()" });
     }
   }
   for (const n of b.scene.nodes) {

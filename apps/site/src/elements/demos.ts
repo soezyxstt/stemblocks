@@ -179,7 +179,7 @@ export const DEMOS: Record<string, Demo> = {
     a: { type: "signal", in: "loop", from: "want.out", to: "error.in" }, b: { type: "signal", in: "loop", from: "error.out", to: "motor.in" }, c: { type: "signal", in: "loop", from: "motor.out", to: "split.in" }, d: { type: "signal", in: "loop", from: "split.out", to: "speed.in" }, back: { type: "signal", in: "loop", from: "split.bottom", to: "error.bottom" },
   } } }])),
   arrow: {
-    main: "push", pick: [{ field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
+    main: "push", pick: [{ field: "labelAt", label: "Place of the name", values: ["tip", "middle", "tail"] }, { field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
     doc: { params: { x: p(1.1, -1.4, 1.4, 0.05, "To the right"), y: p(0.7, -0.6, 1.2, 0.05, "Up") }, nodes: { push: { type: "arrow", at: [0, 0, 0], vec: ["x", "y", 0], tone: "force", r: 0.045, label: "$F$" }, ball: { type: "sphere", r: 0.22, material: "graphite" } } },
   },
   angle: {

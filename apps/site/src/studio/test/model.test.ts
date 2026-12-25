@@ -24,7 +24,7 @@ const errors = (d: StemDoc) => {
 test("every name in every bundled block can be renamed, and the block still compiles", () => {
   for (const doc of blocks) {
     assert.deepEqual(errors(doc), [], doc.id);
-    for (const section of ["params", "vars", "fns", "states", "fields", "nodes", "plots", "equations"]) {
+    for (const section of ["params", "vars", "fns", "states", "lists", "fields", "nodes", "plots", "equations"]) {
       for (const name of Object.keys((doc as unknown as Record<string, object>)[section] ?? {})) {
         const to = `renamed_${name.replaceAll("-", "_")}`;
         const next = rename(doc, section, name, to);
@@ -45,13 +45,13 @@ test("a rename leaves the running name of a sum alone, and finds names in unfini
 test("a rename reaches texts, links, equations, the story and the lists of names", () => {
   const doc: StemDoc = {
     ...EMPTY, params: { k: { value: 1, min: 0, max: 2 } }, states: { x: { init: "k", rate: "-k*x" } }, time: { duration: 1 },
-    nodes: { g: { type: "group" }, ball: { type: "sphere", in: "g", r: 0.1, at: ["k", 0, 0], drag: { param: "k" }, label: "{k:2|N} and $\\sym{k}$ and ${k}$" } },
+    nodes: { g: { type: "group" }, ball: { type: "sphere", in: "g", r: 0.1, at: ["k", 0, 0], drag: { param: "k" }, label: "{k:2|N} and $\\sym{k}$ and $x_{k} = {k}$" } },
     events: [{ when: "x - k", set: { x: "k" } }], equations: { law: { tex: "\\sym{x} = \\sym{k}" } }, readouts: ["k", { expr: "2*k" }], plots: { p: { over: { k: [0, "k"] }, y: ["k*x"] } },
     story: [{ id: "a", title: "T", say: "[Ball](ball) has [stiffness](k) {k > 0 ? k : 1:3}.", set: { k: 1 }, focus: ["ball"], show: ["k", "2*k", "p"], view: { at: "ball" } }],
     checks: [{ about: "c", expr: "k == k", with: { k: 1 } }],
   };
   const d = rename(rename(rename(doc, "params", "k", "s"), "nodes", "ball", "bob"), "nodes", "g", "swing");
-  assert.equal(d.nodes.bob.label, "{s:2|N} and $\\sym{s}$ and ${k}$");
+  assert.equal(d.nodes.bob.label, "{s:2|N} and $\\sym{s}$ and $x_{k} = {s}$");
   assert.deepEqual([d.nodes.bob.in, (d.nodes.bob.drag as { param: string }).param], ["swing", "s"]);
   assert.equal(d.story![0].say, "[Ball](bob) has [stiffness](s) {s > 0 ? s : 1:3}.");
   assert.deepEqual([d.story![0].show, d.story![0].focus, d.story![0].view, d.story![0].set], [["s", "2*s", "p"], ["bob"], { at: "bob" }, { s: 1 }]);

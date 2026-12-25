@@ -193,7 +193,7 @@ export function stepNode(doc: StemDoc, id: string, by: 1 | -1): StemDoc {
 
 // ------------------------------------------------------------------ entries of every section
 
-const FIRST: Record<string, string> = { params: "a", states: "x", vars: "y", fns: "f", fields: "T", plots: "plot", equations: "equation", nodes: "part" };
+const FIRST: Record<string, string> = { params: "a", states: "x", lists: "draw", vars: "y", fns: "f", fields: "T", plots: "plot", equations: "equation", nodes: "part" };
 /** Adds an entry to a section, as small as the format allows. */
 export function addEntry(doc: StemDoc, section: string): Made {
   const f = DOC[section];
@@ -220,6 +220,7 @@ export function addEntry(doc: StemDoc, section: string): Made {
   const made: Record<string, unknown> = {
     params: { value: 1, min: 0.1, max: 2, step: 0.1, label: "New setting" },
     states: { init: 0, rate: 0, label: "New quantity" },
+    lists: { count: 100, expr: "rand(i)" },
     vars: { expr: 0 },
     fns: { args: ["s"], expr: "s" },
     fields: { kind: "heat", over: { [along]: [0, 1] }, c: 0.01, start: `sin(pi*${along})` },
@@ -247,6 +248,8 @@ export function removeEntry(doc: StemDoc, at: string): StemDoc {
   const [section, key] = split(at);
   if (section === "nodes") return removeNode(doc, key);
   const out = put(doc, at, undefined) as unknown as Obj;
+  // A chart that stood below this one stands by itself now
+  if (section === "plots" && isObj(out.plots)) out.plots = Object.fromEntries(Object.entries(out.plots).map(([id, p]) => [id, isObj(p) && p.under === key ? put(p, "under", undefined) : p]));
   const left = out[section];
   // An empty section says nothing
   if (left && typeof left === "object" && !Object.keys(left).length) delete out[section];

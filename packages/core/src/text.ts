@@ -63,7 +63,7 @@ function slot(s: string): { body: string; digits?: number; unit?: string } {
  * Finds the live values in maths: braces that nothing asks for, as in `v = {v}`. The braces of `x_{0}`,
  * `\frac{a}{b}` and `\text{m}` belong to TeX; a value in there has braces of its own, `\frac{{a}}{{b}}`.
  */
-function liveIn(src: string, put: (body: string) => string): string {
+export function liveIn(src: string, put: (body: string) => string): string {
   let p = 0;
   const close = () => {
     let depth = 0;

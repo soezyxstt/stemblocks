@@ -7,10 +7,10 @@ import { get, isObj, split } from "./model/paths.ts";
 
 /** One of these, in a sentence. */
 export const ONE: Record<string, string> = {
-  nodes: "part", params: "parameter", states: "state", vars: "formula", fns: "function", fields: "field", events: "event", plots: "plot", readouts: "readout", equations: "equation", story: "story step", checks: "check",
+  nodes: "part", params: "parameter", states: "state", lists: "list", vars: "formula", fns: "function", fields: "field", events: "event", plots: "plot", readouts: "readout", equations: "equation", story: "story step", checks: "check",
 };
 export const SECTION: Record<string, string> = {
-  params: "Parameters", states: "States", vars: "Formulas", fns: "Functions", fields: "Fields", events: "Events", plots: "Plots", readouts: "Readouts", equations: "Equations", story: "Story", checks: "Checks",
+  params: "Parameters", states: "States", lists: "Lists", vars: "Formulas", fns: "Functions", fields: "Fields", events: "Events", plots: "Plots", readouts: "Readouts", equations: "Equations", story: "Story", checks: "Checks",
 };
 const text = (v: unknown): string => (typeof v === "string" ? v : isObj(v) ? String(v.en ?? Object.values(v)[0] ?? "") : "");
 /** The name of an entry on the screen. */

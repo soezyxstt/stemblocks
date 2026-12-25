@@ -226,8 +226,9 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   if (!c.range && !c.log.y && hi > lo) for (const q of points) {
     if (Number.isFinite(q.y) && (typeof q.label === "string" ? q.label : Object.values(q.label).some(Boolean)) && q.side !== "left" && q.side !== "right") {
       const room = ((hi - lo) * 20) / Math.max(60, c.high - 40);
-      if (q.side === "bottom") lo = Math.min(lo, q.y - room);
-      else hi = Math.max(hi, q.y + room);
+      if (q.side !== "bottom") hi = Math.max(hi, q.y + room);
+      // An axis that starts at zero stays there
+      if (q.side === "bottom" || (!q.side && q.y < 0)) lo = Math.min(lo, q.y - room);
     }
   }
   if (c.log.y && !(lo > 0)) lo = hi > 0 ? hi * 1e-4 : ((hi = 10), 1);

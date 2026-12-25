@@ -3,7 +3,7 @@
  * parts, equations, and the lists of the story. The walk follows the format table, so a new field
  * with a formula in it is covered without a change here.
  */
-import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, NODES, parse, READS, VOCABS, type Ast, type Field, type Fields, type StemDoc } from "./core.ts";
+import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, liveIn, NODES, parse, READS, VOCABS, type Ast, type Field, type Fields, type StemDoc } from "./core.ts";
 import { isObj, rekey, type Obj } from "./paths.ts";
 
 type Visit = {
@@ -69,9 +69,9 @@ export function walk(doc: StemDoc, h: Visit, params: object = doc.params ?? {}):
         const type = isObj(n) ? String(n.type) : "";
         return [id, isObj(n) ? inside(n, { ...COMMON, ...(Object.hasOwn(NODES, type) ? NODES[type].fields : {}) }, localsOf(v, id), h) : n];
       }));
-    } else if (["fns", "states", "fields", "plots"].includes(k) && isObj(v)) {
+    } else if (["fns", "states", "lists", "fields", "plots"].includes(k) && isObj(v)) {
       out[k] = Object.fromEntries(Object.entries(v).map(([id, x]) => {
-        const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n)));
+        const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : k === "lists" ? [String(x.index ?? "i")] : keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n)));
         return [id, visit(x, f.of!, plus(none, own), h)];
       }));
     } else out[k] = visit(v, f, none, h);
@@ -114,12 +114,13 @@ export function renameIn(src: string, to: (name: string) => string | undefined, 
 }
 
 /** Names that formulas share. The same name may not stand in two of these. */
-export const SHARED = ["params", "vars", "fns", "states", "fields"] as const;
+export const SHARED = ["params", "vars", "fns", "states", "lists", "fields"] as const;
 const locals = (doc: StemDoc): Set<string> => {
   const out = new Set<string>();
   for (const id in doc.nodes) localsOf(doc.nodes as Obj, id).forEach((n) => out.add(n));
   for (const x of Object.values(doc.fns ?? {})) x.args?.forEach?.((a) => out.add(a));
   for (const x of Object.values(doc.states ?? {})) if (x.count !== undefined) out.add(x.index ?? "i");
+  for (const x of Object.values(doc.lists ?? {})) out.add(x.index ?? "i");
   for (const x of [...Object.values(doc.fields ?? {}), ...Object.values(doc.plots ?? {})]) keys(x.over).forEach((k) => out.add(k));
   walk(doc, { expr: (s) => (scan(s, out), s), text: (s) => s });
   return out;
@@ -168,6 +169,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     const still = also.some((s) => Object.hasOwn(((d as unknown as Obj)[s] ?? {}) as Obj, was) && !(s === "params" && d.params![was].hidden));
     d = { ...d, story: d.story.map((b) => (b.show?.includes(was) ? { ...b, show: still ? (doc.params?.[from]?.hidden ? b.show : [...new Set([...b.show, next])]) : [...new Set(list(b.show, was, next)!)] } : b)) };
   };
+  if (section === "plots" && d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.under === from ? { ...p, under: to } : p])) };
   if (section === "plots" || section === "equations") {
     shown(from, to, section === "plots" ? ["params", "equations"] : ["params", "plots"]);
     return d;
@@ -178,13 +180,17 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   if (section === "fields") for (const r of READS[doc.fields![from].kind] ?? []) map.set(from + r.end, to + r.end);
   const next = (n: string) => map.get(n);
   const formula = (s: string, bound: ReadonlySet<string> = none) => renameIn(s, next, bound);
+  const live = (value: string, bound: ReadonlySet<string>) => {
+    const [, body, tail] = /^(.*?)((?::\s*\d\s*)?(?:\|(?!\|)[^|]*)?)$/.exec(value)!;
+    return `{${formula(body, bound)}${tail}}`;
+  };
   const words = (s: string, bound: ReadonlySet<string>) =>
-    s.replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
+    // In maths the braces that belong to a command are not a value
+    s.replace(/\$([^$]+)\$/g, (_, tex: string) => `$${liveIn(tex, (body) => live(body, bound))}$`).replace(/\{([^{}]+)\}|\\sym\{([^{}]*)\}|\]\(([^)\s]+)\)/g, (m, value?: string, sym?: string, ref?: string, at?: number, all?: string) => {
       if (value !== undefined) {
-        // `{\omega}` inside maths is not a value
+        // Maths is done already
         if ((all!.slice(0, at).match(/\$/g)?.length ?? 0) % 2) return m;
-        const [, body, tail] = /^(.*?)((?::\s*\d\s*)?(?:\|(?!\|)[^|]*)?)$/.exec(value)!;
-        return `{${formula(body, bound)}${tail}}`;
+        return live(value, bound);
       }
       if (sym !== undefined) return map.has(sym) ? `\\sym{${next(sym)}}` : m;
       return ref !== undefined && map.has(ref) && !Object.hasOwn(doc.nodes, ref) ? `](${next(ref)})` : m;

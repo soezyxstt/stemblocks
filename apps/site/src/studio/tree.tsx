@@ -146,6 +146,7 @@ function sum(section: string, v: unknown): string {
   if (!isObj(v)) return section === "readouts" ? "" : String(v);
   if (section === "params") return `${String(v.value)}${unit(v)}`;
   if (section === "states") return `rate ${String(v.rate)}`;
+  if (section === "lists") return `${String(v.count)} × ${String(v.expr)}`;
   if (section === "vars") return String(v.expr);
   if (section === "fns") return `(${Array.isArray(v.args) ? v.args.join(", ") : ""})`;
   if (section === "fields") return String(v.kind);

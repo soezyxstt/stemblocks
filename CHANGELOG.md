@@ -9,6 +9,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 The first version. Not on npm yet.
 
 - `@stemblocks/data`, `stemblocks data` and `stem_data` look up physical properties of 428 materials, fluids, elements and constants, with units, conditions and sources. `--curve T` writes a property as a function of temperature.
+- Charts: log axes, stems, bars and dots, charts below each other (`under`), names that keep off the curves, and no look at the future while a question lies ahead. `lists` hold numbers worked out once per setting, `time.duration` may be a formula, names of arrows step aside, and `{name}` works in maths.
 - The document format: one JSON file with a model, a scene, plots and a story, and no code.
 - Stories that ask before they show. The scene waits, the reader predicts, and then it runs (`ask`). `show` names what stands beside the scene in a beat.
 - `@stemblocks/core`: formulas with units, a solver with events, fields along a line, WebGL2, SVG and pixel painters, a checker, tools for assistants and the command line.

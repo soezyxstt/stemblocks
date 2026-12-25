@@ -5,7 +5,8 @@ import { fmt } from "../src/text.ts";
 test("fmt formats zero cleanly without trailing zeroes when scale is unknown", () => {
   assert.equal(fmt(0), "0");
   assert.equal(fmt(-0), "0");
-  assert.equal(fmt(1e-14), "0");
+  // A small number is a number. What is only rounding is cleared by tidy, which knows where it came from
+  assert.equal(fmt(1e-14), "1.00×10⁻¹⁴");
   assert.equal(fmt(0, 4, "en", 0), "0");
 });
 
