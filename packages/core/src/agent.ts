@@ -64,6 +64,18 @@ export function moment(s: Stem): string {
     if (doc.parts && Object.hasOwn(doc.parts, n.type)) out.push(`It is one of the parts "${n.type}" of this document: ${JSON.stringify(doc.parts[n.type])}`);
   }
   out.push(...(s.duration ? [`t = ${num(s.t)} ${doc.time?.unit ?? "s"}`] : []), ...[...Object.keys(doc.params ?? {}), ...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {})].map(row));
+  const { pinned } = s;
+  if (pinned) {
+    const e = pinned.at(s.t);
+    const of = (n: string) => {
+      const i = b.program.scope.find(n);
+      return i === undefined ? NaN : e[i];
+    };
+    const set = Object.keys(doc.params ?? {}).filter((n) => pinned.of.params[n] !== snap.params[n]);
+    const went = [...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {})].filter((n) => num(of(n)) !== num(s.sim.get(n)));
+    const both = (n: string) => `${n} = ${num(of(n))} there, ${num(s.sim.get(n))} now${infoOf(doc, n)?.unit ? `, in ${infoOf(doc, n)!.unit}` : ""}`;
+    out.push(`${pinned.of.by === "reader" ? "The reader has pinned a setting" : "The document has pinned a setting"}${pinned.of.label ? ` called "${pick(pinned.of.label, locale)}"` : ""}, to compare it with the one of now${pinned.crowded || pinned.of.scene === false ? ". It is shown in the charts and beside the values only" : ""}. ${set.length || went.length ? `At this time: ${[...set, ...went].map(both).join("; ")}.` : "Both are the same so far."}`);
+  }
   const read = b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => ({ ...r, id: n.id })));
   for (const r of read) {
     const v = r.secret && s.asking ? "hidden until the reader has answered" : `${num(compile(r.src, new Scope(b.program.scope, true)).f(s.sim.e))}${r.unit ? ` ${r.unit}` : ""}`;
@@ -133,20 +145,22 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
     },
     {
       name: "stem_control",
-      description: "Shows the reader something: moves parameters, goes to a time, plays, changes the view, takes the model apart, points at parts, or opens a story beat. Everything glides there while the reader watches.",
+      description: "Shows the reader something: moves parameters, goes to a time, plays, changes the view, takes the model apart, points at parts, opens a story beat, or pins a setting to compare another one with. Everything glides there while the reader watches.",
       inputSchema: obj({
         block: BLOCK, set: { ...NUMBERS, description: "Parameters and their new values" }, t: { type: "number", description: "Time to go to" }, play: { type: "boolean" }, until: { type: "number", description: "Plays to this time and stops" }, speed: { type: "number", description: "0.25 is slow motion" },
-        view: { type: "string", enum: ["2d", "iso", "3d"] }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" }, reset: { type: "boolean" },
+        view: { type: "string", enum: ["2d", "iso", "3d"] }, explode: { type: "number", description: "0 assembled, 1 apart" }, focus: { type: "array", items: { type: "string" }, description: "Parts that stay bright. An empty list shows all" }, select: { type: "string", description: "Part to mark" }, beat: { type: "string", description: "Story beat to open" }, pin: { ...NUMBERS, description: "Holds a setting fast beside the live one: pale in the scene, dashed in the charts, as a difference beside each value. {} pins what the reader sees now, before `set` moves on; names change it first, as in {\"w\": 0.4}. Then `set` the other one" }, unpin: { type: "boolean", description: "Lets the pinned setting go" }, reset: { type: "boolean" },
       }),
       execute: guard((a) => {
         const s = find(a.block);
-        const unknown = [...Object.keys((a.set ?? {}) as object).filter((n) => !s.block.doc.params?.[n]).map((n) => `parameter ${n}`), ...((a.focus ?? []) as string[]).concat((a.select as string) ?? []).filter((n) => !s.block.flat.nodes[n]).map((n) => `part ${n}`)];
+        const unknown = [...Object.keys({ ...(a.set as object), ...(a.pin as object) }).filter((n) => !s.block.doc.params?.[n]).map((n) => `parameter ${n}`), ...((a.focus ?? []) as string[]).concat((a.select as string) ?? []).filter((n) => !s.block.flat.nodes[n]).map((n) => `part ${n}`)];
         if (unknown.length) return `Failed: there is no ${unknown.join(", ")}. Parameters: ${Object.keys(s.block.doc.params ?? {}).join(", ")}. Parts: ${Object.keys(s.block.doc.nodes).join(", ")}`;
         if (a.reset) s.reset();
         if (a.beat !== undefined) {
           if (!s.beats.some((b) => b.id === a.beat)) return `Failed: beats are ${s.beats.map((b) => b.id).join(", ")}`;
           s.goto(a.beat as string);
         }
+        if (a.unpin) s.unpin();
+        if (a.pin) s.pin(a.pin as Record<string, number>);
         if (a.set) s.set(a.set as Record<string, number>, 700);
         if (a.view) s.look(a.view as "2d");
         if (a.explode !== undefined) s.explode(a.explode as number);

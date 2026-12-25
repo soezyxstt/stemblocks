@@ -140,6 +140,7 @@ test("a malformed document is refused with what to do", async () => {
   assert.equal(r.structuredContent!.ok, false);
   assert.match(r.structuredContent!.issues[0].path, /nodes\.a/);
   refused(await call(reads, "stem_render", { document: { ...base, params: {} } }), /g/);
+  refused(await call(reads, "stem_render", { document: base, pin: { nothing: 1 } }), /nothing/);
 });
 
 test("paths outside the folder are refused, also through links", async () => {

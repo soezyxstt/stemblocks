@@ -197,6 +197,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
       beats: z.boolean().optional().describe("The whole story on one sheet, each question before its answer. All plots are drawn, also those that a reader does not see while a question waits"),
       times: z.array(number).min(1).max(9).optional().describe("Several moments on one sheet, as in [0, 0.5, 2]"),
       set: settings.describe('Parameters and their values, as in {"k": 300}'),
+      pin: settings.describe('Another setting beside it, as when a reader pins one: pale in the scene, dashed in the plots. As in {"k": 150}, over the setting that is drawn without `set`'),
       view: z.enum(["2d", "iso", "3d"]).optional(),
       explode: z.number().min(0).max(1).optional().describe("1 takes the model apart"),
       marks: z.boolean().optional().describe("Numbers on the parts in place of the words, with a list of which node each is"),

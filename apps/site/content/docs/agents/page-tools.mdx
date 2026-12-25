@@ -23,7 +23,7 @@ If the page has more than one block, the call also needs `block`, the id.
 
 | `what` | Gives |
 | --- | --- |
-| `moment` | What the reader sees now, with all values |
+| `moment` | What the reader sees now, with all values, and those of a pinned setting |
 | `model` | Parameters, equations, parts and story in words |
 | `document` | The JSON, which the assistant needs before an edit |
 
@@ -46,6 +46,7 @@ Done. The reader is on the way to stem:rc-circuit?t=3&R=15
 | `view`, `explode` | `2d`, `iso` or `3d`; 1 takes the model apart |
 | `focus`, `select` | Parts that stay bright; the part to mark |
 | `beat` | Opens a step of the story |
+| `pin`, `unpin` | [Holds a setting fast](/docs/guides/compare) to compare with. `{}` is the one on the screen, before `set` moves on |
 | `reset` | Back to the start |
 
 ## stem_compute

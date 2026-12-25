@@ -114,6 +114,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     items = stem.items(!gl);
     cam = stem.camera(w / h);
     stem.arrange(items, cam, w, h);
+    // Behind the scene of now, and out of reach of hands and names
+    const pale = stem.pale(items, !gl);
+    const all = pale.length ? [...pale, ...items] : items;
     const focus = stem.snap.focus.length > 0;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves
@@ -121,9 +124,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       adapt();
-    } else if (still && svg) still.innerHTML = svg.toSvg(items, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
     words();
     host.dataset.live = "";
@@ -381,6 +384,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
     else if (e.key === "-") stem.zoom(1.18);
     else if (e.key === "Escape") stem.select(null);
+    else if ((e.key === "p" || e.key === "P") && stem.pins && !stem.asking) {
+      if (stem.snap.pin) stem.unpin();
+      else stem.pin();
+    }
     else return;
     e.preventDefault();
   };

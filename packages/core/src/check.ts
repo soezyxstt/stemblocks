@@ -231,10 +231,12 @@ export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
   const out = [base];
   for (const [n, p] of ps) for (const v of p.options ? p.options.map((o) => o.value) : [p.min!, p.max!]) if (v !== p.value) out.push({ ...base, [n]: v });
   // What the story shows has to be right as well
+  if (doc.pin?.set) out.push({ ...base, ...doc.pin.set });
   const told = { ...base };
   for (const b of doc.story ?? []) {
     if (b.set) out.push({ ...Object.assign(told, b.set) });
     if (b.ask?.set) out.push({ ...told, ...b.ask.set });
+    if (b.pin?.set) out.push({ ...told, ...b.pin.set });
   }
   if (ps.length > 1) {
     for (let i = 0; i < extra; i++) {
@@ -606,7 +608,7 @@ function inputs(d: StemDoc) {
     return [name, rest, options?.map((o: { value: number }) => o.value)];
   });
   return JSON.stringify([values({ time: d.time }), values(d.params), values(d.vars), values(d.states), values(d.lists), values(d.fields),
-    values(d.fns), values(d.events), values(d.checks), d.story?.flatMap((b) => [b.set, b.ask?.set]).filter(Boolean),
+    values(d.fns), values(d.events), values(d.checks), d.pin?.set, d.story?.flatMap((b) => [b.set, b.ask?.set, b.pin?.set]).filter(Boolean),
     Object.entries(d.nodes).map(([id, { about, label, text, ...node }]) => [id, node]), d.parts, d.styles, d.maps]);
 }
 

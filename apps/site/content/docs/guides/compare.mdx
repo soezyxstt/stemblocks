@@ -1,0 +1,70 @@
+---
+title: Compare two settings
+description: Hold one setting fast, and see beside it what another one changes.
+order: 22
+group: Guides
+---
+
+Press "Pin" below the scene, and then move a slider:
+
+<Block id="forced-resonance-phase" hide={["story", "equations"]} />
+
+The pinned setting stays: as a pale picture in the scene, as a dashed curve in the charts, and as a difference (Δ) beside each value. Both run at the same time, so you compare the same moment. "Unpin" lets it go. In the scene, the key P does the same.
+
+Every block with a control has the button. The document needs no change.
+
+## What is drawn
+
+- **Only what differs.** A part that is at the same place in both settings is drawn once. The pale parts have no names of their own.
+- **Not too much.** Where many parts move, or the scene is dense in 3D, a second picture would only hide the first. Then the pin is in the charts and values only, and the line below the scene says so.
+- **Until each run ends.** If the pinned run is shorter, it waits at its end.
+- **No answer before a question.** While a beat waits for a prediction, the pin is out of sight.
+
+"Reset" puts the controls back and keeps the pin. When a beat of the story opens, the pin of the reader goes.
+
+## Set it in the document
+
+A beat can compare too. Here the thin wall is pinned, and the reader sees the thick one:
+
+```json wrap
+{
+  "id": "thicker", "title": "A thicker wall lets less through",
+  "say": "Twice as thick, and only {100*exact:2}% gets through. The dashed curve is the thin wall.",
+  "set": { "w": 0.8 },
+  "pin": { "set": { "w": 0.4 }, "label": "The thin wall" }
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `set` | The parameters that are different in the pinned setting. All others are as in the beat |
+| `label` | A name for the line below the scene. Without it, that line names what differs |
+| `scene` | `false` keeps the pin out of the scene. `true` draws it even where there is a lot of it |
+
+The pin belongs to its beat only. `pin` at the top of the document holds for the block without its story.
+
+## In code
+
+```tsx
+"use client";
+import { useStem } from "@stemblocks/react";
+
+/** Put this inside StemRoot. */
+export function CompareWalls() {
+  const stem = useStem();
+  return (
+    <button
+      onClick={() => {
+        stem.pin({ w: 0.4 });
+        stem.set({ w: 0.8 }, 700);
+      }}
+    >
+      Compare a thin and a thick wall
+    </button>
+  );
+}
+```
+
+`stem.pin()` pins what is on the screen, `stem.unpin()` lets it go, and `stem.snap.pin` tells what is pinned. An [address](/docs/guides/links) can carry a pin too: `stem:tunnelling?w=0.8&pin=w:0.4`.
+
+If you build the block from its parts, add `StemPin` for the button and `StemPinned` for the line that says what is pinned. An assistant pins with [`stem_control`](/docs/agents/page-tools#stem_control).

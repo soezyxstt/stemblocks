@@ -1,0 +1,240 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { moment, stemTools } from "../src/agent.ts";
+import { compileBlock } from "../src/block.ts";
+import { applyPatch } from "../src/patch.ts";
+import { alike, around, Pin, wide } from "../src/pin.ts";
+import { samplePlot } from "../src/plot.ts";
+import { aim, draw } from "../src/render.ts";
+import type { MeshItem } from "../src/scene.ts";
+import { parseCite, Stem } from "../src/stem.ts";
+import type { StemDoc } from "../src/types.ts";
+
+const doc = {
+  stem: 1, id: "cart", title: "Cart", about: "A cart that rolls until it reaches the wall",
+  params: { v: { label: "Speed", value: 2, min: 1, max: 4 }, far: { label: "Way", value: 8, min: 4, max: 16 }, tint: { value: 0, hidden: true } },
+  vars: { x: "v*t" }, time: { duration: "far/v" },
+  nodes: {
+    wall: { type: "box", at: [-2, 0, 0], size: [0.2, 2, 2], label: "Wall" },
+    cart: { type: "sphere", at: ["x", 0, 0], r: 0.5, label: "Cart {x}" },
+  },
+  plots: { way: { y: ["x"] } }, readouts: ["x"],
+  story: [
+    { id: "one", title: "One", say: "It rolls." },
+    { id: "two", title: "Two", say: "Faster than before.", set: { v: 4 }, pin: { set: { v: 1 }, label: "The slow one" } },
+    { id: "guess", title: "Guess", say: "At {x}.", at: 1, until: 2, pin: {}, ask: { question: "Where?", options: [{ text: "Here", reply: "No, at {x}.", right: false }, { text: "There", reply: "Yes, {x}.", right: true }] } },
+  ],
+} as unknown as StemDoc;
+const made = (patch = {}, o = {}) => new Stem(applyPatch(doc, patch) as StemDoc, { calm: true, ...o });
+const pale = (s: Stem) => {
+  s.sim.at(s.t);
+  return s.pale(s.items());
+};
+const x = (s: Stem) => s.pinned!.at(s.t)[s.block.program.scope.find("x")!];
+
+test("a pinned setting draws only what differs, pale and without words", () => {
+  const s = made();
+  s.seek(1);
+  assert.equal(pale(s).length, 0, "nothing is pinned");
+  s.pin();
+  assert.equal(pale(s).length, 0, "both settings are the same");
+  s.set({ v: 4 });
+  const items = pale(s);
+  assert.deepEqual([...new Set(items.map((i) => i.node))], ["cart"], "the wall stands where it stood");
+  assert.ok(items.every((i) => i.t !== "label" && i.pale));
+  const [ghost] = items as MeshItem[];
+  const real = s.items().find((i) => i.node === "cart" && i.t === "mesh") as MeshItem;
+  assert.ok(Math.abs(ghost.m[12] - 2) < 1e-6 && Math.abs(real.m[12] - 4) < 1e-6);
+  assert.ok(ghost.c[3] < 0.5 * real.c[3]);
+  assert.ok(real.c[3] > 0.99 && !real.pale, "the live one keeps its colour");
+  s.unpin();
+  assert.equal(pale(s).length, 0);
+});
+
+test("another colour at the same place is not drawn twice", () => {
+  const s = made({ nodes: { wall: { opacity: "1 - tint/2" } }, params: { tint: { min: 0, max: 1 } } });
+  s.pin();
+  s.set({ tint: 1 });
+  assert.equal(pale(s).length, 0);
+});
+
+test("both run at the same time, and the shorter run waits at its end", () => {
+  const s = made();
+  s.pin({ v: 4 });
+  assert.equal(s.pinned!.sim.duration, 2);
+  s.seek(1);
+  assert.equal(x(s), 4);
+  s.seek(3);
+  assert.equal(s.t, 3);
+  assert.equal(x(s), 8);
+  s.seek(0.5);
+  assert.equal(x(s), 2, "it comes back from its end");
+});
+
+test("the setting that was on the screen is not solved again", () => {
+  const s = made({ params: { g: { label: "Pull", value: 9, min: 1, max: 20 } }, states: { y: { init: 0, rate: "g - y" } } });
+  s.sim.at(1);
+  const before = s.sim.run;
+  assert.ok(before);
+  s.pin();
+  s.set({ g: 5 });
+  s.sim.at(1);
+  assert.notEqual(s.sim.run, before);
+  s.pinned!.at(1);
+  assert.equal(s.pinned!.sim.run, before);
+});
+
+test("nothing is made for a pin until something is drawn, and nothing at all without one", () => {
+  const s = made();
+  assert.equal(s.pinned, null);
+  s.pin();
+  assert.equal((s.pinned as unknown as { model: unknown }).model, null);
+  s.set({ v: 3 });
+  pale(s);
+  assert.ok((s.pinned as unknown as { model: unknown }).model);
+});
+
+test("a scene with too much of it shows the pin in charts and values only, unless the document wants it", () => {
+  const many = { view: { mode: "3d" }, nodes: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`b${i}`, { type: "box", at: ["x", i, 0], size: [1, 1, 1] }])) };
+  const s = made(many);
+  s.seek(1);
+  s.pin();
+  s.set({ v: 4 });
+  assert.equal(pale(s).length, 0);
+  assert.equal(s.pinned!.crowded, true);
+  assert.equal(x(s), 2, "the values go on");
+  const wanted = made({ ...many, pin: { set: { v: 4 }, scene: true } });
+  wanted.seek(1);
+  assert.ok(pale(wanted).length > 16);
+  assert.equal(wanted.pinned!.crowded, false);
+  const never = made({ pin: { set: { v: 4 }, scene: false } });
+  never.seek(1);
+  assert.equal(pale(never).length, 0);
+  assert.equal(x(never), 4);
+});
+
+test("a beat has its own pin, and a question hides it until the answer", () => {
+  const s = made();
+  s.pin({ v: 3 });
+  s.goto("one");
+  assert.equal(s.snap.pin, null, "the pin of the reader does not go into the story");
+  s.goto("two");
+  assert.equal(s.snap.pin!.params.v, 1);
+  assert.equal(s.snap.pin!.by, "document");
+  assert.equal(s.snap.params.v, 4);
+  s.goto("guess");
+  assert.ok(s.asking && s.snap.pin);
+  assert.equal(s.pinned, null);
+  assert.doesNotMatch(moment(s), /pinned/);
+  s.answer(1);
+  assert.ok(s.pinned);
+  s.goto(null);
+  assert.equal(s.snap.pin, null);
+});
+
+test("closing the story keeps the pin of the reader, reset goes back to that of the document", () => {
+  const s = made({ pin: { set: { v: 3 } } });
+  assert.equal(s.snap.pin!.params.v, 3);
+  s.goto("one");
+  s.pin();
+  s.goto(null);
+  assert.equal(s.snap.pin!.by, "reader");
+  s.reset();
+  assert.deepEqual([s.snap.pin!.by, s.snap.pin!.params.v], ["document", 3]);
+  s.unpin();
+  assert.equal(s.snap.pin, null);
+});
+
+test("an edit keeps the pin of the reader, with the values that still fit", () => {
+  const s = made();
+  s.pin({ v: 4, far: 12 });
+  assert.ok(s.patch({ params: { far: { max: 10 } }, nodes: { cart: { r: 0.8 } } }).ok);
+  assert.deepEqual([s.snap.pin!.params.v, s.snap.pin!.params.far], [4, 8]);
+  assert.equal(s.pinned!.sim.p, s.sim.p, "the pinned model is the edited one");
+  s.undo();
+  assert.equal(s.snap.pin!.params.v, 4);
+});
+
+test("an address carries the pin of the reader", () => {
+  const s = made();
+  assert.doesNotMatch(s.cite(), /pin/);
+  s.pin();
+  assert.match(s.cite(), /pin=start/);
+  assert.deepEqual(parseCite(s.cite())!.pin, {});
+  s.pin({ v: 3, far: 12 });
+  const other = made();
+  assert.ok(other.go(parseCite(s.cite())!));
+  assert.deepEqual(other.snap.pin!.params, s.snap.pin!.params);
+  other.go(parseCite("stem:cart?pin=v:99,nothing:1,far:x")!);
+  assert.deepEqual([other.snap.pin!.params.v, other.snap.pin!.params.far], [4, 8]);
+  assert.ok(!("nothing" in other.snap.pin!.params));
+});
+
+test("the document is told when a pinned value cannot be", () => {
+  const of = (patch: Record<string, unknown>) => compileBlock(applyPatch(doc, patch) as StemDoc).issues.filter((i) => i.level === "error").map((i) => i.path);
+  assert.deepEqual(of({ pin: { set: { v: 9 } } }), ["pin.set.v"]);
+  assert.deepEqual(of({ pin: { set: { w: 1 } } }), ["pin.set.w"]);
+  assert.deepEqual(of({ story: { one: { pin: { set: { v: 0 } } } } }), ["story.0.pin.set.v"]);
+  assert.deepEqual(of({ pin: {} }), []);
+});
+
+test("the chart holds both curves, and leaves out one that is the same", () => {
+  const s = made();
+  const c = s.block.plots[0];
+  const now = () => samplePlot(c, s.sim, new Float64Array(s.sim.e.length));
+  const first = now();
+  s.pin();
+  const kept = s.pinned!.curves(c, 0, first);
+  assert.equal(kept, first, "the curves of the screen are taken over");
+  s.set({ v: 4 });
+  const live = now();
+  assert.equal(alike(live, kept, 0), false);
+  assert.equal(alike(now(), live, 0), true);
+  const both = wide(live, kept);
+  assert.deepEqual(both.x, [0, Math.max(live.x[1], kept.x[1])]);
+  assert.equal(s.pinned!.curves(c, 1), kept, "it is not worked out again while time runs");
+});
+
+test("the picture has room for both", () => {
+  const a = { center: [0, 0, 0], width: 4, span: 3 } as const;
+  const b = { center: [6, 0, 0], width: 4, span: 5 } as const;
+  const f = around(a as never, b as never);
+  assert.ok(f.center[0] - f.width / 2 <= -2 + 1e-9 && f.center[0] + f.width / 2 >= 8 - 1e-9);
+  assert.equal(f.span, 5);
+  assert.equal(around(a as never, b as never), f);
+  assert.equal(around(a as never, { center: [0.5, 0, 0], width: 1, span: 1 } as never), a);
+});
+
+test("an assistant pins, reads and lets go", async () => {
+  const s = made();
+  const tools = stemTools(() => [s]);
+  const control = tools.find((t) => t.name === "stem_control")!;
+  await control.execute({ pin: {}, set: { v: 4 } });
+  assert.equal(s.snap.pin!.params.v, 2);
+  assert.equal(s.snap.params.v, 4);
+  s.seek(1);
+  assert.match(moment(s), /The reader has pinned a setting.*v = 2 there, 4 now.*x = 2 there, 4 now/);
+  assert.match(await control.execute({ pin: { w: 1 } }), /no parameter w/);
+  await control.execute({ unpin: true });
+  assert.equal(s.snap.pin, null);
+});
+
+test("a picture shows the pin, and says when a name is wrong", () => {
+  const s = made();
+  aim(s, { t: 1, set: { v: 4 }, pin: { v: 1 } });
+  assert.equal(x(s), 1);
+  assert.throws(() => aim(made(), { pin: { w: 1 } }), /No parameter w/);
+  const [one, two] = [{}, { pin: { v: 1 } }].map((o) => {
+    const other = made();
+    aim(other, { t: 1, set: { v: 4 }, ...o });
+    return draw(other, { width: 300 }).picture.data;
+  });
+  assert.ok(Buffer.compare(one, two));
+});
+
+test("a pin of settings alone needs no scene", () => {
+  const s = made();
+  const p = new Pin(s.block, { params: { v: 2, far: 8, tint: 0 }, by: "reader" });
+  assert.equal(p.same({ v: 2, far: 8, tint: 0 }), true);
+  assert.equal(p.same({ v: 3, far: 8, tint: 0 }), false);
+});
