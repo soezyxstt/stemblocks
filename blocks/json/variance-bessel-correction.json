@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "variance-bessel-correction",
-  "title": "Why divide by n - 1 instead of n?",
+  "title": "Why divide by n - 1?",
   "about": "Steel bearings come off a machine centred on the dashed true middle. Blue squares above the ruler show the squared distance of each bearing to the true middle, while green squares below show the squared distance to a movable green pin. Slide the pin along the ruler to compare the two total areas, then collect 500 samples in the pile below to compare dividing by n against n - 1.",
   "topics": [
     "probability and statistics",
@@ -92,12 +92,12 @@
     },
     "varN": {
       "count": 500,
-      "expr": "(ssFree[i] + n*(pinShift/mm1)^2)/n",
+      "expr": "ssFree[i]/n",
       "about": "Variance estimate dividing by n (in mm^2)."
     },
     "varN1": {
       "count": 500,
-      "expr": "(ssFree[i] + n*(pinShift/mm1)^2)/(n - 1)",
+      "expr": "ssFree[i]/(n - 1)",
       "about": "Variance estimate dividing by n - 1 (in mm^2)."
     }
   },
@@ -305,23 +305,31 @@
     },
     "samplePin": {
       "type": "line",
-      "points": [["rx(pinMm)", 0.22, 0.06], ["rx(pinMm)", 2.15, 0.06]],
+      "points": [["rx(pinMm)", 0.42, 0.06], ["rx(pinMm)", 2.15, 0.06]],
       "width": 2.6,
       "tone": "reaction",
-      "about": "Vertical line from the green measuring pin."
+      "about": "Vertical stem of the green measuring pin."
+    },
+    "samplePointer": {
+      "type": "extrude",
+      "at": ["rx(pinMm)", 2.06, 0.12],
+      "points": [[-0.14, -0.22], [0.14, -0.22], [0, 0]],
+      "depth": 0.08,
+      "tone": "reaction",
+      "about": "Green pointer showing the measuring pin's spot on the ruler."
     },
     "sampleCollar": {
-      "type": "extrude",
-      "at": ["rx(pinMm)", 2.04, 0.16],
-      "points": [[-0.16, -0.25], [0.16, -0.25], [0, 0]],
-      "depth": 0.1,
+      "type": "box",
+      "at": ["rx(pinMm)", 0.42, 0.16],
+      "size": [0.34, 0.22, 0.1],
+      "round": 0.06,
       "tone": "reaction",
       "drag": {
         "param": "pinShift",
         "along": "x",
         "gain": 2.173913
       },
-      "about": "Drag the green pin left or right along the ruler to compare the green squares' area at any spot."
+      "about": "Drag the green pin handle left or right along the ruler to compare the green squares' area at any spot."
     },
     "bearings": {
       "type": "sphere",
