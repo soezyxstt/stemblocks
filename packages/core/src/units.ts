@@ -139,7 +139,12 @@ type FnLookup = (name: string) => { args: string[]; ast: Ast; table?: { input: s
 const ANGLE = new Set(["sin", "cos", "tan"]);
 const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan", "expint", "erf", "erfc", "gamma_fn", "bessel_J0", "bessel_J1"]);
 const KEEP = new Set(["abs", "floor", "ceil", "round", "fract", "passed"]);
-const turns = (n: Ast) => n.k === "sym" && (n.name === "pi" || n.name === "tau");
+/** Numbers such as 4, 1/2 or 4/3 come from the shape of a law, not from a change of units. 1000, 60, 3.6 or 180 may be such a change. */
+const shape = (k: NonNullable<Known>) => k.v !== undefined && [1, 2, 3, 4, 6, 8].some((q) => {
+  const x = Math.abs(k.v!) * q;
+  const n = Math.round(x);
+  return Math.abs(x - n) < 1e-9 && n > 0 && n !== 10 && (n <= 16 || n === 32 || n === 48 || n === 64);
+});
 const SAME = new Set(["min", "max", "hypot", "wrap"]);
 
 /** Infers the unit of a formula. Throws a UnitError where it cannot be right. */
@@ -197,8 +202,9 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
           if (!a || !b) return null;
           const s = n.op === "*" ? 1 : -1;
           const lit = a.lit && b.lit;
-          // A bare number, pi or tau may be a conversion, so the scale is no longer certain
-          const f = a.f === null || b.f === null || (!lit && (a.lit || b.lit || turns(n.a) || turns(n.b))) ? null : a.f * b.f ** s;
+          // Another bare number may be a conversion, so the scale is no longer certain
+          const loose = (k: NonNullable<Known>) => k.lit && !shape(k);
+          const f = a.f === null || b.f === null || (!lit && (loose(a) || loose(b))) ? null : a.f * b.f ** s;
           return { d: a.d.map((v, i) => v + b.d[i] * s), f, lit, v: lit && a.v !== undefined && b.v !== undefined ? (s > 0 ? a.v * b.v : a.v / b.v) : undefined };
         }
         same(a, b, "Compares");

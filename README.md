@@ -246,7 +246,7 @@ There are ninety-three. They use ready-made parts for structures, circuits, elec
 | [A stricter alarm rings less often, also when it should ring](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [What does friction take from water in a long pipe?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
-| [Where is fluid friction strongest inside a pipe?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
+| [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
