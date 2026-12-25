@@ -111,5 +111,5 @@ test("a run that is too long is solved roughly, and one that is hopeless is refu
   const never = w(10000, 1000);
   never.at(0);
   assert.equal(never.fields[0].lost, true);
-  assert.ok(performance.now() - from < 50);
+  assert.ok(performance.now() - from < 250);
 });

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { compileBlock, Stem, uiOf, type Block, type StemDoc } from "../src/index.ts";
 
-const read = (id: string) => JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")) as StemDoc;
 const base: StemDoc = {
   stem: 1, id: "push", title: "Push", about: "A push.",
   params: { F: { value: 3, min: 0, max: 10, unit: "N", label: "Force" } },
@@ -32,7 +30,8 @@ test("a wrong formula in the legend is reported at its place", () => {
   assert.throws(() => new Stem({ ...base, legend: ["nope"] } as StemDoc), (e: { issues: { path: string }[] }) => e.issues.some((i) => i.path.startsWith("legend.0")));
 });
 test("machines give a row for the heat and work they take", () => {
-  assert.ok((compileBlock(read("rankine-cycle")) as Block).legend.some((r) => r.label === "Boiler: heat in" && r.unit === "kJ/kg"));
+  const doc = { ...base, params: { q: { value: 2800, unit: "kJ/kg", label: "Heat" } }, vars: {}, nodes: { boiler: { type: "boiler", label: "Boiler", energy: "q" } } } as unknown as StemDoc;
+  assert.ok((compileBlock(doc) as Block).legend.some((r) => r.label === "Boiler: heat in" && r.unit === "kJ/kg"));
 });
 test("a place comes from the page, then from the document, then by default", () => {
   const doc = { ...base, ui: { legend: "beside", controls: { at: "top-left", width: 200 } } } as StemDoc;
