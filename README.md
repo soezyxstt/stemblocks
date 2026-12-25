@@ -202,7 +202,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [How does a capacitor fill up?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
-| [What does a charged shell do to a bead inside it?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
+| [Would you sit in a metal ball at 200,000 volts?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Two lamps on one battery: in which circuit is it empty first?](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |

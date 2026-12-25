@@ -19,6 +19,7 @@ export const STILL: Record<string, number> = {
   "matrix-2d-transformation-det": 8.5,
   "hohmann-orbit-transfer": 30,
   "derivative-secant-to-tangent": 1.4,
+  "gauss-shell-field": 5.5,
 };
 /**
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.

@@ -110,7 +110,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Keep the body stiff and put the bar at 1.80 m. That is all the same jump can clear.", patch: { params: { arc: { value: 0 }, bar: { value: 1.8 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
-  "gauss-shell-field": { say: "Start with the charge even over the shell and watch the beads inside.", patch: { params: { h: { value: 0 } } } },
+  "gauss-shell-field": { say: "Carry the strip far away from the ball. How much of the push is left?", patch: { params: { at: { value: 1.9 } } } },
   "maxwell-arrhenius-tail": { say: "Lower the barrier to 10 kJ/mol, as a catalyst does, and count how many more balls cross the wall in both gases.", patch: { params: { Ea: { value: 10 } } } },
   "shaft-torsion-shear": { say: "Make the wall of the tube thinner. It keeps its weight and turns even less.", patch: { params: { hole: { value: 0.85 } } } },
   "bayes-base-rate-updating": { say: "Cut the false alarms from 5 % to 1 % and compare the two piles in the box.", patch: { params: { fpr: { value: 1 } } } },

@@ -2,182 +2,163 @@
   "$schema": "https://raw.githubusercontent.com/soezyxst/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "gauss-shell-field",
-  "title": "What does a charged shell do to a bead inside it?",
-  "about": "Charge lands on the left side of a hollow plastic ball and spreads until it is even. Light charged beads drift where the field pushes them. The ball is cut open and half of its charge is shown. The beads are too weakly charged to push each other. The motion is shown at half speed.",
+  "title": "Would you sit in a metal ball at 200,000 volts?",
+  "about": "In some science museums a person sits in a hollow metal ball while a machine charges it. Small paper strips hang outside and inside. A push on a charged strip lifts it, so the strips show where the electric field is. You see the ball cut open. The person and the strips are assumed not to disturb the charge.",
   "topics": [
     "electrostatics",
     "electric field",
     "Gauss's law"
   ],
   "params": {
-    "h": {
-      "value": 0.4,
-      "label": "Charge on one side at the start",
-      "min": 0,
-      "max": 0.4,
-      "step": 0.05,
-      "about": "0 is even from the start. At 0.4 the left side holds 13 times as much on each cm² as the right side."
+    "V": {
+      "value": 200,
+      "min": 50,
+      "max": 250,
+      "step": 10,
+      "unit": "kV",
+      "label": "Voltage of the ball"
     },
-    "Q": {
-      "value": 10,
-      "unit": "nC",
-      "label": "Charge of the ball",
-      "min": 4,
-      "max": 13,
-      "step": 1
+    "at": {
+      "value": 0.9,
+      "min": 0.1,
+      "max": 1.9,
+      "step": 0.02,
+      "unit": "m",
+      "label": "Strip on the rod, from the middle",
+      "about": "The wall of the ball is 1.1 m from the middle."
     },
     "R": {
-      "value": 0.1,
-      "unit": "m",
+      "value": 1.1,
       "hidden": true,
-      "about": "Radius of the ball, 1 in the picture"
+      "unit": "m",
+      "about": "Radius of the ball"
     },
     "kc": {
       "value": 8.9875517923,
-      "unit": "N*m^2/nC/C",
       "hidden": true,
+      "unit": "kV*m/uC",
       "about": "Coulomb's constant"
     },
-    "relax": {
-      "value": 0.885,
+    "tau0": {
+      "value": 0.9,
+      "hidden": true,
       "unit": "s",
-      "hidden": true,
-      "about": "Permittivity of air times the radius over the surface conductance, 1e-12 siemens: plastic that hardly conducts"
+      "about": "Time in which the machine fills the ball"
     },
-    "mob": {
-      "value": 0.0000038,
-      "unit": "m*C/N/s",
+    "ready": {
+      "value": 0,
       "hidden": true,
-      "about": "Speed of a bead in air for each unit of field"
+      "about": "1: the ball is charged from the start"
+    },
+    "w": {
+      "value": 0.5,
+      "hidden": true,
+      "unit": "mN",
+      "about": "Weight of a strip, 0.05 g"
+    },
+    "qs": {
+      "value": 0.005,
+      "hidden": true,
+      "unit": "uC",
+      "about": "Charge on the strip of the stick"
+    },
+    "loose": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the strip on the stick"
+    },
+    "why": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the two cones"
     },
     "far": {
       "value": 0.35,
+      "hidden": true,
       "unit": "rad",
-      "hidden": true,
-      "about": "Half the opening of the two cones at the bead"
+      "about": "Half the opening of the two cones"
     },
-    "focusWhy": {
-      "value": 0,
-      "min": 0,
-      "max": 1,
+    "m1": {
+      "value": 1,
       "hidden": true,
-      "about": "1 shows the two cones"
+      "unit": "m",
+      "about": "One metre"
+    },
+    "N": {
+      "value": 48,
+      "hidden": true,
+      "about": "Dots of charge on the rim"
+    },
+    "V0": {
+      "value": 200,
+      "hidden": true,
+      "unit": "kV",
+      "about": "Voltage at which a strip has its usual charge"
     }
   },
   "fns": {
-    "P": {
+    "field": {
       "args": [
-        "l",
-        "x"
+        "r"
       ],
-      "expr": "l < 0.5 ? 1 : l < 1.5 ? x : l < 2.5 ? (3*x^2 - 1)/2 : l < 3.5 ? (5*x^3 - 3*x)/2 : l < 4.5 ? (35*x^4 - 30*x^2 + 3)/8 : l < 5.5 ? (63*x^5 - 70*x^3 + 15*x)/8 : (231*x^6 - 315*x^4 + 105*x^2 - 5)/16",
-      "about": "Legendre polynomials"
+      "expr": "r < R ? 0*Vn/R : Vn*R/r^2",
+      "about": "Field of an evenly charged ball at the distance r from its middle"
     },
-    "D": {
+    "wall": {
       "args": [
-        "l",
-        "x"
+        "r"
       ],
-      "expr": "l < 0.5 ? 0 : l < 1.5 ? 1 : l < 2.5 ? 3*x : l < 3.5 ? (15*x^2 - 3)/2 : l < 4.5 ? (35*x^3 - 15*x)/2 : l < 5.5 ? (315*x^4 - 210*x^2 + 15)/8 : (693*x^5 - 630*x^3 + 105*x)/8",
-      "about": "Their slopes"
-    },
-    "c": {
-      "args": [
-        "l"
-      ],
-      "expr": "l < 0.5 ? 1 : h^l*exp(-l*(l + 1)/(2*l + 1)*t/relax)",
-      "about": "How uneven the charge still is, part by part. Charge flows along the shell from high voltage to low"
-    },
-    "dens": {
-      "args": [
-        "x"
-      ],
-      "expr": "sum(l, 0, 5, (2*l + 1)*c(l)*P(l, x))",
-      "about": "Charge on each area over the mean. x is 1 on the left side of the ball and -1 on the right"
-    },
-    "inU": {
-      "args": [
-        "r",
-        "x"
-      ],
-      "expr": "-sum(l, 1, 5, c(l)*l*r^(l - 1)*P(l - 1, x))"
-    },
-    "inV": {
-      "args": [
-        "r",
-        "x"
-      ],
-      "expr": "sum(l, 2, 5, c(l)*r^(l - 1)*D(l - 1, x))"
-    },
-    "outU": {
-      "args": [
-        "r",
-        "x"
-      ],
-      "expr": "sum(l, 0, 5, c(l)*(l + 1)*r^(-l - 2)*P(l + 1, x))"
-    },
-    "outV": {
-      "args": [
-        "r",
-        "x"
-      ],
-      "expr": "sum(l, 0, 5, c(l)*r^(-l - 2)*D(l + 1, x))"
-    },
-    "fx": {
-      "args": [
-        "a",
-        "b"
-      ],
-      "expr": "hypot(a, b) < 1 ? -inU(hypot(a, b) + 0.000001, -a/(hypot(a, b) + 0.000001)) : -outU(hypot(a, b), -a/hypot(a, b))",
-      "about": "Field to the right, over that of the whole charge at the distance R"
-    },
-    "fy": {
-      "args": [
-        "a",
-        "b"
-      ],
-      "expr": "b/(hypot(a, b) + 0.000001)*(hypot(a, b) < 1 ? inV(hypot(a, b) + 0.000001, -a/(hypot(a, b) + 0.000001)) : outV(hypot(a, b), -a/hypot(a, b)))",
-      "about": "Field upwards"
+      "expr": "integral(c, -1, 1, (r - R*c)*R/(r^2 + R^2 - 2*r*R*c)^1.5)*kc*Q/(2*R)",
+      "about": "The same field as the sum of the pushes of all pieces of the wall, by Coulomb's law"
     }
   },
   "states": {
-    "ring": {
-      "count": 20,
-      "index": "k",
-      "init": "h < 0.001 ? 2*(k + 0.5)/20 - 1 : (1 + h^2 - (2*h*(k + 0.5)/20/(1 - h^2) + 1/(1 + h))^(-2))/(2*h)",
-      "rate": "-(1 - ring[k]^2)*sum(l, 1, 5, c(l)*D(l, ring[k]))/dens(ring[k])/relax",
-      "about": "Place of each ring of charge. It moves with the current in the shell"
-    },
-    "bx": {
-      "count": 11,
-      "init": "i == 0 ? -0.6 : i == 1 ? -0.3 : i == 2 ? 0.05 : i == 3 ? 0.2 : i == 4 ? 0.55 : i == 5 ? 0.76 : i == 6 ? -1.4 : i == 7 ? -1 : i == 8 ? 0.05 : i == 9 ? 1 : 1.4",
-      "rate": "mob*E0*fx(bx[i], by[i])/R",
-      "about": "Beads, in radii of the ball"
-    },
-    "by": {
-      "count": 11,
-      "init": "i == 0 ? 0 : i == 1 ? 0.5 : i == 2 ? 0 : i == 3 ? 0.55 : i == 4 ? 0.25 : i == 5 ? 0 : i == 6 ? 0 : i == 7 ? 1 : i == 8 ? 1.4 : i == 9 ? 1 : 0",
-      "rate": "mob*E0*fy(bx[i], by[i])/R"
+    "Q": {
+      "init": "ready > 0.5 ? V*R/kc : 0*V*R/kc",
+      "rate": "(V*R/kc - Q)/tau0",
+      "unit": "uC",
+      "label": "Charge on the ball"
     }
   },
   "vars": {
-    "E0": {
-      "expr": "kc*Q/R^2",
-      "unit": "N/C",
-      "label": "Field just outside an even shell"
+    "Vn": {
+      "expr": "kc*Q/R",
+      "unit": "kV",
+      "label": "Voltage now"
     },
-    "inside": {
-      "expr": "E0*hypot(fx(bx[0], by[0]), fy(bx[0], by[0]))",
-      "unit": "N/C",
-      "label": "Field at the left bead inside"
+    "Eo": {
+      "expr": "Vn/R",
+      "unit": "kV/m",
+      "label": "Field just outside"
     },
-    "outside": {
-      "expr": "E0*hypot(fx(bx[10], by[10]), fy(bx[10], by[10]))",
-      "unit": "N/C",
-      "label": "Field at the right bead outside"
+    "Ei": {
+      "expr": "field(0.98*R)",
+      "unit": "kV/m",
+      "label": "Field just inside"
+    },
+    "Ep": {
+      "expr": "field(at)",
+      "unit": "kV/m",
+      "label": "Field at the strip on the stick"
+    },
+    "lift": {
+      "expr": "qs*(Vn/V0)*Eo/w",
+      "about": "Push over weight for a strip that hangs on the outside. It takes its charge from the ball"
+    },
+    "liftP": {
+      "expr": "qs*Ep/w",
+      "about": "Push over weight for the strip on the stick. Its own charge stays the same"
+    },
+    "leanP": {
+      "expr": "atan(liftP)*180/pi",
+      "label": "The strip on the stick leans by"
+    },
+    "leanO": {
+      "expr": "atan(qs*(V/V0)*V/R/w)*180/pi",
+      "label": "A strip outside leans by"
     },
     "px5": {
-      "expr": "bx[5]"
+      "expr": "at < 0.99*R ? at/R : 0.99"
     },
     "off": {
       "expr": "asin(px5*sin(far))",
@@ -197,8 +178,8 @@
     }
   },
   "time": {
-    "duration": 5,
-    "rate": 0.5,
+    "duration": 6,
+    "rate": 1,
     "unit": "s",
     "loop": false,
     "label": "Time"
@@ -208,14 +189,14 @@
     "modes": [
       "2d"
     ],
-    "aspect": 1.45,
-    "phone": 1.1
+    "aspect": 1.35,
+    "phone": 1.12
   },
   "tones": {
-    "bead": {
+    "paper": {
       "light": "#1f63c9",
       "dark": "#7ab2ff",
-      "about": "Charged beads"
+      "about": "Paper strips"
     }
   },
   "nodes": {
@@ -226,170 +207,250 @@
         0,
         -0.9
       ],
-      "r": 1,
+      "r": "R",
       "h": 0.02,
       "axis": "z",
       "tone": "muted",
-      "opacity": 0.1,
-      "about": "The hollow ball, cut open. You look into its far half."
+      "opacity": 0.12,
+      "about": "The far half of the hollow ball."
     },
-    "wall": {
+    "shell": {
       "type": "cylinder",
       "at": [
         0,
         0,
         0
       ],
-      "r": 1.02,
-      "inner": 0.985,
-      "h": 0.04,
+      "r": "R + 0.02*m1",
+      "inner": "R - 0.02*m1",
+      "h": 0.06,
       "axis": "z",
       "tone": "muted",
-      "about": "Wall of the ball where it is cut"
+      "about": "The wall of the ball where it is cut. It is thin metal."
+    },
+    "post": {
+      "type": "box",
+      "at": [
+        0,
+        "-R - 0.33*m1",
+        -0.1
+      ],
+      "size": [
+        0.34,
+        0.62,
+        0.3
+      ],
+      "round": 0.02,
+      "tone": "muted",
+      "opacity": 0.5,
+      "about": "The foot. It is made of plastic, so the charge cannot run away."
+    },
+    "floor": {
+      "type": "box",
+      "at": [
+        0,
+        "-R - 0.67*m1",
+        -0.1
+      ],
+      "size": [
+        4.4,
+        0.06,
+        1
+      ],
+      "round": 0,
+      "tone": "muted",
+      "about": "The floor."
+    },
+    "seat": {
+      "type": "box",
+      "at": [
+        -0.12,
+        -0.86,
+        -0.05
+      ],
+      "size": [
+        0.62,
+        0.06,
+        0.3
+      ],
+      "round": 0.01,
+      "tone": "muted",
+      "about": "The floor inside the ball."
+    },
+    "bench": {
+      "type": "box",
+      "at": [
+        -0.2,
+        -0.655,
+        -0.05
+      ],
+      "size": [
+        0.34,
+        0.35,
+        0.28
+      ],
+      "round": 0.02,
+      "tone": "muted",
+      "opacity": 0.6,
+      "about": "A seat."
+    },
+    "person": {
+      "type": "person",
+      "at": [
+        -0.08,
+        -0.83,
+        0.02
+      ],
+      "height": 1.45,
+      "pose": "sit",
+      "tone": "ink",
+      "about": "The person sits in the ball and feels nothing."
     },
     "charge": {
       "type": "sphere",
       "repeat": {
-        "k": 20,
-        "j": 10
+        "k": "N"
       },
       "let": {
-        "a": "pi*fract((j + 0.5)/10 + rand(k, 7))",
-        "s": "sqrt(max(0, 1 - ring[k]^2))"
+        "a": "tau*(k + 0.5)/N"
       },
       "at": [
-        "-ring[k]",
-        "s*cos(a)",
-        "-0.8*s*sin(a)"
+        "(R + 0.02*m1)*cos(a)",
+        "(R + 0.02*m1)*sin(a)",
+        0.08
       ],
-      "r": 0.026,
+      "r": "0.03*m1*sqrt(Vn/V0)",
       "tone": "accent",
-      "about": "Positive charge on the shell. Each dot is the same amount. Dots push each other apart until they are even."
+      "show": "Vn > 0.01*V0 ? 1 : 0",
+      "about": "Charge. Larger dots mean more of it. It pushes itself apart and sits evenly on the outside of the metal."
     },
-    "inBead": {
-      "type": "sphere",
-      "repeat": {
-        "i": 6,
-        "m": 2
-      },
-      "at": [
-        "bx[i]",
-        "(1 - 2*m)*by[i]",
-        0.1
-      ],
-      "r": 0.05,
-      "tone": "bead",
-      "show": "m == 0 || by[i] > 0.01",
-      "about": "Positive bead inside the ball. It drifts where the field pushes it."
-    },
-    "outBead": {
-      "type": "sphere",
-      "repeat": {
-        "i": 5,
-        "m": 2
-      },
-      "at": [
-        "bx[i + 6]",
-        "(1 - 2*m)*by[i + 6]",
-        0.1
-      ],
-      "r": 0.05,
-      "tone": "bead",
-      "show": "m == 0 || by[i + 6] > 0.01",
-      "about": "Positive bead outside the ball."
-    },
-    "inPath": {
+    "outer": {
       "type": "line",
       "repeat": {
-        "i": 6,
-        "m": 2
+        "i": 3,
+        "s": 2
+      },
+      "let": {
+        "a": "i == 0 ? 0.12 : i == 1 ? -0.42 : -0.9",
+        "d": "1 - 2*s",
+        "u": "lift*cos(a)",
+        "y": "lift*sin(a) - 1",
+        "h": "hypot(u, y)"
       },
       "points": [
         [
-          "i == 0 ? -0.6 : i == 1 ? -0.3 : i == 2 ? 0.05 : i == 3 ? 0.2 : i == 4 ? 0.55 : i == 5 ? 0.76 : i == 6 ? -1.4 : i == 7 ? -1 : i == 8 ? 0.05 : i == 9 ? 1 : 1.4",
-          "(1 - 2*m)*(i == 0 ? 0 : i == 1 ? 0.5 : i == 2 ? 0 : i == 3 ? 0.55 : i == 4 ? 0.25 : i == 5 ? 0 : i == 6 ? 0 : i == 7 ? 1 : i == 8 ? 1.4 : i == 9 ? 1 : 0)",
-          0.05
+          "d*(R + 0.05*m1)*cos(a)",
+          "(R + 0.05*m1)*sin(a)",
+          0.1
         ],
         [
-          "bx[i]",
-          "(1 - 2*m)*by[i]",
-          0.05
+          "d*((R + 0.05*m1)*cos(a) + 0.3*m1*u/h)",
+          "(R + 0.05*m1)*sin(a) + 0.3*m1*y/h",
+          0.1
         ]
       ],
-      "tone": "bead",
-      "width": 2.5,
-      "opacity": 0.6,
-      "show": "m == 0 || by[i] > 0.01",
-      "about": "From where the bead started to where it is"
+      "width": 6,
+      "tone": "paper",
+      "show": "why || loose && at > 0.99*R ? 0 : 1",
+      "about": "Paper strips on the outside of the wall. They take charge from the metal."
     },
-    "outPath": {
+    "inner": {
       "type": "line",
       "repeat": {
-        "i": 5,
-        "m": 2
+        "i": 3,
+        "s": 2
+      },
+      "let": {
+        "a": "i == 0 ? 0.95 : i == 1 ? 0.5 : 0",
+        "d": "1 - 2*s",
+        "u": "0*cos(a)",
+        "y": "0*sin(a) - 1",
+        "h": "hypot(u, y)"
       },
       "points": [
         [
-          "i + 6 == 0 ? -0.6 : i + 6 == 1 ? -0.3 : i + 6 == 2 ? 0.05 : i + 6 == 3 ? 0.2 : i + 6 == 4 ? 0.55 : i + 6 == 5 ? 0.76 : i + 6 == 6 ? -1.4 : i + 6 == 7 ? -1 : i + 6 == 8 ? 0.05 : i + 6 == 9 ? 1 : 1.4",
-          "(1 - 2*m)*(i + 6 == 0 ? 0 : i + 6 == 1 ? 0.5 : i + 6 == 2 ? 0 : i + 6 == 3 ? 0.55 : i + 6 == 4 ? 0.25 : i + 6 == 5 ? 0 : i + 6 == 6 ? 0 : i + 6 == 7 ? 1 : i + 6 == 8 ? 1.4 : i + 6 == 9 ? 1 : 0)",
-          0.05
+          "d*(R - 0.03*m1)*cos(a)",
+          "(R - 0.03*m1)*sin(a)",
+          0.1
         ],
         [
-          "bx[i + 6]",
-          "(1 - 2*m)*by[i + 6]",
-          0.05
+          "d*((R - 0.03*m1)*cos(a) + 0.3*m1*u/h)",
+          "(R - 0.03*m1)*sin(a) + 0.3*m1*y/h",
+          0.1
         ]
       ],
-      "tone": "bead",
-      "width": 2.5,
-      "opacity": 0.6,
-      "show": "m == 0 || by[i + 6] > 0.01"
+      "width": 6,
+      "tone": "paper",
+      "show": "1 - loose",
+      "about": "Paper strips on the inside of the wall."
+    },
+    "stick": {
+      "type": "cylinder",
+      "from": [
+        "at",
+        0.02,
+        0.12
+      ],
+      "to": [
+        "at",
+        0.42,
+        0.12
+      ],
+      "r": 0.012,
+      "tone": "ink",
+      "show": "loose",
+      "drag": {
+        "param": "at",
+        "along": "x",
+        "handle": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "about": "A plastic rod with one charged strip."
+    },
+    "strip": {
+      "type": "line",
+      "points": [
+        [
+          "at",
+          0.02,
+          0.13
+        ],
+        [
+          "at + 0.3*m1*liftP/hypot(liftP, 1)",
+          "0.02*m1 - 0.3*m1/hypot(liftP, 1)",
+          0.13
+        ]
+      ],
+      "width": 7,
+      "tone": "paper",
+      "show": "loose",
+      "about": "A strip with its own charge. It leans where something pushes it."
     },
     "farRay": {
       "type": "line",
       "points": [
         [
-          "-cos(farA)",
-          "sin(farA)",
+          "-R*cos(farA)",
+          "R*sin(farA)",
           0.12
         ],
         [
-          "px5",
+          "px5*R",
           0,
           0.12
         ],
         [
-          "-cos(farA)",
-          "-sin(farA)",
+          "-R*cos(farA)",
+          "-R*sin(farA)",
           0.12
         ]
       ],
       "tone": "ink",
       "width": 1.5,
-      "show": "focusWhy"
-    },
-    "nearRay": {
-      "type": "line",
-      "points": [
-        [
-          "cos(nearA)",
-          "sin(nearA)",
-          0.12
-        ],
-        [
-          "px5",
-          0,
-          0.12
-        ],
-        [
-          "cos(nearA)",
-          "-sin(nearA)",
-          0.12
-        ]
-      ],
-      "tone": "ink",
-      "width": 1.5,
-      "show": "focusWhy"
+      "show": "why"
     },
     "farCap": {
       "type": "line",
@@ -402,15 +463,38 @@
           ]
         },
         "at": [
-          "-cos(u)",
-          "sin(u)",
+          "-R*cos(u)",
+          "R*sin(u)",
           0.14
         ]
       },
-      "width": 8,
+      "width": 9,
       "tone": "accent",
-      "show": "focusWhy",
-      "about": "The far piece: large, but far away"
+      "show": "why",
+      "about": "The far piece: large, but far away."
+    },
+    "nearRay": {
+      "type": "line",
+      "points": [
+        [
+          "R*cos(nearA)",
+          "R*sin(nearA)",
+          0.12
+        ],
+        [
+          "px5*R",
+          0,
+          0.12
+        ],
+        [
+          "R*cos(nearA)",
+          "-R*sin(nearA)",
+          0.12
+        ]
+      ],
+      "tone": "ink",
+      "width": 1.5,
+      "show": "why"
     },
     "nearCap": {
       "type": "line",
@@ -419,207 +503,233 @@
           "u": [
             "-nearA",
             "nearA",
-            20
+            40
           ]
         },
         "at": [
-          "cos(u)",
-          "sin(u)",
+          "R*cos(u)",
+          "R*sin(u)",
           0.14
         ]
       },
-      "width": 8,
+      "width": 9,
       "tone": "accent",
-      "show": "focusWhy",
-      "about": "The near piece: small, but close"
+      "show": "why",
+      "about": "The near piece: small, but close."
     },
     "farName": {
       "type": "label",
       "at": [
-        -1.12,
-        -0.2,
+        -1.2,
+        0,
         0.3
       ],
-      "text": "Large, but far",
+      "text": "far",
       "side": "left",
-      "tone": "ink",
-      "show": "focusWhy"
+      "show": "why"
     },
     "nearName": {
       "type": "label",
       "at": [
-        1.12,
-        -0.2,
+        1.2,
+        0,
         0.3
       ],
-      "text": "Small, but near",
+      "text": "near",
       "side": "right",
-      "tone": "ink",
-      "show": "focusWhy"
+      "show": "why"
+    },
+    "volts": {
+      "type": "label",
+      "at": [
+        0,
+        1.3,
+        0.2
+      ],
+      "text": "{Vn:2|kV}",
+      "side": "center",
+      "labelSize": 1.3
     }
   },
   "plots": {
     "field": {
-      "title": "Field at two beads",
-      "yUnit": "N/C",
+      "title": "Push on the strip along the way outwards",
+      "over": {
+        "at": [
+          0.1,
+          1.9
+        ]
+      },
+      "now": "at",
+      "xLabel": "From the middle",
+      "yUnit": "kV/m",
+      "range": [
+        0,
+        250
+      ],
+      "future": false,
       "y": [
         {
-          "expr": "outside",
-          "label": "Right, outside",
-          "tone": "ink",
-          "unit": "N/C"
-        },
-        {
-          "expr": "inside",
-          "label": "Left, inside",
-          "tone": "bead",
-          "unit": "N/C"
+          "expr": "Ep",
+          "label": "Field",
+          "tone": "paper",
+          "unit": "kV/m"
         }
       ]
     }
   },
   "readouts": [
-    "inside",
-    "outside"
+    "Ep",
+    "leanP"
   ],
   "story": [
     {
       "id": "spread",
-      "title": "The charge spreads, and the beads inside stop",
-      "say": "Charge lands on the left side of a hollow [ball](wall). Its [parts](charge) push each other apart and spread over the shell. The [beads inside](inBead) first drift to the right. When the shell is even, they stop where they are. The [beads outside](outBead) go on.",
-      "set": {
-        "h": 0.4,
-        "Q": 10,
-        "focusWhy": 0
-      },
+      "title": "Outside they fly up, inside nothing stirs",
       "at": 0,
-      "until": 5,
-      "show": []
+      "until": 6,
+      "set": {
+        "V": 200,
+        "at": 0.9,
+        "ready": 0,
+        "loose": 0,
+        "why": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "A machine charges the [metal ball](shell) to {V:2|kV}. That is about as much as a high-voltage line. [Paper strips](outer) hang from the wall, outside and [inside](inner). Which ones will lift?",
+        "options": [
+          {
+            "text": "All of them, inside most, with charge all around",
+            "reply": "It is true that charge sits all around the person. But pushes from all sides can cancel."
+          },
+          {
+            "text": "Only the ones outside",
+            "right": true,
+            "reply": "And so the person can sit there and read a book."
+          },
+          {
+            "text": "None, paper is not a metal",
+            "reply": "The strips take a little charge from the wall. That is enough to push paper."
+          }
+        ]
+      },
+      "say": "The strips outside lean out by {leanO:2}°. Inside, all of them hang straight down, and the [person](person) feels nothing. A car in a thunderstorm protects you in the same way."
     },
     {
       "id": "near",
-      "title": "Right beside the wall",
-      "say": "No bead inside moves, not even the one close to the wall. The bead outside the same wall is driven off at once.",
-      "set": {
-        "h": 0,
-        "Q": 10,
-        "focusWhy": 0
-      },
+      "title": "Not even beside the wall",
       "at": 0,
-      "until": 5,
+      "until": 6,
+      "set": {
+        "V": 200,
+        "at": 0.9,
+        "ready": 0,
+        "loose": 1,
+        "why": 0
+      },
       "show": [],
       "ask": {
-        "question": "Now the charge is even from the start. One bead inside is close to the right wall. Where does it go?",
+        "question": "The ball is empty again. Now a [strip with its own charge](strip) hangs from a plastic rod, only 20 cm from the wall on the right. The machine starts. The rest of the wall is far away. What does the strip do?",
+        "set": {
+          "V": 200,
+          "at": 0.9,
+          "ready": 0,
+          "loose": 1,
+          "why": 0
+        },
         "options": [
           {
-            "text": "To the left, away from the near wall",
-            "reply": "The near wall does push it to the left. But look at how much wall there is on the other side."
+            "text": "It leans to the left, away from the near wall",
+            "reply": "The near wall does push it to the left. But see how much more wall there is on the other side."
           },
           {
-            "text": "To the centre, and it stops there",
-            "reply": "The centre is not special. Look at the beads everywhere inside."
-          },
-          {
-            "text": "Nowhere",
+            "text": "It hangs straight down",
             "right": true,
-            "reply": "Yes, and this holds at every place inside."
+            "reply": "The pushes cancel here too, not only in the middle."
+          },
+          {
+            "text": "It leans to the right, towards the wall",
+            "reply": "The far wall does push it to the right. The near wall pushes back just as hard."
           }
         ]
-      }
+      },
+      "say": "The strip hangs straight, while the ones outside fly up again. There is no push anywhere inside, also not close to the wall. The strip has charge, but nothing drives it."
     },
     {
       "id": "why",
-      "title": "A small near piece against a large far piece",
-      "say": "Look from the bead both ways through the same cone. The far piece of wall is {ratio:2} times as large as the near one. It is also farther away, so each part of it pushes about {ratio:2} times less. The two pushes cancel, and so do those of all other cones.",
-      "set": {
-        "h": 0,
-        "Q": 10,
-        "focusWhy": 1
-      },
+      "title": "Small and near against large and far",
       "at": 0,
-      "until": 5,
-      "show": []
+      "until": 2,
+      "set": {
+        "V": 200,
+        "at": 0.9,
+        "ready": 1,
+        "loose": 1,
+        "why": 1
+      },
+      "show": [],
+      "say": "Look from the strip both ways through the same cone. The [far piece](farCap) of the ball is {ratio:2} times as large as the [near one](nearCap). It is also farther away, so each bit of it pushes about {ratio:2} times less. The two pushes cancel, and so it goes for every other pair of cones."
     },
     {
       "id": "try",
-      "title": "Make the shell uneven",
-      "say": "Set how much of the charge starts on the left side. The more uneven the shell, the farther the beads inside get before the field there is gone.",
-      "set": {
-        "h": 0.2,
-        "Q": 10,
-        "focusWhy": 0
-      },
+      "title": "Carry the strip outside",
       "at": 0,
-      "until": 5,
+      "until": 2,
+      "set": {
+        "V": 200,
+        "at": 1.3,
+        "ready": 1,
+        "loose": 1,
+        "why": 0
+      },
       "show": [
-        "h",
-        "Q",
+        "at",
+        "V",
         "field"
-      ]
+      ],
+      "say": "Move the strip through the wall. Inside it hangs straight. Just outside it jumps up, and farther out it sinks again. Outside, the ball pushes as if all its charge sat in the middle."
     }
   ],
   "checks": [
     {
-      "about": "The field inside an uneven shell is the sum of the pushes of all its charge, by Coulomb's law",
-      "at": 0.4,
-      "with": {
-        "h": 0.4
-      },
-      "expr": "integral(m, -1, 1, dens(m)*integral(a, 0, pi, (0.3 + m)/(1.13 + 0.6*m - 0.4*sqrt(1 - m^2)*cos(a))^1.5))/(2*pi)",
-      "equals": "fx(0.3, 0.2)",
+      "about": "Inside, the pushes of all pieces of the wall add up to nothing, by Coulomb's law.",
+      "at": 5,
+      "expr": "wall(0.7*m1) + Eo",
+      "equals": "field(0.7*m1) + Eo",
+      "tol": 0.002
+    },
+    {
+      "about": "The same close to the wall.",
+      "at": 5,
+      "expr": "wall(0.95*m1) + Eo",
+      "equals": "field(0.95*m1) + Eo",
+      "tol": 0.005
+    },
+    {
+      "about": "Outside, they add up to the push of a point in the middle.",
+      "at": 5,
+      "expr": "wall(1.6*m1)",
+      "equals": "field(1.6*m1)",
+      "tol": 0.002
+    },
+    {
+      "about": "The ball reaches its voltage.",
+      "at": 6,
+      "expr": "Vn",
+      "equals": "V",
       "tol": 0.01
     },
     {
-      "about": "The same outside, upwards",
-      "at": 0.4,
-      "with": {
-        "h": 0.4
-      },
-      "expr": "integral(m, -1, 1, dens(m)*integral(a, 0, pi, (1.1 - sqrt(1 - m^2)*cos(a))/(2.46 + m - 2.2*sqrt(1 - m^2)*cos(a))^1.5))/(2*pi)",
-      "equals": "fy(0.5, 1.1)",
-      "tol": 0.01
-    },
-    {
-      "about": "Even charge gives no field at any place inside",
-      "expr": "max(hypot(fx(0.9, 0), fy(0.9, 0)), hypot(fx(-0.4, 0.6), fy(-0.4, 0.6))) < 0.000001",
+      "about": "The near piece and the far piece push equally hard.",
       "at": 0,
       "with": {
-        "h": 0
-      }
-    },
-    {
-      "about": "Outside, even charge acts as if it were at the centre",
-      "expr": "E0*fx(1.4, 0)",
-      "equals": "kc*Q/(1.4*R)^2",
-      "at": 0,
-      "with": {
-        "h": 0
-      }
-    },
-    {
-      "about": "The dots carry the charge: as many on the left half as the calculated share",
-      "at": 1,
-      "with": {
-        "h": 0.4
+        "ready": 1,
+        "at": 0.9
       },
-      "expr": "sum(k, 0, 19, ring[k] > 0)/20",
-      "equals": "integral(x, 0, 1, dens(x))/2",
-      "tol": 0.05
-    },
-    {
-      "about": "No bead goes through the wall",
-      "expr": "sum(i, 0, 5, hypot(bx[i], by[i]) < 0.95) == 6 && sum(i, 6, 10, hypot(bx[i], by[i]) > 1) == 5",
-      "at": 5
-    },
-    {
-      "about": "The near piece and the far piece push equally hard",
       "expr": "integral(u, 0, nearA, sin(u)*(cos(u) - px5)/(1 + px5^2 - 2*px5*cos(u))^1.5)",
       "equals": "integral(u, 0, farA, sin(u)*(cos(u) + px5)/(1 + px5^2 + 2*px5*cos(u))^1.5)",
-      "tol": 0.001,
-      "at": 0,
-      "with": {
-        "h": 0
-      }
+      "tol": 0.001
     }
   ]
 }
