@@ -101,7 +101,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "nyquist-sampling-aliasing": { say: "Let the fan turn exactly 24 times a second. In the film it stands still.", patch: { params: { f: { value: 24 } } } },
   "rlc-resonance-voltage-gain": { say: "Let the source push 200 times a second. The plates hardly fill, and the lamp stays dark.", patch: { params: { f: { value: 200 } } } },
   "rolling-vs-sliding-ramp": { say: "Make each body wider. Watch the dots turn less on the way to the same finish times.", patch: { params: { R: { value: 0.42 } } } },
-  "rolling-without-slipping": { say: "Double the time per turn. Compare the mark and hub speeds at the top.", patch: { params: { period: { value: 8 } } } },
+  "rolling-without-slipping": { say: "Put the spot 0.46 m from the axle, where the wheel runs on the rail. The loop shrinks to a sharp point.", patch: { params: { a: { value: 0.46 } } } },
   "solid-of-revolution-washer": { say: "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.", patch: { params: { c: { value: 2 } } } },
   "guitar-string-touch": { say: "Pluck close to the bridge and touch one fourth of the string. It swings four times as often.", patch: { params: { pluck: { value: 6 }, touch: { value: 16.5 } } } },
   "standing-wave-harmonics": { say: "Let only three half waves fit between the walls, and let the plate turn. Now the middle melts first.", patch: { params: { n: { value: 3 }, turn: { value: 1 } } } },
