@@ -75,7 +75,7 @@ export function StemTrials(props: ComponentProps<"div">) {
             </p>
           )}
           <div data-slot="stem-trials-wrap">
-            <table data-slot="stem-trials-table">
+            <table data-slot="stem-trials-table" data-many={cols.length >= 4 || undefined}>
               <thead>
                 <tr>
                   <th scope="col" data-num="">#</th>
@@ -106,7 +106,12 @@ export function StemTrials(props: ComponentProps<"div">) {
                           {num}
                         </button>
                       </th>
-                      {cols.map((col) => <td key={col.key}>{cell(tr, col)}</td>)}
+                      {cols.map((col) => (
+                        <td key={col.key}>
+                          <span data-slot="stem-trial-key" aria-hidden="true">{col.tex ? <StemTex>{col.tex}</StemTex> : (said(stem, col.label) || col.key)}</span>
+                          <span>{cell(tr, col)}</span>
+                        </td>
+                      ))}
                       <td data-act="">
                         <button
                           type="button"
