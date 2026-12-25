@@ -186,7 +186,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [What changes as a truck crosses a marked section?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
-| [Is acceleration zero when a mass stops to turn around?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
+| [A swing takes the same time whether pulled far or little](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
 | [Two opposite waves meet on a fixed string](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
@@ -260,7 +260,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [Why does a busy desk have such a long line?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [The best plan sits on a corner](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Where air is squeezed, its pressure falls](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
-| [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
+| [Leaving the fridge door open warms the kitchen](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [Blood pressure opens and shuts the valves of the heart](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [Equal pills climb to a steady level, not for ever](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |

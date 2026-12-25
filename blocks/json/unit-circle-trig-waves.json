@@ -2,584 +2,785 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "unit-circle-trig-waves",
-  "title": "Which way does a phase shift move a sine wave?",
-  "about": "A point turns round a circle of radius A and projects its height sideways onto the wave y = A sin(Bx + C) + D. A muted reference wave shows y = sin(x) for comparison.",
+  "title": "A sine wave is a turning wheel unrolled over time",
+  "about": "A wheel turns at a steady speed. A lamp on its cabin marks its height onto a paper strip pulled past to the right, drawing a sine wave as it goes.",
   "topics": [
     "trigonometry",
     "unit circle",
     "sine wave",
-    "phase shift",
-    "calculus"
+    "circular motion"
   ],
-  "params": {
-    "A": {
-      "label": "Amplitude",
-      "tex": "A",
-      "unit": "1",
-      "value": 1,
-      "min": 0.5,
-      "max": 1.6,
-      "step": 0.1,
-      "about": "Radius of the turning circle and half the height from trough to crest."
+  "tones": {
+    "paper": {
+      "light": "#787c82",
+      "dark": "#9ca1a8"
     },
-    "B": {
-      "label": "Frequency factor",
-      "tex": "B",
-      "unit": "1",
-      "value": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.5,
-      "about": "How many full turns the point makes while x goes from 0 to 2π."
-    },
-    "Cdeg": {
-      "label": "Phase angle",
-      "tex": "C",
-      "unit": "deg",
-      "value": 0,
-      "min": -180,
-      "max": 180,
-      "step": 15,
-      "about": "Starting angle on the circle at x = 0, measured anticlockwise from the right."
-    },
-    "D": {
-      "label": "Vertical shift",
-      "tex": "D",
-      "unit": "1",
-      "value": 0,
-      "min": -0.6,
-      "max": 0.6,
-      "step": 0.2,
-      "about": "Height of the circle centre and midline of the wave."
-    },
-    "cx": {
-      "value": -2.4,
-      "hidden": true,
-      "unit": "1"
-    },
-    "x0": {
-      "value": -0.35,
-      "hidden": true,
-      "unit": "1"
-    },
-    "sx": {
-      "value": 0.72,
-      "hidden": true,
-      "unit": "1"
-    },
-    "showShift": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 highlights the horizontal shift -C/B of the first peak."
-    },
-    "showPeriod": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 marks the length of one full period T."
+    "wheel": {
+      "light": "#555a60",
+      "dark": "#a6acb4"
     }
   },
-  "fns": {
-    "yAt": {
-      "args": ["u"],
-      "expr": "A*sin(B*u + C) + D",
-      "about": "Wave height at input u."
+  "params": {
+    "R": {
+      "value": 1.8,
+      "min": 0.8,
+      "max": 2.2,
+      "step": 0.1,
+      "unit": "m",
+      "label": "Wheel radius",
+      "tex": "R",
+      "about": "Radius of the wheel, which sets the peak height of the wave"
     },
-    "wx": {
-      "args": ["u"],
-      "expr": "x0 + sx*u",
-      "about": "Scene x coordinate for wave input u."
+    "omega": {
+      "value": 1.0,
+      "min": 0.5,
+      "max": 2.4,
+      "step": 0.1,
+      "unit": "rad/s",
+      "label": "Turning speed",
+      "tex": "\\omega",
+      "about": "How fast the wheel turns, in radians per second"
+    },
+    "phiDeg": {
+      "value": 0,
+      "min": 0,
+      "max": 345,
+      "step": 15,
+      "unit": "deg",
+      "label": "Starting place",
+      "tex": "\\phi",
+      "about": "Angle where the cabin starts at t = 0 (0 deg is at the right, level with the hub)"
+    },
+    "second": {
+      "value": 0,
+      "hidden": true,
+      "about": "Show a second cabin a quarter turn ahead to draw the cosine wave"
+    },
+    "showSpeed": {
+      "value": 0,
+      "hidden": true,
+      "about": "Show the vertical speed arrow on the cabin"
+    },
+    "vStrip": {
+      "value": 0.65,
+      "unit": "m/s",
+      "hidden": true,
+      "about": "Speed at which the paper strip is pulled to the right"
+    },
+    "stripLen": {
+      "value": 6.6,
+      "unit": "m",
+      "hidden": true,
+      "about": "Visible length of the paper strip"
+    },
+    "m1": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true
+    },
+    "v1": {
+      "value": 1,
+      "unit": "m/s",
+      "hidden": true
+    },
+    "deg180": {
+      "value": 180,
+      "unit": "deg",
+      "hidden": true
+    },
+    "rad1": {
+      "value": 1,
+      "unit": "rad",
+      "hidden": true
     }
   },
   "vars": {
-    "C": {
-      "expr": "Cdeg*pi/180",
-      "unit": "1",
-      "label": "Phase in radians",
-      "tex": "C"
+    "phi": {
+      "expr": "phiDeg/deg180*pi*rad1",
+      "unit": "rad",
+      "label": "Starting angle"
     },
     "theta": {
-      "expr": "B*t + C",
-      "unit": "1",
-      "label": "Current angle",
-      "tex": "\\theta"
+      "expr": "phi + omega*t",
+      "unit": "rad",
+      "tex": "\\theta",
+      "label": "Wheel angle"
+    },
+    "x1": {
+      "expr": "R*cos(theta/rad1)",
+      "unit": "m"
+    },
+    "y1": {
+      "expr": "R*sin(theta/rad1)",
+      "unit": "m",
+      "tex": "y_{\\sin}",
+      "label": "Cabin height"
+    },
+    "vy1": {
+      "expr": "R*(omega/rad1)*cos(theta/rad1)",
+      "unit": "m/s",
+      "tex": "v_y",
+      "label": "Vertical speed"
+    },
+    "x2": {
+      "expr": "R*cos(theta/rad1 + pi/2)",
+      "unit": "m"
+    },
+    "y2": {
+      "expr": "R*sin(theta/rad1 + pi/2)",
+      "unit": "m",
+      "tex": "y_{\\cos}",
+      "label": "Quarter-turn cabin height"
     },
     "T": {
-      "expr": "tau/B",
-      "unit": "1",
-      "label": "Period",
-      "tex": "T"
+      "expr": "2*pi*rad1/omega",
+      "unit": "s",
+      "tex": "T",
+      "label": "Time for one turn"
     },
-    "xShift": {
-      "expr": "-C/B",
-      "unit": "1",
-      "label": "Horizontal shift",
-      "tex": "-C/B"
-    },
-    "xPeak0": {
-      "expr": "(pi/2)/B",
-      "unit": "1",
-      "about": "First peak of unshifted sin(Bx)."
-    },
-    "xPeak": {
-      "expr": "wrap(pi/2 - C, tau)/B",
-      "unit": "1",
-      "label": "First peak position",
-      "tex": "x_{\\text{peak}}"
-    },
-    "xTip": {
-      "expr": "cx + A*cos(theta)",
-      "unit": "1"
-    },
-    "yTip": {
-      "expr": "D + A*sin(theta)",
-      "unit": "1",
-      "label": "Wave height",
-      "tex": "y"
-    },
-    "yRef": {
-      "expr": "sin(t)",
-      "unit": "1",
-      "label": "Reference sin(x)"
-    },
-    "xStart": {
-      "expr": "cx + A*cos(C)",
-      "unit": "1"
-    },
-    "yStart": {
-      "expr": "D + A*sin(C)",
-      "unit": "1"
+    "drawn": {
+      "expr": "min(stripLen, vStrip*t)",
+      "unit": "m"
     }
   },
   "time": {
-    "duration": 6.2831853,
-    "rate": 1.6,
+    "duration": 10,
+    "rate": 1,
+    "unit": "s",
     "loop": false,
-    "unit": "1",
-    "label": "Input x"
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
     "modes": [
       "2d"
     ],
-    "aspect": 1.85
+    "aspect": 1.55,
+    "phone": 1.1
   },
   "nodes": {
-    "refCircle": {
+    "ground": {
       "type": "line",
+      "points": [
+        [
+          -6.2,
+          -2.85,
+          -0.2
+        ],
+        [
+          6.8,
+          -2.85,
+          -0.2
+        ]
+      ],
+      "width": 2,
+      "tone": "wheel",
+      "legend": "none"
+    },
+    "legL": {
+      "type": "line",
+      "points": [
+        [
+          -3.6,
+          0,
+          -0.15
+        ],
+        [
+          -4.6,
+          -2.85,
+          -0.15
+        ]
+      ],
+      "width": 4,
+      "tone": "wheel",
+      "legend": "none",
+      "about": "Support frame of the wheel"
+    },
+    "legR": {
+      "type": "line",
+      "points": [
+        [
+          -3.6,
+          0,
+          -0.15
+        ],
+        [
+          -2.6,
+          -2.85,
+          -0.15
+        ]
+      ],
+      "width": 4,
+      "tone": "wheel",
+      "legend": "none"
+    },
+    "wheelRim": {
+      "type": "tube",
       "curve": {
-        "over": { "q": [0, "tau", 96] },
-        "at": ["cx + cos(q)", "sin(q)", -0.02]
+        "over": {
+          "u": [
+            0,
+            1,
+            72
+          ]
+        },
+        "at": [
+          "-3.6 + (R/m1)*cos(tau*u)",
+          "(R/m1)*sin(tau*u)",
+          0
+        ]
       },
-      "tone": "muted",
-      "dash": true,
-      "width": 1.5,
-      "opacity": 0.65,
-      "about": "Reference unit circle for y = sin(x), radius 1 centred at y = 0."
+      "r": 0.06,
+      "tone": "wheel",
+      "legend": "none",
+      "about": "The turning wheel of radius {R:2}"
     },
-    "circle": {
+    "spokes": {
       "type": "line",
-      "curve": {
-        "over": { "q": [0, "tau", 96] },
-        "at": ["cx + A*cos(q)", "D + A*sin(q)", 0]
+      "repeat": {
+        "k": 4
       },
-      "tone": "ink",
-      "width": 2.2,
-      "about": "Active circle of radius A centred at height D."
-    },
-    "circleX": {
-      "type": "line",
-      "points": [["cx - 1.75", "D", -0.01], ["cx + 1.75", "D", -0.01]],
-      "tone": "muted",
-      "width": 1.2
-    },
-    "circleY": {
-      "type": "line",
-      "points": [["cx", "D - 1.75", -0.01], ["cx", "D + 1.75", -0.01]],
-      "tone": "muted",
-      "width": 1.2
-    },
-    "phaseArc": {
-      "type": "angle",
-      "at": ["cx", "D", 0.02],
-      "from": 0,
-      "to": "C",
-      "r": "0.42*A",
-      "arrow": true,
-      "width": 2.5,
-      "tone": "accent",
-      "show": "abs(Cdeg) > 1",
-      "label": "$C$",
-      "about": "Starting phase angle C at x = 0."
-    },
-    "startArm": {
-      "type": "line",
-      "points": [["cx", "D", 0.01], ["xStart", "yStart", 0.01]],
-      "tone": "accent",
-      "dash": true,
+      "let": {
+        "a": "theta/rad1 + k*pi/4"
+      },
+      "points": [
+        [
+          "-3.6 - (R/m1)*cos(a)",
+          "-(R/m1)*sin(a)",
+          -0.05
+        ],
+        [
+          "-3.6 + (R/m1)*cos(a)",
+          "(R/m1)*sin(a)",
+          -0.05
+        ]
+      ],
       "width": 1.8,
-      "show": "abs(Cdeg) > 1",
-      "about": "Radius pointing to the starting position at x = 0."
+      "tone": "wheel",
+      "opacity": 0.45,
+      "legend": "none"
     },
-    "startDot": {
+    "hub": {
       "type": "sphere",
-      "at": ["xStart", "yStart", 0.04],
+      "at": [
+        -3.6,
+        0,
+        0.1
+      ],
+      "r": 0.14,
+      "material": "steel",
+      "legend": "none",
+      "about": "Centre hub of the wheel"
+    },
+    "hubLevel": {
+      "type": "line",
+      "points": [
+        [
+          -5.9,
+          0,
+          -0.25
+        ],
+        [
+          6.6,
+          0,
+          -0.25
+        ]
+      ],
+      "width": 1.5,
+      "dash": true,
+      "tone": "paper",
+      "opacity": 0.6,
+      "legend": "none",
+      "about": "Zero height line, level with the hub"
+    },
+    "paperBg": {
+      "type": "box",
+      "at": [
+        3.3,
+        0,
+        -0.3
+      ],
+      "size": [
+        6.6,
+        4.7,
+        0.04
+      ],
+      "tone": "paper",
+      "opacity": 0.1,
+      "legend": "none",
+      "about": "Paper strip pulled steadily to the right"
+    },
+    "paperTop": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          2.35,
+          -0.1
+        ],
+        [
+          6.6,
+          2.35,
+          -0.1
+        ]
+      ],
+      "width": 2,
+      "tone": "paper",
+      "legend": "none"
+    },
+    "paperBot": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          -2.35,
+          -0.1
+        ],
+        [
+          6.6,
+          -2.35,
+          -0.1
+        ]
+      ],
+      "width": 2,
+      "tone": "paper",
+      "legend": "none"
+    },
+    "rollerL": {
+      "type": "box",
+      "at": [
+        -0.06,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.12,
+        4.9,
+        0.1
+      ],
+      "material": "steel",
+      "legend": "none",
+      "about": "Roller guiding the paper strip past the pen"
+    },
+    "rollerR": {
+      "type": "box",
+      "at": [
+        6.66,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.12,
+        4.9,
+        0.1
+      ],
+      "material": "steel",
+      "legend": "none",
+      "about": "Take-up roller pulling the paper strip to the right"
+    },
+    "stripTicks": {
+      "type": "line",
+      "repeat": {
+        "k": 10
+      },
+      "let": {
+        "xg": "(k*0.66 + (vStrip*t/m1)) % 6.6"
+      },
+      "points": [
+        [
+          "xg",
+          -2.35,
+          -0.2
+        ],
+        [
+          "xg",
+          2.35,
+          -0.2
+        ]
+      ],
+      "width": 1,
+      "tone": "paper",
+      "opacity": 0.28,
+      "legend": "none",
+      "about": "Grid lines printed on the paper strip, moving right at constant speed"
+    },
+    "beam1": {
+      "type": "line",
+      "points": [
+        [
+          "-3.6 + x1/m1",
+          "y1/m1",
+          0.1
+        ],
+        [
+          0,
+          "y1/m1",
+          0.1
+        ]
+      ],
+      "width": 2,
+      "dash": true,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Horizontal line carrying the cabin's height to the pen"
+    },
+    "cabin1": {
+      "type": "sphere",
+      "at": [
+        "-3.6 + x1/m1",
+        "y1/m1",
+        0.2
+      ],
+      "r": 0.22,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Main cabin with lamp. Its height draws the sine wave."
+    },
+    "pen1": {
+      "type": "sphere",
+      "at": [
+        0,
+        "y1/m1",
+        0.22
+      ],
+      "r": 0.13,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Pen marking the cabin's height on the moving paper strip"
+    },
+    "sineWave": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "s*(drawn/m1)",
+          "(R/m1)*sin(phi/rad1 + (omega/rad1)*(t - s*drawn/vStrip))",
+          0.15
+        ]
+      },
       "r": 0.065,
       "tone": "accent",
-      "show": "abs(Cdeg) > 1",
-      "about": "Where the point sits at x = 0 because of phase C."
-    },
-    "radius": {
-      "type": "arrow",
-      "at": ["cx", "D", 0.03],
-      "vec": ["A*cos(theta)", "A*sin(theta)", 0],
-      "r": 0.026,
-      "tone": "ink",
+      "show": "t > 0.02",
       "legend": "none",
-      "about": "Turning radius of length A at angle Bx + C."
+      "about": "Sine wave left by the main cabin on the moving paper strip"
     },
-    "heightBar": {
+    "beam2": {
       "type": "line",
-      "points": [["xTip", "D", 0.03], ["xTip", "yTip", 0.03]],
-      "tone": "velocity",
-      "width": 3.5,
-      "about": "Vertical height A sin(Bx + C) above the midline."
-    },
-    "refDotCircle": {
-      "type": "sphere",
-      "at": ["cx + cos(t)", "sin(t)", 0.02],
-      "r": 0.06,
-      "tone": "muted",
-      "about": "Reference point for sin(x) turning at B = 1, C = 0."
-    },
-    "tip": {
-      "type": "sphere",
-      "at": ["xTip", "yTip", 0.05],
-      "r": 0.095,
-      "material": "copper",
-      "about": "Turning point whose height traces the active wave."
-    },
-    "circleLbl": {
-      "type": "label",
-      "at": ["cx", "min(-2.02, D - A - 0.16)", 0.05],
-      "side": "bottom",
-      "text": "Turning circle",
-      "tone": "ink"
-    },
-    "midZero": {
-      "type": "line",
-      "points": [["wx(0)", 0, -0.02], ["wx(tau) + 0.25", 0, -0.02]],
-      "tone": "muted",
-      "width": 1.3,
-      "about": "Zero line y = 0."
-    },
-    "midD": {
-      "type": "line",
-      "points": [["wx(0)", "D", -0.01], ["wx(tau) + 0.15", "D", -0.01]],
-      "tone": "ink",
+      "points": [
+        [
+          "-3.6 + x2/m1",
+          "y2/m1",
+          0.08
+        ],
+        [
+          0,
+          "y2/m1",
+          0.08
+        ]
+      ],
+      "width": 1.8,
       "dash": true,
-      "width": 1.3,
-      "show": "abs(D) > 0.05",
-      "about": "Shifted midline y = D."
-    },
-    "guides": {
-      "type": "line",
-      "repeat": { "k": 5 },
-      "let": { "u": "k*pi/2" },
-      "points": [["wx(u)", -1.9, -0.03], ["wx(u)", 1.9, -0.03]],
-      "tone": "muted",
-      "opacity": 0.35,
-      "width": 1,
-      "about": "Quarter-turn reference lines at 0, π/2, π, 3π/2 and 2π."
-    },
-    "lbl0": {
-      "type": "label",
-      "at": ["wx(0)", -2.02, 0.04],
-      "side": "bottom",
-      "text": "$0$",
-      "tone": "muted"
-    },
-    "lblHalf": {
-      "type": "label",
-      "at": ["wx(pi/2)", -2.02, 0.04],
-      "side": "bottom",
-      "text": "$\\pi/2$",
-      "tone": "muted"
-    },
-    "lblPi": {
-      "type": "label",
-      "at": ["wx(pi)", -2.02, 0.04],
-      "side": "bottom",
-      "text": "$\\pi$",
-      "tone": "muted"
-    },
-    "lblThreeHalf": {
-      "type": "label",
-      "at": ["wx(3*pi/2)", -2.02, 0.04],
-      "side": "bottom",
-      "text": "$3\\pi/2$",
-      "tone": "muted"
-    },
-    "lblTwoPi": {
-      "type": "label",
-      "at": ["wx(tau)", -2.02, 0.04],
-      "side": "bottom",
-      "text": "$2\\pi$",
-      "tone": "muted"
-    },
-    "refWave": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, "tau", 72] },
-        "at": ["wx(u)", "sin(u)", 0]
-      },
-      "tone": "muted",
-      "dash": true,
-      "opacity": 0.65,
-      "width": 2,
-      "about": "Reference curve y = sin(x) with peak at x = π/2."
-    },
-    "refPeakMark": {
-      "type": "sphere",
-      "at": ["wx(pi/2)", 1, 0.03],
-      "r": 0.07,
-      "tone": "muted",
-      "about": "First peak of reference sin(x) at x = π/2."
-    },
-    "wavePreview": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, "tau", 180] },
-        "at": ["wx(u)", "yAt(u)", 0.01]
-      },
-      "tone": "accent",
-      "opacity": 0.25,
-      "width": 2
-    },
-    "waveTrace": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [0, "max(t, 0.02)", 180] },
-        "at": ["wx(u)", "yAt(u)", 0.02]
-      },
-      "tone": "accent",
-      "width": 3.5,
-      "about": "Active sine wave y = A sin(Bx + C) + D traced by the turning point."
-    },
-    "bridge": {
-      "type": "line",
-      "points": [["xTip", "yTip", 0.03], ["wx(t)", "yTip", 0.03]],
-      "tone": "velocity",
-      "dash": true,
-      "width": 2,
-      "about": "Horizontal projection carrying the circle height straight onto the wave."
-    },
-    "waveDot": {
-      "type": "sphere",
-      "at": ["wx(t)", "yTip", 0.05],
-      "r": 0.095,
-      "material": "copper",
-      "about": "Current point (x, y) on the wave."
-    },
-    "waveHeight": {
-      "type": "line",
-      "points": [["wx(t)", "D", 0.02], ["wx(t)", "yTip", 0.02]],
-      "tone": "velocity",
-      "width": 3
-    },
-    "peakDot": {
-      "type": "sphere",
-      "at": ["wx(xPeak)", "D + A", 0.05],
-      "r": 0.085,
-      "tone": "accent",
-      "show": "showShift",
-      "about": "First peak of the shifted wave."
-    },
-    "shiftArrow": {
-      "type": "arrow",
-      "at": ["wx(xPeak0)", "D + A + 0.34", 0.05],
-      "vec": ["sx*(xPeak - xPeak0)", 0, 0],
-      "r": 0.028,
-      "tone": "accent",
+      "tone": "cold",
+      "show": "second > 0.5",
       "legend": "none",
-      "show": "showShift && abs(xPeak - xPeak0) > 0.05",
-      "about": "Horizontal shift -C/B moving the first peak left when C > 0."
+      "about": "Horizontal line from the second cabin a quarter turn ahead"
     },
-    "shiftLbl": {
+    "cabin2": {
+      "type": "sphere",
+      "at": [
+        "-3.6 + x2/m1",
+        "y2/m1",
+        0.18
+      ],
+      "r": 0.2,
+      "tone": "cold",
+      "show": "second > 0.5",
+      "legend": "none",
+      "about": "Second cabin, a quarter turn ahead. Its height draws the cosine wave."
+    },
+    "pen2": {
+      "type": "sphere",
+      "at": [
+        0,
+        "y2/m1",
+        0.2
+      ],
+      "r": 0.12,
+      "tone": "cold",
+      "show": "second > 0.5",
+      "legend": "none"
+    },
+    "cosWave": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "s*(drawn/m1)",
+          "(R/m1)*sin(phi/rad1 + pi/2 + (omega/rad1)*(t - s*drawn/vStrip))",
+          0.12
+        ]
+      },
+      "r": 0.055,
+      "tone": "cold",
+      "show": "second > 0.5 && t > 0.02",
+      "legend": "none",
+      "about": "Cosine wave drawn by the cabin a quarter turn ahead"
+    },
+    "speedArrow": {
+      "type": "arrow",
+      "at": [
+        "-3.6 + x1/m1",
+        "y1/m1",
+        0.28
+      ],
+      "vec": [
+        0,
+        "0.45*vy1/v1",
+        0
+      ],
+      "len": 1,
+      "r": 0.065,
+      "tone": "velocity",
+      "show": "showSpeed > 0.5 && abs(vy1/v1) > 0.08",
+      "about": "Vertical speed of the cabin"
+    },
+    "lblWheel": {
       "type": "label",
-      "at": ["wx(0.5*(xPeak0 + xPeak))", "D + A + 0.44", 0.06],
-      "side": "top",
-      "text": "Shift {xShift:3}",
+      "at": [
+        -3.6,
+        2.75,
+        0.3
+      ],
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1,
+      "text": "Wheel {R:2}"
+    },
+    "lblStrip": {
+      "type": "label",
+      "at": [
+        3.6,
+        2.75,
+        0.3
+      ],
+      "side": "center",
       "tone": "accent",
-      "show": "showShift && abs(xPeak - xPeak0) > 0.05"
+      "labelSize": 1.1,
+      "text": "Height {y1:2}"
     },
-    "periodDim": {
-      "type": "dimension",
-      "from": ["wx(0)", "D - A - 0.34", 0.04],
-      "to": ["wx(min(tau, T))", "D - A - 0.34", 0.04],
-      "tone": "ink",
-      "show": "showPeriod",
-      "about": "One full period T = 2π/B."
-    },
-    "periodLbl": {
+    "lblCos": {
       "type": "label",
-      "at": ["wx(0.5*min(tau, T))", "D - A - 0.44", 0.05],
-      "side": "bottom",
-      "text": "$T$ = {T/pi:2}$\\pi$",
-      "tone": "ink",
-      "show": "showPeriod"
+      "at": [
+        3.3,
+        -3.28,
+        0.3
+      ],
+      "side": "center",
+      "tone": "cold",
+      "text": "Quarter turn ahead {y2:2}",
+      "show": "second > 0.5"
+    },
+    "lblSpeed": {
+      "type": "label",
+      "at": [
+        -3.6,
+        -3.25,
+        0.3
+      ],
+      "side": "center",
+      "tone": "velocity",
+      "text": "Vertical speed {vy1:2}",
+      "show": "showSpeed > 0.5"
     }
   },
-  "legend": [
-    {
-      "value": "yTip",
-      "label": "Active wave",
-      "tone": "accent",
-      "sign": "line"
-    },
-    {
-      "value": "yRef",
-      "label": "Reference sin(x)",
-      "tone": "muted",
-      "sign": "line"
-    },
-    {
-      "value": "T",
-      "label": "Period",
-      "tone": "ink",
-      "sign": "line"
-    }
-  ],
   "plots": {
-    "wave": {
-      "title": "Active wave against reference sin(x)",
-      "over": { "u": [0, 6.2831853] },
-      "now": "t",
-      "xLabel": "x",
-      "yLabel": "y",
-      "range": [-2.2, 2.2],
+    "rate": {
+      "title": "Height and vertical speed",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Height",
+      "yUnit": "m",
+      "right": {
+        "label": "Vertical speed",
+        "unit": "m/s"
+      },
       "y": [
-        { "expr": "yAt(u)", "label": "A sin(Bx + C) + D", "tone": "accent" },
-        { "expr": "sin(u)", "label": "sin(x)", "tone": "muted", "dash": true, "mark": false }
+        {
+          "expr": "y1",
+          "label": "Height",
+          "unit": "m",
+          "tone": "accent"
+        },
+        {
+          "expr": "vy1",
+          "label": "Vertical speed",
+          "unit": "m/s",
+          "tone": "velocity",
+          "axis": "right",
+          "dash": true
+        }
       ]
     }
   },
   "readouts": [
-    "yTip",
-    "T",
-    "xShift",
-    "xPeak"
+    "y1",
+    "vy1",
+    "T"
   ],
   "equations": {
-    "formula": {
-      "tex": "y(x) = \\sym{A}\\,\\sin(\\sym{B}x + C) + \\sym{D}, \\quad \\sym{T} = \\frac{2\\pi}{\\sym{B}}, \\quad x_{\\text{shift}} = -\\frac{C}{\\sym{B}}",
-      "about": "B sets how fast the angle turns (shrinking the period to 2π/B), while C sets the starting angle (shifting the wave by -C/B)."
+    "wave": {
+      "tex": "\\sym{y1} = \\sym{R}\\,\\sin(\\sym{omega}\\,t + \\sym{phi})",
+      "about": "Height of a cabin on a wheel of radius R turning at speed omega from starting angle phi."
     }
   },
   "story": [
     {
-      "id": "circle",
-      "title": "One turn of the circle draws one wave",
+      "id": "unroll",
+      "title": "Unrolling a circle into a wave",
       "at": 0,
-      "until": 4.712,
-      "set": { "A": 1, "B": 1, "Cdeg": 0, "D": 0, "showShift": 0, "showPeriod": 0 },
-      "show": [],
-      "say": "The [copper dot](tip) turns anticlockwise round the [circle](circle). The [projection line](bridge) carries its vertical height straight across to trace $y = \\sin(x)$. Its first peak arrives at $x = \\pi/2$, a quarter turn from the start."
+      "until": 10,
+      "set": {
+        "R": 1.8,
+        "omega": 1.0,
+        "phiDeg": 0,
+        "second": 0,
+        "showSpeed": 0
+      },
+      "show": [
+        "wave"
+      ],
+      "say": "The [wheel](wheelRim) turns at a steady speed. A lamp on the [cabin](cabin1) marks its height onto the [paper strip](paperBg) moving past to the right. One full turn takes {T:3} and draws one complete sine wave."
     },
     {
-      "id": "phase",
-      "title": "Adding inside sine shifts the wave left",
+      "id": "predict",
+      "title": "Where does the height change fastest?",
       "at": 0,
-      "until": 4.3,
+      "until": 6.5,
+      "set": {
+        "R": 1.8,
+        "omega": 1.0,
+        "phiDeg": 0,
+        "second": 0,
+        "showSpeed": 1
+      },
+      "show": [
+        "rate"
+      ],
       "ask": {
-        "question": "Right now $C = 0$, so the [dot](tip) starts on the right edge and the first peak hits $x = \\pi/2$. We change the formula to $\\sin(x + \\pi/2)$ by setting $C$ = +90°. Compared with the grey $\\sin(x)$ wave, which way does the first peak move?",
-        "set": { "A": 1, "B": 1, "Cdeg": 0, "D": 0, "showShift": 0, "showPeriod": 0 },
+        "question": "The wheel turns at a steady speed. Where on the wheel is the cabin's height changing fastest?",
+        "set": {
+          "R": 1.8,
+          "omega": 1.0,
+          "phiDeg": 45,
+          "second": 0,
+          "showSpeed": 0
+        },
         "options": [
           {
-            "text": "To the right, to x = π",
-            "reply": "A plus sign feels like pushing right. Look at the circle at x = 0: adding +90° starts the dot a quarter turn ahead at the very top, so the peak arrives earlier at x = 0, to the left."
+            "text": "At the top and bottom",
+            "reply": "At the top and bottom the cabin moves sideways, so its height pauses and the wave goes flat."
           },
           {
-            "text": "To the left, to x = 0",
+            "text": "At the left and right sides, level with the hub",
             "right": true,
-            "reply": "Adding +90° gives the turning dot a quarter-turn head start at the top of the circle. Because the crest happens earlier, the whole wave slides left by π/2."
+            "reply": "Right. There the cabin moves straight up or down, so the drawn wave is steepest."
           },
           {
-            "text": "Upward, without sliding sideways",
-            "reply": "Adding outside the sine lifts the curve up. Adding +90° inside changes the starting angle on the circle, so the crest shifts sideways to the left."
+            "text": "The same everywhere, because the wheel turns evenly",
+            "reply": "The speed along the rim is steady, but only its up-and-down share changes the height."
           }
         ]
       },
-      "set": { "A": 1, "B": 1, "Cdeg": 90, "D": 0, "showShift": 1, "showPeriod": 0 },
-      "show": ["wave"],
-      "say": "With $C$ = {Cdeg:2}, the [start dot](startDot) sits at the top of the circle already at $x = 0$. So the [first peak](peakDot) lands at $x$ = {xPeak:2}, shifted left by {abs(xShift):3} from the $\\sin(x)$ crest."
+      "say": "Watch the [vertical speed](speedArrow) arrow. It reaches its peak as the cabin crosses the hub line, where the wave is steepest, and drops to zero at the top and bottom, where the wave turns round."
     },
     {
-      "id": "freq",
-      "title": "Doubling B squeezes the period in half",
+      "id": "cosine",
+      "title": "A quarter turn ahead gives the cosine",
       "at": 0,
-      "until": 5.2,
-      "set": { "A": 1, "B": 2, "Cdeg": 0, "D": 0, "showShift": 0, "showPeriod": 1 },
-      "show": ["wave", "T"],
-      "say": "Many expect $\\sin(2x)$ to stretch twice as wide. Instead, $B = 2$ spins the [dot](tip) twice as fast. It completes a whole cycle by $x = \\pi$, cutting the [period](periodDim) down to {T:3}."
+      "until": 10,
+      "set": {
+        "R": 1.8,
+        "omega": 1.0,
+        "phiDeg": 0,
+        "second": 1,
+        "showSpeed": 0
+      },
+      "show": [],
+      "say": "Add a [second cabin](cabin2) one quarter turn ahead on the same wheel. It draws the exact same wave shifted by a quarter cycle: cosine is just sine started at the top."
     },
     {
-      "id": "both",
-      "title": "With B and C together, the shift is -C/B",
+      "id": "controls",
+      "title": "Change radius, speed or starting place",
       "at": 0,
-      "until": 5.2,
-      "set": { "A": 1, "B": 2, "Cdeg": 90, "D": 0, "showShift": 1, "showPeriod": 1 },
-      "show": ["wave", "formula"],
-      "say": "Now plot $y = \\sin(2x + \\pi/2) = \\sin(2(x + \\pi/4))$. The [period](periodDim) is {T:3} and the horizontal shift is $-C/B$ = {xShift:3}. Notice the [first peak](peakDot) sits right at $x$ = {xPeak:2}."
-    },
-    {
-      "id": "outside",
-      "title": "Outside numbers scale and lift the circle",
-      "at": 2.1,
-      "play": false,
-      "set": { "A": 1.4, "B": 1, "Cdeg": 0, "D": 0.4, "showShift": 0, "showPeriod": 0 },
-      "show": ["A", "B", "Cdeg", "D"],
-      "say": "Changing $A$ to {A:2} grows the circle radius and stretches the wave vertically. Setting $D$ to {D:2} lifts both the circle centre and the wave midline. Try moving all four sliders."
+      "until": 10,
+      "set": {
+        "R": 1.2,
+        "omega": 1.8,
+        "phiDeg": 90,
+        "second": 0,
+        "showSpeed": 0
+      },
+      "show": [
+        "R",
+        "omega",
+        "phiDeg"
+      ],
+      "say": "A smaller radius {R:2} makes a shorter wave. Faster turning ({omega:2}) packs the crests closer together so one turn takes only {T:2}. Try shifting the starting place to see the whole wave slide."
     }
   ],
   "checks": [
     {
-      "about": "The turning point stays on the circle of radius A centred at (cx, D)",
-      "expr": "(xTip - cx)^2 + (yTip - D)^2",
-      "equals": "A^2"
+      "about": "The two cabins a quarter turn apart satisfy the Pythagorean identity",
+      "expr": "y1^2 + y2^2",
+      "equals": "R^2",
+      "at": 2.3
     },
     {
-      "about": "Fundamental theorem of calculus: integrating A*B*cos(B*u + C) matches y(t) - y(0)",
-      "expr": "yAt(t) - yAt(0)",
-      "equals": "integral(u, 0, t, A*B*cos(B*u + C))",
-      "scale": "A",
-      "tol": 0.002
+      "about": "The cabin a quarter turn ahead gives R times cosine",
+      "expr": "y2",
+      "equals": "R*cos(theta/rad1)",
+      "at": 3.7
     },
     {
-      "about": "The wave repeats after one period T = 2*pi/B",
-      "expr": "yAt(t + T)",
-      "equals": "yAt(t)",
-      "scale": "A"
+      "about": "One full period returns the cabin to its starting height",
+      "expr": "R*sin((phi + omega*T)/rad1)",
+      "equals": "R*sin(phi/rad1)"
     },
     {
-      "about": "Average value of the wave over one full period equals the vertical offset D",
-      "expr": "integral(u, 0, T, yAt(u))/T",
-      "equals": "D",
-      "scale": "A",
-      "tol": 0.002
-    },
-    {
-      "about": "Stewart Precalculus benchmark: sin(2x + pi/2) has period pi and peaks at x = 0",
-      "with": { "A": 1, "B": 2, "Cdeg": 90, "D": 0 },
+      "about": "Height changes fastest at the hub line, with speed R times omega",
+      "expr": "vy1",
+      "equals": "R*(omega/rad1)",
       "at": 0,
-      "expr": "yTip",
-      "equals": 1
+      "with": {
+        "phiDeg": 0
+      }
     },
     {
-      "about": "Stewart Precalculus benchmark: period of sin(2x + pi/2) is pi",
-      "with": { "A": 1, "B": 2, "Cdeg": 90, "D": 0 },
-      "expr": "T",
-      "equals": "pi"
+      "about": "Vertical speed is zero at the top of the wheel",
+      "expr": "vy1",
+      "equals": 0,
+      "at": 0,
+      "with": {
+        "phiDeg": 90
+      }
+    },
+    {
+      "about": "Vertical speed and height obey the circle invariant",
+      "expr": "vy1^2 + (omega/rad1*y1)^2",
+      "equals": "(R*omega/rad1)^2",
+      "at": 4.1
     }
   ]
 }
