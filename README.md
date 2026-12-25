@@ -252,7 +252,6 @@ There are ninety-seven. They use ready-made parts for structures, circuits, elec
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
-| [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
