@@ -323,6 +323,11 @@
     { "expr": "xLand", "label": "Horizontal distance", "tex": "x", "unit": "m", "digits": 4 },
     { "expr": "tLand", "label": "Flight time", "tex": "t", "unit": "s", "digits": 3 }
   ],
+  "log": [
+    "theta",
+    { "expr": "xFlight", "label": "Range", "unit": "m", "digits": 3 },
+    { "expr": "tFlight", "label": "Flight time", "unit": "s", "digits": 3 }
+  ],
 
   "equations": {
     "horiz": {

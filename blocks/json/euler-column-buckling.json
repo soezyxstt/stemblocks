@@ -655,6 +655,11 @@
     "sideS",
     "yieldLoad"
   ],
+  "log": [
+    "L",
+    "K",
+    { "expr": "limit", "label": "Buckling load", "unit": "N", "digits": 3 }
+  ],
   "story": [
     {
       "id": "pair",

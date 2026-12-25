@@ -1,8 +1,8 @@
 "use client";
-import { fmt, formatTrialParam, MAX_TRIALS, spot, trialCellValue, trialColumns, withUnit, type Chart, type Stem, type Trial, type TrialColumn, type TrialDot } from "@stemblocks/core";
+import { fmt, formatTrialParam, MAX_TRIALS, spot, trialCellValue, trialColumns, trialUsesTime, withUnit, type Chart, type Stem, type Trial, type TrialColumn, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { useMemo, type ComponentProps } from "react";
-import { said, useBlock, useSnap } from "./root.tsx";
+import { said, useBlock, useLive, useSnap } from "./root.tsx";
 import { StemTex } from "./words.tsx";
 
 const matchesParams = (trial: Trial, params: Readonly<Record<string, number>>): boolean =>
@@ -25,6 +25,11 @@ export function StemTrials(props: ComponentProps<"div">) {
   const version = useSnap(stem, (s) => s.version);
   const cols = useMemo(() => trialColumns(stem.block, trials), [stem, version, trials]);
   const full = trials.length >= MAX_TRIALS;
+  const usesTime = useMemo(() => trialUsesTime(stem.block), [stem, version]);
+  const startRef = useLive<HTMLParagraphElement>(usesTime ? stem : undefined, (el, s) => {
+    const hide = s.t > 1e-9;
+    if (el.hidden !== hide) el.hidden = hide;
+  }, 100);
   return (
     <div data-slot="stem-trials" {...props}>
       <div data-slot="stem-trials-bar">
@@ -36,6 +41,7 @@ export function StemTrials(props: ComponentProps<"div">) {
           </>
         )}
       </div>
+      {usesTime && <p ref={startRef} data-slot="stem-trials-start" hidden={stem.t > 1e-9} suppressHydrationWarning>{words.trialsAtStart}</p>}
       {trials.length === 0 ? (
         <p data-slot="stem-trials-empty">{words.trialsEmpty}</p>
       ) : (

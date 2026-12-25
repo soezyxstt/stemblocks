@@ -6,7 +6,7 @@ import { check } from "../src/check.ts";
 import { applyPatch } from "../src/patch.ts";
 import { samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
-import { MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, withTrialRange } from "../src/trials.ts";
+import { MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, trialUsesTime, withTrialRange } from "../src/trials.ts";
 import type { StemDoc } from "../src/types.ts";
 import { uiOf } from "../src/ui.ts";
 
@@ -71,7 +71,7 @@ test("trials save only on demand, hold changed settings and readouts, and restor
   assert.equal(t1.t, 1.5);
   assert.ok(Math.abs(t1.values.omega - Math.sqrt(20)) < 1e-6);
 
-  s.set({ k: 80, m: 4 });
+  s.set({ k: 80, m: 1 });
   s.seek(0.25);
   const t2 = s.saveTrial();
   assert.ok(t2);
@@ -248,4 +248,51 @@ test("applying a trial restores t even when duration depends on parameters", () 
   assert.equal(dyn.applyTrial(t1.id), true);
   assert.equal(dyn.snap.params.v, 1);
   assert.equal(dyn.t, 6);
+});
+
+test("without log, from two rows on equal readouts are omitted, keeping one if all are equal", () => {
+  const mixed = new Stem({
+    stem: 1,
+    id: "mixed",
+    title: "Mixed readouts",
+    about: "Some readouts change and some stay constant.",
+    params: { a: { label: "A", value: 1, min: 1, max: 5 }, b: { label: "B", value: 2, min: 1, max: 5 } },
+    vars: { fixed1: "10", fixed2: "20", varied: "a*3", varied2: "a*5" },
+    nodes: { box: { type: "box", size: ["a", 1, 1] } },
+    readouts: ["fixed1", "fixed2", "varied", "varied2"],
+  }, { calm: true });
+  mixed.set({ a: 2 });
+  mixed.saveTrial();
+  // One row: up to 3 readouts shown as usual
+  assert.deepEqual(trialColumns(mixed.block, mixed.trials).map((c) => c.key), ["a", "fixed1", "fixed2", "varied"]);
+  mixed.set({ a: 4 });
+  mixed.saveTrial();
+  // From two rows on: fixed1 and fixed2 are equal across rows, so only varied and varied2 remain
+  assert.deepEqual(trialColumns(mixed.block, mixed.trials).map((c) => c.key), ["a", "varied", "varied2"]);
+
+  // If all readouts are equal across rows, keep the first one
+  const flat = new Stem({
+    stem: 1,
+    id: "flat",
+    title: "Constant readouts",
+    about: "Readouts do not change when the parameter moves.",
+    params: { a: { label: "A", value: 1, min: 1, max: 5 } },
+    vars: { c1: "10", c2: "20" },
+    nodes: { box: { type: "box", size: ["a", 1, 1] } },
+    readouts: ["c1", "c2"],
+  }, { calm: true });
+  flat.set({ a: 2 });
+  flat.saveTrial();
+  flat.set({ a: 4 });
+  flat.saveTrial();
+  assert.deepEqual(trialColumns(flat.block, flat.trials).map((c) => c.key), ["a", "c1"]);
+});
+
+test("trialUsesTime distinguishes time-dependent models from static log columns", () => {
+  const s = made();
+  assert.equal(trialUsesTime(s.block), true);
+  const staticLog = made({ log: ["k", "omega"] });
+  assert.equal(trialUsesTime(staticLog.block), false);
+  const dynamicLog = made({ log: ["k", "x"] });
+  assert.equal(trialUsesTime(dynamicLog.block), true);
 });

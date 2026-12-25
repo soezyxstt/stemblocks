@@ -657,6 +657,10 @@
       ]
     }
   },
+  "log": [
+    "f",
+    { "expr": "Uc", "label": "Peak voltage", "unit": "V", "digits": 3 }
+  ],
   "equations": {
     "own": {
       "tex": "\\sym{f0} = \\frac{1}{2\\pi\\sqrt{LC}}",

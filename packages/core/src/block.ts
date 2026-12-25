@@ -119,7 +119,8 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
     return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, digits: q.digits ?? about?.digits ?? 3 }] : [];
   });
-  const log = compileLog(doc, scope, known, issues);
+  const moving = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
+  const log = compileLog(doc, scope, known, issues, moving);
   const equations = compileEquations(doc, flat, program, plots, known, words, issues);
   const links = buildLinks(doc, flat, program, scene, plots, equations);
   // Symbols are maths too, wherever they stand

@@ -19,6 +19,8 @@ export type CLogCol = CReadout & {
   param?: string;
   /** True when this column is time `t`. */
   time?: boolean;
+  /** True when the formula depends on time, a state, or a time-varying variable. */
+  moves?: boolean;
 };
 
 /** Where a saved trial sits on a parameter-axis plot. */
@@ -62,6 +64,7 @@ export function compileLog(
   scope: Scope,
   known: (n: string) => { label?: Text; tex?: string; unit?: string; digits?: number } | undefined,
   issues: Issue[],
+  moving?: ReadonlySet<number>,
 ): CLogCol[] | undefined {
   if (!doc.log) return undefined;
   return doc.log.flatMap((entry, i): CLogCol[] => {
@@ -72,12 +75,14 @@ export function compileLog(
     if (!c) return [];
     const param = doc.params && Object.hasOwn(doc.params, src) ? src : undefined;
     const time = src === "t" && !!doc.time;
+    const moves = time || (moving ? [...c.deps].some((d) => moving.has(d)) : false);
     return [{
       id: src,
       f: tidy(c, scope),
       src,
       param,
       time,
+      moves,
       label: q.label ?? about?.label,
       tex: q.tex ?? about?.tex,
       unit: q.unit ?? about?.unit,
@@ -108,10 +113,10 @@ export function plotParam(plot: CPlot, doc: StemDoc): string | null {
   return null;
 }
 
-/** Default output columns when the document has no `log`: up to 3 main readouts, or 2 legend/model outputs. */
+/** All candidate output columns when the document has no `log`: every readout, or up to 2 legend/model outputs. */
 function defaultOutputs(block: Block): CLogCol[] {
   if (block.readouts.length) {
-    return block.readouts.slice(0, 3).map((r) => ({
+    return block.readouts.map((r) => ({
       ...r,
       param: block.doc.params && Object.hasOwn(block.doc.params, r.src) ? r.src : undefined,
       time: r.src === "t" && !!block.doc.time,
@@ -133,6 +138,13 @@ function defaultOutputs(block: Block): CLogCol[] {
     out.push({ id: name, f: (e: Env) => e[slot], src: name, label: info?.label ?? name, tex: info?.tex, unit: info?.unit, digits: 3 });
   }
   return out;
+}
+
+/** True when saving at t = 0 would capture starting values of a time-varying model. */
+export function trialUsesTime(block: Block): boolean {
+  if (!block.doc.time) return false;
+  if (block.log && block.log.length) return block.log.some((c) => !!c.moves);
+  return true;
 }
 
 /** Records the current state of `sim` at moment `t` as a trial. */
@@ -210,9 +222,19 @@ export function trialColumns(block: Block, trials: readonly Trial[]): TrialColum
   if (doc.time && trials.some((tr) => tr.t > 1e-9)) {
     cols.push({ key: "t", kind: "time", label: doc.time.label ?? "Time", tex: doc.time.tex ?? "t", unit: doc.time.unit ?? "s", digits: 3 });
   }
-  for (const r of defaultOutputs(block)) {
-    if (r.param && seen.has(r.param)) continue;
-    if (r.time && cols.some((c) => c.kind === "time")) continue;
+  const candidates = defaultOutputs(block).filter((r) => !(r.param && seen.has(r.param)) && !(r.time && cols.some((c) => c.kind === "time")));
+  let chosen: CLogCol[];
+  if (trials.length >= 2 && candidates.length > 0) {
+    const varies = (r: CLogCol) => {
+      const first = fmt(trials[0].values[r.id], r.digits);
+      return trials.some((tr) => fmt(tr.values[r.id], r.digits) !== first);
+    };
+    const diff = candidates.filter(varies);
+    chosen = diff.length ? diff.slice(0, 3) : candidates.slice(0, 1);
+  } else {
+    chosen = candidates.slice(0, 3);
+  }
+  for (const r of chosen) {
     cols.push({ key: r.id, kind: r.param ? "param" : r.time ? "time" : "value", param: r.param, label: r.label ?? r.src, tex: r.tex, unit: r.unit, digits: r.digits });
   }
   return cols;

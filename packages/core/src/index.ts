@@ -14,7 +14,7 @@ export { mountMini } from "./mini.ts";
 export type { TipWords } from "./tiphands.ts";
 export type { CutWords } from "./cuthands.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
-export { describeTrials, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialDot, type TrialPoint } from "./trials.ts";
+export { describeTrials, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, trialUsesTime, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialDot, type TrialPoint } from "./trials.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
 export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments, type EventHit, type Moment, type SlowState } from "./moments.ts";
 export { describeLinks, linkFocus, sameTarget, seriesKey, termReadings, type CEquation, type CTerm, type LinkGraph, type LinkSet, type LinkSummary, type LinkTarget, type TermReading } from "./links.ts";

@@ -192,6 +192,10 @@
   },
   "legend": [],
   "readouts": ["area", "crit", "lossB", "lossJ"],
+  "log": [
+    "d",
+    { "expr": "20*K + settles(d*mm)", "label": "Final temperature", "unit": "degC", "digits": 3 }
+  ],
   "plots": {
     "warm": {
       "title": "Temperature above the room",
