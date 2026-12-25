@@ -1,16 +1,16 @@
 {
   "stem": 1,
   "id": "dijkstra",
-  "title": "When can Dijkstra settle a distance?",
-  "about": "Find the cheapest route from A to C. Each arrow shows its cost. Each letter carries the best total found so far.",
+  "title": "Which first road leads to the cheapest route?",
+  "about": "Find the cheapest route from A to F. The number under each letter is the best total found so far. The infinity sign means no route is known yet.",
   "topics": [
     "informatics",
     "graphs",
     "shortest paths"
   ],
   "time": {
-    "duration": 3,
-    "rate": 0.45,
+    "duration": 6,
+    "rate": 0.6,
     "unit": "1"
   },
   "view": {
@@ -19,184 +19,185 @@
       "2d",
       "3d"
     ],
-    "aspect": 1.35
+    "aspect": 1.5
   },
   "params": {
-    "last": {
-      "value": 2,
+    "bridge": {
+      "value": 9,
       "min": 1,
-      "max": 9,
+      "max": 12,
       "step": 1,
-      "unit": "1",
-      "label": "Cost from B to C"
+      "label": "Cost from B to E"
     }
   },
-  "vars": {
-    "direct": 7,
-    "first": 3,
-    "via": "first+last",
-    "best": "min(direct,via)",
-    "cost": "t<1 ? none : (t<3 ? direct : best)"
-  },
-  "checks": [
-    {
-      "about": "Relaxing C never raises its cost",
-      "expr": "best<=direct && best<=via"
-    },
-    {
-      "about": "The winning path exists",
-      "expr": "best==direct || best==via"
-    },
-    {
-      "about": "C keeps the direct estimate until B reports",
-      "expr": "t<1 || (t<3 ? cost==direct : cost==best)"
-    },
-    {
-      "about": "The detour wins with a cheap last edge",
-      "expr": "best",
-      "equals": 5,
-      "at": 3,
-      "with": {
-        "last": 2
-      }
-    },
-    {
-      "about": "A costly detour leaves the direct path",
-      "expr": "cost",
-      "equals": 7,
-      "at": 3,
-      "with": {
-        "last": 6
-      }
-    }
-  ],
   "nodes": {
     "net": {
       "type": "group",
-      "layout": "circle"
+      "layout": "layered",
+      "run": "dijkstra",
+      "start": "A",
+      "step": "t"
     },
     "A": {
       "type": "vertex",
-      "distance": 0,
-      "visited": "t>=1",
-      "current": "t<1",
       "in": "net"
     },
     "B": {
       "type": "vertex",
-      "distance": "t<1 ? none : first",
-      "visited": "t>=3",
-      "current": "t>=1 && t<3",
       "in": "net"
     },
     "C": {
       "type": "vertex",
-      "distance": "cost",
-      "visited": "t>=3",
-      "current": "t>=3",
       "in": "net"
     },
-    "AC": {
-      "type": "edge",
-      "to": "C",
-      "weight": "direct",
-      "directed": true,
-      "current": "t>=0 && t<1",
-      "from": "A"
+    "D": {
+      "type": "vertex",
+      "in": "net"
     },
-    "stepAC": {
-      "type": "token",
-      "edge": "AC",
-      "s": "t-0",
-      "show": "t>=0 && t<1"
+    "E": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "F": {
+      "type": "vertex",
+      "in": "net"
     },
     "AB": {
       "type": "edge",
       "to": "B",
-      "weight": "first",
+      "weight": 1,
       "directed": true,
-      "current": "t<1",
       "from": "A"
     },
-    "stepAB": {
-      "type": "token",
-      "edge": "AB",
-      "s": "t",
-      "show": "t<1"
-    },
-    "BC": {
+    "AC": {
       "type": "edge",
       "to": "C",
-      "weight": "last",
+      "weight": 4,
       "directed": true,
-      "current": "t>=1 && t<3",
+      "from": "A"
+    },
+    "BD": {
+      "type": "edge",
+      "to": "D",
+      "weight": 8,
+      "directed": true,
       "from": "B"
     },
-    "stepBC": {
-      "type": "token",
-      "edge": "BC",
-      "s": "(t-1)/2",
-      "show": "t>=1 && t<3"
+    "BE": {
+      "type": "edge",
+      "to": "E",
+      "weight": "bridge",
+      "directed": true,
+      "from": "B"
+    },
+    "CE": {
+      "type": "edge",
+      "to": "E",
+      "weight": 2,
+      "directed": true,
+      "from": "C"
+    },
+    "DF": {
+      "type": "edge",
+      "to": "F",
+      "weight": 1,
+      "directed": true,
+      "from": "D"
+    },
+    "EF": {
+      "type": "edge",
+      "to": "F",
+      "weight": 2,
+      "directed": true,
+      "from": "E"
     }
   },
+  "vars": {
+    "total": "net_distance(5,net_steps())",
+    "viaB": "1+bridge+2",
+    "viaC": "4+2+2"
+  },
+  "checks": [
+    {
+      "about": "The answer matches the cheapest complete route",
+      "expr": "total",
+      "equals": "min(10,min(viaB,viaC))"
+    },
+    {
+      "about": "B first offers E the bridge route",
+      "expr": "net_distance(4,4)",
+      "equals": "1+bridge"
+    },
+    {
+      "about": "C can improve the estimate at E",
+      "expr": "net_distance(4,5)",
+      "equals": "min(6,1+bridge)"
+    },
+    {
+      "about": "Skip roads to settled vertices",
+      "expr": "net_steps()",
+      "equals": "bridge<3 ? 5 : 6"
+    }
+  ],
   "story": [
     {
-      "id": "start",
-      "title": "A starts at zero",
-      "say": "Follow both arrows from A. The cost {direct:1} gives C a first estimate. B gets {first:1}.",
+      "id": "first",
+      "title": "B has the cheaper first road",
+      "say": "Read the costs on the arrows out of A. B has the smaller total, so Dijkstra visits B first. Green marks roads that give the best totals so far.",
       "at": 0,
-      "until": 1,
-      "set": {
-        "last": 2
-      },
-      "show": []
-    },
-    {
-      "id": "next",
-      "title": "Choose the smallest unsettled total",
-      "say": "[B](B) costs {first} from A. That is less than {direct}, so Dijkstra visits B next.",
-      "at": 1,
-      "set": {
-        "last": 2
-      },
-      "show": []
-    },
-    {
-      "id": "relax",
-      "title": "C gets a cheaper route",
-      "say": "Add the cost to B and the cost of [the next arrow](BC). The total is {via}. C keeps the smaller total, {best}. With nonnegative costs, no later stop can improve the smallest unsettled total.",
-      "at": 1,
-      "until": 3,
-      "set": {
-        "last": 2
-      },
       "show": [],
+      "set": {
+        "bridge": 9
+      },
+      "until": 2
+    },
+    {
+      "id": "offer",
+      "title": "A first offer for E",
+      "say": "B offers a route across the bridge. E now has an estimate of {net_distance(4,4):1}. C still has a smaller total, so C goes next.",
+      "at": 2,
+      "show": [],
+      "set": {
+        "bridge": 9
+      },
+      "until": 4
+    },
+    {
+      "id": "change",
+      "title": "The road through C wins",
+      "say": "C lowers the estimate at E. Follow the green roads back from F through E and C. Their cost is {total:1}. Choosing the cheapest first road alone would miss this route.",
+      "at": 4,
+      "show": [],
+      "set": {
+        "bridge": 9
+      },
+      "until": 6,
       "ask": {
-        "question": "C already has a route. What happens when B offers another?",
+        "question": "Which first road belongs to the cheapest complete route?",
         "options": [
           {
-            "text": "C keeps the first route",
-            "reply": "Finding C gives an estimate. The route through B costs less, so C changes."
+            "text": "A to B",
+            "reply": "B is cheaper to reach, but both roads out of B cost too much."
           },
           {
-            "text": "C switches to the route through B",
-            "right": true,
-            "reply": "The two arrows together cost less than the direct arrow."
+            "text": "A to C",
+            "reply": "The later roads save more than the extra cost of reaching C.",
+            "right": true
           }
         ]
       }
     },
     {
-      "id": "change",
-      "title": "A new offer can also lose",
-      "at": 3,
-      "set": {
-        "last": 6
-      },
-      "say": "Now the route through B costs {via}. Compare that with {direct}. Change the cost from B to C and find where the routes tie.",
+      "id": "try",
+      "title": "Change the bridge cost",
+      "say": "The route through B and E costs {viaB:1}. The route through C costs {viaC:1}. Move the slider and watch which road into E turns green.",
+      "at": 6,
       "show": [
-        "last"
-      ]
+        "bridge"
+      ],
+      "set": {
+        "bridge": 2
+      }
     }
   ]
 }

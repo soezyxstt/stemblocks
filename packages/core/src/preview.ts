@@ -43,7 +43,7 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const at = project(cam, ...l.at);
     if (alpha < 0.1 || at[2] <= 0) continue;
     const env = l.values ?? s.env;
-    const w = typeset(l.text, { ...said(s), env }, { size, bold: true });
+    const w = typeset(l.text, { ...said(s), env }, { size: size * (l.size ?? 1), bold: true });
     const [x, y] = [at[0] * p.width, at[1] * p.height];
     const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : x - w.w / 2;
     const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : y + (w.up - w.down) / 2;
@@ -101,7 +101,7 @@ export function plotView(s: Stem, plot: CPlot, w: number, k: number, background:
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const top = Math.max(Math.abs(c.y[0]), Math.abs(c.y[1]));
     const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
-    return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], 3, locale, top), y.unit) : "", 14 * k, true) };
+    return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], plot.whole && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
   });
   const rows: { x: number; row: number }[] = [];
   let [x, row] = [title ? name.w + 20 * k : 0, 0];

@@ -231,6 +231,14 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     for (const t of times) {
       yield;
       sim.at(t);
+      for (const [id,run] of p.runs) {
+        if (!doc.nodes[id].run || bad.has("run:"+id)) continue;
+        const message = run.valid(sim.e);
+        if (message) {
+          bad.add("run:"+id);
+          out.push({ level: "error", path: "nodes."+id+".run", message, hint: "With "+show(doc,s) });
+        }
+      }
       for (const v of [...p.vars, ...p.states]) {
         if (Number.isFinite(sim.e[v.slot]) || bad.has(v.name)) continue;
         bad.add(v.name);
@@ -367,9 +375,12 @@ function* composition(b: Block, out: Issue[]) {
       }
       const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, small) }));
       // Seven things are about what a reader keeps apart at a glance; a diagram with short names bears some more
-      if (labels.length > MANY && !said.has("many")) {
+      // Count a vertex with its distance, or a row of cells, as one labelled object.
+      // Still check every individual word for collisions below.
+      const objects = new Set(labels.map((l,i) => ["vertex","array","grid"].includes(doc.nodes[l.id]?.type) ? l.id : i));
+      if (objects.size > MANY && !said.has("many")) {
         said.add("many");
-        out.push({ level: "warning", path: "nodes", message: `${labels.length} labels stand in the picture at the same time in the ${mode} view`, hint: "Keep what this moment is about. Move numbers to `readouts` or the text, or show a label only when it matters: \"show\": \"t > 1\"" });
+        out.push({ level: "warning", path: "nodes", message: `${objects.size} labelled objects stand in the picture at the same time in the ${mode} view`, hint: "Keep what this moment is about. Move numbers to `readouts` or the text, or show a label only when it matters: \"show\": \"t > 1\"" });
       }
       labels.forEach((l, i) => {
         const [x0, y0, x1, y1] = l.box;

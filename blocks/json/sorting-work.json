@@ -1,0 +1,197 @@
+{
+  "stem": 1,
+  "id": "sorting-work",
+  "title": "Why can one misplaced value cost so much?",
+  "about": "Compare bubble sort above with insertion sort below. Copper marks a comparison, blue marks a swap and green marks a sorted section.",
+  "topics": [
+    "informatics",
+    "sorting",
+    "algorithms"
+  ],
+  "time": {
+    "duration": 12,
+    "rate": 0.6,
+    "unit": "1"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5
+  },
+  "params": {
+    "n": {
+      "value": 8,
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "label": "Number of values"
+    }
+  },
+  "nodes": {
+    "bubble": {
+      "type": "array",
+      "run": "bubble",
+      "step": "t*bubble_steps()/12",
+      "count": "n",
+      "at": [
+        0,
+        2.2
+      ],
+      "values": [
+        "n==1 ? 1 : 2",
+        "n==2 ? 1 : 3",
+        "n==3 ? 1 : 4",
+        "n==4 ? 1 : 5",
+        "n==5 ? 1 : 6",
+        "n==6 ? 1 : 7",
+        "n==7 ? 1 : 8",
+        "n==8 ? 1 : 9",
+        "n==9 ? 1 : 10",
+        "n==10 ? 1 : 11",
+        "n==11 ? 1 : 12",
+        "n==12 ? 1 : 13"
+      ],
+      "label": "Bubble sort"
+    },
+    "insertion": {
+      "type": "array",
+      "run": "insertion",
+      "step": "t*insertion_steps()/12",
+      "count": "n",
+      "at": [
+        0,
+        -2.2
+      ],
+      "values": [
+        "n==1 ? 1 : 2",
+        "n==2 ? 1 : 3",
+        "n==3 ? 1 : 4",
+        "n==4 ? 1 : 5",
+        "n==5 ? 1 : 6",
+        "n==6 ? 1 : 7",
+        "n==7 ? 1 : 8",
+        "n==8 ? 1 : 9",
+        "n==9 ? 1 : 10",
+        "n==10 ? 1 : 11",
+        "n==11 ? 1 : 12",
+        "n==12 ? 1 : 13"
+      ],
+      "label": "Insertion sort"
+    }
+  },
+  "vars": {
+    "sweeps": "bubble_comparisons(bubble_steps())",
+    "inserts": "insertion_comparisons(insertion_steps())"
+  },
+  "plots": {
+    "work": {
+      "title": "Comparisons by row length",
+      "over": {
+        "n": [
+          3,
+          12
+        ]
+      },
+      "y": [
+        {
+          "expr": "sweeps",
+          "tone": "velocity",
+          "label": "Bubble"
+        },
+        {
+          "expr": "inserts",
+          "tone": "reaction",
+          "label": "Insertion"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "about": "Each pass gets shorter",
+      "expr": "sweeps",
+      "equals": "n*(n-1)/2"
+    },
+    {
+      "about": "The prefix is sorted before the last insertion",
+      "expr": "inserts",
+      "equals": "2*n-3"
+    },
+    {
+      "about": "Every cell reaches its rank in bubble sort",
+      "expr": "sum(k,0,n-1,abs(bubble_value(k,bubble_steps())-k-1))",
+      "equals": 0
+    },
+    {
+      "about": "Every cell reaches its rank in insertion sort",
+      "expr": "sum(k,0,n-1,abs(insertion_value(k,insertion_steps())-k-1))",
+      "equals": 0
+    }
+  ],
+  "story": [
+    {
+      "id": "start",
+      "title": "Only the last value is out of place",
+      "say": "The smallest value sits at the right. Both rows start in the same order. Each animation has its own speed so both finish together.",
+      "at": 0,
+      "show": [],
+      "set": {
+        "n": 8
+      }
+    },
+    {
+      "id": "sweep",
+      "title": "Bubble sort scans to the right",
+      "say": "Watch the upper row. A pass compares neighbours from left to right. When the smallest value moves left, the scan has already passed its next neighbour.",
+      "at": 0,
+      "show": [],
+      "set": {
+        "n": 8
+      },
+      "until": 4
+    },
+    {
+      "id": "count",
+      "title": "The same swaps can take different work",
+      "say": "Both rows move the smallest value left. Insertion sort follows that value back through the row. Bubble sort starts each pass at the left. Bubble sort makes {sweeps:1} comparisons. Insertion sort makes {inserts:1}.",
+      "at": 4,
+      "show": [
+        "work"
+      ],
+      "set": {
+        "n": 8
+      },
+      "until": 12,
+      "ask": {
+        "question": "Both rows need the same number of swaps. What about comparisons?",
+        "options": [
+          {
+            "text": "The counts must match",
+            "reply": "A comparison can leave both values in place. Bubble sort repeats many such checks."
+          },
+          {
+            "text": "Insertion sort needs fewer",
+            "reply": "Insertion sort checks the ordered prefix once and then follows the smallest value left.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "size",
+      "title": "Longer rows widen the gap",
+      "say": "Move the slider. Every extra value lengthens the first pass of bubble sort. Insertion sort needs just a check of the longer prefix and an extra move past the smallest value.",
+      "at": 12,
+      "show": [
+        "work",
+        "n"
+      ],
+      "set": {
+        "n": 12
+      }
+    }
+  ]
+}

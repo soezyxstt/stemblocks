@@ -97,6 +97,9 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   group: {
     doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines.",
     fields: {
+      run: one(["bfs", "dfs", "dijkstra", "prim", "kruskal"], "Visit vertices in this group by named edges. Dijkstra needs nonnegative weights. Prim and Kruskal need undirected edges. For a group net use net_steps(), net_comparisons(s) and net_distance(i,s), with vertex index i from zero in document order"),
+      start: f("string", "First vertex by default"),
+      step: expr("Edge inspection number from zero, t by default. A fraction moves the token"),
       layout: one(["loop", "tree", "layered", "circle"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
       size: f("point", "Width and height of the loop, [9, 6] by default"),
     },
@@ -201,7 +204,15 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   } },
   token: { doc: "A marker on an edge. Put both in the same group.", fields: { edge: req(f("string","Name of the edge")), s: req(expr("From 0 at the start to 1 at the end")), tone: one(TONES), opacity: expr() } },
   array: { doc: "A row of memory cells. Address the first place as row.cell0. Use head alone for a stack or both pointers for a queue.", fields: {
+    run: one(["bubble", "insertion", "selection", "quick", "merge", "binary"], "Sort or search. For row use row_steps(), row_comparisons(s), row_value(i,s) or row_found(s) for binary search"),
+    step: expr("Comparison or move from zero, t by default. Fractions animate swaps"), count: expr("Use this many leading cells"), target: expr("Value to find with binary search on ascending values"),
     values: req(list(expr(),"One formula per cell. none leaves a blank",{ min: 1 })), head: expr("Index from zero, above the row"), tail: expr("Index below the row"), swap: list(expr(),"[first index, second index, progress from 0 to 1]. Keep values in their original order",{ min: 3, max: 3 }), tone: one(TONES),
+  } },
+  grid: { doc: "A table or image. Give the names of the rows and columns. The formula runs over i (row) and j (column), both from zero.", fields: {
+    rows: req(list(f("string"), "Row names, empty strings hide them", { min: 1, max: 64 })),
+    columns: req(list(f("string"), "Column names", { min: 1, max: 64 })),
+    value: req(expr("Entry as a function of i and j, none for blank")), map: one(MAPS), range: f("span","Colour limits, [0,1] by default"), numbers: f("bool","False for an image"),
+    current: f("point","Highlighted [row,column]"), depends: list(f("point"),"Arrows from these [row,column] addresses to current"),
   } },
 };
 // A label can sit on anything

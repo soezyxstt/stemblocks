@@ -18,7 +18,7 @@ import type { Issue, SceneNode, Text } from "./types.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean };
-export type LabelItem = { t: "label"; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
+export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
 export type Item = MeshItem | LineItem | LabelItem;
 
 type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
@@ -173,6 +173,7 @@ export function compileScene(p: Program): SceneProgram {
         if (Array.isArray(o[name]) && still(o[name] as unknown[])) fixed.add(slot);
       }
     }
+    const indices = raw.type === "grid" ? ["i","j"].map(k => bind(k,path)) : undefined;
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, ...rest } = raw;
@@ -192,9 +193,18 @@ export function compileScene(p: Program): SceneProgram {
         edge?.deps.forEach(d => deps.add(d));
       }
     }
-    if (type === "array") props.cells = (raw.values as unknown[]).map((v, i) => say(`{${v}:3}`, "values." + i));
-    const auto = type === "vertex" ? id + (raw.distance === undefined ? "" : ` {${raw.distance}:2}`)
-      : type === "edge" && raw.weight !== undefined ? `{${raw.weight}:2}` : undefined;
+    if (indices) props.indices = indices;
+    const run = p.runs.get(id);
+    if (run && type !== "group") {
+      props.algorithm = run;
+      props.progress = c(run.step, path + ".step");
+      run.deps.forEach(d => deps.add(d));
+    }
+    if (GRAPH.has(type)) {
+      props.radius = graph.radii.get(id);
+      props.named = label !== undefined;
+    }
+    const auto = type === "vertex" ? id : undefined;
     const parts = say(words ?? auto, type === "label" ? "text" : "label");
     const kind = PLANT[type];
     const tells = raw.energy === undefined || !kind?.energy ? undefined
@@ -379,8 +389,9 @@ export class SceneRunner {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
-      const own_ = node.scope.slots.size || node.parent ? e.slice() : null;
-      out.push({ t: "label", node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? (type === "pipe" ? "ink" : (toneName ?? (vector ? "force" : "ink"))), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
+      const own_ = (node.scope.slots.size || node.parent) && parts.some(q => q.t === "value") ? e.slice() : null;
+      const size = !o.small && type === "vertex" ? clamp((p.radius ?? .35) / (u * 2.4), 1, 1.65) : undefined;
+      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? (type === "pipe" ? "ink" : (toneName ?? (vector ? "force" : "ink"))), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -671,7 +682,15 @@ export class SceneRunner {
             },
             words: (at, side) => words(m, at, a, side),
           };
-          if (GRAPH.has(type)) return drawGraph(type, p, kit, (i, at) => words(m, at, a, "center", p.cells[i], "ink", "cell" + i));
+          if (GRAPH.has(type)) return drawGraph(type, p, kit, (key, at, content, colour) => {
+            const cache: Map<string, Record<string, Part[]>> = p.wordCache ??= new Map();
+            let parts = cache.get(content);
+            if (!parts) {
+              if (cache.size >= 512) cache.clear();
+              cache.set(content, parts = { "": [{ t: "text", s: content }] });
+            }
+            words(m, at, a, "center", parts, colour ?? "ink", key);
+          });
           if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
           if (!PLANT[type]) return drawPart(type, p, raw, kit);
           const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
@@ -925,12 +944,15 @@ function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode): E
   const { p, type, raw } = node;
   const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
   let here: End = { at: [0, 0, 0] };
-  if (port && type === "array") here = { at: cellAt(Number(port.slice(4)), p.values.length) };
+  if (port && type === "array") {
+    const n = p.count ? clamp(Math.floor(p.count(e)),1,p.values.length) : p.values.length;
+    here = { at: cellAt(Number(port.slice(4)), n) };
+  }
   else if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
   else if (p.from && p.to) {
     if (port === "from" || port === "to") here = { at: v3(p[port]) };
     else if (type === "edge") {
-      const path = edgePath({ from: p.from, to: p.to, bend: p.bend }, e);
+      const path = edgePath({ from: p.from, to: p.to, bend: p.bend, radius: p.radius }, e);
       here = { at: path[path.length >> 1] };
     } else if (type === "pipe") {
       const way = pipeOf(node, e);

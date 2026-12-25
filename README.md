@@ -196,7 +196,8 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
-| [When can Dijkstra settle a distance?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [Which first road leads to the cheapest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [Why can one misplaced value cost so much?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.

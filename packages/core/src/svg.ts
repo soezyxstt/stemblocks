@@ -50,7 +50,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const [px, py] = [(0.5 + (v[0] * x + v[4] * y + v[8] * z + v[12]) / w / 2) * W, (0.5 - (v[1] * x + v[5] * y + v[9] * z + v[13]) / w / 2) * H];
     const [dx, anchor, dy] = SIDES[l.side] ?? SIDES.right;
     const s = l.text.map((q) => partText(q, l.values ?? o.env, o.locale ?? "en")).join("");
-    return `<text x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex(theme.tones[l.tone])}"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
+    return `<text${l.size ? ` font-size="${n1(15*l.size)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex(theme.tones[l.tone])}"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${o.background}"/>` : ""}<g stroke-linejoin="round">${shapes}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
 }
