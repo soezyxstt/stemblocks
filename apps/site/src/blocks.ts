@@ -108,7 +108,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "shaft-torsion-shear": { say: "Make the wall of the tube thinner. It keeps its weight and turns even less.", patch: { params: { hole: { value: 0.85 } } } },
   "bayes-base-rate-updating": { say: "Cut the false alarms from 5 % to 1 % and compare the two piles in the box.", patch: { params: { fpr: { value: 1 } } } },
   "lti-convolution-overlap": { say: "Switch to a unit box impulse response with a 1 s pulse and watch a symmetric triangle appear.", patch: { params: { shape: { value: 1 }, W: { value: 1 } } } },
-  "three-phase-neutral-cancellation": { say: "Double the Phase C load to 48 ohm and watch the closed current triangle open up.", patch: { params: { Rc: { value: 48 } } } },
+  "three-phase-neutral-cancellation": { say: "Turn on four lamps in house C and watch the return wire start to work.", patch: { params: { nC: { value: 4 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Let the robot read its speed only 5 times and see how far from the shed it stops.", patch: { params: { N: { value: 5 } } } },
   "spherical-coordinates": { say: "Move the point from 30 to 5 degrees from the pole. Both points still turn by 60 degrees.", patch: { params: { th: { value: 5 } } } },

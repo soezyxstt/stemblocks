@@ -2,579 +2,1246 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "three-phase-neutral-cancellation",
-  "title": "Does three-phase power need a neutral wire three times as thick?",
-  "about": "Three alternating voltage sources sit a third of a cycle apart and feed three star-connected loads through a shared neutral return wire. Watch the charge beads in all four wires and the tip-to-tail current triangle as the three loads match or differ.",
+  "title": "Three houses share one return wire, and nothing flows in it",
+  "about": "Three sources push one after the other, a third of a swing apart. Each feeds one house, and all houses share one wire back. Everything is slowed down about 140 times. The lamps are taken as plain resistances of 100 W at 230 V.",
   "topics": [
     "electric power",
     "three-phase",
     "power systems",
-    "AC circuits",
-    "phasors"
+    "AC circuits"
   ],
   "params": {
-    "active": {
-      "label": "Phases connected",
-      "value": 3,
-      "options": [
-        { "value": 1, "label": "Phase A only" },
-        { "value": 3, "label": "All three phases" }
-      ],
-      "about": "Connects only Phase A, or all three phases together."
+    "nC": {
+      "label": "Lamps on in house C",
+      "value": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "hidden": true
     },
-    "Ra": {
-      "label": "Phase A load",
-      "tex": "Z_A",
-      "unit": "ohm",
-      "value": 24,
-      "min": 12,
-      "max": 60,
-      "step": 4,
-      "about": "Impedance magnitude of the Phase A load."
-    },
-    "Rb": {
-      "label": "Phase B load",
-      "tex": "Z_B",
-      "unit": "ohm",
-      "value": 24,
-      "min": 12,
-      "max": 60,
-      "step": 4,
-      "about": "Impedance magnitude of the Phase B load."
-    },
-    "Rc": {
-      "label": "Phase C load",
-      "tex": "Z_C",
-      "unit": "ohm",
-      "value": 24,
-      "min": 12,
-      "max": 60,
-      "step": 4,
-      "about": "Impedance magnitude of the Phase C load."
-    },
-    "phi": {
-      "label": "Load phase lag",
-      "tex": "\\varphi",
-      "unit": "deg",
+    "cut": {
+      "label": "Return wire",
       "value": 0,
-      "min": 0,
-      "max": 60,
-      "step": 15,
-      "about": "Angle by which current lags voltage in an inductive load. Zero means a pure resistor with power factor 1."
+      "options": [
+        {
+          "value": 0,
+          "label": "Whole"
+        },
+        {
+          "value": 1,
+          "label": "Cut"
+        }
+      ]
     },
-    "V": {
-      "value": 240,
+    "on": {
+      "value": 3,
       "hidden": true,
+      "about": "1: only house A has light. 3: all houses"
+    },
+    "Vp": {
+      "value": 325.27,
       "unit": "V",
-      "label": "Phase RMS voltage",
-      "tex": "V_{ph}"
-    }
-  },
-  "fns": {
-    "iaAt": {
-      "args": ["u"],
-      "expr": "Iam*cos(tau*u - lag)",
-      "about": "Phase A current at cycle fraction u."
+      "hidden": true,
+      "label": "Highest push of 230 V mains"
     },
-    "ibAt": {
-      "args": ["u"],
-      "expr": "Ibm*cos(tau*u - tau/3 - lag)",
-      "about": "Phase B current at cycle fraction u."
+    "R": {
+      "value": 529,
+      "unit": "ohm",
+      "hidden": true,
+      "label": "Resistance of one lamp"
     },
-    "icAt": {
-      "args": ["u"],
-      "expr": "Icm*cos(tau*u + tau/3 - lag)",
-      "about": "Phase C current at cycle fraction u."
+    "T": {
+      "value": 20,
+      "unit": "ms",
+      "hidden": true,
+      "label": "One swing"
     },
-    "inAt": {
-      "args": ["u"],
-      "expr": "iaAt(u) + ibAt(u) + icAt(u)",
-      "about": "Neutral return current at cycle fraction u."
+    "per": {
+      "value": 1,
+      "unit": "1/(A*ms)",
+      "hidden": true
+    },
+    "A1": {
+      "value": 1,
+      "unit": "A",
+      "hidden": true
+    },
+    "W1": {
+      "value": 1,
+      "unit": "W",
+      "hidden": true
     }
   },
   "vars": {
-    "wt": { "expr": "tau*t", "unit": "1", "tex": "\\omega t" },
-    "lag": { "expr": "phi*pi/180", "unit": "rad", "tex": "\\varphi" },
-    "pf": { "expr": "cos(lag)", "unit": "1", "label": "Power factor", "tex": "\\cos\\varphi" },
-    "onBC": { "expr": "active > 1.5 ? 1 : 0", "unit": "1" },
-    "Vm": { "expr": "sqrt(2)*V", "unit": "V", "label": "Peak phase voltage", "tex": "V_m" },
-    "Ia": { "expr": "V/Ra", "unit": "A", "label": "Phase A RMS current", "tex": "I_A" },
-    "Ib": { "expr": "onBC*V/Rb", "unit": "A", "label": "Phase B RMS current", "tex": "I_B" },
-    "Ic": { "expr": "onBC*V/Rc", "unit": "A", "label": "Phase C RMS current", "tex": "I_C" },
-    "Iam": { "expr": "sqrt(2)*Ia", "unit": "A" },
-    "Ibm": { "expr": "sqrt(2)*Ib", "unit": "A" },
-    "Icm": { "expr": "sqrt(2)*Ic", "unit": "A" },
-    "va": { "expr": "Vm*cos(wt)", "unit": "V", "label": "Phase A voltage", "tex": "v_A" },
-    "vb": { "expr": "Vm*cos(wt - tau/3)", "unit": "V", "label": "Phase B voltage", "tex": "v_B" },
-    "vc": { "expr": "Vm*cos(wt + tau/3)", "unit": "V", "label": "Phase C voltage", "tex": "v_C" },
-    "ia": { "expr": "Iam*cos(wt - lag)", "unit": "A", "label": "Phase A current", "tex": "i_A" },
-    "ib": { "expr": "Ibm*cos(wt - tau/3 - lag)", "unit": "A", "label": "Phase B current", "tex": "i_B" },
-    "ic": { "expr": "Icm*cos(wt + tau/3 - lag)", "unit": "A", "label": "Phase C current", "tex": "i_C" },
-    "inw": { "expr": "ia + ib + ic", "unit": "A", "label": "Neutral current", "tex": "i_N" },
-    "ax": { "expr": "Iam*cos(wt - lag)", "unit": "A" },
-    "ay": { "expr": "Iam*sin(wt - lag)", "unit": "A" },
-    "bx": { "expr": "Ibm*cos(wt - tau/3 - lag)", "unit": "A" },
-    "by": { "expr": "Ibm*sin(wt - tau/3 - lag)", "unit": "A" },
-    "cx": { "expr": "Icm*cos(wt + tau/3 - lag)", "unit": "A" },
-    "cy": { "expr": "Icm*sin(wt + tau/3 - lag)", "unit": "A" },
-    "nx": { "expr": "ax + bx + cx", "unit": "A" },
-    "ny": { "expr": "ay + by + cy", "unit": "A" },
-    "In": { "expr": "hypot(nx, ny)/sqrt(2)", "unit": "A", "label": "Neutral RMS current", "tex": "I_N" },
-    "InFormula": {
-      "expr": "sqrt(max(0*Ia^2, Ia^2 + Ib^2 + Ic^2 - Ia*Ib - Ib*Ic - Ic*Ia))",
-      "unit": "A",
-      "about": "Closed-form RMS neutral current from the 120-degree law of cosines."
+    "w": {
+      "expr": "tau/T",
+      "unit": "1/ms"
     },
-    "qScale": { "expr": "0.055", "unit": "1/A" },
-    "qa": { "expr": "qScale*Iam*sin(wt - lag)", "unit": "1" },
-    "qb": { "expr": "qScale*Ibm*sin(wt - tau/3 - lag)", "unit": "1" },
-    "qc": { "expr": "qScale*Icm*sin(wt + tau/3 - lag)", "unit": "1" },
-    "qn": { "expr": "qa + qb + qc", "unit": "1" },
-    "pa": { "expr": "va*ia/1000", "unit": "kW", "label": "Phase A power", "tex": "p_A" },
-    "pb": { "expr": "vb*ib/1000", "unit": "kW", "label": "Phase B power", "tex": "p_B" },
-    "pc": { "expr": "vc*ic/1000", "unit": "kW", "label": "Phase C power", "tex": "p_C" },
-    "ptot": { "expr": "pa + pb + pc", "unit": "kW", "label": "Total power", "tex": "p_{tot}" },
-    "Pavg": { "expr": "V*(Ia + Ib + Ic)*pf/1000", "unit": "kW", "label": "Average total power", "tex": "P" },
-    "pScale": { "expr": "1.6/max(16, Iam, Ibm, Icm)", "unit": "1/A", "about": "Scene length per ampere on the phasor triangle." },
-    "cScale": { "expr": "0.042", "unit": "1/A", "about": "Scene length per ampere for wire current arrows." },
-    "px0": { "expr": "3.45", "unit": "1" },
-    "py0": { "expr": "0.0", "unit": "1" },
-    "axEnd": { "expr": "px0 + ax*pScale", "unit": "1" },
-    "ayEnd": { "expr": "py0 + ay*pScale", "unit": "1" },
-    "bxEnd": { "expr": "axEnd + bx*pScale", "unit": "1" },
-    "byEnd": { "expr": "ayEnd + by*pScale", "unit": "1" }
+    "vA": {
+      "expr": "Vp*cos(w*t - 0*tau/3)",
+      "unit": "V",
+      "label": "Push of source A"
+    },
+    "gA": {
+      "expr": "1/R",
+      "unit": "1/ohm"
+    },
+    "vB": {
+      "expr": "Vp*cos(w*t - 1*tau/3)",
+      "unit": "V",
+      "label": "Push of source B"
+    },
+    "gB": {
+      "expr": "(on > 1.5)/R",
+      "unit": "1/ohm"
+    },
+    "vC": {
+      "expr": "Vp*cos(w*t - 2*tau/3)",
+      "unit": "V",
+      "label": "Push of source C"
+    },
+    "gC": {
+      "expr": "(on > 1.5)*nC/R",
+      "unit": "1/ohm"
+    },
+    "mid": {
+      "expr": "cut > 0.5 ? (gA*vA + gB*vB + gC*vC)/(gA + gB + gC) : 0*Vp",
+      "unit": "V",
+      "label": "Voltage of the point where the houses join",
+      "about": "Zero while the return wire holds it"
+    },
+    "uA": {
+      "expr": "(gA > 0/R ? vA - mid : 0*Vp)/Vp",
+      "label": "Voltage at house A, compared with the highest push"
+    },
+    "iA": {
+      "expr": "gA*(vA - mid)",
+      "unit": "A",
+      "label": "Current of house A"
+    },
+    "uB": {
+      "expr": "(gB > 0/R ? vB - mid : 0*Vp)/Vp",
+      "label": "Voltage at house B, compared with the highest push"
+    },
+    "iB": {
+      "expr": "gB*(vB - mid)",
+      "unit": "A",
+      "label": "Current of house B"
+    },
+    "uC": {
+      "expr": "(gC > 0/R ? vC - mid : 0*Vp)/Vp",
+      "label": "Voltage at house C, compared with the highest push"
+    },
+    "iC": {
+      "expr": "gC*(vC - mid)",
+      "unit": "A",
+      "label": "Current of house C"
+    },
+    "G": {
+      "expr": "gA + gB + gC",
+      "unit": "1/ohm"
+    },
+    "lack": {
+      "expr": "sqrt(((gA - gB)^2 + (gB - gC)^2 + (gC - gA)^2)/2)",
+      "unit": "1/ohm",
+      "about": "How unequal the houses are"
+    },
+    "In": {
+      "expr": "cut > 0.5 ? 0*A1 : Vp/sqrt(2)*lack",
+      "unit": "A",
+      "label": "Current of the return wire"
+    },
+    "PA": {
+      "expr": "Vp^2/(2*R)*(cut > 0.5 ? 3*(gB^2 + gC^2 + gB*gC)/G^2 : 1)",
+      "unit": "W",
+      "label": "Each lamp in house A"
+    },
+    "PB": {
+      "expr": "Vp^2/(2*R)*(cut > 0.5 ? 3*(gC^2 + gA^2 + gC*gA)/G^2 : 1)",
+      "unit": "W",
+      "label": "Each lamp in house B"
+    },
+    "PC": {
+      "expr": "Vp^2/(2*R)*(cut > 0.5 ? 3*(gA^2 + gB^2 + gA*gB)/G^2 : 1)",
+      "unit": "W",
+      "label": "Each lamp in house C"
+    },
+    "bA": {
+      "expr": "(0.7*PA/(Vp^2/(2*R)) + 0.3*uA^2)",
+      "label": "Light of a lamp in house A",
+      "about": "The hot wire of a lamp cools only a little between two pushes, so the light flickers but does not go out."
+    },
+    "bB": {
+      "expr": "(on > 1.5)*(0.7*PB/(Vp^2/(2*R)) + 0.3*uB^2)",
+      "label": "Light of a lamp in house B",
+      "about": "The hot wire of a lamp cools only a little between two pushes, so the light flickers but does not go out."
+    },
+    "bC": {
+      "expr": "(on > 1.5)*(0.7*PC/(Vp^2/(2*R)) + 0.3*uC^2)",
+      "label": "Light of a lamp in house C",
+      "about": "The hot wire of a lamp cools only a little between two pushes, so the light flickers but does not go out."
+    }
+  },
+  "states": {
+    "qA": {
+      "init": 0,
+      "rate": "iA",
+      "unit": "A*ms"
+    },
+    "qB": {
+      "init": 0,
+      "rate": "iB",
+      "unit": "A*ms"
+    },
+    "qC": {
+      "init": 0,
+      "rate": "iC",
+      "unit": "A*ms"
+    },
+    "sq": {
+      "init": 0,
+      "rate": "(iA + iB + iC)^2",
+      "unit": "A^2*ms"
+    },
+    "EA": {
+      "init": 0,
+      "rate": "(vA - mid)^2/R",
+      "unit": "mJ",
+      "label": "Energy into the lamp of house A"
+    }
   },
   "time": {
-    "duration": 2,
-    "rate": 0.22,
-    "unit": "1",
-    "label": "Cycles",
-    "loop": true
+    "duration": 60,
+    "rate": 7,
+    "unit": "ms",
+    "loop": false,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.85,
-    "yaw": -16,
-    "pitch": 20
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.4,
+    "center": [
+      -0.2,
+      -0.1,
+      0
+    ],
+    "width": 11
   },
-  "parts": {
-    "phase": {
-      "about": "One phase between the two star points: a source, a switch and a load.",
-      "inputs": {
-        "on": { "value": 1, "about": "1 when the switch is closed" },
-        "R": { "unit": "ohm", "label": "Load" },
-        "moved": { "about": "How far the charge has moved" },
-        "i": { "unit": "A", "label": "Current now" },
-        "paint": { "kind": "tone" },
-        "name": { "kind": "text" }
-      },
-      "vars": { "fade": "0.35 + 0.65*on" },
-      "nodes": {
-        "source": { "type": "source", "kind": "ac", "from": [-3.9, 0, 0], "to": [-2.8, 0, 0], "size": 0.56, "tone": "paint", "side": "top", "label": "{name}", "opacity": "fade" },
-        "switch": { "type": "switch", "from": [-2.35, 0, 0], "to": [-1.45, 0, 0], "size": 0.44, "on": "on", "tone": "paint" },
-        "load": { "type": "resistor", "from": [-0.35, 0, 0], "to": [0.65, 0, 0], "size": 0.38, "value": "R", "tone": "paint", "side": "top", "label": "{R:2}", "opacity": "fade" },
-        "wire1": { "type": "wire", "points": [[-4.35, 0, 0], "source.from"], "dots": "start", "tone": "paint", "opacity": "fade" },
-        "wire2": { "type": "wire", "points": ["source.to", "switch.from"], "tone": "paint", "opacity": "fade" },
-        "wire3": { "type": "wire", "points": ["switch.to", "load.from"], "tone": "paint", "opacity": "fade" },
-        "wire4": { "type": "wire", "points": ["load.to", [1.05, 0, 0]], "dots": "end", "tone": "paint", "opacity": "fade" },
-        "charge": { "type": "flow", "points": [[-4.35, 0, 0], [1.05, 0, 0]], "moved": "moved", "gap": 0.56, "r": 0.072, "tone": "paint", "show": "on" },
-        "arrow": { "type": "arrow", "at": [-0.9, 0.25, 0.02], "vec": ["i", 0, 0], "len": "cScale", "r": 0.036, "tone": "paint", "show": "on", "legend": "none" }
-      }
-    }
+  "maps": {
+    "light": [
+      "#ffcf4a",
+      "#ffcf4a"
+    ],
+    "heat": [
+      "#6d7276",
+      "#d9992f",
+      "#ffd45a",
+      "#fff3c4"
+    ]
   },
   "nodes": {
-    "board": {
-      "type": "box",
-      "only": "3d",
-      "at": [-1.65, 0.0, -0.34],
-      "size": [6.3, 4.9, 0.16],
-      "round": 0.05,
-      "material": "wood",
-      "about": "Wooden board supporting the three-phase star circuit."
+    "hotA": {
+      "type": "line",
+      "points": [
+        [
+          -5.2,
+          2.7199999999999998,
+          0.05
+        ],
+        [
+          -4.65,
+          2.7199999999999998,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
     },
-    "posts": {
-      "type": "cylinder",
-      "only": "3d",
-      "repeat": { "ix": 2, "iy": 2 },
-      "at": ["-4.35 + 5.4*ix", "-1.95 + 3.9*iy", 0],
-      "from": [0, 0, -0.26],
-      "to": [0, 0, 0.05],
-      "r": 0.06,
-      "material": "brass",
-      "about": "Brass posts holding the star neutral buses."
+    "hot2A": {
+      "type": "line",
+      "points": [
+        [
+          -3.75,
+          2.7199999999999998,
+          0.05
+        ],
+        [
+          3.45,
+          2.7199999999999998,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
     },
-
-    "circuitTitle": {
-      "type": "label",
-      "at": [-1.65, 3.05, 0],
-      "side": "top",
-      "text": "Star circuit",
-      "tone": "ink"
+    "outA": {
+      "type": "line",
+      "points": [
+        [
+          0.95,
+          2.02,
+          0.05
+        ],
+        [
+          4.7,
+          2.02,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
     },
-
-    "busLeft": {
-      "type": "wire",
-      "points": [[-4.35, 1.95, 0], [-4.35, -1.95, 0]],
-      "dots": "both",
-      "about": "Generator star point joining the return ends of all three sources to the neutral wire."
-    },
-    "busRight": {
-      "type": "wire",
-      "points": [[1.05, 1.95, 0], [1.05, -1.95, 0]],
-      "dots": "both",
-      "about": "Load star point where all three phase currents meet before entering the neutral wire."
-    },
-
     "srcA": {
-      "type": "source",
-      "kind": "ac",
-      "from": [-3.9, 1.95, 0],
-      "to": [-2.8, 1.95, 0],
-      "size": 0.56,
-      "tone": "velocity",
-      "side": "top",
-      "label": "A",
-      "about": "Phase A alternating source at 0 degrees."
-    },
-    "phaseB": { "type": "phase", "at": [0, 0.65, 0], "on": "onBC", "R": "Rb", "moved": "qb", "i": "ib", "paint": "moment", "name": "B", "about": "Phase B: an alternating source, a switch and its load. It lags Phase A by a third of a cycle." },
-    "phaseC": { "type": "phase", "at": [0, -0.65, 0], "on": "onBC", "R": "Rc", "moved": "qc", "i": "ic", "paint": "reaction", "name": "C", "about": "Phase C: an alternating source, a switch and its load. It leads Phase A by a third of a cycle." },
-
-
-    "loadA": {
-      "type": "resistor",
-      "from": [-0.35, 1.95, 0],
-      "to": [0.65, 1.95, 0],
-      "size": 0.38,
-      "value": "Ra",
-      "tone": "velocity",
-      "side": "top",
-      "label": "{Ra:2}",
-      "about": "Phase A load impedance."
-    },
-
-    "wireA1": { "type": "wire", "points": [[-4.35, 1.95, 0], [-3.9, 1.95, 0]], "tone": "velocity" },
-    "wireA2": { "type": "wire", "points": [[-2.8, 1.95, 0], [-0.35, 1.95, 0]], "tone": "velocity" },
-    "wireA3": { "type": "wire", "points": [[0.65, 1.95, 0], [1.05, 1.95, 0]], "tone": "velocity" },
-
-
-
-    "wireN": {
-      "type": "wire",
-      "points": [[1.05, -1.95, 0], [-4.35, -1.95, 0]],
-      "tone": "accent",
-      "r": 0.038,
-      "about": "Neutral return wire connecting the load star point back to the generator star point."
-    },
-
-    "flowA": {
-      "type": "flow",
-      "points": [[-4.35, 1.95, 0], [1.05, 1.95, 0]],
-      "moved": "qa",
-      "gap": 0.56,
-      "r": 0.072,
-      "tone": "velocity",
-      "about": "Charge beads oscillating in Phase A."
-    },
-    "flowN": {
-      "type": "flow",
-      "points": [[1.05, -1.95, 0], [-4.35, -1.95, 0]],
-      "moved": "qn",
-      "gap": 0.56,
-      "r": 0.082,
-      "tone": "accent",
-      "about": "Charge beads in the neutral wire. They stand still when all three phases balance."
-    },
-
-    "arrA": {
-      "type": "arrow",
-      "at": [-1.55, 2.2, 0.02],
-      "vec": ["ia", 0, 0],
-      "len": "cScale",
-      "r": 0.036,
-      "tone": "velocity",
-      "legend": "none",
-      "about": "Phase A instantaneous current direction and size."
-    },
-    "arrN": {
-      "type": "arrow",
-      "at": [-1.65, -1.62, 0.02],
-      "vec": ["-inw", 0, 0],
-      "len": "cScale",
-      "r": 0.045,
-      "tone": "accent",
-      "legend": "none",
-      "about": "Neutral return current arrow pointing from load back to generator when positive."
-    },
-
-    "neutralLabel": {
-      "type": "label",
-      "at": [-1.65, -2.35, 0],
-      "side": "bottom",
-      "tone": "accent",
-      "text": "Neutral: {In:2}",
-      "about": "RMS current carried by the neutral return wire."
-    },
-
-    "phasorTitle": {
-      "type": "label",
-      "at": ["px0", 3.05, 0],
-      "side": "top",
-      "text": "Current sum",
-      "tone": "ink"
-    },
-    "phasorAxisX": {
-      "type": "line",
-      "points": [["px0 - 1.85", "py0", 0], ["px0 + 1.85", "py0", 0]],
-      "tone": "muted",
-      "opacity": 0.45,
-      "legend": "none"
-    },
-    "phasorAxisY": {
-      "type": "line",
-      "points": [["px0", "py0 - 1.85", 0], ["px0", "py0 + 1.85", 0]],
-      "tone": "muted",
-      "opacity": 0.45,
-      "legend": "none"
-    },
-    "phasorRing": {
       "type": "line",
       "curve": {
-        "over": { "u": [0, "tau", 72] },
-        "at": ["px0 + Iam*pScale*cos(u)", "py0 + Iam*pScale*sin(u)", 0]
+        "over": {
+          "u": [
+            0,
+            1,
+            50
+          ]
+        },
+        "at": [
+          "-4.2 + 0.45*cos(tau*u)",
+          "2.7199999999999998 + 0.45*sin(tau*u)",
+          0.05
+        ]
       },
+      "tone": "ink",
+      "width": 3,
+      "about": "Source A, 230 V. The three push one after the other, a third of a swing apart."
+    },
+    "wavA": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "-4.46 + 0.52*u",
+          "2.7199999999999998 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3
+    },
+    "houseA": {
+      "type": "extrude",
+      "at": [
+        2.2,
+        2.4,
+        -0.4
+      ],
+      "points": [
+        [
+          -1.75,
+          -0.62
+        ],
+        [
+          1.75,
+          -0.62
+        ],
+        [
+          1.75,
+          0.62
+        ],
+        [
+          0,
+          1.02
+        ],
+        [
+          -1.75,
+          0.62
+        ]
+      ],
+      "depth": 0.1,
       "tone": "muted",
-      "dash": true,
-      "width": 1.4,
-      "opacity": 0.65,
-      "about": "Circle of radius equal to Phase A peak current. Above a peak of 16 A the scale of this picture shrinks, so that the arrows fit. Read the sizes in the legend."
+      "opacity": 0.18,
+      "about": "House A"
     },
-    "originDot": {
+    "haloA": {
       "type": "sphere",
-      "at": ["px0", "py0", 0.03],
+      "at": [
+        2.2,
+        2.37,
+        -0.2
+      ],
+      "r": "0.3 + 0.2*bA",
+      "color": 1,
+      "map": "light",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "glow",
+      "opacity": "min(0.8, 0.42*bA)",
+      "show": 1,
+      "about": "Light of the lamp"
+    },
+    "lampA": {
+      "type": "sphere",
+      "at": [
+        2.2,
+        2.37,
+        0.1
+      ],
+      "r": 0.27,
+      "color": "bA",
+      "map": "heat",
+      "range": [
+        0,
+        1.8
+      ],
+      "about": "Lamp for 230 V and 100 W"
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -1.7,
+        2.15,
+        0.5
+      ],
+      "text": "House A: {round(PA/W1)*W1:1|W}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "beadsInA": {
+      "type": "flow",
+      "points": [
+        [
+          -5.2,
+          2.7199999999999998,
+          0.05
+        ],
+        [
+          0.75,
+          2.7199999999999998,
+          0.05
+        ]
+      ],
+      "moved": "(qA)*0.2*per",
+      "gap": 0.5,
       "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsOutA": {
+      "type": "flow",
+      "points": [
+        [
+          3.65,
+          2.02,
+          0.05
+        ],
+        [
+          4.7,
+          2.02,
+          0.05
+        ]
+      ],
+      "moved": "(qA)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "hotB": {
+      "type": "line",
+      "points": [
+        [
+          -5.2,
+          0.72,
+          0.05
+        ],
+        [
+          -4.65,
+          0.72,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "hot2B": {
+      "type": "line",
+      "points": [
+        [
+          -3.75,
+          0.72,
+          0.05
+        ],
+        [
+          3.45,
+          0.72,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "outB": {
+      "type": "line",
+      "points": [
+        [
+          0.95,
+          0.020000000000000018,
+          0.05
+        ],
+        [
+          4.7,
+          0.020000000000000018,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "srcB": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            50
+          ]
+        },
+        "at": [
+          "-4.2 + 0.45*cos(tau*u)",
+          "0.72 + 0.45*sin(tau*u)",
+          0.05
+        ]
+      },
       "tone": "ink",
-      "about": "Zero-current origin. When the triangle closes back onto this dot, neutral current is zero."
+      "width": 3,
+      "about": "Source B, 230 V. The three push one after the other, a third of a swing apart."
     },
-
-    "vecA": {
-      "type": "arrow",
-      "at": ["px0", "py0", 0.02],
-      "vec": ["ax", "ay", 0],
-      "len": "pScale",
-      "r": 0.05,
-      "tone": "velocity",
-      "legend": { "value": "Ia", "label": "Phase A", "tex": "I_A" },
-      "about": "Phase A current phasor starting from zero."
-    },
-    "vecB": {
-      "type": "arrow",
-      "at": ["axEnd", "ayEnd", 0.025],
-      "vec": ["bx", "by", 0],
-      "len": "pScale",
-      "r": 0.05,
-      "tone": "moment",
-      "show": "onBC",
-      "legend": { "value": "Ib", "label": "Phase B", "tex": "I_B" },
-      "about": "Phase B current phasor placed at the tip of Phase A."
-    },
-    "vecC": {
-      "type": "arrow",
-      "at": ["bxEnd", "byEnd", 0.03],
-      "vec": ["cx", "cy", 0],
-      "len": "pScale",
-      "r": 0.05,
-      "tone": "reaction",
-      "show": "onBC",
-      "legend": { "value": "Ic", "label": "Phase C", "tex": "I_C" },
-      "about": "Phase C current phasor placed at the tip of Phase B."
-    },
-    "vecN": {
-      "type": "arrow",
-      "at": ["px0", "py0 - 0.16*(1 - onBC)", 0.05],
-      "vec": ["nx", "ny", 0],
-      "len": "pScale",
-      "r": 0.06,
-      "tone": "accent",
-      "legend": { "value": "In", "label": "Neutral", "tex": "I_N" },
-      "about": "Neutral current phasor from zero to the end of the sum. Shrinks to zero when balanced."
-    },
-    "phasorNote": {
-      "type": "label",
-      "at": ["px0", -2.35, 0],
-      "side": "bottom",
+    "wavB": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "-4.46 + 0.52*u",
+          "0.72 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
       "tone": "ink",
-      "text": "Closed: $I_N = 0$",
-      "show": "onBC > 0.5 && In < 0.05 ? 1 : 0"
+      "width": 3
     },
-    "phasorOpenNote": {
-      "type": "label",
-      "at": ["px0", -2.35, 0],
-      "side": "bottom",
-      "tone": "accent",
-      "text": "Open gap = $I_N$",
-      "show": "onBC > 0.5 && In >= 0.05 ? 1 : 0"
+    "houseB": {
+      "type": "extrude",
+      "at": [
+        2.2,
+        0.4,
+        -0.4
+      ],
+      "points": [
+        [
+          -1.75,
+          -0.62
+        ],
+        [
+          1.75,
+          -0.62
+        ],
+        [
+          1.75,
+          0.62
+        ],
+        [
+          0,
+          1.02
+        ],
+        [
+          -1.75,
+          0.62
+        ]
+      ],
+      "depth": 0.1,
+      "tone": "muted",
+      "opacity": 0.18,
+      "about": "House B"
     },
-    "phasorSingleNote": {
+    "haloB": {
+      "type": "sphere",
+      "at": [
+        2.2,
+        0.37,
+        -0.2
+      ],
+      "r": "0.3 + 0.2*bB",
+      "color": 1,
+      "map": "light",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "glow",
+      "opacity": "min(0.8, 0.42*bB)",
+      "show": "on > 1.5",
+      "about": "Light of the lamp"
+    },
+    "lampB": {
+      "type": "sphere",
+      "at": [
+        2.2,
+        0.37,
+        0.1
+      ],
+      "r": 0.27,
+      "color": "bB",
+      "map": "heat",
+      "range": [
+        0,
+        1.8
+      ],
+      "about": "Lamp for 230 V and 100 W"
+    },
+    "nameB": {
       "type": "label",
-      "at": ["px0", -2.35, 0],
-      "side": "bottom",
-      "tone": "accent",
-      "text": "One phase: $I_N = I_A$",
-      "show": "onBC < 0.5 ? 1 : 0"
+      "at": [
+        -1.7,
+        0.15000000000000002,
+        0.5
+      ],
+      "text": "House B: {round(PB/W1)*W1:1|W}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1,
+      "show": "on > 1.5"
+    },
+    "beadsInB": {
+      "type": "flow",
+      "points": [
+        [
+          -5.2,
+          0.72,
+          0.05
+        ],
+        [
+          0.75,
+          0.72,
+          0.05
+        ]
+      ],
+      "moved": "(qB)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsOutB": {
+      "type": "flow",
+      "points": [
+        [
+          3.65,
+          0.020000000000000018,
+          0.05
+        ],
+        [
+          4.7,
+          0.020000000000000018,
+          0.05
+        ]
+      ],
+      "moved": "(qB)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "hotC": {
+      "type": "line",
+      "points": [
+        [
+          -5.2,
+          -1.28,
+          0.05
+        ],
+        [
+          -4.65,
+          -1.28,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "hot2C": {
+      "type": "line",
+      "points": [
+        [
+          -3.75,
+          -1.28,
+          0.05
+        ],
+        [
+          3.45,
+          -1.28,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "outC": {
+      "type": "line",
+      "points": [
+        [
+          0.95,
+          -1.98,
+          0.05
+        ],
+        [
+          4.7,
+          -1.98,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "srcC": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            50
+          ]
+        },
+        "at": [
+          "-4.2 + 0.45*cos(tau*u)",
+          "-1.28 + 0.45*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "about": "Source C, 230 V. The three push one after the other, a third of a swing apart."
+    },
+    "wavC": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "-4.46 + 0.52*u",
+          "-1.28 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3
+    },
+    "houseC": {
+      "type": "extrude",
+      "at": [
+        2.2,
+        -1.6,
+        -0.4
+      ],
+      "points": [
+        [
+          -1.75,
+          -0.62
+        ],
+        [
+          1.75,
+          -0.62
+        ],
+        [
+          1.75,
+          0.62
+        ],
+        [
+          0,
+          1.02
+        ],
+        [
+          -1.75,
+          0.62
+        ]
+      ],
+      "depth": 0.1,
+      "tone": "muted",
+      "opacity": 0.18,
+      "about": "House C"
+    },
+    "haloC": {
+      "type": "sphere",
+      "repeat": {
+        "m": 4
+      },
+      "at": [
+        "1.15 + 0.7*m",
+        -1.6300000000000001,
+        -0.2
+      ],
+      "r": "0.3 + 0.2*bC",
+      "color": 1,
+      "map": "light",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "glow",
+      "opacity": "min(0.8, 0.42*bC)",
+      "show": "on > 1.5 && m < nC - 0.5",
+      "about": "Light of the lamp"
+    },
+    "lampC": {
+      "type": "sphere",
+      "repeat": {
+        "m": 4
+      },
+      "at": [
+        "1.15 + 0.7*m",
+        -1.6300000000000001,
+        0.1
+      ],
+      "r": 0.27,
+      "color": "bC",
+      "map": "heat",
+      "range": [
+        0,
+        1.8
+      ],
+      "show": "m < nC - 0.5",
+      "about": "Lamp for 230 V and 100 W"
+    },
+    "nameC": {
+      "type": "label",
+      "at": [
+        -1.7,
+        -1.85,
+        0.5
+      ],
+      "text": "House C: {nC:1} × {round(PC/W1)*W1:1|W}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1,
+      "show": "on > 1.5"
+    },
+    "beadsInC": {
+      "type": "flow",
+      "points": [
+        [
+          -5.2,
+          -1.28,
+          0.05
+        ],
+        [
+          0.75,
+          -1.28,
+          0.05
+        ]
+      ],
+      "moved": "(qC)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsOutC": {
+      "type": "flow",
+      "points": [
+        [
+          3.65,
+          -1.98,
+          0.05
+        ],
+        [
+          4.7,
+          -1.98,
+          0.05
+        ]
+      ],
+      "moved": "(qC)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "busL": {
+      "type": "line",
+      "points": [
+        [
+          -5.2,
+          2.7199999999999998,
+          0.05
+        ],
+        [
+          -5.2,
+          -1.28,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "busR": {
+      "type": "line",
+      "points": [
+        [
+          4.7,
+          2.02,
+          0.05
+        ],
+        [
+          4.7,
+          -1.98,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "ret1": {
+      "type": "line",
+      "points": [
+        [
+          4.7,
+          -1.98,
+          0.05
+        ],
+        [
+          4.7,
+          -3.4,
+          0.05
+        ],
+        [
+          0.6,
+          -3.4,
+          0.05
+        ]
+      ],
+      "tone": "field",
+      "width": 6,
+      "about": "Return wire. All three houses share it."
+    },
+    "ret2": {
+      "type": "line",
+      "points": [
+        [
+          -0.6,
+          -3.4,
+          0.05
+        ],
+        [
+          -5.2,
+          -3.4,
+          0.05
+        ],
+        [
+          -5.2,
+          -1.28,
+          0.05
+        ]
+      ],
+      "tone": "field",
+      "width": 6,
+      "about": "Return wire. All three houses share it."
+    },
+    "ret3": {
+      "type": "line",
+      "points": [
+        [
+          0.6,
+          -3.4,
+          0.05
+        ],
+        [
+          -0.6,
+          -3.4,
+          0.05
+        ]
+      ],
+      "tone": "field",
+      "width": 6,
+      "show": "cut < 0.5"
+    },
+    "beadsR1": {
+      "type": "flow",
+      "points": [
+        [
+          4.7,
+          2.02,
+          0.05
+        ],
+        [
+          4.7,
+          0.020000000000000018,
+          0.05
+        ]
+      ],
+      "moved": "(qA)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsR2": {
+      "type": "flow",
+      "points": [
+        [
+          4.7,
+          0.020000000000000018,
+          0.05
+        ],
+        [
+          4.7,
+          -1.98,
+          0.05
+        ]
+      ],
+      "moved": "(qA + qB)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsN": {
+      "type": "flow",
+      "points": [
+        [
+          4.7,
+          -1.98,
+          0.05
+        ],
+        [
+          4.7,
+          -3.4,
+          0.05
+        ],
+        [
+          -5.2,
+          -3.4,
+          0.05
+        ],
+        [
+          -5.2,
+          -1.28,
+          0.05
+        ]
+      ],
+      "moved": "(qA + qB + qC)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains.",
+      "size": "cut > 0.5 && abs(px) < 0.7 && py < -3 ? 0 : 1.15"
+    },
+    "beadsL2": {
+      "type": "flow",
+      "points": [
+        [
+          -5.2,
+          -1.28,
+          0.05
+        ],
+        [
+          -5.2,
+          0.72,
+          0.05
+        ]
+      ],
+      "moved": "(qA + qB)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsL1": {
+      "type": "flow",
+      "points": [
+        [
+          -5.2,
+          0.72,
+          0.05
+        ],
+        [
+          -5.2,
+          2.7199999999999998,
+          0.05
+        ]
+      ],
+      "moved": "(qA)*0.2*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "nameN": {
+      "type": "label",
+      "at": [
+        -2.6,
+        -2.9,
+        0.5
+      ],
+      "text": "Return wire: {round(100*In/A1)/100*A1:2|A}",
+      "side": "center",
+      "tone": "field",
+      "labelSize": 1.15
     }
   },
-  "plots": {
-    "currents": {
-      "title": "Phase and neutral currents over time",
-      "y": [
-        { "expr": "ia", "label": "Phase A", "tone": "velocity" },
-        { "expr": "ib", "label": "Phase B", "tone": "moment" },
-        { "expr": "ic", "label": "Phase C", "tone": "reaction" },
-        { "expr": "inw", "label": "Neutral", "tone": "accent" }
-      ],
-      "yUnit": "A",
-      "about": "The three staggered phase waves and their sum in the neutral wire."
-    },
-    "power": {
-      "title": "Instantaneous power",
-      "y": [
-        { "expr": "pa", "label": "Phase A", "tone": "velocity", "dash": true },
-        { "expr": "pb", "label": "Phase B", "tone": "moment", "dash": true },
-        { "expr": "pc", "label": "Phase C", "tone": "reaction", "dash": true },
-        { "expr": "ptot", "label": "Total", "tone": "accent", "fill": true }
-      ],
-      "yUnit": "kW",
-      "about": "Each single phase pulses twice per cycle, yet balanced three-phase total power stays flat."
-    }
-  },
-  "readouts": [
-    "In",
-    "Ia",
-    "Pavg",
-    "pf"
-  ],
   "equations": {
-    "kcl": {
-      "tex": "\\sym{inw}(t) = \\sym{ia}(t) + \\sym{ib}(t) + \\sym{ic}(t)",
-      "about": "By Kirchhoff's current law at the star point, the neutral carries the sum of the three phase currents."
-    },
-    "rms": {
-      "tex": "\\sym{In} = \\sqrt{\\sym{Ia}^2 + \\sym{Ib}^2 + \\sym{Ic}^2 - \\sym{Ia}\\sym{Ib} - \\sym{Ib}\\sym{Ic} - \\sym{Ic}\\sym{Ia}}",
-      "about": "RMS neutral current when the three loads share the same phase lag. Equal currents make it vanish."
-    },
-    "power": {
-      "tex": "\\sym{Pavg} = 3\\,V_{ph}\\,I_{ph}\\,\\cos\\varphi",
-      "about": "Balanced three-phase power stays steady at every instant, even when each phase pulses."
+    "zero": {
+      "tex": "\\sym{iA} + \\sym{iB} + \\sym{iC} = 0",
+      "about": "At every moment the three equal currents add up to nothing."
     }
   },
   "story": [
     {
-      "id": "single",
-      "title": "One phase needs a full return wire",
-      "say": "Only [Phase A](srcA) is switched on. Every ampere leaving the generator flows through [load A](loadA) and comes straight back through the [neutral wire](wireN). The RMS current in Phase A is {Ia:3}, and the neutral carries the exact same {In:3}.",
-      "set": { "active": 1, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+      "id": "one",
+      "title": "One house needs the way back",
+      "say": "Only [house A](houseA) has light. What flows to its [lamp](lampA) has to come back through the [return wire](ret1): {In:2}. The charge there swings just as far.",
+      "set": {
+        "on": 1,
+        "nC": 1,
+        "cut": 0
+      },
       "at": 0,
-      "until": 1.12,
-      "view": { "mode": "2d" },
-      "focus": ["srcA", "loadA", "wireA1", "wireA2", "wireA3", "flowA", "arrA", "busLeft", "busRight", "wireN", "flowN", "arrN", "neutralLabel", "vecA", "vecN", "originDot", "phasorTitle", "phasorSingleNote", "circuitTitle"],
-      "show": ["currents"]
+      "until": 60,
+      "show": []
     },
     {
-      "id": "predict",
-      "title": "Three balanced currents cancel completely",
+      "id": "all",
+      "title": "The return wire comes to rest",
+      "say": "The three sources push one after the other. When charge comes out of one house, the other two take it in. So it goes to and fro between the houses, and the [return wire](ret1) stands still.",
+      "set": {
+        "on": 3,
+        "nC": 1,
+        "cut": 0
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "zero"
+      ],
       "ask": {
-        "question": "Right now only Phase A is connected, carrying 10 A out and 10 A back along the [neutral wire](wireN). We now close the switches on Phase B and Phase C with identical loads, each carrying 10 A shifted by a third of a cycle. What happens to the RMS current in the neutral wire?",
-        "set": { "active": 1, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+        "set": {
+          "on": 1
+        },
+        "question": "Now houses B and C switch on a lamp as well. How much will flow in the return wire they share?",
         "options": [
           {
-            "text": "It triples to 30 A, so the neutral wire must be three times as thick",
-            "reply": "Adding three amplitudes directly assumes all three push the same way at once. Because the three phases peak a third of a cycle apart, one pushes right while the others pull left, so they cancel to zero."
+            "text": "Three times as much",
+            "reply": "That would be so if all three pushed together. Watch the return wire."
           },
           {
-            "text": "It stays at 10 A, the same as one phase",
-            "reply": "With one phase alone, the neutral must carry all 10 A back. Once equal Phase B and Phase C loads join a third of a cycle apart, their currents return through each other and the neutral drops to zero."
+            "text": "As much as before",
+            "reply": "Watch the return wire."
           },
           {
-            "text": "It drops to zero",
+            "text": "Nothing",
             "right": true,
-            "reply": "At every instant the three equal sine waves shifted by 120 degrees add to zero. The beads in the neutral wire stop moving."
+            "reply": "Yes. Watch the return wire."
           }
         ]
+      }
+    },
+    {
+      "id": "cut",
+      "title": "Cut it, and all lamps burn on",
+      "say": "We cut the [return wire](ret1), and no lamp notices. This is why long power lines have three wires and not six.",
+      "set": {
+        "on": 3,
+        "nC": 1,
+        "cut": 1
       },
-      "say": "Switches [B](phaseB) and [C](phaseC) close. All three phase wires carry {Ia:3} each, yet the [charge beads](flowN) in the neutral wire stop completely. The neutral RMS current is {In:2}. Each phase uses the other two wires as its return path.",
-      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
       "at": 0,
-      "until": 1.15,
-      "view": { "mode": "2d" },
-      "show": ["currents"]
+      "until": 60,
+      "show": []
     },
     {
-      "id": "triangle",
-      "title": "Three equal arrows form a closed triangle",
-      "say": "Look at the tip-to-tail sum on the right. [Phase A](vecA), [Phase B](vecB) and [Phase C](vecC) are equal in length and sit 120 degrees apart, so they always form a closed equilateral triangle ending right back at [zero](originDot). On the wave chart, the copper neutral line stays flat at {inw:2}.",
-      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 0 },
+      "id": "lost",
+      "title": "Unequal houses need it",
+      "say": "Now {nC:1} lamps burn in [house C](houseC). Without the return wire the voltage no longer splits evenly: [A](lampA) and B get {PA:3} in a lamp for 100 W and will soon burn out, while C is dim. Mend the wire, and it carries the difference.",
+      "set": {
+        "on": 3,
+        "nC": 4,
+        "cut": 1
+      },
       "at": 0,
-      "until": 1.15,
-      "view": { "mode": "2d" },
-      "focus": ["phasorTitle", "phasorAxisX", "phasorAxisY", "phasorRing", "originDot", "vecA", "vecB", "vecC", "vecN", "phasorNote", "wireN", "flowN", "neutralLabel"],
-      "show": ["currents", "kcl"]
-    },
-    {
-      "id": "unbalanced",
-      "title": "Only an imbalance sends current through the neutral",
-      "say": "Raise [Phase C load](phaseC) to {Rc:2}, so Phase C carries only {Ic:2} while Phases A and B still carry {Ia:3}. The [triangle](vecC) no longer closes, and the [copper arrow](vecN) bridges the gap. Now the neutral carries {In:2}: only the difference between the phases.",
-      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 60, "phi": 0 },
-      "at": 0,
-      "until": 1.15,
-      "view": { "mode": "2d" },
-      "show": ["Rc", "currents", "rms"]
-    },
-    {
-      "id": "power",
-      "title": "Balanced three-phase power never pulses",
-      "say": "Restore equal loads ({Ra:2} each) and add a {phi:2} inductive lag (power factor {pf:2}). Each phase power dips negative twice a cycle, yet the [total power](loadA) stays completely steady at {ptot:3} while the neutral stays at {In:2}. Motors run smoothly without twice-frequency vibration.",
-      "set": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
-      "at": 0,
-      "until": 1.15,
-      "view": { "mode": "2d" },
-      "show": ["power", "phi"]
+      "until": 60,
+      "show": [
+        "cut",
+        "nC"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "Balanced three-phase neutral current is identically zero at every instant, even with reactive lag",
-      "with": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
-      "expr": "inw",
-      "equals": "0*Ia",
-      "scale": "Ia"
+      "about": "Three equal houses leave nothing for the return wire",
+      "with": {
+        "on": 3,
+        "nC": 1,
+        "cut": 0
+      },
+      "at": 7.3,
+      "expr": "iA + iB + iC",
+      "equals": 0,
+      "scale": "Vp/R"
     },
     {
-      "about": "Time-domain RMS of neutral current over one cycle matches the 120-degree phasor law of cosines",
-      "with": { "active": 3, "Ra": 20, "Rb": 32, "Rc": 60, "phi": 15 },
-      "expr": "sqrt(integral(u, 0, 1, inAt(u)^2))",
-      "equals": "InFormula",
-      "scale": "Ia",
-      "tol": 0.002
+      "about": "With a cut wire the currents add up to nothing, however unequal the houses are",
+      "with": {
+        "cut": 1
+      },
+      "at": 4.1,
+      "expr": "iA + iB + iC",
+      "equals": 0,
+      "scale": "Vp/R"
     },
     {
-      "about": "When Phase C carries half the current of A and B (48 ohm vs 24 ohm), neutral RMS equals half of Phase A current (5 A)",
-      "with": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 48, "phi": 0 },
-      "expr": "In/Ia",
-      "equals": 0.5,
-      "tol": 0.001
+      "about": "The current of the return wire is the one counted over three swings",
+      "at": 60,
+      "expr": "sqrt(sq/T/3)",
+      "equals": "In",
+      "scale": "Vp/R",
+      "tol": 0.01
     },
     {
-      "about": "With only Phase A connected, neutral RMS equals Phase A RMS",
-      "with": { "active": 1, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
+      "about": "One house alone sends back all it takes",
+      "with": {
+        "on": 1,
+        "cut": 0
+      },
       "expr": "In",
-      "equals": "Ia"
+      "equals": "Vp/sqrt(2)/R"
     },
     {
-      "about": "Balanced total instantaneous power is constant in time and equals 3*V*I*cos(phi)",
-      "with": { "active": 3, "Ra": 24, "Rb": 24, "Rc": 24, "phi": 30 },
-      "expr": "ptot",
-      "equals": "3*V*Ia*cos(lag)/1000",
-      "scale": "Pavg"
+      "about": "The power of the lamp in house A is the one counted over three swings",
+      "with": {
+        "on": 3
+      },
+      "at": 60,
+      "expr": "EA/(3*T)",
+      "equals": "PA",
+      "tol": 0.01
+    },
+    {
+      "about": "With four lamps in C and no return wire, A gets three quarters too much",
+      "with": {
+        "on": 3,
+        "nC": 4,
+        "cut": 1
+      },
+      "expr": "PA/(Vp^2/(2*R))",
+      "equals": 1.75
     }
   ]
 }
