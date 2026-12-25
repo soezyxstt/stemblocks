@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "variance-bessel-correction",
   "title": "Your sample always looks less spread out than it is",
-  "about": "Samples of n points drop onto two parallel tracks with springs. On the top track the post is bolted at the true mean; on the bottom track a free trolley slides to the sample's own average, letting every spring relax. Across 500 samples, the blue fulcrum for dividing by n sits left of the true variance while the green fulcrum for dividing by n minus 1 sits right under it. Rare samples past 16 stay in both means and fulcrums and are counted at the right edge.",
+  "about": "Steel bearings come off a machine centred on the dashed true middle. For the same few bearings on one gauge ruler, blue bars above measure distances to the true middle while green bars below measure distances to the sample's own average. Sliding the pin to the sample's own middle always shortens the squared spread; dividing by n - 1 repairs that shortfall across 500 samples.",
   "topics": [
     "probability and statistics",
     "variance",
@@ -12,12 +12,20 @@
   ],
   "params": {
     "n": {
-      "label": "Points in each sample",
+      "label": "Bearings in each sample",
       "tex": "n",
       "value": 3,
       "min": 2,
       "max": 10,
       "step": 1
+    },
+    "divMode": {
+      "label": "Divide sum of squares by",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "n" },
+        { "value": 1, "label": "n - 1" }
+      ]
     },
     "sigma": {
       "label": "True spread (SD)",
@@ -25,80 +33,129 @@
       "value": 2,
       "min": 1,
       "max": 2.5,
-      "step": 0.5
+      "step": 0.5,
+      "unit": "mm"
+    },
+    "mm1": {
+      "value": 1,
+      "unit": "mm",
+      "hidden": true
+    },
+    "s1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "drawX": {
+      "args": ["sIdx", "j"],
+      "expr": "(sigma/mm1)*rnorm(((sIdx + 23) % 500)*10 + j, 41)",
+      "about": "Seeded position (in mm from true middle 0) of bearing j in sample sIdx."
+    },
+    "rx": {
+      "args": ["v"],
+      "expr": "clamp(v, -6.5, 6.5)*0.523",
+      "about": "Scene x coordinate on the horizontal gauge ruler (-6.5..6.5 mm -> -3.4..3.4)."
     }
   },
   "lists": {
     "xbar": {
       "count": 500,
-      "expr": "sum(j, 0, n - 1, sigma*rnorm(i*10 + j, 41))/n",
-      "about": "Sample mean of each of the 500 independent normal samples (true mean 0)."
+      "expr": "sum(j, 0, n - 1, drawX(i, j))/n",
+      "about": "Sample mean (in mm) of each of the 500 independent normal samples."
+    },
+    "ssTrue": {
+      "count": 500,
+      "expr": "sum(j, 0, n - 1, drawX(i, j)^2)",
+      "about": "Sum of squared distances from the true middle 0 (in mm^2)."
     },
     "ssFree": {
       "count": 500,
-      "expr": "sum(j, 0, n - 1, (sigma*rnorm(i*10 + j, 41) - xbar[i])^2)",
-      "about": "Sum of squared distances to the sample's own mean."
+      "expr": "sum(j, 0, n - 1, (drawX(i, j) - xbar[i])^2)",
+      "about": "Sum of squared distances from the sample's own middle (in mm^2)."
     },
     "varN": {
       "count": 500,
       "expr": "ssFree[i]/n",
-      "about": "Variance estimate dividing by n."
+      "about": "Variance estimate dividing by n (in mm^2)."
     },
     "varN1": {
       "count": 500,
       "expr": "ssFree[i]/(n - 1)",
-      "about": "Variance estimate dividing by n minus 1."
+      "about": "Variance estimate dividing by n - 1 (in mm^2)."
     }
   },
   "vars": {
+    "tc": {
+      "expr": "t/s1",
+      "about": "Dimensionless time in seconds."
+    },
     "vTrue": {
       "expr": "sigma^2",
+      "unit": "mm^2",
       "label": "True variance",
       "tex": "\\sigma^2"
     },
     "cur": {
-      "expr": "t < 2.2 ? 102 : clamp(102 + floor((t - 2.2)/9.8*397), 102, 499)",
-      "about": "Starts at sample 102 so 103 samples are already down at t = 0; then collects all 500."
+      "expr": "tc < 2.8 ? 0 : tc < 11.0 ? clamp(floor((tc - 2.8)/8.2*499), 0, 499) : 499",
+      "about": "Sample currently sitting on the ruler. Holds on sample 0 before the pile grows, then collects all 500."
     },
-    "sampleAge": {
-      "expr": "t < 2.2 ? t*2.0 : 10",
-      "about": "Relaxation clock for the free trolley on the opening sample."
+    "pinFrac": {
+      "expr": "tc < 2.8 ? smooth(0.35, 1.95, tc) : 1",
+      "about": "Slides the green sample-middle pin smoothly from 0 to xbar on the opening sample."
+    },
+    "curMean": {
+      "expr": "xbar[cur]*pinFrac",
+      "about": "Current position (in mm) of the sliding sample-middle pin."
     },
     "shown": {
-      "expr": "clamp(cur + 1, 103, 500)",
-      "label": "Samples collected"
+      "expr": "tc < 2.8 ? 0 : tc < 11.0 ? clamp(1 + floor((tc - 2.8)/8.2*499), 1, 500) : 500",
+      "label": "Samples in pile"
+    },
+    "pileOpen": {
+      "expr": "shown > 0.5 ? 1 : 0"
     },
     "sseTrue": {
-      "expr": "clamped_sse()",
-      "label": "Sum of squares from true mean"
+      "expr": "mm1^2*ssTrue[cur]",
+      "unit": "mm^2",
+      "label": "Sum of squares from true middle"
     },
     "sseSamp": {
-      "expr": "free_sse()",
-      "label": "Sum of squares from sample mean"
+      "expr": "mm1^2*(ssFree[cur] + n*(xbar[cur] - curMean)^2)",
+      "unit": "mm^2",
+      "label": "Sum of squares from sample middle"
     },
     "lostGap": {
-      "expr": "n*free_center()^2",
-      "label": "Spread absorbed by the trolley slide",
+      "expr": "mm1^2*n*curMean^2",
+      "unit": "mm^2",
+      "label": "Spread hidden by the middle shift",
       "tex": "n(\\bar{x} - \\mu)^2"
     },
     "meanN": {
-      "expr": "pileN_mean()",
-      "label": "Mean of divided-by-n pile"
+      "expr": "mm1^2*pileN_mean()",
+      "unit": "mm^2",
+      "label": "Mean when dividing by n"
     },
     "meanN1": {
-      "expr": "pileN1_mean()",
-      "label": "Mean of divided-by-(n-1) pile"
+      "expr": "mm1^2*pileN1_mean()",
+      "unit": "mm^2",
+      "label": "Mean when dividing by n - 1"
     },
-    "overN": {
-      "expr": "pileN_over()",
-      "label": "Divided-by-n samples past 16"
+    "ratioEmp": {
+      "expr": "sum(i, 0, 499, varN[i])/sum(i, 0, 499, ssTrue[i]/n)",
+      "label": "Share of true spread left after freeing the middle"
     },
-    "overN1": {
-      "expr": "pileN1_over()",
-      "label": "Divided-by-(n-1) samples past 16"
+    "overNow": {
+      "expr": "divMode < 0.5 ? pileN_over() : pileN1_over()"
     },
     "shortfall": {
-      "expr": "100/n",
+      "expr": "pct/n",
       "unit": "%",
       "label": "Expected shortfall of dividing by n"
     }
@@ -113,97 +170,198 @@
   "view": {
     "mode": "2d",
     "modes": ["2d"],
-    "aspect": 0.88,
-    "phone": 0.7
+    "aspect": 1.0,
+    "phone": 0.82
   },
   "nodes": {
-    "clamped": {
-      "type": "springFit",
-      "mode": "trolley",
-      "at": [0, 4.05, 0],
-      "size": [6.8, 1.35],
-      "x": "sigma*rnorm(cur*10 + i, 41)",
-      "count": "n",
-      "clamp": 0,
-      "xRange": [-6.5, 6.5],
-      "springTone": "velocity",
-      "label": "Bolted at true mean: sum {sseTrue:2}",
-      "about": "The current sample tied by springs to a post bolted at the true mean."
+    "ruler": {
+      "type": "box",
+      "at": [0, 2.0, -0.06],
+      "size": [7.0, 0.14, 0.14],
+      "round": 0.03,
+      "material": "steel",
+      "about": "Horizontal factory gauge ruler centred on the true middle 0."
     },
-    "free": {
-      "type": "springFit",
-      "mode": "trolley",
-      "at": [0, 1.65, 0],
-      "size": [6.8, 1.65],
-      "x": "sigma*rnorm(cur*10 + i, 41)",
-      "count": "n",
-      "anchor": 0,
-      "settle": "sampleAge",
-      "xRange": [-6.5, 6.5],
-      "springTone": "reaction",
-      "label": "Free trolley: sum {sseSamp:2}",
-      "about": "The exact same sample tied to a free trolley that slides to the sample mean, relaxing every spring."
+    "ticks": {
+      "type": "line",
+      "repeat": { "k": 7 },
+      "at": [0, 0, 0],
+      "points": [["rx(-6 + 2*k)", 1.88, -0.02], ["rx(-6 + 2*k)", 2.12, -0.02]],
+      "width": 1.6,
+      "tone": "muted"
+    },
+    "truePost": {
+      "type": "line",
+      "points": [[0, 0.62, 0.02], [0, 3.62, 0.02]],
+      "width": 2.4,
+      "dash": true,
+      "tone": "velocity",
+      "about": "Fixed vertical line at the true middle of the machine."
+    },
+    "trueBolt": {
+      "type": "box",
+      "at": [0, 2.0, 0.04],
+      "size": [0.16, 0.24, 0.12],
+      "round": 0.02,
+      "tone": "velocity"
+    },
+    "samplePin": {
+      "type": "line",
+      "points": [["rx(curMean)", 0.62, 0.06], ["rx(curMean)", 2.0, 0.06]],
+      "width": 2.8,
+      "tone": "reaction",
+      "about": "Sliding pin at the sample's own average."
+    },
+    "sampleCollar": {
+      "type": "extrude",
+      "at": ["rx(curMean)", 1.9, 0.08],
+      "points": [[-0.14, -0.22], [0.14, -0.22], [0, 0]],
+      "depth": 0.08,
+      "tone": "reaction",
+      "about": "Green pointer marking the sample's own middle under the ruler."
+    },
+    "shiftBar": {
+      "type": "line",
+      "points": [[0, 2.0, 0.1], ["rx(curMean)", 2.0, 0.1]],
+      "width": 5,
+      "tone": "accent",
+      "show": "abs(curMean) > 0.05 ? 1 : 0",
+      "about": "Copper bar showing how far the sample's own middle wandered from the true middle."
+    },
+    "topDrops": {
+      "type": "line",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "rx(drawX(cur, j))",
+        "yl": "2.32 + (j + 0.5)*(1.18/n)"
+      },
+      "points": [["bx", 2.0, 0.03], ["bx", "yl", 0.03]],
+      "width": 1.3,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.65
+    },
+    "topBars": {
+      "type": "line",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "rx(drawX(cur, j))",
+        "yl": "2.32 + (j + 0.5)*(1.18/n)"
+      },
+      "points": [[0, "yl", 0.07], ["bx", "yl", 0.07]],
+      "width": 4.2,
+      "tone": "velocity",
+      "about": "Blue bars measuring each bearing's distance to the fixed true middle."
+    },
+    "botDrops": {
+      "type": "line",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "rx(drawX(cur, j))",
+        "yl": "1.68 - (j + 0.5)*(1.08/n)"
+      },
+      "points": [["bx", 2.0, 0.03], ["bx", "yl", 0.03]],
+      "width": 1.3,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.65
+    },
+    "botBars": {
+      "type": "line",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "rx(drawX(cur, j))",
+        "yl": "1.68 - (j + 0.5)*(1.08/n)"
+      },
+      "points": [["rx(curMean)", "yl", 0.07], ["bx", "yl", 0.07]],
+      "width": 4.2,
+      "tone": "reaction",
+      "about": "Green bars measuring the exact same bearings from their own sample middle."
+    },
+    "bearings": {
+      "type": "sphere",
+      "repeat": { "j": "n" },
+      "at": ["rx(drawX(cur, j))", 2.0, 0.14],
+      "r": "min(0.16, 0.06 + 0.36/n)",
+      "tone": "ink",
+      "about": "The steel bearings of the current sample sitting on the gauge ruler."
+    },
+    "lblTrueMid": {
+      "type": "label",
+      "at": [0, 3.74, 0.1],
+      "side": "top",
+      "text": "True middle",
+      "tone": "velocity"
+    },
+    "lblSumTrue": {
+      "type": "label",
+      "at": [-3.45, 3.25, 0.1],
+      "side": "right",
+      "text": "From true: {sseTrue:2}",
+      "tone": "velocity"
+    },
+    "lblSumSamp": {
+      "type": "label",
+      "at": [-3.45, 0.42, 0.1],
+      "side": "right",
+      "text": "From sample: {sseSamp:2}",
+      "tone": "reaction"
     },
     "pileN": {
       "type": "pile",
-      "at": [0, -1.25, 0],
-      "size": [6.8, 1.55],
+      "at": [0, -1.72, 0],
+      "size": [6.8, 1.95],
       "values": "varN[i]",
       "count": 500,
       "shown": "shown",
       "range": [0, 16],
       "step": 0.5,
-      "r": 0.024,
+      "r": 0.028,
       "cap": "n == 2 ? 196 : 84",
       "clip": true,
       "fulcrum": true,
-      "mark": "vTrue",
+      "mark": "vTrue/mm1^2",
       "markTone": "accent",
       "tone": "velocity",
-      "label": "Divided by n (mean {meanN:2})",
-      "about": "500 sample variance estimates dividing by n. The blue fulcrum under the floor stops left of the dashed true variance line."
+      "show": "pileOpen && divMode < 0.5 ? 1 : 0",
+      "label": "Divided by n: mean {meanN:2} ({shown:0} samples)",
+      "about": "500 sample variance estimates dividing by n. The blue fulcrum stops left of the dashed true variance line."
     },
     "pileN1": {
       "type": "pile",
-      "at": [0, -4.05, 0],
-      "size": [6.8, 1.55],
+      "at": [0, -1.72, 0],
+      "size": [6.8, 1.95],
       "values": "varN1[i]",
       "count": 500,
       "shown": "shown",
       "range": [0, 16],
       "step": 0.5,
-      "r": 0.024,
+      "r": 0.028,
       "cap": "n == 2 ? 196 : 84",
       "clip": true,
       "fulcrum": true,
-      "mark": "vTrue",
+      "mark": "vTrue/mm1^2",
       "markTone": "accent",
       "tone": "reaction",
-      "label": "Divided by n - 1 (mean {meanN1:2})",
-      "about": "The same 500 samples dividing by n minus 1. The green fulcrum under the floor centres on the true variance line."
+      "show": "pileOpen && divMode > 0.5 ? 1 : 0",
+      "label": "Divided by n - 1: mean {meanN1:2} ({shown:0} samples)",
+      "about": "The same 500 samples dividing by n - 1. The green fulcrum centres on the dashed true variance line."
     },
     "vLineTag": {
       "type": "label",
-      "at": ["-3.4 + (vTrue/16)*6.8", -5.28, 0.1],
+      "at": ["-3.4 + (vTrue/(16*mm1^2))*6.8", -3.14, 0.1],
       "side": "bottom",
       "text": "True variance {vTrue:2}",
-      "tone": "accent"
-    },
-    "overTagN": {
-      "type": "label",
-      "at": [3.35, -0.75, 0.1],
-      "side": "left",
-      "text": "+{overN:0} past 16",
-      "tone": "muted",
-      "show": "overN > 0.5"
+      "tone": "accent",
+      "show": "pileOpen"
     },
     "overTag": {
       "type": "label",
-      "at": [3.35, -3.55, 0.1],
+      "at": [3.35, -1.05, 0.1],
       "side": "left",
-      "text": "+{overN1:0} past 16",
+      "text": "+{overNow:0} past 16",
       "tone": "muted",
-      "show": "overN1 > 0.5"
+      "show": "pileOpen && overNow > 0.5 ? 1 : 0"
     }
   },
   "plots": {
@@ -215,18 +373,21 @@
       "now": "n",
       "xLabel": "Sample size n",
       "yLabel": "Expected variance",
+      "yUnit": "mm^2",
       "range": [0, 7],
       "y": [
         {
           "expr": "vTrue*(ns - 1)/ns",
           "label": "Divided by n",
-          "tone": "velocity"
+          "tone": "velocity",
+          "unit": "mm^2"
         },
         {
           "expr": "vTrue",
           "label": "Divided by n - 1 (true)",
           "tone": "accent",
-          "dash": true
+          "dash": true,
+          "unit": "mm^2"
         }
       ]
     }
@@ -235,93 +396,98 @@
   "equations": {
     "steiner": {
       "tex": "\\sum_{i=1}^{\\sym{n}} (x_i - \\mu)^2 = \\sum_{i=1}^{\\sym{n}} (x_i - \\bar{x})^2 + \\sym{n}\\,(\\bar{x} - \\mu)^2",
-      "about": "Unclamping the trolley releases exact spring energy n(xbar - mu)^2. On average that copper spring holds one part in n of the spread, leaving (n - 1)/n behind."
+      "about": "Measuring from the sample's own average drops the sum of squares by exactly n(xbar - mu)^2. On average that shift hides one part in n of the true variance, leaving (n - 1)/n behind."
     }
   },
   "story": [
     {
-      "id": "ask-relax",
-      "title": "Unclamping always lets the springs relax",
+      "id": "ask-shorter",
+      "title": "The sample's own middle looks tighter",
       "at": 0,
-      "until": 2.1,
+      "until": 2.6,
       "ask": {
-        "question": "The same sample of {n:1} points sits on both tracks. On the top track the post is bolted at the true mean; on the bottom track the brass trolley is free to slide. When the trolley settles, which set of springs is stretched less?",
+        "question": "These {n:1} steel bearings came off a machine centred on the dashed true middle. In real data you do not know that line, so you measure spread from the sample's own average instead. How does the sample's spread compare with measuring from the true middle?",
         "set": {
           "n": 3,
+          "divMode": 0,
           "sigma": 2
         },
         "options": [
           {
-            "text": "The top springs, bolted at the true mean",
-            "reply": "The true mean can sit off to one side of a small sample. Freeing the trolley lets it move right into the middle of the points."
+            "text": "Smaller half the time and larger half the time",
+            "reply": "Random errors do not cancel here. Moving the pin into the middle of the three bearings always shortens their total squared distance."
           },
           {
-            "text": "The bottom springs, on the free trolley",
+            "text": "Always smaller (or equal), never larger",
             "right": true,
-            "reply": "A free trolley always moves to the sample mean, where the spring pulls cancel and total spring energy is as small as possible."
+            "reply": "The sample's own middle sits right among the points, so squared distances to it are as small as possible for every single sample."
           },
           {
-            "text": "Half the time top, half the time bottom",
-            "reply": "The sample mean minimises the sum of squared distances for every single sample, never larger than around any other point."
+            "text": "Usually larger, because the sample middle wobbles",
+            "reply": "The sample middle does wobble away from the true middle, yet it always wobbles toward the sample's own points, making them look closer together."
           }
         ]
       },
       "set": {
         "n": 3,
+        "divMode": 0,
         "sigma": 2
       },
       "show": ["steiner"],
-      "say": "The top sum of squares is {sseTrue:2}, while the free trolley drops it to {sseSamp:2}. The missing {lostGap:2} sits in the copper spring below the rail, measuring how far the trolley slid."
+      "say": "Watch the green pin slide into the middle of the {n:1} bearings. The blue sum of squares from the true middle is {sseTrue:2}, while the green sum from the sample's own middle drops to {sseSamp:2}. The copper bar absorbs the missing {lostGap:2}."
     },
     {
-      "id": "piles",
-      "title": "Across 500 samples, the blue fulcrum stops left of true",
-      "at": 0,
+      "id": "pile-n",
+      "title": "Dividing by n leaves the pile too low",
+      "at": 2.6,
       "until": 12,
       "set": {
         "n": 3,
+        "divMode": 0,
         "sigma": 2
       },
-      "show": ["vTrue", "meanN", "meanN1"],
-      "say": "In real data we never know the true mean, so we only have the relaxed springs on the free trolley. Watch the triangles under the floors: dividing by $n$ stops left of {vTrue:2} at {meanN:2}, while dividing by $n - 1$ puts the green fulcrum under {vTrue:2} at {meanN1:2}. The {overN1:0} rare draws past 16 stay in the mean rather than piling against the edge."
+      "show": ["vTrue", "meanN", "shortfall"],
+      "say": "Now 500 samples drop onto the pile, dividing each green sum by $n$. Because every sample sits around its own middle, dividing by $n$ misses one part in {n:1} ({shortfall:2}) and leaves the blue fulcrum left of {vTrue:2}, at {meanN:2}."
     },
     {
-      "id": "two",
-      "title": "With two points, dividing by n loses half the spread",
-      "at": 0,
+      "id": "repair-n1",
+      "title": "Dividing by n - 1 repairs the shortfall",
+      "at": 11.4,
+      "until": 12,
+      "set": {
+        "n": 3,
+        "divMode": 1,
+        "sigma": 2
+      },
+      "show": ["vTrue", "meanN1"],
+      "say": "Switch the divisor to $n - 1$ on the exact same 500 samples. The whole pile stretches right by a factor of $n/(n - 1)$, putting the green fulcrum back under {vTrue:2} at {meanN1:2}. Rare samples past 16 stay in the mean and fulcrum."
+    },
+    {
+      "id": "sample-size",
+      "title": "Small n shows it; large n shrinks it",
+      "at": 11.4,
       "until": 12,
       "set": {
         "n": 2,
+        "divMode": 0,
         "sigma": 2
       },
-      "show": ["bias", "shortfall"],
-      "say": "With only {n:1} points, the free trolley lands straight halfway between them and takes {shortfall:2} of the true variance. The blue fulcrum sits at {meanN:2}, half of the green fulcrum at {meanN1:2}."
-    },
-    {
-      "id": "large",
-      "title": "With larger samples, the gap nearly vanishes",
-      "at": 0,
-      "until": 12,
-      "set": {
-        "n": 10,
-        "sigma": 2
-      },
-      "show": ["n", "sigma", "bias"],
-      "say": "With {n:1} points, the free trolley barely wanders from the true mean, so the copper spring is tiny. The shortfall shrinks to {shortfall:2}, and both fulcrums sit close together ({meanN:2} against {meanN1:2})."
+      "show": ["n", "divMode", "sigma", "bias"],
+      "say": "With only {n:1} bearings, the green pin sits straight halfway between them and hides {shortfall:2} of the true variance, leaving the blue fulcrum at {meanN:2}. Raise $n$ toward 10 and the shortfall shrinks until both divisors nearly agree."
     }
   ],
   "checks": [
     {
-      "about": "Steiner parallel-axis identity holds on the opening sample once the trolley settles",
-      "at": 2.1,
-      "expr": "clamped_sse()",
-      "equals": "free_sse() + n*free_center()^2",
-      "tol": 0.002
+      "about": "Steiner parallel-axis identity holds on the opening sample once the pin settles",
+      "at": 2.6,
+      "expr": "sseTrue",
+      "equals": "sseSamp + lostGap",
+      "tol": 0.001
     },
     {
-      "about": "Sum of squares around the sample mean is never larger than around the true mean",
-      "at": 2.1,
-      "expr": "free_sse() <= clamped_sse() + 0.001"
+      "about": "Sum of squares around the sample middle is never larger than around the true middle",
+      "at": 2.6,
+      "expr": "sseSamp <= sseTrue + 0.001*mm1^2"
     },
     {
       "about": "Across all 500 samples, dividing by n equals exactly (n - 1)/n times dividing by n - 1",
@@ -331,7 +497,7 @@
       "tol": 0.0001
     },
     {
-      "about": "At n = 2, dividing by n gives exactly half the estimate of dividing by n - 1",
+      "about": "At n = 2, expected shortfall ratio is 1/2 and meanN lands near half of true variance 4",
       "with": { "n": 2, "sigma": 2 },
       "at": 12,
       "expr": "pileN_mean()/pileN1_mean()",
@@ -339,19 +505,19 @@
       "tol": 0.0001
     },
     {
-      "about": "Across 500 samples at n = 3, the divided-by-(n-1) mean lands close to the true variance 4.0",
+      "about": "Across 500 samples at n = 3, the ratio of sample-middle spread to true-middle spread matches exact expectation (n - 1)/n = 2/3",
       "with": { "n": 3, "sigma": 2 },
       "at": 12,
-      "expr": "abs(pileN1_mean() - 4) < 0.25"
+      "expr": "abs(ratioEmp - 2/3) < 0.04"
     },
     {
-      "about": "Across 500 samples at n = 3, the divided-by-n mean lands close to the biased expectation 8/3",
+      "about": "Across 500 samples at n = 3, dividing by n - 1 centres near true variance 4 and dividing by n centres near 4*(2/3)",
       "with": { "n": 3, "sigma": 2 },
       "at": 12,
-      "expr": "abs(pileN_mean() - 8/3) < 0.2"
+      "expr": "abs(pileN1_mean() - 4) < 0.25 && abs(pileN_mean() - 8/3) < 0.2"
     },
     {
-      "about": "Across 500 samples at n = 10, the divided-by-(n-1) mean lands close to 4.0 and divided-by-n close to 3.6",
+      "about": "Across 500 samples at n = 10, dividing by n - 1 centres near 4 and dividing by n centres near 4*(9/10) = 3.6",
       "with": { "n": 10, "sigma": 2 },
       "at": 12,
       "expr": "abs(pileN1_mean() - 4) < 0.15 && abs(pileN_mean() - 3.6) < 0.15"
