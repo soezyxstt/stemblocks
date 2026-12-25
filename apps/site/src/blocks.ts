@@ -65,7 +65,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   dijkstra: { say: "Open the road from B to E and watch who settles E and F first.", patch: { params: { shortcut: { value: 1 } } } },
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
-  "sorting-work": { say: "Turn the whole row upside down and see who wins now.", patch: { params: { order: { value: 1 } } } },
+  "sorting-work": { say: "Put the tallest child at the short end instead. Who is done first now?", patch: { params: { order: { value: 3 } } } },
   refrigerator: { say: "Open the fridge door wide and see which way the kitchen temperature goes.", patch: { params: { door: { value: 100 } } } },
   "svd-photo-few-numbers": { say: "Turn the cat by 45 degrees. The same six patterns now lose more of it.", patch: { params: { tilt: { value: 45 } } } },
   eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },

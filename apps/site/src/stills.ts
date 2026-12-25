@@ -21,6 +21,7 @@ export const STILL: Record<string, number> = {
   "derivative-secant-to-tangent": 1.4,
   "gauss-shell-field": 5.5,
   "planetary-gear-ratios": 7,
+  "sorting-work": 13.4,
 };
 /**
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.
