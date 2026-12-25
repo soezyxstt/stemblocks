@@ -46,7 +46,7 @@ export function anthropic({ key, model, fetch }: { key: string; model: string; f
           why === "tool_use" ? "tools" : why === "refusal" ? "refused" : why === "pause_turn" ? "pause" : why === "schema_enforcement_failed" ? "again"
           : why === "max_tokens" || why === "model_context_window_exceeded" ? "length" : "end";
         const u = m.usage;
-        return { text, calls: stop === "tools" ? calls : [], stop, raw: m.content, usage: { in: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), out: u.output_tokens } };
+        return { text, calls: stop === "tools" ? calls : [], stop, raw: m.content, usage: { in: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), cached: u.cache_read_input_tokens ?? 0, out: u.output_tokens } };
       } catch (e) {
         if (stopped(e, signal) || e instanceof Anthropic.APIUserAbortError) throw new DOMException("Stopped", "AbortError");
         if (e instanceof Anthropic.APIConnectionError) throw new Cut("The connection was lost");
