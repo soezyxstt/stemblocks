@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "bond-energy",
   "title": "What holds two hydrogen atoms together?",
-  "about": "Two hydrogen atoms and their energy. The dot shows the potential energy at the present distance. In Pull mode, drag the right atom. In Vibrate mode, kick the atoms and see whether they stay together. The motion is classical, and long distances are drawn shorter.",
+  "about": "Two hydrogen atoms and their energy. The dot shows the potential energy at the present distance. In Pull mode, drag the right atom. In Vibrate mode, kick the atoms and see whether they stay together. The motion is classical and slowed: one unit of time is 1.2 millionths of a billionth of a second. Long distances are drawn shorter.",
   "topics": [
     "chemistry",
     "chemical bonds",
@@ -28,7 +28,7 @@
       "label": "Pull distance",
       "value": 74.132,
       "unit": "pm",
-      "min": 42,
+      "min": 50,
       "max": 350,
       "step": 0.001
     },
@@ -102,7 +102,7 @@
       "label": "Force in the drawing"
     },
     "push": {
-      "expr": "sign(pull)*(0.35+1.1*min(1,abs(pull)))",
+      "expr": "0.9*pull",
       "unit": "1",
       "label": "Arrow length"
     }
@@ -297,7 +297,7 @@
       "tone": "force",
       "r": 0.06,
       "show": "abs(pull)>0.004",
-      "about": "Force on the left atom"
+      "about": "Force on the left atom. Twice the length means twice the force."
     },
     "forceRight": {
       "type": "arrow",
@@ -582,6 +582,13 @@
         "kick": 6
       },
       "at": 12
+    },
+    {
+      "about": "The force is the slope of the energy curve, and the arrow is as long as the force says",
+      "expr": "push*depth/span",
+      "equals": "0.9*(well(r/pmUnit - 0.05) - well(r/pmUnit + 0.05))/0.1*depth/3/pmUnit",
+      "scale": "depth/span",
+      "tol": 0.001
     }
   ],
   "states": {
