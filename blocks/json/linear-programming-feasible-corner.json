@@ -96,7 +96,7 @@
     "dot": { "type": "sphere", "in": "map", "at": ["0.55*xnow", "0.55*ynow", 0.22], "r": 0.15, "tone": "accent", "legend": "none", "about": "Current plan on the order board." },
     "midEdge": { "type": "sphere", "in": "map", "at": [1.65, 1.1, 0.23], "r": 0.12, "tone": "ink", "show": "edgeMark", "legend": "none" },
     "midEdgeN": { "type": "label", "in": "map", "at": [1.85, 1.18, 0.25], "side": "right", "tone": "ink", "text": "Middle (130)", "show": "edgeMark", "labelSize": 0.92 },
-    "board": { "type": "line", "in": "shop", "points": [[-0.2, 2.06, -0.1], [5.4, 2.06, -0.1], [5.4, 5.5, -0.1], [-0.2, 5.5, -0.1]], "closed": true, "tone": "muted", "width": 1.5, "about": "The order board. What the workshop makes is drawn on it." }
+    "board": { "type": "line", "in": "shop", "show": "mapOn < 0.5", "points": [[-0.2, 2.06, -0.1], [5.4, 2.06, -0.1], [5.4, 5.5, -0.1], [-0.2, 5.5, -0.1]], "closed": true, "tone": "muted", "width": 1.5, "about": "The order board. What the workshop makes is drawn on it." }
   },
   "readouts": [
     { "expr": "Znow", "digits": 3 },
