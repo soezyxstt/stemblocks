@@ -9,7 +9,7 @@ import { Icon } from "./icons.tsx";
 import { useLegendLink } from "./links.tsx";
 import { StemSides } from "./mini.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
-import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { inLocale, near, orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
 import { light, Rich, StemTex, toned, unlight } from "./words.tsx";
 
@@ -66,14 +66,14 @@ export function StemLegend(props: ComponentProps<"dl">) {
   );
 }
 function LegendRow({ row }: { row: CLegend }) {
-  const { stem } = useBlock();
+  const { stem, words } = useBlock();
   // Decimals follow the largest value so far, so that the number does not jump about
   const top = useRef(0);
   const text = () => {
     if (stem.asking) return "";
     const v = row.f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return (row.most?.now ? "≤ " : "") + told(v, top.current || !Number.isFinite(v) ? row.digits : 1, row, stem.env, stem.locale, top.current);
+    return orWait(stem, words, v, (row.most?.now ? "≤ " : "") + told(v, top.current || !Number.isFinite(v) ? row.digits : 1, row, stem.env, stem.locale, top.current));
   };
   const rowEl = useRef<HTMLDivElement>(null);
   useLegendLink(stem, row.node, rowEl);

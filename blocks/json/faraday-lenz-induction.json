@@ -30,6 +30,11 @@
       "hidden": true,
       "about": "1 shows the currents in the wall"
     },
+    "near": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 for the close look at the copper pipe"
+    },
     "sigma": {
       "value": 59000000.0,
       "hidden": true,
@@ -566,7 +571,8 @@
         0
       ],
       "side": "top",
-      "text": "Plastic pipe"
+      "text": "Plastic pipe",
+      "show": "near < 0.5"
     },
     "nameC": {
       "type": "label",
@@ -576,7 +582,19 @@
         0
       ],
       "side": "top",
-      "text": "Copper pipe"
+      "text": "Copper pipe",
+      "show": "near < 0.5"
+    },
+    "nameNear": {
+      "type": "label",
+      "at": [
+        1.67,
+        0.7,
+        0.2
+      ],
+      "side": "right",
+      "text": "Copper pipe",
+      "show": "near > 0.5"
     },
     "timeP": {
       "type": "label",
@@ -681,7 +699,8 @@
       "set": {
         "w": 1.5,
         "B": 1.2,
-        "see": 0
+        "see": 0,
+        "near": 0
       },
       "show": [
         "tc"
@@ -718,7 +737,8 @@
       "set": {
         "w": 1.5,
         "B": 1.2,
-        "see": 1
+        "see": 1,
+        "near": 1
       },
       "show": [
         "far"
@@ -754,7 +774,8 @@
       "set": {
         "w": 4,
         "B": 1.4,
-        "see": 1
+        "see": 1,
+        "near": 0
       },
       "show": [
         "speed",

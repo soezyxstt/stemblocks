@@ -38,7 +38,11 @@ The first version. Not on npm yet.
 - A zoom lens with `"below": false` stays beside the object on a phone, so that the scene is low. The heart and the beam have flatter scenes with their names at the side, and on a phone the words of a beat fit below them.
 - Names of moments under the time bar are never cut off. The line shows as many whole names as fit, from the last moment that has passed.
 - After a choice on a phone the chosen option and its reply are in sight together. Where both do not fit, the reply comes and says itself which option was chosen.
-- After a drawing on a phone the reply is in sight below the chart, and the run goes on as long as a chart is in the window, also when the scene is not.
+- After a drawing on a phone the scene stays above the chart while the true curve runs, only lower, and the reply is in sight below. The run goes on as long as a chart is in the window.
+- While grains are still being calculated, a line of words says so. Sentences with their numbers come when the numbers are there, and a value beside them reads "being calculated" instead of a dash.
+- A full stop, a comma or a bracket stays on the line of the underlined word or the maths that it belongs to.
+- Screen readers hear an answer once, with the numbers of that moment, and do not meet it a second time further down the page.
+- Escape goes from a lens, a cut or the end of an arrow back to the scene, and from the scene in the small picture back to the page.
 - Numbers that are named as an end are right from the start of a beat, or are said to be the value now. The checker warns where a story says "settles at" or "drops to" about a number that still moves.
 - Drag an arrow: `"drag": { "tip": true }` lets a reader take a force or a velocity by its end, with a pointer, a finger or the arrow keys. The one or two parameters behind it follow, with their limits and steps, and the way the end can go is drawn while it is held. The checker says when an arrow cannot be dragged.
 - `@stemblocks/core`: formulas with units, a solver with events, fields along a line, WebGL2, SVG and pixel painters, a checker, tools for assistants and the command line.
