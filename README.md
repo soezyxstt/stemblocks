@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are one hundred and nine. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+There are one hundred and ten. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -285,6 +285,7 @@ There are one hundred and nine. They use ready-made parts for structures, circui
 | [The fish never moves; only the net does](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
 | [Shuffle the pot labels to see how rare a gap really is](blocks/json/p-value-shuffling.json) | statistics, p-value |
 | [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
+| [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
