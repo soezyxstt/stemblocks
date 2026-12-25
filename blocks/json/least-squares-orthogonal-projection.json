@@ -209,7 +209,7 @@
           { "text": "Level, at the mean height", "reply": "There the pulls up and down cancel, but they still turn the stick." }
         ]
       },
-      "say": "It rests at $c$ = {c:3} and $m$ = {m:3}, and touches none of the points. This is the least squares line: no other line has a smaller sum of squared misses."
+      "say": "It rests at $c$ = {cBest:3} and $m$ = {mBest:3}, and touches none of the points. This is the least squares line: no other line has a smaller sum of squared misses."
     },
     {
       "id": "floor",

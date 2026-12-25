@@ -181,7 +181,7 @@
     {
       "id": "first",
       "title": "The first moment",
-      "say": "Nothing moves until the [switch](switch) closes. The empty [capacitor](capacitor) has no voltage yet, so the whole {V:2} of the battery drives charge through the [resistor](resistor). The current is never larger than now: {V/R:2|mA}.",
+      "say": "Nothing moves until the [switch](switch) closes. The [capacitor](capacitor) is empty, so the whole {V:2} of the battery drives charge through the [resistor](resistor). The current is never larger than now: {V/R:2|mA}.",
       "set": { "V": 9, "R": 10, "C": 0.2 },
       "at": 0.7,
       "until": 1.2,

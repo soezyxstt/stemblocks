@@ -429,7 +429,7 @@
       },
       "set": { "n": 9 },
       "show": ["sdPop", "sdMeanEmp"],
-      "say": "The top pile is still lopsided, yet the averages of {n:1} waits build an even hill around {mu:2}. Their spread drops from {sdPop:2} to {sdMeanEmp:2}."
+      "say": "The top pile is still lopsided, yet the averages of {n:1} waits build an even hill around {mu:2}. One wait has a spread of {sdPop:2}. The averages so far have only {sdMeanEmp:2}."
     },
     {
       "id": "balance",

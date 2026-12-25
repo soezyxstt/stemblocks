@@ -207,7 +207,7 @@
       "until": 44,
       "set": { "he": 1, "wait": 140 },
       "show": [ "dist" ],
-      "say": "Now a [helium atom](helium) sits close by. On the rebound one hydrogen atom bumps into it, and it flies off fast. That energy is missing now: the pair is left with {pair:2}. This is below the rim, so the two stay together."
+      "say": "Now a [helium atom](helium) sits close by. On the rebound one hydrogen atom bumps into it, and it flies off fast. That energy is missing then. The pair now has {pair:2}. Below zero it is below the rim, and the two stay together."
     },
     {
       "id": "where",

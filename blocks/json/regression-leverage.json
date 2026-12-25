@@ -280,7 +280,7 @@
         "askMode": 0
       },
       "show": ["slopeNow", "slopeBase", "levOut"],
-      "say": "With Point B attached, the rod tilts from slope {slopeBase:2} down to {slopeNow:2}. Its leverage is {levOut:2}, far larger than any point inside the cluster."
+      "say": "With Point B attached, the rod tilts from slope {slopeBase:2} down to {slopeExact:2}. Its leverage is {levOut:2}, far larger than any point inside the cluster."
     },
     {
       "id": "middle",
@@ -293,7 +293,7 @@
         "askMode": 0
       },
       "show": ["slopeNow", "slopeBase", "levOut"],
-      "say": "Now the copper point sits near the fulcrum with the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope stays at {slopeNow:2}, almost on top of the dashed ghost line at {slopeBase:2}."
+      "say": "Now the copper point sits near the fulcrum with the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope stays at {slopeExact:2}, almost on top of the dashed ghost line at {slopeBase:2}."
     },
     {
       "id": "edge",
@@ -306,7 +306,7 @@
         "askMode": 0
       },
       "show": ["ols", "lev"],
-      "say": "Back at the right edge and pulled low, one copper spring tilts a rising cloud of ten points the other way. The slope drops from {slopeBase:2} to {slopeNow:2}. Vertical springs settle where total force and total torque both vanish, which is the exact least-squares line."
+      "say": "Back at the right edge and pulled low, one copper spring tilts a rising cloud of ten points the other way. The slope drops from {slopeBase:2} to {slopeExact:2}. Vertical springs settle where total force and total torque both vanish, which is the exact least-squares line."
     },
     {
       "id": "drag",

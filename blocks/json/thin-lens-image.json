@@ -269,7 +269,7 @@
           { "text": "The whole letter, but darker", "right": true, "reply": "Every patch throws the whole letter. Fewer patches, less light." }
         ]
       },
-      "say": "The whole letter is still there. Only {light:2} of the light is left, so it is dark. The free edge of the lens gets light from the top and from the foot of the letter, and brings both to the right place."
+      "say": "The whole letter is still there. But less and less light is left, now {light:2}, so it gets dark. The free edge of the lens gets light from the top and from the foot of the letter, and brings both to the right place."
     },
     {
       "id": "try",

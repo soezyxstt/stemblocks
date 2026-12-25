@@ -561,7 +561,7 @@
           }
         ]
       },
-      "say": "The [oxygen](boxO) is used up, and {gH:2} of hydrogen has no partner. Oxygen is the limiting reagent: it decides how much water you get."
+      "say": "When the [oxygen](boxO) is used up, {(H - 2*runs)*each*MH:2|g} of hydrogen have no partner. Oxygen is the limiting reagent: it decides how much water you get."
     },
     {
       "id": "moles",

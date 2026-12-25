@@ -185,7 +185,7 @@
           { "text": "The jar of the tube", "right": true, "reply": "Every bit has to walk the whole tube. No red one can take a short cut." }
         ]
       },
-      "say": "{redA:1} red bits slip through the [tank](tank) and only {redB:1} through the [tube](tube). Each bit has the same lifetime in both."
+      "say": "So far {redA:1} red bits have slipped through the [tank](tank) and only {redB:1} through the [tube](tube). Each bit has the same lifetime in both."
     },
     {
       "id": "early",

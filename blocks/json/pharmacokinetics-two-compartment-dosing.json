@@ -288,7 +288,7 @@
       "until": 2,
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 1, "shot": 0 },
       "show": [],
-      "say": "Many medicines say: one pill every 8 hours. The pill dissolves in the [stomach](stomach) and goes into the [blood](blood). Part of it moves on into the [muscles](tissue). All the time the liver and kidneys take it [out](out) again. So why this pill, and why every 8 hours?"
+      "say": "A pill dissolves in the [stomach](stomach) and goes into the [blood](blood). Part of it moves on into the [muscles](tissue). All the time the liver and kidneys take it [out](out) again. So why one pill every 8 hours?"
     },
     {
       "id": "one",
@@ -297,7 +297,7 @@
       "until": 7.9,
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": [],
-      "say": "The chart follows the medicine in the blood. In the green band it works. Below, there is too little. Above, it harms. This is a medicine for asthma with {D:3} in each pill. One pill hardly reaches the band, and after 8 hours only {C:2} is left. A real body has many more pools than these two."
+      "say": "Follow the chart. In the green band this asthma medicine works. Below there is too little, above it harms. One pill of {D:3} hardly reaches the band, and after 8 hours only {D*part(tau_d)/V1:2|mg/L} is left."
     },
     {
       "id": "next",
@@ -333,7 +333,7 @@
       "until": 72,
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": ["budget"],
-      "say": "Each pill brings in {D:3}. After the first pill only {outBy(1):2|mg} goes out before the next one. The rest stays, so the level climbs. More medicine in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in. This is the steady state."
+      "say": "After the first pill of {D:3} only {outBy(1):2|mg} goes out before the next one, so the level climbs. More medicine in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in: the steady state."
     },
     {
       "id": "twice",
@@ -351,7 +351,7 @@
       "until": 72,
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 2, "real": 0, "shot": 0 },
       "show": ["first", "th"],
-      "say": "The first time the patient takes two pills, and then one every 8 hours as before. Now the level is in the band within the first hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: the same pills are then too much."
+      "say": "The first time the patient takes two pills, then one every 8 hours. The level is in the band within hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: now the same pills are too much."
     },
     {
       "id": "others",
@@ -361,7 +361,7 @@
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": [],
       "ensemble": { "runs": 12, "vary": { "th": "4.5 + 0.75*k" }, "nodes": ["line", "pen"], "label": "12 more patients" },
-      "say": "The bold line is the patient from before. The pale lines are 12 more patients who take the same pills. Only their half-life differs, from {4.5:2|h} to {12.75:3|h}. All of them settle, but not at one level. The mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} of them and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So with this medicine doctors measure the blood and then change the dose."
+      "say": "The bold line is the patient from before. The pale lines are 12 more, with half-lives from {4.5:2|h} to {12.75:3|h}. With the same pills the mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} of them and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So doctors measure the blood and then change the dose."
     },
     {
       "id": "shot",
@@ -370,7 +370,7 @@
       "until": 24,
       "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 1 },
       "show": [],
-      "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours. Most of that has not left the body: it moved into the [muscles](tissue). From then on they give it back while the body cleans the blood. So the curve bends, and the rest leaves slowly, by half in {th:1|h}."
+      "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours, because much of it moves into the [muscles](tissue). Then they give it back while the body cleans the blood, and the rest leaves slowly, by half in {th:1|h}."
     }
   ],
   "checks": [

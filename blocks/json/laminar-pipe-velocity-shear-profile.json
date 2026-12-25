@@ -551,7 +551,7 @@
         "V1",
         "V2"
       ],
-      "say": "The upper cup is full. The lower one has {V2:2}, only {share:2} of it. A small change in radius took away more than half of the flow."
+      "say": "When the upper cup is full, the lower one has only {share:2} of it. Now it holds {V2:2}. A small change in radius took away more than half of the flow."
     },
     {
       "id": "wall",

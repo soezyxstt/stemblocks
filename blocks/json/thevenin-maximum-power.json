@@ -1019,7 +1019,7 @@
     {
       "id": "less",
       "title": "Less resistance, more heat",
-      "say": "Three equal batteries heat three cups. The [left wire](coila) has the smallest resistance. It lets the most [charge](beadsa) through, and its water gets the warmest: {Ta:2} against {Tb:2} and {Tc:2}.",
+      "say": "Three equal batteries heat three cups. The [left wire](coila) has the smallest resistance. It lets the most [charge](beadsa) through, and its water gets the warmest: now {Ta:2} against {Tb:2} and {Tc:2}.",
       "set": {
         "Ra": 8,
         "Rb": 12,

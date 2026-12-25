@@ -469,7 +469,7 @@
           }
         ]
       },
-      "say": "The low heap rests at {A1:2} and the high heap at {A2:2}. Heaps of so few grains differ by a few degrees from one packing to the next, but not because of their height. This steepest slope at rest is called the angle of repose.",
+      "say": "The grains slide until they lie still. The slope of the low heap is now {A1:2}, and that of the high heap {A2:2}. Heaps of so few grains differ by a few degrees from one packing to the next, but not because of their height. This steepest slope at rest is called the angle of repose.",
       "set": {
         "roll": 0.5,
         "mu": 0.5,
@@ -531,7 +531,7 @@
     {
       "id": "corners",
       "title": "Round grains make a flat heap",
-      "say": "So the grains set the slope, not the height. These grains have hardly any corners. They roll over each other more easily, and both heaps are flatter: {A1:2} and {A2:2}. Try other grains. Damp sand is another matter: water glues its grains together, and then a low wall can stand upright.",
+      "say": "So the grains set the slope, not the height. These grains have hardly any corners. They roll over each other more easily, and both heaps end flatter. Their slopes are now {A1:2} and {A2:2}. Try other grains. Damp sand is another matter: water glues its grains together, and then a low wall can stand upright.",
       "set": {
         "roll": 0.1,
         "mu": 0.5,

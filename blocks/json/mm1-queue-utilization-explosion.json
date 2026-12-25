@@ -358,7 +358,7 @@
     {
       "id": "free",
       "title": "Lines shrink only in free time",
-      "say": "Watch the clerks. A clerk who is free turns green. People come in bunches, so a line builds in both shops. The back clerk clears it soon and had {freeB:2|min} without a customer. The front clerk had only {freeF:1|min}, so one line is still there when the next bunch comes.",
+      "say": "Watch the clerks. A clerk who is free turns green. People come in bunches, so a line builds in both shops. The back clerk clears it soon and has had {freeB:2|min} without a customer so far. The front clerk has had only {freeF:1|min}, so one line is still there when the next bunch comes.",
       "set": { "come": 57, "luck": 1 },
       "at": 0,
       "until": 120,

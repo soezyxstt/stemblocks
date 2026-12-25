@@ -533,7 +533,7 @@
     {
       "id": "co2",
       "title": "Two groups go to opposite sides",
-      "say": "Carbon dioxide has two groups of electrons round its [carbon](cC), and each holds an [oxygen](o2). We bend it and let go. The groups push each other away until they stand opposite: {angle:3}.",
+      "say": "Carbon dioxide has two groups of electrons round its [carbon](cC), and each holds an [oxygen](o2). We bend it and let go. The groups push each other away until they stand opposite. The angle is now {angle:3}.",
       "set": {
         "mol": 3,
         "q": 1.27,
@@ -546,7 +546,7 @@
     {
       "id": "water",
       "title": "Two more groups that nobody mentions",
-      "say": "Oxygen has two [lone pairs](pair0) besides its two bonds. They hold no atom, but they push. So four groups share the room, and the [hydrogens](h2) are pushed down to {angle:3}.",
+      "say": "Oxygen has two [lone pairs](pair0) besides its two bonds. They hold no atom, but they push. So four groups share the room, and the [hydrogens](h2) are pushed together. Their angle is now {angle:3}.",
       "set": {
         "mol": 2,
         "q": 1.27,
@@ -595,7 +595,7 @@
     {
       "id": "row",
       "title": "One pair less, a wider angle",
-      "say": "Ammonia has one [lone pair](pair0), and its angle is {angle:3}. Choose methane: with no lone pair all four groups push equally, and the angle is the largest of the three with four groups.",
+      "say": "Ammonia has one [lone pair](pair0), and its angle is now {angle:3}. Choose methane: with no lone pair all four groups push equally, and the angle is the largest of the three with four groups.",
       "set": {
         "mol": 1,
         "q": 1.27,
