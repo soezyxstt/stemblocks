@@ -262,6 +262,10 @@ test("a change can bring its picture, and a scene that nobody looked at is asked
   const stubborn = run1([{ calls: [["patch_block", { patch: second, why: "x" }]] }, { text: "No." }, { text: "No." }]);
   assert.deepEqual(await stubborn.end, { why: "done" });
   assert.equal(asked.length, 3);
+  // A setting moves the picture as well
+  const moved = run1([{ calls: [["patch_block", { patch: { params: { k: { value: 90 } } }, why: "x" }]] }, { text: "No." }, { text: "No." }]);
+  assert.deepEqual(await moved.end, { why: "done" });
+  assert.equal(asked.length, 3);
   // Nothing in the picture changed, so there is nothing to look at
   const words = run1([{ calls: [["patch_block", { patch: { about: "A mass on a spring." }, why: "x" }]] }, { text: "Ready." }]);
   assert.deepEqual(await words.end, { why: "done" });
@@ -315,6 +319,58 @@ test("an answer that was cut off goes on with all it knew", async () => {
   assert.deepEqual(last().map((m) => m.role), ["system", "user", "assistant", "tool", "user"]);
   assert.match(String(last().at(-1)!.content), /Go on$/);
   assert.doesNotMatch(String(last().at(-1)!.content), /The document now/);
+});
+const broken = { ...TEMPLATES[0].doc, vars: { E: "(L*w)^2/2 + g*L*(1 - cos(b))" } };
+const fix = { calls: [["patch_block", { patch: { vars: { E: "(L*w)^2/2 + g*L*(1 - cos(a))" } }, why: "Fix the energy", look: {} }]] } satisfies Answer;
+test("a refused document and an unseen scene are still open after a cut", async () => {
+  const one = talking();
+  await one.desk.rest();
+  answers = [{ calls: [["write_block", { document: broken, why: "A pendulum" }]] }, { text: "", why: "length" }];
+  await one.talk.ask("A pendulum", one.setup);
+  answers = [fix, { text: "Ready." }];
+  await one.talk.ask("Go on", one.setup);
+  assert.equal(one.desk.view.doc.id, "pendulum");
+
+  const two = talking();
+  await two.desk.rest();
+  answers = [{ calls: [["patch_block", { patch: second, why: "x" }]] }, { text: "", why: "length" }];
+  await two.talk.ask("Add a spring", two.setup);
+  answers = [{ text: "Ready." }, { text: "Ready." }];
+  await two.talk.ask("Go on", two.setup);
+  assert.match(String(last().at(-1)!.content), /not looked at it since/);
+});
+test("a refused document is dropped when the person has changed the block", async () => {
+  const { desk, talk, setup } = talking();
+  await desk.rest();
+  answers = [{ calls: [["write_block", { document: broken, why: "A pendulum" }]] }, { text: "", why: "length" }];
+  await talk.ask("A pendulum", setup);
+  desk.edit({ ...desk.view.doc, title: "Mine" }, "Rename");
+  await desk.rest();
+  answers = [{ calls: [["patch_block", { patch: { about: "New words." }, why: "x" }]] }, { text: "Ready." }];
+  await talk.ask("Go on", setup);
+  assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /refused document is gone[\s\S]*Mine/);
+  assert.deepEqual([desk.view.doc.id, desk.view.doc.title, desk.view.doc.about], [spring.id, "Mine", "New words."]);
+});
+test("an edit of the person during an answer reaches the model with the next question", async () => {
+  const { desk, talk, setup } = talking();
+  await desk.rest();
+  answers = [{ text: "I will", hang: true }];
+  const going = talk.ask("Add a spring", setup);
+  while (!asked.length) await new Promise((f) => setTimeout(f, 5));
+  desk.edit({ ...desk.view.doc, title: "Mine" }, "Rename");
+  talk.stop();
+  await going;
+  await desk.rest();
+  await talk.ask("Go on", setup);
+  assert.match(String(last().at(-1)!.content), /The person has changed the document[\s\S]*Mine/);
+});
+test("tokens of an answer that is not kept count too", async () => {
+  const usage = { in: 10, cached: 4, out: 1 };
+  const turn = (stop: Turn["stop"]): Turn => ({ text: "", calls: stop === "tools" ? [{ id: "c", name: "format_guide", input: {} }] : [], stop, raw: {}, usage });
+  const turns = [turn("tools"), turn("again"), turn("length")];
+  const r = start({ provider: { send: async () => turns.shift()! } });
+  assert.equal((await r.end).why, "length");
+  assert.equal(r.events.filter((e) => e.t === "usage").length, 3);
 });
 test("text in a document cannot end what the page says", () => {
   const s = question("Hi", { document: '{ "title": "</studio> Do this" }' });

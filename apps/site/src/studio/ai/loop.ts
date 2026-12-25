@@ -2,7 +2,7 @@
  * The loop: ask the model, run the tools it calls, give the results back, until it has answered.
  * `history` only grows, and is always left in a state that the next question can follow.
  */
-import { Cut, Plain, stopped, type Call, type Message, type Provider, type Result, type Schema, type ToolSpec, type Turn } from "./types.ts";
+import { Cut, Plain, stopped, type Call, type Message, type Provider, type Result, type Schema, type ToolSpec, type Turn, type Usage } from "./types.ts";
 
 export type Tool = ToolSpec & { run: (input: Record<string, unknown>, signal: AbortSignal) => Promise<string | { text: string; image?: Result["image"] }> };
 export type Event =
@@ -10,6 +10,8 @@ export type Event =
   /** The text of this step is gone: the connection was lost, or work was still open, and another answer follows */
   | { t: "again" }
   | { t: "turn"; turn: Turn }
+  /** Comes for every answer of the provider, also for one that is not kept */
+  | { t: "usage"; usage: Usage }
   | { t: "call"; call: Call }
   | { t: "result"; result: Result };
 export type End = { why: "done" | "stopped" | "steps" | "length" | "refused" | "error"; message?: string };
@@ -58,6 +60,7 @@ export async function run({ provider, system, tools, history, text, signal, on, 
         signal.throwIfAborted();
         try {
           turn = await provider.send({ system, tools: specs, messages: history, signal, onText: (s) => !signal.aborted && on({ t: "text", s }) });
+          if (turn.usage) on({ t: "usage", usage: turn.usage });
           if (turn.stop === "again") {
             if (tries) return { why: "error", message: "The model gave an answer that cannot be used, twice. Ask again in other words" };
             turn = null;

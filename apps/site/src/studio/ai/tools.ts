@@ -44,6 +44,11 @@ const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.messa
 const lines = (all: readonly Issue[]) => all.slice(0, 40).map(line).join("\n") + (all.length > 40 ? `\nand ${all.length - 40} more` : "");
 const num = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(5)) : "no value");
 
+/** What can change the picture: all but the words about the block and its checks. */
+const picture = (doc: StemDoc): string => {
+  const { id: _id, title: _title, topics: _topics, checks: _checks, ...rest } = doc;
+  return JSON.stringify(rest, (k, v: unknown) => (k === "about" ? undefined : v));
+};
 /** Some sections or entries of a document, as in ["params", "nodes.spring", "story.start"]. */
 function partOf(doc: StemDoc, only: readonly string[]): string {
   const out: Record<string, unknown> = {};
@@ -77,14 +82,14 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
   const put = async (doc: StemDoc, signal: AbortSignal, whole: boolean, shot?: Shot): Promise<string | { text: string; image: NonNullable<Result["image"]> }> => {
     const large = tooLarge(doc);
     if (large) throw new Error(large);
-    const { nodes, view } = b.read().doc;
+    const before = picture(b.read().doc);
     const { ok, issues } = await b.apply(doc, signal);
     if (!ok) {
       if (whole || open.refused) open.refused = doc;
       return `The block on the screen has not changed. Fix these first:\n${lines(issues.filter((i) => i.level === "error"))}${open.refused ? "\nYour document is kept aside. Send the fixes with patch_block: they go on top of it" : ""}`;
     }
     open.refused = null;
-    if (JSON.stringify([nodes, view]) !== JSON.stringify([doc.nodes, doc.view])) open.unseen = true;
+    if (before !== picture(doc)) open.unseen = true;
     const said = `Done. The person sees the change.${issues.length ? `\n${lines(issues)}` : " No errors and no warnings"}`;
     if (!shot) return said;
     try {

@@ -27,7 +27,9 @@ export class Talk {
   private past: Past[] = [];
   private told = new Set<string>();
   private voice = "";
-  private left = "";
+  /** The document as the model knows it. An edit of the person while it worked is not in here */
+  private known = "";
+  private open = nothingOpen();
   private stopper: AbortController | null = null;
   private readonly listeners = new Set<() => void>();
   constructor(desk: Desk, engine: Engine, skill: () => Promise<Skill>, blocks: Blocks, make = providerFor) {
@@ -54,6 +56,7 @@ export class Talk {
   private forget(): void {
     this.history = [];
     this.told = new Set();
+    this.open = nothingOpen();
   }
   stop(): void {
     this.stopper?.abort();
@@ -76,8 +79,13 @@ export class Talk {
     const goesOn = !!this.history.length;
     const { past, history } = this;
     const { view } = desk;
-    const changed = (goesOn || !!past.length) && view.text !== this.left;
-    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, past: goesOn ? [] : past, document: !view.slip && (!goesOn || changed) ? view.text : undefined, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
+    const changed = (goesOn || !!past.length) && view.text !== this.known;
+    const document = !view.slip && (!goesOn || changed) ? view.text : undefined;
+    // A draft that was kept aside does not hold what the person has changed since
+    const dropped = changed && !!this.open.refused;
+    if (changed) this.open.refused = null;
+    if (document !== undefined) this.known = document;
+    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, dropped, past: goesOn ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
     this.voice = now;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
@@ -85,7 +93,7 @@ export class Talk {
     const title = text.trim().replace(/\s+/g, " ");
     const label = `Assistant: ${title.length > 48 ? `${title.slice(0, 46).trimEnd()}…` : title}`;
     const skill = await this.skill().catch(() => null);
-    const open = nothingOpen();
+    const { open } = this;
     const bench: Bench = {
       ...this.blocks,
       guides: skill?.guides ?? [],
@@ -94,6 +102,7 @@ export class Talk {
       apply: async (doc, s) => {
         const before = desk.view.text;
         const r = await desk.apply(doc, label, id, s);
+        if (r.ok && before === this.known) this.known = desk.view.text;
         if (r.ok && desk.view.text !== before) this.changed(id, before, desk.view.text);
         return r;
       },
@@ -116,9 +125,9 @@ export class Talk {
             const last = pieces.at(-1);
             return { pieces: last?.t === "text" ? [...pieces.slice(0, -1), { t: "text", s: last.s + e.s }] : [...pieces, { t: "text", s: e.s }] };
           });
-          else if (e.t === "turn") {
-            const u = e.turn.usage;
-            if (u) this.answer(id, ({ cost: c }) => ({ cost: { requests: (c?.requests ?? 0) + 1, in: (c?.in ?? 0) + u.in, cached: (c?.cached ?? 0) + u.cached, out: (c?.out ?? 0) + u.out } }));
+          else if (e.t === "usage") {
+            const u = e.usage;
+            this.answer(id, ({ cost: c }) => ({ cost: { requests: (c?.requests ?? 0) + 1, in: (c?.in ?? 0) + u.in, cached: (c?.cached ?? 0) + u.cached, out: (c?.out ?? 0) + u.out } }));
           } else if (e.t === "again") this.answer(id, ({ pieces }) => ({ pieces: pieces.at(-1)?.t === "text" ? pieces.slice(0, -1) : pieces }));
           else if (e.t === "call") this.answer(id, ({ pieces }) => ({ pieces: [...pieces, { t: "step", step: { call: e.call } }] }));
           else if (e.t === "result") this.answer(id, ({ pieces }) => ({ pieces: pieces.map((p) => (p.t === "step" && p.step.call.id === e.result.id && !p.step.result ? { t: "step", step: { ...p.step, result: e.result } } : p)) }));
@@ -127,7 +136,6 @@ export class Talk {
     } catch {
       end = { why: "error", message: "The assistant could not start. Reload the page and ask again" };
     }
-    this.left = desk.view.text;
     this.answer(id, () => ({ end }));
     // "New conversation" may have been pressed while this one ended
     if (history === this.history) {

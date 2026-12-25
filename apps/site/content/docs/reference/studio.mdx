@@ -24,7 +24,7 @@ The assistant in the studio connects straight from your browser to Claude, OpenA
 
 It needs an API key for the provider you pick. A ChatGPT or Google AI subscription cannot be used on a web page. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
 
-Below each answer stands how many tokens it took, and how many of them came from the cache of the provider, where they cost less. Each question starts from the document as it is and a short memory of the last eight questions, so a long conversation does not make the next answer dearer. Small, clear questions cost the least.
+If the provider counts the tokens, the number stands below the answer, with the part that came from the cache, where they cost less. After a finished answer, the next question starts from the document as it is and a short memory of the last eight questions, so a long conversation does not make it much dearer. An answer that was stopped or cut off goes on with everything it had read, and that costs more. Small, clear questions cost the least.
 
 To use your Claude Code, Codex or Antigravity sign-in instead, connect the [MCP server](/docs/agents/skills) in your editor or terminal. The setup tabs in the Studio show the config for each client.
 
