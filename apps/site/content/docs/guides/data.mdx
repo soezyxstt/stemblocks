@@ -1,0 +1,54 @@
+---
+title: Physical properties
+description: Find a property, check its source and use it in a formula.
+order: 29
+group: Guides
+---
+
+Install `@stemblocks/data` alongside `@stemblocks/core` for the CLI. Search by words. Then ask for an exact id. For a fluid, give the temperature in kelvin.
+
+```sh
+stemblocks data air
+stemblocks data gas/air --kelvin 300
+stemblocks data gas/air --kelvin 300 --property mu --as air_mu
+```
+
+Check the condition and citation. Merge the last result into the block's `params`. Or append `--into block.json` to print the updated document. Add `--write` to save it after it passes the checker. Use `air_mu` in a formula such as `rho * speed * diameter / air_mu`. The checker reads the unit. Run `stemblocks check` on the block.
+
+The MCP tool `stem_data` takes `query`, `kelvin`, `property` and `alias`. In JavaScript, import `search`, `lookup` and `data` from `@stemblocks/data`. Use `await lookup("gas/air", 300)` for a record with its citation.
+
+The saved parameter is fixed. It works offline and needs no data package. It does not track a temperature slider. Fluid values use linear interpolation at one atmosphere from 280 to 340 K. The step is 5 K. Prandtl number and thermal diffusivity use the interpolated properties. Values outside the range fail.
+
+Solid densities are nominal model inputs. Check the grade and use a measured range for a design decision. Missing properties have no entry.
+
+## Catalogue
+
+| Kind | Properties | Source | Records |
+| --- | --- | --- | ---: |
+| constant | value | codata | 17 |
+| element | Z, Ar, radius | ptable | 84 |
+| element | Z, radius | ptable | 12 |
+| element | Z | ptable | 22 |
+| gas | rho, mu, k, cp, sound, Pr, alpha | coolprop | 16 |
+| liquid | rho, mu, k, cp, sound, Pr, alpha | coolprop | 9 |
+| liquid | rho, mu, k, cp, Pr, alpha | coolprop | 1 |
+| solid | rho | nistmat | 71 |
+| solid | rho | nist2 | 10 |
+| solid | k, rho, cp | lbl | 6 |
+| solid | E, G, nu | m58342 | 9 |
+| solid | resistivity | m58731 | 8 |
+| solid | expansion | m58386 | 8 |
+| solid | cv | m58387 | 7 |
+| solid | k | m58389 | 7 |
+| friction | static, kinetic | m58304 | 7 |
+| optics | n | m58505 | 7 |
+| dielectric | epsilonR | m58452 | 6 |
+| semiconductor | Eg | m58599 | 8 |
+| acid | Ka | m68866 | 4 |
+| formation | Hf | m68865 | 5 |
+| reduction | E0 | m68870 | 5 |
+| phase | melting, boiling | m58388 | 4 |
+| pipe | epsilon | epanet | 4 |
+| emissivity | emissivity | m58389 | 3 |
+| atmosphere | altitude, T, p, rho | glenn | 12 |
+| planet | radius, g | jpl | 8 |

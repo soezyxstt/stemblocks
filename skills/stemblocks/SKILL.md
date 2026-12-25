@@ -151,3 +151,7 @@ Edits are JSON Merge Patches: send only what changes. `null` deletes.
 - Take every number from the model: `pnpm stem compute file.json "m*v^2/2" --t 1.2 --set k=300`, or `stem_compute` on a page. `--over k:100:500:8` gives a table.
 - Point at what you talk about: `[words](stem:block-id?t=2.4&k=300&sel=part&view=2d)`. `beat=<id>` opens a step of the story.
 - "What happens if" is a change of a parameter. Show it with `stem_control`, and do not only describe it.
+
+## Physical properties
+
+Look up each property. Never type it from memory. Search with `pnpm stem data air` or `stem_data` with query `air`. Read the units, source and condition with `pnpm stem data gas/air --kelvin 300`. Add `--property mu --as air_mu` to get a hidden parameter. Merge it into `params` and use `air_mu` in formulas. Keep its source in `about`. A snapshot stays fixed when the model temperature changes.

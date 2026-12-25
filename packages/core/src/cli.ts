@@ -18,6 +18,7 @@ import type { Issue, Mode, StemDoc } from "./types.ts";
 
 const HELP = `stemblocks <command>
 
+  data <words>                     Search, or use an id with --kelvin K and --property key --as name
   check <files...>                 Names, units, numbers, physics and layout. Exits with 1 on an error
   render <file> [-o out.png]       What a reader sees: the scene with its words, and the plots. PNG, or the scene as SVG.
                                    Lists words that cover each other or leave the picture
@@ -58,6 +59,7 @@ const numbers = (s: string | undefined) => Object.fromEntries((s ?? "").split(",
 const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: {
+    into: { type: "string" }, kelvin: { type: "string" }, property: { type: "string" }, as: { type: "string" },
     out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string" }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
     dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
@@ -74,6 +76,33 @@ const open = (): Stem => {
 };
 
 switch (o.help ? "help" : cmd) {
+  case "data": {
+    try {
+      // Resolve the optional package only for this command. Source checkouts use the sibling workspace.
+      const moduleId = import.meta.url.endsWith(".ts") ? "../../data/src/index.ts" : "@stemblocks/data";
+      const { data } = await import(moduleId).catch((error) => {
+        if (error.code === "ERR_MODULE_NOT_FOUND") fail("Install @stemblocks/data alongside @stemblocks/core");
+        throw error;
+      });
+      const result = await data(positionals.slice(1).join(" "), o.kelvin === undefined ? undefined : Number(o.kelvin), o.property, o.as);
+      if (o.into) {
+        if (!result.params || !o.as) fail("--into needs --property and --as");
+        const doc = read(o.into);
+        if (Object.hasOwn(doc.params ?? {}, o.as!)) fail("Choose a new parameter name");
+        doc.params = { ...doc.params, ...result.params };
+        const report = check(doc);
+        if (!report.ok) fail(report.issues.map(show).join("\n"));
+        if (o.write) writeFileSync(o.into, print(doc));
+        else process.stdout.write(print(doc));
+      } else {
+        if (o.write) fail("--write needs --into <file>");
+        say(JSON.stringify(result, null, 2));
+      }
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
+  }
   case "check": {
     if (!file) fail("check needs at least one file");
     let bad = false;

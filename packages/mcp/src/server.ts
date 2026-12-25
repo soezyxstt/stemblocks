@@ -92,6 +92,22 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     return { doc: parse(typeof a.document === "string" ? a.document : JSON.stringify(a.document), "The document") };
   };
 
+  server.registerTool("stem_data", {
+    title: "Look up physical properties",
+    description: "Search by words, then give an exact id and kelvin for a fluid. Supply property and alias to get a params fragment.",
+    inputSchema: z.strictObject({ query: z.string().max(120), kelvin: number.optional(), property: z.string().max(60).optional(), alias: z.string().max(60).optional() }),
+    outputSchema: z.object({ result: z.unknown() }),
+    annotations: READS,
+  }, async ({query, kelvin, property, alias}) => {
+    try {
+      const { data } = await import("../../data/src/index.ts");
+      const result = await data(query, kelvin, property, alias);
+      return { content: [text(JSON.stringify(result))], structuredContent: { result } };
+    } catch (e) {
+      return failed(e);
+    }
+  });
+
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
     description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
