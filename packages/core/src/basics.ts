@@ -18,6 +18,287 @@ const M_BASE = new Float64Array(16);
 const RGB_SCRATCH: RGB = [0, 0, 0];
 const SPOUT_RGB: RGB = [0, 0, 0];
 const PTS_SCRATCH: number[] = [];
+const PISTON_DIRS = ["up", "down", "right", "left"] as const;
+type PistonDir = (typeof PISTON_DIRS)[number];
+
+const PISTON_K = {
+  w: 1.6, h: 2.6, d: 0.36, wallT: 0.1, pThick: 0.22,
+  gasH: 1.3, sWrist: 0, sCrank: 0, hasCrank: false,
+  pinX: 0, pinY: 0, rodLen: 0, crankR: 0, crankAng: 0,
+};
+
+/** Proper (+1 det) 2D rotation placing local +y along `dir` (closed head at -hh, open end at +hh). */
+function dirBase(m: M4, dir: PistonDir, out: M4): M4 {
+  if (dir === "up") return m;
+  let c = 1, s = 0;
+  if (dir === "down") { c = -1; s = 0; }
+  else if (dir === "right") { c = 0; s = -1; }
+  else { c = 0; s = 1; }
+  M_AXIS[0] = c;  M_AXIS[1] = s;  M_AXIS[2] = 0; M_AXIS[3] = 0;
+  M_AXIS[4] = -s; M_AXIS[5] = c;  M_AXIS[6] = 0; M_AXIS[7] = 0;
+  M_AXIS[8] = 0;  M_AXIS[9] = 0;  M_AXIS[10] = 1; M_AXIS[11] = 0;
+  M_AXIS[12] = 0; M_AXIS[13] = 0; M_AXIS[14] = 0; M_AXIS[15] = 1;
+  return mul(m, M_AXIS, out);
+}
+
+function dirVec(dir: PistonDir, x: number, y: number, z = 0): V3 {
+  if (dir === "down") return [-x, -y, z];
+  if (dir === "right") return [y, -x, z];
+  if (dir === "left") return [-y, x, z];
+  return [x, y, z];
+}
+
+function evalPiston(n: CNode, e: Env): typeof PISTON_K {
+  const s = n.p.size as Fn[] | undefined;
+  const w = Math.max(0.2, s ? num(s[0], e, 1.6) : 1.6);
+  const h = Math.max(0.3, s ? num(s[1], e, 2.6) : 2.6);
+  const round = n.raw.shape === "round";
+  const d = Math.max(0.06, s && n.raw.size && (n.raw.size as unknown[]).length >= 3 ? num(s[2], e, round ? w : 0.36) : round ? w : 0.36);
+  const wallT = n.p.wall ? Math.max(0.02, num(n.p.wall, e, 0.1)) : Math.min(0.12, w * 0.075);
+  const pThick = Math.min(0.38, Math.max(0.18, w * 0.14));
+  const usableH = Math.max(0.05, h - pThick);
+  const dir: PistonDir = (n.raw.dir as PistonDir | undefined) ?? "up";
+  const crank = n.p.crank as Props | undefined;
+  const volFn = (n.p.volume ?? n.p.pos) as Fn | undefined;
+
+  PISTON_K.w = w; PISTON_K.h = h; PISTON_K.d = d;
+  PISTON_K.wallT = wallT; PISTON_K.pThick = pThick;
+  PISTON_K.hasCrank = !!crank;
+
+  if (crank) {
+    const cr = Math.max(0.05, num(crank.r, e, Math.min(usableH * 0.36, h * 0.28)));
+    const rodL = Math.max(cr * 1.15, num(crank.rod, e, cr * 2.8));
+    const ang = num(crank.angle, e, 0);
+    const cl = crank.clearance !== undefined
+      ? Math.max(0.02, num(crank.clearance, e, usableH * 0.15))
+      : Math.max(0.06, usableH - 2 * cr);
+    const sinA = Math.sin(ang), cosA = Math.cos(ang);
+    const under = Math.max(1e-6, rodL * rodL - (cr * sinA) * (cr * sinA));
+    const exactGas = cl + cr + rodL - cr * cosA - Math.sqrt(under);
+    const gasH = volFn ? clamp(num(volFn, e, 0.5), 0.01, 1) * usableH : clamp(exactGas, 0.01, usableH);
+    const sWrist = -h * 0.5 + gasH + pThick * 0.5;
+    const sCrank = -h * 0.5 + cl + cr + rodL + pThick * 0.5;
+    const tSign = dir === "down" ? -1 : 1;
+    PISTON_K.gasH = gasH;
+    PISTON_K.sWrist = sWrist;
+    PISTON_K.sCrank = sCrank;
+    PISTON_K.pinX = tSign * cr * sinA;
+    PISTON_K.pinY = sCrank - cr * cosA;
+    PISTON_K.rodLen = rodL;
+    PISTON_K.crankR = cr;
+    PISTON_K.crankAng = ang;
+  } else {
+    const v = clamp(num(volFn, e, 0.55), 0.01, 1);
+    const gasH = v * usableH;
+    PISTON_K.gasH = gasH;
+    PISTON_K.sWrist = -h * 0.5 + gasH + pThick * 0.5;
+    PISTON_K.rodLen = n.p.rod ? Math.max(0, num(n.p.rod, e, 0)) : 0;
+    PISTON_K.sCrank = PISTON_K.sWrist + pThick * 0.5 + PISTON_K.rodLen;
+    PISTON_K.pinX = 0; PISTON_K.pinY = PISTON_K.sCrank;
+    PISTON_K.crankR = 0; PISTON_K.crankAng = 0;
+  }
+  return PISTON_K;
+}
+
+const PISTON_PORTS = ["head", "open", "face", "gas", "rod", "crank", "left", "right", "inlet", "exhaust"] as const;
+
+function pistonPlace(n: CNode, port: string | undefined, e: Env): End | null {
+  const k = evalPiston(n, e);
+  const dir: PistonDir = (n.raw.dir as PistonDir | undefined) ?? "up";
+  const hw = k.w * 0.5, hh = k.h * 0.5;
+  const v = (x: number, y: number, z = 0) => dirVec(dir, x, y, z);
+  const tSign = dir === "down" ? -1 : 1;
+  switch (port) {
+    case undefined: return { at: [0, 0, 0] };
+    case "head": return { at: v(0, -hh - k.wallT), out: v(0, -1) };
+    case "open": return { at: v(0, hh), out: v(0, 1) };
+    case "face": return { at: v(0, -hh + k.gasH), out: v(0, 1) };
+    case "gas": return { at: v(0, -hh + k.gasH * 0.5) };
+    case "rod": return { at: v(0, k.hasCrank ? k.sWrist : k.sWrist + k.pThick * 0.5 + k.rodLen), out: v(0, 1) };
+    case "crank": return { at: v(0, k.sCrank), out: v(0, 1) };
+    case "left": return { at: v(-tSign * (hw + k.wallT), 0), out: v(-tSign, 0) };
+    case "right": return { at: v(tSign * (hw + k.wallT), 0), out: v(tSign, 0) };
+    case "inlet": return { at: v(-tSign * k.w * 0.25, -hh - k.wallT - Math.min(0.32, k.w * 0.2)), out: v(0, -1) };
+    case "exhaust": return { at: v(tSign * k.w * 0.25, -hh - k.wallT - Math.min(0.32, k.w * 0.2)), out: v(0, -1) };
+    default: return null;
+  }
+}
+
+function drawPiston(n: CNode, kit: Draw): void {
+  const { e, m, theme, alpha, flat, sides, put, stroke } = kit;
+  if (alpha < 0.004) return;
+  const k = evalPiston(n, e);
+  const dir: PistonDir = (n.raw.dir as PistonDir | undefined) ?? "up";
+  const base = dirBase(m, dir, M_BASE);
+  const round = n.raw.shape === "round";
+  const is2d = flat > 0.5;
+  const hw = k.w * 0.5, hh = k.h * 0.5;
+  const seg = sides(20, 48);
+
+  const tone: Tone = kit.tone ?? (n.raw.tone as Tone | undefined) ?? "hot";
+  const gasColor: RGB = kit.shade ?? theme.tones[tone];
+  const gasOp = clamp(num(n.p.gasOpacity, e, is2d ? 0.92 : 0.78), 0, 1);
+  const gasLook: Surface = n.raw.finish ? (finishOf(n.raw.finish) ?? painted) : is2d ? painted : { rough: 0.35, metal: 0, glow: 0.14 };
+
+  const steelCol: RGB = theme.dark ? onDark(materials.steel.color) : materials.steel.color;
+  const alumCol: RGB = theme.dark ? onDark(materials.aluminium.color) : materials.aluminium.color;
+  const brassCol: RGB = theme.dark ? onDark(materials.brass.color) : materials.brass.color;
+  const darkMetal: RGB = theme.dark ? onDark(materials.iron.color) : materials.iron.color;
+  const wallColor: RGB = theme.dark ? GLASS_DARK : GLASS_LIGHT;
+  const glassLook: Surface = { rough: 0.08, metal: 0, glow: 0 };
+
+  // 1. Enclosed gas chamber (flush to inner walls in 2D)
+  if (k.gasH > 1e-4 && gasOp > 0.004) {
+    const cy = -hh + k.gasH * 0.5;
+    if (round) {
+      setTS(M_LOCAL, 0, cy, 0, k.w * 0.96, k.gasH, k.d * 0.96);
+      put(G.rod(seg), mul(base, M_LOCAL, M_WORLD), alpha * gasOp, 0, gasLook, gasColor);
+    } else {
+      setTS(M_LOCAL, 0, cy, -0.02, k.w, k.gasH, k.d * 0.92);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha * gasOp, 0, gasLook, gasColor);
+    }
+  }
+
+  // 2. Cylinder barrel (side walls + closed head)
+  if (round && !is2d) {
+    // Open-top round cylinder shell (closed at -hh, open at +hh)
+    setTS(M_LOCAL, 0, 0, 0, k.w + 2 * k.wallT, k.h + k.wallT, k.d + 2 * k.wallT);
+    put(roundShellGeo(seg), mul(base, M_LOCAL, M_WORLD), alpha * 0.28, 0, glassLook, wallColor, true);
+    // Solid metal end cap at closed head
+    setTS(M_LOCAL, 0, -hh - k.wallT * 0.5, 0, k.w + 2 * k.wallT, k.wallT, k.d + 2 * k.wallT);
+    put(G.rod(seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, steelCol);
+  } else {
+    // Left wall, right wall, and closed head
+    const totalH = k.h + k.wallT;
+    const totalW = k.w + 2 * k.wallT;
+    setTS(M_LOCAL, -hw - k.wallT * 0.5, -k.wallT * 0.5, 0.04, k.wallT, totalH, k.d);
+    put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.004, materials.steel, steelCol);
+    setTS(M_LOCAL, hw + k.wallT * 0.5, -k.wallT * 0.5, 0.04, k.wallT, totalH, k.d);
+    put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.004, materials.steel, steelCol);
+    setTS(M_LOCAL, 0, -hh - k.wallT * 0.5, 0.04, totalW, k.wallT, k.d);
+    put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.004, materials.steel, steelCol);
+  }
+
+  // 3. Optional intake and exhaust poppet valves on the closed head
+  const valves = n.p.valves as Fn[] | undefined;
+  if (valves) {
+    const tSign = dir === "down" ? -1 : 1;
+    const vIn = clamp(num(valves[0], e, 0), 0, 1);
+    const vOut = clamp(num(valves[1], e, 0), 0, 1);
+    const portW = k.w * 0.22;
+    const portH = Math.min(0.32, k.w * 0.2);
+    const liftMax = Math.min(0.28, k.h * 0.11);
+    const stemW = Math.max(0.035, k.w * 0.032);
+    const discW = portW * 1.18;
+    const discH = Math.max(0.045, k.wallT * 0.58);
+
+    for (let vi = 0; vi < 2; vi++) {
+      const open = vi === 0 ? vIn : vOut;
+      const vx = (vi === 0 ? -1 : 1) * tSign * k.w * 0.25;
+      const portTone: Tone = vi === 0 ? "cold" : "hot";
+      // Port neck duct outside cylinder head
+      setTS(M_LOCAL, vx, -hh - k.wallT - portH * 0.5, 0.02, portW + k.wallT * 0.9, portH, k.d * 0.72);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.003, materials.steel, steelCol);
+      // Flow tint inside port duct when valve is open
+      const portFillCol = open > 0.04 ? theme.tones[portTone] : (theme.dark ? theme.bg : [0.92, 0.94, 0.96] as RGB);
+      setTS(M_LOCAL, vx, -hh - k.wallT * 0.5 - portH * 0.5, 0.05, portW * 0.76, portH + k.wallT * 1.05, k.d * 0.5);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha * (open > 0.04 ? 0.55 + 0.45 * open : 0.85), 0, painted, portFillCol);
+      // Valve stem and poppet disc
+      const lift = open * liftMax;
+      const discY = -hh + discH * 0.5 + lift;
+      const stemLen = k.wallT + portH * 1.25;
+      setTS(M_LOCAL, vx, discY - stemLen * 0.5, 0.08, stemW, stemLen, stemW);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.002, materials.iron, darkMetal);
+      setTS(M_LOCAL, vx, discY, 0.09, discW, discH, k.d * 0.55);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.004, materials.iron, darkMetal);
+    }
+  }
+
+  // 4. Moving piston head with twin seal-ring grooves
+  const pW = k.w * 0.985;
+  if (round) {
+    setTS(M_LOCAL, 0, k.sWrist, 0, pW, k.pThick, k.d * 0.95);
+    put(G.rod(seg), mul(base, M_LOCAL, M_WORLD), alpha, 0.008, materials.aluminium, alumCol);
+  } else {
+    setTS(M_LOCAL, 0, k.sWrist, 0.04, pW, k.pThick, k.d * 1.02);
+    put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.015, materials.aluminium, alumCol);
+    // Subtle dark piston-ring bands
+    const ringH = Math.max(0.014, k.pThick * 0.08);
+    setTS(M_LOCAL, 0, k.sWrist - k.pThick * 0.22, 0.05, pW * 0.99, ringH, k.d * 1.04);
+    put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha * 0.55, 0, materials.graphite, darkMetal);
+    setTS(M_LOCAL, 0, k.sWrist + k.pThick * 0.05, 0.05, pW * 0.99, ringH, k.d * 1.04);
+    put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha * 0.55, 0, materials.graphite, darkMetal);
+  }
+
+  // 5. Straight rod OR slider-crank linkage
+  if (k.hasCrank) {
+    const rodW = Math.max(0.08, k.w * 0.09);
+    const crankW = Math.max(0.1, k.w * 0.115);
+    const zCrank = is2d ? 0.08 : 0.14;
+    const zRod = is2d ? 0.105 : 0.2;
+    const zPin = is2d ? 0.125 : 0.25;
+
+    // Crank arm from crankshaft (0, sCrank) to crank pin (pinX, pinY)
+    const cDx = k.pinX, cDy = k.pinY - k.sCrank;
+    const cLen = Math.hypot(cDx, cDy);
+    if (cLen > 1e-4) {
+      const cAng = Math.atan2(cDy, cDx);
+      setTRzS(M_LOCAL, cDx * 0.5, k.sCrank + cDy * 0.5, zCrank, cAng, cLen, crankW, is2d ? 0.03 : crankW * 0.8);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.015, materials.steel, steelCol);
+    }
+
+    // Connecting rod from crank pin (pinX, pinY) to wrist pin (0, sWrist)
+    const rDx = -k.pinX, rDy = k.sWrist - k.pinY;
+    const rLen = Math.hypot(rDx, rDy);
+    if (rLen > 1e-4) {
+      const rAng = Math.atan2(rDy, rDx);
+      setTRzS(M_LOCAL, k.pinX + rDx * 0.5, k.pinY + rDy * 0.5, zRod, rAng, rLen, rodW, is2d ? 0.03 : rodW * 0.8);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.012, materials.steel, steelCol);
+    }
+
+    // Wrist pin, crank pin, and brass crankshaft hub
+    const pinR = rodW * 0.48;
+    const hubR = Math.max(0.12, crankW * 0.9);
+    const pinSeg = sides(14, 24);
+    const pinT = is2d ? 0.03 : rodW * 0.7;
+    setTS(M_LOCAL, 0, k.sWrist, zPin, pinR, pinR, pinT);
+    put(unitDiscGeo(pinSeg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.iron, darkMetal);
+    setTS(M_LOCAL, k.pinX, k.pinY, zPin, pinR * 1.1, pinR * 1.1, pinT);
+    put(unitDiscGeo(pinSeg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.iron, darkMetal);
+    setTS(M_LOCAL, 0, k.sCrank, zPin, hubR, hubR, is2d ? 0.04 : crankW * 0.95);
+    put(unitDiscGeo(pinSeg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.brass, brassCol);
+  } else if (k.rodLen > 1e-4) {
+    const rodW = Math.max(0.08, k.w * 0.1);
+    const rodStart = k.sWrist + k.pThick * 0.5;
+    if (round) {
+      setTS(M_LOCAL, 0, rodStart + k.rodLen * 0.5, 0, rodW, k.rodLen, rodW);
+      put(G.rod(sides(12, 20)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, steelCol);
+    } else {
+      setTS(M_LOCAL, 0, rodStart + k.rodLen * 0.5, 0.02, rodW, k.rodLen, k.d * 0.65);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.006, materials.steel, steelCol);
+    }
+  }
+
+  // Subtle crisp outline in 2D flat mode
+  if (is2d) {
+    const zLine = 0.11;
+    const ow = hw + k.wallT;
+    const oy0 = -hh - k.wallT;
+    PTS_SCRATCH.length = 0;
+    const p0 = dirVec(dir, -ow, hh, zLine);
+    const p1 = dirVec(dir, -ow, oy0, zLine);
+    const p2 = dirVec(dir, ow, oy0, zLine);
+    const p3 = dirVec(dir, ow, hh, zLine);
+    PTS_SCRATCH.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]);
+    stroke(PTS_SCRATCH, alpha * 0.35, 1.4, "ink");
+  }
+
+  if (n.label) {
+    const lblSide = dir === "down" ? "top" : dir === "right" ? "left" : dir === "left" ? "right" : "bottom";
+    const off = -hh - k.wallT - (valves ? Math.min(0.45, k.w * 0.28) : 0.18);
+    kit.words(dirVec(dir, 0, off, 0.12), lblSide);
+  }
+}
 
 /** Static basis rotation placing local z onto the chosen wheel axis. */
 function axisBase(m: M4, axis: string | undefined, out: M4): M4 {
@@ -823,6 +1104,13 @@ const LAYER_FIELDS: Fields = {
   color: expr("Colour value for layer i, mapped through the node's `map` and `range`"),
 };
 
+const CRANK_FIELDS: Fields = {
+  r: req(expr("Crank arm radius in scene units")),
+  rod: expr("Connecting rod length in scene units, 2.8*r by default"),
+  angle: expr("Crank angle in radians, 0 at top dead centre"),
+  clearance: expr("Gas height at top dead centre in scene units, optional"),
+};
+
 export const basics: Vocab = {
   name: "Everyday parts",
   types: {
@@ -892,6 +1180,27 @@ export const basics: Vocab = {
         ...PAINT,
       },
     },
+    piston: {
+      doc: "A cylinder, moving piston head, coloured gas chamber, straight rod or slider-crank linkage, and optional intake/exhaust valves. Ports: head, open, face, gas, rod, crank, left, right, inlet, exhaust.",
+      sign: "area",
+      tone: "hot",
+      start: { size: [1.4, 2.2], volume: 0.55, rod: 1.0, tone: "hot" },
+      words: "cylinder engine compressor syringe gas stroke crank valve",
+      fields: {
+        size: vec("Inner bore width, cylinder height, and optional depth. [1.6, 2.6] by default"),
+        shape: one(["rect", "round"], "rect by default"),
+        dir: one(PISTON_DIRS, "Direction the piston opens and rod extends: up (default), down, right, or left"),
+        volume: expr("Gas height share from 0 to 1 (distance from closed head). Ignored if `crank` drives position"),
+        pos: expr("Alias for `volume`: piston position share from 0 to 1"),
+        rod: expr("Length of a straight piston rod extending past the piston"),
+        crank: obj(CRANK_FIELDS, "Optional slider-crank linkage driven by crank angle"),
+        valves: vec("Optional [intake, exhaust] valve openings from 0 (closed) to 1 (open)"),
+        gasOpacity: expr("Opacity of the gas fill, 0.92 in 2D / 0.78 in 3D by default"),
+        wall: expr("Cylinder wall thickness in scene units"),
+        side: side("Where the label stands"),
+        ...PAINT,
+      },
+    },
   },
   compile(n, c) {
     if (n.type === "bucket" && n.raw.markLabel !== undefined) {
@@ -912,16 +1221,19 @@ export const basics: Vocab = {
   ports(n) {
     if (n.type === "bucket") return BUCKET_PORTS;
     if (n.type === "wheel") return WHEEL_PORTS;
+    if (n.type === "piston") return PISTON_PORTS;
     return undefined;
   },
   place(n, port, e) {
     if (n.type === "bucket") return bucketPlace(n, port, e);
     if (n.type === "wheel") return wheelPlace(n, port, e);
+    if (n.type === "piston") return pistonPlace(n, port, e);
     return undefined;
   },
   draw(n, kit) {
     if (n.type === "bucket") drawBucket(n, kit);
     else if (n.type === "wheel") drawWheel(n, kit);
     else if (n.type === "particles") drawParticles(n, kit);
+    else if (n.type === "piston") drawPiston(n, kit);
   },
 };

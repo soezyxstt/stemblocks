@@ -77,39 +77,28 @@
     "outB": { "expr": "T1*(1 + boost(rB))", "unit": "K", "label": "Exhaust on the right" }
   },
   "nodes": {
-    "gasA": {
-      "type": "box",
-      "at": [ -3.3, "((-1.7 + 25*(rod - arm(rA) + high)/met) + (-1.7 + 25*(rod - arm(rA) + high - gas(rA, thA))/met))/2", -0.1 ],
-      "size": [ 2.1, "(-1.7 + 25*(rod - arm(rA) + high)/met) - (-1.7 + 25*(rod - arm(rA) + high - gas(rA, thA))/met)", 0.3 ],
-      "round": 0.004,
+    "engA": {
+      "type": "piston",
+      "at": [ -3.3, "-2.978 + 25*(rod - arm(rA) + high)/met", 0 ],
+      "size": [ 2.1, 2.85, 0.34 ],
+      "dir": "down",
+      "wall": 0.11,
+      "crank": {
+        "r": "25*arm(rA)/met",
+        "rod": "25*rod/met",
+        "angle": "thA",
+        "clearance": "25*(high/rA)/met"
+      },
       "color": "TA",
       "map": "heat",
       "range": [ "300*kel", "2400*kel" ],
       "key": [ "Gas at 300 K", "2400 K" ],
-      "about": "The gas. Its colour is its temperature."
-    },
-    "wallA": {
-      "type": "line",
-      "points": [
-        [ -4.409999999999999, 0.15, 0.1 ],
-        [ -4.409999999999999, "(-1.7 + 25*(rod - arm(rA) + high)/met) + 0.05", 0.1 ],
-        [ -2.19, "(-1.7 + 25*(rod - arm(rA) + high)/met) + 0.05", 0.1 ],
-        [ -2.19, 0.15, 0.1 ]
-      ],
-      "width": 7,
-      "tone": "ink"
-    },
-    "pistonA": {
-      "type": "box",
-      "at": [ -3.3, "(-1.7 + 25*(rod - arm(rA) + high - gas(rA, thA))/met) - 0.2", 0.1 ],
-      "size": [ 2.06, 0.4, 0.4 ],
-      "round": 0.04,
-      "material": "aluminium",
-      "about": "The piston."
+      "label": "Squeezes {rA:1} times",
+      "about": "The left cylinder, piston, connecting rod and crank. The gas colour is its temperature."
     },
     "wheelA": {
       "type": "wheel",
-      "at": [ -3.3, -1.7, -0.4 ],
+      "at": "engA.crank",
       "r": 1.45,
       "inner": 1.2,
       "thick": 0.12,
@@ -120,23 +109,6 @@
       "material": "graphite",
       "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
     },
-    "crankA": {
-      "type": "tube",
-      "points": [ [ -3.3, -1.7, 0.2 ], [ "-3.3 + 25*arm(rA)/met*sin(thA)", "-1.7 + 25*arm(rA)/met*cos(thA)", 0.2 ] ],
-      "r": 0.13,
-      "material": "steel",
-      "about": "The crank."
-    },
-    "rodA": {
-      "type": "tube",
-      "points": [
-        [ "-3.3 + 25*arm(rA)/met*sin(thA)", "-1.7 + 25*arm(rA)/met*cos(thA)", 0.35 ],
-        [ -3.3, "(-1.7 + 25*(rod - arm(rA) + high - gas(rA, thA))/met) - 0.25", 0.35 ]
-      ],
-      "r": 0.1,
-      "material": "steel"
-    },
-    "drumA": { "type": "cylinder", "at": [ -3.3, -1.7, 0.45 ], "axis": "z", "r": 0.22, "h": 0.1, "material": "brass" },
     "ropeA": {
       "type": "line",
       "points": [
@@ -157,41 +129,29 @@
       "tone": "accent",
       "about": "The weight. A gear on the shaft winds up its rope, so it rises a little with every turn."
     },
-    "nameA": { "type": "label", "at": [ -3.3, "(-1.7 + 25*(rod - arm(rA) + high)/met) + 0.2", 0.4 ], "side": "top", "text": "Squeezes {rA:1} times" },
     "stuckA": { "type": "label", "at": [ -3.3, -3.25, 0.5 ], "side": "bottom", "text": "Stuck", "tone": "warn", "show": "wA < 0.5/sec && turnsA < full - 0.1" },
     "upA": { "type": "label", "at": [ -3.3, -3.25, 0.5 ], "side": "bottom", "text": "Weight is up", "tone": "ok", "show": "turnsA >= full - 0.1" },
-    "gasB": {
-      "type": "box",
-      "at": [ 2.6, "((-1.7 + 25*(rod - arm(rB) + high)/met) + (-1.7 + 25*(rod - arm(rB) + high - gas(rB, thB))/met))/2", -0.1 ],
-      "size": [ 2.1, "(-1.7 + 25*(rod - arm(rB) + high)/met) - (-1.7 + 25*(rod - arm(rB) + high - gas(rB, thB))/met)", 0.3 ],
-      "round": 0.004,
+    "engB": {
+      "type": "piston",
+      "at": [ 2.6, "-2.978 + 25*(rod - arm(rB) + high)/met", 0 ],
+      "size": [ 2.1, 2.85, 0.34 ],
+      "dir": "down",
+      "wall": 0.11,
+      "crank": {
+        "r": "25*arm(rB)/met",
+        "rod": "25*rod/met",
+        "angle": "thB",
+        "clearance": "25*(high/rB)/met"
+      },
       "color": "TB",
       "map": "heat",
       "range": [ "300*kel", "2400*kel" ],
-      "about": "The gas. Its colour is its temperature."
-    },
-    "wallB": {
-      "type": "line",
-      "points": [
-        [ 1.49, 0.15, 0.1 ],
-        [ 1.49, "(-1.7 + 25*(rod - arm(rB) + high)/met) + 0.05", 0.1 ],
-        [ 3.7100000000000004, "(-1.7 + 25*(rod - arm(rB) + high)/met) + 0.05", 0.1 ],
-        [ 3.7100000000000004, 0.15, 0.1 ]
-      ],
-      "width": 7,
-      "tone": "ink"
-    },
-    "pistonB": {
-      "type": "box",
-      "at": [ 2.6, "(-1.7 + 25*(rod - arm(rB) + high - gas(rB, thB))/met) - 0.2", 0.1 ],
-      "size": [ 2.06, 0.4, 0.4 ],
-      "round": 0.04,
-      "material": "aluminium",
-      "about": "The piston."
+      "label": "Squeezes {rB:1} times",
+      "about": "The right cylinder, piston, connecting rod and crank. The gas colour is its temperature."
     },
     "wheelB": {
       "type": "wheel",
-      "at": [ 2.6, -1.7, -0.4 ],
+      "at": "engB.crank",
       "r": 1.45,
       "inner": 1.2,
       "thick": 0.12,
@@ -202,23 +162,6 @@
       "material": "graphite",
       "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
     },
-    "crankB": {
-      "type": "tube",
-      "points": [ [ 2.6, -1.7, 0.2 ], [ "2.6 + 25*arm(rB)/met*sin(thB)", "-1.7 + 25*arm(rB)/met*cos(thB)", 0.2 ] ],
-      "r": 0.13,
-      "material": "steel",
-      "about": "The crank."
-    },
-    "rodB": {
-      "type": "tube",
-      "points": [
-        [ "2.6 + 25*arm(rB)/met*sin(thB)", "-1.7 + 25*arm(rB)/met*cos(thB)", 0.35 ],
-        [ 2.6, "(-1.7 + 25*(rod - arm(rB) + high - gas(rB, thB))/met) - 0.25", 0.35 ]
-      ],
-      "r": 0.1,
-      "material": "steel"
-    },
-    "drumB": { "type": "cylinder", "at": [ 2.6, -1.7, 0.45 ], "axis": "z", "r": 0.22, "h": 0.1, "material": "brass" },
     "ropeB": {
       "type": "line",
       "points": [ [ 2.8000000000000003, -1.8, 0.3 ], [ 5, 3.75, 0.3 ], [ 5.35, 3.75, 0.3 ], [ 5.35, "liftB + 0.35", 0.3 ] ],
@@ -234,7 +177,6 @@
       "tone": "accent",
       "about": "The weight. A gear on the shaft winds up its rope, so it rises a little with every turn."
     },
-    "nameB": { "type": "label", "at": [ 2.6, "(-1.7 + 25*(rod - arm(rB) + high)/met) + 0.2", 0.4 ], "side": "top", "text": "Squeezes {rB:1} times" },
     "stuckB": { "type": "label", "at": [ 2.6, -3.25, 0.5 ], "side": "bottom", "text": "Stuck", "tone": "warn", "show": "wB < 0.5/sec && turnsB < full - 0.1" },
     "upB": { "type": "label", "at": [ 2.6, -3.25, 0.5 ], "side": "bottom", "text": "Weight is up", "tone": "ok", "show": "turnsB >= full - 0.1" }
   },
@@ -288,7 +230,7 @@
       "until": 2.3,
       "set": { "rA": 4, "Q": 575, "load": 335 },
       "show": [ "outA", "outB", "gain" ],
-      "say": "Look at the [gas](gasA) at the bottom of each stroke. On the left it leaves at {outA:3}, on the right at {outB:3}. A gas that was squeezed small has further to spread out, and it cools by doing work. What leaves hot is lost."
+      "say": "Look at the [gas](engA) at the bottom of each stroke. On the left it leaves at {outA:3}, on the right at {outB:3}. A gas that was squeezed small has further to spread out, and it cools by doing work. What leaves hot is lost."
     },
     {
       "id": "fuel",
