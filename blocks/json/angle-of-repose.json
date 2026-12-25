@@ -511,7 +511,7 @@
         "at": "spot",
         "zoom": 2.6
       },
-      "say": "Take one grain on the side. One part of its weight, the push, pulls it down the slope. The other part presses it onto the grains below, and this gives grip. Put more weight on it: both parts grow, but push over press stays {share:2}. Only a steeper slope changes that share.",
+      "say": "Take one grain on the side. One part of its weight, the push, pulls it down the slope. The other part presses it onto the grains below, and this gives grip. Put more weight on it: both parts grow, but push over press stays {share:2}. Only another slope changes that share.",
       "set": {
         "roll": 0.5,
         "mu": 0.5,
