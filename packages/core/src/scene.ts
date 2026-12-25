@@ -261,7 +261,7 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
       }
     }
-    if (raw.cut && typeof raw.cut === "object") {
+    if (isCommon(type, "cut") && raw.cut && typeof raw.cut === "object") {
       const q = raw.cut as { at?: unknown; local?: boolean; axis?: string; wedge?: unknown };
       if ((q.local || !q.at) && (loops.length || parent?.chain.some((n) => n.loops.length))) err(`${path}.cut`, "A node that is repeated has no single place to cut", q.local ? "Leave out local, and give `at` in the scene" : "Give the cut `at`, a place in the scene");
       if (q.axis && q.wedge === undefined) err(`${path}.cut.axis`, "`axis` is the edge of a wedge", 'Give the cut `wedge`, such as "pi/2", or use `normal` for a plane');

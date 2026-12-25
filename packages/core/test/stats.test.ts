@@ -281,7 +281,7 @@ test("performance: 1,000-item pile and 1,000-item crowd stay well under 1 ms per
     const items = crowdRun.items({ theme: light, width: 12, flat: 1 });
     crowdTimes.push(performance.now() - t1);
     // Two distinct shape meshes (spheres for kind 0, rounded boxes for kind 1) totalling 1,000 items
-    const meshes = items.filter((it) => it.t === "mesh" && it.n > 10);
+    const meshes = items.filter((it): it is Extract<typeof it, { t: "mesh" }> => it.t === "mesh" && it.n > 10);
     assert.equal(meshes.length, 2);
     assert.equal(meshes.reduce((q, it) => q + it.n, 0), 1000);
   }
