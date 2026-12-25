@@ -115,7 +115,10 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   group: {
     doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines.",
     fields: {
-      layout: one(["loop"], "loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
+      run: one(["bfs", "dfs", "dijkstra", "prim", "kruskal"], "Visit vertices in this group by named edges. Dijkstra needs nonnegative weights. Prim and Kruskal need undirected edges. For a group net use net_steps(), net_comparisons(s) and net_distance(i,s), with vertex index i from zero in document order"),
+      start: f("string", "First vertex by default"),
+      step: expr("Edge inspection number from zero, t by default. A fraction moves the token"),
+      layout: one(["loop", "tree", "layered", "circle"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
       size: f("point", "Width and height of the loop, [9, 6] by default"),
     },
   },
@@ -219,6 +222,24 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   cable: { doc: "A cable between places. Use wheel.left and wheel.right for tangent legs with an automatic wrap.", fields: { ...ENDS, sag: expr("Vertical drop at midspan"), r: expr("Cable radius") } },
   diagram: { doc: "Filled signed graph along a member, with its largest absolute value. Add a section with s.", fields: { member: req(f("string", "Member name")), value: req(expr("Ordinate at fraction px from 0 to 1")), row: f("number", "0 on the chord, 1 below, 2 below that. Defaults to order on this member"), s: expr("Mark and read this fraction along the member"), tone: one(TONES) } },
   slopeBlock: { doc: "A ramp and a block resting on it in the xy plane. Name the node to attach at the block centre.", fields: { ...ENDS, s: expr("Fraction along ramp, default 0.5"), size: expr("Block width, default one fifth of ramp length"), weight: expr("Weight force down"), normal: expr("Normal force out"), friction: expr("Friction force, positive towards to") } },
+  vertex: { doc: "A graph node. Put it in a group with layout tree, layered or circle. Leave out at. Its name is the default label.", fields: {
+    visited: expr("Nonzero marks a settled node"), current: expr("Nonzero highlights this node"), distance: expr("Value beside the name. A custom label replaces both"), tone: one(TONES),
+  } },
+  edge: { doc: "Link two vertices by name. Routes around a middle vertex and separates opposite directions. A link to itself makes a loop.", fields: {
+    from: req(place("Start vertex")), to: req(place("End vertex")), directed: f("bool","Arrow at the end"), weight: expr("Cost or probability, shown unless label is given"), bend: expr("Signed distance of the midpoint to the left of the straight line"), current: expr("Nonzero highlights this link"), tone: one(TONES),
+  } },
+  token: { doc: "A marker on an edge. Put both in the same group.", fields: { edge: req(f("string","Name of the edge")), s: req(expr("From 0 at the start to 1 at the end")), tone: one(TONES), opacity: expr() } },
+  array: { doc: "A row of memory cells. Address the first place as row.cell0. Use head alone for a stack or both pointers for a queue.", fields: {
+    run: one(["bubble", "insertion", "selection", "quick", "merge", "binary"], "Sort or search. For row use row_steps(), row_comparisons(s), row_value(i,s) or row_found(s) for binary search"),
+    step: expr("Comparison or move from zero, t by default. Fractions animate swaps"), count: expr("Use this many leading cells"), target: expr("Value to find with binary search on ascending values"),
+    values: req(list(expr(),"One formula per cell. none leaves a blank",{ min: 1 })), head: expr("Index from zero, above the row"), tail: expr("Index below the row"), swap: list(expr(),"[first index, second index, progress from 0 to 1]. Keep values in their original order",{ min: 3, max: 3 }), tone: one(TONES),
+  } },
+  grid: { doc: "A table or image. Give the names of the rows and columns. The formula runs over i (row) and j (column), both from zero.", fields: {
+    rows: req(list(f("string"), "Row names, empty strings hide them", { min: 1, max: 64 })),
+    columns: req(list(f("string"), "Column names", { min: 1, max: 64 })),
+    value: req(expr("Entry as a function of i and j, none for blank")), map: one(MAPS), range: f("span","Colour limits, [0,1] by default"), numbers: f("bool","False for an image"),
+    current: f("point","Highlighted [row,column]"), depends: list(f("point"),"Arrows from these [row,column] addresses to current"),
+  } },
 };
 for (const [type, keys] of Object.entries({ support: ["rx", "ry", "moment"], load: ["w"], slopeBlock: ["weight", "normal", "friction", "angle"], diagram: ["value"] })) {
   for (const key of keys) NODES[type].fields[key + "Label"] = f("string", "Name before the " + key + " value and its unit");
@@ -317,7 +338,7 @@ export const SCHEMA_URL = "https://raw.githubusercontent.com/soezyxstt/stemblock
 // ------------------------------------------------------------------ validation
 
 /** A node, or a port of one: pump, pump.out */
-export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[a-z]+)?$/;
+export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.(?:[a-z]+|cell[0-9]+))?$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const WANT: Record<Field["t"], string> = {

@@ -162,6 +162,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       if (!q) pool.set(l.key, (q = build(l)));
       q.seen = round;
+      if (l.size) q.el.style.fontSize = `${l.size}em`;
+      else if (q.el.style.fontSize) q.el.style.removeProperty("font-size");
       const env: Env = l.values ?? stem.env;
       for (const { at, k } of q.live) {
         const s = partText(l.text[k], env, stem.locale);

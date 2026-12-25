@@ -226,7 +226,7 @@ function PlotView({ plot }: { plot: CPlot }) {
     if (s.snap.playing && now - read.current < 100) return;
     read.current = now;
     const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
-    m.y.forEach((v, i) => plot.y[i].mark && put(vals.current[i], "", withUnit(fmt(v, 3, s.locale, top), plot.y[i].unit)));
+    m.y.forEach((v, i) => plot.y[i].mark && put(vals.current[i], "", withUnit(fmt(v, plot.whole && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
   });
   // Another size or another curve moves the marker, also at rest
   useEffect(() => stem.touch(), [stem, paths]);

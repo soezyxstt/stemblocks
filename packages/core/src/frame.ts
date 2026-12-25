@@ -128,7 +128,8 @@ export function wordBox(l: LabelItem, cam: Camera, e: Env, small = false): { s: 
 function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
   const [wide, letter, row] = small ? PHONE : PAGE;
   const [x, y] = project(cam, ...l.at);
-  const [w, h] = [(s.length * letter + 8) / wide, (row * cam.aspect) / wide];
+  const size = l.size ?? 1;
+  const [w, h] = [(s.length * letter * size + 8) / wide, (row * size * cam.aspect) / wide];
   const left = l.side === "left" ? x - w : l.side === "right" ? x : x - w / 2;
   const top = l.side === "top" ? y - h * 1.3 : l.side === "bottom" ? y + h * 0.3 : y - h / 2;
   return [left, top, left + w, top + h];

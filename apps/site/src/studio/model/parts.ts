@@ -11,6 +11,7 @@ const GROUPS: [string, string[]][] = [
   ["Circuit", ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]],
   ["Plant", ["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank", "pipe", "tracer"]],
   ["Statics", ["joint", "support", "member", "load", "cable", "pulley", "slopeBlock", "diagram"]],
+  ["Graphs and memory", ["vertex", "edge", "token", "array", "grid"]],
   ["Structure", ["group"]],
 ];
 const known = new Set(GROUPS.flatMap(([, t]) => t));
@@ -51,6 +52,8 @@ const START: Record<string, Obj> = {
   ground: { from: [0, 0, 0], to: [0, -0.08, 0] },
   ...Object.fromEntries(["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank"].map((k) => [k, { size: 0.4 }])),
   pipe: { ...ENDS, r: 0.02, dry: 0 },
+  grid: { rows: ["A", "B"], columns: ["X", "Y"], value: "i+j", range: [0,2] },
+  vertex: { label: "A" }, edge: { from: "A", to: "B", directed: true }, token: { edge: "link", s: 0.5 }, array: { values: [4, 2, 6], head: 0 },
   tracer: { loop: "loop", s: "t" },
   flow: { points: [[-0.2, 0, 0], [0.2, 0, 0]], moved: 0, gap: 0.05, r: 0.008 },
 };

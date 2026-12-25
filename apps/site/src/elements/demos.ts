@@ -13,7 +13,13 @@ const both: StemDoc["view"] = { mode: "3d", modes: ["2d", "3d"] };
 const PLATE = { type: "box", at: [0, -0.62, 0], size: [2.4, 0.08, 0.9], material: "graphite" };
 const wires = (half: number) => ({ left: { type: "wire", points: [[-1.5, 0, 0], [-half, 0, 0]] }, right: { type: "wire", points: [[half, 0, 0], [1.5, 0, 0]] } });
 
+const network = { net: { type: "group", layout: "layered" }, A: { type: "vertex", in: "net" }, B: { type: "vertex", in: "net" }, link: { type: "edge", from: "A", to: "B", directed: true } };
 export const DEMOS: Record<string, Demo> = {
+  vertex: { main: "B", say: "A vertex can hold the best distance found so far.", doc: { view: both, params: { d: p(4, 1, 9, 1, "Distance") }, nodes: { ...network, B: { ...network.B, current: 1, distance: "d" } } } },
+  edge: { main: "link", say: "Name the two ends. A weight can stand for cost or probability.", doc: { view: both, params: { w: p(0.5, 0, 1, 0.05, "Probability") }, nodes: { ...network, link: { ...network.link, weight: "w" } } } },
+  token: { main: "dot", say: "A token follows the edge from start to end.", doc: { view: both, params: { s: p(0.4, 0, 1, 0.01, "Progress") }, nodes: { ...network, dot: { type: "token", edge: "link", s: "s" } } } },
+  grid: { main: "table", say: "A cell adds the counts above and to the left. Follow the arrows.", doc: { view: both, nodes: { table: { type: "grid", rows: ["A","B","C"], columns: ["X","Y","Z"], value: "i*j+1+(i==2 && j==2)", current: [2,2], depends: [[1,2],[2,1]], range: [1,6] } } } },
+  array: { main: "row", say: "Swap the outer values. The pointers stay at their addresses.", doc: { view: both, params: { s: p(0.45, 0, 1, 0.01, "Swap") }, nodes: { row: { type: "array", values: [8, 3, 5, 2], head: 0, tail: 3, swap: [0, 3, "s"] } } } },
   box: {
     main: "block", pick: [METALS], say: "A beam, a table, a cart or a wall. The rounded edges catch the light, so a box never looks like cardboard.",
     doc: { params: { w: p(1.5, 0.5, 2, 0.05, "Width"), h: p(0.8, 0.3, 1.4, 0.05, "Height"), q: p(0.06, 0, 0.15, 0.01, "Edge radius") }, nodes: { block: { type: "box", size: ["w", "h", 0.8], round: "q", material: "aluminium" } } },

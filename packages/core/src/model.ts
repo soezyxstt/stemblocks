@@ -2,6 +2,7 @@
  * The model: parameters, formulas and differential equations, compiled once. A run is solved
  * ahead of time and kept, so a reader can go to any moment, in both directions, at no cost.
  */
+import { algorithms } from "./algorithms.ts";
 import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
 import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
@@ -9,6 +10,7 @@ import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
 type Slot = { name: string; slot: number };
 export type Program = {
   doc: StemDoc;
+  runs: ReturnType<typeof algorithms>;
   scope: Scope;
   issues: Issue[];
   t: number;
@@ -124,6 +126,7 @@ export function compileModel(doc: StemDoc): Program {
     scope.fns.set(name, { args: d.args, slots, body: c.f, cost: c.cost, ast: c.ast, deps });
   };
   Object.keys(fns).forEach(addFn);
+  const runs = algorithms(doc, scope, (x, path) => tryCompile(x, scope, path, issues), err);
 
   const raw = varNames.flatMap((name, i) => {
     const v = doc.vars![name];
@@ -270,7 +273,7 @@ export function compileModel(doc: StemDoc): Program {
     });
     return when ? [{ when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
   });
-  return { doc, scope, issues, t, params, vars, states, events, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)) };
+  return { doc, runs, scope, issues, t, params, vars, states, events, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)) };
 }
 
 // ------------------------------------------------------------------ solving

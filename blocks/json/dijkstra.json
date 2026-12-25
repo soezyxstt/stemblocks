@@ -1,0 +1,203 @@
+{
+  "stem": 1,
+  "id": "dijkstra",
+  "title": "Which first road leads to the cheapest route?",
+  "about": "Find the cheapest route from A to F. The number under each letter is the best total found so far. The infinity sign means no route is known yet.",
+  "topics": [
+    "informatics",
+    "graphs",
+    "shortest paths"
+  ],
+  "time": {
+    "duration": 6,
+    "rate": 0.6,
+    "unit": "1"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5
+  },
+  "params": {
+    "bridge": {
+      "value": 9,
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "label": "Cost from B to E"
+    }
+  },
+  "nodes": {
+    "net": {
+      "type": "group",
+      "layout": "layered",
+      "run": "dijkstra",
+      "start": "A",
+      "step": "t"
+    },
+    "A": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "B": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "C": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "D": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "E": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "F": {
+      "type": "vertex",
+      "in": "net"
+    },
+    "AB": {
+      "type": "edge",
+      "to": "B",
+      "weight": 1,
+      "directed": true,
+      "from": "A"
+    },
+    "AC": {
+      "type": "edge",
+      "to": "C",
+      "weight": 4,
+      "directed": true,
+      "from": "A"
+    },
+    "BD": {
+      "type": "edge",
+      "to": "D",
+      "weight": 8,
+      "directed": true,
+      "from": "B"
+    },
+    "BE": {
+      "type": "edge",
+      "to": "E",
+      "weight": "bridge",
+      "directed": true,
+      "from": "B"
+    },
+    "CE": {
+      "type": "edge",
+      "to": "E",
+      "weight": 2,
+      "directed": true,
+      "from": "C"
+    },
+    "DF": {
+      "type": "edge",
+      "to": "F",
+      "weight": 1,
+      "directed": true,
+      "from": "D"
+    },
+    "EF": {
+      "type": "edge",
+      "to": "F",
+      "weight": 2,
+      "directed": true,
+      "from": "E"
+    }
+  },
+  "vars": {
+    "total": "net_distance(5,net_steps())",
+    "viaB": "1+bridge+2",
+    "viaC": "4+2+2"
+  },
+  "checks": [
+    {
+      "about": "The answer matches the cheapest complete route",
+      "expr": "total",
+      "equals": "min(10,min(viaB,viaC))"
+    },
+    {
+      "about": "B first offers E the bridge route",
+      "expr": "net_distance(4,4)",
+      "equals": "1+bridge"
+    },
+    {
+      "about": "C can improve the estimate at E",
+      "expr": "net_distance(4,5)",
+      "equals": "min(6,1+bridge)"
+    },
+    {
+      "about": "Skip roads to settled vertices",
+      "expr": "net_steps()",
+      "equals": "bridge<3 ? 5 : 6"
+    }
+  ],
+  "story": [
+    {
+      "id": "first",
+      "title": "B has the cheaper first road",
+      "say": "Read the costs on the arrows out of A. B has the smaller total, so Dijkstra visits B first. Green marks roads that give the best totals so far.",
+      "at": 0,
+      "show": [],
+      "set": {
+        "bridge": 9
+      },
+      "until": 2
+    },
+    {
+      "id": "offer",
+      "title": "A first offer for E",
+      "say": "B offers a route across the bridge. E now has an estimate of {net_distance(4,4):1}. C still has a smaller total, so C goes next.",
+      "at": 2,
+      "show": [],
+      "set": {
+        "bridge": 9
+      },
+      "until": 4
+    },
+    {
+      "id": "change",
+      "title": "The road through C wins",
+      "say": "C lowers the estimate at E. Follow the green roads back from F through E and C. Their cost is {total:1}. Choosing the cheapest first road alone would miss this route.",
+      "at": 4,
+      "show": [],
+      "set": {
+        "bridge": 9
+      },
+      "until": 6,
+      "ask": {
+        "question": "Which first road belongs to the cheapest complete route?",
+        "options": [
+          {
+            "text": "A to B",
+            "reply": "B is cheaper to reach, but both roads out of B cost too much."
+          },
+          {
+            "text": "A to C",
+            "reply": "The later roads save more than the extra cost of reaching C.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "try",
+      "title": "Change the bridge cost",
+      "say": "The route through B and E costs {viaB:1}. The route through C costs {viaC:1}. Move the slider and watch which road into E turns green.",
+      "at": 6,
+      "show": [
+        "bridge"
+      ],
+      "set": {
+        "bridge": 2
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
 import { compile, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { GRAPH, graphLayout, drawGraph, cellAt, edgePath } from "./graph.ts";
 import { drawPart, PARTS, route, type Kit } from "./circuit.ts";
 import * as G from "./geo.ts";
 import { prepareStructures, STRUCTURES, drawStructure, structurePlace, structurePorts } from "./structure.ts";
@@ -18,7 +19,7 @@ import type { Issue, SceneNode, Text } from "./types.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean };
-export type LabelItem = { t: "label"; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
+export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
 export type Item = MeshItem | LineItem | LabelItem;
 
 type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
@@ -49,6 +50,7 @@ export function compileScene(p: Program): SceneProgram {
   const room = { left: ROOM };
   const active = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const known = new Set([...active, ...p.params.map((q) => q.slot), ...p.vars.map((v) => v.slot)]);
+  const graph = graphLayout(doc.nodes);
   const busy = new Set<string>();
 
   /** The machines of a loop, in order */
@@ -69,6 +71,8 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.in`, `There is no node "${raw.in}"`, near && `Did you mean "${near}"?`);
       } else parent = make(raw.in);
     }
+    if (raw.type === "vertex" && raw.at === undefined && graph.positions.has(id)) raw = { ...raw, at: graph.positions.get(id) };
+    if (raw.type === "edge" && raw.bend === undefined) raw = { ...raw, bend: graph.bends.get(id) ?? 0 };
     const machine = Object.hasOwn(PLANT, raw.type);
     if (parent?.raw.layout === "loop" && machine && raw.at === undefined) {
       const all = inLoop(parent.id);
@@ -112,7 +116,7 @@ export function compileScene(p: Program): SceneProgram {
       if (busy.has(name)) return err(at, `"${id}" and "${name}" take their place from each other`), [none, none, none];
       const to = make(name);
       if (!to) return [none, none, none];
-      const ports = structurePorts(to.type) ?? (PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : []);
+      const ports = structurePorts(to.type) ?? (to.type === "array" ? (to.p.values as Fn[]).map((_, i) => "cell" + i) : PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" || to.type === "edge" ? ["mid"] : [])] : []);
       if (port && !ports.includes(port as never)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
       if ([...to.chain, ...(parent?.chain ?? [])].some((c) => c.loops.length)) return err(at, "A node that is repeated has no single place", "Write the place as [x, y, z]"), [none, none, none];
       to.deps.forEach((d) => deps.add(d));
@@ -171,6 +175,7 @@ export function compileScene(p: Program): SceneProgram {
       }
     }
     if (raw.type === "member" || raw.type === "load" || raw.type === "diagram") local.add(own.add("px"));
+    const indices = raw.type === "grid" ? ["i","j"].map(k => bind(k,path)) : undefined;
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, legend: _legend, ...rest } = raw;
@@ -197,7 +202,28 @@ export function compileScene(p: Program): SceneProgram {
       for (const q of ps) if (q.t === "value") q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));
-    const parts = say(words, type === "label" ? "text" : "label");
+    if (type === "token") {
+      const link = doc.nodes[String(raw.edge)];
+      if (link?.type !== "edge" || link.in !== parent?.id) err(path, "Name an edge in the same group");
+      else {
+        const edge = make(String(raw.edge));
+        props.route = edge?.p;
+        edge?.deps.forEach(d => deps.add(d));
+      }
+    }
+    if (indices) props.indices = indices;
+    const run = p.runs.get(id);
+    if (run && type !== "group") {
+      props.algorithm = run;
+      props.progress = c(run.step, path + ".step");
+      run.deps.forEach(d => deps.add(d));
+    }
+    if (GRAPH.has(type)) {
+      props.radius = graph.radii.get(id);
+      props.named = label !== undefined;
+    }
+    const auto = type === "vertex" ? id : undefined;
+    const parts = say(words ?? auto, type === "label" ? "text" : "label");
     const kind = PLANT[type];
     const tells = raw.energy === undefined || !kind?.energy ? undefined
       : say((energyLabel as Text | undefined) ?? `${kind.energy === "work" ? "Work" : "Heat"} ${kind.into ? "in" : "out"} {${raw.energy}:3}`, "energyLabel");
@@ -222,7 +248,7 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    node.twofold = STRUCTURES.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
+    node.twofold = STRUCTURES.has(type) || GRAPH.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -382,8 +408,9 @@ export class SceneRunner {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
-      const own_ = node.scope.slots.size || node.parent ? e.slice() : null;
-      out.push({ t: "label", node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? (type === "pipe" ? "ink" : (toneName ?? (vector ? "force" : "ink"))), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
+      const own_ = (node.scope.slots.size || node.parent) && parts.some(q => q.t === "value") ? e.slice() : null;
+      const size = !o.small && type === "vertex" ? clamp((p.radius ?? .35) / (u * 2.4), 1, 1.65) : undefined;
+      out.push({ t: "label", size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? (type === "pipe" ? "ink" : (toneName ?? (vector ? "force" : "ink"))), side: name ? side : ((raw.side as string) ?? side), alpha: Math.min(1, alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -680,6 +707,15 @@ export class SceneRunner {
             parts.push({ t: "value", f: () => value, src: key, unit, digits: 3, deps: new Set() });
             words(m, at, a, side, { "": parts }, tone, key);
           });
+          if (GRAPH.has(type)) return drawGraph(type, p, kit, (key, at, content, colour) => {
+            const cache: Map<string, Record<string, Part[]>> = p.wordCache ??= new Map();
+            let parts = cache.get(content);
+            if (!parts) {
+              if (cache.size >= 512) cache.clear();
+              cache.set(content, parts = { "": [{ t: "text", s: content }] });
+            }
+            words(m, at, a, "center", parts, colour ?? "ink", key);
+          });
           if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
           if (!PLANT[type]) return drawPart(type, p, raw, kit);
           const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
@@ -934,10 +970,17 @@ function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode): E
   const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
   let here: End = { at: [0, 0, 0] };
   if (structurePorts(type)) here.at = structurePlace(type, p, port, e, node.scope.slots.get("px"));
+  else if (port && type === "array") {
+    const n = p.count ? clamp(Math.floor(p.count(e)),1,p.values.length) : p.values.length;
+    here = { at: cellAt(Number(port.slice(4)), n) };
+  }
   else if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
   else if (p.from && p.to) {
     if (port === "from" || port === "to") here = { at: v3(p[port]) };
-    else if (type === "pipe") {
+    else if (type === "edge") {
+      const path = edgePath({ from: p.from, to: p.to, bend: p.bend, radius: p.radius }, e);
+      here = { at: path[path.length >> 1] };
+    } else if (type === "pipe") {
       const way = pipeOf(node, e);
       here = { at: onWay(way, lengthOf(way) / 2).at };
     } else {

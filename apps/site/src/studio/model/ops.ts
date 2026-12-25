@@ -102,9 +102,28 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
     if (!has(nodes, member)) extra[member] = { ...starter("member"), ...(up !== undefined && { in: up }) };
     node.member = member;
   }
+  if (type === "edge" || type === "token") {
+    const siblings = Object.keys(nodes).filter(k => nodes[k].in === up);
+    const link = siblings.find(k => nodes[k].type === "edge");
+    if (type === "token" && link) node.edge = link;
+    else {
+      const ends = siblings.filter(k => nodes[k].type === "vertex");
+      while (ends.length < 2) {
+        const name = freeName(k => has(nodes, k) || has(extra, k), ends.length ? "B" : "A");
+        extra[name] = { type: "vertex", ...(up && { in: up }), ...(up && nodes[up].layout ? {} : { at: [ends.length ? 1.3 : -1.3, 0] }) };
+        ends.push(name);
+      }
+      if (type === "edge") [node.from, node.to] = ends;
+      else {
+        const name = freeName(k => has(nodes, k) || has(extra, k), "link");
+        extra[name] = { type: "edge", ...(up && { in: up }), from: ends[0], to: ends[1], directed: true };
+        node.edge = name;
+      }
+    }
+  }
   if (type === "tracer") {
     // It goes round a loop, so there has to be one
-    const loop = Object.keys(nodes).find((n) => nodes[n].type === "group" && nodes[n].layout) ?? freeName((n) => has(nodes, n), "loop");
+    const loop = Object.keys(nodes).find((n) => nodes[n].type === "group" && nodes[n].layout === "loop") ?? freeName((n) => has(nodes, n), "loop");
     if (!has(nodes, loop)) {
       extra[loop] = { type: "group", layout: "loop", size: [1.6, 1] };
       for (const k of ["pump", "boiler", "turbine", "condenser"]) extra[freeName((n) => has(nodes, n), k)] = { type: k, in: loop, size: 0.4 };

@@ -150,10 +150,12 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
 
   if (section === "nodes") {
     const links = (s: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m)).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
-    d = walk(d, { expr: (s) => s, text: links, place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
+    const run = doc.nodes[from]?.run && ["array","group"].includes(doc.nodes[from].type);
+    const calls = (s: string) => run ? s.replace(/\b([A-Za-z_]\w*)_(steps|comparisons|distance|value|found)(?=\s*\()/g, (m, id, key) => id === from.replaceAll("-", "_") ? to.replaceAll("-", "_") + "_" + key : m) : s;
+    d = walk(d, { expr: calls, text: s => calls(links(s)), place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
     return {
       ...d,
-      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from || n?.member === from ? { ...n, ...(n.in === from && { in: to }), ...(n.loop === from && { loop: to }), ...(n.member === from && { member: to }) } : n])),
+      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from || n?.member === from || (n?.type === "group" && n.start === from) || (n?.type === "token" && n.edge === from) ? { ...n, ...(n.in === from && { in: to }), ...(n.type === "group" && n.start === from && { start: to }), ...(n.loop === from && { loop: to }), ...(n.member === from && { member: to }), ...(n.type === "token" && n.edge === from && { edge: to }) } : n])),
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }
