@@ -118,7 +118,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "three-phase-neutral-cancellation": { say: "Turn on four lamps in house C and watch the return wire start to work.", patch: { params: { nC: { value: 4 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Let the robot read its speed only 5 times and see how far from the shed it stops.", patch: { params: { N: { value: 5 } } } },
-  "spherical-coordinates": { say: "Move the point from 30 to 5 degrees from the pole. Both points still turn by 60 degrees.", patch: { params: { th: { value: 5 } } } },
+  "spherical-coordinates": { say: "Move both cities to 80 degrees north. The bend past the pole now saves even more of the way.", patch: { params: { lat: { value: 80 } } } },
   "unit-circle-trig-waves": { say: "Turn the wheel twice as fast and watch the crests pack closer on the moving strip.", patch: { params: { omega: { value: 2.0 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
   "thevenin-maximum-power": { say: "Give the left wire 6 Ω, as much as the inside of its battery. Its cup now gets as warm as the best one.", patch: { params: { Ra: { value: 6 } } } },

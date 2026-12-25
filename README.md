@@ -215,7 +215,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire, and nothing flows in it](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Keep the lighthouse at your side, and you never get past it](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
-| [Near the pole, the same turn is a shorter way](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
+| [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Why does a fan turn backwards in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
