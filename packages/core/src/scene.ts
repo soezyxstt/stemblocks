@@ -381,6 +381,8 @@ export type SceneOptions = {
   asking?: boolean;
   /** Scene units across the picture; sets sizes that are not given */
   width: number;
+  /** Share of the pixels along each side that this picture gets, 1 by default. Round things need no more sides than it can show */
+  sharp?: number;
 };
 
 export class SceneRunner {
@@ -481,10 +483,11 @@ export class SceneRunner {
     let [lo, hi] = [0, 1];
     const shade = (v: number, c: Float32Array | number[], at = 0) => colorAt(map, (v - lo) / (hi - lo || 1), c, at);
     const sides = (few: number, many: number) => (coarse ? few : many);
+    const page = PAGE * (o.sharp ?? 1);
     /** Sides of something round: a screw head needs fewer than a tank. */
     const round = (few: number, many: number, r: number) => {
       if (coarse) return few;
-      const want = many * Math.sqrt(Math.abs(r) / (o.width * 0.05));
+      const want = many * Math.sqrt((Math.abs(r) / (o.width * 0.05)) * (o.sharp ?? 1));
       return Math.min(many, [8, 12, 16, 24, 32, 40, 56].find((q) => q >= want) ?? many);
     };
     /**
@@ -493,7 +496,7 @@ export class SceneRunner {
      */
     const beads = (r: number) => {
       if (coarse) return 12;
-      const px = (Math.abs(r) / o.width) * PAGE;
+      const px = (Math.abs(r) / o.width) * page;
       const want = (raw.repeat && px < 15 ? 5.6 : 8.1) * Math.sqrt(px);
       return [8, 12, 16, 20, 24, 32, 40].find((q) => q >= want) ?? 48;
     };
@@ -506,7 +509,7 @@ export class SceneRunner {
       if (alpha < 0.004) return;
       if (finish) s = look;
       if (geo.soft) {
-        const px = (edge / o.width) * PAGE;
+        const px = (edge / o.width) * page;
         geo = geo.soft(px);
         if (px < G.FINE) edge = 0;
       }

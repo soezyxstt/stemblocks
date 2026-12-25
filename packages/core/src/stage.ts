@@ -152,6 +152,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const quality = full || alone ? 1 : pace.quality;
     stem.fit(w);
     stem.theme = theme;
+    stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
     stem.arrange(items, cam, w, h);

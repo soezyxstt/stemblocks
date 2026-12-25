@@ -153,6 +153,8 @@ export class Stem {
   private held = false;
   /** Nothing moves, and pictures come only because a long run is still being worked out */
   solving = false;
+  /** Share of the pixels along each side that the next picture gets */
+  sharp = 1;
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
   private trialSeq = 1;
@@ -1211,7 +1213,7 @@ export class Stem {
     return this.old ? blend(this.old.items, items, this.old.s) : items;
   }
   private options(coarse: boolean): SceneOptions {
-    return { theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width };
+    return { theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width, sharp: this.sharp };
   }
   private readonly sides: Memory = new Map();
   /** Lets the names of arrows keep off lines and other words, in a picture of w by h pixels. */

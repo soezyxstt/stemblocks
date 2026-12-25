@@ -123,14 +123,16 @@ test("a slider on a slow device gets fewer pixels too, and a slow hand is no slo
   assert.equal(byHand(new Pace(), 100, 300, 16.7), 1);
 });
 test("what nobody can see gets no triangles", () => {
-  const size = (width: number, node: object) => {
+  const size = (width: number, node: object, sharp = 1) => {
     const s = new Stem({ stem: 1, id: "small", title: "Small", about: "Small things.", view: { width }, nodes: { a: node } } as unknown as StemDoc, { calm: true });
+    s.sharp = sharp;
     const it = s.items().find((i) => i.t === "mesh");
     return it?.t === "mesh" ? it.geo.i.length / 3 : 0;
   };
   const [ball, box] = [{ type: "sphere", r: 0.1, repeat: { i: 3 }, at: ["i", 0, 0] }, { type: "box", size: [1, 1, 1], round: 0.02 }];
   assert.ok(size(200, ball) < size(10, ball) && size(10, ball) < size(1, ball));
   assert.ok(size(10, ball) < size(10, { type: "sphere", r: 0.1 }), "one alone may hide the end of a rod");
+  assert.ok(size(10, { type: "sphere", r: 0.4 }, 0.5) < size(10, { type: "sphere", r: 0.4 }), "a picture with half the pixels cannot show them");
   assert.deepEqual([size(100, box), size(20, box), size(3, box)], [12, 108, 588]);
 });
 test("a run that is still worked out does not count as something that moves", () => {
