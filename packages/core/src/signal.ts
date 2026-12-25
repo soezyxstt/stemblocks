@@ -527,11 +527,6 @@ export function drawSignal(type: string, p: Props, raw: Props, kit: SignalKit): 
   const draw = (pts: P2[], w = 2, t: Tone = tone, a = 1) => drawn > 0 && kit.line(pts.flatMap(([a, b]) => mid.map((v, i) => v + x[i] * a + y[i] * b + z[i] * 0.02 * S)), drawn * a, w, t);
   const thin = (pts: V3[], r: number, s: Skin, color = skin(s)) => solid > 0 && put(G.shape(`thin${sides(5, 8)},${r.toFixed(4)}|${pts.map((q) => q.map((v) => v.toFixed(4)).join()).join(";")}`, () => G.wire(pts, sides(5, 8), r, false)), at([0, 0, 0]), s, color);
   const area = (pts: P2[], color: RGB, a = 1, lift = 0) => put(G.extrude(pts, [], 0.004 * S), at([0, 0, lift * S]), { ...painted, glow: 1 }, color, 0, drawn * a);
-  /** Bare wire in the round, a line in the drawing */
-  const lead = (pts: V3[], w = 2, t: Tone = tone) => {
-    thin(pts, u * 0.42, { ...materials.steel }, theme.dark ? onDark(materials.steel.color) : materials.steel.color);
-    draw(pts.map((q): P2 => [q[0], q[1]]), w, t);
-  };
   /** A line of the symbol, which is also printed on the case */
   const print = (pts: P2[], h: number, w = 2, s: Skin = PRINT) => {
     draw(pts, w);

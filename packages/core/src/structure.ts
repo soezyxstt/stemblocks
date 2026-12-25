@@ -4,7 +4,7 @@ import * as G from "./geo.ts";
 import { painted, type Tone } from "./look.ts";
 import { along, compose, len, mix, mul, sub, type V3 } from "./math.ts";
 
-import { ENDS, expr, f, node, one, place, req, SHADE, TONES, type Field } from "./form.ts";
+import { ENDS, expr, f, node, one, req, SHADE, TONES, type Field } from "./form.ts";
 import { v3 } from "./place.ts";
 import type { Part } from "./text.ts";
 import type { Text } from "./types.ts";

@@ -3,7 +3,7 @@
  * for agents all come from here, so they cannot disagree.
  */
 import { nearest } from "./expr.ts";
-import { ENDS, expr, f, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TONES, vec, type Field, type Fields } from "./form.ts";
+import { ENDS, expr, f, list, map, MAPS, node, obj, one, PAINT, place, req, side, text, TONES, vec, type Field, type Fields } from "./form.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
 import { VOCABS } from "./vocabularies.ts";
