@@ -87,7 +87,7 @@
   },
   "vars": {
     "isBox": { "expr": "shape > 0.5 ? 1 : 0", "unit": "1" },
-    "tailLen": { "expr": "isBox ? Hb : min(4.2*Hb, 3.6/a)", "unit": "s", "about": "Visible support length of the flipped impulse response." },
+    "tailLen": { "expr": "isBox ? Hb : min(t + 1.8*Hb, 5/a)", "unit": "s", "about": "Visible length of the flipped impulse response. The tail is drawn to the left edge of the strip, or until less than 1% is left." },
     "y": { "expr": "yAt(t)", "unit": "1", "label": "Output y(t)", "tex": "y(t)" },
     "xNow": { "expr": "xOf(t)", "unit": "1", "label": "Input x(t)", "tex": "x(t)" },
     "naive": { "expr": "naiveAt(t)", "unit": "1", "label": "Direct product", "tex": "x(t)h(t)" },
@@ -106,7 +106,7 @@
       "about": "Swapped convolution integral int h(u)*x(t - u) du to verify commutativity."
     },
     "areaX": { "expr": "W", "unit": "s", "label": "Area of x", "tex": "A_x" },
-    "areaY": { "expr": "integral(u, 0, 12*Hb, yAt(u))", "unit": "s", "label": "Area of y", "tex": "A_y" },
+    "areaY": { "expr": "isBox ? integral(u, 0, 12*Hb, yAt(u)) : integral(u, 0*Hb, W, yAt(u)) + integral(u, W, W + 12/a, yAt(u))", "unit": "s", "label": "Area of y", "tex": "A_y" },
     "hScale": { "expr": "0.62*Hb", "unit": "s", "about": "Scene height per unit of h(tau) in the top strip." },
     "yScale": { "expr": "1.25", "unit": "1", "about": "Scene height per unit of y(t) in the bottom strip." },
     "topY": { "expr": "0.85", "unit": "1", "about": "Baseline y of the upper overlap strip." },
@@ -512,6 +512,16 @@
       "with": { "shape": 0, "W": 1.5, "a": 1.2 },
       "at": 2.0,
       "expr": "naive == 0 && y > 0.4"
+    },
+    {
+      "about": "The drawn tail reaches back over the whole overlap, or has faded below 1% of its height",
+      "expr": "t - tailLen <= ovL || isBox || exp(-a*tailLen) < 0.01"
+    },
+    {
+      "about": "The area under the output is the area of the input, for every setting",
+      "expr": "areaY",
+      "equals": "areaX",
+      "tol": 0.005
     }
   ]
 }
