@@ -6,6 +6,7 @@ import { compileBlock, compiled, type Block } from "./block.ts";
 import { cameraOf, poseOf } from "./camera.ts";
 import { arrange } from "./dodge.ts";
 import { copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
+import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
@@ -375,7 +376,6 @@ function* composition(b: Block, out: Issue[]) {
   const run = new SceneRunner(b.scene, sim);
   yield* sim.prepare();
   const view = doc.view ?? {};
-  const aspect = view.aspect ?? 1.6;
   const modes = view.modes ?? [view.mode ?? "3d"];
   if (view.mode && !modes.includes(view.mode)) out.push({ level: "error", path: "view.modes", message: `The opening view "${view.mode}" is not among the views on offer` });
   const T = sim.duration;
@@ -384,6 +384,7 @@ function* composition(b: Block, out: Issue[]) {
   for (const [mode, small] of [...modes.map((m) => [m, false] as const), [view.mode ?? modes[0], true] as const]) {
     const frame = framesOf(b, false, {}, small)[mode];
     const { width } = frame;
+    const aspect = aspectOf(doc, small);
     const where = small ? `${mode} view on a phone` : `${mode} view`;
     const pose = poseOf(view, mode, frame);
     for (const t of !T ? [0] : small ? [T * 0.21] : [0, T * 0.21, T * 0.55]) {

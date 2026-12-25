@@ -67,6 +67,18 @@ export function matrixOf(node: CNode, e: Env): M4 {
   }
   return m;
 }
+/** Parts around a rectangle, clockwise from the middle of the left side. Each one points along the way round. */
+export function loopPlaces(n: number, w: number, h: number): { at: V3; dir: string }[] {
+  const sides: number[][] = [[], [], [], []];
+  for (let i = 0; i < n; i++) sides[Math.floor(((i / n + 1 / 8) % 1) * 4 + 1e-9)].push(i);
+  const out: { at: V3; dir: string }[] = [];
+  sides.forEach((all, s) => all.forEach((i, k) => {
+    const f = (k + 1) / (all.length + 1) - 0.5;
+    const at = [[-w / 2, f * h], [f * w, h / 2], [w / 2, -f * h], [-f * w, -h / 2]][s] as [number, number];
+    out[i] = { at: [...at, 0], dir: ["up", "right", "down", "left"][s] };
+  }));
+  return out;
+}
 export function portsOf(n: CNode): readonly string[] {
   return n.vocab?.ports?.(n) ?? (n.p.from && n.p.to ? ["from", "to"] : []);
 }

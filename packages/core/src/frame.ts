@@ -5,6 +5,7 @@
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera, type Pose } from "./camera.ts";
 import { finish, type Env } from "./expr.ts";
+import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
@@ -17,11 +18,11 @@ export type Frame = { center: V3; width: number; span: number };
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 const MODES: readonly Mode[] = ["2d", "iso", "3d"];
 /** Words keep their size while a picture gets narrower, so a phone has a frame of its own: width, one letter, one line, in pixels. */
-const PAGE = [720, 8.4, 20] as const;
-const PHONE = [360, 7.4, 17] as const;
+export const PAGE = [720, 8.4, 20] as const;
+export const PHONE = [360, 7.4, 17] as const;
 
 /** Goes through points that together reach as far as what is drawn. */
-function each(it: Item, f: (x: number, y: number, z: number) => void): void {
+export function each(it: Item, f: (x: number, y: number, z: number) => void): void {
   if (it.t === "line") {
     const step = Math.max(1, Math.floor(it.p.length / 3 / 40)) * 3;
     for (let i = 0; i < it.p.length; i += step) f(it.p[i], it.p[i + 1], it.p[i + 2]);
@@ -160,7 +161,7 @@ export function* frameSteps(b: Block, apart = false, params: Readonly<Record<str
 export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
 // Uneven, so that a part that turns is not always met on the same side
-const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
+export const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
 function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean): Generator<void, Record<Mode, Frame>> {
   const view = b.doc.view ?? {};
   const own = { center: view.center as V3, width: view.width!, span: 1 };
@@ -169,7 +170,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   for (const [n, v] of picks) sim.set(n, v);
   yield* sim.prepare();
   const run = new SceneRunner(b.scene, sim);
-  const aspect = view.aspect ?? 1.6;
+  const aspect = aspectOf(b.doc, small);
   const poses = MODES.map((mode) => poseOf(view, mode));
   /** What the flat view shows can be another picture than the rest */
   const looks = b.scene.twofold ? [0, 1] : [0];

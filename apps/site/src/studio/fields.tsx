@@ -31,7 +31,7 @@ export function shapeOf(f: Field, v: unknown): Field {
   const main: Field = { ...f, or: undefined };
   const fits = (x: Field) => {
     if (x.t === "object" || x.t === "map") return isObj(v);
-    if (["vec", "point", "span", "list"].includes(x.t)) return Array.isArray(v);
+    if (["vec", "point", "span", "list"].includes(x.t)) return Array.isArray(v) || (!!x.place && typeof v === "string");
     return v === undefined || typeof v !== "object";
   };
   return fits(main) ? main : { doc: f.doc, ...f.or, or: undefined };
@@ -47,6 +47,7 @@ const KIND: Partial<Record<Field["t"], string>> = { expr: "one number", string: 
 function turned(to: Field, v: unknown): unknown {
   if (to.t === "object" && to.fields?.expr && !isObj(v)) return { ...(blank(to) as Obj), expr: v };
   if (isObj(v) && to.t !== "object" && "expr" in v) return v.expr;
+  if (to.t === "vec" && to.place) return [0, 0, 0];
   if (to.t === "vec" && !Array.isArray(v)) return [v ?? 1, v ?? 1, v ?? 1];
   if (Array.isArray(v) && to.t === "expr") return v[0];
   return blank(to);
@@ -171,6 +172,7 @@ export function Row({ path, name, field, value, onRemove, onName }: { path: stri
   const { issues, tell, put, off } = useForm();
   const f = shapeOf(field, value);
   const other = otherOf(field, value);
+  const beside = !!field.place && other?.t === "object";
   const flat = inline(f, value);
   // A place inside a list or an object has its own row, which says it
   const mine = issues.filter((i) => (flat ? within(i.path, path) : i.path === path));
@@ -183,7 +185,7 @@ export function Row({ path, name, field, value, onRemove, onName }: { path: stri
       <div className="st-label">
         {onName ? <KeyName id={id} value={name} onName={onName} /> : <span id={id}>{name}</span>}
         <span className="st-tools">
-          {other && !off && <button type="button" className="st-swap" onClick={() => put(path, turned(other, value), `Edit ${name}`)}>{`Use ${KIND[other.t] ?? "the other form"}`}</button>}
+          {other && !off && <button type="button" className="st-swap" onClick={() => put(path, turned(other, value), `Edit ${name}`)}>{`Use ${beside ? "a neighbour" : (KIND[other.t] ?? "the other form")}`}</button>}
           {onRemove && !off && <button type="button" className="st-tool" aria-label={`Remove ${name}`} title="Remove" onClick={onRemove}><Icon name="cross" /></button>}
         </span>
       </div>

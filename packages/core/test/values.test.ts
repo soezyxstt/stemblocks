@@ -109,7 +109,7 @@ test("an empty place in the legend stands at the end, and no row moves while a b
   assert.deepEqual(look(), ["Second", "Third away", "First away"], "it leaves while the beat plays, and the others stand still");
   s.goto("two");
   s.sim.at(s.t);
-  assert.deepEqual(look(), ["Second", "Third", "First"], "it comes back where it was, and pushes nothing aside");
+  assert.deepEqual(look(), ["First", "Second", "Third"], "the next beat has the order of the document again");
 });
 test("a part that shows for a short while is found by the checker", () => {
   const said = (show: string) => check({ ...base, time: { duration: 10 }, nodes: { a: { type: "sphere", r: 1 }, b: { type: "sphere", r: 0.5, show } } }).issues.filter((i) => /never drawn/i.test(i.message)).map((i) => i.path);

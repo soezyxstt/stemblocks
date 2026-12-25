@@ -12,4 +12,8 @@ export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withU
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";
 export { UI, uiOf } from "./ui.ts";
+export { aspectOf, phoneAspect } from "./layout.ts";
+export type { Panel, Room } from "./float.ts";
+/** Room for panels on the scene. It comes when it is asked for, because few blocks need it. */
+export const roomFinder = () => import("./float.ts");
 export { conversion, convert } from "./units.ts";

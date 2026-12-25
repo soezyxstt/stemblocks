@@ -3,7 +3,7 @@
  * that runs from left to right. In the round the parts are things on a bench, in the flat view their symbols.
  */
 import type { Env, Fn } from "./expr.ts";
-import { bent, drawPart, leadOf, PART, PARTS, route, type Kit } from "./circuit.ts";
+import { bent, drawPart, HERE, leadOf, PART, PARTS, route, type Kit } from "./circuit.ts";
 import { expr, f, list, MATERIALS, obj, one, place, req, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type RGB, type Surface, type Tone } from "./look.ts";
@@ -81,18 +81,20 @@ export function chipHalf(type: string, raw: Raw, size: number): P2 {
 // ------------------------------------------------------------------ layout from left to right
 
 export type Spot = { at: V3; dir?: string; side?: string };
+/** Parts of any kind that have been measured: half of the width and height, the height of a port, and the size that the gaps go by. */
+export type Real = { half: (id: string) => P2; port: (id: string, name: string) => number; unit: number };
 /**
  * Places parts by what they are connected to. The signal runs from left to right. What only leads back
  * goes below the main line, or above it when it ends in a port on top, and looks to the left.
  */
-export function flowPlaces(parts: Record<string, Raw>, links: readonly { from: string; to: string }[], size?: readonly number[]): Record<string, Spot> {
+export function flowPlaces(parts: Record<string, Raw>, links: readonly { from: string; to: string }[], size?: readonly number[], real?: Real): Record<string, Spot> {
   const ids = Object.keys(parts);
   const cut = (s: string): [string, string] => [s.split(".")[0], s.split(".")[1] ?? ""];
   const all = links.map((l) => ({ a: cut(l.from), b: cut(l.to), back: false })).filter((l) => l.a[0] in parts && l.b[0] in parts && l.a[0] !== l.b[0]);
   const outs = (id: string) => all.filter((l) => l.a[0] === id);
   const ins = (id: string) => all.filter((l) => l.b[0] === id);
-  const S = (id: string) => Number(parts[id].size ?? SIZE) || SIZE;
-  const half = (id: string, dir?: string) => chipHalf(String(parts[id].type), { ...parts[id], dir: parts[id].dir ?? dir }, S(id));
+  const S = (id: string) => real?.unit ?? (Number(parts[id].size ?? SIZE) || SIZE);
+  const half = (id: string, dir?: string) => real?.half(id) ?? chipHalf(String(parts[id].type), { ...parts[id], dir: parts[id].dir ?? dir }, S(id));
 
   // An edge that meets a part which is still open closes a loop
   const mark = new Map<string, number>();
@@ -145,7 +147,7 @@ export function flowPlaces(parts: Record<string, Raw>, links: readonly { from: s
     edge += 2 * w;
   });
   // Each part moves to the height of what it is connected to, and pushes its neighbours aside
-  const port = (e: [string, string]) => chipPort(String(parts[e[0]].type), parts[e[0]], S(e[0]), e[1])?.at[1] ?? 0;
+  const port = (e: [string, string]) => real?.port(...e) ?? chipPort(String(parts[e[0]].type), parts[e[0]], S(e[0]), e[1])?.at[1] ?? 0;
   const settle = (row: string[], links: (id: string) => typeof all, start: boolean) => {
     const want = new Map(row.map((id, k) => {
       const near = links(id).filter((l) => !l.back && y.has(l.a[0]) && y.has(l.b[0]));
@@ -219,6 +221,19 @@ export function flowPlaces(parts: Record<string, Raw>, links: readonly { from: s
     return (v - (lo + hi) / 2) * (size && hi > lo && Number(size[i]) > 0 ? Number(size[i]) / (hi - lo) : 1);
   }) as V3;
   return spots;
+}
+
+/** The places that a flow of gates and blocks gives, which follow from the document alone. */
+export function flowOf(doc: StemDoc, group: string | undefined): Record<string, Partial<SceneNode>> {
+  const own = Object.entries(doc.nodes).filter(([, n]) => n.in === group);
+  const size = group === undefined ? undefined : doc.nodes[group].size;
+  const spots = flowPlaces(
+    Object.fromEntries(own.filter(([, n]) => CHIPS.has(n.type) && n.at === undefined)),
+    own.filter(([, n]) => LINKS.has(n.type) && typeof n.from === "string" && typeof n.to === "string").map(([, n]) => ({ from: String(n.from), to: String(n.to) })),
+    Array.isArray(size) ? size.map(Number) : undefined,
+  );
+  // What the author says goes first
+  return Object.fromEntries(Object.entries(spots).map(([id, s]) => [id, Object.fromEntries(Object.entries(s).filter(([k]) => doc.nodes[id][k] === undefined)) as Partial<SceneNode>]));
 }
 
 /** The one that is closest to the mean, so that at least one wire runs straight. */
@@ -869,10 +884,10 @@ export const signals: Vocab = {
       fields: { ...LINK, points: list(place(), "Where it starts, passes and ends, instead of from and to", { min: 2 }), bit: expr("A logic value. Writes 0 or 1 at the wire and colours it when it is 1"), side: side("Where its label or its bit stands"), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
       sign: "line", group: "Circuit", oneOf: [["points", "from"]], start: { from: [-0.2, 0, 0], to: [0.2, 0, 0] },
     },
-    diode: { doc: "A diode. Current goes from `from` to `to` only.", fields: { ...PART, size: expr("Its height"), on: expr("How strongly it conducts, 0 to 1. Fills the symbol and the body with the colour of current") }, group: "Electronics", start: { on: 1 }, words: "rectifier" },
-    led: { doc: "A light emitting diode. Current goes from `from` to `to`.", fields: { ...PART, size: expr("Its height"), light: expr("How bright it is, 0 to 1"), glow: one(["red", "green", "blue", "yellow", "white"], "The colour of its light, red by default") }, group: "Electronics", start: { light: 1 }, words: "light" },
-    ammeter: { doc: "Measures the current through it, so it stands in the line. Give the reading in its label: \"{i:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") }, group: "Electronics" },
-    voltmeter: { doc: "Measures the voltage between its two ends, so it stands beside a part. Give the reading in its label: \"{v:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") }, group: "Electronics" },
+    diode: { doc: "A diode. Current goes from `from` to `to` only.", fields: { ...PART, size: expr("Its height"), on: expr("How strongly it conducts, 0 to 1. Fills the symbol and the body with the colour of current") }, group: "Electronics", start: { ...HERE, on: 1 }, words: "rectifier" },
+    led: { doc: "A light emitting diode. Current goes from `from` to `to`.", fields: { ...PART, size: expr("Its height"), light: expr("How bright it is, 0 to 1"), glow: one(["red", "green", "blue", "yellow", "white"], "The colour of its light, red by default") }, group: "Electronics", start: { ...HERE, light: 1 }, words: "light" },
+    ammeter: { doc: "Measures the current through it, so it stands in the line. Give the reading in its label: \"{i:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") }, group: "Electronics", start: HERE },
+    voltmeter: { doc: "Measures the voltage between its two ends, so it stands beside a part. Give the reading in its label: \"{v:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") }, group: "Electronics", start: HERE },
     transistor: { doc: "A transistor at `at`. Ports of npn and pnp: base, collector, emitter. Ports of nmos and pmos: gate, drain, source. The control port is on the left and current runs downwards, so pnp and pmos have their emitter or source on top.", fields: { ...CHIP, kind: one(["npn", "pnp", "nmos", "pmos"], "npn by default"), on: expr("How strongly it conducts, 0 to 1. Colours the way of the current") }, group: "Electronics", start: { size: 0.4 }, words: "bjt mosfet npn pnp nmos" },
     opamp: { doc: "An operational amplifier. Its ports are plus, minus and out.", fields: { ...CHIP, top: one(["minus", "plus"], "Which input is on top, minus by default") }, group: "Electronics", start: { size: 0.4 }, words: "operational amplifier" },
     transformer: { doc: "Two coils on one core. Its ports are p1 (top) and p2 of the primary coil on the left, s1 (top) and s2 of the secondary coil on the right.", fields: { ...CHIP, turns: f("point", "Turns of both coils as they are drawn, [6, 6] by default. [8, 4] halves the voltage") }, group: "Electronics", start: { size: 0.4 } },
@@ -886,17 +901,7 @@ export const signals: Vocab = {
   layouts: {
     flow: {
       doc: "flow: gates, blocks and op-amps stand from left to right, as the wires and signals between them say, and feedback goes below. Leave out their `at` and `dir`.",
-      place: (doc, group) => {
-        const own = Object.entries(doc.nodes).filter(([, n]) => n.in === group);
-        const { size } = doc.nodes[group];
-        const spots = flowPlaces(
-          Object.fromEntries(own.filter(([, n]) => CHIPS.has(n.type) && n.at === undefined)),
-          own.filter(([, n]) => LINKS.has(n.type) && typeof n.from === "string" && typeof n.to === "string").map(([, n]) => ({ from: String(n.from), to: String(n.to) })),
-          Array.isArray(size) ? size.map(Number) : undefined,
-        );
-        // What the author says goes first
-        return Object.fromEntries(Object.entries(spots).map(([id, s]) => [id, Object.fromEntries(Object.entries(s).filter(([k]) => doc.nodes[id][k] === undefined)) as Partial<SceneNode>]));
-      },
+      place: flowOf,
     },
   },
   group: { size: f("point", "For a flow: from the middle of the first part to that of the last. It follows from the parts by default.") },

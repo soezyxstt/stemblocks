@@ -1,5 +1,5 @@
 "use client";
-import { fmt, mountStage, unitText, withUnit, type CLegend, type Mode } from "@stemblocks/core";
+import { aspectOf, fmt, mountStage, phoneAspect, unitText, withUnit, type CLegend, type Mode } from "@stemblocks/core";
 import { still } from "@stemblocks/core/still";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
@@ -23,7 +23,7 @@ export function StemStage({ children, style, ...props }: ComponentProps<"div">) 
   useEffect(() => (due ? undefined : near(host.current!, (on) => on && setDue(true))), [due]);
   useEffect(() => (due ? mountStage(stem, host.current!, { tex, handleLabel: () => words.drag }) : undefined), [due, stem, tex, words]);
   return (
-    <div data-slot="stem-stage" style={{ "--stem-aspect": stem.aspect, ...style } as CSSProperties} {...props}>
+    <div data-slot="stem-stage" style={{ "--stem-aspect": aspectOf(doc, false), "--stem-phone": phoneAspect(doc), ...style } as CSSProperties} {...props}>
       <div ref={host} data-slot="stem-scene" data-flat={flat || undefined} role="group" aria-roledescription="interactive scene" tabIndex={0} aria-label={said(stem, doc.title)} aria-describedby={help}>
         <div data-slot="stem-still" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: first }} />
       </div>

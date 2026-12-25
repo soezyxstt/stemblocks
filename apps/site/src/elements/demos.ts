@@ -84,8 +84,14 @@ export const DEMOS: Record<string, Demo> = {
     doc: { view: both, params: { d: p(0.45, 0.25, 0.6, 0.01, "Diameter") }, nodes: { coil: { type: "inductor", from: [-0.8, 0, 0], to: [0.8, 0, 0], size: "d", turns: 9, label: "$L$" }, ...wires(0.8) } },
   },
   source: {
-    main: "source", pick: [{ field: "kind", label: "Kind", values: ["battery", "dc", "ac"] }], say: "A battery or a supply. The plus end is `to`, so the current leaves there.",
-    doc: { view: both, params: { z: p(0.42, 0.25, 0.6, 0.01, "Size") }, nodes: { source: { type: "source", from: [-0.7, 0, 0], to: [0.7, 0, 0], kind: "battery", size: "z", label: "$U$" }, ...wires(0.7) } },
+    main: "source", pick: [{ field: "kind", label: "Kind", values: ["battery", "dc", "ac"] }], say: "A battery or a supply. The plus end is `to`, so the current leaves there. No part here has a typed place: the wires between them say where each one stands.",
+    doc: {
+      view: { ...table, pitch: 24 }, params: { U: { ...p(9, 1, 12, 0.5, "Voltage"), unit: "V" } },
+      nodes: {
+        source: { type: "source", kind: "battery", side: "left", label: "{U:2}" }, resistor: { type: "resistor", value: 470, label: "$R$" }, lamp: { type: "lamp", light: "(U/12)^2", label: "Lamp" }, meter: { type: "voltmeter", label: "{U*0.6:2|V}" },
+        a: { type: "wire", from: "source.to", to: "resistor.from" }, b: { type: "wire", from: "resistor.to", to: "lamp.from" }, c: { type: "wire", from: "lamp.to", to: "source.from" }, d: { type: "wire", from: "resistor.to", to: "meter.from" }, e: { type: "wire", from: "meter.to", to: "source.from" },
+      },
+    },
   },
   switch: {
     main: "switch", say: "The blade turns between open and closed. Connect `on` to an event, and the circuit reacts.",
@@ -242,8 +248,9 @@ export const DEMOS: Record<string, Demo> = {
     doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 8 }, params: { f: p(1.2, -3.1, 3.1, 0.05, "Angle between them"), V: p(0.8, 0.2, 1.2, 0.05, "Size of the second") }, nodes: { plane: { type: "axes", system: "complex", r: 2, circle: 0, turn: "pi/2*t", wave: 5 }, a: { type: "phasor", on: "plane", polar: [1, 0], label: "$V_1$" }, b: { type: "phasor", on: "plane", polar: ["V", "f"], tone: "field", label: "$V_2$" }, sum: { type: "phasor", on: "plane", sum: ["a", "b"], work: true, label: "$V$" } } },
   },
   group: {
-    main: "arm", say: "Moves and turns everything that is `in` it, also other groups. This is how a robot arm or an engine is built.",
-    doc: { params: { a: p(0.6, -0.4, 1.4, 0.02, "Turn of the arm"), b: p(-0.9, -2, 0.4, 0.02, "Turn of the hand") }, nodes: { arm: { type: "group", rot: [0, 0, "a"] }, upper: { type: "extrude", in: "arm", link: { length: 1.1, r0: 0.2, r1: 0.15 }, depth: 0.16, material: "aluminium" }, hand: { type: "group", in: "arm", at: [1.1, 0, 0], rot: [0, 0, "b"] }, lower: { type: "extrude", in: "hand", at: [0, 0, 0.16], link: { length: 0.8, r0: 0.15, r1: 0.09 }, depth: 0.12, material: "copper" }, pin: { type: "cylinder", in: "hand", axis: "z", at: [0, 0, 0.08], h: 0.4, r: 0.06, material: "steel" }, foot: { type: "cylinder", axis: "z", h: 0.4, r: 0.09, material: "steel" }, stand: { ...PLATE, at: [0, -0.32, 0], size: [0.9, 0.2, 0.5] } } },
+    main: "set", pick: [{ field: "layout", label: "Layout", values: ["row", "column", "grid"] }],
+    say: "Holds other elements, and moves and turns them as one. With `layout` it also places them by their real size, names included, so nothing overlaps.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { w: p(0.9, 0.4, 2, 0.05, "Width of the block"), a: p(0, -0.6, 0.6, 0.05, "Turn of the group") }, nodes: { set: { type: "group", layout: "row", wrap: true, room: "run", rot: [0, 0, "a"] }, block: { type: "box", in: "set", size: ["w", 0.7, 0.6], material: "wood", label: "Block" }, ball: { type: "sphere", in: "set", r: 0.4, material: "steel", label: "Ball" }, rod: { type: "cylinder", in: "set", r: 0.2, h: 1.2, material: "copper", label: "Rod" }, pair: { type: "group", in: "set", layout: "column", gap: 0.1 }, top: { type: "box", in: "pair", size: [0.5, 0.3, 0.4], material: "aluminium" }, low: { type: "box", in: "pair", size: [0.8, 0.3, 0.4], material: "graphite", label: "Two in a column" } } },
   },
   compartment: {
     main: "pool", say: "A well-mixed organ, fluid space or chemical holdup. Shows its amount as liquid fill, countable particles, or both, with ports on every side.",
