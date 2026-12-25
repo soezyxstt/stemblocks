@@ -260,7 +260,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
 | [Average lopsided waits. What shape do the averages make?](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [Where should the alarm limit stand?](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
-| [What does a narrow throat do to the pressure of water?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
+| [Water squeezes through a narrow pipe. Does its pressure rise?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [What happens along a pipe when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [Can two atoms bond when they are alone?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
