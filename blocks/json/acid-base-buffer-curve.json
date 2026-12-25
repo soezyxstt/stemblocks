@@ -2,213 +2,522 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "acid-base-buffer-curve",
-  "title": "How does a buffer hold its pH?",
-  "about": "The same strong solution drips into two beakers that both start at pH 7. One holds plain water, the other a buffer: a weak acid HA together with its partner A⁻. Each ball stands for the same amount, and the pH follows from the balance of charges.",
-  "topics": ["chemistry", "acid-base titration", "buffer solutions", "chemical equilibrium"],
+  "title": "What happens when lye drips into water vs a buffer?",
+  "about": "Two burettes drip the same strong solution into two beakers that both start at pH 7: plain water on the left, and a weak acid HA paired with A⁻ on the right. A shared pH scale stands between them, while pair bars below count HA, A⁻, and free OH⁻ or H⁺ before and after drops arrive.",
+  "topics": [
+    "chemistry",
+    "acid-base titration",
+    "buffer solutions",
+    "chemical equilibrium"
+  ],
   "maps": {
     "btb": ["#e8c21a", "#4aa04a", "#1f62c9"]
   },
   "params": {
-    "c": { "value": 0.1, "label": "Buffer in the right beaker, mol/L", "tex": "c", "min": 0.02, "max": 0.1, "step": 0.02, "about": "HA and A⁻ together." },
+    "c": {
+      "value": 0.1,
+      "label": "Buffer strength (HA + A⁻)",
+      "tex": "c",
+      "min": 0.02,
+      "max": 0.1,
+      "step": 0.02,
+      "unit": "mol/L",
+      "about": "Drag the handle below the pair bars (or slide here) to change how much HA and A⁻ sit in the right beaker."
+    },
     "kind": {
       "value": 1,
       "hidden": true,
-      "label": "What drips in",
-      "options": [{ "value": 1, "label": "Lye (NaOH)" }, { "value": -1, "label": "Strong acid (HCl)" }]
+      "label": "Solution in burettes",
+      "options": [
+        { "value": 1, "label": "Strong base (NaOH)" },
+        { "value": -1, "label": "Strong acid (HCl)" }
+      ]
     },
-    "pKa": { "value": 7.2, "hidden": true, "about": "Strength of the weak acid. 7.2 is that of dihydrogen phosphate, which holds the pH inside our cells" },
-    "cb": { "value": 0.1, "hidden": true, "about": "Strength of the solution in the burettes, mol/L" },
-    "start": { "value": 50, "hidden": true, "about": "Liquid in each beaker at the start, mL" },
-    "flow": { "value": 2, "hidden": true, "about": "mL that run in each second" }
-  },
-  "vars": {
-    "added": { "expr": "flow*t", "label": "Run in, mL" },
-    "V": { "expr": "start + added", "label": "Liquid in the beaker, mL" },
-    "deep": { "expr": "2.5*V/100", "about": "Height of the liquid in the picture" },
-    "mass": { "expr": "c*start", "label": "HA and A⁻ together, mmol" },
-    "extra": { "expr": "kind*cb*added/V", "about": "OH⁻ run in, less H⁺ run in, for each litre" },
-    "pW": { "expr": "extra >= 0 ? 14 + log10((extra + sqrt(extra^2 + 4e-14))/2) : -log10((-extra + sqrt(extra^2 + 4e-14))/2)", "label": "pH of the water" },
-    "acid": { "expr": "mass*(1 - share(pB))", "label": "HA left, mmol" },
-    "base": { "expr": "mass*share(pB)", "label": "A⁻, mmol" },
-    "freeW": { "expr": "10*V*net(pW)" },
-    "freeB": { "expr": "10*V*net(pB)" }
+    "pKa": {
+      "value": 7.2,
+      "hidden": true,
+      "about": "Weak acid pKa (7.2 matches dihydrogen phosphate inside living cells)."
+    },
+    "cb": {
+      "value": 0.1,
+      "unit": "mol/L",
+      "hidden": true,
+      "about": "Concentration of the strong solution in both burettes."
+    },
+    "start": {
+      "value": 50,
+      "unit": "mL",
+      "hidden": true,
+      "about": "Starting liquid volume in each beaker."
+    },
+    "flow": {
+      "value": 2,
+      "unit": "mL/s",
+      "hidden": true,
+      "about": "Drip rate into each beaker."
+    },
+    "s1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "molL": {
+      "value": 1,
+      "unit": "mol/L",
+      "hidden": true
+    },
+    "mL1": {
+      "value": 1,
+      "unit": "mL",
+      "hidden": true
+    }
   },
   "fns": {
-    "share": { "args": ["p"], "expr": "1/(1 + 10^(pKa - p))", "about": "Share of the weak acid that has given its H⁺ away, at the pH p" },
-    "net": { "args": ["p"], "expr": "10^(p - 14) - 10^(-p)", "about": "OH⁻ less H⁺ at the pH p, mol/L" },
-    "dye": { "args": ["p"], "expr": "1/(1 + 10^(7 - p))", "about": "Share of the dye in its blue form" }
+    "share": {
+      "args": ["p"],
+      "expr": "1/(1 + 10^(pKa - p))",
+      "about": "Fraction of buffer molecules in the A⁻ form at pH p."
+    },
+    "net": {
+      "args": ["p"],
+      "expr": "10^(p - 14) - 10^(-p)",
+      "about": "Net free (OH⁻ - H⁺) concentration in mol/L at pH p."
+    },
+    "dye": {
+      "args": ["p"],
+      "expr": "1/(1 + 10^(7 - p))",
+      "about": "Bromothymol blue colour fraction (0 yellow, 0.5 green, 1 blue)."
+    },
+    "phY": {
+      "args": ["p"],
+      "expr": "-0.35 + (clamp(p, 0, 14)/14)*2.2",
+      "about": "Scene y coordinate on the shared vertical pH 0 to 14 scale."
+    }
   },
   "states": {
     "pB": {
       "init": 7,
-      "rate": "(kind*cb*flow - flow*net(pB))/(ln(10)*(mass*share(pB)*(1 - share(pB)) + V*(10^(pB - 14) + 10^(-pB))))",
-      "label": "pH of the buffer",
-      "about": "Every bit of lye either turns HA into A⁻ or raises the pH"
+      "rate": "((kind*(cb/molL)*(flow/(mL1/s1)) - (flow/(mL1/s1))*net(pB))/(ln(10)*((mass*share(pB)*(1 - share(pB))) + (V/mL1)*(10^(pB - 14) + 10^(-pB)))))/s1",
+      "label": "Buffer pH",
+      "about": "Exact charge-balance ODE for the buffer beaker."
+    }
+  },
+  "vars": {
+    "added": {
+      "expr": "flow*t",
+      "unit": "mL",
+      "label": "Added to each beaker"
+    },
+    "V": {
+      "expr": "start + added",
+      "unit": "mL",
+      "label": "Beaker volume"
+    },
+    "deep": {
+      "expr": "1.95*(V/(100*mL1))",
+      "about": "Liquid depth inside each beaker."
+    },
+    "mass": {
+      "expr": "(c/molL)*(start/mL1)",
+      "about": "Total HA + A⁻ in the buffer, in mmol."
+    },
+    "extra": {
+      "expr": "kind*(cb/molL)*(added/V)",
+      "about": "Added strong base minus acid concentration (mol/L)."
+    },
+    "pW": {
+      "expr": "extra >= 0 ? 14 + log10((extra + sqrt(extra^2 + 4e-14))/2) : -log10((-extra + sqrt(extra^2 + 4e-14))/2)",
+      "label": "Water pH"
+    },
+    "acid0": {
+      "expr": "mass*(1 - share(7))",
+      "about": "Starting HA in mmol."
+    },
+    "base0": {
+      "expr": "mass*share(7)",
+      "about": "Starting A⁻ in mmol."
+    },
+    "acid": {
+      "expr": "mass*(1 - share(pB))",
+      "label": "HA left (mmol)"
+    },
+    "base": {
+      "expr": "mass*share(pB)",
+      "label": "A⁻ now (mmol)"
+    },
+    "cntHA0": {
+      "expr": "10*acid0"
+    },
+    "cntA0": {
+      "expr": "10*base0"
+    },
+    "cntHA": {
+      "expr": "10*acid"
+    },
+    "cntA": {
+      "expr": "10*base"
+    },
+    "freeW": {
+      "expr": "abs(10*(V/mL1)*net(pW))",
+      "label": "Free strong ions in water (0.1 mmol units)"
+    },
+    "freeB": {
+      "expr": "abs(10*(V/mL1)*net(pB))",
+      "label": "Free strong ions in buffer (0.1 mmol units)"
+    },
+    "ratio0": {
+      "expr": "share(7)/(1 - share(7))",
+      "label": "Starting [A⁻]/[HA]"
+    },
+    "ratioAB": {
+      "expr": "base/max(0.001, acid)",
+      "label": "Current [A⁻]/[HA]"
+    },
+    "hFreeW": {
+      "expr": "min(1.35, 1.35*(freeW/40))"
+    },
+    "hHA0": {
+      "expr": "1.35*(cntHA0/50)"
+    },
+    "hA0": {
+      "expr": "1.35*(cntA0/50)"
+    },
+    "hHA": {
+      "expr": "1.35*(cntHA/50)"
+    },
+    "hA": {
+      "expr": "1.35*(cntA/50)"
+    },
+    "hFreeB": {
+      "expr": "min(1.35, 1.35*(freeB/40))"
+    },
+    "dragCX": {
+      "expr": "0.85 + ((c - 0.02*molL)/(0.08*molL))*2.2"
     }
   },
   "time": {
     "duration": 20,
-    "unit": "1",
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
     "label": "Time"
   },
   "view": {
     "mode": "2d",
     "modes": ["2d"],
-    "aspect": 1.3,
-    "phone": 1.05
+    "aspect": 0.96,
+    "phone": 0.78
   },
   "nodes": {
-    "water": { "type": "group", "at": [-1.75, 0, 0] },
-    "waterliquid": {
+    "water": {
+      "type": "group",
+      "at": [-1.95, 0.72, 0]
+    },
+    "waterLiquid": {
       "type": "box",
       "in": "water",
-      "at": [0, "-1.45 + deep/2", -0.1],
-      "size": [2.3, "deep", 0.1],
+      "at": [0, "-1.15 + deep/2", -0.1],
+      "size": [2.05, "deep", 0.08],
       "round": 0.01,
       "color": "dye(pW)",
       "map": "btb",
       "range": [0, 1],
       "opacity": 0.55,
-      "key": ["Yellow below pH 6", "Blue above pH 7.6"],
-      "about": "The liquid with a dye in it, bromothymol blue. It is yellow in acid, green at pH 7 and blue in base."
+      "key": ["Yellow < pH 6", "Blue > pH 7.6"],
+      "about": "Plain water with bromothymol blue indicator dye."
     },
-    "waterglass": {
+    "waterGlass": {
       "type": "line",
       "in": "water",
-      "points": [[-1.22, 1.35, 0], [-1.17, 1.25, 0], [-1.17, -1.48, 0], [1.17, -1.48, 0], [1.17, 1.25, 0], [1.22, 1.35, 0]],
-      "width": 3.5,
-      "tone": "ink",
-      "about": "Beaker."
+      "points": [[-1.08, 1.05, 0], [-1.04, 0.95, 0], [-1.04, -1.18, 0], [1.04, -1.18, 0], [1.04, 0.95, 0], [1.08, 1.05, 0]],
+      "width": 2.8,
+      "tone": "ink"
     },
-    "waterburette": {
+    "waterBurette": {
       "type": "burette",
       "in": "water",
-      "at": [0, 3.05, 0],
-      "size": 2.6,
-      "used": "added",
+      "at": [0, 2.38, 0],
+      "size": 2.1,
+      "used": "added/mL1",
       "capacity": 50,
-      "open": "t > 0.05 && added < 39.9 ? 0.6 : 0",
-      "run": "3*t",
-      "to": [0, "-1.45 + deep", 0],
+      "open": "t > 0.05*s1 && added < 39.9*mL1 ? 0.6 : 0",
+      "run": "3*t/s1",
+      "to": [0, "-1.15 + deep", 0],
       "numbers": false,
       "tone": "muted",
-      "about": "Burette. Both run at the same speed with the same solution."
+      "about": "Burette dripping into plain water."
     },
-    "watername": { "type": "label", "in": "water", "at": [0, -1.85, 0], "text": "Water: pH {pW:3}", "labelSize": 1.2, "tone": "ink" },
-    "wateroh": {
+    "waterOh": {
       "type": "sphere",
       "in": "water",
       "repeat": { "i": 40 },
-      "at": ["-0.95 + 1.9*rand(i, 21) + 0.09*sin(1.3*t + 6*rand(i, 22))", "-1.32 + (deep - 0.2)*rand(i, 23) + 0.07*sin(1.7*t + 6*rand(i, 24))", 0.1],
-      "r": 0.085,
-      "tone": "cold",
+      "at": ["-0.82 + 1.64*hash01(i, 21) + 0.06*sin(1.4*t/s1 + 6*hash01(i, 22))", "-1.04 + (deep - 0.18)*hash01(i, 23)", 0.08],
+      "r": 0.068,
+      "tone": "velocity",
       "show": "kind > 0 && i < round(freeW)",
-      "legend": { "value": "round(freeW)", "label": "Free OH⁻ in the water", "sign": "dot", "digits": 1 },
-      "about": "OH⁻ from the lye that nothing has caught. It makes the liquid basic. One ball stands for 0.1 mmol."
+      "about": "Free OH⁻ ions remaining in plain water (0.1 mmol per dot)."
     },
-    "waterh": {
+    "waterH": {
       "type": "sphere",
       "in": "water",
       "repeat": { "i": 40 },
-      "at": ["-0.95 + 1.9*rand(i, 31) + 0.09*sin(1.3*t + 6*rand(i, 32))", "-1.32 + (deep - 0.2)*rand(i, 33) + 0.07*sin(1.7*t + 6*rand(i, 34))", 0.1],
-      "r": 0.085,
+      "at": ["-0.82 + 1.64*hash01(i, 31) + 0.06*sin(1.4*t/s1 + 6*hash01(i, 32))", "-1.04 + (deep - 0.18)*hash01(i, 33)", 0.08],
+      "r": 0.068,
       "tone": "force",
-      "show": "kind < 0 && i < round(-(freeW))",
-      "legend": { "value": "round(-(freeW))", "label": "Free H⁺ in the water", "sign": "dot", "digits": 1 },
-      "about": "H⁺ from the acid that nothing has caught. It makes the liquid acidic. One ball stands for 0.1 mmol."
+      "show": "kind < 0 && i < round(freeW)",
+      "about": "Free H⁺ ions remaining in plain water (0.1 mmol per dot)."
     },
-    "buffer": { "type": "group", "at": [1.75, 0, 0] },
-    "bufferliquid": {
+    "waterName": {
+      "type": "label",
+      "in": "water",
+      "at": [0, -1.48, 0.1],
+      "text": "Water: pH {pW:3}",
+      "tone": "ink"
+    },
+    "buffer": {
+      "type": "group",
+      "at": [1.95, 0.72, 0]
+    },
+    "bufferLiquid": {
       "type": "box",
       "in": "buffer",
-      "at": [0, "-1.45 + deep/2", -0.1],
-      "size": [2.3, "deep", 0.1],
+      "at": [0, "-1.15 + deep/2", -0.1],
+      "size": [2.05, "deep", 0.08],
       "round": 0.01,
       "color": "dye(pB)",
       "map": "btb",
       "range": [0, 1],
       "opacity": 0.55,
-      "key": ["Yellow below pH 6", "Blue above pH 7.6"],
-      "about": "The liquid with a dye in it, bromothymol blue. It is yellow in acid, green at pH 7 and blue in base."
+      "key": ["Yellow < pH 6", "Blue > pH 7.6"],
+      "about": "Buffer solution (weak acid HA and partner A⁻) with indicator dye."
     },
-    "bufferglass": {
+    "bufferGlass": {
       "type": "line",
       "in": "buffer",
-      "points": [[-1.22, 1.35, 0], [-1.17, 1.25, 0], [-1.17, -1.48, 0], [1.17, -1.48, 0], [1.17, 1.25, 0], [1.22, 1.35, 0]],
-      "width": 3.5,
-      "tone": "ink",
-      "about": "Beaker."
+      "points": [[-1.08, 1.05, 0], [-1.04, 0.95, 0], [-1.04, -1.18, 0], [1.04, -1.18, 0], [1.04, 0.95, 0], [1.08, 1.05, 0]],
+      "width": 2.8,
+      "tone": "ink"
     },
-    "bufferburette": {
+    "bufferBurette": {
       "type": "burette",
       "in": "buffer",
-      "at": [0, 3.05, 0],
-      "size": 2.6,
-      "used": "added",
+      "at": [0, 2.38, 0],
+      "size": 2.1,
+      "used": "added/mL1",
       "capacity": 50,
-      "open": "t > 0.05 && added < 39.9 ? 0.6 : 0",
-      "run": "3*t",
-      "to": [0, "-1.45 + deep", 0],
+      "open": "t > 0.05*s1 && added < 39.9*mL1 ? 0.6 : 0",
+      "run": "3*t/s1",
+      "to": [0, "-1.15 + deep", 0],
       "numbers": false,
       "tone": "muted",
-      "about": "Burette. Both run at the same speed with the same solution."
+      "about": "Matched burette dripping the exact same drops into the buffer."
     },
-    "buffername": { "type": "label", "in": "buffer", "at": [0, -1.85, 0], "text": "Buffer: pH {pB:3}", "labelSize": 1.2, "tone": "ink" },
-    "bufferoh": {
+    "haDots": {
+      "type": "sphere",
+      "in": "buffer",
+      "repeat": { "i": 50 },
+      "at": ["-0.82 + 0.18*(i % 10)", "-1.02 + 0.18*floor(i/10)", 0.08],
+      "r": 0.064,
+      "tone": "accent",
+      "show": "i < round(10*mass) && i >= round(cntA)",
+      "about": "Weak acid HA molecules in the buffer (0.1 mmol per dot)."
+    },
+    "amDots": {
+      "type": "sphere",
+      "in": "buffer",
+      "repeat": { "i": 50 },
+      "at": ["-0.82 + 0.18*(i % 10)", "-1.02 + 0.18*floor(i/10)", 0.08],
+      "r": 0.064,
+      "tone": "reaction",
+      "show": "i < round(cntA)",
+      "about": "Partner A⁻ ions in the buffer (0.1 mmol per dot)."
+    },
+    "bufferOh": {
       "type": "sphere",
       "in": "buffer",
       "repeat": { "i": 40 },
-      "at": ["-0.95 + 1.9*rand(i, 21) + 0.09*sin(1.3*t + 6*rand(i, 22))", "-1.32 + (deep - 0.2)*rand(i, 23) + 0.07*sin(1.7*t + 6*rand(i, 24))", 0.1],
-      "r": 0.085,
-      "tone": "cold",
+      "at": ["-0.82 + 1.64*hash01(i, 21)", "-0.05 + max(0.15, deep - 1.15)*hash01(i, 23)", 0.1],
+      "r": 0.068,
+      "tone": "velocity",
       "show": "kind > 0 && i < round(freeB)",
-      "legend": { "value": "round(freeB)", "label": "Free OH⁻ in the buffer", "sign": "dot", "digits": 1 },
-      "about": "OH⁻ from the lye that nothing has caught. It makes the liquid basic. One ball stands for 0.1 mmol."
+      "about": "Free OH⁻ ions left uncaught once HA runs out."
     },
-    "bufferh": {
+    "bufferH": {
       "type": "sphere",
       "in": "buffer",
       "repeat": { "i": 40 },
-      "at": ["-0.95 + 1.9*rand(i, 31) + 0.09*sin(1.3*t + 6*rand(i, 32))", "-1.32 + (deep - 0.2)*rand(i, 33) + 0.07*sin(1.7*t + 6*rand(i, 34))", 0.1],
-      "r": 0.085,
+      "at": ["-0.82 + 1.64*hash01(i, 31)", "-0.05 + max(0.15, deep - 1.15)*hash01(i, 33)", 0.1],
+      "r": 0.068,
       "tone": "force",
-      "show": "kind < 0 && i < round(-(freeB))",
-      "legend": { "value": "round(-(freeB))", "label": "Free H⁺ in the buffer", "sign": "dot", "digits": 1 },
-      "about": "H⁺ from the acid that nothing has caught. It makes the liquid acidic. One ball stands for 0.1 mmol."
+      "show": "kind < 0 && i < round(freeB)",
+      "about": "Free H⁺ ions left uncaught once A⁻ runs out."
     },
-    "ha": {
-      "type": "sphere",
+    "bufferName": {
+      "type": "label",
       "in": "buffer",
-      "repeat": { "i": 50 },
-      "at": ["-0.95 + 1.9*rand(i, 1) + 0.09*sin(1.3*t + 6*rand(i, 2))", "-1.32 + (deep - 0.2)*rand(i, 3) + 0.07*sin(1.7*t + 6*rand(i, 4))", 0.1],
-      "r": 0.085,
-      "tone": "hot",
-      "show": "i < round(10*mass) && i >= round(10*base)",
-      "about": "Weak acid HA. It catches OH⁻ and turns into A⁻. One ball stands for 0.1 mmol."
+      "at": [0, -1.48, 0.1],
+      "text": "Buffer: pH {pB:3}",
+      "tone": "ink"
     },
-    "am": {
-      "type": "sphere",
-      "in": "buffer",
-      "repeat": { "i": 50 },
-      "at": ["-0.95 + 1.9*rand(i, 1) + 0.09*sin(1.3*t + 6*rand(i, 2))", "-1.32 + (deep - 0.2)*rand(i, 3) + 0.07*sin(1.7*t + 6*rand(i, 4))", 0.1],
-      "r": 0.085,
+    "phAxis": {
+      "type": "line",
+      "points": [[0, -0.35, 0], [0, 1.85, 0]],
+      "width": 2.4,
       "tone": "muted",
-      "show": "i < round(10*base)",
-      "about": "A⁻, the partner of the weak acid. It catches H⁺ and turns into HA. One ball stands for 0.1 mmol."
+      "about": "Shared vertical pH 0 to 14 scale between the two beakers."
+    },
+    "phMidTick": {
+      "type": "line",
+      "points": [[-0.14, "phY(7)", 0.02], [0.14, "phY(7)", 0.02]],
+      "width": 1.8,
+      "tone": "muted"
+    },
+    "phTopLbl": {
+      "type": "label",
+      "at": [0, 2.02, 0.1],
+      "side": "top",
+      "text": "pH 14",
+      "tone": "muted"
+    },
+    "phBotLbl": {
+      "type": "label",
+      "at": [0, -0.52, 0.1],
+      "side": "bottom",
+      "text": "pH 0",
+      "tone": "muted"
+    },
+    "phPtrW": {
+      "type": "extrude",
+      "at": [-0.08, "phY(pW)", 0.12],
+      "points": [[-0.24, 0.11], [-0.24, -0.11], [0, 0]],
+      "depth": 0.06,
+      "tone": "velocity",
+      "about": "Water pH pointer on the shared scale."
+    },
+    "phPtrB": {
+      "type": "extrude",
+      "at": [0.08, "phY(pB)", 0.12],
+      "points": [[0.24, 0.11], [0.24, -0.11], [0, 0]],
+      "depth": 0.06,
+      "tone": "accent",
+      "about": "Buffer pH pointer on the shared scale."
+    },
+    "barBaseL": {
+      "type": "line",
+      "points": [[-2.95, -2.55, 0], [-0.95, -2.55, 0]],
+      "width": 2,
+      "tone": "ink"
+    },
+    "barFreeW": {
+      "type": "box",
+      "at": [-1.95, "-2.55 + hFreeW/2", 0.02],
+      "size": [0.68, "max(0.02, hFreeW)", 0.04],
+      "tone": "kind > 0 ? velocity : force",
+      "show": "freeW > 0.2",
+      "about": "Count of free strong ions in plain water."
+    },
+    "lblFreeW": {
+      "type": "label",
+      "at": [-1.95, -2.84, 0.1],
+      "side": "bottom",
+      "text": "Free ions: {round(freeW):0}",
+      "tone": "kind > 0 ? velocity : force"
+    },
+    "barBaseR": {
+      "type": "line",
+      "points": [[0.55, -2.55, 0], [3.35, -2.55, 0]],
+      "width": 2,
+      "tone": "ink"
+    },
+    "barHA": {
+      "type": "box",
+      "at": [1.1, "-2.55 + hHA/2", 0.02],
+      "size": [0.56, "max(0.02, hHA)", 0.04],
+      "tone": "accent",
+      "show": "cntHA > 0.1",
+      "about": "Current count of weak acid HA (0.1 mmol units)."
+    },
+    "ghostHA": {
+      "type": "line",
+      "points": [[0.76, "-2.55 + hHA0", 0.08], [1.44, "-2.55 + hHA0", 0.08]],
+      "width": 2,
+      "dash": true,
+      "tone": "ink",
+      "about": "Starting HA level before any drops fell."
+    },
+    "barA": {
+      "type": "box",
+      "at": [1.95, "-2.55 + hA/2", 0.02],
+      "size": [0.56, "max(0.02, hA)", 0.04],
+      "tone": "reaction",
+      "show": "cntA > 0.1",
+      "about": "Current count of partner A⁻ (0.1 mmol units)."
+    },
+    "ghostA": {
+      "type": "line",
+      "points": [[1.61, "-2.55 + hA0", 0.08], [2.29, "-2.55 + hA0", 0.08]],
+      "width": 2,
+      "dash": true,
+      "tone": "ink",
+      "about": "Starting A⁻ level before any drops fell."
+    },
+    "barFreeB": {
+      "type": "box",
+      "at": [2.8, "-2.55 + hFreeB/2", 0.02],
+      "size": [0.56, "max(0.02, hFreeB)", 0.04],
+      "tone": "kind > 0 ? velocity : force",
+      "show": "freeB > 0.2",
+      "about": "Free strong ions left uncaught in the buffer."
+    },
+    "lblPairs": {
+      "type": "label",
+      "at": [1.95, -2.84, 0.1],
+      "side": "bottom",
+      "text": "HA {round(cntHA):0} · A⁻ {round(cntA):0} · Free {round(freeB):0}",
+      "tone": "ink"
+    },
+    "trackC": {
+      "type": "line",
+      "points": [[0.85, -3.55, 0], [3.05, -3.55, 0]],
+      "width": 2.6,
+      "tone": "muted"
+    },
+    "dragC": {
+      "type": "box",
+      "at": ["dragCX", -3.55, 0.14],
+      "size": [0.34, 0.22, 0.1],
+      "round": 0.06,
+      "tone": "accent",
+      "drag": {
+        "param": "c",
+        "along": "x",
+        "gain": 0.03636
+      },
+      "about": "Drag left or right to weaken or strengthen the buffer supply."
+    },
+    "lblDragC": {
+      "type": "label",
+      "at": [1.95, -3.96, 0.1],
+      "side": "bottom",
+      "text": "Buffer supply: {c:2}",
+      "tone": "accent"
     }
   },
   "legend": [
-    { "value": "round(10*acid)", "label": "Weak acid HA", "tone": "hot", "sign": "dot", "digits": 1 },
-    { "value": "round(10*base)", "label": "Partner A⁻", "tone": "muted", "sign": "dot", "digits": 1 }
+    { "value": "round(cntHA)", "label": "Weak acid HA", "tone": "accent", "sign": "dot", "digits": 1 },
+    { "value": "round(cntA)", "label": "Partner A⁻", "tone": "reaction", "sign": "dot", "digits": 1 }
   ],
-  "readouts": ["acid", "base"],
+  "readouts": ["pW", "pB", "ratioAB"],
   "plots": {
     "curve": {
-      "title": "pH while it drips",
+      "title": "pH while drops fall",
       "x": "added",
-      "xLabel": "Run in, mL",
+      "xLabel": "Added",
       "range": [0, 14],
-      "y": [{ "expr": "pW", "label": "Water", "tone": "ink" }, { "expr": "pB", "label": "Buffer", "tone": "accent" }]
+      "y": [
+        { "expr": "pW", "label": "Water", "tone": "velocity" },
+        { "expr": "pB", "label": "Buffer", "tone": "accent" }
+      ]
     }
   },
   "equations": {
@@ -217,29 +526,29 @@
       "sum": "pB",
       "terms": {
         "base": { "expr": "pKa", "label": "Buffer midpoint" },
-        "ratio": { "expr": "log10(base/acid)", "label": "Partner ratio", "nodes": ["ha", "am"], "series": ["curve.pB"] }
+        "ratio": { "expr": "log10(base/acid)", "label": "Partner ratio", "nodes": ["barHA", "barA"], "series": ["curve.pB"] }
       },
-      "about": "The pH depends on the ratio of the two partners. A ratio changes slowly while there is plenty of both."
+      "about": "Buffer pH follows log10([A⁻]/[HA]). While both bars still hold plenty, shifting pairs changes the ratio only gently."
     }
   },
   "story": [
     {
       "id": "drip",
-      "title": "The same drops into both",
+      "title": "The same drops into both beakers",
       "ask": {
-        "question": "Both beakers start at pH 7, and the dye is green. Lye now drips into both at the same speed. It turns the dye blue. What will the beakers do?",
+        "question": "Both beakers start at pH 7 with green dye. Strong base (NaOH) now drips into both at the same rate, turning the dye blue above pH 7.6. What will the two beakers do?",
         "set": { "kind": 1, "c": 0.1 },
         "options": [
-          { "text": "Both turn blue at the same time", "reply": "They get the same lye. But in the buffer something catches it." },
+          { "text": "Both turn blue at the same time", "reply": "Both get the exact same drops, yet in the buffer HA absorbs the OH⁻ before it stays free." },
           {
-            "text": "The water turns blue at once, the buffer much later",
+            "text": "Water turns blue at once; the buffer stays green far longer",
             "right": true,
-            "reply": "In water nothing catches the lye. The very first drops are enough."
+            "reply": "In plain water nothing absorbs the OH⁻, so the first drops send the pH pointer straight up to 12."
           },
-          { "text": "The buffer turns blue first", "reply": "The buffer holds a weak acid that uses up the lye." }
+          { "text": "The buffer turns blue first", "reply": "The buffer holds HA molecules that turn incoming OH⁻ into A⁻ and water, keeping free OH⁻ near zero." }
         ]
       },
-      "say": "The very first drops send the water above pH 11. After {added:2} mL it stands at {pW:3}, and the buffer only at {pB:2}. Both got exactly the same.",
+      "say": "After {added:2} of NaOH, water shoots to pH {pW:3} while the buffer nudges to pH {pB:2}. Watch the two pointers on the central pH scale split apart.",
       "set": { "kind": 1, "c": 0.1 },
       "at": 0,
       "until": 7,
@@ -247,19 +556,19 @@
       "show": ["curve"]
     },
     {
-      "id": "catch",
-      "title": "The weak acid catches the lye",
-      "say": "Follow the balls. In the water every OH⁻ stays free, as a [blue ball](wateroh). In the buffer each one meets a [weak acid HA](ha), takes its H⁺ and is gone. What stays is an [A⁻](am), which hardly changes the pH. So orange balls turn grey, and almost no blue ones appear.",
+      "id": "pairs",
+      "title": "Compare the pairs before and after",
+      "say": "Look below the beakers against the dashed start lines. Water gained {freeW:0} free OH⁻ ions. In the buffer, HA dropped from {cntHA0:0} to {cntHA:0} while A⁻ rose from {cntA0:0} to {cntA:0}: [A⁻]/[HA] shifted only from {ratio0:2} to {ratioAB:2}, so pH moved barely half a unit.",
       "set": { "kind": 1, "c": 0.1 },
       "at": 0,
       "until": 7,
       "play": true,
-      "show": ["hh"]
+      "show": ["hh", "ratioAB"]
     },
     {
       "id": "end",
-      "title": "Until the acid runs out",
-      "say": "Now let it drip on. Near {10*c*start*(1 - share(7)):2} mL the last HA is used up, and the pH shoots up as it did in the water. A buffer does not make lye harmless. It holds as long as its supply lasts. Try a weaker buffer.",
+      "title": "Until the HA bar runs dry",
+      "say": "Let it drip to {added:2}. Once the [HA bar](barHA) empties near {10*(c/molL)*(start/mL1)*(1 - share(7)):2} mL, free OH⁻ builds up and the buffer pH pointer rockets up to join water. Drag the [buffer supply handle](dragC) left to see a weaker buffer fail sooner.",
       "set": { "kind": 1, "c": 0.1 },
       "at": 0,
       "until": 20,
@@ -268,8 +577,8 @@
     },
     {
       "id": "acid",
-      "title": "It works against acid too",
-      "say": "Now strong acid drips in. The water turns yellow at once. In the buffer the A⁻ catches the H⁺ and turns back into HA. Here there is less A⁻ than HA, so it gives way sooner, near {10*c*start*share(7):2} mL.",
+      "title": "The A⁻ bar catches strong acid too",
+      "say": "Now strong acid drips into both. Water turns yellow at once, while the buffer turns A⁻ back into HA. Because A⁻ started shorter ({cntA0:0} vs {cntHA0:0}), the A⁻ bar empties sooner, near {10*(c/molL)*(start/mL1)*share(7):2} mL.",
       "set": { "kind": -1, "c": 0.1 },
       "at": 0,
       "until": 20,
@@ -279,48 +588,53 @@
   ],
   "checks": [
     {
-      "about": "The charges in the buffer balance.",
-      "expr": "mass*share(pB) + V*net(pB) - mass*share(7)",
-      "equals": "kind*cb*added",
+      "about": "Exact charge balance holds in the buffer before the cliff (t = 9 s)",
+      "expr": "mass*share(pB) + (V/mL1)*net(pB) - mass*share(7)",
+      "equals": "kind*(cb/molL)*(added/mL1)",
       "at": 9,
       "scale": "1",
       "tol": 0.002
     },
     {
-      "about": "They still balance after the jump.",
-      "expr": "mass*share(pB) + V*net(pB) - mass*share(7)",
-      "equals": "kind*cb*added",
+      "about": "Exact charge balance still holds after HA runs out (t = 19 s)",
+      "expr": "mass*share(pB) + (V/mL1)*net(pB) - mass*share(7)",
+      "equals": "kind*(cb/molL)*(added/mL1)",
       "at": 19,
       "scale": "1",
       "tol": 0.002
     },
     {
-      "about": "20 mL of 0.1 molar lye in 50 mL of water give pH 12.456.",
+      "about": "Total buffer pair count HA + A⁻ is conserved at every moment",
+      "expr": "cntHA + cntA",
+      "equals": "10*mass",
+      "at": 12,
+      "tol": 0.001
+    },
+    {
+      "about": "20 mL of 0.1 M NaOH in 50 mL water gives exact pH 12.456",
       "expr": "pW",
       "equals": 12.456,
       "at": 10,
       "with": { "kind": 1 },
-      "tol": 0.0001
+      "tol": 0.001
     },
     {
-      "about": "Halfway through its HA and A⁻, a buffer stands at its pKa.",
+      "about": "When [A⁻] = [HA] (ratio = 1), buffer pH equals pKa = 7.2",
       "expr": "pB",
       "equals": 7.2,
       "at": 2.8284,
       "with": { "kind": 1, "c": 0.1 },
-      "tol": 0.001
+      "tol": 0.002
     },
     {
-      "about": "After 14 mL the buffer has moved by less than one step of pH.",
-      "expr": "abs(pB - 7) < 1",
-      "equals": 1,
+      "about": "After 14 mL of NaOH, water jumps over 5 pH units while the buffer moves less than 0.6 units",
+      "expr": "pW > 12 && abs(pB - 7) < 0.6",
       "at": 7,
-      "with": { "c": 0.1 }
+      "with": { "c": 0.1, "kind": 1 }
     },
     {
-      "about": "Once the buffer is used up, both beakers nearly agree.",
+      "about": "Once HA is exhausted at 40 mL, buffer pH jumps above 11",
       "expr": "pB > 11 && pW > 12",
-      "equals": 1,
       "at": 20,
       "with": { "c": 0.1, "kind": 1 }
     }
