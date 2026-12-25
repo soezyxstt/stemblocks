@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "blackbody-radiation-wien-stefan",
-  "title": "How fast does radiated heat grow as a glowing plate gets hotter?",
-  "about": "Two ceramic furnace plates sit side by side in vacuum: a steady reference plate and a heated test plate. Raise the kelvin temperature to compare total radiated heat flux and peak emitted wavelength.",
+  "title": "How fast does radiated heat grow as a surface gets hotter?",
+  "about": "Two ideal radiating surfaces sit side by side in vacuum: a steady reference blackbody and a heated test surface. Raise the kelvin temperature or change emissivity to compare total radiated heat flux and peak wavelength.",
   "topics": [
     "heat transfer",
     "thermal physics",
@@ -17,7 +17,7 @@
       "min": 1500,
       "max": 6000,
       "step": 100,
-      "label": "Test plate temperature",
+      "label": "Test surface temperature",
       "tex": "T",
       "unit": "K"
     },
@@ -26,14 +26,14 @@
       "min": 0.2,
       "max": 1,
       "step": 0.05,
-      "label": "Surface emissivity",
+      "label": "Test surface emissivity",
       "tex": "\\varepsilon",
       "unit": "1"
     },
     "T0": {
       "value": 1500,
       "hidden": true,
-      "label": "Reference plate temperature",
+      "label": "Reference blackbody temperature",
       "tex": "T_0",
       "unit": "K"
     },
@@ -86,16 +86,16 @@
   },
   "vars": {
     "j0": {
-      "expr": "eps*sigma*T0^4/1e6",
+      "expr": "sigma*T0^4/1e6",
       "unit": "MW/m^2",
       "tex": "j_0",
-      "label": "Reference heat flux"
+      "label": "Reference blackbody flux"
     },
     "j": {
       "expr": "eps*sigma*T^4/1e6",
       "unit": "MW/m^2",
       "tex": "j",
-      "label": "Test plate heat flux"
+      "label": "Test surface heat flux"
     },
     "j_lin": {
       "expr": "j0*(T/T0)",
@@ -103,9 +103,9 @@
       "label": "Linear guess flux"
     },
     "ratio": {
-      "expr": "(T/T0)^4",
+      "expr": "j/j0",
       "unit": "1",
-      "label": "Heat ratio j / j_0"
+      "label": "Flux ratio j / j_0"
     },
     "lin_ratio": {
       "expr": "T/T0",
@@ -129,16 +129,21 @@
       "unit": "1",
       "label": "Peak wavelength in micrometres"
     },
+    "jRefScale": {
+      "expr": "sigma*(2*T0)^4/1e6",
+      "unit": "MW/m^2",
+      "about": "Fixed arrow scale matching a 3000 K blackbody so emissivity shrinks the arrow honestly"
+    },
     "jScale": {
-      "expr": "max(j, 2*j0)",
+      "expr": "max(j, jRefScale)",
       "unit": "MW/m^2"
     },
     "h0": {
-      "expr": "max(0.14, 2.75*(j0/jScale))",
+      "expr": "2.75*(j0/jScale)",
       "unit": "1"
     },
     "h1": {
-      "expr": "max(0.14, 2.75*(j/jScale))",
+      "expr": "2.75*(j/jScale)",
       "unit": "1"
     },
     "hLin": {
@@ -148,18 +153,22 @@
     "kWave": {
       "expr": "T/T0",
       "unit": "1"
+    },
+    "scaleRatio": {
+      "expr": "jScale/jRefScale",
+      "unit": "1"
     }
   },
   "fns": {
     "M_lam": {
-      "args": ["lam_um", "temp"],
-      "expr": "(h*c/(lam_um*um*k_B*temp) > 60) ? 0 : eps*(2*pi*h*c^2/(lam_um*um)^5)*um/(exp(h*c/(lam_um*um*k_B*temp)) - 1)/1e6",
-      "about": "Planck spectral exitance pi*eps*B_lambda in MW/(m^2*um)"
+      "args": ["lam_um", "temp", "em"],
+      "expr": "(h*c/(lam_um*um*k_B*temp) > 60) ? 0 : em*(2*pi*h*c^2/(lam_um*um)^5)*um/(exp(h*c/(lam_um*um*k_B*temp)) - 1)/1e6",
+      "about": "Planck spectral exitance pi*em*B_lambda in MW/(m^2*um)"
     },
     "j_of": {
       "args": ["temp"],
       "expr": "eps*sigma*temp^4/1e6",
-      "about": "Stefan-Boltzmann total heat flux in MW/m^2"
+      "about": "Stefan-Boltzmann total heat flux of the test surface in MW/m^2"
     }
   },
   "time": {
@@ -182,41 +191,37 @@
       "at": [0, -1.96, 0],
       "size": [8.4, 0.16, 1.8],
       "material": "graphite",
-      "about": "Insulated vacuum chamber floor"
+      "about": "Vacuum chamber floor"
     },
     "ref_base": {
       "type": "box",
       "at": [-2.25, -1.72, 0],
       "size": [1.85, 0.32, 1.1],
       "material": "steel",
-      "about": "Pedestal holding the reference plate"
+      "about": "Mount holding the reference blackbody surface"
     },
     "ref_plate": {
       "type": "box",
       "at": [-2.25, -1.38, 0],
       "size": [1.7, 0.36, 0.96],
       "round": 0.04,
-      "color": "T0",
-      "map": "thermal",
-      "range": [-4200, 6000],
-      "about": "Reference ceramic plate held steady at 1500 K"
+      "material": "graphite",
+      "about": "Ideal reference blackbody surface held steady at 1500 K with emissivity 1"
     },
     "hot_base": {
       "type": "box",
       "at": [2.15, -1.72, 0],
       "size": [1.85, 0.32, 1.1],
       "material": "steel",
-      "about": "Pedestal holding the heated test plate"
+      "about": "Mount holding the heated test surface"
     },
     "hot_plate": {
       "type": "box",
       "at": [2.15, -1.38, 0],
       "size": [1.7, 0.36, 0.96],
       "round": 0.04,
-      "color": "T",
-      "map": "thermal",
-      "range": [-4200, 6000],
-      "about": "Test ceramic plate heated to temperature T"
+      "material": "graphite",
+      "about": "Ideal test surface at temperature T and emissivity eps"
     },
     "ref_wave": {
       "type": "line",
@@ -227,18 +232,18 @@
       "width": 2.5,
       "tone": "muted",
       "legend": "none",
-      "about": "Emitted infrared wave from the reference plate"
+      "about": "Emitted infrared wave from the reference surface"
     },
     "hot_wave": {
       "type": "line",
       "curve": {
         "over": { "s": [0, 1.55, 90] },
-        "at": ["1.62 + 0.17*sin(2*pi*(kWave*s/0.8 - t))", "-1.08 + s", 0.02]
+        "at": ["1.38 + 0.17*sin(2*pi*(kWave*s/0.8 - t))", "-1.08 + s", 0.02]
       },
       "width": 2.5,
       "tone": "accent",
       "legend": "none",
-      "about": "Emitted wave from the test plate. Higher temperature packs the wave crests closer together."
+      "about": "Emitted wave from the test surface. Higher temperature packs the wave crests closer together."
     },
     "ref_wave_lbl": {
       "type": "label",
@@ -249,7 +254,7 @@
     },
     "hot_wave_lbl": {
       "type": "label",
-      "at": [1.3, 0.64, 0],
+      "at": [1.15, 0.64, 0],
       "side": "top",
       "tone": "accent",
       "text": "Peak {lam_max:3}"
@@ -261,8 +266,25 @@
       "len": 1,
       "r": 0.055,
       "tone": "hot",
-      "show": "reveal > 0.5",
-      "about": "Reference radiated flux. Total heat emitted per square metre at T_0."
+      "show": "reveal > 0.5 && h0 >= 0.08",
+      "about": "Reference radiated flux. Ideal blackbody heat emitted per square metre at T_0."
+    },
+    "ref_tiny_line": {
+      "type": "line",
+      "points": [[-2.05, "-1.08 + h0", 0.02], [-1.4, "-1.08 + h0", 0.02]],
+      "width": 2.5,
+      "tone": "hot",
+      "show": "reveal > 0.5 && h0 < 0.08",
+      "legend": "none",
+      "about": "True height of the reference flux at this compressed scale: thinner than an arrowhead"
+    },
+    "ref_tiny_lbl": {
+      "type": "label",
+      "at": [-1.42, "-0.92 + h0", 0],
+      "side": "top",
+      "tone": "hot",
+      "text": "{j0:2} (too tiny)",
+      "show": "reveal > 0.5 && h0 < 0.08"
     },
     "hot_flux_arrow": {
       "type": "arrow",
@@ -272,7 +294,7 @@
       "r": 0.055,
       "tone": "hot",
       "show": "reveal > 0.5",
-      "about": "Test radiated flux. Drawn on the exact same vertical scale as the reference arrow."
+      "about": "Test radiated flux. Drawn on the exact same vertical scale as the reference surface."
     },
     "lin_mark": {
       "type": "line",
@@ -280,9 +302,9 @@
       "dash": true,
       "width": 2,
       "tone": "ink",
-      "show": "reveal > 0.5 && T > 1800",
+      "show": "reveal > 0.5 && T > 1800 && eps > 0.95",
       "legend": "none",
-      "about": "Height the flux would reach if radiation grew linearly with kelvin temperature"
+      "about": "Height the flux would reach if blackbody radiation grew linearly with kelvin temperature"
     },
     "lin_lbl": {
       "type": "label",
@@ -290,7 +312,7 @@
       "side": "right",
       "tone": "ink",
       "text": "Linear ({lin_ratio:2}x)",
-      "show": "reveal > 0.5 && T > 1800"
+      "show": "reveal > 0.5 && T > 1800 && eps > 0.95"
     },
     "ref_flux_lbl": {
       "type": "label",
@@ -298,7 +320,7 @@
       "side": "right",
       "tone": "hot",
       "text": "{j0:2}",
-      "show": "reveal > 0.5"
+      "show": "reveal > 0.5 && h0 >= 0.08"
     },
     "hot_flux_lbl": {
       "type": "label",
@@ -325,7 +347,7 @@
   },
   "plots": {
     "stefan": {
-      "title": "Radiated heat vs linear growth on one scale",
+      "title": "Radiated heat (T⁴) vs linear growth",
       "over": { "temp": [1500, "max(3500, T)"] },
       "now": "T",
       "xLabel": "Kelvin temperature",
@@ -335,13 +357,17 @@
       "y": [
         {
           "expr": "j_of(temp)",
-          "label": "Radiation (T^4)",
+          "label": "Radiation",
+          "tex": "T^4",
+          "unit": "MW/m^2",
           "tone": "hot",
           "fill": true
         },
         {
           "expr": "j0*(temp/T0)",
-          "label": "Linear guess (T)",
+          "label": "Linear guess",
+          "tex": "T",
+          "unit": "MW/m^2",
           "tone": "muted",
           "dash": true,
           "mark": false
@@ -353,19 +379,22 @@
       "over": { "lam": [0.15, 3.6] },
       "now": "lam_max_um",
       "xLabel": "Wavelength",
-      "xUnit": "um",
+      "xUnit": "µm",
       "yLabel": "Spectral exitance",
-      "yUnit": "MW/(m^2*um)",
+      "yUnit": "MW/(m²·µm)",
       "y": [
         {
-          "expr": "M_lam(lam, T)",
-          "label": "Test plate",
+          "expr": "M_lam(lam, T, eps)",
+          "label": "Test surface",
+          "tex": "M_\\lambda",
+          "unit": "MW/(m²·µm)",
           "tone": "hot",
           "fill": true
         },
         {
-          "expr": "M_lam(lam, T0)",
+          "expr": "M_lam(lam, T0, 1)",
           "label": "Reference (1500 K)",
+          "unit": "MW/(m²·µm)",
           "tone": "muted",
           "dash": true,
           "mark": false
@@ -373,7 +402,7 @@
       ],
       "points": {
         "vis": { "x": 0.55, "y": 0, "label": "Visible", "side": "top" },
-        "pk": { "x": "lam_max_um", "y": "M_lam(lam_max_um, T)", "label": "Peak", "side": "right" }
+        "pk": { "x": "lam_max_um", "y": "M_lam(lam_max_um, T, eps)", "label": "Peak", "side": "right" }
       }
     }
   },
@@ -395,7 +424,7 @@
   "story": [
     {
       "id": "glow",
-      "title": "Hotter plates emit shorter waves",
+      "title": "Hotter surfaces emit shorter waves",
       "at": 0,
       "until": 1.2,
       "set": {
@@ -404,7 +433,7 @@
         "reveal": 0
       },
       "show": [],
-      "say": "Two identical ceramic plates sit in vacuum. The [reference plate](ref_plate) stays at {T0:4} and emits long infrared waves peaking at {lam0:4}. The [test plate](hot_plate) is twice as hot in kelvin at {T:4}, and its peak wavelength is half as long at {lam_max:3}."
+      "say": "Two ideal radiating surfaces sit in vacuum. The [reference surface](ref_plate) stays at {T0:4} and emits long infrared waves peaking at {lam0:4}. The [test surface](hot_plate) is twice as hot in kelvin at {T:4}, and its peak wavelength is half as long at {lam_max:3}."
     },
     {
       "id": "ask-t4",
@@ -412,7 +441,7 @@
       "at": 0,
       "until": 1.4,
       "ask": {
-        "question": "The [test plate](hot_plate) is at twice the kelvin temperature of the [reference plate](ref_plate). Compared with the reference plate, how much total thermal radiation per square metre does the hotter plate emit?",
+        "question": "The [test surface](hot_plate) is at twice the kelvin temperature of the [reference surface](ref_plate). Compared with the reference surface, how much total thermal radiation per square metre does the hotter surface emit?",
         "set": {
           "T": 3000,
           "eps": 1,
@@ -442,7 +471,7 @@
       "show": [
         "stefan"
       ],
-      "say": "The [test flux arrow](hot_flux_arrow) towers to {j:3}, which is {ratio:3} times the reference plate's {j0:2}, dwarfing the dashed linear guess. On the chart, the $T^4$ curve rockets above the straight line."
+      "say": "The [test flux arrow](hot_flux_arrow) towers to {j:3}, which is {ratio:3} times the reference surface's {j0:2}, dwarfing the dashed linear guess. On the chart, the $T^4$ curve rockets above the straight line."
     },
     {
       "id": "spectrum",
@@ -474,7 +503,7 @@
         "planck",
         "T"
       ],
-      "say": "Near the Sun's surface temperature of {T:4}, the wave crests pack tightly together and the peak shifts right into the visible band at {lam_max:3}. Radiated heat leaps to {j:3}, or {ratio:3} times the reference plate."
+      "say": "At the Sun's surface temperature of {T:4}, the wave crests pack tightly and the peak shifts left into the visible band at {lam_max:3}. Radiated heat leaps to {j:3}, or {ratio:3} times the reference surface: the arrow scale shrinks by {scaleRatio:3}x, making the reference flux thinner than an arrowhead."
     },
     {
       "id": "emissivity",
@@ -491,13 +520,13 @@
         "eps",
         "T"
       ],
-      "say": "Lowering surface emissivity to {eps:2} cuts radiated heat proportionally down to {j:3}, yet the peak wavelength stays locked at {lam_max:3}. Try changing both temperature and emissivity."
+      "say": "Lowering the test surface emissivity to {eps:2} shrinks the [flux arrow](hot_flux_arrow) to {j:3} ({ratio:3} times the unchanged blackbody reference), while the peak wavelength stays locked at {lam_max:3}. Try changing temperature and emissivity."
     }
   ],
   "checks": [
     {
       "about": "Integrating Planck's spectral exitance over wavelength recovers Stefan-Boltzmann eps*sigma*T^4",
-      "expr": "integral(u, 0.12, 3.0, M_lam(u, T)) + integral(u, 3.0, 25.0, M_lam(u, T))",
+      "expr": "integral(u, 0.12, 3.0, M_lam(u, T, eps)) + integral(u, 3.0, 25.0, M_lam(u, T, eps))",
       "equals": "j",
       "scale": "j",
       "tol": 0.015
@@ -511,16 +540,22 @@
     },
     {
       "about": "Planck's curve actually peaks at Wien's wavelength (higher than 5 percent to either side)",
-      "expr": "M_lam(lam_max_um, T) > M_lam(0.95*lam_max_um, T) && M_lam(lam_max_um, T) > M_lam(1.05*lam_max_um, T)"
+      "expr": "M_lam(lam_max_um, T, eps) > M_lam(0.95*lam_max_um, T, eps) && M_lam(lam_max_um, T, eps) > M_lam(1.05*lam_max_um, T, eps)"
     },
     {
-      "about": "Doubling kelvin temperature from 1500 K to 3000 K multiplies radiated heat flux by 16",
+      "about": "Doubling kelvin temperature from 1500 K to 3000 K at eps = 1 multiplies flux by 16",
       "with": { "T": 3000, "eps": 1 },
       "expr": "j/j0",
       "equals": 16
     },
     {
-      "about": "Quadrupling kelvin temperature from 1500 K to 6000 K multiplies radiated heat flux by 256",
+      "about": "Emissivity acts on the test surface only: at T = 3000 K and eps = 0.4, ratio is 6.4",
+      "with": { "T": 3000, "eps": 0.4 },
+      "expr": "j/j0",
+      "equals": 6.4
+    },
+    {
+      "about": "Quadrupling kelvin temperature from 1500 K to 6000 K at eps = 1 multiplies flux by 256",
       "with": { "T": 6000, "eps": 1 },
       "expr": "j/j0",
       "equals": 256

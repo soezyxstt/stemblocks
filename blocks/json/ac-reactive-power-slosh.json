@@ -230,6 +230,14 @@
     "vNorm": {
       "expr": "v/Vm",
       "unit": "1"
+    },
+    "pRFrac": {
+      "expr": "pR/pScale",
+      "unit": "1"
+    },
+    "pLFrac": {
+      "expr": "pL/pScale",
+      "unit": "1"
     }
   },
   "fns": {
@@ -259,7 +267,7 @@
   "view": {
     "mode": "2d",
     "modes": ["2d", "3d"],
-    "aspect": 1.48,
+    "aspect": 1.45,
     "yaw": -16,
     "pitch": 22
   },
@@ -273,7 +281,7 @@
       "in": "circuit",
       "only": "3d",
       "at": [0.1, 0, -0.52],
-      "size": [9.2, 7.4, 0.2],
+      "size": [9.6, 8.2, 0.2],
       "round": 0.06,
       "material": "wood",
       "about": "Workbench board holding the circuit"
@@ -282,8 +290,8 @@
       "type": "source",
       "in": "circuit",
       "kind": "ac",
-      "from": [-2.8, -0.8, 0],
-      "to": [-2.8, 0.8, 0],
+      "from": [-2.9, -0.8, 0],
+      "to": [-2.9, 0.8, 0],
       "size": 0.9,
       "side": "left",
       "label": "AC {Vrms:3}",
@@ -292,9 +300,9 @@
     "res": {
       "type": "resistor",
       "in": "circuit",
-      "from": [-0.9, 1.5, 0],
-      "to": [0.9, 1.5, 0],
-      "size": 0.48,
+      "from": [-0.95, 1.85, 0],
+      "to": [0.95, 1.85, 0],
+      "size": 0.5,
       "value": "max(1, R)",
       "side": "top",
       "label": "Resistor {R:2}",
@@ -303,9 +311,9 @@
     "coil": {
       "type": "inductor",
       "in": "circuit",
-      "from": [0.9, -1.5, 0],
-      "to": [-0.9, -1.5, 0],
-      "size": 0.54,
+      "from": [0.95, -1.85, 0],
+      "to": [-0.95, -1.85, 0],
+      "size": 0.56,
       "turns": 8,
       "side": "bottom",
       "label": "Coil {L:3}",
@@ -314,46 +322,46 @@
     "w_top_l": {
       "type": "wire",
       "in": "circuit",
-      "points": [[-2.8, 0.8, 0], [-2.8, 1.5, 0], [-0.9, 1.5, 0]],
+      "points": [[-2.9, 0.8, 0], [-2.9, 1.85, 0], [-0.95, 1.85, 0]],
       "about": "Wire from the AC supply to the resistor"
     },
     "w_right": {
       "type": "wire",
       "in": "circuit",
-      "points": [[0.9, 1.5, 0], [2.6, 1.5, 0], [2.6, -1.5, 0], [0.9, -1.5, 0]],
+      "points": [[0.95, 1.85, 0], [2.75, 1.85, 0], [2.75, -1.85, 0], [0.95, -1.85, 0]],
       "about": "Wire joining the resistor and the coil in series"
     },
     "w_bot_l": {
       "type": "wire",
       "in": "circuit",
-      "points": [[-0.9, -1.5, 0], [-2.8, -1.5, 0], [-2.8, -0.8, 0]],
+      "points": [[-0.95, -1.85, 0], [-2.9, -1.85, 0], [-2.9, -0.8, 0]],
       "about": "Return wire from the coil back to the AC supply"
     },
     "charge": {
       "type": "flow",
       "in": "circuit",
-      "points": [[-2.8, 0.8, 0], [-2.8, 1.5, 0], [2.6, 1.5, 0], [2.6, -1.5, 0], [-2.8, -1.5, 0], [-2.8, -0.8, 0]],
+      "points": [[-2.9, 0.8, 0], [-2.9, 1.85, 0], [2.75, 1.85, 0], [2.75, -1.85, 0], [-2.9, -1.85, 0], [-2.9, -0.8, 0]],
       "closed": true,
       "moved": "0.15*q",
-      "gap": 0.6,
-      "r": 0.07,
+      "gap": 0.64,
+      "r": 0.068,
       "tone": "current",
       "about": "Moving charge. Both the resistor and the coil carry the exact same current at every instant."
     },
     "i_arrow": {
       "type": "arrow",
       "in": "circuit",
-      "at": [3.05, 0, 0],
+      "at": [3.2, 0, 0],
       "vec": [0, "-i/Im", 0],
       "len": 0.72,
-      "r": 0.038,
+      "r": 0.036,
       "tone": "current",
       "about": "Current in the loop. It reverses twice every cycle."
     },
     "i_lbl": {
       "type": "label",
       "in": "circuit",
-      "at": [3.3, 0, 0],
+      "at": [3.44, 0, 0],
       "side": "right",
       "tone": "current",
       "text": "Current {i:2}"
@@ -361,19 +369,20 @@
     "pR_arrow": {
       "type": "arrow",
       "in": "circuit",
-      "at": [-1.45, 0.46, 0],
-      "vec": [0, "pR/pScale", 0],
-      "len": 0.62,
-      "r": 0.044,
+      "at": [0, 1.56, 0],
+      "head": true,
+      "vec": [0, "pRFrac", 0],
+      "len": 1.46,
+      "r": 0.085,
       "tone": "hot",
       "show": "reveal > 0.5",
-      "about": "Resistor power. Heat entering the resistor (always inward)."
+      "about": "Resistor power. Always enters the resistor as heat and never turns around."
     },
     "pR_lbl": {
       "type": "label",
       "in": "circuit",
-      "at": [-1.12, 0.76, 0],
-      "side": "right",
+      "at": [-0.34, 0.92, 0],
+      "side": "left",
       "tone": "hot",
       "text": "Heat {pR:3}",
       "show": "reveal > 0.5"
@@ -381,19 +390,19 @@
     "pL_arrow": {
       "type": "arrow",
       "in": "circuit",
-      "at": [-1.45, -0.58, 0],
-      "vec": [0, "-pL/pScale", 0],
-      "len": 0.62,
-      "r": 0.044,
+      "at": [0, "-1.52 + max(0, pLFrac)*1.46", 0],
+      "vec": [0, "-pLFrac", 0],
+      "len": 1.46,
+      "r": 0.085,
       "tone": "field",
       "show": "reveal > 0.5",
-      "about": "Coil power. Down enters the magnetic field; up returns to the supply."
+      "about": "Coil power. Points into the coil when storing magnetic energy and turns upward when returning it."
     },
     "pL_lbl": {
       "type": "label",
       "in": "circuit",
-      "at": [-1.12, -0.58, 0],
-      "side": "right",
+      "at": [-0.34, -0.92, 0],
+      "side": "left",
       "tone": "field",
       "text": "Coil {pL:3}",
       "show": "reveal > 0.5"
@@ -401,7 +410,7 @@
     "heat_frame": {
       "type": "line",
       "in": "circuit",
-      "points": [[-1.1, 2.58, 0], [1.1, 2.58, 0], [1.1, 2.78, 0], [-1.1, 2.78, 0], [-1.1, 2.58, 0]],
+      "points": [[-1.1, 2.95, 0], [1.1, 2.95, 0], [1.1, 3.15, 0], [-1.1, 3.15, 0], [-1.1, 2.95, 0]],
       "width": 1.5,
       "tone": "muted",
       "show": "reveal > 0.5",
@@ -410,7 +419,7 @@
     "heat_fill": {
       "type": "box",
       "in": "circuit",
-      "at": ["-1.1 + 1.1*heatFrac", 2.68, -0.02],
+      "at": ["-1.1 + 1.1*heatFrac", 3.05, -0.02],
       "size": ["max(0.02, 2.2*heatFrac)", 0.18, 0.04],
       "tone": "hot",
       "show": "reveal > 0.5",
@@ -420,7 +429,7 @@
     "heat_lbl": {
       "type": "label",
       "in": "circuit",
-      "at": [0, 2.94, 0],
+      "at": [0, 3.3, 0],
       "side": "top",
       "tone": "hot",
       "text": "Heat so far: {ER:3}",
@@ -429,7 +438,7 @@
     "coil_frame": {
       "type": "line",
       "in": "circuit",
-      "points": [[-1.1, -2.78, 0], [1.1, -2.78, 0], [1.1, -2.58, 0], [-1.1, -2.58, 0], [-1.1, -2.78, 0]],
+      "points": [[-1.1, -3.15, 0], [1.1, -3.15, 0], [1.1, -2.95, 0], [-1.1, -2.95, 0], [-1.1, -3.15, 0]],
       "width": 1.5,
       "tone": "muted",
       "show": "reveal > 0.5",
@@ -438,7 +447,7 @@
     "coil_fill": {
       "type": "box",
       "in": "circuit",
-      "at": ["-1.1 + 1.1*coilFrac", -2.68, -0.02],
+      "at": ["-1.1 + 1.1*coilFrac", -3.05, -0.02],
       "size": ["max(0.02, 2.2*coilFrac)", 0.18, 0.04],
       "tone": "field",
       "show": "reveal > 0.5",
@@ -448,7 +457,7 @@
     "coil_lbl": {
       "type": "label",
       "in": "circuit",
-      "at": [0, -2.94, 0],
+      "at": [0, -3.3, 0],
       "side": "bottom",
       "tone": "field",
       "text": "Stored in coil: {EL:3}",
@@ -483,17 +492,20 @@
         {
           "expr": "pR",
           "label": "Resistor (heat)",
+          "unit": "W",
           "tone": "hot",
           "fill": true
         },
         {
           "expr": "pL",
           "label": "Coil (magnetic)",
+          "unit": "W",
           "tone": "field"
         },
         {
           "expr": "P",
-          "label": "Average work",
+          "label": "Average power",
+          "unit": "W",
           "tone": "ink",
           "dash": true,
           "mark": false
@@ -509,11 +521,13 @@
         {
           "expr": "ER",
           "label": "Resistor heat so far",
+          "unit": "mJ",
           "tone": "hot"
         },
         {
           "expr": "EL",
           "label": "Stored in coil",
+          "unit": "mJ",
           "tone": "field"
         }
       ]
@@ -556,7 +570,7 @@
       "id": "ask-coil",
       "title": "The coil hands every joule back",
       "at": 3,
-      "until": 20,
+      "until": 15.4,
       "ask": {
         "question": "Over one full AC cycle, the [resistor](res) and the [coil](coil) carry the exact same current. Compared with the resistor, what does the coil do with the energy that enters it?",
         "set": {
@@ -568,16 +582,16 @@
         "options": [
           {
             "text": "It turns energy into heat, just like the resistor",
-            "reply": "Reactive power is often mistaken for wasted heat. Watch the blue arrow at the coil flip back up twice each cycle: the coil returns every bit of energy to the supply."
+            "reply": "Reactive power is often mistaken for wasted heat. Watch the large blue arrow turn upward out of the coil twice each cycle: the coil returns every bit of energy to the supply."
           },
           {
             "text": "It stores energy in its magnetic field and sends it all back",
             "right": true,
-            "reply": "Energy enters the coil while current builds its magnetic field, then flows straight back to the supply as the field collapses. Net energy kept over a full cycle is zero."
+            "reply": "Energy enters the coil while current builds its magnetic field, then shoots straight back out as the field collapses. Net energy kept over a full cycle is zero."
           },
           {
             "text": "It blocks energy from entering the coil at all",
-            "reply": "Energy does pour into the coil during two quarters of each cycle, just as fast as the reactive power shows. It simply leaves again in the next quarter."
+            "reply": "Energy does pour into the coil during two quarters of each cycle, just as fast as the reactive power shows. It simply turns around and leaves again in the next quarter."
           }
         ]
       },
@@ -590,13 +604,13 @@
       "show": [
         "power"
       ],
-      "say": "Watch the two power arrows. The [heat arrow](pR_arrow) into the resistor only points inward. The [coil arrow](pL_arrow) flips down and up twice in one cycle, so positive and negative halves cancel on the chart."
+      "say": "Here the big [coil arrow](pL_arrow) has turned upward out of the coil ({pL:3}), giving energy back to the supply. Meanwhile the [heat arrow](pR_arrow) only ever pushes into the resistor."
     },
     {
       "id": "resistor-heat",
       "title": "The resistor only takes energy in",
       "at": 0,
-      "until": 20,
+      "until": 12.9,
       "set": {
         "Vrms": 120,
         "R": 30,
@@ -617,13 +631,13 @@
         "power",
         "energy"
       ],
-      "say": "Resistor power is $i^2 R$, which can never be negative even when current reverses. The [heat bar](heat_fill) climbs to {E_cycle:3} in one cycle, matching an average active power of {P:3}."
+      "say": "At peak current the [heat arrow](pR_arrow) pushes {pR:3} straight into the resistor. Because $i^2 R$ is never negative, the [heat bar](heat_fill) climbs steadily all cycle to {E_cycle:3}, an average power of {P:3}."
     },
     {
       "id": "coil-slosh",
       "title": "Reactive power is slosh, not heat",
-      "at": 0,
-      "until": 15.4,
+      "at": 15.4,
+      "until": 20,
       "set": {
         "Vrms": 120,
         "R": 30,
@@ -645,7 +659,7 @@
         "energy",
         "active_reactive"
       ],
-      "say": "Here the [coil arrow](pL_arrow) points back out toward the supply as the magnetic field empties. The [stored energy](coil_fill) swells to {EL_max:3} twice per cycle and drops back to zero. Reactive power {Q:3} sets the peak slosh rate, with zero net work."
+      "say": "A quarter of a cycle later the [coil arrow](pL_arrow) points down into the coil again ({pL:3}), rebuilding the magnetic field. The [stored energy](coil_fill) swells to {EL_max:3} twice per cycle and empties back to zero. Reactive power {Q:3} sets the peak slosh rate, with zero net work."
     },
     {
       "id": "pure-coil",
@@ -663,7 +677,7 @@
         "R",
         "L"
       ],
-      "say": "With resistance set to {R:2}, a large current of {Irms:3} still oscillates through the wires and reactive power is {Q:3}. Yet active power is {P:3}: energy only shuttles back and forth between the supply and the [coil](coil). Try raising the resistance."
+      "say": "With resistance set to {R:2}, a large current of {Irms:3} still oscillates and reactive power is {Q:3}. Yet active power is {P:3}: energy only shuttles into and out of the [coil](coil). Try raising the resistance."
     }
   ],
   "checks": [

@@ -108,16 +108,17 @@
       "about": "Visual bore radius in scene units"
     },
     "vLen": {
-      "expr": "clamp(1.25*(vmax/vRef), 0.35, 2.05)",
+      "expr": "clamp(1.35*(vmax/vRef), 0.4, 2.2)",
       "unit": "1"
     },
     "tauLen": {
       "expr": "clamp(1.15*(tau_w/tauRef), 0.3, 1.85)",
       "unit": "1"
     },
-    "dyeRun": {
-      "expr": "clamp(1.45*(vmax/vRef), 0.4, 2.35)",
-      "unit": "1"
+    "yTau": {
+      "expr": "Rv - 0.12",
+      "unit": "1",
+      "about": "Outer fluid layer radius for shear arrows, kept completely inside the bore"
     }
   },
   "fns": {
@@ -207,25 +208,6 @@
       "legend": "none",
       "about": "Starting line where the straight line of dye enters at t = 0"
     },
-    "dye_curve": {
-      "type": "line",
-      "curve": {
-        "over": { "u": [-1, 1, 40] },
-        "at": ["-2.5 + dyeRun*(t/1.5)*(1 - u^2)", "u*Rv", 0.03]
-      },
-      "width": 3,
-      "tone": "accent",
-      "about": "Dye line stretched into a parabola by the laminar flow"
-    },
-    "dye_beads": {
-      "type": "sphere",
-      "repeat": { "j": 9 },
-      "let": { "u": "(j - 4)/4" },
-      "at": ["-2.5 + dyeRun*(t/1.5)*(1 - u^2)", "u*Rv", 0.04],
-      "r": 0.075,
-      "tone": "accent",
-      "about": "Dye tracer beads carried by each fluid layer"
-    },
     "v_arrows": {
       "type": "arrow",
       "repeat": { "j": 9 },
@@ -237,20 +219,28 @@
       "tone": "velocity",
       "about": "Fluid speed. Fastest along the centreline, zero at the pipe wall."
     },
-    "v_curve": {
+    "dye_curve": {
       "type": "line",
       "curve": {
-        "over": { "u": [-1, 1, 36] },
-        "at": ["-2.5 + (1 - u^2)*vLen", "u*Rv", 0.02]
+        "over": { "u": [-1, 1, 40] },
+        "at": ["-2.5 + vLen*(t/1.5)*(1 - u^2)", "u*Rv", 0.03]
       },
-      "width": 2,
-      "tone": "velocity",
-      "opacity": 0.65,
-      "legend": "none"
+      "width": 3,
+      "tone": "accent",
+      "about": "Dye line carried by the flow; at t = 1.5 s it traces the exact tips of the speed arrows"
+    },
+    "dye_beads": {
+      "type": "sphere",
+      "repeat": { "j": 9 },
+      "let": { "u": "(j - 4)/4" },
+      "at": ["-2.5 + vLen*(t/1.5)*(1 - u^2)", "u*Rv", 0.04],
+      "r": 0.072,
+      "tone": "accent",
+      "about": "Dye tracer beads riding each fluid layer along its speed arrow"
     },
     "tau_base": {
       "type": "line",
-      "points": [[2.55, "-Rv", 0.02], [2.55, "Rv", 0.02]],
+      "points": [[2.55, "-yTau", 0.02], [2.55, "yTau", 0.02]],
       "width": 1.5,
       "tone": "muted",
       "show": "reveal > 0.5",
@@ -260,19 +250,19 @@
       "type": "arrow",
       "repeat": { "j": 9 },
       "let": { "u": "(j - 4)/4" },
-      "at": [2.55, "u*Rv", 0.02],
+      "at": [2.55, "u*yTau", 0.02],
       "vec": ["-abs(u)*tauLen", 0, 0],
       "len": 1,
       "r": 0.028,
       "tone": "force",
       "show": "reveal > 0.5",
-      "about": "Shear stress. Zero at the centreline, largest right at the pipe wall."
+      "about": "Viscous drag acting backward on the inner fluid at each layer. Zero at the centreline, largest next to the wall."
     },
     "tau_curve": {
       "type": "line",
       "curve": {
         "over": { "u": [-1, 1, 36] },
-        "at": ["2.55 - abs(u)*tauLen", "u*Rv", 0.02]
+        "at": ["2.55 - abs(u)*tauLen", "u*yTau", 0.02]
       },
       "width": 2,
       "tone": "force",
@@ -284,22 +274,28 @@
       "type": "dimension",
       "from": [-3.45, 0, 0],
       "to": [-3.45, "Rv", 0],
+      "tone": "ink"
+    },
+    "lbl_R": {
+      "type": "label",
+      "at": [-3.62, "Rv/2", 0],
+      "side": "left",
       "tone": "ink",
-      "label": "R = {R:2}"
+      "text": "$R$ = {R:2}"
     },
     "lbl_speed": {
       "type": "label",
-      "at": [-2.3, "Rv + 0.44", 0],
+      "at": [-2.6, "Rv + 0.44", 0],
       "side": "top",
       "tone": "velocity",
       "text": "Peak speed {vmax:2}"
     },
     "lbl_shear": {
       "type": "label",
-      "at": [2.25, "Rv + 0.44", 0],
+      "at": [2.6, "Rv + 0.44", 0],
       "side": "top",
       "tone": "force",
-      "text": "Wall shear {tau_w:2}",
+      "text": "Wall drag {tau_w:2}",
       "show": "reveal > 0.5"
     },
     "lbl_centre_tau": {
@@ -312,7 +308,7 @@
     },
     "lbl_wall": {
       "type": "label",
-      "at": [0, "-(Rv + 0.42)", 0],
+      "at": [0, "-(Rv + 0.44)", 0],
       "side": "bottom",
       "tone": "ink",
       "text": "Pipe wall (fluid sticks here)"
@@ -330,12 +326,14 @@
       "y": [
         {
           "expr": "1 - u^2",
-          "label": "Speed v / v_max",
+          "label": "Speed",
+          "tex": "v/v_{\\max}",
           "tone": "velocity"
         },
         {
           "expr": "abs(u)",
-          "label": "Shear tau / tau_w",
+          "label": "Shear",
+          "tex": "\\tau/\\tau_w",
           "tone": "force"
         }
       ],
@@ -356,13 +354,17 @@
       "y": [
         {
           "expr": "Q_of(rad)",
-          "label": "Laminar flow Q",
+          "label": "Laminar flow",
+          "tex": "Q",
+          "unit": "cm^3/s",
           "tone": "accent",
           "fill": true
         },
         {
           "expr": "Q_of(4)*(rad/4)^2",
-          "label": "If only area grew (R^2)",
+          "label": "Area only",
+          "tex": "R^2",
+          "unit": "cm^3/s",
           "tone": "muted",
           "dash": true,
           "mark": false
@@ -391,7 +393,7 @@
       "id": "noslip",
       "title": "Liquid sticks to the pipe wall",
       "at": 0,
-      "until": 1.35,
+      "until": 1.5,
       "set": {
         "R": 5,
         "G": 0.2,
@@ -399,13 +401,13 @@
         "reveal": 0
       },
       "show": [],
-      "say": "A straight line of [dye](dye_beads) enters the pipe on the left. Fluid touching the [pipe wall](pipe_top) does not move at all, while the centre races ahead at {vmax:2}. The dye stretches into a smooth parabola."
+      "say": "A straight line of [dye](dye_beads) enters on the left and glides to the tips of the blue speed arrows. Fluid touching the [pipe wall](pipe_top) does not move at all, while the centre races ahead at {vmax:2}."
     },
     {
       "id": "ask-shear",
       "title": "Shear peaks at the stationary wall",
       "at": 1.2,
-      "until": 1.45,
+      "until": 1.5,
       "ask": {
         "question": "Look at the stretched [dye line](dye_curve) inside the pipe. Where is the viscous friction shear stress between layers largest: at the fast centreline or at the stationary pipe wall?",
         "set": {
@@ -439,12 +441,12 @@
       "show": [
         "profile"
       ],
-      "say": "The red [shear arrows](tau_arrows) vanish right along the fast centreline and reach their peak of {tau_w:2} at the stationary wall. Speed and shear are exact opposites on the chart."
+      "say": "The red [shear arrows](tau_arrows) show backward drag acting on the inner fluid at each layer. Drag vanishes along the fast centreline and peaks at {tau_w:2} on the layer next to the wall."
     },
     {
       "id": "slope",
       "title": "Shear follows the speed slope",
-      "at": 1.35,
+      "at": 1.5,
       "set": {
         "R": 5,
         "G": 0.2,
@@ -455,12 +457,12 @@
         "profile",
         "shear_law"
       ],
-      "say": "Viscous stress depends on the speed gap between adjacent layers. Near the nose of the [parabola](dye_curve) the beads stay almost side by side, so shear is {tau_c:1}. Next to the [wall](pipe_top) one bead stops while its neighbour shoots past, creating peak drag."
+      "say": "Viscous stress depends on the speed gap between adjacent layers. Near the nose of the [parabola](dye_curve) the beads stay almost side by side, so shear is {tau_c:1}. Next to the [wall](pipe_top) one layer stops while its neighbour shoots past, creating peak drag."
     },
     {
       "id": "balance",
       "title": "Wall shear depends on pressure, not viscosity",
-      "at": 1.35,
+      "at": 1.5,
       "set": {
         "R": 5,
         "G": 0.2,
@@ -471,13 +473,13 @@
         "mu",
         "G"
       ],
-      "say": "Halving the viscosity to {mu:2} at the same pressure push doubles the centreline speed to {vmax:2}. Yet the [wall shear](tau_arrows) stays {tau_w:2}: steady drag on the wall must always balance the pressure push on the liquid."
+      "say": "Halving the viscosity to {mu:2} at the same pressure push doubles the centreline speed to {vmax:2}. Yet the [wall drag](tau_arrows) stays {tau_w:2}: steady drag on the outer layer must always balance the pressure push on the liquid."
     },
     {
       "id": "fourth-power",
       "title": "Wider pipes multiply flow fast",
       "at": 0,
-      "until": 1.35,
+      "until": 1.5,
       "set": {
         "R": 8,
         "G": 0.2,
