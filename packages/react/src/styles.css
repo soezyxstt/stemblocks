@@ -68,6 +68,8 @@
   [data-slot="stem-scene"]:focus-visible { outline: 2px solid var(--stem-ring); outline-offset: 3px; }
   [data-slot="stem-canvas"] { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   [data-slot="stem-still"], [data-slot="stem-still"] > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Its page colour would hide the frame, which is drawn under it */
+  [data-slot="stem-still"] { clip-path: inset(1px); }
   [data-slot="stem-scene"][data-live] > [data-slot="stem-still"]:first-child { display: none; }
   [data-slot="stem-labels"] { position: absolute; inset: 0; pointer-events: none; font-size: 0.9375rem; line-height: 1.25; font-weight: 600; }
   [data-slot="stem-label"] {
