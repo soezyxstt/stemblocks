@@ -543,7 +543,7 @@
           {
             "text": "Water turns blue at once; the buffer stays green far longer",
             "right": true,
-            "reply": "In plain water nothing absorbs the OH⁻, so the first drops send the pH pointer straight up to 12."
+            "reply": "In plain water nothing absorbs the OH⁻, so the first few drops already send the pH pointer above 10."
           },
           { "text": "The buffer turns blue first", "reply": "The buffer holds HA molecules that turn incoming OH⁻ into A⁻ and water, keeping free OH⁻ near zero." }
         ]
@@ -558,7 +558,7 @@
     {
       "id": "pairs",
       "title": "Compare the pairs before and after",
-      "say": "Look below the beakers against the dashed start lines. Water gained {freeW:0} free OH⁻ ions. In the buffer, HA dropped from {cntHA0:0} to {cntHA:0} while A⁻ rose from {cntA0:0} to {cntA:0}: [A⁻]/[HA] shifted only from {ratio0:2} to {ratioAB:2}, so pH moved barely half a unit.",
+      "say": "Look below the beakers against the dashed start lines. Each dot stands for 0.1 mmol. Water gained {freeW:0} dots of free OH⁻. In the buffer, HA dropped from {cntHA0:0} to {cntHA:0} while A⁻ rose from {cntA0:0} to {cntA:0}: [A⁻]/[HA] shifted only from {ratio0:2} to {ratioAB:2}, so pH moved barely half a unit.",
       "set": { "kind": 1, "c": 0.1 },
       "at": 0,
       "until": 7,

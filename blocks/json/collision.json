@@ -765,7 +765,7 @@
           }
         ]
       },
-      "say": "The whole corner has turned, but it is still {will:0}°. Aim as you like: two equal balls always part at almost a right angle. So a player knows where the white ball will go before the shot."
+      "say": "The whole corner has turned, but it is still {will:0}°. Aim as you like, only not at the very middle, where the white ball just stops: two equal balls part at almost a right angle. So a player knows where the white ball will go before the shot."
     },
     {
       "id": "why",
@@ -784,7 +784,7 @@
       "view": {
         "mode": "2d"
       },
-      "say": "The balls weigh the same, so the two new velocities add up to [the old one](tri0). Together they make a triangle. The hit wastes almost no energy, so $v_1^2 + v_2^2 = v_0^2$. That is the rule of Pythagoras, and it only holds in a triangle with a right angle."
+      "say": "The balls weigh the same, so the two new velocities add up to [the old one](tri0). Together they make a triangle. The hit wastes almost no energy, so $v_1^2 + v_2^2 \\approx v_0^2$. That is the rule of Pythagoras, and it only holds in a triangle with a right angle."
     },
     {
       "id": "heavy",

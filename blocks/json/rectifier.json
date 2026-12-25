@@ -845,7 +845,7 @@
           }
         ]
       },
-      "say": "The [diode](diode) lights up only at the top of each wave, {burst:2} out of {T:2}. In this moment the capacitor is filled again. In between, the charge at the diode stands still, and the lamp lives on what is stored."
+      "say": "In the picture the [diode](diode) lights up when current runs through it. That is only at the top of each wave, {burst:2} out of {T:2}. In this moment the capacitor is filled again. In between, the charge at the diode stands still, and the lamp lives on what is stored."
     },
     {
       "id": "own",
@@ -861,7 +861,7 @@
         "C",
         "voltage"
       ],
-      "say": "With {C:1} the capacitor loses almost half of its voltage before the next wave comes, and the lamp flickers. Take a larger one and watch it get steady."
+      "say": "With {C:1} the capacitor loses more than a third of its voltage before the next wave comes, and the lamp flickers. Take a larger one and watch it get steady."
     }
   ],
   "checks": [

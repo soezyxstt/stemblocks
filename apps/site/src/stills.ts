@@ -4,7 +4,7 @@ export const STILL: Record<string, number> = {
   "ac-reactive-power-slosh": 18, "acid-base-buffer-curve": 7, "angle-of-repose": 1.2, "archimedes-buoyancy-depth": 0.6, "bayes-base-rate-updating": 7.8,
   "beam-deflection": 5.4, "binary-eutectic-lever-rule": 7.6, "blackbody-radiation-wien-stefan": 9.6, "center-of-mass-throw": 0.4, "central-limit-theorem-skewed": 10.8,
   "critical-insulation-radius": 9.6, "cstr-vs-pfr-decay": 1.7, diffusion: 20, dijkstra: 8.1, "double-integral": 6.5,
-  eigenvectors: 3.6, "euler-column-buckling": 5, "faraday-lenz-induction": 2.2, "film-boiling": 270, "hodgkin-huxley-action-potential": 7.5,
+  eigenvectors: 3.6, "euler-column-buckling": 5, "faraday-lenz-induction": 3.4, "film-boiling": 270, "hodgkin-huxley-action-potential": 7.5,
   "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 9.3, "kitchen-scale-bridge": 54, "laminar-pipe-velocity-shear-profile": 9.8, "limiting-reagent-stoichiometry": 2.5,
   "linear-programming-feasible-corner": 5.7, "lti-convolution-overlap": 4.6, "mass-spectrometer-isotopes": 9.5, "maxwell-arrhenius-tail": 8, "meatball-biot-number": 21,
   "mm1-queue-utilization-explosion": 144, "mohr-circle": 9.5, "otto-cycle": 0.72, "pharmacokinetics-two-compartment-dosing": 43, "pid-terms-windup-tradeoff": 6,

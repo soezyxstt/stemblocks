@@ -810,7 +810,7 @@
           }
         ]
       },
-      "say": "Watch the [ends of the coils](face): red comes first at one, then at the next, then at the third. The magnet runs after it. It has made {rounds:1} rounds, and nothing else has moved. In most big electric motors the pull runs round like this."
+      "say": "Watch the [ends of the coils](face): red comes first at one, then at the next, then at the third. The magnet runs after it. It has made {rounds:2} rounds, and nothing else has moved. In most big electric motors the pull runs round like this."
     },
     {
       "id": "swap",

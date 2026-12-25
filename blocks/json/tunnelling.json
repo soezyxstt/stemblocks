@@ -34,7 +34,7 @@
       "value": 4.5,
       "hidden": true,
       "unit": "eV",
-      "about": "Energy that an electron needs to leave the metal"
+      "about": "Energy that an electron needs to leave the metal. Clean gold alone needs about 5 eV. With a fine needle above it, less is measured"
     },
     "c2": {
       "value": 26.246,
@@ -395,7 +395,7 @@
           }
         ]
       },
-      "say": "The electrons now come one by one, and only {I:2} are left. That is why the needle feels single atoms: a tiny change in height changes the current a lot."
+      "say": "Far fewer electrons cross now: only {I:2} are left. That is why the needle feels single atoms: a tiny change in height changes the current a lot."
     },
     {
       "id": "own",
