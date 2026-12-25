@@ -864,7 +864,7 @@ export class SceneRunner {
           return flow(m, a);
         default: {
           const kit: Draw = {
-            e, m, theme, u, sides, scene: this.s, sim: this.sim, out, fade: alpha, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0,
+            e, m, theme, u, sides, beads, scene: this.s, sim: this.sim, out, fade: alpha, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0,
             width: o.width, small: !!o.small, asking: !!o.asking, coarse: !!coarse, locale: o.locale ?? "en", copy: copies, tone: toneNow(), shade: p.color && !node.vocab!.frozen ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
             put: (geo, w, alpha_, edge, s, color, see) => put(geo, w, alpha_, edge, s, color, see),
             stroke: (pts, alpha_, w, tone, dash = false, color) => {

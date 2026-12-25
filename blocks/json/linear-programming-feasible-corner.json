@@ -2,197 +2,57 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "linear-programming-feasible-corner",
-  "title": "Which plan earns a workshop the most?",
-  "about": "A workshop plans tables and chairs on an order board while paint and wood are set aside from the shelves. One whole piece at a time, the plan grows until a shelf runs dry, then crosses out a planned table for two chairs as long as that earns more.",
-  "topics": [
-    "operations research",
-    "industrial engineering",
-    "linear programming",
-    "optimisation"
-  ],
+  "title": "Only tables, only chairs, or a mix: what earns the most?",
+  "about": "A workshop has a shelf of paint and a rack of wood. It plans its orders one piece at a time, until a shelf is empty. Then it swaps a table for two chairs as long as that earns more.",
+  "topics": ["operations research", "industrial engineering", "linear programming", "optimisation"],
   "tones": {
-    "timber": {
-      "light": "#8a5a2b",
-      "dark": "#c59058"
-    },
-    "timber2": {
-      "light": "#a86f36",
-      "dark": "#daa264"
-    }
+    "timber": { "light": "#8a5a2b", "dark": "#c59058" },
+    "timber2": { "light": "#a86f36", "dark": "#daa264" }
   },
   "params": {
-    "c1": {
-      "value": 30,
-      "min": 10,
-      "max": 60,
-      "step": 5,
-      "label": "Profit per table, coins",
-      "tex": "c_1"
-    },
-    "c2": {
-      "value": 20,
-      "min": 10,
-      "max": 60,
-      "step": 5,
-      "label": "Profit per chair, coins",
-      "tex": "c_2"
-    },
-    "paint": {
-      "value": 6,
-      "min": 4,
-      "max": 8,
-      "step": 1,
-      "label": "Paint cans in store",
-      "tex": "b_1"
-    },
-    "wood": {
-      "value": 8,
-      "min": 4,
-      "max": 12,
-      "step": 2,
-      "label": "Wood planks in store",
-      "tex": "b_2"
-    },
-    "asked": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 marks three candidate plans A, B and C for the prediction"
-    },
-    "edgeMark": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 marks the middle step on the wood edge in Beat 2"
-    }
+    "c1": { "value": 30, "min": 10, "max": 60, "step": 5, "label": "Profit per table, coins", "tex": "c_1" },
+    "c2": { "value": 20, "min": 10, "max": 60, "step": 5, "label": "Profit per chair, coins", "tex": "c_2" },
+    "paint": { "value": 6, "min": 4, "max": 8, "step": 1, "label": "Paint cans in store", "tex": "b_1" },
+    "wood": { "value": 8, "min": 4, "max": 12, "step": 2, "label": "Wood planks in store", "tex": "b_2" },
+    "edgeMark": { "value": 0, "hidden": true, "about": "1 marks the middle step on the wood edge in Beat 2" },
+    "mapOn": { "value": 0, "hidden": true, "about": "0 leaves only the workshop" }
   },
   "fns": {
-    "earn": {
-      "args": ["x", "y"],
-      "expr": "c1*x + c2*y",
-      "about": "Profit of making x tables and y chairs"
-    },
-    "topOf": {
-      "args": ["p", "w"],
-      "expr": "max(earn(min(p, w/2), 0), earn(clamp(w - p, 0, p), min(p - clamp(w - p, 0, p), w - 2*clamp(w - p, 0, p))), earn(0, min(p, w)))",
-      "about": "Best possible profit with p cans of paint and w planks of wood"
-    }
+    "earn": { "args": ["x", "y"], "expr": "c1*x + c2*y", "about": "Profit of making x tables and y chairs" },
+    "topOf": { "args": ["p", "w"], "expr": "max(earn(min(p, w/2), 0), earn(clamp(w - p, 0, p), min(p - clamp(w - p, 0, p), w - 2*clamp(w - p, 0, p))), earn(0, min(p, w)))", "about": "Best possible profit with p cans of paint and w planks of wood" }
   },
   "lists": {
-    "tryX": {
-      "count": 400,
-      "expr": "rand(i, 1)*8",
-      "label": "Random test plans: tables"
-    },
-    "tryY": {
-      "count": 400,
-      "expr": "rand(i, 2)*8",
-      "label": "Random test plans: chairs"
-    }
+    "tryX": { "count": 400, "expr": "rand(i, 1)*8", "label": "Random test plans: tables" },
+    "tryY": { "count": 400, "expr": "rand(i, 2)*8", "label": "Random test plans: chairs" }
   },
   "vars": {
-    "ax": {
-      "expr": "min(paint, wood/2)",
-      "label": "Most tables alone"
-    },
-    "cy": {
-      "expr": "min(paint, wood)",
-      "label": "Most chairs alone"
-    },
-    "bx": {
-      "expr": "clamp(wood - paint, 0, paint)",
-      "label": "Tables at both-empty corner"
-    },
-    "by": {
-      "expr": "min(paint - bx, wood - 2*bx)",
-      "label": "Chairs at both-empty corner"
-    },
-    "top": {
-      "expr": "max(earn(ax, 0), earn(bx, by), earn(0, cy))",
-      "label": "Best profit, coins"
-    },
-    "wx": {
-      "expr": "earn(bx, by) >= top - 1e-9 ? bx : earn(ax, 0) >= top - 1e-9 ? ax : 0",
-      "label": "Tables in best plan"
-    },
-    "wy": {
-      "expr": "earn(bx, by) >= top - 1e-9 ? by : earn(ax, 0) >= top - 1e-9 ? 0 : cy",
-      "label": "Chairs in best plan"
-    },
-    "p1x": {
-      "expr": "c1 >= c2 ? ax : 0",
-      "about": "Tables after Phase 1 (first shelf runs dry)"
-    },
-    "p1y": {
-      "expr": "c1 >= c2 ? 0 : cy",
-      "about": "Chairs after Phase 1 (first shelf runs dry)"
-    },
-    "n1": {
-      "expr": "round(p1x + p1y)",
-      "about": "Whole pieces added in Phase 1"
-    },
-    "n2": {
-      "expr": "c1 >= c2 && wx < p1x - 0.5 ? round(p1x - wx) : 0",
-      "about": "Whole swaps (-1 table, +2 chairs) along the wood limit in Phase 2"
-    },
-    "nSteps": {
-      "expr": "max(1, n1 + n2)",
-      "about": "Total discrete planning steps"
-    },
-    "step": {
-      "expr": "floor(clamp(t/5, 0, 1)*nSteps + 1e-6)",
-      "about": "Current discrete step on the order board"
-    },
-    "k1": {
-      "expr": "min(step, n1)"
-    },
-    "k2": {
-      "expr": "max(0, step - n1)"
-    },
-    "xnow": {
-      "expr": "c1 >= c2 ? k1 - k2 : 0",
-      "label": "Planned tables"
-    },
-    "ynow": {
-      "expr": "c1 >= c2 ? 2*k2 : k1",
-      "label": "Planned chairs"
-    },
-    "Znow": {
-      "expr": "earn(xnow, ynow)",
-      "label": "Plan profit, coins",
-      "tex": "Z"
-    },
-    "swapGain": {
-      "expr": "2*c2 - c1",
-      "label": "Gain per swap, coins"
-    },
-    "paintUsed": {
-      "expr": "xnow + ynow",
-      "label": "Paint reserved"
-    },
-    "woodUsed": {
-      "expr": "2*xnow + ynow",
-      "label": "Wood reserved"
-    },
-    "paintLeft": {
-      "expr": "max(0, paint - paintUsed)",
-      "label": "Paint left"
-    },
-    "woodLeft": {
-      "expr": "max(0, wood - woodUsed)",
-      "label": "Wood left"
-    },
-    "yW": {
-      "expr": "topOf(paint, wood + 2) - top",
-      "label": "Gain from two extra planks, coins"
-    },
-    "dualA": {
-      "expr": "paint*max(c1, c2)"
-    },
-    "dualB": {
-      "expr": "wood*max(c1/2, c2)"
-    },
-    "dualC": {
-      "expr": "c1 >= c2 && c1 <= 2*c2 ? paint*(2*c2 - c1) + wood*(c1 - c2) : 1e9"
-    }
+    "ax": { "expr": "min(paint, wood/2)", "label": "Most tables alone" },
+    "cy": { "expr": "min(paint, wood)", "label": "Most chairs alone" },
+    "bx": { "expr": "clamp(wood - paint, 0, paint)", "label": "Tables at both-empty corner" },
+    "by": { "expr": "min(paint - bx, wood - 2*bx)", "label": "Chairs at both-empty corner" },
+    "top": { "expr": "max(earn(ax, 0), earn(bx, by), earn(0, cy))", "label": "Best profit, coins" },
+    "wx": { "expr": "earn(bx, by) >= top - 1e-9 ? bx : earn(ax, 0) >= top - 1e-9 ? ax : 0", "label": "Tables in best plan" },
+    "wy": { "expr": "earn(bx, by) >= top - 1e-9 ? by : earn(ax, 0) >= top - 1e-9 ? 0 : cy", "label": "Chairs in best plan" },
+    "p1x": { "expr": "c1 >= c2 ? ax : 0", "about": "Tables after Phase 1 (first shelf runs dry)" },
+    "p1y": { "expr": "c1 >= c2 ? 0 : cy", "about": "Chairs after Phase 1 (first shelf runs dry)" },
+    "n1": { "expr": "round(p1x + p1y)", "about": "Whole pieces added in Phase 1" },
+    "n2": { "expr": "c1 >= c2 && wx < p1x - 0.5 ? round(p1x - wx) : 0", "about": "Whole swaps (-1 table, +2 chairs) along the wood limit in Phase 2" },
+    "nSteps": { "expr": "max(1, n1 + n2)", "about": "Total discrete planning steps" },
+    "step": { "expr": "floor(clamp(t/5, 0, 1)*nSteps + 1e-6)", "about": "Current discrete step on the order board" },
+    "k1": { "expr": "min(step, n1)" },
+    "k2": { "expr": "max(0, step - n1)" },
+    "xnow": { "expr": "c1 >= c2 ? k1 - k2 : 0", "label": "Planned tables" },
+    "ynow": { "expr": "c1 >= c2 ? 2*k2 : k1", "label": "Planned chairs" },
+    "Znow": { "expr": "earn(xnow, ynow)", "label": "Plan profit, coins", "tex": "Z" },
+    "swapGain": { "expr": "2*c2 - c1", "label": "Gain per swap, coins" },
+    "paintUsed": { "expr": "xnow + ynow", "label": "Paint reserved" },
+    "woodUsed": { "expr": "2*xnow + ynow", "label": "Wood reserved" },
+    "paintLeft": { "expr": "max(0, paint - paintUsed)", "label": "Paint left" },
+    "woodLeft": { "expr": "max(0, wood - woodUsed)", "label": "Wood left" },
+    "yW": { "expr": "topOf(paint, wood + 2) - top", "label": "Gain from two extra planks, coins" },
+    "dualA": { "expr": "paint*max(c1, c2)" },
+    "dualB": { "expr": "wood*max(c1/2, c2)" },
+    "dualC": { "expr": "c1 >= c2 && c1 <= 2*c2 ? paint*(2*c2 - c1) + wood*(c1 - c2) : 1e9" }
   },
   "time": {
     "duration": 6,
@@ -207,340 +67,36 @@
     "phone": 0.72
   },
   "nodes": {
-    "both": {
-      "type": "group",
-      "layout": "row",
-      "wrap": true,
-      "gap": 0.8
-    },
-    "shop": {
-      "type": "group",
-      "in": "both"
-    },
-    "map": {
-      "type": "group",
-      "in": "both"
-    },
-    "earnedN": {
-      "type": "label",
-      "in": "shop",
-      "at": [0, 5.15, 0.2],
-      "side": "right",
-      "tone": "accent",
-      "text": "Order board: {Znow:1} coins",
-      "labelSize": 1.12
-    },
-    "tableN": {
-      "type": "label",
-      "in": "shop",
-      "at": [0, 4.55, 0.2],
-      "side": "right",
-      "tone": "ink",
-      "text": "Tables ({c1:2} coins, 1 paint, 2 wood)",
-      "labelSize": 0.92
-    },
-    "tTop": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 6 },
-      "at": ["0.42 + 0.82*i", 4.06, 0],
-      "size": [0.7, 0.11, 0.2],
-      "tone": "timber",
-      "opacity": "i < xnow ? 1 : 0.22",
-      "show": "i < k1",
-      "legend": "none",
-      "about": "Planned table on the order board. Crossed-out ones were swapped for two chairs."
-    },
-    "tLegL": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 6 },
-      "at": ["0.42 + 0.82*i - 0.26", 3.78, 0],
-      "size": [0.08, 0.38, 0.12],
-      "tone": "timber",
-      "opacity": "i < xnow ? 1 : 0.22",
-      "show": "i < k1",
-      "legend": "none"
-    },
-    "tLegR": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 6 },
-      "at": ["0.42 + 0.82*i + 0.26", 3.78, 0],
-      "size": [0.08, 0.38, 0.12],
-      "tone": "timber",
-      "opacity": "i < xnow ? 1 : 0.22",
-      "show": "i < k1",
-      "legend": "none"
-    },
-    "tCrossA": {
-      "type": "line",
-      "in": "shop",
-      "repeat": { "i": 6 },
-      "points": [["0.42 + 0.82*i - 0.34", 3.58, 0.15], ["0.42 + 0.82*i + 0.34", 4.18, 0.15]],
-      "tone": "accent",
-      "width": 2.4,
-      "show": "i >= xnow && i < k1",
-      "legend": "none",
-      "about": "Crossed-out table order replaced by two chairs."
-    },
-    "tCrossB": {
-      "type": "line",
-      "in": "shop",
-      "repeat": { "i": 6 },
-      "points": [["0.42 + 0.82*i - 0.34", 4.18, 0.15], ["0.42 + 0.82*i + 0.34", 3.58, 0.15]],
-      "tone": "accent",
-      "width": 2.4,
-      "show": "i >= xnow && i < k1",
-      "legend": "none"
-    },
-    "chairN": {
-      "type": "label",
-      "in": "shop",
-      "at": [0, 3.18, 0.2],
-      "side": "right",
-      "tone": "ink",
-      "text": "Chairs ({c2:2} coins, 1 paint, 1 wood)",
-      "labelSize": 0.92
-    },
-    "cSeat": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 8 },
-      "at": ["0.3 + 0.6*i", 2.56, 0],
-      "size": [0.42, 0.09, 0.2],
-      "tone": "timber2",
-      "show": "i < ynow",
-      "legend": "none",
-      "about": "Planned chair on the order board."
-    },
-    "cBack": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 8 },
-      "at": ["0.3 + 0.6*i - 0.17", 2.78, 0],
-      "size": [0.08, 0.42, 0.12],
-      "tone": "timber2",
-      "show": "i < ynow",
-      "legend": "none"
-    },
-    "cLegL": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 8 },
-      "at": ["0.3 + 0.6*i - 0.17", 2.36, 0],
-      "size": [0.07, 0.32, 0.12],
-      "tone": "timber2",
-      "show": "i < ynow",
-      "legend": "none"
-    },
-    "cLegR": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 8 },
-      "at": ["0.3 + 0.6*i + 0.17", 2.36, 0],
-      "size": [0.07, 0.32, 0.12],
-      "tone": "timber2",
-      "show": "i < ynow",
-      "legend": "none"
-    },
-    "sP": {
-      "type": "label",
-      "in": "shop",
-      "at": [0, 1.8, 0.2],
-      "side": "right",
-      "tone": "field",
-      "text": "Paint: {paintLeft:1} cans left",
-      "labelSize": 0.95
-    },
-    "stPghost": {
-      "type": "extrude",
-      "in": "shop",
-      "repeat": { "i": 8 },
-      "at": ["0.26 + 0.56*i", 1.24, -0.05],
-      "rect": { "w": 0.36, "h": 0.42, "round": 0.04 },
-      "depth": 0.1,
-      "tone": "field",
-      "opacity": 0.16,
-      "show": "i < paint",
-      "legend": "none"
-    },
-    "stP": {
-      "type": "extrude",
-      "in": "shop",
-      "repeat": { "i": 8 },
-      "at": ["0.26 + 0.56*i", 1.24, 0.02],
-      "rect": { "w": 0.36, "h": 0.42, "round": 0.04 },
-      "depth": 0.16,
-      "tone": "field",
-      "show": "i < paintLeft",
-      "legend": "none",
-      "about": "Paint cans still free on the shelf."
-    },
-    "sW": {
-      "type": "label",
-      "in": "shop",
-      "at": [0, 0.72, 0.2],
-      "side": "right",
-      "tone": "moment",
-      "text": "Wood: {woodLeft:1} planks left",
-      "labelSize": 0.95
-    },
-    "stWghost": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 12 },
-      "at": ["0.18 + 0.39*i", 0.16, -0.05],
-      "size": [0.22, 0.62, 0.1],
-      "tone": "moment",
-      "opacity": 0.16,
-      "show": "i < wood",
-      "legend": "none"
-    },
-    "stW": {
-      "type": "box",
-      "in": "shop",
-      "repeat": { "i": 12 },
-      "at": ["0.18 + 0.39*i", 0.16, 0.02],
-      "size": [0.22, 0.62, 0.16],
-      "tone": "moment",
-      "show": "i < woodLeft",
-      "legend": "none",
-      "about": "Wood planks still free on the rack."
-    },
-    "chart": {
-      "type": "axes",
-      "in": "map",
-      "x": [0, 8],
-      "y": [0, 8],
-      "size": [4.4, 4.4],
-      "names": ["Tables", "Chairs"],
-      "step": [2, 2],
-      "about": "Every point is a plan: tables across, chairs up."
-    },
-    "can": {
-      "type": "extrude",
-      "in": "map",
-      "at": [0, 0, -0.2],
-      "points": [[0, 0], ["0.55*ax", 0], ["0.55*bx", "0.55*by"], [0, "0.55*cy"]],
-      "depth": 0.02,
-      "tone": "ok",
-      "opacity": 0.22,
-      "legend": "none",
-      "about": "All plans that fit inside both shelves."
-    },
-    "paintL": {
-      "type": "line",
-      "in": "map",
-      "points": [[0, "0.55*paint", 0], ["0.55*paint", 0, 0]],
-      "tone": "field",
-      "width": 2.5,
-      "legend": "none",
-      "about": "Paint limit: every can is used along this line."
-    },
-    "woodL": {
-      "type": "line",
-      "in": "map",
-      "points": [["0.55*max(0, (wood - 8)/2)", "0.55*min(wood, 8)", 0], ["0.55*wood/2", 0, 0]],
-      "tone": "moment",
-      "width": 2.5,
-      "legend": "none",
-      "about": "Wood limit: every plank is used along this line."
-    },
-    "walk": {
-      "type": "trail",
-      "in": "map",
-      "at": ["0.55*xnow", "0.55*ynow", 0.14],
-      "tone": "accent",
-      "width": 3.5,
-      "fade": false,
-      "show": "1 - asked",
-      "legend": "none",
-      "about": "Path of the plan from whole step to whole step."
-    },
-    "dot": {
-      "type": "sphere",
-      "in": "map",
-      "at": ["0.55*xnow", "0.55*ynow", 0.22],
-      "r": 0.15,
-      "tone": "accent",
-      "show": "1 - asked",
-      "legend": "none",
-      "about": "Current plan on the order board."
-    },
-    "midEdge": {
-      "type": "sphere",
-      "in": "map",
-      "at": [1.65, 1.1, 0.23],
-      "r": 0.12,
-      "tone": "ink",
-      "show": "edgeMark",
-      "legend": "none"
-    },
-    "midEdgeN": {
-      "type": "label",
-      "in": "map",
-      "at": [1.85, 1.18, 0.25],
-      "side": "right",
-      "tone": "ink",
-      "text": "Middle (130)",
-      "show": "edgeMark",
-      "labelSize": 0.92
-    },
-    "qA": {
-      "type": "sphere",
-      "in": "map",
-      "at": [1.1, 1.1, 0.24],
-      "r": 0.14,
-      "tone": "ink",
-      "show": "asked",
-      "legend": "none"
-    },
-    "qAn": {
-      "type": "label",
-      "in": "map",
-      "at": [1.3, 1.15, 0.25],
-      "side": "right",
-      "text": "A",
-      "show": "asked",
-      "labelSize": 1.15
-    },
-    "qB": {
-      "type": "sphere",
-      "in": "map",
-      "at": ["0.55*bx", "0.55*by", 0.24],
-      "r": 0.14,
-      "tone": "ink",
-      "show": "asked",
-      "legend": "none"
-    },
-    "qBn": {
-      "type": "label",
-      "in": "map",
-      "at": ["0.55*bx + 0.2", "0.55*by + 0.08", 0.25],
-      "side": "right",
-      "text": "B",
-      "show": "asked",
-      "labelSize": 1.15
-    },
-    "qC": {
-      "type": "sphere",
-      "in": "map",
-      "at": [0, "0.55*cy", 0.24],
-      "r": 0.14,
-      "tone": "ink",
-      "show": "asked",
-      "legend": "none"
-    },
-    "qCn": {
-      "type": "label",
-      "in": "map",
-      "at": [0.42, "0.55*cy + 0.12", 0.25],
-      "side": "right",
-      "text": "C",
-      "show": "asked",
-      "labelSize": 1.15
-    }
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.8, "room": "run" },
+    "shop": { "type": "group", "in": "both" },
+    "map": { "type": "group", "in": "both", "show": "mapOn" },
+    "earnedN": { "type": "label", "in": "shop", "at": [0, 5.15, 0.2], "side": "right", "tone": "accent", "text": "Order board: {Znow:1} coins", "labelSize": 1.12 },
+    "tableN": { "type": "label", "in": "shop", "at": [0, 4.55, 0.2], "side": "right", "tone": "ink", "text": "Tables ({c1:2} coins, 1 paint, 2 wood)", "labelSize": 0.92 },
+    "tTop": { "type": "box", "in": "shop", "repeat": { "i": 6 }, "at": ["0.42 + 0.82*i", 4.06, 0], "size": [0.7, 0.11, 0.2], "tone": "timber", "opacity": "i < xnow ? 1 : 0.22", "show": "i < k1", "legend": "none", "about": "Planned table on the order board. Crossed-out ones were swapped for two chairs." },
+    "tLegL": { "type": "box", "in": "shop", "repeat": { "i": 6 }, "at": ["0.42 + 0.82*i - 0.26", 3.78, 0], "size": [0.08, 0.38, 0.12], "tone": "timber", "opacity": "i < xnow ? 1 : 0.22", "show": "i < k1", "legend": "none" },
+    "tLegR": { "type": "box", "in": "shop", "repeat": { "i": 6 }, "at": ["0.42 + 0.82*i + 0.26", 3.78, 0], "size": [0.08, 0.38, 0.12], "tone": "timber", "opacity": "i < xnow ? 1 : 0.22", "show": "i < k1", "legend": "none" },
+    "tCrossA": { "type": "line", "in": "shop", "repeat": { "i": 6 }, "points": [["0.42 + 0.82*i - 0.34", 3.58, 0.15], ["0.42 + 0.82*i + 0.34", 4.18, 0.15]], "tone": "accent", "width": 2.4, "show": "i >= xnow && i < k1", "legend": "none", "about": "Crossed-out table order replaced by two chairs." },
+    "tCrossB": { "type": "line", "in": "shop", "repeat": { "i": 6 }, "points": [["0.42 + 0.82*i - 0.34", 4.18, 0.15], ["0.42 + 0.82*i + 0.34", 3.58, 0.15]], "tone": "accent", "width": 2.4, "show": "i >= xnow && i < k1", "legend": "none" },
+    "chairN": { "type": "label", "in": "shop", "at": [0, 3.18, 0.2], "side": "right", "tone": "ink", "text": "Chairs ({c2:2} coins, 1 paint, 1 wood)", "labelSize": 0.92 },
+    "cSeat": { "type": "box", "in": "shop", "repeat": { "i": 8 }, "at": ["0.3 + 0.6*i", 2.56, 0], "size": [0.42, 0.09, 0.2], "tone": "timber2", "show": "i < ynow", "legend": "none", "about": "Planned chair on the order board." },
+    "cBack": { "type": "box", "in": "shop", "repeat": { "i": 8 }, "at": ["0.3 + 0.6*i - 0.17", 2.78, 0], "size": [0.08, 0.42, 0.12], "tone": "timber2", "show": "i < ynow", "legend": "none" },
+    "cLegL": { "type": "box", "in": "shop", "repeat": { "i": 8 }, "at": ["0.3 + 0.6*i - 0.17", 2.36, 0], "size": [0.07, 0.32, 0.12], "tone": "timber2", "show": "i < ynow", "legend": "none" },
+    "cLegR": { "type": "box", "in": "shop", "repeat": { "i": 8 }, "at": ["0.3 + 0.6*i + 0.17", 2.36, 0], "size": [0.07, 0.32, 0.12], "tone": "timber2", "show": "i < ynow", "legend": "none" },
+    "sP": { "type": "label", "in": "shop", "at": [0, 1.8, 0.2], "side": "right", "tone": "field", "text": "Paint: {paintLeft:1} cans left", "labelSize": 0.95 },
+    "stPghost": { "type": "extrude", "in": "shop", "repeat": { "i": 8 }, "at": ["0.26 + 0.56*i", 1.24, -0.05], "rect": { "w": 0.36, "h": 0.42, "round": 0.04 }, "depth": 0.1, "tone": "field", "opacity": 0.16, "show": "i < paint", "legend": "none" },
+    "stP": { "type": "extrude", "in": "shop", "repeat": { "i": 8 }, "at": ["0.26 + 0.56*i", 1.24, 0.02], "rect": { "w": 0.36, "h": 0.42, "round": 0.04 }, "depth": 0.16, "tone": "field", "show": "i < paintLeft", "legend": "none", "about": "Paint cans still free on the shelf." },
+    "sW": { "type": "label", "in": "shop", "at": [0, 0.72, 0.2], "side": "right", "tone": "moment", "text": "Wood: {woodLeft:1} planks left", "labelSize": 0.95 },
+    "stWghost": { "type": "box", "in": "shop", "repeat": { "i": 12 }, "at": ["0.18 + 0.39*i", 0.16, -0.05], "size": [0.22, 0.62, 0.1], "tone": "moment", "opacity": 0.16, "show": "i < wood", "legend": "none" },
+    "stW": { "type": "box", "in": "shop", "repeat": { "i": 12 }, "at": ["0.18 + 0.39*i", 0.16, 0.02], "size": [0.22, 0.62, 0.16], "tone": "moment", "show": "i < woodLeft", "legend": "none", "about": "Wood planks still free on the rack." },
+    "chart": { "type": "axes", "in": "map", "x": [0, 8], "y": [0, 8], "size": [4.4, 4.4], "names": ["Tables", "Chairs"], "step": [2, 2], "about": "Every point is a plan: tables across, chairs up." },
+    "can": { "type": "extrude", "in": "map", "at": [0, 0, -0.2], "points": [[0, 0], ["0.55*ax", 0], ["0.55*bx", "0.55*by"], [0, "0.55*cy"]], "depth": 0.02, "tone": "ok", "opacity": 0.22, "legend": "none", "about": "All plans that fit inside both shelves." },
+    "paintL": { "type": "line", "in": "map", "points": [[0, "0.55*paint", 0], ["0.55*paint", 0, 0]], "tone": "field", "width": 2.5, "legend": "none", "about": "Paint limit: every can is used along this line." },
+    "woodL": { "type": "line", "in": "map", "points": [["0.55*max(0, (wood - 8)/2)", "0.55*min(wood, 8)", 0], ["0.55*wood/2", 0, 0]], "tone": "moment", "width": 2.5, "legend": "none", "about": "Wood limit: every plank is used along this line." },
+    "walk": { "type": "trail", "in": "map", "at": ["0.55*xnow", "0.55*ynow", 0.14], "tone": "accent", "width": 3.5, "fade": false, "legend": "none", "about": "Path of the plan from whole step to whole step." },
+    "dot": { "type": "sphere", "in": "map", "at": ["0.55*xnow", "0.55*ynow", 0.22], "r": 0.15, "tone": "accent", "legend": "none", "about": "Current plan on the order board." },
+    "midEdge": { "type": "sphere", "in": "map", "at": [1.65, 1.1, 0.23], "r": 0.12, "tone": "ink", "show": "edgeMark", "legend": "none" },
+    "midEdgeN": { "type": "label", "in": "map", "at": [1.85, 1.18, 0.25], "side": "right", "tone": "ink", "text": "Middle (130)", "show": "edgeMark", "labelSize": 0.92 },
+    "board": { "type": "line", "in": "shop", "show": "mapOn < 0.5", "points": [[-0.2, 2.06, -0.1], [5.4, 2.06, -0.1], [5.4, 5.5, -0.1], [-0.2, 5.5, -0.1]], "closed": true, "tone": "muted", "width": 1.5, "about": "The order board. What the workshop makes is drawn on it." }
   },
   "readouts": [
     { "expr": "Znow", "digits": 3 },
@@ -550,55 +106,42 @@
     { "expr": "wy", "digits": 1 }
   ],
   "equations": {
-    "lp": {
-      "tex": "\\max\\; \\sym{c1}\\,x + \\sym{c2}\\,y \\quad\\text{with}\\quad x + y \\le \\sym{paint}, \\quad 2x + y \\le \\sym{wood}",
-      "about": "Profit grows linearly with tables x and chairs y, bounded by both shelves."
-    }
+    "lp": { "tex": "\\max\\; \\sym{c1}\\,x + \\sym{c2}\\,y \\quad\\text{with}\\quad x + y \\le \\sym{paint}, \\quad 2x + y \\le \\sym{wood}", "about": "Profit grows linearly with tables x and chairs y, bounded by both shelves." }
   },
   "story": [
     {
       "id": "build",
-      "title": "Plan until both shelves are empty",
+      "title": "The mix beats both",
       "at": 0,
       "until": 6,
       "ask": {
-        "question": "A table uses 1 can of paint and 2 planks, and earns 30 coins. A chair uses 1 can and 1 plank, and earns 20 coins. Which plan on the chart earns the most?",
-        "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "asked": 1, "edgeMark": 0 },
+        "question": "The shelves hold {paint:1} cans of [paint](stP) and {wood:1} planks of [wood](stW). A table takes 1 can and 2 planks and earns {c1:2} coins. A chair takes 1 can and 1 plank and earns {c2:2}. What should the workshop make?",
+        "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 0 },
         "options": [
-          {
-            "text": "A, inside the green region with spare stock left over",
-            "reply": "Paint and wood left on the shelf earn nothing. From any point inside, you can always add another piece and earn more."
-          },
-          {
-            "text": "B, the corner where both limits meet",
-            "right": true,
-            "reply": "At B both paint and wood run empty together, so nothing usable sits idle."
-          },
-          {
-            "text": "C, all chairs so all the paint is used",
-            "reply": "At C paint is empty, but 2 planks sit unused. Swapping 2 chairs for 1 table uses the same wood, frees a can of paint, and earns more."
-          }
+          { "text": "Only tables, they earn the most each", "reply": "That makes {ax:1} tables and {earn(ax, 0):3} coins. The wood is gone then, and 2 cans of paint are left." },
+          { "text": "Only chairs, as they need little wood", "reply": "That makes {cy:1} chairs and also {earn(0, cy):3} coins. The paint is gone then, and 2 planks are left." },
+          { "text": "Some of both", "right": true, "reply": "Only tables or only chairs would earn {earn(ax, 0):3} coins, and something is left over each time." }
         ]
       },
-      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "asked": 0, "edgeMark": 0 },
-      "show": ["Znow", "top"],
-      "say": "First the board adds {p1x:1} tables until the [wood rack](stW) hits zero. Two cans of [paint](stP) remain. Crossing out 2 planned tables for 4 chairs slides the [dot](dot) along the wood limit until paint hits zero too, reaching {top:3} coins."
+      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 0 },
+      "show": [],
+      "say": "First {p1x:1} tables, until the wood is gone. Then 2 of them are crossed out for 4 chairs. This takes the same wood but uses the last paint too. The mix earns {top:3} coins."
     },
     {
       "id": "edge",
-      "title": "The middle of an edge never wins",
-      "at": 3.4,
+      "title": "The best plan is a corner",
+      "at": 0,
       "until": 6,
-      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "asked": 0, "edgeMark": 1 },
-      "show": ["swapGain", "lp"],
-      "say": "Start at 4 tables (120 coins). One table less gives 2 more chairs and {swapGain:2} coins more, at the middle of the edge. The next swap adds the same {swapGain:2} coins. So you never stop in the middle. You swap until the paint runs out at the corner."
+      "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "edgeMark": 1, "mapOn": 1 },
+      "show": ["lp"],
+      "say": "Each point of this map is a plan. The [green part](can) is what the shelves allow. The [dot](dot) goes along the bottom until the wood is gone. Each swap then adds {swapGain:2} coins, so it never pays to stop half way: it goes on to the corner, where the paint is gone too."
     },
     {
       "id": "prices",
       "title": "New prices pick a different corner",
       "at": 0,
       "until": 6,
-      "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "asked": 0, "edgeMark": 0 },
+      "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 1 },
       "show": ["c1", "c2"],
       "say": "Now a table earns {c1:2} coins and a chair only {c2:2}. Crossing out 1 table for 2 chairs would lose coins. So the board stops as soon as wood runs dry, at {wx:1} tables and {wy:1} chairs for {top:3} coins. That is still a corner."
     },
@@ -607,73 +150,21 @@
       "title": "Only an empty shelf is worth refilling",
       "at": 0,
       "until": 6,
-      "set": { "c1": 50, "c2": 10, "paint": 7, "wood": 8, "asked": 0, "edgeMark": 0 },
+      "set": { "c1": 50, "c2": 10, "paint": 7, "wood": 8, "edgeMark": 0, "mapOn": 1 },
       "show": ["paint", "wood"],
       "say": "One extra can of paint adds zero coins, because the best plan leaves paint over. Now {paintLeft:1} cans sit unused. Only the empty shelf pays: two extra planks of wood add {yW:2} coins. Try raising wood or paint."
     }
   ],
   "checks": [
-    {
-      "about": "No random feasible plan out of 400 beats the optimal corner",
-      "expr": "sum(i, 0, 399, tryX[i] + tryY[i] <= paint && 2*tryX[i] + tryY[i] <= wood && earn(tryX[i], tryY[i]) > top + 1e-9 ? 1 : 0)",
-      "equals": 0,
-      "scale": 1
-    },
-    {
-      "about": "Best corner fits inside both shelves",
-      "expr": "wx >= 0 && wy >= 0 && wx + wy <= paint + 1e-9 && 2*wx + wy <= wood + 1e-9"
-    },
-    {
-      "about": "Strong duality at default prices",
-      "expr": "min(dualA, dualB, dualC)",
-      "equals": "top",
-      "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 }
-    },
-    {
-      "about": "Strong duality at steep table price",
-      "expr": "min(dualA, dualB, dualC)",
-      "equals": "top",
-      "with": { "c1": 50, "c2": 10, "paint": 6, "wood": 8 }
-    },
-    {
-      "about": "At t = 3.4 (step 4), wood hits zero with 2 paint cans left",
-      "expr": "woodLeft + 100*paintLeft",
-      "equals": 200,
-      "at": 3.4,
-      "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 }
-    },
-    {
-      "about": "At t = 4.5 (step 5), middle of wood edge is (3, 2) for 130 coins",
-      "expr": "Znow + 1000*xnow + 10000*ynow",
-      "equals": 23130,
-      "at": 4.5,
-      "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 }
-    },
-    {
-      "about": "At t = 6, order board reaches (2, 4) with both shelves empty and 140 coins",
-      "expr": "Znow + 1000*xnow + 10000*ynow + 100000*(paintLeft + woodLeft)",
-      "equals": 42140,
-      "at": 6,
-      "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 }
-    },
-    {
-      "about": "At steep table price, order board stops at (4, 0) for 200 coins",
-      "expr": "Znow + 1000*xnow + 10000*ynow",
-      "equals": 4200,
-      "at": 6,
-      "with": { "c1": 50, "c2": 10, "paint": 6, "wood": 8 }
-    },
-    {
-      "about": "Extra paint when paint is left over adds 0",
-      "expr": "top",
-      "equals": 200,
-      "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 }
-    },
-    {
-      "about": "Two extra wood planks add 50 coins (shadow price 25 per plank)",
-      "expr": "yW",
-      "equals": 50,
-      "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 }
-    }
+    { "about": "No random feasible plan out of 400 beats the optimal corner", "expr": "sum(i, 0, 399, tryX[i] + tryY[i] <= paint && 2*tryX[i] + tryY[i] <= wood && earn(tryX[i], tryY[i]) > top + 1e-9 ? 1 : 0)", "equals": 0, "scale": 1 },
+    { "about": "Best corner fits inside both shelves", "expr": "wx >= 0 && wy >= 0 && wx + wy <= paint + 1e-9 && 2*wx + wy <= wood + 1e-9" },
+    { "about": "Strong duality at default prices", "expr": "min(dualA, dualB, dualC)", "equals": "top", "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 } },
+    { "about": "Strong duality at steep table price", "expr": "min(dualA, dualB, dualC)", "equals": "top", "with": { "c1": 50, "c2": 10, "paint": 6, "wood": 8 } },
+    { "about": "At t = 3.4 (step 4), wood hits zero with 2 paint cans left", "expr": "woodLeft + 100*paintLeft", "equals": 200, "at": 3.4, "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 } },
+    { "about": "At t = 4.5 (step 5), middle of wood edge is (3, 2) for 130 coins", "expr": "Znow + 1000*xnow + 10000*ynow", "equals": 23130, "at": 4.5, "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 } },
+    { "about": "At t = 6, order board reaches (2, 4) with both shelves empty and 140 coins", "expr": "Znow + 1000*xnow + 10000*ynow + 100000*(paintLeft + woodLeft)", "equals": 42140, "at": 6, "with": { "c1": 30, "c2": 20, "paint": 6, "wood": 8 } },
+    { "about": "At steep table price, order board stops at (4, 0) for 200 coins", "expr": "Znow + 1000*xnow + 10000*ynow", "equals": 4200, "at": 6, "with": { "c1": 50, "c2": 10, "paint": 6, "wood": 8 } },
+    { "about": "Extra paint when paint is left over adds 0", "expr": "top", "equals": 200, "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 } },
+    { "about": "Two extra wood planks add 50 coins (shadow price 25 per plank)", "expr": "yW", "equals": 50, "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 } }
   ]
 }
