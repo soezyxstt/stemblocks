@@ -50,8 +50,8 @@ export type Token = { who: number; at: P2; /** waiting, served, leaving, or turn
 /** Everyone in the picture at t. Also how many more stand in each line than there is room for. */
 export function tokensAt(r: Run, s: Shape, t: number, w: number): { all: Token[]; more: number[] } {
   const all: Token[] = [];
-  const more = new Array<number>(s.lanes).fill(0);
-  const ahead = new Array<number>(s.lanes).fill(0);
+  const more = Array.from({ length: s.lanes }, () => 0);
+  const ahead = Array.from({ length: s.lanes }, () => 0);
   const room = s.columns * s.rows;
   const door = doorAt(s);
   for (const v of r.visits) {
@@ -128,7 +128,7 @@ function drawQueue(n: CNode, kit: Draw): void {
   }
   // The servers. A busy one is filled as far as its work is done
   const { all, more } = tokensAt(r, s, t, w);
-  const now = new Array<number>(s.c).fill(-1);
+  const now = Array.from({ length: s.c }, () => -1);
   for (const v of r.visits) {
     if (v.join > t) break;
     if (v.start <= t && t < v.end) now[v.server] = (t - v.start) / (v.end - v.start);
@@ -273,7 +273,7 @@ export const lines: Vocab = {
         columns: expr("Places in a row, 8 by default"), rows: expr("Rows of the line, 2 by default. More people are written as +7"),
         tone: one(TONES, "velocity by default"), tones: list(one(TONES), "One colour after the other for the customers. A schedule of this queue takes them over"),
       },
-      whole: true, sign: "dot", tone: "velocity", start: { arrive: 2, work: 2.5 }, words: "waiting line server customer arrivals poisson buffer cpu packets discrete event simulation",
+      whole: true, sign: "dot", tone: "velocity", start: { arrive: 2, work: 2.5, until: 10 }, words: "waiting line server customer arrivals poisson buffer cpu packets discrete event simulation",
     },
     schedule: {
       doc: "A Gantt chart: bars along time. Give `of` for the customers of a queue, with a dashed line while they wait, or write `tasks`. It fills as time goes on.",

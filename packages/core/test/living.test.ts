@@ -54,7 +54,7 @@ test("dots count the concentrations on one scale", () => {
   assert.deepEqual(dotsOf([0], [10], 2).up, [0]);
 });
 test("volume: an animal cell keeps it, and a plant cell is held by its wall", () => {
-  const area = (p: [number, number][]) => Math.abs(p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0)) / 2;
+  const area = (p: readonly (readonly [number, number])[]) => Math.abs(p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0)) / 2;
   const at = (k: "animal" | "plant", v: number) => area(outlineOf(k, v, [2, 1.5], 96));
   assert.ok(Math.abs(at("animal", 1.5) / at("animal", 1) / 1.5 ** (2 / 3) - 1) < 0.01);
   assert.ok(at("plant", 0.5) < 0.7 * at("plant", 1));

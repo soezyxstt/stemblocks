@@ -80,7 +80,7 @@ export function badName(doc: StemDoc, section: string, name: string): string | n
 }
 
 /** Functions that a part gives to formulas, such as `row_steps()` */
-const GIVEN = new RegExp(`\\b([A-Za-z_]\\w*)_(${VOCABS.flatMap((v) => v.gives ?? []).join("|")})(?=\\s*\\()`, "g");
+const GIVEN = new Set(VOCABS.flatMap((v) => v.gives ?? []));
 const linked = (s: string, from: string, to: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m));
 const placed = (from: string, to: string) => (s: string) => (s === from || s.startsWith(`${from}.`) || s.startsWith(`${from}/`) ? to + s.slice(from.length) : s);
 /** Texts with other names in the values between braces, the symbols and the links. */
@@ -165,7 +165,9 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   }
   if (section === "nodes") {
     const links = (s: string) => linked(s, from, to).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
-    const calls = (s: string) => s.replace(GIVEN, (m, id, end) => (id === from.replaceAll("-", "_") && !(doc.fns && Object.hasOwn(doc.fns, m)) ? `${to.replaceAll("-", "_")}_${end}` : m));
+    // The whole ending counts: desk_mean_wait belongs to desk, unless a node is called desk_mean
+    const [head, next] = [`${from.replaceAll("-", "_")}_`, `${to.replaceAll("-", "_")}_`];
+    const calls = (s: string) => s.replace(/\b[A-Za-z_]\w*(?=\s*\()/g, (m) => (m.startsWith(head) && GIVEN.has(m.slice(head.length)) && !(doc.fns && Object.hasOwn(doc.fns, m)) ? next + m.slice(head.length) : m));
     const parts = d.parts;
     d = walk(d, { expr: calls, text: (s) => calls(links(s)), place: placed(from, to) });
     // A part that has a node of this name means its own

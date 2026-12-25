@@ -11,7 +11,7 @@ import { painted, type RGB, type Tone } from "./look.ts";
 import { axonOf, drawNeuron, nervePort, nerves, pale, pebble, type NerveWork } from "./nerve.ts";
 import type { CNode, Draw, Props, Vocab, Words } from "./vocab.ts";
 
-type P2 = [number, number];
+type P2 = readonly [number, number];
 const num = (f: Fn | undefined, e: Env, d: number) => {
   const v = f ? f(e) : d;
   return Number.isFinite(v) ? v : d;
@@ -123,8 +123,11 @@ const INNER = capsule(0.2, 0.078);
 const LEAF = Array.from({ length: 28 }, (_, k): P2 => [0.24 * Math.cos((k / 28) * 2 * Math.PI), 0.125 * Math.sin((k / 28) * 2 * Math.PI)]);
 const TANGLE = band(Array.from({ length: 91 }, (_, k): P2 => { const a = (k / 90) * Math.PI * 2; return [0.62 * Math.cos(a) + 0.24 * Math.cos(5 * a + 1), 0.24 * Math.sin(a) + 0.2 * Math.sin(7 * a)]; }), 0.045);
 
+/** Shapes lose a share of their depth at each edge. A thin ring is made thin, so that the loss is less than its width, and stretched */
+const THIN = 0.05;
 function drawCell(n: CNode, kit: Draw): void {
-  const { p, raw } = n;
+  const p = n.p;
+  const raw = n.raw as Props;
   const { e, m, theme, alpha, flat, sides } = kit;
   const kind = kindOf(raw);
   const half = halfOf(n, e);
@@ -157,13 +160,13 @@ function drawCell(n: CNode, kit: Draw): void {
   const size: V3 = [w, h, deep];
   if (keep.wall) {
     put(keep.wallBack!, [0, 0, -0.02 * base], size, 0, tone("wall"), seen("wall"));
-    kit.put(G.extrude(keep.wall, [keep.room!], 1), mul(m, compose([0, 0, -0.03 * base], [0, 0, 0], [w, h, 0.07 * base])), seen("wall"), 0, look, tone("wall"));
+    kit.put(G.extrude(keep.wall, [keep.room!], THIN), mul(m, compose([0, 0, -0.03 * base], [0, 0, 0], [w, h, (0.07 * base) / THIN])), seen("wall"), 0, look, tone("wall"));
     // What fills the gap when the cell has come off its wall
     put(G.extrude(keep.room!, [], 1), [0, 0, -0.05 * base], [w, h, 0.02 * base], 0, pale(tone("vacuole"), theme.dark, 0.88), alpha);
   }
   const skin = tone("membrane", raw.tone);
   if (!keep.wall) put(keep.back!, [0, 0, -0.015 * base], size, 0, skin, seen("membrane"));
-  put(G.extrude(keep.skin!, [keep.inner!], 1), [0, 0, -0.01 * base], [w, h, 0.07 * base], 0, skin, seen("membrane"));
+  put(G.extrude(keep.skin!, [keep.inner!], THIN), [0, 0, -0.01 * base], [w, h, (0.07 * base) / THIN], 0, skin, seen("membrane"));
   put(G.extrude(keep.inner!, [], 1), [0, 0, -0.025 * base], [w, h, 0.03 * base], 0, pale(walled ? tone("chloroplast") : skin, theme.dark, 0.86), alpha * (marked && marked !== "cytoplasm" ? 0.6 : 1));
 
   // Organelles, in units of the shorter half
@@ -289,7 +292,8 @@ export function dotsOf(up: readonly number[], down: readonly number[], per: numb
   return { up: up.map(count), down: down.map(count), per: each };
 }
 function drawIons(n: CNode, kit: Draw): void {
-  const { p, raw } = n;
+  const p = n.p;
+  const raw = n.raw as Props;
   const { e, m, theme, alpha, flat, sides } = kit;
   const v3 = (q: Fn[]): V3 => [q[0](e), q[1](e), q[2](e)];
   const [a, b] = [v3(p.from), v3(p.to)];
@@ -334,13 +338,14 @@ function drawIons(n: CNode, kit: Draw): void {
     }
     if (raw.names === false) continue;
     // Name and value beside each side, one below the other
-    const step = Math.min(kit.u * 4.6, (high * 1.1) / kinds.length);
+    const step = kit.u * (kit.small ? 6.4 : 4.6);
+    const mid = Math.max(gap + high / 2, (kinds.length * step) / 2);
     kinds.forEach((q, k) => {
       const value = s > 0 ? val(q.up) : val(q.down);
       const said = `${Number(value.toPrecision(3))}${raw.unit ? ` ${raw.unit}` : ""}`;
       const name = wordsOf(q.name, "");
       const words = Object.fromEntries(Object.entries(name).map(([lang, parts]) => [lang, [...parts, { t: "text" as const, s: ` ${said}` }]])) as Words;
-      kit.say(at(L + r * 2 + kit.u, s * (gap + high / 2) + ((kinds.length - 1) / 2 - k) * step), "right", words, { tone: (own[k].tone as Tone) ?? defaults[k % 6], key: `k${s}${k}` });
+      kit.say(at(L + r * 2 + kit.u, s * mid + ((kinds.length - 1) / 2 - k) * step), "right", words, { tone: (own[k].tone as Tone) ?? defaults[k % 6], key: `k${s}${k}` });
     });
   }
   kit.words(at(L / 2, gap + high + kit.u), "top");
@@ -379,7 +384,8 @@ export function shareAt(v: Float64Array, q: number): number {
 /** Lines of flow, as shares of the radius: up, and towards the back */
 const STREAMS: P2[] = [[0, 0], [0.36, -0.1], [-0.36, -0.1], [0.7, -0.05], [-0.7, -0.05], [0.18, -0.5], [-0.2, -0.52], [0.55, -0.5], [-0.55, -0.5]];
 function drawBlood(n: CNode, kit: Draw): void {
-  const { p, raw } = n;
+  const p = n.p;
+  const raw = n.raw as Props;
   const { e, m, theme, alpha, flat, sides } = kit;
   const v3 = (q: Fn[]): V3 => [q[0](e), q[1](e), q[2](e)];
   const [a, b] = [v3(p.from), v3(p.to)];
@@ -497,7 +503,7 @@ export const living: Vocab = {
         clock: expr("Moves the flagella. t by default"),
         tone: one(TONES, "Of the membrane, current by default"), tones: map(one(TONES), 'Colours of organelles: { "nucleus": "field" }'), side: side("Where its label stands, top by default"), opacity: expr("0 to 1"),
       },
-      whole: true, start: { size: [0.9, 0.7], names: true }, words: "biology organelle nucleus mitochondria animal plant bacteria eukaryote osmosis",
+      whole: true, start: { size: [0.9, 0.7] }, words: "biology organelle nucleus mitochondria animal plant bacteria eukaryote osmosis",
     },
     ions: {
       doc: "Ions or molecules on both sides of a membrane, with one dot for a fixed amount, so that a gradient can be seen and counted. Lay it over a `membrane` with the same ends.",
@@ -542,7 +548,8 @@ export const living: Vocab = {
   gives: ["v", "spikes"],
   plan: () => (_, raw) => (raw.type === "blood" && raw.moved === undefined ? { ...raw, moved: "t" } : raw),
   compile: (n, c) => {
-    const { p, raw } = n;
+    const p = n.p;
+  const raw = n.raw as Props;
     if (n.type === "neuron") {
       const run = c.program.runs.get(n.id) as NerveWork | undefined;
       if (raw.v !== undefined && (raw.fire !== undefined || raw.push !== undefined)) c.err(c.path, "`v` is the whole voltage, so `fire` and `push` do nothing", "Give `v`, or `fire` and `push`");
@@ -559,7 +566,7 @@ export const living: Vocab = {
     if (n.type === "livingCell") {
       ((raw.parts ?? []) as Props[]).forEach((q, i) => { if (q.label !== undefined) p.parts[i].label = c.say(q.label, `parts.${i}.label`); });
       if (raw.names && raw.names !== true) p.names = Object.fromEntries(Object.entries(raw.names).map(([k, v]) => [k, c.say(v as string, `names.${k}`)]));
-      const known = PLAN[kindOf(raw)];
+      const known: Partial<Record<string, unknown>> = PLAN[kindOf(raw)];
       for (const [i, k] of ((raw.organelles ?? []) as Organelle[]).entries()) if (ORGANELLES.includes(k) && !known[k]) c.err(`${c.path}.organelles.${i}`, `No ${k} in this kind of cell`, `It has ${Object.keys(known).join(", ")}. Place others with \`parts\``);
       if (raw.names && raw.names !== true) for (const k of Object.keys(raw.names)) if (!ORGANELLES.includes(k as Organelle)) c.err(`${c.path}.names.${k}`, `"${k}" is no part of a cell`, `Use ${ORGANELLES.join(", ")}`);
     }

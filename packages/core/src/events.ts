@@ -33,9 +33,9 @@ export function simulate(q: Load): Run {
   const left = work.slice();
   const lines: number[][] = Array.from({ length: lanes }, () => []);
   /** The turn at each server */
-  const on = new Array<number>(servers).fill(-1);
+  const on = Array.from({ length: servers }, () => -1);
   /** Whom it had before */
-  const had = new Array<number>(servers).fill(-1);
+  const had = Array.from({ length: servers }, () => -1);
   const join = (who: number, t: number, last: number, line: number) => {
     const v = visits.push({ who, join: t, start: Infinity, end: Infinity, server: -1, line, last, again: false }) - 1;
     if (last < 0) run.first[who] = v;
