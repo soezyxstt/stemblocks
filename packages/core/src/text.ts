@@ -12,8 +12,30 @@ import type { Issue, Text } from "./types.ts";
 export const dollars = (s: string): string => s.replaceAll("\\$", "$");
 /** Maths between two dollar signs, for a regular expression. Its first group is what stands between them. */
 export const MATHS = String.raw`(?<!\\)\$((?:[^$\\]|\\[^])+)\$`;
+/** The raw words of a text in one language, before unescaping `\$` or reading `$...$`. */
+export const rawPick = (x: Text | undefined, locale = "en"): string => (x === undefined ? "" : typeof x === "string" ? x : (x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? ""));
 /** The words of a text in one language, as plain words. */
-export const pick = (x: Text | undefined, locale = "en"): string => dollars(x === undefined ? "" : typeof x === "string" ? x : (x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? ""));
+export const pick = (x: Text | undefined, locale = "en"): string => dollars(rawPick(x, locale));
+
+/** Splits plain text into plain words and `$...$` maths spans. */
+export function mathSpans(src: string): ({ t: "text"; s: string } | { t: "tex"; s: string })[] {
+  if (!src.includes("$")) return src ? [{ t: "text", s: src }] : [];
+  const out: ({ t: "text"; s: string } | { t: "tex"; s: string })[] = [];
+  const re = new RegExp(MATHS, "g");
+  let last = 0;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
+    out.push({ t: "tex", s: m[1] });
+    last = re.lastIndex;
+  }
+  if (last < src.length) out.push({ t: "text", s: dollars(src.slice(last)) });
+  return out;
+}
+/** Turns `$...$` in plain text into maths characters, for SVG labels, measurement and speech. */
+export function plainMaths(src: string, symTex?: (n: string) => string | undefined): string {
+  if (!src.includes("$")) return src;
+  return mathSpans(src).map((p) => (p.t === "tex" ? texText(p.s, symTex) : p.s)).join("");
+}
 
 /** The signs beside ASCII that glyphs.ts has outlines for. They stand here so that a page can check words without the font. */
 export const DRAWN = "°²³·×±µßæøåéèêëáàäãâíïóöôõúüçñÆØÅÄÖÜÉ–—‘’“”…′″αβγδεζηθϑικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩℏℓ∞∂∇≈≤≥≠∓→←⇒⇐⇔↔↑↓⇌∝≡∼≃≅¬∧∨∀∃∉⊂⊆∪∩∅∘•⊕⊗∠⌊⌋⌈⌉∴ıȷ∫∑∏√∬∮⊥∥‖∣∗÷≪≫∈⋯⟨⟩−⁰¹⁴⁵⁶⁷⁸⁹⁺⁻ⁿ₀₁₂₃₄₅₆₇₈₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ";

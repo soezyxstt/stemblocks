@@ -5,7 +5,7 @@ import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
-import { hold, richText, valuesOf, type Known, type Part } from "./text.ts";
+import { checkTex, hold, mathSpans, richText, valuesOf, type Known, type Part } from "./text.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
@@ -87,9 +87,19 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       for (const v of valuesOf(words)) for (const d of v.deps) told.add(d);
       return [l, words];
     }));
+    const checkWords = (x: Text | undefined, at: string) => {
+      if (x === undefined) return;
+      for (const s of typeof x === "string" ? [x] : Object.values(x)) for (const q of mathSpans(s)) if (q.t === "tex") checkTex(q.s, at, issues);
+    };
+    checkWords(raw.title, `${path}.title`);
+    checkWords(raw.xLabel, `${path}.xLabel`);
+    checkWords(raw.yLabel, `${path}.yLabel`);
+    checkWords(raw.right?.label, `${path}.right.label`);
+    raw.names?.forEach((n, i) => checkWords(n, `${path}.names.${i}`));
     const ends = raw.over?.[name];
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
+      checkWords(q.label, `${path}.y.${i}.label`);
       const src = String(q.expr);
       const known = info(src);
       const err = (message: string, hint: string, key: string) => issues.push({ level: "error", path: `${path}.y.${i}.${key}`, message, hint });
