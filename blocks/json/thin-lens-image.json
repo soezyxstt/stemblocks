@@ -2,201 +2,306 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "thin-lens-image",
-  "title": "What happens to a lens image when half the lens is covered?",
-  "about": "An object stands in front of a thin lens with a sliding card that can cover the upper half. Move the object across the focal point and cover the lens to see what reaches the image.",
-  "topics": ["optics", "lenses", "ray optics", "geometric optics"],
+  "title": "Half a lens still throws the whole picture",
+  "about": "A glowing letter, a lens and a screen. Every patch of the lens throws its own complete picture of the letter. Where the screen stands right, all these pictures lie on top of each other. Cover part of the lens and the picture gets darker, but nothing is cut off. The lens is thin and free of errors, and seven patches stand for its whole area.",
+  "topics": [ "optics", "lenses", "ray optics", "geometric optics" ],
+  "time": { "duration": 8, "rate": 1, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.45 },
   "params": {
-    "s": { "value": 3.0, "min": 0.7, "max": 4.5, "step": 0.1, "label": "Object distance", "tex": "s", "unit": "m" },
-    "fMag": { "value": 1.5, "min": 1.0, "max": 2.2, "step": 0.1, "label": "Focal length", "tex": "|f|", "unit": "m" },
-    "lensKind": {
-      "value": 1,
-      "label": "Lens type",
-      "options": [
-        { "value": 1, "label": "Converging" },
-        { "value": -1, "label": "Diverging" }
-      ]
+    "s": { "value": 30, "min": 20, "max": 40, "step": 1, "unit": "cm", "label": "Letter to lens", "tex": "s" },
+    "place": { "value": 30, "min": 15, "max": 45, "step": 1, "unit": "cm", "hidden": true, "label": "Lens to screen" },
+    "down": { "value": 0, "min": 0, "max": 9.5, "step": 0.5, "unit": "cm", "hidden": true, "label": "Card comes down by" },
+    "act": { "value": 0, "hidden": true, "about": "0: the screen moves. 1: the card comes down. 2: the reader moves both." },
+    "f": { "value": 15, "unit": "cm", "hidden": true, "label": "Focal length", "tex": "f" },
+    "R": { "value": 6, "unit": "cm", "hidden": true, "label": "Radius of the lens" },
+    "cm": { "value": 1, "unit": "cm", "hidden": true },
+    "u10": { "value": 10, "unit": "cm", "hidden": true },
+    "sec": { "value": 1, "unit": "s", "hidden": true }
+  },
+  "fns": {
+    "land": {
+      "args": [ "a", "p" ],
+      "expr": "a - d*(a/f) + d*(a - p)/s",
+      "about": "Where light lands that leaves the letter at height p and goes through the lens at height a. It arrives with slope (a - p)/s, and the lens turns it by a/f towards the axis."
     },
-    "cover": { "value": 0, "min": 0, "max": 0.5, "step": 0.05, "label": "Upper cover", "unit": "1" },
-    "h": { "value": 0.9, "hidden": true, "unit": "m", "label": "Object height", "tex": "h" },
-    "pct": { "value": 100, "hidden": true, "unit": "%" },
-    "showFan": { "value": 0, "hidden": true, "unit": "1" }
+    "share": { "args": [ "y" ], "expr": "clamp((edge - y + 1.86*cm)/(3.72*cm), 0, 1)", "about": "Open share of a patch whose middle is at height y." }
   },
   "vars": {
-    "f": { "expr": "lensKind * fMag", "label": "Signed focal length", "tex": "f", "unit": "m" },
-    "sp": { "expr": "abs(s - f) > 0.05 ? (showFan > 0.5 ? fan_imageDist() : principal_imageDist()) : none", "label": "Image distance", "tex": "s'", "unit": "m" },
-    "mag": { "expr": "abs(s - f) > 0.05 ? (showFan > 0.5 ? fan_mag() : principal_mag()) : none", "label": "Magnification", "tex": "m", "unit": "1" },
-    "imgH": { "expr": "abs(s - f) > 0.05 ? mag * h : none", "label": "Image height", "tex": "h'", "unit": "m" },
-    "lightPct": { "expr": "(1 - cover) * pct", "label": "Open lens share", "unit": "%" }
+    "d": { "expr": "act < 0.5 ? 14*cm + 4*cm*min(t/sec, 7) : act < 1.5 ? sharp : place", "unit": "cm", "label": "Lens to screen", "tex": "d" },
+    "sharp": { "expr": "s*f/(s - f)", "unit": "cm", "label": "Sharp at", "tex": "s'" },
+    "cover": { "expr": "act < 0.5 ? 0*cm : act < 1.5 ? 1.4*cm*min(t/sec, 6.8) : down", "unit": "cm" },
+    "edge": { "expr": "R - cover", "unit": "cm", "label": "Lower edge of the card" },
+    "blur": { "expr": "abs(land(3.72*cm, 0*cm) - land(-3.72*cm, 0*cm))", "unit": "cm", "label": "Pictures apart by" },
+    "big": { "expr": "d/s", "label": "Size of the picture, times the letter" },
+    "light": { "expr": "100*(0.5 + (edge/R*sqrt(max(0, 1 - (edge/R)^2)) + asin(clamp(edge/R, -1, 1)))/pi)", "unit": "%", "label": "Light left" },
+    "topY": { "expr": "land(0*cm, 4*cm)", "unit": "cm" }
   },
-  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.65 },
+  "lists": {
+    "hy": { "count": 7, "unit": "cm", "expr": "i < 1 ? 0*cm : 3.72*cm*sin(pi/2 - (i - 1)*pi/3)", "about": "Heights of the seven patches." },
+    "hx": { "count": 7, "unit": "cm", "expr": "i < 1 ? 0*cm : 3.72*cm*cos(pi/2 - (i - 1)*pi/3)", "about": "The same sideways." }
+  },
   "nodes": {
-    "obj": {
-      "type": "object",
-      "at": ["-s", 0, 0],
-      "height": "h",
+    "raysTop": {
+      "type": "line",
+      "repeat": { "k": 5 },
+      "let": { "a": "3.72*(1 - k/2)*cm", "on": "edge > a ? 1 : 0" },
+      "points": [ [ "-s/u10", "0.4", 0.1 ], [ 0, "a/u10", 0.1 ], [ "on*d/u10", "(on > 0.5 ? land(a, 4*cm) : a)/u10", 0.1 ] ],
+      "width": 1.8,
       "tone": "velocity",
-      "label": "Object",
-      "drag": { "param": "s", "along": "x", "gain": -1 },
-      "about": "The upright object arrow. Drag it left or right along the optical axis."
+      "opacity": 0.8,
+      "about": "Light from the top of the letter. It goes through every part of the lens."
+    },
+    "lightTop": {
+      "type": "sphere",
+      "repeat": { "k": 5, "j": 3 },
+      "let": { "a": "3.72*(1 - k/2)*cm", "x": "wrap(12*cm*t/sec + j*(s + d)/3, s + d) - s" },
+      "at": [ "x/u10", "(x < 0*cm ? a + (a - 4*cm)*x/s : a + (land(a, 4*cm) - a)*x/d)/u10", 0.15 ],
+      "r": 0.045,
+      "tone": "velocity",
+      "show": "x < 0*cm || edge > a",
+      "about": "Light on its way, slowed down beyond all measure."
+    },
+    "raysFoot": {
+      "type": "line",
+      "repeat": { "k": 5 },
+      "let": { "a": "3.72*(1 - k/2)*cm", "on": "edge > a ? 1 : 0" },
+      "points": [ [ "-s/u10", "-0.4", 0.1 ], [ 0, "a/u10", 0.1 ], [ "on*d/u10", "(on > 0.5 ? land(a, -4*cm) : a)/u10", 0.1 ] ],
+      "width": 1.8,
+      "tone": "hot",
+      "opacity": 0.8,
+      "about": "Light from the foot of the letter. It goes through every part of the lens."
+    },
+    "lightFoot": {
+      "type": "sphere",
+      "repeat": { "k": 5, "j": 3 },
+      "let": { "a": "3.72*(1 - k/2)*cm", "x": "wrap(12*cm*t/sec + j*(s + d)/3, s + d) - s" },
+      "at": [ "x/u10", "(x < 0*cm ? a + (a - -4*cm)*x/s : a + (land(a, -4*cm) - a)*x/d)/u10", 0.15 ],
+      "r": 0.045,
+      "tone": "hot",
+      "show": "x < 0*cm || edge > a",
+      "about": "Light on its way, slowed down beyond all measure."
+    },
+    "letter": {
+      "type": "line",
+      "points": [ [ "-s/u10", -0.4, 0.2 ], [ "-s/u10", 0.4, 0.2 ] ],
+      "width": 7,
+      "tone": "accent",
+      "drag": { "param": "s", "along": "x", "gain": -10 },
+      "about": "The glowing letter, seen from the side. Drag it."
     },
     "lens": {
       "type": "lens",
-      "at": [0, 0, 0],
-      "f": "f",
-      "height": 2.6,
+      "at": [ 0, 0, 0 ],
+      "f": 1.5,
+      "height": 1.24,
+      "focal": false,
       "legend": "none",
-      "about": "The thin glass lens. Positive focal length converges rays; negative diverges them."
+      "about": "The lens, 12 cm wide, with a focal length of 15 cm."
     },
     "card": {
-      "type": "aperture",
-      "kind": "mask",
-      "at": [-0.16, 0, 0],
-      "height": 2.7,
-      "cover": "cover",
-      "side": "top",
-      "show": "cover > 0.01 ? 1 : 0",
-      "label": "Card",
-      "about": "An opaque card sliding down over the upper half of the lens."
+      "type": "box",
+      "at": [ -0.14, "0.62 + 0.62 - cover/u10", 0.3 ],
+      "size": [ 0.07, 1.24, 0.3 ],
+      "tone": "muted",
+      "show": "act > 0.5",
+      "about": "A card that comes down in front of the lens."
     },
-    "principal": {
-      "type": "ray",
-      "kind": "principal",
-      "from": "obj",
-      "through": "lens",
-      "show": "1 - showFan",
-      "image": true,
-      "dim": true,
-      "virtual": true,
-      "imageLabel": "Image",
-      "width": 2.1,
-      "tone": "accent",
-      "about": "The three principal rays from the tip of the object through the lens."
+    "screen": { "type": "box", "at": [ "d/u10 + 0.04", 0, 0.2 ], "size": [ 0.08, 2, 0.3 ], "tone": "ink", "about": "The screen, seen from the side." },
+    "frontL": {
+      "type": "box",
+      "at": [ -3.35, -3.1, -0.3 ],
+      "size": [ 2.9, 3.3, 0.05 ],
+      "round": 0.05,
+      "material": "graphite",
+      "about": "The letter, seen along the light."
     },
-    "fan": {
-      "type": "ray",
-      "kind": "fan",
-      "from": "obj",
-      "through": "lens",
-      "count": 10,
-      "show": "showFan",
-      "image": true,
-      "dim": true,
-      "virtual": true,
-      "imageLabel": "Image",
-      "width": 1.9,
-      "tone": "accent",
-      "about": "A full fan of ten rays from the object tip spanning the lens aperture."
-    }
+    "bigL": {
+      "type": "extrude",
+      "at": [ -3.35, -3.1, 0 ],
+      "points": [
+        [ -0.425, -0.68 ],
+        [ -0.17, -0.68 ],
+        [ -0.17, -0.119 ],
+        [ 0.255, -0.119 ],
+        [ 0.255, 0.136 ],
+        [ -0.17, 0.136 ],
+        [ -0.17, 0.425 ],
+        [ 0.425, 0.425 ],
+        [ 0.425, 0.68 ],
+        [ -0.425, 0.68 ]
+      ],
+      "depth": 0.02,
+      "color": 1,
+      "map": "glow",
+      "range": [ 0, 1 ]
+    },
+    "backG": { "type": "box", "at": [ 0, -3.1, -0.45 ], "size": [ 2.9, 3.3, 0.05 ], "round": 0.05, "material": "graphite" },
+    "frontG": {
+      "type": "cylinder",
+      "at": [ 0, -3.1, -0.3 ],
+      "axis": "z",
+      "r": 1.08,
+      "h": 0.05,
+      "material": "glass",
+      "about": "The lens, seen along the light."
+    },
+    "patches": {
+      "type": "cylinder",
+      "repeat": { "j": 7 },
+      "at": [ "0.17*hx[j]/cm", "-3.1 + 0.17*hy[j]/cm", -0.1 ],
+      "axis": "z",
+      "r": 0.30600000000000005,
+      "h": 0.02,
+      "color": 1,
+      "map": "glow",
+      "range": [ 0, 1 ],
+      "opacity": "0.15 + 0.75*share(hy[j])",
+      "about": "Seven patches of the lens. Each throws a whole picture."
+    },
+    "cardG": {
+      "type": "box",
+      "at": [ 0, "-3.1 + 0.17*(edge/cm + 5.4)", 0.2 ],
+      "size": [ 2.3, "1.8360000000000003", 0.05 ],
+      "tone": "muted",
+      "opacity": 0.92,
+      "show": "cover > 0.05*cm"
+    },
+    "frontS": {
+      "type": "box",
+      "at": [ 3.35, -3.1, -0.3 ],
+      "size": [ 2.9, 3.3, 0.05 ],
+      "round": 0.05,
+      "material": "graphite",
+      "about": "The screen, seen along the light."
+    },
+    "copies": {
+      "type": "extrude",
+      "repeat": { "j": 7 },
+      "at": [ "3.35 + 0.17*land(hx[j], 0*cm)/cm", "-3.1 + 0.17*land(hy[j], 0*cm)/cm", "0.02*j" ],
+      "points": [
+        [ "0.425*big", "0.68*big" ],
+        [ "0.17*big", "0.68*big" ],
+        [ "0.17*big", "0.119*big" ],
+        [ "-0.255*big", "0.119*big" ],
+        [ "-0.255*big", "-0.136*big" ],
+        [ "0.17*big", "-0.136*big" ],
+        [ "0.17*big", "-0.425*big" ],
+        [ "-0.425*big", "-0.425*big" ],
+        [ "-0.425*big", "-0.68*big" ],
+        [ "0.425*big", "-0.68*big" ]
+      ],
+      "depth": 0.01,
+      "color": 1,
+      "map": "glow",
+      "range": [ 0, 1 ],
+      "opacity": "0.2*share(hy[j])",
+      "show": "share(hy[j]) > 0.01",
+      "about": "The pictures from the seven patches. Where they overlap it is brighter."
+    },
+    "nL": { "type": "label", "at": [ -3.35, -4.8, 0.3 ], "side": "bottom", "text": "Letter" },
+    "nG": { "type": "label", "at": [ 0, -4.8, 0.3 ], "side": "bottom", "text": "Lens" },
+    "nS": { "type": "label", "at": [ 3.35, -4.8, 0.3 ], "side": "bottom", "text": "Screen" }
   },
-  "plots": {
-    "imageCurve": {
-      "title": "Image distance vs object distance",
-      "over": { "u": [0.7, 4.5] },
-      "xLabel": "Object distance s",
-      "xUnit": "m",
-      "yLabel": "Image distance s'",
-      "yUnit": "m",
-      "range": [-6, 6],
-      "now": "s",
-      "y": [
-        { "expr": "abs(u * f) < 6 * abs(u - f) ? (u * f) / (u - f) : none", "label": "Image distance s'", "tone": "accent" }
-      ]
-    }
-  },
-  "readouts": [
-    { "expr": "sp", "label": "Image distance", "tex": "s'", "unit": "m", "digits": 3 },
-    { "expr": "mag", "label": "Magnification", "tex": "m", "unit": "1", "digits": 3 },
-    { "expr": "lightPct", "label": "Open lens share", "unit": "%", "digits": 3 }
-  ],
-  "equations": {
-    "thinLens": { "tex": "\\frac{1}{\\sym{s}} + \\frac{1}{\\sym{sp}} = \\frac{1}{\\sym{f}}", "about": "Thin-lens equation linking object distance, image distance and focal length." },
-    "magnification": { "tex": "\\sym{mag} = -\\frac{\\sym{sp}}{\\sym{s}}", "about": "Lateral magnification: negative means inverted, positive means upright." }
-  },
+  "maps": { "glow": [ "#3a2c08", "#ffc93c" ] },
+  "readouts": [ "d", "sharp", "blur", "big", "light" ],
+  "equations": { "lens": { "tex": "\\frac{1}{\\sym{s}} + \\frac{1}{\\sym{sharp}} = \\frac{1}{\\sym{f}}", "about": "Where all the pictures fall together." } },
   "story": [
     {
-      "id": "real",
-      "title": "Three rays locate the image at twice the focal length",
-      "set": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 0 },
-      "say": "The [object](obj) sits at {s:3|m}, twice the focal length of {f:3|m}. Three principal rays from its tip cross at {sp:3|m} on the far side, forming a real, inverted image with magnification {mag:3}.",
-      "show": ["thinLens", "sp", "mag"]
+      "id": "focus",
+      "title": "Seven pictures become one",
+      "at": 0,
+      "until": 4,
+      "set": { "s": 30, "act": 0, "place": 30, "down": 0 },
+      "show": [ "d", "blur" ],
+      "say": "Each patch of the [lens](lens) throws a whole letter on the [screen](screen), upside down. Near the lens these letters lie apart, and the picture is a blur. As the screen moves away they slide together. At {d:2} they are one."
     },
     {
-      "id": "half-cover",
-      "title": "Every part of the lens forms the whole image",
+      "id": "past",
+      "title": "Beyond it they part again",
+      "at": 4,
+      "until": 7,
+      "set": { "s": 30, "act": 0, "place": 30, "down": 0 },
+      "show": [ "d", "blur", "lens" ],
+      "say": "All light from the top of the letter met in one point, and so did all light from its foot. Behind that place the rays go on and spread. The pictures are {blur:2} apart again. Only one distance is sharp."
+    },
+    {
+      "id": "card",
+      "title": "Cover the lens from above",
+      "at": 0,
+      "until": 7,
+      "set": { "s": 30, "act": 1, "place": 30, "down": 0 },
+      "show": [ "light" ],
       "ask": {
-        "question": "Ten rays leave the tip of the [object](obj) and fill the whole [lens](lens). A dark card slides down to cover the upper half of the lens. What happens to the image?",
-        "set": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 1 },
+        "question": "The picture is sharp. Now a card comes down in front of the lens until only its lowest edge is free. What is left on the screen?",
+        "set": { "s": 30, "act": 1, "place": 30, "down": 0 },
         "options": [
           {
-            "text": "The upper half of the image disappears",
-            "reply": "That assumes the upper half of the lens carries only the upper half of the object. Look at the lower rays: they leave the very tip of the object, pass through the open lower glass, and rebuild the full tip of the image."
+            "text": "Only the upper part of the letter",
+            "reply": "That would be so if each part of the lens made one part of the picture. Follow the light from the top of the letter: it goes through the whole lens."
           },
           {
-            "text": "The lower half of the image disappears",
-            "reply": "Even though a real image is upside down, no half of it vanishes. Rays from every point on the object spread across the entire lens, so the uncovered lower glass still forms the whole arrow."
+            "text": "Only the lower part of the letter",
+            "reply": "The picture is upside down, but no part of the lens is in charge of one part of it."
           },
-          {
-            "text": "The whole image stays, only dimmer",
-            "right": true,
-            "reply": "Every point of the object sends light through all parts of the lens. Blocking the upper half stops half the rays, so the complete image stays in place at half the brightness."
-          }
+          { "text": "The whole letter, but darker", "right": true, "reply": "Every patch throws the whole letter. Fewer patches, less light." }
         ]
       },
-      "set": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0.5, "showFan": 1 },
-      "say": "The [card](card) blocks the upper rays, yet the rays passing through the lower half still meet at {sp:3|m} with the same magnification {mag:3}. Only the open lens share drops to {lightPct:3}.",
-      "show": ["cover", "lightPct"]
+      "say": "The whole letter is still there. Only {light:2} of the light is left, so it is dark. The free edge of the lens gets light from the top and from the foot of the letter, and brings both to the right place."
     },
     {
-      "id": "magnify",
-      "title": "Approaching the focus pushes the real image far away",
-      "set": { "s": 2.1, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 0 },
-      "say": "Move the [object](obj) to {s:3|m}, between $F$ and $2F$. The outgoing rays bend less steeply toward the axis, so the real image shifts out to {sp:3|m} and grows to magnification {mag:3}.",
-      "show": ["s", "imageCurve"]
-    },
-    {
-      "id": "virtual",
-      "title": "Crossing the focal point flips the image from real to virtual",
-      "set": { "s": 0.8, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 0 },
-      "say": "Inside the focal point at {s:3|m}, the rays leave the [lens](lens) diverging and never cross on the right. Trace them backward along the dashed lines and they meet at {sp:3|m} in an upright, virtual image of magnification {mag:3}.",
-      "show": ["s", "imageCurve"]
-    },
-    {
-      "id": "diverging",
-      "title": "A diverging lens always makes a smaller virtual image",
-      "set": { "s": 2.4, "fMag": 1.5, "lensKind": -1, "cover": 0, "showFan": 0 },
-      "say": "Switch to a diverging [lens](lens) with focal length {f:3|m}. Outgoing rays always spread apart, so their dashed extensions meet on the near side at {sp:3|m} in an upright, reduced virtual image ({mag:3}).",
-      "show": ["lensKind", "imageCurve"]
+      "id": "try",
+      "title": "Find the sharp place yourself",
+      "at": 0,
+      "until": 8,
+      "set": { "s": 24, "act": 2, "place": 30, "down": 0 },
+      "show": [ "s", "place", "down", "lens" ],
+      "say": "Bring the [letter](letter) closer, and the sharp place moves away: now it is at {sharp:2}. Then set the screen wrong and cover the lens. One patch alone has nothing to disagree with, so its picture looks sharper. That is why a small opening forgives a wrong distance."
     }
   ],
   "checks": [
     {
-      "about": "Traced principal image distance obeys the thin-lens equation 1/s + 1/s' = 1/f",
-      "expr": "abs(s - f) > 0.05 ? (1/s + 1/principal_imageDist()) : (1/f)",
-      "equals": "1/f",
-      "with": { "showFan": 0 }
+      "about": "At the sharp distance light from one point meets again, wherever it went through the lens",
+      "expr": "land(5*cm, 4*cm) - land(-5*cm, 4*cm)",
+      "equals": "0*cm",
+      "scale": "cm",
+      "tol": 0.0001,
+      "with": { "act": 1 }
     },
     {
-      "about": "Lateral magnification equals -s'/s",
-      "expr": "abs(s - f) > 0.05 ? principal_mag() : 0",
-      "equals": "abs(s - f) > 0.05 ? -principal_imageDist()/s : 0",
-      "with": { "showFan": 0 }
+      "about": "Newton: the distances beyond both focal points multiply to the square of the focal length",
+      "expr": "(s - f)*(d - f)",
+      "equals": "f^2",
+      "with": { "act": 1 }
     },
     {
-      "about": "At s = 2f the real image lies at s' = 2f with m = -1",
-      "expr": "principal_imageDist()",
-      "equals": "3.0",
-      "with": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "showFan": 0 }
+      "about": "The moving screen is sharp after 4 seconds, at twice the focal length",
+      "expr": "blur",
+      "equals": "0*cm",
+      "at": 4,
+      "scale": "cm",
+      "tol": 0.0001,
+      "with": { "act": 0, "s": 30 }
     },
     {
-      "about": "At s = 0.5f the virtual image lies at s' = -f with m = +2",
-      "expr": "principal_mag()",
-      "equals": "2.0",
-      "with": { "s": 0.75, "fMag": 1.5, "lensKind": 1, "showFan": 0 }
+      "about": "The picture is upside down and as many times larger as the screen is farther away",
+      "expr": "land(2*cm, 4*cm)/(4*cm)",
+      "equals": "-d/s",
+      "with": { "act": 1 }
     },
     {
-      "about": "Covering half the lens keeps the image distance unchanged while halving transmitted ray power",
-      "expr": "abs(fan_imageDist() - 3.0) < 1e-6 && fan_power() >= 0.4 && fan_power() <= 0.6",
-      "with": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0.5, "showFan": 1 }
+      "about": "Light left is the open part of a round lens",
+      "expr": "light/100",
+      "equals": "integral(y, -R, edge, 2*sqrt(max(0*R^2, R^2 - y^2)))/(pi*R^2)",
+      "tol": 0.005,
+      "at": 3,
+      "with": { "act": 1 }
+    },
+    {
+      "about": "The card changes the light, not the place of the picture",
+      "expr": "topY/(4*cm)",
+      "equals": "-sharp/s",
+      "at": 7,
+      "with": { "act": 1 }
     }
   ]
 }
