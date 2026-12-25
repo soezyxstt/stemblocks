@@ -361,7 +361,7 @@
       "type": "line",
       "curve": {
         "over": { "u": [0, 5, 120] },
-        "at": ["u - xShift", "botY + naiveAt(u*Hb)*0.65", 0.02]
+        "at": ["u - xShift", "botY + naiveAt(u*Hb)*yScale", 0.02]
       },
       "tone": "reaction",
       "dash": true,
@@ -411,19 +411,19 @@
       "id": "flip",
       "title": "Why the impulse response flips backward",
       "say": "The fixed blue block is the [input pulse](pulseFill), lasting {W:2}. The sliding amber curve is the [flipped impulse response](kernelEdge) $h(t - \\tau)$. Its tall front sits at the present time $t$, and its tail points left into the past because earlier inputs have faded longer. The [copper overlap area](overlapFill) equals the output: {y:2}.",
-      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 0 },
+      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 1 },
       "at": 0,
       "until": 0.75,
-      "show": ["output", "conv"]
+      "show": ["conv"]
     },
     {
       "id": "build",
       "title": "The output climbs while the pulse is on",
       "say": "As time $t$ moves to the end of the pulse at {W:2}, more of the [flipped response](kernelEdge) enters the blue pulse. The [copper area](overlapFill) grows smoothly from zero and reaches its peak of {y:3} right at $t = W$, never jumping instantaneously.",
-      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 0 },
+      "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 0, "hideFuture": 1 },
       "at": 0.75,
       "until": 1.5,
-      "show": ["output"]
+      "show": []
     },
     {
       "id": "predict",
@@ -447,7 +447,7 @@
           }
         ]
       },
-      "say": "Compare the [copper output](yTrace) with the dashed teal [direct product](naiveCurve) $x(t)\\,h(t)$. At {t:2} the input is already {xNow:2} and the direct product is dead at {naive:2}, yet the true output is still {y:2} because the tail of [h(t - tau)](kernelEdge) overlaps the past pulse.",
+      "say": "Compare the [copper output](yTrace) with the teal [direct product](naiveCurve) $x(t)\\,h(t)$. At {t:2} the input is already {xNow:2} and the direct product is dead at {naive:2}, yet the true output is still {y:2} because the tail of the [flipped response](kernelEdge) overlaps the past pulse.",
       "set": { "W": 1.5, "a": 1.2, "shape": 0, "showNaive": 1, "hideFuture": 0 },
       "at": 1.5,
       "until": 2.3,
