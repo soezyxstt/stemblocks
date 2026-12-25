@@ -75,6 +75,23 @@ test("under needs a plot that exists, and no circle", () => {
   assert.match(said({ a: { y: ["t"] }, b: { under: "aa", y: ["t"] } }), /no plot "aa"/);
   assert.notEqual(said({ a: { under: "b", y: ["t"] }, b: { under: "a", y: ["t"] } }), "");
 });
+test("the name of a point fills its values and its maths", () => {
+  const points = { p: { x: 2, y: 2, label: "Top {2*n:2|m}" }, q: { x: 1, y: 1, label: { en: "At {n}", de: "Bei {n:2}" } }, r: { x: 3, y: 3, label: "$x_{0} = {t:2}$" }, s: { x: 0, y: 0 } };
+  const { s, sheets: [{ plot }], charts: [c] } = make({ a: { y: ["t"], points } }, { params: { n: { value: 1.5, min: 1, max: 9, unit: "kg" } } });
+  assert.deepEqual(c.points.map((q) => q.s), ["Top 3.0\u202fm", "At 1.50\u202fkg", "x₀ = 0 s", "s"]);
+  assert.ok(plot.lively && plot.deps.includes(s.block.program.t), "a value that runs is written again");
+  s.set({ n: 4 });
+  s.seek(2);
+  s.sim.at(2);
+  const [next] = layout([{ plot, curves: samplePlot(plot, s.sim, copyEnv(s.env)) }], 300, { doc: s.block.doc, locale: "de" });
+  s.sim.at(0);
+  assert.deepEqual(next.points.map((q) => q.s).slice(0, 3), ["Top 8,0\u202fm", "Bei 4,0\u202fkg", "x₀ = 2,0 s"], "the values are those of its moment");
+  assert.ok(!make({ a: { y: ["t"], points: { p: { x: 1, y: 1, label: "{n}" } } } }).sheets[0].plot.lively);
+});
+test("an unknown name in the name of a point is an error", () => {
+  const { issues } = check({ ...base, plots: { a: { y: ["t"], points: { p: { x: 1, y: 1, label: "At {nn}" } } } } });
+  assert.ok(issues.some((i) => i.level === "error" && i.path === "plots.a.points.p.label"), JSON.stringify(issues));
+});
 test("names of points stay inside the chart, off the curve and off each other", () => {
   for (const f of ["sin(t)", "t^2", "exp(-t)", "-t", "abs(t - 2) - 1"]) for (const w of [240, 460]) {
     const at = (x: number) => f.replace(/(?<![a-z])t/g, `(${x})`);
