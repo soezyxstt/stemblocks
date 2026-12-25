@@ -53,7 +53,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 
 - x is right, y is up, z points at the reader.
 - Leave out `view.center` and `view.width`. The whole run is measured and framed.
-- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
+- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with part names and an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
 - Put moving parts in a `group` with `at` and `rot`, and place the rest `in` it.
 - `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else. `tone` also accepts a state formula such as `"bad[i] ? accent : cold"` or `"pick(k, cold, warn, accent)"` (using built-in or document `tones`), so do not create fake two-colour `maps` just to switch between states.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
@@ -465,7 +465,7 @@ Geological cross-sections, wells, waves, hulls and groundwater flow attach to na
 }
 ```
 
-- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width` and `depth` and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
+- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width`, `depth` and `at` offsets and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
 - Use `water` with `kind: "sea"` (`above` a seabed stratum, `level` and `wave`) for waves, or `kind: "table"` (`across` a stratum, `level`) for a phreatic groundwater table with its inverted triangle mark. `kind: "pressure"` (`across` the confined layer, `level` as a formula of `x`) is a solid line that shows how high the water of that layer would stand in a pipe. With `"dash": true, "tone": "ink"` it marks the level from before.
 - Attach a `well` with `from` and `to` layer names. Use `depth` (below `to`'s top) when a fluid contact moves underneath (such as water coning), or `into` (0 to 1) to stay at a fraction of the layer thickness. `reads` (the name of a `water` node) or `level` puts a water surface in it. `flow` moves the arrows, and they show only while `on` is above 0, such as `"on": "Q"`. Ports: `top`, `shoe`, `open`, `bottom`, `level`.
 - A `piezometer` is a narrow pipe that stands in the layer `to` and shows its level: `{ "type": "piezometer", "x": 3, "to": "sand", "label": "60 m" }`. It takes the one `water` that lies `across` that layer. With several, name one in `reads`.
@@ -676,7 +676,7 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 - `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
 - A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.
 - It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
-- A dollar sign starts maths. Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
+- A dollar sign starts maths (in labels, stories, plot titles, axis labels and series keys). Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
 - `set` moves parameters, `at` and `until` play a stretch of time (the same moment for both makes a still beat), `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.
