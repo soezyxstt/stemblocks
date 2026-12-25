@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "static-friction",
   "title": "What holds a crate on a ramp?",
-  "about": "Static friction adjusts to hold the crate until the downhill pull exceeds its limit. The ramp is rougher at rest than during sliding. Toggle FBD mode to isolate the crate and see the net force.",
+  "about": "Static friction adjusts to hold the crate until the downhill pull exceeds its limit. Once the crate slides, friction is weaker: here 0.8 of the limit. Toggle FBD mode to isolate the crate and see the net force.",
   "topics": ["statics", "friction", "mechanical engineering"],
   "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.45 },
   "params": {
@@ -39,7 +39,7 @@
     "crate": { "type": "box", "at": ["cx", "cy", 0], "rot": [0, 0, "theta"], "size": [1.04, 0.72, 0.72], "material": "copper", "about": "Crate on the ramp." },
     "W": { "type": "arrow", "at": "crate", "vec": [0, "-weight", 0], "len": 0.03, "r": 0.075, "tone": "force", "label": "Weight {weight:3|N}" },
     "Wparts": { "type": "projection", "of": "W", "along": "surface", "names": ["$W_\\parallel$", "$W_\\perp$"], "tones": ["force", "muted"], "show": "angleDeg>2 && showFbd<0.5", "legend": "none" },
-    "N": { "type": "arrow", "at": ["fx", "fy", 0], "body": "crate", "vec": ["-normal*sin(theta)", "normal*cos(theta)", 0], "len": 0.03, "r": 0.075, "tone": "reaction", "label": "Normal {normal:3|N}" },
+    "N": { "type": "arrow", "at": ["fx", "fy", 0], "body": "crate", "vec": ["-normal*sin(theta)", "normal*cos(theta)", 0], "len": 0.03, "r": 0.075, "tone": "reaction", "label": "Normal {normal:3|N}", "about": "Normal force of the ramp, drawn under the middle of the crate. On a slope the real one sits a little lower down, which keeps the crate from tipping." },
     "F": { "type": "arrow", "at": ["fx", "fy", 0], "body": "crate", "vec": ["friction*cos(theta)", "friction*sin(theta)", 0], "len": 0.03, "r": 0.075, "tone": "moment", "show": "friction>0.5", "label": "Friction {friction:3|N}" },
     "diagram": { "type": "fbd", "of": "crate", "show": "showFbd", "sum": true, "sumTone": "accent" }
   },
@@ -49,7 +49,8 @@
     { "about": "Force balance along the ramp", "expr": "friction+weight*accel/g", "equals": "pull" },
     { "about": "Static friction below the limit", "expr": "friction", "equals": 50, "with": { "angleDeg": 30, "mu": 1 } },
     { "about": "Kinetic friction during sliding", "expr": "friction", "equals": "0.8*limit", "with": { "angleDeg": 40, "mu": 0.6 } },
-    { "about": "Distance after release", "expr": "distance", "equals": 1.349, "at": 1, "tol": 0.005, "with": { "angleDeg": 40, "mu": 0.6 } }
+    { "about": "Distance after release", "expr": "distance", "equals": 1.349, "at": 1, "tol": 0.005, "with": { "angleDeg": 40, "mu": 0.6 } },
+    { "about": "The crate starts to slide at the angle whose tangent is the coefficient, and not before", "expr": "(accel > 0*g ? 1 : 0) == (tan(theta) > mu ? 1 : 0)" }
   ],
   "story": [
     { "id": "flat", "title": "Start on level ground", "set": { "angleDeg": 0, "showFbd": 0 }, "say": "Weight pulls straight down. The ramp pushes straight up. Nothing pulls the crate along the surface, so there is no friction arrow.", "show": ["friction"] },
