@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
-import { bars, layout, open, type Sheet } from "../src/chart.ts";
+import { bars, edges, layout, open, seen, stretches, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
 import { samplePlot, stacks, ticksAcross } from "../src/plot.ts";
@@ -119,4 +119,25 @@ test("numbers below an axis keep apart, also the last one that moves inwards", (
     const step = ((at[1] - at[0]) / (hi - hi / 25)) * w * 0.85;
     assert.ok(step >= long * (at.at(-1)! > hi * 0.99 ? 1.5 : 1), `${w} px to ${hi}: ${at}`);
   }
+});
+test("a curve that leaves a fixed range ends exactly on the edge, and comes back there", () => {
+  const { charts: [c] } = make({ a: { range: [-1, 1], y: ["2*(t - 2)", "20*sin(20*t)", "5", "1"] } });
+  const [run, ...more] = stretches(c, 0);
+  assert.equal(more.length, 0);
+  // 2(t - 2) is -1 at 1.5 and 1 at 2.5, whatever the samples are
+  for (const [q, x, y] of [[run.p[0], 1.5, c.b], [run.p.at(-1)!, 2.5, c.t]] as const) assert.ok(Math.abs(q[0] - c.X(x)) < 1e-6 && Math.abs(q[1] - y) < 1e-6, `${q} is not ${c.X(x)}, ${y}`);
+  const all = stretches(c, 1);
+  assert.ok(all.length > 20, `${all.length} pieces`);
+  assert.ok(all.every((r) => r.p.every(([, y]) => y >= c.t - 1e-6 && y <= c.b + 1e-6)));
+  assert.equal(stretches(c, 2).length, 0, "nothing is drawn of a curve that is never inside");
+  assert.equal(stretches(c, 3).length, 1, "a curve on the edge is inside");
+  assert.ok(Number.isNaN(seen(c, 5)) && Math.abs(seen(c, 1) - c.t) < 1e-9);
+});
+test("an area goes along the edge while its curve is outside", () => {
+  const { charts: [c] } = make({ a: { range: [-1, 1], y: [{ expr: "2*(t - 2)", fill: true }] } });
+  const [run, ...more] = edges(c, 0);
+  assert.equal(more.length, 0);
+  assert.ok(Math.abs(run.p[0][0] - c.X(0)) < 1e-6 && Math.abs(run.p.at(-1)![0] - c.X(4)) < 1e-6);
+  const near = run.p.filter(([x]) => Math.abs(x - c.X(1.5)) < 1e-6);
+  assert.ok(near.length >= 1 && near.every((q) => Math.abs(q[1] - c.b) < 1e-6), "it has a corner at the crossing");
 });

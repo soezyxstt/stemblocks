@@ -156,8 +156,58 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
   });
 }
 
-/** A value kept inside the field, for curves that leave a fixed range. */
-export const inside = (c: Chart, v: number): number => Math.min(Math.max(c.Y(v), c.t - 4), c.b + 4);
+/** A value kept inside the field: where an area, a bar or a stem that goes on is cut. */
+export const inside = (c: Chart, v: number): number => Math.min(Math.max(c.Y(v), c.t), c.b);
+/** The place of a value, or NaN when it lies outside a fixed range. A dot at the edge would be a lie. */
+export function seen(c: Chart, v: number): number {
+  const y = c.Y(v);
+  return y >= c.t - 0.5 && y <= c.b + 0.5 ? y : NaN;
+}
+/** A piece of a curve in pixels. `at` is the sample each point belongs to; between two samples it is no whole number. */
+export type Stretch = { p: P2[]; at: number[] };
+/**
+ * A curve as it is drawn. A value that does not exist leaves a gap. Where the curve leaves a fixed range it
+ * ends exactly on the edge, and starts again where it comes back.
+ */
+export const stretches = (c: Chart, i: number): Stretch[] => trace(c, i, true);
+/** The same for an area, which goes along the edge while the curve is outside. */
+export const edges = (c: Chart, i: number): Stretch[] => trace(c, i, false);
+function trace(c: Chart, i: number, cut: boolean): Stretch[] {
+  const [xs, ys] = [c.curves.xss[i], c.curves.ys[i]];
+  const { t, b } = c;
+  const out: Stretch[] = [];
+  let run: Stretch | null = null;
+  const add = (x: number, y: number, at: number) => {
+    if (!run) out.push((run = { p: [], at: [] }));
+    run.p.push([x, y]);
+    run.at.push(at);
+  };
+  const zone = (y: number) => (y < t - 1e-6 ? -1 : y > b + 1e-6 ? 1 : 0);
+  let [px, py, was, on] = [0, 0, 0, false];
+  for (let n = 0; n < ys.length; n++) {
+    const [x, y] = [c.X(xs[n]), c.Y(ys[n])];
+    if (!Number.isFinite(x + y)) {
+      run = null;
+      on = false;
+      continue;
+    }
+    const now = zone(y);
+    if (on && now !== was) {
+      // Both edges when it goes right through the field
+      const cross = (edge: number) => {
+        const s = (edge - py) / (y - py);
+        add(px + (x - px) * s, edge, n - 1 + s);
+      };
+      if (was) cross(was < 0 ? t : b);
+      if (now) cross(now < 0 ? t : b);
+      if (now && cut) run = null;
+    }
+    if (!now) add(x, y, n);
+    else if (!cut) add(x, now < 0 ? t : b, n);
+    [px, py, was, on] = [x, y, now, true];
+  }
+  return out;
+}
 
 /** The bars of one series: left, right, top and bottom of each. */
 export function bars(c: Chart, k: number, env: Float64Array): Box[] {
@@ -197,7 +247,7 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
 function place(c: Chart, locale: string, measure: Measure, sides?: Map<string, Side>): PointName[] {
   const { curves, plot } = c;
   const pts = curves.points.flatMap((q) => {
-    const [x, y] = [c.X(q.x), inside(c, q.y)];
+    const [x, y] = [c.X(q.x), seen(c, q.y)];
     const s = pick(q.label, locale);
     return Number.isFinite(x + y) && s ? [{ q, x, y, s, w: measure(s, BOLD, true) }] : Number.isFinite(x + y) ? [{ q, x, y, s, w: 0 }] : [];
   });
@@ -206,20 +256,19 @@ function place(c: Chart, locale: string, measure: Measure, sides?: Map<string, S
   const lines: [P2, P2][] = [];
   plot.y.forEach((s, k) => {
     if (s.as === "bars") return;
-    let last: P2 | null = null;
-    curves.ys[k].forEach((v, i) => {
+    if (s.as !== "line") return curves.ys[k].forEach((v, i) => {
       const p: P2 = [c.X(curves.xss[k][i]), inside(c, v)];
-      if (!Number.isFinite(p[0] + p[1])) return void (last = null);
-      if (s.as !== "line") {
-        if (s.as === "stems") lines.push([[p[0], c.base], p]);
-        return void lines.push([[p[0] - 4, p[1]], [p[0] + 4, p[1]]]);
-      }
-      if (!last) last = p;
-      else if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 2.5) {
+      if (!Number.isFinite(p[0] + p[1])) return;
+      if (s.as === "stems") lines.push([[p[0], c.base], p]);
+      lines.push([[p[0] - 4, p[1]], [p[0] + 4, p[1]]]);
+    });
+    for (const { p: run } of stretches(c, k)) {
+      let last = run[0];
+      for (const p of run) if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 2.5) {
         lines.push([last, p]);
         last = p;
       }
-    });
+    }
   });
   const field: Box = [c.l + 2, 1, c.w - 1, c.b - 1];
   /** A name moves along until it is inside the chart */

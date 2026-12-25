@@ -3,7 +3,7 @@ export { light, dark, type Theme } from "./look.ts";
 export type { CLegend, Sign } from "./legend.ts";
 export { applyPatch, diff, merge, print, type Patch } from "./patch.ts";
 export { markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
-export { bars, inside, layout, open, sizeOf, type Chart, type PointName } from "./chart.ts";
+export { bars, edges, inside, layout, open, seen, sizeOf, stretches, type Chart, type PointName } from "./chart.ts";
 export type { Side } from "./side.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";

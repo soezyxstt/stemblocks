@@ -5,7 +5,7 @@
  */
 import { project, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
-import { mix, through } from "./math.ts";
+import { crossing, mix } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
 import { plain, valuesOf, type Part } from "./text.ts";
 
@@ -19,7 +19,6 @@ const NEXT: Record<string, readonly string[]> = { right: ["top", "bottom", "left
 /** Pieces of lines that are looked at. A longer line is taken in larger steps */
 const MOST = 480;
 const segs = new Float64Array(MOST * 4);
-const widths = new WeakMap<readonly Part[], number>();
 
 function boxOf(l: LabelItem, side: string, x: number, y: number, wide: number, high: number, out: Box): Box {
   const left = side === "left" ? x - wide - 9 : side === "right" ? x + 9 : x - wide / 2;
@@ -60,74 +59,123 @@ function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLik
   }
 }
 
-/** Chooses the sides of the names that may move, in place. */
+/** Letters in words whose values may run. They are only read again when a value has changed. */
+const lengths = new WeakMap<readonly Part[], { live: ReturnType<typeof valuesOf>; was: Float64Array; n: number }>();
+function letters(l: LabelItem, env: Env, locale?: string): number {
+  let q = lengths.get(l.text);
+  const e = l.values ?? env;
+  if (!q) {
+    const live = valuesOf(l.text);
+    lengths.set(l.text, (q = { live, was: new Float64Array(live.length).fill(NaN), n: live.length ? 0 : [...plain(l.text, e, locale)].length }));
+  }
+  let same = true;
+  for (let i = 0; i < q.live.length; i++) {
+    const v = q.live[i].f(e);
+    if (v !== q.was[i]) {
+      q.was[i] = v;
+      same = false;
+    }
+  }
+  if (!same || (q.live.length && !q.n)) q.n = [...plain(l.text, e, locale)].length;
+  return q.n;
+}
+
+/** Chooses the sides of the names that may move, in place. Works with numbers and one buffer, because it runs at every frame. */
 export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   let any = false;
-  for (const i of items) if (i.t === "label" && (i.free || i.split)) any = true;
+  let free = 0;
+  let points = 0;
+  for (const i of items) {
+    if (i.t === "line") {
+      if (i.c[3] > 0.12) points += i.p.length / 3;
+    } else if (i.t === "label") {
+      if (i.free) free++;
+      if (i.free || i.split) any = true;
+    }
+  }
   if (!any) return;
   const { env, w, h, letter = LETTER, memory } = o;
   const row = letter * 2.2;
-  const at = (p: ArrayLike<number>, k = 0): [number, number, number] => {
-    const q = project(cam, p[k], p[k + 1], p[k + 2]);
+  const m = cam.vp;
+  // The last point that was projected
+  let px = 0;
+  let py = 0;
+  let deep = 0;
+  const see = (x: number, y: number, z: number) => {
+    deep = m[3] * x + m[7] * y + m[11] * z + m[15] || 1e-9;
+    px = (0.5 + (m[0] * x + m[4] * y + m[8] * z + m[12]) / deep / 2) * w;
+    py = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / deep / 2) * h;
+  };
+  const wide = (l: LabelItem) => (letters(l, env, o.locale) * letter + 2) * (l.size ?? 1);
+  const at = (p: ArrayLike<number>): [number, number, number] => {
+    const q = project(cam, p[0], p[1], p[2]);
     return [q[0] * w, q[1] * h, q[2]];
   };
-  const wide = (l: LabelItem) => {
-    let n = widths.get(l.text);
-    if (n === undefined) {
-      n = [...plain(l.text, l.values ?? env, o.locale)].length;
-      if (!valuesOf(l.text).length) widths.set(l.text, n);
-    }
-    return (n * letter + 2) * (l.size ?? 1);
-  };
   for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, row * (l.size ?? 1) * 0.5 + 1, w, h);
+  if (!free) return;
   // What stands where it is: lines, and the shafts of arrows with a name
   let n = 0;
-  const add = (a: readonly number[], b: readonly number[]) => {
-    if (n >= MOST || !(a[2] > 0 && b[2] > 0)) return;
-    segs.set([a[0], a[1], b[0], b[1]], n++ * 4);
-  };
-  const lines = items.filter((i) => i.t === "line" && i.c[3] > 0.12) as (Item & { t: "line" })[];
-  const points = lines.reduce((s, l) => s + l.p.length / 3, 0);
   const jump = Math.max(1, Math.ceil(points / (MOST * 0.8)));
-  for (const l of lines) {
-    const last = l.p.length / 3 - 1;
-    let a = at(l.p);
+  for (const l of items) {
+    if (l.t !== "line" || !(l.c[3] > 0.12)) continue;
+    const { p } = l;
+    const last = p.length / 3 - 1;
+    see(p[0], p[1], p[2]);
+    let [ax, ay, az] = [px, py, deep];
     for (let k = Math.min(jump, last); k > 0; k = k === last ? 0 : Math.min(last, k + jump)) {
-      const b = at(l.p, k * 3);
-      add(a, b);
-      a = b;
+      see(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]);
+      if (n < MOST && az > 0 && deep > 0) {
+        const i = n++ * 4;
+        segs[i] = ax;
+        segs[i + 1] = ay;
+        segs[i + 2] = px;
+        segs[i + 3] = py;
+      }
+      ax = px;
+      ay = py;
+      az = deep;
     }
   }
   const taken: Box[] = [];
-  const free: { l: LabelItem; x: number; y: number }[] = [];
+  const names: { l: LabelItem; x: number; y: number }[] = [];
   for (const l of items) {
     if (l.t !== "label" || l.alpha < 0.2) continue;
-    const [x, y, z] = at(l.at);
-    if (!(z > 0)) continue;
+    see(l.at[0], l.at[1], l.at[2]);
+    if (!(deep > 0)) continue;
+    const [x, y] = [px, py];
     if (l.free) {
       l.side = l.free.side;
-      add(at(l.free.from), at(l.free.to));
-      free.push({ l, x, y });
+      const [a, b] = [at(l.free.from), at(l.free.to)];
+      if (n < MOST && a[2] > 0 && b[2] > 0) {
+        const i = n++ * 4;
+        segs[i] = a[0];
+        segs[i + 1] = a[1];
+        segs[i + 2] = b[0];
+        segs[i + 3] = b[1];
+      }
+      names.push({ l, x, y });
     } else taken.push(boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]));
   }
   const box: Box = [0, 0, 0, 0];
-  for (const { l, x, y } of free) {
-    const [long, high] = [wide(l), row * (l.size ?? 1)];
-    const cost = (side: string): number => {
+  for (const { l, x, y } of names) {
+    const long = wide(l);
+    const high = row * (l.size ?? 1);
+    /** How badly the words stand there. It stops when it is no use any more */
+    const cost = (side: string, most: number): number => {
       boxOf(l, side, x, y, long, high, box);
       // Out of the picture nobody can read it
       let c = 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
       for (const t of taken) c += cover(box, t) * 0.5;
-      const core: Box = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
-      for (let k = 0; k < n; k++) c += through(core, [segs[k * 4], segs[k * 4 + 1]], [segs[k * 4 + 2], segs[k * 4 + 3]]);
+      const [x0, y0, x1, y1] = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
+      for (let i = 0; i < n * 4 && c < most; i += 4) c += crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
       return c;
     };
     const first = l.free!.side;
     const was = memory?.get(l.key);
     let side = was && was.first === first ? was.side : first;
-    let c = cost(side);
+    let c = cost(side, Infinity);
     if (c > high * 0.3) for (const s of side === first ? NEXT[first] : [first, ...NEXT[first]]) {
-      const d = cost(s);
+      const d = cost(s, c * 0.35);
       if (d < c * 0.35) [side, c] = [s, d];
     }
     if (memory && side === first) memory.delete(l.key);
