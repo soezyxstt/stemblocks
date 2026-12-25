@@ -921,9 +921,9 @@ export class Stem {
   handles(): { node: string; param: string; at: V3 }[] {
     this.start();
     return this.block.scene.nodes.flatMap((n) => {
-      const d = n.p.drag as { param: string; handle?: Fn[] } | undefined;
-      const at = d && this.runner.placeOf(n.id, d.handle);
-      return d && at ? [{ node: n.id, param: d.param, at }] : [];
+      const d = n.p.drag as { param?: string; handle?: Fn[] } | undefined;
+      const at = d?.param !== undefined && this.runner.placeOf(n.id, d.handle);
+      return d?.param !== undefined && at ? [{ node: n.id, param: d.param, at }] : [];
     });
   }
   /** Where a node is, or a point given by its own x, y and z. */

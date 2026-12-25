@@ -413,22 +413,25 @@
       "width": 3.5
     },
     "ropeA": {
-      "type": "line",
-      "points": [
-        [
-          "X",
-          0.85,
-          0.8
-        ],
-        [
-          "X + rope*ax",
-          "0.85 + rope*ay",
-          "0.8 + rope*az"
-        ]
+      "type": "arrow",
+      "at": [
+        "X",
+        0.85,
+        0.8
       ],
+      "vec": [
+        "ax",
+        "ay",
+        "az"
+      ],
+      "len": "rope",
+      "r": 0.04,
       "tone": "force",
-      "width": 3.5,
-      "about": "Rope. Its length stands for the pull, the same for both carts."
+      "legend": "none",
+      "drag": {
+        "tip": true
+      },
+      "about": "Rope and pull. Its length stands for the pull, the same for both carts."
     },
     "d0": {
       "type": "group",

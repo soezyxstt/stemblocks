@@ -53,6 +53,7 @@ What moves on the site is the subject itself: a machine, its text, or the place 
 - **Scrolling takes over from assembly.** Keep the displayed camera, turn by the shortest angle and stop automatic playback while the parts are open. Only a deliberate pointer move or a pause in scrolling chooses a detail. Respect the reader's player controls.
 - **One great moment on each page.** On the first page the engine comes together on load, scrolling takes it apart, and an edit types itself and changes it. In the gallery a picture wakes when it is pointed at. From the gallery to a block the picture travels to its new place.
 - **One live scene at a time** where there are many pictures. The others are stills that `apps/site/scripts/stills.ts` draws.
+- **What can be taken says so, quietly.** The end of an arrow that a hand can move has a thin ring, with nothing to hover for. The ways it can go appear only while it is held.
 - **The reader has priority.** Scrolling, dragging and clicking always win over a motion that runs by itself, and a scene that plays has its pause button beside it.
 - **Two speeds.** `--quick` (0.14 s) answers a hand: hover, press, focus. `--step` (0.26 s) moves something to a new place. `--out` is for things that arrive, `--both` for things that go from one place to another. Longer motion belongs to the models only.
 - Animate `transform`, `translate`, `scale` and `opacity`. Keep the room for what comes later, so nothing jumps.

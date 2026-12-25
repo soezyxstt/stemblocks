@@ -255,11 +255,17 @@ export function compileScene(p: Program): SceneProgram {
       };
     };
     if (props.drag) {
-      const d = raw.drag as { param: string };
-      if (!doc.params?.[d.param]) {
-        const near = nearest(String(d.param), Object.keys(doc.params ?? {}));
-        err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
-      }
+      const d = raw.drag as { param?: string; tip?: boolean | string[] };
+      const named = (name: string, at: string) => {
+        if (doc.params?.[name]) return;
+        const near = nearest(name, Object.keys(doc.params ?? {}));
+        err(`${path}.drag.${at}`, `"${name}" is not a parameter`, near && `Did you mean "${near}"?`);
+      };
+      if (d.param !== undefined) named(d.param, "param");
+      if (Array.isArray(d.tip)) d.tip.forEach((name, i) => named(name, `tip.${i}`));
+      if (d.param === undefined && !d.tip) err(`${path}.drag`, "A drag needs the parameter it changes", type === "arrow" ? "Give it `param`, or `tip` to take the arrow by its end" : "Give it `param`");
+      if (d.tip && type !== "arrow") err(`${path}.drag.tip`, "Only an arrow has a tip to take", "Use `param` and `along`");
+      if (d.tip && d.param !== undefined) err(`${path}.drag`, "`param` and `tip` are two ways to drag, and a hand has one", "Keep one of them");
     }
     if (raw.cut && typeof raw.cut === "object") {
       const q = raw.cut as { at?: unknown; local?: boolean; axis?: string; wedge?: unknown };

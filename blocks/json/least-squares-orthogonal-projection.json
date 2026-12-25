@@ -125,6 +125,18 @@
       "tone": "ink",
       "about": "The three measurements as one point. No single line meets all three, so it does not lie on the floor."
     },
+    "data3": {
+      "type": "arrow",
+      "in": "space",
+      "vec": [ "bx", "by", "bz" ],
+      "len": 0.6,
+      "r": 0.024,
+      "tipSize": 1.8,
+      "tone": "muted",
+      "legend": "none",
+      "drag": { "tip": true },
+      "about": "The three measurements as an arrow. Drag its end to measure something else."
+    },
     "miss": {
       "type": "arrow",
       "in": "space",

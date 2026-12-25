@@ -212,7 +212,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   if (d.pin?.set) d = { ...d, pin: { ...d.pin, set: set(d.pin.set) } };
   if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.pin?.set && { pin: { ...b.pin, set: set(b.pin.set) } }), ...(b.set && { set: set(b.set) }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
   if (section === "params") {
-    d = { ...d, nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, isObj(n?.drag) && n.drag.param === from ? { ...n, drag: { ...n.drag, param: to } } : n])) };
+    d = { ...d, nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, isObj(n?.drag) ? { ...n, drag: { ...n.drag, ...(n.drag.param === from && { param: to }), ...(Array.isArray(n.drag.tip) && { tip: list(n.drag.tip as string[]) }) } } : n])) };
     if (d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.over ? { ...p, over: set(p.over) } : p])) };
   }
   return d;
