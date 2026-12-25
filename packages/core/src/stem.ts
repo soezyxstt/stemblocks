@@ -62,8 +62,8 @@ const SLICE = 7;
 let timer = 0;
 let before = 0;
 function tick(t: number) {
-  // A tab that was asleep does not leap ahead
-  const dt = Math.min(0.1, (t - before) / 1000);
+  // A tab that was asleep does not leap ahead, and the first picture may carry an earlier time than the clock
+  const dt = Math.max(0, Math.min(0.1, (t - before) / 1000));
   before = t;
   for (const s of [...awake]) if (!s.step(dt)) awake.delete(s);
   timer = awake.size ? requestAnimationFrame(tick) : 0;
@@ -710,7 +710,8 @@ export class Stem {
     const { playing, touring, speed } = this.snap;
     const { time } = this.block.doc;
     this.within();
-    if (seen && this.sim.ahead(SLICE)) busy = true;
+    // A page with few frames gets more done in each, and blocks that run together share the time
+    if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) busy = true;
     if (playing && time && seen) {
       const d = dt * (time.rate ?? 1) * speed;
       this.sim.at(this.t);
