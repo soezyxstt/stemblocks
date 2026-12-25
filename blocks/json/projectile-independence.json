@@ -135,7 +135,8 @@
     "aspect": 1.8,
     "yaw": -15,
     "pitch": 20,
-    "ground": 0
+    "ground": 0,
+    "scale": { "unit": "m" }
   },
 
   "nodes": {
@@ -373,7 +374,7 @@
       "at": 1.1533,
       "until": 2.35,
       "show": ["vel"],
-      "say": "The strobe dots mark every 0.3 seconds. Every ground tick is spaced by the same {stepX:3|m}, while the downward drops grow faster each step. On the way down, vertical speed reaches {vy:3|m/s} while horizontal speed is still {vx:3|m/s}."
+      "say": "The strobe dots mark every 0.3 seconds. Every ground tick is spaced by the same {stepX:3|m}, while the downward drops grow faster each step. On the way down, vertical speed reaches {vy:3|m/s} while horizontal speed is still {vx:3|m/s}. Take out the ruler and measure from one strobe ball to the next to see the sideways step stay fixed while the drop grows."
     },
     {
       "id": "flat",
