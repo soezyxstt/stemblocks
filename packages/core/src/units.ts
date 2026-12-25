@@ -11,6 +11,9 @@ export type Unit = { d: Dim; f: number };
 const dim = (...v: number[]): Dim => [0, 1, 2, 3, 4, 5, 6].map((i) => v[i] ?? 0);
 export const ONE: Unit = { d: dim(), f: 1 };
 
+/** The inch in m, the pound in kg and standard gravity in m/s^2. All three are exact. */
+const INCH = 0.0254, POUND = 0.45359237, STANDARD = 9.80665;
+
 const BASE: Record<string, Unit> = Object.assign(Object.create(null), {
   m: { d: dim(1), f: 1 }, g: { d: dim(0, 1), f: 1e-3 }, s: { d: dim(0, 0, 1), f: 1 }, A: { d: dim(0, 0, 0, 1), f: 1 },
   K: { d: dim(0, 0, 0, 0, 1), f: 1 }, mol: { d: dim(0, 0, 0, 0, 0, 1), f: 1 }, cd: { d: dim(0, 0, 0, 0, 0, 0, 1), f: 1 },
@@ -24,9 +27,27 @@ const BASE: Record<string, Unit> = Object.assign(Object.create(null), {
   rev: { d: dim(), f: Math.PI * 2 }, rpm: { d: dim(0, 0, -1), f: (Math.PI * 2) / 60 },
   // A temperature in degrees Celsius is checked as a difference; the offset stays with the author
   "°C": { d: dim(0, 0, 0, 0, 1), f: 1 }, degC: { d: dim(0, 0, 0, 0, 1), f: 1 },
+  "°F": { d: dim(0, 0, 0, 0, 1), f: 5 / 9 }, degF: { d: dim(0, 0, 0, 0, 1), f: 5 / 9 }, "°R": { d: dim(0, 0, 0, 0, 1), f: 5 / 9 }, degR: { d: dim(0, 0, 0, 0, 1), f: 5 / 9 },
+  // Units of single fields
+  Bq: { d: dim(0, 0, -1), f: 1 }, Ci: { d: dim(0, 0, -1), f: 3.7e10 }, Gy: { d: dim(2, 0, -2), f: 1 }, Sv: { d: dim(2, 0, -2), f: 1 }, kat: { d: dim(0, 0, -1, 0, 0, 1), f: 1 },
+  lm: { d: dim(0, 0, 0, 0, 0, 0, 1), f: 1 }, lx: { d: dim(-2, 0, 0, 0, 0, 0, 1), f: 1 }, M: { d: dim(-3, 0, 0, 0, 0, 1), f: 1e3 }, u: { d: dim(0, 1), f: 1.66053906892e-27 }, Da: { d: dim(0, 1), f: 1.66053906892e-27 },
+  VA: { d: dim(2, 1, -3), f: 1 }, var: { d: dim(2, 1, -3), f: 1 }, Wh: { d: dim(2, 1, -2), f: 3600 }, Ah: { d: dim(0, 0, 1, 1), f: 3600 },
+  "Å": { d: dim(1), f: 1e-10 }, barn: { d: dim(2), f: 1e-28 }, D: { d: dim(1, 0, 1, 1), f: 1e-21 / 299792458 }, G: { d: dim(0, 1, -2, -1), f: 1e-4 },
+  P: { d: dim(-1, 1, -1), f: 0.1 }, St: { d: dim(2, 0, -1), f: 1e-4 }, dyn: { d: dim(1, 1, -2), f: 1e-5 }, erg: { d: dim(2, 1, -2), f: 1e-7 }, darcy: { d: dim(2), f: 1e-7 / 101325 },
+  au: { d: dim(1), f: 149597870700 }, ly: { d: dim(1), f: 9460730472580800 }, pc: { d: dim(1), f: 149597870700 * 648000 / Math.PI },
+  d: { d: dim(0, 0, 1), f: 86400 }, wk: { d: dim(0, 0, 1), f: 604800 }, yr: { d: dim(0, 0, 1), f: 31557600 }, ha: { d: dim(2), f: 1e4 }, ppm: { d: dim(), f: 1e-6 },
+  arcmin: { d: dim(), f: Math.PI / 10800 }, arcsec: { d: dim(), f: Math.PI / 648000 },
+  cal: { d: dim(2, 1, -2), f: 4.184 }, kgf: { d: dim(1, 1, -2), f: STANDARD }, mmHg: { d: dim(-1, 1, -2), f: 133.322387415 }, Torr: { d: dim(-1, 1, -2), f: 101325 / 760 }, PS: { d: dim(2, 1, -3), f: 75 * STANDARD },
+  // Inch and pound, from the exact definitions of 1959
+  in: { d: dim(1), f: INCH }, mil: { d: dim(1), f: INCH / 1000 }, ft: { d: dim(1), f: 12 * INCH }, yd: { d: dim(1), f: 36 * INCH }, mi: { d: dim(1), f: 63360 * INCH }, nmi: { d: dim(1), f: 1852 },
+  acre: { d: dim(2), f: 43560 * (12 * INCH) ** 2 }, gal: { d: dim(3), f: 231 * INCH ** 3 }, galUK: { d: dim(3), f: 4.54609e-3 }, bbl: { d: dim(3), f: 42 * 231 * INCH ** 3 },
+  mph: { d: dim(1, 0, -1), f: 63360 * INCH / 3600 }, kn: { d: dim(1, 0, -1), f: 1852 / 3600 }, gpm: { d: dim(3, 0, -1), f: 231 * INCH ** 3 / 60 }, cfm: { d: dim(3, 0, -1), f: (12 * INCH) ** 3 / 60 },
+  lb: { d: dim(0, 1), f: POUND }, lbm: { d: dim(0, 1), f: POUND }, oz: { d: dim(0, 1), f: POUND / 16 }, slug: { d: dim(0, 1), f: POUND * STANDARD / (12 * INCH) }, tonUS: { d: dim(0, 1), f: 2000 * POUND }, lbmol: { d: dim(0, 0, 0, 0, 0, 1), f: POUND * 1000 },
+  lbf: { d: dim(1, 1, -2), f: POUND * STANDARD }, kip: { d: dim(1, 1, -2), f: 1000 * POUND * STANDARD }, psi: { d: dim(-1, 1, -2), f: POUND * STANDARD / INCH ** 2 }, ksi: { d: dim(-1, 1, -2), f: 1000 * POUND * STANDARD / INCH ** 2 }, inHg: { d: dim(-1, 1, -2), f: 25.4 * 133.322387415 },
+  Btu: { d: dim(2, 1, -2), f: 1055.05585262 }, BTU: { d: dim(2, 1, -2), f: 1055.05585262 }, hp: { d: dim(2, 1, -3), f: 550 * 12 * INCH * POUND * STANDARD }, TR: { d: dim(2, 1, -3), f: 12000 * 1055.05585262 / 3600 },
 } satisfies Record<string, Unit>);
-const PREFIX: Record<string, number> = Object.assign(Object.create(null), { f: 1e-15, p: 1e-12, n: 1e-9, "µ": 1e-6, "μ": 1e-6, u: 1e-6, m: 1e-3, c: 1e-2, d: 1e-1, k: 1e3, M: 1e6, G: 1e9, T: 1e12 });
-const PLAIN = new Set(["rad", "sr", "1", "%", "deg", "°", "rev", "rpm", "°C", "degC", "min", "h", "atm"]);
+const PREFIX: Record<string, number> = Object.assign(Object.create(null), { f: 1e-15, p: 1e-12, n: 1e-9, "µ": 1e-6, "μ": 1e-6, u: 1e-6, m: 1e-3, c: 1e-2, d: 1e-1, h: 1e2, k: 1e3, M: 1e6, G: 1e9, T: 1e12 });
+const PLAIN = new Set(["rad", "sr", "1", "%", "deg", "°", "rev", "rpm", "°C", "degC", "min", "h", "atm", "°F", "degF", "°R", "degR", "d", "wk", "yr", "u", "ha", "ppm", "arcmin", "arcsec", "acre", "kn", "mph", "gpm", "cfm", "hp", "PS", "TR"]);
 
 function one(name: string): Unit | null {
   if (name in BASE) return BASE[name];
@@ -63,20 +84,40 @@ export function parseUnit(src: string): Unit | null {
         if (s[i] !== ")") return null;
         i++;
       } else {
-        const m = /^(°C|[A-Za-zΩµμ°%]+|1)/.exec(s.slice(i));
+        const m = /^(°[CFR]|[A-Za-zΩµμÅ°%]+|1)/.exec(s.slice(i));
         if (!m) return null;
         i += m[0].length;
         u = one(m[0]);
       }
       if (!u) return null;
-      const p = /^\^\(?(-?\d+(?:\.\d+)?)\)?/.exec(s.slice(i));
+      const p = /^\^(?:\((-?\d+(?:\.\d+)?)\)|(-?\d+(?:\.\d+)?))/.exec(s.slice(i));
       if (p) i += p[0].length;
-      out = times(out, u, sign * (p ? Number(p[1]) : 1));
+      out = times(out, u, sign * (p ? Number(p[1] ?? p[2]) : 1));
       sign = 1;
     }
   };
   const out = product();
   return i < s.length ? null : out;
+}
+
+/** Where the scale of a temperature starts, in K */
+const ZERO: Record<string, number> = { "°C": 273.15, degC: 273.15, "°F": 273.15 - 32 * 5 / 9, degF: 273.15 - 32 * 5 / 9 };
+
+/** A value in another unit. A temperature alone is a reading, so 100 °C is 373.15 K. In a compound unit, such as W/(m^2*degC), it is a difference. */
+export function convert(value: number, from: string, to: string): number {
+  const [a, b] = [from, to].map((name) => parseUnit(name) ?? fail(`"${name}" is not a unit. Write it like kN, lbf*ft or W/(m^2*K)`));
+  if (!sameDim(a.d, b.d)) fail(`${from} is in ${dimName(a.d)}, and ${to} in ${dimName(b.d)}. They measure different things`);
+  const zero = (name: string) => ZERO[name.trim()] ?? 0;
+  return Number(((value * a.f + zero(from) - zero(to)) / b.f).toPrecision(12));
+}
+const fail = (message: string): never => {
+  throw new Error(message);
+};
+
+/** Reads "100 psi in kPa" and gives the value in the second unit, or null when the text asks for something else. */
+export function conversion(text: string): { value: number; unit: string; from: string } | null {
+  const m = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(\S.*?)\s+(?:in|to)\s+(\S.*?)\s*$/i.exec(text);
+  return m && { value: convert(Number(m[1]), m[2], m[3]), unit: m[3], from: `${m[1]} ${m[2]}` };
 }
 
 export const sameDim = (a: Dim, b: Dim) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);

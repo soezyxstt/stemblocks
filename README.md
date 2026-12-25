@@ -15,7 +15,7 @@ Physics models that students can play, turn, take apart and change. Each one is 
 ## What it is
 
 A block is a working model with a scene, plots and a story. Its numbers come from equations that run in the page, so you can stop at any moment and ask about it. Many stories ask the student to predict what will happen, and then show it.
-Use `stemblocks data copper` to find physical properties, and `--curve T` to use one as a function of temperature. See the [data guide](apps/site/content/docs/guides/data.mdx) for units, conditions and sources.
+Use `stemblocks data "g, R, k_B"` for constants, `stemblocks data 100 psi in kPa` to convert, `stemblocks data copper` to find properties, and `--curve T` to use one as a function of temperature. See the [data guide](apps/site/content/docs/guides/data.mdx) for units, conditions and sources.
 
 
 - **For students:** play it, turn it around, open it, change a value and see what follows.
@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are sixty-four. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are seventy-two. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -194,18 +194,21 @@ There are sixty-four. They use ready-made parts for structures, circuits, electr
 | [Spinning a region with a gap makes hollow washers, not a smaller disc](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
+| [A spinning hammer still follows a parabola](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [How fast does a mark on a wheel move?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [What does a charge feel near the inside wall?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
+| [Does peak power to the load mean high efficiency?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [How much torque can a drilled shaft carry?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Does three-phase power need a neutral wire three times as thick?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [Near the pole, the same turn is a shorter way](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [Which way does a phase shift move a sine wave?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [Convolution slides a flipped response across the input](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
@@ -214,6 +217,8 @@ There are sixty-four. They use ready-made parts for structures, circuits, electr
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [Some arrows keep their direction as the grid stretches](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [The determinant measures how a matrix scales or flips every area](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
+| [How does the angle change the dot product?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
+| [Which point in the column space makes the error smallest?](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Divergence counts what leaves a box](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
 | [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
@@ -223,6 +228,8 @@ There are sixty-four. They use ready-made parts for structures, circuits, electr
 | [What sets the buoyant push on a sunken block?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [If a 95% accurate test says positive, how likely is a defect?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why can a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [At equilibrium, forward and reverse reactions keep running at equal speed](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
+| [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
@@ -240,6 +247,7 @@ There are sixty-four. They use ready-made parts for structures, circuits, electr
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
+| [Lone electron pairs claim more space and squeeze bond angles smaller](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 

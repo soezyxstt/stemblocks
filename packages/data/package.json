@@ -1,12 +1,12 @@
 {
   "name": "@stemblocks/data",
   "version": "0.1.0",
-  "description": "Sourced physical properties for StemBlocks",
+  "description": "Sourced physical constants, conversion factors and properties for StemBlocks",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/data" },
-  "keywords": ["stem", "physics", "engineering", "material-properties", "fluid-properties", "thermodynamics", "education", "agents"],
+  "keywords": ["stem", "physics", "engineering", "physical-constants", "unit-conversion", "material-properties", "fluid-properties", "thermodynamics", "education", "agents"],
   "sideEffects": false,
   "exports": { ".": "./src/index.ts" },
   "publishConfig": {

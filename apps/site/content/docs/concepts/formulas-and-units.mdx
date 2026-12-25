@@ -60,20 +60,24 @@ error vars.d.expr: The formula is off by a factor of 0.001: its units are scaled
       Convert in the formula
 ```
 
-**How to write them.** `N/m`, `kg*m^2`, `W/(m^2*K)`. Prefixes from `f` to `T` work: `kN`, `mA`, `kohm`. Readers see `m/s^2` as m/s².
+**How to write them.** `N/m`, `kg*m^2`, `W/(m^2*K)`. Prefixes from `f` to `T` work: `kN`, `mA`, `hPa`, `kohm`. Readers see `m/s^2` as m/s².
 
 | Kind | Units |
 | --- | --- |
 | Base | `m` `g` `s` `A` `K` `mol` `cd` |
 | Derived | `N` `Pa` `J` `W` `Hz` `C` `V` `F` `ohm` `S` `Wb` `T` `H` |
-| Others | `L` `bar` `atm` `eV` `t` `min` `h` `degC` |
-| Without a dimension | `rad` `deg` `rev` `%` `1` and `rpm`, which is one over time |
+| Others | `L` `bar` `atm` `eV` `t` `min` `h` `d` `yr` `degC` `Wh` `Ah` `VA` `var` `ha` |
+| Chemistry and medicine | `M` `u` `Da` `cal` `mmHg` `Torr` `kat` `D` `Å` |
+| Light and radiation | `lm` `lx` `Bq` `Ci` `Gy` `Sv` `barn` |
+| Inch and pound | `in` `ft` `yd` `mi` `lb` `oz` `slug` `lbf` `kip` `psi` `ksi` `Btu` `hp` `degF` `gal` `gpm` `cfm` `mph` `acre` `lbmol` |
+| Other fields | `P` `St` `G` `dyn` `erg` `kgf` `darcy` `kn` `nmi` `bbl` `TR` `PS` `au` `ly` `pc` |
+| Without a dimension | `rad` `deg` `arcmin` `arcsec` `rev` `%` `ppm` `1` and `rpm`, which is one over time |
 
 **What it cannot see:**
 
 - A bare number fits any unit in a sum. So `x + 0.06` passes, whatever the unit of `x` is.
 - A bare number as a factor turns off the test of the scale. It could be your conversion, as in `w/1000`. So `2*w` in millimetres passes for metres. The units are still compared.
-- `degC` is checked like a difference of temperatures. For a gas law, add 273.15 yourself.
+- `degC` and `degF` are checked like a difference of temperatures. For a gas law, add 273.15 yourself.
 - A variable without a `unit` gets the one that follows from its formula. A parameter or state without a `unit` is not checked.
 
 ## Values in a text

@@ -2,7 +2,9 @@
 
 The exported sources list gives titles, publishers, years, URLs and terms. For live pages the year is the retrieval year.
 
-- NIST CODATA 2022. Values with trailing dots stop at the last digit shown.
+- NIST CODATA 2022. Values with trailing dots stop at the last digit shown. The Coulomb constant follows from the permittivity. The tests recompute the constants that depend on others.
+- NIST SP 811, Appendix B.8, for the units. Factors come from the exact definitions, and the tests compare them with the seven digits of the guide. The acre uses the international foot.
+- JPL Astrodynamic Parameters for the astronomical unit, the year and the products GM. Masses are GM over G of CODATA, to five digits, because G is not known better.
 - Periodictable 2.1.0 uses CIAAW 2021 abridged weights and Cordero covalent radii. No isotope mass numbers stand in for missing standard weights.
 - NIST X-ray attenuation tables 1 and 2 give model densities. These are nominal inputs, not measured ranges. Exclude the arbitrary values for At and Fr.
 - Berkeley Lab Buildings supplies fixed thermal model inputs. No design strength is implied.

@@ -718,6 +718,11 @@ export class Stem {
     this.start();
     return this.runner.placeOf(node, own?.map((v) => () => v));
   }
+  /** What the parameters of a node become when a hand holds it on a line of sight. Null when its kind has no such way. */
+  follow(node: string, from: V3, dir: V3): Record<string, number> | null {
+    this.start();
+    return this.runner.reach(node, from, dir);
+  }
   /** A parameter that sets how a run begins. */
   shapesStart(param: string): boolean {
     const s = this.block.program.params.find((q) => q.name === param);

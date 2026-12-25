@@ -8,7 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
-- `@stemblocks/data`, `stemblocks data` and `stem_data` look up physical properties of 428 materials, fluids, elements and constants, with units, conditions and sources. `--curve T` writes a property as a function of temperature.
+- `@stemblocks/data`, `stemblocks data` and `stem_data` look up 540 materials, fluids, elements, constants and units, with conditions and sources. `data "g, R, k_B"` gives constants as parameters, and `data 100 psi in kPa` converts. `--curve T` writes a property as a function of temperature.
 - Charts: log axes, stems, bars and dots, charts below each other (`under`), names that keep off the curves, and no look at the future while a question lies ahead. `lists` hold numbers worked out once per setting, `time.duration` may be a formula, names of arrows step aside, and `{name}` works in maths.
 - The document format: one JSON file with a model, a scene, plots and a story, and no code.
 - Stories that ask before they show. The scene waits, the reader predicts, and then it runs (`ask`). `show` names what stands beside the scene in a beat.
@@ -21,17 +21,20 @@ The first version. Not on npm yet.
 - Electronics, logic and signals: diodes, transistors, op-amps, meters, transformers, gates and control blocks, wires that find their way, and `layout: "flow"`.
 - Earth and sea: strata, wells, waves, hulls, wave orbits and seepage.
 - Matter: atoms, bonds, molecules, electron shells and crystals.
+- Marks of motion and forces: trails with age fade and dashed future paths, stroboscopic `ghosts`, diagram `mark` symbols (including auto-computed centre of mass), vector `projection`, and free-body diagram (`fbd`) mode.
 - Maps of fields: colours and contour lines over a region, arrows, streamlines, a probe that reads one place, and `layout: "table"`.
+- Axes and phasors: cartesian, polar, cylindrical and spherical axes, points with projections, angles and unit vectors, the plane of complex numbers, and phasors that turn and draw their waves.
 - One interface for all of these vocabularies. A new field of study is one file and one line.
 - A frame of its own for phones, so that words fit in the picture. `stemblocks render --phone` draws it.
 - A legend under the picture with the name and the value of each force, load, velocity, heat and exchange rate. It makes itself, with six rows at most.
 - Controls and legend in the box of the picture, each with a button that folds it. Sliders have a field to type in.
 - `ui` places every part of the interface: on the scene, in its box, beside it, above or below, at any size. Readers can drag what floats.
+- More units in formulas: inch and pound, chemistry, medicine, light, radiation and astronomy. `convert` turns one into another.
 - Functions from a table of points: `table` in `fns`.
 - Properties of water, steam and R134a in formulas, such as `water_h(P, T)`.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: sixty-four blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: seventy-two blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.

@@ -62,7 +62,7 @@ export function levelsOf(lo: number, hi: number, n: number): { at: number[]; ste
   return { at, step };
 }
 /** A value of a scale, with as many decimals as its step needs. */
-function said(v: number, step: number, top: number, locale: string): string {
+export function said(v: number, step: number, top: number, locale: string): string {
   if (Math.abs(v) < step * 1e-6) return "0";
   let d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
   // A step of 0.25 or 12.5 needs one more

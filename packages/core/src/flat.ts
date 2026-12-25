@@ -78,6 +78,8 @@ export type Flat = {
   /** Radius of a ball, width of a line */
   r: number;
   dash?: boolean;
+  /** Cumulative pixel offset along a dashed line split into chunks */
+  dashOff?: number;
   glass?: boolean;
 };
 const SECTION: C3 = [0.62, 0.095, 0.026];
@@ -89,23 +91,27 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     return [q[0] * W, q[1] * H, q[2]] as V3;
   };
   const scale = W / cam.width;
-  const line = (node: string, pts: V3[], c: C3, alpha: number, r: number, dash = false) => {
+  const line = (node: string, pts: V3[], c: C3, alpha: number, r: number, dash = false, dashOff = 0) => {
     const q = pts.map(at);
     // Pulled a little towards the eye, so a line on a surface is not half inside it
-    out.push({ k: "line", node, p: [q.map((v) => [v[0], v[1]])], iw: q.map((v) => 1 / (v[2] - cam.width * 0.004)), z: q.reduce((s, v) => s + v[2], 0) / q.length, c, alpha, r, dash });
+    out.push({ k: "line", node, p: [q.map((v) => [v[0], v[1]])], iw: q.map((v) => 1 / (v[2] - cam.width * 0.004)), z: q.reduce((s, v) => s + v[2], 0) / q.length, c, alpha, r, dash, dashOff });
+    let d = 0;
+    for (let i = 1; i < q.length; i++) d += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
+    return d;
   };
   for (const it of items) {
     const fade = o.fade?.(it.node) ?? 1;
     if (it.t === "line") {
       const n = it.p.length / 3;
       if (it.pieces) {
-        for (let i = 0; i + 1 < n; i += 2) line(it.node, [0, 3].map((k) => [...it.p.subarray(i * 3 + k, i * 3 + k + 3)] as V3), (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width);
+        for (let i = 0; i + 1 < n; i += 2) line(it.node, [0, 3].map((k) => [...it.p.subarray(i * 3 + k, i * 3 + k + 3)] as V3), (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width, it.dash);
         continue;
       }
       const chunk = it.col ? 1 : Math.max(1, Math.ceil((n - 1) / 24));
+      let acc = 0;
       for (let i = 0; i + 1 < n; i += chunk) {
         const pts = Array.from({ length: Math.min(chunk, n - 1 - i) + 1 }, (_, k) => [...it.p.subarray((i + k) * 3, (i + k) * 3 + 3)] as V3);
-        line(it.node, pts, (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width, it.dash);
+        acc += line(it.node, pts, (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width, it.dash, acc);
       }
     } else if (it.t === "mesh") for (let k = 0; k < it.n; k++) mesh(it, k, fade);
   }
@@ -198,18 +204,24 @@ export function cover(s: Flat, w: number, h: number, cell: number, f: (at: numbe
   if (s.k === "line") {
     const p = s.p[0];
     const r = s.r / 2;
+    const dashed = !!(s.dash && cell <= 1);
+    const period = Math.max(10, s.r * 4.8);
+    let acc = s.dashOff ?? 0;
     for (let k = 0; k + 1 < p.length; k++) {
       const [[ax, ay], [bx, by]] = [p[k], p[k + 1]];
       const [dx, dy] = [bx - ax, by - ay];
       const l2 = dx * dx + dy * dy || 1;
+      const segLen = Math.sqrt(dx * dx + dy * dy);
       const R = Math.max(r, cell * 0.5);
       for (let j = Math.max(0, Math.ceil((Math.min(ay, by) - R) / cell - 0.5)); j < h && (j + 0.5) * cell <= Math.max(ay, by) + R; j++) {
         for (let i = Math.max(0, Math.ceil((Math.min(ax, bx) - R) / cell - 0.5)); i < w && (i + 0.5) * cell <= Math.max(ax, bx) + R; i++) {
           const [x, y] = [(i + 0.5) * cell, (j + 0.5) * cell];
           const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1);
+          if (dashed && ((acc + t * segLen) % period) > period * 0.58) continue;
           if ((x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2 <= R * R) f(j * w + i, s.iw[k] + (s.iw[k + 1] - s.iw[k]) * t, x, y);
         }
       }
+      acc += segLen;
     }
     return;
   }

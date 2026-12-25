@@ -35,7 +35,7 @@ export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
 }
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
-  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bdegC\b/g, "°C").replace(/\bdeg\b/g, "°");
+  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
 export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
 
 // ------------------------------------------------------------------ rich text
@@ -167,7 +167,7 @@ export type Tex =
   | { t: "gap"; w: number };
 
 const GREEK = "alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta ϑ iota ι kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω hbar ℏ ell ℓ imath ı jmath ȷ infty ∞ partial ∂ nabla ∇ degree °";
-const OPER = "cdot · times × approx ≈ le ≤ leq ≤ ge ≥ geq ≥ ne ≠ neq ≠ pm ± mp ∓ to → rightarrow → longrightarrow → mapsto → Rightarrow ⇒ Longrightarrow ⇒ propto ∝ equiv ≡ int ∫ iint ∬ oint ∮ sum ∑ prod ∏ perp ⊥ parallel ∥ ll ≪ gg ≫ in ∈ cdots ⋯ dots … langle ⟨ rangle ⟩ lvert | rvert | vert | Vert ‖ lfloor ⌊ rfloor ⌋ lceil ⌈ rceil ⌉ mid ∣ neg ¬ lnot ¬ circ ∘ ast ∗ star ∗ bullet • land ∧ wedge ∧ lor ∨ vee ∨ forall ∀ exists ∃ notin ∉ subset ⊂ subseteq ⊆ cup ∪ cap ∩ emptyset ∅ varnothing ∅ leftarrow ← longleftarrow ← gets ← leftrightarrow ↔ Leftarrow ⇐ Leftrightarrow ⇔ iff ⇔ implies ⇒ uparrow ↑ downarrow ↓ rightleftharpoons ⇌ sim ∼ simeq ≃ cong ≅ oplus ⊕ otimes ⊗ angle ∠ therefore ∴ div ÷ ldots … prime ′ colon :";
+const OPER = "cdot · times × approx ≈ le ≤ leq ≤ ge ≥ geq ≥ ne ≠ neq ≠ pm ± mp ∓ to → rightarrow → longrightarrow → mapsto → longmapsto → Rightarrow ⇒ Longrightarrow ⇒ propto ∝ equiv ≡ int ∫ iint ∬ oint ∮ sum ∑ prod ∏ perp ⊥ parallel ∥ ll ≪ gg ≫ in ∈ cdots ⋯ dots … langle ⟨ rangle ⟩ lvert | rvert | vert | Vert ‖ lfloor ⌊ rfloor ⌋ lceil ⌈ rceil ⌉ mid ∣ neg ¬ lnot ¬ circ ∘ ast ∗ star ∗ bullet • land ∧ wedge ∧ lor ∨ vee ∨ forall ∀ exists ∃ notin ∉ subset ⊂ subseteq ⊆ cup ∪ cap ∩ emptyset ∅ varnothing ∅ leftarrow ← longleftarrow ← gets ← leftrightarrow ↔ longleftrightarrow ↔ Longleftrightarrow ⇔ Leftarrow ⇐ Leftrightarrow ⇔ iff ⇔ implies ⇒ uparrow ↑ downarrow ↓ rightleftharpoons ⇌ sim ∼ simeq ≃ cong ≅ oplus ⊕ otimes ⊗ angle ∠ therefore ∴ div ÷ ldots … prime ′ colon :";
 const dict = (s: string) => {
   const w = s.split(" ");
   return new Map(w.flatMap((k, i) => (i % 2 ? [] : [[k, w[i + 1]] as const])));

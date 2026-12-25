@@ -8,11 +8,11 @@ const STEP = 8;
 const SMALL = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const raise = (s: string) => s.replace("-", "⁻").replace(/\d/g, (d) => SMALL[+d]);
 const unitText = (u: string) => u === "1" ? "" : ` ${u.replace(/\^(-?\d+)/g, (_, n: string) => raise(n)).replaceAll("*", " · ").replaceAll("ohm", "Ω")}`;
-/** As many digits as the package has, up to six */
-function number(v: number) {
-  const s = String(+v.toPrecision(6));
+/** As many digits as the package has, up to six. A constant shows all of them */
+function number(v: number, digits = 6) {
+  const s = String(+v.toPrecision(digits));
   if (v === 0 || (Math.abs(v) >= 1e-3 && Math.abs(v) < 1e6)) return s;
-  const [m, e] = (+v.toPrecision(6)).toExponential().split("e");
+  const [m, e] = (+v.toPrecision(digits)).toExponential().split("e");
   return `${m} × 10${raise(e.replace("+", ""))}`;
 }
 
@@ -42,18 +42,18 @@ export function Properties() {
   }, [ask, limit]);
   return (
     <div className="wide lookup">
-      <label><Search /><span className="said">Search materials and properties</span><input type="search" value={text} onChange={(e) => { setText(e.target.value); setLimit(STEP); }} placeholder="Try yield, engine oil or CO2" /></label>
+      <label><Search /><span className="said">Search materials, constants and units</span><input type="search" value={text} onChange={(e) => { setText(e.target.value); setLimit(STEP); }} placeholder="Try k_B, psi, engine oil or CO2" /></label>
       <p role="status">{found ? found.none ?? `${found.total} ${found.total === 1 ? "record" : "records"}` : "Loading"}</p>
       {found && found.rows.length > 0 && (
         <table>
           <thead><tr><th scope="col">Property</th><th scope="col">Value</th><th scope="col">Condition and source</th></tr></thead>
           {found.rows.map((r) => (
             <tbody key={r.id}>
-              <tr><th scope="rowgroup" colSpan={3}>{r.name} <code>{r.id}</code>{found.ranges[r.id] && <small>{found.ranges[r.id]}</small>}</th></tr>
+              <tr><th scope="rowgroup" colSpan={3}>{r.name}{r.symbol && ` (${r.symbol})`} <code>{r.id}</code>{found.ranges[r.id] && <small>{found.ranges[r.id]}</small>}</th></tr>
               {asked(r.values, ask).map(([key, v]) => (
                 <tr key={key}>
                   <td>{labels[key] ?? key} <code>{key}</code></td>
-                  <td>{number(v.value)}{unitText(v.unit)}{v.range && <small>{number(v.range[0])} to {number(v.range[1])}</small>}</td>
+                  <td>{number(v.value, /^(constant|unit)/.test(r.id) ? 12 : 6)}{unitText(v.unit)}{v.range && <small>{number(v.range[0])} to {number(v.range[1])}</small>}</td>
                   <td>{v.condition}. <a href={sources[v.source].url}>{sources[v.source].publisher}, {sources[v.source].year}</a></td>
                 </tr>
               ))}

@@ -94,10 +94,10 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   const up = near === undefined || !has(nodes, near) ? undefined : nodes[near].type === "group" ? near : parentOf(nodes, near);
   const { type: t, ...rest } = starter(type);
   const node: Obj = { type: t, ...(up !== undefined && { in: up }), ...rest };
-  // What moves needs a clock
-  const time = !doc.time && usesT(rest) ? { time: { duration: 6 } } : {};
   const extra: Record<string, SceneNode> = {};
   complete(type, node, near, up);
+  // What moves needs a clock
+  const time = !doc.time && (usesT(rest) || usesT(extra)) ? { time: { duration: 6 } } : {};
   return { doc: { ...doc, ...time, nodes: { ...nodes, ...extra, [id]: node as unknown as SceneNode } }, at: `nodes.${id}` };
 
   /** Gives every field that must name another part one that is there, or one that comes along. */
@@ -108,7 +108,7 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
       if (!f.node || !f.req) continue;
       const want = String(node[k]);
       const all = { ...nodes, ...extra };
-      const fits = (n: string) => f.node!.includes(all[n]?.type) && !used.has(n) && (!f.here || all[n].in === up) && (more[want]?.layout === undefined || all[n].layout === more[want].layout);
+      const fits = (n: string) => (!f.node!.length || f.node!.includes(all[n]?.type)) && !used.has(n) && (!f.here || all[n].in === up) && (more[want]?.layout === undefined || all[n].layout === more[want].layout);
       const found = near !== undefined && fits(near) ? near : Object.keys(all).find(fits);
       const name = found ?? (more[want] ? bring(want, more, up) : want);
       used.add(name);

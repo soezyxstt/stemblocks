@@ -3,7 +3,7 @@
  * for agents all come from here, so they cannot disagree.
  */
 import { nearest } from "./expr.ts";
-import { ENDS, expr, f, freeSide, list, map, MAPS, node, obj, one, PAINT, place, req, text, TONES, vec, type Field, type Fields } from "./form.ts";
+import { ENDS, expr, f, freeSide, list, map, MAPS, node, obj, one, PAINT, place, req, side, text, TONES, vec, type Field, type Fields } from "./form.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
 import { VOCABS } from "./vocabularies.ts";
@@ -115,7 +115,7 @@ export const NODES: Record<string, NodeType> = {
   },
   arrow: {
     doc: "A vector: force, velocity, field. Tail at `at`, unless `head` is true.",
-    fields: { vec: req(vec("Components, in the unit of the quantity")), len: expr("Length in the scene for one unit of the quantity, 1 by default"), head: f("bool", "The tip, not the tail, is at `at`"), r: expr("Radius of the shaft"),
+    fields: { vec: req(vec("Components, in the unit of the quantity")), len: expr("Length in the scene for one unit of the quantity, 1 by default"), head: f("bool", "The tip, not the tail, is at `at`"), r: expr("Radius of the shaft"), body: node([], "The body this force acts on, for free-body diagrams"),
       labelAt: one(["tip", "middle", "tail"], "Where along the arrow its label stands, past the tip by default"),
       side: freeSide('Side of the label. By default it is chosen so that it keeps off lines and other words. A word, or a formula such as "F < 0 ? left : right"'), ...PAINT },
   },
@@ -127,7 +127,22 @@ export const NODES: Record<string, NodeType> = {
     oneOf: [["points", "curve", "along"]],
   },
   line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: f("bool"), closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
-  trail: { doc: "Where a point has been: the path of `at` over the last `last` seconds.", fields: { last: expr("Seconds, everything since the start by default"), width: f("number"), dash: f("bool"), tone: one(TONES), opacity: expr() } },
+  trail: {
+    doc: "The path of `at`: where it has been over the last `last` seconds, optionally faded with age, and where it will go as a dashed line with `future`.",
+    fields: {
+      last: expr("Seconds of past path to keep, everything since the start by default"),
+      future: f("expr", "Seconds ahead to draw as a dashed path, or true for the whole rest of the run", { or: f("bool") }),
+      fade: f("expr", "Fade older parts of the trail with age: true (or 1) fades the tail out, 0 keeps it solid", { or: f("bool") }),
+      width: f("number", "Line width in pixels, 2 by default"),
+      dash: f("bool", "Dashed line"),
+      tone: one(TONES, "velocity by default"),
+      color: expr("A value shown as colour along the trail, through `map` over `range`"),
+      map: one(MAPS),
+      range: f("span"),
+      opacity: expr("0 to 1"),
+      side: side("Where its label stands"),
+    },
+  },
   stream: {
     doc: "A field line: follows `field` from `at`. The field uses px, py and pz.",
     fields: { field: req(vec("Direction at the point (px, py, pz)")), length: req(expr("Length of the line")), steps: f("number", "80 by default"), beads: f("number", "Beads that travel along it"), speed: expr("Distance the beads travel in one second"), r: expr("Radius of the beads"), stop: expr("Ends the line where this is not 0"), width: f("number"), tone: one(TONES), color: expr("May use px, py and pz"), map: one(MAPS), range: f("span"), opacity: expr() },
