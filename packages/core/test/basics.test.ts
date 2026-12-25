@@ -133,3 +133,29 @@ test("spacing, timing and waveform helpers compute exact values and respect unit
   assert.ok(ok.ok, JSON.stringify(ok.issues));
 });
 
+test("bucket draws single fill, stacked layers, wave, mark, spout and live ports", () => {
+  const doc = make({
+    maps: { when: ["#173f7a", "#59b8a8", "#d9572b"] },
+    params: { h: { value: 0.6, min: 0, max: 1, step: 0.05 } },
+    nodes: {
+      cup: { type: "bucket", at: [-2, 0, 0], size: [1.8, 2.2], level: "h", mark: 0.8, markLabel: "10 ml", spout: "right", spoutAt: 0.85, wave: "0.03*sin(6*px)", tone: "cold", label: "Cup" },
+      stack: { type: "bucket", at: [2, 0, 0], size: [1.8, 2.2], shape: "round", layers: { count: 4, height: "0.15", color: "i" }, map: "when", range: [0, 3], label: "Layers" },
+      floatDot: { type: "sphere", at: "cup.surface", r: 0.08, tone: "accent" },
+      drain: { type: "line", points: ["cup.spout", [0, -1, 0]], tone: "cold" },
+    },
+  });
+  const r = check(doc);
+  assert.ok(r.ok, JSON.stringify(r.issues));
+  for (const flat of [0, 1]) {
+    const items = draw(doc, 0, light, flat);
+    const cupMeshes = items.filter((i): i is MeshItem => i.t === "mesh" && i.node === "cup");
+    const stackMeshes = items.filter((i): i is MeshItem => i.t === "mesh" && i.node === "stack");
+    assert.ok(cupMeshes.length >= 1, `cup meshes at flat=${flat}`);
+    assert.ok(stackMeshes.some((m) => m.n >= 4), `stacked layers mesh at flat=${flat}`);
+    const dot = items.find((i): i is MeshItem => i.t === "mesh" && i.node === "floatDot")!;
+    // surface port sits above bucket bottom (-1.1) and below top (+1.1)
+    assert.ok(dot.m[13] > -0.5 && dot.m[13] < 0.8, `surface port y=${dot.m[13]}`);
+  }
+});
+
+
