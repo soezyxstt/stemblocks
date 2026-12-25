@@ -1,15 +1,15 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxst/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "terzaghi-consolidation-lag",
-  "title": "When does loaded clay settle?",
-  "about": "The same steady pressure acts on two beds of saturated clay. Watch water pressure and settlement as water escapes through the sand. The clay is drawn to scale, its sinking 20 times enlarged.",
+  "title": "Loaded clay sinks only as fast as its water gets out",
+  "about": "The same weight stands on two beds of wet clay. At first the water between the grains carries it. The water leaves through sand, the grains come closer and take over the load. The beds are to scale, but the grains are drawn very large and all movement of grains and water is enlarged {enlarge:2} times.",
   "topics": [
     "soil mechanics",
     "consolidation",
     "Terzaghi"
   ],
   "params": {
-    "enlarge": { "value": 20, "hidden": true, "about": "How much the sinking is enlarged in the picture" },
     "H": {
       "value": 4,
       "unit": "m",
@@ -24,7 +24,12 @@
       "min": 50,
       "max": 150,
       "step": 10,
-      "label": "Added pressure"
+      "label": "Weight on each area"
+    },
+    "enlarge": {
+      "value": 12,
+      "hidden": true,
+      "about": "How much the movement is enlarged in the picture"
     },
     "cv": {
       "value": 0.01,
@@ -35,41 +40,29 @@
     "mv": {
       "value": 0.0002,
       "unit": "1/kPa",
+      "hidden": true,
+      "about": "How much a layer gets thinner for each kPa on its grains"
+    },
+    "pore": {
+      "value": 0.5,
+      "hidden": true,
+      "about": "Half of the clay is water"
+    },
+    "T90": {
+      "value": 0.848,
+      "hidden": true,
+      "about": "cv t / H² when the grains carry 90 %, for one drain"
+    },
+    "row": {
+      "value": 0.25,
+      "unit": "m",
+      "hidden": true,
+      "about": "From one row of drawn grains to the next"
+    },
+    "m1": {
+      "value": 1,
+      "unit": "m",
       "hidden": true
-    },
-    "scaleMM": {
-      "value": 1000,
-      "unit": "mm/m",
-      "hidden": true
-    }
-  },
-  "vars": {
-    "Tv": {
-      "expr": "cv*t/H^2",
-      "unit": "1"
-    },
-    "finalDrop": {
-      "expr": "mv*q*H*scaleMM",
-      "unit": "mm",
-      "label": "Final settlement"
-    },
-    "dropA": {
-      "expr": "finalDrop*degree(1*Tv)",
-      "unit": "mm",
-      "label": "Top drain"
-    },
-    "topA": {
-      "expr": "H - enlarge*dropA/scaleMM",
-      "unit": "m"
-    },
-    "dropB": {
-      "expr": "finalDrop*degree(4*Tv)",
-      "unit": "mm",
-      "label": "Both faces"
-    },
-    "topB": {
-      "expr": "H - enlarge*dropB/scaleMM",
-      "unit": "m"
     }
   },
   "fns": {
@@ -77,422 +70,758 @@
       "args": [
         "j"
       ],
-      "expr": "(j+0.5)*pi"
+      "expr": "(j + 0.5)*pi"
+    },
+    "last": {
+      "args": [
+        "u"
+      ],
+      "expr": "u < 0.02 ? 23 : u < 0.2 ? 6 : 2",
+      "about": "How many parts of the sum still count"
     },
     "degree": {
       "args": [
         "u"
       ],
-      "expr": "u<=0 ? 0 : u<0.02 ? 2*sqrt(u/pi) : 1-sum(j,0,15,2*exp(-mode(j)^2*u)/mode(j)^2)"
+      "expr": "u <= 0 ? 0 : u < 0.02 ? 2*sqrt(u/pi) : 1 - sum(j, 0, 15, 2*exp(-mode(j)^2*u)/mode(j)^2)"
     },
     "pressure": {
       "args": [
         "z",
         "u"
       ],
-      "expr": "u<=0 ? 1 : sum(j,0,23,2*sin(mode(j)*z)*exp(-mode(j)^2*u)/mode(j))"
+      "expr": "u <= 0 ? 1 : clamp(sum(j, 0, last(u), 2*sin(mode(j)*z)*exp(-mode(j)^2*u)/mode(j)), 0, 1)",
+      "about": "Share of the load on the water, by Terzaghi. z counts from the upper drain in lengths of the longest way out"
+    },
+    "below": {
+      "args": [
+        "z",
+        "u",
+        "e"
+      ],
+      "expr": "u <= 0 ? 0 : e - z - sum(j, 0, last(u), 2*(cos(mode(j)*z) + e - 1)*exp(-mode(j)^2*u)/mode(j)^2)",
+      "about": "Load on the grains added up from the bed's base at z = e to this height. e is 1 with one drain and 2 with two"
+    },
+    "sinkA": {
+      "args": [
+        "y"
+      ],
+      "expr": "enlarge*mv*q*H*below(1 - y/H, Tv, 1)",
+      "about": "How far the grains at height y have gone down"
+    },
+    "sinkB": {
+      "args": [
+        "y"
+      ],
+      "expr": "enlarge*mv*q*H/2*below(2 - 2*y/H, 4*Tv, 2)"
+    },
+    "above": {
+      "args": [
+        "y",
+        "top"
+      ],
+      "expr": "y < top ? y : top + 0.32*m1 + (y - top)*pore",
+      "about": "Water that has left stands above the plate, where there are no grains"
     }
+  },
+  "vars": {
+    "Tv": {
+      "expr": "cv*t/H^2",
+      "about": "Time in the measure of the clay"
+    },
+    "t90": {
+      "expr": "T90*H^2/cv",
+      "unit": "d"
+    },
+    "t90two": {
+      "expr": "t90/4",
+      "unit": "d"
+    },
+    "finalDrop": {
+      "expr": "1000*mv*q*H/m1",
+      "label": "Final sinking, in mm"
+    },
+    "degA": {
+      "expr": "degree(Tv)"
+    },
+    "degB": {
+      "expr": "degree(4*Tv)"
+    },
+    "shareA": {
+      "expr": "100*degA",
+      "label": "Load on the grains, one drain, in %"
+    },
+    "shareB": {
+      "expr": "100*degB",
+      "label": "Load on the grains, two drains, in %"
+    },
+    "topA": {
+      "expr": "H - sinkA(H)",
+      "unit": "m"
+    },
+    "topB": {
+      "expr": "H - sinkB(H)",
+      "unit": "m"
+    },
+    "lake": {
+      "expr": "H + 0.4*m1",
+      "unit": "m"
+    }
+  },
+  "time": {
+    "duration": "0.9*H^2/cv",
+    "rate": 75,
+    "unit": "d",
+    "loop": false,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "aspect": 1.65
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.45,
+    "phone": 1.05
+  },
+  "maps": {
+    "wet": [
+      "#e4eef6",
+      "#8dbbe2",
+      "#2f78c4"
+    ],
+    "load": [
+      "#efe6d6",
+      "#d99a6c",
+      "#a83a10"
+    ]
+  },
+  "tones": {
+    "sand": {
+      "light": "#a88a3e",
+      "dark": "#b59f68",
+      "about": "Sand"
+    },
+    "drop": {
+      "light": "#08336e",
+      "dark": "#dcecff",
+      "about": "Water that moves"
+    }
   },
   "nodes": {
-    "soilA": {
+    "openA": {
       "type": "box",
       "at": [
         -2.6,
-        "(i+0.5)*topA/36",
-        0
+        "(topA + lake)/2",
+        -0.3
       ],
-      "repeat": {
-        "i": 36
-      },
       "size": [
-        3.7,
-        "topA/36+.006",
-        0.1
+        3.9,
+        "lake - topA",
+        0.05
       ],
-      "color": "pressure(1*(1-(i+0.5)/36),1*Tv)",
-      "map": "thermal",
+      "tone": "cold",
+      "opacity": 0.3,
+      "about": "Water that has left the clay. It stands as deep as the plate has sunk."
+    },
+    "waterA": {
+      "type": "box",
+      "repeat": {
+        "i": 24
+      },
+      "let": {
+        "y": "(i + 0.5)*H/24"
+      },
+      "at": [
+        -2.6,
+        "(i + 0.5)*topA/24",
+        -0.2
+      ],
+      "size": [
+        3.9,
+        "topA/24 + 0.008*m1",
+        0.05
+      ],
+      "color": "pressure(1 - y/H, Tv)",
+      "map": "wet",
       "range": [
         0,
         1
       ],
       "key": [
-        "Drained",
-        "Full excess pressure"
+        "Water: no load",
+        "Water: full load"
       ],
-      "about": "Colour shows the share of the added pressure still carried by water here."
+      "about": "Water between the grains. Dark blue: it carries the whole load."
+    },
+    "grainsA": {
+      "type": "sphere",
+      "repeat": {
+        "r": 20,
+        "c": 11
+      },
+      "let": {
+        "y": "(r + 0.5)*row"
+      },
+      "at": [
+        "-2.6 + 0.34*(c - 5) + 0.17*(r % 2) - 0.085",
+        "y - sinkA(y)",
+        0
+      ],
+      "r": 0.11,
+      "color": "1 - pressure(1 - y/H, Tv)",
+      "map": "load",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "matt",
+      "key": [
+        "Grains: no load",
+        "Grains: full load"
+      ],
+      "show": "y < H",
+      "about": "Grains of clay, drawn very large. Copper: they carry the load."
+    },
+    "dropsA": {
+      "type": "sphere",
+      "repeat": {
+        "r": 10,
+        "c": 7
+      },
+      "let": {
+        "y": "(r + rand(c, r + 1))/10*H",
+        "v": "y - sinkA(y) + (sinkA(y))/pore"
+      },
+      "at": [
+        "-2.6 + 0.52*(c - 3) + 0.3*(rand(c, r + 80) - 0.5)",
+        "above(v, topA)",
+        0.3
+      ],
+      "r": 0.055,
+      "tone": "drop",
+      "show": "1",
+      "about": "Drops of water. They move with the water that is squeezed out."
     },
     "sandA": {
       "type": "box",
       "at": [
         -2.6,
-        "topA+.12",
-        0
+        "topA + 0.1",
+        0.1
       ],
       "size": [
         3.9,
-        0.24,
-        0.1
+        0.2,
+        0.2
       ],
-      "tone": "accent"
-    },
-    "baseA": {
-      "type": "box",
-      "at": [
-        -2.6,
-        -0.12,
-        0
-      ],
-      "size": [
-        3.9,
-        0.24,
-        0.1
-      ],
-      "tone": "ink"
+      "tone": "sand",
+      "about": "Sand. Water passes through it easily."
     },
     "plateA": {
       "type": "box",
+      "repeat": {
+        "i": 8
+      },
       "at": [
-        -2.6,
-        "topA+.39",
-        0
+        "-2.6 + 0.49*(i - 3.5)",
+        "topA + 0.26",
+        0.15
       ],
       "size": [
-        3.9,
-        0.3,
-        0.1
+        0.38,
+        0.12,
+        0.2
       ],
-      "tone": "muted"
+      "material": "steel",
+      "about": "Plate with holes. It lets the water through."
     },
-    "loadA": {
-      "type": "arrow",
+    "weightA": {
+      "type": "box",
       "at": [
-        "-2.6+1.25*(i-1)",
-        "topA+.56",
-        0
+        -2.6,
+        "topA + 0.32 + q/200",
+        0.4
       ],
-      "repeat": {
-        "i": 3
-      },
-      "vec": [
-        0,
-        "-q",
-        0
+      "size": [
+        2.2,
+        "q/100",
+        0.2
       ],
-      "head": true,
-      "len": 0.009,
-      "tone": "force",
-      "legend": {
-        "value": "q",
-        "label": "Applied pressure"
-      },
-      "about": "Applied pressure on the plate."
+      "round": 0.05,
+      "material": "iron",
+      "about": "The weight. It is taller when it is heavier."
+    },
+    "qA": {
+      "type": "label",
+      "at": [
+        -2.6,
+        "topA + 0.32 + q/200",
+        0.8
+      ],
+      "text": "{q}",
+      "side": "center",
+      "tone": "ink"
     },
     "titleA": {
       "type": "label",
       "at": [
         -2.6,
-        "H + 2.3",
+        "H + 0.75 + q/100",
         0.6
       ],
-      "text": "Top drain",
-      "tone": "ink"
+      "text": "One drain",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.15
     },
-    "valA": {
-      "type": "label",
-      "at": [
-        -2.6,
-        -0.8,
-        0.6
-      ],
-      "text": "{dropA:3} down",
-      "tone": "ink"
-    },
-    "oldA": {
+    "cupA": {
       "type": "line",
       "points": [
         [
-          -4.85,
-          "H",
-          0.4
+          -4.57,
+          "H + 0.8*m1",
+          0.1
         ],
         [
-          -4.2,
-          "H",
-          0.4
+          -4.57,
+          0,
+          0.1
+        ],
+        [
+          -0.6300000000000001,
+          0,
+          0.1
+        ],
+        [
+          -0.6300000000000001,
+          "H + 0.8*m1",
+          0.1
         ]
       ],
       "tone": "ink",
-      "width": 2,
-      "dash": true,
-      "show": "t>0"
+      "width": 3
     },
-    "soilB": {
+    "nameA": {
+      "type": "label",
+      "at": [
+        -2.6,
+        -0.65,
+        0.6
+      ],
+      "text": "Grains carry {shareA:2} %",
+      "side": "center",
+      "tone": "ink"
+    },
+    "openB": {
       "type": "box",
       "at": [
-        2.6,
-        "(i+0.5)*topB/36",
-        0
+        2.4,
+        "(topB + lake)/2",
+        -0.3
       ],
-      "repeat": {
-        "i": 36
-      },
       "size": [
-        3.7,
-        "topB/36+.006",
-        0.1
+        3.9,
+        "lake - topB",
+        0.05
       ],
-      "color": "pressure(2*(1-(i+0.5)/36),4*Tv)",
-      "map": "thermal",
+      "tone": "cold",
+      "opacity": 0.3,
+      "about": "Water that has left the clay. It stands as deep as the plate has sunk."
+    },
+    "waterB": {
+      "type": "box",
+      "repeat": {
+        "i": 24
+      },
+      "let": {
+        "y": "(i + 0.5)*H/24"
+      },
+      "at": [
+        2.4,
+        "(i + 0.5)*topB/24",
+        -0.2
+      ],
+      "size": [
+        3.9,
+        "topB/24 + 0.008*m1",
+        0.05
+      ],
+      "color": "pressure(2 - 2*y/H, 4*Tv)",
+      "map": "wet",
       "range": [
         0,
         1
       ],
       "key": [
-        "Drained",
-        "Full excess pressure"
+        "Water: no load",
+        "Water: full load"
       ],
-      "about": "Colour shows the share of the added pressure still carried by water here."
+      "about": "Water between the grains. Dark blue: it carries the whole load."
+    },
+    "grainsB": {
+      "type": "sphere",
+      "repeat": {
+        "r": 20,
+        "c": 11
+      },
+      "let": {
+        "y": "(r + 0.5)*row"
+      },
+      "at": [
+        "2.4 + 0.34*(c - 5) + 0.17*(r % 2) - 0.085",
+        "y - sinkB(y)",
+        0
+      ],
+      "r": 0.11,
+      "color": "1 - pressure(2 - 2*y/H, 4*Tv)",
+      "map": "load",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "matt",
+      "key": [
+        "Grains: no load",
+        "Grains: full load"
+      ],
+      "show": "y < H",
+      "about": "Grains of clay, drawn very large. Copper: they carry the load."
+    },
+    "dropsB": {
+      "type": "sphere",
+      "repeat": {
+        "r": 10,
+        "c": 7
+      },
+      "let": {
+        "y": "(r + rand(c, r + 50))/10*H",
+        "v": "y - sinkB(y) + (sinkB(y) - sinkB(H)/2)/pore"
+      },
+      "at": [
+        "2.4 + 0.52*(c - 3) + 0.3*(rand(c, r + 80) - 0.5)",
+        "v < topB ? v : topB + 0.32*m1 + (v - topB)*pore*2",
+        0.3
+      ],
+      "r": 0.055,
+      "tone": "drop",
+      "show": "v > 0*m1",
+      "about": "Drops of water. They move with the water that is squeezed out."
     },
     "sandB": {
       "type": "box",
       "at": [
-        2.6,
-        "topB+.12",
-        0
+        2.4,
+        "topB + 0.1",
+        0.1
       ],
       "size": [
         3.9,
-        0.24,
-        0.1
+        0.2,
+        0.2
       ],
-      "tone": "accent"
-    },
-    "baseB": {
-      "type": "box",
-      "at": [
-        2.6,
-        -0.12,
-        0
-      ],
-      "size": [
-        3.9,
-        0.24,
-        0.1
-      ],
-      "tone": "accent"
+      "tone": "sand",
+      "about": "Sand. Water passes through it easily."
     },
     "plateB": {
       "type": "box",
+      "repeat": {
+        "i": 8
+      },
       "at": [
-        2.6,
-        "topB+.39",
-        0
+        "2.4 + 0.49*(i - 3.5)",
+        "topB + 0.26",
+        0.15
       ],
       "size": [
-        3.9,
-        0.3,
-        0.1
+        0.38,
+        0.12,
+        0.2
       ],
-      "tone": "muted"
+      "material": "steel",
+      "about": "Plate with holes. It lets the water through."
     },
-    "loadB": {
-      "type": "arrow",
+    "weightB": {
+      "type": "box",
       "at": [
-        "2.6+1.25*(i-1)",
-        "topB+.56",
-        0
+        2.4,
+        "topB + 0.32 + q/200",
+        0.4
       ],
-      "repeat": {
-        "i": 3
-      },
-      "vec": [
-        0,
-        "-q",
-        0
+      "size": [
+        2.2,
+        "q/100",
+        0.2
       ],
-      "head": true,
-      "len": 0.009,
-      "tone": "force",
-      "legend": "none",
-      "about": "Applied pressure on the plate."
+      "round": 0.05,
+      "material": "iron",
+      "about": "The weight. It is taller when it is heavier."
+    },
+    "qB": {
+      "type": "label",
+      "at": [
+        2.4,
+        "topB + 0.32 + q/200",
+        0.8
+      ],
+      "text": "{q}",
+      "side": "center",
+      "tone": "ink"
     },
     "titleB": {
       "type": "label",
       "at": [
-        2.6,
-        "H + 2.3",
+        2.4,
+        "H + 0.75 + q/100",
         0.6
       ],
-      "text": "Both faces",
-      "tone": "ink"
+      "text": "Two drains",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.15
     },
-    "valB": {
-      "type": "label",
-      "at": [
-        2.6,
-        -0.8,
-        0.6
-      ],
-      "text": "{dropB:3} down",
-      "tone": "ink"
-    },
-    "oldB": {
+    "cupB": {
       "type": "line",
       "points": [
         [
-          0.3500000000000001,
-          "H",
-          0.4
+          0.42999999999999994,
+          "H + 0.8*m1",
+          0.1
         ],
         [
-          1.0,
-          "H",
-          0.4
+          0.42999999999999994,
+          -0.3,
+          0.1
+        ],
+        [
+          4.37,
+          -0.3,
+          0.1
+        ],
+        [
+          4.37,
+          "H + 0.8*m1",
+          0.1
         ]
       ],
       "tone": "ink",
-      "width": 2,
-      "dash": true,
-      "show": "t>0"
+      "width": 3
+    },
+    "nameB": {
+      "type": "label",
+      "at": [
+        2.4,
+        -0.65,
+        0.6
+      ],
+      "text": "Grains carry {shareB:2} %",
+      "side": "center",
+      "tone": "ink"
+    },
+    "lower": {
+      "type": "box",
+      "at": [
+        2.4,
+        -0.15,
+        0.1
+      ],
+      "size": [
+        3.9,
+        0.28,
+        0.2
+      ],
+      "tone": "sand",
+      "about": "A second layer of sand, below the clay"
+    },
+    "pipe": {
+      "type": "line",
+      "points": [
+        [
+          4.37,
+          -0.15,
+          0
+        ],
+        [
+          4.72,
+          -0.15,
+          0
+        ],
+        [
+          4.72,
+          "H + 0.62*m1",
+          0
+        ],
+        [
+          4.37,
+          "H + 0.62*m1",
+          0
+        ]
+      ],
+      "tone": "cold",
+      "width": 9,
+      "about": "Pipe that brings the water from below to the top"
+    },
+    "pipeDrops": {
+      "type": "sphere",
+      "repeat": {
+        "i": 8
+      },
+      "at": [
+        4.72,
+        "-0.1*m1 + (H + 0.7*m1)*fract(9*sinkB(H)/H + i/8)",
+        0.3
+      ],
+      "r": 0.06,
+      "tone": "drop",
+      "show": "degB < 0.995",
+      "about": "Water from the lower sand on its way up"
     }
   },
   "plots": {
-    "settle": {
-      "title": "Settlement under the same load",
+    "share": {
+      "title": "Load on the grains",
       "y": [
         {
-          "expr": "dropA",
-          "label": "Top drain",
-          "tone": "ink",
-          "unit": "mm"
+          "expr": "shareB",
+          "label": "Two drains, %",
+          "tone": "accent"
         },
         {
-          "expr": "dropB",
-          "label": "Both faces",
-          "tone": "accent",
-          "unit": "mm"
+          "expr": "shareA",
+          "label": "One drain, %",
+          "tone": "ink"
         }
       ]
     }
   },
   "readouts": [
-    "finalDrop",
-    "dropA",
-    "dropB"
+    {
+      "expr": "t90",
+      "label": "One drain: 90 % on the grains after",
+      "digits": 3
+    },
+    {
+      "expr": "t90/4",
+      "label": "Two drains",
+      "digits": 3
+    }
   ],
   "story": [
     {
       "id": "load",
-      "title": "The water takes the first push",
-      "say": "The downward arrows show {q} on each plate. Red means water between the grains carries the added pressure. The copper strips are sand drains. The dark base blocks water.",
-      "show": [],
-      "set": {
-        "H": 4,
-        "q": 100
-      },
-      "at": 0
-    },
-    {
-      "id": "wait",
-      "title": "The plate keeps sinking",
-      "say": "As water leaves, the grains move closer and carry more load. Blue spreads in from each drain. The short marks show the old surface. The sinking is drawn {enlarge:2} times larger than it is.",
-      "show": [],
+      "title": "The water takes the load first",
+      "say": "A weight comes on two beds of wet clay. For a moment the grains feel nothing: the [water](waterA) between them carries all. Then [drops](dropsA) squeeze out through the [sand](sandA). Where water has left, the [grains](grainsA) come closer and turn copper, because now they carry the load.",
       "set": {
         "H": 4,
         "q": 100
       },
       "at": 0,
-      "until": 340,
+      "until": 420,
+      "show": []
+    },
+    {
+      "id": "drain",
+      "title": "Half the way, a quarter of the time",
+      "say": "With two drains the grains carry 90 % after {t90two:3}, with one only after {t90:3}. Water that has half as far to go is pushed twice as hard on each metre, and only half as much must pass. So the time falls four times.",
+      "set": {
+        "H": 4,
+        "q": 100
+      },
+      "at": 0,
+      "until": 1400,
+      "show": [
+        "share"
+      ],
       "ask": {
-        "question": "Compare the clay surface just after loading with its height a year later under the same load. What changes?",
+        "question": "The right bed also has sand below, so its water has only half as far to go. How much sooner is it done?",
         "options": [
           {
-            "text": "It stays at the same height",
-            "reply": "That would mean all settlement happened at once. Water needs time to escape. Both plates keep moving."
+            "text": "At the same time. The weight is the same",
+            "reply": "The weight sets how far the clay sinks, not how fast. Compare the colours of the grains."
           },
           {
-            "text": "It sinks further",
-            "reply": "Water trapped between grains delays the settlement. Watch the plates move below their starting level.",
-            "right": true
+            "text": "In half the time",
+            "reply": "Half the way gives more than that. Compare the two curves."
+          },
+          {
+            "text": "In a quarter of the time",
+            "right": true,
+            "reply": "Yes. Compare the two curves."
           }
         ]
       }
     },
     {
-      "id": "path",
-      "title": "A shorter path saves time",
-      "say": "On the right the longest path to sand is {H/2|m}. On the left it is {H}. Drainage time grows with the square of that path. Compare the time to reach {0.9*finalDrop|mm} on each curve.",
-      "show": [
-        "settle"
-      ],
+      "id": "try",
+      "title": "Which one makes you wait longer?",
+      "say": "Change the thickness, then the weight. More weight makes the clay sink farther, but the wait stays the same. Double the thickness, and the wait is four times as long.",
       "set": {
-        "H": 4,
+        "H": 2,
         "q": 100
       },
-      "at": 340,
-      "until": 1357
-    },
-    {
-      "id": "end",
-      "title": "Both beds approach the same depth",
-      "say": "The drains change the wait. The same thickness and load give the same final settlement of {finalDrop}. Change the load and compare the curves.",
+      "at": 0,
+      "play": true,
       "show": [
-        "settle",
-        "q"
-      ],
-      "set": {
-        "H": 4,
-        "q": 100
-      },
-      "at": 1357,
-      "until": 2200
+        "H",
+        "q",
+        "share"
+      ]
     }
   ],
   "checks": [
-    { "about": "Four metres of clay with one drain need years, not days", "expr": "dropA/finalDrop < 0.6", "with": { "H": 4 }, "at": 365 },
-    { "about": "The clay in the picture has its own thickness, less the enlarged settlement", "expr": "(H - topA)/H", "equals": "enlarge*mv*q*(1 - integral(z,0,1,pressure(z,Tv)))", "at": 340, "tol": 0.002 },
     {
-      "about": "Standard time factor for half settlement",
-      "expr": "degree(0.197)",
-      "equals": 0.5,
+      "about": "With one drain the grains carry 90 % at T = 0.848, the value in the tables",
+      "expr": "degree(T90)",
+      "equals": 0.9,
+      "tol": 0.003
+    },
+    {
+      "about": "The bed sinks by what its layers lose under the load on the grains",
+      "at": 300,
+      "expr": "sinkA(H)",
+      "equals": "enlarge*mv*q*H*integral(z, 0, 1, 1 - pressure(z, Tv))",
+      "tol": 0.02
+    },
+    {
+      "about": "The same for two drains",
+      "at": 300,
+      "expr": "sinkB(H)",
+      "equals": "enlarge*mv*q*H*integral(z, 0, 2, 1 - pressure(z, 4*Tv))/2",
+      "tol": 0.02
+    },
+    {
+      "about": "The pressure of the water follows the equation of consolidation",
+      "at": 300,
+      "expr": "(pressure(0.5, Tv + 0.001) - pressure(0.5, Tv - 0.001))/0.002",
+      "equals": "(pressure(0.51, Tv) - 2*pressure(0.5, Tv) + pressure(0.49, Tv))/0.0001",
+      "scale": 1,
+      "tol": 0.03
+    },
+    {
+      "about": "The water above the plate is as deep as the bed has sunk",
+      "at": 400,
+      "expr": "above(H + sinkA(H)*(1/pore - 1), topA) - topA - 0.32*m1",
+      "equals": "sinkA(H)",
       "tol": 0.001
     },
     {
-      "about": "Time to nine tenths of settlement with top drainage",
-      "expr": "dropA/finalDrop",
-      "equals": 0.9,
-      "tol": 0.001,
-      "at": 1356.8,
+      "about": "Both beds end at the same depth",
+      "at": 4000,
       "with": {
-        "H": 4
-      }
+        "H": 2
+      },
+      "expr": "sinkB(H)",
+      "equals": "enlarge*mv*q*H",
+      "tol": 0.01
     },
     {
-      "about": "Time to nine tenths of settlement with two drains",
-      "expr": "dropB/finalDrop",
-      "equals": 0.9,
-      "tol": 0.001,
-      "at": 339.2,
+      "about": "Drawn grains never overlap",
+      "at": 4000,
       "with": {
-        "H": 4
-      }
-    },
-    {
-      "about": "Mean excess pressure plus grain share equals the load",
-      "expr": "integral(z,0,1,pressure(z,Tv))+dropA/finalDrop",
-      "equals": 1,
-      "at": 340,
-      "tol": 0.001
+        "H": 2,
+        "q": 150
+      },
+      "expr": "hypot(0.17*m1, row*(1 - enlarge*mv*q)) > 0.22*m1"
     }
-  ],
-  "time": {
-    "duration": 2200,
-    "rate": 150,
-    "unit": "d",
-    "label": "Time under load"
-  }
+  ]
 }

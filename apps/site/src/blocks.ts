@@ -100,7 +100,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "rolling-without-slipping": { say: "Double the time per turn. Compare the mark and hub speeds at the top.", patch: { params: { period: { value: 8 } } } },
   "solid-of-revolution-washer": { say: "Move the highlighted strip to x = 0.65 and compare the hollow copper washer with the solid disc.", patch: { params: { xs: { value: 0.65 } } } },
   "standing-wave-harmonics": { say: "Switch to the fourth harmonic and watch how the wavelength and frequency change.", patch: { params: { n: { value: 4 } } } },
-  "terzaghi-consolidation-lag": { say: "Halve the clay thickness and watch the time to settle.", patch: { params: { H: { value: 2 } } } },
+  "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Switch to x^3 at x = 0 and check why a flat tangent does not make a peak.", patch: { params: { fn: { value: 1 }, x0: { value: 0 }, h: { value: 0.01 } } } },
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Double the head mass to 3 kg and watch the handle loops grow wider while the parabola stays put.", patch: { params: { mHead: { value: 3 } } } },
