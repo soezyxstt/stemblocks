@@ -352,7 +352,19 @@ export const DOC: Fields = {
   styles: map(f("any", "Fields of a style"), "Looks by name. `all` is for every node, the name of a type (`arrow`, or a part of your own) for all of that type, any other name for the nodes that ask for it with `style`"),
   tones: map({ ...obj({ light: req(f("string", "On a light page, as #rrggbb", { hex: true })), dark: f("string", "On a dark page. The same by default", { hex: true }), about: text("What it stands for") }), or: f("string", "One colour for both pages, as #rrggbb", { hex: true }) }, "Colours of your own, for every `tone`. The name of a tone of the format changes that tone"),
   maps: map(list({ ...f("string", "#rrggbb", { hex: true }), or: list(f("any"), "[place from 0 to 1, colour]", { min: 2, max: 2 }) }, undefined, { min: 2, max: 32 }), 'Colour maps of your own, from low to high: { "ice": ["#ffffff", "#7fb4d8", "#123a63"] }, or with places: [[0, "#ffffff"], [0.2, "#7fb4d8"], [1, "#123a63"]]'),
-  equations: map(obj({ tex: req(f("string", "\\sym{k} links a symbol to the model")), about: text() })),
+  equations: map(obj({
+    tex: req(f("string", "\\sym{k} links a symbol to the model; \\term{id}{...} groups a term")),
+    about: text(),
+    sum: expr("Formula that the terms in `terms` must add up to, checked over all settings"),
+    terms: map(obj({
+      expr: expr("Value of this term, in the unit of the equation. Defaults to the term id if it is a name in the model"),
+      label: text("Short name for readers and screen readers"),
+      unit: f("string", "Unit of the term, checked against `expr`"),
+      digits: f("number", "Significant digits, 3 by default"),
+      nodes: list(node([], "Scene nodes this term belongs to, when dependencies alone are not enough")),
+      series: list(f("string", 'Plot curves this term belongs to: "Ec", "energy.Ec", or a single-curve plot id')),
+    }), "Terms marked with \\term{id}{...} in `tex`"),
+  })),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
     ask: obj({
@@ -369,6 +381,7 @@ export const DOC: Fields = {
     at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops. The same number as `at` keeps the scene still"), play: f("bool"),
     view: obj({ mode: one(["2d", "iso", "3d"]), at: f("string", "Node to look at, for this beat"), zoom: f("number", "How much closer than the full view, for this beat"), yaw: f("number"), pitch: f("number"), center: list(f("number"), undefined, { min: 3, max: 3 }), width: f("number") }),
     focus: list(f("string"), "Nodes that stay bright while the rest fades"),
+    look: f("string", 'Term or symbol to highlight across equations, scene and plots, such as "left.link" or "kc"'),
     explode: f("number", "0 assembled, 1 apart"), hold: f("number", "Seconds before the next beat"),
   }), "A guided run, like the chapters of a video"),
   checks: list(obj({

@@ -7,6 +7,7 @@ import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
 import { CONSTANTS, copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
+import { checkEquationSums, checkEquationUnits } from "./links.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
@@ -174,6 +175,7 @@ function units(b: Block, out: Issue[]) {
     if (!u) say(`readouts.${i}.unit`, `The unit "${r.unit}" is not known`);
     else test(r.expr, { d: u.d, f: u.f }, `readouts.${i}`, "The readout");
   }
+  checkEquationUnits(b.equations, sym, fn, say);
 
   // A value worked out inside a text prints as a bare number, though its formula has a unit
   const units = [...Object.values(doc.params ?? {}), ...Object.values(doc.states ?? {}), ...Object.values(doc.vars ?? {}).map(varOf)].flatMap((x) => (x.unit ? [x.unit] : []));
@@ -364,6 +366,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       });
     }
     for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
+    checkEquationSums(b.equations, sim, times, show(doc, s), bad, out);
     // The scene only at a few moments, it is the slowest part
     if (k > 18) continue;
     // A part may show for a short while only, so more moments are tried while one is still missing

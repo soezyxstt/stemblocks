@@ -114,7 +114,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     items = stem.items(!gl);
     cam = stem.camera(w / h);
     stem.arrange(items, cam, w, h);
-    const focus = stem.snap.focus.length > 0;
+    const focus = stem.focused;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves
       const dpr = Math.min(window.devicePixelRatio || 1, stem.snap.playing ? 1.6 : 2) * quality;
@@ -240,7 +240,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         knobs.set(node, el);
       }
       const p = put(at);
-      el.style.opacity = p && !stem.snap.focus.length ? "" : "0";
+      el.style.opacity = p && !stem.focused ? "" : "0";
       if (p) el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
     }
     for (const [id, el] of knobs) {
@@ -255,6 +255,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] }; /** It has a way of its own to follow the hand: the node, and how far from its middle the hand took hold */ reach?: { node: string; x: number; y: number } } };
   let grab: Grab | null = null;
   let hoverAt = 0;
+  let hoverNode: string | null = null;
   const spot = (e: PointerEvent): [number, number] => {
     const r = host.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
@@ -303,6 +304,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       hoverAt = performance.now();
       const hit = pickAt(items, cam, ...spot(e), w, h);
       host.dataset.over = hit ? (dragOf(hit.node) ? "drag" : "part") : "";
+      const next = hit?.node ?? null;
+      if (next !== hoverNode) {
+        hoverNode = next;
+        stem.hover(next ? { kind: "node", id: next } : null);
+      }
       return;
     }
     const [dx, dy] = [e.clientX - grab.x, e.clientY - grab.y];
@@ -353,11 +359,22 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.set({ [drag.param]: drag.value + by * drag.gain });
     if (drag.hold) stem.seek(0);
   };
+  const leave = () => {
+    if (hoverNode === null) return;
+    hoverNode = null;
+    host.dataset.over = "";
+    stem.hover(null);
+  };
   const up = (e: PointerEvent) => {
     if (!grab) return;
     const { moved, drag, node } = grab;
     grab = null;
-    if (!moved && e.type === "pointerup") stem.select(node === stem.snap.selected ? null : node);
+    if (!moved && e.type === "pointerup") {
+      const next = node === stem.snap.selected ? null : node;
+      stem.select(next);
+      const samePin = next !== null && stem.pinned?.kind === "node" && stem.pinned.id === next;
+      stem.pin(next && !samePin ? { kind: "node", id: next } : null);
+    }
     if (drag?.hold && moved && (e.type === "pointerup" || drag.was)) stem.play();
   };
   const wheel = (e: WheelEvent) => {
@@ -380,12 +397,16 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (e.key === "Home" && d) stem.seek(0);
     else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
     else if (e.key === "-") stem.zoom(1.18);
-    else if (e.key === "Escape") stem.select(null);
+    else if (e.key === "Escape") {
+      stem.select(null);
+      stem.clearLink();
+    }
     else return;
     e.preventDefault();
   };
   host.addEventListener("pointerdown", down);
   host.addEventListener("pointermove", move);
+  host.addEventListener("pointerleave", leave);
   host.addEventListener("pointerup", up);
   host.addEventListener("pointercancel", up);
   host.addEventListener("wheel", wheel, { passive: false });
@@ -449,7 +470,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     attrs.disconnect();
     media.removeEventListener("change", retheme);
     if (visible) stem.show(false);
-    for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
+    if (hoverNode !== null) stem.hover(null);
+    for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     canvas.remove();
     layer.remove();
     still?.remove();

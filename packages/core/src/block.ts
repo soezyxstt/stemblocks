@@ -1,6 +1,7 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { nearest, Scope, type Fn } from "./expr.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
+import { buildLinks, checkBeatLook, compileEquations, type CEquation, type LinkGraph } from "./links.ts";
 import { gradientOf, type MapName } from "./look.ts";
 import { expand, innerOf, once, type Flat } from "./parts.ts";
 import { documentLimit } from "./patch.ts";
@@ -29,7 +30,8 @@ export type Block = {
   readouts: CReadout[];
   say: { beat: Beat; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
-  equations: { id: string; raw: Equation; words: Words }[];
+  equations: CEquation[];
+  links: LinkGraph;
   /** What the colours in the scene mean */
   legend: CLegend[];
   keys: { id: string; paint: string; ends: Words[] }[];
@@ -113,14 +115,8 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
     return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, digits: q.digits ?? about?.digits ?? 3 }] : [];
   });
-  const equations = Object.entries(doc.equations ?? {}).map(([id, raw]) => {
-    for (const m of raw.tex.matchAll(/\\sym\{([^{}]*)\}/g)) {
-      if (infoOf(doc, m[1]) || nodes[m[1]]) continue;
-      const near = nearest(m[1], scope.names());
-      err(`equations.${id}.tex`, `\\sym{${m[1]}} is not in the model`, near && `Did you mean "${near}"?`);
-    }
-    return { id, raw, words: words(raw.about, `equations.${id}.about`) };
-  });
+  const equations = compileEquations(doc, flat, program, plots, known, words, issues);
+  const links = buildLinks(doc, flat, program, scene, plots, equations);
   // Symbols are maths too, wherever they stand
   const symbols = (of: Record<string, unknown> | readonly unknown[] | undefined, path: string) => {
     for (const [k, x] of Object.entries(of ?? {})) if (x && typeof x === "object" && typeof (x as { tex?: unknown }).tex === "string") checkTex((x as { tex: string }).tex, `${path}.${k}.tex`, issues);
@@ -155,6 +151,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
       const near = nearest(id, nodeIds);
       err(`${path}.focus`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
     }
+    if (beat.look !== undefined) checkBeatLook(beat.look, `${path}.look`, links, doc, issues);
     const at = beat.view?.at;
     if (at !== undefined && !nodes[at]) {
       const near = nearest(at, nodeIds);
@@ -182,7 +179,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     for (let k = issues.length - 1; k >= 0; k--) if (issues[k].path.startsWith(`nodes.${g.node}`) && bad.some((i) => i.message === issues[k].message)) issues.splice(k, 1);
     issues.push(...bad);
   }
-  return { doc, flat, trace, given, program, scene, plots, readouts, say, about, equations, legend, keys, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { doc, flat, trace, given, program, scene, plots, readouts, say, about, equations, links, legend, keys, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

@@ -98,6 +98,9 @@ export function liveIn(src: string, put: (body: string) => string): string {
         if (WORDS.has(name) || name === "sym") {
           for (let k = 0; src[p] === "{" && k < (name === "sym" ? 2 : 1); k++) out += `{${close()}}`;
           wants = 0;
+        } else if (name === "term") {
+          if (src[p] === "{") out += `{${close()}}`;
+          wants = 1;
         } else wants = FRACS.has(name) ? 2 : name === "sqrt" || OVER.has(name) || GROUPED.has(name) ? 1 : 0;
       } else if (ch === "{" && !wants) {
         const from = p;
@@ -182,6 +185,7 @@ export type Tex =
   | { t: "script"; a: Tex; sub?: Tex; sup?: Tex }
   | { t: "over"; a: Tex; v: string }
   | { t: "sym"; name: string; a: Tex }
+  | { t: "term"; id: string; a: Tex }
   | { t: "gap"; w: number };
 
 const GREEK = "alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta ϑ iota ι kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω hbar ℏ ell ℓ imath ı jmath ȷ infty ∞ partial ∂ nabla ∇ degree °";
@@ -276,6 +280,10 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
       const own = src[p] === "{" ? word() : symTex(name);
       return { t: "sym", name, a: parseTex(own ?? name, undefined, unknown) };
     }
+    if (cmd === "term") {
+      const id = word();
+      return { t: "term", id, a: group() };
+    }
     const o = OVER.get(cmd);
     if (o) return { t: "over", v: o, a: group() };
     if (greek.has(cmd)) return { t: "i", v: greek.get(cmd)! };
@@ -327,13 +335,28 @@ export function pieces(x: Tex): Tex[] {
 }
 /** The bar of "given" is drawn as the plain one: many fonts have no other */
 export const drawn = (s: string) => (s === "∣" ? "|" : s);
+export type MathOptions = {
+  /** Interactive equation rendering: makes linked terms and symbols focusable buttons outside aria-hidden. */
+  interactive?: boolean;
+  /** Accessible name for a term or symbol when interactive is true. */
+  labelOf?: (kind: "term" | "sym", id: string) => string | undefined;
+  /** Term ids that have live numbers and bars when "Show numbers" is toggled on. */
+  numbers?: ReadonlyMap<string, { ch: number }>;
+};
+
+const leadingOp = (x: Tex): boolean => {
+  const first = x.t === "row" ? x.c[0] : x;
+  return !!first && first.t === "o" && BINARY.test(first.v);
+};
+
 /**
  * Maths as plain elements, laid out by a few rules in the stylesheet. Many phones have no font
  * for MathML and draw roots and fractions badly; this looks the same everywhere, and breaks
  * before = and + where a line is too short. Safe to insert: all text is escaped.
  */
-export function math(src: string, symTex?: (n: string) => string | undefined): string {
-  const row = (c: readonly Tex[], top: boolean): string => {
+export function math(src: string, symTex?: (n: string) => string | undefined, opts?: MathOptions): string {
+  const inter = !!opts?.interactive;
+  const row = (c: readonly Tex[], top: boolean, inTerm: boolean, afterExpr = false): string => {
     const tall = c.map(() => false);
     const open: number[] = [];
     c.forEach((x, i) => {
@@ -345,34 +368,58 @@ export function math(src: string, symTex?: (n: string) => string | undefined): s
       }
     });
     return c.map((x, i) => {
-      if (tall[i]) return go(x, false, true);
-      if (x.t !== "o") return go(x, top);
-      const kind = joint(c, i);
+      if (tall[i]) return go(x, false, true, inTerm);
+      if (x.t === "term") {
+        const before = c[i - 1];
+        const after = !!before && (before.t !== "o" || /^[)\]|]$/.test(before.v)) && before.t !== "gap";
+        const lead = after && leadingOp(x.a);
+        return `${top && lead ? "<wbr>" : ""}${termHtml(x, top, lead)}`;
+      }
+      if (x.t !== "o") return go(x, top, false, inTerm);
+      const kind = i === 0 && afterExpr && BINARY.test(x.v) ? "b" : joint(c, i);
       if (kind) return `${top && i ? "<wbr>" : ""}<b data-o="${kind}">${esc(drawn(x.v))}</b>`;
-      return go(x, false);
+      return go(x, false, false, inTerm);
     }).join("");
   };
-  const go = (x: Tex, top = false, tall = false): string => {
+  const termHtml = (x: Tex & { t: "term" }, top: boolean, afterExpr: boolean): string => {
+    const inner = x.a.t === "row" ? row(x.a.c, false, true, afterExpr) : afterExpr && x.a.t === "o" && BINARY.test(x.a.v) ? `<b data-o="b">${esc(drawn(x.a.v))}</b>` : go(x.a, false, false, true);
+    if (!inter) return `<span data-stem-term="${esc(x.id)}">${inner}</span>`;
+    const label = opts?.labelOf?.("term", x.id) ?? texText(src, symTex);
+    const num = opts?.numbers?.get(x.id);
+    const numHtml = num
+      ? `<span data-slot="stem-term-num" style="--term-w:${num.ch}ch" aria-hidden="true"><span data-slot="stem-term-val"></span><span data-slot="stem-term-bar"><i data-slot="stem-term-fill"></i></span></span>`
+      : "";
+    return `<span data-stem-term="${esc(x.id)}"${num ? ' data-has-val=""' : ""} role="button" tabindex="0" aria-label="${esc(label)}"><span data-slot="stem-term-tex" aria-hidden="true">${inner}</span>${numHtml}</span>`;
+  };
+  const go = (x: Tex, top = false, tall = false, inTerm = false): string => {
     switch (x.t) {
       case "i": return `<i>${esc(x.v)}</i>`;
       case "n": return esc(x.v);
       case "o": return `<b${"∫∬∮∑∏".includes(x.v) ? ' data-o="big"' : tall ? ' data-o="tall"' : ""}>${esc(x.v)}</b>`;
       case "w": return NAMED.has(x.v) ? `${x.v}<u style="width:.17em"></u>` : `<span>${esc(x.v)}</span>`;
       case "gap": return `<u style="width:${x.w}em"></u>`;
-      case "row": return row(x.c, top);
-      case "frac": return `<span data-t="frac"><span>${go(x.a)}</span><span>${go(x.b)}</span></span>`;
-      case "root": return `<span data-t="root"><svg viewBox="0 0 10 20" preserveAspectRatio="none"><path d="M.4 12.4 2.6 11 5.4 19 9.6.5" vector-effect="non-scaling-stroke"/></svg><span>${go(x.a)}</span></span>`;
-      case "over": return `<span data-t="over" data-v="${{ "→": "vec", "¯": "bar" }[x.v] ?? "dot"}">${go(x.a)}<s>${{ "˙": ".", "¨": "..", "^": "ˆ", "¯": "", "~": "˜" }[x.v] ?? esc(x.v)}</s></span>`;
-      case "sym": return `<span data-stem-ref="${esc(x.name)}">${go(x.a)}</span>`;
+      case "row": return row(x.c, top, inTerm);
+      case "frac": return `<span data-t="frac"><span>${go(x.a, false, false, inTerm)}</span><span>${go(x.b, false, false, inTerm)}</span></span>`;
+      case "root": return `<span data-t="root"><svg viewBox="0 0 10 20" preserveAspectRatio="none"><path d="M.4 12.4 2.6 11 5.4 19 9.6.5" vector-effect="non-scaling-stroke"/></svg><span>${go(x.a, false, false, inTerm)}</span></span>`;
+      case "over": return `<span data-t="over" data-v="${{ "→": "vec", "¯": "bar" }[x.v] ?? "dot"}">${go(x.a, false, false, inTerm)}<s>${{ "˙": ".", "¨": "..", "^": "ˆ", "¯": "", "~": "˜" }[x.v] ?? esc(x.v)}</s></span>`;
+      case "sym": {
+        const inner = go(x.a, false, false, inTerm);
+        if (!inter) return `<span data-stem-ref="${esc(x.name)}">${inner}</span>`;
+        if (inTerm) return inner;
+        const label = opts?.labelOf?.("sym", x.name) ?? x.name;
+        return `<span data-stem-ref="${esc(x.name)}" role="button" tabindex="0" aria-label="${esc(label)}"><span aria-hidden="true">${inner}</span></span>`;
+      }
+      case "term": return termHtml(x, top, false);
       case "script": {
-        const [s, p] = [x.sub && go(x.sub), x.sup && go(x.sup)];
+        const [s, p] = [x.sub && go(x.sub, false, false, inTerm), x.sup && go(x.sup, false, false, inTerm)];
         const over = x.a.t === "o" && "∑∏".includes(x.a.v);
-        if (over) return `<span data-t="sum"><span>${p ?? ""}</span>${go(x.a)}<span>${s ?? ""}</span></span>`;
-        return go(x.a, false, tall) + (s && p ? `<span data-t="both"><span>${p}</span><span>${s}</span></span>` : s ? `<sub>${s}</sub>` : `<sup>${p}</sup>`);
+        if (over) return `<span data-t="sum"><span>${p ?? ""}</span>${go(x.a, false, false, inTerm)}<span>${s ?? ""}</span></span>`;
+        return go(x.a, false, tall, inTerm) + (s && p ? `<span data-t="both"><span>${p}</span><span>${s}</span></span>` : s ? `<sub>${s}</sub>` : `<sup>${p}</sup>`);
       }
     }
   };
   const tree = parseTex(src, symTex);
+  if (inter) return `<span data-slot="stem-math" role="group" aria-label="${esc(texText(src, symTex))}">${go(tree, true)}</span>`;
   return `<span data-slot="stem-math" role="math" aria-label="${esc(texText(src, symTex))}"><span aria-hidden="true">${go(tree, true)}</span></span>`;
 }
 /** Maths as characters, for names, search and plain pictures. */
@@ -391,6 +438,7 @@ export function texText(src: string, symTex?: (n: string) => string | undefined)
       case "root": return `√${wrap(x.a)}`;
       case "over": return go(x.a) + ({ "˙": "\u0307", "¨": "\u0308", "→": "\u20d7", "^": "\u0302", "¯": "\u0304", "~": "\u0303" }[x.v] ?? "");
       case "sym": return go(x.a);
+      case "term": return go(x.a);
       case "script": return go(x.a) + (x.sub ? small(go(x.sub), SUB, "_") : "") + (x.sup ? small(go(x.sup), SUP, "^") : "");
     }
   };
