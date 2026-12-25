@@ -8,6 +8,7 @@ import { finish, type Env } from "./expr.ts";
 import { FACES, facePose, isFace } from "./facing.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
+import { wordAt } from "./loupe.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { SceneRunner, type Item, type LabelItem } from "./scene.ts";
@@ -29,6 +30,17 @@ export function each(it: Item, f: (x: number, y: number, z: number) => void): vo
     for (let i = 0; i < it.p.length; i += step) f(it.p[i], it.p[i + 1], it.p[i + 2]);
     // A spike between those would be lost
     if (step > 3) for (const i of tips(it.p)) f(it.p[i], it.p[i + 1], it.p[i + 2]);
+  }
+  if (it.t === "loupe") {
+    // Round it is from every side
+    if (!it.below) for (let i = 0; i < 24; i++) {
+      const [a, b] = [Math.cos((i / 24) * Math.PI * 2) * it.size, Math.sin((i / 24) * Math.PI * 2) * it.size];
+      const [x, y, z] = it.at;
+      f(x + a, y + b, z);
+      f(x, y + a, z + b);
+      f(x + b, y, z + a);
+    }
+    return;
   }
   if (it.t !== "mesh") return;
   const { c } = it.geo;
@@ -129,7 +141,7 @@ export function wordBox(l: LabelItem, cam: Camera, e: Env, small = false): { s: 
 }
 function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
   const [wide, letter, row] = small ? PHONE : PAGE;
-  const [x, y] = project(cam, ...l.at);
+  const [x, y] = project(cam, ...wordAt(l, cam));
   const size = l.size ?? 1;
   const [w, h] = [(s.length * letter * size + 8) / wide, (row * size * cam.aspect) / wide];
   const left = l.side === "left" ? x - w : l.side === "right" ? x : x - w / 2;
@@ -193,7 +205,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
       hulls[flat].add(items);
-      for (const l of items) if (l.t === "label" && l.alpha > 0.3) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
+      for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
     }
   };
   const fit = (first: Pose, flat: boolean): Frame => {

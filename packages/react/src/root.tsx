@@ -15,7 +15,7 @@ export const strings = {
   more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", trials: "Trials", move: "Move with the arrow keys or by dragging",
   walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", pin: "Pin", unpin: "Unpin", pinned: "Pinned", pinHint: "Compare this setting live with another", unpinHint: "Stop comparing", compare: "Move a control to compare.", crowded: "Shown in the charts and values only.", difference: "Difference from the pinned setting:",
   saveTrial: "Save trial", clearTrials: "Clear all", removeTrial: "Remove trial", goToTrial: "Return to trial", trialsEmpty: "Save a setting and its values as a row. Press any row to return to it.", trialsFull: "All 12 trials are saved. Remove one or clear all to save another.",
-  ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", cut: "Cut", cutOpen: "{x}% open",
+  ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", cut: "Cut", cutOpen: "{x}% open", lens: "Zoom lens",
   arrow: "Arrow", limit: "limit", arrowRight: "right", arrowLeft: "left", arrowUp: "up", arrowDown: "down", arrowNear: "towards you", arrowAway: "away from you", and: "and", above: "above level", below: "below level", long: "length",
   settings: "Settings", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",

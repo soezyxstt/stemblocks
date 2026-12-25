@@ -18,6 +18,7 @@ import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem 
 import { unseen } from "./sight.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
 import { cutIssues } from "./cuttab.ts";
+import { lensIssues } from "./loupecheck.ts";
 import { tipIssues } from "./tip.ts";
 import { pick, undrawn } from "./text.ts";
 import { innerOf, once as dedupe } from "./parts.ts";
@@ -74,6 +75,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   yield* composition(b, issues);
   // What does not hold is mended first
   if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
+  yield* lensIssues(b, issues);
   issues.push(...tipIssues(b), ...cutIssues(b));
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
@@ -402,6 +404,8 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       sim.at(t);
       const items = (b.scene.twofold ? [0, 1] : [0]).flatMap((flat) => run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width, flat }));
       const drawn = new Set(items.map((i) => i.node));
+      for (const i of [...items]) if (i.t === "loupe") items.push(...i.items);
+      for (const i of items) drawn.add(i.node);
       const n = items.reduce((q, i) => q + (i.t === "mesh" ? i.n : 0), 0);
       if (n > 6000 && !bad.has("many")) {
         bad.add("many");
@@ -595,7 +599,7 @@ function* composition(b: Block, out: Issue[]) {
           out.push({ level: "warning", path: "view", message: `The scene fills only ${pct(x1 - x0)} by ${pct(y1 - y0)} of the picture`, hint: `Try width ${+(width * Math.max(x1 - x0, y1 - y0) * 1.2).toPrecision(3)}` });
         }
       }
-      const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, small) }));
+      const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3 && !i.inside?.of.below).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, small) }));
       // Seven things are about what a reader keeps apart at a glance; a diagram with short names bears some more
       // Count a vertex with its distance, or a row of cells, as one labelled object.
       // Still check every individual word for collisions below.

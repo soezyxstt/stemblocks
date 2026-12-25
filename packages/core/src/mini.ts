@@ -50,11 +50,13 @@ export function mountMini(stem: Stem, host: HTMLElement): () => void {
   const ctx = canvas.getContext("2d");
   let [w, h] = [host.clientWidth, host.clientHeight];
   let was = "";
-  const paint = ({ items, cam, gl, svg, quality }: Drawn) => {
+  const paint = ({ items: all, cam, gl, svg, quality }: Drawn) => {
     if (!w || !h) return;
     const mini = stem.miniCamera(w / h);
     if (!mini) return;
     const { theme } = stem;
+    // A zoom lens belongs to the large picture
+    const items = stem.block.scene.loupes.size ? all.filter((i) => i.t !== "loupe") : all;
     if (gl && ctx) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2) * quality;
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];

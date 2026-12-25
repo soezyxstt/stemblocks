@@ -7,6 +7,7 @@ import type { Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
 import type { Env } from "./expr.ts";
 import { cover, flatten, neutral, shade, type Flat } from "./flat.ts";
+import { FAINT, fadeOf, groundOf, inkOf, LEAD, leadsOf, RIM, roundOf, within } from "./loupe.ts";
 import { hex, light, type Theme } from "./look.ts";
 import { unit } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
@@ -44,6 +45,21 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 && !s.thin ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
   };
   const shapes = order(flatten(items, cam, W, H, { theme, fade: o.fade, wires: true }), W, H).map(write).join("");
+ const round = items.map((it) => {
+    if (it.t !== "loupe") return "";
+    const alpha = fadeOf(it, o.fade);
+    if (alpha < 0.02) return "";
+    const q = roundOf(it, cam);
+    const [x, y, r, ink, page] = [q.x * W, q.y * W, q.r * W, hex(inkOf(theme)), groundOf(theme)];
+    const side = Math.max(2, Math.round(r * 2));
+    const id = `l${side}`;
+    defs.set(id, `<clipPath id="${id}"><circle cx="${side / 2}" cy="${side / 2}" r="${side / 2}"/></clipPath>`);
+    const ring = (cx: number, cy: number, cr: number, stroke: string, wide: number, fill = "none") => `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(cr)}" fill="${fill}" stroke="${stroke}" stroke-width="${wide}"/>`;
+    const [u, v, s] = [q.on.x * W, q.on.y * W, q.on.r * W];
+    const lead = q.ahead ? `<path d="${leadsOf(q).map((l) => `M${n1(l[0] * W)} ${n1(l[1] * W)}L${n1(l[2] * W)} ${n1(l[3] * W)}`).join("")}" stroke="${ink}" stroke-width="${LEAD}" opacity="${FAINT}"/>${ring(u, v, s, page, RIM + 2.5)}${ring(u, v, s, ink, RIM)}` : "";
+    const inside = order(flatten(it.items, within(cam), side, side, { theme, fade: o.fade, wires: true }), side, side).map(write).join("");
+    return `<g${op(alpha)}>${lead}${ring(x, y, r, "none", 0, page)}<g transform="translate(${n1(x - side / 2)} ${n1(y - side / 2)})" clip-path="url(#${id})">${inside}</g>${ring(x, y, r, ink, RIM)}</g>`;
+  }).join("");
   if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale });
   const words = o.labels === false ? "" : items.filter((i): i is LabelItem => i.t === "label").map((l) => {
     const v = cam.vp;
@@ -54,7 +70,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const s = l.text.map((q) => partText(q, l.values ?? o.env, o.locale ?? "en")).join("");
     return `<text${l.size ? ` font-size="${n1(15*l.size)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex(theme.tones[l.tone])}"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
   }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${o.background}"/>` : ""}<g stroke-linejoin="round">${shapes}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${o.background}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
 }
 const SIDES: Record<string, readonly [number, string, number]> = { left: [-9, "end", 5], right: [9, "start", 5], top: [0, "middle", -9], bottom: [0, "middle", 20], center: [0, "middle", 5] };
 const op = (a: number) => (a < 0.985 ? ` opacity="${Math.max(0, Math.round(a * 100) / 100)}"` : "");

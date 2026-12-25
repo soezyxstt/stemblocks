@@ -5,6 +5,7 @@
  */
 import { project, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
+import { wordAt } from "./loupe.ts";
 import { crossing, mix } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
 import { plain, valuesOf, type Part } from "./text.ts";
@@ -82,6 +83,7 @@ function letters(l: LabelItem, env: Env, locale?: string): number {
 
 /** Chooses the sides of the names that may move, in place. Works with numbers and one buffer, because it runs at every frame. */
 export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
+  for (const l of items) if (l.t === "label" && l.inside) l.at = wordAt(l, cam);
   let any = false;
   let free = 0;
   let points = 0;

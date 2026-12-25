@@ -90,7 +90,17 @@ LAYOUTS.table = "table: it faces the reader in 2d and lies down in 3d, so that i
 export const NODES: Record<string, NodeType> = {
   group: {
     doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines, gates or blocks.",
-    fields: { layout: one(Object.keys(LAYOUTS), Object.values(LAYOUTS).filter(Boolean).join(" ")), ...GROUP },
+    fields: {
+      layout: one(Object.keys(LAYOUTS), Object.values(LAYOUTS).filter(Boolean).join(" ")), ...GROUP,
+      magnify: obj({
+        on: req(place("The spot that is looked at, in the scene. A ring marks it")),
+        r: expr("Radius of the ring, in the scene"),
+        at: req(place("Middle of the round picture, in the scene. On a phone it stands below the scene, whatever this says")),
+        size: req(expr("Radius of the round picture, in the scene")),
+        label: text("Words below the round picture. Say here how much is enlarged or exaggerated"),
+        drag: PARAM_NAME,
+      }, "Makes the group a zoom lens: what is in it is a small world, drawn only in a round picture beside the object. There the middle is [0, 0, 0] and the radius is 1. Let its parts follow from the value of the model at the spot. `drag` names the parameter that `on` follows from, and a reader then moves the ring"),
+    },
   },
   box: { doc: "A block with softened edges.", fields: { size: req(vec("Width, height, depth")), round: expr("Edge radius"), ...PAINT } },
   sphere: { doc: "A ball. With `repeat` it is the bead for flows, clouds and particles.", fields: { r: req(expr("Radius")), ...PAINT } },

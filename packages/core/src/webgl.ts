@@ -19,6 +19,8 @@ export type Frame = {
   ground?: number;
   /** How much of the shadow on the floor there is, 0 to 1. A flat drawing throws none */
   floor?: number;
+  /** Drawn over what the canvas holds, with its corner here, instead of alone */
+  into?: readonly [number, number];
   /** How much of a node is there, 0 to 1; for focus */
   fade?: (node: string) => number;
   shadows?: boolean;
@@ -541,8 +543,8 @@ export class Painter {
     gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
 
-    target.clearRect(0, 0, w, h);
-    target.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+    if (!f.into) target.clearRect(0, 0, w, h);
+    target.drawImage(canvas, 0, canvas.height - h, w, h, f.into?.[0] ?? 0, f.into?.[1] ?? 0, w, h);
     if (this.frame % 24 === 0) this.sweep();
     return true;
   }

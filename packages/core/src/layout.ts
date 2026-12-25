@@ -5,6 +5,7 @@
  * This file says who is placed by what, and has the arithmetic. `arrange.ts` measures what the nodes
  * draw and writes the places into the values that the scene reads.
  */
+import { bandOf } from "./loupe.ts";
 import { nearest } from "./expr.ts";
 import { expr, f, node as named, obj, one, type Field } from "./form.ts";
 import { circuitPlaces, PARTS } from "./circuit.ts";
@@ -196,12 +197,21 @@ export function planLayout(doc: StemDoc, typeOf: (n: SceneNode) => NodeType | un
 }
 /** Width over height of the picture on a phone. What may go on in a next line gets a square, so that a row can become a column. */
 export function phoneAspect(doc: StemDoc): number | undefined {
+  const band = bandOf(doc);
+  const own = phoneScene(doc);
+  return band ? 1 / (1 / (own ?? Math.min(doc.view?.aspect ?? 1.6, 1.5)) + band) : own;
+}
+/** The same without the band for zoom lenses below the scene. */
+function phoneScene(doc: StemDoc): number | undefined {
   const view = (doc.view ?? {}) as View;
   if (view.phone !== undefined) return view.phone;
   const bends = Object.values(doc.nodes).some((n) => n.type === "group" && (n.wrap === true || (n.layout === "grid" && n.columns === undefined)));
   return bends ? Math.min(view.aspect ?? 1.6, 1) : undefined;
 }
-export const aspectOf = (doc: StemDoc, small: boolean): number => (small ? phoneAspect(doc) : undefined) ?? doc.view?.aspect ?? 1.6;
+/** The shape that the scene is framed in. */
+export const aspectOf = (doc: StemDoc, small: boolean): number => (small ? phoneScene(doc) : undefined) ?? doc.view?.aspect ?? 1.6;
+/** The shape of the whole picture, with the lenses that stand below the scene on a phone. */
+export const pageAspect = (doc: StemDoc, small: boolean): number => (small ? phoneAspect(doc) : undefined) ?? doc.view?.aspect ?? 1.6;
 
 /** All parts in the order of the lines between them, when these lead round and back to the first. */
 function ringOf(ids: readonly string[], links: readonly { from: string; to: string }[]): string[] | undefined {

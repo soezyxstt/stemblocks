@@ -8,6 +8,7 @@ import { copyEnv, type Env } from "./expr.ts";
 import { framesOf } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
+import { within } from "./loupe.ts";
 import { Sim, snapped } from "./model.ts";
 import { markerOf, samplePlot } from "./plot.ts";
 import { SceneRunner, type Item } from "./scene.ts";
@@ -26,11 +27,11 @@ const COLOUR = 50;
 /** Moments of a run. They keep no beat, or a wheel would be seen after whole turns only */
 const MOMENTS = [0, 0.37, 0.071, 0.19, 0.533, 0.717, 0.893, 1];
 
-const same = (a: Sight, b: Sight): boolean =>
+export const same = (a: Sight, b: Sight): boolean =>
   a.n.length === b.n.length && a.names.length === b.names.length && a.names.every((s, i) => s === b.names[i]) && a.n.every((v, i) => v === b.n[i] || Math.abs(v - b.n[i]) < 1 || (v !== v && b.n[i] !== b.n[i]));
 
 /** The scene as numbers. They are copied, because the next drawing may use the same buffers. */
-function sight(items: readonly Item[], cam: Camera, e: Env, words: boolean): Sight {
+export function sight(items: readonly Item[], cam: Camera, e: Env, words: boolean): Sight {
   const names: string[] = [];
   const n: number[] = [];
   const at = (x: number, y: number, z: number) => {
@@ -46,6 +47,16 @@ function sight(items: readonly Item[], cam: Camera, e: Env, words: boolean): Sig
       names.push(it.node, plain(it.text, it.values ?? e));
       at(...it.at);
       n.push(it.alpha * COLOUR);
+    } else if (it.t === "loupe") {
+      if (it.alpha < 0.02) continue;
+      names.push(it.node);
+      at(...it.on);
+      at(...it.at);
+      n.push(it.alpha * COLOUR);
+      // The round picture is a part of the whole one, and its steps are smaller
+      const own = sight(it.items, within(cam), e, false);
+      names.push(...own.names);
+      for (const v of own.n) n.push((v * it.size * 2) / cam.width);
     } else if (it.t === "line") {
       if (it.c[3] < 0.02) continue;
       names.push(it.node, String(it.dash));

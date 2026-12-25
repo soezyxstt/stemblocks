@@ -43,7 +43,7 @@ test("a pinned setting draws only what differs, pale and without words", () => {
   s.set({ v: 4 });
   const items = pale(s);
   assert.deepEqual([...new Set(items.map((i) => i.node))], ["cart"], "the wall stands where it stood");
-  assert.ok(items.every((i) => i.t !== "label" && i.pale));
+  assert.ok(items.every((i) => i.t !== "label" && i.t !== "loupe" && i.pale));
   const [ghost] = items as MeshItem[];
   const real = s.items().find((i) => i.node === "cart" && i.t === "mesh") as MeshItem;
   assert.ok(Math.abs(ghost.m[12] - 2) < 1e-6 && Math.abs(real.m[12] - 4) < 1e-6);
