@@ -184,7 +184,7 @@ void main() { float a = uDeep * (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .5
   a *= smoothstep(0., .16, 1. - max(abs(vC.x), abs(vC.y)) / vC.z); o = vec4(vec3(.05, .05, .06) * a * (uDark > .5 ? 0. : 1.), a); }`;
 const LINE_V = `${HEAD}
 layout(location=0) in vec3 iA; layout(location=1) in vec3 iB; layout(location=2) in vec3 iKa; layout(location=3) in vec3 iKb; layout(location=4) in vec2 iS;
-uniform mat4 uVP; uniform vec2 uPx; uniform float uW;
+uniform mat4 uVP; uniform vec2 uPx; uniform float uW; uniform float uPull;
 out vec2 vQ; out float vL; out vec3 vK; out float vS;
 void main() {
   vec4 a = uVP * vec4(iA, 1.), b = uVP * vec4(iB, 1.);
@@ -194,7 +194,7 @@ void main() {
   vec2 at = mix(p, q, e) + d * (e * 2. - 1.) * r + vec2(-d.y, d.x) * s * r;
   vQ = vec2(mix(-r, vL + r, e), s * r); vK = mix(iKa, iKb, e); vS = mix(iS.x, iS.y, e);
   vec4 c = mix(a, b, e);
-  gl_Position = vec4(at / uPx * 2. * c.w, c.z - .0006 * c.w, c.w);
+  gl_Position = vec4(at / uPx * 2. * c.w, c.z - uPull * c.w, c.w);
 }`;
 const LINE_F = `${HEAD}
 in vec2 vQ; in float vL; in vec3 vK; in float vS; out vec4 o; uniform float uW; uniform float uA; uniform float uDash;
@@ -514,10 +514,18 @@ export class Painter {
         }
       }
       gl.disable(gl.CULL_FACE);
+      const pale = see.filter((i) => i.pale);
+      // Where the scene of now covers a pinned part, its edge shows through. Before the part itself, which would cover it too
+      if (pale.length) {
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.depthFunc(gl.GREATER);
+        this.strokes(f, w, h, vp, fade, true);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        common(this.mesh);
+      }
       // A pinned setting comes last, so that it hides nothing, and a little behind what is at the same place now
       gl.polygonOffset(2, 4);
       gl.depthMask(true);
-      const pale = see.filter((i) => i.pale);
       for (const blind of [true, false]) {
         gl.colorMask(!blind, !blind, !blind, !blind);
         gl.depthFunc(blind ? gl.LESS : gl.LEQUAL);
@@ -598,13 +606,15 @@ export class Painter {
     gl.stencilMask(255);
     gl.disable(gl.STENCIL_TEST);
   }
-  private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number) {
+  private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number, behind = false) {
     const { gl } = this;
-    const ls = f.items.filter((i): i is LineItem => i.t === "line");
+    const ls = f.items.filter((i): i is LineItem => i.t === "line" && !!i.behind === behind);
     if (!ls.length) return;
     gl.useProgram(this.lines.p);
     gl.uniformMatrix4fv(this.lines.u.uVP, false, vp);
     gl.uniform2f(this.lines.u.uPx, w, h);
+    // A little towards the eye, so that a line on a surface is not half inside it. One that is covered lies under it
+    gl.uniform1f(this.lines.u.uPull, behind ? -0.0006 : 0.0006);
     gl.bindVertexArray(this.lineVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
     const scale = this.dpr;

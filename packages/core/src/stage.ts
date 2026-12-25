@@ -6,6 +6,7 @@ import { project, ray, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
+import { outlines } from "./outline.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
@@ -116,7 +117,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.arrange(items, cam, w, h);
     // Behind the scene of now, and out of reach of hands and names
     const pale = stem.pale(items, !gl);
-    const all = pale.length ? [...pale, ...items] : items;
+    const all = pale.length ? [...pale, ...(gl ? outlines(pale, cam, theme) : []), ...items] : items;
     const focus = stem.snap.focus.length > 0;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves

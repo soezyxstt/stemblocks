@@ -757,7 +757,13 @@
         "law",
         "R2"
       ],
-      "say": "With {R2:2} the pipe passes only {share:2}. This is why a little fat inside a blood vessel, or scale in a water pipe, matters so much."
+      "pin": {
+        "set": {
+          "R2": 4
+        },
+        "label": "The 4 mm pipe"
+      },
+      "say": "Compare the lower cup with the pale one, which the 4 mm pipe fills. With {R2:2} the pipe passes only {share:2} of what the wide one does. This is why a little fat inside a blood vessel, or scale in a water pipe, matters so much."
     },
     {
       "id": "push",

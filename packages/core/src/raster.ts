@@ -23,13 +23,17 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
   const put = (i: number, k: readonly number[], a: number) => {
     for (let q = 0; q < 3; q++) c[i * 3 + q] += (k[q] - c[i * 3 + q]) * a;
   };
-  const solid = flat.filter((s) => !s.glass && s.alpha > 0.985);
-  const rest = flat.filter((s) => s.glass || s.alpha <= 0.985).sort((a, b) => b.z - a.z);
-  for (const s of [...solid, ...rest]) {
+  const hidden = flat.filter((s) => s.behind);
+  const solid = flat.filter((s) => !s.glass && s.alpha > 0.985 && !s.behind);
+  const rest = flat.filter((s) => (s.glass || s.alpha <= 0.985) && !s.behind).sort((a, b) => b.z - a.z);
+  // What lets light through covers a pinned part as well
+  const veil = hidden.length ? new Float64Array(w * h) : null;
+  if (veil) for (const s of rest) if (!s.pale && !s.glass && s.k !== "line") cover(s, w, h, 1, (i, iw) => void (veil[i] = Math.max(veil[i], iw)));
+  for (const s of [...solid, ...rest, ...hidden]) {
     const last = s.alpha > 0.985 && !s.glass;
     const t = s.k === "line" ? { ...s, r: Math.max(s.r * (o.stroke ?? 1), 1) * SS } : s;
     cover(t, w, h, 1, (i, iw, x, y) => {
-      if (iw <= near[i] * (1 + 1e-9)) return;
+      if (s.behind ? iw * (1 - 3e-3) >= Math.max(near[i], veil![i]) : iw <= near[i] * (1 + 1e-9)) return;
       let [col, a] = [s.c, s.alpha];
       if (s.k === "ball" && s.r > 3) {
         const [nx, ny] = [(x - s.p[0][0][0]) / s.r, (s.p[0][0][1] - y) / s.r];

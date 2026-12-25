@@ -83,6 +83,9 @@ export type Flat = {
   /** Cumulative pixel offset along a dashed line split into chunks */
   dashOff?: number;
   glass?: boolean;
+  /** Of a pinned setting, and drawn only where something covers it */
+  pale?: boolean;
+  behind?: boolean;
   /** Lines on a face, which must not get thicker */
   thin?: boolean;
 };
@@ -104,6 +107,7 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
   };
   for (const it of items) {
     const fade = o.fade?.(it.node) ?? 1;
+    const from = out.length;
     if (it.t === "line") {
       const n = it.p.length / 3;
       if (it.pieces) {
@@ -117,6 +121,10 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
         acc += line(it.node, pts, (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width, it.dash, acc);
       }
     } else if (it.t === "mesh") for (let k = 0; k < it.n; k++) mesh(it, k, fade);
+    if (it.t !== "label" && it.pale) for (let k = from; k < out.length; k++) {
+      out[k].pale = true;
+      if (it.t === "line") out[k].behind = it.behind;
+    }
   }
   return out;
 

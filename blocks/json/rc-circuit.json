@@ -205,7 +205,8 @@
     {
       "id": "slower",
       "title": "A larger resistor only takes longer",
-      "say": "With {R:2} the first current is smaller: {V/R:2|mA}. So the plates fill more slowly. But current flows until the [capacitor](capacitor) has the voltage of the battery. The resistor sets the speed, the battery sets the end.",
+      "say": "Compare the two curves: the dashed one is the smaller resistor. With {R:2} the first current is only {V/R:2|mA}, so the plates fill more slowly. But current flows until the [capacitor](capacitor) has the voltage of the battery, and both curves end at the same height. The resistor sets the speed, the battery sets the end.",
+      "pin": { "set": { "R": 10 }, "label": "The smaller resistor" },
       "set": { "V": 9, "R": 15, "C": 0.2 },
       "at": 0,
       "until": 12,
