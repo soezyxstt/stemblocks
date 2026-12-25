@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "rolling-without-slipping",
   "title": "Does every part of a train go forwards?",
-  "about": "A wheel of a train, about a hundred times slower than it is. The rim beside the rail keeps the train on the track. It is 3 cm deep on a real train and drawn 14 cm deep here, so that you can follow the yellow spot of paint. The number at the spot is its speed along the track.",
+  "about": "A wheel of a train with a piece of the coach, about a hundred times slower than it is. The rim beside the rail keeps the train on the track. It is 3 cm deep on a real train and drawn 14 cm deep here, so that you can follow the yellow spot of paint. The number at the spot is its speed along the track.",
   "topics": [
     "rotation",
     "velocity",
@@ -188,14 +188,8 @@
     "modes": [
       "3d"
     ],
-    "center": [
-      0,
-      0.62,
-      0
-    ],
-    "width": 3.5,
-    "aspect": 1.5,
-    "phone": 1.25,
+    "aspect": 1.6,
+    "phone": 1.35,
     "yaw": -12,
     "pitch": 7
   },
@@ -208,9 +202,9 @@
         -0.35
       ],
       "size": [
-        14,
+        4.3,
         0.24,
-        1.7
+        1.5
       ],
       "round": 0,
       "about": "The bed of stones.",
@@ -225,10 +219,10 @@
     "ties": {
       "type": "box",
       "repeat": {
-        "k": 13
+        "k": 7
       },
       "at": [
-        "0.6*(k - 6)",
+        "0.6*(k - 3)",
         -0.27,
         -0.35
       ],
@@ -255,7 +249,7 @@
         -0.02
       ],
       "size": [
-        14,
+        4.3,
         0.07,
         0.08
       ],
@@ -277,7 +271,7 @@
         -0.02
       ],
       "size": [
-        14,
+        4.3,
         0.13,
         0.025
       ],
@@ -295,16 +289,16 @@
       "type": "box",
       "at": [
         "X/m1",
-        1.6,
-        -0.7
+        1.47,
+        -0.5
       ],
       "size": [
-        13,
-        0.9,
-        1.6
+        1.75,
+        0.66,
+        1.2
       ],
       "round": 0,
-      "about": "The coach.",
+      "about": "A piece cut out of the coach.",
       "legend": "none",
       "map": "body",
       "color": 0,
@@ -317,12 +311,12 @@
       "type": "box",
       "at": [
         "X/m1",
-        1.22,
+        1.2,
         0.11
       ],
       "size": [
-        13,
-        0.09,
+        1.75,
+        0.07,
         0.02
       ],
       "round": 0,
@@ -338,16 +332,16 @@
     "panes": {
       "type": "box",
       "repeat": {
-        "k": 9
+        "k": 2
       },
       "at": [
-        "X/m1 + 1.35*(k - 4)",
-        1.72,
+        "X/m1 + 0.83*(k - 0.5)",
+        1.6,
         0.11
       ],
       "size": [
-        0.95,
-        0.46,
+        0.68,
+        0.3,
         0.02
       ],
       "round": 0,
@@ -363,17 +357,44 @@
     "beam": {
       "type": "box",
       "at": [
-        "X/m1 - 1.3",
+        "X/m1",
         0.86,
         0.14
       ],
       "size": [
-        3.6,
+        1.5,
         0.13,
         0.1
       ],
       "round": 0,
       "about": "The frame that holds the wheels.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "springs": {
+      "type": "spring",
+      "repeat": {
+        "k": 2
+      },
+      "from": [
+        "X/m1 + 1.1*(k - 0.5)",
+        0.92,
+        0.12
+      ],
+      "to": [
+        "X/m1 + 1.1*(k - 0.5)",
+        1.15,
+        0.02
+      ],
+      "r": 0.06,
+      "wire": 0.016,
+      "turns": 4,
+      "about": "Springs under the coach.",
       "legend": "none",
       "map": "frame",
       "color": 0,
@@ -536,160 +557,6 @@
         1
       ]
     },
-    "set1": {
-      "type": "group",
-      "at": [
-        "X/m1 + -2.6",
-        "R/m1",
-        0
-      ],
-      "rot": [
-        0,
-        0,
-        "-phi"
-      ],
-      "about": "A wheel of the train.",
-      "legend": "none"
-    },
-    "tread1": {
-      "in": "set1",
-      "type": "cylinder",
-      "from": [
-        0,
-        0,
-        -0.08
-      ],
-      "to": [
-        0,
-        0,
-        0.04
-      ],
-      "r": "R/m1",
-      "about": "The part of the wheel that runs on the rail.",
-      "legend": "none",
-      "map": "steel",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "rim1": {
-      "in": "set1",
-      "type": "cylinder",
-      "from": [
-        0,
-        0,
-        0.04
-      ],
-      "to": [
-        0,
-        0,
-        0.07
-      ],
-      "r": "F/m1",
-      "about": "The rim. It hangs beside the rail and keeps the train on it.",
-      "legend": "none",
-      "map": "rim",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "disc1": {
-      "in": "set1",
-      "type": "cylinder",
-      "from": [
-        0,
-        0,
-        0.07
-      ],
-      "to": [
-        0,
-        0,
-        0.078
-      ],
-      "r": 0.4,
-      "about": "The disc of the wheel.",
-      "legend": "none",
-      "map": "steel",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "holes1": {
-      "in": "set1",
-      "type": "cylinder",
-      "repeat": {
-        "i": 6
-      },
-      "from": [
-        ".25*cos(i*pi/3)",
-        ".25*sin(i*pi/3)",
-        0.078
-      ],
-      "to": [
-        ".25*cos(i*pi/3)",
-        ".25*sin(i*pi/3)",
-        0.084
-      ],
-      "r": 0.075,
-      "about": "Holes in the disc. They show how it turns.",
-      "legend": "none",
-      "map": "hole",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "box1": {
-      "type": "box",
-      "at": [
-        "X/m1 + -2.6",
-        "R/m1 + .02",
-        0.16
-      ],
-      "size": [
-        0.2,
-        0.2,
-        0.12
-      ],
-      "round": 0.02,
-      "about": "The bearing of the axle.",
-      "legend": "none",
-      "map": "frame",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "arm1": {
-      "type": "box",
-      "at": [
-        "X/m1 + -2.6",
-        "R/m1 + .23",
-        0.14
-      ],
-      "size": [
-        0.1,
-        0.34,
-        0.06
-      ],
-      "round": 0,
-      "about": "It carries the coach.",
-      "legend": "none",
-      "map": "frame",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
     "path": {
       "type": "trail",
       "at": [
@@ -760,11 +627,11 @@
     "train": {
       "type": "label",
       "at": [
-        "0.9*X/m1 + .1",
-        1.42,
-        0.2
+        "X/m1",
+        1.82,
+        0.1
       ],
-      "side": "center",
+      "side": "top",
       "text": "Train {speed:0} km/h"
     }
   },
