@@ -601,7 +601,7 @@
     {
       "id": "grains",
       "title": "A slope is a heap of grains",
-      "say": "The [soil](soil) here is {N} grains. The red lines show where they press on each other, and a wider line is a larger force. The weight goes down along such chains, and where grains press they also rub. This rubbing holds the slope. Real sand grains are more than a thousand times smaller, so these few stand for a huge number.",
+      "say": "The [soil](soil) here is {N} grains. The red lines show where they press on each other, and a wider line is a larger force. The weight goes down along such chains, and where grains press they also rub. This rubbing holds the slope. Real sand grains are about a thousand times smaller, so these few stand for a huge number.",
       "set": {
         "m": 0,
         "phi": 36,

@@ -689,7 +689,7 @@
         "level"
       ],
       "ask": {
-        "question": "The house is {100*held:2|cm} lower. Now the factory closes. In two years the water in the [well](level) is back at its old height. Draw the ground under the house.",
+        "question": "The house is {100*held:2|cm} lower. Now the factory closes. In two years the water in the [well](level) is nearly back at its old height. Draw the ground under the house.",
         "sketch": {
           "plot": "level"
         },
@@ -712,7 +712,7 @@
           }
         ]
       },
-      "say": "The water carries its old share again, but so far the ground has risen by only {100*(was - sunk):1|cm}. The grains stay close together. Cities that pumped too much for years cannot undo it."
+      "say": "The water takes back its old share, but so far the ground has risen by only {100*(was - sunk):1|cm}. The grains stay close together. Cities that pumped too much for years cannot undo it."
     },
     {
       "id": "save",

@@ -279,7 +279,7 @@
     {
       "id": "creep",
       "title": "The water itself hardly moves",
-      "say": "The [drops](drop) near the farm's well move at their true speed, and the red ones go up the pump. After {t:2} the farm has only taken water from within {taken:2}, between the [dashed lines](edge). None came from the neighbour. There only the pressure fell, and the water expanded a little.",
+      "say": "The [drops](drop) near the farm's well move at their true speed, and the red ones go up the pump. After {t:2} the farm has only taken water from within {taken:2}, between the [dashed lines](edge). None came from the neighbour. There only the pressure fell: the sand settled a little closer and pressed out some water.",
       "set": { "Q": 80, "far": 240, "T": 12, "near": 1 },
       "at": 0,
       "until": 24,
