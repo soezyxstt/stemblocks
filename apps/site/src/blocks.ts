@@ -6,7 +6,7 @@ import { keep } from "./ui/keep.ts";
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
 /** In the order in which they are shown. New ones come last until they get a place here. */
-const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "rankine-cycle", "refrigerator", "diffusion", "bond-energy", "film-boiling", "truss", "static-friction", "uniform-load", "contours", "cylinder-flow", "water-polarity", "wave-orbits", "rectifier", "drug-compartments", "dijkstra", "sorting-work"];
+const FIRST = ["heat-exchanger", "critical-insulation-radius", "gyroscope", "hohmann-orbit-transfer", "beam-deflection", "influence-line-moving-load", "euler-column-buckling", "coupled-carts", "simple-harmonic-phase", "standing-wave-harmonics", "forced-resonance-phase", "induction-motor", "slider-crank", "double-integral", "derivative-secant-to-tangent", "solid-of-revolution-washer", "collision", "projectile-independence", "rolling-vs-sliding-ramp", "rolling-without-slipping", "rc-circuit", "rlc-resonance-voltage-gain", "kirchhoff-series-parallel", "faraday-lenz-induction", "mohr-circle", "rotating-field", "complex-exponential", "nyquist-sampling-aliasing", "double-slit", "tunnelling", "eigenvectors", "matrix-2d-transformation-det", "divergence", "curl", "otto-cycle", "isothermal-vs-adiabatic", "rankine-cycle", "refrigerator", "diffusion", "terzaghi-consolidation-lag", "central-limit-theorem-skewed", "bernoulli-venturi-throat", "bond-energy", "film-boiling", "truss", "static-friction", "uniform-load", "contours", "cylinder-flow", "water-polarity", "wave-orbits", "rectifier", "drug-compartments", "dijkstra", "sorting-work"];
 const rank = (id: string) => FIRST.indexOf(id) + 1 || 99;
 export const entries = list.toSorted((a, b) => rank(a.id) - rank(b.id));
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
@@ -14,13 +14,16 @@ export const titleOf = (id: string) => entryOf(id)?.title ?? id;
 
 /** Fields of engineering, for the filter of the gallery. The first one that fits a topic counts. */
 const FIELDS: [string, RegExp][] = [
-  ["Civil and Earth", /civil engineering|geomatics|ocean engineering|coastal|geotechnical|petroleum/],
-  ["Mechanics", /\bdynamics|mechanical vibration|materials|kinematic|gyroscope|impact|bending/],
-  ["Electricity", /electric|circuit|motor|three-phase|field/],
+  ["Civil and Earth", /civil engineering|structural|geomatics|ocean engineering|coastal|geotechnical|soil|petroleum/],
+  ["Life sciences", /biomedical|physiology|pharmaco/],
+  ["Computing", /informatics|algorithm|machine learning/],
+  ["Fluids", /^fluid|aerodynamics/],
+  ["Mechanics", /\bdynamics|statics|mechanical vibration|vibrations\b|materials|kinematic|gyroscope|impact|bending|rotation|orbital|\bwaves/],
+  ["Electricity", /electr|circuit|motor|three-phase|electric field/],
   ["Heat", /heat|thermo/],
   ["Chemistry", /chemistry|diffusion/],
   ["Modern physics", /quantum|modern|wave-particle|tunnel/],
-  ["Mathematics", /calculus|complex|integral|euler|eigen/],
+  ["Mathematics", /calculus|complex|integral|euler|eigen|linear algebra|statistics|signals/],
 ];
 export const fieldOf = (id: string) => {
   const words = entryOf(id)?.topics.join(" ").toLowerCase() ?? "";
@@ -74,4 +77,25 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "drug-compartments": { say: "Slow the return from tissue and compare the early drop with the late tail.", patch: { params: { k21: { value: 0.15 } } } },
   "wave-orbits": { say: "Make the wavelength 12 m and compare the orbit shape near the seabed with shorter waves.", patch: { params: { L: { value: 12 } } } },
   "water-polarity": { say: "Open the H-O-H bond angle to 180 degrees and watch the net dipole drop to zero.", patch: { params: { theta: { value: 180 } } } },
+  "bernoulli-venturi-throat": { say: "Open the throat to the full pipe width. Compare the three water levels.", patch: { params: { ratio: { value: 1 } } } },
+  "central-limit-theorem-skewed": { say: "Switch to the bimodal population and watch where the sample averages land compared to the empty gap.", patch: { params: { shape: { value: 1 } } } },
+  "critical-insulation-radius": { say: "Use a better insulator and compare the bars again.", patch: { params: { k: { value: 0.05 } } } },
+  "euler-column-buckling": { say: "Clamp both ends and see which bar straightens.", patch: { params: { K: { value: 0.5 } } } },
+  "faraday-lenz-induction": { say: "Double the turns at the same resistance and compare the voltage peaks.", patch: { params: { N: { value: 200 } } } },
+  "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
+  "hohmann-orbit-transfer": { say: "Switch Burn 2 off and follow the craft after it passes apogee.", patch: { params: { burn2On: { value: 0 } } } },
+  "influence-line-moving-load": { say: "Move the cut towards the far support and find the new peak.", patch: { params: { a: { value: 9 } } } },
+  "isothermal-vs-adiabatic": { say: "Switch to diatomic air and compare the final temperatures and pressures.", patch: { params: { gamma: { value: 1.4 } } } },
+  "kirchhoff-series-parallel": { say: "Raise the internal resistance to 3 ohm and watch the potential stair chart sag while both lamps run.", patch: { params: { ri: { value: 3 } } } },
+  "matrix-2d-transformation-det": { say: "Make the off-diagonal entries larger than the diagonal ones and watch the letter F flip over.", patch: { params: { a: { value: 0.5 }, b: { value: 1.5 }, c: { value: 1.5 }, d: { value: 0.5 } } } },
+  "nyquist-sampling-aliasing": { say: "Shift the phase to 90 degrees at 5 Hz and watch where every sample dot lands.", patch: { params: { f0: { value: 5 }, phase: { value: 90 } } } },
+  "rlc-resonance-voltage-gain": { say: "Double the inductance and watch where the resonance peak moves on the frequency chart.", patch: { params: { L: { value: 200 } } } },
+  "rolling-vs-sliding-ramp": { say: "Make each body wider. Watch the dots turn less on the way to the same finish times.", patch: { params: { R: { value: 0.42 } } } },
+  "rolling-without-slipping": { say: "Double the time per turn. Compare the mark and hub speeds at the top.", patch: { params: { period: { value: 8 } } } },
+  "solid-of-revolution-washer": { say: "Move the highlighted strip to x = 0.65 and compare the hollow copper washer with the solid disc.", patch: { params: { xs: { value: 0.65 } } } },
+  "standing-wave-harmonics": { say: "Switch to the fourth harmonic and watch how the wavelength and frequency change.", patch: { params: { n: { value: 4 } } } },
+  "terzaghi-consolidation-lag": { say: "Halve the clay thickness and watch the time to settle.", patch: { params: { H: { value: 2 } } } },
+  "derivative-secant-to-tangent": { say: "Switch to x^3 at x = 0 and check why a flat tangent does not make a peak.", patch: { params: { fn: { value: 1 }, x0: { value: 0 }, h: { value: 0.01 } } } },
+  "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
+  "simple-harmonic-phase": { say: "Pull the block farther out to 1.3 m and check whether one full cycle takes any longer.", patch: { params: { A: { value: 1.3 } } } },
 };

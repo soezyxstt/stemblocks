@@ -170,30 +170,51 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are thirty-four. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are fifty-five. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
 | [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
+| [Which wire loses more heat?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
+| [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Where a beam sags, and where its stress peaks](blocks/json/beam-deflection.json) | mechanics of materials, bending |
+| [What changes as a truck crosses a marked section?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
+| [Which steel column bends first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
+| [Is acceleration zero when a mass stops to turn around?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
+| [Two opposite waves meet on a fixed string](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
+| [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |
+| [Does a flat tangent always mean a peak or a valley?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [Spinning a region with a gap makes hollow washers, not a smaller disc](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
+| [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
+| [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
+| [How fast does a mark on a wheel move?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
+| [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
+| [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
+| [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [Some arrows keep their direction as the grid stretches](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
+| [The determinant measures how a matrix scales or flips every area](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [Divergence counts what leaves a box](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
 | [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Does the same squeeze take the same work?](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [Why must a steam engine give heat away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
+| [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
+| [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
+| [What happens to pressure where a pipe narrows?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [What holds two hydrogen atoms together?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [How does a hot wall boil water?](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |

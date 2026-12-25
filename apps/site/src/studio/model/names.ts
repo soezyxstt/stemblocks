@@ -195,7 +195,8 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     const now = String(typeof r === "object" ? r.expr : r);
     if (now !== before[i] && before[i] !== from) shown(before[i], now, []);
   });
-  shown(from, to, ["plots", "equations"]);
+  // A beat can name a parameter or a readout. The same word may also be a plot, beside a function of that name
+  if (section === "params" || before.includes(from)) shown(from, to, ["plots", "equations"]);
   const set = <T,>(o: Record<string, T> | undefined) => (o && Object.hasOwn(o, from) ? (rekey(o, from, to) as Record<string, T>) : o);
   if (d.events) d = { ...d, events: d.events.map((e) => ({ ...e, set: set(e.set)! })) };
   if (d.checks) d = { ...d, checks: d.checks.map((c) => (c.with ? { ...c, with: set(c.with) } : c)) };
