@@ -115,7 +115,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "riemann-sum-signed-area": { say: "Switch to x^2 with 8 right-endpoint rectangles and compare the sum with the exact integral.", patch: { params: { fn: { value: 1 }, N: { value: 8 }, rule: { value: 2 } } } },
   "spherical-coordinates": { say: "Move the point from 30 to 5 degrees from the pole. Both points still turn by 60 degrees.", patch: { params: { th: { value: 5 } } } },
   "unit-circle-trig-waves": { say: "Double the frequency factor to 2 and compare the width of one cycle with the reference wave.", patch: { params: { B: { value: 2 } } } },
-  "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 3 and watch the data vector drop closer to the column-space plane.", patch: { params: { b2: { value: 3 } } } },
+  "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
   "thevenin-maximum-power": { say: "Double the source resistance to 12 ohm and watch where the load-power peak moves on the chart.", patch: { params: { Rth: { value: 12 } } } },
   "vector-dot-projection-3d": { say: "Lift u to height 3 and turn v to 30 degrees, then compare the 3D drop with the coordinate sum.", patch: { params: { uz: { value: 3 }, vAng: { value: 30 } } } },
   "acid-base-buffer-curve": { say: "Raise acid pKa to 6.5 and watch the buffer plateau lift on the titration curve.", patch: { params: { pKa: { value: 6.5 } } } },

@@ -2,619 +2,251 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "least-squares-orthogonal-projection",
-  "title": "Which point in the column space makes the error smallest?",
-  "about": "Fitting a straight line to three measurements picks a vector in the column space of the design matrix. The error vector connects that choice to the data vector floating above the plane.",
-  "topics": [
-    "linear algebra",
-    "least squares",
-    "orthogonal projection",
-    "regression"
-  ],
+  "title": "Three springs find the best line",
+  "about": "Three measurements pull on a stick with springs. Where the stick comes to rest is the least squares line. As one arrow in space, its three misses then stand upright on the floor of all possible lines.",
+  "topics": [ "linear algebra", "least squares", "orthogonal projection", "regression" ],
+  "time": { "duration": 5, "rate": 0.65 },
+  "view": { "mode": "iso", "modes": [ "iso", "3d" ], "aspect": 1.6, "yaw": -35, "pitch": 22 },
   "params": {
-    "c": {
-      "label": "Trial intercept",
-      "tex": "c",
-      "unit": "1",
-      "value": 2,
-      "min": -1,
-      "max": 5,
-      "step": 0.5,
-      "about": "Height of the trial line at t = 0."
-    },
-    "m": {
-      "label": "Trial slope",
-      "tex": "m",
-      "unit": "1",
-      "value": 1,
-      "min": -1.5,
-      "max": 2.5,
-      "step": 0.25,
-      "about": "Slope of the trial line y = c + m*t."
-    },
-    "b2": {
-      "label": "Middle data point",
-      "tex": "b_2",
-      "unit": "1",
-      "value": 0,
-      "min": -2,
-      "max": 5,
-      "step": 0.5,
-      "about": "Measured value at t = 1. Moving it shifts the data vector b in 3D space."
-    },
-    "b1": {
-      "value": 4,
-      "hidden": true,
-      "unit": "1",
-      "about": "Measured value at t = 0."
-    },
-    "b3": {
-      "value": 6,
-      "hidden": true,
-      "unit": "1",
-      "about": "Measured value at t = 3."
-    },
-    "c0": {
-      "value": 4,
-      "hidden": true,
-      "unit": "1",
-      "about": "Starting intercept when sliding to least squares."
-    },
-    "m0": {
-      "value": -0.5,
-      "hidden": true,
-      "unit": "1",
-      "about": "Starting slope when sliding to least squares."
-    },
-    "slide": {
-      "value": 0,
-      "hidden": true,
-      "unit": "1",
-      "about": "1 slides the trial line from (c0, m0) to (c, m) over time t."
-    },
-    "showOpt": {
-      "value": 1,
-      "hidden": true,
-      "unit": "1",
-      "about": "1 marks the orthogonal foot p and right-angle square on the plane."
-    }
+    "b2": { "label": "Middle measurement", "tex": "b_2", "value": -1, "min": -2, "max": 6, "step": 0.5, "about": "Measured at t = 1." },
+    "b3": { "label": "Last measurement", "tex": "b_3", "value": 6, "min": 1, "max": 7, "step": 0.5, "about": "Measured at t = 3." },
+    "b1": { "value": 3, "hidden": true, "label": "First measurement", "about": "Measured at t = 0." },
+    "quick": { "value": 1.7, "unit": "1/s", "hidden": true, "label": "Stiffness of the springs over the friction on the posts" }
+  },
+  "states": {
+    "c": { "init": 7, "rate": "quick*(10*push - 4*turn)/14", "label": "Height of the line at t = 0", "tex": "c" },
+    "m": { "init": -2, "rate": "quick*(3*turn - 4*push)/14", "label": "Slope of the line", "tex": "m" }
   },
   "fns": {
     "sx": {
-      "args": ["u1", "u2", "u3"],
-      "expr": "(u1 + u2 + u3) / sqrt(3)",
-      "about": "Coordinate along unit basis vector q1 = (1, 1, 1)/sqrt(3) in the column space."
+      "args": [ "u1", "u2", "u3" ],
+      "expr": "(u1 + u2 + u3)/sqrt(3)",
+      "about": "Along the floor, in the direction of (1, 1, 1): lines that only move up."
     },
     "sy": {
-      "args": ["u1", "u2", "u3"],
-      "expr": "(2*u1 - 3*u2 + u3) / sqrt(14)",
-      "about": "Signed height perpendicular to the column-space plane along n = (2, -3, 1)/sqrt(14)."
+      "args": [ "u1", "u2", "u3" ],
+      "expr": "(2*u1 - 3*u2 + u3)/sqrt(14)",
+      "about": "Height above the floor, along (2, -3, 1). Zero for every straight line."
     },
     "sz": {
-      "args": ["u1", "u2", "u3"],
-      "expr": "(-4*u1 - u2 + 5*u3) / sqrt(42)",
-      "about": "Second in-plane coordinate along unit basis vector q2 = (-4, -1, 5)/sqrt(42)."
-    },
-    "errSqSlope": {
-      "args": ["ms"],
-      "expr": "(b1 - cNow)^2 + (b2 - (cNow + ms))^2 + (b3 - (cNow + 3*ms))^2",
-      "about": "Total squared error as a function of trial slope ms at the current intercept."
+      "args": [ "u1", "u2", "u3" ],
+      "expr": "(-4*u1 - u2 + 5*u3)/sqrt(42)",
+      "about": "Along the floor, square to the first direction: lines that only turn about their middle."
     }
   },
   "vars": {
-    "cNow": {
-      "expr": "slide ? mix(c0, c, t) : c",
-      "unit": "1",
-      "label": "Current intercept",
-      "tex": "c"
-    },
-    "mNow": {
-      "expr": "slide ? mix(m0, m, t) : m",
-      "unit": "1",
-      "label": "Current slope",
-      "tex": "m"
-    },
-    "cHat": {
-      "expr": "(10*b1 + 6*b2 - 2*b3) / 14",
-      "unit": "1",
-      "label": "Best intercept",
-      "tex": "\\hat{c}"
-    },
-    "mHat": {
-      "expr": "(-4*b1 - b2 + 5*b3) / 14",
-      "unit": "1",
-      "label": "Best slope",
-      "tex": "\\hat{m}"
-    },
-    "y1": { "expr": "cNow", "unit": "1" },
-    "y2": { "expr": "cNow + mNow", "unit": "1" },
-    "y3": { "expr": "cNow + 3*mNow", "unit": "1" },
-    "p1": { "expr": "cHat", "unit": "1" },
-    "p2": { "expr": "cHat + mHat", "unit": "1" },
-    "p3": { "expr": "cHat + 3*mHat", "unit": "1" },
-    "e1": { "expr": "b1 - y1", "unit": "1" },
-    "e2": { "expr": "b2 - y2", "unit": "1" },
-    "e3": { "expr": "b3 - y3", "unit": "1" },
-    "eOpt1": { "expr": "b1 - p1", "unit": "1" },
-    "eOpt2": { "expr": "b2 - p2", "unit": "1" },
-    "eOpt3": { "expr": "b3 - p3", "unit": "1" },
-    "bx": { "expr": "sx(b1, b2, b3)", "unit": "1" },
-    "by": { "expr": "sy(b1, b2, b3)", "unit": "1" },
-    "bz": { "expr": "sz(b1, b2, b3)", "unit": "1" },
-    "yx": { "expr": "sx(y1, y2, y3)", "unit": "1" },
-    "yz": { "expr": "sz(y1, y2, y3)", "unit": "1" },
-    "fx": { "expr": "sx(p1, p2, p3)", "unit": "1" },
-    "fz": { "expr": "sz(p1, p2, p3)", "unit": "1" },
-    "ex": { "expr": "bx - yx", "unit": "1" },
-    "ey": { "expr": "by", "unit": "1" },
-    "ez": { "expr": "bz - yz", "unit": "1" },
-    "bSq": {
-      "expr": "b1^2 + b2^2 + b3^2",
-      "unit": "1",
-      "label": "Squared data norm",
-      "tex": "\\|\\vec{b}\\|^2"
-    },
-    "bMag": {
-      "expr": "sqrt(bSq)",
-      "unit": "1",
-      "label": "Data vector length",
-      "tex": "\\|\\vec{b}\\|"
-    },
-    "yMag": {
-      "expr": "sqrt(y1^2 + y2^2 + y3^2)",
-      "unit": "1",
-      "label": "Trial vector length",
-      "tex": "\\|A\\vec{x}\\|"
-    },
-    "pSq": {
-      "expr": "p1^2 + p2^2 + p3^2",
-      "unit": "1",
-      "label": "Squared projection norm",
-      "tex": "\\|\\vec{p}\\|^2"
-    },
-    "pMag": {
-      "expr": "sqrt(pSq)",
-      "unit": "1"
-    },
-    "eSq": {
-      "expr": "e1^2 + e2^2 + e3^2",
-      "unit": "1",
-      "label": "Squared error",
-      "tex": "\\|\\vec{e}\\|^2"
-    },
-    "eMag": {
-      "expr": "sqrt(eSq)",
-      "unit": "1",
-      "label": "Error length",
-      "tex": "\\|\\vec{e}\\|"
-    },
-    "eMinSq": {
-      "expr": "eOpt1^2 + eOpt2^2 + eOpt3^2",
-      "unit": "1",
-      "label": "Shortest squared error",
-      "tex": "\\|\\vec{e}^*\\|^2"
-    },
-    "eMin": {
-      "expr": "sqrt(eMinSq)",
-      "unit": "1",
-      "label": "Shortest error",
-      "tex": "\\|\\vec{e}^*\\|"
-    },
-    "floorGap": {
-      "expr": "hypot(fx - yx, fz - yz)",
-      "unit": "1",
-      "about": "Distance on the column-space plane between trial A*x and optimal foot p."
-    },
-    "tiltDeg": {
-      "expr": "eMag > 0.0001 ? asin(clamp(abs(by) / eMag, 0, 1)) * 180 / pi : 90",
-      "unit": "deg",
-      "label": "Angle of error to plane",
-      "tex": "\\alpha"
-    },
-    "dotA1": {
-      "expr": "e1 + e2 + e3",
-      "unit": "1",
-      "label": "a1 dot e"
-    },
-    "dotA2": {
-      "expr": "e2 + 3*e3",
-      "unit": "1",
-      "label": "a2 dot e"
-    },
-    "phx": { "expr": "fx / max(0.0001, pMag)", "unit": "1" },
-    "phz": { "expr": "fz / max(0.0001, pMag)", "unit": "1" },
-    "sySgn": { "expr": "by >= 0 ? 1 : -1", "unit": "1" },
-    "sq": { "expr": "0.52", "unit": "1" }
-  },
-  "time": {
-    "duration": 1,
-    "rate": 0.4,
-    "loop": false,
-    "unit": "1",
-    "label": "Slide to least squares"
-  },
-  "view": {
-    "mode": "3d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.55,
-    "yaw": -34,
-    "pitch": 24,
-    "flat": {
-      "yaw": 20.5,
-      "pitch": 0
-    }
+    "e1": "b1 - c",
+    "e2": "b2 - (c + m)",
+    "e3": "b3 - (c + 3*m)",
+    "push": { "expr": "e1 + e2 + e3", "label": "Pull of all springs together", "tex": "e_1 + e_2 + e_3" },
+    "turn": { "expr": "0*e1 + 1*e2 + 3*e3", "label": "Turning pull of all springs", "tex": "e_2 + 3e_3" },
+    "eSq": { "expr": "e1^2 + e2^2 + e3^2", "label": "Sum of the squared misses" },
+    "eMag": { "expr": "sqrt(eSq)", "label": "Length of the miss" },
+    "bx": "sx(b1, b2, b3)",
+    "by": "sy(b1, b2, b3)",
+    "bz": "sz(b1, b2, b3)",
+    "yx": "sx(c, c + m, c + 3*m)",
+    "yz": "sz(c, c + m, c + 3*m)",
+    "lean": { "expr": "eMag > 0.0001 ? asin(clamp(abs(by)/eMag, 0, 1))*180/pi : 90", "label": "Angle between the miss and the floor" },
+    "cBest": { "expr": "(10*b1 + 6*b2 - 2*b3)/14", "label": "Best height" },
+    "mBest": { "expr": "(-4*b1 - b2 + 5*b3)/14", "label": "Best slope" }
   },
   "nodes": {
-    "colPlane": {
+    "data": { "type": "group", "at": [ -4.6, 0.4, -3.2 ], "rot": [ 0, -0.611, 0 ] },
+    "base": { "type": "box", "in": "data", "at": [ 2.25, -1.45, 0 ], "size": [ 5.85, 0.14, 0.7 ], "material": "white" },
+    "posts": {
+      "type": "cylinder",
+      "in": "data",
+      "repeat": { "i": 3 },
+      "let": { "q": "i < 1.5 ? i : 3" },
+      "from": [ "q*1.5", -1.4, -0.16 ],
+      "to": [ "q*1.5", 4.7, -0.16 ],
+      "r": 0.035,
+      "material": "steel",
+      "about": "Three posts, at t = 0, 1 and 3. The stick slides up and down on them."
+    },
+    "points": {
+      "type": "sphere",
+      "in": "data",
+      "repeat": { "i": 3 },
+      "let": { "q": "i < 1.5 ? i : 3" },
+      "at": [ "q*1.5", "0.6*(i < 0.5 ? b1 : i < 1.5 ? b2 : b3)", 0 ],
+      "r": 0.17,
+      "tone": "ink",
+      "about": "The three measurements."
+    },
+    "springs": {
+      "type": "spring",
+      "in": "data",
+      "repeat": { "i": 3 },
+      "let": { "q": "i < 1.5 ? i : 3" },
+      "from": [ "q*1.5", "0.6*(i < 0.5 ? b1 : i < 1.5 ? b2 : b3)", 0 ],
+      "to": [ "q*1.5", "0.6*(c + m*q)", 0 ],
+      "r": 0.12,
+      "wire": 0.028,
+      "turns": 9,
+      "tone": "accent",
+      "about": "Each spring pulls as hard as it is long: as hard as the line misses the point."
+    },
+    "stick": {
+      "type": "cylinder",
+      "in": "data",
+      "from": [ -0.44999999999999996, "0.6*(c - 0.3*m)", 0 ],
+      "to": [ 4.949999999999999, "0.6*(c + 3.3*m)", 0 ],
+      "r": 0.075,
+      "tone": "velocity",
+      "about": "The line y = c + m t, as a stick."
+    },
+    "space": { "type": "group", "at": [ 3, -0.9, 2.1 ], "rot": [ 0, 1, 0 ] },
+    "plane": {
       "type": "surface",
-      "over": { "u": ["min(-0.8, yx - 0.6)", "max(8.2, yx + 0.6)", 10], "v": ["min(-2.6, yz - 0.6)", "max(4.6, yz + 0.6)", 8] },
-      "point": ["u", 0, "v"],
+      "in": "space",
+      "over": { "u": [ 1, 9.6, 10 ], "v": [ -5.2, 4.4, 10 ] },
+      "point": [ "0.6*u", 0, "0.6*v" ],
       "grid": true,
       "tone": "velocity",
-      "opacity": 0.14,
-      "about": "Column space C(A): every possible line y = c + m*t lands as a point on this flat plane."
+      "opacity": 0.2,
+      "about": "The floor. Each point on it is one line: its predictions at t = 0, 1 and 3 are the three coordinates. All possible lines together fill a flat plane."
     },
-    "planeBorder": {
-      "type": "line",
-      "points": [
-        [
-          "min(-0.8, yx - 0.6)",
-          0,
-          "min(-2.6, yz - 0.6)"
-        ],
-        [
-          "max(8.2, yx + 0.6)",
-          0,
-          "min(-2.6, yz - 0.6)"
-        ],
-        [
-          "max(8.2, yx + 0.6)",
-          0,
-          "max(4.6, yz + 0.6)"
-        ],
-        [
-          "min(-0.8, yx - 0.6)",
-          0,
-          "max(4.6, yz + 0.6)"
-        ],
-        [
-          "min(-0.8, yx - 0.6)",
-          0,
-          "min(-2.6, yz - 0.6)"
-        ]
-      ],
-      "tone": "velocity",
-      "opacity": 0.45,
-      "width": 1.6,
-      "about": "Edge of the column-space plane."
-    },
-    "planeLab": {
-      "type": "label",
-      "only": "3d",
-      "at": [1.0, 0.08, 4.15],
-      "side": "top",
-      "text": "Column space $C(A)$",
-      "tone": "velocity"
-    },
-    "planeLab2d": {
-      "type": "label",
-      "only": "2d",
-      "at": [1.3, -0.45, 0],
-      "side": "bottom",
-      "text": "Column space $C(A)$",
-      "tone": "velocity"
-    },
-    "colA1": {
-      "type": "arrow",
-      "only": "3d",
-      "legend": "none",
-      "at": [0, 0.01, 0],
-      "vec": ["sx(1, 1, 1)", 0, "sz(1, 1, 1)"],
-      "r": 0.042,
-      "tone": "muted",
-      "label": "$\\vec{a}_1$",
-      "about": "First column of A, (1, 1, 1): shifting the intercept slides along this direction."
-    },
-    "colA2": {
-      "type": "arrow",
-      "only": "3d",
-      "legend": "none",
-      "at": [0, 0.01, 0],
-      "vec": ["sx(0, 1, 3)", 0, "sz(0, 1, 3)"],
-      "r": 0.042,
-      "tone": "muted",
-      "label": "$\\vec{a}_2$",
-      "about": "Second column of A, (0, 1, 3): changing the slope slides along this direction."
-    },
-    "originDot": {
+    "way": { "type": "trail", "in": "space", "at": [ "0.6*yx", 0.02, "0.6*yz" ], "tone": "velocity", "width": 3 },
+    "line": {
       "type": "sphere",
-      "at": [0, 0, 0],
-      "r": 0.11,
-      "tone": "ink",
-      "about": "Origin (0, 0, 0)."
-    },
-    "dataVec": {
-      "type": "arrow",
-      "at": [0, 0, 0],
-      "vec": ["bx", "by", "bz"],
-      "r": 0.085,
-      "tone": "ink",
-      "legend": { "value": "bMag", "label": "Data vector b" },
-      "about": "Data vector b = (b1, b2, b3). It floats above the column-space plane because no single line hits all three points."
-    },
-    "bLab": {
-      "type": "label",
-      "at": ["bx * 0.48", "by * 0.56 + 0.55", "bz * 0.48"],
-      "side": "top",
-      "text": "$\\vec{b}$",
-      "tone": "ink"
-    },
-    "trialVec": {
-      "type": "arrow",
-      "at": [0, 0.02, 0],
-      "vec": ["yx", 0, "yz"],
-      "r": 0.085,
+      "in": "space",
+      "at": [ "0.6*yx", 0.02, "0.6*yz" ],
+      "r": 0.17,
       "tone": "velocity",
-      "label": "$A\\vec{x}$",
-      "legend": { "value": "yMag", "label": "Trial fit A x" },
-      "about": "Trial fit vector A*x on the column-space plane for the chosen intercept and slope."
+      "about": "The stick on the left, as one point of the floor."
     },
-    "errVec": {
+    "ball": {
+      "type": "sphere",
+      "in": "space",
+      "at": [ "0.6*bx", "0.6*by", "0.6*bz" ],
+      "r": 0.17,
+      "tone": "ink",
+      "about": "The three measurements as one point. No single line meets all three, so it does not lie on the floor."
+    },
+    "miss": {
       "type": "arrow",
-      "at": ["yx", 0.02, "yz"],
-      "vec": ["ex", "ey", "ez"],
-      "r": 0.092,
+      "in": "space",
+      "at": [ "0.6*yx", 0.02, "0.6*yz" ],
+      "vec": [ "bx - yx", "by", "bz - yz" ],
+      "len": 0.6,
+      "r": 0.06,
       "tone": "accent",
-      "legend": { "value": "eMag", "label": "Error length" },
-      "about": "Residual error vector e = b - A*x. Least squares makes this arrow as short as possible."
+      "legend": "none",
+      "show": "eMag > 0.05",
+      "about": "The three misses as one arrow. The three springs are its three coordinates."
     },
-    "optFoot": {
-      "type": "sphere",
-      "at": ["fx", 0.02, "fz"],
-      "r": 0.15,
-      "tone": "reaction",
-      "show": "showOpt",
-      "about": "Closest point p = A*x_hat in the column space, directly underneath b."
-    },
-    "optDrop": {
+    "corner": {
       "type": "line",
-      "points": [
-        ["bx", "by", "bz"],
-        ["fx", 0.02, "fz"]
-      ],
-      "dash": true,
-      "tone": "reaction",
-      "width": 2.0,
-      "show": "showOpt * (floorGap > 0.02)",
-      "about": "Shortest vertical drop from b to the column-space plane."
+      "in": "space",
+      "points": [ [ "0.6*yx", 0.02, "0.6*yz - 0.32" ], [ "0.6*yx", "0.02 + 0.32*sign(by)", "0.6*yz - 0.32" ], [ "0.6*yx", "0.02 + 0.32*sign(by)", "0.6*yz" ] ],
+      "width": 2.5,
+      "tone": "accent",
+      "show": "lean > 89 && abs(by) > 0.8",
+      "about": "A right angle."
     },
-    "floorSeg": {
-      "type": "line",
-      "points": [
-        ["yx", 0.03, "yz"],
-        ["fx", 0.03, "fz"]
-      ],
-      "dash": true,
-      "tone": "reaction",
-      "width": 2.2,
-      "show": "showOpt * (floorGap > 0.02)",
-      "about": "Extra offset on the plane between A*x and the orthogonal foot p."
-    },
-    "rightSq": {
-      "type": "line",
-      "points": [
-        ["fx - sq * phx", 0.02, "fz - sq * phz"],
-        ["fx - sq * phx", "0.02 + sq * sySgn", "fz - sq * phz"],
-        ["fx", "0.02 + sq * sySgn", "fz"]
-      ],
-      "tone": "reaction",
-      "width": 2.4,
-      "show": "showOpt * (floorGap < 0.02) * (abs(by) > 0.45)",
-      "about": "Right-angle mark showing that e stands at 90 degrees to the column-space plane."
-    },
-    "errTag": {
+    "nameData": { "type": "label", "in": "space", "at": [ "0.6*bx", "0.6*by + 0.2", "0.6*bz" ], "side": "top", "text": "The three measurements" },
+    "nameLine": { "type": "label", "in": "space", "at": [ "0.6*yx", -0.1, "0.6*yz" ], "side": "bottom", "text": "The line", "tone": "velocity" },
+    "nameMiss": {
       "type": "label",
-      "at": ["(yx + bx) * 0.5 + 0.55", "by * 0.55", "(yz + bz) * 0.5"],
+      "in": "space",
+      "at": [ "0.6*(yx + bx)/2 + 0.2", "0.6*by/2", "0.6*(yz + bz)/2" ],
       "side": "right",
-      "text": "$\\|\\vec{e}\\|$ = {eMag:3}",
-      "tone": "accent"
+      "text": "Miss {eMag:3}",
+      "tone": "accent",
+      "show": "eMag > 0.05"
     },
-    "angleTag": {
-      "type": "label",
-      "at": ["fx - 1.05 * phx", "0.75 * sySgn", "fz - 1.05 * phz"],
-      "side": "left",
-      "text": "90°",
-      "tone": "reaction",
-      "show": "showOpt * (floorGap < 0.02) * (abs(by) > 0.45)"
-    }
+    "nameFloor": { "type": "label", "in": "space", "at": [ "0.6*1", 0.02, "0.6*-0.4" ], "side": "bottom", "text": "Floor of all lines", "tone": "velocity" }
   },
   "plots": {
-    "dataFit": {
-      "title": "The three measurements and trial line",
-      "over": { "u": [-0.2, 3.2] },
-      "xLabel": "Time t",
-      "yLabel": "y",
-      "range": [-1.5, 7.5],
-      "y": [
-        {
-          "expr": "cNow + mNow * u",
-          "label": "Line y = c + m t",
-          "tone": "velocity"
-        }
-      ],
-      "points": {
-        "pt1": { "x": 0, "y": "b1", "label": "(0, 4)", "side": "top" },
-        "pt2": { "x": 1, "y": "b2", "label": "t = 1", "side": "bottom" },
-        "pt3": { "x": 3, "y": "b3", "label": "(3, 6)", "side": "left" }
-      }
-    },
-    "errCurve": {
-      "title": "Squared error versus slope",
-      "over": { "ms": [-1.5, 2.5] },
-      "now": "mNow",
-      "xLabel": "Trial slope m",
-      "yLabel": "Squared error",
-      "range": [0, 75],
-      "y": [
-        {
-          "expr": "errSqSlope(ms)",
-          "label": "Squared error",
-          "tone": "accent",
-          "fill": true
-        },
-        {
-          "expr": "eMinSq",
-          "label": "Perpendicular minimum",
-          "tone": "reaction",
-          "dash": true,
-          "mark": false
-        }
-      ]
+    "squares": {
+      "title": "Sum of the squared misses",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "y": [ { "expr": "eSq", "label": "Now", "tone": "accent", "fill": true } ]
     }
   },
-  "readouts": [
-    "cNow",
-    "mNow",
-    "eMag",
-    "eSq",
-    "tiltDeg"
-  ],
+  "readouts": [ "eMag", "lean", "c", "m" ],
   "equations": {
-    "normalEq": {
-      "tex": "A^T A\\,\\hat{x} = A^T b \\quad\\Longleftrightarrow\\quad A^T(b - A\\hat{x}) = 0",
-      "about": "The normal equations state that the residual error e = b - A*x_hat is perpendicular to every column of A."
-    },
-    "pythEq": {
-      "tex": "\\sym{bSq} = \\sym{pSq} + \\sym{eMinSq}",
-      "about": "Because p lies in the plane and e* stands at 90 degrees to it, Pythagoras holds."
+    "normal": {
+      "tex": "A^T(b - A\\hat x) = 0 \\quad\\text{here}\\quad e_1 + e_2 + e_3 = 0,\\quad e_2 + 3\\,e_3 = 0",
+      "about": "The normal equations. First sum: the springs do not push the stick up or down. Second sum: they do not turn it. Both together say that the miss is square to the floor."
     }
   },
   "story": [
     {
-      "id": "space",
-      "title": "Every line is one point on a flat plane",
-      "say": "Three noisy measurements at $t$ = 0, 1, and 3 form one [data vector b](dataVec) in 3D space. Any trial line $y = c + m t$ gives three predictions, which lie on the flat [column-space plane](colPlane) spanned by the columns of $A$. Here the flat line $y$ = {cNow:2} leaves a long [error vector](errVec) of length {eMag:3}.",
-      "set": { "c": 2.5, "m": 0, "b2": 0, "slide": 0, "showOpt": 0 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "3d" },
-      "show": ["dataFit"]
-    },
-    {
-      "id": "naive",
-      "title": "Averaging neighbouring slopes misses the best fit",
-      "say": "The slope from the first point to the second is {b2 - b1:2}, and from the second to the third is {(b3 - b2)/2:2}. Averaging those two slopes gives $m$ = {mNow:2} (tilting downwards). Look at the [error vector](errVec): it still leans at a slant ({tiltDeg:2} to the plane) with length {eMag:3}.",
-      "set": { "c": 4, "m": -0.5, "b2": 0, "slide": 0, "showOpt": 0 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "3d" },
-      "show": ["dataFit"]
-    },
-    {
-      "id": "project",
-      "title": "The shortest error stands straight up at 90 degrees",
+      "id": "rest",
+      "title": "The stick touches none of the points",
+      "at": 0,
+      "until": 5,
+      "set": { "b2": -1, "b3": 6 },
+      "show": [ "squares" ],
       "ask": {
-        "question": "Our trial line averages the two neighbouring slopes ($m$ = {mNow:2}), leaving a slanted [error vector](errVec) of length {eMag:3}. To make the error as short as possible, where must the point [A x](trialVec) sit on the column-space plane?",
-        "set": { "c": 2, "m": 1, "b2": 0, "c0": 4, "m0": -0.5, "slide": 1, "showOpt": 0 },
+        "question": "Three measured points pull on a stick with springs. The stick is stiff and slides slowly on the posts. Where does it come to rest?",
         "options": [
           {
-            "text": "Directly underneath b, where the error stands at 90 degrees to the plane",
+            "text": "Through two of the points",
+            "reply": "Then the third spring would pull alone, and nothing would hold against it. So the stick moves on."
+          },
+          {
+            "text": "Between the points, touching none",
             "right": true,
-            "reply": "Any slanted path from b to the plane is the hypotenuse of a right triangle and therefore longer. Dropping straight down at 90 degrees hits c = {cHat:2}, m = {mHat:2} and cuts the error to {eMag:3}."
+            "reply": "Each point gives up a little, until the three pulls hold each other."
           },
-          {
-            "text": "Right where it sits, because averaging neighbouring slopes balances the points",
-            "reply": "Averaging adjacent slopes weights the short gap too heavily and tilts the line down. Sliding straight under b flips the slope to +{mHat:2} and shrinks the error down to {eMag:3}."
-          },
-          {
-            "text": "At the origin, where the trial vector A x has zero length",
-            "reply": "At the origin, the error would be the entire vector b of length {bMag:3}, much longer than dropping straight down onto the plane ({eMag:3})."
-          }
+          { "text": "Level, at the mean height", "reply": "There the pulls up and down cancel, but they still turn the stick." }
         ]
       },
-      "say": "Sliding [A x](trialVec) directly underneath [b](dataVec) stands the [error vector](errVec) upright at 90 degrees to the plane. That fixes $c$ = {cHat:2}, $m$ = {mHat:2} and brings the error down to its exact minimum {eMag:3}.",
-      "set": { "c": 2, "m": 1, "b2": 0, "c0": 4, "m0": -0.5, "slide": 1, "showOpt": 1 },
+      "say": "It rests at $c$ = {c:3} and $m$ = {m:3}, and touches none of the points. This is the least squares line: no other line has a smaller sum of squared misses."
+    },
+    {
+      "id": "floor",
+      "title": "The miss ends up standing upright",
       "at": 0,
-      "until": 1,
-      "view": { "mode": "3d" },
-      "show": ["dataFit"]
+      "until": 5,
+      "set": { "b2": -1, "b3": 6 },
+      "show": [ "lean", "squares" ],
+      "say": "On the right is the same run in one picture. The three heights of the stick are the coordinates of [one point](line). All straight lines together make a flat [floor](plane). The measurements are the [ball](ball) above it. The [miss](miss) leans at first, and the point slides until it stands straight below the ball."
     },
     {
-      "id": "pythagoras",
-      "title": "Orthogonality gives the normal equations",
-      "say": "Look edge-on at the column space. Because [e](errVec) meets both columns of $A$ at 90 degrees ($A^T e = 0$), the vectors form a flat right triangle: $\\|\\vec{p}\\|^2 + \\|\\vec{e}\\|^2$ = {pSq:3} + {eSq:3} = {bSq:3} = $\\|\\vec{b}\\|^2$. Any other slope climbs up the parabola of squared error.",
-      "set": { "c": 2, "m": 1, "b2": 0, "slide": 0, "showOpt": 1 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "2d" },
-      "show": ["normalEq", "errCurve"]
+      "id": "why",
+      "title": "Upright means that all pulls cancel",
+      "at": 5,
+      "set": { "b2": -1, "b3": 6 },
+      "show": [ "normal" ],
+      "say": "From the foot of an upright arrow every step makes it longer, so this is the shortest miss, {eMag:3}. For the stick it says the same thing: the springs neither push it up or down nor turn it."
     },
     {
-      "id": "explore",
-      "title": "Move the line or the middle measurement",
-      "say": "Drag the trial intercept or slope away from ({cHat:2}, {mHat:2}) to see the [error vector](errVec) lean and grow longer than the dashed vertical drop. Or move the middle data point $b_2$ and watch the [orthogonal foot](optFoot) track straight underneath [b](dataVec).",
-      "set": { "c": 2, "m": 1, "b2": 0, "slide": 0, "showOpt": 1 },
-      "at": 1,
-      "play": false,
-      "view": { "mode": "3d" },
-      "show": ["c", "m", "b2", "dataFit"]
+      "id": "flat",
+      "title": "When can the miss vanish?",
+      "at": 0,
+      "until": 5,
+      "set": { "b2": 4, "b3": 6 },
+      "show": [ "b2", "b3" ],
+      "say": "Move the measurements. The height of the [ball](ball) above the [floor](plane) is all that no line can repair. With 3, 4 and 6 the ball lies on the floor, and the stick meets all three."
     }
   ],
   "checks": [
+    { "about": "The run ends at the solution of the normal equations: height", "expr": "c", "equals": "cBest", "at": 5, "tol": 0.02, "scale": 1 },
+    { "about": "The run ends at the solution of the normal equations: slope", "expr": "m", "equals": "mBest", "at": 5, "tol": 0.02, "scale": 1 },
+    { "about": "The arrow in space is as long as the three misses say", "expr": "(bx - yx)^2 + by^2 + (bz - yz)^2", "equals": "eSq", "tol": 0.0001 },
+    { "about": "The sum of the squares never grows", "expr": "push*(10*push - 4*turn) + turn*(3*turn - 4*push) >= -0.000001" },
     {
-      "about": "Orthonormal basis rotation preserves the 3D length of b identically",
-      "expr": "bx^2 + by^2 + bz^2",
-      "equals": "bSq",
-      "scale": "bSq",
-      "tol": 0.0001
-    },
-    {
-      "about": "Orthonormal basis rotation preserves the 3D squared residual identically",
-      "expr": "ex^2 + ey^2 + ez^2",
-      "equals": "eSq",
-      "scale": "bSq",
-      "tol": 0.0001
-    },
-    {
-      "about": "Normal equation 1: optimal residual e* is orthogonal to column a1 = (1, 1, 1)",
-      "expr": "eOpt1 + eOpt2 + eOpt3",
-      "equals": 0,
-      "scale": "bMag",
-      "tol": 0.0001
-    },
-    {
-      "about": "Normal equation 2: optimal residual e* is orthogonal to column a2 = (0, 1, 3)",
-      "expr": "0*eOpt1 + 1*eOpt2 + 3*eOpt3",
-      "equals": 0,
-      "scale": "bMag",
-      "tol": 0.0001
-    },
-    {
-      "about": "Strang Pythagoras law: ||p||^2 + ||e*||^2 equals ||b||^2 for every data vector",
-      "expr": "pSq + eMinSq",
-      "equals": "bSq",
-      "scale": "bSq",
-      "tol": 0.0001
-    },
-    {
-      "about": "Any trial line satisfies ||e||^2 = ||e*||^2 + ||A*x - p||^2, proving p is the unique global minimum",
-      "expr": "eMinSq + floorGap^2",
-      "equals": "eSq",
-      "scale": "bSq",
-      "tol": 0.0001
-    },
-    {
-      "about": "Exact solution for (0, 4), (1, 0), (3, 6): c_hat = 2, m_hat = 1, ||e*||^2 = 14",
-      "with": { "c": 2, "m": 1, "b2": 0, "slide": 0 },
+      "about": "What is left in the end is the height of the ball above the floor",
       "expr": "eSq",
-      "equals": 14,
-      "tol": 0.0001
+      "equals": "by^2",
+      "at": 5,
+      "tol": 0.02,
+      "scale": 1
     },
     {
-      "about": "Naive average-slope line (c = 4, m = -0.5) has strictly larger squared error 24.5 > 14",
-      "with": { "c": 4, "m": -0.5, "b2": 0, "slide": 0 },
-      "expr": "eSq",
-      "equals": 24.5,
-      "tol": 0.0001
+      "about": "Known case 3, 4, 6: one line meets all three",
+      "expr": "eMag",
+      "equals": 0,
+      "at": 5,
+      "tol": 0.02,
+      "scale": 1,
+      "with": { "b2": 4, "b3": 6 }
     }
   ]
 }
