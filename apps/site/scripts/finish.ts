@@ -58,18 +58,18 @@ const blockIds = new Set(blocks().map((b) => b.id));
 /** The vocabularies that this document needs, which its page would otherwise find last. */
 const fieldsOf = (id: string) => vocabulariesIn(JSON.parse(readFileSync(new URL(`blocks/json/${id}.json`, REPO), "utf8"))).flatMap((name) => scripts.filter((f) => f.replace(/-[\w-]{8}\.js$/, "") === name));
 /**
- * The style of the page in the page itself, so that its words do not wait for one more journey. The files come later, for the next pages.
- * They start to count together: the first file alone would give the layers of the style another order, and the page would jump.
+ * The style of the page in the page itself, so that its words do not wait for one more journey. Its files stay as links that are never
+ * fetched: the router and Vite find them there and ask for nothing. Each style stands behind its own link, so that the files of a later
+ * page come into the same order as ever. It leaves with its link: see root.tsx.
  */
-const styled = (html: string) => {
-  let css = "", n = 0;
-  const page = html.replace(/<link rel="stylesheet" href="([^"#]*\/assets\/([\w.-]+\.css))(#?)"\/>/g, (_, href: string, f: string, end: string) => {
-    css += read(f);
-    n++;
-    return `<link rel="stylesheet" href="${href}${end}" media="print" onload="styled(this)" onerror="styled(this)"/>`;
-  });
-  const together = `<script>(function(all){window.styled=function(l){all.push(l);if(all.length===${n})all.forEach(function(l){l.media="all"})}})([])</script>`;
-  return page.replace(/<link rel="stylesheet"/, (l) => together + l).replace("</head>", () => `<style>${css}</style></head>`);
+const styled = (html: string) =>
+  html.replace(/(<link rel="stylesheet" href="[^"#]*\/assets\/([\w.-]+\.css)#?")\/>/g, (_, link: string, f: string) => `${link} disabled=""/><style data-for="${f}">${read(f)}</style>`);
+
+/** The files of the model come once half of the page's own are there. All at once they share the network, and the page can be used later. */
+const after = (html: string, files: string[]) => {
+  const half = html.split('rel="modulepreload"').length >> 1;
+  const wait = `<script>(function(n,files){addEventListener("load",function(e){if(e.target.rel==="modulepreload"&&!--n)files.forEach(function(f){var l=document.createElement("link");l.rel="modulepreload";l.href=f;document.head.append(l)})},true)})(${half},${JSON.stringify(files)})</script>`;
+  return html.replace('<link rel="modulepreload"', (link) => wait + link);
 };
 
 const lines = await outline(new URL("stills/hero-light.webp", dist));
@@ -102,10 +102,12 @@ for (const path of pages) {
   }
   const docs = ids.flatMap((id) => scripts.filter((f) => f.startsWith(id + "-") && blockIds.has(id)));
   const hints = closure([path === "/" ? home : live, ...docs, ...ids.filter((id) => blockIds.has(id)).flatMap(fieldsOf)]);
-  const links = [...hints].filter((f) => !html.includes(f)).map((f) => `<link rel="modulepreload" href="${BASE}assets/${f}"/>`).join("");
+  const files = [...hints].filter((f) => !html.includes(f)).map((f) => `${BASE}assets/${f}`);
   const page = path === "/" ? html.replace(/(<svg class="engine-lines"[^>]*>)/, `$1<use href="#engine-contours" opacity=".22"/><g id="engine-contours">${lines}</g>`) : html;
   const extra = path === "/" ? drawing : await underlay(html, ids[0]);
-  const whole = page.replace("</head>", () => `${links}${extra}</head>`);
+  // The home page is about its engine, which would run almost a second later
+  const [staged, links] = path === "/" ? [page, files.map((f) => `<link rel="modulepreload" href="${f}"/>`).join("")] : [after(page, files), ""];
+  const whole = staged.replace("</head>", () => `${links}${extra}</head>`);
   writeFileSync(file, path === "/" || path.startsWith("/blocks/") ? styled(whole) : whole);
 }
 writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${full(p)}</loc></url>`).join("\n")}\n</urlset>\n`);

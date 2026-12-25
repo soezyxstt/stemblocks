@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { compile, Scope, type Env } from "../src/expr.ts";
+import { type Sand } from "../src/grains.ts";
+import { Grains } from "../src/granular.ts";
 import { forget, Pace } from "../src/pace.ts";
 import { samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
@@ -168,6 +170,39 @@ test("a run that is still worked out does not count as something that moves", ()
   assert.ok(!s.solving, "a hand asked for this picture");
 });
 
+test("two heaps settle one after the other before either runs, and the same picture is not drawn again until then", () => {
+  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc;
+  // As in a browser, where a run is solved between the pictures
+  const page = globalThis as { requestAnimationFrame?: unknown };
+  page.requestAnimationFrame = () => 1;
+  const s = new Stem(doc, { calm: true });
+  delete page.requestAnimationFrame;
+  s.show(true);
+  s.set({ roll: 0.3 });
+  s.play();
+  s.step(0.016);
+  let drawn = 0;
+  s.onFrame(() => drawn++);
+  const runs = [...s.block.program.runs.values()].map((r) => (r as Sand).trace(s.sim.e));
+  assert.ok(s.stuck && runs.length === 2);
+  for (let k = 0; s.sim.known < 0; k++) {
+    assert.ok(k < 5000);
+    s.step(0.016);
+  }
+  // One for the hand, and one when it rests
+  assert.ok(drawn < 4, `${drawn} pictures`);
+  assert.ok(runs.every((g) => g.settled && !g.done), "time moves long before the first heap is solved to its end");
+  for (let k = 0; s.sim.known < Infinity && k < 20000; k++) s.step(0.016);
+  assert.ok(drawn > 0 && !s.stuck);
+  // The same as when each is solved alone, in one go
+  const alone = new Stem(doc, { calm: true });
+  alone.set({ roll: 0.3 });
+  [...alone.block.program.runs.values()].forEach((r, i) => {
+    const g = new Grains((r as Sand).trace(alone.sim.e).s);
+    g.finish();
+    assert.deepEqual(runs[i].frames[runs[i].frames.length - 1], g.frames[g.frames.length - 1]);
+  });
+});
 test("a small figure of a person has fewer triangles than a large one, and in the drawing no limb twice", () => {
   const cost = (width: number, mode: "2d" | "3d", pose = "stand") => {
     const s = new Stem({ stem: 1, id: "p", title: "P", about: "A person.", nodes: { p: { type: "person", height: 1, pose } }, view: { mode, modes: [mode], width, center: [0, 0.5, 0] } } as unknown as StemDoc, { calm: true });

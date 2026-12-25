@@ -88,6 +88,8 @@ const EMPTY_TRIALS: readonly Trial[] = [];
 const awake = new Set<Stem>();
 /** Milliseconds in each picture for a run that is solved while the page lives */
 const SLICE = 7;
+/** The same while nothing can move before the run is further */
+const LONG = 30;
 let timer = 0;
 let before = 0;
 function tick(t: number) {
@@ -899,6 +901,11 @@ export class Stem {
   get counting(): boolean {
     return this.sim.known < Infinity;
   }
+  /** Nothing can move, because the run is not solved up to this moment. */
+  get stuck(): boolean {
+    const { known } = this.sim;
+    return known < Math.max(0, this.t) || (this.snap.playing && known <= this.t);
+  }
   /** The drawing has reached its end, or the mark has been moved: it can be handed in. */
   get ready(): boolean {
     const own = askedOf(this);
@@ -1130,7 +1137,10 @@ export class Stem {
     this.within();
     // A page with few frames gets more done in each, and blocks that run together share the time
     const pin = this.pinned;
-    if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) works = true;
+    // While all waits for a run, that gets most of the time. A tap is still answered between two slices
+    const { known } = this.sim;
+    const short = !this.held && (known < 0 || (playing && known <= this.t));
+    if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(short ? LONG : SLICE, dt * 400)) / Math.max(1, awake.size)))) works = true;
     else if (seen && pin?.sim.ahead(SLICE / 2)) works = true;
     // The runs of an ensemble come one after the other. The charts take them when all are there
     const many = seen ? this.ensemble : null;
@@ -1140,7 +1150,9 @@ export class Stem {
       if (many.whole) this.emit({});
       works = true;
     }
-    if (playing && time && seen) {
+    // Before the first moment is known no picture can differ from the last one
+    const blind = works && this.sim.known < 0;
+    if (playing && time && seen && !blind) {
       const ms = momentsOf(this.sim);
       const warp = this.calm ? 1 : slowAt(ms, this.t, this.slowed).factor;
       const d = dt * (time.rate ?? 1) * speed * warp;
@@ -1187,13 +1199,13 @@ export class Stem {
       this.reframe(() => (this.seat = this.snap.params), 700);
     }
     this.solving = works && !busy && !waits && !this.dirty;
-    busy ||= works;
+    busy ||= works && !blind;
     if (busy || this.dirty) {
       this.dirty = false;
       this.sim.at(this.t);
       this.frames.forEach((f) => f(this.t));
     }
-    return busy || waits;
+    return busy || works || waits;
   }
   private settle(dt: number): boolean {
     const active = this.linked;
