@@ -6,9 +6,10 @@
 @layer stem-seat {
   [data-slot="stem-tools"] { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
   [data-slot="stem-tools"] > [data-slot="stem-views"] { margin-left: 0; }
-  [data-slot="stem-seats"] { position: relative; display: flex; margin-left: auto; }
-  [data-slot="stem"] [data-slot="stem-seats"] > [data-slot="button"] { color: var(--stem-soft); }
-  [data-slot="stem"] [data-slot="stem-seats"] > [data-slot="button"]:hover { color: var(--stem-text); }
+  [data-slot="stem-seats"], [data-slot="stem-measure"] { position: relative; display: flex; }
+  [data-slot="stem-seats"] { margin-left: auto; }
+  [data-slot="stem"] :is([data-slot="stem-seats"], [data-slot="stem-measure"]) > :is([data-slot="button"], [data-slot="toggle"]) { color: var(--stem-soft); }
+  [data-slot="stem"] :is([data-slot="stem-seats"], [data-slot="stem-measure"]) > :is([data-slot="button"], [data-slot="toggle"]):is(:hover, [aria-pressed="true"]) { color: var(--stem-text); }
   /* Without motion every change takes 0.01 ms, and a new box would stand at its old place for a frame */
   [data-slot="stem"], [data-slot="stem"] :is([data-slot="stem-top"], [data-slot="stem-body"], [data-slot="stem-show"], [data-slot="stem-screen"], [data-slot="stem-place"], [data-slot="stem-stage"], [data-slot="stem-scene"], [data-slot="stem-desk"], [data-slot="stem-dock"]) { transition-property: none; }
   /* On a phone the sides and the two buttons share a line */
@@ -16,8 +17,11 @@
     [data-slot="stem-tools"], [data-slot="stem-tools"] > [data-slot="stem-views"] { display: contents; }
     [data-slot="stem-views"]:has(> [data-slot="toggle"]) > [data-slot="stem-sides"] { flex: 0 1 auto; }
     [data-slot="stem-tools"] [data-slot="stem-sides"] { order: 1; margin-left: -0.625rem; }
-    [data-slot="stem-tools"] > [data-slot="stem-seats"] { order: 2; }
-    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-seats"] { order: 4; }
+    [data-slot="stem-tools"] > [data-slot="stem-seats"] { order: 2; margin-left: auto; }
+    [data-slot="stem-tools"] > [data-slot="stem-measure"] { order: 4; margin-left: auto; }
+    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-measure"] { order: 4; margin-left: auto; }
+    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-seats"] { order: 4; margin-left: 0; }
+    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"], [data-slot="stem-measure"])) > [data-slot="stem-seats"] { margin-left: auto; }
     [data-slot="stem-tools"] > [data-slot="stem-views"] > :is([data-slot="toggle"], [data-slot="segmented-control"]) { order: 3; }
   }
 

@@ -14,6 +14,7 @@ import type { CLegend } from "./legend.ts";
 import { linkFocus, sameTarget, type LinkSet, type LinkTarget } from "./links.ts";
 import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
+import { scaleOf } from "./measure.ts";
 import { Sim, snapped } from "./model.ts";
 import { hasAutoSlow, momentsOf, slowAt, stepMoment as nextMomentOf, visibleMoments, type Moment, type SlowState } from "./moments.ts";
 import { blend, left } from "./morph.ts";
@@ -28,7 +29,7 @@ import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type ShownUnits, type UnitRow } from "./shown.ts";
 import { plain, unitText } from "./text.ts";
 import { captureTrial, MAX_TRIALS, type Trial } from "./trials.ts";
-import type { Beat, BeatAsk, Face, Issue, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
+import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
 
 /** What changes at a click, not at every frame. A new object each time. */
@@ -67,6 +68,8 @@ export type Snap = {
   trials: readonly Trial[];
   /** Units of the document that the reader sees in another one: { "kPa": "bar" }. Only what is written follows; the model and all that is saved do not */
   units: ShownUnits;
+  /** Active measuring tool (ruler or protractor), stowed (null) by default */
+  measure: MeasureTool | null;
 };
 export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; from?: Face; sel?: string; beat?: string; /** Pinned values that differ from the document */ pin?: Record<string, number> };
 export type Answer = number | "skipped" | Guess;
@@ -161,7 +164,7 @@ export class Stem {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [], units: {} };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [], units: {}, measure: null };
     this.load(doc, {});
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -268,7 +271,7 @@ export class Stem {
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
     const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
     const mini = doc.view?.mini && doc.view.mini !== this.snap.doc.view?.mini ? other("own", this.snap.face ?? "own", doc.view.mini) : this.snap.mini;
-    this.snap = { ...this.snap, doc, params, answers, draft, folds, mini, trials: [], units: this.inUnits(this.snap.units, doc) };
+    this.snap = { ...this.snap, doc, params, answers, draft, folds, mini, trials: [], units: this.inUnits(this.snap.units, doc), measure: scaleOf(doc) ? this.snap.measure : null };
     // A pin of the reader goes on to the edited model, with what it still has of the old settings
     this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
@@ -605,6 +608,15 @@ export class Stem {
   clearTrials(): void {
     if (!this.snap.trials.length) return;
     this.emit({ trials: [] });
+  }
+
+  // ---------------------------------------------------------------- measuring tools
+
+  /** Takes out the ruler or protractor, or stows it with null. Ignored when the scene has no scale. */
+  setMeasure(tool: MeasureTool | null): void {
+    if (tool && (!scaleOf(this.block.doc) || this.asking)) return;
+    if (this.snap.measure === tool) return;
+    this.emit({ measure: tool });
   }
 
   // ---------------------------------------------------------------- view

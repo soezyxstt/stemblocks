@@ -28,6 +28,7 @@ export function StemBlock({ doc, locale, strings, onAsk, onDocChange, renderTex,
 
 export { StemDock, StemPanel } from "./layout.tsx";
 export { StemMini } from "./mini.tsx";
+export { StemMeasure } from "./measure.tsx";
 export { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
 export { StemTrials } from "./trials.tsx";
 export { StemUnits } from "./units.tsx";

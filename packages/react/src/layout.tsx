@@ -6,6 +6,7 @@ import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
 import { StemMini } from "./mini.tsx";
+import { StemMeasure } from "./measure.tsx";
 import { StemTrials } from "./trials.tsx";
 import { near, said, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
@@ -183,8 +184,8 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
     >
       {(top.length > 0 || seat.buttons) && (
         <div data-slot="stem-top">
-          {top.map((p) => (p === "views" && seat.buttons ? <Tools key={p}>{put(p)}{seat.buttons}</Tools> : put(p)))}
-          {!top.includes("views") && seat.buttons}
+          {top.map((p) => (p === "views" ? <Tools key={p}>{put(p)}<StemMeasure />{seat.buttons}</Tools> : put(p)))}
+          {!top.includes("views") && <Tools><StemMeasure />{seat.buttons}</Tools>}
         </div>
       )}
       {above.filter(folds).map(put)}

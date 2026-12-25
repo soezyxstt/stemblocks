@@ -55,6 +55,21 @@ export type Time = { duration: Expr; rate?: number; maxStep?: number; tol?: numb
 export type Mode = "2d" | "iso" | "3d";
 /** A look straight along an axis of the scene, without perspective */
 export type Face = "front" | "top" | "side";
+/** Plane in which measuring tools work in 3D */
+export type MeasurePlane = "xy" | "xz" | "yz";
+/** Reader measuring tool */
+export type MeasureTool = "ruler" | "protractor";
+/** True-to-scale calibration of the scene, needed for measuring tools */
+export type ViewScale = {
+  /** Physical units per one scene unit, 1 by default */
+  per?: number;
+  /** Length unit of the scene, such as "m", "cm" or "mm" */
+  unit: string;
+  /** Measuring plane in 3D, derived from view.flat by default */
+  plane?: MeasurePlane;
+  /** Coordinate of the measuring plane along its normal, 0 by default */
+  at?: number;
+};
 export type View = {
   mode?: Mode;
   /** The views a reader can switch between */
@@ -71,6 +86,8 @@ export type View = {
   ground?: number;
   /** A small second picture from there */
   mini?: Face;
+  /** True-to-scale calibration for the ruler and protractor */
+  scale?: ViewScale;
 };
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
