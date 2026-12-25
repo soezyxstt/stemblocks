@@ -83,7 +83,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },
   "rc-circuit": { say: "Halve the capacitance and see how quickly the capacitor fills.", patch: { params: { C: { value: 0.1 } } } },
   rectifier: { say: "Take a smaller capacitor and compare the lamp voltage between two bursts.", patch: { params: { C: { value: 0.2 } } } },
-  "slider-crank": { say: "Give the engine a longer rod and compare the piston motion at top and bottom.", patch: { params: { l: { value: 0.22 } } } },
+  "slider-crank": { say: "Turn the crank at 300 rpm and see how high the coin flies.", patch: { params: { rpm: { value: 300 } } } },
   "wave-orbits": { say: "Make the wavelength 12 m and compare the orbit shape near the seabed with shorter waves.", patch: { params: { L: { value: 12 } } } },
   "water-polarity": { say: "Straighten the water molecules and see whether they still follow the plates.", patch: { params: { angle: { value: 180 } } } },
   "pipe-flow-probe": { say: "Open the tap only a fifth. The water stands much higher in the last tube.", patch: { params: { tap: { value: 0.2 } } } },
