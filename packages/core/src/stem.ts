@@ -150,6 +150,10 @@ export class Stem {
   /** When a setting last moved, and whether the picture still has to be drawn in full after it */
   private moved = -1e9;
   private hasty = false;
+  /** A setting is on its way */
+  get hurried(): boolean {
+    return this.hasty;
+  }
   private held = false;
   /** Nothing moves, and pictures come only because a long run is still being worked out */
   solving = false;

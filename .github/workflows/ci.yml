@@ -168,6 +168,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build:site
+      - name: Firefox and WebKit
+        run: |
+          pnpm exec playwright install --with-deps firefox webkit
+          pnpm smoke
+        timeout-minutes: 5
 
   # The one check that branch protection asks for
   done:

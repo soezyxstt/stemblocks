@@ -90,10 +90,24 @@ function Control({ name, p }: { name: string; p: Param }) {
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
       {p.control !== "field" && <Slider min={p.min} max={p.max} step={step} value={value} format={text} onValueChange={(v: number) => stem.set({ [name]: v })}>
-        <SliderControl onPointerDownCapture={() => { was.current = value; }} onPointerCancel={() => stem.set({ [name]: was.current })}><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
+        <SliderControl onPointerDownCapture={() => { was.current = value; }} onPointerCancel={() => scrolled(() => stem.set({ [name]: was.current }))}><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
       </Slider>}
     </div>
   );
+}
+/**
+ * A finger that scrolls the page may start on a slider, and moves it a little before the browser takes over. That is
+ * undone. WebKit also cancels a press that it goes on to count as a tap, and what a tap has set must stay. So the page
+ * has to have scrolled.
+ */
+function scrolled(undo: () => void) {
+  const stop = () => removeEventListener("scroll", back, true);
+  const back = () => {
+    stop();
+    undo();
+  };
+  addEventListener("scroll", back, true);
+  setTimeout(stop, 400);
 }
 /** The value as a field to type in. It takes finer steps than the slider, and stays between the same ends. */
 function Field({ name, p, step: steps, digits: few, label }: { name: string; p: Param; step: number; digits: number; label: string }) {
@@ -220,9 +234,17 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const [, again] = useState(0);
   const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plots]);
   useEffect(() => {
-    const o = new ResizeObserver(([e]) => setW(Math.max(180, Math.round(e.contentRect.width))));
+    let next = 0;
+    // The height follows the width. In the same frame that would call the observer once more, which a browser reports as an error
+    const o = new ResizeObserver(([e]) => {
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(() => setW(Math.max(180, Math.round(e.contentRect.width))));
+    });
     o.observe(box.current!);
-    return () => o.disconnect();
+    return () => {
+      cancelAnimationFrame(next);
+      o.disconnect();
+    };
   }, []);
   // The curves depend on settings, and those over a place also on the moment
   const inputs = useRef("");

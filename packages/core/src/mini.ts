@@ -133,12 +133,19 @@ export function mountMini(stem: Stem, host: HTMLElement, o: { tex?: (src: string
     // A zoom lens belongs to the large picture
     const items = stem.block.scene.loupes.size ? all.filter((i) => i.t !== "loupe") : all;
     if (gl && ctx) {
+      if (canvas.style.display) {
+        canvas.style.display = "";
+        still.replaceChildren();
+      }
       const dpr = Math.min(window.devicePixelRatio || 1, 2) * quality;
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
       gl.paint(ctx, pw, ph, { items, cam: mini, theme, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: false });
-    } else if (svg) still.innerHTML = svg.toSvg(items, mini, { width: w, theme, env: stem.env, fade: stem.focused ? stem.fade : undefined, labels: false });
+    } else if (svg) {
+      canvas.style.display = "none";
+      still.innerHTML = svg.toSvg(items, mini, { width: w, theme, env: stem.env, fade: stem.focused ? stem.fade : undefined, labels: false });
+    }
     round++;
     for (const p of miniLabels(items, mini, w, h, { env: stem.env, locale: stem.locale, fade: stem.fade })) {
       const l = p.item;

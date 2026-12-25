@@ -250,7 +250,8 @@ export class Painter {
   private geos = new Map<object, Buffers>();
   private frame = 0;
   private strokeData = new Float32Array(0);
-  readonly restored = new Set<() => void>();
+  /** Told when the graphics card is lost and when it is back */
+  readonly changed = new Set<() => void>();
   private data = new Float32Array(STRIDE * 256);
   lost = false;
   constructor() {
@@ -261,12 +262,13 @@ export class Painter {
     this.canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       this.lost = true;
+      for (const f of this.changed) f();
     });
     this.canvas.addEventListener("webglcontextrestored", () => {
       this.geos.clear();
       this.setup();
       this.lost = false;
-      for (const repaint of this.restored) repaint();
+      for (const f of this.changed) f();
     });
     this.setup();
   }
