@@ -144,8 +144,8 @@ function drawTube(h: Hand) {
   for (let k = 0; k < parts; k++) {
     const c = h.tint((k + 0.5) / parts);
     const x = -L / 2 + step * (k + 0.5);
-    slab(x, 0, step * 1.02, 2 * r, c, 1, 0.004);
-    rod([x - step * 0.505, 0, 0], [x + step * 0.505, 0, 0], inner, { material: "white", color: c, alpha: packed ? 0.72 : 1, see: packed });
+    slab(x, 0, step * (parts > 1 ? 1.02 : 1), 2 * r, c, 1, 0.004);
+    rod([x - step / 2, 0, 0], [x + step / 2, 0, 0], inner, { material: "white", color: c, alpha: packed ? 0.72 : 1, see: packed });
   }
   if (packed) {
     // Grains of the bed, as seen from the front
@@ -169,10 +169,13 @@ function drawTube(h: Hand) {
     line([[x, -r], [x, r]], 1.25, "ink", 0.3, 0.03);
     rod([x - S * 0.002, 0, 0], [x + S * 0.002, 0, 0], inner * 1.012, { material: "white", color: pale(h.tint(x / L + 0.5), !theme.dark, 0.25), alpha: 0.9 });
   }
-  pen.dots(n.p.mix, clamp(Math.round((L / r) * 6), 24, 160), Math.min(r * 0.13, S * 0.03), (u, v, w) => {
+  // In the round they all stay in the window of the wall, so that a reader can count them there too
+  const window = Math.sin(clamp(pen.open / 2, 0.3, Math.PI / 2)) * 0.9;
+  const spread = r * (window + (0.82 - window) * flat);
+  pen.dots(n.p.mix, clamp(Math.round(num(n.p.dots, (L / r) * 6)), 0, 400), Math.min(r * 0.11, S * 0.03), (u, v, w) => {
     const x = frac(u + run / L);
     const a = (w - 0.5) * 2.2;
-    return [(x - 0.5) * L, (v * 2 - 1) * r * 0.82, Math.cos(a) * Math.sqrt(Math.max(0, r * r * 1.05 - ((v * 2 - 1) * r * 0.82) ** 2))];
+    return [(x - 0.5) * L, (v * 2 - 1) * spread, (flat > 0.5 ? Math.cos(a) : 1) * Math.sqrt(Math.max(0, r * r * 0.98 - ((v * 2 - 1) * spread) ** 2))];
   }, e, (u) => {
     if (h.slot !== undefined) e[h.slot] = frac(u + run / L);
   });
@@ -197,7 +200,7 @@ function drawTube(h: Hand) {
     for (const s of [-1, 1]) put(G.lathe([[r, -t], [r * 1.42, -t], [r * 1.42, t], [r, t], [r, -t]], 0, Math.PI * 2, pen.sides(20, 48)), along([(s * L) / 2, 0, 0], [1, 0, 0], 1, [1, 1, 1]));
     for (const s of [-1, 1]) {
       const a = (s * pen.open) / 2;
-      if (pen.open > 0.05) pen.box([0, Math.sin(a) * (r + t / 2), Math.cos(a) * (r + t / 2)], [L, t * 1.02, S * 0.012], { material: "copper", color: theme.tones.accent }, Float64Array.of(1, 0, 0, 0, 0, Math.sin(a), Math.cos(a), 0, 0, -Math.cos(a), Math.sin(a), 0, 0, 0, 0, 1));
+      if (pen.open > 0.05) pen.box([0, Math.sin(a) * (r + t / 2), Math.cos(a) * (r + t / 2)], [L, t * 1.02, S * 0.012], { color: pen.metal }, Float64Array.of(1, 0, 0, 0, 0, Math.sin(a), Math.cos(a), 0, 0, -Math.cos(a), Math.sin(a), 0, 0, 0, 0, 1));
     }
   }
   const R = Math.abs(jacket) > 0.02 ? r * 1.5 : r * 1.42;
@@ -547,15 +550,18 @@ function drawShares(n: CNode, kit: Draw) {
   const bar = (x: number, w: number, c: RGB, z = 0) => w > 1e-5 && kit.put(G.box(), pen.on(Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x + w / 2, 0, z, 1), w, H * (z ? 0.9 : 1), depth, 0), kit.alpha, 0, { rough: 0.48, metal: 0, glow: 0.3 + 0.7 * kit.flat }, c);
   bar(-W / 2, W, back);
   let x = -W / 2;
-  let last = -Infinity;
+  // A name goes a line lower when the one before it leaves no room
+  const row = kit.width * (kit.small ? 17 / 360 : 20 / 720);
+  const ends = [-Infinity, -Infinity, -Infinity];
   mix.forEach((s, k) => {
     const w = v[k] * W;
     bar(x, w, theme.tones[s.tone], H * 0.06);
-    // A name needs room of its own. A thin slice goes without
     const at = x + w / 2;
-    if (n.raw.names !== false && w > 0.004 * W && at - last > kit.u * (kit.small ? 13 : 7)) {
-      kit.say([at, -H * 0.75, 0], "bottom", n.p.words[k], { tone: s.tone, key: s.name });
-      last = at;
+    const half = (s.name.length + (n.raw.values ? 5 : 0)) * row * 0.3;
+    if (n.raw.names !== false && w > 0.004 * W) {
+      const line = Math.max(0, ends.findIndex((q) => at - half > q));
+      ends[line] = at + half;
+      kit.say([at, -H * 0.75 - line * row * 1.15, 0], "bottom", n.p.words[k], { tone: s.tone, key: s.name });
     }
     x += w;
   });
@@ -586,7 +592,7 @@ export const processes: Vocab = {
   types: {
     tubeReactor: {
       doc: "A tubular (plug flow) reactor, or with `packed` a bed of catalyst. `color` and `mix` may use px, the place from 0 at the inlet to 1 at the outlet. For a stirred tank take `reactor`. Ports: in, out, side.",
-      fields: { ...UNIT, length: expr("1.6 times the size by default"), r: expr("Inner radius. 0.17 times the size by default"), packed: f("bool", "Filled with grains of catalyst"), grain: expr("Size of a grain"), plugs: expr("How many slices are marked and travel along, 6 by default"), jacket: expr("Heating (above 0) or cooling (below 0) around it. 0 hides it"), mix: ALONG, mixTones: MIX_TONES, ...PAINTED },
+      fields: { ...UNIT, length: expr("1.6 times the size by default"), r: expr("Inner radius. 0.17 times the size by default"), packed: f("bool", "Filled with grains of catalyst"), grain: expr("Size of a grain"), plugs: expr("How many slices are marked and travel along, 6 by default"), jacket: expr("Heating (above 0) or cooling (below 0) around it. 0 hides it"), mix: ALONG, mixTones: MIX_TONES, dots: expr("How many dots a share of 1 has. Give vessels of the same volume the same number, and a reader can count"), ...PAINTED },
       locals: ["px"], role: "machine", tone: "cold", start: { size: 0.5 }, words: "pfr plug flow packed bed catalyst pipe",
     },
     distillation: {

@@ -10,7 +10,7 @@ import * as G from "./geo.ts";
 import { colorAt, materials, onDark, painted, type MapName, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, apply, clamp, len, mul, scaled, sub, type M4, type V3 } from "./math.ts";
 import type { SceneNode, StemDoc } from "./types.ts";
-import type { CNode, Maker, Props } from "./vocab.ts";
+import type { CNode, Draw, Maker, Props } from "./vocab.ts";
 
 export type P2 = [number, number];
 export const move = (x: number, y: number, z = 0): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1);
@@ -123,7 +123,7 @@ export function sharesOf(mix: readonly Share[], e: Env): number[] {
 export type Look = { material?: keyof typeof materials; color?: RGB; alpha?: number; see?: boolean };
 export type Pen = ReturnType<typeof penOf>;
 /** `open` from 0 to 1 takes the front off bodies in the round. `local` turns or mirrors the drawing in the place of the node. */
-export function penOf(kit: Kit, S: number, open = 0, local?: M4) {
+export function penOf(kit: Kit & { stroke?: Draw["stroke"] }, S: number, open = 0, local?: M4) {
   const base = local ? mul(kit.m, local) : kit.m;
   const trace = (pts: number[], alpha: number, w: number, tone: Tone) => {
     if (local) for (let k = 0; k < pts.length; k += 3) [pts[k], pts[k + 1], pts[k + 2]] = apply(local, pts[k], pts[k + 1], pts[k + 2]);
@@ -241,13 +241,16 @@ export function penOf(kit: Kit, S: number, open = 0, local?: M4) {
       }
     }
   };
-  /** A plus or a minus on something round */
+  /** A plus or a minus on something round, in the colour of the page */
   const sign = (x: number, y: number, z: number, r: number, plus: boolean, a = 1) => {
-    const q = z * (1 - flat) + (r * 1.04) * (1 - flat) + 0.06 * S * flat;
-    const c: Tone = "ink";
-    if (kit.alpha * a < 0.004) return;
-    trace([x - r * 0.55, y, q, x + r * 0.55, y, q], kit.alpha * a, 1.75, c);
-    if (plus) trace([x, y - r * 0.55, q, x, y + r * 0.55, q], kit.alpha * a, 1.75, c);
+    const q = z * (1 - flat) + r * 1.05 * (1 - flat) + 0.06 * S * flat;
+    const alpha = kit.alpha * a;
+    if (alpha < 0.004) return;
+    const c: RGB = theme.dark ? [0.01, 0.01, 0.01] : [1, 1, 1];
+    const w = clamp((r / kit.u) * 1.7, 1, 3);
+    const one = (p: number[]) => (kit.stroke ? kit.stroke(p, alpha, w, "ink", false, c) : trace(p, alpha, w, "ink"));
+    one([x - r * 0.58, y, q, x + r * 0.58, y, q]);
+    if (plus) one([x, y - r * 0.58, q, x, y + r * 0.58, q]);
   };
   /** A frame in the drawing with a size, for a shape of your own */
   const on = (m: M4, x: number, y: number, z: number, lift: number): M4 => {

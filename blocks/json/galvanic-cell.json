@@ -1,0 +1,402 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "galvanic-cell",
+  "title": "Electrons go round through the wire, and ions through the salt bridge",
+  "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what happens to the electrons. The signs show where charge is, and what carries it.",
+  "topics": [
+    "chemistry",
+    "electrochemistry",
+    "galvanic cell",
+    "redox reactions"
+  ],
+  "time": {
+    "duration": 12,
+    "rate": 1.2,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5,
+    "yaw": -14,
+    "pitch": 16
+  },
+  "params": {
+    "bridge": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "label": "Salt bridge in place",
+      "about": "1: it joins the two beakers. 0: it is taken out."
+    },
+    "used": {
+      "value": 0,
+      "min": 0,
+      "max": 0.95,
+      "step": 0.05,
+      "label": "Copper ions used up",
+      "about": "Share of the copper ions that have become metal. As many zinc ions have come into the other beaker."
+    },
+    "R": {
+      "value": 10,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "unit": "ohm",
+      "label": "Resistance of the lamp",
+      "tex": "R"
+    },
+    "Rb": {
+      "value": 0.5,
+      "unit": "ohm",
+      "hidden": true,
+      "about": "Resistance of the salt bridge."
+    },
+    "Cap": {
+      "value": 0.15,
+      "unit": "F",
+      "hidden": true,
+      "about": "How much charge a volt can hold in the beakers. Far larger than in a real beaker, so that the stop can be seen."
+    },
+    "qe": {
+      "value": 0.07,
+      "unit": "C",
+      "hidden": true,
+      "about": "Charge that one drawn electron stands for."
+    },
+    "EZn": {
+      "value": -0.762,
+      "unit": "V",
+      "hidden": true,
+      "about": "Standard electrode potential of zinc."
+    },
+    "ECu": {
+      "value": 0.342,
+      "unit": "V",
+      "hidden": true,
+      "about": "Standard electrode potential of copper."
+    },
+    "Rg": {
+      "value": 8.314462618,
+      "unit": "J/mol/K",
+      "hidden": true,
+      "about": "Gas constant."
+    },
+    "F": {
+      "value": 96485.33212,
+      "unit": "C/mol",
+      "hidden": true,
+      "about": "Faraday constant."
+    },
+    "T": {
+      "value": 298.15,
+      "unit": "K",
+      "hidden": true,
+      "about": "Temperature."
+    },
+    "MZn": {
+      "value": 65.38,
+      "unit": "g/mol",
+      "hidden": true,
+      "about": "Molar mass of zinc."
+    }
+  },
+  "states": {
+    "P": {
+      "init": 0,
+      "rate": "I - Ib",
+      "unit": "C",
+      "label": "Charge piled up"
+    },
+    "q": {
+      "init": 0,
+      "rate": "I",
+      "unit": "C",
+      "label": "Charge through the wire"
+    },
+    "qb": {
+      "init": 0,
+      "rate": "Ib",
+      "unit": "C",
+      "label": "Charge through the bridge"
+    }
+  },
+  "vars": {
+    "E": {
+      "expr": "ECu - EZn - Rg*T/(2*F)*ln((1 + used)/(1 - used))",
+      "unit": "V",
+      "label": "Voltage of the cell",
+      "tex": "E"
+    },
+    "I": {
+      "expr": "(E - P/Cap)/R",
+      "unit": "A",
+      "label": "Current",
+      "tex": "I"
+    },
+    "Ib": {
+      "expr": "bridge*P/(Cap*Rb)",
+      "unit": "A",
+      "label": "Current through the bridge"
+    },
+    "Rall": {
+      "expr": "bridge > 0.5 ? R*Rb/(R + Rb) : R",
+      "unit": "ohm"
+    },
+    "Pend": {
+      "expr": "bridge > 0.5 ? Cap*E*Rb/(R + Rb) : Cap*E",
+      "unit": "C"
+    },
+    "loss": {
+      "expr": "I*MZn/(2*F)",
+      "unit": "g/h",
+      "label": "Zinc lost"
+    }
+  },
+  "nodes": {
+    "cell": {
+      "type": "electrocell",
+      "size": 4,
+      "anode": "Zn",
+      "cathode": "Cu",
+      "meter": "lamp",
+      "glow": "1.1*I/(0.11)",
+      "moved": "q/qe",
+      "bridge": "bridge",
+      "pile": "max(0, 10*P/(Cap*1.104) - 0.95)",
+      "wear": "used",
+      "right": "1 - used",
+      "value": "I",
+      "anodeLabel": "Zinc",
+      "cathodeLabel": "Copper",
+      "legend": "none",
+      "about": "Zinc and copper plates, each in a solution of its own ions. The wire and the salt bridge join the two sides."
+    },
+    "names": {
+      "type": "label",
+      "at": [
+        0,
+        1.55,
+        0
+      ],
+      "side": "center",
+      "text": "Salt bridge",
+      "show": "bridge"
+    }
+  },
+  "readouts": [
+    {
+      "expr": "E",
+      "digits": 3
+    },
+    {
+      "expr": "I",
+      "digits": 2
+    },
+    {
+      "expr": "loss",
+      "digits": 2
+    },
+    {
+      "expr": "q"
+    },
+    {
+      "expr": "qb"
+    }
+  ],
+  "plots": {
+    "current": {
+      "title": "Current through the lamp",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Current",
+      "yUnit": "A",
+      "y": [
+        {
+          "expr": "I",
+          "label": "Lamp",
+          "tone": "accent"
+        }
+      ],
+      "range": [
+        0,
+        0.13
+      ]
+    }
+  },
+  "equations": {
+    "zinc": {
+      "tex": "\\mathrm{Zn} \\rightarrow \\mathrm{Zn^{2+}} + 2e^-",
+      "about": "At the zinc plate: a zinc atom leaves two electrons in the metal and goes into the water as an ion."
+    },
+    "copper": {
+      "tex": "\\mathrm{Cu^{2+}} + 2e^- \\rightarrow \\mathrm{Cu}",
+      "about": "At the copper plate: a copper ion takes two electrons and becomes metal."
+    },
+    "nernst": {
+      "tex": "\\sym{E} = \\sym{ECu} - \\sym{EZn} - \\frac{\\sym{Rg}\\sym{T}}{2\\sym{F}}\\ln\\frac{[\\mathrm{Zn^{2+}}]}{[\\mathrm{Cu^{2+}}]}",
+      "about": "The voltage falls a little while copper ions are used up."
+    }
+  },
+  "story": [
+    {
+      "id": "run",
+      "title": "Zinc pushes electrons round",
+      "at": 0,
+      "until": 5,
+      "set": {
+        "bridge": 1,
+        "used": 0,
+        "R": 10
+      },
+      "show": [
+        "zinc",
+        "copper"
+      ],
+      "say": "Zinc gives its electrons away more easily than copper. Each [zinc](cell) atom leaves two electrons in the plate and goes into the water as an ion with charge +2. The electrons (copper dots with −) run through the wire and light the lamp."
+    },
+    {
+      "id": "out",
+      "title": "Without the bridge the current stops",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "bridge": 0,
+        "used": 0,
+        "R": 10
+      },
+      "show": [
+        "current"
+      ],
+      "ask": {
+        "set": {
+          "bridge": 1,
+          "used": 0,
+          "R": 10
+        },
+        "question": "We take the salt bridge out and leave the wire and the lamp as they are. What do the electrons in the wire do?",
+        "options": [
+          {
+            "text": "They run on, because the wire is still whole",
+            "reply": "The wire is only half of the way round. Each electron that leaves makes the zinc side more positive, and soon that side holds the next electron back."
+          },
+          {
+            "text": "They stop almost at once",
+            "right": true,
+            "reply": "Charge piles up on both sides and pushes back. When the push is as strong as the cell, nothing moves."
+          },
+          {
+            "text": "They cross through the water instead",
+            "reply": "There are no free electrons in water. Look for a minus sign that leaves the copper plate: there is none."
+          }
+        ]
+      },
+      "say": "Zinc ions (+) pile up on the left. On the right copper ions are gone, and negative ions are left over (−). This holds the electrons back. The lamp goes out. Here the stop is slowed down. In a real beaker you cannot see it happen."
+    },
+    {
+      "id": "bridge",
+      "title": "Ions carry the charge back",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "bridge": 1,
+        "used": 0,
+        "R": 10
+      },
+      "show": [
+        "current"
+      ],
+      "say": "Put the bridge back. Its negative ions go left, to the new zinc ions. Its positive ions go right, where copper ions went missing. No side stays charged, so the lamp burns on with {I:3}."
+    },
+    {
+      "id": "round",
+      "title": "Two carriers, one circuit",
+      "at": 6,
+      "until": 11,
+      "set": {
+        "bridge": 1,
+        "used": 0,
+        "R": 10
+      },
+      "show": [
+        "q",
+        "qb"
+      ],
+      "say": "Follow the loop. In the metal only electrons move. In the water and in the [bridge](names) only ions move. They change over at the plates. The charge over the bridge keeps up with the charge through the wire. It is only a tiny bit behind, and that bit is what pushes the ions."
+    },
+    {
+      "id": "spent",
+      "title": "The voltage holds until the end",
+      "at": 0,
+      "until": 5,
+      "set": {
+        "bridge": 1,
+        "used": 0.9,
+        "R": 10
+      },
+      "show": [
+        "used",
+        "E",
+        "nernst"
+      ],
+      "say": "Now {100*used:2|%} of the copper ions are metal. The blue has faded, the zinc plate is thin and the copper plate is thick. The voltage is still {E:3}. A battery feels fresh for a long time and then dies quickly."
+    }
+  ],
+  "checks": [
+    {
+      "about": "No charge is lost: what ran through the wire went over the bridge or is piled up",
+      "expr": "q",
+      "equals": "qb + P",
+      "scale": "Cap*E"
+    },
+    {
+      "about": "The pile grows towards its limit as the exact solution says",
+      "expr": "P",
+      "equals": "Pend*(1 - exp(-t/(Cap*Rall)))",
+      "scale": "Cap*E",
+      "tol": 0.005
+    },
+    {
+      "about": "The voltage agrees with the free energy of the reaction, 212.6 kJ/mol",
+      "expr": "E*2*F/1000",
+      "equals": 212.6,
+      "tol": 0.005,
+      "with": {
+        "used": 0
+      }
+    },
+    {
+      "about": "Without the bridge the lamp goes out",
+      "expr": "I < 0.01",
+      "at": 12,
+      "with": {
+        "bridge": 0,
+        "R": 10
+      }
+    },
+    {
+      "about": "With the bridge the current is that of two resistors in a row",
+      "expr": "I",
+      "equals": "E/(R + Rb)",
+      "at": 12,
+      "with": {
+        "bridge": 1,
+        "R": 10
+      }
+    },
+    {
+      "about": "The cell gives all that the lamp and the bridge turn into heat, and what the pile stores",
+      "expr": "E*I",
+      "equals": "R*I^2 + P/Cap*I"
+    },
+    {
+      "about": "Used copper ions lower the voltage",
+      "expr": "E <= ECu - EZn"
+    }
+  ]
+}

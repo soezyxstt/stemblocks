@@ -981,7 +981,7 @@ function drawReactor(p: Props, raw: Props, kit: CompKit): void {
   // The share of each species, the same everywhere in the tank, or else a few dots that only show the swirl
   if (p.mix && level > 0.02) {
     const [low, high] = [-h + inset + S * 0.04, topY - S * 0.04];
-    penOf(kit, S).dots(p.mix as Share[], 90, S * 0.02, (u, v, q) => {
+    penOf(kit, S).dots(p.mix as Share[], clamp(Math.round(num(p.dots, 90)), 0, 400), S * 0.026, (u, v, q) => {
       const a = ang * 0.3 + u * Math.PI * 2;
       const far = (w - inset * 2) * Math.sqrt(q);
       return [Math.cos(a) * far, mix(low, Math.max(low, high), v), Math.sin(a) * far];
@@ -1055,7 +1055,7 @@ export const compartments: Vocab = {
     },
     reactor: {
       doc: "A stirred tank reactor with an agitator, liquid level and optional thermal jacket. Works in plant loops. Ports: in, out, side, left, right, top, bottom.",
-      fields: { size: expr("2 by default"), dir: one(["right", "up", "left", "down"], "Flow direction, right by default; a loop sets it"), level: expr("Liquid fill height, 0 to 1. 0.72 by default"), run: expr("Turns of the stirrer shaft. t by default"), jacket: expr("Thermal jacket: positive warms, negative cools, 0 hides it"), mix: mixField('Share of each species, 0 to 1: { "A": "CA/C0" }. Drawn as dots spread evenly, and 0.3 is 30 % of them. A sum below 1 leaves room for the solvent'), mixTones: MIX_TONES, tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
+      fields: { size: expr("2 by default"), dir: one(["right", "up", "left", "down"], "Flow direction, right by default; a loop sets it"), level: expr("Liquid fill height, 0 to 1. 0.72 by default"), run: expr("Turns of the stirrer shaft. t by default"), jacket: expr("Thermal jacket: positive warms, negative cools, 0 hides it"), mix: mixField('Share of each species, 0 to 1: { "A": "CA/C0" }. Drawn as dots spread evenly, and 0.3 is 30 % of them. A sum below 1 leaves room for the solvent'), mixTones: MIX_TONES, dots: expr("How many dots a share of 1 has, 90 by default. Give vessels of the same volume the same number, and a reader can count"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
       role: "machine", start: { size: 0.42, level: 0.7, jacket: 0.6 }, words: "cstr stirred tank mixed",
     },
   },

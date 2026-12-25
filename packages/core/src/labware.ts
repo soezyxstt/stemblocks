@@ -56,11 +56,11 @@ const surfaceOf = (n: CNode, e: Env, H: number) => {
 
 const GLASS: RGB = [0.8, 0.88, 0.9];
 /** Glass: a clear wall with rims that catch the eye in the round, and an outline in the flat view. */
-function glassy(pen: Pen, of: P2[], thick: number, x = 0) {
+function glassy(pen: Pen, of: P2[], thick: number, x = 0, w = 2.25) {
   const { theme } = pen;
   const mouth = of.at(-1)!;
   const page: RGB = theme.dark ? [0.075, 0.08, 0.085] : [0.965, 0.975, 0.98];
-  pen.body(of, { fill: page, thick, x, look: { material: "glass", color: theme.dark ? GLASS : [0.62, 0.72, 0.76], alpha: 0.2, see: true } });
+  pen.body(of, { fill: page, thick, x, w, look: { material: "glass", color: theme.dark ? GLASS : [0.62, 0.72, 0.76], alpha: 0.2, see: true } });
   if (pen.solid > 0.004) for (const [r, y] of [mouth, of.find((q) => q[0] > mouth[0] * 0.5) ?? of[1]]) hoop(pen, x, y, r + thick / 2, thick * 0.8);
 }
 function hoop(pen: Pen, x: number, y: number, r: number, w: number) {
@@ -73,6 +73,11 @@ export function roundStep(span: number, most: number): number {
   const p = 10 ** Math.floor(Math.log10(span / most));
   return ([1, 2, 5, 10].find((q) => span / (q * p) <= most + 1e-9) ?? 10) * p;
 }
+/** Only so many numbers that each has room: every one, or every second, fifth, tenth. */
+const thinned = (kit: Draw, gap: number, lies = false): number => {
+  const row = kit.width * (kit.small ? 17 / 360 : 20 / 720) * (lies ? 2.4 : 1.15);
+  return [1, 2, 5, 10, 20].find((q) => q * gap >= row) ?? 1e9;
+};
 type Hand = { n: CNode; kit: Draw; pen: Pen; e: Env; num: ReturnType<typeof numOf>; run: number; liquid: RGB; tone: Tone; name: (box: [number, number, number, number], d: string) => void };
 
 function drawGlass(h: Hand) {
@@ -102,13 +107,15 @@ function drawGlass(h: Hand) {
     const [a, b] = shape.marks;
     const only = a === b;
     const count = only ? 1 : Math.min(60, Math.floor(full / step + 1e-6));
+    const every = count <= 6 ? 1 : 5;
+    const skip = n.raw.numbers && !only ? thinned(kit, ((levelOf(kind, 1) - levelOf(kind, 1 - Math.min(1, (every * step) / full))) * H)) : 1;
     for (let k = 1; k <= count; k++) {
       const v = only ? full : k * step;
       const share = levelOf(kind, v / full);
       const yy = (share - 0.5) * H;
       if (!only && share < a * 0.5) continue;
       const r = radiusAt(of, yy);
-      const big = only || k % 5 === 0 || count <= 6;
+      const big = only || k % every === 0;
       const w = r * (only ? 2 : big ? 0.62 : 0.4);
       pen.line([[r - w, yy], [r, yy]], big ? 1.75 : 1.25, "ink", 0.75, 0.056);
       if (pen.solid > 0.004) {
@@ -116,11 +123,11 @@ function drawGlass(h: Hand) {
         const [from, to] = only ? [-1.4, 1.4] : [0.15, big ? 0.95 : 0.62];
         const pts = Array.from({ length: 9 }, (_, i): number[] => {
           const q = from + ((to - from) * i) / 8;
-          return [Math.sin(q) * (r + thick), yy, Math.cos(q) * (r + thick)];
+          return [Math.sin(q) * (r + thick * 1.8), yy, Math.cos(q) * (r + thick * 1.8)];
         });
         kit.line(pts.flat(), pen.solid * 0.7, big ? 1.75 : 1.25, "ink");
       }
-      if (n.raw.numbers && big && !only) kit.say([r + H * 0.03, yy, thick], "right", String(+(v).toPrecision(6)), { tone: "muted", key: `m${k}` });
+      if (n.raw.numbers && big && !only && (k / every) % skip === 0) kit.say([r + H * 0.03, yy, thick], "right", String(+(v).toPrecision(6)), { tone: "muted", key: `m${k}` });
     }
   }
   const at = (u: number, v: number, w: number): V3 | null => {
@@ -143,7 +150,7 @@ function drawGlass(h: Hand) {
 // ------------------------------------------------------------------ things that let drops fall
 
 const BURETTE = { r: 0.032, tip: 0.012, top: 0.5, zero: 0.44, last: -0.3, tap: -0.36, end: -0.5 };
-const PIPETTE: P2[] = [[0.004, -0.5], [0.007, -0.45], [0.012, -0.42], [0.012, -0.12], ...bow(0, 0, 0.045, 0.12, 0.35, Math.PI - 0.35, 10), [0.012, 0.13], [0.012, 0.5]];
+const PIPETTE: P2[] = [[0.004, -0.5], [0.007, -0.45], [0.018, -0.4], [0.018, -0.13], ...bow(0, 0, 0.062, 0.125, 0.35, Math.PI - 0.35, 10), [0.018, 0.13], [0.018, 0.5]];
 const PIPETTE_FULL = 0.32;
 const pipetteHolds = volumeTo(PIPETTE, PIPETTE_FULL);
 /** Where the drops land, seen from this node. */
@@ -205,13 +212,14 @@ function drawBurette(h: Hand) {
   const step = num(n.p.step, roundStep(full, 50));
   const count = Math.min(120, Math.round(full / step));
   const every = count >= 25 ? 10 : 5;
+  const skip = thinned(kit, (q(BURETTE.zero - BURETTE.last) * every * step) / full);
   if (n.raw.marks !== false) for (let k = 0; k <= count; k++) {
     const yy = q(blend(BURETTE.zero, BURETTE.last, (k * step) / full));
     const big = k % every === 0;
     const w = big ? 1.5 : k % 5 === 0 ? 1.1 : 0.7;
     pen.line([[r * (1 - w), yy], [r, yy]], big ? 1.5 : 1, "ink", big ? 0.9 : 0.55, 0.056);
     if (pen.solid > 0.004) kit.line([r * 0.2, yy, r * 1.15, r * (0.2 + 0.6 * Math.min(1, w)), yy, r * 0.95], pen.solid * 0.7, 1, "ink");
-    if (big && n.raw.numbers !== false && !kit.small) kit.say([-r * 1.8, yy, 0], "left", String(+(k * step).toPrecision(6)), { tone: "muted", key: `m${k}` });
+    if (big && n.raw.numbers !== false && (k / every) % skip === 0) kit.say([-r * 1.8, yy, 0], "left", String(+(k * step).toPrecision(6)), { tone: "muted", key: `m${k}` });
   }
   drops(h, q(BURETTE.end), open);
   h.name([-r * 2.5, q(-0.5), r * 2.5, q(0.5)], "right");
@@ -222,11 +230,11 @@ function drawPipette(h: Hand) {
   const of = keep(kit.stay(`${n.id}|p`), H, () => PIPETTE.map(([r, y]): P2 => [r * H, y * H]));
   const full = Math.max(1e-9, num(n.p.capacity, 25));
   const share = clamp(num(n.p.volume, full) / full, 0, 1.1);
-  glassy(pen, of, H * 0.004);
+  glassy(pen, of, H * 0.004, 0, 1.75);
   if (share > 1e-4) pen.pool(of, heightOf(PIPETTE, share * pipetteHolds) * H, h.liquid, kit.home(), { tone: h.tone, gap: H * 0.0012, alpha: 0.75 });
   if (n.raw.marks !== false) {
     pen.line([[-0.025 * H, PIPETTE_FULL * H], [0.025 * H, PIPETTE_FULL * H]], 2.25, "accent", 1, 0.056);
-    hoop(pen, 0, PIPETTE_FULL * H, 0.018 * H, 0.005 * H);
+    hoop(pen, 0, PIPETTE_FULL * H, 0.024 * H, 0.005 * H);
   }
   if (n.raw.bulb !== false) {
     pen.spot(0, 0.56 * H, 0.05 * H, pen.theme.tones.accent, 1, 0.03);
@@ -294,8 +302,8 @@ function drawBurner(h: Hand) {
       g.home = pts;
       kit.put(g, mul(kit.m, move(0, 0, z * S)), kit.alpha * a, 0, { ...painted, glow: 1 }, c, true);
     };
-    one(1, outer, 0.55, 0.01);
-    one(0.5, pale(outer, false, 0.55), 0.8, 0.02);
+    one(1, outer, blend(0.55, 0.85, pen.flat), 0.01);
+    one(0.5, pale(outer, false, 0.55), 0.9, 0.02);
   }
   h.name([-0.22 * S, -0.5 * S, 0.22 * S, top], "right");
 }
@@ -425,6 +433,7 @@ function drawSyringe(h: Hand) {
   pen.slab(x + 0.03 * S, 0, 0.06 * S, 2 * r * 0.97, plate, 1, 0.02);
   pen.line([[x, -r], [x, r]], 3, "ink", 1, 0.054);
   pen.slab((x + end) / 2 + 0.03 * S, 0, end - x - 0.06 * S, r * 0.5, pale(theme.tones.ink, theme.dark, 0.75), 1, 0.018);
+  for (const w of [-1, 1]) pen.line([[x + 0.06 * S, w * r * 0.25], [end, w * r * 0.25]], 1.5);
   pen.line([[end, -r * 0.9], [end, r * 0.9]], 5);
   pen.rod([x, 0, 0], [x + 0.06 * S, 0, 0], r * 0.97, { material: "graphite" });
   pen.rod([x + 0.06 * S, 0, 0], [end, 0, 0], r * 0.3, { material: "white" });
@@ -432,12 +441,13 @@ function drawSyringe(h: Hand) {
   if (n.raw.marks !== false) {
     const step = num(n.p.step, roundStep(full, 10));
     const count = Math.min(50, Math.round(full / step));
+    const skip = thinned(kit, ((x1 - 0.06 * S - x0) * 5 * step) / full, true);
     for (let k = 0; k <= count; k++) {
       const xx = blend(x0, x1 - 0.06 * S, (k * step) / full);
       const big = k % 5 === 0;
       pen.line([[xx, r], [xx, r * (big ? 0.35 : 0.65)]], big ? 1.75 : 1.25, "ink", 0.8, 0.056);
       if (pen.solid > 0.004) kit.line([xx, r * 0.95, r * 0.5, xx, r * (big ? 0.2 : 0.55), r * 1.03], pen.solid * 0.8, 1.25, "ink");
-      if (n.raw.numbers !== false && big) kit.say([xx, r * 1.25, 0], "top", String(+(k * step).toPrecision(6)), { tone: "muted", key: `m${k}` });
+      if (n.raw.numbers !== false && big && (k / 5) % skip === 0) kit.say([xx, r * 1.25, 0], "top", String(+(k * step).toPrecision(6)), { tone: "muted", key: `m${k}` });
     }
   }
   // The number of molecules stays while the volume changes, so they crowd or thin out
@@ -472,7 +482,7 @@ export const ionCharge = (metal: string): number => METALS[metal]?.charge ?? 2;
 const CELL = { x: 0.62, w: 0.36, h: 0.34, y: -0.22, plate: 0.3, wire: 0.62 };
 /** The way of the electrons: from the left plate up, over, and down to the right one. */
 const wireWay = (S: number, one: boolean): P2[] => {
-  const x = one ? CELL.plate * 0.55 : CELL.x + 0.08;
+  const x = one ? CELL.plate : CELL.x + 0.08;
   return [[-x * S, 0.3 * S], [-x * S, CELL.wire * S], [x * S, CELL.wire * S], [x * S, 0.3 * S]];
 };
 const bridgeWay = (S: number): P2[] => {
@@ -516,7 +526,7 @@ function drawCell(h: Hand) {
     const plain = pale(theme.tones.cold, theme.dark, 0.82);
     const tinted = metal.ion && !driven ? rgb(metal.ion) : undefined;
     const c = driven ? (kit.shade ?? pale(theme.tones[h.tone], theme.dark, 0.62)) : tinted ? (plain.map((v, i) => blend(v, tinted[i], Math.min(1, strength * 0.62))) as RGB) : plain;
-    pen.pool(of, top, c, kit.stay(`${n.id}#${kit.copy}pool${k}`), { x, tone: "cold", alpha: 0.5, gap: S * 0.012 });
+    pen.pool(of, top, c, kit.stay(`${n.id}#${kit.copy}pool${k}`), { x, tone: "cold", alpha: 0.3, gap: S * 0.012 });
   });
   // ---- wire, plates and what stands in the wire
   const way = keep(kit.stay(`${n.id}|wire`), S, () => wireWay(S, driven));
@@ -631,7 +641,7 @@ function drawCell(h: Hand) {
     const w = 0.05 * S;
     const key = `bridge${pen.sides(8, 18)},${S}`;
     const wire = (rr: number) => G.shape(`${key},${rr.toFixed(4)}`, () => G.wire(b.map(([x, yy]): V3 => [x, yy, 0]), pen.sides(8, 18), rr, false));
-    const c = pale(theme.tones.moment, theme.dark, 0.72);
+    const c = pale(theme.dark ? theme.tones.muted : theme.tones.moment, theme.dark, 0.72);
     const a = bridge;
     // In the flat view a wide wire in ink with a narrower pale one on it
     if (pen.drawn > 0.004) {
@@ -661,9 +671,10 @@ function drawCell(h: Hand) {
   // ---- charge that has piled up, because nothing carries it away
   const pile = clamp(num(p.pile, 0), 0, 12);
   if (!driven && pile > 0.02) for (const s of [0, 1]) for (let k = 0; k < Math.ceil(pile); k++) {
-    const { x, w } = cups[s];
+    const { x } = cups[s];
+    // Beside the plate, on both sides of it, and clear of the bridge
     const u = frac(k * 0.61803 + 0.3);
-    const xx = x + (s ? -1 : 1) * (0.02 * S + (u - 0.1) * w * 0.85);
+    const xx = x + (s ? 1 : -1) * (k % 2 ? blend(-0.16, -0.05, u) : blend(0.17, 0.31, u)) * S;
     const yy = blend(low + 0.07 * S, top - 0.06 * S, frac(k * 0.38 + 0.2));
     const big = r * 1.15 * clamp(pile - k, 0, 1);
     pen.bead(xx, yy, 0.2 * S, big, s ? minus : plus, 1, 0.049);
@@ -727,7 +738,7 @@ function placed(n: CNode, port: string | undefined, e: Env): End | null | undefi
   }
   if (type === "electrocell") {
     const one = n.raw.kind === "electrolytic";
-    const x = (one ? CELL.plate * 0.55 : CELL.x + 0.08) * S;
+    const x = (one ? CELL.plate : CELL.x + 0.08) * S;
     const c = (one ? 0.3 : CELL.x) * S;
     const ports: Record<string, End> = { anode: at(-x, 0.3 * S, 0, 1), cathode: at(x, 0.3 * S, 0, 1), left: at(-c, CELL.y * S, 0, 1), right: at(c, CELL.y * S, 0, 1), bridge: at(0, 0.25 * S, 0, 1), meter: at(0, CELL.wire * S, 0, 1) };
     return ports[port];

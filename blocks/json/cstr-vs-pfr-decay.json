@@ -1,0 +1,567 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "cstr-vs-pfr-decay",
+  "title": "The same volume cleans far better as a tube than as a stirred tank",
+  "about": "Polluted water runs through a stirred tank and through a tube of the same volume. The pollutant decays at the same rate constant in both. Count the dots that are left.",
+  "topics": [
+    "chemical engineering",
+    "environmental engineering",
+    "reactors",
+    "reaction kinetics"
+  ],
+  "time": {
+    "duration": "2*stay",
+    "rate": 1,
+    "unit": "h"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5,
+    "yaw": -16,
+    "pitch": 14
+  },
+  "params": {
+    "k": {
+      "value": 1,
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.05,
+      "unit": "1/h",
+      "label": "Decay rate constant",
+      "tex": "k",
+      "about": "The share of the pollutant that decays in an hour, for a small time step."
+    },
+    "Q": {
+      "value": 25,
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "m^3/h",
+      "label": "Flow rate",
+      "tex": "Q",
+      "about": "Water that enters each of the two reactors."
+    },
+    "N": {
+      "value": 1,
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "label": "Tanks in a row",
+      "tex": "N",
+      "about": "They share the volume, so more tanks are smaller tanks."
+    },
+    "V": {
+      "value": 100,
+      "unit": "m^3",
+      "hidden": true,
+      "about": "Volume of the tube, and of all tanks together.",
+      "label": "Volume"
+    },
+    "C0": {
+      "value": 80,
+      "unit": "mg/L",
+      "hidden": true,
+      "about": "Pollutant in the feed.",
+      "label": "Pollutant in the feed"
+    }
+  },
+  "states": {
+    "c1": {
+      "init": 0,
+      "rate": "N/stay*(1 - c1) - k*c1",
+      "label": "Pollutant in tank 1, as a share of the feed"
+    },
+    "c2": {
+      "init": 0,
+      "rate": "N/stay*(c1 - c2) - k*c2",
+      "label": "Pollutant in tank 2, as a share of the feed"
+    },
+    "c3": {
+      "init": 0,
+      "rate": "N/stay*(c2 - c3) - k*c3",
+      "label": "Pollutant in tank 3, as a share of the feed"
+    },
+    "c4": {
+      "init": 0,
+      "rate": "N/stay*(c3 - c4) - k*c4",
+      "label": "Pollutant in tank 4, as a share of the feed"
+    },
+    "c5": {
+      "init": 0,
+      "rate": "N/stay*(c4 - c5) - k*c5",
+      "label": "Pollutant in tank 5, as a share of the feed"
+    }
+  },
+  "vars": {
+    "stay": {
+      "expr": "V/Q",
+      "unit": "h",
+      "label": "Time in the reactor",
+      "tex": "\\tau"
+    },
+    "cTank": {
+      "expr": "N < 1.5 ? c1 : N < 2.5 ? c2 : N < 3.5 ? c3 : N < 4.5 ? c4 : c5",
+      "label": "Leaves the tank"
+    },
+    "cTube": {
+      "expr": "t >= stay ? exp(-k*stay) : 0",
+      "label": "Leaves the tube"
+    },
+    "endTank": {
+      "expr": "1/(1 + k*stay/N)^N",
+      "label": "Left after the tank, in the end"
+    },
+    "endTube": {
+      "expr": "exp(-k*stay)",
+      "label": "Left after the tube, in the end"
+    },
+    "bigger": {
+      "expr": "(exp(k*stay) - 1)/(k*stay)",
+      "label": "Tank needed, in tube volumes"
+    },
+    "S": {
+      "expr": "2*N^(-1/3)"
+    },
+    "pitch": {
+      "expr": "1.04*S + 0.5"
+    }
+  },
+  "nodes": {
+    "row": {
+      "type": "group",
+      "at": [
+        0,
+        1.45,
+        0
+      ]
+    },
+    "unit": {
+      "type": "group",
+      "in": "row",
+      "repeat": {
+        "i": "N"
+      },
+      "at": [
+        "(i - (N - 1)/2)*pitch",
+        0,
+        0
+      ]
+    },
+    "tank": {
+      "type": "reactor",
+      "in": "unit",
+      "size": "S",
+      "level": 0.72,
+      "run": "0.7*t",
+      "mix": {
+        "Pollutant": "(i < 0.5 ? c1 : i < 1.5 ? c2 : i < 2.5 ? c3 : i < 3.5 ? c4 : c5)"
+      },
+      "dots": "120/N",
+      "about": "Stirred tank. The stirrer spreads what comes in at once, so every corner is as clean as the water that leaves."
+    },
+    "link": {
+      "type": "pipe",
+      "in": "unit",
+      "from": [
+        "0.52*S",
+        0,
+        0
+      ],
+      "to": [
+        "pitch - 0.52*S",
+        0,
+        0
+      ],
+      "r": 0.09,
+      "moved": "2*t",
+      "show": "i < N - 1.5",
+      "about": "Leads to the next tank."
+    },
+    "feedA": {
+      "type": "pipe",
+      "from": [
+        -4.9,
+        1.45,
+        0
+      ],
+      "to": [
+        "-(N - 1)/2*pitch - 0.52*S",
+        1.45,
+        0
+      ],
+      "r": 0.12,
+      "moved": "2*t",
+      "tone": "accent",
+      "about": "Polluted water runs in."
+    },
+    "outA": {
+      "type": "pipe",
+      "from": [
+        "(N - 1)/2*pitch + 0.52*S",
+        1.45,
+        0
+      ],
+      "to": [
+        4.9,
+        1.45,
+        0
+      ],
+      "r": 0.12,
+      "moved": "2*t",
+      "about": "Water that leaves the tank."
+    },
+    "tube": {
+      "type": "tubeReactor",
+      "at": [
+        0,
+        -1.35,
+        0
+      ],
+      "length": 7,
+      "r": 0.5,
+      "run": "7*t/stay",
+      "mix": {
+        "Pollutant": "px*stay <= t ? exp(-k*stay*px) : 0"
+      },
+      "dots": 120,
+      "about": "Tubular reactor of the same volume. The thin lines are slices of water. None overtakes another and none mixes with another."
+    },
+    "feedB": {
+      "type": "pipe",
+      "from": [
+        -4.9,
+        -1.35,
+        0
+      ],
+      "to": "tube.in",
+      "r": 0.12,
+      "moved": "2*t",
+      "tone": "accent",
+      "about": "The same polluted water, at the same flow rate."
+    },
+    "outB": {
+      "type": "pipe",
+      "from": "tube.out",
+      "to": [
+        4.9,
+        -1.35,
+        0
+      ],
+      "r": 0.12,
+      "moved": "2*t",
+      "about": "Water that leaves the tube."
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -4.9,
+        2.75,
+        0
+      ],
+      "side": "right",
+      "text": "Stirred, {V} in all"
+    },
+    "nameB": {
+      "type": "label",
+      "at": [
+        -4.9,
+        -0.45,
+        0
+      ],
+      "side": "right",
+      "text": "Tube, {V}"
+    },
+    "leftA": {
+      "type": "label",
+      "at": [
+        4.9,
+        0.42,
+        0
+      ],
+      "side": "left",
+      "tone": "accent",
+      "text": "{100*cTank:2|%} left",
+      "show": "t > 0"
+    },
+    "leftB": {
+      "type": "label",
+      "at": [
+        4.9,
+        -2.4,
+        0
+      ],
+      "side": "left",
+      "tone": "accent",
+      "text": "{100*cTube:2|%} left",
+      "show": "t >= stay"
+    }
+  },
+  "plots": {
+    "way": {
+      "title": "Pollutant along the way",
+      "over": {
+        "s": [
+          0,
+          1
+        ]
+      },
+      "now": "none",
+      "xLabel": "Share of the volume passed",
+      "yLabel": "Share left",
+      "y": [
+        {
+          "expr": "1/(1 + k*stay/N)^min(N, floor(s*N) + 1)",
+          "label": "Tank",
+          "tone": "cold",
+          "mark": false
+        },
+        {
+          "expr": "exp(-k*stay*s)",
+          "label": "Tube",
+          "tone": "accent",
+          "mark": false
+        }
+      ],
+      "range": [
+        0,
+        1
+      ]
+    },
+    "exit": {
+      "title": "What leaves each reactor",
+      "xLabel": "Time",
+      "xUnit": "h",
+      "yLabel": "Share left",
+      "y": [
+        {
+          "expr": "cTank",
+          "label": "Tank",
+          "tone": "cold"
+        },
+        {
+          "expr": "cTube",
+          "label": "Tube",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    {
+      "expr": "stay"
+    },
+    {
+      "expr": "cTank",
+      "digits": 2
+    },
+    {
+      "expr": "cTube",
+      "digits": 2
+    },
+    {
+      "expr": "bigger"
+    }
+  ],
+  "equations": {
+    "tank": {
+      "tex": "\\frac{C}{C_0} = \\frac{1}{(1 + \\sym{k}\\sym{stay}/\\sym{N})^{\\sym{N}}}",
+      "about": "A mixed tank: all of it has the concentration of its exit, so what decays in it is k times that small concentration."
+    },
+    "tube": {
+      "tex": "\\frac{C}{C_0} = e^{-\\sym{k}\\sym{stay}}",
+      "about": "The tube: each slice decays on its own for the time that it needs to pass."
+    }
+  },
+  "story": [
+    {
+      "id": "same",
+      "title": "Two shapes, one volume",
+      "at": 0,
+      "set": {
+        "k": 1,
+        "Q": 25,
+        "N": 1
+      },
+      "show": [
+        "stay"
+      ],
+      "say": "The [tank](tank) and the [tube](tube) hold {V} each, and {Q} runs through each. So water stays for {stay:2} on average in both. Now both are full of clean water. The feed brings a pollutant that decays by itself."
+    },
+    {
+      "id": "race",
+      "title": "The tube lets out far less",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "k": 1,
+        "Q": 25,
+        "N": 1
+      },
+      "show": [
+        "exit"
+      ],
+      "ask": {
+        "question": "Polluted water now runs into both reactors. Volume, flow and decay are the same. After a long time, which of the two lets out the cleaner water?",
+        "options": [
+          {
+            "text": "Both the same",
+            "reply": "The mean time is the same, so this sounds fair. But the decay goes at a speed that follows the concentration, and the stirrer changes the concentration."
+          },
+          {
+            "text": "The tank, because it is stirred",
+            "reply": "Stirring helps when two things must meet. Here the pollutant decays alone. Stirring only thins it at once, and thin pollutant decays slowly."
+          },
+          {
+            "text": "The tube",
+            "right": true,
+            "reply": "In the tube the water stays strong near the inlet and decays fast there. The dots show how few are left at the end."
+          }
+        ]
+      },
+      "say": "Each dot is the same bit of pollutant. The tank lets {100*endTank:2|%} through and the tube only {100*endTube:2|%}."
+    },
+    {
+      "id": "tank",
+      "title": "The whole tank is as thin as its exit",
+      "at": 8,
+      "set": {
+        "k": 1,
+        "Q": 25,
+        "N": 1
+      },
+      "focus": [
+        "tank",
+        "feedA",
+        "outA",
+        "leftA"
+      ],
+      "show": [
+        "way"
+      ],
+      "say": "The stirrer spreads the feed at once. So the [tank](tank) holds only {100*endTank:2|%} of the feed's strength everywhere. In an hour the decay takes a share of what is there. Little is there, so little decays."
+    },
+    {
+      "id": "tube",
+      "title": "In the tube each slice keeps to itself",
+      "at": 8,
+      "set": {
+        "k": 1,
+        "Q": 25,
+        "N": 1
+      },
+      "focus": [
+        "tube",
+        "feedB",
+        "outB",
+        "leftB"
+      ],
+      "show": [
+        "way"
+      ],
+      "say": "No slice of water in the [tube](tube) mixes with the next one. Near the inlet the water is strong, and much decays there. Each slice gets its full {stay:2}, and nothing slips out early."
+    },
+    {
+      "id": "row",
+      "title": "Many small tanks act like a tube",
+      "at": 8,
+      "set": {
+        "k": 1,
+        "Q": 25,
+        "N": 4
+      },
+      "show": [
+        "N",
+        "way"
+      ],
+      "say": "Cut the tank into {N} smaller ones in a row, with the same volume in all. The first one now stays strong and works hard. Only {100*cTank:2|%} is left. With more and more tanks the steps turn into the curve of the tube."
+    },
+    {
+      "id": "size",
+      "title": "One tank would have to be huge",
+      "at": 8,
+      "set": {
+        "k": 1,
+        "Q": 25,
+        "N": 1
+      },
+      "show": [
+        "bigger",
+        "k",
+        "Q"
+      ],
+      "say": "One stirred tank that cleans as well as this tube would need {bigger:3} times its volume. Slow the decay down, and the two come closer: where little decays, the shape hardly matters."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Filling a tank follows the exact curve towards its steady value",
+      "expr": "c1",
+      "equals": "(1 - exp(-(N/stay + k)*t))/(1 + k*stay/N)",
+      "tol": 0.005,
+      "scale": "1"
+    },
+    {
+      "about": "In the tube, what the flow loses is what decays along the way",
+      "expr": "Q*(1 - endTube)",
+      "equals": "integral(s, 0, 1, k*V*exp(-k*stay*s))",
+      "tol": 0.002
+    },
+    {
+      "about": "In the end a tank loses to decay what the flow loses",
+      "expr": "Q*(1 - 1/(1 + k*stay))",
+      "equals": "k*V/(1 + k*stay)"
+    },
+    {
+      "about": "The tube always lets out less than the tanks",
+      "expr": "endTube < endTank"
+    },
+    {
+      "about": "Very many tanks are a tube",
+      "expr": "1/(1 + k*stay/100000)^100000",
+      "equals": "endTube",
+      "tol": 0.002
+    },
+    {
+      "about": "Textbook case, k times the mean time = 4: 20 % is left after one tank",
+      "expr": "endTank",
+      "equals": 0.2,
+      "with": {
+        "k": 1,
+        "Q": 25,
+        "N": 1
+      }
+    },
+    {
+      "about": "Textbook case, k times the mean time = 4: 1.8 % is left after the tube",
+      "expr": "endTube",
+      "equals": 0.0183,
+      "tol": 0.005,
+      "with": {
+        "k": 1,
+        "Q": 25
+      }
+    },
+    {
+      "about": "After two mean times the chain of four tanks has settled at its formula",
+      "expr": "c4",
+      "equals": "1/(1 + k*stay/4)^4",
+      "tol": 0.03,
+      "at": 8,
+      "with": {
+        "k": 1,
+        "Q": 25,
+        "N": 4
+      }
+    },
+    {
+      "about": "A tank of the size that is named does clean as well",
+      "expr": "1/(1 + k*stay*bigger)",
+      "equals": "endTube"
+    }
+  ]
+}
