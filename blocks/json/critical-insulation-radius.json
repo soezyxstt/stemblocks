@@ -1,0 +1,376 @@
+{
+  "stem": 1,
+  "id": "critical-insulation-radius",
+  "title": "Which wire loses more heat?",
+  "about": "Compare equal lengths of hot wire in the same air. The metal stays at a fixed temperature as the jacket grows.",
+  "topics": [
+    "heat transfer",
+    "cylindrical insulation",
+    "convection"
+  ],
+  "params": {
+    "r": {
+      "value": 7,
+      "unit": "mm",
+      "min": 3,
+      "max": 20,
+      "step": 1,
+      "label": "Outer radius"
+    },
+    "k": {
+      "value": 0.15,
+      "unit": "W/m/K",
+      "min": 0.05,
+      "max": 0.2,
+      "step": 0.01,
+      "label": "Jacket conductivity"
+    },
+    "h": {
+      "value": 15,
+      "unit": "W/m^2/K",
+      "min": 10,
+      "max": 40,
+      "step": 1,
+      "label": "Air heat transfer coefficient"
+    },
+    "a": {
+      "value": 3,
+      "unit": "mm",
+      "hidden": true
+    },
+    "mm": {
+      "value": 0.001,
+      "unit": "m/mm",
+      "hidden": true
+    },
+    "delta": {
+      "value": 60,
+      "unit": "K",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "bare": {
+      "expr": "2*pi*a*mm*h*delta",
+      "unit": "W/m",
+      "label": "Bare wire"
+    },
+    "heat": {
+      "expr": "loss(r)",
+      "unit": "W/m",
+      "label": "With jacket"
+    },
+    "peak": {
+      "expr": "k/(h*mm)",
+      "unit": "mm",
+      "label": "Critical radius"
+    },
+    "R": {
+      "expr": "0.3*r/a",
+      "unit": "1"
+    }
+  },
+  "fns": {
+    "loss": {
+      "args": [
+        "s"
+      ],
+      "expr": "2*pi*delta/(ln(s/a)/k+1/(h*s*mm))"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.65
+  },
+  "nodes": {
+    "wireA": {
+      "type": "cylinder",
+      "at": [
+        -3,
+        0,
+        0.15
+      ],
+      "r": 0.3,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "hot"
+    },
+    "outA": {
+      "type": "arrow",
+      "at": [
+        "-3+(0.3+.06)*cos(phi)",
+        "(0.3+.06)*sin(phi)",
+        0.2
+      ],
+      "repeat": {
+        "j": 8
+      },
+      "let": {
+        "phi": "j*pi/4"
+      },
+      "vec": [
+        "bare*cos(phi)",
+        "bare*sin(phi)",
+        0
+      ],
+      "len": 0.018,
+      "tone": "hot",
+      "legend": "none",
+      "about": "Heat leaving the surface. Arrow length shows total loss per metre."
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -3,
+        3.05,
+        0.6
+      ],
+      "text": "Bare wire",
+      "tone": "ink"
+    },
+    "valA": {
+      "type": "label",
+      "at": [
+        -3,
+        -3.05,
+        0.6
+      ],
+      "text": "{bare:3}",
+      "tone": "hot"
+    },
+    "coat": {
+      "type": "cylinder",
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "r": "R",
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "muted",
+      "about": "Insulation around the hot metal."
+    },
+    "wireB": {
+      "type": "cylinder",
+      "at": [
+        3,
+        0,
+        0.15
+      ],
+      "r": 0.3,
+      "h": 0.1,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "tone": "hot"
+    },
+    "outB": {
+      "type": "arrow",
+      "at": [
+        "3+(R+.06)*cos(phi)",
+        "(R+.06)*sin(phi)",
+        0.2
+      ],
+      "repeat": {
+        "j": 8
+      },
+      "let": {
+        "phi": "j*pi/4"
+      },
+      "vec": [
+        "heat*cos(phi)",
+        "heat*sin(phi)",
+        0
+      ],
+      "len": 0.018,
+      "tone": "hot",
+      "legend": "none",
+      "about": "Heat leaving the surface. Arrow length shows total loss per metre."
+    },
+    "nameB": {
+      "type": "label",
+      "at": [
+        3,
+        3.05,
+        0.6
+      ],
+      "text": "Test wire",
+      "tone": "ink"
+    },
+    "valB": {
+      "type": "label",
+      "at": [
+        3,
+        -3.05,
+        0.6
+      ],
+      "text": "{heat:3}",
+      "tone": "hot"
+    },
+    "barA": {
+      "type": "box",
+      "at": [
+        -3,
+        -3.65,
+        0
+      ],
+      "size": [
+        "bare*.115",
+        0.25,
+        0.1
+      ],
+      "tone": "hot"
+    },
+    "barB": {
+      "type": "box",
+      "at": [
+        3,
+        -3.65,
+        0
+      ],
+      "size": [
+        "heat*.115",
+        0.25,
+        0.1
+      ],
+      "tone": "hot"
+    }
+  },
+  "plots": {
+    "curve": {
+      "title": "Heat lost per metre",
+      "y": [
+        {
+          "expr": "loss(s)",
+          "label": "Test wire",
+          "tone": "hot",
+          "unit": "W/m"
+        },
+        {
+          "expr": "bare",
+          "label": "Bare wire",
+          "tone": "muted",
+          "unit": "W/m"
+        }
+      ],
+      "over": {
+        "s": [
+          3,
+          20
+        ]
+      },
+      "now": "r",
+      "xLabel": "Outer radius",
+      "xUnit": "mm"
+    }
+  },
+  "readouts": [
+    "bare",
+    "heat",
+    "peak"
+  ],
+  "story": [
+    {
+      "id": "start",
+      "title": "Start with equal wires",
+      "say": "Both wires are {delta} warmer than the air. Each red bar shows how much heat leaves a metre of wire each second.",
+      "show": [],
+      "set": {
+        "r": 3,
+        "k": 0.15,
+        "h": 15
+      }
+    },
+    {
+      "id": "wrap",
+      "title": "More surface meets the air",
+      "say": "The [jacket](coat) slows heat on its way out. But the air now touches {r/a:2} times as much surface. Here the extra area wins.",
+      "show": [],
+      "set": {
+        "r": 6,
+        "k": 0.15,
+        "h": 15
+      },
+      "ask": {
+        "question": "At the same metal temperature, how does heat loss from a wire with a thin jacket compare with the bare wire shown?",
+        "options": [
+          {
+            "text": "Less heat escapes",
+            "reply": "The jacket does resist heat flow. Look at the longer red bar. The larger surface more than offsets that resistance."
+          },
+          {
+            "text": "More heat escapes",
+            "reply": "The outer surface grows fast enough to more than offset the thin layer of insulation.",
+            "right": true
+          }
+        ],
+        "set": {
+          "r": 3,
+          "k": 0.15,
+          "h": 15
+        }
+      }
+    },
+    {
+      "id": "crest",
+      "title": "The gain in area has a limit",
+      "say": "The curve peaks at the critical radius, {peak}. Here the extra resistance of a very thin layer just balances the drop in resistance at the air surface.",
+      "show": [
+        "curve"
+      ],
+      "set": {
+        "r": 10,
+        "k": 0.15,
+        "h": 15
+      }
+    },
+    {
+      "id": "past",
+      "title": "Past the peak, heat loss falls",
+      "say": "Follow the falling curve. The wire still loses more than the bare wire. Lower the conductivity until the curve dips below the bare line.",
+      "show": [
+        "curve",
+        "k",
+        "r"
+      ],
+      "set": {
+        "r": 20,
+        "k": 0.15,
+        "h": 15
+      }
+    }
+  ],
+  "checks": [
+    {
+      "about": "Bare limit gives convection from the metal",
+      "expr": "loss(a)",
+      "equals": "bare"
+    },
+    {
+      "about": "The critical radius is a local maximum",
+      "expr": "loss(peak)>loss(peak*0.99) && loss(peak)>loss(peak*1.01)"
+    },
+    {
+      "about": "Reference case at the peak",
+      "expr": "heat",
+      "equals": 25.657,
+      "tol": 0.001,
+      "with": {
+        "k": 0.15,
+        "h": 15,
+        "r": 10
+      }
+    }
+  ]
+}
