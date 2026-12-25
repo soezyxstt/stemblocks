@@ -121,6 +121,12 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const pace = new Pace();
   /** Draws a picture that has come to rest once more with all its pixels */
   let sharpen: ReturnType<typeof setTimeout> | undefined;
+  let painted = -REST;
+  /** Looks at the frames after a picture that a hand has made */
+  let watching = 0;
+  const watch = () => {
+    watching = !stem.snap.playing && pace.frame(performance.now()) ? requestAnimationFrame(watch) : 0;
+  };
   let items: Item[] = [];
   let cam: Camera = stem.camera();
   let theme = themeOf(host);
@@ -132,12 +138,21 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const rings = mountLoupes(stem, host, o.loupeWords);
   const measure = mountMeasure(stem, host, o.measureWords);
 
+  const rested = () => {
+    if (watching) sharpen = setTimeout(rested, REST);
+    else paint(true);
+  };
   const paint = (full = false) => {
     clearTimeout(sharpen);
     if (!w || !h || !visible) return;
-    const quality = full ? 1 : pace.quality;
+    // A picture that comes alone is sharp at once. Those of a slider, or of a hand that turns the scene, follow each other,
+    // even if a slow device needs longer than REST for each. While a run is worked out nothing moves
+    const { solving } = stem;
+    const alone = !stem.snap.playing && (solving || (!watching && performance.now() - painted > REST));
+    const quality = full || alone ? 1 : pace.quality;
     stem.fit(w);
     stem.theme = theme;
+    stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
     stem.arrange(items, cam, w, h);
@@ -156,8 +171,13 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       gl.dpr = dpr;
       gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
-      pace.drawn(performance.now(), stem.snap.playing);
-      if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(paint, REST, true);
+      painted = performance.now();
+      if (stem.snap.playing) pace.drawn(painted, true);
+      else if (!full && !solving) {
+        pace.moved(painted);
+        if (!watching) watching = requestAnimationFrame(watch);
+      }
+      if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(rested, REST);
     } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
     miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
@@ -508,6 +528,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     attrs.disconnect();
     media.removeEventListener("change", retheme);
     clearTimeout(sharpen);
+    cancelAnimationFrame(watching);
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
