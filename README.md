@@ -185,7 +185,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Does summer come when the Earth is nearest to the Sun?](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
-| [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
+| [How many books can four drinking straws carry?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [You pull only one cart. Which one swings two seconds later?](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [How do you weigh an astronaut who floats?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
 | [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
@@ -193,7 +193,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why does a skyscraper carry a 660-tonne ball in its top?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [Why can this motor never catch up with its field?](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
-| [An engine rolls out and comes back. Where does it end?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
+| [Why does the robot stop short of its dock?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
@@ -217,7 +217,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Keep the lighthouse at your side. Where does your ship go?](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [How long do you see the sea from a big wheel?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
-| [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
+| [When is a leaking bucket fullest?](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [What does a fan do in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
@@ -265,7 +265,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Which plan earns a workshop the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
-| [Where does the wind press least on a chimney?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
+| [Does a storm press a round roof down?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [Can an open fridge cool the kitchen?](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
