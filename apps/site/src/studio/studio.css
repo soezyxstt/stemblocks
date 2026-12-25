@@ -288,6 +288,7 @@
   .st-diff pre > span { display: block; padding: 0 0.5rem; }
   .st-diff [data-t="in"] { background: var(--code-add); } .st-diff [data-t="out"] { background: var(--code-del); }
   .st-diff mark { background: color-mix(in oklab, var(--foreground) 16%, transparent); color: inherit; border-radius: 2px; }
+  .st-cost { color: var(--muted-foreground); font-size: 0.8125rem; }
   .st-total { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.25rem; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 0.8125rem; animation: st-in var(--step) var(--out); }
   .st-total .st-swap { margin-left: auto; color: var(--foreground); }
   .st-ask { flex: none; padding: 0.5rem 0.75rem 0.75rem; border-top: 1px solid var(--border); }

@@ -10,7 +10,7 @@ export { styleFields } from "../../../../../packages/core/src/style.ts";
 export { ownerOf } from "../../../../../packages/core/src/parts.ts";
 export { inside, localsOf, plus, renameIn, slotOf, visit, type Visit } from "../../../../../packages/core/src/walk.ts";
 export type { Issue, SceneNode, StemDoc } from "../../../../../packages/core/src/types.ts";
-export { formatList, formatOf, noFormat } from "../../../../../packages/core/src/format.ts";
+export { formatOf, noFormat, SECTIONS } from "../../../../../packages/core/src/format.ts";
 export { compileBlock, compiled } from "../../../../../packages/core/src/block.ts";
 export type { Report } from "../../../../../packages/core/src/check.ts";
 export { liveIn, MATHS } from "../../../../../packages/core/src/text.ts";

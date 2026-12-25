@@ -7,7 +7,7 @@ import { Cut, Plain, stopped, type Call, type Message, type Provider, type Resul
 export type Tool = ToolSpec & { run: (input: Record<string, unknown>, signal: AbortSignal) => Promise<string | { text: string; image?: Result["image"] }> };
 export type Event =
   | { t: "text"; s: string }
-  /** The text of this step is gone: the connection was lost and the step starts again */
+  /** The text of this step is gone: the connection was lost, or work was still open, and another answer follows */
   | { t: "again" }
   | { t: "turn"; turn: Turn }
   | { t: "call"; call: Call }
@@ -45,11 +45,12 @@ export function misfit(s: Record<string, unknown>, v: unknown, at = "input"): st
   return null;
 }
 
-export type Run = { provider: Provider; system: string; tools: readonly Tool[]; history: Message[]; text: string; signal: AbortSignal; on: (e: Event) => void; steps?: number; /** Wait before a second try, in milliseconds */ wait?: number };
+export type Run = { provider: Provider; system: string; tools: readonly Tool[]; history: Message[]; text: string; signal: AbortSignal; on: (e: Event) => void; steps?: number; /** Wait before a second try, in milliseconds */ wait?: number; /** What is still to do when the model wants to end. Asked once */ review?: () => string | null };
 
-export async function run({ provider, system, tools, history, text, signal, on, steps = 40, wait = 800 }: Run): Promise<End> {
+export async function run({ provider, system, tools, history, text, signal, on, steps = 40, wait = 800, review }: Run): Promise<End> {
   history.push({ role: "user", text });
   const specs = tools.map(({ name, description, schema }) => ({ name, description, schema }));
+  let reviewed = false;
   try {
     for (let step = 0; step < steps; step++) {
       let turn: Turn | null = null;
@@ -76,7 +77,15 @@ export async function run({ provider, system, tools, history, text, signal, on, 
       history.push({ role: "assistant", turn });
       on({ t: "turn", turn });
       if (turn.stop === "pause") continue;
-      if (!turn.calls.length) return { why: "done" };
+      if (!turn.calls.length) {
+        const open = reviewed ? null : review?.();
+        if (!open) return { why: "done" };
+        reviewed = true;
+        // The answer came too early, and a whole one follows
+        on({ t: "again" });
+        history.push({ role: "user", text: open });
+        continue;
+      }
       const results: Result[] = [];
       history.push({ role: "tools", results });
       for (const call of turn.calls) {

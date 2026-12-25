@@ -1,6 +1,7 @@
 /** What the assistant can do in the Studio. It works on the same document as the person. */
-import { applyPatch, formatList, formatOf, noFormat, print, tooLarge, type Issue, type Patch, type StemDoc } from "../model/core.ts";
-import { isObj } from "../model/paths.ts";
+import { applyPatch, formatOf, noFormat, print, SECTIONS, tooLarge, type Issue, type Patch, type StemDoc } from "../model/core.ts";
+import { get, isObj } from "../model/paths.ts";
+import { contents, guideFor, topicOf, type Guide } from "./guides.ts";
 import type { Tool } from "./loop.ts";
 import type { Result, Schema } from "./types.ts";
 
@@ -19,7 +20,23 @@ export type Bench = {
   look(doc: StemDoc, shot: Shot, signal: AbortSignal): Promise<{ image: NonNullable<Result["image"]>; notes: string[] }>;
   blocks: { id: string; title: string }[];
   block(id: string): Promise<StemDoc>;
+  guides: readonly Guide[];
+  /** What the format guide has explained in this conversation. It is not said twice */
+  told: Set<string>;
 };
+/** What is still open while the assistant works on one question. */
+export type Open = {
+  /** A whole document that was refused. The next patch goes on top of it, so it need not be sent again */
+  refused: StemDoc | null;
+  /** The scene has changed since the assistant last looked at it */
+  unseen: boolean;
+};
+export const nothingOpen = (): Open => ({ refused: null, unseen: false });
+/** What the assistant should still do before it ends, or null. */
+export const leftOver = (o: Open): string | null =>
+  o.refused ? "<studio>\nNot finished: your last document was refused, so the person still sees the old block. Fix the errors with patch_block. If you cannot, say so plainly.\n</studio>"
+  : o.unseen ? "<studio>\nNot finished: you have changed the scene and not looked at it since. Look now, at the moments that matter, in one go. Fix what a reader would stumble over. Then give your whole answer again, because this one is not shown.\n</studio>"
+  : null;
 
 const obj = (properties: Record<string, unknown>, required: string[] = []): Schema => ({ type: "object", properties, required, additionalProperties: false });
 const NUMBERS = { type: "object", additionalProperties: { type: "number" } };
@@ -27,54 +44,115 @@ const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.messa
 const lines = (all: readonly Issue[]) => all.slice(0, 40).map(line).join("\n") + (all.length > 40 ? `\nand ${all.length - 40} more` : "");
 const num = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(5)) : "no value");
 
-export function tools(b: Bench): Tool[] {
-  /** A whole document that was refused. The next patch goes on top of it, so it need not be sent again */
-  let refused: StemDoc | null = null;
+/** Some sections or entries of a document, as in ["params", "nodes.spring", "story.start"]. */
+function partOf(doc: StemDoc, only: readonly string[]): string {
+  const out: Record<string, unknown> = {};
+  for (const path of only) {
+    const [section, ...rest] = path.split(".");
+    const all = Object.hasOwn(doc, section) ? (doc as unknown as Record<string, unknown>)[section] : undefined;
+    const name = rest.join(".");
+    const entry = !name ? all : Array.isArray(all) ? (all.find((x) => isObj(x) && x.id === name) ?? all[+name]) : isObj(all) && Object.hasOwn(all, name) ? all[name] : get(doc, path);
+    if (entry === undefined) throw new Error(`There is no "${path}". The document has ${Object.keys(doc).join(", ")}${isObj(all) ? `, and ${section} has ${Object.keys(all).join(", ")}` : ""}`);
+    if (!name) out[section] = all;
+    else if (out[section] !== all) out[section] = { ...(out[section] as object), [name]: entry };
+  }
+  return print(out);
+}
+const ONLY = { type: "array", items: { type: "string" }, minItems: 1, maxItems: 24, description: 'Only these sections or entries, as in ["params", "nodes.spring"]' };
+const SHOT = { t: { type: "number", description: "Time. 0 by default" }, beat: { type: "string", description: "A story beat, at its end" }, view: { type: "string", enum: ["2d", "iso", "3d"] }, set: { ...NUMBERS, description: "Parameters for this picture only" }, marks: { type: "boolean", description: "Puts numbers on the parts and says which is which" } };
+const LOOK = { ...obj(SHOT), description: "Draws the result in the same step, when the change is accepted. The fields are those of the tool look" };
+
+export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
   const now = (): StemDoc => {
-    if (refused) return refused;
+    if (open.refused) return open.refused;
     const { doc, slip } = b.read();
     if (slip) throw new Error(`The person is editing the JSON, and it has a mistake at the moment: ${slip}. Tell them, or replace the whole document with write_block`);
     return doc;
   };
-  const put = async (doc: StemDoc, signal: AbortSignal, whole: boolean): Promise<string> => {
+  const draw = async (shot: Shot, signal: AbortSignal) => {
+    const { image, notes } = await b.look(now(), shot, signal);
+    if (!open.refused) open.unseen = false;
+    return { text: notes.length ? notes.join("\n") : "The picture. No words cover each other", image };
+  };
+  const put = async (doc: StemDoc, signal: AbortSignal, whole: boolean, shot?: Shot): Promise<string | { text: string; image: NonNullable<Result["image"]> }> => {
     const large = tooLarge(doc);
     if (large) throw new Error(large);
+    const { nodes, view } = b.read().doc;
     const { ok, issues } = await b.apply(doc, signal);
     if (!ok) {
-      if (whole || refused) refused = doc;
-      return `The block on the screen has not changed. Fix these first:\n${lines(issues.filter((i) => i.level === "error"))}${refused ? "\nYour document is kept aside. Send the fixes with patch_block: they go on top of it" : ""}`;
+      if (whole || open.refused) open.refused = doc;
+      return `The block on the screen has not changed. Fix these first:\n${lines(issues.filter((i) => i.level === "error"))}${open.refused ? "\nYour document is kept aside. Send the fixes with patch_block: they go on top of it" : ""}`;
     }
-    refused = null;
-    return `Done. The person sees the change.${issues.length ? `\n${lines(issues)}` : " No errors and no warnings"}`;
+    open.refused = null;
+    if (JSON.stringify([nodes, view]) !== JSON.stringify([doc.nodes, doc.view])) open.unseen = true;
+    const said = `Done. The person sees the change.${issues.length ? `\n${lines(issues)}` : " No errors and no warnings"}`;
+    if (!shot) return said;
+    try {
+      const { text, image } = await draw(shot, signal);
+      return { text: `${said}\n${text}`, image };
+    } catch (e) {
+      if (signal.aborted) throw e;
+      return `${said}\nIt could not be drawn: ${(e as Error).message}`;
+    }
   };
   return [
     {
       name: "read_block",
-      description: "Reads the block that the person has open. document: its JSON. words: parameters, equations, parts and story in words, which is shorter. Read it before the first change, and again when the person has changed it.",
-      schema: obj({ what: { type: "string", enum: ["document", "words"], description: "document by default" } }),
+      description: "Reads the block that the person has open. document: its JSON. words: parameters, equations, parts and story in words, which is shorter. The question already holds the document, so read it only when you no longer know a part of it, and then with only.",
+      schema: obj({ what: { type: "string", enum: ["document", "words"], description: "document by default" }, only: ONLY }),
       run: async (a, signal) => {
         const doc = now();
-        return `${refused ? "This is your refused document, not the one on the screen.\n" : ""}${a.what === "words" ? await b.describe(doc, signal) : print(doc)}`;
+        return `${open.refused ? "This is your refused document, not the one on the screen.\n" : ""}${a.what === "words" ? await b.describe(doc, signal) : a.only ? partOf(doc, a.only as string[]) : print(doc)}`;
       },
     },
     {
       name: "format_guide",
-      description: 'Explains the document format. Without topics it lists all sections and node types. A topic is a section ("states"), a node type ("spring"), "nodes" (what every node takes) or "formulas" (operators and functions), or a name of a part, style, tone or map that this block defines itself. Do not guess a field: ask for all topics you need at once.',
+      description: 'Explains the document format. A topic is a section ("states"), a node type ("spring"), "nodes" (what every node takes), "formulas" (operators and functions), "fluids", a guide ("optics"), or a name of a part, style, tone or map that this block defines itself. The guide of a field comes with the first of its node types. Do not guess a field: ask for all topics you need at once.',
       schema: obj({ topics: { type: "array", items: { type: "string" }, maxItems: 16 } }),
       run: async (a) => {
         const topics = (a.topics as string[] | undefined) ?? [];
-        if (!topics.length) return formatList(now());
-        return topics.map((t) => formatOf(t, now()) ?? noFormat(t, now())).join("\n\n");
+        if (!topics.length) return `Sections: ${SECTIONS.join(", ")}\n${contents(b.guides)}`;
+        const doc = now();
+        const out: string[] = [];
+        const guides = new Set<Guide>();
+        for (const t of new Set(topics)) {
+          const guide = guideFor(b.guides, t);
+          if (guide) guides.add(guide);
+          // What a block defines itself can change, so only the words of the format are said once
+          const own = [doc.parts, doc.styles, doc.tones, doc.maps].some((x) => x && Object.hasOwn(x, t));
+          if (!own && b.told.has(t)) {
+            out.push(`${t}: explained above`);
+            continue;
+          }
+          const text = formatOf(t, doc);
+          if (text) out.push(text);
+          else if (guide?.topic !== topicOf(t)) out.push(noFormat(t, doc));
+          if (text && !own) b.told.add(t);
+        }
+        for (const g of guides) {
+          if (b.told.has(`guide ${g.topic}`)) {
+            if (topics.some((t) => topicOf(t) === g.topic && !formatOf(t, doc))) out.push(`${g.topic}: explained above`);
+            continue;
+          }
+          b.told.add(`guide ${g.topic}`);
+          out.push(g.text);
+        }
+        return out.join("\n\n");
       },
     },
     {
       name: "example",
-      description: "Reads a finished block that comes with StemBlocks, about 4000 tokens. Without id it lists them. A close example shows how a good block is written.",
-      schema: obj({ id: { type: "string" } }),
+      description: "Reads a finished block that comes with StemBlocks. find looks for blocks by words of the title, such as \"lens focus\". id reads one, about 4000 tokens: with only it is much shorter. One close example shows how a good block is written.",
+      schema: obj({ find: { type: "string" }, id: { type: "string" }, only: ONLY }),
       run: async (a) => {
-        if (a.id === undefined) return b.blocks.map((x) => `${x.id}: ${x.title}`).join("\n");
-        if (!b.blocks.some((x) => x.id === a.id)) throw new Error(`There is no block "${String(a.id)}". There is ${b.blocks.map((x) => x.id).join(", ")}`);
-        return print(await b.block(a.id as string));
+        if (a.id === undefined) {
+          const words = String(a.find ?? "").toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+          const hits = b.blocks.map((x) => ({ x, n: words.filter((w) => `${x.id} ${x.title}`.toLowerCase().includes(w)).length })).filter((h) => h.n).sort((p, q) => q.n - p.n).slice(0, 8);
+          return (hits.length ? hits.map((h) => h.x) : b.blocks).map((x) => `${x.id}: ${x.title}`).join("\n");
+        }
+        if (!b.blocks.some((x) => x.id === a.id)) throw new Error(`There is no block "${String(a.id)}". Look for one with find`);
+        const doc = await b.block(a.id as string);
+        return a.only ? partOf(doc, a.only as string[]) : print(doc);
       },
     },
     {
@@ -101,29 +179,26 @@ export function tools(b: Bench): Tool[] {
     {
       name: "patch_block",
       description: 'Changes the block with a JSON Merge Patch: send only what changes, null deletes. Story beats go by id ({"story": {"beat-id": {...}}}), other lists by position ({"checks": {"0": {...}}}), and a list sent as a list replaces the old one. It is checked first: with an error nothing changes. The person sees the old scene turn into the new one.',
-      schema: obj({ patch: { type: "object", description: "The merge patch" }, why: { type: "string", description: "What this changes, for the person, in at most eight words. As in: Add a second spring" } }, ["patch", "why"]),
+      schema: obj({ patch: { type: "object", description: "The merge patch" }, why: { type: "string", description: "What this changes, for the person, in at most eight words. As in: Add a second spring" }, look: LOOK }, ["patch", "why"]),
       run: async (a, signal) => {
         const next = applyPatch(now(), a.patch as Patch);
-        return put(next, signal, false);
+        return put(next, signal, false, a.look as Shot | undefined);
       },
     },
     {
       name: "write_block",
       description: "Replaces the whole document. Only for a new block or a rewrite: for a change use patch_block. It is checked first: with an error nothing changes.",
-      schema: obj({ document: { type: "object", description: "The whole StemBlocks document" }, why: { type: "string", description: "What this is, for the person, in at most eight words" } }, ["document", "why"]),
+      schema: obj({ document: { type: "object", description: "The whole StemBlocks document" }, why: { type: "string", description: "What this is, for the person, in at most eight words" }, look: LOOK }, ["document", "why"]),
       run: async (a, signal) => {
         if (!isObj(a.document)) throw new Error("Give the document as an object");
-        return put(a.document as unknown as StemDoc, signal, true);
+        return put(a.document as unknown as StemDoc, signal, true, a.look as Shot | undefined);
       },
     },
     {
       name: "look",
       description: "Draws what a reader sees, as a picture, and lists words that cover each other or leave the picture. Look after every change that can be seen: at the first, a middle and the last moment, and in each view.",
-      schema: obj({ t: { type: "number", description: "Time. 0 by default" }, beat: { type: "string", description: "A story beat, at its end" }, view: { type: "string", enum: ["2d", "iso", "3d"] }, set: { ...NUMBERS, description: "Parameters for this picture only" }, marks: { type: "boolean", description: "Puts numbers on the parts and says which is which" } }),
-      run: async (a, signal) => {
-        const { image, notes } = await b.look(now(), a as Shot, signal);
-        return { text: notes.length ? notes.join("\n") : "The picture. No words cover each other", image };
-      },
+      schema: obj(SHOT),
+      run: (a, signal) => draw(a as Shot, signal),
     },
   ];
 }
