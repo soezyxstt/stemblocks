@@ -1,0 +1,202 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "thin-lens-image",
+  "title": "What happens to a lens image when half the lens is covered?",
+  "about": "An object stands in front of a thin lens with a sliding card that can cover the upper half. Move the object across the focal point and cover the lens to see what reaches the image.",
+  "topics": ["optics", "lenses", "ray optics", "geometric optics"],
+  "params": {
+    "s": { "value": 3.0, "min": 0.7, "max": 4.5, "step": 0.1, "label": "Object distance", "tex": "s", "unit": "m" },
+    "fMag": { "value": 1.5, "min": 1.0, "max": 2.2, "step": 0.1, "label": "Focal length", "tex": "|f|", "unit": "m" },
+    "lensKind": {
+      "value": 1,
+      "label": "Lens type",
+      "options": [
+        { "value": 1, "label": "Converging" },
+        { "value": -1, "label": "Diverging" }
+      ]
+    },
+    "cover": { "value": 0, "min": 0, "max": 0.5, "step": 0.05, "label": "Upper cover", "unit": "1" },
+    "h": { "value": 0.9, "hidden": true, "unit": "m", "label": "Object height", "tex": "h" },
+    "pct": { "value": 100, "hidden": true, "unit": "%" },
+    "showFan": { "value": 0, "hidden": true, "unit": "1" }
+  },
+  "vars": {
+    "f": { "expr": "lensKind * fMag", "label": "Signed focal length", "tex": "f", "unit": "m" },
+    "sp": { "expr": "abs(s - f) > 0.05 ? (showFan > 0.5 ? fan_imageDist() : principal_imageDist()) : none", "label": "Image distance", "tex": "s'", "unit": "m" },
+    "mag": { "expr": "abs(s - f) > 0.05 ? (showFan > 0.5 ? fan_mag() : principal_mag()) : none", "label": "Magnification", "tex": "m", "unit": "1" },
+    "imgH": { "expr": "abs(s - f) > 0.05 ? mag * h : none", "label": "Image height", "tex": "h'", "unit": "m" },
+    "lightPct": { "expr": "(1 - cover) * pct", "label": "Open lens share", "unit": "%" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.65 },
+  "nodes": {
+    "obj": {
+      "type": "object",
+      "at": ["-s", 0, 0],
+      "height": "h",
+      "tone": "velocity",
+      "label": "Object",
+      "drag": { "param": "s", "along": "x", "gain": -1 },
+      "about": "The upright object arrow. Drag it left or right along the optical axis."
+    },
+    "lens": {
+      "type": "lens",
+      "at": [0, 0, 0],
+      "f": "f",
+      "height": 2.6,
+      "legend": "none",
+      "about": "The thin glass lens. Positive focal length converges rays; negative diverges them."
+    },
+    "card": {
+      "type": "aperture",
+      "kind": "mask",
+      "at": [-0.16, 0, 0],
+      "height": 2.7,
+      "cover": "cover",
+      "side": "top",
+      "show": "cover > 0.01 ? 1 : 0",
+      "label": "Card",
+      "about": "An opaque card sliding down over the upper half of the lens."
+    },
+    "principal": {
+      "type": "ray",
+      "kind": "principal",
+      "from": "obj",
+      "through": "lens",
+      "show": "1 - showFan",
+      "image": true,
+      "dim": true,
+      "virtual": true,
+      "imageLabel": "Image",
+      "width": 2.1,
+      "tone": "accent",
+      "about": "The three principal rays from the tip of the object through the lens."
+    },
+    "fan": {
+      "type": "ray",
+      "kind": "fan",
+      "from": "obj",
+      "through": "lens",
+      "count": 10,
+      "show": "showFan",
+      "image": true,
+      "dim": true,
+      "virtual": true,
+      "imageLabel": "Image",
+      "width": 1.9,
+      "tone": "accent",
+      "about": "A full fan of ten rays from the object tip spanning the lens aperture."
+    }
+  },
+  "plots": {
+    "imageCurve": {
+      "title": "Image distance vs object distance",
+      "over": { "u": [0.7, 4.5] },
+      "xLabel": "Object distance s",
+      "xUnit": "m",
+      "yLabel": "Image distance s'",
+      "yUnit": "m",
+      "range": [-6, 6],
+      "now": "s",
+      "y": [
+        { "expr": "abs(u - f) > 0.14 ? (u * f) / (u - f) : none", "label": "Image distance s'", "tone": "accent" }
+      ]
+    }
+  },
+  "readouts": [
+    { "expr": "sp", "label": "Image distance", "tex": "s'", "unit": "m", "digits": 3 },
+    { "expr": "mag", "label": "Magnification", "tex": "m", "unit": "1", "digits": 3 },
+    { "expr": "lightPct", "label": "Open lens share", "unit": "%", "digits": 3 }
+  ],
+  "equations": {
+    "thinLens": { "tex": "\\frac{1}{\\sym{s}} + \\frac{1}{\\sym{sp}} = \\frac{1}{\\sym{f}}", "about": "Thin-lens equation linking object distance, image distance and focal length." },
+    "magnification": { "tex": "\\sym{mag} = -\\frac{\\sym{sp}}{\\sym{s}}", "about": "Lateral magnification: negative means inverted, positive means upright." }
+  },
+  "story": [
+    {
+      "id": "real",
+      "title": "Three rays locate the image at twice the focal length",
+      "set": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 0 },
+      "say": "The [object](obj) sits at {s:3|m}, twice the focal length of {f:3|m}. Three principal rays from its tip cross at {sp:3|m} on the far side, forming a real, inverted image with magnification {mag:3}.",
+      "show": ["thinLens", "sp", "mag"]
+    },
+    {
+      "id": "half-cover",
+      "title": "Every part of the lens forms the whole image",
+      "ask": {
+        "question": "Ten rays leave the tip of the [object](obj) and fill the whole [lens](lens). A dark card slides down to cover the upper half of the lens. What happens to the image?",
+        "set": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 1 },
+        "options": [
+          {
+            "text": "The upper half of the image disappears",
+            "reply": "That assumes the upper half of the lens carries only the upper half of the object. Look at the lower rays: they leave the very tip of the object, pass through the open lower glass, and rebuild the full tip of the image."
+          },
+          {
+            "text": "The lower half of the image disappears",
+            "reply": "Even though a real image is upside down, no half of it vanishes. Rays from every point on the object spread across the entire lens, so the uncovered lower glass still forms the whole arrow."
+          },
+          {
+            "text": "The whole image stays, only dimmer",
+            "right": true,
+            "reply": "Every point of the object sends light through all parts of the lens. Blocking the upper half stops half the rays, so the complete image stays in place at half the brightness."
+          }
+        ]
+      },
+      "set": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0.5, "showFan": 1 },
+      "say": "The [card](card) blocks the upper rays, yet the rays passing through the lower half still meet at {sp:3|m} with the same magnification {mag:3}. Only the open lens share drops to {lightPct:3}.",
+      "show": ["cover", "lightPct"]
+    },
+    {
+      "id": "magnify",
+      "title": "Approaching the focus pushes the real image far away",
+      "set": { "s": 2.1, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 0 },
+      "say": "Move the [object](obj) to {s:3|m}, between $F$ and $2F$. The outgoing rays bend less steeply toward the axis, so the real image shifts out to {sp:3|m} and grows to magnification {mag:3}.",
+      "show": ["s", "imageCurve"]
+    },
+    {
+      "id": "virtual",
+      "title": "Crossing the focal point flips the image from real to virtual",
+      "set": { "s": 0.8, "fMag": 1.5, "lensKind": 1, "cover": 0, "showFan": 0 },
+      "say": "Inside the focal point at {s:3|m}, the rays leave the [lens](lens) diverging and never cross on the right. Trace them backward along the dashed lines and they meet at {sp:3|m} in an upright, virtual image of magnification {mag:3}.",
+      "show": ["s", "imageCurve"]
+    },
+    {
+      "id": "diverging",
+      "title": "A diverging lens always makes a smaller virtual image",
+      "set": { "s": 2.4, "fMag": 1.5, "lensKind": -1, "cover": 0, "showFan": 0 },
+      "say": "Switch to a diverging [lens](lens) with focal length {f:3|m}. Outgoing rays always spread apart, so their dashed extensions meet on the near side at {sp:3|m} in an upright, reduced virtual image ({mag:3}).",
+      "show": ["lensKind", "imageCurve"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Traced principal image distance obeys the thin-lens equation 1/s + 1/s' = 1/f",
+      "expr": "abs(s - f) > 0.05 ? (1/s + 1/principal_imageDist()) : (1/f)",
+      "equals": "1/f",
+      "with": { "showFan": 0 }
+    },
+    {
+      "about": "Lateral magnification equals -s'/s",
+      "expr": "abs(s - f) > 0.05 ? principal_mag() : 0",
+      "equals": "abs(s - f) > 0.05 ? -principal_imageDist()/s : 0",
+      "with": { "showFan": 0 }
+    },
+    {
+      "about": "At s = 2f the real image lies at s' = 2f with m = -1",
+      "expr": "principal_imageDist()",
+      "equals": "3.0",
+      "with": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "showFan": 0 }
+    },
+    {
+      "about": "At s = 0.5f the virtual image lies at s' = -f with m = +2",
+      "expr": "principal_mag()",
+      "equals": "2.0",
+      "with": { "s": 0.75, "fMag": 1.5, "lensKind": 1, "showFan": 0 }
+    },
+    {
+      "about": "Covering half the lens keeps the image distance unchanged while halving transmitted ray power",
+      "expr": "abs(fan_imageDist() - 3.0) < 1e-6 && fan_power() >= 0.4 && fan_power() <= 0.6",
+      "with": { "s": 3.0, "fMag": 1.5, "lensKind": 1, "cover": 0.5, "showFan": 1 }
+    }
+  ]
+}
