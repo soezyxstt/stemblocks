@@ -112,7 +112,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "lti-convolution-overlap": { say: "Switch to a unit box impulse response with a 1 s pulse and watch a symmetric triangle appear.", patch: { params: { shape: { value: 1 }, W: { value: 1 } } } },
   "three-phase-neutral-cancellation": { say: "Double the Phase C load to 48 ohm and watch the closed current triangle open up.", patch: { params: { Rc: { value: 48 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
-  "riemann-sum-signed-area": { say: "Switch to x^2 with 8 right-endpoint rectangles and compare the sum with the exact integral.", patch: { params: { fn: { value: 1 }, N: { value: 8 }, rule: { value: 2 } } } },
+  "riemann-sum-signed-area": { say: "Let the robot read its speed only 5 times and see how far from the shed it stops.", patch: { params: { N: { value: 5 } } } },
   "spherical-coordinates": { say: "Move the point from 30 to 5 degrees from the pole. Both points still turn by 60 degrees.", patch: { params: { th: { value: 5 } } } },
   "unit-circle-trig-waves": { say: "Double the frequency factor to 2 and compare the width of one cycle with the reference wave.", patch: { params: { B: { value: 2 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
