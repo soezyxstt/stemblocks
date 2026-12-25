@@ -30,6 +30,8 @@ export type Geo = {
   home?: object;
   /** Pointing at the unit cube around it counts as pointing at it */
   hull?: boolean;
+  /** The same shape for an edge of so many pixels on a page. What nobody can see needs no triangles */
+  soft?: (px: number) => Geo;
 };
 
 /**
@@ -98,7 +100,11 @@ export function shape(key: string, make: () => Geo): Geo {
 }
 
 /** A unit cube. Its edges are rounded by the renderer. */
-export const box = () => shape("box", () => cuboid(3));
+export const box = (): Geo => shape("box", () => ({ ...cuboid(3), soft: (px: number) => (px < FINE ? cube() : px < 2.5 ? chamfered() : box()) }));
+/** The same with one bend for each edge: 108 triangles. Up to an edge of 2.5 pixels it looks the same. */
+const chamfered = () => shape("box1", () => cuboid(1));
+/** An edge that is smaller than this, in pixels, is as good as sharp */
+export const FINE = 0.35;
 /** A unit cube with sharp edges: 12 triangles, where the other one needs 588. For pictures made of many of them. */
 export const cube = () => shape("cube", () => cuboid(0));
 function cuboid(K: number): Geo {
@@ -128,7 +134,7 @@ function cuboid(K: number): Geo {
 }
 
 /** A unit rod along y, 1 wide and 1 long. */
-export const rod = (seg: number) => shape(`rod${seg}`, () => {
+export const rod = (seg: number): Geo => shape(`rod${seg}`, () => {
   const b = new Builder();
   const K = 3;
   const ring = (y: number, up: number, out: number) => Array.from({ length: seg + 1 }, (_, k) => {
@@ -141,6 +147,23 @@ export const rod = (seg: number) => shape(`rod${seg}`, () => {
   const high = Array.from({ length: K + 1 }, (_, k) => ring(0.5, Math.sin(q(k)), Math.cos(q(k))));
   b.skin([hub(-0.5), ...low, ...high, hub(0.5)], (r) => r === K + 1);
   b.faces.push([low[0].slice(0, -1).reverse()], [high[K].slice(0, -1)]);
+  return b.done({ inset: 1, soft: (px) => (px < FINE ? post(seg) : rod(seg)) });
+});
+/** The same rod with sharp ends: 4 triangles for each side, where the other one needs 18. */
+const post = (seg: number) => shape(`post${seg}`, () => {
+  const b = new Builder();
+  const ring = (y: number, up: number) => Array.from({ length: seg + 1 }, (_, k) => {
+    const a = (k / seg) * Math.PI * 2;
+    return b.add([Math.sin(a) / 2, y, Math.cos(a) / 2], up ? [0, up, 0] : [Math.sin(a), 0, Math.cos(a)]);
+  });
+  const [under, low, high, over] = [ring(-0.5, -1), ring(-0.5, 0), ring(0.5, 0), ring(0.5, 1)];
+  const [foot, head] = [b.add([0, -0.5, 0], [0, -1, 0]), b.add([0, 0.5, 0], [0, 1, 0])];
+  b.skin([low, high], () => true);
+  for (let k = 0; k < seg; k++) {
+    b.tri(foot, under[k + 1], under[k]);
+    b.tri(head, over[k], over[k + 1]);
+  }
+  b.faces.push([under.slice(0, -1).reverse()], [over.slice(0, -1)]);
   return b.done({ inset: 1 });
 });
 

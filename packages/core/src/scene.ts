@@ -361,6 +361,8 @@ class Batch {
 type Drawn = Batch & { look: Surface; glass: boolean };
 /** A batch copies what it gets, so the matrix of every box and ball can be the same one. */
 const SIZED = ident();
+/** The width of a scene on a page, in pixels, as far as small things ask for it */
+const PAGE = 700;
 
 export type SceneOptions = {
   theme: Theme;
@@ -485,6 +487,16 @@ export class SceneRunner {
       const want = many * Math.sqrt(Math.abs(r) / (o.width * 0.05));
       return Math.min(many, [8, 12, 16, 24, 32, 40, 56].find((q) => q >= want) ?? many);
     };
+    /**
+     * Sides of a ball. A repeated one may come in hundreds: while it is small, its outline is at most 0.15 pixels away
+     * from round on a page. One alone is twice as exact, since it may be a joint that hides the end of a rod
+     */
+    const beads = (r: number) => {
+      if (coarse) return 12;
+      const px = (Math.abs(r) / o.width) * PAGE;
+      const want = (raw.repeat && px < 15 ? 5.6 : 8.1) * Math.sqrt(px);
+      return [8, 12, 16, 20, 24, 32, 40].find((q) => q >= want) ?? 48;
+    };
     let copies = 0;
     const big = raw.labelSize as number | undefined;
     const dash = (raw.dash as boolean | number | undefined) ?? false;
@@ -493,6 +505,11 @@ export class SceneRunner {
     const put = (geo: G.Geo, m: M4, alpha: number, edge = 0, s: Surface = look, color?: RGB, see = false) => {
       if (alpha < 0.004) return;
       if (finish) s = look;
+      if (geo.soft) {
+        const px = (edge / o.width) * PAGE;
+        geo = geo.soft(px);
+        if (px < G.FINE) edge = 0;
+      }
       if (det3(m) < 0) {
         geo = G.mirrored(geo);
         m = m.slice() as M4;
@@ -590,7 +607,7 @@ export class SceneRunner {
         case "sphere": {
           const r = (p.r as Fn)(e);
           if (!(r > 1e-7)) return;
-          put(G.ball(round(12, 48, r)), scaled(m, 2 * r, 2 * r, 2 * r, SIZED), a);
+          put(G.ball(beads(r)), scaled(m, 2 * r, 2 * r, 2 * r, SIZED), a);
           return words(m, [r, 0, 0], a);
         }
         case "cylinder": {

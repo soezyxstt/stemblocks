@@ -1,6 +1,7 @@
 /** What keeps a page fast, told by what is worked out and how often. Nothing here looks at a clock. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { compile, Scope, type Env } from "../src/expr.ts";
 import { Pace } from "../src/pace.ts";
 import { samplePlot } from "../src/plot.ts";
@@ -101,4 +102,44 @@ test("one long wait takes no pixels away, and a quick device gets them back", ()
   // Nothing plays: pictures come when a hand moves something
   for (let k = 0; k < 50; k++) p.drawn(200000 + k * 900, false);
   assert.equal(p.quality, 1);
+});
+
+/** The sharpness after a hand has moved something `n` times, every `every` milliseconds, on a page with a frame every `gap`. */
+function byHand(p: Pace, n: number, every: number, gap: number): number {
+  let [next, more] = [0, false];
+  for (let t = 0; next < n; t += gap) {
+    if (more) more = p.frame(t);
+    if (t < next * every) continue;
+    p.moved(t);
+    more = true;
+    next++;
+  }
+  return p.quality;
+}
+test("a slider on a slow device gets fewer pixels too, and a slow hand is no slow device", () => {
+  assert.equal(byHand(new Pace(), 20, 16, 90), 0.5);
+  assert.equal(byHand(new Pace(), 20, 16, 40), 0.7);
+  assert.equal(byHand(new Pace(), 400, 16, 16.7), 1);
+  assert.equal(byHand(new Pace(), 100, 300, 16.7), 1);
+});
+test("what nobody can see gets no triangles", () => {
+  const size = (width: number, node: object) => {
+    const s = new Stem({ stem: 1, id: "small", title: "Small", about: "Small things.", view: { width }, nodes: { a: node } } as unknown as StemDoc, { calm: true });
+    const it = s.items().find((i) => i.t === "mesh");
+    return it?.t === "mesh" ? it.geo.i.length / 3 : 0;
+  };
+  const [ball, box] = [{ type: "sphere", r: 0.1, repeat: { i: 3 }, at: ["i", 0, 0] }, { type: "box", size: [1, 1, 1], round: 0.02 }];
+  assert.ok(size(200, ball) < size(10, ball) && size(10, ball) < size(1, ball));
+  assert.ok(size(10, ball) < size(10, { type: "sphere", r: 0.1 }), "one alone may hide the end of a rod");
+  assert.deepEqual([size(100, box), size(20, box), size(3, box)], [12, 108, 588]);
+});
+test("a run that is still worked out does not count as something that moves", () => {
+  const s = new Stem(JSON.parse(readFileSync(new URL("../../../blocks/json/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc, { calm: true });
+  s.onFrame(() => {});
+  s.show(true);
+  for (let k = 0; k < 60 && !s.solving; k++) s.step(0.016);
+  assert.ok(s.solving, "the grains take longer than one picture");
+  s.touch();
+  s.step(0.016);
+  assert.ok(!s.solving, "a hand asked for this picture");
 });

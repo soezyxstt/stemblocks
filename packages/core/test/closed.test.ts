@@ -19,7 +19,7 @@ function fault(g: G.Geo, edge = 0): string {
   const [f, d] = g.inset ? [1 - 2 * edge, edge] : [1, 0];
   const p = (i: number, k: number) => g.c[i * 3 + k] * f + g.n[i * 3 + k] * d;
   const sum = [0, 0, 0];
-  const m = new Array<number>(9).fill(0);
+  const m = Array.from({ length: 9 }, () => 0);
   let [all, turned, far] = [0, 0, 0];
   for (let t = 0; t < g.i.length; t += 3) {
     const v = [g.i[t], g.i[t + 1], g.i[t + 2]];

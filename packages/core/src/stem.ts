@@ -151,6 +151,8 @@ export class Stem {
   private moved = -1e9;
   private hasty = false;
   private held = false;
+  /** Nothing moves, and pictures come only because a long run is still being worked out */
+  solving = false;
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
   private trialSeq = 1;
@@ -1099,6 +1101,7 @@ export class Stem {
   step(dt: number): boolean {
     if (!this.shown && !this.frames.size) return false;
     let busy = false;
+    let works = false;
     const seen = this.shown > 0;
     let came = false;
     for (const w of [...this.tweens.values()]) {
@@ -1117,15 +1120,15 @@ export class Stem {
     this.within();
     // A page with few frames gets more done in each, and blocks that run together share the time
     const pin = this.pinned;
-    if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) busy = true;
-    else if (seen && pin?.sim.ahead(SLICE / 2)) busy = true;
+    if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) works = true;
+    else if (seen && pin?.sim.ahead(SLICE / 2)) works = true;
     // The runs of an ensemble come one after the other. The charts take them when all are there
     const many = seen ? this.ensemble : null;
     if (many && !many.whole) {
       const from = now();
       while (many.next() && now() - from < SLICE / 2);
       if (many.whole) this.emit({});
-      busy = true;
+      works = true;
     }
     if (playing && time && seen) {
       const ms = momentsOf(this.sim);
@@ -1173,6 +1176,8 @@ export class Stem {
       busy = true;
       this.reframe(() => (this.seat = this.snap.params), 700);
     }
+    this.solving = works && !busy && !waits && !this.dirty;
+    busy ||= works;
     if (busy || this.dirty) {
       this.dirty = false;
       this.sim.at(this.t);

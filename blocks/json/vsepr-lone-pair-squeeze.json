@@ -162,6 +162,7 @@
   },
   "time": {
     "duration": 6,
+    "tol": 0.0001,
     "unit": "s",
     "loop": false,
     "label": "Time"
