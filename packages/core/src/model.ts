@@ -21,7 +21,7 @@ export type Program = {
   params: Slot[];
   /** In an order in which each one only needs those before it */
   vars: (Slot & { f: Fn; deps: Set<number>; ast: Ast; moves: boolean })[];
-  states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string })[];
+  states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string; deps: Set<number> })[];
   events: { when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
   /** Slots that shape the start of a run */
   starts: Set<number>;

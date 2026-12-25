@@ -141,7 +141,6 @@ export class Grains {
   private qnf = new Float64Array(0); private qslips = new Uint8Array(0);
   // Pieces of walls: ends, their speeds, the wall that each is of, and whether the line goes on at its ends
   private seg = new Float64Array(0); private segV = new Float64Array(0); private segOf = new Int32Array(0); private segAt = new Uint8Array(0);
-  private wallN = 0;
   private wallF = new Float64Array(0);
   private span = 0;
   private walls: Walls; private next: Walls;
@@ -400,7 +399,6 @@ export class Grains {
     const count = walls.reduce((n, w) => n + Math.max(0, w.length / 2 - 1), 0);
     if (this.segOf.length !== count) {
       [this.seg, this.segV, this.segOf, this.segAt] = [new Float64Array(4 * count), new Float64Array(4 * count), new Int32Array(count), new Uint8Array(count)];
-      this.wallN = walls.length;
       this.wallF = new Float64Array(2 * walls.length);
     }
     let k = 0;

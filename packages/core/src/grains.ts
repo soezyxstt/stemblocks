@@ -192,9 +192,9 @@ function sands(doc: StemDoc, scope: Scope, _: unknown, error: (path: string, mes
       const K = 25;
       const [y0, dy] = [flat.low, Math.max(high, size) / (K - 1)];
       let wet: Water = { x0: wx, dx, y0, dy, nx: W, level: new Float64Array(W).fill(-1e30) };
-      const level = water && ((t: number): Water => (wet = moment(t, () => ({ x0: wx, dx, y0, dy, nx: W, level: Float64Array.from({ length: W }, (_, i) => ((own[sx] = wx + i * dx), clamp(num(water, own, -1e30), -1e30, 1e30))) }), wet)));
+      const level = water && ((t: number): Water => (wet = moment<Water>(t, () => ({ x0: wx, dx, y0, dy, nx: W, level: Float64Array.from({ length: W }, (_, i) => ((own[sx] = wx + i * dx), clamp(num(water, own, -1e30), -1e30, 1e30))) }), wet)));
       const gx = (wide - wx) / (K - 1);
-      const grid = pore && ((t: number): Water => (wet = moment(t, () => ({ x0: wx, dx: gx, y0, dy, nx: K, u: Float64Array.from({ length: K * K }, (_, i) => (([own[sx], own[sy]] = [wx + (i % K) * gx, y0 + Math.floor(i / K) * dy]), num(pore, own, 0))) }), wet)));
+      const grid = pore && ((t: number): Water => (wet = moment<Water>(t, () => ({ x0: wx, dx: gx, y0, dy, nx: K, u: Float64Array.from({ length: K * K }, (_, i) => (([own[sx], own[sy]] = [wx + (i % K) * gx, y0 + Math.floor(i / K) * dy]), num(pore, own, 0))) }), wet)));
       const rate = Math.max(1e-9, v("rate", 30));
       const gravity = Math.max(1e-9, v("gravity", 9.80665));
       const s: Setup = {
