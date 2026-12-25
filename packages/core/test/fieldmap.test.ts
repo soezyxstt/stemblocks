@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compileBlock, type Block } from "../src/block.ts";
-import { levelsOf, meshOf, pullsOf, rangeOf, trace } from "../src/fieldmap.ts";
+import { levelsOf, meshOf, rangeOf, trace } from "../src/fieldmap.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
+import { pullsOf } from "../src/probe.ts";
 import { SceneRunner, type Item, type LabelItem, type LineItem, type MeshItem } from "../src/scene.ts";
 import { plain } from "../src/text.ts";
 import type { StemDoc } from "../src/types.ts";

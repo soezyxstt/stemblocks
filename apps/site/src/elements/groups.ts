@@ -1,6 +1,6 @@
 /** The order of the elements on the site. A type that is missing here still gets a page, under "More". */
 export const GROUPS: { name: string; about: string; types: string[] }[] = [
-  { name: "Solid parts", about: "Most machines are made of these. They have a material, and a plane can cut them open.", types: ["box", "cylinder", "sphere", "lathe", "extrude", "sweep", "tube"] },
+  { name: "Solid parts", about: "Most machines are made of these. They have a material, and a plane or a wedge can cut them open.", types: ["box", "cylinder", "sphere", "lathe", "extrude", "sweep", "tube"] },
   { name: "Machine parts", about: "Parts that connect two points and follow them when they move.", types: ["spring", "damper"] },
   { name: "Circuits", about: "Real parts in 3D, and the usual symbols in the flat view.", types: ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground", "flow"] },
   { name: "Statics", about: "Joints, supports, loads and forces on a slope.", types: ["joint", "support", "member", "load", "cable", "pulley", "slopeBlock", "diagram"] },
@@ -11,7 +11,8 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Axes and phasors", about: "Systems of coordinates, points in them, and the plane of complex numbers with its arrows.", types: ["axes", "point", "phasor"] },
   { name: "Lines, surfaces and fields", about: "For graphs in space, paths and field lines.", types: ["line", "trail", "stream", "surface"] },
   { name: "Graphs and memory", about: "Follow a path or move values between cells.", types: ["vertex", "edge", "token", "array", "grid"] },
-  { name: "Maps of fields", about: "A quantity over a region: colours, contour lines, arrows, streamlines, and a probe that reads one place. Flat in 2D, and it can rise in 3D.", types: ["fieldmap", "vectors", "streamlines", "probe"] },
+  { name: "Maps of fields", about: "A quantity over a region: colours, contour lines, arrows and streamlines. Flat in 2D, and it can rise in 3D.", types: ["fieldmap", "vectors", "streamlines"] },
+  { name: "Probes and sensors", about: "Instruments that a reader puts somewhere to see what is there: gauges, meters and a scope.", types: ["probe"] },
   { name: "Structure", about: "Holds other elements together.", types: ["group"] },
   { name: "Compartments and body", about: "Well-mixed pools, rate arrows, cell membranes, pulsing vessels, a heart and a stirred reactor.", types: ["compartment", "exchange", "membrane", "vessel", "heart", "reactor"] },
   { name: "Earth and sea", about: "Geological strata, wells, waves, hulls, wave orbits and seepage flow.", types: ["stratum", "water", "well", "hull", "orbit", "seepage"] },
