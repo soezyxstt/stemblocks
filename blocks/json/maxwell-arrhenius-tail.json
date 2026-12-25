@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "maxwell-arrhenius-tail",
   "title": "How much faster does a warmer gas react?",
-  "about": "Two closed chambers hold the same gas at 300 K and 400 K while molecules collide and react whenever a hit clears the energy barrier. Below the chambers, two aligned piles sort 300 molecules from each gas by kinetic energy, with a draggable barrier wall slicing through both piles.",
+  "about": "Two closed chambers hold the same gas at 300 K and 400 K while molecules collide and react whenever a hit clears the energy barrier. Below the chambers, two aligned piles sort 300 molecules from each gas by kinetic energy, with a draggable barrier wall slicing through both piles. For simplicity, the energy of one molecule stands for the energy of a hit.",
   "topics": [
     "chemistry",
     "chemical kinetics",

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "cylinder-flow",
   "title": "Does a storm press a round roof down?",
-  "about": "A greenhouse of foil on round hoops, cut open and seen from the side. A storm rises from the left, and the foil goes where the air pushes it. The model has no friction. Real air leaves the roof behind the top and swirls there, so that part is made of boards here, and the real pull at the top is weaker.",
+  "about": "A greenhouse of foil on round hoops, cut open and seen from the side. A storm rises from the left, and the foil goes where the air pushes it. The model has no friction, and its air flows as if the foil kept its round shape. Real air leaves the roof behind the top and swirls there, so that part is made of boards here, and the real pull at the top is weaker.",
   "topics": [
     "fluid mechanics",
     "Bernoulli",
@@ -18,7 +18,7 @@
       "max": 35,
       "step": 1,
       "unit": "m/s",
-      "about": "25 m/s is a storm that breaks branches."
+      "about": "25 m/s is a storm that can uproot trees."
     },
     "door": {
       "value": 0,

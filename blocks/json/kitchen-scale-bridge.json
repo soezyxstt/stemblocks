@@ -728,7 +728,7 @@
   "story": [
     {
       "id": "tiny",
-      "title": "The bridge finds what an ohmmeter misses",
+      "title": "The bridge finds what a simple ohmmeter misses",
       "at": 0,
       "until": 45,
       "set": {
@@ -830,7 +830,7 @@
           }
         ]
       },
-      "say": "In the arm below the first, the second strip cancels the warmth, because both change the same way. The load changes them in opposite ways, so it counts twice. Real scales have four such strips, one in each arm. Now put the second strip into the opposite arm and see what the scale weighs then."
+      "say": "In the arm below the first, the second strip cancels the warmth, because both change the same way. The load changes them in opposite ways, so it counts twice. Many real scales have four such strips, one in each arm. Now put the second strip into the opposite arm and see what the scale weighs then."
     }
   ],
   "checks": [
