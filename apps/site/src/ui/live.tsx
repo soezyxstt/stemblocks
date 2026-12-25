@@ -1,7 +1,7 @@
 /** Everything that runs a model. Load it with lazy(), so that a page without a model stays small. */
 import "@stemblocks/react/styles.css";
 import "../styles/live.css";
-import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemViews, useStem, type StemBlockProps, type StemDoc } from "@stemblocks/react";
+import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemUnits, StemViews, useStem, type StemBlockProps, type StemDoc } from "@stemblocks/react";
 import { use, useEffect } from "react";
 import { docOf } from "../blocks.ts";
 import { STILL } from "../stills.ts";
@@ -43,6 +43,7 @@ export function LiveDoc({ doc, still }: { doc: StemDoc; still?: string }) {
         <StemDock parts={["controls", "legend"]} />
         <StemPlots />
         <StemReadouts />
+        {doc.units && <StemUnits />}
       </figure>
     </StemRoot>
   );

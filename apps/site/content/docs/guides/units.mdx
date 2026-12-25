@@ -33,11 +33,12 @@ Each row says what the unit is made of, first in the words that define it and th
   },
   "plots": { "speed": { "y": ["v"] } },
   "readouts": ["s", "F"],
+  "units": { "m/s": ["km/h", "mph"], "m": ["ft"] },
   "checks": [{ "expr": "abs(m*(v0^2 - v^2)/2 - m*a*s) < 1e-6*m*v0^2", "about": "The brakes take away the energy of motion" }]
 }
 ```
 
-Open **Show values and plots** below the road and press km/h.
+Press km/h below the values. In a [whole block](/blocks/projectile-independence) the list stands behind **Show values, plots and equations**.
 
 ## Only the screen changes
 
