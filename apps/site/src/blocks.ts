@@ -105,7 +105,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Double the head mass to 3 kg and watch the handle loops grow wider while the parabola stays put.", patch: { params: { mHead: { value: 3 } } } },
   "simple-harmonic-phase": { say: "Pull the block farther out to 1.3 m and check whether one full cycle takes any longer.", patch: { params: { A: { value: 1.3 } } } },
-  "gauss-shell-field": { say: "Move the test charge out to twice the shell radius and compare the field with its value at the surface.", patch: { params: { r: { value: 2 } } } },
+  "gauss-shell-field": { say: "Start with the charge even over the shell and watch the beads inside.", patch: { params: { h: { value: 0 } } } },
   "maxwell-arrhenius-tail": { say: "Switch the catalyst on at the same temperature. Watch the mean speed stay put while the tail grows.", patch: { params: { cat: { value: 1 } } } },
   "shaft-torsion-shear": { say: "Bore out three quarters of the radius. Compare the mass left with the torque limit.", patch: { params: { hole: { value: 0.75 } } } },
   "bayes-base-rate-updating": { say: "Run a third positive test in a row and watch how quickly the true defect share climbs.", patch: { params: { tests: { value: 3 } } } },

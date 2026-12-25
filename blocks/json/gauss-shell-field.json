@@ -1,486 +1,625 @@
 {
-  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/soezyxst/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "gauss-shell-field",
-  "title": "What does a charge feel near the inside wall?",
-  "about": "Move a positive test charge through a uniformly charged spherical shell, shown as a slice through its centre. Compare the opposing cones inside and watch the field jump outside.",
+  "title": "Inside an even shell of charge, nothing pushes",
+  "about": "Charge lands on the left side of a hollow plastic ball and spreads until it is even. Light charged beads drift where the field pushes them. Inside the ball they come to rest. Outside they are driven off for good. The ball is cut open and half of its charge is shown. The beads are too weakly charged to push each other. The motion is shown at half speed.",
   "topics": [
     "electrostatics",
     "electric field",
     "Gauss's law"
   ],
+  "params": {
+    "h": {
+      "value": 0.4,
+      "label": "Charge on one side at the start",
+      "min": 0,
+      "max": 0.4,
+      "step": 0.05,
+      "about": "0 is even from the start. At 0.4 the left side holds 13 times as much on each cm² as the right side."
+    },
+    "Q": {
+      "value": 10,
+      "unit": "nC",
+      "label": "Charge of the ball",
+      "min": 4,
+      "max": 13,
+      "step": 1
+    },
+    "R": {
+      "value": 0.1,
+      "unit": "m",
+      "hidden": true,
+      "about": "Radius of the ball, 1 in the picture"
+    },
+    "kc": {
+      "value": 8.9875517923,
+      "unit": "N*m^2/nC/C",
+      "hidden": true,
+      "about": "Coulomb's constant"
+    },
+    "relax": {
+      "value": 0.885,
+      "unit": "s",
+      "hidden": true,
+      "about": "Permittivity of air times the radius over the surface conductance, 1e-12 siemens: plastic that hardly conducts"
+    },
+    "mob": {
+      "value": 0.0000038,
+      "unit": "m*C/N/s",
+      "hidden": true,
+      "about": "Speed of a bead in air for each unit of field"
+    },
+    "far": {
+      "value": 0.35,
+      "unit": "rad",
+      "hidden": true,
+      "about": "Half the opening of the two cones at the bead"
+    },
+    "focusWhy": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "hidden": true,
+      "about": "1 shows the two cones"
+    }
+  },
+  "fns": {
+    "P": {
+      "args": [
+        "l",
+        "x"
+      ],
+      "expr": "l < 0.5 ? 1 : l < 1.5 ? x : l < 2.5 ? (3*x^2 - 1)/2 : l < 3.5 ? (5*x^3 - 3*x)/2 : l < 4.5 ? (35*x^4 - 30*x^2 + 3)/8 : l < 5.5 ? (63*x^5 - 70*x^3 + 15*x)/8 : (231*x^6 - 315*x^4 + 105*x^2 - 5)/16",
+      "about": "Legendre polynomials"
+    },
+    "D": {
+      "args": [
+        "l",
+        "x"
+      ],
+      "expr": "l < 0.5 ? 0 : l < 1.5 ? 1 : l < 2.5 ? 3*x : l < 3.5 ? (15*x^2 - 3)/2 : l < 4.5 ? (35*x^3 - 15*x)/2 : l < 5.5 ? (315*x^4 - 210*x^2 + 15)/8 : (693*x^5 - 630*x^3 + 105*x)/8",
+      "about": "Their slopes"
+    },
+    "c": {
+      "args": [
+        "l"
+      ],
+      "expr": "l < 0.5 ? 1 : h^l*exp(-l*(l + 1)/(2*l + 1)*t/relax)",
+      "about": "How uneven the charge still is, part by part. Charge flows along the shell from high voltage to low"
+    },
+    "dens": {
+      "args": [
+        "x"
+      ],
+      "expr": "sum(l, 0, 5, (2*l + 1)*c(l)*P(l, x))",
+      "about": "Charge on each area over the mean. x is 1 on the left side of the ball and -1 on the right"
+    },
+    "inU": {
+      "args": [
+        "r",
+        "x"
+      ],
+      "expr": "-sum(l, 1, 5, c(l)*l*r^(l - 1)*P(l - 1, x))"
+    },
+    "inV": {
+      "args": [
+        "r",
+        "x"
+      ],
+      "expr": "sum(l, 2, 5, c(l)*r^(l - 1)*D(l - 1, x))"
+    },
+    "outU": {
+      "args": [
+        "r",
+        "x"
+      ],
+      "expr": "sum(l, 0, 5, c(l)*(l + 1)*r^(-l - 2)*P(l + 1, x))"
+    },
+    "outV": {
+      "args": [
+        "r",
+        "x"
+      ],
+      "expr": "sum(l, 0, 5, c(l)*r^(-l - 2)*D(l + 1, x))"
+    },
+    "fx": {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expr": "hypot(a, b) < 1 ? -inU(hypot(a, b) + 0.000001, -a/(hypot(a, b) + 0.000001)) : -outU(hypot(a, b), -a/hypot(a, b))",
+      "about": "Field to the right, over that of the whole charge at the distance R"
+    },
+    "fy": {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expr": "b/(hypot(a, b) + 0.000001)*(hypot(a, b) < 1 ? inV(hypot(a, b) + 0.000001, -a/(hypot(a, b) + 0.000001)) : outV(hypot(a, b), -a/hypot(a, b)))",
+      "about": "Field upwards"
+    }
+  },
+  "states": {
+    "ring": {
+      "count": 20,
+      "index": "k",
+      "init": "h < 0.001 ? 2*(k + 0.5)/20 - 1 : (1 + h^2 - (2*h*(k + 0.5)/20/(1 - h^2) + 1/(1 + h))^(-2))/(2*h)",
+      "rate": "-(1 - ring[k]^2)*sum(l, 1, 5, c(l)*D(l, ring[k]))/dens(ring[k])/relax",
+      "about": "Place of each ring of charge. It moves with the current in the shell"
+    },
+    "bx": {
+      "count": 11,
+      "init": "i == 0 ? -0.6 : i == 1 ? -0.3 : i == 2 ? 0.05 : i == 3 ? 0.2 : i == 4 ? 0.55 : i == 5 ? 0.76 : i == 6 ? -1.4 : i == 7 ? -1 : i == 8 ? 0.05 : i == 9 ? 1 : 1.4",
+      "rate": "mob*E0*fx(bx[i], by[i])/R",
+      "about": "Beads, in radii of the ball"
+    },
+    "by": {
+      "count": 11,
+      "init": "i == 0 ? 0 : i == 1 ? 0.5 : i == 2 ? 0 : i == 3 ? 0.55 : i == 4 ? 0.25 : i == 5 ? 0 : i == 6 ? 0 : i == 7 ? 1 : i == 8 ? 1.4 : i == 9 ? 1 : 0",
+      "rate": "mob*E0*fy(bx[i], by[i])/R"
+    }
+  },
+  "vars": {
+    "E0": {
+      "expr": "kc*Q/R^2",
+      "unit": "N/C",
+      "label": "Field just outside an even shell"
+    },
+    "inside": {
+      "expr": "E0*hypot(fx(bx[0], by[0]), fy(bx[0], by[0]))",
+      "unit": "N/C",
+      "label": "Field at the left bead inside"
+    },
+    "outside": {
+      "expr": "E0*hypot(fx(bx[10], by[10]), fy(bx[10], by[10]))",
+      "unit": "N/C",
+      "label": "Field at the right bead outside"
+    },
+    "px5": {
+      "expr": "bx[5]"
+    },
+    "off": {
+      "expr": "asin(px5*sin(far))",
+      "unit": "rad"
+    },
+    "nearA": {
+      "expr": "far - off",
+      "unit": "rad"
+    },
+    "farA": {
+      "expr": "far + off",
+      "unit": "rad"
+    },
+    "ratio": {
+      "expr": "(1 - cos(farA))/(1 - cos(nearA))",
+      "label": "Far piece over near piece"
+    }
+  },
+  "time": {
+    "duration": 5,
+    "rate": 0.5,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
   "view": {
     "mode": "2d",
     "modes": [
       "2d"
     ],
-    "aspect": 1.5
+    "aspect": 1.45,
+    "phone": 1.1
   },
-  "params": {
-    "r": {
-      "value": 0.6,
-      "unit": "m",
-      "label": "Distance from centre",
-      "tex": "r",
-      "min": 0,
-      "max": 2,
-      "step": 0.05
-    },
-    "Q": {
-      "value": 1e-09,
-      "unit": "C",
-      "label": "Shell charge",
-      "tex": "Q",
-      "min": 5e-10,
-      "max": 1.5e-09,
-      "step": 1e-10
-    },
-    "Q0": {
-      "value": 1e-09,
-      "unit": "C",
-      "hidden": true
-    },
-    "R": {
-      "value": 1,
-      "unit": "m",
-      "hidden": true
-    },
-    "eps": {
-      "value": 8.8541878128e-12,
-      "unit": "C^2/N/m^2",
-      "hidden": true
-    },
-    "pair": {
-      "value": 1,
-      "unit": "1",
-      "hidden": true
-    },
-    "angle": {
-      "value": 0.1,
-      "unit": "rad",
-      "hidden": true
-    }
-  },
-  "vars": {
-    "E": {
-      "expr": "r < R ? 0 : Q/(4*pi*eps*r^2)",
-      "unit": "N/C",
-      "label": "Electric field",
-      "tex": "E"
-    },
-    "nearAngle": {
-      "expr": "angle - asin(min(1, r/R)*sin(angle))",
-      "unit": "rad"
-    },
-    "farAngle": {
-      "expr": "angle + asin(min(1, r/R)*sin(angle))",
-      "unit": "rad"
-    },
-    "ratio": {
-      "expr": "r < R ? (1 - cos(farAngle))/(1 - cos(nearAngle)) : 0",
-      "unit": "1",
-      "label": "Far / near cap area"
-    },
-    "pushLen": {
-      "expr": "0.28*(Q/Q0)",
-      "unit": "1"
+  "tones": {
+    "bead": {
+      "light": "#1f63c9",
+      "dark": "#7ab2ff",
+      "about": "Charged beads"
     }
   },
   "nodes": {
-    "shell": {
+    "back": {
+      "type": "cylinder",
+      "at": [
+        0,
+        0,
+        -0.9
+      ],
+      "r": 1,
+      "h": 0.02,
+      "axis": "z",
+      "tone": "muted",
+      "opacity": 0.1,
+      "about": "The hollow ball, cut open. You look into its far half."
+    },
+    "wall": {
       "type": "cylinder",
       "at": [
         0,
         0,
         0
       ],
-      "r": 1,
-      "inner": 0.96,
+      "r": 1.02,
+      "inner": 0.985,
       "h": 0.04,
       "axis": "z",
-      "material": "steel",
-      "about": "Slice through a thin hollow sphere covered evenly with positive charge."
+      "tone": "muted",
+      "about": "Wall of the ball where it is cut"
     },
-    "charges": {
+    "charge": {
       "type": "sphere",
-      "at": [
-        "cos(i*pi/10)",
-        "sin(i*pi/10)",
-        0.02
-      ],
       "repeat": {
-        "i": 20
+        "k": 20,
+        "j": 10
       },
-      "r": 0.036,
-      "material": "copper",
-      "about": "Uniform positive charge spread evenly over the spherical shell."
+      "let": {
+        "a": "pi*fract((j + 0.5)/10 + rand(k, 7))",
+        "s": "sqrt(max(0, 1 - ring[k]^2))"
+      },
+      "at": [
+        "-ring[k]",
+        "s*cos(a)",
+        "-0.8*s*sin(a)"
+      ],
+      "r": 0.026,
+      "tone": "accent",
+      "about": "Positive charge on the shell. Each dot is the same amount. Dots push each other apart until they are even."
     },
-    "probe": {
+    "inBead": {
       "type": "sphere",
-      "at": [
-        "r",
-        0,
-        0.06
-      ],
-      "r": 0.055,
-      "tone": "ink",
-      "drag": {
-        "param": "r",
-        "along": "x"
+      "repeat": {
+        "i": 6,
+        "m": 2
       },
-      "about": "Positive test charge. Drag it along the radius to sample the electric field."
-    },
-    "heading": {
-      "type": "label",
       "at": [
-        0,
-        1.25,
-        0
+        "bx[i]",
+        "(1 - 2*m)*by[i]",
+        0.1
       ],
-      "text": "Uniform positive shell"
+      "r": 0.05,
+      "tone": "bead",
+      "show": "m == 0 || by[i] > 0.01",
+      "about": "Positive bead inside the ball. It drifts where the field pushes it."
     },
-    "result": {
-      "type": "label",
+    "outBead": {
+      "type": "sphere",
+      "repeat": {
+        "i": 5,
+        "m": 2
+      },
       "at": [
-        0,
-        -1.25,
-        0
+        "bx[i + 6]",
+        "(1 - 2*m)*by[i + 6]",
+        0.1
       ],
-      "text": "Net field {E:3}",
-      "show": "pair"
+      "r": 0.05,
+      "tone": "bead",
+      "show": "m == 0 || by[i + 6] > 0.01",
+      "about": "Positive bead outside the ball."
     },
-    "outside": {
-      "type": "arrow",
-      "at": [
-        "r",
-        0,
-        0.07
+    "inPath": {
+      "type": "line",
+      "repeat": {
+        "i": 6,
+        "m": 2
+      },
+      "points": [
+        [
+          "i == 0 ? -0.6 : i == 1 ? -0.3 : i == 2 ? 0.05 : i == 3 ? 0.2 : i == 4 ? 0.55 : i == 5 ? 0.76 : i == 6 ? -1.4 : i == 7 ? -1 : i == 8 ? 0.05 : i == 9 ? 1 : 1.4",
+          "(1 - 2*m)*(i == 0 ? 0 : i == 1 ? 0.5 : i == 2 ? 0 : i == 3 ? 0.55 : i == 4 ? 0.25 : i == 5 ? 0 : i == 6 ? 0 : i == 7 ? 1 : i == 8 ? 1.4 : i == 9 ? 1 : 0)",
+          0.05
+        ],
+        [
+          "bx[i]",
+          "(1 - 2*m)*by[i]",
+          0.05
+        ]
       ],
-      "vec": [
-        "E",
-        0,
-        0
-      ],
-      "len": 0.065,
-      "r": 0.024,
-      "tone": "field",
-      "show": "r >= R",
-      "legend": "none",
-      "about": "Electric field outside the shell. A positive charge is pushed straight outwards."
+      "tone": "bead",
+      "width": 2.5,
+      "opacity": 0.6,
+      "show": "m == 0 || by[i] > 0.01",
+      "about": "From where the bead started to where it is"
     },
-    "far": {
+    "outPath": {
+      "type": "line",
+      "repeat": {
+        "i": 5,
+        "m": 2
+      },
+      "points": [
+        [
+          "i + 6 == 0 ? -0.6 : i + 6 == 1 ? -0.3 : i + 6 == 2 ? 0.05 : i + 6 == 3 ? 0.2 : i + 6 == 4 ? 0.55 : i + 6 == 5 ? 0.76 : i + 6 == 6 ? -1.4 : i + 6 == 7 ? -1 : i + 6 == 8 ? 0.05 : i + 6 == 9 ? 1 : 1.4",
+          "(1 - 2*m)*(i + 6 == 0 ? 0 : i + 6 == 1 ? 0.5 : i + 6 == 2 ? 0 : i + 6 == 3 ? 0.55 : i + 6 == 4 ? 0.25 : i + 6 == 5 ? 0 : i + 6 == 6 ? 0 : i + 6 == 7 ? 1 : i + 6 == 8 ? 1.4 : i + 6 == 9 ? 1 : 0)",
+          0.05
+        ],
+        [
+          "bx[i + 6]",
+          "(1 - 2*m)*by[i + 6]",
+          0.05
+        ]
+      ],
+      "tone": "bead",
+      "width": 2.5,
+      "opacity": 0.6,
+      "show": "m == 0 || by[i + 6] > 0.01"
+    },
+    "farRay": {
+      "type": "line",
+      "points": [
+        [
+          "-cos(farA)",
+          "sin(farA)",
+          0.12
+        ],
+        [
+          "px5",
+          0,
+          0.12
+        ],
+        [
+          "-cos(farA)",
+          "-sin(farA)",
+          0.12
+        ]
+      ],
+      "tone": "ink",
+      "width": 1.5,
+      "show": "focusWhy"
+    },
+    "nearRay": {
+      "type": "line",
+      "points": [
+        [
+          "cos(nearA)",
+          "sin(nearA)",
+          0.12
+        ],
+        [
+          "px5",
+          0,
+          0.12
+        ],
+        [
+          "cos(nearA)",
+          "-sin(nearA)",
+          0.12
+        ]
+      ],
+      "tone": "ink",
+      "width": 1.5,
+      "show": "focusWhy"
+    },
+    "farCap": {
       "type": "line",
       "curve": {
         "over": {
           "u": [
-            "-farAngle",
-            "farAngle",
+            "-farA",
+            "farA",
             40
           ]
         },
         "at": [
           "-cos(u)",
           "sin(u)",
-          0.07
+          0.14
         ]
       },
-      "width": 7,
-      "tone": "field",
-      "show": "pair && r < R",
-      "about": "Far spherical cap cut out by the double cone. It is wider and carries more charge."
+      "width": 8,
+      "tone": "accent",
+      "show": "focusWhy",
+      "about": "The far piece: large, but far away"
     },
-    "farRay": {
-      "type": "line",
-      "points": [
-        [
-          "-cos(farAngle)",
-          "sin(farAngle)",
-          0.04
-        ],
-        [
-          "r",
-          0,
-          0.04
-        ],
-        [
-          "-cos(farAngle)",
-          "-sin(farAngle)",
-          0.04
-        ]
-      ],
-      "show": "pair && r < R",
-      "tone": "muted",
-      "dash": true,
-      "width": 1.5
-    },
-    "farPush": {
-      "type": "arrow",
-      "at": [
-        "r - 0.08 - pushLen",
-        0.065,
-        0.09
-      ],
-      "vec": [
-        "pushLen",
-        0,
-        0
-      ],
-      "show": "pair && r < R",
-      "tone": "field",
-      "r": 0.022,
-      "legend": "none",
-      "about": "Push from the far cap (points right). Equal in strength to the push from the near cap. Both are drawn much longer than on the scale of the net field."
-    },
-    "near": {
+    "nearCap": {
       "type": "line",
       "curve": {
         "over": {
           "u": [
-            "-nearAngle",
-            "nearAngle",
-            40
+            "-nearA",
+            "nearA",
+            20
           ]
         },
         "at": [
           "cos(u)",
           "sin(u)",
-          0.07
+          0.14
         ]
       },
-      "width": 7,
-      "tone": "force",
-      "show": "pair && r < R",
-      "about": "Near spherical cap cut out by the double cone. It is closer, so each charge pushes harder, but it holds less charge."
+      "width": 8,
+      "tone": "accent",
+      "show": "focusWhy",
+      "about": "The near piece: small, but close"
     },
-    "nearRay": {
-      "type": "line",
-      "points": [
-        [
-          "cos(nearAngle)",
-          "sin(nearAngle)",
-          0.04
-        ],
-        [
-          "r",
-          0,
-          0.04
-        ],
-        [
-          "cos(nearAngle)",
-          "-sin(nearAngle)",
-          0.04
-        ]
-      ],
-      "show": "pair && r < R",
-      "tone": "muted",
-      "dash": true,
-      "width": 1.5
-    },
-    "nearPush": {
-      "type": "arrow",
-      "at": [
-        "r - 0.08",
-        -0.065,
-        0.09
-      ],
-      "vec": [
-        "-pushLen",
-        0,
-        0
-      ],
-      "show": "pair && r < R",
-      "tone": "force",
-      "r": 0.022,
-      "legend": "none",
-      "about": "Push from the near cap (points left). Equal in strength to the push from the far cap. Both are drawn much longer than on the scale of the net field."
-    },
-    "ratioLabel": {
+    "farName": {
       "type": "label",
       "at": [
-        0,
-        0.5,
-        0
+        -1.12,
+        -0.2,
+        0.3
       ],
-      "text": "Far area ×{ratio:2}",
-      "tone": "field",
-      "show": "pair && r < R"
+      "text": "Large, but far",
+      "side": "left",
+      "tone": "ink",
+      "show": "focusWhy"
     },
-    "balanceLabel": {
+    "nearName": {
       "type": "label",
       "at": [
-        0,
-        -0.5,
-        0
+        1.12,
+        -0.2,
+        0.3
       ],
-      "text": "Pushes cancel",
-      "tone": "muted",
-      "show": "pair && r < R"
-    }
-  },
-  "legend": [
-    {
-      "value": "E",
-      "label": "Net electric field",
-      "tone": "field",
-      "sign": "arrow"
-    }
-  ],
-  "readouts": [
-    "E"
-  ],
-  "equations": {
-    "gauss": {
-      "tex": "\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{Q_{\\text{inside}}}{\\varepsilon_0}",
-      "about": "Gauss's law: any sphere inside the shell encloses zero charge, so the field inside is zero."
+      "text": "Small, but near",
+      "side": "right",
+      "tone": "ink",
+      "show": "focusWhy"
     }
   },
   "plots": {
     "field": {
-      "title": "Field along a radius",
-      "over": {
-        "w": [
-          0,
-          2
-        ]
-      },
-      "now": "r",
-      "xLabel": "Distance from centre",
-      "xUnit": "m",
+      "title": "Field at two beads",
       "yUnit": "N/C",
       "y": [
         {
-          "expr": "w < R ? 0 : Q/(4*pi*eps*w^2)",
-          "label": "Electric field",
-          "tone": "field",
+          "expr": "outside",
+          "label": "Right, outside",
+          "tone": "ink",
+          "unit": "N/C"
+        },
+        {
+          "expr": "inside",
+          "label": "Left, inside",
+          "tone": "bead",
           "unit": "N/C"
         }
       ]
     }
   },
+  "readouts": [
+    "inside",
+    "outside"
+  ],
   "story": [
     {
-      "id": "centre",
-      "title": "Start at the centre",
-      "say": "Every small patch of charge has an equal patch straight across the sphere. Their pushes on the [positive test charge](probe) cancel by symmetry.",
+      "id": "spread",
+      "title": "The charge spreads, and the beads inside stop",
+      "say": "Charge lands on the left side of a hollow [ball](wall). Its [parts](charge) push each other apart and spread over the shell. The [beads inside](inBead) first drift to the right. When the shell is even, they stop where they are. The [beads outside](outBead) go on.",
       "set": {
-        "r": 0,
-        "Q": 1e-09,
-        "pair": 0
+        "h": 0.4,
+        "Q": 10,
+        "focusWhy": 0
       },
+      "at": 0,
+      "until": 5,
       "show": []
     },
     {
-      "id": "side",
-      "title": "The far side holds more charge",
-      "say": "Look through two opposite cones from the probe. The [far cap](far) is much wider than the [near cap](near). The two stacked arrows show equal pushes in opposite directions, so they cancel. They are drawn much enlarged.",
+      "id": "near",
+      "title": "Right beside the wall",
+      "say": "No bead inside moves, not even the one close to the wall. The bead outside the same wall is driven off at once.",
       "set": {
-        "r": 0.6,
-        "Q": 1e-09,
-        "pair": 1
+        "h": 0,
+        "Q": 10,
+        "focusWhy": 0
       },
+      "at": 0,
+      "until": 5,
       "show": [],
       "ask": {
-        "question": "Move a positive test charge from the centre of a uniformly positive spherical shell towards the inner wall. How does the net force on it change?",
-        "set": {
-          "r": 0.6,
-          "Q": 1e-09,
-          "pair": 0
-        },
+        "question": "Now the charge is even from the start. One bead inside is close to the right wall. Where does it go?",
         "options": [
           {
-            "text": "It pushes towards the centre",
-            "reply": "Each charge on the nearby wall pushes harder, so this feels natural. Yet the near cone catches far fewer charges than the far cone."
+            "text": "To the left, away from the near wall",
+            "reply": "The near wall does push it to the left. But look at how much wall there is on the other side."
           },
           {
-            "text": "It pushes towards the near wall",
-            "reply": "Both the shell and the test charge are positive, so the nearby wall repels the test charge rather than pulling it in. Even then, the wider far cap balances that push."
+            "text": "To the centre, and it stops there",
+            "reply": "The centre is not special. Look at the beads everywhere inside."
           },
           {
-            "text": "It stays zero",
-            "reply": "The extra charge on the far cap balances the stronger push from each nearby charge.",
-            "right": true
+            "text": "Nowhere",
+            "right": true,
+            "reply": "Yes, and this holds at every place inside."
           }
         ]
       }
     },
     {
-      "id": "cone",
-      "title": "Distance cancels out",
-      "say": "Move closer to the wall at {r}. The far wall is {(R+r)/(R-r):2} times further away than the near wall, so the far cap carries {((R+r)/(R-r))^2:2} times the charge. Because Coulomb's force falls with distance squared, the [blue](farPush) and [red](nearPush) pushes still balance.",
+      "id": "why",
+      "title": "A small near piece against a large far piece",
+      "say": "Look from the bead both ways through the same cone. The far piece of wall is {ratio:2} times as large as the near one. It is also farther away, so each part of it pushes about {ratio:2} times less. The two pushes cancel, and so do those of all other cones.",
       "set": {
-        "r": 0.75,
-        "Q": 1e-09,
-        "pair": 1
+        "h": 0,
+        "Q": 10,
+        "focusWhy": 1
       },
-      "show": [
-        "r",
-        "gauss"
-      ]
+      "at": 0,
+      "until": 5,
+      "show": []
     },
     {
-      "id": "surface",
-      "title": "Cross the surface",
-      "say": "Outside the shell, all the charge acts like a point charge at the centre. The plot marks the outside value at the surface. Drag the [test charge](probe) out to twice the shell radius and watch the field fall to a quarter.",
+      "id": "try",
+      "title": "Make the shell uneven",
+      "say": "Set how much of the charge starts on the left side. The more uneven the shell, the farther the beads inside get before the field there is gone.",
       "set": {
-        "r": 1,
-        "Q": 1e-09,
-        "pair": 1
+        "h": 0.2,
+        "Q": 10,
+        "focusWhy": 0
       },
+      "at": 0,
+      "until": 5,
       "show": [
-        "field",
-        "r"
+        "h",
+        "Q",
+        "field"
       ]
     }
   ],
   "checks": [
-    { "about": "Adding up the pushes of all charge on each cap gives equal strengths at 0.9 m", "with": { "r": 0.9 }, "expr": "integral(z, 0, 1, nearAngle*sin(z*nearAngle)*(R*cos(z*nearAngle) - r)*R^2/(R^2 + r^2 - 2*r*R*cos(z*nearAngle))^1.5)", "equals": "integral(z, 0, 1, farAngle*sin(z*farAngle)*(R*cos(z*farAngle) + r)*R^2/(R^2 + r^2 + 2*r*R*cos(z*farAngle))^1.5)", "tol": 0.0001 },
-    { "about": "Adding up the pushes of all charge on each cap gives equal strengths at 0.6 m", "with": { "r": 0.6 }, "expr": "integral(z, 0, 1, nearAngle*sin(z*nearAngle)*(R*cos(z*nearAngle) - r)*R^2/(R^2 + r^2 - 2*r*R*cos(z*nearAngle))^1.5)", "equals": "integral(z, 0, 1, farAngle*sin(z*farAngle)*(R*cos(z*farAngle) + r)*R^2/(R^2 + r^2 + 2*r*R*cos(z*farAngle))^1.5)", "tol": 0.0001 },
     {
-      "about": "Flux just outside encloses all the shell charge (Gauss's law)",
-      "expr": "4*pi*R^2*E",
-      "equals": "Q/eps",
+      "about": "The field inside an uneven shell is the sum of the pushes of all its charge, by Coulomb's law",
+      "at": 0.4,
       "with": {
-        "r": 1
+        "h": 0.4
       },
-      "tol": 1e-05
+      "expr": "integral(m, -1, 1, dens(m)*integral(a, 0, pi, (0.3 + m)/(1.13 + 0.6*m - 0.4*sqrt(1 - m^2)*cos(a))^1.5))/(2*pi)",
+      "equals": "fx(0.3, 0.2)",
+      "tol": 0.01
     },
     {
-      "about": "Summing Coulomb field from rings of latitude cancels inside the shell",
-      "expr": "integral(z, -1, 1, Q*(r - R*z)/(8*pi*eps*(r^2 + R^2 - 2*r*R*z)^1.5))",
-      "equals": "E",
-      "scale": "Q/(4*pi*eps*R^2)",
+      "about": "The same outside, upwards",
+      "at": 0.4,
       "with": {
-        "r": 0.6
+        "h": 0.4
       },
-      "tol": 0.0001
+      "expr": "integral(m, -1, 1, dens(m)*integral(a, 0, pi, (1.1 - sqrt(1 - m^2)*cos(a))/(2.46 + m - 2.2*sqrt(1 - m^2)*cos(a))^1.5))/(2*pi)",
+      "equals": "fy(0.5, 1.1)",
+      "tol": 0.01
     },
     {
-      "about": "Summing Coulomb field from rings of latitude matches point-charge field outside",
-      "expr": "E",
-      "equals": "integral(z, -1, 1, Q*(r - R*z)/(8*pi*eps*(r^2 + R^2 - 2*r*R*z)^1.5))",
+      "about": "Even charge gives no field at any place inside",
+      "expr": "max(hypot(fx(0.9, 0), fy(0.9, 0)), hypot(fx(-0.4, 0.6), fy(-0.4, 0.6))) < 0.000001",
+      "at": 0,
       "with": {
-        "r": 1.5
-      },
-      "tol": 1e-05
+        "h": 0
+      }
     },
     {
-      "about": "Field falls to one quarter at twice the shell radius",
-      "expr": "E",
-      "equals": "Q/(16*pi*eps*R^2)",
+      "about": "Outside, even charge acts as if it were at the centre",
+      "expr": "E0*fx(1.4, 0)",
+      "equals": "kc*Q/(1.4*R)^2",
+      "at": 0,
       "with": {
-        "r": 2
-      },
-      "tol": 1e-05
+        "h": 0
+      }
     },
     {
-      "about": "Narrow caps approach the squared distance ratio",
-      "expr": "ratio",
-      "equals": 16,
+      "about": "The dots carry the charge: as many on the left half as the calculated share",
+      "at": 1,
       "with": {
-        "r": 0.6,
-        "angle": 0.001
+        "h": 0.4
       },
-      "tol": 0.0001
+      "expr": "sum(k, 0, 19, ring[k] > 0)/20",
+      "equals": "integral(x, 0, 1, dens(x))/2",
+      "tol": 0.05
+    },
+    {
+      "about": "No bead goes through the wall",
+      "expr": "sum(i, 0, 5, hypot(bx[i], by[i]) < 0.95) == 6 && sum(i, 6, 10, hypot(bx[i], by[i]) > 1) == 5",
+      "at": 5
+    },
+    {
+      "about": "The near piece and the far piece push equally hard",
+      "expr": "integral(u, 0, nearA, sin(u)*(cos(u) - px5)/(1 + px5^2 - 2*px5*cos(u))^1.5)",
+      "equals": "integral(u, 0, farA, sin(u)*(cos(u) + px5)/(1 + px5^2 + 2*px5*cos(u))^1.5)",
+      "tol": 0.001,
+      "at": 0,
+      "with": {
+        "h": 0
+      }
     }
   ]
 }
