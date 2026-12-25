@@ -15,6 +15,7 @@ import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
+import { sayIssues } from "./saycheck.ts";
 import { unseen } from "./sight.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
 import { cutIssues } from "./cuttab.ts";
@@ -79,6 +80,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
   yield* lensIssues(b, issues);
   yield* ensembleIssues(b, issues);
+  yield* sayIssues(b, issues);
   issues.push(...tipIssues(b), ...cutIssues(b), ...measureIssues(b.doc));
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
