@@ -92,7 +92,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "critical-insulation-radius": { say: "Wrap a hot pipe in place of the thin cable. Now the jacket keeps the heat in.", patch: { params: { a: { value: 0.025 }, d: { value: 20 } } } },
   "euler-column-buckling": { say: "Clamp both ends and play again: the long bar now carries the load.", patch: { params: { K: { value: 0.5 } } } },
   "faraday-lenz-induction": { say: "Make the copper wall only half a millimetre thick. The magnet falls much faster, but still far slower than in plastic.", patch: { params: { w: { value: 0.5 } } } },
-  "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
+  "forced-resonance-phase": { say: "Hang the ball on longer cables, so that one swing takes 8 s. The tower keeps its 6.8 s. See how much the ball still helps.", patch: { params: { Tb: { value: 8 } } } },
   "hohmann-orbit-transfer": { say: "Switch Burn 2 off and follow the craft after it passes apogee.", patch: { params: { burn2On: { value: 0 } } } },
   "influence-line-moving-load": { say: "Move the gauge to 9 m near the far end. Now the front axle makes the worst peak before the rear axle arrives.", patch: { params: { a: { value: 9 } } } },
   "isothermal-vs-adiabatic": { say: "Take the jacket off after the shot is poured, and watch the right piston sink.", patch: { params: { off: { value: 1 } } } },

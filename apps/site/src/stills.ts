@@ -13,4 +13,5 @@ export const STILL: Record<string, number> = {
   "svd-photo-few-numbers": 9.5, "terzaghi-consolidation-lag": 432, "thevenin-maximum-power": 570, "total-internal-reflection-fibre": 5.4, truss: 7.2,
   "unit-circle-trig-waves": 9.5, "variance-bessel-correction": 11.4, "vector-dot-projection-3d": 1.44, "michaelis-menten-enzyme-inhibition": 12, "isothermal-vs-adiabatic": 4.8,
   "shaft-torsion-shear": 5.4, "guitar-string-touch": 49, "spherical-coordinates": 6,
+  "forced-resonance-phase": 27.2,
 };
