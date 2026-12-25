@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "gyroscope",
-  "title": "Spin changes what the weight does to a wheel",
+  "title": "Let go of a spinning wheel on a post. Which way does it go?",
   "about": "A wheel hangs on one end of its axle, and the other end is free. The weight pulls the wheel straight down. Let the wheel go without spin, then with spin, and see what the same weight does. Everything runs at half its real speed.",
   "topics": ["dynamics", "gyroscope", "angular momentum", "precession", "nutation"],
   "params": {
