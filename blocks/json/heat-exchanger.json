@@ -302,11 +302,11 @@
       "type": "sphere",
       "in": "pipes",
       "repeat": {
-        "j": 22,
+        "j": 17,
         "k": 2
       },
       "let": {
-        "z": "fract((j + 0.5*k)/22 + ph)"
+        "z": "fract((j + 0.5*k)/17 + ph)"
       },
       "at": [
         "X(z)",
@@ -331,11 +331,11 @@
       "type": "box",
       "in": "pipes",
       "repeat": {
-        "j": 22,
+        "j": 17,
         "k": 2
       },
       "let": {
-        "s": "fract((j + 0.5*k)/22 + pc)",
+        "s": "fract((j + 0.5*k)/17 + pc)",
         "z": "flow > 0 ? 1 - s : s"
       },
       "at": [
@@ -348,7 +348,7 @@
         0.16,
         0.16
       ],
-      "round": 0.02,
+      "round": 0,
       "color": "Tc(z)",
       "map": "thermal",
       "range": [
@@ -362,11 +362,11 @@
       "type": "sphere",
       "in": "pipes",
       "repeat": {
-        "j": 22,
+        "j": 17,
         "k": 2
       },
       "let": {
-        "z": "fract((j + 0.5*k)/22 + ph)"
+        "z": "fract((j + 0.5*k)/17 + ph)"
       },
       "at": [
         "X(z)",
@@ -383,11 +383,11 @@
       "type": "box",
       "in": "pipes",
       "repeat": {
-        "j": 22,
+        "j": 17,
         "k": 2
       },
       "let": {
-        "s": "fract((j + 0.5*k)/22 + pc)",
+        "s": "fract((j + 0.5*k)/17 + pc)",
         "z": "flow > 0 ? 1 - s : s"
       },
       "at": [
@@ -400,7 +400,7 @@
         0.16,
         0.16
       ],
-      "round": 0.02,
+      "round": 0,
       "about": "Water whose temperature is not shown yet.",
       "show": "(flow > 0 ? z < zc : z > zc)",
       "tone": "muted",
@@ -725,7 +725,7 @@
       "type": "particles",
       "in": "bath",
       "kind": "stream",
-      "count": 60,
+      "count": 36,
       "from": [
         -2.3,
         6.05,
@@ -1633,7 +1633,7 @@
           }
         ]
       },
-      "say": "The [ball](hotOne) and the [cube](coldOne) meet at {Tco:2}. A longer pipe would not help: with no difference left, no heat crosses. The [heater](heaterBox) must add {heater/1000:2|kW} now, where it was {mc*cp*(Thi - Tci)/1000:2|kW}."
+      "say": "The [ball](hotOne) and the [cube](coldOne) meet at {Tco:2}. A longer pipe would not help: with no difference left, no heat crosses. The [heater](heaterBox) then adds {mc*cp*(Thi - Tco)/1000:2|kW} in place of {mc*cp*(Thi - Tci)/1000:2|kW}."
     },
     {
       "id": "against",
@@ -1677,7 +1677,7 @@
           }
         ]
       },
-      "say": "It leaves at {Tco:2}, although the used water leaves at only {Tho:2}. The [difference](between) never runs out, so heat crosses all along the pipe. The heater adds only {heater/1000:2|kW}."
+      "say": "It leaves at {Tco:2}, although the used water leaves at only {Tho:2}. The [difference](between) never runs out, so heat crosses all along the pipe. The heater then adds only {mc*cp*(Thi - Tco)/1000:2|kW}."
     },
     {
       "id": "try",
