@@ -12,7 +12,7 @@ export const strings = {
   predict: "What do you expect?", skip: "Show me without choosing", right: "Right.", wrong: "Not this one.", chosen: "Your choice",
   more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", move: "Move with the arrow keys or by dragging",
   walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", settings: "Settings", broken: "This block has an error",
-  moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow",
+  moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
   keys: "Space plays or pauses. The arrow keys step through time. Square brackets step between moments. Shift with an arrow key turns the scene.",
 };
 export type Strings = typeof strings;

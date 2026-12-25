@@ -67,7 +67,12 @@ export function StemRef({ to, of, children, ...props }: { to: string; of?: strin
 const lit = new WeakMap<Stem, readonly string[]>();
 /** Shows where something is, until unlight. */
 export function light(stem: Stem, to: string): void {
-  const { flat: doc, program, scene } = stem.block;
+  const { flat: doc, program, scene, links } = stem.block;
+  const target = doc.nodes[to] ? ({ kind: "node", id: to } as const) : ({ kind: "sym", id: to } as const);
+  if (links.resolve(target)) {
+    stem.hover(target);
+    return;
+  }
   if (!lit.has(stem)) lit.set(stem, stem.snap.focus);
   if (doc.nodes[to]) return stem.focus([to]);
   // A quantity is wherever a formula of the scene uses it
@@ -77,6 +82,7 @@ export function light(stem: Stem, to: string): void {
   if (ids.length && ids.length < scene.nodes.filter((n) => n.type !== "group").length) stem.focus(ids);
 }
 export function unlight(stem: Stem): void {
+  stem.hover(null);
   const was = lit.get(stem);
   if (!was) return;
   lit.delete(stem);
