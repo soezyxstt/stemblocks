@@ -68,8 +68,8 @@ Numbers in a text come from the model, as `{name}`. Do not type them. Use your o
 
 First check whether existing nodes in a `group` can do it. A new type stays in the format for years.
 
-1. Describe it in `NODES` in `packages/core/src/spec.ts`. The validation, the schema and the help of the command line come from there.
-2. Turn it into shapes in `packages/core/src/scene.ts`. New solid forms go to `geo.ts`. Parts of circuits are in `circuit.ts`.
+1. Find the vocabulary it belongs to, such as `circuit.ts` or `structure.ts` in `packages/core/src`, and describe it in `types` there. The validation, the schema, the help of the command line and the Studio come from that. For a new field of study, see [how to add a vocabulary](AGENTS.md#how-to-add-a-vocabulary).
+2. Turn it into shapes in `draw` of the same vocabulary. New solid forms go to `geo.ts`. Only basic shapes and marks are in `spec.ts` and `scene.ts`.
 3. Use the shapes that exist: meshes, lines, areas and labels. Then all three painters can already draw it. A new kind of shape needs work in `webgl.ts`, `svg.ts` and `raster.ts`.
 4. Test it in `packages/core/test`: that it has a size and finite numbers, and that it is drawn in 2D and 3D. `circuit.test.ts` is a good example.
 5. Write the schema again: `node packages/core/src/cli.ts schema > packages/core/schema.json`.

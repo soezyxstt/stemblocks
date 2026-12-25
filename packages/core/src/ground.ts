@@ -6,7 +6,7 @@ import type { Kit } from "./circuit.ts";
 import { spend, type Env, type Fn } from "./expr.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
-import { along, clamp, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
+import { along, clamp, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 import { expr, f, list, MATERIALS, node, one, req, SHADE, side, TONES } from "./form.ts";
 import type { CNode, End, Vocab } from "./vocab.ts";
 

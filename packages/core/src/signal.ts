@@ -944,5 +944,5 @@ export const signals: Vocab = {
       ...kit, words: (at, side) => kit.say(at, side, n.label ? { "": [...pickWords(n.label, kit.locale), { t: "text", s: " = " }, ...bit[""]] } : bit, { tone: (p.bit as Fn)(e) > 0.5 ? "current" : "muted" }),
     }, head);
   },
-  legend: (n) => (n.raw.value === undefined || !/^(am|volt)meter$/.test(n.type) ? [] : [{ src: [String(n.raw.value)], or: n.type === "ammeter" ? "Current" : "Voltage", unit: n.type === "ammeter" ? "A" : "V", signed: true }]),
+  legend: (n) => (n.raw.value === undefined || !/^(am|volt)meter$/.test(n.type) ? [] : [{ src: [String(n.raw.value)], or: n.type === "ammeter" ? "Current" : "Voltage", signed: true }]),
 };

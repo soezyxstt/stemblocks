@@ -231,8 +231,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
   if (f.t === "text") return <Words path={path} value={value} label={name} bad={wrong(path)} />;
   if (f.t === "string") {
     const parts = doc.nodes ?? {};
-    if (/^nodes\.[^.]+\.in$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(parts).filter((n) => parts[n]?.type === "group" && n !== path.split(".")[1])} bad={wrong(path)} />;
-    if (/^nodes\.[^.]+\.on$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(parts).filter((n) => parts[n]?.type === "fieldmap")} bad={wrong(path)} />;
+    if (f.node) return <Pick path={path} value={value} label={name} options={Object.keys(parts).filter((n) => f.node!.includes(parts[n]?.type) && n !== path.split(".")[1])} req={f.req} bad={wrong(path)} />;
     if (name === "param") return <Pick path={path} value={value} label={name} options={Object.keys(doc.params ?? {})} req bad={wrong(path)} />;
     if (/^story\.\d+\.focus\.\d+$/.test(path) || /^story\.\d+\.view\.at$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(parts)} bad={wrong(path)} />;
     return <Formula path={path} value={value} label={name} words bad={wrong(path)} />;

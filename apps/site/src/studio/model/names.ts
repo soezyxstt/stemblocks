@@ -3,7 +3,7 @@
  * parts, equations, and the lists of the story. The walk follows the format table, so a new field
  * with a formula in it is covered without a change here.
  */
-import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, NODES, parse, READS, type Ast, type Field, type Fields, type StemDoc } from "./core.ts";
+import { BINDERS, BUILTINS, COMMON, CONSTANTS, DOC, NODES, parse, READS, VOCABS, type Ast, type Field, type Fields, type StemDoc } from "./core.ts";
 import { isObj, rekey, type Obj } from "./paths.ts";
 
 type Visit = {
@@ -32,6 +32,7 @@ function visit(v: unknown, f: Field, bound: ReadonlySet<string>, h: Visit): unkn
     case "expr": return typeof v === "string" ? h.expr(v, bound) : v;
     case "vec": case "point": case "span": return Array.isArray(v) ? v.map((x) => (typeof x === "string" ? h.expr(x, bound) : x)) : typeof v === "string" && f.place && h.place ? h.place(v) : v;
     case "text": return typeof v === "string" ? h.text(v, bound) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([l, s]) => [l, typeof s === "string" ? h.text(s, bound) : s])) : v;
+    case "string": return typeof v === "string" && f.node && h.place ? h.place(v) : v;
     case "list": return Array.isArray(v) ? v.map((x) => visit(x, f.of!, bound, h)) : v;
     case "map": return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visit(x, f.of!, bound, h)])) : v;
     case "object": return isObj(v) ? inside(v, f.fields!, bound, h) : v;
@@ -50,8 +51,8 @@ export function localsOf(nodes: Obj, id: string): Set<string> {
     const n: unknown = Object.hasOwn(nodes, at) ? nodes[at] : undefined;
     if (!isObj(n)) break;
     for (const m of [n.repeat, n.let, n.over, ...[n.curve, n.profile, n.path].map((c) => (isObj(c) ? c.over : undefined))]) keys(m).forEach((k) => out.add(k));
-    if (n.type === "stratum" || n.type === "water") out.add("x");
-    if (n.type === "orbit" || n.type === "seepage") for (const k of ["x", "y", "d"]) out.add(k);
+    const type = Object.hasOwn(NODES, String(n.type)) ? NODES[String(n.type)] : undefined;
+    for (const k of [...(type?.locals ?? []), ...(type?.counts ?? [])]) out.add(k);
     at = typeof n.in === "string" ? n.in : undefined;
   }
   return out;
@@ -140,6 +141,8 @@ export function badName(doc: StemDoc, section: string, name: string): string | n
   return null;
 }
 
+/** Functions that a part gives to formulas, such as `row_steps()` */
+const GIVEN = new RegExp(`\\b([A-Za-z_]\\w*)_(${VOCABS.flatMap((v) => v.gives ?? []).join("|")})(?=\\s*\\()`, "g");
 /** Gives an entry of a section another name. Everything that uses it follows. */
 export function rename(doc: StemDoc, section: string, from: string, to: string): StemDoc {
   const bad = from === to ? null : badName(doc, section, to);
@@ -152,20 +155,10 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
 
   if (section === "nodes") {
     const links = (s: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m)).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
-    const run = doc.nodes[from]?.run && ["array","group"].includes(doc.nodes[from].type);
-    const calls = (s: string) => run ? s.replace(/\b([A-Za-z_]\w*)_(steps|comparisons|distance|value|found)(?=\s*\()/g, (m, id, key) => id === from.replaceAll("-", "_") ? to.replaceAll("-", "_") + "_" + key : m) : s;
+    const calls = (s: string) => s.replace(GIVEN, (m, id, end) => (id === from.replaceAll("-", "_") && !(doc.fns && Object.hasOwn(doc.fns, m)) ? `${to.replaceAll("-", "_")}_${end}` : m));
     d = walk(d, { expr: calls, text: s => calls(links(s)), place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
-    const refKeys = ["in", "loop", "member", "under", "above", "across", "from", "to", "on", "layer"];
-    const renode = (n: StemDoc["nodes"][string]) => {
-      let next: Obj | null = null;
-      for (const k of refKeys) if (typeof n[k] === "string" && n[k] === from) (next ??= { ...n })[k] = to;
-      if (n.type === "group" && n.start === from) (next ??= { ...n }).start = to;
-      if (n.type === "token" && n.edge === from) (next ??= { ...n }).edge = to;
-      return (next ?? n) as StemDoc["nodes"][string];
-    };
     return {
       ...d,
-      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n ? renode(n) : n])),
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }

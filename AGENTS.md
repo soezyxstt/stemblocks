@@ -22,7 +22,12 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `expr.ts`, `units.ts` | Formulas, and their units |
 | `fluids.ts` | Properties of water, steam and R134a, for formulas |
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
-| `scene.ts`, `geo.ts` | From nodes to shapes |
+| `scene.ts`, `geo.ts` | From nodes to shapes. Draws the basic shapes and marks itself |
+| `vocab.ts`, `vocabularies.ts` | The interface of a vocabulary, and the table of all of them |
+| `form.ts`, `place.ts` | Builders for fields of a node, and places of nodes and ports. Vocabularies use both |
+| `circuit.ts`, `signal.ts` | Circuits; electronics, logic, control and wires |
+| `structure.ts`, `graph.ts` | Joints, supports and loads; graphs, arrays and their algorithms |
+| `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
 | `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows, streamlines and probes |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
@@ -31,6 +36,21 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `agent.ts` | What an assistant can read and do |
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.
+
+## How to add a vocabulary
+
+A vocabulary is the node types of one field of study. It takes one new file and one line:
+
+1. Write `packages/core/src/<field>.ts` and export a `Vocab` from it. `vocab.ts` explains every member. Only `name`, `types` and `draw` are needed. `compartment.ts` is a good example.
+2. Import it in `vocabularies.ts` and add it to `VOCABS`.
+
+`spec.ts`, `scene.ts`, `legend.ts` and the Studio look the types up in that table. Do not name a field of study there. If the interface lacks something, add an optional member to `Vocab`.
+
+- Describe fields with the builders of `form.ts`. Mark a field that names another node with `node`, so that renaming in the Studio follows it. `start` and `with` say what a new node looks like there.
+- Give `ports` and `place` when lines can join it, and `legend` when it shows a quantity. A row needs a name and a unit.
+- Import no values from `spec.ts`, `scene.ts`, `model.ts` or `vocabularies.ts`. They import you.
+- `draw` runs for every frame. Keep buffers with `home` or `stay`.
+- Then write the schema again, add tests in `packages/core/test`, a section in the skill, and a block. A demo in `apps/site/src/elements` is optional.
 
 ## Rules
 

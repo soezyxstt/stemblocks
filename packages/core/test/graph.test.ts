@@ -1,4 +1,4 @@
-import { arrayTrace, graphTrace } from "../src/algorithms.ts";
+import { arrayTrace, graphTrace, type Run } from "../src/algorithms.ts";
 import type { SceneNode } from "../src/types.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -80,7 +80,7 @@ test("model functions share traces across steps and invalidate on new weights", 
       row: { type: "array", run: "bubble", values: [3,2,1] } },
   }) as Block;
   assert.deepEqual(b.issues.filter(i => i.level === "error"), []);
-  const sim = new Sim(b.program), run = b.program.runs.get("A")!;
+  const sim = new Sim(b.program), run = b.program.runs.get("A") as Run;
   const read = (name: string) => sim.e[b.program.scope.find(name)!];
   sim.at(0);
   const old = run.trace(sim.e);

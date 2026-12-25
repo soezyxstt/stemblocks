@@ -170,6 +170,8 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
+There are thirty-four. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+
 | Block | Topic |
 | --- | --- |
 | [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
@@ -228,6 +230,8 @@ Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/iss
 - `packages/mcp`: the MCP server.
 - `blocks`: the documents.
 - `apps/site`: the site.
+
+Each field of study is one file in the core, behind [one interface](AGENTS.md#how-to-add-a-vocabulary).
 
 The renderer is written for this library and draws with WebGL2. Formulas become closures over typed arrays. A scene that does not move is not drawn again, and a block that is off the screen does not run.
 

@@ -1,5 +1,5 @@
 import type { Kit } from "./circuit.ts";
-import { compile, parse, symbols, type Env, type Fn } from "./expr.ts";
+import { compile, parse, symbols, type Env } from "./expr.ts";
 import * as G from "./geo.ts";
 import { painted, type Tone } from "./look.ts";
 import { along, compose, len, mix, mul, sub, type V3 } from "./math.ts";
@@ -359,12 +359,12 @@ export const structures: Vocab = {
   name: "Statics",
   types: {
     joint: { doc: "A named hinge. Use its name as an end of a member or cable.", fields: { r: expr("Pin radius") }, start: { r: 0.02 } },
-    support: { doc: "Support at a joint. Rotate about z to change the bearing face.", fields: { kind: req(one(["pin", "roller", "fixed"], "Fixed wall faces right")), size: expr("Symbol height"), rx: expr("Horizontal force, positive right"), ry: expr("Vertical force, positive up"), moment: expr("Reaction moment, positive anticlockwise"), ...named("rx", "ry", "moment") }, start: { kind: "roller", ry: 0.16 } },
+    support: { doc: "Support at a joint. Rotate about z to change the bearing face.", sign: "arrow", fields: { kind: req(one(["pin", "roller", "fixed"], "Fixed wall faces right")), size: expr("Symbol height"), rx: expr("Horizontal force, positive right"), ry: expr("Vertical force, positive up"), moment: expr("Reaction moment, positive anticlockwise"), ...named("rx", "ry", "moment") }, start: { kind: "roller", ry: 0.16 } },
     member: { doc: "A bar between joints. Set color to its axial force and give a range. Places .from, .mid, .to and .station follow the bend.", fields: { ...ENDS, size: expr("Thickness"), bend: expr("Vertical displacement at fraction px from 0 to 1. Use zero at both ends"), s: expr("Fraction for .station, default 0.5"), ...SHADE }, locals: ["px"], start: { size: 0.02 } },
-    load: { doc: "Distributed load between places such as beam.from and beam.to.", fields: { ...ENDS, w: req(expr("Load per length at fraction px from 0 to 1. Positive points down")), ...named("w") }, locals: ["px"], start: { w: "0.12*px" } },
+    load: { doc: "Distributed load between places such as beam.from and beam.to.", sign: "arrow", fields: { ...ENDS, w: req(expr("Load per length at fraction px from 0 to 1. Positive points down")), ...named("w") }, locals: ["px"], start: { w: "0.12*px" } },
     cable: { doc: "A cable between places. Use wheel.left and wheel.right for tangent legs with an automatic wrap.", fields: { ...ENDS, sag: expr("Vertical drop at midspan"), r: expr("Cable radius") }, start: { sag: 0.08 } },
     pulley: { doc: "Wheel at its axle with cable places .left, .right, .top and .bottom.", fields: { r: req(expr("Wheel radius")) }, start: { r: 0.08 } },
-    slopeBlock: { doc: "A ramp and a block resting on it in the xy plane. Name the node to attach at the block centre.", fields: { ...ENDS, s: expr("Fraction along ramp, default 0.5"), size: expr("Block width, default one fifth of ramp length"), weight: expr("Weight force down"), normal: expr("Normal force out"), friction: expr("Friction force, positive towards to"), ...named("weight", "normal", "friction", "angle") }, start: { to: [0.2, 0.16, 0] } },
+    slopeBlock: { doc: "A ramp and a block resting on it in the xy plane. Name the node to attach at the block centre.", sign: "arrow", fields: { ...ENDS, s: expr("Fraction along ramp, default 0.5"), size: expr("Block width, default one fifth of ramp length"), weight: expr("Weight force down"), normal: expr("Normal force out"), friction: expr("Friction force, positive towards to"), ...named("weight", "normal", "friction", "angle") }, start: { to: [0.2, 0.16, 0] } },
     diagram: { doc: "Filled signed graph along a member, with its largest absolute value. Add a section with s.", fields: { member: req(node(["member"], "Member name", { here: true })), value: req(expr("Ordinate at fraction px from 0 to 1")), row: f("number", "0 on the chord, 1 below, 2 below that. Defaults to order on this member"), s: expr("Mark and read this fraction along the member"), tone: one(TONES), ...named("value") }, locals: ["px"], start: { member: "beam", value: "1-2*px" }, with: { beam: { type: "member", from: [-0.2, 0, 0], to: [0.2, 0, 0], size: 0.02 } } },
   },
   compile: (n, c) => {

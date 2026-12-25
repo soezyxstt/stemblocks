@@ -11,8 +11,8 @@ import { addNode } from "./model/ops.ts";
 import { PALETTE } from "./model/parts.ts";
 import { EMPTY } from "./model/templates.ts";
 
-/** Words that people look for, beside the ones in the format. */
-const ALSO: Record<string, string> = { box: "cube block mass wall plate", sphere: "ball", cylinder: "rod shaft disc wheel", spring: "coil", damper: "dashpot shock", lathe: "pulley vase turned", extrude: "plate gear profile", sweep: "beam duct rail", tube: "pipe hose cable", arrow: "vector force velocity", trail: "path trace", stream: "field lines flow", flow: "charge particles water", source: "battery voltage", label: "text name", dimension: "length measure", line: "axis guide", surface: "membrane wave graph", evaporator: "refrigerator heat exchanger", boiler: "steam heat", valve: "throttle expansion", tracer: "drop particle follow", tank: "vessel reservoir", pipe: "tube duct", diode: "rectifier", led: "light", transistor: "bjt mosfet npn pnp nmos", opamp: "operational amplifier", gate: "logic and or not nand xor", transfer: "block diagram control", sum: "summing point", takeoff: "branch", terminal: "input output pin", signal: "block diagram arrow", fieldmap: "heatmap contour colour map temperature pressure potential", vectors: "quiver arrows velocity field", streamlines: "flow lines field lines", probe: "read value point sensor" };
+/** Words that people look for, beside the ones in the format. A vocabulary has `words` for this. */
+const ALSO: Record<string, string> = { box: "cube block mass wall plate", sphere: "ball", cylinder: "rod shaft disc wheel", spring: "coil", damper: "dashpot shock", lathe: "pulley vase turned", extrude: "plate gear profile", sweep: "beam duct rail", tube: "pipe hose cable", arrow: "vector force velocity", trail: "path trace", stream: "field lines flow", flow: "charge particles water", label: "text name", dimension: "length measure", line: "axis guide", surface: "membrane wave graph" };
 
 
 const made = new Map<string, string>();
@@ -52,8 +52,8 @@ export function Palette({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [q, setQ] = useState("");
   // Every word must be there. What has it in its name comes first
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const groups = PALETTE.map((g) => ({ ...g, types: g.types.filter((t) => words.every((w) => `${t} ${ALSO[t] ?? ""} ${g.group} ${NODES[t].doc}`.toLowerCase().includes(w))) })).filter((g) => g.types.length);
-  const named = (g: { types: string[] }) => g.types.some((t) => words.some((w) => `${t} ${ALSO[t] ?? ""}`.includes(w)));
+  const groups = PALETTE.map((g) => ({ ...g, types: g.types.filter((t) => words.every((w) => `${t} ${ALSO[t] ?? NODES[t].words ?? ""} ${g.group} ${NODES[t].doc}`.toLowerCase().includes(w))) })).filter((g) => g.types.length);
+  const named = (g: { types: string[] }) => g.types.some((t) => words.some((w) => `${t} ${ALSO[t] ?? NODES[t].words ?? ""}`.includes(w)));
   if (words.length) groups.sort((a, b) => +named(b) - +named(a));
   const add = (type: string) => {
     onOpenChange(false);

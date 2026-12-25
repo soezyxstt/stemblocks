@@ -95,63 +95,48 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   const { type: t, ...rest } = starter(type);
   const node: Obj = { type: t, ...(up !== undefined && { in: up }), ...rest };
   // What moves needs a clock
-  const time = (type === "trail" || type === "tracer" || type === "orbit" || type === "seepage") && !doc.time ? { time: { duration: 6 } } : {};
+  const time = !doc.time && usesT(rest) ? { time: { duration: 6 } } : {};
   const extra: Record<string, SceneNode> = {};
-  if (type === "diagram") {
-    const member = (near && nodes[near]?.type === "member" ? near : Object.keys(nodes).find(n => nodes[n].type === "member" && nodes[n].in === up)) ?? freeName(n => has(nodes, n), "beam");
-    if (!has(nodes, member)) extra[member] = { ...starter("member"), ...(up !== undefined && { in: up }) };
-    node.member = member;
-  }
-  if (type === "edge" || type === "token") {
-    const siblings = Object.keys(nodes).filter(k => nodes[k].in === up);
-    const link = siblings.find(k => nodes[k].type === "edge");
-    if (type === "token" && link) node.edge = link;
-    else {
-      const ends = siblings.filter(k => nodes[k].type === "vertex");
-      while (ends.length < 2) {
-        const name = freeName(k => has(nodes, k) || has(extra, k), ends.length ? "B" : "A");
-        extra[name] = { type: "vertex", ...(up && { in: up }), ...(up && nodes[up].layout ? {} : { at: [ends.length ? 1.3 : -1.3, 0] }) };
-        ends.push(name);
-      }
-      if (type === "edge") [node.from, node.to] = ends;
-      else {
-        const name = freeName(k => has(nodes, k) || has(extra, k), "link");
-        extra[name] = { type: "edge", ...(up && { in: up }), from: ends[0], to: ends[1], directed: true };
-        node.edge = name;
-      }
-    }
-  }
-  if (type === "tracer") {
-    // It goes round a loop, so there has to be one
-    const loop = Object.keys(nodes).find((n) => nodes[n].type === "group" && nodes[n].layout === "loop") ?? freeName((n) => has(nodes, n), "loop");
-    if (!has(nodes, loop)) {
-      extra[loop] = { type: "group", layout: "loop", size: [1.6, 1] };
-      for (const k of ["pump", "boiler", "turbine", "condenser"]) extra[freeName((n) => has(nodes, n), k)] = { type: k, in: loop, size: 0.4 };
-    }
-    node.loop = loop;
-  }
-  if (type === "orbit" || type === "seepage") {
-    const want = type === "orbit" ? "water" : "stratum";
-    const layer = Object.keys(nodes).find((n) => nodes[n].type === want || nodes[n].type === "stratum" || nodes[n].type === "water") ?? freeName((n) => has(nodes, n), want === "water" ? "sea" : "sand");
-    if (!has(nodes, layer)) extra[layer] = starter(want);
-    node.layer = layer;
-  }
-  if (type === "probe") {
-    // It reads a map, so there has to be one
-    const map = Object.keys(nodes).find((n) => nodes[n].type === "fieldmap") ?? freeName((n) => has(nodes, n), "map");
-    if (!has(nodes, map)) extra[map] = starter("fieldmap");
-    node.on = map;
-    delete node.in;
-  }
+  complete(type, node, near, up);
   return { doc: { ...doc, ...time, nodes: { ...nodes, ...extra, [id]: node as unknown as SceneNode } }, at: `nodes.${id}` };
+
+  /** Gives every field that must name another part one that is there, or one that comes along. */
+  function complete(type: string, node: Obj, near?: string, up?: string) {
+    const { fields, with: more = {} } = NODES[type];
+    const used = new Set<string>();
+    for (const [k, f] of Object.entries(fields)) {
+      if (!f.node || !f.req) continue;
+      const want = String(node[k]);
+      const all = { ...nodes, ...extra };
+      const fits = (n: string) => f.node!.includes(all[n]?.type) && !used.has(n) && (!f.here || all[n].in === up) && (more[want]?.layout === undefined || all[n].layout === more[want].layout);
+      const found = near !== undefined && fits(near) ? near : Object.keys(all).find(fits);
+      const name = found ?? (more[want] ? bring(want, more, up) : want);
+      used.add(name);
+      node[k] = name;
+    }
+    // What lies on a map has its place from the map
+    if (node.on !== undefined) delete node.in;
+  }
+  function bring(want: string, more: Record<string, SceneNode>, up?: string): string {
+    const free = (n: string) => freeName((x) => has(nodes, x) || has(extra, x), n);
+    const name = free(want);
+    const { at, ...rest } = structuredClone(more[want]) as Obj;
+    // A layout gives its parts their places
+    const made: Obj = { ...rest, ...(at !== undefined && !(up !== undefined && nodes[up].layout) && { at }), ...(up !== undefined && more[want].type !== "group" && { in: up }) };
+    extra[name] = made as SceneNode;
+    complete(String(made.type), made, undefined, up);
+    for (const [k, n] of Object.entries(more)) if (n.in === want) extra[free(k)] = { ...structuredClone(n), in: name };
+    return name;
+  }
 }
+const usesT = (v: unknown): boolean => (typeof v === "string" ? /\bt\b/.test(v) : !!v && typeof v === "object" && Object.values(v).some(usesT));
 export function duplicateNode(doc: StemDoc, id: string): Made {
   const { nodes } = doc;
   const names = new Map<string, string>();
   for (const n of family(nodes, id)) names.set(n, freeName((x) => has(nodes, x) || [...names.values()].includes(x), n));
   const copies = [...names].map(([was, now]) => {
     const n = structuredClone(nodes[was]);
-    if (typeof n.on === "string" && names.has(n.on)) n.on = names.get(n.on);
+    for (const [k, f] of Object.entries(NODES[n.type]?.fields ?? {})) if (f.t === "string" && f.node && names.has(String(n[k]))) n[k] = names.get(String(n[k]));
     return [now, was !== id && n.in !== undefined ? { ...n, in: names.get(n.in) ?? n.in } : n] as const;
   });
   const last = [...names.keys()].at(-1);

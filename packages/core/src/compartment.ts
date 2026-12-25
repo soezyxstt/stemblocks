@@ -1022,7 +1022,7 @@ export const compartments: Vocab = {
     },
     exchange: {
       doc: "A transfer arrow between two compartments or places whose shaft width follows `rate`. Opposite arrows between the same pair shift apart automatically.",
-      fields: { ...ENDS, rate: req(expr("Transfer rate. Sets the width of the arrow; a negative value reverses it")), max: expr("Rate at full arrow width. If left out, exchanges in the same group share the largest current rate"), width: expr("Full shaft width in scene units"), moved: expr("How far chevrons travel along the shaft. Leave out for a steady ribbon"), shift: expr("Sideways offset from the straight line. Set automatically for two opposite arrows"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
+      sign: "arrow", fields: { ...ENDS, rate: req(expr("Transfer rate. Sets the width of the arrow; a negative value reverses it")), max: expr("Rate at full arrow width. If left out, exchanges in the same group share the largest current rate"), width: expr("Full shaft width in scene units"), moved: expr("How far chevrons travel along the shaft. Leave out for a steady ribbon"), shift: expr("Sideways offset from the straight line. Set automatically for two opposite arrows"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
       start: { rate: 1, max: 1, width: 0.08 },
     },
     membrane: {

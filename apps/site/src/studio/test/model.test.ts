@@ -59,6 +59,19 @@ test("a rename reaches texts, links, equations, the story and the lists of names
   assert.deepEqual(d.plots!.p.y, ["s*x"]);
   assert.equal(d.equations!.law.tex, "\\sym{x} = \\sym{s}");
 });
+test("a part keeps its links when another part gets a new name, and a word that is no name stays", () => {
+  const nodes = {
+    left: { type: "stratum", kind: "sand" }, hole: { type: "well", from: "left", to: "left" }, wet: { type: "seepage", layer: "left", field: [1, 0], from: "left" },
+    A: { type: "vertex" }, B: { type: "vertex" }, link: { type: "edge", from: "A", to: "B" }, dot: { type: "token", edge: "link", s: 0.5 },
+    row: { type: "array", values: [3, 1, 2], run: "bubble" }, sum: { type: "label", text: "{row_comparisons(1)}" },
+  };
+  let d = { ...EMPTY, time: { duration: 6 }, nodes } as unknown as StemDoc;
+  for (const [was, now] of [["left", "bed"], ["A", "start"], ["link", "road"], ["row", "cells"]]) d = rename(d, "nodes", was, now);
+  assert.deepEqual([d.nodes.hole.from, d.nodes.hole.to, d.nodes.wet.layer, d.nodes.wet.from], ["bed", "bed", "bed", "left"]);
+  assert.deepEqual([d.nodes.road.from, d.nodes.road.to, d.nodes.dot.edge], ["start", "B", "road"]);
+  assert.equal(d.nodes.sum.text, "{cells_comparisons(1)}");
+  assert.deepEqual(errors(d), []);
+});
 test("a name that is taken, reserved or counting somewhere is refused", () => {
   const d: StemDoc = { ...EMPTY, params: { a: { value: 1 } }, vars: { b: "sum(q, 0, 3, q)" }, nodes: { c: { type: "sphere", r: 1, repeat: { i: 3 } } } };
   for (const n of ["b", "t", "pi", "sin", "sum", "i", "q", "1a", "", "a-b", "constructor"]) assert.ok(badName(d, "params", n), n);

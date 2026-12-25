@@ -462,7 +462,7 @@ export const plants: Vocab = {
     for (const n of powered) n.deps = [...new Set(powered.filter((q) => q.parent === n.parent).flatMap((q) => own.get(q)!))];
   },
   ports: (n) => (PLANT[n.type] ? PORTS : n.type === "pipe" ? ["from", "to", "mid"] : undefined),
-  place: (n, port, e) => (port && PLANT[n.type] ? portOf(n.type, n.raw, n.p.size ? (n.p.size as Fn)(e) : 2, port) : undefined),
+  place: (n, port, e) => (port && PLANT[n.type] ? portOf(n.type, n.raw as { dir?: unknown }, n.p.size ? (n.p.size as Fn)(e) : 2, port) : undefined),
   way: (n, e) => (n.type === "pipe" ? pipeOf(n, e) : null),
   draw: (n, kit) => {
     const { type, p, raw } = n;
