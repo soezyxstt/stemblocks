@@ -1,0 +1,802 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "rain-random-clumps",
+  "title": "Which of these two is real rain?",
+  "about": "Two terraces get the same number of drops. On one of them each drop lands anywhere, as in real rain. On the other one a rule places the drops. The drops are drawn too large, and far fewer fall than in a real shower.",
+  "topics": [
+    "probability",
+    "statistics",
+    "Poisson distribution"
+  ],
+  "params": {
+    "n": {
+      "label": "Drops on each terrace",
+      "value": 100,
+      "min": 20,
+      "max": 400,
+      "step": 20
+    },
+    "day": {
+      "label": "Another shower",
+      "value": 3,
+      "min": 1,
+      "max": 12,
+      "step": 1
+    },
+    "look": {
+      "label": "Tiles",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "Hidden"
+        },
+        {
+          "value": 1,
+          "label": "Shown"
+        },
+        {
+          "value": 2,
+          "label": "Sorted by drops"
+        }
+      ]
+    },
+    "early": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the tiles from the start"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "S": {
+      "value": 4.2,
+      "hidden": true,
+      "about": "Side of a terrace in the picture"
+    },
+    "small": {
+      "value": 0.165,
+      "hidden": true,
+      "about": "Room for a sorted tile"
+    }
+  },
+  "maps": {
+    "stone": [
+      "#cfc8bb",
+      "#f0b429"
+    ],
+    "grout": [
+      "#6f6a62",
+      "#6f6a62"
+    ],
+    "water": [
+      "#1f5f99",
+      "#5b9bd0"
+    ]
+  },
+  "vars": {
+    "tile": {
+      "expr": "S/10"
+    },
+    "fallen": {
+      "expr": "clamp(floor((t/s1 - 0.6)*n/8.4) + 1, 0, n)",
+      "label": "Drops so far"
+    },
+    "seen": {
+      "expr": "look > 0.5 ? (early > 0.5 ? 1 : smooth(9.5*s1, 10.6*s1, t)) : 0"
+    },
+    "sorted": {
+      "expr": "look > 1.5 ? smooth(11*s1, 14*s1, t) : 0"
+    },
+    "dryA": {
+      "expr": "sum(j, 0, 99, firstA[j] >= fallen ? 1 : 0)",
+      "label": "Dry tiles in the rain"
+    },
+    "dryB": {
+      "expr": "sum(j, 0, 99, firstB[j] >= fallen ? 1 : 0)",
+      "label": "Dry tiles with the rule"
+    },
+    "chance": {
+      "expr": "100*0.99^fallen",
+      "label": "Dry tiles, average of many showers"
+    },
+    "four": {
+      "expr": "100 - expect(0) - expect(1) - expect(2) - expect(3)",
+      "about": "Tiles with four drops or more, average of many showers"
+    }
+  },
+  "lists": {
+    "atA": {
+      "count": 400,
+      "expr": "spot(i, day)",
+      "about": "Tile on which drop i of the rain lands"
+    },
+    "uA": {
+      "count": 400,
+      "expr": "tile*(10*hash01(i, 2*day) - floor(10*hash01(i, 2*day)) - 0.5)"
+    },
+    "vA": {
+      "count": 400,
+      "expr": "tile*(10*hash01(i, 2*day + 1) - floor(10*hash01(i, 2*day + 1)) - 0.5)"
+    },
+    "turn": {
+      "count": 100,
+      "expr": "sum(q, 0, 99, hash01(q, 500 + day) < hash01(i, 500 + day) ? 1 : 0)",
+      "about": "The rule takes the tiles in this mixed order"
+    },
+    "cA": {
+      "count": 100,
+      "expr": "sum(k, 0, n - 1, atA[k] == i ? 1 : 0)",
+      "about": "Drops on each tile at the end"
+    },
+    "firstA": {
+      "count": 100,
+      "expr": "round(-ln(sum(k, 0, n - 1, atA[k] == i ? 4^(-k) : 0) + 4^(-450))/ln(4))",
+      "about": "Number of the first drop on each tile, or 450. The first one has more weight than all later ones together"
+    },
+    "pA": {
+      "count": 100,
+      "expr": "sum(q, 0, i - 1, min(cA[q], 4) == min(cA[i], 4) ? 1 : 0)",
+      "about": "Place in its pile"
+    },
+    "cB": {
+      "count": 100,
+      "expr": "sum(k, 0, n - 1, turn[k%100] == i ? 1 : 0)",
+      "about": "Drops on each tile at the end"
+    },
+    "firstB": {
+      "count": 100,
+      "expr": "round(-ln(sum(k, 0, n - 1, turn[k%100] == i ? 4^(-k) : 0) + 4^(-450))/ln(4))",
+      "about": "Number of the first drop on each tile, or 450. The first one has more weight than all later ones together"
+    },
+    "pB": {
+      "count": 100,
+      "expr": "sum(q, 0, i - 1, min(cB[q], 4) == min(cB[i], 4) ? 1 : 0)",
+      "about": "Place in its pile"
+    },
+    "trial": {
+      "count": 1600,
+      "expr": "spot(i, 900)",
+      "about": "1600 more drops of the same rain, to test it"
+    },
+    "dry100": {
+      "count": 100,
+      "expr": "sum(s, 0, 15, sum(k, 0, 99, trial[100*s + k] == i ? 1 : 0) == 0 ? 1 : 0)",
+      "about": "In how many of 16 test showers tile i stays dry after 100 drops"
+    },
+    "dry200": {
+      "count": 100,
+      "expr": "sum(s, 0, 7, sum(k, 0, 199, trial[200*s + k] == i ? 1 : 0) == 0 ? 1 : 0)",
+      "about": "In how many of 8 test showers tile i stays dry after 200 drops"
+    },
+    "two100": {
+      "count": 100,
+      "expr": "sum(s, 0, 15, sum(k, 0, 99, trial[100*s + k] == i ? 1 : 0) == 2 ? 1 : 0)",
+      "about": "In how many of 16 test showers tile i gets two of 100 drops"
+    }
+  },
+  "fns": {
+    "spot": {
+      "args": [
+        "k",
+        "w"
+      ],
+      "expr": "floor(10*hash01(k, 2*w)) + 10*floor(10*hash01(k, 2*w + 1))",
+      "about": "Tile that drop k of shower w hits. Every place has the same chance"
+    },
+    "offB": {
+      "args": [
+        "k",
+        "w"
+      ],
+      "expr": "tile*0.8*(hash01(k, w + day) - 0.5)",
+      "about": "Where in its tile the rule places drop k"
+    },
+    "land": {
+      "args": [
+        "k"
+      ],
+      "expr": "s1*(0.6 + 8.4*k/n)",
+      "about": "When drop k lands"
+    },
+    "go": {
+      "args": [
+        "j"
+      ],
+      "expr": "look > 1.5 ? smooth(11*s1 + 0.015*j*s1, 12.5*s1 + 0.015*j*s1, t) : 0",
+      "about": "How far tile j is on its way to its pile"
+    },
+    "hop": {
+      "args": [
+        "j"
+      ],
+      "expr": "4*go(j)*(1 - go(j))"
+    },
+    "wide": {
+      "args": [
+        "j"
+      ],
+      "expr": "mix(tile - 0.045*seen, small - 0.02, go(j))"
+    },
+    "colx": {
+      "args": [
+        "m"
+      ],
+      "expr": "0.84*(m - 2)"
+    },
+    "expect": {
+      "args": [
+        "m"
+      ],
+      "expr": "m > 3.5 ? 100 - sum(q, 0, 3, exactly(q)) : exactly(m)",
+      "about": "Tiles with m drops, average of many showers"
+    },
+    "exactly": {
+      "args": [
+        "m"
+      ],
+      "expr": "100*pick(m, 1, n, n*(n - 1)/2, n*(n - 1)*(n - 2)/6)*0.01^m*0.99^(n - m)",
+      "about": "Tiles with exactly m drops, average of many showers"
+    },
+    "txA": {
+      "args": [
+        "j"
+      ],
+      "expr": "mix((j%10 - 4.5)*tile, colx(min(cA[j], 4)) + small*(pA[j]%4 - 1.5), go(j))"
+    },
+    "tzA": {
+      "args": [
+        "j"
+      ],
+      "expr": "mix((floor(j/10) - 4.5)*tile, S/2 - small*(floor(pA[j]/4) + 0.5), go(j))"
+    },
+    "txB": {
+      "args": [
+        "j"
+      ],
+      "expr": "mix((j%10 - 4.5)*tile, colx(min(cB[j], 4)) + small*(pB[j]%4 - 1.5), go(j))"
+    },
+    "tzB": {
+      "args": [
+        "j"
+      ],
+      "expr": "mix((floor(j/10) - 4.5)*tile, S/2 - small*(floor(pB[j]/4) + 0.5), go(j))"
+    }
+  },
+  "time": {
+    "duration": 15,
+    "unit": "s",
+    "rate": 1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.8,
+    "phone": 1.6,
+    "yaw": 0,
+    "pitch": 66
+  },
+  "nodes": {
+    "groundA": {
+      "type": "box",
+      "at": [
+        -2.55,
+        -0.2,
+        0
+      ],
+      "size": [
+        4.36,
+        0.2,
+        4.36
+      ],
+      "round": 0,
+      "color": 0,
+      "map": "grout",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Bed of the tiles."
+    },
+    "tilesA": {
+      "type": "box",
+      "repeat": {
+        "j": 100
+      },
+      "round": 0,
+      "at": [
+        "-2.55 + txA(j)",
+        "0.5*hop(j)",
+        "tzA(j)"
+      ],
+      "size": [
+        "wide(j)",
+        "0.12",
+        "wide(j)"
+      ],
+      "color": "seen*(firstA[j] >= fallen ? 1 : 0)",
+      "map": "stone",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A terrace with 100 tiles in the rain. Each drop may land anywhere. Yellow tiles are dry."
+    },
+    "spotsA": {
+      "type": "cylinder",
+      "axis": "y",
+      "repeat": {
+        "k": "n"
+      },
+      "at": [
+        "-2.55 + txA(atA[k]) + wide(atA[k])/tile*uA[k]",
+        "0.075 + 0.5*hop(atA[k])",
+        "tzA(atA[k]) + wide(atA[k])/tile*vA[k]"
+      ],
+      "r": "0.075*wide(atA[k])/tile*(1 + 0.8*exp(-(t - land(k))/(0.12*s1)))",
+      "h": 0.02,
+      "show": "t >= land(k)",
+      "color": 0,
+      "map": "water",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Where a drop has landed."
+    },
+    "dropsA": {
+      "type": "sphere",
+      "repeat": {
+        "k": "n"
+      },
+      "scale": [
+        1,
+        2.6,
+        1
+      ],
+      "at": [
+        "-2.55 + (atA[k]%10 - 4.5)*tile + uA[k]",
+        "0.1 + 3.4*(land(k) - t)/s1",
+        "(floor(atA[k]/10) - 4.5)*tile + vA[k]"
+      ],
+      "r": 0.05,
+      "show": "t < land(k) && t > land(k) - 0.5*s1",
+      "color": 0.5,
+      "map": "water",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A drop on its way down."
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -2.55,
+        0,
+        -2.52
+      ],
+      "side": "center",
+      "labelSize": 1.15,
+      "text": "A",
+      "show": "seen < 0.5"
+    },
+    "toldA": {
+      "type": "label",
+      "at": [
+        -2.55,
+        0,
+        -2.52
+      ],
+      "side": "center",
+      "labelSize": 1.05,
+      "text": "A: rain",
+      "show": "seen >= 0.5"
+    },
+    "dryA": {
+      "type": "label",
+      "at": [
+        -2.55,
+        0,
+        2.5500000000000003
+      ],
+      "side": "center",
+      "labelSize": 1.05,
+      "text": "Dry tiles: {dryA:0}",
+      "show": "seen >= 0.5 && sorted < 0.02"
+    },
+    "tickA": {
+      "type": "label",
+      "repeat": {
+        "m": 5
+      },
+      "at": [
+        "-2.55 + colx(m)",
+        0,
+        2.5500000000000003
+      ],
+      "side": "center",
+      "text": "{m:0}",
+      "show": "sorted > 0.5 && m < 4"
+    },
+    "moreA": {
+      "type": "label",
+      "at": [
+        "-2.55 + colx(4)",
+        0,
+        2.5500000000000003
+      ],
+      "side": "center",
+      "text": "4+",
+      "show": "sorted > 0.5"
+    },
+    "levelA": {
+      "type": "line",
+      "repeat": {
+        "m": 5
+      },
+      "points": [
+        [
+          "-2.55 + colx(m) - 0.38",
+          0.12,
+          "S/2 - small*expect(m)/4"
+        ],
+        [
+          "-2.55 + colx(m) + 0.38",
+          0.12,
+          "S/2 - small*expect(m)/4"
+        ]
+      ],
+      "width": 3,
+      "tone": "accent",
+      "show": "sorted > 0.5",
+      "legend": "none",
+      "about": "How many tiles chance alone gives on average."
+    },
+    "groundB": {
+      "type": "box",
+      "at": [
+        2.55,
+        -0.2,
+        0
+      ],
+      "size": [
+        4.36,
+        0.2,
+        4.36
+      ],
+      "round": 0,
+      "color": 0,
+      "map": "grout",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Bed of the tiles."
+    },
+    "tilesB": {
+      "type": "box",
+      "repeat": {
+        "j": 100
+      },
+      "round": 0,
+      "at": [
+        "2.55 + txB(j)",
+        "0.5*hop(j)",
+        "tzB(j)"
+      ],
+      "size": [
+        "wide(j)",
+        "0.12",
+        "wide(j)"
+      ],
+      "color": "seen*(firstB[j] >= fallen ? 1 : 0)",
+      "map": "stone",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A terrace with 100 tiles. Here a rule is at work: each tile gets one drop before any tile gets a second one. Yellow tiles are dry."
+    },
+    "spotsB": {
+      "type": "cylinder",
+      "axis": "y",
+      "repeat": {
+        "k": "n"
+      },
+      "at": [
+        "2.55 + txB(turn[k%100]) + wide(turn[k%100])/tile*offB(k, 700)",
+        "0.075 + 0.5*hop(turn[k%100])",
+        "tzB(turn[k%100]) + wide(turn[k%100])/tile*offB(k, 800)"
+      ],
+      "r": "0.075*wide(turn[k%100])/tile*(1 + 0.8*exp(-(t - land(k))/(0.12*s1)))",
+      "h": 0.02,
+      "show": "t >= land(k)",
+      "color": 0,
+      "map": "water",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Where a drop has landed."
+    },
+    "dropsB": {
+      "type": "sphere",
+      "repeat": {
+        "k": "n"
+      },
+      "scale": [
+        1,
+        2.6,
+        1
+      ],
+      "at": [
+        "2.55 + (turn[k%100]%10 - 4.5)*tile + offB(k, 700)",
+        "0.1 + 3.4*(land(k) - t)/s1",
+        "(floor(turn[k%100]/10) - 4.5)*tile + offB(k, 800)"
+      ],
+      "r": 0.05,
+      "show": "t < land(k) && t > land(k) - 0.5*s1",
+      "color": 0.5,
+      "map": "water",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A drop on its way down."
+    },
+    "nameB": {
+      "type": "label",
+      "at": [
+        2.55,
+        0,
+        -2.52
+      ],
+      "side": "center",
+      "labelSize": 1.15,
+      "text": "B",
+      "show": "seen < 0.5"
+    },
+    "toldB": {
+      "type": "label",
+      "at": [
+        2.55,
+        0,
+        -2.52
+      ],
+      "side": "center",
+      "labelSize": 1.05,
+      "text": "B: one for each tile",
+      "show": "seen >= 0.5"
+    },
+    "dryB": {
+      "type": "label",
+      "at": [
+        2.55,
+        0,
+        2.5500000000000003
+      ],
+      "side": "center",
+      "labelSize": 1.05,
+      "text": "Dry tiles: {dryB:0}",
+      "show": "seen >= 0.5 && sorted < 0.02"
+    },
+    "tickB": {
+      "type": "label",
+      "repeat": {
+        "m": 5
+      },
+      "at": [
+        "2.55 + colx(m)",
+        0,
+        2.5500000000000003
+      ],
+      "side": "center",
+      "text": "{m:0}",
+      "show": "sorted > 0.5 && m < 4"
+    },
+    "moreB": {
+      "type": "label",
+      "at": [
+        "2.55 + colx(4)",
+        0,
+        2.5500000000000003
+      ],
+      "side": "center",
+      "text": "4+",
+      "show": "sorted > 0.5"
+    },
+    "levelB": {
+      "type": "line",
+      "repeat": {
+        "m": 5
+      },
+      "points": [
+        [
+          "2.55 + colx(m) - 0.38",
+          0.12,
+          "S/2 - small*expect(m)/4"
+        ],
+        [
+          "2.55 + colx(m) + 0.38",
+          0.12,
+          "S/2 - small*expect(m)/4"
+        ]
+      ],
+      "width": 3,
+      "tone": "accent",
+      "show": "sorted > 0.5",
+      "legend": "none",
+      "about": "How many tiles chance alone gives on average."
+    }
+  },
+  "legend": [],
+  "equations": {
+    "dry": {
+      "tex": "\\text{dry tiles} = 100\\left(1 - \\tfrac{1}{100}\\right)^{\\sym{n}} \\approx 100\\,e^{-\\sym{n}/100}",
+      "about": "Each drop misses a given tile 99 times out of 100. This is the average of many showers. The curve with e is the Poisson distribution."
+    }
+  },
+  "readouts": [
+    "fallen",
+    "dryA",
+    "chance"
+  ],
+  "checks": [
+    {
+      "about": "Each drop is on one tile.",
+      "expr": "sum(j, 0, 99, cA[j]) + sum(j, 0, 99, cB[j])",
+      "equals": "2*n"
+    },
+    {
+      "about": "16 showers of 100 drops leave as many tiles dry as chance says: each drop misses a tile 99 times out of 100.",
+      "expr": "sum(j, 0, 99, dry100[j])/16",
+      "equals": "100*0.99^100",
+      "tol": 0.08,
+      "with": {
+        "n": 100
+      }
+    },
+    {
+      "about": "The next 100 drops leave the same share of the dry tiles dry. The rain does not look for them.",
+      "expr": "sum(j, 0, 99, dry200[j])/8",
+      "equals": "100*0.99^200",
+      "tol": 0.15,
+      "with": {
+        "n": 100
+      }
+    },
+    {
+      "about": "Tiles with exactly two drops, in 16 showers.",
+      "expr": "sum(j, 0, 99, two100[j])/16",
+      "equals": "exactly(2)",
+      "tol": 0.15,
+      "with": {
+        "n": 100
+      }
+    },
+    {
+      "about": "With the rule no tile gets two drops more than another one.",
+      "expr": "sum(j, 0, 99, abs(cB[j] - n/100) < 1 ? 1 : 0)",
+      "equals": 100
+    },
+    {
+      "about": "The dry tiles that are counted at the end are the tiles without a drop.",
+      "expr": "dryA",
+      "equals": "sum(j, 0, 99, cA[j] == 0 ? 1 : 0)",
+      "at": 15
+    }
+  ],
+  "story": [
+    {
+      "id": "which",
+      "title": "Chance makes clumps and holes",
+      "at": 9.4,
+      "until": 15,
+      "set": {
+        "n": 100,
+        "day": 3,
+        "look": 1,
+        "early": 0
+      },
+      "ask": {
+        "question": "100 drops fell on each terrace. On one of them it rained, and each drop landed anywhere by chance. On the other one a rule placed the drops. Which one is the rain?",
+        "options": [
+          {
+            "text": "B, the drops are spread evenly",
+            "reply": "Most people take this one. But look at the tiles: each has exactly one drop. Chance would have to be very careful to do that."
+          },
+          {
+            "text": "A, it has clumps and holes",
+            "right": true,
+            "reply": "A drop does not know where the others fell. So nothing stops it from landing beside them, and nothing leads it to a hole."
+          },
+          {
+            "text": "Nobody can tell",
+            "reply": "You can. In B the drops keep away from each other. Drops that fall by chance do not do that."
+          }
+        ]
+      },
+      "say": "Here are the tiles. In the [rain](tilesA) {dryA:0} of 100 tiles stay dry, and some get four. On the [other terrace](tilesB) each tile got one drop, so none is dry. That looks random to us, but it is a plan. Try it with 64 grains of rice on a chessboard."
+    },
+    {
+      "id": "next",
+      "title": "Rain does not look for the dry tiles",
+      "at": 4.78,
+      "until": 10,
+      "set": {
+        "n": 200,
+        "day": 3,
+        "look": 1,
+        "early": 1
+      },
+      "ask": {
+        "question": "The first 100 drops left {sum(j, 0, 99, firstA[j] >= 100 ? 1 : 0):0} tiles of the [rain terrace](tilesA) dry. Now 100 more drops fall. How many tiles are dry after that?",
+        "options": [
+          {
+            "text": "None, 100 drops are more than enough",
+            "reply": "They would be enough if each one went to a dry tile. That is what the rule does. But most of the drops fall on tiles that are wet already."
+          },
+          {
+            "text": "Between 10 and 20",
+            "right": true,
+            "reply": "The first 100 drops left a bit more than a third dry. The next 100 leave about a third of those."
+          },
+          {
+            "text": "About 30, nearly all of them",
+            "reply": "That is too many. Each dry tile has the same chance to be hit as before, and most of them are hit."
+          }
+        ]
+      },
+      "say": "Now {dryA:0} tiles are dry. The average of many showers is {chance:0}. Each 100 drops leave about 37 % of the dry tiles dry, however long it has rained. To wet all of them it takes about {100*sum(q, 1, 100, 1/q):0} drops."
+    },
+    {
+      "id": "sort",
+      "title": "So a bad day needs no reason",
+      "at": 10.8,
+      "until": 15,
+      "set": {
+        "n": 100,
+        "day": 3,
+        "look": 2,
+        "early": 0
+      },
+      "show": [
+        "n",
+        "day",
+        "look"
+      ],
+      "ask": {
+        "question": "Now let each tile be a day, and each drop a breakdown in a factory: 100 breakdowns in 100 days. On {sum(j, 0, 99, cA[j] == 4 ? 1 : 0):0} of the days there were four. Did something special happen on these days?",
+        "options": [
+          {
+            "text": "Yes, four times the average is no accident",
+            "reply": "On one day that you picked before, it would be a surprise. But you had 100 days to find it in."
+          },
+          {
+            "text": "Not necessarily, chance alone can do that",
+            "right": true,
+            "reply": "In 100 days chance alone gives about two days like that, and three are not rare."
+          }
+        ]
+      },
+      "say": "The tiles go into piles: no drop, one drop, two, three, and four or more. The [lines](levelA) show what chance alone gives on average. The rain is close to them. About {four:1} of 100 days have four breakdowns or more without any special reason. The [rule](tilesB) puts all tiles in one pile, and chance practically never does that. So count first, and then look for a reason."
+    }
+  ]
+}
