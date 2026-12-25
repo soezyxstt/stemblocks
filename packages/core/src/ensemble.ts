@@ -16,7 +16,7 @@ type Sampled = Omit<Curves, "now">;
 type Values = Readonly<Record<string, number>>;
 export const MOST_RUNS = 24;
 /** How much of its colour one run keeps, in the scene and in a chart */
-export const PALE_RUN = 0.32;
+export const PALE_RUN = 0.24;
 export const PALE_CURVE = 0.42;
 
 export type CEnsemble = { runs: number; k: number; vary: { name: string; f: Fn }[]; nodes: readonly string[]; label?: Text };
@@ -121,10 +121,10 @@ export class Ensemble {
       const e = pin.at(t);
       if (places) for (const [id, s] of draw.s.arranger!.slots) for (const d of [0, 1]) e[s + d] = live[places.get(id)! + d];
       for (const it of draw.items(o)) {
-        if (it.t === "line") out.push({ ...it, c: [it.c[0], it.c[1], it.c[2], it.c[3] * PALE_RUN], width: Math.min(it.width, 1.75), pale: true });
+        if (it.t === "line") out.push({ ...it, c: [it.c[0], it.c[1], it.c[2], it.c[3] * PALE_RUN], width: Math.min(it.width, 1.25), pale: true });
         else if (it.t === "mesh") {
           const c = it.c.slice();
-          for (let a = 3; a < c.length; a += 4) c[a] *= PALE_RUN * 1.4;
+          for (let a = 3; a < c.length; a += 4) c[a] *= PALE_RUN * 1.8;
           // One geometry at one place in the buffers of the painter: a run keeps its own
           out.push({ ...it, c, glass: false, pale: true });
         }
