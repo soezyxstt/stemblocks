@@ -1,0 +1,118 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "spherical-coordinates",
+  "title": "Near the pole, the same turn is a shorter way",
+  "about": "Two points sit on one sphere, one near the pole and one on the equator. Both turn around the axis by the same angle. The point near the pole travels a shorter way. The names of the two angles also differ from book to book.",
+  "topics": ["multivariable calculus", "spherical coordinates", "vector analysis", "electromagnetic fields"],
+
+  "params": {
+    "th": { "value": 40, "min": 2, "max": 90, "step": 1, "label": "Angle from the pole", "tex": "\\theta", "unit": "deg", "about": "0 is the north pole, 90 degrees is the equator." },
+    "ph": { "value": 50, "min": 0, "max": 90, "step": 1, "label": "Angle around, at the start", "tex": "\\varphi", "unit": "deg", "about": "Measured around the axis, from the x axis." },
+    "d": { "value": 60, "min": 10, "max": 180, "step": 5, "label": "How far both points turn", "tex": "\\Delta\\varphi", "unit": "deg" },
+    "r": { "value": 1, "min": 0.6, "max": 1.4, "step": 0.1, "label": "Radius of the sphere", "tex": "r", "unit": "m" },
+    "names": { "value": 0, "options": [{ "value": 0, "label": "Physics" }, { "value": 1, "label": "Mathematics" }], "label": "Names of the angles", "about": "Most physics books call the angle from the pole theta. Many mathematics books call it phi." },
+    "other": { "value": 0, "hidden": true, "about": "1 shows where the point lands when the two angles are read the other way round" },
+    "T": { "value": 3, "unit": "s", "hidden": true, "about": "Time for the whole turn" },
+    "race": { "value": 1, "hidden": true, "about": "1 shows the point on the equator and both ways" }
+  },
+
+  "fns": {
+    "X": { "args": ["a", "b"], "expr": "r*sin(a)*cos(b)", "about": "x of a point with the angle a from the pole and the angle b around" },
+    "Y": { "args": ["a", "b"], "expr": "r*sin(a)*sin(b)" },
+    "Z": { "args": ["a"], "expr": "r*cos(a)" },
+    "step": { "args": ["a", "b", "c"], "expr": "hypot(X(a, c) - X(a, b), Y(a, c) - Y(a, b))", "about": "Straight distance between two points of one circle of latitude" }
+  },
+  "vars": {
+    "a": { "expr": "th*pi/180", "unit": "rad", "label": "Angle from the pole" },
+    "b0": { "expr": "ph*pi/180", "unit": "rad", "label": "Angle around, at the start" },
+    "turned": { "expr": "race*d*min(t/T, 1)*pi/180", "unit": "rad", "label": "Turned so far" },
+    "b": { "expr": "b0 + turned", "unit": "rad", "label": "Angle around" },
+    "rho": { "expr": "r*sin(a)", "unit": "m", "label": "Distance from the axis", "tex": "r\\sin\\theta" },
+    "way": { "expr": "rho*turned", "unit": "m", "label": "Way near the pole", "tex": "s" },
+    "wayE": { "expr": "r*turned", "unit": "m", "label": "Way on the equator", "tex": "s_E" },
+    "share": { "expr": "sin(a)", "unit": "1", "label": "Share of the way on the equator", "tex": "\\sin\\theta" }
+  },
+  "time": { "duration": 4 },
+  "view": { "mode": "3d", "modes": ["3d", "2d"], "yaw": 20, "pitch": 24, "aspect": 1.5, "flat": { "yaw": -90, "pitch": 90 } },
+
+  "nodes": {
+    "globe": { "type": "sphere", "r": "1.012*r", "material": "glass", "about": "All points at the distance r from the middle." },
+    "frame": { "type": "axes", "system": "spherical", "r": "r", "grid": true, "about": "The axes. The angle from the pole starts at z, the angle around starts at x. The large circle is the equator." },
+    "P": { "type": "point", "on": "frame", "at": ["1*r", "th*pi/180", "b"], "label": "$P$", "show": "names == 0", "about": "The point near the pole. Here theta is the angle from the pole and phi the angle around." },
+    "Pm": { "type": "point", "on": "frame", "at": ["1*r", "th*pi/180", "b"], "label": "$P$", "angles": ["$\\varphi$", "$\\theta$"], "show": "names == 1", "about": "The same point with the names of many mathematics books: phi from the pole, theta around." },
+    "circle": { "type": "line", "curve": { "over": { "q": [0, "tau", 96] }, "at": ["Y(a, q)", "Z(a)", "X(a, q)"] }, "tone": "accent", "width": 1.25, "opacity": 0.6, "show": "race", "about": "The circle on which the point near the pole moves. Its radius is r times the sine of the angle from the pole." },
+    "short": { "type": "line", "curve": { "over": { "q": ["b0", "b0 + max(turned, 0.001)", 60] }, "at": ["1.004*Y(a, q)", "1.004*Z(a)", "1.004*X(a, q)"] }, "tone": "accent", "width": 6, "show": "race", "legend": { "value": "way", "label": "Way near the pole" }, "about": "The way of the point near the pole." },
+    "long": { "type": "line", "curve": { "over": { "q": ["b0", "b0 + max(turned, 0.001)", 60] }, "at": ["1.004*Y(pi/2, q)", 0, "1.004*X(pi/2, q)"] }, "tone": "field", "width": 6, "show": "race", "legend": { "value": "wayE", "label": "Way on the equator" }, "about": "The way of the point on the equator." },
+    "E": { "type": "point", "on": "frame", "at": ["1*r", "pi/2", "b"], "arrow": false, "arcs": false, "drop": "none", "tone": "field", "label": "$E$", "show": "race", "about": "A point on the equator. It turns by the same angle as P." },
+    "Q": { "type": "point", "on": "frame", "at": ["1*r", "b0", "a"], "tone": "reaction", "arcs": false, "label": "$Q$", "show": "other", "about": "Where the point lands when the two numbers are read with the names of the other book." }
+  },
+
+  "plots": {
+    "ways": {
+      "title": "Way for the same turn", "over": { "th": [2, 90] }, "x": "th", "xLabel": "Angle from the pole", "xUnit": "deg", "yUnit": "m",
+      "y": [{ "expr": "r*sin(th*pi/180)*d*pi/180", "label": "Near the pole", "tone": "accent", "unit": "m" }, { "expr": "r*d*pi/180", "label": "On the equator", "tone": "field", "unit": "m", "dash": true }],
+      "about": "The whole turn, for every angle from the pole. At the pole the way is zero."
+    }
+  },
+  "readouts": ["way", "wayE", "rho"],
+  "equations": {
+    "place": { "tex": "x = \\sym{r}\\sin\\sym{th}\\cos\\sym{ph}, \\quad y = \\sym{r}\\sin\\sym{th}\\sin\\sym{ph}, \\quad z = \\sym{r}\\cos\\sym{th}", "about": "With the names of physics: the angle from the pole is theta." },
+    "way": { "tex": "s = \\sym{r}\\sin\\sym{th}\\,\\sym{d}", "about": "The point moves on a circle of radius r sin θ. The turn must be in radians." }
+  },
+
+  "story": [
+    {
+      "id": "place", "title": "A distance and two angles fix a point", "at": 0, "until": 0.01,
+      "set": { "th": 40, "ph": 60, "d": 60, "r": 1, "names": 0, "other": 0, "race": 0 },
+      "say": "The [point P](P) is {r:2} from the middle. One angle starts at the pole and goes down: here it is called $\\theta$, and it is {th:2}. The other goes around the axis, from the x axis to the foot of the point: here it is called $\\varphi$, and it is {ph:2}.",
+      "show": ["th", "ph"]
+    },
+    {
+      "id": "names", "title": "Books give the two angles different names", "at": 0, "until": 0.01,
+      "ask": {
+        "question": "A book gives a point as r = 1 m, $\\theta$ = 30° and $\\varphi$ = 75°. Is this enough to find the point?",
+        "options": [
+          { "text": "Yes, θ and φ mean the same in every book", "reply": "Most of us learn one pair of names and never see the other. But many mathematics books measure φ from the pole and θ around. The same numbers then lead to another point, Q." },
+          { "text": "No, I must know which angle starts at the pole", "right": true, "reply": "With the names of physics the numbers lead to P. With the names of many mathematics books they lead to Q." }
+        ],
+        "set": { "th": 30, "ph": 75, "d": 60, "r": 1, "names": 0, "other": 0, "race": 0 }
+      },
+      "say": "[P](P) and [Q](Q) have the same three numbers. For P, $\\theta$ starts at the pole. For Q, $\\varphi$ starts at the pole. So look for the drawing or the formula for z before you use a formula from a book. The angle in $z = r\\cos\\theta$ is the one from the pole.",
+      "set": { "th": 30, "ph": 75, "d": 60, "r": 1, "names": 0, "other": 1, "race": 0 },
+      "view": { "yaw": -5, "pitch": 27 },
+      "show": ["place"]
+    },
+    {
+      "id": "turn", "title": "The same turn, but not the same way", "at": 0, "until": 3,
+      "ask": {
+        "question": "[P](P) is near the pole and [E](E) is on the equator. Both now turn around the axis by the same angle, {d:2}. Which one travels farther?",
+        "options": [
+          { "text": "Both travel as far, because the angle is the same", "reply": "The same angle gives the same way only on circles of the same size. The circle of P is smaller, because P is closer to the axis." },
+          { "text": "E, on the equator", "right": true, "reply": "E is farther from the axis, so it moves on a larger circle. The same turn is a longer way there." },
+          { "text": "P, near the pole", "reply": "P is higher up, but height does not count here. What counts is the distance from the axis, and P is closer to it." }
+        ],
+        "set": { "th": 30, "ph": 10, "d": 60, "r": 1, "names": 0, "other": 0, "race": 1 }
+      },
+      "say": "[P](short) has moved {way:3} and [E](long) has moved {wayE:3}. P is only {rho:2} away from the axis, and that distance is $r\\sin\\theta$. So one degree of $\\varphi$ is not a fixed length.",
+      "set": { "th": 30, "ph": 10, "d": 60, "r": 1, "names": 0, "other": 0, "race": 1 },
+      "view": { "yaw": 24, "pitch": 24 },
+      "focus": ["P", "E", "short", "long", "circle", "frame"],
+      "show": ["way"]
+    },
+    {
+      "id": "pole", "title": "At the pole, turning moves nothing", "at": 0, "until": 3,
+      "say": "From above you see both circles. Now P is only {th:2} from the pole, and the same turn moves it by {way:2}. This is why a small area on a sphere is $r^2\\sin\\theta\\,d\\theta\\,d\\varphi$: without the $\\sin\\theta$, the areas near the poles would count too much.",
+      "set": { "th": 8, "ph": 10, "d": 60, "r": 1, "names": 0, "other": 0, "race": 1 },
+      "view": { "mode": "2d" },
+      "show": ["ways", "th"]
+    }
+  ],
+
+  "checks": [
+    { "about": "The point stays at the distance r from the middle", "expr": "hypot(hypot(X(a, b), Y(a, b)), Z(a))", "equals": "r" },
+    { "about": "Many short straight steps along the circle add up to r sin(theta) times the turn", "expr": "sum(i, 0, 199, step(a, b0 + turned*i/200, b0 + turned*(i + 1)/200))", "equals": "rho*turned", "scale": "r", "tol": 0.0005 },
+    { "about": "The same steps on the equator add up to r times the turn", "expr": "sum(i, 0, 199, step(pi/2, b0 + turned*i/200, b0 + turned*(i + 1)/200))", "equals": "r*turned", "scale": "r", "tol": 0.0005 },
+    { "about": "Small areas r^2 sin(theta) over the whole sphere give 4 pi r^2", "expr": "integral(q, 0, pi, tau*r^2*sin(q))", "equals": "4*pi*r^2" }
+  ]
+}

@@ -1,0 +1,846 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "equilibrium-q-vs-k",
+  "title": "At equilibrium, forward and reverse reactions keep running at equal speed",
+  "about": "Watch dinitrogen tetroxide break into two nitrogen dioxide molecules and recombine in a closed vessel. Arrow widths follow the live forward and reverse rates, while the gauge compares the reaction quotient Q with the equilibrium constant K.",
+  "topics": [
+    "chemistry",
+    "chemical equilibrium",
+    "Le Chatelier principle",
+    "reaction kinetics"
+  ],
+  "time": {
+    "duration": 8,
+    "rate": 1,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.48,
+    "yaw": -12,
+    "pitch": 16
+  },
+  "params": {
+    "V": {
+      "label": "Vessel volume",
+      "tex": "V",
+      "value": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1,
+      "unit": "L",
+      "about": "Volume of the closed gas vessel. Halving it doubles both concentrations at once."
+    },
+    "T": {
+      "label": "Temperature",
+      "tex": "T",
+      "value": 373,
+      "min": 345,
+      "max": 390,
+      "step": 1,
+      "unit": "K",
+      "about": "Gas temperature. Dissociation of N2O4 is endothermic, so warming raises K."
+    },
+    "nA0": {
+      "label": "Starting N₂O₄",
+      "tex": "n_{A,0}",
+      "value": 0.5,
+      "min": 0,
+      "max": 0.8,
+      "step": 0.05,
+      "unit": "mol",
+      "about": "Moles of N2O4 placed in the vessel at t = 0."
+    },
+    "nB0": {
+      "label": "Starting NO₂",
+      "tex": "n_{B,0}",
+      "value": 0,
+      "min": 0,
+      "max": 0.8,
+      "step": 0.05,
+      "unit": "mol",
+      "about": "Moles of NO2 placed in the vessel at t = 0."
+    },
+    "dH": {
+      "value": 57.2,
+      "unit": "kJ/mol",
+      "hidden": true,
+      "about": "Standard enthalpy of dissociation N2O4 -> 2 NO2."
+    },
+    "Rgas": {
+      "value": 0.0083145,
+      "unit": "kJ/mol/K",
+      "hidden": true
+    },
+    "Rbar": {
+      "value": 0.083145,
+      "unit": "L*bar/mol/K",
+      "hidden": true
+    },
+    "Tref": {
+      "value": 298.15,
+      "unit": "K",
+      "hidden": true
+    },
+    "Kpref": {
+      "value": 0.1483,
+      "unit": "bar",
+      "hidden": true,
+      "about": "Equilibrium pressure constant at 298.15 K from standard Gibbs energy (4.73 kJ/mol)."
+    },
+    "kr": {
+      "value": 0.7,
+      "unit": "L/mol/s",
+      "hidden": true,
+      "about": "Reverse dimerisation rate constant."
+    },
+    "rMax": {
+      "value": 0.45,
+      "unit": "mol/L/s",
+      "hidden": true
+    },
+    "cMax": {
+      "value": 1.15,
+      "unit": "mol/L",
+      "hidden": true
+    },
+    "mRate": {
+      "value": 4,
+      "unit": "L/mol",
+      "hidden": true
+    }
+  },
+  "states": {
+    "nA": {
+      "init": "nA0",
+      "rate": "V*(kr*(nB/V)^2 - kf*(nA/V))",
+      "unit": "mol",
+      "label": "Moles of N₂O₄",
+      "tex": "n_A"
+    },
+    "nB": {
+      "init": "nB0",
+      "rate": "2*V*(kf*(nA/V) - kr*(nB/V)^2)",
+      "unit": "mol",
+      "label": "Moles of NO₂",
+      "tex": "n_B"
+    },
+    "fwdRun": {
+      "init": 0,
+      "rate": "mRate*kf*(nA/V)",
+      "unit": "1",
+      "about": "Cumulative forward chevron travel so arrows keep streaming at equilibrium."
+    },
+    "revRun": {
+      "init": 0,
+      "rate": "mRate*kr*(nB/V)^2",
+      "unit": "1",
+      "about": "Cumulative reverse chevron travel so arrows keep streaming at equilibrium."
+    }
+  },
+  "vars": {
+    "Kp": {
+      "expr": "Kpref*exp(-(dH/Rgas)*(1/T - 1/Tref))",
+      "unit": "bar",
+      "label": "Pressure constant",
+      "tex": "K_p"
+    },
+    "Kc": {
+      "expr": "Kp/(Rbar*T)",
+      "unit": "mol/L",
+      "label": "Equilibrium constant",
+      "tex": "K_c"
+    },
+    "kf": {
+      "expr": "kr*Kc",
+      "unit": "1/s",
+      "label": "Forward rate constant",
+      "tex": "k_f"
+    },
+    "cA": {
+      "expr": "nA/V",
+      "unit": "mol/L",
+      "label": "Concentration of N₂O₄"
+    },
+    "cB": {
+      "expr": "nB/V",
+      "unit": "mol/L",
+      "label": "Concentration of NO₂"
+    },
+    "rf": {
+      "expr": "kf*cA",
+      "unit": "mol/L/s",
+      "label": "Forward rate",
+      "tex": "r_f"
+    },
+    "rr": {
+      "expr": "kr*cB^2",
+      "unit": "mol/L/s",
+      "label": "Reverse rate",
+      "tex": "r_r"
+    },
+    "Q": {
+      "expr": "cA > 1e-6 ? cB^2/cA : none",
+      "unit": "mol/L",
+      "label": "Reaction quotient",
+      "tex": "Q"
+    },
+    "qRatio": {
+      "expr": "cA > 1e-6 ? (cB^2/cA)/Kc : 10",
+      "unit": "1",
+      "label": "Ratio Q / K",
+      "tex": "Q/K_c"
+    },
+    "qPos": {
+      "expr": "1.65*clamp(log10(max(qRatio, 0.04)), -1.1, 1.1)/1.1",
+      "unit": "1"
+    },
+    "cTot": {
+      "expr": "(nA0 + 0.5*nB0)/V",
+      "unit": "mol/L"
+    },
+    "cBeq": {
+      "expr": "(-Kc + sqrt(Kc^2 + 16*Kc*cTot))/4",
+      "unit": "mol/L"
+    },
+    "cAeq": {
+      "expr": "cTot - 0.5*cBeq",
+      "unit": "mol/L"
+    }
+  },
+  "nodes": {
+    "molA": {
+      "type": "molecule",
+      "at": [
+        -3.05,
+        2.0,
+        0
+      ],
+      "scale": 0.4,
+      "atoms": [
+        {
+          "id": "N1",
+          "element": "N",
+          "at": [
+            -0.88,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "N2",
+          "element": "N",
+          "at": [
+            0.88,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "O1",
+          "element": "O",
+          "at": [
+            -1.48,
+            1.02,
+            0
+          ]
+        },
+        {
+          "id": "O2",
+          "element": "O",
+          "at": [
+            -1.48,
+            -1.02,
+            0
+          ]
+        },
+        {
+          "id": "O3",
+          "element": "O",
+          "at": [
+            1.48,
+            1.02,
+            0
+          ]
+        },
+        {
+          "id": "O4",
+          "element": "O",
+          "at": [
+            1.48,
+            -1.02,
+            0
+          ]
+        }
+      ],
+      "bonds": [
+        {
+          "from": "N1",
+          "to": "N2",
+          "order": 1
+        },
+        {
+          "from": "N1",
+          "to": "O1",
+          "order": 1.5
+        },
+        {
+          "from": "N1",
+          "to": "O2",
+          "order": 1.5
+        },
+        {
+          "from": "N2",
+          "to": "O3",
+          "order": 1.5
+        },
+        {
+          "from": "N2",
+          "to": "O4",
+          "order": 1.5
+        }
+      ],
+      "symbols": false,
+      "label": "1 mol N₂O₄",
+      "side": "top",
+      "about": "One dinitrogen tetroxide molecule. Splitting its central N-N bond makes two NO2 molecules."
+    },
+    "molB1": {
+      "type": "molecule",
+      "at": [
+        2.32,
+        2.0,
+        0
+      ],
+      "scale": 0.38,
+      "atoms": [
+        {
+          "id": "N",
+          "element": "N",
+          "at": [
+            0,
+            0.25,
+            0
+          ]
+        },
+        {
+          "id": "O1",
+          "element": "O",
+          "at": [
+            -1.05,
+            -0.25,
+            0
+          ]
+        },
+        {
+          "id": "O2",
+          "element": "O",
+          "at": [
+            1.05,
+            -0.25,
+            0
+          ]
+        }
+      ],
+      "bonds": [
+        {
+          "from": "N",
+          "to": "O1",
+          "order": 1.5
+        },
+        {
+          "from": "N",
+          "to": "O2",
+          "order": 1.5
+        }
+      ],
+      "symbols": false,
+      "about": "First nitrogen dioxide molecule produced when one N2O4 splits."
+    },
+    "molB2": {
+      "type": "molecule",
+      "at": [
+        3.78,
+        2.0,
+        0
+      ],
+      "scale": 0.38,
+      "atoms": [
+        {
+          "id": "N",
+          "element": "N",
+          "at": [
+            0,
+            0.25,
+            0
+          ]
+        },
+        {
+          "id": "O1",
+          "element": "O",
+          "at": [
+            -1.05,
+            -0.25,
+            0
+          ]
+        },
+        {
+          "id": "O2",
+          "element": "O",
+          "at": [
+            1.05,
+            -0.25,
+            0
+          ]
+        }
+      ],
+      "bonds": [
+        {
+          "from": "N",
+          "to": "O1",
+          "order": 1.5
+        },
+        {
+          "from": "N",
+          "to": "O2",
+          "order": 1.5
+        }
+      ],
+      "symbols": false,
+      "about": "Second nitrogen dioxide molecule produced when one N2O4 splits."
+    },
+    "molBLabel": {
+      "type": "label",
+      "at": [
+        3.05,
+        2.6,
+        0.05
+      ],
+      "text": "2 mol NO₂",
+      "side": "top",
+      "about": "Two gas molecules form from each N2O4 molecule, so crowding the vessel favours N2O4."
+    },
+    "vesselTag": {
+      "type": "label",
+      "at": [
+        0,
+        1.78,
+        0.05
+      ],
+      "text": "{V:2}, {T:3}",
+      "tone": "muted",
+      "side": "center",
+      "about": "Current vessel volume and temperature."
+    },
+    "poolA": {
+      "type": "compartment",
+      "at": [
+        -3.05,
+        0.05,
+        0
+      ],
+      "size": [
+        2.2,
+        1.85
+      ],
+      "level": "min(1, cA/cMax)",
+      "count": "round(28*min(1, cA/cMax))",
+      "tone": "cold",
+      "side": "bottom",
+      "label": "[N₂O₄] {cA:2}",
+      "about": "N2O4 gas pool inside the vessel. Height and dot density follow its concentration."
+    },
+    "poolB": {
+      "type": "compartment",
+      "at": [
+        3.05,
+        0.05,
+        0
+      ],
+      "size": [
+        2.2,
+        1.85
+      ],
+      "level": "min(1, cB/cMax)",
+      "count": "round(28*min(1, cB/cMax))",
+      "tone": "hot",
+      "side": "bottom",
+      "label": "[NO₂] {cB:2}",
+      "about": "NO2 gas pool inside the vessel. Height and dot density follow its concentration."
+    },
+    "fwd": {
+      "type": "exchange",
+      "from": "poolA.right",
+      "to": "poolB.left",
+      "rate": "rf",
+      "max": "rMax",
+      "width": 0.42,
+      "moved": "fwdRun",
+      "tone": "cold",
+      "side": "top",
+      "label": "Forward",
+      "about": "Forward dissociation rate, proportional to [N2O4]. Chevrons keep moving at equilibrium."
+    },
+    "rev": {
+      "type": "exchange",
+      "from": "poolB.left",
+      "to": "poolA.right",
+      "rate": "rr",
+      "max": "rMax",
+      "width": 0.42,
+      "moved": "revRun",
+      "tone": "hot",
+      "side": "bottom",
+      "label": "Reverse",
+      "about": "Reverse combination rate, proportional to [NO2] squared. Doubling both concentrations quadruples this rate."
+    },
+    "gaugeTrack": {
+      "type": "line",
+      "points": [
+        [
+          -1.85,
+          -3.05,
+          0
+        ],
+        [
+          1.85,
+          -3.05,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 2.5,
+      "about": "Logarithmic scale comparing the live reaction quotient Q against the equilibrium constant K."
+    },
+    "kTick": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          -3.24,
+          0.02
+        ],
+        [
+          0,
+          -2.86,
+          0.02
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.5,
+      "about": "Balance point where Q equals K."
+    },
+    "kMark": {
+      "type": "label",
+      "at": [
+        0,
+        -3.36,
+        0.04
+      ],
+      "text": "K = {Kc:3}",
+      "side": "bottom",
+      "tone": "ink",
+      "about": "Equilibrium constant K_c. It depends only on temperature."
+    },
+    "qDot": {
+      "type": "sphere",
+      "at": [
+        "qPos",
+        -3.05,
+        0.04
+      ],
+      "r": 0.13,
+      "tone": "accent",
+      "about": "Live reaction quotient Q = [NO2]^2 / [N2O4]. Left of K shifts right; right of K shifts left."
+    },
+    "qMark": {
+      "type": "label",
+      "at": [
+        "qPos",
+        -2.8,
+        0.06
+      ],
+      "text": "Q = {Q:3}",
+      "side": "top",
+      "tone": "accent",
+      "about": "Live value of the reaction quotient Q."
+    },
+    "shiftLeftTag": {
+      "type": "label",
+      "at": [
+        -2.05,
+        -3.05,
+        0.04
+      ],
+      "text": "Q < K",
+      "side": "left",
+      "tone": "muted",
+      "about": "When Q is below K, forward dissociation outruns combination."
+    },
+    "shiftRightTag": {
+      "type": "label",
+      "at": [
+        2.05,
+        -3.05,
+        0.04
+      ],
+      "text": "Q > K",
+      "side": "right",
+      "tone": "muted",
+      "about": "When Q is above K, reverse combination outruns dissociation."
+    }
+  },
+  "plots": {
+    "rates": {
+      "title": "Forward and reverse rates",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Rate",
+      "yUnit": "mol/L/s",
+      "now": "t",
+      "y": [
+        {
+          "expr": "rf",
+          "label": "Forward",
+          "tone": "cold"
+        },
+        {
+          "expr": "rr",
+          "label": "Reverse",
+          "tone": "hot"
+        }
+      ]
+    },
+    "conc": {
+      "title": "Gas concentrations",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Concentration",
+      "yUnit": "mol/L",
+      "now": "t",
+      "y": [
+        {
+          "expr": "cA",
+          "label": "N₂O₄",
+          "tone": "cold"
+        },
+        {
+          "expr": "cB",
+          "label": "NO₂",
+          "tone": "hot"
+        }
+      ]
+    },
+    "qk": {
+      "title": "Reaction quotient meets K",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Quotient",
+      "yUnit": "mol/L",
+      "now": "t",
+      "y": [
+        {
+          "expr": "Q",
+          "label": "Quotient",
+          "tone": "accent"
+        },
+        {
+          "expr": "Kc",
+          "label": "Constant",
+          "tone": "ink",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "cA",
+    "cB",
+    "rf",
+    "rr",
+    "Q",
+    "Kc"
+  ],
+  "equations": {
+    "quotient": {
+      "tex": "\\sym{Q} = \\frac{[\\text{NO}_2]^2}{[\\text{N}_2\\text{O}_4]}, \\qquad \\sym{Kc} = \\frac{\\sym{kf}}{\\sym{kr}}",
+      "about": "At equilibrium the forward and reverse rates match, so Q equals K_c."
+    }
+  },
+  "story": [
+    {
+      "id": "start",
+      "title": "Only the forward reaction runs at first",
+      "say": "Start with {nA0:2} of [N₂O₄](poolA) and no [NO₂](poolB) in a {V:2} vessel at {T:3}. Only the [forward arrow](fwd) is wide at {rf:3}. As NO₂ forms, the [reverse arrow](rev) begins to grow.",
+      "at": 0,
+      "until": 0.55,
+      "set": {
+        "V": 1,
+        "T": 373,
+        "nA0": 0.5,
+        "nB0": 0
+      },
+      "show": [
+        "rates"
+      ]
+    },
+    {
+      "id": "dynamic",
+      "title": "Both reactions keep running at balance",
+      "say": "By {t:2}, both pools stop changing at {cA:3} and {cB:3}. Look at the two arrows: neither dropped to zero. Both [forward](fwd) and [reverse](rev) rates stay at {rf:3}, and the [Q mark](qDot) rests on K at {Kc:3}.",
+      "at": 0.55,
+      "until": 6,
+      "set": {
+        "V": 1,
+        "T": 373,
+        "nA0": 0.5,
+        "nB0": 0
+      },
+      "show": [
+        "rates",
+        "conc"
+      ]
+    },
+    {
+      "id": "squeeze",
+      "title": "Halving volume doubles Q, not K",
+      "ask": {
+        "question": "This mixture sits at equilibrium in a {V:2} vessel at {T:3}, where Q equals K. If we halve the vessel volume at the same temperature, what happens right away to Q and to the equilibrium constant K?",
+        "set": {
+          "V": 1,
+          "T": 373,
+          "nA0": 0.3062,
+          "nB0": 0.3875
+        },
+        "options": [
+          {
+            "text": "Both Q and K stay equal, because both gases double together",
+            "reply": "Both concentrations do double, so it feels like a tie. Because [NO2] is squared in Q, the top grows four times while the bottom only doubles, pushing Q to twice K."
+          },
+          {
+            "text": "K doubles along with the pressure, so no shift happens",
+            "reply": "Pressure changes concentrations, not the rate constants. At fixed temperature K stays fixed while Q jumps above it."
+          },
+          {
+            "text": "Q doubles above K while K stays fixed, so the reverse arrow wins",
+            "right": true,
+            "reply": "Doubling both concentrations doubles the forward rate but quadruples the reverse rate. Q jumps to twice K, so extra NO2 pairs into N2O4 until Q returns to the same K."
+          }
+        ]
+      },
+      "say": "Halving volume to {V:2} doubles [N₂O₄](poolA) and [NO₂](poolB), so Q starts at twice K. The [reverse arrow](rev) beats the [forward arrow](fwd) and converts NO₂ into fewer molecules of N₂O₄ until [Q](qDot) lands back on the unchanged K of {Kc:3}.",
+      "at": 0,
+      "until": 5,
+      "set": {
+        "V": 0.5,
+        "T": 373,
+        "nA0": 0.3062,
+        "nB0": 0.3875
+      },
+      "show": [
+        "qk",
+        "quotient"
+      ]
+    },
+    {
+      "id": "warm",
+      "title": "Only temperature changes K",
+      "say": "Return to {V:2} and warm the gas to {T:3}. Breaking the N-N bond absorbs heat, so the constant K climbs to {Kc:3}. Now Q starts below K, the [forward arrow](fwd) outruns the [reverse arrow](rev), and [NO₂](poolB) rises to {cB:3}.",
+      "at": 0,
+      "until": 5,
+      "set": {
+        "V": 1,
+        "T": 390,
+        "nA0": 0.3062,
+        "nB0": 0.3875
+      },
+      "show": [
+        "qk",
+        "T"
+      ]
+    },
+    {
+      "id": "cool",
+      "title": "Cooling lowers K and favours N₂O₄",
+      "say": "Cool the same mixture down to {T:3}. Now K drops to {Kc:3}, leaving Q above K. Two [NO₂](poolB) molecules pair back into [N₂O₄](poolA) until both rates match again. Try volume and temperature to see which moves K.",
+      "at": 0,
+      "until": 7,
+      "set": {
+        "V": 1,
+        "T": 350,
+        "nA0": 0.3062,
+        "nB0": 0.3875
+      },
+      "show": [
+        "V",
+        "T",
+        "conc"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Nitrogen atoms are conserved at every moment",
+      "expr": "2*nA + nB",
+      "equals": "2*nA0 + nB0",
+      "tol": 0.0001
+    },
+    {
+      "about": "At the end of the run the ODE reaches the exact analytical NO2 equilibrium",
+      "expr": "cB",
+      "equals": "cBeq",
+      "at": 8,
+      "scale": "cTot",
+      "tol": 0.005
+    },
+    {
+      "about": "At equilibrium the forward and reverse rates match and stay strictly positive",
+      "expr": "abs(rf - rr) < 0.002 && rf > 0.01",
+      "at": 8,
+      "with": {
+        "V": 1,
+        "T": 373,
+        "nA0": 0.5,
+        "nB0": 0
+      }
+    },
+    {
+      "about": "Halving volume from equilibrium doubles Q immediately while K stays constant",
+      "expr": "qRatio",
+      "equals": 2,
+      "at": 0,
+      "with": {
+        "V": 0.5,
+        "T": 373,
+        "nA0": 0.3062,
+        "nB0": 0.3876
+      },
+      "tol": 0.005
+    },
+    {
+      "about": "Equilibrium constant K_c is independent of vessel volume at fixed temperature",
+      "expr": "Kc",
+      "equals": 0.4906,
+      "with": {
+        "V": 0.5,
+        "T": 373
+      },
+      "tol": 0.005
+    },
+    {
+      "about": "At 373 K K_p matches van t Hoff from 298.15 K with dH = 57.2 kJ/mol",
+      "expr": "Kp",
+      "equals": 15.22,
+      "with": {
+        "T": 373
+      },
+      "tol": 0.01
+    }
+  ]
+}
