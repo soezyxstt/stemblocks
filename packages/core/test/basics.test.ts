@@ -330,8 +330,9 @@ test("a jet falls as a stone does, gets thinner, and lands on a level that rises
   };
   near(ring(0), 0.2);
   // Speed 2 at the start and hypot(2, 8) at the end: the flow is the same, but for the waves of 7 %
-  const thin = 0.2 * Math.sqrt(2 / Math.hypot(2, 8));
-  near(ring(32), thin, thin * 0.08);
+  // One ring before the end, which the ground cuts level
+  const thin = 0.2 * Math.sqrt(2 / Math.hypot(2, 8 * 30 / 32));
+  near(ring(30), thin, thin * 0.08);
   // In each frame it ends at the level of that frame, not of the one before
   const b = compileBlock(doc);
   assert.ok(compiled(b));
@@ -344,6 +345,7 @@ test("a jet falls as a stone does, gets thinner, and lands on a level that rises
     skins.add(c);
     near(c[c.length - 2], -1 + t / 2);
     near(c[c.length - 3], 4);
+    for (let q = 1; q < c.length; q += 3) assert.ok(c[q] > -1 + t / 2 - 1e-4, "nothing hangs below the surface");
   }
   assert.equal(skins.size, 1, "the buffers stay");
   assert.equal(draw(make({ nodes: { j: { type: "jet", from: [0, 0, 0], floor: 1 } } })).filter((i) => i.node === "j").length, 0, "it cannot land above its opening");

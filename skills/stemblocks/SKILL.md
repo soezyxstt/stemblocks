@@ -181,20 +181,26 @@ When the same few nodes come back a second time, define them once in `parts` and
 
 ### Everyday parts
 
-Open containers that fill, spinning wheels and fast particle streams cover many physical scenes in one node instead of hand-built boxes, lines and `repeat` loops.
+One node for a whole thing: a container that fills, a stream that falls, a wheel, a piston with its crank, specks in a flow, bars beside what they measure. Reach for these before you build something from boxes, lines and `repeat`.
 
 ```json
 {
-  "cup": { "type": "bucket", "at": [4, 0, 0], "size": [1.8, 2.0], "level": "V/Vmax", "mark": 0.9, "spout": "right", "tone": "cold" },
-  "flywheel": { "type": "wheel", "at": [-3, 0, 0], "r": 1.2, "kind": "spokes", "count": 6, "angle": "theta", "mark": true },
-  "oil": { "type": "particles", "kind": "stream", "from": [-2, 0, 0], "to": [3, 0, 0], "width": 0.9, "count": 180, "r": 0.045, "speed": "v0*(1 - (2*py)^2)", "tone": "cold" }
+  "tank": { "type": "bucket", "at": [-2, 1, 0], "size": [1.6, 2.4], "level": "V/Vmax", "spout": "right", "spoutAt": 0.2, "tone": "cold" },
+  "cup": { "type": "bucket", "at": [1.4, -1, 0], "size": [1.8, 1], "level": "out/Vcup", "tone": "cold" },
+  "leak": { "type": "jet", "from": "tank.spout", "to": "cup.surface", "vx": "v", "g": 5, "r": "0.08*sqrt(q/q0)", "tone": "cold" },
+  "engine": { "type": "piston", "at": [5, 1, 0], "size": [1.3, 1.9], "dir": "down", "crank": { "r": 0.5, "rod": 2.1, "angle": "A", "clearance": 0.25 }, "tone": "hot" },
+  "flywheel": { "type": "wheel", "at": "engine.crank", "r": 0.72, "angle": "pi/2 - A" },
+  "energy": { "type": "bars", "at": [-2, 3, 0], "size": [2.6, 1.4], "values": ["Ek", "Ep"], "max": "E0", "labels": ["Motion", "Height"], "tone": "pick(i, velocity, force)" }
 }
 ```
 
-- `bucket`: an open `rect` or `round` container anchored cleanly at its floor, with `level` (0 to 1) or stacked `layers` (`{ "count": 12, "height": "m[i]/Vmax", "color": "i" }` using the node's `map` and `range`), optional `wave` in `px` (0 to 1), dashed `mark` + `markLabel`, and `spout` (`left` or `right` at `spoutAt`). Ports: `top`, `bottom`, `left`, `right`, `surface`, `mark`, `spout`. Use `glassware` for shaped laboratory flasks and `tank` for plant loop icons.
-- `wheel`: a turning `spokes`, `blades`, `gear`, `disc` or `tire` wheel with radius `r`, `inner`, `thick`, `count`, `angle`, `axis` (`z` by default), `hub`, and `mark: true` to highlight one spoke, blade or rim spot in `accent`. Ports: `center`, `top`, `bottom`, `left`, `right`, `rim` and `mark` (the last two turn with `angle`).
-- `particles`: up to 1,200 instanced dots in one node with reused buffers. `kind` is `stream` (channel from `from` to `to` of width `width`), `rise` (rising bubbles, smoke or falling drops with `spread`, `grow`, `fade`), `gas` (bouncing atoms inside `size`), or `radial` (expanding burst out to `width`). Formulas for `speed`, `r`, `color` and `tone` may read local `i`, `u` (0 to 1), `px` (0 to 1 along) and `py` (-0.5 to 0.5 across). Give `speed` in `py` for shear profiles (Poiseuille flow) or in `px` for variable-speed channels (Venturi nozzles), or pass `moved` for state-driven motion without jumps.
-- `blocks/json/otto-cycle.json`, `blocks/json/lti-convolution-overlap.json` and `blocks/json/laminar-pipe-velocity-shear-profile.json` are whole examples.
+- `bucket`: open at the top, `rect` or `round`. `at` is its middle. `level` goes from 0 to 1, or stack `layers` (`{ "count": 12, "height": "m[i]/Vmax", "color": "i" }` with the `map` and `range` of the node). `wave` lifts the surface at `px` (0 to 1 across). `mark` is a dashed line with `markLabel`, and `spout` is `left` or `right` at `spoutAt`. Ports: `top`, `bottom`, `left`, `right`, `surface`, `mark`, `spout`. `glassware` has the shapes of a laboratory, and `tank` stands in a plant.
+- `jet`: leaves `from`, falls with `g` and lands at `to` or at the height `floor`. With `vx` the speed decides where it lands, and only the height of `to` counts. Without `vx` it hits `to`. It gets thinner as it gets faster, because the same flow goes through it everywhere. Let `r` follow the square root of the flow, and 0 closes the tap. A tap that points down has a negative `vy`. Join it to `cup.surface`, so that it ends on the water while that rises. Ports: `from`, `land`, `mid`.
+- `wheel`: `spokes`, `blades`, `gear`, `disc` or `tire` with radius `r`, `count`, `thick`, `axis` and `angle`, counter-clockwise. A wheel that rolls to the right without slipping has the angle `-x/r`. `mark: true` paints one spoke or spot, so that the turn can be read. Ports: `center`, `top`, `bottom`, `left`, `right`, and `rim` and `mark`, which turn with it.
+- `piston`: a cylinder with a head, a piston and its gas. `volume` from 0 to 1 moves a plain piston, or `crank` moves it with an `angle`, 0 where the gas is smallest. `dir` is the way it opens. `valves` are two openings from 0 to 1. A wheel on the port `crank` turns with the shaft with the angle `A - pi/2` for `dir` up and `pi/2 - A` for down. Colour the gas with `color`, `map` and `range`. Ports: `head`, `open`, `face`, `gas`, `rod`, `crank`, `pin`, `left`, `right`, `inlet`, `exhaust`.
+- `particles`: up to 1,200 dots in one node. `kind` is `stream` (from `from` to `to`, as wide as `width`), `rise` (bubbles or smoke, with `spread`, `grow` and `fade`), `gas` (atoms that bounce inside `size`) or `radial` (a burst out to `width`). `speed`, `r`, `color` and `tone` may read `i`, `u` (0 to 1 on the way), `px` (0 to 1 along) and `py` (-0.5 to 0.5 across), so `"speed": "v*(1 - (2*py)^2)"` is the flow in a pipe. When the speed changes in time, give `moved`, the distance so far, or they jump.
+- `bars`: `values` is a list with a formula for each bar, or one formula with `i` and `count`. `max` is the value as high as `size` says. Keep it fixed while things move. Negative values go below the line. `ghost` shows earlier values as pale bars with a line. `labels` name them, `reads` write values at their ends, and `"dir": "right"` leaves room for long names. `at` is the middle of the base line, and the ports `bar1`, `bar2` and so on are their ends. A quantity over time belongs in `plots`.
+- Whole examples: `blocks/json/otto-cycle.json` (piston and wheel), `lti-convolution-overlap.json` (bucket, jet and bars), `pid-terms-windup-tradeoff.json` (bars and jets) and `laminar-pipe-velocity-shear-profile.json` (particles).
 
 ### Plants and cycles
 

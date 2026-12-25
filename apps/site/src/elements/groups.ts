@@ -1,7 +1,7 @@
 /** The order of the elements on the site. A type that is missing here still gets a page, under "More". */
 export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Solid parts", about: "Most machines are made of these. They have a material, and a plane or a wedge can cut them open.", types: ["box", "cylinder", "sphere", "lathe", "extrude", "sweep", "tube"] },
-  { name: "Everyday parts", about: "Open containers that fill, turning wheels with spokes or teeth, and fast streams, bubbles or gas clouds.", types: ["bucket", "wheel", "particles"] },
+  { name: "Everyday parts", about: "Whole things in one node: a bucket that fills, a falling jet, a wheel, a piston with its crank, streams of specks, and bars beside the thing they measure.", types: ["bucket", "jet", "wheel", "piston", "particles", "bars"] },
   { name: "Machine parts", about: "Parts that connect two points and follow them when they move.", types: ["spring", "damper"] },
   { name: "Circuits", about: "Real parts in 3D, and the usual symbols in the flat view.", types: ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground", "flow"] },
   { name: "Statics", about: "Joints, supports, loads and forces on a slope.", types: ["joint", "support", "member", "load", "cable", "pulley", "slopeBlock", "diagram"] },

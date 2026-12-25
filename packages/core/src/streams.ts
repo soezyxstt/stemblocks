@@ -437,6 +437,7 @@ export function drawJet(n: CNode, kit: Draw): void {
   const t = e[kit.sim.p.t];
   // Waves run down with the liquid. The time between two of them is a power of two, so it rarely changes
   const beat = 2 ** Math.round(Math.log2(k.T / 3));
+  const low = k.y + k.vy * k.T - (k.g * k.T * k.T) / 2;
   let far = 0;
   for (let q = 0; q <= STEPS; q++) {
     const s = (q / STEPS) * k.T;
@@ -453,9 +454,12 @@ export function drawJet(n: CNode, kit: Draw): void {
     far = Math.max(far, Math.hypot(x, y, z) + r);
     for (let j = 0, o = q * ROUND * 3; j < ROUND; j++, o += 3) {
       const nx = ax * COS[j] + bx * SIN[j], ny = ay * COS[j] + by * SIN[j], nz = bz * SIN[j];
-      c[o] = x + r * nx;
-      c[o + 1] = y + r * ny;
-      c[o + 2] = z + r * nz;
+      const px = x + r * nx, py = y + r * ny, pz = z + r * nz;
+      // It is cut by the surface it lands on: what would reach below slides back along the jet
+      const back = uy < -0.15 && (q === STEPS || (py < low && q > STEPS / 2)) ? (low - py) / uy : 0;
+      c[o] = px + ux * back;
+      c[o + 1] = py + uy * back;
+      c[o + 2] = pz + uz * back;
       out[o] = nx;
       out[o + 1] = ny;
       out[o + 2] = nz;
@@ -464,7 +468,8 @@ export function drawJet(n: CNode, kit: Draw): void {
     if (q === 0 || q === STEPS) {
       const o = ((STEPS + 1) * ROUND + (q ? 1 : 0)) * 3, w = q ? 1 : -1;
       c[o] = x; c[o + 1] = y; c[o + 2] = z;
-      out[o] = ux * w; out[o + 1] = uy * w; out[o + 2] = uz * w;
+      const cut = q > 0 && uy < -0.15;
+      out[o] = cut ? 0 : ux * w; out[o + 1] = cut ? -1 : uy * w; out[o + 2] = cut ? 0 : uz * w;
     }
   }
   skin.turn = !skin.turn;
