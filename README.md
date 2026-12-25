@@ -193,7 +193,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [Bars below the axis bring the engine home](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
-| [Spinning a region with a gap makes hollow washers, not a smaller disc](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
+| [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [A spinning hammer still follows a parabola](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
@@ -202,8 +202,8 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [The current is largest at the first moment](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [Inside an even shell of charge, nothing pushes](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
-| [Does a coil waste energy like a resistor?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
-| [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
+| [A coil draws as much current as a heater, and its meter runs back again](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
+| [Two lamps on one battery: in a row it lasts longest, side by side it is empty first](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [The heater that takes the most current does not get the most heat](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
@@ -214,14 +214,14 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [Near the pole, the same turn is a shorter way](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [Which way does a phase shift move a sine wave?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [Convolution slides a flipped response across the input](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
-| [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
+| [Why does a fan turn backwards in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Half a lens still throws the whole picture](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [Bend a glass fibre too tightly, and its light runs out through the wall](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
-| [Some arrows keep their direction as the grid stretches](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
+| [People keep moving, and the two towns still settle on one split](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [The determinant measures how a matrix scales or flips every area](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [Only the part of a pull along the track moves the cart](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
@@ -234,7 +234,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [What sets the buoyant push on a sunken block?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [A good test, a box of alarms, and most of them false](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why does a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
-| [At equilibrium, forward and reverse reactions keep running at equal speed](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
+| [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Stirring lets dirt slip through](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [Less reflux saves heat, but below a limit no number of trays is enough](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [The nearer end of the bar has the larger share](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
