@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "least-squares-orthogonal-projection",
-  "title": "Three springs find the best line",
+  "title": "Three springs pull on a stick. Where does it come to rest?",
   "about": "Three measurements pull on a stick with springs. Where the stick comes to rest is the least squares line. As one arrow in space, its three misses then stand upright on the floor of all possible lines.",
   "topics": [ "linear algebra", "least squares", "orthogonal projection", "regression" ],
   "time": { "duration": 5, "rate": 0.65 },

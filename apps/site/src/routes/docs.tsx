@@ -12,6 +12,7 @@ import { Copy } from "../ui/code.tsx";
 import { Bars, Cross } from "../ui/icons.tsx";
 import { mdx } from "../ui/mdx.tsx";
 import Lost from "./lost.tsx";
+import { today } from "../release.ts";
 
 const pages = import.meta.glob<MDXContent>("../../content/docs/**/*.mdx", { import: "default" });
 const sources = import.meta.glob<string>("../../content/docs/**/*.mdx", { query: "?raw", import: "default" });
@@ -37,7 +38,7 @@ function Page({ d }: { d: DocMeta }) {
   const i = docs.indexOf(d);
   const [prev, next] = [docs[i - 1], docs[i + 1]];
   const source = async () => {
-    const src = await sources[`../../content/docs/${d.file}`]();
+    const src = today(await sources[`../../content/docs/${d.file}`]());
     return `# ${d.title}\n\n${d.description}\n\n${src.replace(/^---[\s\S]*?\n---\n*/, "")}`;
   };
   return (

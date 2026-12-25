@@ -25,7 +25,7 @@ TypeScript reads the JSON file if `resolveJsonModule` is on. It is on by default
 
 ## Keep a large document out of the first load
 
-A bundled document is about 10 kB of JSON. Load it later if the block is far down the page:
+A bundled document is about 17 kB of JSON, and the largest is 80 kB. Load it later if the block is far down the page:
 
 ```tsx title="src/lesson.tsx"
 import { lazy, Suspense } from "react";

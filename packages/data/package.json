@@ -6,6 +6,8 @@
   "type": "module",
   "engines": { "node": ">=22.18" },
   "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/data" },
+  "homepage": "https://github.com/soezyxstt/stemblocks/tree/main/packages/data#readme",
+  "bugs": "https://github.com/soezyxstt/stemblocks/issues",
   "keywords": ["stem", "physics", "engineering", "physical-constants", "unit-conversion", "material-properties", "fluid-properties", "thermodynamics", "education", "agents"],
   "sideEffects": false,
   "exports": { ".": "./src/index.ts" },

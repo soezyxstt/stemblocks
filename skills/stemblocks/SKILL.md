@@ -5,7 +5,7 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 
 # StemBlocks
 
-A block is one JSON document with a model and a scene. The library solves, draws, animates and checks it. Run the tools from the repository with `pnpm stem <command>`.
+A block is one JSON document with a model and a scene. The library solves, draws, animates and checks it. Run the tools in the StemBlocks repository with `pnpm stem <command>`. In a project of your own, install `@stemblocks/core` and `@stemblocks/blocks`, write `npx stemblocks` for `pnpm stem`, and read `node_modules/@stemblocks/blocks/json` for `blocks/json`. Do not run `npx stemblocks` where the package is not installed: npm would look for another one of that name.
 
 ## Before you write
 
@@ -704,7 +704,7 @@ A student who only watches learns little. In one or two beats, let them predict 
 
 - Ask about one wrong idea that students really have. Each wrong option is what somebody with such an idea would say. Two or three options are enough, four is the most.
 - The scene must show the answer after the choice, without a calculation. If the reader has to compare with something, draw it: a line at the middle, a mark at the old place.
-- The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. The `set` of the beat comes after it.
+- The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. What stands only in the `set` of the beat is on the screen already while the reader thinks.
 - A `reply` explains. For a wrong option say which idea it comes from and what the scene shows instead. Do not scold, and do not write "Right" or "Wrong": the block does that.
 - A live value has the value of now. For "it ends at" or "it settles at" write a formula for the end, or a reader sees a wrong number while the scene still runs: `{V*(1 - exp(-1)):2|V}` and not `{vC:2}`. Test it with a check against the run. Where no formula gives it, say that it is the value now: "It is now at {T:3}". The checker warns about "settles at", "drops to" and the like in English, but not about every wording.
 - Words that count on a translucent thing getting brighter where copies overlap need single nodes: the browser draws only the nearest copy of one `repeat`.

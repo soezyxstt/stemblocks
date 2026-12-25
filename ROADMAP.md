@@ -9,6 +9,9 @@ What exists, what is being made, and what may come. There are no dates, because 
 - 3D scenes, flat views, circuits, plots, equations, and stories that ask before they show
 - React components, and the same picture as SVG from a server
 - A command line that checks, draws, calculates and edits without a browser
+- `@stemblocks/data`: constants, units and properties of materials, with their sources
+- `@stemblocks/mcp`, a server for any assistant that speaks MCP
+- A site with documentation, and a studio to write and edit blocks in the browser
 - Tools with which an assistant reads and changes a block on a page
 - The blocks in the [README](README.md#the-blocks)
 
@@ -17,12 +20,10 @@ It works, but it is young. The format can still change, and nothing is on npm ye
 ## Being made now
 
 - The first release on npm
-- `@stemblocks/mcp`, a server for any assistant that speaks MCP. A first version is in the repository
-- A site with documentation, and a studio to write and edit blocks in the browser
+- Better blocks: each one gets a real question, a story that is easy to follow, and a scene that holds up on a phone
 
 ## Next
 
-- More blocks. Circuits, fluids, thermodynamics, and signals and control have few or none.
 - A way for others to publish their blocks and for a site to load them
 - Blocks in other languages. The format has room for it, but every block is in English only.
 - Tests with real browsers and with screen readers

@@ -82,6 +82,12 @@
     /* A crisp casing, as names have on a map: readable on metal and on the page */
     -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
+  /* On a dark page, over a light map or a white plate */
+  [data-slot="stem-label"][data-ground="light"] {
+    --stem-page: #fbfbf9; --stem-day: initial; --stem-night: ;
+    --ink: #22282a; --muted-tone: #5d676a; --accent-tone: #c4491b; --force: #c8102e; --reaction: #0b7d6e; --velocity: #1f63c9; --acceleration: #b3246b;
+    --moment: #8a6100; --field: #1f6fbb; --current: #9a5c00; --hot: #a84d00; --cold: #1f67b5; --ok: #26733f; --warn: #8f5a00;
+  }
   [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
   [data-slot="stem-handle"] {
     position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; pointer-events: auto; touch-action: none; cursor: ew-resize;

@@ -37,6 +37,9 @@ const HERE = `> You are using StemBlocks through its MCP server. Where this text
 > | \`check file.json\` | \`stem_check\` |
 > | \`render file.json --t 1.2 --beats --marks\` | \`stem_render\` with \`t\`, \`beats\`, \`marks\` and so on |
 > | \`compute file.json "x" --over k:1:5:8\` | \`stem_compute\` with \`exprs\` and \`over\` |
+> | \`describe file.json\` | \`stem_describe\` |
+> | \`data copper conductivity\` | \`stem_data\` with \`query\` |
+> | a file in \`blocks/json\` | \`stem_blocks\` with its \`id\` |
 > | \`patch file.json edit.json --write\` | \`stem_patch\` with \`patch\` and \`save_to\` |
 >
 > \`stem_read\` and \`stem_control\` exist only on a web page with a block. DESIGN.md is in the repository.

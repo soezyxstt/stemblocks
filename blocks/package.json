@@ -5,6 +5,9 @@
   "license": "MIT",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "blocks" },
+  "homepage": "https://github.com/soezyxstt/stemblocks/tree/main/blocks#readme",
+  "keywords": ["stem", "physics", "engineering", "simulation", "education", "json"],
+  "bugs": "https://github.com/soezyxstt/stemblocks/issues",
   "exports": { "./*.json": "./json/*.json" },
   "files": ["json"],
   "publishConfig": { "access": "public" }

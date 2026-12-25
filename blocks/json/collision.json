@@ -720,7 +720,7 @@
           }
         ]
       },
-      "say": "Both balls drop, and the good shot is a foul. Look at the angle between [the white path](path1) and [the red path](path2): it is {will:0}°."
+      "say": "Both balls drop, and the good shot is a foul. Look at the angle between [the white path](path1) and [the red path](path2): it is {will:0}°. This white ball slides without rolling. A rolling ball would curve a little forwards after the hit."
     },
     {
       "id": "aim",
