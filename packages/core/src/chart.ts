@@ -5,10 +5,10 @@
 import { infoOf } from "./block.ts";
 import type { StemDoc, Text } from "./types.ts";
 import { lap, spokes, type Round } from "./polar.ts";
-import { gapOf, ticks, ticksAcross, ticksLog, type CPlot, type Curves, type Way } from "./plot.ts";
+import { gapOf, ticks, ticksAcross, ticksLog, type CPlot, type Curves, type Name, type Way } from "./plot.ts";
 import type { Side } from "./side.ts";
 import { through } from "./math.ts";
-import { fmt, pick, unitText } from "./text.ts";
+import { fmt, pick, plain, unitText } from "./text.ts";
 
 type P2 = [number, number];
 type Box = [x0: number, y0: number, x1: number, y1: number];
@@ -324,11 +324,14 @@ function stand(x: number, y: number, side: Side, w: number, dx = 0): { tx: numbe
   return { tx, ty, anchor, box: [left, ty - BOLD * 0.8, left + w, ty + BOLD * 0.25] };
 }
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+const nameOf = (x: Name, locale: string) => plain(x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? [], NOTHING, locale);
+/** Its values are held already */
+const NOTHING = new Float64Array(0);
 function place(c: Chart, locale: string, measure: Measure, sides?: Map<string, Side>): PointName[] {
   const { curves, plot } = c;
   const pts = curves.points.flatMap((q) => {
     const [x, y] = spot(c, q.x, q.y);
-    const s = pick(q.label, locale);
+    const s = nameOf(q.label, locale);
     return Number.isFinite(x + y) && s ? [{ q, x, y, s, w: measure(s, BOLD, true) }] : Number.isFinite(x + y) ? [{ q, x, y, s, w: 0 }] : [];
   });
   if (!pts.length) return [];

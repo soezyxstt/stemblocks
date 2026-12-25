@@ -1,0 +1,616 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "binary-eutectic-lever-rule",
+  "title": "The nearer end of the bar has the larger share",
+  "about": "Solder is a mixture of lead and tin. While it cools, grains form in the melt. A bar on the map of the alloy balances like a seesaw and tells how much of it is solid.",
+  "topics": ["materials science", "phase diagram", "eutectic", "lever rule"],
+  "params": {
+    "C0": { "value": 40, "min": 22, "max": 84, "step": 1, "unit": "%", "label": "Tin in the alloy", "tex": "C_0", "about": "The rest is lead." },
+    "CE": { "value": 61.9, "unit": "%", "hidden": true, "label": "Tin in the last melt", "tex": "C_E", "about": "Callister, lead and tin" },
+    "TE": { "value": 183, "unit": "degC", "hidden": true, "label": "Temperature at which the last melt freezes", "tex": "T_E" },
+    "real": { "value": 0, "hidden": true, "about": "1 shows a solder joint in place of the map" },
+    "quiz": { "value": 0, "hidden": true, "about": "1 hides the amounts" }
+  },
+  "fns": {
+    "liqLead": {
+      "args": ["T"],
+      "table": { "x": [183, 214, 238, 257, 279, 302, 313, 327], "y": [61.9, 50, 40, 30, 20, 10, 5, 0], "input": "degC", "output": "%" },
+      "about": "Tin in the melt beside lead-rich grains"
+    },
+    "solLead": {
+      "args": ["T"],
+      "table": { "x": [50, 100, 150, 183, 226, 270, 305, 327], "y": [2.5, 5, 11, 18.3, 15, 10, 5, 0], "input": "degC", "output": "%" },
+      "about": "Tin in lead-rich solid"
+    },
+    "liqTin": { "args": ["T"], "table": {"x": [183, 232], "y": [61.9, 100], "input": "degC", "output": "%"}, "about": "Tin in the melt beside tin-rich grains" },
+    "solTin": {
+      "args": ["T"],
+      "table": { "x": [50, 100, 150, 183, 232], "y": [99.7, 99.2, 98, 97.8, 100], "input": "degC", "output": "%" },
+      "about": "Tin in tin-rich solid"
+    },
+    "meltAt": {
+      "args": ["c"],
+      "table": { "x": [0, 5, 10, 20, 30, 40, 50, 61.9, 100], "y": [327, 313, 302, 279, 257, 238, 214, 183, 232], "input": "%", "output": "degC" },
+      "about": "Temperature at which an alloy starts to freeze"
+    },
+    "coolT": { "args": ["u"], "table": {"x": [0, 4, 6, 8], "y": [320, 183, 183, 103], "input": "1", "output": "degC"}, "about": "The furnace" },
+    "share": {
+      "args": ["T"],
+      "expr": "C0 < CE ? clamp((liqLead(clamp(T, 183, 327)) - C0)/(liqLead(clamp(T, 183, 327)) - solLead(clamp(T, 183, 327))), 0, 1) : clamp((C0 - liqTin(clamp(T, 183, 232)))/(solTin(clamp(T, 183, 232)) - liqTin(clamp(T, 183, 232))), 0, 1)",
+      "about": "Share of the first grains, by the lever rule"
+    },
+    "slope": {
+      "args": ["s", "T"],
+      "expr": "s > 0.5 ? (solLead(max(T - 0.05, 183)) - solLead(max(T - 0.05, 183) + 0.1))/0.1 : (liqLead(max(T - 0.05, 183)) - liqLead(max(T - 0.05, 183) + 0.1))/0.1",
+      "about": "How fast the tin of the grains (1) and of the melt (0) grows for each degree of cooling"
+    }
+  },
+  "states": {
+    "ws": {
+      "init": 0,
+      "rate": "t < 4 && C0 < CE && T < meltAt(C0) ? (ws*slope(1, T) + (1 - ws)*slope(0, T))*34.25/(liqLead(T) - solLead(T)) : 0",
+      "label": "Solid, added up step by step"
+    }
+  },
+  "vars": {
+    "T": { "expr": "coolT(t)", "unit": "degC", "label": "Temperature", "tex": "T" },
+    "grown": { "expr": "share(max(T, TE))", "label": "Share of the first grains" },
+    "frozen": { "expr": "clamp((t - 4)/2, 0, 1)", "label": "Share of the last melt that is frozen" },
+    "see": { "expr": "real < 0.5 && (t <= 4 ? grown > 0.004 && grown < 0.9999 : t > 6.1) ? 1 : 0" },
+    "after": { "expr": "t > 6.1 ? 1 : 0" },
+    "cl": { "expr": "after > 0.5 || C0 < CE ? solLead(clamp(T, 50, 327)) : liqTin(clamp(T, 183, 232))", "unit": "%", "label": "Tin at the left end" },
+    "cr": { "expr": "after > 0.5 || C0 >= CE ? solTin(clamp(T, 50, 232)) : liqLead(clamp(T, 183, 327))", "unit": "%", "label": "Tin at the right end" },
+    "wl": { "expr": "clamp((cr - C0)/(cr - cl), 0, 1)", "label": "Share of the left part" },
+    "leadIn": { "expr": "(solTin(TE) - CE)/(solTin(TE) - solLead(TE))", "label": "Lead-rich share of the stripes" },
+    "sq": { "expr": "2 + 4*grown" },
+    "big": {
+      "expr": "sqrt(grown/(4*gamma_fn(1 + 1/sq)^2/gamma_fn(1 + 2/sq)))",
+      "about": "Half the width of a grain. 16 of them cover the share `grown` of the picture"
+    },
+    "Tliq": { "expr": "meltAt(C0)", "unit": "degC", "label": "Where the first grains form" }
+  },
+  "time": { "duration": 8, "rate": 0.8, "unit": "1", "label": "Time" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.9, "phone": 0.8 },
+  "tones": {
+    "lead": { "light": "#4a6fa5", "dark": "#86a9dc" },
+    "tin": { "light": "#3f9c7c", "dark": "#5fb898" },
+    "melt": { "light": "#ba7f0e", "dark": "#e0ae48" },
+    "solder": { "light": "#7d848c", "dark": "#aab2bb" },
+    "board": { "light": "#3f7f5a", "dark": "#4f9a70" },
+    "cover": { "light": "#8c8c90", "dark": "#77777c" }
+  },
+  "nodes": {
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.7 },
+    "mic": { "type": "group", "in": "both" },
+    "map": { "type": "group", "in": "both" },
+    "melt": { "type": "box", "in": "mic", "at": [0, 0, -0.2], "size": [4, 4, 0.1], "tone": "melt", "about": "Melt. Lead and tin are fully mixed in it." },
+    "tinBed": {
+      "type": "box",
+      "in": "mic",
+      "at": ["-2 + 2*frozen", 0, -0.12],
+      "size": ["4*max(frozen, 0.001)", 4, 0.1],
+      "tone": "tin",
+      "show": "frozen > 0",
+      "about": "Tin-rich solid. In the stripes it alternates with lead-rich solid."
+    },
+    "stripes": {
+      "type": "box",
+      "in": "mic",
+      "repeat": { "i": 20 },
+      "at": ["-1.9 + 0.2*i", 0, -0.05],
+      "size": ["0.2*leadIn", 4, 0.1],
+      "tone": "lead",
+      "show": "-1.9 + 0.2*i < -2 + 4*frozen",
+      "about": "Lead-rich solid in the stripes."
+    },
+    "grains": {
+      "type": "extrude",
+      "in": "mic",
+      "repeat": { "i": 16 },
+      "let": { "free": "0.8*max(0, 0.5 - big)" },
+      "at": ["-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)", "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)", 0.05],
+      "curve": {
+        "over": { "q": [0, "2*pi", 48] },
+        "at": ["max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)"]
+      },
+      "depth": 0.12,
+      "tone": "lead",
+      "show": "grown > 0.01 && C0 < CE",
+      "about": "Grains: the first solid. Together they cover as much of the picture as their share of the weight."
+    },
+    "grainsT": {
+      "type": "extrude",
+      "in": "mic",
+      "repeat": { "i": 16 },
+      "let": { "free": "0.8*max(0, 0.5 - big)" },
+      "at": ["-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)", "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)", 0.05],
+      "curve": {
+        "over": { "q": [0, "2*pi", 48] },
+        "at": ["max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)"]
+      },
+      "depth": 0.12,
+      "tone": "tin",
+      "show": "grown > 0.01 && C0 >= CE",
+      "about": "Grains: the first solid. Together they cover as much of the picture as their share of the weight."
+    },
+    "edges": {
+      "type": "line",
+      "in": "mic",
+      "repeat": { "i": 16 },
+      "let": { "free": "0.8*max(0, 0.5 - big)" },
+      "at": ["-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)", "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)", 0.13],
+      "curve": {
+        "over": { "q": [0, "2*pi", 40] },
+        "at": ["max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", 0]
+      },
+      "tone": "ink",
+      "width": 1.5,
+      "show": "grown > 0.01"
+    },
+    "frame": { "type": "line", "in": "mic", "points": [[-2, -2, 0.2], [2, -2, 0.2], [2, 2, 0.2], [-2, 2, 0.2]], "closed": true, "tone": "ink", "width": 2.5 },
+    "lid": { "type": "box", "in": "mic", "at": [0, 0, 0.3], "size": [4, 4, 0.1], "tone": "cover", "show": "quiz" },
+    "lidQ": { "type": "label", "at": [0, 0, 0.5], "side": "center", "text": "?", "show": "quiz", "labelSize": 2.2, "in": "mic" },
+    "micL": { "type": "label", "at": [0, 2.4, 0.2], "side": "center", "text": "Under the microscope", "in": "mic" },
+    "micT": { "type": "label", "at": [0, -2.4, 0.2], "side": "center", "text": "{T:3}", "tone": "hot", "labelSize": 1.2, "in": "mic" },
+    "board": {
+      "type": "box",
+      "in": "map",
+      "at": [2.6, 1.3, -0.3],
+      "size": [5.0, 0.5, 1],
+      "tone": "board",
+      "show": "real",
+      "about": "The board that carries the circuit."
+    },
+    "pad": {
+      "type": "box",
+      "in": "map",
+      "at": [2.6, 1.6, -0.3],
+      "size": [2.6, 0.12, 1],
+      "material": "copper",
+      "show": "real",
+      "about": "Copper track on the board."
+    },
+    "pin": {
+      "type": "cylinder",
+      "in": "map",
+      "at": [2.6, 2.0, 0],
+      "h": 3.4,
+      "r": 0.2,
+      "material": "steel",
+      "show": "real",
+      "about": "The leg of a part, such as a lamp or a chip."
+    },
+    "drop": {
+      "type": "lathe",
+      "in": "map",
+      "at": [2.6, 1.66, 0],
+      "profile": { "over": {"s": [0, 1, 24]}, "at": ["0.2 + 0.95*(1 - s)^2.2", "1.35*s"] },
+      "tone": "solder",
+      "show": "real",
+      "about": "Solder. It was melted, ran round the leg, and froze."
+    },
+    "dropL": { "type": "label", "at": [3.55, 2.5, 0.2], "side": "right", "text": "Solder", "show": "real", "in": "map" },
+    "pinL": { "type": "label", "at": [2.6, 4.05, 0.2], "side": "center", "text": "Leg of a chip", "show": "real", "in": "map" },
+    "boardL": { "type": "label", "at": [4.0, 0.7, 0.2], "side": "center", "text": "Circuit board", "show": "real", "in": "map" },
+    "ring": {
+      "type": "line",
+      "in": "map",
+      "curve": { "over": {"q": [0, "2*pi", 40]}, "at": ["2.05 + 0.22*cos(q)", "2.0 + 0.22*sin(q)", 1.4] },
+      "tone": "accent",
+      "width": 2.5,
+      "show": "real"
+    },
+    "zoomL": { "type": "label", "at": [1.7, 2.35, 0.2], "side": "left", "text": "We look here", "tone": "accent", "show": "real", "in": "map" },
+    "chart": {
+      "type": "axes",
+      "in": "map",
+      "x": [0, 100],
+      "y": [50, 350],
+      "size": [5.4, 4.2],
+      "names": ["", ""],
+      "step": [20, 100],
+      "show": "1 - real",
+      "about": "Map of the alloy. Across: how much of it is tin. Up: how hot it is."
+    },
+    "nameX": { "type": "label", "at": [2.7, -0.85, 0.2], "side": "center", "text": "Tin in the alloy, % of the weight", "show": "1 - real", "in": "map" },
+    "nameY": { "type": "label", "at": [0.05, 4.55, 0.2], "side": "right", "text": "Temperature, °C", "show": "1 - real", "in": "map" },
+    "inMelt": {
+      "type": "extrude",
+      "in": "map",
+      "at": [0, 0, -0.2],
+      "points": [
+        [0, 4.2],
+        [0.0, 3.878],
+        [0.27, 3.682],
+        [0.54, 3.528],
+        [1.08, 3.206],
+        [1.62, 2.898],
+        [2.16, 2.632],
+        [2.7, 2.296],
+        [3.3426, 1.862],
+        [5.4, 2.548],
+        [5.4, 4.2]
+      ],
+      "depth": 0.02,
+      "tone": "melt",
+      "opacity": 0.35,
+      "show": "1 - real",
+      "about": "Here everything is melt."
+    },
+    "inLead": {
+      "type": "extrude",
+      "in": "map",
+      "at": [0, 0, -0.2],
+      "points": [[0.0, 3.878], [0.27, 3.57], [0.54, 3.08], [0.81, 2.464], [0.9882, 1.862], [0.594, 1.4], [0.27, 0.7], [0.135, 0.0], [0.0, 0.0]],
+      "depth": 0.02,
+      "tone": "lead",
+      "opacity": 0.35,
+      "show": "1 - real",
+      "about": "Here everything is one lead-rich solid."
+    },
+    "liqA": {
+      "type": "line",
+      "in": "map",
+      "curve": { "over": {"u": [183, 327, 40]}, "at": ["0.054*(liqLead(u))", "0.014*(u - 50)", 0] },
+      "tone": "ink",
+      "width": 2.5,
+      "show": "1 - real",
+      "about": "Above this line all is melt. On cooling, the first grains form here."
+    },
+    "liqB": {
+      "type": "line",
+      "in": "map",
+      "curve": { "over": {"u": [183, 232, 40]}, "at": ["0.054*(liqTin(u))", "0.014*(u - 50)", 0] },
+      "tone": "ink",
+      "width": 2.5,
+      "show": "1 - real",
+      "about": "Above this line all is melt. On cooling, the first grains form here."
+    },
+    "solA": {
+      "type": "line",
+      "in": "map",
+      "curve": { "over": {"u": [50, 327, 40]}, "at": ["0.054*(solLead(u))", "0.014*(u - 50)", 0] },
+      "tone": "ink",
+      "width": 2.5,
+      "show": "1 - real",
+      "about": "The most tin that lead-rich solid can hold."
+    },
+    "solB": {
+      "type": "line",
+      "in": "map",
+      "curve": { "over": {"u": [50, 232, 40]}, "at": ["0.054*(solTin(u))", "0.014*(u - 50)", 0] },
+      "tone": "ink",
+      "width": 2.5,
+      "show": "1 - real",
+      "about": "The least tin that tin-rich solid can hold."
+    },
+    "flat": {
+      "type": "line",
+      "in": "map",
+      "points": [[0.9882000000000001, 1.862, 0], [5.2812, 1.862, 0]],
+      "tone": "ink",
+      "width": 2.5,
+      "show": "1 - real",
+      "about": "Below 183 °C no melt is left."
+    },
+    "rMelt": { "type": "label", "at": [4.45, 3.85, 0.2], "side": "center", "text": "All melt", "show": "1 - real", "in": "map" },
+    "rMix": {
+      "type": "label",
+      "at": [1.83, 2.15, 0.2],
+      "side": "center",
+      "text": "Grains + melt",
+      "show": "real < 0.5 && t < 4 && grown < 0.004",
+      "labelSize": 0.85,
+      "in": "map"
+    },
+    "rSolid": { "type": "label", "at": [4.2, 0.75, 0.2], "side": "center", "text": "All solid", "show": "real < 0.5 && T > 170", "in": "map" },
+    "way": {
+      "type": "line",
+      "in": "map",
+      "points": [["0.054*(C0)", 0, 0.05], ["0.054*(C0)", 4.2, 0.05]],
+      "tone": "accent",
+      "dash": true,
+      "width": 2,
+      "show": "1 - real",
+      "about": "This alloy keeps its amount of tin. Cooling moves it straight down."
+    },
+    "bar": {
+      "type": "line",
+      "in": "map",
+      "points": [["0.054*(cl)", "0.014*(T - 50)", 0.1], ["0.054*(cr)", "0.014*(T - 50)", 0.1]],
+      "tone": "ink",
+      "width": 5,
+      "show": "see",
+      "about": "The bar at this temperature. Its left end is what is in one part of the alloy, its right end what is in the other."
+    },
+    "foot": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(C0)", "0.014*(T - 50)", 0.12],
+      "points": [[0, 0], [0.2, -0.34], [-0.2, -0.34]],
+      "depth": 0.05,
+      "tone": "accent",
+      "show": "see",
+      "about": "The support stands at the tin of the whole alloy."
+    },
+    "wqL": {
+      "type": "label",
+      "at": ["0.054*(cl)", "0.014*(T - 50) + 0.35", 0.2],
+      "side": "center",
+      "text": "?",
+      "show": "see*quiz",
+      "labelSize": 1.4,
+      "in": "map"
+    },
+    "pcL0": {
+      "type": "label",
+      "at": ["0.054*(cl) - 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(wl)", 0.2],
+      "side": "center",
+      "text": "Grains {100*wl:2|%}",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE",
+      "in": "map"
+    },
+    "wtL0": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(cl)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(wl)", 0.12],
+      "rect": { "w": "max(0.01, 0.84*sqrt(wl))", "h": "max(0.01, 0.84*sqrt(wl))" },
+      "depth": 0.05,
+      "tone": "lead",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE",
+      "about": "Weight of this part of the alloy. The area is its share."
+    },
+    "pcL1": {
+      "type": "label",
+      "at": ["0.054*(cl) - 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(wl)", 0.2],
+      "side": "center",
+      "text": "Melt {100*wl:2|%}",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE",
+      "in": "map"
+    },
+    "wtL1": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(cl)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(wl)", 0.12],
+      "rect": { "w": "max(0.01, 0.84*sqrt(wl))", "h": "max(0.01, 0.84*sqrt(wl))" },
+      "depth": 0.05,
+      "tone": "melt",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE",
+      "about": "Weight of this part of the alloy. The area is its share."
+    },
+    "pcL2": {
+      "type": "label",
+      "at": ["0.054*(cl) - 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(wl)", 0.2],
+      "side": "center",
+      "text": "Lead-rich {100*wl:2|%}",
+      "show": "see > 0.5 && quiz < 0.5 && after > 0.5",
+      "in": "map"
+    },
+    "wtL2": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(cl)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(wl)", 0.12],
+      "rect": { "w": "max(0.01, 0.84*sqrt(wl))", "h": "max(0.01, 0.84*sqrt(wl))" },
+      "depth": 0.05,
+      "tone": "lead",
+      "show": "see > 0.5 && quiz < 0.5 && after > 0.5",
+      "about": "Weight of this part of the alloy. The area is its share."
+    },
+    "wqR": {
+      "type": "label",
+      "at": ["0.054*(cr)", "0.014*(T - 50) + 0.35", 0.2],
+      "side": "center",
+      "text": "?",
+      "show": "see*quiz",
+      "labelSize": 1.4,
+      "in": "map"
+    },
+    "pcR0": {
+      "type": "label",
+      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(1 - wl)", 0.2],
+      "side": "center",
+      "text": "Grains {100*(1 - wl):2|%}",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE",
+      "in": "map"
+    },
+    "wtR0": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(cr)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(1 - wl)", 0.12],
+      "rect": { "w": "max(0.01, 0.84*sqrt(1 - wl))", "h": "max(0.01, 0.84*sqrt(1 - wl))" },
+      "depth": 0.05,
+      "tone": "tin",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE",
+      "about": "Weight of this part of the alloy. The area is its share."
+    },
+    "pcR1": {
+      "type": "label",
+      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(1 - wl)", 0.2],
+      "side": "center",
+      "text": "Melt {100*(1 - wl):2|%}",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE",
+      "in": "map"
+    },
+    "wtR1": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(cr)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(1 - wl)", 0.12],
+      "rect": { "w": "max(0.01, 0.84*sqrt(1 - wl))", "h": "max(0.01, 0.84*sqrt(1 - wl))" },
+      "depth": 0.05,
+      "tone": "melt",
+      "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE",
+      "about": "Weight of this part of the alloy. The area is its share."
+    },
+    "pcR2": {
+      "type": "label",
+      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(1 - wl)", 0.2],
+      "side": "center",
+      "text": "Tin-rich {100*(1 - wl):2|%}",
+      "show": "see > 0.5 && quiz < 0.5 && after > 0.5",
+      "in": "map"
+    },
+    "wtR2": {
+      "type": "extrude",
+      "in": "map",
+      "at": ["0.054*(cr)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(1 - wl)", 0.12],
+      "rect": { "w": "max(0.01, 0.84*sqrt(1 - wl))", "h": "max(0.01, 0.84*sqrt(1 - wl))" },
+      "depth": 0.05,
+      "tone": "tin",
+      "show": "see > 0.5 && quiz < 0.5 && after > 0.5",
+      "about": "Weight of this part of the alloy. The area is its share."
+    },
+    "endL": { "type": "label", "at": ["0.054*(cl) - 0.1", "0.014*(T - 50) - 0.3", 0.2], "side": "center", "text": "Grains", "show": "see*quiz", "in": "map" },
+    "endR": { "type": "label", "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) - 0.3", 0.2], "side": "center", "text": "Melt", "show": "see*quiz", "in": "map" },
+    "dot": {
+      "type": "sphere",
+      "in": "map",
+      "at": ["0.054*(C0)", "0.014*(T - 50)", 0.2],
+      "r": 0.09,
+      "tone": "accent",
+      "show": "1 - real",
+      "about": "The alloy now: its tin, and its temperature."
+    }
+  },
+  "plots": {
+    "shares": {
+      "title": "What the alloy consists of",
+      "xLabel": "Time",
+      "yLabel": "Share of the weight",
+      "yUnit": "%",
+      "range": [0, 100],
+      "y": [
+        { "expr": "100*grown", "label": "First grains", "unit": "%", "tone": "ink" },
+        { "expr": "100*(1 - grown)*(1 - frozen)", "label": "Melt", "unit": "%", "tone": "melt" },
+        { "expr": "100*(1 - grown)*frozen", "label": "Stripes", "unit": "%", "tone": "tin" }
+      ]
+    }
+  },
+  "readouts": [{"expr": "100*wl", "label": "Left part", "unit": "%", "digits": 2}, {"expr": "cl", "digits": 2}, {"expr": "cr", "digits": 2}],
+  "equations": {
+    "tin": {
+      "tex": "\\sym{wl}\\,\\sym{cl} + (1 - \\sym{wl})\\,\\sym{cr} = \\sym{C0}",
+      "about": "The tin in the grains and the tin in the melt add up to the tin of the alloy."
+    }
+  },
+  "story": [
+    {
+      "id": "what",
+      "title": "Solder is a mixture of two metals",
+      "at": 0,
+      "until": 0,
+      "set": { "C0": 40, "real": 1, "quiz": 0 },
+      "show": [],
+      "say": "Solder is the metal that joins the parts of a circuit. It melts easily, runs round the [leg of a chip](pin) and freezes there. The classic kind is lead mixed with tin. How it freezes decides how strong the joint is, so we look at a hot drop [under the microscope](melt). At {T:3} everything is melt."
+    },
+    {
+      "id": "map",
+      "title": "A map tells when the first grains form",
+      "at": 0,
+      "until": 2.35,
+      "set": { "C0": 40, "real": 0, "quiz": 0 },
+      "show": [],
+      "say": "Each place on the map is a mixture at a temperature. Our alloy has {C0:2} tin and {100 - C0:2|%} lead. It cools, so the [copper dot](dot) moves straight down. At {Tliq:3} it meets the [line](liqA) where the first grains form."
+    },
+    {
+      "id": "which",
+      "title": "The nearer end has more",
+      "at": 2.92,
+      "until": 2.92,
+      "set": { "C0": 40, "real": 0, "quiz": 0 },
+      "show": [],
+      "ask": {
+        "question": "At 220 °C there are grains in the melt. The grains hold 15% tin, the melt holds 48%. Our alloy has 40%, so the copper mark is nearer to the end of the melt. What is there more of, grains or melt?",
+        "set": { "C0": 40, "real": 0, "quiz": 1 },
+        "options": [
+          {
+            "text": "More grains, their arm is longer",
+            "reply": "The long arm is right, but it works as on a seesaw. A small weight far out balances a large weight close by."
+          },
+          {
+            "text": "More melt",
+            "right": true,
+            "reply": "It works as on a seesaw. The large weight sits close to the support, and the small one far out."
+          },
+          {
+            "text": "The same of both",
+            "reply": "Then the mark would stand in the middle of the bar. The large weight has to sit close to the support."
+          }
+        ]
+      },
+      "say": "The melt is {100 - 100*wl:2|%} of the weight, the grains only {100*wl:2|%}. This is the lever rule. Under the [microscope](grains) the grains cover {100*wl:2|%} too. Real grains are branched like snowflakes. Here they are plain, so that you can compare the areas."
+    },
+    {
+      "id": "tin",
+      "title": "The tin has to add up",
+      "at": 2.92,
+      "until": 4,
+      "set": { "C0": 40, "real": 0, "quiz": 0 },
+      "show": ["tin"],
+      "say": "Neither part has {C0:2} tin. The grains hold only {cl:2}, and the melt keeps the rest: {cr:2}. Together they must give {C0:2} again. While it cools, the melt end of the [bar](bar) moves away from the support. So the melt gets less, and the grains grow. At {T:3} they are {100*wl:2|%} of the weight."
+    },
+    {
+      "id": "freeze",
+      "title": "The last melt freezes in stripes",
+      "at": 4,
+      "until": 6,
+      "set": { "C0": 40, "real": 0, "quiz": 0 },
+      "show": ["shares"],
+      "say": "At {TE:3} the melt holds {CE:3} tin, whatever alloy you began with. It cannot go lower. It freezes at this one temperature into fine [stripes](stripes), lead-rich and tin-rich in turn. This is the eutectic. The first grains stay, with the stripes around them. Real stripes are far finer than these."
+    },
+    {
+      "id": "best",
+      "title": "One mixture freezes all at once",
+      "at": 0,
+      "until": 6,
+      "set": { "C0": 62, "real": 0, "quiz": 0 },
+      "show": ["C0"],
+      "say": "With {C0:2} tin hardly any grains form. This alloy stays melt down to {TE:3} and then freezes at once, all in stripes. That is why solder for electronics has about this mixture: nothing is half frozen for long. Now try 30% and 80%."
+    }
+  ],
+  "checks": [
+    { "about": "The tin in both parts adds up to the tin of the alloy", "expr": "see > 0.5 ? wl*cl + (1 - wl)*cr : C0", "equals": "C0" },
+    {
+      "about": "The seesaw balances: weight times arm is the same on both sides",
+      "expr": "see > 0.5 ? wl*(C0 - cl) : 0",
+      "equals": "see > 0.5 ? (1 - wl)*(cr - C0) : 0",
+      "scale": "CE"
+    },
+    {
+      "about": "Freezing step by step, each step giving its tin back to the melt, arrives at the lever rule",
+      "expr": "C0 < CE ? ws : grown",
+      "equals": "grown",
+      "tol": 0.004,
+      "scale": "1"
+    },
+    {
+      "about": "The grains that are drawn cover their share of the picture",
+      "expr": "integral(q, 0, pi/4, 4*big^2/(cos(q)^sq + sin(q)^sq)^(2/sq))",
+      "equals": "grown",
+      "scale": "1",
+      "tol": 0.002
+    },
+    { "about": "Stripes hold the tin of the last melt", "expr": "leadIn*solLead(TE) + (1 - leadIn)*solTin(TE)", "equals": "CE" },
+    {
+      "about": "All lead-rich solid at the end is what the grains and the stripes hold just below 183 °C",
+      "expr": "C0 < CE ? share(TE) + (1 - share(TE))*leadIn : (1 - share(TE))*leadIn",
+      "equals": "(solTin(TE) - C0)/(solTin(TE) - solLead(TE))"
+    },
+    {
+      "about": "Callister, chapter 9: 40 % tin just above 183 °C is half solid (50.2 %)",
+      "expr": "100*wl",
+      "equals": 50.2,
+      "at": 4,
+      "with": { "C0": 40 },
+      "tol": 0.002
+    },
+    {
+      "about": "Callister, chapter 9: 40 % tin at 150 °C is two thirds lead-rich solid",
+      "expr": "100*(solTin(150) - C0)/(solTin(150) - solLead(150))",
+      "equals": 66.7,
+      "with": { "C0": 40 },
+      "tol": 0.002
+    },
+    { "about": "The nearer end has the larger share", "expr": "see < 0.5 || abs(cr + cl - 2*C0) < 0.01 || (C0 - cl < cr - C0) == (wl > 0.5)" }
+  ]
+}

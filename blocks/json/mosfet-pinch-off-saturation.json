@@ -1,0 +1,410 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mosfet-pinch-off-saturation",
+  "title": "A pinched channel still carries its full current",
+  "about": "A MOSFET is a switch without moving parts. The gate pulls up a thin channel of electrons between source and drain. With a high drain voltage the channel ends before the drain, and the current stays at its top value.",
+  "topics": ["electronics", "semiconductors", "MOSFET", "pinch-off", "saturation"],
+  "params": {
+    "VG": { "value": 3, "min": 0, "max": 4, "step": 0.1, "unit": "V", "label": "Gate voltage", "tex": "V_{GS}" },
+    "VD": { "value": 1, "min": 0, "max": 6, "step": 0.1, "unit": "V", "label": "Drain voltage", "tex": "V_{DS}" },
+    "lam": {
+      "value": 0.05,
+      "min": 0,
+      "max": 0.1,
+      "step": 0.01,
+      "unit": "1/V",
+      "label": "How fast the gap grows",
+      "tex": "\\lambda",
+      "about": "Large in short transistors. With 0 the current is perfectly flat."
+    },
+    "Vt": { "value": 1, "hidden": true, "unit": "V", "label": "Threshold", "tex": "V_t", "about": "Below this gate voltage there is no channel." },
+    "kn": { "value": 1, "hidden": true, "unit": "mA/V^2", "label": "Strength of the transistor", "tex": "k_n" },
+    "real": { "value": 0, "hidden": true, "about": "1 shows the transistor from outside" },
+    "rule": { "value": 0, "hidden": true, "about": "1 shows where the voltage falls" },
+    "asked": { "value": 0, "hidden": true, "about": "1 while the question waits" }
+  },
+  "fns": {
+    "amps": { "args": ["v"], "expr": "v < VO ? kn*(VO*v - v^2/2) : kn*VO^2/2*(1 + lam*(v - VO))", "about": "Current for a drain voltage" },
+    "layer": {
+      "args": ["s"],
+      "expr": "sqrt(max(0, VO^2 - s*(VO^2 - (VO - VC)^2)))/Vt",
+      "about": "Electrons per length at the share s of the channel, as gate voltage that is left there"
+    },
+    "vAt": { "args": ["s"], "expr": "VO - Vt*layer(s)", "about": "Voltage at the share s of the channel" },
+    "where_": {
+      "args": ["q"],
+      "expr": "q < all ? (1 - max(0, 1 - 1.5*bend*q/(max(VO, 0.001*Vt)/Vt*len))^(2/3))/bend : 1 + (q - all)/0.3/max(1 - len, 0.001)",
+      "about": "Where the electron is that has the charge q behind it. In the gap electrons are far apart"
+    }
+  },
+  "states": { "gone": {"init": 0, "rate": "ID/(kn*Vt^2)", "live": true, "label": "Electrons that have passed"} },
+  "vars": {
+    "VO": { "expr": "max(VG - Vt, 0)", "unit": "V", "label": "Gate voltage above the threshold", "tex": "V_{OV}" },
+    "VC": { "expr": "min(VD, VO)", "unit": "V", "label": "Voltage along the channel" },
+    "on": { "expr": "VO > 0.05 ? 1 : 0" },
+    "ID": { "expr": "amps(VD)", "unit": "mA", "label": "Current", "tex": "I_D" },
+    "len": { "expr": "1/(1 + lam*max(0, VD - VO))", "label": "Length of the channel, as a share" },
+    "bend": { "expr": "max(1e-4, 1 - ((VO - VC)/max(VO, 0.001*Vt))^2)" },
+    "all": { "expr": "max(VO, 0.001*Vt)/Vt*len*(1 - (1 - bend)^1.5)/(1.5*bend)", "label": "Charge in the channel" },
+    "dq": { "expr": "0.05" }
+  },
+  "time": { "duration": 10, "rate": 1, "unit": "1", "label": "Time" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.9, "phone": 1.5 },
+  "tones": {
+    "insul": { "light": "#a5852b", "dark": "#d8bd6a" },
+    "case": { "light": "#3a3a3e", "dark": "#77777c" },
+    "base": { "light": "#8f8a82", "dark": "#6f6b66" },
+    "rich": { "light": "#6f86a8", "dark": "#5f7896" }
+  },
+  "nodes": {
+    "part": { "type": "group", "at": [-1.2, -0.35, 0], "rot": [0, 0, "pi/2"], "scale": 1.15, "show": "real" },
+    "case": {
+      "type": "extrude",
+      "in": "part",
+      "at": [0, 0, 0],
+      "rect": { "w": 3.0, "h": 2.2, "round": 0.08 },
+      "depth": 0.8,
+      "tone": "case",
+      "about": "Black plastic. The chip is inside."
+    },
+    "tab": {
+      "type": "extrude",
+      "in": "part",
+      "at": [0, 1.6, -0.2],
+      "rect": { "w": 3.0, "h": 1.3, "round": 0.05 },
+      "holes": [{"at": [0, 0.1], "r": 0.3}],
+      "depth": 0.2,
+      "material": "steel",
+      "about": "Metal plate that carries the heat away."
+    },
+    "legs": {
+      "type": "box",
+      "in": "part",
+      "repeat": { "i": 3 },
+      "at": ["-1 + i", -2.35, 0],
+      "size": [0.24, 2.6, 0.15],
+      "material": "steel",
+      "about": "The three legs."
+    },
+    "chip": {
+      "type": "box",
+      "in": "part",
+      "at": [0, 0, 0.5],
+      "size": [0.7, 0.45, 0.1],
+      "tone": "accent",
+      "about": "The silicon chip, as if the plastic were clear."
+    },
+    "chipL": { "type": "label", "at": [-1.2, -2.55, 0.2], "side": "center", "text": "Chip inside", "tone": "accent", "show": "real" },
+    "chipLine": { "type": "line", "points": [[-1.2, -0.8, 0.7], [-1.2, -2.3, 0.7]], "tone": "accent", "show": "real" },
+    "legGate": { "type": "label", "at": [3.2, -1.5, 0.2], "side": "right", "text": "Gate", "show": "real" },
+    "legDrain": { "type": "label", "at": [3.2, -0.3500000000000001, 0.2], "side": "right", "text": "Drain", "show": "real" },
+    "legSource": { "type": "label", "at": [3.2, 0.7999999999999998, 0.2], "side": "right", "text": "Source", "show": "real" },
+    "base": {
+      "type": "extrude",
+      "at": [0, -1.2, -0.5],
+      "rect": { "w": 9, "h": 3.0, "round": 0.04 },
+      "depth": 0.2,
+      "tone": "base",
+      "opacity": 0.4,
+      "show": "1 - real",
+      "about": "Silicon with few free electrons. Without the gate no current gets through."
+    },
+    "src": {
+      "type": "extrude",
+      "at": [-3.25, -0.15, -0.2],
+      "rect": { "w": 2.5, "h": 0.9, "round": 0.12 },
+      "depth": 0.2,
+      "tone": "rich",
+      "show": "1 - real",
+      "about": "Source: silicon with very many free electrons."
+    },
+    "srcMetal": { "type": "box", "at": [-3.25, 0.5, 0], "size": [1.5, 0.4, 0.4], "material": "steel", "show": "1 - real", "about": "Metal contact of the source." },
+    "drn": {
+      "type": "extrude",
+      "at": [3.25, -0.15, -0.2],
+      "rect": { "w": 2.5, "h": 0.9, "round": 0.12 },
+      "depth": 0.2,
+      "tone": "rich",
+      "show": "1 - real",
+      "about": "Drain: silicon with very many free electrons."
+    },
+    "drnMetal": { "type": "box", "at": [3.25, 0.5, 0], "size": [1.5, 0.4, 0.4], "material": "steel", "show": "1 - real", "about": "Metal contact of the drain." },
+    "oxide": {
+      "type": "box",
+      "at": [0, 0.42, 0],
+      "size": [4.3, 0.2, 0.4],
+      "tone": "insul",
+      "show": "1 - real",
+      "about": "Glass, a perfect insulator. No current flows through the gate."
+    },
+    "gate": {
+      "type": "box",
+      "at": [0, 0.78, 0],
+      "size": [4.3, 0.5, 0.4],
+      "material": "steel",
+      "show": "1 - real",
+      "about": "Gate: a metal plate over the glass. Its voltage pulls electrons up under the glass."
+    },
+    "channel": {
+      "type": "extrude",
+      "at": [0, 0.32, -0.05],
+      "points": [
+        [-2.02, 0],
+        ["-2 + 4*0*len", "-0.02 - 0.42*layer(0)"],
+        ["-2 + 4*0.0416667*len", "-0.02 - 0.42*layer(0.0416667)"],
+        ["-2 + 4*0.0833333*len", "-0.02 - 0.42*layer(0.0833333)"],
+        ["-2 + 4*0.125*len", "-0.02 - 0.42*layer(0.125)"],
+        ["-2 + 4*0.166667*len", "-0.02 - 0.42*layer(0.166667)"],
+        ["-2 + 4*0.208333*len", "-0.02 - 0.42*layer(0.208333)"],
+        ["-2 + 4*0.25*len", "-0.02 - 0.42*layer(0.25)"],
+        ["-2 + 4*0.291667*len", "-0.02 - 0.42*layer(0.291667)"],
+        ["-2 + 4*0.333333*len", "-0.02 - 0.42*layer(0.333333)"],
+        ["-2 + 4*0.375*len", "-0.02 - 0.42*layer(0.375)"],
+        ["-2 + 4*0.416667*len", "-0.02 - 0.42*layer(0.416667)"],
+        ["-2 + 4*0.458333*len", "-0.02 - 0.42*layer(0.458333)"],
+        ["-2 + 4*0.5*len", "-0.02 - 0.42*layer(0.5)"],
+        ["-2 + 4*0.541667*len", "-0.02 - 0.42*layer(0.541667)"],
+        ["-2 + 4*0.583333*len", "-0.02 - 0.42*layer(0.583333)"],
+        ["-2 + 4*0.625*len", "-0.02 - 0.42*layer(0.625)"],
+        ["-2 + 4*0.666667*len", "-0.02 - 0.42*layer(0.666667)"],
+        ["-2 + 4*0.708333*len", "-0.02 - 0.42*layer(0.708333)"],
+        ["-2 + 4*0.75*len", "-0.02 - 0.42*layer(0.75)"],
+        ["-2 + 4*0.791667*len", "-0.02 - 0.42*layer(0.791667)"],
+        ["-2 + 4*0.833333*len", "-0.02 - 0.42*layer(0.833333)"],
+        ["-2 + 4*0.875*len", "-0.02 - 0.42*layer(0.875)"],
+        ["-2 + 4*0.916667*len", "-0.02 - 0.42*layer(0.916667)"],
+        ["-2 + 4*0.958333*len", "-0.02 - 0.42*layer(0.958333)"],
+        ["-2 + 4*1*len", "-0.02 - 0.42*layer(1)"],
+        ["-2 + 4*len", 0]
+      ],
+      "depth": 0.1,
+      "tone": "field",
+      "opacity": 0.45,
+      "show": "real < 0.5 && on > 0.5",
+      "about": "Channel: a layer full of free electrons, pulled up by the gate. It is thick where the voltage between gate and silicon is large."
+    },
+    "gap": {
+      "type": "box",
+      "at": ["-2 + 2*(1 + len)", 0.02, -0.1],
+      "size": ["max(0.001, 4*(1 - len))", 0.6, 0.1],
+      "tone": "accent",
+      "opacity": 0.35,
+      "show": "real < 0.5 && on > 0.5 && len < 0.995",
+      "about": "Gap. Hardly any electrons are here at one time, but a strong field pulls each one across."
+    },
+    "el": {
+      "type": "sphere",
+      "repeat": { "i": 60 },
+      "let": { "q": "(fract(gone) + i)*dq", "s": "where_(q)", "id": "floor(gone) - i" },
+      "at": ["s <= 1 ? -2 + 4*len*s : -2 + 4*len + 4*(1 - len)*(s - 1)", "0.24 - (s <= 1 ? 0.38*layer(min(s, 1)) : 0.05)*rand(id, 3)", 0.15],
+      "r": 0.062,
+      "tone": "field",
+      "show": "real < 0.5 && on > 0.5 && s <= 2",
+      "about": "Free electrons on their way from the source to the drain."
+    },
+    "elS": {
+      "type": "sphere",
+      "repeat": { "i": 26 },
+      "at": ["-4.35 + 2.2*fract(0.37 + 0.618*i)", "-0.5 + 0.68*rand(i, 7)", 0.15],
+      "r": 0.062,
+      "tone": "field",
+      "show": "1 - real",
+      "about": "Free electrons in the source."
+    },
+    "elD": {
+      "type": "sphere",
+      "repeat": { "i": 26 },
+      "at": ["2.15 + 2.2*fract(0.37 + 0.618*i)", "-0.5 + 0.68*rand(i, 8)", 0.15],
+      "r": 0.062,
+      "tone": "field",
+      "show": "1 - real",
+      "about": "Free electrons in the drain."
+    },
+    "srcL": { "type": "label", "at": [-3.25, 1.15, 0.2], "side": "center", "text": "Source 0 V", "show": "1 - real" },
+    "drnL": { "type": "label", "at": [3.25, 1.15, 0.2], "side": "center", "text": "Drain {VD:2}", "show": "1 - real" },
+    "gateL": { "type": "label", "at": [0, 1.45, 0.2], "side": "center", "text": "Gate {VG:2}", "show": "1 - real" },
+    "baseL": { "type": "label", "at": [-3.6, -2.35, 0.2], "side": "center", "text": "Silicon", "tone": "muted", "show": "1 - real" },
+    "way": {
+      "type": "arrow",
+      "at": [-1.0, -0.62, 0.1],
+      "vec": [2.0, 0, 0],
+      "tone": "field",
+      "legend": "none",
+      "label": "Electrons",
+      "labelAt": "middle",
+      "side": "bottom",
+      "show": "real < 0.5 && ID > 0.01 && rule < 0.5",
+      "about": "Way of the electrons. The current is counted the other way round."
+    },
+    "dimC": {
+      "type": "dimension",
+      "from": [-2, -0.75, 0.1],
+      "to": ["-2 + 4*len", -0.75, 0.1],
+      "tone": "field",
+      "label": "{min(VD, VO):2|V} along the channel",
+      "show": "real < 0.5 && rule > 0.5"
+    },
+    "dimG": {
+      "type": "dimension",
+      "from": ["-2 + 4*len", -1.4, 0.1],
+      "to": [2, -1.4, 0.1],
+      "tone": "accent",
+      "label": "{max(VD - VO, 0):2|V} across the gap",
+      "show": "real < 0.5 && rule > 0.5 && len < 0.995"
+    },
+    "meter": { "type": "label", "at": [-0.6, -2.35, 0.2], "side": "center", "text": "Current {ID:2}", "tone": "accent", "show": "1 - real", "labelSize": 1.15 },
+    "pinch": {
+      "type": "label",
+      "at": [2.35, -0.95, 0.2],
+      "side": "center",
+      "text": "Pinched off",
+      "tone": "accent",
+      "show": "real < 0.5 && on > 0.5 && VD >= VO - 0.001 && rule < 0.5 && asked < 0.5"
+    }
+  },
+  "plots": {
+    "iv": {
+      "title": "Current against drain voltage",
+      "over": { "v": [0, 6] },
+      "now": "VD",
+      "xLabel": "Drain voltage",
+      "xUnit": "V",
+      "yLabel": "Current",
+      "yUnit": "mA",
+      "range": [0, "max(1.2*amps(6), 3*kn*Vt^2)"],
+      "high": 190,
+      "y": [{"expr": "amps(v)", "label": "Current", "unit": "mA", "tone": "accent"}],
+      "points": { "pinch": {"x": "on > 0.5 ? VO : none", "y": "amps(VO)", "label": "Pinch-off at {VO:2}"} }
+    }
+  },
+  "readouts": [{"expr": "ID", "digits": 3}, {"expr": "VO", "digits": 2}, {"expr": "max(VD - VO, 0)", "label": "Voltage across the gap", "unit": "V", "digits": 2}],
+  "equations": {
+    "top": { "tex": "I_D = \\tfrac{1}{2}\\,\\sym{kn}\\,(\\sym{VG} - \\sym{Vt})^2", "about": "After pinch-off the drain voltage is no longer in the formula." }
+  },
+  "story": [
+    {
+      "id": "what",
+      "title": "A MOSFET is a switch without moving parts",
+      "at": 0,
+      "until": 3,
+      "set": { "VG": 3, "VD": 1, "lam": 0.05, "real": 1, "rule": 0, "asked": 0 },
+      "show": [],
+      "say": "This transistor switches a motor or a lamp on and off. A phone has billions of very small ones. It has three legs. A voltage on the gate opens the way for a current between source and drain. We cut through the [chip](chip) to see how."
+    },
+    {
+      "id": "open",
+      "title": "The gate pulls up a layer of electrons",
+      "at": 0,
+      "until": 4,
+      "set": { "VG": 3, "VD": 0.5, "lam": 0.05, "real": 0, "rule": 0, "asked": 0 },
+      "show": ["VG"],
+      "say": "This is a cut through the chip. The [gate](gate) lies on yellow [glass](oxide), so nothing flows into it. Its {VG:2} pull free electrons up under the glass: the [channel](channel). They run from source to drain. In truth the channel is thinner than a thousandth of a hair, and each dot stands for very many electrons."
+    },
+    {
+      "id": "taper",
+      "title": "A higher drain voltage thins one end",
+      "at": 0,
+      "until": 5,
+      "set": { "VG": 3, "VD": 1.5, "lam": 0.05, "real": 0, "rule": 0, "asked": 0 },
+      "show": [],
+      "say": "We raise the drain to {VD:2}. The gate pulls with the difference between its own voltage and that of the silicon below it. Near the drain only {VG - VD:2|V} of difference is left, so the channel gets thin there. Fewer electrons carry the same current, so they must run faster."
+    },
+    {
+      "id": "pinch",
+      "title": "The current stays at the top",
+      "at": 0,
+      "until": 6,
+      "set": { "VG": 3, "VD": 5, "lam": 0.05, "real": 0, "rule": 0, "asked": 0 },
+      "show": ["iv"],
+      "ask": {
+        "question": "The drain is at 2 V, and the channel just ends at the drain. Now we raise the drain to 5 V, and the channel ends before the drain. What happens to the current?",
+        "set": { "VG": 3, "VD": 2, "lam": 0.05, "real": 0, "rule": 0, "asked": 1 },
+        "options": [
+          {
+            "text": "It stops, like water in a pinched hose",
+            "reply": "A pinched hose blocks the water. Here nothing blocks the electrons. The gap has a strong field that pulls every electron across that arrives at the end of the channel."
+          },
+          {
+            "text": "It stays nearly the same",
+            "right": true,
+            "reply": "The channel sends as many electrons as before, and the field in the gap pulls each of them across."
+          },
+          {
+            "text": "It goes up with the voltage, to more than twice as much",
+            "reply": "That is Ohm's law, and it holds while the channel is whole. But the channel does not feel the extra voltage. The gap takes it."
+          }
+        ]
+      },
+      "say": "The current is {ID:3}, and at 2 V it was {amps(VO):3|mA}. The [gap](gap) looks nearly empty because electrons fly through it so fast."
+    },
+    {
+      "id": "why",
+      "title": "The gap takes the extra voltage",
+      "at": 0,
+      "until": 6,
+      "set": { "VG": 3, "VD": 5, "lam": 0.05, "real": 0, "rule": 1, "asked": 0 },
+      "show": ["top"],
+      "say": "The channel ends where the gate can no longer hold it: at {VO:2}. So the channel always has {VO:2} between its ends, and that sets the current. The other {VD - VO:2|V} lie across the gap. The gap makes the channel a little shorter, so the current still climbs slowly. In many transistors the gap is narrower than here."
+    },
+    {
+      "id": "gate",
+      "title": "Now only the gate sets the current",
+      "at": 0,
+      "until": 6,
+      "set": { "VG": 2, "VD": 5, "lam": 0.05, "real": 0, "rule": 0, "asked": 0 },
+      "show": ["VG", "VD", "iv"],
+      "say": "We turn the gate down to {VG:2}. Only {VO:2} is left above the threshold of {Vt:2}. Half as much gives a quarter of the current: {ID:2}. This is how a transistor amplifies: a small change at the gate steers a large current."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The same current passes every place of the channel: electrons there times the field that drives them",
+      "expr": "on < 0.5 ? 0 : kn/len*layer(0.3)*Vt*(vAt(0.301) - vAt(0.299))/0.002",
+      "equals": "on < 0.5 ? 0 : ID",
+      "scale": "kn*Vt^2",
+      "tol": 0.002
+    },
+    {
+      "about": "Adding up the conductance of the channel over the voltage gives the current",
+      "expr": "integral(v, 0, VC/Vt, kn*(VO - v*Vt)*Vt)/len",
+      "equals": "ID",
+      "scale": "kn*Vt^2"
+    },
+    { "about": "No jump at pinch-off", "expr": "amps(VO*1.000001)", "equals": "amps(VO*0.999999)", "scale": "kn*Vt^2", "tol": 1e-05 },
+    {
+      "about": "Without a growing gap the curve is level from pinch-off on",
+      "expr": "(amps(VO) - amps(0.999*VO))/(0.001*max(VO, 0.001*Vt))",
+      "equals": 0,
+      "scale": "kn*Vt",
+      "tol": 0.005,
+      "with": { "lam": 0 }
+    },
+    {
+      "about": "Pinched off, the channel holds two thirds of the charge that it has without drain voltage",
+      "expr": "integral(s, 0, 1, layer(s))/(VO/Vt)",
+      "equals": 0.6667,
+      "with": { "VD": 4, "VG": 3 },
+      "tol": 0.002
+    },
+    {
+      "about": "The dots stand where the charge says: the way of an electron and its charge fit",
+      "expr": "on < 0.5 ? 0 : len*integral(s, 0, where_(0.5*all), layer(s))",
+      "equals": "on < 0.5 ? 0 : 0.5*all",
+      "scale": "1"
+    },
+    {
+      "about": "The voltages of channel and gap add up to the drain voltage",
+      "expr": "vAt(1) + max(VD - VO, 0)",
+      "equals": "on < 0.5 ? max(VD - VO, 0) : VD",
+      "scale": "Vt"
+    },
+    {
+      "about": "Half the voltage above the threshold gives a quarter of the current",
+      "expr": "ID",
+      "equals": 0.5,
+      "with": { "VG": 2, "VD": 3, "lam": 0 }
+    },
+    { "about": "The current never falls when the drain voltage rises", "expr": "amps(VD + 0.05*Vt) >= amps(VD)" }
+  ]
+}

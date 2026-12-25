@@ -4,6 +4,7 @@ import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
+import { hold, richText, valuesOf, type Known, type Part } from "./text.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
@@ -23,13 +24,13 @@ export type CSeries = { f: Fn; src: string; label?: Text;
   band: boolean;
   /** Against the second axis */
   right: boolean };
-export type CPoint = { id: string; x: Fn; y: Fn; label: Text; side: ReturnType<typeof compileSide> };
+/** The words of a name in each language, or under "" when there is only one */
+export type Name = Record<string, readonly Part[]>;
+export type CPoint = { id: string; x: Fn; y: Fn; label: Name; side: ReturnType<typeof compileSide> };
 export type CPlot = {
   id: string; raw: Plot; slot: number; name: string;
   /** What has to be worked out again for each point */
   kind: "time" | "param" | "local";
-  /** It reads a slow run, so it is worked out again as more of that is known */
-  grows: boolean;
   from: Fn; to: Fn; x: Fn; y: CSeries[]; now?: Fn; range?: [Fn, Fn]; deps: number[];
   /** How many steps the author wants */
   steps?: Fn;
@@ -40,6 +41,8 @@ export type CPlot = {
   /** The plot it stands below */
   under?: string;
   points: CPoint[];
+  /** Has to be worked out again while time runs */
+  lively: boolean;
   /** Height in pixels */
   high: number;
   /** The second axis, when a curve uses it */
@@ -48,7 +51,7 @@ export type CPlot = {
 };
 const TONES: Tone[] = ["velocity", "force", "reaction", "acceleration", "moment", "muted"];
 
-export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
+export function compilePlots(p: Program, about: Known = () => undefined): { plots: CPlot[]; issues: Issue[] } {
   const { doc } = p;
   const issues: Issue[] = [];
   const info = (name: string) => {
@@ -72,6 +75,13 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
       x?.deps.forEach((d) => deps.add(d));
       return x?.f ?? (() => NaN);
     };
+    // The name of a point may hold values. One that moves is written again as it goes
+    const told = new Set<number>();
+    const named = (x: Text, at: string): Name => Object.fromEntries(Object.entries(typeof x === "string" ? { "": x } : x).map(([l, s]) => {
+      const words = richText(s, p.scope, about, at, issues);
+      for (const v of valuesOf(words)) for (const d of v.deps) told.add(d);
+      return [l, words];
+    }));
     const ends = raw.over?.[name];
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
@@ -116,9 +126,9 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
       x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
       y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], grows: false, xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
+      deps: [], lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
       yUnit: raw.yUnit ?? y[0]?.unit,
-      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: q.label ?? k, side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
+      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
       right: second && { unit: raw.right?.unit ?? second.unit, range: raw.right?.range && [c(raw.right.range[0], "right.range.0"), c(raw.right.range[1], "right.range.1")], log: !!raw.right?.log },
       polar: raw.polar ? { zero: round.zero === "top" ? Math.PI / 2 : 0, turn: round.clockwise ? -1 : 1, angles: round.angles ?? "degrees" } : undefined,
@@ -127,10 +137,12 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
     const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
-    out.grows = slow.length > 0;
-    if (out.grows && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
-    if (kind === "time" || kind === "param") out.deps = [...inputs, ...slow];
-    else out.deps = [...deps].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));
+    if (slow.length && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
+    const goes = [...told].filter((d) => moving.has(d));
+    // A slow run fills its curves in as more of it is known
+    if (goes.length || slow.length) out.lively = true;
+    if (kind === "time" || kind === "param") out.deps = [...inputs, ...goes, ...slow];
+    else out.deps = [...new Set([...deps, ...told])].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));
     return out;
   });
   for (const c of plots) {
@@ -177,7 +189,7 @@ export type Curves = {
   run: Float64Array;
   /** The horizontal values of each curve */
   xss: Float64Array[]; ys: Float64Array[]; x: [number, number]; y: [number, number];
-  points: { id: string; x: number; y: number; label: Text; side?: Side }[];
+  points: { id: string; x: number; y: number; label: Name; side?: Side }[];
   /** What else stands at each sample of a curve: the other end, the ends of error bars, and boxes */
   more: (More | undefined)[];
   /** The second vertical axis */
@@ -296,7 +308,7 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     }
   }
   const { xs, run } = main!;
-  const points = c.points.map((q) => ({ id: q.id, x: q.x(e), y: q.y(e), label: q.label, side: q.side(e) }));
+  const points = c.points.map((q) => ({ id: q.id, x: q.x(e), y: q.y(e), label: Object.fromEntries(Object.entries(q.label).map(([l, ps]) => [l, hold(ps, e)])), side: q.side(e) }));
   const good = (v: number, log: boolean) => Number.isFinite(v) && (!log || v > 0);
   const y2 = c.right && (c.right.range ? ([c.right.range[0](e), c.right.range[1](e)] as [number, number]) : reach(c, ys, more, true, c.right.log));
   let [lo, hi] = [Infinity, -Infinity];
@@ -304,7 +316,7 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   else [lo, hi] = reach(c, ys, more, false, c.log.y, points.map((q) => q.y));
   // The name of a point at the top needs room above it, and one that has to stand below needs room there
   if (!c.range && !c.polar && hi > lo && (!c.log.y || lo > 0)) for (const q of points) {
-    if (Number.isFinite(q.y) && (!c.log.y || q.y > 0) && (typeof q.label === "string" ? q.label : Object.values(q.label).some(Boolean)) && q.side !== "left" && q.side !== "right") {
+    if (Number.isFinite(q.y) && (!c.log.y || q.y > 0) && Object.values(q.label).some((ps) => ps.length) && q.side !== "left" && q.side !== "right") {
       const share = 20 / Math.max(60, c.high - 40);
       if (c.log.y) {
         const by = (hi / lo) ** share;

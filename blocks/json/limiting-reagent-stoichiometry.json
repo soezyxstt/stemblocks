@@ -1,0 +1,670 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "limiting-reagent-stoichiometry",
+  "title": "The smaller mass is not always used up first",
+  "about": "Hydrogen and oxygen react to water. Balances show the masses, and the boxes show the molecules. Each molecule in the picture stands for 0.125 mol.",
+  "topics": [
+    "chemistry",
+    "stoichiometry",
+    "limiting reagent",
+    "moles"
+  ],
+  "params": {
+    "mH": {
+      "value": 4,
+      "min": 0.5,
+      "max": 6,
+      "step": 0.5,
+      "unit": "g",
+      "label": "Hydrogen at the start",
+      "tex": "m_{H_2}"
+    },
+    "mO": {
+      "value": 16,
+      "min": 4,
+      "max": 48,
+      "step": 4,
+      "unit": "g",
+      "label": "Oxygen at the start",
+      "tex": "m_{O_2}"
+    },
+    "peek": {
+      "value": 1,
+      "hidden": true,
+      "about": "0 closes the boxes, so that only the masses are known"
+    },
+    "MH": {
+      "value": 2,
+      "unit": "g/mol",
+      "hidden": true,
+      "label": "Mass of a mole of hydrogen",
+      "about": "Rounded, as in school. The exact value is 2.016."
+    },
+    "MO": {
+      "value": 32,
+      "unit": "g/mol",
+      "hidden": true,
+      "label": "Mass of a mole of oxygen",
+      "about": "Rounded. The exact value is 31.998."
+    },
+    "MW": {
+      "value": 18,
+      "unit": "g/mol",
+      "hidden": true,
+      "label": "Mass of a mole of water",
+      "about": "Rounded. The exact value is 18.015."
+    },
+    "each": {
+      "value": 0.125,
+      "unit": "mol",
+      "hidden": true,
+      "label": "One molecule in the picture stands for"
+    }
+  },
+  "vars": {
+    "n0H": {
+      "expr": "H*each",
+      "unit": "mol",
+      "label": "Hydrogen at the start"
+    },
+    "n0O": {
+      "expr": "O*each",
+      "unit": "mol",
+      "label": "Oxygen at the start"
+    },
+    "H": {
+      "expr": "2*round(mH/(2*each*MH))",
+      "label": "Hydrogen molecules at the start"
+    },
+    "O": {
+      "expr": "round(mO/(each*MO))",
+      "label": "Oxygen molecules at the start"
+    },
+    "runs": {
+      "expr": "min(floor(H/2), O)",
+      "label": "Reactions until one is used up"
+    },
+    "done": {
+      "expr": "min(runs, floor(t + 0.03))",
+      "label": "Reactions so far"
+    },
+    "leftH": {
+      "expr": "H - 2*done",
+      "label": "Hydrogen molecules left"
+    },
+    "leftO": {
+      "expr": "O - done",
+      "label": "Oxygen molecules left"
+    },
+    "made": {
+      "expr": "2*done",
+      "label": "Water molecules"
+    },
+    "gH": {
+      "expr": "leftH*each*MH",
+      "unit": "g",
+      "label": "Hydrogen"
+    },
+    "gO": {
+      "expr": "leftO*each*MO",
+      "unit": "g",
+      "label": "Oxygen"
+    },
+    "gW": {
+      "expr": "made*each*MW",
+      "unit": "g",
+      "label": "Water"
+    },
+    "xi": {
+      "expr": "min(n0H/2, n0O)",
+      "unit": "mol",
+      "label": "How far the reaction can go",
+      "tex": "\\xi"
+    },
+    "over": {
+      "expr": "t > runs - 0.04 ? 1 : 0"
+    }
+  },
+  "time": {
+    "duration": "runs",
+    "rate": 1,
+    "unit": "1",
+    "label": "Reactions"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.7,
+    "phone": 1.45,
+    "yaw": -12,
+    "pitch": 10
+  },
+  "nodes": {
+    "boxH": {
+      "type": "line",
+      "points": [
+        [
+          -5.35,
+          2.65,
+          0
+        ],
+        [
+          -5.35,
+          -1.55,
+          0
+        ],
+        [
+          -2.45,
+          -1.55,
+          0
+        ],
+        [
+          -2.45,
+          2.65,
+          0
+        ]
+      ],
+      "width": 2.5,
+      "tone": "ink"
+    },
+    "boxO": {
+      "type": "line",
+      "points": [
+        [
+          -1.45,
+          2.65,
+          0
+        ],
+        [
+          -1.45,
+          -1.55,
+          0
+        ],
+        [
+          1.45,
+          -1.55,
+          0
+        ],
+        [
+          1.45,
+          2.65,
+          0
+        ]
+      ],
+      "width": 2.5,
+      "tone": "ink"
+    },
+    "boxW": {
+      "type": "line",
+      "points": [
+        [
+          2.45,
+          2.65,
+          0
+        ],
+        [
+          2.45,
+          -1.55,
+          0
+        ],
+        [
+          5.35,
+          -1.55,
+          0
+        ],
+        [
+          5.35,
+          2.65,
+          0
+        ]
+      ],
+      "width": 2.5,
+      "tone": "ink"
+    },
+    "h2": {
+      "type": "molecule",
+      "formula": "H2",
+      "repeat": {
+        "i": 24
+      },
+      "let": {
+        "r": "H - 1 - i",
+        "e": "floor(r/2)",
+        "s": "r < 2*runs ? smooth(0, 0.97, t - e) : 0",
+        "k": "2*e + r % 2"
+      },
+      "at": [
+        "mix(-3.9 + 0.66*(i % 4 - 1.5), 3.9 + 0.66*(k % 4 - 1.5), s)",
+        "mix(-1.15 + 0.62*floor(i/4), -1.15 + 0.62*floor(k/4), s) + 0.7*(r % 2 - 0.3)*sin(pi*s)",
+        "0.4*sin(pi*s)"
+      ],
+      "scale": 0.36,
+      "symbols": false,
+      "show": "i < H && s < 0.999 && peek > 0.5",
+      "about": "Hydrogen molecule: two light atoms."
+    },
+    "o2": {
+      "type": "molecule",
+      "formula": "O2",
+      "repeat": {
+        "i": 12
+      },
+      "let": {
+        "e": "O - 1 - i",
+        "s": "e < runs ? smooth(0, 0.97, t - e) : 0",
+        "k": "2*e"
+      },
+      "at": [
+        "mix(0 + 0.66*(i % 4 - 1.5), 3.9 + 0.66*(k % 4 - 1), s)",
+        "mix(-1.15 + 0.62*floor(i/4), -1.15 + 0.62*floor(k/4), s)",
+        "0.4*sin(pi*s)"
+      ],
+      "scale": 0.25,
+      "symbols": false,
+      "show": "i < O && s < 0.999 && peek > 0.5",
+      "about": "Oxygen molecule: 16 times as heavy as a hydrogen molecule."
+    },
+    "h2o": {
+      "type": "molecule",
+      "formula": "H2O",
+      "repeat": {
+        "i": 24
+      },
+      "at": [
+        "3.9 + 0.66*(i % 4 - 1.5)",
+        "-1.15 + 0.62*floor(i/4)",
+        0
+      ],
+      "scale": 0.27,
+      "symbols": false,
+      "show": "i < made && peek > 0.5",
+      "about": "Water molecule: two hydrogen atoms and one oxygen atom."
+    },
+    "lidH": {
+      "type": "box",
+      "at": [
+        -3.9,
+        0.5,
+        0.35
+      ],
+      "size": [
+        2.9,
+        4.1,
+        0.3
+      ],
+      "material": "steel",
+      "show": "1 - peek",
+      "about": "A closed box. Only the balance tells what is in it."
+    },
+    "lidO": {
+      "type": "box",
+      "at": [
+        0,
+        0.5,
+        0.35
+      ],
+      "size": [
+        2.9,
+        4.1,
+        0.3
+      ],
+      "material": "steel",
+      "show": "1 - peek",
+      "about": "A closed box. Only the balance tells what is in it."
+    },
+    "lidW": {
+      "type": "box",
+      "at": [
+        3.9,
+        0.5,
+        0.35
+      ],
+      "size": [
+        2.9,
+        4.1,
+        0.3
+      ],
+      "material": "steel",
+      "show": "1 - peek",
+      "about": "A closed box. Only the balance tells what is in it."
+    },
+    "nH": {
+      "type": "label",
+      "at": [
+        -3.9,
+        3.05,
+        0
+      ],
+      "text": "Hydrogen $H_2$"
+    },
+    "nO": {
+      "type": "label",
+      "at": [
+        0,
+        3.05,
+        0
+      ],
+      "text": "Oxygen $O_2$"
+    },
+    "nW": {
+      "type": "label",
+      "at": [
+        3.9,
+        3.05,
+        0
+      ],
+      "text": "Water $H_2O$"
+    },
+    "goneH": {
+      "type": "label",
+      "at": [
+        -3.9,
+        0.9,
+        0
+      ],
+      "text": "Used up",
+      "tone": "accent",
+      "show": "over > 0.5 && leftH < 0.5"
+    },
+    "goneO": {
+      "type": "label",
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "text": "Used up",
+      "tone": "accent",
+      "show": "over > 0.5 && leftO < 0.5"
+    },
+    "q1": {
+      "type": "label",
+      "at": [
+        -3.9,
+        0.5,
+        0.6
+      ],
+      "text": "?",
+      "labelSize": 2,
+      "show": "1 - peek"
+    },
+    "q2": {
+      "type": "label",
+      "at": [
+        0,
+        0.5,
+        0.6
+      ],
+      "text": "?",
+      "labelSize": 2,
+      "show": "1 - peek"
+    },
+    "plus": {
+      "type": "label",
+      "at": [
+        -1.95,
+        0.5,
+        0
+      ],
+      "text": "+",
+      "labelSize": 1.6
+    },
+    "to": {
+      "type": "label",
+      "at": [
+        1.95,
+        0.5,
+        0
+      ],
+      "text": "→",
+      "labelSize": 1.6
+    },
+    "bH": {
+      "type": "balance",
+      "at": [
+        -3.9,
+        -1.6,
+        0
+      ],
+      "size": 2.4,
+      "legend": "none",
+      "value": "gH",
+      "about": "Mass of the hydrogen that is left. The empty box is not counted."
+    },
+    "bO": {
+      "type": "balance",
+      "at": [
+        0,
+        -1.6,
+        0
+      ],
+      "size": 2.4,
+      "legend": "none",
+      "value": "gO",
+      "about": "Mass of the oxygen that is left."
+    },
+    "bW": {
+      "type": "balance",
+      "at": [
+        3.9,
+        -1.6,
+        0
+      ],
+      "size": 2.4,
+      "legend": "none",
+      "value": "gW",
+      "about": "Mass of the water."
+    }
+  },
+  "plots": {
+    "moles": {
+      "title": "Moles in the boxes",
+      "xLabel": "Reactions",
+      "yLabel": "Moles",
+      "y": [
+        {
+          "expr": "each*(H - 2*min(t, runs))",
+          "label": "Hydrogen",
+          "unit": "mol",
+          "tone": "muted"
+        },
+        {
+          "expr": "each*(O - min(t, runs))",
+          "label": "Oxygen",
+          "unit": "mol",
+          "tone": "force"
+        },
+        {
+          "expr": "each*2*min(t, runs)",
+          "label": "Water",
+          "unit": "mol",
+          "tone": "cold"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    {
+      "expr": "n0H",
+      "digits": 3
+    },
+    {
+      "expr": "n0O",
+      "digits": 3
+    },
+    {
+      "expr": "gH + gO + gW",
+      "label": "All together",
+      "unit": "g",
+      "digits": 3
+    }
+  ],
+  "equations": {
+    "eq": {
+      "tex": "2\\,H_2 + O_2 \\rightarrow 2\\,H_2O",
+      "about": "The recipe counts molecules, not grams."
+    }
+  },
+  "story": [
+    {
+      "id": "recipe",
+      "title": "The recipe counts molecules",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "mH": 1,
+        "mO": 8,
+        "peek": 1
+      },
+      "show": [
+        "eq"
+      ],
+      "say": "Two [hydrogen molecules](h2) and one [oxygen molecule](o2) make two of [water](h2o). Here the amounts fit: both boxes are empty at the end. The molecules are not equally heavy, so the grams were very different."
+    },
+    {
+      "id": "which",
+      "title": "The heavier pile is used up first",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "mH": 4,
+        "mO": 16,
+        "peek": 1
+      },
+      "show": [
+        "eq"
+      ],
+      "ask": {
+        "question": "New boxes, both closed: 4 g of hydrogen and 16 g of oxygen. They react to water. Which of the two is used up first?",
+        "set": {
+          "mH": 4,
+          "mO": 16,
+          "peek": 0
+        },
+        "options": [
+          {
+            "text": "The hydrogen runs out, there is less of it",
+            "reply": "There are fewer grams of hydrogen, that is true. But the reaction takes molecules, not grams. Hydrogen molecules are so light that 4 g holds very many."
+          },
+          {
+            "text": "The oxygen runs out",
+            "right": true,
+            "reply": "Oxygen molecules are heavy, so 16 g holds only a few. They are gone while hydrogen is left."
+          },
+          {
+            "text": "They run out together",
+            "reply": "That happens only when the amounts fit the recipe. Here hydrogen is left."
+          }
+        ]
+      },
+      "say": "The [oxygen](boxO) is used up, and {gH:2} of hydrogen has no partner. Oxygen is the limiting reagent: it decides how much water you get."
+    },
+    {
+      "id": "moles",
+      "title": "Turn grams into moles first",
+      "at": 0,
+      "set": {
+        "mH": 4,
+        "mO": 16,
+        "peek": 1
+      },
+      "show": [
+        "n0H",
+        "n0O"
+      ],
+      "say": "A mole is a fixed number of molecules. A mole of hydrogen weighs {MH:1|g}, a mole of oxygen {MO:2|g}. So 4 g of hydrogen is {n0H:2}, and 16 g of oxygen is only {n0O:2}. Each molecule in the picture stands for {each:3}."
+    },
+    {
+      "id": "fewer",
+      "title": "Fewer moles is not the test either",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "mH": 4,
+        "mO": 40,
+        "peek": 1
+      },
+      "show": [
+        "moles"
+      ],
+      "say": "Now there is {n0H:2} of hydrogen and only {n0O:3} of oxygen. Still the hydrogen is used up first, because the recipe takes two of it each time. So divide first: {n0H:2} by 2 is {n0H/2:2|mol}, and {n0O:3} by 1 is {n0O:3}. The smaller result is used up first."
+    },
+    {
+      "id": "mass",
+      "title": "No gram is lost",
+      "at": 4,
+      "set": {
+        "mH": 4,
+        "mO": 16,
+        "peek": 1
+      },
+      "show": [
+        "gH + gO + gW",
+        "mH",
+        "mO"
+      ],
+      "say": "Back to 4 g and 16 g. At the end the balances show {gW:2} of water and {gH:2} of hydrogen: {gH + gO + gW:2|g} in all, as at the start. More hydrogen would not give more water. Try to find the oxygen that uses up all the hydrogen."
+    }
+  ],
+  "checks": [
+    {
+      "about": "No mass is lost at any moment",
+      "expr": "gH + gO + gW",
+      "equals": "n0H*MH + n0O*MO"
+    },
+    {
+      "about": "Oxygen atoms are kept",
+      "expr": "2*leftO + made",
+      "equals": "2*O"
+    },
+    {
+      "about": "Hydrogen atoms are kept",
+      "expr": "2*leftH + 2*made",
+      "equals": "2*H"
+    },
+    {
+      "about": "The run stops when, and only when, one of the two is used up",
+      "expr": "over < 0.5 ? leftH > 1.5 && leftO > 0.5 : leftH < 0.5 || leftO < 0.5"
+    },
+    {
+      "about": "The count of molecules gives the same water as the moles",
+      "expr": "t < runs ? 2*xi*MW : gW",
+      "equals": "2*xi*MW"
+    },
+    {
+      "about": "Textbook case: 4 g of hydrogen and 16 g of oxygen give 18 g of water",
+      "expr": "gW",
+      "equals": 18,
+      "at": 4,
+      "with": {
+        "mH": 4,
+        "mO": 16
+      }
+    },
+    {
+      "about": "and 2 g of hydrogen is left",
+      "expr": "gH",
+      "equals": 2,
+      "at": 4,
+      "with": {
+        "mH": 4,
+        "mO": 16
+      }
+    },
+    {
+      "about": "Masses of 1 to 8 fit the recipe exactly",
+      "expr": "gH + gO",
+      "equals": 0,
+      "scale": "mH",
+      "at": 2,
+      "with": {
+        "mH": 1,
+        "mO": 8
+      }
+    }
+  ]
+}

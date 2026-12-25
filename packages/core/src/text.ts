@@ -152,6 +152,14 @@ export const sourceOf = (p: Part): string => (p.t === "value" ? `{${p.src}}` : p
 export const texNow = (p: Part & { t: "tex" }, e: Env, locale: string): string => (p.live ? p.s.replace(/\\live\{(\d+)\}/g, (_, k: string) => `\\text{${partText(p.live![+k], e, locale)}}`) : p.s);
 export const partText = (p: Part, e: Env, locale: string): string =>
   p.t === "value" ? withUnit(fmt(p.f(e), p.digits, locale), p.unit) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.s;
+/** The same words with their values as they are now, for what is laid out later or in another language. */
+export const hold = (ps: readonly Part[], e: Env): Part[] => {
+  const now = (p: ValuePart): ValuePart => {
+    const v = p.f(e);
+    return { ...p, f: () => v };
+  };
+  return ps.map((p) => (p.t === "value" ? now(p) : p.t === "tex" && p.live ? { ...p, live: p.live.map(now) } : p));
+};
 export const plain = (ps: readonly Part[], e: Env, locale = "en") => ps.map((p) => partText(p, e, locale)).join("");
 
 // ------------------------------------------------------------------ TeX

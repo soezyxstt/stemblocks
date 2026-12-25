@@ -282,7 +282,7 @@ export const DOC: Fields = {
       sample: { ...map(expr(), 'The values of one box: { "i": 20 } runs i from 0 to 19 in `expr`, such as "score[i + 20*k]". The box holds the middle half with a line at the median. Whiskers reach the last value within 1.5 boxes, and what is farther out is a dot'), min: 1, max: 1 },
       axis: one(["left", "right"], "right: against the second axis, see `right`"),
     }), or: f("string") }, "Curves: a name or a formula")),
-    points: map(obj({ x: req(expr()), y: req(expr()), label: text(), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"') }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
+    points: map(obj({ x: req(expr()), y: req(expr()), label: text("{name} is a value"), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"') }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
     high: f("number", "Height in pixels, 148 by default. 220 suits a diagram that is read like a map"),
     log: one(["x", "y", "both"], "Axes that go up in powers of ten. Values that are not above 0 leave a gap"),
     under: f("string", "Name of the plot that this one stands below. Both share one x axis and its marker"),

@@ -37,6 +37,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `marking.ts`, `polar.ts` | Shaded regions, error bars and box plots; round charts |
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
 | `section.ts`, `slices.ts` | Curves of x that are sampled where they bend, and slabs between two; the slices of a slope |
+| `granular.ts`, `grains.ts` | Sand and soil as grains: the physics of the discs; the node, its kept runs and its picture |
 | `optics.ts` | Lenses, mirrors, prisms, slabs, fibres, apertures, polarizers, eye, camera, traced rays, wavefronts and polarization |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
 | `process.ts`, `labware.ts` | Process units; laboratory apparatus |

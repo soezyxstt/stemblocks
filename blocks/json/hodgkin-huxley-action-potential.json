@@ -1,0 +1,957 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "hodgkin-huxley-action-potential",
+  "title": "A stronger push does not make a taller nerve spike",
+  "about": "A piece of the skin of a nerve fibre gets a short electric push. Gates in the skin open and close by themselves, and the voltage follows. Solved with the equations that Hodgkin and Huxley measured on a squid.",
+  "topics": [
+    "biomedical engineering",
+    "neuroscience",
+    "action potential",
+    "Hodgkin-Huxley model"
+  ],
+  "params": {
+    "I": {
+      "value": 40,
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "uA/cm^2",
+      "label": "Strength of the push",
+      "tex": "I",
+      "about": "Current into the fibre, for half a millisecond."
+    },
+    "gap": {
+      "value": 6,
+      "min": 3,
+      "max": 20,
+      "step": 1,
+      "unit": "ms",
+      "label": "Second push comes after"
+    },
+    "block": {
+      "value": 0,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Sodium channels blocked",
+      "about": "The poison of the puffer fish closes them from outside."
+    },
+    "twice": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 gives a second push"
+    },
+    "other": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the run with a push of 20 for comparison"
+    },
+    "V0": {
+      "value": -65,
+      "unit": "mV",
+      "hidden": true,
+      "label": "Voltage at rest"
+    },
+    "uV": {
+      "value": 1,
+      "unit": "mV",
+      "hidden": true,
+      "about": "One millivolt"
+    },
+    "ut": {
+      "value": 1,
+      "unit": "ms",
+      "hidden": true,
+      "about": "One millisecond"
+    },
+    "Cm": {
+      "value": 1,
+      "unit": "uF/cm^2",
+      "hidden": true
+    },
+    "gNa": {
+      "value": 120,
+      "unit": "mS/cm^2",
+      "hidden": true
+    },
+    "gK": {
+      "value": 36,
+      "unit": "mS/cm^2",
+      "hidden": true
+    },
+    "gL": {
+      "value": 0.3,
+      "unit": "mS/cm^2",
+      "hidden": true
+    },
+    "ENa": {
+      "value": 50,
+      "unit": "mV",
+      "hidden": true,
+      "label": "Voltage at which sodium stops"
+    },
+    "EK": {
+      "value": -77,
+      "unit": "mV",
+      "hidden": true,
+      "label": "Voltage at which potassium stops"
+    },
+    "EL": {
+      "value": -54.387,
+      "unit": "mV",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "ease": {
+      "args": [
+        "x"
+      ],
+      "expr": "abs(x) < 0.00001 ? 1 + x/2 : x/(1 - exp(-x))",
+      "about": "Keeps the rates smooth"
+    },
+    "aM": {
+      "args": [
+        "v"
+      ],
+      "expr": "ease((v/uV + 40)/10)/ut",
+      "about": "Rate at which a sodium gate opens"
+    },
+    "bM": {
+      "args": [
+        "v"
+      ],
+      "expr": "4*exp(-(v/uV + 65)/18)/ut",
+      "about": "Rate at which a sodium gate closes"
+    },
+    "aH": {
+      "args": [
+        "v"
+      ],
+      "expr": "0.07*exp(-(v/uV + 65)/20)/ut",
+      "about": "Rate at which the plug leaves"
+    },
+    "bH": {
+      "args": [
+        "v"
+      ],
+      "expr": "1/(1 + exp(-(v/uV + 35)/10))/ut",
+      "about": "Rate at which the plug goes in"
+    },
+    "aN": {
+      "args": [
+        "v"
+      ],
+      "expr": "0.1*ease((v/uV + 55)/10)/ut",
+      "about": "Rate at which a potassium gate opens"
+    },
+    "bN": {
+      "args": [
+        "v"
+      ],
+      "expr": "0.125*exp(-(v/uV + 65)/80)/ut",
+      "about": "Rate at which a potassium gate closes"
+    },
+    "push": {
+      "args": [
+        "a",
+        "two"
+      ],
+      "expr": "(t >= 1 && t < 1.5) || (two > 0.5 && t >= 1 + gap && t < 1.5 + gap) ? a : 0*a",
+      "about": "The current of the push"
+    },
+    "iNa": {
+      "args": [
+        "v",
+        "a",
+        "b"
+      ],
+      "expr": "gNa*(1 - block/100)*a^3*b*(v - ENa)",
+      "about": "Sodium current, out of the fibre"
+    },
+    "iK": {
+      "args": [
+        "v",
+        "a"
+      ],
+      "expr": "gK*a^4*(v - EK)",
+      "about": "Potassium current, out of the fibre"
+    },
+    "iL": {
+      "args": [
+        "v"
+      ],
+      "expr": "gL*(v - EL)",
+      "about": "Current of the small leaks"
+    }
+  },
+  "states": {
+    "V": {
+      "init": "V0",
+      "unit": "mV",
+      "rate": "(push(I, twice) - (iNa(V, m, h) + iK(V, n) + iL(V)))/Cm",
+      "label": "Voltage of the inside"
+    },
+    "m": {
+      "init": "aM(V0)/(aM(V0) + bM(V0))",
+      "unit": "1",
+      "rate": "aM(V)*(1 - m) - bM(V)*m",
+      "label": "Sodium gates, each"
+    },
+    "h": {
+      "init": "aH(V0)/(aH(V0) + bH(V0))",
+      "unit": "1",
+      "rate": "aH(V)*(1 - h) - bH(V)*h",
+      "label": "Sodium channels without a plug"
+    },
+    "n": {
+      "init": "aN(V0)/(aN(V0) + bN(V0))",
+      "unit": "1",
+      "rate": "aN(V)*(1 - n) - bN(V)*n",
+      "label": "Potassium gates, each"
+    },
+    "V2": {
+      "init": "V0",
+      "unit": "mV",
+      "rate": "(push(20, 0) - (iNa(V2, m2, h2) + iK(V2, n2) + iL(V2)))/Cm",
+      "label": "Voltage of the other run (comparison)"
+    },
+    "m2": {
+      "init": "aM(V0)/(aM(V0) + bM(V0))",
+      "unit": "1",
+      "rate": "aM(V2)*(1 - m2) - bM(V2)*m2",
+      "label": "Sodium gates, each (comparison)"
+    },
+    "h2": {
+      "init": "aH(V0)/(aH(V0) + bH(V0))",
+      "unit": "1",
+      "rate": "aH(V2)*(1 - h2) - bH(V2)*h2",
+      "label": "Sodium channels without a plug (comparison)"
+    },
+    "n2": {
+      "init": "aN(V0)/(aN(V0) + bN(V0))",
+      "unit": "1",
+      "rate": "aN(V2)*(1 - n2) - bN(V2)*n2",
+      "label": "Potassium gates, each (comparison)"
+    },
+    "qNa": {
+      "init": 0,
+      "unit": "nC/cm^2",
+      "rate": "iNa(V, m, h)",
+      "label": "Sodium charge that has left"
+    },
+    "qK": {
+      "init": 0,
+      "unit": "nC/cm^2",
+      "rate": "iK(V, n)",
+      "label": "Potassium charge that has left"
+    },
+    "qL": {
+      "init": 0,
+      "unit": "nC/cm^2",
+      "rate": "iL(V)"
+    }
+  },
+  "vars": {
+    "openNa": {
+      "expr": "(1 - block/100)*m^3",
+      "label": "Sodium gates open"
+    },
+    "openK": {
+      "expr": "clamp((n - 0.33)/0.42, 0, 1)",
+      "label": "Potassium gates open"
+    },
+    "condNa": {
+      "expr": "gNa*(1 - block/100)*m^3*h",
+      "unit": "mS/cm^2",
+      "label": "Way for sodium"
+    },
+    "condK": {
+      "expr": "gK*n^4",
+      "unit": "mS/cm^2",
+      "label": "Way for potassium"
+    },
+    "plug": {
+      "expr": "clamp((h - 0.2)/0.38, 0, 1)",
+      "label": "Plug out of the pore"
+    },
+    "given": {
+      "expr": "I*(clamp(t - 1, 0, 0.5) + (twice > 0.5 ? clamp(t - 1 - gap, 0, 0.5) : 0))",
+      "unit": "nC/cm^2",
+      "label": "Charge given by the push"
+    },
+    "cx": {
+      "expr": "5*t/25"
+    },
+    "cy": {
+      "expr": "5*(V/uV + 90)/150"
+    },
+    "cy2": {
+      "expr": "5*(V2/uV + 90)/150"
+    }
+  },
+  "time": {
+    "duration": 25,
+    "rate": 2.5,
+    "unit": "ms",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.65,
+    "phone": 1.3,
+    "yaw": -14,
+    "pitch": 12
+  },
+  "nodes": {
+    "skin": {
+      "type": "membrane",
+      "from": [
+        -6.2,
+        0,
+        0
+      ],
+      "to": [
+        -1,
+        0,
+        0
+      ],
+      "thickness": 0.8,
+      "channels": [
+        {
+          "at": 0.3,
+          "open": "openNa",
+          "flux": "iNa(V, m, h)/40",
+          "moved": "qNa/40",
+          "tone": "hot"
+        },
+        {
+          "at": 0.72,
+          "open": "openK",
+          "flux": "iK(V, n)/40",
+          "moved": "qK/40",
+          "tone": "cold"
+        }
+      ],
+      "about": "The skin of the nerve fibre, much enlarged. It is a thin film of fat with channels in it."
+    },
+    "salts": {
+      "type": "ions",
+      "from": "skin.from",
+      "to": "skin.to",
+      "unit": "mM",
+      "per": 10,
+      "high": 1.0,
+      "gap": 1.25,
+      "names": false,
+      "clock": "0.15*t",
+      "kinds": [
+        {
+          "name": "Na+",
+          "up": 145,
+          "down": 12,
+          "tone": "hot"
+        },
+        {
+          "name": "K+",
+          "up": 4,
+          "down": 140,
+          "tone": "cold"
+        }
+      ],
+      "about": "Sodium waits outside, potassium inside. A spike moves so few of them that the amounts hardly change."
+    },
+    "plugLine": {
+      "type": "line",
+      "points": [
+        [
+          -5.08,
+          -0.5,
+          0.08
+        ],
+        [
+          -5.1,
+          "mix(-0.72, -1.05, plug)",
+          0.08
+        ],
+        [
+          "mix(-4.64, -4.95, plug)",
+          "mix(-0.55, -1.22, plug)",
+          0.08
+        ]
+      ],
+      "width": 2.5,
+      "tone": "ink"
+    },
+    "ball": {
+      "type": "sphere",
+      "at": [
+        "mix(-4.64, -4.95, plug)",
+        "mix(-0.55, -1.22, plug)",
+        0.1
+      ],
+      "r": 0.19,
+      "tone": "ink",
+      "about": "Plug of the sodium channel. It swings in a moment after the gate has opened, and stays until the voltage has been low for a while."
+    },
+    "nNa": {
+      "type": "label",
+      "at": [
+        -4.95,
+        1.95,
+        0
+      ],
+      "tone": "hot",
+      "text": "Sodium"
+    },
+    "nK": {
+      "type": "label",
+      "at": [
+        -2.15,
+        1.95,
+        0
+      ],
+      "tone": "cold",
+      "text": "Potassium"
+    },
+    "nIn": {
+      "type": "label",
+      "at": [
+        -3.6,
+        -2.0,
+        0
+      ],
+      "side": "center",
+      "text": "Inside the fibre"
+    },
+    "nerve": {
+      "type": "neuron",
+      "from": [
+        -5.9,
+        3.35,
+        0
+      ],
+      "to": [
+        -1.2,
+        3.35,
+        0
+      ],
+      "v": "V/uV",
+      "size": 0.42,
+      "thick": 0.13,
+      "range": [
+        -80,
+        40
+      ],
+      "about": "The nerve cell. Its colour is the voltage. Here the push reaches the whole fibre at once, as in the first experiments, so it is the same everywhere."
+    },
+    "zoomA": {
+      "type": "line",
+      "points": [
+        [
+          -3.5,
+          3.18,
+          0
+        ],
+        [
+          -6.2,
+          0.65,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.25,
+      "dash": true
+    },
+    "zoomB": {
+      "type": "line",
+      "points": [
+        [
+          -3.1,
+          3.18,
+          0
+        ],
+        [
+          -1,
+          0.65,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.25,
+      "dash": true
+    },
+    "kick": {
+      "type": "arrow",
+      "at": [
+        -1.4,
+        -2.3,
+        0
+      ],
+      "vec": [
+        0,
+        "0.95",
+        0
+      ],
+      "tone": "accent",
+      "label": "Push",
+      "labelAt": "tail",
+      "show": "push(I, twice) > 0",
+      "legend": "none",
+      "about": "Push: current put into the fibre for half a millisecond."
+    },
+    "chart": {
+      "type": "axes",
+      "at": [
+        0.5,
+        -1.75,
+        0
+      ],
+      "x": [
+        0,
+        25
+      ],
+      "y": [
+        -90,
+        60
+      ],
+      "origin": [
+        0,
+        -90
+      ],
+      "size": [
+        5,
+        5
+      ],
+      "names": [
+        "",
+        ""
+      ],
+      "step": [
+        5,
+        50
+      ],
+      "about": "Voltage of the inside against the outside, as it runs."
+    },
+    "plane": {
+      "type": "group",
+      "at": [
+        0.5,
+        -1.75,
+        0.01
+      ]
+    },
+    "nameY": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        0.15,
+        5.4,
+        0
+      ],
+      "side": "right",
+      "text": "Voltage inside, mV"
+    },
+    "nameX": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        3.6,
+        -0.95,
+        0
+      ],
+      "text": "Time, ms"
+    },
+    "restL": {
+      "type": "line",
+      "in": "plane",
+      "points": [
+        [
+          0,
+          "5*25/150",
+          0
+        ],
+        [
+          5,
+          "5*25/150",
+          0
+        ]
+      ],
+      "dash": true,
+      "tone": "muted",
+      "about": "Rest: 65 mV below the outside"
+    },
+    "mark1": {
+      "type": "line",
+      "in": "plane",
+      "points": [
+        [
+          "5*1.25/25",
+          0.02,
+          0
+        ],
+        [
+          "5*1.25/25",
+          0.4,
+          0
+        ]
+      ],
+      "width": 5,
+      "tone": "accent",
+      "show": "t > 1",
+      "about": "The first push"
+    },
+    "mark2": {
+      "type": "line",
+      "in": "plane",
+      "points": [
+        [
+          "5*(1.25 + gap)/25",
+          0.02,
+          0
+        ],
+        [
+          "5*(1.25 + gap)/25",
+          0.4,
+          0
+        ]
+      ],
+      "width": 5,
+      "tone": "accent",
+      "show": "twice > 0.5 && t > 1 + gap",
+      "about": "The second push"
+    },
+    "ghost": {
+      "type": "sphere",
+      "in": "plane",
+      "at": [
+        "cx",
+        "cy2",
+        0
+      ],
+      "r": 0.01,
+      "tone": "muted",
+      "show": "other"
+    },
+    "ghostRun": {
+      "type": "trail",
+      "at": "ghost",
+      "future": true,
+      "tone": "muted",
+      "width": 2.5,
+      "show": "other",
+      "about": "The run with a push of 20"
+    },
+    "ghostL": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        1.5,
+        3.2,
+        0
+      ],
+      "side": "right",
+      "tone": "muted",
+      "text": "Push 20",
+      "show": "other"
+    },
+    "nowL": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        1.5,
+        2.6,
+        0
+      ],
+      "side": "right",
+      "tone": "ink",
+      "text": "Push {I:2|}",
+      "show": "other > 0.5 && t > 3"
+    },
+    "run": {
+      "type": "trail",
+      "at": "pen",
+      "tone": "ink",
+      "width": 3,
+      "about": "The voltage so far"
+    },
+    "pen": {
+      "type": "sphere",
+      "in": "plane",
+      "at": [
+        "cx",
+        "cy",
+        0.02
+      ],
+      "r": 0.09,
+      "tone": "ink",
+      "about": "The voltage now"
+    }
+  },
+  "plots": {
+    "gates": {
+      "title": "How far the channels are open",
+      "y": [
+        {
+          "expr": "condNa",
+          "label": "Sodium",
+          "tone": "hot"
+        },
+        {
+          "expr": "condK",
+          "label": "Potassium",
+          "tone": "cold"
+        }
+      ],
+      "xLabel": "Time",
+      "yLabel": "Conductance"
+    }
+  },
+  "readouts": [
+    {
+      "expr": "V",
+      "digits": 3
+    },
+    {
+      "expr": "h",
+      "digits": 2
+    }
+  ],
+  "equations": {
+    "sum": {
+      "tex": "C\\,\\dot V = I - g_{Na}m^3h(V - E_{Na}) - g_K n^4 (V - E_K) - g_L(V - E_L)",
+      "about": "What the push brings and what the ions carry away changes the voltage of the skin."
+    }
+  },
+  "story": [
+    {
+      "id": "weak",
+      "title": "A weak push fades",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "I": 10,
+        "twice": 0,
+        "gap": 6,
+        "block": 0,
+        "other": 0
+      },
+      "show": [
+        "I"
+      ],
+      "say": "At rest the inside of a nerve fibre is 65 mV below the outside. The lower picture is a piece of its skin. [Sodium](salts) waits outside, above, and potassium inside. The gates are shut. A push of {I:2|} lifts the voltage a little. Then it falls back."
+    },
+    {
+      "id": "fire",
+      "title": "Twice the push, and it fires",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "I": 20,
+        "twice": 0,
+        "gap": 6,
+        "block": 0,
+        "other": 0
+      },
+      "show": [
+        "I"
+      ],
+      "say": "Now the push is {I:2|}. The voltage shoots up to about 40 mV and comes back by itself. This is a nerve spike. Here the whole fibre fires at once, as in the first experiments. In a body the spike travels along it."
+    },
+    {
+      "id": "double",
+      "title": "The spike keeps its height",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "I": 40,
+        "twice": 0,
+        "gap": 6,
+        "block": 0,
+        "other": 1
+      },
+      "show": [
+        "I"
+      ],
+      "ask": {
+        "question": "A push of 20 made a spike with its top near 40 mV. Now we push with 40, twice as strong. Where is the top of the new spike?",
+        "set": {
+          "I": 20,
+          "other": 1
+        },
+        "options": [
+          {
+            "text": "Much higher",
+            "reply": "A drum gets louder when you hit it harder, so this sounds right. But the push does not carry the spike. The new curve is only earlier, and its top is at almost the same height."
+          },
+          {
+            "text": "At almost the same height",
+            "right": true,
+            "reply": "The push only starts the spike. The new curve is earlier, but its top is almost where the old one was."
+          },
+          {
+            "text": "Lower",
+            "reply": "Something must limit the spike, that is true. But the limit is the same for both pushes, so both tops are almost alike."
+          }
+        ]
+      },
+      "say": "All or nothing: a push is too weak, or the fibre gives its full spike. Nerves tell a strong touch from a light one by how often they fire, not by the height."
+    },
+    {
+      "id": "up",
+      "title": "The gates do the work",
+      "at": 1,
+      "until": 3,
+      "set": {
+        "I": 20,
+        "twice": 0,
+        "gap": 6,
+        "block": 0,
+        "other": 0
+      },
+      "focus": [
+        "skin",
+        "nerve",
+        "salts",
+        "ball",
+        "plugLine",
+        "nNa",
+        "run",
+        "pen",
+        "chart",
+        "kick",
+        "nameX",
+        "nameY"
+      ],
+      "show": [
+        "gates"
+      ],
+      "say": "The voltage opens [sodium gates](skin). Sodium runs in and lifts the voltage. That opens more gates, and so on. The rise stops near {ENa:2}: there the voltage pushes sodium out as hard as its crowd outside pushes it in. The first push plays no part in that."
+    },
+    {
+      "id": "down",
+      "title": "A plug ends the spike",
+      "at": 3,
+      "until": 6,
+      "set": {
+        "I": 20,
+        "twice": 0,
+        "gap": 6,
+        "block": 0,
+        "other": 0
+      },
+      "show": [
+        "gates"
+      ],
+      "say": "After a moment the [plug](ball) swings into the sodium channel. The potassium gates are slower and open now. Potassium runs out, and the voltage falls, even a little below rest."
+    },
+    {
+      "id": "again",
+      "title": "Too soon, and nothing happens",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "I": 40,
+        "twice": 1,
+        "gap": 6,
+        "block": 0,
+        "other": 0
+      },
+      "show": [
+        "gap",
+        "gates"
+      ],
+      "say": "The same strong push comes again {gap:1} after the first. No second spike: many [plugs](ball) are still in, and potassium still runs out. So a spike cannot run backwards along the nerve. Set the second push to 14 ms and play to the end: the fibre fires again."
+    }
+  ],
+  "checks": [
+    {
+      "about": "At rest the currents cancel, so nothing moves before the push",
+      "expr": "V",
+      "equals": -65,
+      "at": 0.9,
+      "tol": 0.0005,
+      "with": {
+        "block": 0
+      }
+    },
+    {
+      "about": "Charge is kept: what the push gives and the ions carry away is what the skin holds",
+      "expr": "Cm*(V - V0)",
+      "equals": "given - qNa - qK - qL",
+      "scale": "100",
+      "tol": 0.002
+    },
+    {
+      "about": "A weak push fades",
+      "expr": "V < -55",
+      "with": {
+        "I": 10,
+        "twice": 0,
+        "block": 0
+      }
+    },
+    {
+      "about": "Top of the spike after a push of 20, from a separate Runge-Kutta solution with steps of 5 microseconds",
+      "expr": "V",
+      "equals": 39.3,
+      "at": 3.11,
+      "tol": 0.01,
+      "with": {
+        "I": 20,
+        "block": 0,
+        "twice": 0
+      }
+    },
+    {
+      "about": "Twice the push lifts the top by less than 2 mV",
+      "expr": "V",
+      "equals": 40.8,
+      "at": 2.21,
+      "tol": 0.01,
+      "with": {
+        "I": 40,
+        "block": 0,
+        "twice": 0
+      }
+    },
+    {
+      "about": "The voltage never passes the point where sodium stops",
+      "expr": "V < ENa"
+    },
+    {
+      "about": "A second push after 6 ms cannot fire",
+      "expr": "t < 7 || V < -50",
+      "with": {
+        "I": 40,
+        "block": 0,
+        "twice": 1,
+        "gap": 6
+      }
+    },
+    {
+      "about": "After 14 ms it can",
+      "expr": "V > 20",
+      "at": 16.3,
+      "with": {
+        "I": 40,
+        "block": 0,
+        "twice": 1,
+        "gap": 14
+      }
+    },
+    {
+      "about": "With all sodium channels blocked no push of this size fires",
+      "expr": "V < -30",
+      "with": {
+        "block": 100
+      }
+    }
+  ]
+}
