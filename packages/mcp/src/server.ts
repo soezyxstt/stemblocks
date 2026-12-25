@@ -142,7 +142,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
 
   server.registerTool("stem_blocks", {
     title: "Bundled blocks",
-    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the whole document (about 4000 tokens), which is the best way to see how a good block is written. With neither it lists all.",
+    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the whole document (about 6000 tokens, a few up to 25,000), which is the best way to see how a good block is written. With neither it lists all.",
     inputSchema: z.strictObject({ query: z.string().max(200).optional().describe("Words of a topic, in English"), id: z.string().max(100).optional().describe("Read this block") }),
     outputSchema: z.object({
       blocks: z.array(z.object({ id: z.string(), title: z.string(), about: z.string(), topics: z.array(z.string()) })),
