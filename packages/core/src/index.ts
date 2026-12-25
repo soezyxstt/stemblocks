@@ -8,6 +8,7 @@ export { bandOf, isBand, marksOf, stemOf, type ChartMark } from "./marking.ts";
 export type { Side } from "./side.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
+export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
 export { toneCss } from "./style.ts";
 export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withUnit, type Part } from "./text.ts";

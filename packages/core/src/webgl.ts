@@ -479,7 +479,7 @@ export class Painter {
       // What only fades away still hides what is behind it; glass does not. Its depth comes first,
       // so that only its front is seen and not every wall inside it
       gl.depthMask(true);
-      const sheets = see.filter((i) => !i.glass).sort((a, b) => far(a) - far(b));
+      const sheets = see.filter((i) => !i.glass && !i.pale).sort((a, b) => far(a) - far(b));
       gl.clear(gl.STENCIL_BUFFER_BIT);
       for (const it of sheets) {
         gl.colorMask(false, false, false, false);
@@ -514,6 +514,17 @@ export class Painter {
         }
       }
       gl.disable(gl.CULL_FACE);
+      // A pinned setting comes last, so that it hides nothing, and a little behind what is at the same place now
+      gl.polygonOffset(2, 4);
+      gl.depthMask(true);
+      const pale = see.filter((i) => i.pale);
+      for (const blind of [true, false]) {
+        gl.colorMask(!blind, !blind, !blind, !blind);
+        gl.depthFunc(blind ? gl.LESS : gl.LEQUAL);
+        for (const it of pale) paint(it, fade(it.node), undefined, blind);
+      }
+      gl.colorMask(true, true, true, true);
+      gl.depthFunc(gl.LESS);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     gl.depthMask(true);

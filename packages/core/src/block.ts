@@ -139,17 +139,23 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     for (const n in values) run.set(n, values[n]);
     return issues.some((i) => i.level === "error") ? Infinity : run.duration;
   };
+  const fits = (set: Readonly<Record<string, number>> | undefined, path: string) => {
+    for (const [k, v] of Object.entries(set ?? {})) {
+      const p = doc.params?.[k];
+      if (!p) {
+        const near = nearest(k, Object.keys(doc.params ?? {}));
+        err(`${path}.${k}`, `"${k}" is not a parameter`, near && `Did you mean "${near}"?`);
+      } else if (p.options ? !p.options.some((o) => o.value === v) : v < (p.min ?? -Infinity) || v > (p.max ?? Infinity)) err(`${path}.${k}`, p.options ? `${v} is not one of the options` : `${v} is outside ${p.min} to ${p.max}`);
+    }
+  };
+  fits(doc.pin?.set, "pin.set");
   const say = (doc.story ?? []).map((beat, i) => {
     const path = `story.${i}`;
     if (seen.has(beat.id)) err(`${path}.id`, `There are two beats with the id "${beat.id}"`);
     seen.add(beat.id);
-    for (const [at, k, v] of [...Object.entries(beat.set ?? {}).map((e) => ["set", ...e] as const), ...Object.entries(beat.ask?.set ?? {}).map((e) => ["ask.set", ...e] as const)]) {
-      const p = doc.params?.[k];
-      if (!p) {
-        const near = nearest(k, Object.keys(doc.params ?? {}));
-        err(`${path}.${at}.${k}`, `"${k}" is not a parameter`, near && `Did you mean "${near}"?`);
-      } else if (p.options ? !p.options.some((o) => o.value === v) : v < (p.min ?? -Infinity) || v > (p.max ?? Infinity)) err(`${path}.${at}.${k}`, p.options ? `${v} is not one of the options` : `${v} is outside ${p.min} to ${p.max}`);
-    }
+    fits(beat.set, `${path}.set`);
+    fits(beat.ask?.set, `${path}.ask.set`);
+    fits(beat.pin?.set, `${path}.pin.set`);
     for (const id of beat.focus ?? []) {
       if (nodes[id]) continue;
       const near = nearest(id, nodeIds);

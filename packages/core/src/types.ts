@@ -145,6 +145,14 @@ export type BeatAsk = {
   /** Parameters while the question waits */
   set?: Record<string, number>;
 };
+/** Another setting that stays beside the live one: pale in the scene, dashed in the charts. */
+export type PinSpec = {
+  /** Parameters that differ from the setting of the document, or of the beat */
+  set?: Record<string, number>;
+  label?: Text;
+  /** false keeps it out of the scene, true shows it there also when it is crowded */
+  scene?: boolean;
+};
 export type Beat = {
   id: string;
   title: Text;
@@ -160,6 +168,7 @@ export type Beat = {
   focus?: string[];
   explode?: number;
   hold?: number;
+  pin?: PinSpec;
 };
 export type Check = {
   about: string;
@@ -191,6 +200,7 @@ export type StemDoc = {
   events?: StemEvent[];
   time?: Time;
   view?: View;
+  pin?: PinSpec;
   nodes: Record<string, SceneNode>;
   plots?: Record<string, Plot>;
   readouts?: (string | Readout)[];
