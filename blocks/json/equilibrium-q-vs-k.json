@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "equilibrium-q-vs-k",
   "title": "You squeeze a brown gas. Does it stay darker?",
-  "about": "Two closed syringes hold the same gas. Brown NO₂ molecules join in pairs, which have no colour, and the pairs break again. The lower syringe is pressed or heated. The colour, the pairs and the brown molecules follow from the same rate law. The real reaction is over in microseconds, here it is slowed down greatly.",
+  "about": "Two closed syringes hold the same gas. Brown NO₂ molecules join in pairs, which have no colour, and the pairs break again. The lower syringe is pressed or heated. The colour, the pairs and the brown molecules follow from the same rate law. The real reaction is over in microseconds, here it is slowed down greatly. While it is pressed, the gas is kept at one temperature.",
   "topics": ["chemistry", "chemical equilibrium", "Le Chatelier principle", "reaction kinetics"],
   "maps": {
     "brown": ["#f7f1e6", "#e0b27c", "#b5651d", "#6b3209"],
@@ -258,7 +258,7 @@
       "id": "press",
       "title": "Press the lower syringe",
       "ask": {
-        "question": "Both syringes hold the same gas: brown NO₂, and pairs of it that have no colour. We press the lower one to half its room and hold it there. What will its colour do?",
+        "question": "Both syringes hold the same gas: brown NO₂, and pairs of it that have no colour. We press the lower one to half its room and hold it there, at the same temperature. What will its colour do?",
         "set": { "v": 0.5, "T1": 330 },
         "options": [
           {

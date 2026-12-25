@@ -123,8 +123,8 @@
       "h": 2,
       "r": 0.42,
       "inner": 0.39,
-      "material": "glass",
-      "opacity": 0.25,
+      "tone": "cold",
+      "opacity": 0.22,
       "show": "1 - roll",
       "about": "Tube with the clay for this printer."
     },
@@ -200,8 +200,8 @@
       "h": 2,
       "r": 0.42,
       "inner": 0.39,
-      "material": "glass",
-      "opacity": 0.25,
+      "tone": "cold",
+      "opacity": 0.22,
       "show": "1 - roll",
       "about": "Tube with the clay for this printer."
     },
