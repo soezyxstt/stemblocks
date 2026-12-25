@@ -10,6 +10,7 @@
     "wet": ["#dfeaf5", "#a9cdea"]
   },
   "params": {
+    "day": { "value": 24, "unit": "h", "hidden": true, "about": "One day, the length of the run" },
     "Q": { "value": 80, "min": 20, "max": 100, "step": 10, "hidden": true, "label": "The farm pumps", "tex": "Q", "unit": "m^3/h" },
     "far": { "value": 240, "min": 80, "max": 320, "step": 20, "hidden": true, "label": "Distance to the neighbour", "tex": "r", "unit": "m" },
     "T": {
@@ -137,7 +138,7 @@
       "color": "r0",
       "map": "home",
       "range": ["8*m1", "50*m1"],
-      "key": ["Started near the farm", "50 m away or more"],
+      "key": ["At the farm", "50 m away"],
       "show": "now > 0 && sx*now < 5.9",
       "about": "Drops in the sand, at their true speed. Most of them hardly move."
     },
@@ -277,7 +278,7 @@
     {
       "id": "creep",
       "title": "The water itself hardly moves",
-      "say": "Here is the sand close to the farm's well. The [drops](drop) move at their true speed. The red ones near the well go up the pump. After {t:2} the farm has only taken the water that stood within {taken:2}, between the [dashed lines](edge). So no water came from the neighbour. The pressure fell there, the water expanded a little and the grains moved closer, and that was enough to feed the pump.",
+      "say": "The [drops](drop) near the farm's well move at their true speed, and the red ones go up the pump. After {t:2} the farm has only taken water from within {taken:2}, between the [dashed lines](edge). None came from the neighbour. There only the pressure fell, and the water expanded a little.",
       "set": { "Q": 80, "far": 240, "T": 12, "near": 1 },
       "at": 0,
       "until": 24,
@@ -288,7 +289,7 @@
     {
       "id": "far",
       "title": "How far away is safe?",
-      "say": "Move the neighbour. Even at {far:3} the level drops by {sn:2} in a day, and the limit is 1 m. The curve falls steeply near the farm and then goes on and on, so distance helps only slowly. Looser sand lets water through more easily. There the hollow is flatter, and the neighbour can keep water.",
+      "say": "Even at {far:3} the level drops by {s(far, day):2|m} in a day, and the limit is 1 m. The curve falls steeply near the farm and then goes on and on, so distance helps only slowly. Move the neighbour, or try looser sand: there the hollow is flatter.",
       "set": { "Q": 80, "far": 320, "T": 12, "near": 0 },
       "at": 0,
       "until": 24,
@@ -298,7 +299,7 @@
     {
       "id": "less",
       "title": "Or pump less",
-      "say": "The neighbour is back at 240 m, and the farm pumps {Q:2} in place of 80. Half the pumping gives half the drop, everywhere and at every moment. After a day the level is down by {sn:2}, and the tap still runs. If the farm goes on for another day, it will stop too. Find how much the farm may take.",
+      "say": "The neighbour is back at 240 m, and the farm pumps {Q:2} in place of 80. Half the pumping gives half the drop. After a day the level is down by {s(far, day):2|m}, and the tap still runs. Another day would be too much. Find how much the farm may take.",
       "set": { "Q": 40, "far": 240, "T": 12, "near": 0 },
       "at": 0,
       "until": 24,

@@ -489,7 +489,7 @@
         "batch": 0
       },
       "show": ["pval", "pVal"],
-      "say": "All twelve seedlings keep their exact measured heights while their copper and slate pots trade trays 400 times. Each shuffle drops one ball onto the pile below. Only {nExt:0} of 400 pure shuffles ({pPct:2}) reach or pass the real gap of {obsDiff:2}."
+      "say": "All twelve seedlings keep their exact measured heights while their copper and slate pots trade trays 400 times. Each shuffle drops one ball onto the pile below. So far only {nExt:0} pure shuffles ({pPct:2}) have reached or passed the real gap of {obsDiff:2}."
     },
     {
       "id": "meaning",
@@ -538,7 +538,7 @@
         "batch": 0
       },
       "show": ["obsDiff", "pPct"],
-      "say": "Back on the first twelve plants with the extra growth removed, the copper-pot plants shrink down to match the slate ones. The real gap falls to {obsDiff:2}, the copper gate moves near zero, and {nExt:0} of 400 shuffles ({pPct:2}) beat it."
+      "say": "Back on the first twelve plants with the extra growth removed, the copper-pot plants shrink down to match the slate ones. The real gap falls to {obsDiff:2}, the copper gate moves near zero, and {nExt:0} shuffles so far ({pPct:2}) beat it."
     },
     {
       "id": "explore",

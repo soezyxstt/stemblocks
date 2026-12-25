@@ -554,7 +554,7 @@
       "until": 9.5,
       "set": { "a": 3.5, "d": 3 },
       "show": ["influence", "eqM"],
-      "say": "A 1 kN wheel bends the mark in a triangle that peaks at {a:2}. Multiply each axle load by its height on that triangle and add them. Past the peak, the moment drops to {M:3}."
+      "say": "A 1 kN wheel bends the mark in a triangle that peaks at {a:2}. Multiply each axle load by its height on that triangle and add them. The moment is now {M:3}. Past the peak it drops."
     },
     {
       "id": "move",

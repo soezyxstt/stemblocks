@@ -497,7 +497,7 @@
         "sigma": 2
       },
       "show": ["pinShift", "steiner"],
-      "say": "The blue squares add up to {sseTrue:3}, while the green squares drop to {sseSamp:3}. The copper square on the left holds the exact missing {diffArea:3}. Drag the [green pin](sampleCollar) left or right to see that moving off the sample average only makes the green squares grow."
+      "say": "The blue squares add up to {sseTrue:3}, while the green squares drop, now to {sseSamp:3}. The copper square on the left holds the exact missing {diffArea:3}. Drag the [green pin](sampleCollar) left or right to see that moving off the sample average only makes the green squares grow."
     },
     {
       "id": "pile-n",
@@ -511,7 +511,7 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanN", "shortfall"],
-      "say": "Now 500 samples drop onto the pile, dividing each green area by $n$. Because the green squares always lose the copper square, dividing by $n$ misses one part in {n:1} ({shortfall:2}) and leaves the blue fulcrum at {meanN:2}, well left of {vTrue:2}."
+      "say": "Now 500 samples drop onto the pile, dividing each green area by $n$. Because the green squares always lose the copper square, dividing by $n$ misses one part in {n:1} ({shortfall:2}) and leaves the blue fulcrum, now at {meanN:2}, well left of {vTrue:2}."
     },
     {
       "id": "repair-n1",

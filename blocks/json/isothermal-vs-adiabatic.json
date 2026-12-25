@@ -281,7 +281,7 @@
         ]
       },
       "show": [],
-      "say": "Both cups hold {m:2}. The bare gas stays near the water at {Cb:2}. The gas in [foam](foam) has no way to lose the work done on it. It heats up to {Cf:3} and holds its cup higher."
+      "say": "Both cups hold {m:2}. The bare gas stays near the water at {Cb:2}. The gas in [foam](foam) has no way to lose the work done on it. It heats up, now to {Cf:3}, and holds its cup higher."
     },
     {
       "id": "why",

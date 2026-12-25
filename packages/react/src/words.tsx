@@ -5,6 +5,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type Comp
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
+import { goalsOf, roomOf, type Goal } from "./reach.ts";
 
 /** Maths. The symbols in \sym{name} belong to the model. */
 export function StemTex({ children, ...props }: { children: string } & Omit<ComponentProps<"span">, "children">) {
@@ -128,37 +129,42 @@ export function StemLink({ href = "", children, onClick, ...props }: ComponentPr
 /** How many stories are on the page for a block. Without one nobody can answer its questions. */
 const tellers = new WeakMap<Stem, number>();
 
-/**
- * Scrolls as little as needed to have all of `el` below the scene. What does not fit is shown from its top.
- * With `alone` the scene gives up its place where both do not fit.
- */
-function bring(el: HTMLElement, calm: boolean, alone: boolean): void {
+/** The scene of a block, and whether it sticks above the words. Only then it takes room from them. */
+function above(el: HTMLElement) {
   const fig = el.closest<HTMLElement>("[data-slot=stem]");
   const screen = fig?.querySelector<HTMLElement>("[data-slot=stem-screen]");
-  if (!fig || !screen) return;
-  delete screen.dataset.free;
+  if (!fig || !screen) return undefined;
   const look = getComputedStyle(screen);
-  // Only a scene that sticks above the words takes room from them
-  const bar = parseFloat(look.top) || 0;
-  const top = look.position === "sticky" && screen.offsetWidth > fig.offsetWidth * 0.8 ? bar + screen.offsetHeight : 0;
-  // The page can keep a place of its own free at the top
-  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  let clear = Math.max(top, bar) + 8;
-  if (alone && top && el.offsetHeight > innerHeight - clear - 8) {
-    screen.dataset.free = "";
-    clear = bar + 8;
-  }
-  fig.style.setProperty("--stem-clear", `${Math.max(clear - pad, 0)}px`);
-  el.scrollIntoView({ block: el.offsetHeight > innerHeight - Math.max(clear, pad) - 8 ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
+  return { fig, screen, bar: parseFloat(look.top) || 0, sticks: (screen.dataset.free !== undefined || look.position === "sticky") && screen.offsetWidth > fig.offsetWidth * 0.8 };
+}
+
+/**
+ * Scrolls as little as needed to have `el` below the scene, or all of the story where it fits.
+ * What does not fit is shown from its top. With `alone` the scene gives up its place where both do not fit.
+ */
+function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolean, close: boolean): void {
+  const on = above(el);
+  if (!on) return;
+  const { fig, screen, bar, sticks } = on;
+  delete screen.dataset.free;
+  const room = (x: HTMLElement, more: { alone: boolean; close: boolean }) => roomOf({
+    height: x.offsetHeight, window: innerHeight, bar, scene: sticks ? screen.offsetHeight : 0,
+    pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, ...more,
+  });
+  const all = room(story, { alone: false, close: false });
+  const whole = sticks && all.block === "nearest";
+  const { margin, free, block } = whole ? all : room(el, { alone, close: close && sticks });
+  if (free) screen.dataset.free = "";
+  fig.style.setProperty("--stem-clear", `${margin}px`);
+  (whole ? story : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
 }
 
 /** Whether a story that plays by itself stands in the window, below a scene that sticks above it. */
 function led(el: HTMLElement, touring: boolean): boolean {
-  const fig = el.closest<HTMLElement>("[data-slot=stem]");
-  const screen = fig?.querySelector<HTMLElement>("[data-slot=stem-screen]");
-  if (!touring || !fig || !screen || screen.offsetWidth <= fig.offsetWidth * 0.8) return false;
+  const on = touring ? above(el) : undefined;
+  if (!on?.sticks) return false;
   const { top, bottom } = el.getBoundingClientRect();
-  return (screen.dataset.free !== undefined || getComputedStyle(screen).position === "sticky") && top < innerHeight && bottom > screen.getBoundingClientRect().bottom;
+  return top < innerHeight && bottom > on.screen.getBoundingClientRect().bottom;
 }
 
 /** The words of the block: what it shows, the beat of the story, or the part that was picked. */
@@ -212,17 +218,27 @@ export function StemStory(props: ComponentProps<"div">) {
     // A story that plays on by itself takes the reader along, as long as they still look at its words
     if (!asked.current && !led(box.current!, stem.snap.touring)) return undefined;
     asked.current = false;
-    const find = (x: string) => box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`);
     const sketch = now?.ask?.guess?.kind === "sketch";
+    const goals = goalsOf({ asks: !!now?.ask, waits, sketch });
+    const find = (x: Goal) => (x === "story" ? box.current : box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`));
     const show = () => {
-      // After a drawing the real curve runs over it, so the chart comes first. The steps come along where they fit
-      const el = waits ? find("ask") : now?.ask ? (sketch ? find("plots") : (find("reply") ?? find("say"))) : box.current;
-      if (el) bring(el, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch);
+      const el = goals.map(find).find((x) => x);
+      if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits);
     };
     show();
-    // Panels that open or shut move everything once more, unless the reader has taken over
-    const late = setTimeout(show, 450);
-    const stop = () => clearTimeout(late);
+    // Panels that open or shut move everything once more, and so does a scene that grows by the names of
+    // its events. The page follows until the reader takes over
+    let late = setTimeout(show, 450);
+    const sizes = new ResizeObserver(() => {
+      clearTimeout(late);
+      late = setTimeout(show, 150);
+    });
+    const on = above(box.current!);
+    if (on?.sticks) for (const e of [on.screen, box.current!]) sizes.observe(e);
+    const stop = () => {
+      clearTimeout(late);
+      sizes.disconnect();
+    };
     const own = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
     for (const e of own) addEventListener(e, stop, { passive: true, once: true });
     return () => {

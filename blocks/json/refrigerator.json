@@ -1299,7 +1299,7 @@
       "show": [
         "temps"
       ],
-      "say": "Cold R134a droplets boil to vapour inside the [cold coil](evapTube), pulling heat out of the [food](pot). The [compressor](compressor) squeezes the vapour so it condenses in the [warm coil](condTube) behind. Time runs 720 times faster than real life. With the door shut, the fridge cools to {TboxC:3}, and the kitchen warms to {TroomC:3}."
+      "say": "Cold R134a droplets boil to vapour inside the [cold coil](evapTube), pulling heat out of the [food](pot). The [compressor](compressor) squeezes the vapour so it condenses in the [warm coil](condTube) behind. Time runs 720 times faster than real life. With the door shut, the fridge cools and the kitchen warms. Now they are at {TboxC:3} and {TroomC:3}."
     },
     {
       "id": "predict",
@@ -1335,7 +1335,7 @@
           }
         ]
       },
-      "say": "Cold air spills out the open [door](doorPanel) while warm air rushes in. Because the fridge never reaches {TsetC:2}, the compressor runs flat out for the whole two hours. The kitchen climbs to {TroomC:3}, warmer than with the door shut."
+      "say": "Cold air spills out the open [door](doorPanel) while warm air rushes in. Because the fridge never reaches {TsetC:2}, the compressor runs flat out for the whole two hours. The kitchen gets warmer than with the door shut. It is now at {TroomC:3}."
     },
     {
       "id": "why",
@@ -1368,7 +1368,7 @@
         "Phigh",
         "temps"
       ],
-      "say": "At {Phigh} the compressor works harder, so the warm coil gets hotter and the kitchen climbs to {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
+      "say": "At {Phigh} the compressor works harder, so the warm coil gets hotter and so does the kitchen, now at {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
     }
   ],
   "checks": [

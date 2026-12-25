@@ -474,7 +474,7 @@
         "pEng": 0.85
       },
       "show": ["retEng", "allEng"],
-      "say": "Switch on the lost planes and the picture turns upside down. Only {retEng:0} engine holes made it home, while {lostEng:0} more went down with the lost planes. Across all flights, hits fell evenly everywhere."
+      "say": "Switch on the lost planes and the picture turns upside down. So far only {retEng:0} engine holes made it home, while {lostEng:0} more went down with the lost planes. Across all flights, hits fell evenly everywhere."
     },
     {
       "id": "why",
@@ -500,7 +500,7 @@
         "pEng": 0.85
       },
       "show": ["nRet", "nLost"],
-      "say": "Bolting armour onto the [wings](armourWingUp) on the exact same flights brings {nRet:0} planes home and still leaves {nLost:0} lost. Most wing hits were already survivable."
+      "say": "Bolting armour onto the [wings](armourWingUp) on the exact same flights has brought {nRet:0} planes home so far, and {nLost:0} are still lost. Most wing hits were already survivable."
     },
     {
       "id": "armour-engine",
@@ -513,7 +513,7 @@
         "pEng": 0.85
       },
       "show": ["showAll", "armour", "pEng"],
-      "say": "Moving the armour to the [engine](armourEng) brings {nRet:0} planes home and cuts losses to {nLost:0}, using a fifth of the area. Switch between Returned only and All flights, or lower the engine danger to see the bias vanish."
+      "say": "Moving the armour to the [engine](armourEng) has brought {nRet:0} planes home so far and lost only {nLost:0}, using a fifth of the area. Switch between Returned only and All flights, or lower the engine danger to see the bias vanish."
     }
   ],
   "checks": [

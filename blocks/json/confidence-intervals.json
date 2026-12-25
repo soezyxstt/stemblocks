@@ -629,7 +629,7 @@
       },
       "set": { "n": 10, "conf": 95, "seed": 1, "reveal": 1, "showW": 0 },
       "show": ["catchPct"],
-      "say": "The golden [fish](fishBody) never moved a centimetre. Every throw took 10 fresh soundings, swept a mesh net past the fish, and folded it into the record below. Out of 40 throws, {caught:0} teal nets caught the fish and {missed:0} orange nets missed ({catchPct:0})."
+      "say": "The golden [fish](fishBody) never moved a centimetre. Every throw took 10 fresh soundings, swept a mesh net past the fish, and folded it into the record below. So far {caught:0} teal nets have caught the fish and {missed:0} orange nets have missed ({catchPct:0} caught). There are 40 throws in all."
     },
     {
       "id": "wider-net",
@@ -666,7 +666,7 @@
       "until": 16,
       "set": { "n": 36, "conf": 95, "seed": 1, "reveal": 1, "showW": 1 },
       "show": ["n", "avgWidth", "catchPct", "ci"],
-      "say": "With {n:0} soundings per throw instead of 10, the [throw averages](means) pack tight around the fish and the average net shrinks to {avgWidth:2} wide. Yet the catch share stays near 95 % ({catchPct:0}). That is what a better study looks like."
+      "say": "With {n:0} soundings per throw instead of 10, the [throw averages](means) pack tight around the fish and the average net shrinks to {avgWidth:2} wide. Yet the catch share stays near 95 % (now {catchPct:0}). That is what a better study looks like."
     },
     {
       "id": "explore",

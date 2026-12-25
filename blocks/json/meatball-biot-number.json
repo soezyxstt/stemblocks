@@ -686,7 +686,7 @@
           }
         ]
       },
-      "say": "The middle climbed from {left/K:0} °C to {top/K:0} °C on the board. The heat was already in the outer layers. It only needed time to get in. Cooks call this resting. How early can you take it out so that the middle still gets to {Td/K:0} °C?"
+      "say": "The middle had {left/K:0} °C when it left the pot. On the board it still climbs. Its highest so far is {max(top, left)/K:0} °C. The heat was already in the outer layers. It only needed time to get in. Cooks call this resting. How early can you take it out so that the middle still gets to {Td/K:0} °C?"
     },
     {
       "id": "hurry",
@@ -721,7 +721,7 @@
           }
         ]
       },
-      "say": "Half as wide, the middle is done after {ready:0|min}. Now set the width back to 8 cm and let the broth boil as wildly as it can. The skin gets a little hotter. The middle hardly notices."
+      "say": "Half as wide, the middle is done much sooner. Time until it was done: {ready > 0 ? ready : none:0|min}. Now set the width back to 8 cm and let the broth boil as wildly as it can. The skin gets a little hotter. The middle hardly notices."
     },
     {
       "id": "lump",

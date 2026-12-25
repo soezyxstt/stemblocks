@@ -95,7 +95,7 @@
     {
       "id": "return",
       "title": "The mark stops at the road",
-      "say": "The mark slows to a stop again. The hub has travelled one circumference, {x}. The arch traced by the mark is called a cycloid.",
+      "say": "The mark slows to a stop again. At the end the hub has travelled one circumference, {2*pi*R:3|m}. The arch traced by the mark is called a cycloid.",
       "at": 3,
       "show": [ "period" ],
       "set": { "period": 4, "photo": 0 },

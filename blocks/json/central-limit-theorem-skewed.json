@@ -426,7 +426,7 @@
       },
       "set": { "n": 9, "shape": 0, "showBell": 0 },
       "show": ["sdPop", "sdMeanEmp"],
-      "say": "The top bin stays lopsided, yet the 200 averages of {n:0} loads build an even hill around {mu:2}. The spread (standard deviation) drops from {sdPop:2} to {sdMeanEmp:2}."
+      "say": "The top bin stays lopsided, yet the averages of {n:0} loads build an even hill around {mu:2}. One load has a spread of {sdPop:2}. The averages so far have only {sdMeanEmp:2}."
     },
     {
       "id": "balance",

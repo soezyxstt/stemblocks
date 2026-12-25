@@ -711,7 +711,7 @@
           }
         ]
       },
-      "say": "The water carries its old share again, but the ground rose by only {100*(was - sunk):1|cm}. The grains stay close together. Cities that pumped too much for years cannot undo it."
+      "say": "The water carries its old share again, but so far the ground has risen by only {100*(was - sunk):1|cm}. The grains stay close together. Cities that pumped too much for years cannot undo it."
     },
     {
       "id": "save",

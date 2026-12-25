@@ -393,7 +393,7 @@
     {
       "id": "where",
       "title": "The pile can win",
-      "say": "Now the pile stands {a:2} from the left support. This time it takes every bag and holds, while the spread load breaks its plank. Close to a support the lever is short. Move the pile and find where it starts to break the plank.",
+      "say": "Now the pile stands {a:2} from the left support, where the lever is short. It takes every bag and holds, while the spread load breaks its plank. Move the pile and find where it starts to break the plank.",
       "set": { "a": 0.5, "h": 0.04, "look": 2 },
       "at": 0,
       "until": 18,
@@ -403,7 +403,7 @@
     {
       "id": "thick",
       "title": "A little more wood",
-      "say": "The pile is back in the middle, and both planks are {1000*h/m1:2|mm} thick instead of 40 mm. That is a quarter more wood, but it takes {lastP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
+      "say": "The planks are now {1000*h/m1:2|mm} thick, not 40 mm. That is a quarter more wood, but it takes {lastP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
       "set": { "a": 2, "h": 0.05, "look": 2 },
       "at": 0,
       "until": 18,

@@ -243,7 +243,7 @@
   },
   "events": [
     {
-      "about": "Burn 1: prograde impulse at perigee",
+      "about": "Burn 1",
       "when": "t - tb",
       "dir": "up",
       "set": {
@@ -253,7 +253,7 @@
       }
     },
     {
-      "about": "Burn 2: prograde impulse at apogee",
+      "about": "Burn 2",
       "when": "t - tb - 1",
       "dir": "up",
       "set": {

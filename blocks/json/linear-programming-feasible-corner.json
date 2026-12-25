@@ -609,7 +609,7 @@
       "until": 6,
       "set": { "c1": 50, "c2": 10, "paint": 7, "wood": 8, "asked": 0, "edgeMark": 0 },
       "show": ["paint", "wood"],
-      "say": "One extra can of paint adds zero coins because {paintLeft:1} cans already sit unused. Only the empty shelf pays: two extra planks of wood add {yW:2} coins. Try raising wood or paint."
+      "say": "One extra can of paint adds zero coins, because the best plan leaves paint over. Now {paintLeft:1} cans sit unused. Only the empty shelf pays: two extra planks of wood add {yW:2} coins. Try raising wood or paint."
     }
   ],
   "checks": [

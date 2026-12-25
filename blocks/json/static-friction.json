@@ -272,7 +272,7 @@
           }
         ]
       },
-      "say": "Both let go at {deg:2|deg}. Three times the mass means three times the pull, and also three times the grip. Only the surface decides the angle."
+      "say": "Both let go at {steep*180/pi:2|deg}. Three times the mass means three times the pull, and also three times the grip. Only the surface decides the angle."
     },
     {
       "id": "drop",

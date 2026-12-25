@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "mohr-circle",
   "title": "Twist a stick of chalk. How does it break?",
-  "about": "A stick is pulled, twisted, or both, harder and harder until it gives way. Chalk cracks where the pull is largest. Clay slips where the shear is largest. Each point of the circle below is one cut through the stick, with the pull and the shear on it. The circle grows with the load, and where it touches the limit it names the cut that fails. We look at the front of the stick, where a twist shears most. Before it breaks, the stick really turns far less than drawn.",
+  "about": "A stick is pulled, twisted, or both, harder and harder until it gives way. Chalk cracks where the pull is largest. Clay slips where the shear is largest: there one part tries to slide over the other. Each point of the circle below is one cut through the stick, with the pull and the shear on it. The circle grows with the load, and where it touches the limit it names the cut that fails. We look at the front of the stick, where a twist shears most. Before it breaks, the stick really turns far less than drawn.",
   "topics": [ "mechanics of materials", "stress transformation", "Mohr's circle", "principal stress" ],
   "time": { "duration": "held > 0.5 ? 14*sec : tb + 4*sec", "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.2, "phone": 1 },
@@ -300,7 +300,7 @@
         ]
       },
       "show": [],
-      "say": "It cracks at {tilt:2}. Nobody pulled, yet the cut on that slant is pulled with {s1:2}. The circle grew with the twist until it touched the line where chalk cracks, and the touching point is this very cut."
+      "say": "It cracks at {abs(thf)*180*dg/pi:2|deg}. Nobody pulled, yet then the cut on that slant is pulled with {chalk:2}. The circle grew with the twist until it touched the line where chalk cracks, and the touching point is this very cut."
     },
     {
       "id": "cuts",
@@ -318,7 +318,7 @@
       "until": 15.5,
       "set": { "mat": 1, "blend": 0, "held": 0 },
       "show": [ "mat" ],
-      "say": "Clay does not wait for a pull. It gives way where the shear is largest, at the lowest point of its circle. So a stick that is pulled straight slides apart on a slant of {tilt:2}. The limit is only {tm:2}."
+      "say": "Clay does not wait for a pull. It gives way where the shear is largest, at the lowest point of its circle. So a stick that is pulled straight slides apart on a slant of {abs(thf)*180*dg/pi:2|deg}. The limit is only {clay:2}."
     },
     {
       "id": "try",
@@ -327,7 +327,7 @@
       "until": 9,
       "set": { "mat": 0, "blend": 60, "held": 0 },
       "show": [ "mat", "blend", "circle" ],
-      "say": "With some pull and some twist, chalk cracks at {tilt:2}. Move towards pull and the crack turns until it runs straight across. Then twist clay: it breaks straight across, where twisted chalk never does."
+      "say": "With some pull and some twist, chalk cracks at {abs(thf)*180*dg/pi:2|deg}. Move towards pull and the crack turns until it runs straight across. Then twist clay: it breaks straight across, where twisted chalk never does."
     }
   ],
   "checks": [
