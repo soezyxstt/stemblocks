@@ -385,48 +385,58 @@
       "about": "Paper strips on the inside of the wall."
     },
     "stick": {
-      "type": "cylinder",
-      "from": [
+      "type": "group",
+      "at": [
         "at",
-        0.02,
-        0.12
+        0,
+        0
       ],
-      "to": [
-        "at",
-        0.42,
-        0.12
-      ],
-      "r": 0.012,
-      "tone": "ink",
       "show": "loose",
       "drag": {
         "param": "at",
         "along": "x",
         "handle": [
           0,
-          0.5,
-          0
+          0.55,
+          0.12
         ]
       },
       "about": "A plastic rod with one charged strip."
     },
+    "rod": {
+      "in": "stick",
+      "type": "cylinder",
+      "from": [
+        0,
+        0.02,
+        0.12
+      ],
+      "to": [
+        0,
+        0.42,
+        0.12
+      ],
+      "r": 0.012,
+      "tone": "ink",
+      "about": "A plastic rod. No charge can run along it."
+    },
     "strip": {
+      "in": "stick",
       "type": "line",
       "points": [
         [
-          "at",
+          0,
           0.02,
           0.13
         ],
         [
-          "at + 0.3*m1*liftP/hypot(liftP, 1)",
+          "0.3*m1*liftP/hypot(liftP, 1)",
           "0.02*m1 - 0.3*m1/hypot(liftP, 1)",
           0.13
         ]
       ],
       "width": 7,
       "tone": "paper",
-      "show": "loose",
       "about": "A strip with its own charge. It leans where something pushes it."
     },
     "farRay": {
