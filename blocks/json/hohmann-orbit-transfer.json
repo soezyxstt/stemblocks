@@ -4055,6 +4055,7 @@
   },
   "events": [
     {
+      "label": "Engines fire",
       "about": "The engines fire",
       "when": "t - tb",
       "dir": "up",
@@ -4066,6 +4067,7 @@
       }
     },
     {
+      "label": "Turning point",
       "about": "The orange craft is back where its engine fired, or at the top of its way up. It takes the speed of the station when the station is there",
       "when": "oa - bn - (high > 0 ? pi : 2*pi)*n",
       "dir": "up",
@@ -4551,11 +4553,13 @@
       "y": [
         {
           "expr": "vO",
-          "label": "Orange"
+          "label": "Orange",
+          "tone": "accent"
         },
         {
           "expr": "vA",
           "label": "At the start",
+          "tone": "muted",
           "dash": true
         }
       ],

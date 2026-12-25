@@ -300,6 +300,7 @@
   "plots": {
     "I": {
       "title": "Current while the needle glides",
+      "range": [0, "2.4*I1*exp(-2*kap*(d - d1))"],
       "future": false,
       "y": [
         {
