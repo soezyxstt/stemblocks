@@ -85,7 +85,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "pipe-flow-probe": { say: "Open the tap only a fifth. The water stands much higher in the last tube.", patch: { params: { tap: { value: 0.2 } } } },
   "bernoulli-venturi-throat": { say: "Open the throat to the full pipe width. Compare the three water levels.", patch: { params: { ratio: { value: 1 } } } },
   "central-limit-theorem-skewed": { say: "Switch to the bimodal population and watch where the sample averages land compared to the empty gap.", patch: { params: { shape: { value: 1 } } } },
-  "critical-insulation-radius": { say: "Use a better insulator and compare the bars again.", patch: { params: { k: { value: 0.05 } } } },
+  "critical-insulation-radius": { say: "Wrap a hot pipe in place of the thin cable. Now the jacket keeps the heat in.", patch: { params: { a: { value: 0.025 }, d: { value: 20 } } } },
   "euler-column-buckling": { say: "Clamp both ends and play again: the long bar now carries the load.", patch: { params: { K: { value: 0.5 } } } },
   "faraday-lenz-induction": { say: "Double the turns at the same resistance and compare the voltage peaks.", patch: { params: { N: { value: 200 } } } },
   "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
