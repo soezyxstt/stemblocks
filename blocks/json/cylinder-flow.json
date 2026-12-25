@@ -1,0 +1,114 @@
+{
+  "stem": 1,
+  "id": "cylinder-flow",
+  "title": "Where air is squeezed, its pressure falls",
+  "about": "Wind blows around a round chimney, seen from above. The dots are carried by the air. The colours show how far the pressure is above or below that of the open air. Drag the mark to read it anywhere.",
+  "topics": ["fluid mechanics", "Bernoulli", "aerodynamics"],
+  "params": {
+    "U": { "label": "Wind speed", "tex": "U", "value": 10, "min": 5, "max": 20, "step": 1, "unit": "m/s" },
+    "R": { "label": "Radius of the chimney", "tex": "R", "value": 1, "min": 0.6, "max": 1.4, "step": 0.1, "unit": "m" },
+    "qx": { "label": "Mark, downwind", "value": -3, "min": -3.9, "max": 3.9, "step": 0.05, "unit": "m" },
+    "qy": { "label": "Mark, across", "value": 1.6, "min": -2.4, "max": 2.4, "step": 0.05, "unit": "m" },
+    "rho": { "label": "Density of air", "tex": "\\rho", "value": 1.2, "unit": "kg/m^3", "hidden": true },
+    "paint": { "label": "Show the pressure", "value": 1, "min": 0, "max": 1, "step": 1, "hidden": true },
+    "quiver": { "label": "Show the speed", "value": 0, "min": 0, "max": 1, "step": 1, "hidden": true }
+  },
+  "fns": {
+    "u": { "args": ["x", "y"], "expr": "U*(1 - R^2*(x^2 - y^2)/(x^2 + y^2)^2)" },
+    "v": { "args": ["x", "y"], "expr": "-2*U*R^2*x*y/(x^2 + y^2)^2" },
+    "p": { "args": ["x", "y"], "expr": "rho*(U^2 - u(x, y)^2 - v(x, y)^2)/2" },
+    "wall": { "args": ["a"], "expr": "p(-R*cos(a), R*sin(a))" }
+  },
+  "vars": {
+    "front": { "label": "Pressure at the front", "expr": "wall(0)", "unit": "Pa" },
+    "side": { "label": "Pressure at the side", "expr": "wall(pi/2)", "unit": "Pa" },
+    "back": { "label": "Pressure at the back", "expr": "wall(pi)", "unit": "Pa" },
+    "beside": { "label": "Speed at the side", "expr": "hypot(u(0, R), v(0, R))", "unit": "m/s" },
+    "here": { "label": "Speed at the mark", "expr": "hypot(qx, qy) >= 0.999*R ? hypot(u(qx, qy), v(qx, qy)) : none", "unit": "m/s" }
+  },
+  "time": { "duration": 4, "rate": 0.15, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "pitch": 42, "yaw": -22 },
+  "nodes": {
+    "site": { "type": "group", "layout": "table" },
+    "map": {
+      "type": "fieldmap", "in": "site", "x": [-4, 4], "y": [-2.5, 2.5], "where": "hypot(px, py) > 0.999*R",
+      "value": "p(px, py)", "unit": "Pa", "map": "signed", "range": ["-1.5*rho*U^2", "1.5*rho*U^2"], "levels": 6,
+      "height": "0.6/(1.5*rho*U^2)", "opacity": "paint", "label": "Pressure above open air",
+      "about": "The pressure of the air, compared with the air far away. Red is above it, blue is below it. In 3D a high place means a high pressure."
+    },
+    "air": {
+      "type": "streamlines", "on": "map", "field": ["u(px, py)", "v(px, py)"], "from": "left", "gap": 0.5, "run": "t", "opacity": "1 - quiver",
+      "about": "The paths of the air. The same amount of air flows between each two lines, and dots in one row came in together."
+    },
+    "speed": {
+      "type": "vectors", "on": "map", "field": ["u(px, py)", "v(px, py)"], "gap": 0.55, "most": "2*U", "unit": "m/s", "tone": "velocity", "opacity": "quiver",
+      "about": "How fast the air moves and where to. A longer arrow means a higher speed."
+    },
+    "chimney": {
+      "type": "cylinder", "in": "site", "axis": "z", "at": [0, 0, -0.4], "h": 0.7, "r": "0.99*R", "material": "aluminium",
+      "about": "A round chimney, cut and seen from above. The air cannot go through it."
+    },
+    "mark": { "type": "probe", "on": "map", "at": ["qx", "qy"], "opacity": "paint", "show": "paint > 0.5", "about": "Reads the pressure at its place. Drag it over the map." }
+  },
+  "plots": {
+    "round": {
+      "title": "Pressure along the wall",
+      "over": { "a": [-0.25, "pi + 0.25"] }, "x": "a*180/pi", "xLabel": "Angle from the front", "xUnit": "deg",
+      "y": [{ "expr": "wall(a)", "label": "Pressure", "unit": "Pa", "tone": "accent", "mark": false }], "range": ["-1.9*rho*U^2", "1.1*rho*U^2"],
+      "points": { "f": { "x": 0, "y": "front", "label": "Front", "side": "top" }, "s": { "x": 90, "y": "side", "label": "Side", "side": "bottom" }, "b": { "x": 180, "y": "back", "label": "Back", "side": "top" } }
+    }
+  },
+  "readouts": [{ "expr": "here", "label": "Speed at the mark", "unit": "m/s" }, "beside", "front", "side", "back"],
+  "equations": {
+    "bernoulli": { "tex": "p + \\tfrac{1}{2}\\sym{rho}\\,v^2 = \\text{the same along a line}", "about": "Where the speed goes up, the pressure goes down" }
+  },
+  "checks": [
+    { "about": "Newton's second law for a bit of air: the drop in pressure gives the acceleration along x", "expr": "rho*(u(-1.3*R, 1.1*R)*(u(-1.299*R, 1.1*R) - u(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(u(-1.3*R, 1.101*R) - u(-1.3*R, 1.099*R)))", "equals": "p(-1.301*R, 1.1*R) - p(-1.299*R, 1.1*R)", "tol": 0.001 },
+    { "about": "The same across the wind", "expr": "rho*(u(-1.3*R, 1.1*R)*(v(-1.299*R, 1.1*R) - v(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(v(-1.3*R, 1.101*R) - v(-1.3*R, 1.099*R)))", "equals": "p(-1.3*R, 1.099*R) - p(-1.3*R, 1.101*R)", "tol": 0.001 },
+    { "about": "No air goes through the wall", "expr": "u(R*cos(2.3), R*sin(2.3))*cos(2.3) + v(R*cos(2.3), R*sin(2.3))*sin(2.3)", "equals": 0, "scale": "U" },
+    { "about": "The air that comes in below a line far away also passes the gap beside the chimney", "expr": "integral(s, R, 2.5*R, u(0, s))", "equals": "integral(s, 0, 2.1*R, u(-400*R, s))", "tol": 0.001 },
+    { "about": "Beside a round body the air is twice as fast as the wind", "expr": "beside", "equals": "2*U" },
+    { "about": "Without friction, front and back balance: no net push", "expr": "integral(a, 0, pi, wall(a)*cos(a))", "equals": 0, "scale": "rho*U^2" }
+  ],
+  "story": [
+    {
+      "id": "wind", "title": "The air has to go around", "at": 0, "until": 1.6,
+      "set": { "U": 10, "R": 1, "paint": 0, "quiver": 0 }, "focus": ["air", "chimney"], "show": [],
+      "say": "Wind comes from the left and meets a [round chimney](chimney), seen from above. The [dots](air) move with the air. Watch one row of dots. Beside the chimney the lines come close together, and the dots there move ahead of the row."
+    },
+    {
+      "id": "fast", "title": "A narrow way makes the air fast", "at": 1.6, "until": 2.4,
+      "set": { "U": 10, "R": 1, "paint": 0, "quiver": 1 }, "focus": ["speed", "chimney"], "show": ["beside"],
+      "say": "The same air has to pass through less room, so it must hurry. Longer [arrows](speed) mean faster air. Right beside the chimney it reaches {beside}, twice the speed of the wind."
+    },
+    {
+      "id": "squeeze", "title": "Low pressure beside the chimney", "at": 2.4, "until": 3.4,
+      "ask": {
+        "question": "Beside the [chimney](chimney) the air is squeezed into a narrow way. How is its pressure there, compared with the open air?",
+        "set": { "U": 10, "R": 1, "paint": 0, "quiver": 0 },
+        "options": [
+          { "text": "Higher, because the air is squeezed", "reply": "This is true for air in a closed pump. But here the air is free to move on. It does not get denser, it gets faster. The map is blue beside the chimney: the pressure is lower." },
+          { "text": "The same, because it is the same air", "reply": "It is the same air, but its speed has changed. Something must have pushed it to make it faster, and only a difference in pressure can do that." },
+          { "text": "Lower", "right": true, "reply": "The air gets faster on its way to the side. So the pressure behind it must be higher than the pressure ahead of it." }
+        ]
+      },
+      "set": { "U": 10, "R": 1, "paint": 1, "quiver": 0, "qx": 0, "qy": -1.05 }, "focus": ["map", "air", "mark", "chimney"], "show": ["bernoulli"],
+      "say": "At the side the pressure is {-side:3|Pa} below that of the open air. Air speeds up only when it is pushed from high pressure towards low pressure. So the fast place has to be the place with low pressure."
+    },
+    {
+      "id": "stop", "title": "High pressure where the air stops", "at": 0, "until": 1,
+      "set": { "U": 10, "R": 1, "paint": 1, "quiver": 0, "qx": -1.05, "qy": 0 }, "focus": ["map", "air", "mark", "chimney"], "show": ["round"],
+      "say": "In front, the air runs against the wall and comes to rest. Here the map is red, with {front:3|Pa} above the open air. The chart follows the wall from the front to the back: high, deep at the side, and high again."
+    },
+    {
+      "id": "double", "title": "Twice the wind, four times the pressure", "at": 1, "until": 2,
+      "set": { "U": 20, "R": 1, "paint": 1, "quiver": 0, "qx": 0, "qy": -1.05 }, "focus": ["map", "air", "mark", "chimney"], "show": ["side", "U"],
+      "say": "Now the wind blows with {U}. The lines and the colours look as before, but read the numbers: at the side it is now {-side:3|Pa} below the open air, four times as much. Such a pull can tear the plates off a round tank."
+    },
+    {
+      "id": "real", "title": "What this model leaves out", "at": 2, "until": 3,
+      "set": { "U": 10, "R": 1, "paint": 1, "quiver": 0, "qx": 1.3, "qy": 0 }, "focus": ["map", "mark", "chimney"], "show": ["front", "back"],
+      "say": "The model has no friction. So the pressure at the back is as high as in front, and the wind does not push the chimney at all. Real air leaves the wall near the side and makes eddies. The pressure behind stays low, and that is why wind pushes. At the side the real pull is also weaker. Only the front is close to reality. Now drag the [mark](mark) and explore."
+    }
+  ]
+}

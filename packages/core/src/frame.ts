@@ -174,7 +174,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   const looks = b.scene.twofold ? [0, 1] : [0];
   let hulls: Hull[] = [];
   let words: { l: LabelItem; s: string }[][] = [];
-  let width = 6;
+  let widths = looks.map(() => 6);
   const start = () => {
     hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
     words = looks.map(() => []);
@@ -182,7 +182,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   const look = (s: number) => {
     sim.at(sim.duration * s);
     for (const flat of looks) {
-      const items = run.items({ theme: light, coarse: true, width, small, explode: +apart, flat });
+      const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
       hulls[flat].add(items);
       for (const l of items) if (l.t === "label" && l.alpha > 0.3) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
     }
@@ -218,9 +218,9 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   yield;
   // Arrows and gaps that have no size of their own follow the width of the picture
   if (Number.isFinite(hulls[0].lo[0])) {
-    const rough = fit(poses[2], false).width;
-    if (Math.abs(rough / width - 1) > 0.3) {
-      width = rough;
+    const rough = looks.map((k) => fit(poses[k ? 0 : 2], !!k).width);
+    if (rough.some((r, k) => Math.abs(r / widths[k] - 1) > 0.3)) {
+      widths = rough;
       start();
       look(0);
     }

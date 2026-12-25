@@ -98,6 +98,10 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     const fade = o.fade?.(it.node) ?? 1;
     if (it.t === "line") {
       const n = it.p.length / 3;
+      if (it.pieces) {
+        for (let i = 0; i + 1 < n; i += 2) line(it.node, [0, 3].map((k) => [...it.p.subarray(i * 3 + k, i * 3 + k + 3)] as V3), (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width);
+        continue;
+      }
       const chunk = it.col ? 1 : Math.max(1, Math.ceil((n - 1) / 24));
       for (let i = 0; i + 1 < n; i += chunk) {
         const pts = Array.from({ length: Math.min(chunk, n - 1 - i) + 1 }, (_, k) => [...it.p.subarray((i + k) * 3, (i + k) * 3 + 3)] as V3);

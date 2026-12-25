@@ -484,15 +484,16 @@ export class Painter {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
     const scale = this.dpr;
     for (const l of ls) {
-      const n = l.p.length / 3 - 1;
+      const by = l.pieces ? 2 : 1;
+      const n = Math.floor((l.p.length / 3 - 1 + by - 1) / by);
       if (this.strokeData.length < n * 14) this.strokeData = new Float32Array(n * 21);
       const d = this.strokeData;
       let s = 0;
       for (let i = 0; i < n; i++) {
         const o = i * 14;
         for (let j = 0; j < 6; j++) {
-          d[o + j] = l.p[i * 3 + j];
-          d[o + 6 + j] = l.col ? l.col[i * 3 + j] : l.c[j % 3];
+          d[o + j] = l.p[i * by * 3 + j];
+          d[o + 6 + j] = l.col ? l.col[i * by * 3 + j] : l.c[j % 3];
         }
         d[o + 12] = s;
         s += Math.hypot(d[o + 3] - d[o], d[o + 4] - d[o + 1], d[o + 5] - d[o + 2]);

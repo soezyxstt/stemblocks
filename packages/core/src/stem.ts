@@ -673,9 +673,10 @@ export class Stem {
       return d && at ? [{ node: n.id, param: d.param, at }] : [];
     });
   }
-  placeOf(node: string): V3 | null {
+  /** Where a node is, or a point given by its own x, y and z. */
+  placeOf(node: string, own?: V3): V3 | null {
     this.start();
-    return this.runner.placeOf(node);
+    return this.runner.placeOf(node, own?.map((v) => () => v));
   }
   /** A parameter that sets how a run begins. */
   shapesStart(param: string): boolean {

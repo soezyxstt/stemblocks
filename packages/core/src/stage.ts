@@ -4,6 +4,7 @@
  */
 import { project, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
+import { pullsOf } from "./fieldmap.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
@@ -191,7 +192,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         el = document.createElement("span");
         el.dataset.slot = "stem-handle";
         el.dataset.node = node;
-        el.dataset.along = String((stem.block.doc.nodes[node].drag as { along?: string }).along ?? "x");
+        el.dataset.along = pullsOf(stem.block.doc, node).map((q) => q.along).join("");
         el.title = o.handleLabel?.(param) ?? "";
         layer.append(el);
         knobs.set(node, el);
@@ -209,7 +210,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- hands
 
-  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean } };
+  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] } } };
   let grab: Grab | null = null;
   let hoverAt = 0;
   const spot = (e: PointerEvent): [number, number] => {
@@ -217,7 +218,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   };
   const dragOf = (id: string | null): string | null => {
-    for (let n = id; n; n = stem.block.doc.nodes[n]?.in ?? null) if (stem.block.doc.nodes[n]?.drag) return n;
+    for (let n = id; n; n = stem.block.doc.nodes[n]?.in ?? null) if (pullsOf(stem.block.doc, n).length) return n;
     return null;
   };
   const down = (e: PointerEvent) => {
@@ -228,17 +229,22 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     grab = { panY: e.pointerType === "touch" && !knob, x: e.clientX, y: e.clientY, moved: false, node: hit?.node ?? null, at: hit?.at ?? null, drag: null };
     const id = dragOf(grab.node);
     if (id && grab.at) {
-      const d = stem.block.doc.nodes[id].drag as { param: string; along?: string; gain?: number };
-      const along = d.along ?? "x";
-      const a = project(cam, ...grab.at);
-      const [ax, ay, az] = grab.at;
-      const [ux, uy, uz] = along === "y" ? [0, 1, 0] : along === "z" ? [0, 0, 1] : [1, 0, 0];
+      const [d, second] = pullsOf(stem.block.doc, id);
+      const { along } = d;
       const small = cam.width * 0.01;
-      const b = project(cam, ax + ux * small, ay + uy * small, az + uz * small);
+      // A probe goes along its map, everything else along the axes of the scene
+      const flat = !stem.block.doc.nodes[id].drag;
+      const from = (flat && stem.placeOf(id, [0, 0, 0])) || grab.at;
+      const a = project(cam, ...from);
+      const axisOf = (along: string): [number, number] => {
+        const s: V3 = along === "y" ? [0, small, 0] : along === "z" ? [0, 0, small] : [small, 0, 0];
+        const b = project(cam, ...((flat && stem.placeOf(id, s)) || (from.map((v, i) => v + s[i]) as V3)));
+        return [((b[0] - a[0]) * w) / small, ((b[1] - a[1]) * h) / small];
+      };
       const o0 = project(cam, ...(stem.placeOf(id) ?? grab.at));
       const mid: [number, number] = [o0[0] * w, o0[1] * h];
       const hold = stem.shapesStart(d.param);
-      grab.drag = { param: d.param, value: stem.snap.params[d.param], along, gain: d.gain ?? 1, axis: [((b[0] - a[0]) * w) / small, ((b[1] - a[1]) * h) / small], mid, angle: Math.atan2(mid[1] - y * h, x * w - mid[0]), hold, was: stem.snap.playing };
+      grab.drag = { param: d.param, value: stem.snap.params[d.param], along, gain: d.gain, axis: axisOf(along), mid, angle: Math.atan2(mid[1] - y * h, x * w - mid[0]), hold, was: stem.snap.playing, ...(second && { also: { param: second.param, value: stem.snap.params[second.param], axis: axisOf(second.along) } }) };
     }
     host.setPointerCapture(e.pointerId);
   };
@@ -268,6 +274,13 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (!drag) {
       stem.orbit((dx / w) * 3.4, (dy / h) * 1.8);
       [grab.x, grab.y] = [e.clientX, e.clientY];
+      return;
+    }
+    if (drag.also) {
+      // How far along both axes at once. Seen from the side they are one, and nothing moves
+      const [[ax, ay], [bx, by]] = [drag.axis, drag.also.axis];
+      const det = ax * by - ay * bx;
+      if (Math.abs(det) > 1e-3 * (ax * ax + ay * ay + bx * bx + by * by)) stem.set({ [drag.param]: drag.value + (dx * by - dy * bx) / det, [drag.also.param]: drag.also.value + (dy * ax - dx * ay) / det });
       return;
     }
     let by: number;

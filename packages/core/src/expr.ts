@@ -21,7 +21,7 @@ export type Ast =
 export type BinOp = "+" | "-" | "*" | "/" | "%" | "^" | "<" | ">" | "<=" | ">=" | "==" | "!=" | "&&" | "||";
 
 /** The values of every symbol, addressed by slot, and the fields that go with them. */
-export type Env = Float64Array & { fields?: Solved[]; work?: number };
+export type Env = Float64Array & { fields?: Solved[]; work?: number; /** How far the view is a flat drawing */ flat?: number };
 export type Fn = (e: Env) => number;
 
 export class ExprError extends Error {
