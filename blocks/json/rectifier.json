@@ -1,0 +1,603 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "rectifier",
+  "title": "The diode works only in short bursts",
+  "about": "A transformer, a diode and a capacitor turn an alternating voltage into a nearly steady one. The diode conducts only near the top of each wave, and still the lamp keeps shining.",
+  "topics": [
+    "electric circuits",
+    "electronics",
+    "diode",
+    "rectifier",
+    "capacitor"
+  ],
+  "params": {
+    "C": {
+      "value": 0.4,
+      "min": 0.1,
+      "max": 1,
+      "step": 0.1,
+      "label": "Capacitance",
+      "tex": "C",
+      "unit": "mF"
+    },
+    "R": {
+      "value": 100,
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "label": "Resistance of the lamp",
+      "tex": "R",
+      "unit": "ohm"
+    },
+    "cap": {
+      "value": 1,
+      "label": "Switch of the capacitor",
+      "options": [
+        {
+          "value": 0,
+          "label": "Open"
+        },
+        {
+          "value": 1,
+          "label": "Closed"
+        }
+      ]
+    },
+    "Vp": {
+      "value": 12,
+      "hidden": true,
+      "label": "Peak of the transformer voltage",
+      "tex": "V_p",
+      "unit": "V"
+    },
+    "Vd": {
+      "value": 0.7,
+      "hidden": true,
+      "label": "Voltage that the diode needs",
+      "tex": "V_d",
+      "unit": "V"
+    },
+    "rs": {
+      "value": 1.5,
+      "hidden": true,
+      "label": "Resistance of the coil and the diode",
+      "unit": "ohm"
+    },
+    "T": {
+      "value": 20,
+      "hidden": true,
+      "label": "Period of the mains, 50 Hz",
+      "tex": "T",
+      "unit": "ms"
+    }
+  },
+  "states": {
+    "vC": {
+      "init": 0,
+      "rate": "iC/C",
+      "label": "Capacitor",
+      "tex": "v_C",
+      "unit": "V"
+    },
+    "qD": {
+      "init": 0,
+      "rate": "iD",
+      "label": "Charge through the diode",
+      "unit": "mC"
+    },
+    "qL": {
+      "init": 0,
+      "rate": "iL",
+      "label": "Charge through the lamp",
+      "unit": "mC"
+    },
+    "qC": {
+      "init": 0,
+      "rate": "iC",
+      "label": "Charge into the capacitor",
+      "unit": "mC"
+    },
+    "work": {
+      "init": 0,
+      "rate": "vs*iD",
+      "label": "Work of the transformer",
+      "unit": "mJ"
+    },
+    "lost": {
+      "init": 0,
+      "rate": "Vd*iD + iD^2*rs",
+      "label": "Heat in the diode and the coil",
+      "unit": "mJ"
+    },
+    "light": {
+      "init": 0,
+      "rate": "vL*iL",
+      "label": "Heat and light of the lamp",
+      "unit": "mJ"
+    },
+    "vOff": {
+      "init": 0,
+      "rate": "0*Vp/T",
+      "label": "Voltage of the lamp when the diode stopped",
+      "unit": "V"
+    },
+    "tOff": {
+      "init": 0,
+      "rate": "0*T/T",
+      "label": "When the diode stopped",
+      "unit": "ms"
+    },
+    "tOn": {
+      "init": 0,
+      "rate": "0*T/T",
+      "label": "When the diode began",
+      "unit": "ms"
+    },
+    "burst": {
+      "init": 0,
+      "rate": "0*T/T",
+      "label": "Length of the last burst",
+      "unit": "ms"
+    }
+  },
+  "events": [
+    {
+      "when": "drive",
+      "dir": "up",
+      "set": {
+        "tOn": "t"
+      },
+      "about": "The diode begins to conduct"
+    },
+    {
+      "when": "drive",
+      "dir": "down",
+      "set": {
+        "tOff": "t",
+        "vOff": "vC",
+        "burst": "t - tOn"
+      },
+      "about": "The diode stops"
+    }
+  ],
+  "vars": {
+    "vs": {
+      "expr": "Vp*sin(tau*t/T)",
+      "label": "Transformer",
+      "tex": "v_s",
+      "unit": "V"
+    },
+    "drive": {
+      "expr": "vs - Vd - (cap > 0.5 ? vC : 0*vC)",
+      "label": "What is left to drive current through the diode",
+      "unit": "V"
+    },
+    "iD": {
+      "expr": "max(0*drive, drive)/(cap > 0.5 ? rs : rs + R)",
+      "label": "Diode current",
+      "tex": "i_D",
+      "unit": "A"
+    },
+    "vL": {
+      "expr": "cap > 0.5 ? vC : iD*R",
+      "label": "Lamp",
+      "tex": "v_L",
+      "unit": "V"
+    },
+    "iL": {
+      "expr": "vL/R",
+      "label": "Lamp current",
+      "tex": "i_L",
+      "unit": "A"
+    },
+    "iC": {
+      "expr": "cap > 0.5 ? iD - iL : 0*iL",
+      "label": "Current into the capacitor",
+      "tex": "i_C",
+      "unit": "A"
+    },
+    "on": {
+      "expr": "clamp(iD/(0.5*Vp/R), 0, 1)",
+      "label": "How strongly the diode conducts",
+      "unit": "1"
+    },
+    "tc": {
+      "expr": "R*C",
+      "label": "Time constant",
+      "tex": "\\tau",
+      "unit": "ms",
+      "about": "The capacitor alone would lose 63 percent of its voltage in this time"
+    }
+  },
+  "time": {
+    "duration": 80,
+    "rate": 5,
+    "unit": "ms",
+    "loop": true
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "yaw": -18,
+    "pitch": 24
+  },
+  "nodes": {
+    "coils": {
+      "type": "transformer",
+      "at": [
+        -3.5,
+        0,
+        0
+      ],
+      "size": 3,
+      "turns": [
+        10,
+        5
+      ],
+      "side": "bottom",
+      "label": "Transformer {vs:2}",
+      "about": "The transformer. It brings the voltage of the mains down to a peak of 12 V. The voltage still changes direction all the time"
+    },
+    "diode": {
+      "type": "diode",
+      "from": [
+        -1.1,
+        1.2,
+        0
+      ],
+      "to": [
+        0.2,
+        1.2,
+        0
+      ],
+      "size": 0.66,
+      "on": "on",
+      "label": "Diode",
+      "about": "The diode. It lets current through in one direction only, and only while the transformer has more voltage than the capacitor"
+    },
+    "switch": {
+      "type": "switch",
+      "from": [
+        1.1,
+        1.2,
+        0
+      ],
+      "to": [
+        1.1,
+        0.2,
+        0
+      ],
+      "size": 0.42,
+      "on": "cap",
+      "about": "The switch connects the capacitor"
+    },
+    "capacitor": {
+      "type": "capacitor",
+      "from": [
+        1.1,
+        0,
+        0
+      ],
+      "to": [
+        1.1,
+        -1.2,
+        0
+      ],
+      "size": 1.1,
+      "gap": 0.4,
+      "charge": "cap*vC/(1.05*Vp)",
+      "side": "left",
+      "label": "Capacitor",
+      "about": "The smoothing capacitor. It fills during each burst and gives the charge back in between"
+    },
+    "lamp": {
+      "type": "lamp",
+      "from": [
+        3.1,
+        1.2,
+        0
+      ],
+      "to": [
+        3.1,
+        -1.2,
+        0
+      ],
+      "size": 1.1,
+      "light": "(vL/Vp)^2",
+      "label": "Lamp {vL:2}",
+      "about": "The lamp is the load. It shines as long as current flows through it"
+    },
+    "up": {
+      "type": "wire",
+      "from": "coils.s1",
+      "to": "diode.from",
+      "about": "From the transformer to the diode"
+    },
+    "top": {
+      "type": "wire",
+      "from": "diode.to",
+      "to": "switch.from",
+      "about": "From the diode to the capacitor"
+    },
+    "over": {
+      "type": "wire",
+      "from": "switch.from",
+      "to": "lamp.from",
+      "about": "From the capacitor to the lamp"
+    },
+    "down": {
+      "type": "wire",
+      "from": "switch.to",
+      "to": "capacitor.from",
+      "about": "From the switch to the plate on top"
+    },
+    "back": {
+      "type": "wire",
+      "from": "lamp.to",
+      "to": "capacitor.to",
+      "about": "From the lamp back to the capacitor"
+    },
+    "home": {
+      "type": "wire",
+      "from": "capacitor.to",
+      "to": "coils.s2",
+      "about": "Back to the transformer"
+    },
+    "pushed": {
+      "type": "flow",
+      "along": [
+        "home",
+        "coils.s2",
+        "coils.s1",
+        "up",
+        "diode",
+        "top"
+      ],
+      "moved": "0.55*qD",
+      "r": 0.075,
+      "gap": 0.42,
+      "opacity": "0.3 + 0.7*on",
+      "about": "Charge that the transformer drives through the diode. It moves only during a burst"
+    },
+    "stored": {
+      "type": "flow",
+      "along": [
+        "switch",
+        "down",
+        "capacitor.from"
+      ],
+      "moved": "0.55*qC",
+      "r": 0.075,
+      "gap": 0.42,
+      "opacity": "cap",
+      "about": "Charge that goes into the capacitor, and comes out again"
+    },
+    "used": {
+      "type": "flow",
+      "along": [
+        "over",
+        "lamp",
+        "back"
+      ],
+      "moved": "0.55*qL",
+      "r": 0.075,
+      "gap": 0.42,
+      "about": "Charge that runs through the lamp"
+    }
+  },
+  "plots": {
+    "voltage": {
+      "title": "Voltage of the lamp and the transformer",
+      "y": [
+        {
+          "expr": "vL",
+          "tone": "accent",
+          "label": "Lamp"
+        },
+        {
+          "expr": "vs",
+          "tone": "muted",
+          "dash": true,
+          "label": "Transformer"
+        }
+      ],
+      "range": [
+        "-1.1*Vp",
+        "1.1*Vp"
+      ],
+      "about": "The voltage of the transformer swings between plus and minus 12 V. The voltage of the lamp climbs with each peak and sinks slowly in between"
+    },
+    "current": {
+      "title": "Short bursts through the diode",
+      "y": [
+        {
+          "expr": "iD",
+          "tone": "current",
+          "fill": true,
+          "label": "Diode"
+        },
+        {
+          "expr": "iL",
+          "tone": "accent",
+          "label": "Lamp"
+        }
+      ],
+      "about": "The current of the diode is a row of narrow peaks. The current of the lamp is low and nearly steady"
+    }
+  },
+  "readouts": [
+    "vL",
+    "iD",
+    "iL",
+    {
+      "expr": "burst",
+      "label": "Length of the last burst",
+      "unit": "ms",
+      "digits": 2
+    }
+  ],
+  "equations": {
+    "diode": {
+      "tex": "\\sym{iD} > 0 \\text{ only if } \\sym{vs} > \\sym{vC} + \\sym{Vd}",
+      "about": "The diode conducts only while the transformer has more voltage than the capacitor."
+    },
+    "store": {
+      "tex": "\\sym{iC} = \\sym{iD} - \\sym{iL}",
+      "about": "What the lamp does not use goes into the capacitor. Without diode current it comes out again."
+    },
+    "tau": {
+      "tex": "\\sym{tc} = \\sym{R}\\,\\sym{C}",
+      "about": "The longer this time is, the less the voltage sinks between two bursts."
+    }
+  },
+  "story": [
+    {
+      "id": "bare",
+      "title": "One half of each wave gets through",
+      "say": "The [switch](switch) is open, so the capacitor does nothing yet. The [diode](diode) lets current through in one direction only. The [lamp](lamp) flashes once in each wave, and is dark for the other half.",
+      "set": {
+        "C": 0.4,
+        "R": 100,
+        "cap": 0
+      },
+      "at": 0,
+      "until": 44,
+      "show": [
+        "voltage"
+      ]
+    },
+    {
+      "id": "fill",
+      "title": "The first wave fills the capacitor",
+      "say": "Now the switch is closed. The transformer pushes charge through the [diode](diode) and into the [capacitor](capacitor). Near the top of the wave the capacitor has {vL:2}.",
+      "set": {
+        "C": 0.4,
+        "R": 100,
+        "cap": 1
+      },
+      "at": 0,
+      "until": 5.5,
+      "show": [
+        "voltage"
+      ]
+    },
+    {
+      "id": "gap",
+      "title": "The capacitor feeds the lamp",
+      "say": "The [diode](diode) is off, and its charge stands still. The charge of the lamp comes out of the [capacitor](capacitor) instead. Its voltage sinks slowly, to {vL:2}.",
+      "set": {
+        "C": 0.4,
+        "R": 100,
+        "cap": 1
+      },
+      "at": 47,
+      "until": 58,
+      "show": [
+        "voltage"
+      ],
+      "ask": {
+        "question": "The voltage of the [transformer](coils) is falling and will soon change direction. What will the [lamp](lamp) do in the next half wave?",
+        "options": [
+          {
+            "text": "It goes dark, because the diode blocks",
+            "reply": "The diode does block, as it did when the switch was open. But now the capacitor is full of charge, and it can drive a current through the lamp by itself."
+          },
+          {
+            "text": "It keeps shining, with charge from the capacitor",
+            "right": true,
+            "reply": "Watch the charge between the capacitor and the lamp. It moves although nothing comes through the diode."
+          },
+          {
+            "text": "It keeps shining, because the diode still conducts",
+            "reply": "A diode is not a tap that stays open. Once the capacitor has more voltage than the transformer, nothing drives current forwards, and backwards the diode blocks."
+          }
+        ]
+      }
+    },
+    {
+      "id": "burst",
+      "title": "A short burst brings it all back",
+      "say": "The diode starts again only when the transformer has more voltage than the capacitor. Such a burst lasts {burst:2}, and a whole wave {T:2}. In this short time the diode has to replace all that the lamp uses. So its current is {iD:2} now, against {iL:2} in the lamp.",
+      "set": {
+        "C": 0.4,
+        "R": 100,
+        "cap": 1
+      },
+      "at": 58,
+      "until": 63.6,
+      "show": [
+        "current"
+      ]
+    },
+    {
+      "id": "large",
+      "title": "Steadier light, sharper bursts",
+      "say": "With {C:2} the [capacitor](capacitor) loses less voltage between two waves, so the light is steadier. But now the transformer is above the capacitor for a shorter time, {burst:2}. The lamp still needs about the same charge, so the peaks of the current are higher.",
+      "set": {
+        "C": 1,
+        "R": 100,
+        "cap": 1
+      },
+      "at": 40,
+      "until": 64.1,
+      "show": [
+        "current",
+        "C"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Charge through the diode is charge through the lamp and charge on the capacitor",
+      "expr": "qD",
+      "equals": "qL + (cap > 0.5 ? C*vC : 0*C*vC)",
+      "scale": "C*Vp"
+    },
+    {
+      "about": "The work of the transformer is light and heat of the lamp, energy in the capacitor and heat in the diode and the coil",
+      "expr": "work",
+      "equals": "light + lost + C*vC^2/2",
+      "scale": "C*Vp^2",
+      "tol": 0.002
+    },
+    {
+      "about": "No current flows backwards through the diode",
+      "expr": "iD >= 0"
+    },
+    {
+      "about": "While the diode is off, the capacitor empties through the lamp as exp(-t/RC)",
+      "expr": "cap > 0.5 && drive < 0 && tOff > 0 ? vC : vOff",
+      "equals": "cap > 0.5 && drive < 0 && tOff > 0 ? vOff*exp(-(t - tOff)/(R*C)) : vOff",
+      "scale": "Vp",
+      "tol": 0.002
+    },
+    {
+      "about": "The lamp never gets more than the peak less the voltage of the diode",
+      "expr": "vL <= (Vp - Vd)*1.0001"
+    },
+    {
+      "about": "The diode conducts for less than a fifth of each wave",
+      "expr": "burst > 0.17*T && burst < 0.2*T",
+      "with": {
+        "C": 0.4,
+        "R": 100,
+        "cap": 1
+      },
+      "at": 79
+    },
+    {
+      "about": "A larger capacitor makes the bursts shorter still",
+      "expr": "burst < 0.17*T",
+      "with": {
+        "C": 1,
+        "R": 100,
+        "cap": 1
+      },
+      "at": 79
+    }
+  ]
+}

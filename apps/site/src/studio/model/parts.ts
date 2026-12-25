@@ -10,6 +10,8 @@ const GROUPS: [string, string[]][] = [
   ["Motion and fields", ["trail", "stream", "flow"]],
   ["Circuit", ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]],
   ["Plant", ["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank", "pipe", "tracer"]],
+  ["Electronics", ["diode", "led", "ammeter", "voltmeter", "transistor", "opamp", "transformer"]],
+  ["Logic and control", ["gate", "transfer", "sum", "takeoff", "terminal", "signal"]],
   ["Structure", ["group"]],
 ];
 const known = new Set(GROUPS.flatMap(([, t]) => t));
@@ -36,13 +38,19 @@ const START: Record<string, Obj> = {
   stream: { field: [1, "0.4*cos(12*px)", 0], length: 0.5, at: [-0.25, 0, 0], tone: "field" },
   spring: { ...ENDS, r: 0.035, wire: 0.005, turns: 8, material: "steel" },
   damper: { ...ENDS, r: 0.03, material: "aluminium" },
-  wire: { points: [[-0.2, 0, 0], [0.2, 0, 0]] },
+  wire: { ...ENDS },
   switch: { ...ENDS, on: 0 },
   lamp: { ...ENDS, light: 1 },
   ground: { from: [0, 0, 0], to: [0, -0.08, 0] },
   ...Object.fromEntries(["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank"].map((k) => [k, { size: 0.4 }])),
   pipe: { ...ENDS, r: 0.02, dry: 0 },
   tracer: { loop: "loop", s: "t" },
+  diode: { ...ENDS, on: 1 },
+  led: { ...ENDS, light: 1 },
+  ...Object.fromEntries(["transistor", "opamp", "transformer", "sum", "takeoff", "terminal"].map((k) => [k, { size: 0.4 }])),
+  gate: { size: 0.4, kind: "and" },
+  transfer: { size: 0.4, text: "$G$" },
+  signal: { ...ENDS },
   flow: { points: [[-0.2, 0, 0], [0.2, 0, 0]], moved: 0, gap: 0.05, r: 0.008 },
 };
 export function starter(type: string): SceneNode {

@@ -62,7 +62,7 @@ export function loopPlaces(n: number, w: number, h: number): { at: V3; dir: stri
   return out;
 }
 
-export type End = { at: V3; out?: V3 };
+export type End = { at: V3; out?: V3; /** A bare end, where a wire may also leave sideways */ loose?: boolean };
 /** The way of a pipe, at right angles. It leaves and enters along the directions of its two ends. */
 export function pipeWay(a: End, b: End, via: V3[], stub: number): V3[] {
   if (via.length) return route([a.at, ...via, b.at]);

@@ -4,6 +4,8 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Machine parts", about: "Parts that connect two points and follow them when they move.", types: ["spring", "damper"] },
   { name: "Circuits", about: "Real parts in 3D, and the usual symbols in the flat view.", types: ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground", "flow"] },
   { name: "Plants", about: "Machines with ports, and the pipes between them. A loop places them for you.", types: ["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank", "pipe", "tracer"] },
+  { name: "Electronics", about: "Diodes, meters, transistors, amplifiers and transformers. A wire between two ports finds its own way.", types: ["diode", "led", "ammeter", "voltmeter", "transistor", "opamp", "transformer"] },
+  { name: "Logic and control", about: "Gates and blocks with named ports. A flow layout places them from left to right, with the feedback below.", types: ["gate", "transfer", "sum", "takeoff", "terminal", "signal"] },
   { name: "Arrows and measures", about: "They show a quantity where it acts.", types: ["arrow", "angle", "dimension", "label"] },
   { name: "Lines, surfaces and fields", about: "For graphs in space, paths and field lines.", types: ["line", "trail", "stream", "surface"] },
   { name: "Structure", about: "Holds other elements together.", types: ["group"] },
