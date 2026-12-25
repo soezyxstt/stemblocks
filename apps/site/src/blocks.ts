@@ -90,7 +90,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
   "hohmann-orbit-transfer": { say: "Switch Burn 2 off and follow the craft after it passes apogee.", patch: { params: { burn2On: { value: 0 } } } },
   "influence-line-moving-load": { say: "Move the cut towards the far support and find the new peak.", patch: { params: { a: { value: 9 } } } },
-  "isothermal-vs-adiabatic": { say: "Switch to diatomic air and compare the final temperatures and pressures.", patch: { params: { gamma: { value: 1.4 } } } },
+  "isothermal-vs-adiabatic": { say: "Take the jacket off after the shot is poured, and watch the right piston sink.", patch: { params: { off: { value: 1 } } } },
   "kirchhoff-series-parallel": { say: "Raise the internal resistance to 3 ohm and watch the potential stair chart sag while both lamps run.", patch: { params: { ri: { value: 3 } } } },
   "matrix-2d-transformation-det": { say: "Make the off-diagonal entries larger than the diagonal ones and watch the letter F flip over.", patch: { params: { a: { value: 0.5 }, b: { value: 1.5 }, c: { value: 1.5 }, d: { value: 0.5 } } } },
   "nyquist-sampling-aliasing": { say: "Shift the phase to 90 degrees at 5 Hz and watch where every sample dot lands.", patch: { params: { f0: { value: 5 }, phase: { value: 90 } } } },
