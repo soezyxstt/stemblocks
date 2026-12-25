@@ -71,9 +71,13 @@
     }
   },
   "maps": {
+    "coil": [
+      "#4b565e",
+      "#4b565e"
+    ],
     "wall": [
-      "#dfe3e4",
-      "#dfe3e4"
+      "#b4bfc4",
+      "#b4bfc4"
     ],
     "frame": [
       "#8d989e",
@@ -1307,11 +1311,16 @@
         0
       ],
       "r": 0.075,
-      "wire": 0.012,
+      "wire": 0.019,
       "turns": 9,
-      "material": "steel",
       "about": "The spring. It pulls when it is long and pushes when it is short.",
-      "legend": "none"
+      "legend": "none",
+      "map": "coil",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
     "whoB": {
       "type": "group",
@@ -2101,11 +2110,16 @@
         0
       ],
       "r": 0.075,
-      "wire": 0.012,
+      "wire": 0.019,
       "turns": 9,
-      "material": "steel",
       "about": "The spring. It pulls when it is long and pushes when it is short.",
-      "legend": "none"
+      "legend": "none",
+      "map": "coil",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
     "nameA": {
       "type": "label",
