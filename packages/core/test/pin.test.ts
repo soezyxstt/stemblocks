@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { moment, stemTools } from "../src/agent.ts";
 import { compileBlock } from "../src/block.ts";
 import { applyPatch } from "../src/patch.ts";
+import { momentsOf } from "../src/moments.ts";
+import { outline, outlines } from "../src/outline.ts";
 import { alike, around, Pin, wide } from "../src/pin.ts";
 import { samplePlot } from "../src/plot.ts";
 import { aim, draw } from "../src/render.ts";
@@ -237,4 +239,51 @@ test("a pin of settings alone needs no scene", () => {
   const p = new Pin(s.block, { params: { v: 2, far: 8, tint: 0 }, by: "reader" });
   assert.equal(p.same({ v: 2, far: 8, tint: 0 }), true);
   assert.equal(p.same({ v: 3, far: 8, tint: 0 }), false);
+});
+
+test("the marks on the time bar are those of the live run, and the pinned one passes its event at its own time", () => {
+  const s = new Stem({
+    stem: 1, id: "drop", title: "Drop", about: "A ball falls to the floor", params: { h: { label: "Height", value: 5, min: 1, max: 20 } },
+    states: { y: { init: "h", rate: "v" }, v: { init: 0, rate: "down*(-10)" }, down: { init: 1, rate: 0 } },
+    events: [{ when: "y", dir: "down", set: { v: 0, down: 0, y: 0 }, label: "Lands" }],
+    time: { duration: 3 }, nodes: { ball: { type: "sphere", at: [0, "y", 0], r: 0.3 } },
+  } as unknown as StemDoc, { calm: true });
+  s.pin();
+  s.set({ h: 20 });
+  s.seek(1.5);
+  const y = s.block.program.scope.find("y")!;
+  assert.deepEqual(momentsOf(s.sim).map((m) => [m.label, Math.round(m.t * 100)]), [["Lands", 200]]);
+  assert.deepEqual(momentsOf(s.pinned!.sim).map((m) => Math.round(m.t * 100)), [100]);
+  assert.ok(Math.abs(s.pinned!.at(1.5)[y]) < 1e-9, "it lies on the floor already");
+  s.sim.at(s.t);
+  assert.ok(Math.abs(s.sim.e[y] - 8.75) < 1e-6);
+});
+
+test("dots that wander have no pale double, and a part that stands still among them has", () => {
+  const wander = (at: string) => {
+    const s = made({ params: { size: { value: 1, min: 1, max: 2 } }, nodes: { ions: { type: "sphere", at: ["i + v*" + at, 2, 0], r: 0.05, repeat: { i: 6 } }, cart: { r: "0.5*size" } } });
+    s.seek(1);
+    s.pin();
+    s.set({ v: 2.5, size: 1.5 });
+    return new Set(pale(s).map((i) => i.node));
+  };
+  assert.deepEqual([...wander("t")], ["cart"]);
+  assert.ok(wander("1").has("ions"), "still dots tell something");
+});
+
+test("the outline of a pinned part goes around it once", () => {
+  const s = made();
+  s.seek(1);
+  s.pin();
+  s.set({ v: 3 });
+  const p = pale(s);
+  const box = s.items().find((i): i is MeshItem => i.t === "mesh" && i.node === "wall")!;
+  const m = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const ways = outline(box.geo, m, [0, 0, 500]);
+  assert.equal(ways.length, 1);
+  assert.deepEqual(ways[0].slice(0, 3), ways[0].slice(-3), "it closes");
+  const cam = { eye: [0, 0, 50], width: 12 } as never;
+  const lines = outlines(p, cam, s.theme);
+  assert.ok(lines.length >= 2 && lines.every((l) => l.behind && l.pale && l.node === "cart"));
+  assert.equal(outlines([], cam, s.theme).length, 0);
 });

@@ -61,6 +61,8 @@ test("a rename reaches texts, links, equations, the story and the lists of names
   const d = rename(rename(rename(doc, "params", "k", "s"), "nodes", "ball", "bob"), "nodes", "g", "swing");
   assert.equal(d.nodes.bob.label, "{s:2|N} and $\\sym{s}$ and $x_{k} = {s}$");
   assert.deepEqual([d.nodes.bob.in, (d.nodes.bob.drag as { param: string }).param], ["swing", "s"]);
+  const tip = rename({ ...doc, nodes: { f: { type: "arrow", vec: ["k", 0, 0], drag: { tip: ["k"] } } }, story: [] }, "params", "k", "s");
+  assert.deepEqual(tip.nodes.f.drag, { tip: ["s"] });
   assert.equal(d.story![0].say, "[Ball](bob) has [stiffness](s) {s > 0 ? s : 1:3}.");
   assert.deepEqual([d.story![0].show, d.story![0].focus, d.story![0].view, d.story![0].set], [["s", "2*s", "p"], ["bob"], { at: "bob" }, { s: 1 }]);
   assert.deepEqual([d.events, d.readouts, d.plots!.p.over, d.checks![0].with], [[{ when: "x - s", set: { x: "s" } }], ["s", { expr: "2*s" }], { s: [0, "s"] }, { s: 1 }]);

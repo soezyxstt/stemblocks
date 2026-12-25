@@ -1,0 +1,44 @@
+---
+title: Drag an arrow
+description: Let the reader take a force or a velocity by its end, and turn and stretch it.
+order: 23
+group: Guides
+---
+
+Take the ring at the end of the grey velocity arrow:
+
+<Block id="projectile-independence" hide={["story", "equations"]} />
+
+The arrow turns and stretches with the hand. The speed and the angle behind it follow, their sliders move along, and the whole block answers at once.
+
+## Switch it on
+
+```json wrap
+"pull": {
+  "type": "arrow", "at": [0, 0, 0],
+  "vec": ["F*cos(a*pi/180)", "F*sin(a*pi/180)", 0],
+  "drag": { "tip": true }
+}
+```
+
+The block works your formulas backwards, so there is nothing else to write. It finds the parameters behind `vec` and `len` that have a control with `min` and `max`. One parameter lets the reader stretch or turn the arrow. Two let the end go over a whole surface: a length and an angle, two components, or two angles.
+
+When more than two are behind the arrow, name the ones that the hand sets:
+
+```json
+"drag": { "tip": ["F", "a"] }
+```
+
+## What the reader gets
+
+- **A quiet ring** at the end of the arrow, visible without pointing at it. Its target is 44 pixels wide.
+- **The way the end can go**, while it is held: a dashed line for each parameter from limit to limit. Two parameters also show their surface, so in 3D the reader sees in which plane the end moves.
+- **Limits and steps.** The end stops at `min` and `max`, and the values beside it say "limit". With a `step` it moves in steps, as the slider does.
+- **A run that waits.** If the arrow follows from the motion, as the velocity of a ball does, dragging sets how the run begins. It goes back to the start, and plays when the reader lets go.
+- **The arrow keys.** Left and right turn, up and down stretch, and Shift takes five steps. A screen reader hears the size, the direction and the values.
+
+## When it cannot work
+
+`stemblocks check` says why: no parameter is behind the arrow, there are more than two and none is named, one has no limits, both move the end along the same line, or the arrow is repeated.
+
+For anything other than an arrow, use `drag` with `param` and `along`.

@@ -54,6 +54,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
 - `cut` opens a part so that the inside shows (see "Probes and cutaways"), `explode` says how far it moves when the reader takes the model apart, `drag` lets a hand change a parameter.
+- `"drag": { "tip": true }` on an `arrow` lets the reader take it by its end, to turn and stretch it. The parameters behind `vec` and `len` are found and worked out backwards, one or two of them, each with `min` and `max`. More than two: name them, `"tip": ["F", "a"]`. Use it for the force or velocity that the block is about, where a slider would say less. If the arrow follows from a state, the run starts again from the new value.
 - Build circuits from `wire`, `resistor`, `capacitor`, `inductor`, `source`, `switch`, `lamp` and `ground`. They are solid parts in 3D and IEC symbols in 2D. `flow` moves charge by the distance `moved`: give it the integral of the current, and it reverses by itself. End its path at the plates of a capacitor.
 - Build plants from machines and pipes, see below.
 - The same few nodes twice? Make a part of your own (see "Parts and styles of your own"). For equal copies in a row or a ring use `repeat`.

@@ -6,7 +6,7 @@
 import type { Block } from "./block.ts";
 import type { Env } from "./expr.ts";
 import type { Frame } from "./frame.ts";
-import type { V3 } from "./math.ts";
+import { apply, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { compileScene, SceneRunner, type Item, type LineItem, type MeshItem, type SceneOptions, type SceneProgram } from "./scene.ts";
@@ -29,6 +29,8 @@ const PALE = 0.34;
 const PALE_LINE = 0.5;
 /** Dots that flow or drift are at other places all the time, and tell nothing twice */
 const DOTS = 10;
+/** From so many small copies on they are a crowd, and no part of its own */
+const FEW = 5;
 /** Changed parts that can still be told apart, in a space and in a flat drawing */
 const DEEP = 16;
 const FLAT = 90;
@@ -87,6 +89,7 @@ export class Pin {
   items(t: number, live: readonly Item[], o: SceneOptions): Item[] {
     this.at(t);
     if (!this.runner || this.crowded) return [];
+    this.drifts ??= this.wander(o);
     const all = this.runner.items(o);
     const near = o.width * 2e-3;
     const at = new Map<string, Item[]>();
@@ -96,6 +99,7 @@ export class Pin {
       else at.set(it.t + it.node, [it]);
     }
     const next = new Map<string, number>();
+    const { drifts } = this;
     const out: Item[] = [];
     let parts = 0;
     for (const it of all) {
@@ -104,7 +108,9 @@ export class Pin {
       const k = next.get(key) ?? 0;
       next.set(key, k + 1);
       const was = at.get(key)?.[k];
-      const pale = it.t === "line" ? paleLine(it, was as LineItem | undefined, near) : paleMesh(it, was as MeshItem | undefined, near);
+      const alone = drifts.has(it.node) ? beads(it, o.width) : null;
+      if (it.t === "line" && alone?.[0]) continue;
+      const pale = it.t === "line" ? paleLine(it, was as LineItem | undefined, near) : paleMesh(it, was as MeshItem | undefined, near, alone);
       if (!pale) continue;
       if (pale.t === "mesh" && pale.geo.round === "sphere" && pale.n > DOTS) continue;
       parts += pale.t === "mesh" ? pale.n : 1;
@@ -113,6 +119,46 @@ export class Pin {
     if (this.of.scene !== true && parts > (o.flat && o.flat > 0.5 ? FLAT : DEEP)) {
       this.crowded = true;
       return [];
+    }
+    return out;
+  }
+
+  private drifts: Set<string> | null = null;
+  /**
+   * Nodes with small copies that move on by themselves: ions, beads of a current, drops. A second one beside each
+   * tells nothing. Copies that stand still, as in a strobe picture, do tell something. Looked up once for a pin.
+   */
+  private wander(o: SceneOptions): Set<string> {
+    const { sim } = this;
+    const t = this.when;
+    const { live } = sim;
+    const places = () => {
+      const out = new Map<string, number[]>();
+      for (const it of this.runner!.items(o)) {
+        if (it.t === "label") continue;
+        const l = out.get(it.node) ?? [];
+        // A copy that is large in one picture and small in the other keeps its place in the row
+        for (const c of beads(it, o.width)) l.push(...(c ?? [0, 0, 0]));
+        out.set(it.node, l);
+      }
+      return out;
+    };
+    // Flows that go on by themselves stand still for a model that nobody plays, unless it works them out from the time
+    sim.live = null;
+    const end = Math.min(sim.duration, sim.known);
+    const [a, b] = [t, t + end * 0.03 > end ? t - end * 0.03 : t + end * 0.03].map((u) => {
+      sim.at(Math.max(0, u));
+      return places();
+    });
+    sim.live = live;
+    sim.at(t);
+    const out = new Set<string>();
+    for (const [node, p] of a) {
+      const q = b.get(node);
+      if (p.length < FEW * 3) continue;
+      let moved = 0;
+      for (let k = 0; k < p.length; k += 3) moved += +(!q || q.length <= k || Math.hypot(p[k] - q[k], p[k + 1] - q[k + 1], p[k + 2] - q[k + 2]) > o.width * 2e-4);
+      if (moved >= FEW) out.add(node);
     }
     return out;
   }
@@ -143,6 +189,30 @@ export class Pin {
   }
 }
 
+/** The middle of a part, and its size along each of its own axes. A shape may be drawn far from its own origin. */
+function boxOf(p: ArrayLike<number>): [V3, V3] | null {
+  if (!p.length || p.length > 6000) return null;
+  const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  for (let k = 0; k < p.length; k++) {
+    const i = k % 3;
+    if (p[k] < lo[i]) lo[i] = p[k];
+    if (p[k] > hi[i]) hi[i] = p[k];
+  }
+  return [lo.map((v, i) => (v + hi[i]) / 2) as V3, lo.map((v, i) => hi[i] - v) as V3];
+}
+/** Where the copies are that are no larger than a bead, in a picture of this width. Others stay empty. */
+function beads(it: LineItem | MeshItem, width: number): (V3 | null)[] {
+  const box = boxOf(it.t === "line" ? it.p : it.geo.c);
+  if (!box) return [];
+  const [c, s] = box;
+  const most = width * 0.07;
+  if (it.t === "line") return [Math.hypot(...s) < most ? c : null];
+  return Array.from({ length: it.n }, (_, k) => {
+    const m = it.m.subarray(k * 16, k * 16 + 16);
+    const wide = Math.hypot(...s.map((v, i) => v * Math.hypot(m[i * 4], m[i * 4 + 1], m[i * 4 + 2])));
+    return wide < most ? apply(m as never, ...c) : null;
+  });
+}
 const apart = (a: ArrayLike<number>, b: ArrayLike<number>, near: number): boolean => {
   if (a.length !== b.length) return true;
   for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > near) return true;
@@ -153,11 +223,11 @@ function paleLine(it: LineItem, was: LineItem | undefined, near: number): LineIt
   return { ...it, c: [it.c[0], it.c[1], it.c[2], it.c[3] * PALE_LINE], pale: true };
 }
 /** The copies that are at another place, or have another shape. One that only has another colour stays out: it would hide the live one. */
-function paleMesh(it: MeshItem, was: MeshItem | undefined, near: number): MeshItem | null {
+function paleMesh(it: MeshItem, was: MeshItem | undefined, near: number, alone: readonly unknown[] | null): MeshItem | null {
   const own = !was || (it.geo !== was.geo && apart(it.geo.c, was.geo.c, near / size(it.m, 0)));
   const moved: number[] = [];
   for (let k = 0; k < it.n; k++) {
-    if (it.c[k * 4 + 3] < 0.02) continue;
+    if (it.c[k * 4 + 3] < 0.02 || alone?.[k]) continue;
     let far = own || k >= was!.n || was!.c[k * 4 + 3] < 0.02;
     for (let i = 0; i < 15 && !far; i++) far = Math.abs(it.m[k * 16 + i] - was!.m[k * 16 + i]) * (i < 12 ? it.geo.r : 1) > near;
     if (far) moved.push(k);

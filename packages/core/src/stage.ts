@@ -6,6 +6,7 @@ import { project, ray, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
+import { outlines } from "./outline.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
@@ -13,6 +14,7 @@ import { math, partText, texNow } from "./text.ts";
 import { targetOn } from "./target.ts";
 import type { StemDoc } from "./types.ts";
 import { isCommon } from "./spec.ts";
+import { mountTips, type TipWords } from "./tiphands.ts";
 import type { Pull } from "./vocab.ts";
 import { vocabOf } from "./vocabularies.ts";
 import { painter } from "./webgl.ts";
@@ -20,8 +22,9 @@ import { painter } from "./webgl.ts";
 /** What dragging a node changes: what its `drag` says, or what its vocabulary says. */
 function pullsOf(doc: StemDoc, id: string): Pull[] {
   const n = doc.nodes[id];
-  const d = (n && isCommon(n.type, "drag") ? n.drag : undefined) as { param: string; along?: string; gain?: number } | undefined;
-  return d ? [{ param: d.param, along: d.along ?? "x", gain: d.gain ?? 1 }] : ((n && vocabOf(n.type)?.pulls?.(doc, id)) ?? []);
+  const d = (n && isCommon(n.type, "drag") ? n.drag : undefined) as { param?: string; along?: string; gain?: number } | undefined;
+  if (d && d.param === undefined) return [];
+  return d ? [{ param: d.param!, along: d.along ?? "x", gain: d.gain ?? 1 }] : ((n && vocabOf(n.type)?.pulls?.(doc, id)) ?? []);
 }
 
 /** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
@@ -37,6 +40,8 @@ export type StageOptions = {
   handleLabel?: (param: string) => string;
   /** The mark that a reader puts where something will end: its name in the picture, how to move it, and where it stands with {x} and {y} in percent */
   markLabel?: () => { name: string; help: string; at: string };
+  /** Words for an arrow that can be dragged by its end */
+  tipWords?: Partial<TipWords>;
 };
 
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
@@ -110,6 +115,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const frame = host.closest<HTMLElement>('[data-slot="stem"]') ?? host;
   frame.dataset.scheme = theme.dark ? "dark" : "light";
   let visible = false;
+  const tips = mountTips(stem, host, o.tipWords);
 
   const paint = () => {
     if (!w || !h || !visible) return;
@@ -120,7 +126,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.arrange(items, cam, w, h);
     // Behind the scene of now, and out of reach of hands and names
     const pale = stem.pale(items, !gl);
-    const all = pale.length ? [...pale, ...items] : items;
+    const ways = tips.items(theme);
+    const all = pale.length || ways.length ? [...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items] : items;
     const focus = stem.focused;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves
@@ -134,6 +141,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else return; // Keep the waiting picture until the vector painter is ready.
     words();
     target.put(cam, w, h);
+    tips.draw(cam, [w, h], put);
     host.dataset.live = "";
   };
   /** A device that cannot keep up gets fewer pixels, not fewer frames. */
@@ -483,6 +491,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
+    tips.off();
     canvas.remove();
     layer.remove();
     target.remove();

@@ -33,6 +33,8 @@ const UI_BOX: Field = {
   or: PLACES,
 };
 
+/** The name of a parameter that a hand changes. One object, so that renaming knows it wherever it stands */
+const PARAM_NAME: Field = f("string", "The parameter that dragging changes");
 export const COMMON: Fields = {
   in: node(["group"], "The group this belongs to"),
   about: text("What this is and what it does here. Readers and agents both see it"),
@@ -64,7 +66,8 @@ export const COMMON: Fields = {
   style: { ...f("string", "A style of `styles`, or several: the later one wins. A group passes it on to what is in it. What the node says itself always wins", { style: true }), or: list(f("string", undefined, { style: true })) },
   finish: FINISH,
   drag: obj({
-    param: req(f("string", "The parameter that dragging changes")),
+    param: PARAM_NAME,
+    tip: { ...list(PARAM_NAME, "On an arrow: the reader takes its free end, and turns and stretches it. true finds the parameters behind `vec` and `len`. When there are more than two, name one or two: a length and an angle, or two components. Each needs `min` and `max`", { min: 1, max: 2 }), or: f("bool") },
     along: one(["x", "y", "z", "turn"], "Direction of the drag in the scene, x by default. turn: angle about the node's own origin, seen from the front"),
     handle: vec("Where the handle sits, from the node's origin"),
     gain: f("number", "Change of the parameter for one unit of distance, 1 by default"),

@@ -65,7 +65,7 @@
     "partA": { "type": "arrow", "show": "phases > 1.5", "at": [0, 0, 0.62], "vec": ["kB*iA", 0], "len": "scale", "r": 0.032, "tone": "force", "about": "Field of coil A. It only moves along its own line." },
     "partB": { "type": "arrow", "at": ["scale*kB*iA", 0, 0.62], "vec": ["kB*iB*cos(tau/3)", "kB*iB*sin(tau/3)"], "len": "scale", "r": 0.032, "tone": "moment", "about": "Field of coil B, added to the tip of A." },
     "partC": { "type": "arrow", "at": ["scale*kB*(iA + iB*cos(tau/3))", "scale*kB*iB*sin(tau/3)", 0.62], "vec": ["kB*iC*cos(2*tau/3)", "kB*iC*sin(2*tau/3)"], "len": "scale", "r": 0.032, "tone": "reaction", "about": "Field of coil C, added to the tip of B." },
-    "whole": { "type": "arrow", "at": [0, 0, 0.74], "vec": ["Bx", "By"], "len": "scale", "r": 0.05, "tone": "field", "label": "field", "about": "The whole field: the three parts, tip to tail." }
+    "whole": { "type": "arrow", "at": [0, 0, 0.74], "vec": ["Bx", "By"], "len": "scale", "r": 0.05, "tone": "field", "label": "field", "drag": { "tip": true }, "about": "The whole field: the three parts, tip to tail." }
   },
 
   "plots": {

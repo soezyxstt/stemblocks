@@ -256,6 +256,7 @@
       "opacity": "showComp > 0.5 ? 0.35 : 0.95",
       "show": "flying > 0.5 && speed > 0.2",
       "about": "Total velocity tangent to the path.",
+      "drag": { "tip": true },
       "legend": { "value": "speed", "label": "Total speed", "tex": "v" }
     },
     "velParts": {

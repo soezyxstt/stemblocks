@@ -28,7 +28,7 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 export type { CNode } from "./vocab.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
@@ -255,11 +255,17 @@ export function compileScene(p: Program): SceneProgram {
       };
     };
     if (props.drag) {
-      const d = raw.drag as { param: string };
-      if (!doc.params?.[d.param]) {
-        const near = nearest(String(d.param), Object.keys(doc.params ?? {}));
-        err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
-      }
+      const d = raw.drag as { param?: string; tip?: boolean | string[] };
+      const named = (name: string, at: string) => {
+        if (doc.params?.[name]) return;
+        const near = nearest(name, Object.keys(doc.params ?? {}));
+        err(`${path}.drag.${at}`, `"${name}" is not a parameter`, near && `Did you mean "${near}"?`);
+      };
+      if (d.param !== undefined) named(d.param, "param");
+      if (Array.isArray(d.tip)) d.tip.forEach((name, i) => named(name, `tip.${i}`));
+      if (d.param === undefined && !d.tip) err(`${path}.drag`, "A drag needs the parameter it changes", type === "arrow" ? "Give it `param`, or `tip` to take the arrow by its end" : "Give it `param`");
+      if (d.tip && type !== "arrow") err(`${path}.drag.tip`, "Only an arrow has a tip to take", "Use `param` and `along`");
+      if (d.tip && d.param !== undefined) err(`${path}.drag`, "`param` and `tip` are two ways to drag, and a hand has one", "Keep one of them");
     }
     if (raw.cut && typeof raw.cut === "object") {
       const q = raw.cut as { at?: unknown; local?: boolean; axis?: string; wedge?: unknown };
@@ -291,6 +297,8 @@ export function compileScene(p: Program): SceneProgram {
   const nodes = [...byId.values()];
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
+    // A path shows other moments too. A setting can change those and leave this one as it is
+    if (n.type === "trail" || n.type === "ghosts") n.deps = [...new Set([...n.deps, ...p.params.map((q) => q.slot)])];
     n.deps = n.deps.filter((d) => inputs.has(d));
     n.moves = n.deps.some((d) => active.has(d));
     n.keep.watch(n.deps.filter((d) => !active.has(d)));

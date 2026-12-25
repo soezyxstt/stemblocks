@@ -441,7 +441,13 @@
     {
       "id": "peak",
       "title": "The largest swing occurs below the natural frequency",
-      "say": "Raise the damping. The lag at the natural frequency stays {lag}. But the amplitude peaks at a lower frequency ratio, {peak:3}. Move the control to the crest.",
+      "say": "The damping is now twice as high. Compare it with the pale mass and the dashed curve, which keep the weak damper: the swing is smaller, but the lag stays {lag}. The crest is lower, and it sits further to the left, at a ratio of {peak:3}. Move the control to the crest.",
+      "pin": {
+        "set": {
+          "damping": 0.2
+        },
+        "label": "Half the damping"
+      },
       "at": 0,
       "show": [
         "response",

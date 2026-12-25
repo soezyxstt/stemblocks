@@ -2,6 +2,7 @@
  * What a reader sees, without a browser: the scene with its words, the plots with their markers below
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
+import { outlines } from "./outline.ts";
 import { inLocale, infoOf } from "./block.ts";
 import { askedOf, lineIn, markAt, shownTo, shutIn, windowOf, type Drawn } from "./guess.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
@@ -38,7 +39,8 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
   const [items, cam, k] = [s.items(), s.camera(), o.width / pageOf(s)];
   // As the page would do it, whatever the size of this picture
   s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
-  const p = toPixels([...s.pale(items), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
+  const pale = s.pale(items);
+  const p = toPixels([...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];
