@@ -106,6 +106,32 @@ When an impact, slip or snap happens in a fraction of a second, set `time.slow` 
 - An individual event or entry in `time.moments` can override it with `"slow": false` or its own factor.
 - Scrubbing by hand and reduced motion never slow down. Dense bursts of the same event (such as a bouncing ball) thin their marks and limit how often play slows.
 
+## Linked equations and live numbers
+
+Pointing at, tapping or focusing a part in the scene, a curve in `plots` or a symbol in `equations` highlights its match in all three views. Links are derived automatically from the dependencies your formulas already carry, so a symbol with no part in the scene never pretends to have one.
+
+To group a composite term and enable **Show numbers** (live signed values with a small direction bar under each term), mark it with `\term{id}{...}` and list its formula in `terms`:
+
+```json
+{
+  "equations": {
+    "left": {
+      "tex": "\\sym{m}\\,\\ddot{x}_1 = \\term{outer}{-\\sym{k}\\,\\sym{x1}} \\term{link}{+\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v1}}",
+      "sum": "m*a1",
+      "terms": {
+        "outer": { "expr": "-k*x1", "label": "Left spring", "unit": "N", "nodes": ["springL"] },
+        "link": { "expr": "kc*(x2 - x1)", "label": "Middle spring", "unit": "N" },
+        "drag": { "expr": "-c*v1", "label": "Bearing friction", "unit": "N", "nodes": ["leftBearing", "vel1"] }
+      }
+    }
+  }
+}
+```
+
+- Add `nodes` or `series` on a term only when dependencies alone cannot derive the part or curve.
+- `sum` tells the checker what the additive terms must equal across every setting, catching wrong signs in the written equation.
+- A story beat can highlight a term across all three views with `"look": "left.link"`.
+
 ## Fields
 
 A field is a value at every point of a line: the temperature in a wall, the shape of a string, a quantum wave. You give the material, the start and the ends, and the library solves it.

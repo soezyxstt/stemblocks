@@ -95,7 +95,7 @@
     "nCF": { "expr": "sCF", "unit": "kN" },
     "LEC": { "expr": "hypot(xC - xE, yC - yE)", "unit": "m" },
     "sEC": { "expr": "stiff*(LEC - 4*sqrt(2)*met) + damp*((uC - uE)*(xC - xE) + (wC - wE)*(yC - yE))/LEC", "unit": "kN" },
-    "nEC": { "expr": "kind < 0.5 ? sEC : LEC > 4*sqrt(2)*met ? max(0*stiff*met, sEC) : 0*sEC", "unit": "kN", "label": "Force in the brace" },
+    "nEC": { "expr": "kind < 0.5 ? sEC : LEC > 4*sqrt(2)*met ? max(0*stiff*met, sEC) : 0*sEC", "unit": "kN", "label": "Force in the brace", "tex": "N" },
     "LBF": { "expr": "hypot(xF - xB, yF - yB)", "unit": "m" },
     "sBF": { "expr": "stiff*(LBF - 4*sqrt(2)*met) + damp*((uF - uB)*(xF - xB) + (wF - wB)*(yF - yB))/LBF", "unit": "kN" },
     "nBF": { "expr": "kind > 1.5 && LBF > 4*sqrt(2)*met ? max(0*stiff*met, sBF) : 0*sBF", "unit": "kN", "label": "Force in the second cable" },
@@ -255,7 +255,12 @@
   "readouts": [ "nEC", "nBF", "s" ],
   "equations": {
     "cut": {
-      "tex": "\\frac{N}{\\sqrt 2} = R_A - P_B",
+      "tex": "\\frac{\\sym{nEC}}{\\sqrt 2} = \\term{support}{R_A} \\term{truck}{- P_B}",
+      "sum": "theory/sqrt(2)",
+      "terms": {
+        "support": { "expr": "load*(1 - s/(12*met))", "label": "Left support pushes up", "unit": "kN", "nodes": [ "sup1" ] },
+        "truck": { "expr": "-load*(s < 4*met ? 1 : s < 8*met ? 2 - s/(4*met) : 0)", "label": "Truck left of the cut", "unit": "kN", "nodes": [ "truck" ] }
+      },
       "about": "Cut the middle panel. The brace must carry what the left support pushes up, less the load that stands left of the cut."
     }
   },
@@ -301,6 +306,7 @@
       "at": 0,
       "until": 8.1,
       "set": { "kind": 0, "load": 90 },
+      "look": "cut.truck",
       "show": [ "kind", "load", "force", "cut" ],
       "say": "A heavier truck makes every force larger, but the brace still changes sign at the same place. So a lighter truck does not save the single cable. The place depends only on the shape."
     }

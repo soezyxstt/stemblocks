@@ -14,7 +14,7 @@ export const strings = {
   mark: "Your mark", markHow: "Drag the mark in the picture, or move it with the arrow keys.", markAt: "{x}% from the left, {y}% from the top",
   more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", move: "Move with the arrow keys or by dragging",
   walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", pin: "Pin", unpin: "Unpin", pinned: "Pinned", compare: "Move a control to compare.", crowded: "Shown in the charts and values only.", difference: "Difference from the pinned setting:", ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", settings: "Settings", broken: "This block has an error",
-  moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow",
+  moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
   keys: "Space plays or pauses. The arrow keys step through time. Square brackets step between moments. Shift with an arrow key turns the scene. P pins this setting, to compare it with others.",
 };
 export type Strings = typeof strings;

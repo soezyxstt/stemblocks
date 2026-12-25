@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } fro
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Icon } from "./icons.tsx";
+import { useLegendLink } from "./links.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
 import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
@@ -73,7 +74,9 @@ function LegendRow({ row }: { row: CLegend }) {
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
     return (row.most?.now ? "≤ " : "") + withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
   };
-  const ref = useLive<HTMLDivElement>(stem, (el) => {
+  const rowEl = useRef<HTMLDivElement>(null);
+  useLegendLink(stem, row.node, rowEl);
+  const liveRef = useLive<HTMLDivElement>(stem, (el) => {
     const s = text();
     const value = el.querySelector("dd:not([data-slot])")!;
     if (value.textContent !== s) value.textContent = s;
@@ -84,6 +87,10 @@ function LegendRow({ row }: { row: CLegend }) {
     el.toggleAttribute("data-last", last);
     el.toggleAttribute("data-gone", gone);
   }, 100);
+  const ref = (el: HTMLDivElement | null) => {
+    rowEl.current = el;
+    return liveRef(el);
+  };
   const { seen, away, last, gone } = stem.rowState(row);
   return (
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>

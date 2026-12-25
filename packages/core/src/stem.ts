@@ -9,6 +9,7 @@ import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./cam
 import type { Env, Fn } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
 import type { CLegend } from "./legend.ts";
+import { linkFocus, sameTarget, type LinkSet, type LinkTarget } from "./links.ts";
 import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
 import { Sim, snapped } from "./model.ts";
@@ -115,6 +116,10 @@ export class Stem {
   private readonly history: StemDoc[] = [];
   private readonly changes = new Set<() => void>();
   private readonly frames = new Set<(t: number) => void>();
+  private readonly linkListeners = new Set<() => void>();
+  private hovered: LinkTarget | null = null;
+  private keptLink: LinkTarget | null = null;
+  private beatLook: LinkTarget | null = null;
   private shown = 0;
   private spent = 0;
   private reach = 0;
@@ -217,6 +222,7 @@ export class Stem {
     this.runner = new SceneRunner(b.scene, this.model);
     this.view = doc.view ?? {};
     this.reach = 0;
+    this.hovered = this.keptLink = this.beatLook = null;
     this.late.clear();
     this.known.clear();
     this.recast();
@@ -432,6 +438,7 @@ export class Stem {
     this.explode(0);
     this.look(this.view.mode ?? "3d");
     this.recast();
+    this.clearLink(true);
     this.emit({ beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, speed: 1 });
     this.repin(this.given());
   }
@@ -583,7 +590,56 @@ export class Stem {
     // What is inside an own part belongs to that part
     if (id !== null && !this.block.doc.nodes[id]) id = ownerOf(id);
     if (id !== null && !this.block.doc.nodes[id]) return;
+    if (id === null && this.keptLink?.kind === "node") {
+      this.keptLink = null;
+      this.notifyLink();
+    }
     if (id !== this.snap.selected) this.emit({ selected: id });
+  }
+  /** Tells when what is linked changes, without re-rendering Snap subscribers. */
+  onLink(f: () => void): () => void {
+    this.linkListeners.add(f);
+    return () => void this.linkListeners.delete(f);
+  }
+  private notifyLink(): void {
+    this.linkListeners.forEach((f) => f());
+    this.touch();
+  }
+  /** Active resolved link across scene, plots and equations (pointing, then a tap that holds, then the beat). */
+  get linked(): LinkSet | null {
+    const t = this.hovered ?? this.keptLink ?? this.beatLook;
+    return this.block.links.resolve(t);
+  }
+  /** What a tap or a click holds, if any. */
+  get heldLink(): LinkTarget | null {
+    return this.keptLink;
+  }
+  /** True when either explicit focus or an active linked scene part dims the rest of the scene. */
+  get focused(): boolean {
+    return this.snap.focus.length > 0 || (this.linked?.nodes.size ?? 0) > 0;
+  }
+  /** Transient pointer or keyboard focus highlight. Does not trigger React Snap re-renders. */
+  hover(target: LinkTarget | null): void {
+    const next = target && this.block.links.resolve(target) ? target : null;
+    if (sameTarget(this.hovered, next)) return;
+    this.hovered = next;
+    this.notifyLink();
+  }
+  /** Holds a highlight (for taps on touch screens or clicks on desktop). */
+  holdLink(target: LinkTarget | null): void {
+    const next = target && this.block.links.resolve(target) ? target : null;
+    if (sameTarget(this.keptLink, next)) return;
+    this.keptLink = next;
+    if (next && next.kind !== "node" && this.snap.selected !== null) this.emit({ selected: null });
+    this.notifyLink();
+  }
+  /** Lets go of what is pointed at and held (and beat look when `all` is true). */
+  clearLink(all = false): void {
+    const changed = this.hovered !== null || this.keptLink !== null || (all && this.beatLook !== null);
+    this.hovered = null;
+    this.keptLink = null;
+    if (all) this.beatLook = null;
+    if (changed) this.notifyLink();
   }
 
   // ---------------------------------------------------------------- story
@@ -646,6 +702,7 @@ export class Stem {
     const at = this.beats.findIndex((b) => b.id === id);
     this.recast();
     if (at < 0) {
+      this.clearLink(true);
       this.emit({ beat: null, answers: {}, draft: null, touring: false, focus: [] });
       // What the reader has pinned stays, as the settings do
       if (this.snap.pin?.by !== "reader") this.repin(this.given());
@@ -686,6 +743,10 @@ export class Stem {
     this.stop = isStill(beat) ? null : (beat.until ?? null);
     this.spent = 0;
     const moves = !!this.duration && !waits && !still && !isStill(beat) && (beat.play ?? (!!beat.ask || beat.until !== undefined || this.snap.playing || tour));
+    this.hovered = null;
+    this.keptLink = null;
+    this.beatLook = !waits && beat.look ? this.block.links.resolveLook(beat.look) : null;
+    this.linkListeners.forEach((f) => f());
     this.emit({ beat: beat.id, draft: null, touring: tour, mode, focus: beat.focus ?? [], selected: null, playing: moves && !(this.calm && !tour) });
   }
   /** Plays the whole story, from this beat or from the start. */
@@ -898,8 +959,9 @@ export class Stem {
     return busy;
   }
   private settle(dt: number): boolean {
-    const { focus } = this.snap;
-    const on = new Set(focus);
+    const active = this.linked;
+    const isReader = this.hovered !== null || this.keptLink !== null;
+    const on = new Set(linkFocus(active, isReader, this.snap.focus));
     let busy = false;
     for (const n of this.block.scene.nodes) {
       const to = !on.size || n.chain.some((c) => on.has(c.id)) ? 1 : UNFOCUSED;

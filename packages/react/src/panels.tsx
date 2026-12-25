@@ -1,13 +1,15 @@
 "use client";
-import { alike, askedOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
+import { alike, askedOf, bandOf, bars, baseOf, edges, fmt, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { SketchPad } from "./sketch.tsx";
-import { inLocale, said, useBlock, useLive, useSnap } from "./root.tsx";
-import { light, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
+import { StemEquations, usePlotLinks } from "./links.tsx";
+import { said, useBlock, useLive, useSnap } from "./root.tsx";
+import { light, StemTex, symbolOf, toned, unlight } from "./words.tsx";
+export { StemEquations };
 
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
 export function StemControls({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
@@ -169,45 +171,6 @@ function Apart({ f, digits, top }: { f: (e: Float64Array) => number; digits: num
     if (at.textContent !== s) at.textContent = s;
   }, 100);
   return <dd ref={ref} data-slot="stem-difference" suppressHydrationWarning><span data-slot="stem-said">{words.difference} </span><span suppressHydrationWarning>{text()}</span></dd>;
-}
-
-/** The equations. Point at a symbol to see its value and where it is in the scene. */
-export function StemEquations({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
-  const { stem } = useBlock();
-  useSnap(stem, (s) => s.version);
-  const equations = stem.block.equations.filter((q) => !only || only.includes(q.id));
-  const [hot, setHot] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const over = (e: PointerEvent) => {
-    const el = (e.target as Element).closest?.("[data-stem-ref]");
-    const name = el?.getAttribute("data-stem-ref") ?? null;
-    if (name === hot) return;
-    setHot(name);
-    if (name) light(stem, name);
-    else unlight(stem);
-  };
-  useEffect(() => {
-    box.current?.querySelectorAll("[data-stem-ref]").forEach((el) => el.toggleAttribute("data-hot", el.getAttribute("data-stem-ref") === hot));
-  }, [hot]);
-  if (!equations.length) return null;
-  const info = hot ? infoOf(stem.block.doc, hot) : undefined;
-  return (
-    <div data-slot="stem-equations" ref={box} onPointerOver={over} onPointerDown={over} onPointerLeave={() => { setHot(null); unlight(stem); }} {...props}>
-      {equations.map((q) => (
-        <div key={q.id} data-slot="stem-equation">
-          <StemTex>{q.raw.tex}</StemTex>
-          {q.raw.about && <p><Rich parts={inLocale(q.words, stem.locale)} /></p>}
-        </div>
-      ))}
-      <p data-slot="stem-symbol" data-empty={!hot || undefined}>
-        {hot && <><StemTex>{symbolOf(stem, hot)}</StemTex> = <Named name={hot} unit={info?.unit} /> {said(stem, info?.label)}</>}
-      </p>
-    </div>
-  );
-}
-function Named({ name, unit }: { name: string; unit?: string }) {
-  const { stem } = useBlock();
-  return <Readout f={() => stem.sim.get(name)} digits={3} unit={unit} alone />;
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */
@@ -395,6 +358,7 @@ function Round({ round }: { round: NonNullable<Chart["round"]> }) {
 function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
+  const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length);
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;
@@ -457,7 +421,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
   };
   const asked = useSnap(stem, () => askedOf(stem));
   const picture = (
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={svgLeave}>
         {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
           {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end" {...only(false)}>{q.s}</text></g>)}
@@ -469,7 +433,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
           {c.y2?.name && <text x={w} y={11} textAnchor="end" {...only(true)}>{c.y2.name}</text>}
         </g>
         {plot.y.map((s, i) => isBand(c, i) && !(shut && roams(plot, i)) && (
-          <g key={`b${i}`} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
+          <g key={`b${i}`} data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
             {time && !shut && <path d={bandPath(c, i)} data-band="ahead" />}
             <path d={bandPath(c, i)} data-band="" clipPath={time && !roams(plot, i) ? `url(#${clip})` : undefined} />
           </g>
@@ -477,7 +441,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
         {pale && plot.y.map((s, i) => !s.band && s.as !== "boxes" && !(shut && (roams(plot, i) || s.as !== "line")) && !alike(c.curves, pale.curves, i) && (
           <g key={`p${i}`} data-pinned="" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
         ))}
-        {plot.y.map((s, i) => <g key={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
+        {plot.y.map((s, i) => <g key={i} data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
         {c.points.map((q, i) => (
           <g key={q.id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
@@ -488,16 +452,16 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
         {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
-          {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
+          {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
       </svg>
   );
   return (
-    <div data-slot="stem-plot">
+    <div data-slot="stem-plot" ref={plotRoot}>
       <div data-slot="stem-plot-head">
         {title && <span data-slot="stem-plot-title">{title}</span>}
         {plot.y.map((s, i) => (
-          <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
+          <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
             <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
             {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
           </span>

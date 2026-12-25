@@ -5,6 +5,7 @@
 import { infoOf, inLocale, type Block } from "./block.ts";
 import { compile, ExprError, Scope } from "./expr.ts";
 import { READS } from "./field.ts";
+import { describeLinks } from "./links.ts";
 import { Sim, varOf } from "./model.ts";
 import type { Patch } from "./patch.ts";
 import { stems } from "./registry.ts";
@@ -40,6 +41,7 @@ export function describe(b: Block, locale = "en"): string {
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
+  list("Links between equations, scene and plots", describeLinks(b.links, b.plots, locale));
   list("Story", b.say.map(({ beat, words }, i) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options ? beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ") : wayOf(b, i, locale)}` : ""}`));
   return out.join("\n");
 }
@@ -63,6 +65,11 @@ export function moment(s: Stem): string {
     const n = doc.nodes[snap.selected];
     out.push(`Selected part: ${snap.selected} (${n.type}). ${pick(n.about, locale)} Definition: ${JSON.stringify(n)}`);
     if (doc.parts && Object.hasOwn(doc.parts, n.type)) out.push(`It is one of the parts "${n.type}" of this document: ${JSON.stringify(doc.parts[n.type])}`);
+  }
+  const active = s.linked;
+  if (active) {
+    const name = active.term?.label ? ` (${pick(active.term.label, locale)})` : "";
+    out.push(`Highlighted link: ${active.target.kind} ${active.target.id}${name}${active.nodes.size ? `; scene: ${[...active.nodes].join(", ")}` : ""}${active.terms.size ? `; terms: ${[...active.terms].join(", ")}` : ""}${active.series.size ? `; plots: ${[...active.series].join(", ")}` : ""}.`);
   }
   out.push(...(s.duration ? [`t = ${num(s.t)} ${doc.time?.unit ?? "s"}`] : []), ...[...Object.keys(doc.params ?? {}), ...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {})].map(row));
   const { pinned } = s;
@@ -226,3 +233,4 @@ export function registerStemTools(tools = stemTools()): () => void {
   return () => stop.abort();
 }
 export { check, checkAsync, type Report } from "./check.ts";
+export { describeLinks } from "./links.ts";
