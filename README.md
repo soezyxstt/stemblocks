@@ -235,7 +235,7 @@ There are one hundred and eight. They use ready-made parts for structures, circu
 | [The engine that squeezes harder gets more from the same fuel](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
 | [Gas that keeps its heat holds the load higher](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [Can you save the heat that a steam engine throws away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
-| [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
+| [Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Deeper water does not push a sunken block up any harder](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [A good test, a box of alarms, and most of them false](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why does a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |

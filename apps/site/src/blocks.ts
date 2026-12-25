@@ -59,7 +59,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   contours: { say: "Let both drops land a little further east. They are now on the same side of the watershed, so both end in the pond.", patch: { params: { mark: { value: -11 } } } },
   divergence: { say: "Put out the flame and see whether the air patch still grows.", patch: { params: { heat: { value: 0 } } } },
   curl: { say: "Drop the dye into the channel and see which of its two lines turns.", patch: { params: { straight: { value: 1 }, dye: { value: 1 } } } },
-  diffusion: { say: "Lower the diffusion coefficient and compare the width at the same time.", patch: { params: { D: { value: 0.06 } } } },
+  diffusion: { say: "Fill the glass only 2 cm deep. It is a quarter of the depth, so it takes a sixteenth of the time.", patch: { params: { depth: { value: 2 } } } },
   "otto-cycle": { say: "Let the left engine squeeze as hard as the right one and watch both weights rise.", patch: { params: { rA: { value: 10 } } } },
   "rankine-cycle": { say: "Raise the pressure in the kettle to 3000 kPa. The fire stays the same, but the lamp gets brighter.", patch: { params: { high: { value: 3000 } } } },
   dijkstra: { say: "Open the road from B to E and watch who settles E and F first.", patch: { params: { shortcut: { value: 1 } } } },
