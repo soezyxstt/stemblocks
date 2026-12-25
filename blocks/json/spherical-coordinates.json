@@ -117,7 +117,7 @@
     "f2": {
       "expr": "min(v*t, arc)",
       "unit": "km",
-      "label": "Blue has flown"
+      "label": "Yellow has flown"
     },
     "p1": {
       "expr": "h - f1/(Re*sin(th))",
@@ -814,7 +814,7 @@
           }
         ]
       },
-      "say": "Red needs {west:0}, yellow only {arc:0}. Look at the [dots](dotsM) of land. On the Earth they are equally close, but near the pole the map pulls them apart. A flat map has to do that, because it draws each degree equally wide. You can check it with a thread on a globe."
+      "say": "Red needs {west:0}, yellow only {arc:0}. Look at the [dots](dotsM) of land. On the Earth they are equally close, but near the pole the map pulls them apart. This map does that because it draws each degree equally wide. You can check it with a thread on a globe."
     },
     {
       "id": "equator",

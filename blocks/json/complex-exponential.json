@@ -695,7 +695,7 @@
           }
         ]
       },
-      "say": "The [line](sight) from the lighthouse to the ship is a number with two parts, east and north. Mathematicians write it as one number z. To turn an arrow by a right angle, they multiply it by i. So \"always to the side\" means: the change of z is i times z. That is the rule of $e^{i\\varphi}$, and its path is a circle."
+      "say": "The [line](sight) from the lighthouse to the ship is a number with two parts, east and north. Mathematicians write it as one number z. To turn an arrow by a right angle, they multiply it by i. So \"always to the side\" means: the change of z always points along i times z. That is the rule of $e^{i\\varphi}$, and its path is a circle."
     },
     {
       "id": "near",
