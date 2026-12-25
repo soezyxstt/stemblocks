@@ -1,0 +1,515 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "svd-photo-few-numbers",
+  "title": "How few numbers can hold a photo?",
+  "about": "A small photo is a table of {N^2:0} numbers, one grey for each pixel. It can be taken apart into stripe patterns. Each pattern is one column of numbers times one row of numbers. They are added from the strongest to the weakest.",
+  "topics": [
+    "linear algebra",
+    "singular value decomposition",
+    "images",
+    "data compression"
+  ],
+  "params": {
+    "what": {
+      "label": "Photo",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "Cat"
+        },
+        {
+          "value": 1,
+          "label": "Line"
+        }
+      ]
+    },
+    "keep": {
+      "label": "Patterns kept",
+      "value": 6,
+      "min": 1,
+      "max": 40,
+      "step": 1
+    },
+    "tilt": {
+      "label": "Photo turned by",
+      "value": 0,
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "deg"
+    },
+    "N": {
+      "value": 40,
+      "hidden": true,
+      "about": "Pixels along each side"
+    },
+    "T": {
+      "value": 10,
+      "hidden": true,
+      "unit": "s",
+      "about": "Time in which all patterns are added"
+    }
+  },
+  "maps": {
+    "grey": [
+      "#000000",
+      "#202020",
+      "#404040",
+      "#606060",
+      "#808080",
+      "#a0a0a0",
+      "#c0c0c0",
+      "#e0e0e0",
+      "#ffffff"
+    ],
+    "plusminus": [
+      "#1f4f9e",
+      "#f4f4f2",
+      "#c8641e"
+    ]
+  },
+  "vars": {
+    "turn": {
+      "expr": "tilt*pi/180",
+      "about": "The turn in radians"
+    },
+    "done": {
+      "expr": "keep*clamp(t/(0.95*T), 0, 1)",
+      "about": "Patterns added so far"
+    },
+    "last": {
+      "expr": "min(floor(done), keep - 1)",
+      "about": "The pattern that is being added"
+    },
+    "numbers": {
+      "expr": "(last + 1)*(2*N + 1)",
+      "label": "Numbers used"
+    },
+    "share": {
+      "expr": "100*numbers/N^2"
+    },
+    "big": {
+      "expr": "max(0.09*svd_size(photo, N, last), 0.02)",
+      "about": "Strength of the colours of the pattern"
+    },
+    "lost": {
+      "expr": "sum(k, keep, N - 1, svd_size(photo, N, k)^2)/sum(q, 0, N^2 - 1, (photo[q] - mean)^2)",
+      "about": "Share of the differences between the pixels that is lost with the patterns left out"
+    },
+    "mean": {
+      "expr": "sum(q, 0, N^2 - 1, photo[q])/N^2"
+    }
+  },
+  "lists": {
+    "photo": {
+      "count": 1600,
+      "index": "q",
+      "expr": "shot((q%N + 0.5)/N*2 - 1, 1 - (floor(q/N) + 0.5)/N*2)",
+      "about": "The grey of each pixel, row by row, from 0 for black to 1 for white"
+    }
+  },
+  "fns": {
+    "in_": {
+      "args": [
+        "d"
+      ],
+      "expr": "1/(1 + exp(d/0.04))",
+      "about": "1 inside of an edge, 0 outside, soft between"
+    },
+    "oval": {
+      "args": [
+        "x",
+        "y",
+        "a",
+        "b"
+      ],
+      "expr": "in_(0.6*(hypot(x/a, y/b) - 1))",
+      "about": "An oval with its middle at 0"
+    },
+    "put": {
+      "args": [
+        "old",
+        "m",
+        "v"
+      ],
+      "expr": "old + (v - old)*m",
+      "about": "Paints grey v over what was there"
+    },
+    "ear": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "in_(max(abs(x - 0.42) - (0.95 - y)*0.38, 0.2 - y))",
+      "about": "An ear"
+    },
+    "head": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "put(put(put(put(0.82 - 0.12*y, oval(x, y + 1.05, 0.75, 0.6), 0.35), ear(abs(x), y), 0.3), oval(x, y - 0.02, 0.66, 0.58), 0.42), oval(x, y + 0.28, 0.3, 0.22), 0.8)",
+      "about": "Wall, body, ears, head and snout of the cat"
+    },
+    "cat": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "put(put(put(put(head(x, y), oval(abs(x) - 0.27, y - 0.12, 0.16, 0.13), 0.97), oval(abs(x) - 0.27, y - 0.12, 0.055, 0.12), 0.04), oval(x, y + 0.17, 0.08, 0.055), 0.12), oval(x, y + 0.36, 0.12, 0.03), 0.2)",
+      "about": "The cat, with eyes, nose and mouth"
+    },
+    "bar": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "0.92 - 0.85/(1 + exp((abs(x) - 0.05)/0.02))",
+      "about": "A dark line, upright"
+    },
+    "shot": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "draw(x*cos(turn) + y*sin(turn), y*cos(turn) - x*sin(turn))",
+      "about": "The photo after it was turned"
+    },
+    "draw": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "what == 0 ? cat(x, y) : bar(x, y)",
+      "about": "What is in the photo"
+    },
+    "piece": {
+      "args": [
+        "i",
+        "j",
+        "k"
+      ],
+      "expr": "svd_size(photo, N, k)*svd_left(photo, N, i, k)*svd_right(photo, N, j, k)",
+      "about": "What piece k gives to the pixel in row i and column j: a number of the column times a number of the row"
+    }
+  },
+  "time": {
+    "duration": "T",
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.5
+  },
+  "nodes": {
+    "kept": {
+      "type": "box",
+      "repeat": {
+        "i": 40,
+        "j": 40
+      },
+      "at": [
+        "-1.1 + 0.1*(j - 19.5)",
+        "0 - 0.1*(i - 19.5)",
+        0
+      ],
+      "size": [
+        0.10200000000000001,
+        0.10200000000000001,
+        0.05
+      ],
+      "round": 0,
+      "color": "sum(k, 0, last, clamp(done - k, 0, 1)*piece(i, j, k))",
+      "map": "grey",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "matt",
+      "legend": "none",
+      "about": "The photo from the patterns that were added so far."
+    },
+    "photoP": {
+      "type": "box",
+      "repeat": {
+        "i": 40,
+        "j": 40
+      },
+      "at": [
+        "2.65 + 0.0465*(j - 19.5)",
+        "1.07 - 0.0465*(i - 19.5)",
+        0
+      ],
+      "size": [
+        0.04743,
+        0.04743,
+        0.05
+      ],
+      "round": 0,
+      "color": "photo[i*N + j]",
+      "map": "grey",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "matt",
+      "legend": "none",
+      "about": "The photo with all of its numbers."
+    },
+    "new": {
+      "type": "box",
+      "repeat": {
+        "i": 40,
+        "j": 40
+      },
+      "at": [
+        "2.65 + 0.0465*(j - 19.5)",
+        "-1.55 - 0.0465*(i - 19.5)",
+        0
+      ],
+      "size": [
+        0.04743,
+        0.04743,
+        0.05
+      ],
+      "round": 0,
+      "color": "piece(i, j, last)",
+      "map": "plusminus",
+      "range": [
+        "-big",
+        "big"
+      ],
+      "finish": "matt",
+      "legend": "none",
+      "about": "The pattern that is added now. Orange makes a pixel lighter, blue makes it darker."
+    },
+    "column": {
+      "type": "box",
+      "repeat": {
+        "i": 40
+      },
+      "at": [
+        1.5499999999999998,
+        "-1.55 - 0.0465*(i - 19.5)",
+        0
+      ],
+      "size": [
+        0.16,
+        0.04743,
+        0.05
+      ],
+      "round": 0,
+      "color": "svd_left(photo, N, i, last)",
+      "map": "plusminus",
+      "range": [
+        -0.3,
+        0.3
+      ],
+      "finish": "matt",
+      "legend": "none",
+      "about": "40 numbers, one for each row."
+    },
+    "row": {
+      "type": "box",
+      "repeat": {
+        "j": 40
+      },
+      "at": [
+        "2.65 + 0.0465*(j - 19.5)",
+        -0.44999999999999996,
+        0
+      ],
+      "size": [
+        0.04743,
+        0.16,
+        0.05
+      ],
+      "round": 0,
+      "color": "svd_right(photo, N, j, last)",
+      "map": "plusminus",
+      "range": [
+        -0.3,
+        0.3
+      ],
+      "finish": "matt",
+      "legend": "none",
+      "about": "40 numbers, one for each column."
+    },
+    "keptT": {
+      "type": "label",
+      "at": [
+        -1.1,
+        -2.28,
+        0
+      ],
+      "side": "center",
+      "text": "{numbers:0} numbers, {share:0} %",
+      "labelSize": 1.2
+    },
+    "photoT": {
+      "type": "label",
+      "at": [
+        2.65,
+        -0.06,
+        0
+      ],
+      "side": "center",
+      "text": "All {N^2:0} numbers"
+    },
+    "newT": {
+      "type": "label",
+      "at": [
+        2.65,
+        -2.7,
+        0
+      ],
+      "side": "center",
+      "text": "Pattern {last + 1:0} of {keep:0}"
+    }
+  },
+  "legend": [],
+  "readouts": [
+    "numbers"
+  ],
+  "story": [
+    {
+      "id": "cat",
+      "title": "The photo is made of patterns, and the first ones hold nearly all of it",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "what": 0,
+        "keep": 6,
+        "tilt": 0
+      },
+      "ask": {
+        "question": "This [photo](photoP) is a table of {N^2:0} numbers. You may keep only 3 of every 10 numbers. What is left of the cat?",
+        "options": [
+          {
+            "text": "3 of 10 parts of the cat, the rest is holes",
+            "reply": "This happens when you throw away pixels. You can also write the photo as a sum of patterns first, and leave out the weakest ones."
+          },
+          {
+            "text": "A blur. Nobody can see that it is a cat",
+            "reply": "With the first two patterns, yes. But each pattern adds what is missing most, and with six the eyes, the nose and the ears are back."
+          },
+          {
+            "text": "Nearly the whole cat",
+            "right": true,
+            "reply": "It depends on which numbers you keep. These are not pixels, but the strongest patterns."
+          }
+        ]
+      },
+      "say": "Each [pattern](new) needs only {2*N + 1:0} numbers: a [column](column) of 40, a [row](row) of 40 and one for its strength. Multiply the two, and you have all pixels of the pattern. Six patterns added up are the [large photo](kept). This is the singular value decomposition."
+    },
+    {
+      "id": "line",
+      "title": "One plain line is harder than the cat",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "what": 1,
+        "keep": 6,
+        "tilt": 45
+      },
+      "ask": {
+        "question": "The next [photo](photoP) shows only one dark line. It gets the same six patterns as the cat. What do you get?",
+        "options": [
+          {
+            "text": "A perfect line, because it is so simple",
+            "reply": "It is simple for you. But the patterns can only have stripes that go down and across. A slanted line has none of them."
+          },
+          {
+            "text": "A line as good as the cat was",
+            "reply": "The cat has large parts in which one row looks like the next. In this photo no row is like the next one."
+          },
+          {
+            "text": "Something worse than the cat",
+            "right": true,
+            "reply": "In this photo each row has its dark pixel at another place. So the rows have little to share."
+          }
+        ]
+      },
+      "say": "The [patterns](new) are made of stripes that go down and across. The dark line crosses all of them, so each pattern can hold only a little of it. Six patterns lose {100*lost:0} % of what is in this photo. For the cat it was less than 5 %."
+    },
+    {
+      "id": "up",
+      "title": "Turn the photo, and one pattern is enough",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "what": 1,
+        "keep": 1,
+        "tilt": 0
+      },
+      "show": [
+        "tilt",
+        "keep",
+        "what"
+      ],
+      "say": "Now the line stands upright. All rows are the same, so one row and one column say everything: {2*N + 1:0} numbers instead of {N^2:0}, and nothing is lost. A photo needs few numbers when its rows are alike, not when it looks simple. Now turn the photo slowly, and then try the cat."
+    }
+  ],
+  "checks": [
+    {
+      "about": "All 40 patterns together are the photo again, at 80 pixels all over it.",
+      "expr": "sum(i, 0, N - 1, abs(photo[i*N + i] - sum(k, 0, N - 1, piece(i, i, k))) + abs(photo[i*N + (7*i + 3)%N] - sum(k, 0, N - 1, piece(i, (7*i + 3)%N, k)))) < 1e-9 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "The squares of the strengths add up to the squares of all pixels.",
+      "expr": "sum(k, 0, N - 1, svd_size(photo, N, k)^2)",
+      "equals": "sum(q, 0, N^2 - 1, photo[q]^2)"
+    },
+    {
+      "about": "What six patterns get wrong, pixel by pixel, is what the patterns left out would have given.",
+      "expr": "sum(q, 0, N^2 - 1, (photo[q] - sum(k, 0, 5, piece(floor(q/N), q%N, k)))^2)",
+      "equals": "sum(k, 6, N - 1, svd_size(photo, N, k)^2)",
+      "tol": 1e-06,
+      "with": {
+        "what": 0,
+        "keep": 6,
+        "tilt": 0
+      }
+    },
+    {
+      "about": "The columns of two patterns have nothing in common.",
+      "expr": "abs(sum(i, 0, N - 1, svd_left(photo, N, i, 0)*svd_left(photo, N, i, 1))) < 1e-9 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "An upright line is one pattern.",
+      "expr": "svd_size(photo, N, 1)/svd_size(photo, N, 0) < 1e-9 ? 1 : 0",
+      "equals": 1,
+      "with": {
+        "what": 1,
+        "tilt": 0
+      }
+    },
+    {
+      "about": "Six patterns hold more than 95 % of the cat.",
+      "expr": "lost < 0.05 ? 1 : 0",
+      "equals": 1,
+      "with": {
+        "what": 0,
+        "keep": 6,
+        "tilt": 0
+      }
+    },
+    {
+      "about": "The same six lose more than a third of the slanted line.",
+      "expr": "lost > 0.333 ? 1 : 0",
+      "equals": 1,
+      "with": {
+        "what": 1,
+        "keep": 6,
+        "tilt": 45
+      }
+    }
+  ]
+}

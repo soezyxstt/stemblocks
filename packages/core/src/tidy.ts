@@ -116,6 +116,7 @@ function walk(n: Ast, e: Env, s: Scope, own: Own | null, vars: Map<number, numbe
         off = sum;
         return total;
       }
+      if (BUILTINS[n.fn]?.row) throw MOST;
       const args: [number, number][] = n.args.map((a) => [go(a), off]);
       const user = s.fns.get(n.fn);
       if (user) {

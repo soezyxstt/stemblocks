@@ -21,6 +21,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `spec.ts` | The document format. Everything else about the format is made from it: validation, `schema.json`, the help of the command line |
 | `expr.ts`, `units.ts` | Formulas, and their units |
 | `special.ts` | erf, gamma, Bessel functions and the exponential integral, for formulas |
+| `svd.ts` | The singular value decomposition of a list that holds a table, for formulas |
 | `fluids.ts` | Properties of water, steam and R134a, for formulas |
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
 | `scene.ts`, `geo.ts` | From nodes to shapes. Draws the basic shapes and marks itself |

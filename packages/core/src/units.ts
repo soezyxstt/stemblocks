@@ -245,6 +245,10 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
           return parseUnit(own[1])!;
         }
         const [a, b, c] = args;
+        if (BUILTINS[n.fn]?.row) {
+          args.slice(1).forEach((q) => pure(q, n.fn));
+          return n.fn === "svd_size" ? a : free;
+        }
         if (ANGLE.has(n.fn) || PURE.has(n.fn)) return pure(a, n.fn);
         if (KEEP.has(n.fn)) return a;
         if (SAME.has(n.fn)) return args.reduce((x, y) => same(x, y, `${n.fn}() mixes`));
