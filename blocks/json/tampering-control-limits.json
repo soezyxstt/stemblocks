@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "tampering-control-limits",
   "title": "When is a machine really broken?",
-  "about": "Two factory filling lines pour 40 bottles under the exact same random luck. The top line leaves the adjustment screw alone and waits for a 3 sigma alarm. On the bottom line a worker turns the screw after every bottle to cancel the last miss. Watch what happens to the bottle levels when the machine is healthy, and when a valve really starts to drift.",
+  "about": "Two factory lines each fill 40 bottles of about 500 mL, with exactly the same random luck. The top line leaves the adjustment screw alone and waits for the alarm at 3 sigma, three times the usual spread. On the bottom line a worker turns the screw after every bottle to cancel the last miss. Watch what happens to the bottle levels when the machine is healthy, and when a valve really starts to drift. The differences in level are drawn much too large.",
   "topics": [
     "probability and statistics",
     "statistical process control",
@@ -758,7 +758,7 @@
           },
           {
             "text": "Both lines end up with the same spread",
-            "reply": "The worker's adjustments do not cancel out. They add yesterday's random miss onto today's fresh miss, making the bottom bottles swing noticeably wider."
+            "reply": "The worker's adjustments do not cancel out. They add the random miss of the last bottle to the fresh miss of this one, making the bottom bottles swing noticeably wider."
           },
           {
             "text": "The top line; turning the screw every time makes the spread wider",
@@ -788,7 +788,7 @@
         "seed": 1
       },
       "show": ["memory", "varEq", "gain"],
-      "say": "Look at the memory of the line. Bottle 1's 4 mL dip was plain luck that vanished by Bottle 2, so turning the screw up 4 mL launched Bottle 2 to {bottle2Adj:4}. Because fresh luck and yesterday's luck are independent, their variances add to an exact factor of 2. Even a 50 % correction still widens the spread; slide the screw correction down to 0 % to match the top line."
+      "say": "Look at the memory of the line. Bottle 1 was {abs(err1):2|mL} short by plain luck, which was gone by Bottle 2. So turning the screw up by {abs(err1):2|mL} launched Bottle 2 to {bottle2Adj:4}. The luck of a bottle and the luck of the one before it are independent, so their variances add: exactly a factor of 2. Even a 50 % correction still widens the spread; slide the screw correction down to 0 % to match the top line."
     },
     {
       "id": "three-sigma",
@@ -825,7 +825,7 @@
         "seed": 1
       },
       "show": ["memory", "firstAlarm", "drift", "gain", "kLim", "seed"],
-      "say": "Now a worn valve drops the fill by {drift:2} after every bottle from Bottle 9 onward. The [hands-off line](lampTop) stays quiet until Bottle {firstAlarm:0} sinks past the lower 3 sigma wire and lights the alarm lamp so you can repair the valve once. Meanwhile the [bottom worker](worker) keeps winding the screw up to hide the leak while shaking the fill twice as hard."
+      "say": "Now a worn valve drops the fill by {drift:2} after every bottle from Bottle 9 onward. The [hands-off line](lampTop) stays quiet until Bottle {firstAlarm:0} sinks past the lower 3 sigma wire and lights the alarm lamp so you can repair the valve once. Meanwhile the [bottom worker](worker) keeps winding the screw up to hide the leak, with about twice the variance."
     }
   ],
   "checks": [
