@@ -6,6 +6,8 @@ import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
 import { samplePlot, stacks, ticksAcross } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
+import { compileBlock, type Block } from "../src/block.ts";
+import { Sim } from "../src/model.ts";
 import type { StemDoc } from "../src/types.ts";
 
 const base = { stem: 1, id: "x", title: "Test", about: "A test of charts.", time: { duration: 4 }, params: { n: { value: 3, min: 1, max: 9, step: 2 } }, nodes: { a: { type: "sphere", r: 1 } } };
@@ -140,4 +142,22 @@ test("an area goes along the edge while its curve is outside", () => {
   assert.ok(Math.abs(run.p[0][0] - c.X(0)) < 1e-6 && Math.abs(run.p.at(-1)![0] - c.X(4)) < 1e-6);
   const near = run.p.filter(([x]) => Math.abs(x - c.X(1.5)) < 1e-6);
   assert.ok(near.length >= 1 && near.every((q) => Math.abs(q[1] - c.b) < 1e-6), "it has a corner at the crossing");
+});
+
+test("a curve over a parameter solves the motion again only when it shows the motion", () => {
+  const block = compileBlock({
+    stem: 1, id: "x", title: "x", about: "A test of charts.", time: { duration: 2 }, params: { k: { value: 1, min: 0.5, max: 2, label: "k" } },
+    states: { y: { init: 1, rate: "-k*y" } }, vars: { half: "ln(2)/k", late: "y*2" }, nodes: { a: { type: "sphere", r: 1 } },
+    plots: { still: { over: { k: [0.5, 2] }, y: ["half"] }, moving: { over: { k: [0.5, 2] }, y: ["late"] } },
+  } as never) as Block;
+  const [still, moving] = block.plots;
+  assert.deepEqual([still.solve, moving.solve], [false, true]);
+  const sim = new Sim(block.program);
+  const e = sim.at(1);
+  const at = (p: typeof still, k: number) => {
+    const c = samplePlot(p, sim, new Float64Array(e.length), 3);
+    return c.ys[0][c.xs.findIndex((x) => Math.abs(x - k) < 1e-9)];
+  };
+  assert.ok(Math.abs(at(still, 0.5) - Math.log(2) / 0.5) < 1e-9);
+  assert.ok(Math.abs(at(moving, 2) - 2 * Math.exp(-2)) < 1e-5);
 });

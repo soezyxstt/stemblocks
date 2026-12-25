@@ -748,6 +748,10 @@ export class Stem {
     const fit = Math.max(aspect / this.aspect, Math.min(1, (this.goal.span ?? 1) + 0.06));
     return cameraOf({ ...this.goal, width: this.goal.width * fit }, aspect, this.reach);
   }
+  /** How much of a space the scene is: 0 for a flat drawing, 1 in the other views, between them while it turns. */
+  get deep(): number {
+    return 1 - this.plan;
+  }
   /** Nodes a reader can move by hand, and where to take hold of them. */
   handles(): { node: string; param: string; at: V3 }[] {
     this.start();

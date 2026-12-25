@@ -14,6 +14,7 @@ The first version. Not on npm yet.
 - Charts for data and statistics: regions between two curves or limits (`to`, `between`), error bars and confidence bands (`err`), residual lines, box plots from raw values (`boxes` with `sample`), names under an axis, a second axis on the right, and round charts for directivity, Nyquist and polar curves (`polar`).
 - The document format: one JSON file with a model, a scene, plots and a story, and no code.
 - Stories that ask before they show. The scene waits, the reader predicts, and then it runs (`ask`). `show` names what stands beside the scene in a beat.
+- Repairs after a look at every page in a browser: lines in front of water and glass keep their colour, a liquid on a solid no longer flickers, and flat circuits have no floor shadow. A curve over a parameter solves the motion again only when it shows it, colours change with the theme in one step, and on a phone the page scrolls from a slider and block pages keep their width.
 - `@stemblocks/core`: formulas with units, a solver with events, fields along a line, WebGL2, SVG and pixel painters, a checker, tools for assistants and the command line.
 - Circuits: eight parts that are solid in 3D and IEC symbols in 2D, and `flow` for moving charge.
 - Plants: pumps, compressors, turbines, boilers, evaporators, condensers, valves and tanks with ports, a `loop` that places them, pipes that find their way, and a `tracer` that moves in the scene and on a chart at once.

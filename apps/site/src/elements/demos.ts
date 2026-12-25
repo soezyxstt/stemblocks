@@ -351,7 +351,7 @@ export const DEMOS: Record<string, Demo> = {
   },
   ions: {
     main: "salts", say: "Potassium is crowded inside, sodium outside. One dot stands for a fixed amount, so you can count.",
-    doc: { view: flat, time: { duration: 60 }, params: { k: p(4, 2, 60, 1, "Potassium outside") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0] }, salts: { type: "ions", from: "wall.from", to: "wall.to", unit: "mM", per: 5, kinds: [{ name: "K+", up: "k", down: 140 }, { name: "Na+", up: 145, down: 12 }] } } },
+    doc: { view: { ...flat, width: 7 }, time: { duration: 60 }, params: { k: p(4, 2, 60, 1, "Potassium outside") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0] }, salts: { type: "ions", from: "wall.from", to: "wall.to", unit: "mM", per: 5, kinds: [{ name: "K+", up: "k", down: 140 }, { name: "Na+", up: 145, down: 12 }] } } },
   },
   neuron: {
     main: "nerve", say: "Below 15 mV the push fades near the body. Above it the spike is always the same.",

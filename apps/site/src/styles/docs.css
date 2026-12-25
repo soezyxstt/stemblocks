@@ -82,6 +82,7 @@
   .tab-stage { overflow: hidden; transition: height var(--step) var(--both); }
   .tab-group [role="tabpanel"] { transition: opacity var(--quick) var(--out), translate var(--step) var(--out); }
   @starting-style { .tab-group [role="tabpanel"] { opacity: 0; translate: 0 4px; } }
+  .tab-group [role="tabpanel"][data-ending-style] { display: none; }
   .tab-group [role="tabpanel"] > * + * { margin-top: 1rem; }
 
   .fields { display: grid; font-size: 0.9375rem; line-height: 1.55; }

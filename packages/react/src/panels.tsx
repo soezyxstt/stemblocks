@@ -31,6 +31,8 @@ function Control({ name, p }: { name: string; p: Param }) {
   const { stem } = useBlock();
   const value = useSnap(stem, (s) => s.params[name]);
   const id = useId();
+  // A finger that scrolls the page from the slider first moves the knob. The browser then cancels the press, and the value goes back
+  const was = useRef(value);
   const label = said(stem, p.label) || name;
   if (p.options) {
     return (
@@ -53,7 +55,7 @@ function Control({ name, p }: { name: string; p: Param }) {
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
       {p.control !== "field" && <Slider min={p.min} max={p.max} step={step} value={value} format={text} onValueChange={(v: number) => stem.set({ [name]: v })}>
-        <SliderControl><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
+        <SliderControl onPointerDownCapture={() => { was.current = value; }} onPointerCancel={() => stem.set({ [name]: was.current })}><SliderTrack><SliderIndicator /><SliderThumb aria-label={label} /></SliderTrack></SliderControl>
       </Slider>}
     </div>
   );
@@ -66,7 +68,8 @@ function Field({ name, p, step, digits, label }: { name: string; p: Param; step:
   const unit = withUnit("", p.unit).trim();
   // On the way to 25 a reader types 2. The model waits for a value it may have
   const type = (v: number | null) => v !== null && v >= p.min! && v <= p.max! && stem.set({ [name]: v });
-  const wide = Math.max(...[p.min!, p.max!].map((v) => v.toFixed(digits).length)) + 1;
+  // A value can be finer than the steps, 623.15 between 600 and 900, and is read whole
+  const wide = Math.max(...[p.min!, p.max!].map((v) => v.toFixed(digits).length), ...[p.value, value].map((v) => String(+v.toFixed(digits + 3)).length)) + 1;
   return (
     <span data-slot="stem-control-value">
       <NumberInput value={value} min={p.min} max={p.max} step={step} locale={stem.locale} format={format} onValueChange={type}>
@@ -153,9 +156,11 @@ function Named({ name, unit }: { name: string; unit?: string }) {
 export function StemPlots({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const version = useSnap(stem, (s) => s.version);
-  const plots = stem.block.plots.filter((p) => !only || only.includes(p.id));
-  if (!plots.length) return null;
-  return <div data-slot="stem-plots" {...props}>{stacks(plots).map((all) => <PlotStack key={`${all.map((p) => p.id).join()}${version}`} plots={all} />)}</div>;
+  // The same lists for as long as the block stays the same: a new list has all its curves worked out again
+  const wanted = only?.join();
+  const all = useMemo(() => stacks(stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id))), [stem, stem.block, version, wanted]);
+  if (!all.length) return null;
+  return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} />)}</div>;
 }
 /** What the frames of one chart move. */
 type Moving = { mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
@@ -180,15 +185,16 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const inputs = useRef("");
   const key = () => plots.map((p) => p.deps.map((d) => stem.env[d]).join()).join("|");
   const lively = plots.some((p) => p.kind === "local");
+  // A setting comes through `params`, so that the curves can wait for the hand
+  const now = lively ? (inputs.current = key()) : "";
   const curves = useMemo(() => {
     stem.sim.at(stem.t);
-    inputs.current = key();
     return plots.map((plot) => {
       const c = samplePlot(plot, stem.sim, scratch);
       stem.sim.at(stem.t);
       return c;
     });
-  }, [plots, stem, scratch, params, inputs.current]);
+  }, [plots, stem, scratch, params, now]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
   const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: ahead && plot.kind === "time" && !plot.raw.future ? open(plot, curves[i]) : curves[i], sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, w, ahead, stem]);
   const parts = useRef<Moving[]>(plots.map(still));
@@ -215,14 +221,15 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       put(at.mark, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
       if (!m) return;
       const x = c.X(m.x);
-      put(at.rule, "transform", c.round ? `translate(${c.round.cx} ${c.round.cy}) rotate(${c.round.turn(m.x).toFixed(1)})` : `translate(${x.toFixed(1)} 0)`);
+      // A chart that has nothing to mark says so with a place that is no number
+      if (Number.isFinite(x)) put(at.rule, "transform", c.round ? `translate(${c.round.cx} ${c.round.cy}) rotate(${c.round.turn(m.x).toFixed(1)})` : `translate(${x.toFixed(1)} 0)`);
       m.y.forEach((v, i) => {
         const [px, y] = spot(c, m.xs[i], v, i);
         const ok = Number.isFinite(px + y);
         put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
       });
       if (plot.kind === "time") {
-        put(at.past, "width", Math.max(0, x).toFixed(1));
+        put(at.past, "width", Math.max(0, x || 0).toFixed(1));
         const { run } = c.curves;
         // A curve that goes back and forth is not cut by a clip but where time is now
         at.lines.forEach((el, i) => {

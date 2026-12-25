@@ -17,6 +17,8 @@ export type Frame = {
   theme: Theme;
   /** Height of the floor */
   ground?: number;
+  /** How much of the shadow on the floor there is, 0 to 1. A flat drawing throws none */
+  floor?: number;
   /** How much of a node is there, 0 to 1; for focus */
   fade?: (node: string) => number;
   shadows?: boolean;
@@ -175,9 +177,9 @@ const FLOOR_V = `${HEAD}
 uniform mat4 uVP; uniform vec4 uBox; out vec3 vP; out vec2 vQ; out vec3 vC;
 void main() { vQ = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = vec3(uBox.x + vQ.x * uBox.w, uBox.y, uBox.z + vQ.y * uBox.w); gl_Position = uVP * vec4(vP, 1.); vC = gl_Position.xyw; }`;
 const FLOOR_F = `${HEAD}
-in vec3 vP; in vec2 vQ; in vec3 vC; out vec4 o; uniform float uDark;
+in vec3 vP; in vec2 vQ; in vec3 vC; out vec4 o; uniform float uDark; uniform float uDeep;
 ${SHADE}
-void main() { float a = (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .55 : .26) * smoothstep(1., .55, length(vQ));
+void main() { float a = uDeep * (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .55 : .26) * smoothstep(1., .55, length(vQ));
   // The picture has no visible border, so the shadow fades before it gets there
   a *= smoothstep(0., .16, 1. - max(abs(vC.x), abs(vC.y)) / vC.z); o = vec4(vec3(.05, .05, .06) * a * (uDark > .5 ? 0. : 1.), a); }`;
 const LINE_V = `${HEAD}
@@ -210,6 +212,8 @@ type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Buffers = { vao: WebGLVertexArrayObject; own: (WebGLBuffer | null)[]; geo: Geo; count: number; seen: number };
 const STRIDE = 21;
 const SHADOW = 1024;
+/** The bit in the stencil where a sheet that lets light through was painted. */
+const SHEET = 128;
 
 let shared: Painter | null | undefined;
 /** The renderer of this page, or null where there is no WebGL2. */
@@ -457,8 +461,10 @@ export class Painter {
 
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    if (f.ground !== undefined && shade && f.cam.dir[1] > 0.02) {
+    const deep = f.floor ?? 1;
+    if (f.ground !== undefined && shade && deep > 0.01 && f.cam.dir[1] > 0.02) {
       common(this.floor);
+      gl.uniform1f(this.floor.u.uDeep, deep);
       gl.uniform4f(this.floor.u.uBox, ball.c[0], f.ground, ball.c[2], ball.r * 2.2);
       gl.bindVertexArray(this.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -473,15 +479,33 @@ export class Painter {
       // What only fades away still hides what is behind it; glass does not. Its depth comes first,
       // so that only its front is seen and not every wall inside it
       gl.depthMask(true);
-      for (const it of see.filter((i) => !i.glass).sort((a, b) => far(a) - far(b))) {
+      const sheets = see.filter((i) => !i.glass).sort((a, b) => far(a) - far(b));
+      gl.clear(gl.STENCIL_BUFFER_BIT);
+      for (const it of sheets) {
         gl.colorMask(false, false, false, false);
         paint(it, fade(it.node), undefined, true);
         gl.colorMask(true, true, true, true);
         gl.depthFunc(gl.LEQUAL);
+        gl.enable(gl.STENCIL_TEST);
+        gl.stencilFunc(gl.ALWAYS, SHEET, 255);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
         paint(it, fade(it.node));
+        gl.disable(gl.STENCIL_TEST);
         gl.depthFunc(gl.LESS);
       }
       gl.depthMask(false);
+      // Lines before a sheet that lets light through were painted first, and the sheet has covered them
+      if (sheets.length) {
+        gl.enable(gl.STENCIL_TEST);
+        gl.stencilFunc(gl.EQUAL, SHEET, SHEET);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+        this.strokes(f, w, h, vp, fade);
+        gl.disable(gl.STENCIL_TEST);
+        common(this.mesh);
+      }
+      // A liquid that rests on a solid shares a face with it. The solid shows there, and not a bit of each
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1, 2);
       gl.enable(gl.CULL_FACE);
       for (const it of see.filter((i) => i.glass).sort((a, b) => far(a) - far(b))) {
         for (const side of [gl.FRONT, gl.BACK]) {
@@ -490,6 +514,7 @@ export class Painter {
         }
       }
       gl.disable(gl.CULL_FACE);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     gl.depthMask(true);
     gl.disable(gl.SCISSOR_TEST);
@@ -537,12 +562,14 @@ export class Painter {
     const k = rate(cut, f.cam.width);
     gl.uniform3f(q.u.uScore, Math.cos(cut.slant) * k, Math.sin(cut.slant) * k, cut.lines ? 1 : 0);
     gl.enable(gl.STENCIL_TEST);
+    // The highest bit keeps where the sheets are
+    gl.stencilMask(SHEET - 1);
     gl.clear(gl.STENCIL_BUFFER_BIT);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.DEPTH_TEST);
     gl.colorMask(false, false, false, false);
     gl.depthMask(false);
-    gl.stencilFunc(gl.ALWAYS, 0, 255);
+    gl.stencilFunc(gl.ALWAYS, 0, SHEET - 1);
     gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.INCR_WRAP, gl.INCR_WRAP);
     gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.DECR_WRAP, gl.DECR_WRAP);
     gl.uniform1f(q.u.uCount, 1);
@@ -552,11 +579,12 @@ export class Painter {
     gl.depthMask(!it.glass);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.FRONT);
-    gl.stencilFunc(gl.NOTEQUAL, 0, 255);
+    gl.stencilFunc(gl.NOTEQUAL, 0, SHEET - 1);
     gl.stencilOp(gl.KEEP, gl.ZERO, gl.ZERO);
     gl.uniform1f(q.u.uCount, 0);
     this.draw(it, first, q, fade);
     gl.disable(gl.CULL_FACE);
+    gl.stencilMask(255);
     gl.disable(gl.STENCIL_TEST);
   }
   private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number) {
