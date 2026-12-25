@@ -1,0 +1,464 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "drug-compartments",
+  "title": "Why a drug leaves the blood in two stages",
+  "about": "Track an intravenous dose of medicine between blood, peripheral tissue and the cleared pool over twelve hours. Each arrow width follows its transfer rate.",
+  "topics": [
+    "biomedical engineering",
+    "pharmacokinetics",
+    "compartments",
+    "chemistry"
+  ],
+  "time": {
+    "duration": 12,
+    "rate": 1.2,
+    "unit": "h"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.5
+  },
+  "params": {
+    "D": {
+      "value": 100,
+      "unit": "mg",
+      "hidden": true,
+      "label": "Dose",
+      "tex": "D"
+    },
+    "rMax": {
+      "value": 55,
+      "unit": "mg/h",
+      "hidden": true
+    },
+    "k12": {
+      "value": 1,
+      "min": 0.1,
+      "max": 1.4,
+      "step": 0.05,
+      "unit": "1/h",
+      "label": "Transfer to tissue",
+      "tex": "k_{12}"
+    },
+    "k21": {
+      "value": 0.35,
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.05,
+      "unit": "1/h",
+      "label": "Return from tissue",
+      "tex": "k_{21}"
+    },
+    "ke": {
+      "value": 0.5,
+      "min": 0.1,
+      "max": 0.8,
+      "step": 0.05,
+      "unit": "1/h",
+      "label": "Clearance from blood",
+      "tex": "k_e"
+    }
+  },
+  "states": {
+    "A1": {
+      "init": "D",
+      "rate": "k21*A2 - (k12 + ke)*A1",
+      "unit": "mg",
+      "label": "Drug in blood",
+      "tex": "A_1"
+    },
+    "A2": {
+      "init": 0,
+      "rate": "k12*A1 - k21*A2",
+      "unit": "mg",
+      "label": "Drug in tissue",
+      "tex": "A_2"
+    },
+    "Aout": {
+      "init": 0,
+      "rate": "ke*A1",
+      "unit": "mg",
+      "label": "Cleared from body",
+      "tex": "A_{\\text{out}}"
+    }
+  },
+  "vars": {
+    "f12": {
+      "expr": "k12*A1",
+      "unit": "mg/h",
+      "label": "Flow to tissue"
+    },
+    "f21": {
+      "expr": "k21*A2",
+      "unit": "mg/h",
+      "label": "Return to blood"
+    },
+    "fe": {
+      "expr": "ke*A1",
+      "unit": "mg/h",
+      "label": "Elimination rate"
+    },
+    "sumK": {
+      "expr": "k12 + k21 + ke",
+      "unit": "1/h"
+    },
+    "disc": {
+      "expr": "sqrt(sumK^2 - 4*k21*ke)",
+      "unit": "1/h"
+    },
+    "alpha": {
+      "expr": "(sumK + disc)/2",
+      "unit": "1/h",
+      "label": "Fast rate constant",
+      "tex": "\\alpha"
+    },
+    "beta": {
+      "expr": "(sumK - disc)/2",
+      "unit": "1/h",
+      "label": "Slow rate constant",
+      "tex": "\\beta"
+    },
+    "A1_exact": {
+      "expr": "D*((alpha - k21)*exp(-alpha*t) + (k21 - beta)*exp(-beta*t))/(alpha - beta)",
+      "unit": "mg"
+    },
+    "A2_exact": {
+      "expr": "D*k12*(exp(-beta*t) - exp(-alpha*t))/(alpha - beta)",
+      "unit": "mg"
+    },
+    "tHalfAlpha": {
+      "expr": "ln(2)/alpha",
+      "unit": "h",
+      "label": "Distribution half-life"
+    },
+    "tHalfBeta": {
+      "expr": "ln(2)/beta",
+      "unit": "h",
+      "label": "Terminal half-life"
+    },
+    "tHalfClear": {
+      "expr": "ln(2)/ke",
+      "unit": "h",
+      "label": "Clearance-only half-life"
+    }
+  },
+  "nodes": {
+    "blood": {
+      "type": "compartment",
+      "at": [
+        -2.85,
+        0.75,
+        0
+      ],
+      "size": [
+        2.1,
+        1.75
+      ],
+      "level": "A1/D",
+      "count": "32*A1/D",
+      "tone": "cold",
+      "side": "top",
+      "label": "Blood {A1:2}",
+      "about": "Central blood plasma pool. The full dose enters here at t = 0, and clearance removes drug only from this pool."
+    },
+    "tissue": {
+      "type": "compartment",
+      "at": [
+        2.85,
+        0.75,
+        0
+      ],
+      "size": [
+        2.1,
+        1.75
+      ],
+      "level": "A2/D",
+      "count": "32*A2/D",
+      "tone": "reaction",
+      "side": "top",
+      "label": "Tissue {A2:2}",
+      "about": "Peripheral tissue pool. Drug diffuses in from blood and later returns when blood drops."
+    },
+    "cleared": {
+      "type": "compartment",
+      "at": [
+        -2.85,
+        -2.15,
+        0
+      ],
+      "size": [
+        2.1,
+        1.25
+      ],
+      "level": "Aout/D",
+      "count": "32*Aout/D",
+      "tone": "muted",
+      "side": "bottom",
+      "label": "Cleared {Aout:2}",
+      "about": "Cumulative drug permanently removed from the body by the kidneys and liver."
+    },
+    "into": {
+      "type": "exchange",
+      "from": "blood.right",
+      "to": "tissue.left",
+      "rate": "f12",
+      "max": "rMax",
+      "width": 0.42,
+      "tone": "accent",
+      "label": "Spread {f12:2}",
+      "about": "Distribution flow from blood into peripheral tissue, proportional to the amount in blood."
+    },
+    "back": {
+      "type": "exchange",
+      "from": "tissue.left",
+      "to": "blood.right",
+      "rate": "f21",
+      "max": "rMax",
+      "width": 0.42,
+      "tone": "reaction",
+      "label": "Return {f21:2}",
+      "about": "Return flow from peripheral tissue back to blood, proportional to the amount in tissue."
+    },
+    "leave": {
+      "type": "exchange",
+      "from": "blood.bottom",
+      "to": "cleared.top",
+      "rate": "fe",
+      "max": "rMax",
+      "width": 0.42,
+      "tone": "hot",
+      "side": "right",
+      "label": "Exit {fe:2}",
+      "about": "Irreversible clearance out of blood, proportional to the amount in blood."
+    }
+  },
+  "checks": [
+    {
+      "about": "Total drug is conserved across blood, tissue and cleared pools",
+      "expr": "A1 + A2 + Aout",
+      "equals": "D"
+    },
+    {
+      "about": "Blood amount matches the exact bi-exponential solution",
+      "expr": "A1",
+      "equals": "A1_exact",
+      "scale": "D",
+      "tol": 0.005
+    },
+    {
+      "about": "Tissue amount matches the exact bi-exponential solution",
+      "expr": "A2",
+      "equals": "A2_exact",
+      "scale": "D",
+      "tol": 0.005
+    },
+    {
+      "about": "The two rate constants satisfy the determinant identity",
+      "expr": "alpha*beta",
+      "equals": "k21*ke"
+    },
+    {
+      "about": "The tissue reservoir makes the terminal half-life longer than clearance alone",
+      "expr": "tHalfBeta > tHalfClear"
+    },
+    {
+      "about": "Amounts never become negative",
+      "expr": "A1 >= -1e-6 && A2 >= -1e-6 && Aout >= -1e-6"
+    }
+  ],
+  "readouts": [
+    {
+      "expr": "A1",
+      "label": "In blood"
+    },
+    {
+      "expr": "A2",
+      "label": "In tissue"
+    },
+    {
+      "expr": "Aout",
+      "label": "Cleared"
+    },
+    {
+      "expr": "tHalfAlpha",
+      "label": "Fast half-life"
+    },
+    {
+      "expr": "tHalfBeta",
+      "label": "Late half-life"
+    }
+  ],
+  "equations": {
+    "balance": {
+      "tex": "\\frac{d\\sym{A1}}{dt} = \\sym{k21}\\sym{A2} - (\\sym{k12} + \\sym{ke})\\sym{A1}",
+      "about": "Blood gains drug returning from tissue and loses drug to tissue uptake and clearance."
+    },
+    "halflife": {
+      "tex": "t_{1/2,\\beta} = \\frac{\\ln 2}{\\sym{beta}} > \\frac{\\ln 2}{\\sym{ke}}",
+      "about": "Exchange with tissue slows the final elimination phase below the clearance rate alone."
+    }
+  },
+  "plots": {
+    "amounts": {
+      "title": "Drug in each pool",
+      "xLabel": "Time",
+      "xUnit": "h",
+      "yLabel": "Amount",
+      "yUnit": "mg",
+      "now": "t",
+      "y": [
+        {
+          "expr": "A1",
+          "label": "Blood",
+          "tone": "cold"
+        },
+        {
+          "expr": "A2",
+          "label": "Tissue",
+          "tone": "reaction"
+        },
+        {
+          "expr": "Aout",
+          "label": "Cleared",
+          "tone": "muted",
+          "dash": true
+        }
+      ]
+    },
+    "flows": {
+      "title": "Transfer rates",
+      "xLabel": "Time",
+      "xUnit": "h",
+      "yLabel": "Rate",
+      "yUnit": "mg/h",
+      "now": "t",
+      "y": [
+        {
+          "expr": "f12",
+          "label": "Spread",
+          "tone": "accent"
+        },
+        {
+          "expr": "f21",
+          "label": "Return",
+          "tone": "reaction"
+        },
+        {
+          "expr": "fe",
+          "label": "Exit",
+          "tone": "hot"
+        }
+      ]
+    }
+  },
+  "story": [
+    {
+      "id": "dose",
+      "title": "Blood drops fast, yet stays inside",
+      "say": "Watch the first 45 minutes after the {D} dose. [Blood](blood) drops past half to {A1:3}. Yet the [cleared pool](cleared) holds only {Aout:3}. Most of the drug crossed the wide [spread arrow](into) into [tissue](tissue), which already holds {A2:3}.",
+      "at": 0,
+      "until": 0.75,
+      "set": {
+        "k12": 1,
+        "k21": 0.35,
+        "ke": 0.5
+      },
+      "show": [
+        "amounts"
+      ]
+    },
+    {
+      "id": "peak",
+      "title": "Tissue catches up and peaks",
+      "say": "As [blood](blood) empties and [tissue](tissue) fills, the [spread arrow](into) shrinks while the [return arrow](back) grows. Near {t:2}, both arrows match at {f12:3}. Tissue reaches its peak of {A2:3}.",
+      "at": 0.75,
+      "until": 1.73,
+      "set": {
+        "k12": 1,
+        "k21": 0.35,
+        "ke": 0.5
+      },
+      "show": [
+        "flows"
+      ],
+      "focus": [
+        "blood",
+        "tissue",
+        "into",
+        "back"
+      ]
+    },
+    {
+      "id": "turnaround",
+      "title": "Tissue drains back into blood",
+      "say": "Clearance keeps pulling [blood](blood) down, so the [return arrow](back) becomes wider than the [spread arrow](into). Tissue now feeds drug back to blood, bending the blood curve into a slow second stage.",
+      "at": 1.73,
+      "until": 5.5,
+      "set": {
+        "k12": 1,
+        "k21": 0.35,
+        "ke": 0.5
+      },
+      "show": [
+        "amounts"
+      ],
+      "ask": {
+        "question": "At this peak, the two arrows between [blood](blood) and [tissue](tissue) are equally wide. Over the next four hours, what happens to the drug inside the tissue?",
+        "options": [
+          {
+            "text": "It stays trapped in tissue while blood clears",
+            "reply": "Because tissue sits off the exit path, it is tempting to expect it to stay trapped. As clearance lowers blood, the return arrow becomes wider than the spread arrow and drains tissue back to blood."
+          },
+          {
+            "text": "It flows back to blood, slowing the drop",
+            "right": true,
+            "reply": "Once clearance pulls blood below balance with tissue, the return arrow overtakes the spread arrow. Tissue acts as a reservoir that feeds drug back into blood."
+          },
+          {
+            "text": "It keeps filling from blood",
+            "reply": "Inward flow follows the amount left in blood, which is falling. As blood drops, the spread arrow shrinks below the return arrow."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tail",
+      "title": "The late tail lasts much longer",
+      "say": "The early drop had a half-life of {tHalfAlpha:2}. In this late tail, the half-life stretches to {tHalfBeta:2}, even though clearance alone would give {tHalfClear:2}. The body can only clear drug that has returned to the [blood](blood).",
+      "at": 5.5,
+      "until": 12,
+      "set": {
+        "k12": 1,
+        "k21": 0.35,
+        "ke": 0.5
+      },
+      "show": [
+        "halflife",
+        "tHalfAlpha",
+        "tHalfBeta"
+      ]
+    },
+    {
+      "id": "slow-return",
+      "title": "Slow return stretches the tail",
+      "say": "Lower the return rate to {k21:2}. Drug still floods into [tissue](tissue) just as fast, then trickles back slowly. The late half-life climbs to {tHalfBeta:2}. Move the sliders to compare both stages.",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "k12": 1,
+        "k21": 0.15,
+        "ke": 0.5
+      },
+      "show": [
+        "k21",
+        "amounts",
+        "tHalfBeta"
+      ]
+    }
+  ]
+}

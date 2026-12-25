@@ -240,6 +240,35 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
     value: req(expr("Entry as a function of i and j, none for blank")), map: one(MAPS), range: f("span","Colour limits, [0,1] by default"), numbers: f("bool","False for an image"),
     current: f("point","Highlighted [row,column]"), depends: list(f("point"),"Arrows from these [row,column] addresses to current"),
   } },
+  compartment: {
+    doc: "A named pool or volume whose amount or concentration shows as liquid fill, countable particles, or both. Ports: left, right, top, bottom, in, out, side.",
+    fields: { size: f("point", "Width and height, [2.2, 1.8] by default"), level: expr("Liquid fill height, 0 to 1"), count: expr("Number of countable particles inside, 0 to 200"), run: expr("Moves the particles gently. t by default"), dir: one(["right", "up", "left", "down"], "Flow direction in a loop. right by default"), tone: one(TONES, "cold by default"), ...SHADE, side: one(["left", "right", "top", "bottom"], "Where its label stands. top by default"), opacity: expr("0 to 1") },
+  },
+  exchange: {
+    doc: "A transfer arrow between two compartments or places whose shaft width follows `rate`. Opposite arrows between the same pair shift apart automatically.",
+    fields: { ...ENDS, rate: req(expr("Transfer rate. Sets the width of the arrow; a negative value reverses it")), max: expr("Rate at full arrow width. If left out, exchanges in the same group share the largest current rate"), width: expr("Full shaft width in scene units"), moved: expr("How far chevrons travel along the shaft. Leave out for a steady ribbon"), shift: expr("Sideways offset from the straight line. Set automatically for two opposite arrows"), tone: one(TONES, "cold by default"), ...SHADE, side: one(["left", "right", "top", "bottom"], "Where its label stands"), opacity: expr("0 to 1") },
+  },
+  membrane: {
+    doc: "A phospholipid bilayer between `from` and `to` with passive channels and active pumps that particles cross. Ports: from, to, out, in.",
+    fields: {
+      ...ENDS, thickness: expr("Thickness of the bilayer, 0.42 by default"),
+      channels: list(obj({ at: expr("Place along the membrane, 0 to 1"), open: expr("Gate opening, 0 closed to 1 open. 1 by default"), flux: expr("Crossing rate; positive moves to the upper/left side, negative the other way"), moved: expr("Cumulative travel of particles, flux * t by default"), tone: one(TONES, "cold by default"), label: f("string", "Short name of the channel") }), "Passive channels"),
+      pumps: list(obj({ at: expr("Place along the membrane, 0 to 1"), rate: expr("Pumping rate; 0 stops the pump"), moved: expr("Cumulative pump cycles, rate * t by default"), tone: one(TONES, "accent by default"), outTone: one(TONES, "Colour of particles pumped to the upper/left side"), inTone: one(TONES, "Colour of particles pumped to the lower/right side"), label: f("string", "Short name of the pump") }), "Active pumps"),
+      tone: one(TONES, "Colour of the lipid bilayer. muted by default"), side: one(["left", "right", "top", "bottom"], "Where its label stands"), opacity: expr("0 to 1"),
+    },
+  },
+  vessel: {
+    doc: "A blood or fluid vessel between `from` and `to` whose radius follows a formula and pulses. Ports: from, to, mid.",
+    fields: { ...ENDS, via: list(place(), "Points it curves through"), r: expr("Mean inner radius, 0.24 by default. May be a formula"), pulse: expr("Relative wall expansion of a travelling pulse wave, 0 by default"), phase: expr("Position of the pulse peak along the vessel, 0 to 1. t by default"), moved: expr("How far blood or fluid markers travel. t by default"), wall: expr("Relative wall thickness, 0.18 by default"), tone: one(TONES, "hot by default"), ...SHADE, side: one(["left", "right", "top", "bottom"], "Where its label stands"), opacity: expr("0 to 1") },
+  },
+  heart: {
+    doc: "A four-chambered heart with valves that open by formula. Ports: vc (vena cava), pa (pulmonary artery), pv (pulmonary vein), ao (aorta), in, out.",
+    fields: { size: expr("Overall size, 2.6 by default"), ra: expr("Right atrium fill, 0 to 1"), rv: expr("Right ventricle fill, 0 to 1"), la: expr("Left atrium fill, 0 to 1"), lv: expr("Left ventricle fill, 0 to 1"), tricuspid: expr("Tricuspid valve (RA to RV): 0 closed, 1 open"), pulmonary: expr("Pulmonary valve (RV to PA): 0 closed, 1 open"), mitral: expr("Mitral valve (LA to LV): 0 closed, 1 open"), aortic: expr("Aortic valve (LV to aorta): 0 closed, 1 open"), side: one(["left", "right", "top", "bottom"], "Where its label stands. bottom by default"), opacity: expr("0 to 1") },
+  },
+  reactor: {
+    doc: "A stirred tank reactor with an agitator, liquid level and optional thermal jacket. Works in plant loops. Ports: in, out, side, left, right, top, bottom.",
+    fields: { size: expr("2 by default"), dir: one(["right", "up", "left", "down"], "Flow direction, right by default; a loop sets it"), level: expr("Liquid fill height, 0 to 1. 0.72 by default"), run: expr("Turns of the stirrer shaft. t by default"), jacket: expr("Thermal jacket: positive warms, negative cools, 0 hides it"), tone: one(TONES, "cold by default"), ...SHADE, side: one(["left", "right", "top", "bottom"], "Where its label stands"), opacity: expr("0 to 1") },
+  },
 };
 for (const [type, keys] of Object.entries({ support: ["rx", "ry", "moment"], load: ["w"], slopeBlock: ["weight", "normal", "friction", "angle"], diagram: ["value"] })) {
   for (const key of keys) NODES[type].fields[key + "Label"] = f("string", "Name before the " + key + " value and its unit");

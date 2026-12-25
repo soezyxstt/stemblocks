@@ -201,6 +201,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [Which first road leads to the cheapest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [Why can one misplaced value cost so much?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
+| [Why a drug leaves the blood in two stages](blocks/json/drug-compartments.json) | biomedical engineering, pharmacokinetics |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
