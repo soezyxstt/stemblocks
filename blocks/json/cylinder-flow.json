@@ -1,7 +1,7 @@
 {
   "stem": 1,
   "id": "cylinder-flow",
-  "title": "Where air is squeezed, its pressure falls",
+  "title": "Where does the wind press least on a chimney?",
   "about": "Wind blows around a round chimney, seen from above. The dots are carried by the air. The colours show how far the pressure is above or below that of the open air. Drag the mark to read it anywhere.",
   "topics": ["fluid mechanics", "Bernoulli", "aerodynamics"],
   "params": {

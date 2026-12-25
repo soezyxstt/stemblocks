@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "refrigerator",
-  "title": "Leaving the fridge door open warms the kitchen",
+  "title": "Can an open fridge cool the kitchen?",
   "about": "A fridge stands inside a closed kitchen, cut open from the side. R134a boils in the cold coil inside and condenses in the warm coil behind. Time runs 720 times faster than real life so two hours play in ten seconds. Open the door to see which way the kitchen temperature goes.",
   "topics": [
     "thermodynamics",
@@ -1212,21 +1212,24 @@
       ],
       "side": "center",
       "tone": "cold",
-      "text": "In {Qin:2}"
+      "text": "In {Qin:2}",
+      "show": "t > 0 ? 1 : 0"
     },
     "lblOut": {
       "type": "label",
       "at": [4.25, 0.95, 0.45],
       "side": "center",
       "tone": "hot",
-      "text": "Out {Qout:2}"
+      "text": "Out {Qout:2}",
+      "show": "t > 0 ? 1 : 0"
     },
     "lblWork": {
       "type": "label",
       "at": [3.75, -2.65, 0.45],
       "side": "center",
       "tone": "accent",
-      "text": "Work {W:2}"
+      "text": "Work {W:2}",
+      "show": "t > 0 ? 1 : 0"
     }
   },
   "plots": {

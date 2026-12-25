@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "induction-motor",
-  "title": "This motor only pulls because it runs a little slow",
-  "about": "No wire leads to the rotor of an induction motor. A turning field sweeps past its copper bars and drives currents in them, and the field pushes on those currents. If the rotor caught up with the field, the currents and the push would be gone. One turn of the field takes 20 ms. Here it takes about a second. The torque is the one of steady running at each speed. The short surges after switching on are left out.",
+  "title": "Why can this motor never catch up with its field?",
+  "about": "No wire leads to the rotor of an induction motor. A turning field sweeps past its copper bars and drives currents in them, and the field pushes on those currents. One turn of the field takes 20 ms. Here it takes about a second. The torque is the one of steady running at each speed. The short surges after switching on are left out.",
   "topics": ["electric machines", "induction motor", "slip", "torque-speed curve"],
 
   "params": {

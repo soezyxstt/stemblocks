@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "three-phase-neutral-cancellation",
-  "title": "Three houses share one return wire, and nothing flows in it",
+  "title": "Three houses share one return wire. What flows in it?",
   "about": "Three sources push one after the other, a third of a swing apart. Each feeds one house, and all houses share one wire back. Everything is slowed down about 140 times. The lamps are taken as plain resistances of 100 W at 230 V.",
   "topics": [
     "electric power",

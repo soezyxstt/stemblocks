@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "groundwater-sinking-house",
-  "title": "The house sinks, though nobody added a load",
-  "about": "A house stands on soft wet clay. Next door a pump takes water from the sand below the clay. Rain keeps the top wet, so all the weight stays. The sinking is to scale. The grains are drawn very large. Clay and pump are examples, not one real place.",
+  "title": "What happens to a house when the water below it is pumped away?",
+  "about": "A house stands on soft wet clay. Next door a pump takes water from the sand below the clay. Rain keeps the top wet, so all the weight stays. The movement is to scale. The grains are drawn very large. Clay and pump are examples, not one real place.",
   "topics": [
     "soil mechanics",
     "effective stress",

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "complex-exponential",
-  "title": "Keep the lighthouse at your side, and you never get past it",
+  "title": "Keep the lighthouse at your side. Where does your ship go?",
   "about": "A captain steers by one rule: the lighthouse always stays at the same angle to the left of the bow. The ship makes 18 km an hour and starts {R/km:0} km from the light. Ship, tower and rocks are drawn much too large.",
   "topics": [
     "complex numbers",

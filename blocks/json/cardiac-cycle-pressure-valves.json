@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "cardiac-cycle-pressure-valves",
-  "title": "Blood pressure opens and shuts the valves of the heart",
+  "title": "What opens and shuts the valves of the heart?",
   "about": "The left half of the heart, cut open, in slow motion. The atrium fills the ventricle, and the ventricle pumps blood into the aorta. Two valves let the blood go one way only.",
   "topics": ["biology", "heart", "blood pressure", "valves", "circulation"],
 

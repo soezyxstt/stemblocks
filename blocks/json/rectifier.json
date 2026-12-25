@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rectifier",
-  "title": "The diode works only in short bursts",
-  "about": "A transformer, a diode and a capacitor turn an alternating voltage into a nearly steady one. The diode conducts only near the top of each wave, and still the lamp keeps shining.",
+  "title": "When does the diode of a power supply carry current?",
+  "about": "A transformer, a diode and a capacitor turn an alternating voltage into a nearly steady one. A lamp shows the voltage that comes out.",
   "topics": [
     "electric circuits",
     "electronics",

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxst/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "gauss-shell-field",
-  "title": "Inside an even shell of charge, nothing pushes",
-  "about": "Charge lands on the left side of a hollow plastic ball and spreads until it is even. Light charged beads drift where the field pushes them. Inside the ball they come to rest. Outside they are driven off for good. The ball is cut open and half of its charge is shown. The beads are too weakly charged to push each other. The motion is shown at half speed.",
+  "title": "What does a charged shell do to a bead inside it?",
+  "about": "Charge lands on the left side of a hollow plastic ball and spreads until it is even. Light charged beads drift where the field pushes them. The ball is cut open and half of its charge is shown. The beads are too weakly charged to push each other. The motion is shown at half speed.",
   "topics": [
     "electrostatics",
     "electric field",

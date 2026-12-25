@@ -2,7 +2,7 @@
   "$schema": "../../packages/core/schema.json",
   "stem": 1,
   "id": "slope-stability-slices",
-  "title": "Why does a slope that stood for years slide after rain?",
+  "title": "Does a slope that stood for years also stand after rain?",
   "about": "A slope of sandy soil, first as grains that press and rub on each other, with their motion calculated, and then as an engineer sees it: one body cut into slices. Rain lifts the grains, and both views say when the slope fails.",
   "topics": [
     "geotechnics",

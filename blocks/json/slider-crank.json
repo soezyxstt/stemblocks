@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "slider-crank",
-  "title": "Why the piston turns around faster at the top",
-  "about": "A crank turns at a steady speed and drives a piston through a rod. The piston does not move evenly: the tilt of the rod makes it turn around faster at the top than at the bottom. The picture turns slowly, so that you can follow it. The numbers are those of the real speed.",
+  "title": "Where is the piston after a quarter turn?",
+  "about": "A crank turns at a steady speed and drives a piston through a rod. The picture turns slowly, so that you can follow it. The numbers are those of the real speed.",
   "topics": ["kinematics", "machine dynamics", "slider-crank", "engines"],
 
   "params": {
