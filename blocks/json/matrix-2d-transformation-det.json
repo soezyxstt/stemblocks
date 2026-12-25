@@ -1,0 +1,501 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "matrix-2d-transformation-det",
+  "title": "The determinant measures how a matrix scales or flips every area",
+  "about": "A 2x2 matrix moves the unit square into a parallelogram whose sides are its two columns. The determinant gives the signed area of that parallelogram: zero means the plane squashes onto a line, and negative means the shape flips over.",
+  "topics": [
+    "linear algebra",
+    "matrices",
+    "determinant",
+    "2D transformations",
+    "calculus"
+  ],
+  "params": {
+    "a": {
+      "label": "Top left (a)",
+      "tex": "a",
+      "unit": "1",
+      "value": 2,
+      "min": -2,
+      "max": 3,
+      "step": 0.5,
+      "about": "Horizontal coordinate where (1, 0) lands."
+    },
+    "b": {
+      "label": "Top right (b)",
+      "tex": "b",
+      "unit": "1",
+      "value": 1,
+      "min": -2,
+      "max": 3,
+      "step": 0.5,
+      "about": "Horizontal coordinate where (0, 1) lands."
+    },
+    "c": {
+      "label": "Bottom left (c)",
+      "tex": "c",
+      "unit": "1",
+      "value": 0,
+      "min": -2,
+      "max": 3,
+      "step": 0.5,
+      "about": "Vertical coordinate where (1, 0) lands."
+    },
+    "d": {
+      "label": "Bottom right (d)",
+      "tex": "d",
+      "unit": "1",
+      "value": 3,
+      "min": -2,
+      "max": 3,
+      "step": 0.5,
+      "about": "Vertical coordinate where (0, 1) lands."
+    },
+    "showArea": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the live determinant readout inside the scene."
+    }
+  },
+  "fns": {
+    "tx": {
+      "args": ["u", "v"],
+      "expr": "m11*u + m12*v",
+      "about": "Transformed x coordinate of point (u, v)."
+    },
+    "ty": {
+      "args": ["u", "v"],
+      "expr": "m21*u + m22*v",
+      "about": "Transformed y coordinate of point (u, v)."
+    }
+  },
+  "vars": {
+    "m11": {
+      "expr": "1 + t*(a - 1)",
+      "unit": "1"
+    },
+    "m12": {
+      "expr": "t*b",
+      "unit": "1"
+    },
+    "m21": {
+      "expr": "t*c",
+      "unit": "1"
+    },
+    "m22": {
+      "expr": "1 + t*(d - 1)",
+      "unit": "1"
+    },
+    "detNow": {
+      "expr": "m11*m22 - m12*m21",
+      "unit": "1",
+      "label": "Signed area (det)",
+      "tex": "\\det M"
+    },
+    "areaNow": {
+      "expr": "abs(detNow)",
+      "unit": "1",
+      "label": "Parallelogram area",
+      "tex": "|\\det M|"
+    },
+    "detA": {
+      "expr": "a*d - b*c",
+      "unit": "1",
+      "label": "Final determinant",
+      "tex": "\\det A"
+    },
+    "s1": {
+      "expr": "hypot(m11, m21)",
+      "unit": "1"
+    },
+    "s2": {
+      "expr": "hypot(m12, m22)",
+      "unit": "1"
+    },
+    "s3": {
+      "expr": "hypot(m11 - m12, m21 - m22)",
+      "unit": "1"
+    },
+    "semi": {
+      "expr": "(s1 + s2 + s3)/2",
+      "unit": "1"
+    },
+    "heronTri": {
+      "expr": "sqrt(max(0, semi*(semi - s1)*(semi - s2)*(semi - s3)))",
+      "unit": "1",
+      "about": "Area of the transformed half-square triangle by Heron's formula."
+    }
+  },
+  "time": {
+    "duration": 1,
+    "rate": 0.35,
+    "loop": false,
+    "unit": "1",
+    "label": "Transform progress"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.45
+  },
+  "nodes": {
+    "gridU": {
+      "type": "line",
+      "repeat": { "i": 5 },
+      "let": { "u": "(i - 1)*0.5" },
+      "points": [
+        ["tx(u, -0.5)", "ty(u, -0.5)", 0],
+        ["tx(u, 1.5)", "ty(u, 1.5)", 0]
+      ],
+      "tone": "muted",
+      "opacity": 0.32,
+      "width": 1
+    },
+    "gridV": {
+      "type": "line",
+      "repeat": { "i": 5 },
+      "let": { "v": "(i - 1)*0.5" },
+      "points": [
+        ["tx(-0.5, v)", "ty(-0.5, v)", 0],
+        ["tx(1.5, v)", "ty(1.5, v)", 0]
+      ],
+      "tone": "muted",
+      "opacity": 0.32,
+      "width": 1
+    },
+    "axX": {
+      "type": "arrow",
+      "legend": "none",
+      "at": [-1.0, 0, 0.005],
+      "vec": [4.3, 0, 0],
+      "r": 0.016,
+      "tone": "muted",
+      "label": "$x$",
+      "about": "Horizontal axis."
+    },
+    "axY": {
+      "type": "arrow",
+      "legend": "none",
+      "at": [0, -1.0, 0.005],
+      "vec": [0, 4.3, 0],
+      "r": 0.016,
+      "tone": "muted",
+      "label": "$y$",
+      "about": "Vertical axis."
+    },
+    "origSq": {
+      "type": "line",
+      "points": [
+        [0, 0, 0.01],
+        [1, 0, 0.01],
+        [1, 1, 0.01],
+        [0, 1, 0.01],
+        [0, 0, 0.01]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.8,
+      "about": "Original unit square of area 1."
+    },
+    "paraPos": {
+      "type": "surface",
+      "over": { "u": [0, 1, 2], "v": [0, 1, 2] },
+      "point": ["tx(u, v)", "ty(u, v)", 0.015],
+      "tone": "accent",
+      "opacity": 0.28,
+      "show": "detNow >= 0",
+      "about": "Transformed unit square with preserved orientation (det >= 0)."
+    },
+    "paraNeg": {
+      "type": "surface",
+      "over": { "u": [0, 1, 2], "v": [0, 1, 2] },
+      "point": ["tx(u, v)", "ty(u, v)", 0.015],
+      "tone": "field",
+      "opacity": 0.32,
+      "show": "detNow < 0",
+      "about": "Transformed unit square flipped inside out (det < 0)."
+    },
+    "square": {
+      "type": "line",
+      "points": [
+        [0, 0, 0.025],
+        ["m11", "m21", 0.025],
+        ["m11 + m12", "m21 + m22", 0.025],
+        ["m12", "m22", 0.025],
+        [0, 0, 0.025]
+      ],
+      "tone": "ink",
+      "width": 2.4,
+      "about": "Border of the transformed unit square."
+    },
+    "fSpine": {
+      "type": "line",
+      "points": [
+        ["tx(0.28, 0.2)", "ty(0.28, 0.2)", 0.03],
+        ["tx(0.28, 0.82)", "ty(0.28, 0.82)", 0.03]
+      ],
+      "tone": "ink",
+      "width": 3.2,
+      "about": "Letter F drawn on the unit square so any mirror flip is immediately visible."
+    },
+    "fTop": {
+      "type": "line",
+      "points": [
+        ["tx(0.28, 0.82)", "ty(0.28, 0.82)", 0.03],
+        ["tx(0.74, 0.82)", "ty(0.74, 0.82)", 0.03]
+      ],
+      "tone": "ink",
+      "width": 3.2
+    },
+    "fMid": {
+      "type": "line",
+      "points": [
+        ["tx(0.28, 0.52)", "ty(0.28, 0.52)", 0.03],
+        ["tx(0.62, 0.52)", "ty(0.62, 0.52)", 0.03]
+      ],
+      "tone": "ink",
+      "width": 3.2
+    },
+    "col1": {
+      "type": "arrow",
+      "at": [0, 0, 0.045],
+      "vec": ["m11", "m21", 0],
+      "r": 0.034,
+      "tone": "force",
+      "label": "col 1",
+      "about": "First column: where (1, 0) lands."
+    },
+    "col2": {
+      "type": "arrow",
+      "at": [0, 0, 0.045],
+      "vec": ["m12", "m22", 0],
+      "r": 0.034,
+      "tone": "velocity",
+      "label": "col 2",
+      "about": "Second column: where (0, 1) lands."
+    },
+    "matTitle": {
+      "type": "label",
+      "at": [-2.15, 3.2, 0.1],
+      "text": "Matrix $A$",
+      "tone": "muted"
+    },
+    "matA": {
+      "type": "label",
+      "at": [-2.52, 2.62, 0.1],
+      "text": "{a:2}",
+      "tone": "force"
+    },
+    "matB": {
+      "type": "label",
+      "at": [-1.78, 2.62, 0.1],
+      "text": "{b:2}",
+      "tone": "velocity"
+    },
+    "matC": {
+      "type": "label",
+      "at": [-2.52, 2.1, 0.1],
+      "text": "{c:2}",
+      "tone": "force"
+    },
+    "matD": {
+      "type": "label",
+      "at": [-1.78, 2.1, 0.1],
+      "text": "{d:2}",
+      "tone": "velocity"
+    },
+    "bracketL": {
+      "type": "line",
+      "points": [
+        [-2.82, 2.92, 0.08],
+        [-2.96, 2.92, 0.08],
+        [-2.96, 1.8, 0.08],
+        [-2.82, 1.8, 0.08]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "bracketR": {
+      "type": "line",
+      "points": [
+        [-1.48, 2.92, 0.08],
+        [-1.34, 2.92, 0.08],
+        [-1.34, 1.8, 0.08],
+        [-1.48, 1.8, 0.08]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "detReadout": {
+      "type": "label",
+      "at": [-2.15, 1.32, 0.1],
+      "text": "det = {detNow:2}",
+      "tone": "ink",
+      "show": "showArea"
+    },
+    "flipBadge": {
+      "type": "label",
+      "at": [-2.15, 0.85, 0.1],
+      "text": "Flipped",
+      "tone": "field",
+      "show": "showArea*(detNow < -0.02)"
+    }
+  },
+  "plots": {
+    "detPlot": {
+      "title": "Signed area during the transformation",
+      "xLabel": "Progress",
+      "yLabel": "det",
+      "y": [
+        {
+          "expr": "detNow",
+          "label": "Signed area (det)",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "expr": "0",
+          "label": "Zero",
+          "tone": "ink",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "detNow",
+    "areaNow"
+  ],
+  "equations": {
+    "det": {
+      "tex": "\\det A = \\sym{a}\\,\\sym{d} - \\sym{b}\\,\\sym{c}",
+      "about": "Signed area of the parallelogram formed by the two columns."
+    }
+  },
+  "story": [
+    {
+      "id": "columns",
+      "title": "The columns tell where the edges land",
+      "say": "Start with the dashed unit square of area 1. The [first column](col1) sends (1, 0) to ({a:2}, {c:2}). The [second column](col2) sends (0, 1) to ({b:2}, {d:2}). The square becomes a parallelogram of area {areaNow:2}, which equals $\\det A$ = {detA:2}.",
+      "set": { "a": 2, "b": 1, "c": 0, "d": 3, "showArea": 1 },
+      "at": 0,
+      "until": 1,
+      "show": ["det", "detNow"]
+    },
+    {
+      "id": "shear",
+      "title": "A shear slants without changing area",
+      "say": "Now tilt the top edge sideways with $b$ = {b:2}. The [square](square) slants into a long parallelogram, yet its base is still 1 and its height is still 1. Its area stays {areaNow:2} from start to finish.",
+      "set": { "a": 1, "b": 1.5, "c": 0, "d": 1, "showArea": 1 },
+      "at": 0,
+      "until": 1,
+      "show": ["detPlot"]
+    },
+    {
+      "id": "collapse",
+      "title": "Big entries can still squash area to zero",
+      "ask": {
+        "question": "This matrix has large positive entries: $a$ = {a:1}, $b$ = {b:1}, $c$ = {c:1}, $d$ = {d:1}. What happens to the area of the [unit square](square) when this matrix acts?",
+        "set": { "a": 2, "b": 1, "c": 2, "d": 1, "showArea": 0 },
+        "options": [
+          {
+            "text": "It grows larger, because all four entries are positive",
+            "reply": "Large positive numbers look like they should stretch the square. Instead, both columns point along the same diagonal line, so the entire square squashes flat to area 0."
+          },
+          {
+            "text": "It collapses to zero on a single line",
+            "right": true,
+            "reply": "The second column is half of the first column, so both edges land on one line. Zero determinant means zero area, not small numbers."
+          },
+          {
+            "text": "It stays 1, because both rows are identical",
+            "reply": "Identical rows force every output point to have equal $x$ and $y$. The whole square lands on the single line $y = x$, leaving zero area."
+          }
+        ]
+      },
+      "say": "Both [columns](col1) land along the exact same line, so the 2D square collapses into a 1D segment of area {areaNow:2}. A zero determinant means the matrix crushes space flat.",
+      "set": { "a": 2, "b": 1, "c": 2, "d": 1, "showArea": 1 },
+      "at": 0,
+      "until": 1,
+      "show": ["detPlot", "det"]
+    },
+    {
+      "id": "flip",
+      "title": "A negative determinant flips the plane",
+      "say": "Watch the letter F inside the [square](square). Halfway through, the shape folds flat through area 0 and comes out mirrored on the other side. The area is {areaNow:2}, and the minus sign in $\\det A$ = {detA:2} tells you the plane flipped over.",
+      "set": { "a": 1, "b": 2, "c": 2, "d": 1, "showArea": 1 },
+      "at": 0,
+      "until": 1,
+      "show": ["detPlot", "detNow"]
+    },
+    {
+      "id": "explore",
+      "title": "Change any entry and track the area",
+      "say": "Every shape on the grid scales by $|\\det A|$ = {areaNow:2} and flips whenever $\\det A < 0$. Move the matrix entries to stretch, shear, squash, or mirror the plane.",
+      "set": { "a": 1.5, "b": -0.5, "c": 0.5, "d": 1.5, "showArea": 1 },
+      "at": 1,
+      "play": false,
+      "show": ["a", "b", "c", "d", "detNow"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Parallelogram area by Cauchy-Schwarz matches abs(det)",
+      "expr": "sqrt(max(0, (m11^2 + m21^2)*(m12^2 + m22^2) - (m11*m12 + m21*m22)^2))",
+      "equals": "areaNow",
+      "scale": "1",
+      "tol": 0.0005
+    },
+    {
+      "about": "Transformed half-square triangle area by Heron's formula equals half of abs(det)",
+      "expr": "heronTri",
+      "equals": "0.5*areaNow",
+      "scale": "1",
+      "tol": 0.001
+    },
+    {
+      "about": "Strang benchmark: A = [[2,1],[0,3]] scales unit square to area 6",
+      "with": { "a": 2, "b": 1, "c": 0, "d": 3 },
+      "at": 1,
+      "expr": "detNow",
+      "equals": 6
+    },
+    {
+      "about": "Collinear columns [[2,1],[2,1]] collapse area to 0 despite large entries",
+      "with": { "a": 2, "b": 1, "c": 2, "d": 1 },
+      "at": 1,
+      "expr": "detNow",
+      "equals": 0,
+      "scale": "1"
+    },
+    {
+      "about": "Reflection-stretch [[1,2],[2,1]] gives det = -3",
+      "with": { "a": 1, "b": 2, "c": 2, "d": 1 },
+      "at": 1,
+      "expr": "detNow",
+      "equals": -3
+    },
+    {
+      "about": "Reflection-stretch [[1,2],[2,1]] passes through zero collapse at t = 0.5",
+      "with": { "a": 1, "b": 2, "c": 2, "d": 1 },
+      "at": 0.5,
+      "expr": "detNow",
+      "equals": 0,
+      "scale": "1"
+    },
+    {
+      "about": "A pure shear keeps the determinant constant at 1 for all time",
+      "with": { "a": 1, "b": 1.5, "c": 0, "d": 1 },
+      "expr": "detNow",
+      "constant": true
+    },
+    {
+      "about": "At t = 0 the identity matrix keeps area 1",
+      "at": 0,
+      "expr": "detNow",
+      "equals": 1
+    }
+  ]
+}

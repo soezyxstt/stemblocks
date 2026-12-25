@@ -1,0 +1,593 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "kirchhoff-series-parallel",
+  "title": "Adding a parallel branch lowers total resistance and pulls more current",
+  "about": "A battery drives charge through one or two parallel lamp branches. Closing the second switch opens another path across the same voltage, so total resistance falls and the battery supplies more current while the same current returns along the bottom wire.",
+  "topics": [
+    "electric circuits",
+    "Kirchhoff's laws",
+    "parallel circuits",
+    "Ohm's law",
+    "internal resistance"
+  ],
+  "params": {
+    "V": {
+      "label": "Battery EMF",
+      "tex": "\\mathcal{E}",
+      "unit": "V",
+      "value": 12,
+      "min": 6,
+      "max": 24,
+      "step": 2,
+      "about": "Open-circuit voltage pushed by the battery."
+    },
+    "ri": {
+      "label": "Internal resistance",
+      "tex": "r",
+      "unit": "ohm",
+      "value": 0,
+      "min": 0,
+      "max": 6,
+      "step": 0.5,
+      "about": "Resistance inside a real battery. Zero means an ideal battery."
+    },
+    "R1": {
+      "label": "Lamp 1 resistance",
+      "tex": "R_1",
+      "unit": "ohm",
+      "value": 12,
+      "min": 6,
+      "max": 24,
+      "step": 2
+    },
+    "R2": {
+      "label": "Lamp 2 resistance",
+      "tex": "R_2",
+      "unit": "ohm",
+      "value": 12,
+      "min": 6,
+      "max": 24,
+      "step": 2
+    },
+    "b2": {
+      "label": "Second branch switch",
+      "value": 1,
+      "options": [
+        { "value": 0, "label": "Open (1 lamp)" },
+        { "value": 1, "label": "Closed (2 lamps)" }
+      ],
+      "about": "Connects or disconnects the second parallel lamp."
+    }
+  },
+  "states": {
+    "qMain": {
+      "init": 0,
+      "rate": "Itot",
+      "unit": "C",
+      "about": "Charge carried along the main battery wires."
+    },
+    "q1": {
+      "init": 0,
+      "rate": "I1",
+      "unit": "C",
+      "about": "Charge carried through Lamp 1."
+    },
+    "q2": {
+      "init": 0,
+      "rate": "I2",
+      "unit": "C",
+      "about": "Charge carried through Lamp 2."
+    }
+  },
+  "fns": {
+    "phi": {
+      "args": ["s"],
+      "expr": "s < 0.4 ? 0*V : s < 0.9 ? V*(s - 0.4)/0.5 : s < 1.5 ? V : s < 2.0 ? mix(V, Vterm, (s - 1.5)/0.5) : s < 2.6 ? Vterm : s < 3.2 ? Vterm*(1 - (s - 2.6)/0.6) : 0*V",
+      "about": "Electric potential around the main loop, from minus terminal through EMF, internal resistance, and lamp back to minus."
+    }
+  },
+  "vars": {
+    "Rext": {
+      "expr": "1/(1/R1 + b2/R2)",
+      "unit": "ohm",
+      "label": "External resistance",
+      "tex": "R_{\\text{ext}}"
+    },
+    "Rtot": {
+      "expr": "ri + Rext",
+      "unit": "ohm",
+      "label": "Total resistance",
+      "tex": "R_{\\text{tot}}"
+    },
+    "Itot": {
+      "expr": "V/Rtot",
+      "unit": "A",
+      "label": "Total current",
+      "tex": "I_{\\text{tot}}"
+    },
+    "Vint": {
+      "expr": "Itot*ri",
+      "unit": "V",
+      "label": "Internal drop",
+      "tex": "V_r"
+    },
+    "Vterm": {
+      "expr": "V - Vint",
+      "unit": "V",
+      "label": "Terminal voltage",
+      "tex": "V_{\\text{term}}"
+    },
+    "I1": {
+      "expr": "Vterm/R1",
+      "unit": "A",
+      "label": "Lamp 1 current",
+      "tex": "I_1"
+    },
+    "I2": {
+      "expr": "b2*Vterm/R2",
+      "unit": "A",
+      "label": "Lamp 2 current",
+      "tex": "I_2"
+    },
+    "P1": {
+      "expr": "I1^2*R1",
+      "unit": "W",
+      "label": "Lamp 1 power",
+      "tex": "P_1"
+    },
+    "P2": {
+      "expr": "I2^2*R2",
+      "unit": "W",
+      "label": "Lamp 2 power",
+      "tex": "P_2"
+    },
+    "Pint": {
+      "expr": "Itot^2*ri",
+      "unit": "W",
+      "label": "Internal heat",
+      "tex": "P_r"
+    },
+    "Psrc": {
+      "expr": "V*Itot",
+      "unit": "W",
+      "label": "Battery power",
+      "tex": "P_{\\text{src}}"
+    }
+  },
+  "time": {
+    "duration": 6,
+    "loop": true
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.65,
+    "yaw": -16,
+    "pitch": 42,
+    "flat": {
+      "pitch": 90
+    },
+    "ground": -0.66
+  },
+  "nodes": {
+    "bench": {
+      "type": "group",
+      "rot": ["-pi/2", 0, 0],
+      "about": "The circuit lies on a workbench."
+    },
+    "board": {
+      "type": "box",
+      "in": "bench",
+      "only": "3d",
+      "at": [0.0, 0, -0.54],
+      "size": [9.0, 5.1, 0.24],
+      "round": 0.05,
+      "material": "wood",
+      "about": "Wooden board supporting the circuit in 3D view."
+    },
+    "posts": {
+      "type": "cylinder",
+      "in": "bench",
+      "only": "3d",
+      "repeat": { "i": 3, "j": 2 },
+      "let": {
+        "px0": "i == 0 ? -3.4 : i == 1 ? 0.0 : 3.2",
+        "py0": "j == 0 ? -1.7 : 1.7"
+      },
+      "at": ["px0", "py0", 0],
+      "from": [0, 0, -0.42],
+      "to": [0, 0, 0.05],
+      "r": 0.065,
+      "material": "brass"
+    },
+    "juncTop": {
+      "type": "sphere",
+      "in": "bench",
+      "at": [0.0, 1.7, 0],
+      "r": 0.08,
+      "material": "graphite",
+      "about": "Top junction where total current splits into Branch 1 and Branch 2."
+    },
+    "juncBot": {
+      "type": "sphere",
+      "in": "bench",
+      "at": [0.0, -1.7, 0],
+      "r": 0.08,
+      "material": "graphite",
+      "about": "Bottom junction where branch currents rejoin to return to the battery."
+    },
+    "battery": {
+      "type": "source",
+      "in": "bench",
+      "from": [-3.4, -0.85, 0],
+      "to": [-3.4, 0.85, 0],
+      "size": 0.8,
+      "side": "left",
+      "about": "The battery maintains its EMF across the circuit."
+    },
+    "rint": {
+      "type": "resistor",
+      "in": "bench",
+      "from": [-2.6, 1.7, 0],
+      "to": [-1.2, 1.7, 0],
+      "size": 0.42,
+      "value": "max(0.5, ri)",
+      "show": "ri > 0.01",
+      "about": "Internal resistance inside the battery. Current passing through it causes a voltage drop."
+    },
+    "wireBypass": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[-2.6, 1.7, 0], [-1.2, 1.7, 0]],
+      "show": "ri <= 0.01",
+      "about": "Ideal battery connection with zero internal resistance."
+    },
+    "wireTop1": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[-3.4, 0.85, 0], [-3.4, 1.7, 0], [-2.6, 1.7, 0]]
+    },
+    "wireTop2": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[-1.2, 1.7, 0], [0.0, 1.7, 0]]
+    },
+    "wireB1Top": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[0.0, 1.7, 0], [0.0, 0.78, 0]]
+    },
+    "lamp1": {
+      "type": "lamp",
+      "in": "bench",
+      "from": [0.0, 0.78, 0],
+      "to": [0.0, -0.78, 0],
+      "size": 0.82,
+      "light": "clamp(P1/14, 0, 1)",
+      "about": "Lamp 1 in Branch 1. Its brightness grows with power I1^2 * R1."
+    },
+    "wireB1Bot": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[0.0, -0.78, 0], [0.0, -1.7, 0]]
+    },
+    "wireB2a": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[0.0, 1.7, 0], [0.95, 1.7, 0]]
+    },
+    "sw2": {
+      "type": "switch",
+      "in": "bench",
+      "from": [0.95, 1.7, 0],
+      "to": [2.25, 1.7, 0],
+      "size": 0.56,
+      "on": "b2",
+      "about": "Switch controlling Branch 2. Closing it connects Lamp 2 in parallel."
+    },
+    "wireB2b": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[2.25, 1.7, 0], [3.2, 1.7, 0], [3.2, 0.78, 0]]
+    },
+    "lamp2": {
+      "type": "lamp",
+      "in": "bench",
+      "from": [3.2, 0.78, 0],
+      "to": [3.2, -0.78, 0],
+      "size": 0.82,
+      "light": "clamp(P2/14, 0, 1)",
+      "about": "Lamp 2 in Branch 2. Lit only when the switch is closed."
+    },
+    "wireB2c": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[3.2, -0.78, 0], [3.2, -1.7, 0], [0.0, -1.7, 0]]
+    },
+    "wireBot": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[0.0, -1.7, 0], [-3.4, -1.7, 0], [-3.4, -0.85, 0]]
+    },
+    "flowMain": {
+      "type": "flow",
+      "in": "bench",
+      "points": [[0.0, -1.7, 0], [-3.4, -1.7, 0], [-3.4, 1.7, 0], [0.0, 1.7, 0]],
+      "moved": "0.7*qMain",
+      "gap": 0.55,
+      "r": 0.075,
+      "about": "Charge moving in the main loop at speed proportional to total current."
+    },
+    "flow1": {
+      "type": "flow",
+      "in": "bench",
+      "points": [[0.0, 1.7, 0], [0.0, -1.7, 0]],
+      "moved": "0.7*q1",
+      "gap": 0.55,
+      "r": 0.075,
+      "about": "Charge flowing down Branch 1 through Lamp 1."
+    },
+    "flow2": {
+      "type": "flow",
+      "in": "bench",
+      "points": [[0.0, 1.7, 0], [3.2, 1.7, 0], [3.2, -1.7, 0], [0.0, -1.7, 0]],
+      "moved": "0.7*q2",
+      "gap": 0.55,
+      "r": 0.075,
+      "size": "py > 1.35 && px > 0.9 && px < 2.3 ? b2 : 1",
+      "about": "Charge flowing through Branch 2 when the switch is closed."
+    },
+    "arrTop": {
+      "type": "arrow",
+      "in": "bench",
+      "at": [-2.6, 2.25, 0],
+      "vec": ["Itot", 0, 0],
+      "len": 0.36,
+      "r": 0.04,
+      "tone": "current",
+      "label": "$I_{\\text{tot}}$",
+      "about": "Total current leaving the battery."
+    },
+    "arrBot": {
+      "type": "arrow",
+      "in": "bench",
+      "at": [-1.2, -2.2, 0],
+      "vec": ["-Itot", 0, 0],
+      "len": 0.36,
+      "r": 0.04,
+      "tone": "current",
+      "label": "$I_{\\text{back}}$",
+      "about": "Return current entering the battery. Always equal to total current."
+    },
+    "arrB1": {
+      "type": "arrow",
+      "in": "bench",
+      "at": [0.62, 0.95, 0],
+      "vec": [0, "-I1", 0],
+      "len": 0.36,
+      "r": 0.038,
+      "tone": "current",
+      "label": "$I_1$",
+      "about": "Branch 1 current through Lamp 1."
+    },
+    "arrB2": {
+      "type": "arrow",
+      "in": "bench",
+      "at": [2.52, 0.95, 0],
+      "vec": [0, "-I2", 0],
+      "len": 0.36,
+      "r": 0.038,
+      "tone": "current",
+      "show": "b2",
+      "label": "$I_2$",
+      "about": "Branch 2 current through Lamp 2."
+    },
+    "batLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [-4.05, 0, 0.15],
+      "side": "left",
+      "text": "EMF {V:2}",
+      "tone": "ink"
+    },
+    "rintLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [-1.9, 1.15, 0.15],
+      "side": "bottom",
+      "text": "$r$ = {ri:2}",
+      "tone": "accent",
+      "show": "ri > 0.01"
+    },
+    "l1Lab": {
+      "type": "label",
+      "in": "bench",
+      "at": [-0.45, -1.0, 0.15],
+      "side": "left",
+      "text": "L1 ({R1:2})",
+      "tone": "ink"
+    },
+    "l2Lab": {
+      "type": "label",
+      "in": "bench",
+      "at": [3.82, 0, 0.15],
+      "side": "right",
+      "text": "L2 ({R2:2})",
+      "tone": "ink"
+    },
+    "swLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [1.85, 2.22, 0.15],
+      "side": "top",
+      "text": "Switch",
+      "tone": "muted"
+    },
+    "vtermLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [1.65, -2.2, 0.15],
+      "side": "bottom",
+      "text": "Lamps: {Vterm:2}",
+      "tone": "accent",
+      "show": "ri > 0.01"
+    }
+  },
+  "plots": {
+    "potential": {
+      "title": "Potential around the main loop",
+      "over": { "s": [0, 4] },
+      "xLabel": "Step around loop",
+      "yLabel": "Voltage",
+      "yUnit": "V",
+      "range": [0, "1.15*V"],
+      "y": [
+        {
+          "expr": "phi(s)",
+          "label": "Potential",
+          "tone": "accent",
+          "unit": "V",
+          "fill": true
+        }
+      ],
+      "points": {
+        "pEmf": { "x": 1.2, "y": "V", "label": "EMF", "side": "top" },
+        "pTerm": { "x": 2.3, "y": "Vterm", "label": "Lamps", "side": "top" },
+        "pRet": { "x": 3.6, "y": "0*V", "label": "Return", "side": "top" }
+      }
+    }
+  },
+  "readouts": [
+    "Rext",
+    "Itot",
+    "I1",
+    "I2",
+    "Vterm"
+  ],
+  "equations": {
+    "kcl": {
+      "tex": "\\sym{Itot} = \\sym{I1} + \\sym{I2}",
+      "about": "Kirchhoff's junction rule: current into a junction equals current leaving it."
+    },
+    "par": {
+      "tex": "\\frac{1}{\\sym{Rext}} = \\frac{1}{\\sym{R1}} + \\frac{1}{\\sym{R2}}",
+      "about": "Parallel branches add conductances, so equivalent resistance is smaller than any single branch."
+    },
+    "kvl": {
+      "tex": "\\sym{Vterm} = \\sym{V} - \\sym{Itot}\\,\\sym{ri}",
+      "about": "Kirchhoff's loop rule: terminal voltage equals EMF minus the drop across internal resistance."
+    }
+  },
+  "story": [
+    {
+      "id": "one",
+      "title": "Current is not used up along the loop",
+      "say": "Only [Lamp 1](lamp1) is connected. Watch the charge beads leave the top of the [battery](battery) and return along the bottom wire. Both arrows measure {Itot:2}. Charge carries energy to the lamp, yet none of the current disappears.",
+      "set": { "V": 12, "ri": 0, "R1": 12, "R2": 12, "b2": 0 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["Itot", "I1"]
+    },
+    {
+      "id": "add",
+      "title": "A second branch lowers resistance",
+      "ask": {
+        "question": "With the [switch](sw2) open, [Lamp 1](lamp1) draws {I1:2} from the {V:2} battery. We close the switch to connect an identical second lamp in parallel. What happens to the total current leaving the battery?",
+        "set": { "V": 12, "ri": 0, "R1": 12, "R2": 12, "b2": 0 },
+        "options": [
+          {
+            "text": "It stays {I1:2}, split as half to each lamp",
+            "reply": "A battery holds its voltage steady, not its current. Both lamps sit directly across {V:2}, so each draws {I1:2} on its own."
+          },
+          {
+            "text": "It drops, because two lamps add more resistance",
+            "reply": "That happens in series, not in parallel. Adding a parallel branch opens a second lane for charge, cutting total resistance from {R1:2} to {Rext:2}."
+          },
+          {
+            "text": "It doubles to {2*V/R1:2|A}",
+            "right": true,
+            "reply": "The second branch gives charge a fresh full path across {V:2}. Lamp 1 keeps {I1:2} and Lamp 2 pulls another {I2:2}, so the battery supplies {Itot:2}."
+          }
+        ]
+      },
+      "say": "Closing the [switch](sw2) cuts external resistance from {R1:2} to {Rext:2}. Total current doubles to {Itot:2}, splits evenly at the [top junction](juncTop) into {I1:2} and {I2:2}, and rejoins at the bottom.",
+      "set": { "V": 12, "ri": 0, "R1": 12, "R2": 12, "b2": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["par", "Rext", "Itot"]
+    },
+    {
+      "id": "junction",
+      "title": "Unequal branches split the current",
+      "say": "Lower [Lamp 2](lamp2) to {R2:2}, half of Lamp 1. Both lamps still share {Vterm:2}, so the easier branch carries twice the current: {I2:2} against {I1:2}. At the [junction](juncBot), they still add back to {Itot:2}.",
+      "set": { "V": 12, "ri": 0, "R1": 12, "R2": 6, "b2": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["kcl", "R2", "Itot", "I1", "I2"]
+    },
+    {
+      "id": "internal",
+      "title": "Internal resistance makes voltage sag",
+      "say": "Real batteries have [internal resistance](rint), here {ri:2}. The total current of {Itot:2} drops {Vint:2} inside the battery, leaving only {Vterm:2} for the lamps. Follow the stair chart around the loop: the rise equals the sum of both drops.",
+      "set": { "V": 12, "ri": 2, "R1": 12, "R2": 12, "b2": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["potential", "kvl", "ri"]
+    },
+    {
+      "id": "board",
+      "title": "The same circuit on a workbench",
+      "say": "Look at the circuit as real parts on a board. Toggle the [switch](sw2) or change internal resistance and watch both lamp brightness and charge speed respond.",
+      "set": { "V": 12, "ri": 2, "R1": 12, "R2": 12, "b2": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "3d" },
+      "show": ["b2", "ri", "R2"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Kirchhoff current law: branch currents sum to battery current",
+      "expr": "I1 + I2",
+      "equals": "Itot"
+    },
+    {
+      "about": "Kirchhoff voltage law around branch 1: internal drop plus lamp drop equals EMF",
+      "expr": "Vint + I1*R1",
+      "equals": "V"
+    },
+    {
+      "about": "Energy conservation: battery power equals internal heat plus both lamp powers",
+      "expr": "Psrc",
+      "equals": "Pint + P1 + P2"
+    },
+    {
+      "about": "Halliday & Resnick: two 12 ohm lamps across ideal 12 V battery draw 2.0 A total",
+      "with": { "V": 12, "ri": 0, "R1": 12, "R2": 12, "b2": 1 },
+      "expr": "Itot",
+      "equals": "2*V/R1"
+    },
+    {
+      "about": "Halliday & Resnick: with 2 ohm internal resistance, total current is 1.5 A",
+      "with": { "V": 12, "ri": 2, "R1": 12, "R2": 12, "b2": 1 },
+      "expr": "Itot",
+      "equals": "1.5*V/R1"
+    },
+    {
+      "about": "Halliday & Resnick: with 2 ohm internal resistance, terminal voltage drops to 9.0 V",
+      "with": { "V": 12, "ri": 2, "R1": 12, "R2": 12, "b2": 1 },
+      "expr": "Vterm",
+      "equals": "0.75*V"
+    },
+    {
+      "about": "Adding a parallel branch always lowers external resistance below either lamp alone",
+      "with": { "b2": 1 },
+      "expr": "Rext < R1 && Rext < R2"
+    }
+  ]
+}
