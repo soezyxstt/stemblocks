@@ -1,5 +1,5 @@
 "use client";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Quantity, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
+import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Quantity, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -9,7 +9,7 @@ import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
 import { said, useBlock, useLive, useSnap } from "./root.tsx";
-import { light, StemTex, symbolOf, toned, unlight } from "./words.tsx";
+import { light, Maths, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
@@ -402,7 +402,9 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   };
   const covered = coveredIn(stem, plot, curves.ys);
   const zero = curves.y[0] < 0 && curves.y[1] > 0;
-  const title = said(stem, plot.raw.title);
+  const symTex = (n: string) => infoOf(stem.block.doc, n)?.tex;
+  const titleRaw = rawPick(plot.raw.title, stem.locale);
+  const title = plainMaths(titleRaw, symTex);
   const draw = (i: number) => {
     const s = plot.y[i];
     const size = sizeOf(s.as, s.width?.(env));
@@ -488,16 +490,21 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   return (
     <div data-slot="stem-plot" ref={plotRoot}>
       <div data-slot="stem-plot-head">
-        {title && <span data-slot="stem-plot-title">{title}</span>}
-        {plot.y.map((s, i) => !(covered?.[i] && (asked!.guess as { curve: number }).curve !== i) && (
-          <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
-            <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
-            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
-          </span>
-        ))}
+        {titleRaw && <span data-slot="stem-plot-title"><Maths text={titleRaw} /></span>}
+        {plot.y.map((s, i) => {
+          if (covered?.[i] && (asked!.guess as { curve: number }).curve !== i) return null;
+          const labelRaw = rawPick(s.label, stem.locale);
+          const labelPlain = plainMaths(labelRaw, symTex);
+          return (
+            <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
+              <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
+              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Maths text={labelRaw} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
+            </span>
+          );
+        })}
       </div>
       {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
-      {c.xName && <span data-slot="stem-plot-x">{c.xName}</span>}
+      {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
     </div>
   );
 }

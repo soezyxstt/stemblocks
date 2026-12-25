@@ -59,7 +59,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `pin.ts` | A pinned setting to compare with: its model, its pale parts in the scene and its curves |
 | `ensemble.ts`, `ensemblecheck.ts` | Many runs of the model beside the live one: their settings, models, curves and pale parts; their checks |
 | `outline.ts` | The dashed edge of a pinned part where the live scene covers it |
-| `facing.ts`, `mini.ts` | Looks from the front, the top and the side; the small second picture and its eye |
+| `facing.ts`, `mini.ts` | Looks from the front, the top and the side; the small second picture, its names and its eye |
 | `cuttab.ts`, `cuthands.ts` | A cut that is pulled by a tab on its rim: from the plane back to its parameter, and its checks; the pointer, the keys and the words |
 | `loupe.ts`, `loupehands.ts`, `loupecheck.ts` | A zoom lens: a group whose parts are drawn in a round picture beside the object, for every painter; its ring under a hand; its checks |
 | `tip.ts`, `tiphands.ts` | An arrow that is dragged by its end: from the arrow back to its parameters, and its checks; the ring, the pointer, the keys and the words |

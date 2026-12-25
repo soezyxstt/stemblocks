@@ -1,5 +1,5 @@
 "use client";
-import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -97,6 +97,12 @@ export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: b
       {p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? flat ? p.s : <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />}
     </Fragment>
   ));
+}
+/** Plain text that may hold `$...$` maths, rendered with StemTex. */
+export function Maths({ text }: { text: string }): ReactNode {
+  const spans = mathSpans(text);
+  if (spans.length === 1 && spans[0].t === "text") return spans[0].s;
+  return spans.map((p, i) => <Fragment key={i}>{p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.s}</Fragment>);
 }
 
 /**

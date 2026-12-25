@@ -6,6 +6,7 @@ import { infoOf, inLocale, type Block } from "./block.ts";
 import { compile, ExprError, Scope } from "./expr.ts";
 import { READS } from "./field.ts";
 import { describeLinks } from "./links.ts";
+import { scaleOf } from "./measure.ts";
 import { Sim, varOf } from "./model.ts";
 import type { Patch } from "./patch.ts";
 import { stems } from "./registry.ts";
@@ -32,6 +33,8 @@ export function describe(b: Block, locale = "en"): string {
   list("Fields along a line", Object.entries(doc.fields ?? {}).map(([n, f]) => `${n}, ${f.kind} over ${Object.entries(f.over).map(([x, [a, z]]) => `${x} from ${a} to ${z}`)}${f.unit ? `, in ${f.unit}` : ""}, read as ${READS[f.kind].map((r) => `${n}${r.end}(x)`).join(", ")}. ${say(f)}`));
   list("Formulas", Object.entries(doc.vars ?? {}).map(([n, v]) => `${n} = ${varOf(v).expr}${varOf(v).unit ? ` in ${varOf(v).unit}` : ""}. ${say(varOf(v))}`));
   if (doc.time) out.push("", `Time runs from 0 to ${doc.time.duration} ${doc.time.unit ?? "s"}.`);
+  const scale = scaleOf(doc);
+  if (scale) out.push("", `Scene scale: 1 scene unit = ${num(scale.per)} ${scale.unit} in the ${scale.plane} plane${scale.at ? ` at ${num(scale.at)}` : ""}. Ruler and protractor are available.`);
   list("Its own parts, used below like types", Object.entries(doc.parts ?? {}).map(([n, p]) => {
     const inputs = Object.entries(p.inputs ?? {}).map(([k, x]) => (typeof x === "number" ? `${k} = ${x}` : `${k}${x.value === undefined ? " (needed)" : ` = ${JSON.stringify(x.value)}`}${x.unit ? ` ${x.unit}` : ""}${x.kind && x.kind !== "number" ? `, ${x.kind}` : ""}`));
     return `${n}(${inputs.join("; ")}) is made of ${Object.keys(p.nodes).join(", ")}${p.ports ? `, with ports ${Object.keys(p.ports).join(", ")}` : ""}. ${pick(p.about, locale)}`.trim();
@@ -92,6 +95,7 @@ export function moment(s: Stem): string {
   if (many) out.push(`The document runs the model ${many.of.runs} more times with other values of ${many.of.vary.map((v) => v.name).join(", ")}${many.of.label ? `, called "${pick(many.of.label, locale)}"` : ""}. They are pale in the ${many.of.nodes.length ? "scene and the charts over time" : "charts over time"}.`);
   const logged = describeTrials(b, s.snap.trials, locale, !!s.asking);
   if (logged) out.push(logged);
+  if (snap.measure) out.push(`The reader has the ${snap.measure} measuring tool out on the scene.`);
   const read = b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => ({ ...r, id: n.id })));
   for (const r of read) {
     const v = r.secret && s.asking ? "hidden until the reader has answered" : `${num(compile(r.src, new Scope(b.program.scope, true)).f(s.sim.e))}${r.unit ? ` ${r.unit}` : ""}`;

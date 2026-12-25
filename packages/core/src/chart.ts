@@ -10,7 +10,7 @@ import { gapOf, ticks, ticksAcross, ticksLog, type CPlot, type Curves, type Name
 import { changeOf, type Gap } from "./shown.ts";
 import type { Side } from "./side.ts";
 import { through } from "./math.ts";
-import { fmt, pick, plain, unitText } from "./text.ts";
+import { fmt, plain, plainMaths, rawPick, unitText } from "./text.ts";
 
 type P2 = [number, number];
 type Box = [x0: number, y0: number, x1: number, y1: number];
@@ -27,7 +27,7 @@ export type Chart = {
   xt: Tick[]; yt: Tick[];
   /** Short marks between the powers of ten */
   small: { x: number[]; y: number[] };
-  xName: string; yName: string;
+  xName: string; /** Raw x-axis name before `$...$` is flattened, when it contains maths */ xNameRaw?: string; yName: string;
   /** Where areas, stems and bars begin */
   base: number;
   points: PointName[];
@@ -135,7 +135,8 @@ const gaps = (c: CPlot, right: boolean): Gap => {
 export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] {
   const { locale, measure = about } = o;
   if (all[0].plot.polar) return all.map((q) => ring(q, w, o));
-  const text = (t: Text | undefined) => pick(t, locale);
+  const symTex = (n: string) => infoOf(o.doc, n)?.tex;
+  const text = (t: Text | undefined) => plainMaths(rawPick(t, locale), symTex);
   const log = all[0].plot.log.x;
   const sx = scaleOf(all[0].plot.xUnit, false, log, o.env);
   const x: [number, number] = [Math.min(...all.map((q) => q.curves.x[0])), Math.max(...all.map((q) => q.curves.x[1]))];
@@ -202,12 +203,15 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
       const Y2 = (v: number) => b - (((log ? (v > 0 ? flat(v) : NaN) : v) - lo) / (hi - lo)) * (b - t);
       y2 = { Y: Y2, ticks: at2.map((v, i) => ({ v, at: Y2(v), s: n2.s[i] })), name: name2, base: log ? b : Y2(Math.min(Math.max(0, curves.y2[0]), curves.y2[1])) };
     }
+    const rawX = last ? (rawPick(raw.xLabel, locale) || rawPick(own?.label, locale)) : "";
+    const xName = last ? named(plainMaths(rawX, symTex), sx.unit, xn.p) : "";
+    const xNameRaw = rawX.includes("$") ? named(rawX, sx.unit, xn.p) : undefined;
     const chart: Chart = {
       plot, curves, w, h, l, r, t, b, X, Y, xAt, base,
       xt: last ? xAll.map((v, i) => ({ v, at: X(v), s: xn.s[i], end: !tags && X(v) > w - 22 && X(v) > r - 12 })) : xAll.map((v) => ({ v, at: X(v), s: "" })),
       yt: yAt.map((v, i) => ({ v, at: Y(v), s: n.s[i] })),
       small: { x: minor(...x, log, sx, X), y: minor(...curves.y, plot.log.y, sy, Y) },
-      xName: last ? named(text(raw.xLabel) || text(own?.label), sx.unit, xn.p) : "", yName,
+      xName, ...(xNameRaw && { xNameRaw }), yName,
       points: [], y2,
     };
     chart.points = place(chart, o, sides);
@@ -229,7 +233,7 @@ function ring({ plot, curves, sides }: Sheet, w: number, o: ChartLook): Chart {
   const n = numbers(shown, false, locale);
   const at = shown.map(s.from);
   const rim: [number, number] = [s.from(out[0]), s.from(out[1])];
-  const name = pick(plot.raw.yLabel, locale);
+  const name = plainMaths(rawPick(plot.raw.yLabel, locale), (q) => infoOf(o.doc, q)?.tex);
   const yName = name || n.p ? named(name, s.unit, n.p) : "";
   const t = yName ? 18 : 2;
   const side = polar.angles === "none" ? 6 : Math.ceil(measure(polar.angles === "degrees" ? "180°" : "3π/2", SMALL)) + 9;
@@ -252,7 +256,7 @@ function tagged({ plot, curves }: Sheet, x: [number, number], X: (v: number) => 
   const first = Math.round(plot.whole ? curves.xs[0] : Math.min(...curves.xss.map((q) => q[0]).filter(Number.isFinite)));
   const room = X(first + 1) - X(first) - 8;
   return names.flatMap((q, i) => {
-    let s = pick(q, locale);
+    let s = plainMaths(rawPick(q, locale));
     if (measure(s, SMALL) > room) {
       while (s.length > 1 && measure(`${s}…`, SMALL) > room) s = s.slice(0, -1);
       s = `${s.trimEnd()}…`;

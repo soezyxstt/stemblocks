@@ -5,7 +5,7 @@ import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
-import { hold, richText, valuesOf, type Known, type Part } from "./text.ts";
+import { checkTex, hold, mathSpans, richText, valuesOf, type Known, type Part } from "./text.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
@@ -87,9 +87,19 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       for (const v of valuesOf(words)) for (const d of v.deps) told.add(d);
       return [l, words];
     }));
+    const checkWords = (x: Text | undefined, at: string) => {
+      if (x === undefined) return;
+      for (const s of typeof x === "string" ? [x] : Object.values(x)) for (const q of mathSpans(s)) if (q.t === "tex") checkTex(q.s, at, issues);
+    };
+    checkWords(raw.title, `${path}.title`);
+    checkWords(raw.xLabel, `${path}.xLabel`);
+    checkWords(raw.yLabel, `${path}.yLabel`);
+    checkWords(raw.right?.label, `${path}.right.label`);
+    raw.names?.forEach((n, i) => checkWords(n, `${path}.names.${i}`));
     const ends = raw.over?.[name];
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
+      checkWords(q.label, `${path}.y.${i}.label`);
       const src = String(q.expr);
       const known = info(src);
       const err = (message: string, hint: string, key: string) => issues.push({ level: "error", path: `${path}.y.${i}.${key}`, message, hint });
@@ -144,7 +154,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
-    out.solve = kind === "param" && p.states.length > 0 && [...deps].some((d) => moving.has(d));
+    out.solve = kind === "param" && (p.states.length > 0 || p.fields.length > 0) && [...deps].some((d) => moving.has(d));
     const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
     if (slow.length && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
     const goes = [...told].filter((d) => moving.has(d));
@@ -218,10 +228,19 @@ const N = 240;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
+const copyInto = (into: Env, from: Env) => {
+  into.set(from);
+  into.fields = from.fields;
+  into.lists = from.lists;
+  into.reach = from.reach;
+  into.soon = from.soon;
+  into.flat = from.flat;
+};
 /** Works out the curves of a plot, and where the marker is now. */
 export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves, "now"> {
+  sim.ready();
   const { e, p } = sim;
-  scratch.set(e);
+  copyInto(scratch, e);
   const t = e[p.t];
   const [from, b] = [c.from(e), c.to(e)];
   // An axis in powers of ten has no zero
@@ -413,7 +432,8 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
     const q = other.at(e[p.t]);
     return place(c, q);
   }
-  scratch.set(e);
+  sim.ready();
+  copyInto(scratch, e);
   if (c.now) {
     scratch[c.slot] = c.now(e);
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot]);

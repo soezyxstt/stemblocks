@@ -187,3 +187,28 @@ test("a curve over a parameter solves the motion again only when it shows the mo
   assert.ok(Math.abs(at(still, 0.5) - Math.log(2) / 0.5) < 1e-9);
   assert.ok(Math.abs(at(moving, 2) - 2 * Math.exp(-2)) < 1e-5);
 });
+
+test("maths between dollar signs is read in plot titles, axis names, category names and checked for typos", () => {
+  const { charts: [c, b] } = make({
+    a: {
+      title: "Wave $y(t)$",
+      xLabel: "Time $t$ (\\$1)",
+      yLabel: "Height $y_0$",
+      right: { label: "Phase $\\phi$" },
+      y: [{ expr: "sin(t)", label: "Signal $\\alpha$" }, { expr: "cos(t)", axis: "right", unit: "rad", label: "Phase $\\phi$" }],
+    },
+    b: {
+      over: { k: [0, 1] },
+      names: ["$x_0$", "$x_1$"],
+      y: [{ expr: "k + 1", as: "bars" }],
+    },
+  });
+  assert.equal(c.xName, "Time t ($1) (s)");
+  assert.equal(c.yName, "Height y₀");
+  assert.equal(c.y2?.name, "Phase φ (rad)");
+  assert.deepEqual(b.xt.map((q) => q.s), ["x₀", "x₁"]);
+  const bad = check({ ...base, plots: { p: { title: "Bad $\\alpah$", xLabel: "$\\btea$", yLabel: "$\\gama$", y: [{ expr: "t", label: "$\\dlta$" }] } } }).issues;
+  for (const path of ["plots.p.title", "plots.p.xLabel", "plots.p.yLabel", "plots.p.y.0.label"]) {
+    assert.ok(bad.some((i) => i.path === path), `missing warning for ${path}: ${JSON.stringify(bad)}`);
+  }
+});

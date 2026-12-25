@@ -9,7 +9,7 @@ import { pathAt, rangeOf, readJson } from "../model/json.ts";
 import { compare } from "../model/lines.ts";
 import { badName, rename, renameIn, renameInner } from "../model/names.ts";
 import { addEntry, addNode, duplicateEntry, duplicateNode, moveNode, removeEntry, removeNode, retype, stepNode, treeOf } from "../model/ops.ts";
-import { PALETTE, paletteOf } from "../model/parts.ts";
+import { blank, PALETTE, paletteOf } from "../model/parts.ts";
 import { get, put } from "../model/paths.ts";
 import { fromHash, linkTo, pack, unpack } from "../model/share.ts";
 import { EMPTY, TEMPLATES } from "../model/templates.ts";
@@ -251,4 +251,10 @@ test("own parts, styles and colours: a rename reaches everything that uses them,
   assert.deepEqual([more.at, errors(more.doc)], ["nodes.cell", []]);
   assert.deepEqual(errors(retype(retype(doc, "m", "cell"), "m", "sphere")), []);
   assert.deepEqual(errors(duplicateNode(doc, "c1").doc), []);
+});
+
+test("Studio form for view.scale starts with a valid length unit", () => {
+  const scale = blank(DOC.view.fields!.scale, "scale");
+  const doc = put(EMPTY, "view.scale", scale);
+  assert.deepEqual(check(doc).issues.filter((i) => i.path.startsWith("view.scale")), []);
 });
