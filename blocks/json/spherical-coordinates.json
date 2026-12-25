@@ -651,10 +651,10 @@
       "type": "label",
       "at": [
         "MX(apart/2)",
-        "MY(lat) - 0.12",
+        "MY(lat) + 0.12",
         0.1
       ],
-      "side": "bottom",
+      "side": "top",
       "text": "Kampala",
       "show": "lat == 0 && apart == 111"
     },
@@ -672,7 +672,7 @@
     "nameB0": {
       "type": "label",
       "at": [
-        "MX(-apart/2)",
+        "MX(-apart/2) + 10*W",
         "MY(lat) - 0.12",
         0.1
       ],
@@ -684,10 +684,10 @@
       "type": "label",
       "at": [
         "MX(-apart/2)",
-        "MY(lat) - 0.12",
+        "MY(lat) + 0.12",
         0.1
       ],
-      "side": "bottom",
+      "side": "top",
       "text": "Quito",
       "show": "lat == 0 && apart == 111"
     },
@@ -706,7 +706,7 @@
       "type": "label",
       "at": [
         "MX(-60)",
-        "MY(-22) - 0.22",
+        "MY(-22) - 0.3",
         0
       ],
       "side": "center",
@@ -718,7 +718,7 @@
       "type": "label",
       "at": [
         "MX(60)",
-        "MY(-22) - 0.22",
+        "MY(-22) - 0.3",
         0
       ],
       "side": "center",
