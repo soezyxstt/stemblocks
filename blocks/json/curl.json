@@ -1,432 +1,609 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "curl",
-  "title": "Curl measures the spin of a tiny wheel",
-  "about": "Follow the dot on one paddle. Compare its direction with the path of the hub. The wheel is drawn large so you can see the spin. The arrows show fluid velocity.",
+  "title": "Water that goes round need not turn what floats in it",
+  "about": "A small wheel floats in water and shows how the water turns at its place. The specks and the dye go where the water carries them.",
   "topics": [
     "vector calculus",
     "curl",
     "fluid flow"
   ],
   "params": {
-    "flowType": {
-      "label": "Flow",
-      "value": 0,
-      "unit": "1",
-      "options": [
-        {
-          "label": "Free vortex",
-          "value": 0
-        },
-        {
-          "label": "Rigid rotation",
-          "value": 1
-        },
-        {
-          "label": "Straight shear",
-          "value": 2
-        }
-      ]
+    "n": {
+      "value": 1,
+      "min": -1,
+      "max": 1,
+      "step": 0.25,
+      "hidden": true,
+      "label": "Speed farther out",
+      "about": "How the speed changes with the distance r from the middle: as r to this power. 1: the water turns as one piece. -1: water round a thin turning rod, slower farther out."
     },
-    "speed": {
+    "straight": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 is the channel with two belts"
+    },
+    "dye": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 drops two lines of dye"
+    },
+    "w": {
       "value": 1,
       "unit": "1/s",
       "hidden": true,
-      "label": "Rate scale"
+      "about": "Angle that the wheel goes round the middle in a second"
+    },
+    "r0": {
+      "value": 1.25,
+      "hidden": true,
+      "about": "Distance of the wheel from the middle"
+    },
+    "a": {
+      "value": 0.36,
+      "hidden": true,
+      "about": "Half the length of a line of dye"
+    },
+    "fresh": {
+      "value": 0.5235988,
+      "unit": "s",
+      "hidden": true,
+      "about": "New dye comes after this time"
+    }
+  },
+  "fns": {
+    "om": {
+      "args": [
+        "r"
+      ],
+      "expr": "w*(r/r0)^(n - 1)",
+      "about": "Angle in a second of water at this distance"
+    },
+    "ux": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "straight > 0.5 ? -w*y : -y*om(hypot(x, y))",
+      "about": "Speed of the water to the right"
+    },
+    "uy": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "straight > 0.5 ? 0*w : x*om(hypot(x, y))"
     }
   },
   "vars": {
-    "phase": {
-      "expr": "speed*t",
-      "label": "Orbit angle",
-      "unit": "1"
+    "go": {
+      "expr": "w*t",
+      "about": "Angle round the middle"
     },
-    "power": {
-      "expr": "flowType==0 ? -1 : 1",
-      "label": "Power of radius in tangential speed",
-      "unit": "1"
-    },
-    "slope": {
-      "expr": "flowType==2 ? 0*speed : power*speed",
-      "label": "Radial speed gradient at the wheel",
-      "unit": "1/s"
-    },
-    "curlZ": {
-      "expr": "slope+speed",
-      "label": "Curl out of the page",
-      "unit": "1/s"
-    },
-    "spin": {
-      "expr": "curlZ/2",
-      "label": "Wheel spin",
-      "unit": "1/s"
+    "curl": {
+      "expr": "straight > 0.5 ? w : (n + 1)*w",
+      "unit": "1/s",
+      "label": "Curl at the wheel"
     },
     "turn": {
-      "expr": "spin*t",
-      "label": "Paddle angle",
-      "unit": "1"
+      "expr": "curl/2*t"
     },
-    "cx": {
-      "expr": "flowType==2 ? 1.26-0.4*phase : 1.21*cos(phase)",
-      "label": "Hub across",
-      "unit": "1"
+    "laps": {
+      "expr": "go/tau",
+      "label": "Laps"
     },
-    "cy": {
-      "expr": "flowType==2 ? 0.4 : 1.21*sin(phase)",
-      "label": "Hub height",
-      "unit": "1"
+    "turns": {
+      "expr": "turn/tau",
+      "label": "Turns of the wheel"
+    },
+    "hx": {
+      "expr": "straight > 0.5 ? 0 : r0*cos(go)"
+    },
+    "hy": {
+      "expr": "straight > 0.5 ? 0 : r0*sin(go)"
+    },
+    "age": {
+      "expr": "wrap(t, fresh)",
+      "unit": "s"
+    },
+    "b0": {
+      "expr": "w*(t - age)"
     }
+  },
+  "time": {
+    "duration": 12.566371,
+    "unit": "s",
+    "loop": true,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
     "modes": [
       "2d"
     ],
-    "aspect": 1.15,
-    "width": 5.75,
+    "aspect": 1.3,
+    "phone": 1,
     "center": [
       0,
-      0,
+      -0.15,
       0
-    ]
+    ],
+    "width": 7.4
   },
   "nodes": {
-    "ring0": {
-      "type": "angle",
+    "dish": {
+      "type": "cylinder",
       "at": [
         0,
-        0
+        0,
+        -0.3
       ],
-      "r": 0.58,
-      "from": 0,
-      "to": "tau",
-      "width": 1,
-      "tone": "muted",
-      "show": "flowType!=2"
+      "r": 2.42,
+      "h": 0.05,
+      "axis": "z",
+      "tone": "cold",
+      "opacity": 0.16,
+      "show": "straight < 0.5",
+      "about": "Water seen from above. With the rod it is the middle of a much wider dish."
     },
-    "flow0": {
-      "type": "arrow",
-      "repeat": {
-        "i": 4
-      },
-      "let": {
-        "a": "i*pi/2",
-        "v": "1.21*(0.58/1.21)^power"
-      },
-      "at": [
-        "0.58*cos(a)+0.19*v*sin(a)",
-        "0.58*sin(a)-0.19*v*cos(a)",
-        0.08
-      ],
-      "vec": [
-        "-0.38*v*sin(a)",
-        "0.38*v*cos(a)"
-      ],
-      "tone": "velocity",
-      "r": 0.03,
-      "show": "flowType!=2"
-    },
-    "ring1": {
-      "type": "angle",
+    "rim": {
+      "type": "cylinder",
       "at": [
         0,
-        0
-      ],
-      "r": 1.21,
-      "from": 0,
-      "to": "tau",
-      "width": 1,
-      "tone": "muted",
-      "show": "flowType!=2"
-    },
-    "flow1": {
-      "type": "arrow",
-      "repeat": {
-        "i": 8
-      },
-      "let": {
-        "a": "i*pi/4",
-        "v": "1.21*(1.21/1.21)^power"
-      },
-      "at": [
-        "1.21*cos(a)+0.19*v*sin(a)",
-        "1.21*sin(a)-0.19*v*cos(a)",
-        0.08
-      ],
-      "vec": [
-        "-0.38*v*sin(a)",
-        "0.38*v*cos(a)"
-      ],
-      "tone": "velocity",
-      "r": 0.03,
-      "show": "flowType!=2 && cos(a-phase)<0.89"
-    },
-    "ring2": {
-      "type": "angle",
-      "at": [
         0,
-        0
+        -0.2
       ],
-      "r": 1.93,
-      "from": 0,
-      "to": "tau",
-      "width": 1,
+      "r": 2.48,
+      "inner": 2.42,
+      "h": 0.05,
+      "axis": "z",
       "tone": "muted",
-      "show": "flowType!=2"
+      "show": "straight < 0.5"
     },
-    "flow2": {
-      "type": "arrow",
-      "repeat": {
-        "i": 8
-      },
-      "let": {
-        "a": "i*pi/4",
-        "v": "1.21*(1.93/1.21)^power"
-      },
-      "at": [
-        "1.93*cos(a)+0.19*v*sin(a)",
-        "1.93*sin(a)-0.19*v*cos(a)",
-        0.08
-      ],
-      "vec": [
-        "-0.38*v*sin(a)",
-        "0.38*v*cos(a)"
-      ],
-      "tone": "velocity",
-      "r": 0.03,
-      "show": "flowType!=2"
-    },
-    "stream": {
+    "ticks": {
       "type": "line",
       "repeat": {
-        "i": 5
+        "i": 12
+      },
+      "let": {
+        "q": "i*pi/6 + (n > 0.99 ? w*t : 0)"
       },
       "points": [
         [
-          -2,
-          "(i-2)*0.8"
+          "2.42*cos(q)",
+          "2.42*sin(q)",
+          0
         ],
         [
-          2,
-          "(i-2)*0.8"
+          "2.56*cos(q)",
+          "2.56*sin(q)",
+          0
         ]
       ],
-      "tone": "muted",
-      "show": "flowType==2"
+      "tone": "ink",
+      "width": 3,
+      "show": "straight < 0.5",
+      "about": "Marks on the edge of the dish. They move when the dish turns."
     },
-    "straight": {
-      "type": "arrow",
-      "repeat": {
-        "i": 5,
-        "j": 4
-      },
+    "rod": {
+      "type": "cylinder",
       "at": [
-        "(j-1.5)*1.03+0.21*(i-2)",
-        "(i-2)*0.8",
-        0.08
+        0,
+        0,
+        0.05
       ],
-      "vec": [
-        "-0.42*(i-2)",
-        0
-      ],
-      "tone": "velocity",
-      "r": 0.03,
-      "show": "flowType==2 && i!=2"
+      "r": 0.3,
+      "h": 0.2,
+      "axis": "z",
+      "material": "steel",
+      "show": "straight < 0.5",
+      "about": "Rod in the middle. It turns with the water that touches it."
     },
-    "paddles": {
+    "rodMark": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0.3
+        ],
+        [
+          "0.28*cos(om(0.3)*t)",
+          "0.28*sin(om(0.3)*t)",
+          0.3
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.5,
+      "show": "straight < 0.5"
+    },
+    "channel": {
+      "type": "box",
+      "at": [
+        0,
+        0,
+        -0.3
+      ],
+      "size": [
+        5.2,
+        4,
+        0.05
+      ],
+      "tone": "cold",
+      "opacity": 0.16,
+      "show": "straight > 0.5",
+      "about": "Water between two belts, seen from above"
+    },
+    "belts": {
       "type": "box",
       "repeat": {
-        "i": 4
-      },
-      "let": {
-        "a": "turn+i*pi/2"
+        "i": 2
       },
       "at": [
-        "cx+0.19*cos(a)",
-        "cy+0.19*sin(a)",
+        0,
+        "4.2*i - 2.1",
+        -0.1
+      ],
+      "size": [
+        5.2,
+        0.2,
+        0.1
+      ],
+      "tone": "muted",
+      "show": "straight > 0.5",
+      "about": "The belts pull the water along: the upper one to the left, the lower one to the right."
+    },
+    "cleats": {
+      "type": "box",
+      "repeat": {
+        "i": 2,
+        "k": 9
+      },
+      "at": [
+        "wrap(k*0.578 - (4*i - 2)*w*t, 5.2) - 2.6",
+        "4.2*i - 2.1",
+        0
+      ],
+      "size": [
+        0.06,
+        0.2,
+        0.1
+      ],
+      "tone": "ink",
+      "show": "straight > 0.5"
+    },
+    "specks": {
+      "type": "sphere",
+      "repeat": {
+        "i": 300
+      },
+      "let": {
+        "r": "sqrt(mix(0.12, 5.6, rand(i, 1)))",
+        "f": "tau*rand(i, 2) + om(r)*t",
+        "y": "4*rand(i, 1) - 2"
+      },
+      "at": [
+        "straight > 0.5 ? wrap(5.2*rand(i, 2) - w*y*t, 5.2) - 2.6 : r*cos(f)",
+        "straight > 0.5 ? y : r*sin(f)",
+        -0.1
+      ],
+      "r": 0.034,
+      "tone": "cold",
+      "about": "Specks that go where the water goes"
+    },
+    "stamps": {
+      "type": "line",
+      "repeat": {
+        "k": 8
+      },
+      "let": {
+        "g": "k*pi/4",
+        "q": "turn/max(go, 0.001)*g"
+      },
+      "points": [
+        [
+          "r0*cos(g)",
+          "r0*sin(g)",
+          0
+        ],
+        [
+          "r0*cos(g) + 0.34*cos(q)",
+          "r0*sin(g) + 0.34*sin(q)",
+          0
+        ]
+      ],
+      "tone": "accent",
+      "width": 4,
+      "opacity": 0.7,
+      "show": "straight < 0.5 && dye < 0.5 && go > g + 0.35",
+      "about": "Where the copper paddle pointed when the wheel was here"
+    },
+    "wheel": {
+      "type": "box",
+      "repeat": {
+        "i": 3
+      },
+      "let": {
+        "q": "turn + (i + 1)*pi/2"
+      },
+      "at": [
+        "hx + 0.18*cos(q)",
+        "hy + 0.18*sin(q)",
         0.15
       ],
       "size": [
-        0.38,
-        0.11,
-        0.08
+        0.36,
+        0.09,
+        0.1
       ],
       "rot": [
         0,
         0,
-        "a"
+        "q"
       ],
-      "material": "copper"
+      "material": "steel",
+      "show": "1 - 0.8*dye",
+      "about": "Small wheel that floats and turns freely"
     },
-    "dot": {
-      "type": "sphere",
+    "paddle": {
+      "type": "box",
       "at": [
-        "cx+.34*cos(turn)",
-        "cy+.34*sin(turn)",
-        0.26
+        "hx + 0.2*cos(turn)",
+        "hy + 0.2*sin(turn)",
+        0.2
       ],
-      "r": 0.072,
-      "tone": "ink"
+      "size": [
+        0.42,
+        0.13,
+        0.1
+      ],
+      "rot": [
+        0,
+        0,
+        "turn"
+      ],
+      "tone": "accent",
+      "show": "1 - 0.8*dye",
+      "about": "One paddle is copper, so that you can see the wheel turn"
     },
     "hub": {
       "type": "sphere",
       "at": [
-        "cx",
-        "cy",
-        0.22
+        "hx",
+        "hy",
+        0.25
       ],
-      "r": 0.1,
-      "material": "steel"
-    },
-    "key": {
-      "type": "label",
-      "text": "Flow velocity",
-      "at": [
-        -0.35,
-        2.3,
-        0.4
-      ],
-      "side": "right",
-      "tone": "velocity"
-    },
-    "mark": {
-      "type": "label",
-      "text": "Marks one paddle",
-      "at": [
-        -0.65,
-        -2.35,
-        0.4
-      ],
-      "side": "right",
+      "r": 0.09,
       "tone": "ink"
     },
-    "keyArrow": {
-      "type": "arrow",
-      "at": [
-        -0.9,
-        2.3,
-        0.1
-      ],
-      "vec": [
-        0.5,
-        0
-      ],
-      "r": 0.03,
-      "tone": "velocity"
+    "across": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "-a",
+            "a",
+            24
+          ]
+        },
+        "at": [
+          "straight > 0.5 ? -w*u*age : (r0 + u)*cos(b0 + om(r0 + u)*age)",
+          "straight > 0.5 ? u : (r0 + u)*sin(b0 + om(r0 + u)*age)",
+          0.4
+        ]
+      },
+      "tone": "force",
+      "width": 6,
+      "show": "dye",
+      "about": "Dye that was laid across the stream"
     },
-    "keyDot": {
-      "type": "sphere",
+    "along": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "-a",
+            "a",
+            24
+          ]
+        },
+        "at": [
+          "straight > 0.5 ? u : hypot(r0, u)*cos(b0 + atan2(u, r0) + om(hypot(r0, u))*age)",
+          "straight > 0.5 ? 0 : hypot(r0, u)*sin(b0 + atan2(u, r0) + om(hypot(r0, u))*age)",
+          0.42
+        ]
+      },
+      "tone": "ok",
+      "width": 6,
+      "show": "dye",
+      "about": "Dye that was laid along the stream"
+    },
+    "count1": {
+      "type": "label",
       "at": [
-        -0.8,
-        -2.35,
-        0.26
+        -1.7,
+        -2.85,
+        0.5
       ],
-      "r": 0.072,
-      "tone": "ink"
+      "text": "Laps {laps:2}",
+      "tone": "ink",
+      "side": "center",
+      "labelSize": 1.15,
+      "show": "straight < 0.5"
+    },
+    "count2": {
+      "type": "label",
+      "at": [
+        "straight > 0.5 ? 0 : 1.1",
+        -2.85,
+        0.5
+      ],
+      "text": "Wheel turns {turns:2}",
+      "tone": "accent",
+      "side": "center",
+      "labelSize": 1.15
     }
   },
   "readouts": [
-    "curlZ",
-    "spin"
+    "curl",
+    "turns"
   ],
+  "equations": {
+    "curl": {
+      "tex": "\\text{curl} = \\frac{dv}{dr} + \\frac{v}{r}",
+      "about": "Turning of the line across the stream, plus turning of the line along it. The wheel turns at half of this."
+    }
+  },
   "story": [
     {
-      "id": "start",
-      "title": "Watch the dot",
-      "say": "The hub follows a circle. The dot marks one paddle. Follow the hub first, then compare the paddle with the edge of the page.",
+      "id": "plate",
+      "title": "One lap, one turn",
+      "say": "The dish turns, and all its water turns with it as one piece. The [wheel](paddle) goes round with the water. The pale marks show where its copper paddle pointed. After one lap the wheel has made one turn.",
       "set": {
-        "flowType": 0
+        "n": 1,
+        "straight": 0,
+        "dye": 0
       },
-      "show": [],
-      "at": 0
+      "at": 0,
+      "until": 6.2832,
+      "show": []
     },
     {
-      "id": "orbit",
-      "title": "The dot stays on the right",
-      "say": "In a free vortex the inner stream moves faster. That speed difference cancels the spin from following the bend. The wheel stays away from the core.",
+      "id": "rod",
+      "title": "Round and round, but no turn",
+      "say": "Now only a thin [rod](rod) turns in the middle of still water. Near the rod the water is fast, farther out it is slow. The wheel goes all the way round, and its copper paddle points the same way all the time.",
       "set": {
-        "flowType": 0
+        "n": -1,
+        "straight": 0,
+        "dye": 0
       },
-      "show": [
-        "spin"
-      ],
       "at": 0,
-      "until": 3.14,
+      "until": 6.2832,
+      "show": [],
       "ask": {
-        "question": "After half an orbit, where will the dot be?",
+        "question": "Now the dish stands still and a thin rod in the middle drags the water round, slower farther out. The wheel makes one lap again. How often does it turn?",
         "options": [
           {
-            "text": "On the left",
-            "reply": "That would happen if the wheel turned with the path. Watch the dot stay on the right."
+            "text": "Once, as before",
+            "reply": "The path is the same, but the water at the two sides of the wheel is not equally fast. Follow the copper paddle."
           },
           {
-            "text": "On the right",
-            "reply": "The hub moves around the core while the paddle keeps its direction.",
-            "right": true
+            "text": "More than once, because the water near the rod is fast",
+            "reply": "The fast water is on the inner side. Follow the copper paddle to see which way that pushes."
+          },
+          {
+            "text": "Not at all",
+            "right": true,
+            "reply": "Yes. Follow the copper paddle."
           }
         ]
       }
     },
     {
-      "id": "rigid",
-      "title": "Now the whole flow turns together",
-      "say": "The outer stream moves faster. The wheel turns with the flow like a mark on a spinning plate.",
+      "id": "dye",
+      "title": "Two lines of dye tell why",
+      "say": "Fresh dye is laid in a cross again and again. The [green line](along) along the stream follows the bend and turns to the left. The [red line](across) across the stream turns to the right, because its inner end is faster. The two cancel. Their sum is the curl, and here it is {curl:2}.",
       "set": {
-        "flowType": 1
+        "n": -1,
+        "straight": 0,
+        "dye": 1
       },
-      "show": [
-        "spin"
-      ],
       "at": 0,
-      "until": 3.14
+      "until": 6.7,
+      "show": [
+        "curl"
+      ]
     },
     {
-      "id": "shear",
-      "title": "Straight streams can turn the wheel",
-      "say": "The top moves left faster than the bottom. The wheel turns anticlockwise. Its spin is half the curl out of the page.",
+      "id": "belts",
+      "title": "Straight water can turn a wheel",
+      "say": "Two belts pull the water in opposite directions. No speck goes round anything, yet the wheel turns, because the water is faster on one side of it than on the other. Curl is this turning at one place, not the shape of the path.",
       "set": {
-        "flowType": 2
+        "n": 1,
+        "straight": 1,
+        "dye": 0
       },
-      "show": [
-        "curlZ",
-        "spin"
-      ],
       "at": 0,
-      "until": 6.28
+      "until": 12.566,
+      "show": []
+    },
+    {
+      "id": "try",
+      "title": "Between the two",
+      "say": "Change how the speed grows or falls with the distance from the middle. At 1 the water turns as one piece, at 0 it is equally fast everywhere, at -1 it is the water round the rod. The wheel turns at half the curl.",
+      "set": {
+        "n": 0,
+        "straight": 0,
+        "dye": 0
+      },
+      "at": 0,
+      "until": 6.2832,
+      "show": [
+        "n",
+        "curl",
+        "turns"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "Free vortex preserves orientation",
-      "expr": "turn",
-      "equals": "0",
-      "with": {
-        "flowType": 0
-      },
-      "at": 3
+      "about": "The curl is the change of the two speeds from side to side, taken from the flow itself",
+      "expr": "(uy(r0 + 0.001, 0) - uy(r0 - 0.001, 0) - ux(r0, 0.001) + ux(r0, -0.001))/0.002",
+      "equals": "curl",
+      "scale": 1,
+      "tol": 0.001
     },
     {
-      "about": "Rigid spin follows orbit",
-      "expr": "turn",
-      "equals": "phase",
+      "about": "The same in the channel",
       "with": {
-        "flowType": 1
+        "straight": 1
       },
-      "at": 2
+      "expr": "(uy(0.001, 0) - uy(-0.001, 0) - ux(0, 0.001) + ux(0, -0.001))/0.002",
+      "equals": "curl",
+      "tol": 0.001
     },
     {
-      "about": "Shear spin is half the gradient",
-      "expr": "spin",
-      "equals": "speed/2",
+      "about": "Water round a rod: the flow round a small circle beside it adds up to nothing",
       "with": {
-        "flowType": 2
-      }
+        "n": -1,
+        "straight": 0
+      },
+      "expr": "integral(q, 0, tau, 0.3*(uy(r0 + 0.3*cos(q), 0.3*sin(q))*cos(q) - ux(r0 + 0.3*cos(q), 0.3*sin(q))*sin(q)))",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "Water as one piece: the flow round the same circle is the curl times its area",
+      "with": {
+        "n": 1,
+        "straight": 0
+      },
+      "expr": "integral(q, 0, tau, 0.3*(uy(r0 + 0.3*cos(q), 0.3*sin(q))*cos(q) - ux(r0 + 0.3*cos(q), 0.3*sin(q))*sin(q)))",
+      "equals": "curl*pi*0.09",
+      "tol": 0.0001
+    },
+    {
+      "about": "One lap round the rod leaves the wheel as it was",
+      "with": {
+        "n": -1,
+        "straight": 0
+      },
+      "at": 6.283185,
+      "expr": "turns",
+      "equals": 0,
+      "scale": 1
+    },
+    {
+      "about": "One lap on the turning dish is one turn",
+      "with": {
+        "n": 1,
+        "straight": 0
+      },
+      "at": 6.283185,
+      "expr": "turns",
+      "equals": "laps"
     }
-  ],
-  "time": {
-    "duration": 6.28,
-    "loop": false,
-    "rate": 0.7,
-    "autoplay": false
-  }
+  ]
 }
