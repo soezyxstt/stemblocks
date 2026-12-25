@@ -1,0 +1,960 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "michaelis-menten-enzyme-inhibition",
+  "title": "More substrate can beat one inhibitor, but not the other",
+  "about": "Twelve copies of an enzyme work on a substrate. One kind of inhibitor sits in the pocket of the substrate, another in a pocket of its own. Substrate is added as time runs.",
+  "topics": [
+    "biochemistry",
+    "bioprocess engineering",
+    "enzymes",
+    "Michaelis-Menten kinetics"
+  ],
+  "params": {
+    "I": {
+      "value": 2,
+      "min": 0,
+      "max": 4,
+      "step": 0.5,
+      "unit": "mM",
+      "label": "Inhibitor",
+      "tex": "[I]"
+    },
+    "side": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "label": "Kind: 0 look-alike, 1 side pocket",
+      "about": "0: the inhibitor looks like the substrate and takes its pocket (competitive). 1: it has a pocket of its own and switches the enzyme off (non-competitive)."
+    },
+    "Km": {
+      "value": 2,
+      "min": 1,
+      "max": 4,
+      "step": 0.5,
+      "unit": "mM",
+      "label": "Substrate for half speed, no inhibitor",
+      "tex": "K_m"
+    },
+    "Ki": {
+      "value": 1,
+      "unit": "mM",
+      "hidden": true,
+      "label": "Inhibitor that fills half of the free pockets",
+      "tex": "K_I"
+    },
+    "uS": {
+      "value": 1,
+      "unit": "mM",
+      "hidden": true,
+      "about": "One millimole per litre"
+    },
+    "both": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the whole curves of both inhibitors"
+    }
+  },
+  "fns": {
+    "work": {
+      "args": [
+        "s",
+        "c",
+        "k"
+      ],
+      "expr": "k < 0.5 ? s/(Km*(1 + c/Ki) + s) : s/(Km + s)/(1 + c/Ki)",
+      "about": "Share of the enzymes at work: substrate s, inhibitor c, kind k"
+    },
+    "half": {
+      "args": [
+        "c",
+        "k"
+      ],
+      "expr": "k < 0.5 ? Km*(1 + c/Ki) : Km",
+      "about": "Substrate for half of the highest speed"
+    }
+  },
+  "vars": {
+    "S": {
+      "expr": "t",
+      "unit": "mM",
+      "label": "Substrate",
+      "tex": "[S]"
+    },
+    "a": {
+      "expr": "1 + I/Ki",
+      "label": "How much weaker",
+      "tex": "\\alpha"
+    },
+    "busy": {
+      "expr": "work(S, I, side)",
+      "label": "Enzymes at work"
+    },
+    "speed": {
+      "expr": "100*busy",
+      "unit": "%",
+      "label": "Speed",
+      "tex": "v"
+    },
+    "stop": {
+      "expr": "side < 0.5 ? 0 : S/(Km + S)*(1 - 1/a)",
+      "label": "Hold substrate but are switched off"
+    },
+    "held": {
+      "expr": "side < 0.5 ? Km*(a - 1)/(Km*a + S) : Km/(Km + S)*(1 - 1/a)",
+      "label": "Hold only an inhibitor"
+    },
+    "free": {
+      "expr": "1 - busy - stop - held",
+      "label": "Empty"
+    },
+    "top": {
+      "expr": "side < 0.5 ? 1 : 1/a",
+      "label": "Highest speed"
+    },
+    "n1": {
+      "expr": "round(12*busy)",
+      "label": "Enzymes at work, of 12"
+    },
+    "n2": {
+      "expr": "n1 + round(12*stop)"
+    },
+    "n3": {
+      "expr": "min(12, max(n2, round(12*(1 - free))))"
+    },
+    "cx": {
+      "expr": "4.6*S/(40*uS)"
+    },
+    "cy": {
+      "expr": "4.4*busy"
+    }
+  },
+  "time": {
+    "duration": 40,
+    "rate": 5,
+    "unit": "mM",
+    "label": "Substrate added"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.6,
+    "phone": 1.2,
+    "yaw": -14,
+    "pitch": 12
+  },
+  "tones": {
+    "rival": {
+      "light": "#7a2fd0",
+      "dark": "#c79bff"
+    }
+  },
+  "parts": {
+    "enzyme": {
+      "about": "One enzyme, with the pocket for the substrate on top and a side pocket on the right.",
+      "inputs": {
+        "st": {
+          "value": 0,
+          "label": "0 empty, 1 at work, 2 substrate but off, 3 inhibitor only"
+        },
+        "kind": {
+          "value": 0
+        }
+      },
+      "nodes": {
+        "on": {
+          "type": "extrude",
+          "points": [
+            [
+              0,
+              0.12
+            ],
+            [
+              0.2,
+              0.415
+            ],
+            [
+              0.296,
+              0.352
+            ],
+            [
+              0.352,
+              0.296
+            ],
+            [
+              0.398,
+              0.23
+            ],
+            [
+              0.432,
+              0.157
+            ],
+            [
+              0.453,
+              0.08
+            ],
+            [
+              0.45,
+              0.09
+            ],
+            [
+              0.28,
+              0.09
+            ],
+            [
+              0.28,
+              -0.09
+            ],
+            [
+              0.45,
+              -0.09
+            ],
+            [
+              0.417,
+              -0.194
+            ],
+            [
+              0.331,
+              -0.32
+            ],
+            [
+              0.209,
+              -0.41
+            ],
+            [
+              0.064,
+              -0.456
+            ],
+            [
+              -0.088,
+              -0.452
+            ],
+            [
+              -0.23,
+              -0.398
+            ],
+            [
+              -0.347,
+              -0.302
+            ],
+            [
+              -0.427,
+              -0.172
+            ],
+            [
+              -0.459,
+              -0.024
+            ],
+            [
+              -0.442,
+              0.127
+            ],
+            [
+              -0.377,
+              0.264
+            ],
+            [
+              -0.27,
+              0.372
+            ],
+            [
+              -0.2,
+              0.415
+            ]
+          ],
+          "depth": 0.3,
+          "tone": "ok",
+          "show": "st > 0.5 && st < 1.5"
+        },
+        "off": {
+          "type": "extrude",
+          "points": [
+            [
+              0,
+              0.12
+            ],
+            [
+              0.2,
+              0.415
+            ],
+            [
+              0.296,
+              0.352
+            ],
+            [
+              0.352,
+              0.296
+            ],
+            [
+              0.398,
+              0.23
+            ],
+            [
+              0.432,
+              0.157
+            ],
+            [
+              0.453,
+              0.08
+            ],
+            [
+              0.45,
+              0.09
+            ],
+            [
+              0.28,
+              0.09
+            ],
+            [
+              0.28,
+              -0.09
+            ],
+            [
+              0.45,
+              -0.09
+            ],
+            [
+              0.417,
+              -0.194
+            ],
+            [
+              0.331,
+              -0.32
+            ],
+            [
+              0.209,
+              -0.41
+            ],
+            [
+              0.064,
+              -0.456
+            ],
+            [
+              -0.088,
+              -0.452
+            ],
+            [
+              -0.23,
+              -0.398
+            ],
+            [
+              -0.347,
+              -0.302
+            ],
+            [
+              -0.427,
+              -0.172
+            ],
+            [
+              -0.459,
+              -0.024
+            ],
+            [
+              -0.442,
+              0.127
+            ],
+            [
+              -0.377,
+              0.264
+            ],
+            [
+              -0.27,
+              0.372
+            ],
+            [
+              -0.2,
+              0.415
+            ]
+          ],
+          "depth": 0.3,
+          "material": "concrete",
+          "show": "st < 0.5 || st > 1.5"
+        },
+        "sub": {
+          "type": "extrude",
+          "at": [
+            0,
+            0.15,
+            0.02
+          ],
+          "points": [
+            [
+              0,
+              0.0
+            ],
+            [
+              0.19,
+              0.28
+            ],
+            [
+              -0.19,
+              0.28
+            ]
+          ],
+          "depth": 0.24,
+          "tone": "accent",
+          "show": "st > 0.5 && st < 2.5"
+        },
+        "fake": {
+          "type": "extrude",
+          "at": [
+            0,
+            0.15,
+            0.02
+          ],
+          "points": [
+            [
+              0,
+              0.0
+            ],
+            [
+              0.19,
+              0.28
+            ],
+            [
+              -0.19,
+              0.28
+            ]
+          ],
+          "depth": 0.24,
+          "tone": "rival",
+          "show": "st > 2.5 && kind < 0.5"
+        },
+        "plug": {
+          "type": "box",
+          "at": [
+            0.4,
+            0,
+            0.02
+          ],
+          "size": [
+            0.24,
+            0.16,
+            0.24
+          ],
+          "tone": "rival",
+          "show": "st > 1.5 && kind > 0.5"
+        }
+      }
+    }
+  },
+  "nodes": {
+    "team": {
+      "type": "enzyme",
+      "repeat": {
+        "i": 12
+      },
+      "let": {
+        "u": "(i*5 + floor(t/2)) % 12"
+      },
+      "at": [
+        "-5.6 + 1.25*(i % 4)",
+        "0.75 - 1.25*floor(i/4)",
+        0
+      ],
+      "st": "u < n1 ? 1 : u < n2 ? 2 : u < n3 ? 3 : 0",
+      "kind": "side",
+      "about": "Enzymes. Green ones are at work: substrate is in the pocket and nothing stops them."
+    },
+    "bath": {
+      "type": "extrude",
+      "repeat": {
+        "i": 40
+      },
+      "at": [
+        "-6.05 + 4.65*fract(0.31 + 0.618*i)",
+        "1.95 + 0.95*rand(i, 2) + 0.04*sin(t + i)",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "6*rand(i, 3)"
+      ],
+      "points": [
+        [
+          0,
+          -0.09
+        ],
+        [
+          0.12,
+          0.09
+        ],
+        [
+          -0.12,
+          0.09
+        ]
+      ],
+      "depth": 0.1,
+      "tone": "accent",
+      "show": "i < S/uS",
+      "about": "Free substrate in the water"
+    },
+    "bathI": {
+      "type": "extrude",
+      "repeat": {
+        "i": 8
+      },
+      "at": [
+        "-5.9 + 0.62*i + 0.1*rand(i, 4)",
+        "2.0 + 0.85*rand(i, 5)",
+        0.12
+      ],
+      "rot": [
+        0,
+        0,
+        "0.5*sin(t/3 + i)"
+      ],
+      "points": [
+        [
+          0,
+          -0.12
+        ],
+        [
+          0.15,
+          0.11
+        ],
+        [
+          -0.15,
+          0.11
+        ]
+      ],
+      "depth": 0.1,
+      "tone": "rival",
+      "show": "side < 0.5 && i < 2*I/uS",
+      "about": "Free inhibitor that looks like the substrate"
+    },
+    "bathP": {
+      "type": "box",
+      "repeat": {
+        "i": 8
+      },
+      "at": [
+        "-5.9 + 0.62*i + 0.1*rand(i, 4)",
+        "2.0 + 0.85*rand(i, 5)",
+        0.12
+      ],
+      "size": [
+        0.24,
+        0.18,
+        0.1
+      ],
+      "tone": "rival",
+      "show": "side > 0.5 && i < 2*I/uS",
+      "about": "Free inhibitor with another shape"
+    },
+    "subL": {
+      "type": "label",
+      "at": [
+        -6.4,
+        3.3,
+        0
+      ],
+      "side": "right",
+      "tone": "accent",
+      "text": "Substrate",
+      "show": "S > 0.9*uS"
+    },
+    "inhL": {
+      "type": "label",
+      "at": [
+        -1.0,
+        3.3,
+        0
+      ],
+      "side": "left",
+      "tone": "rival",
+      "text": "Inhibitor",
+      "show": "I > 0"
+    },
+    "count": {
+      "type": "label",
+      "at": [
+        -3.7,
+        -2.75,
+        0
+      ],
+      "text": "At work: {n1:1} of 12",
+      "tone": "ok"
+    },
+    "chart": {
+      "type": "axes",
+      "at": [
+        0.4,
+        -2.0,
+        0
+      ],
+      "x": [
+        0,
+        40
+      ],
+      "y": [
+        0,
+        100
+      ],
+      "size": [
+        4.6,
+        4.4
+      ],
+      "names": [
+        "",
+        ""
+      ],
+      "step": [
+        10,
+        50
+      ],
+      "about": "Speed of the reaction against substrate"
+    },
+    "plane": {
+      "type": "group",
+      "at": [
+        0.4,
+        -2.0,
+        0.01
+      ]
+    },
+    "nameY": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        0.15,
+        5.3,
+        0
+      ],
+      "side": "right",
+      "text": "Speed, %"
+    },
+    "nameX": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        2.3,
+        -0.95,
+        0
+      ],
+      "text": "Substrate, mM"
+    },
+    "plain": {
+      "type": "line",
+      "in": "plane",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            40,
+            80
+          ]
+        },
+        "at": [
+          "4.6*s/40",
+          "4.4*s/(Km + s)",
+          0
+        ]
+      },
+      "tone": "muted",
+      "width": 2.5,
+      "show": "I > 0 || both",
+      "about": "The speed without inhibitor"
+    },
+    "plainL": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        4.6,
+        4.68,
+        0
+      ],
+      "side": "left",
+      "tone": "muted",
+      "text": "No inhibitor",
+      "show": "I > 0 || both"
+    },
+    "cLine": {
+      "type": "line",
+      "in": "plane",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            40,
+            80
+          ]
+        },
+        "at": [
+          "4.6*s/40",
+          "4.4*work(s, I, 0)",
+          0
+        ]
+      },
+      "tone": "field",
+      "width": 3,
+      "show": "both"
+    },
+    "nLine": {
+      "type": "line",
+      "in": "plane",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            40,
+            80
+          ]
+        },
+        "at": [
+          "4.6*s/40",
+          "4.4*work(s, I, 1)",
+          0
+        ]
+      },
+      "tone": "force",
+      "width": 3,
+      "show": "both"
+    },
+    "cL": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        2.6,
+        "4.4*work(22, I, 0) - 0.4",
+        0
+      ],
+      "side": "right",
+      "tone": "field",
+      "text": "Look-alike",
+      "show": "both"
+    },
+    "nL": {
+      "type": "label",
+      "in": "plane",
+      "at": [
+        2.6,
+        "4.4*work(22, I, 1) - 0.35",
+        0
+      ],
+      "side": "right",
+      "tone": "force",
+      "text": "Side pocket",
+      "show": "both"
+    },
+    "run": {
+      "type": "trail",
+      "at": "pen",
+      "tone": "ok",
+      "width": 3,
+      "show": "1 - both",
+      "about": "The speed so far"
+    },
+    "pen": {
+      "type": "sphere",
+      "in": "plane",
+      "at": [
+        "cx",
+        "cy",
+        0.02
+      ],
+      "r": 0.09,
+      "tone": "ok",
+      "show": "1 - both",
+      "about": "The speed now"
+    }
+  },
+  "plots": {
+    "lb": {
+      "title": "The same three on a Lineweaver-Burk plot",
+      "over": {
+        "q": [
+          0,
+          1
+        ]
+      },
+      "now": "none",
+      "xLabel": "1 / substrate",
+      "xUnit": "1/mM",
+      "yLabel": "1 / speed",
+      "high": 190,
+      "y": [
+        {
+          "expr": "1 + Km*q",
+          "label": "No inhibitor",
+          "tone": "muted",
+          "mark": false
+        },
+        {
+          "expr": "1 + a*Km*q",
+          "label": "Look-alike",
+          "tone": "field",
+          "mark": false
+        },
+        {
+          "expr": "a + a*Km*q",
+          "label": "Side pocket",
+          "tone": "force",
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    {
+      "expr": "speed",
+      "digits": 2
+    },
+    {
+      "expr": "top",
+      "digits": 2
+    },
+    {
+      "expr": "half(I, side)",
+      "label": "Substrate for half of that",
+      "unit": "mM",
+      "digits": 2
+    }
+  ],
+  "equations": {
+    "comp": {
+      "tex": "v = \\frac{V_{max}\\,[S]}{\\alpha K_m + [S]}",
+      "about": "Look-alike: more substrate is needed, but the top speed stays."
+    },
+    "non": {
+      "tex": "v = \\frac{V_{max}}{\\alpha}\\cdot\\frac{[S]}{K_m + [S]}",
+      "about": "Side pocket: the top speed itself is divided."
+    },
+    "alpha": {
+      "tex": "\\alpha = 1 + \\frac{[I]}{K_I} = {a:2}"
+    }
+  },
+  "story": [
+    {
+      "id": "alone",
+      "title": "An enzyme works while its pocket is full",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "I": 0,
+        "side": 0,
+        "both": 0,
+        "Km": 2
+      },
+      "show": [],
+      "say": "Each [enzyme](team) holds one copper wedge at a time, the substrate, and turns it into product. We add substrate up to {S:1}. Now {n1:1} of 12 pockets are full, so the reaction runs at {speed:2} of its top speed."
+    },
+    {
+      "id": "alike",
+      "title": "A look-alike takes the pocket",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "I": 2,
+        "side": 0,
+        "both": 0,
+        "Km": 2
+      },
+      "show": [],
+      "say": "The purple inhibitor has the shape of the substrate. It sits in the same [pocket](team) but nothing is made from it. With the same {S:1} of substrate only {n1:1} of 12 are at work."
+    },
+    {
+      "id": "flood",
+      "title": "Enough substrate crowds the look-alike out",
+      "at": 4,
+      "until": 40,
+      "set": {
+        "I": 2,
+        "side": 0,
+        "both": 0,
+        "Km": 2
+      },
+      "show": [],
+      "ask": {
+        "question": "The purple look-alike slows the enzymes down. We keep its amount, and add ten times as much substrate. What happens to the speed?",
+        "options": [
+          {
+            "text": "It comes back, almost to the top",
+            "right": true,
+            "reply": "Both fight for the same pocket. With so much substrate, nearly every empty pocket meets a substrate first."
+          },
+          {
+            "text": "It stays low, because an inhibitor limits the top speed",
+            "reply": "That is true for another kind of inhibitor. This one only holds a pocket for a moment and then leaves. With so much substrate, the next visitor is nearly always a substrate."
+          }
+        ]
+      },
+      "say": "With {S:2} of substrate, {n1:1} of 12 are at work again. The green curve climbs towards the grey one."
+    },
+    {
+      "id": "side",
+      "title": "In a side pocket the inhibitor cannot be beaten",
+      "at": 0,
+      "until": 40,
+      "set": {
+        "I": 2,
+        "side": 1,
+        "both": 0,
+        "Km": 2
+      },
+      "show": [],
+      "say": "This inhibitor has a [pocket of its own](team) and switches the enzyme off. Substrate fills the upper pockets, but it cannot push the inhibitor out. Even with {S:2} only {n1:1} of 12 are at work."
+    },
+    {
+      "id": "tell",
+      "title": "Two curves tell them apart",
+      "at": 40,
+      "set": {
+        "I": 2,
+        "side": 1,
+        "both": 1,
+        "Km": 2
+      },
+      "show": [
+        "lb",
+        "I"
+      ],
+      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. On the lower chart, lines that meet on the left edge have the same top speed."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Substrate and free enzyme are in balance: free times substrate over bound is Km",
+      "expr": "t < 0.5 || abs(free*S/(busy) - Km)/Km < 1e-6"
+    },
+    {
+      "about": "Inhibitor and free enzyme are in balance: free times inhibitor over bound is KI",
+      "expr": "I <= 0 || abs(free*I/held - Ki)/Ki < 1e-6"
+    },
+    {
+      "about": "A side pocket takes the inhibitor just as well when substrate is bound",
+      "expr": "I <= 0 || side < 0.5 || t < 0.5 || abs(busy*I/stop - Ki)/Ki < 1e-6"
+    },
+    {
+      "about": "With endless substrate the look-alike does nothing",
+      "expr": "work(1e9*Km, I, 0)",
+      "equals": 1,
+      "tol": 1e-06
+    },
+    {
+      "about": "With endless substrate the side pocket still divides the speed by alpha",
+      "expr": "work(1e9*Km, I, 1)*a",
+      "equals": 1,
+      "tol": 1e-06
+    },
+    {
+      "about": "At the named amount of substrate the speed is half of its top",
+      "expr": "work(half(I, side), I, side)",
+      "equals": "top/2"
+    },
+    {
+      "about": "Textbook case: inhibitor at twice KI makes the look-alike triple the substrate for half speed",
+      "expr": "half(I, 0)",
+      "equals": 6,
+      "with": {
+        "I": 2,
+        "Km": 2
+      }
+    }
+  ]
+}
