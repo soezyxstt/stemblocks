@@ -108,11 +108,13 @@ export function compileScene(p: Program): SceneProgram {
     const keep = new Keep(room);
     const fixed = new Set(parent?.fixed);
     const moves = (s: number) => active.has(s) || (!known.has(s) && !fixed.has(s));
+    /** Names that the drawing of this type sets by itself, without counting points */
+    const runs = new Set<string>();
     const c = (src: unknown, at: string, s: Scope = own): Fn => {
       const x = tryCompile(src, s, at, issues);
       if (!x) return () => NaN;
       x.deps.forEach((d) => deps.add(d));
-      return x.constant ? x.f : compile(hoist(x.ast, s, moves, keep), s).f;
+      return x.constant ? x.f : compile(hoist(x.ast, s, moves, keep, runs), s).f;
     };
     /** True if a running variable takes the same values at any time */
     const still = (xs: unknown[]) => xs.every((x) => {
@@ -202,6 +204,7 @@ export function compileScene(p: Program): SceneProgram {
       const s = own.add(n);
       local.add(s);
       if (firm) fixed.add(s);
+      else runs.add(n);
     }
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...kind.fields }, rest, path);

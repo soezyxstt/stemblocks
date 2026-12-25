@@ -38,6 +38,8 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - A product needs its `*`. A name cannot be `t`, `pi`, `tau`, `none`, `px`, `py` or `pz`.
 - `none` leaves a value out: a readout shows nothing, a curve has a gap.
 - `sum(i, 0, n - 1, f(i))` and `integral(s, a, b, f(s))` work anywhere. `quantile(x, a, b, density(x), rand(i))` draws at random from a density.
+- `ln`, `log10`, `exp`, `sinh`, `asin` and the functions below take a plain number. Divide by a reference in the same unit first: `ln(r/r0)`, `exp(-t/tau_c)`, `ln(p/p0)`.
+- Special functions: `expint(u)` is E1, the well function W(u) of Theis. `erf`, `erfc`, `gamma_fn`, `bessel_J0` and `bessel_J1` are there too. Do not write them as an integral.
 - A parameter can count things: `"repeat": { "i": "n" }`.
 - `hidden: true` keeps a constant out of the controls. A story can still set it, which is useful to switch a drawing on.
 
@@ -65,7 +67,7 @@ A block can pass every check and still teach nothing. Judge the picture as stric
 - Hide the text in your mind. Can a beginner still name the parts, see which way things go, and find what this beat is about? If not, change the picture and not the text.
 - Keep one layout for the whole story. Each beat has one highlighted process and one main quantity.
 - Names and values stand at the thing they belong to. Everything second goes to `readouts` or the text. More than about eight labels at once is too many.
-- The legend under the picture gives arrows and machines a name and a value by itself. Give an arrow a `label` or an `about` that starts with its short name. `"legend": "none"` on a node leaves out an axis or a helper, `"legend": { "value": "omega", "label": "Spin" }` adds a row for any other part.
+- The legend under the picture gives arrows and machines a name and a value by itself. Give an arrow a `label` or an `about` that starts with its short name. `"legend": "none"` on a node leaves out an axis or a helper, `"legend": { "value": "omega", "label": "Spin" }` adds a row for any other part. In a beat only the rows of what is in the picture at some moment of it stand there, and of what its controls bring.
 - Arrows that `repeat` share one row: their common value, or `≤` and the largest one.
 - The name of an arrow stands past the tip and steps aside from lines and words. `"labelAt": "middle"` or `"tail"` and `"side": "left"` put it where you want it.
 - `ui` places controls, legend, values and plots. `"ui": { "legend": "over" }` floats the legend where the scene is empty over the whole run, or puts it below a scene that is full. `"at": "top-right"` fixes the corner. Leave `ui` out unless the user asks.
@@ -334,11 +336,14 @@ Geological cross-sections, wells, waves, hulls and groundwater flow attach to na
 ```
 
 - Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width` and `depth` and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
-- Use `water` with `kind: "sea"` (`above` a seabed stratum, `level` and `wave`) for waves, or `kind: "table"` (`across` a stratum, `level`) for a phreatic groundwater table with its inverted triangle mark.
-- Attach a `well` with `from` and `to` layer names. Use `depth` (below `to`'s top) when a fluid contact moves underneath (such as water coning), or `into` (0 to 1) to stay at a fraction of the layer thickness. Ports: `top`, `shoe`, `open`, `bottom`.
+- Use `water` with `kind: "sea"` (`above` a seabed stratum, `level` and `wave`) for waves, or `kind: "table"` (`across` a stratum, `level`) for a phreatic groundwater table with its inverted triangle mark. `kind: "pressure"` (`across` the confined layer, `level` as a formula of `x`) is a solid line that shows how high the water of that layer would stand in a pipe. With `"dash": true, "tone": "ink"` it marks the level from before.
+- Attach a `well` with `from` and `to` layer names. Use `depth` (below `to`'s top) when a fluid contact moves underneath (such as water coning), or `into` (0 to 1) to stay at a fraction of the layer thickness. `reads` (the name of a `water` node) or `level` puts a water surface in it. `flow` moves the arrows, and they show only while `on` is above 0, such as `"on": "Q"`. Ports: `top`, `shoe`, `open`, `bottom`, `level`.
+- A `piezometer` is a narrow pipe that stands in the layer `to` and shows its level: `{ "type": "piezometer", "x": 3, "to": "sand", "label": "60 m" }`. It takes the one `water` that lies `across` that layer. With several, name one in `reads`.
+- For a slope, `slices` is the body above a slip circle: `{ "type": "slices", "top": "yt(x)", "circle": { "at": ["xc", "yc"], "r": "R" }, "count": "n", "wet": "m", "turn": "th", "chosen": "k" }`. It finds its ends by itself. Give the layer below `"top": "yt(x)", "without": "body"`, so that the body can slide out of it. Its ports `mid` and `base` belong to the chosen slice. The forces stay your formulas.
+- To draw a liquid in a tube of any other kind, stand two cylinders on the same axis: the tube with `inner` and `"material": "glass"`, and the liquid with the inner radius, `from` the bottom `to` the level. An opaque tube hides the liquid. `glassware`, `tank`, `well` and `piezometer` do this by themselves.
 - Attach a `hull` with `on` to ride a `water` surface. Give `cg` and `cb` as heights above the keel or `[x, y]` pairs in hull coordinates. Ports: `cg`, `cb`, `keel`, `deck`, `waterline`.
 - `orbit` and `seepage` attach to a `layer` by name and bind local `x`, `y` and `d` (depth below top). Put `side: "left"` or `"right"` on strata when a central well crosses the middle so names stay clear of the borehole.
-- `blocks/json/wave-orbits.json` is a whole example.
+- `blocks/json/wave-orbits.json`, `confined-artesian-theis.json` and `slope-stability-slices.json` are whole examples.
 
 ### Chemistry and materials
 
@@ -494,9 +499,10 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 
 - Four to six beats. Each has one idea: what to look at, what happens, why.
 - `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
+- A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.
 - It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
-- `set` moves parameters, `at` and `until` play a stretch of time, `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
+- `set` moves parameters, `at` and `until` play a stretch of time (the same moment for both makes a still beat), `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.
 - Set every parameter that the text relies on. The reader may have changed it.
 - Write for someone who reads English as a second language. Short sentences, common words, and the name of the thing instead of "it". 

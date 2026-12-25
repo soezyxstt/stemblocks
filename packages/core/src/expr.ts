@@ -6,6 +6,7 @@
 import type { Solved } from "./field.ts";
 import { FLUIDS } from "./fluids.ts";
 import type { Keep } from "./hoist.ts";
+import { besselJ0, besselJ1, erf, erfc, expint, gamma } from "./special.ts";
 
 export type Ast =
   | { k: "num"; v: number }
@@ -112,7 +113,18 @@ export const BUILTINS = table<Builtin>({
   wrap: { n: [2, 2], f: (x, m) => x - m * Math.floor(x / m), doc: "wrap(x, m): x modulo m, never negative" },
   rand: { n: [1, 2], f: (i, k = 0) => rand(i, k), doc: "rand(i, k): repeatable noise from 0 to 1" },
   passed: { n: [1, 1], f: (s) => Math.floor(s) + clamp((s - Math.floor(s) - 0.2) / 0.6, 0, 1), doc: "passed(s): how far the process is while a tracer goes round a plant. It rests at a whole number while the tracer is in a pipe" },
+  expint: { n: [1, 1], f: expint, doc: "exponential integral E1(x) for x > 0: the integral of exp(-s)/s from x to infinity. The well function W(u) of Theis" },
+  erf: { n: [1, 1], f: erf, doc: "error function, from -1 to 1" },
+  erfc: { n: [1, 1], f: erfc, doc: "1 - erf(x), exact also where it is tiny" },
+  gamma_fn: { n: [1, 1], f: gamma, doc: "gamma function. gamma_fn(n + 1) is n factorial" },
+  bessel_J0: { n: [1, 1], f: besselJ0, doc: "Bessel function of the first kind, order 0" },
+  bessel_J1: { n: [1, 1], f: besselJ1, doc: "Bessel function of the first kind, order 1" },
   ...FLUIDS,
+});
+/** What people call them elsewhere */
+const ALIAS = table<string>({
+  log: "Use ln for the natural logarithm or log10 for base 10", E1: "The exponential integral is expint(x)", W: "The well function of Theis is expint(u)",
+  gamma: "The gamma function is gamma_fn(x)", Gamma: "The gamma function is gamma_fn(x)", factorial: "Use gamma_fn(n + 1)", J0: "The Bessel function is bessel_J0(x)", J1: "The Bessel function is bessel_J1(x)",
 });
 /** Bind a variable: name(variable, from, to, expression) */
 export const BINDERS = table<string>({
@@ -487,7 +499,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     const b = BUILTINS[n.fn];
     if (!b) {
       const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
-      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : n.fn === "log" ? "Use ln for the natural logarithm or log10 for base 10" : near ? `Did you mean "${near}"?` : "Define it in fns");
+      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : ALIAS[n.fn] ?? (near ? `Did you mean "${near}"?` : "Define it in fns"));
     }
     if (args.length < b.n[0] || args.length > b.n[1]) throw new ExprError(`${n.fn} takes ${b.n[0] === b.n[1] ? b.n[0] : b.n.join(" to ")} arguments, not ${args.length}`, n.pos, b.doc);
     const f = b.f;

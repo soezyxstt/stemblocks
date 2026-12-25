@@ -80,7 +80,6 @@
   "fns": {
     "yt": { "args": ["x"], "expr": "H*clamp((x - x0)/X, 0, 1)", "about": "Ground" },
     "yb": { "args": ["x"], "expr": "yc - sqrt(R^2 - min((x - xc)^2, R^2))", "about": "Slip surface" },
-    "xl": { "args": ["i"], "expr": "x0 + i*b" },
     "xm": { "args": ["i"], "expr": "x0 + (i + 0.5)*b" },
     "h": { "args": ["i"], "expr": "yt(xm(i)) - yb(xm(i))" },
     "ym": { "args": ["i"], "expr": "(yt(xm(i)) + yb(xm(i)))/2" },
@@ -112,98 +111,29 @@
       "kind": "clay",
       "width": 30,
       "depth": 3,
-      "top": "min(H*clamp((x - x0)/X, 0, 1), yc - sqrt(max(0, R^2 - (x - xc)^2)))",
+      "top": "yt(x)",
       "bottom": -4.5,
+      "without": "body",
       "label": "Firm ground",
       "about": "Firm ground. The soil below the slip surface does not move."
     },
-    "body": { "type": "group", "at": ["xc", "yc", 0], "rot": [0, 0, "-th"] },
-    "local": { "type": "group", "in": "body", "at": ["-xc", "-yc", 0] },
-    "slices": {
-      "type": "extrude",
-      "in": "local",
-      "repeat": { "i": "n" },
-      "points": [
-        ["xl(i)", "yb(xl(i))"],
-        ["xm(i) - 0.25*b", "yb(xm(i) - 0.25*b)"],
-        ["xm(i)", "yb(xm(i))"],
-        ["xm(i) + 0.25*b", "yb(xm(i) + 0.25*b)"],
-        ["xl(i) + b", "yb(xl(i) + b)"],
-        ["xl(i) + b", "yt(xl(i) + b)"],
-        ["clamp(x0 + X, xl(i), xl(i) + b)", "yt(clamp(x0 + X, xl(i), xl(i) + b))"],
-        ["xl(i)", "yt(xl(i))"]
-      ],
+    "body": {
+      "type": "slices",
+      "top": "yt(x)",
+      "circle": { "at": ["xc", "yc"], "r": "R" },
+      "count": "n",
+      "wet": "m",
+      "turn": "th",
+      "cuts": "cuts",
+      "chosen": "max(parts, base) > 0 ? k : 0",
       "depth": 3,
-      "tone": "earth",
-      "about": "The soil that can move, cut into upright slices."
+      "about": "The soil that can move, cut into upright slices, and the slip surface below it. The blue part has gaps that are full of water."
     },
-    "wet": {
-      "type": "extrude",
-      "in": "local",
-      "repeat": { "i": "n" },
-      "show": "m > 0",
-      "at": [0, 0, 0.02],
-      "points": [
-        ["xl(i)", "yb(xl(i))"],
-        ["xm(i) - 0.25*b", "yb(xm(i) - 0.25*b)"],
-        ["xm(i)", "yb(xm(i))"],
-        ["xm(i) + 0.25*b", "yb(xm(i) + 0.25*b)"],
-        ["xl(i) + b", "yb(xl(i) + b)"],
-        ["xl(i) + b", "mix(yb(xl(i) + b), yt(xl(i) + b), m)"],
-        ["clamp(x0 + X, xl(i), xl(i) + b)", "mix(yb(clamp(x0 + X, xl(i), xl(i) + b)), yt(clamp(x0 + X, xl(i), xl(i) + b)), m)"],
-        ["xl(i)", "mix(yb(xl(i)), yt(xl(i)), m)"]
-      ],
-      "depth": 3.02,
-      "tone": "cold",
-      "opacity": 0.75,
-      "about": "The part of the soil whose gaps are full of water."
-    },
-    "cut": {
-      "type": "line",
-      "in": "local",
-      "repeat": { "i": "n - 1" },
-      "show": "cuts",
-      "at": [0, 0, 1.6],
-      "points": [["xl(i + 1)", "yb(xl(i + 1))", 0], ["xl(i + 1)", "yt(xl(i + 1))", 0]],
-      "tone": "ink",
-      "width": 1
-    },
-    "slip": {
-      "type": "line",
-      "curve": { "over": { "s": [0, "Xe", 60] }, "at": ["x0 + s", "yb(x0 + s)", 1.62] },
-      "tone": "accent",
-      "width": 3,
-      "about": "Slip surface: the curve along which the body can move."
-    },
-    "slipName": {
-      "type": "label",
-      "at": ["x0 + 10", "yb(x0 + 10) - 0.4", 1.62],
-      "text": "Slip surface",
-      "tone": "accent",
-      "side": "bottom",
-      "show": "1 - parts - base"
-    },
-    "chosen": {
-      "type": "line",
-      "in": "local",
-      "show": "max(parts, base)",
-      "closed": true,
-      "points": [
-        ["xl(j)", "yb(xl(j))", 1.66],
-        ["xm(j)", "yb(xm(j))", 1.66],
-        ["xl(j) + b", "yb(xl(j) + b)", 1.66],
-        ["xl(j) + b", "yt(xl(j) + b)", 1.66],
-        ["xl(j)", "yt(xl(j))", 1.66]
-      ],
-      "tone": "ink",
-      "width": 4,
-      "about": "The slice that we look at."
-    },
-    "one": { "type": "group", "in": "local", "at": ["xm(j)", "yb(xm(j))", 1.7] },
+    "slipName": { "type": "label", "at": "body.slip", "text": "Slip surface", "tone": "accent", "side": "bottom", "show": "1 - parts - base" },
+    "one": { "type": "group", "at": "body.base" },
     "weight": {
       "type": "arrow",
-      "in": "local",
-      "at": ["xm(j)", "ym(j)", 1.7],
+      "at": "body.mid",
       "vec": [0, "-Wk", 0],
       "len": 0.022,
       "tone": "force",
@@ -241,7 +171,6 @@
       "about": "Grains. The share that presses grain on grain. Only this share gives friction."
     }
   },
-  "tones": { "earth": { "light": "#a8844f", "dark": "#8f7148" } },
   "plots": {
     "bars": {
       "title": "Push and grip of each slice",
@@ -285,10 +214,10 @@
     {
       "id": "body",
       "title": "One big body on a curved surface",
-      "say": "Soil on a slope does not fall grain by grain. A large part moves as one body along a curved [slip surface](slip), like a ball in a bowl. Its weight pulls it down the curve. The grip along the curve holds it back.",
+      "say": "Soil on a slope does not fall grain by grain. A large part moves as one body along a curved [slip surface](body), like a ball in a bowl. Its weight pulls it down the curve. The grip along the curve holds it back.",
       "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "k": 8, "parts": 0, "base": 0, "cuts": 0 },
       "at": 0,
-      "until": 0.5,
+      "until": 0,
       "show": []
     },
     {
@@ -297,7 +226,7 @@
       "say": "The curve is steep at the top and flat at the foot. So we cut the body into slices. The base of each slice is almost a straight ramp. This slice weighs {Wk:3}. One part of the weight, the push, acts along the base. The other part presses on the base and gives friction.",
       "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "k": 8, "parts": 1, "base": 0, "cuts": 1 },
       "at": 0,
-      "until": 0.1,
+      "until": 0,
       "view": { "at": "one", "zoom": 2 },
       "show": ["k"]
     },
@@ -307,7 +236,7 @@
       "say": "Grip has two sources: cohesion, and friction from the pressure between the grains. Some steep slices push more than they can hold. Flat slices near the foot hold more than they push, so they help. All together the grip is {grip:3} and the push is {push:3}. Their ratio is the factor of safety: $F = {F:3}$. Above 1 the slope holds.",
       "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "parts": 0, "base": 0, "cuts": 1 },
       "at": 0,
-      "until": 0.5,
+      "until": 0,
       "show": ["bars", "F"]
     },
     {
@@ -316,7 +245,7 @@
       "at": 0,
       "until": 5,
       "ask": {
-        "question": "Long rain fills most of the gaps in the [soil](slices) with water. Take the cohesion, the friction angle and the weight as unchanged. What does the body do?",
+        "question": "Long rain fills most of the gaps in the [soil](body) with water. Take the cohesion, the friction angle and the weight as unchanged. What does the body do?",
         "set": { "m": 0, "c": 10, "phi": 30, "n": 12, "parts": 0, "base": 0, "cuts": 1 },
         "options": [
           {
@@ -344,7 +273,7 @@
       "say": "Look at the base of one slice. The [water](water) now carries {Uk:3} and the [grains](grains) only {Nk:3}. Water cannot hold a slice back, because it has no friction. Only the force between the grains does. Move the water slider and watch the two arrows share the load.",
       "set": { "m": 0.8, "c": 10, "phi": 30, "n": 12, "k": 8, "parts": 0, "base": 1, "cuts": 1 },
       "at": 0,
-      "until": 0.01,
+      "until": 0,
       "view": { "at": "one", "zoom": 2 },
       "show": ["m", "N"]
     },

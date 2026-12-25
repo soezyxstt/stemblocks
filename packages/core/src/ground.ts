@@ -1,5 +1,5 @@
 /**
- * Earth, sea and reservoirs: cross-sections of named strata, wells, water tables and waves,
+ * Earth, sea and reservoirs: cross-sections of named strata, wells, piezometers, water tables and waves,
  * floating or sunken hulls, wave orbits and seepage flow. Parts attach to layers by name.
  */
 import type { Kit } from "./circuit.ts";
@@ -8,6 +8,9 @@ import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, clamp, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 import { expr, f, list, MATERIALS, node, one, req, SHADE, side, TONES } from "./form.ts";
+import { evalX, sampled, sampleSegments, slabGeo, type Heights, type Segment } from "./section.ts";
+import { compileSlices, drawSlices, slicePort, slicesOf, SLICE_PORTS, slicesType } from "./slices.ts";
+import type { SceneNode } from "./types.ts";
 import type { CNode, End, Vocab } from "./vocab.ts";
 
 export const STRATA_KINDS = ["sand", "clay", "rock", "water", "oil", "gas", "air"] as const;
@@ -15,11 +18,14 @@ export type StratumKind = (typeof STRATA_KINDS)[number];
 
 const LAYER_PORTS = ["top", "mid", "bottom", "left", "right"] as const;
 const WELL_PORTS = ["top", "shoe", "open", "bottom"] as const;
+const PIPE_PORTS = ["top", "level", "open", "bottom"] as const;
 const HULL_PORTS = ["cg", "cb", "keel", "deck", "waterline"] as const;
 
-export function groundPorts(type: string): readonly string[] {
+export function groundPorts(type: string, raw: SceneNode | undefined = undefined): readonly string[] {
   if (type === "stratum" || type === "water") return LAYER_PORTS;
-  if (type === "well") return WELL_PORTS;
+  if (type === "well") return raw?.level !== undefined || raw?.reads !== undefined ? [...WELL_PORTS, "level"] : WELL_PORTS;
+  if (type === "piezometer") return PIPE_PORTS;
+  if (type === "slices") return SLICE_PORTS;
   if (type === "hull") return HULL_PORTS;
   return [];
 }
@@ -27,9 +33,11 @@ export function groundPorts(type: string): readonly string[] {
 export type GroundKit = Kit & {
   stroke: (pts: number[], alpha: number, w: number, tone: Tone, dash?: boolean, color?: RGB) => void;
   tag: (at: V3, side: string, text: string, tone: Tone, key: string) => void;
-  wordsAt: (at: V3, side: string) => void;
+  wordsAt: (at: V3, side: string, tone?: Tone) => void;
   nodeOf: (id: string) => CNode | undefined;
   home: () => object;
+  stay: (key: string) => object;
+  copy: number;
   small: boolean;
 };
 
@@ -46,17 +54,6 @@ const num = (f: Fn | undefined, e: Env, d: number) => (f ? f(e) : d);
 const atM = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
 const flatly = (color: RGB): Surface => ({ ...painted, glow: 1, color } as Surface);
 const pale = (c: RGB, dark: boolean, k: number): RGB => c.map((v) => v + ((dark ? 0.03 : 0.96) - v) * k) as RGB;
-
-/** Evaluates a node formula with local variable x bound (saving and restoring its previous value). */
-function evalX(node: CNode, f: Fn, e: Env, x: number): number {
-  const sx = node.scope.slots.get("x");
-  if (sx === undefined) return f(e);
-  const old = e[sx];
-  e[sx] = x;
-  const v = f(e);
-  e[sx] = old;
-  return v;
-}
 
 /** Evaluates a node formula with local variables (x, y, d) bound. */
 function evalXYD(node: CNode, f: Fn, e: Env, x: number, y: number, d: number): number {
@@ -129,10 +126,18 @@ export function layerOf(node: CNode, e: Env, lookup: (id: string) => CNode | und
     topAt = (x) => (p.top ? evalX(node, p.top, e, x) : 0);
     botAt = (x) => topAt(x) - Math.max(0, p.thick ? evalX(node, p.thick, e, x) : 1.5);
   }
+  const gone = typeof raw.without === "string" ? lookup(raw.without) : undefined;
+  if (gone) {
+    const body = slicesOf(gone, e);
+    const whole = topAt;
+    topAt = (x) => (x > body.from && x < body.to ? Math.min(whole(x), body.botAt(x)) : whole(x));
+    const under = botAt;
+    botAt = (x) => Math.min(topAt(x), under(x));
+  }
   return { width, depth, meanTopAt: topAt, topAt, botAt, isSea: false };
 }
 
-/** Resolves a well's vertical span and open section from its named layers. */
+/** Resolves the vertical span, the open section and the water level of a well or a piezometer from its named layers. */
 export function wellSpan(node: CNode, e: Env, lookup: (id: string) => CNode | undefined) {
   const { p, raw } = node;
   const x = num(p.x, e, 0);
@@ -140,23 +145,28 @@ export function wellSpan(node: CNode, e: Env, lookup: (id: string) => CNode | un
   const toNode = typeof raw.to === "string" ? lookup(raw.to) : undefined;
   const fromL = fromNode ? layerOf(fromNode, e, lookup) : undefined;
   const toL = toNode ? layerOf(toNode, e, lookup) : undefined;
-  const yTop = p.top ? p.top(e) : fromL ? fromL.topAt(x) : toL ? toL.topAt(x) + 1.5 : 2;
+  const pipe = node.type === "piezometer";
+  const yTop = (p.top ? p.top(e) : fromL ? fromL.topAt(x) : toL ? toL.topAt(x) + 1.5 : 2) + (pipe && !p.top ? Math.max(0, num(p.height, e, 0.35)) : 0);
   let yBot: number;
   if (p.bottom) yBot = p.bottom(e);
   else if (p.depth) yBot = (toL ? toL.topAt(x) : yTop) - Math.max(0.05, p.depth(e));
   else if (toL) {
-    const f = clamp(num(p.into, e, 0.65), 0, 1);
+    const f = clamp(num(p.into, e, pipe ? 0.5 : 0.65), 0, 1);
     const t = toL.topAt(x);
     const b = toL.botAt(x);
     yBot = t - (t - b) * f;
   } else yBot = yTop - 3.5;
   if (yBot > yTop - 0.05) yBot = yTop - 0.05;
   const total = yTop - yBot;
-  const open = clamp(num(p.open, e, Math.min(0.65, total * 0.35)), 0, total);
-  const r = Math.max(0.03, num(p.r, e, 0.16));
+  const open = clamp(num(p.open, e, pipe ? Math.min(0.4, total * 0.2) : Math.min(0.65, total * 0.35)), 0, total);
+  const r = Math.max(pipe ? 0.01 : 0.03, num(p.r, e, pipe ? 0.09 : 0.16));
   const depth = fromL?.depth ?? toL?.depth ?? 2.4;
   const attached = !!(fromL || toL);
-  return { x, yTop, yBot, yShoe: yBot + open, open, r, depth, attached };
+  const reads = typeof raw.reads === "string" ? lookup(raw.reads) : undefined;
+  const level = p.level ? (p.level as Fn)(e) : reads ? layerOf(reads, e, lookup).topAt(x) : undefined;
+  /** Water stands no higher than the pipe, and no lower than its end */
+  const yLevel = level === undefined ? undefined : clamp(level, yBot, yTop);
+  return { x, yTop, yBot, yShoe: yBot + open, open, r, depth, attached, yLevel };
 }
 
 /** Resolves a hull's keel, waterline, CG and CB in local coordinates. */
@@ -207,16 +217,18 @@ export function groundPort(node: CNode, port: string, e: Env, lookup: (id: strin
     }
     return null;
   }
-  if (node.type === "well") {
+  if (node.type === "well" || node.type === "piezometer") {
     const w = wellSpan(node, e, lookup);
     switch (port) {
       case "top": return { at: [w.x, w.yTop, 0], out: [0, 1, 0] };
       case "shoe": return { at: [w.x, w.yShoe, 0] };
       case "open": return { at: [w.x, (w.yShoe + w.yBot) / 2, 0] };
       case "bottom": return { at: [w.x, w.yBot, 0], out: [0, -1, 0] };
+      case "level": return { at: [w.x, w.yLevel ?? w.yTop, 0] };
     }
     return null;
   }
+  if (node.type === "slices") return slicePort(node, port, e);
   if (node.type === "hull") {
     const h = hullFrame(node, e, lookup);
     switch (port) {
@@ -244,149 +256,10 @@ const STRATA_LOOK: Record<StratumKind, StratumLook> = {
   air: { light: rgb("#eff2f5"), dark: rgb("#22262b"), inkLight: rgb("#8b9396"), inkDark: rgb("#6f777b"), rough: 0.95, alpha: 0.25 },
 };
 
-/**
- * Samples a layer into contiguous segments, splitting cleanly at pinch-outs (zero thickness)
- * and at mathematical discontinuities (faults).
- */
-type Segment = { xs: number[]; top: number[]; bot: number[] };
-function sampleSegments(L: LayerInfo, n: number): Segment[] {
-  const hw = L.width / 2;
-  const dx = L.width / n;
-  const xs: number[] = [];
-  const top: number[] = [];
-  const bot: number[] = [];
-  for (let i = 0; i <= n; i++) {
-    const x = -hw + dx * i;
-    const t = L.topAt(x);
-    const b = Math.min(t, L.botAt(x));
-    xs.push(x);
-    top.push(t);
-    bot.push(b);
-  }
-  const segs: Segment[] = [];
-  let cur: Segment | null = null;
-  const close = () => {
-    if (cur && cur.xs.length >= 2) segs.push(cur);
-    cur = null;
-  };
-  const push = (x: number, t: number, b: number) => {
-    if (!cur) cur = { xs: [], top: [], bot: [] };
-    cur.xs.push(x);
-    cur.top.push(t);
-    cur.bot.push(b);
-  };
-  const eps = 1e-4;
-  for (let i = 0; i <= n; i++) {
-    const thick = top[i] - bot[i];
-    if (i > 0) {
-      const prevThick = top[i - 1] - bot[i - 1];
-      // Detect true fault jump via bisection when slope is steeper than 3.5
-      const jump = Math.max(Math.abs(top[i] - top[i - 1]), Math.abs(bot[i] - bot[i - 1]));
-      if (jump > Math.max(dx * 3.5, 0.22) && (thick > eps || prevThick > eps)) {
-        let [a, b] = [xs[i - 1], xs[i]];
-        let [ta, ba, tb, bb] = [top[i - 1], bot[i - 1], top[i], bot[i]];
-        for (let k = 0; k < 7; k++) {
-          const mid = (a + b) / 2;
-          const tm = L.topAt(mid);
-          const bm = Math.min(tm, L.botAt(mid));
-          const left = Math.max(Math.abs(tm - ta), Math.abs(bm - ba));
-          const right = Math.max(Math.abs(tb - tm), Math.abs(bb - bm));
-          if (left >= right) [b, tb, bb] = [mid, tm, bm];
-          else [a, ta, ba] = [mid, tm, bm];
-        }
-        const sharp = Math.max(Math.abs(tb - ta), Math.abs(bb - ba));
-        if (sharp > 0.14) {
-          if (prevThick > eps) push(a, ta, ba);
-          close();
-          if (thick > eps) {
-            push(b, tb, bb);
-            push(xs[i], top[i], bot[i]);
-          }
-          continue;
-        }
-      }
-      // Pinch-out transitions
-      if (prevThick <= eps && thick > eps) {
-        const f = prevThick === thick ? 0.5 : -prevThick / (thick - prevThick);
-        const x0 = xs[i - 1] + dx * clamp(f, 0, 1);
-        const y0 = L.topAt(x0);
-        push(x0, y0, y0);
-        push(xs[i], top[i], bot[i]);
-        continue;
-      }
-      if (prevThick > eps && thick <= eps) {
-        const f = prevThick === thick ? 0.5 : prevThick / (prevThick - thick);
-        const x0 = xs[i - 1] + dx * clamp(f, 0, 1);
-        const y0 = L.topAt(x0);
-        push(x0, y0, y0);
-        close();
-        continue;
-      }
-    }
-    if (thick > eps) push(xs[i], top[i], bot[i]);
-  }
-  close();
-  return segs;
-}
-
-/** Builds a clean 3D slab (or flat 2D strip) between top(x) and bot(x) without earcut edge cases. */
-function slabGeo(seg: Segment, depth: number): G.Geo {
-  const { xs, top, bot } = seg;
-  const m = xs.length;
-  const hz = depth / 2;
-  const b = new G.Builder();
-  const frontTop: number[] = [];
-  const frontBot: number[] = [];
-  const backTop: number[] = [];
-  const backBot: number[] = [];
-  for (let i = 0; i < m; i++) {
-    frontTop.push(b.add([xs[i], top[i], hz], [0, 0, 1]));
-    frontBot.push(b.add([xs[i], bot[i], hz], [0, 0, 1]));
-    backTop.push(b.add([xs[i], top[i], -hz], [0, 0, -1]));
-    backBot.push(b.add([xs[i], bot[i], -hz], [0, 0, -1]));
-  }
-  for (let i = 0; i + 1 < m; i++) {
-    b.quad(frontBot[i], frontBot[i + 1], frontTop[i + 1], frontTop[i], false);
-    b.quad(backBot[i + 1], backBot[i], backTop[i], backTop[i + 1], false);
-  }
-  // Single clean front/back face polygon for vector & CPU flat painters
-  const frontLoop = [...frontBot, ...[...frontTop].reverse()];
-  const backLoop = [...backTop, ...[...backBot].reverse()];
-  b.faces.push([frontLoop], [backLoop]);
-
-  if (depth > 0.01) {
-    // Top ribbon
-    const tF: number[] = [];
-    const tB: number[] = [];
-    const bF: number[] = [];
-    const bB: number[] = [];
-    for (let i = 0; i < m; i++) {
-      const i0 = Math.max(0, i - 1);
-      const i1 = Math.min(m - 1, i + 1);
-      const ddx = xs[i1] - xs[i0] || 1;
-      const nt = unit([-(top[i1] - top[i0]) / ddx, 1, 0]);
-      const nb = unit([(bot[i1] - bot[i0]) / ddx, -1, 0]);
-      tF.push(b.add([xs[i], top[i], hz], nt));
-      tB.push(b.add([xs[i], top[i], -hz], nt));
-      bF.push(b.add([xs[i], bot[i], hz], nb));
-      bB.push(b.add([xs[i], bot[i], -hz], nb));
-    }
-    b.skin([tF, tB], () => true);
-    b.skin([bB, bF], () => true);
-    // Left and right end caps
-    for (const [idx, dir] of [[0, -1], [m - 1, 1]] as const) {
-      if (top[idx] - bot[idx] <= 1e-4) continue;
-      const n: V3 = [dir, 0, 0];
-      const v0 = b.add([xs[idx], bot[idx], -hz], n);
-      const v1 = b.add([xs[idx], bot[idx], hz], n);
-      const v2 = b.add([xs[idx], top[idx], hz], n);
-      const v3 = b.add([xs[idx], top[idx], -hz], n);
-      if (dir > 0) b.quad(v1, v0, v3, v2, true);
-      else b.quad(v0, v1, v2, v3, true);
-    }
-  }
-  return b.done({ brief: true });
-}
+const heightsOf = (L: LayerInfo): Heights => (x, out) => {
+  out[0] = L.topAt(x);
+  out[1] = Math.min(out[0], L.botAt(x));
+};
 
 /** Textbook geological pattern drawn on the front cross-section face of a stratum. */
 function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number, color: RGB, alpha: number, kit: GroundKit) {
@@ -550,6 +423,8 @@ export function drawGround(node: CNode, e: Env, kit: GroundKit): void {
     case "stratum": return drawStratum(node, e, kit);
     case "water": return drawWater(node, e, kit);
     case "well": return drawWell(node, e, kit);
+    case "piezometer": return drawPipe(node, e, kit);
+    case "slices": return drawSlices(node, e, kit);
     case "hull": return drawHull(node, e, kit);
     case "orbit": return drawOrbit(node, e, kit);
     case "seepage": return drawSeepage(node, e, kit);
@@ -561,7 +436,7 @@ function drawStratum(node: CNode, e: Env, kit: GroundKit): void {
   const { theme, flat, alpha } = kit;
   const kind = (raw.kind as StratumKind) ?? "sand";
   const L = layerOf(node, e, kit.nodeOf);
-  const segs = sampleSegments(L, kit.sides(36, 72));
+  const segs = sampleSegments(-L.width / 2, L.width / 2, kit.sides(36, 72), heightsOf(L));
   if (!segs.length) return;
 
   const lookInfo = STRATA_LOOK[kind];
@@ -636,7 +511,9 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
   const { p, raw } = node;
   const { theme, flat, alpha } = kit;
   const L = layerOf(node, e, kit.nodeOf);
-  const tone = (raw.tone as Tone | undefined) ?? "cold";
+  /** The level of the pressure in a confined layer: a line above it, and no water stands there */
+  const pressure = raw.kind === "pressure";
+  const tone = (raw.tone as Tone | undefined) ?? (pressure ? "accent" : "cold");
   const waveCol = theme.tones[tone];
   const fillCol = kit.shade ?? (theme.dark ? rgb("#16344e") : pale(waveCol, false, 0.72));
   const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
@@ -647,18 +524,21 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
   const surfPts: number[] = [];
   const meanPts: number[] = [];
   let maxDev = 0;
-  const zFace = flat > 0.5 ? 0.014 : L.depth / 2 + 0.016;
-  for (let i = 0; i <= n; i++) {
-    const x = -hw + (L.width * i) / n;
-    const yt = L.topAt(x);
-    const ym = L.meanTopAt(x);
+  // The pressure level runs over the pipes that show it
+  const zFace = flat > 0.5 ? (pressure ? 0.06 : 0.014) : L.depth / 2 + 0.016;
+  const line = sampled(-hw, hw, n, (x, out) => {
+    out[0] = L.topAt(x);
+    out[1] = L.meanTopAt(x);
+  });
+  for (let i = 0; i < line.xs.length; i++) {
+    const [x, yt, ym] = [line.xs[i], line.top[i], line.bot[i]];
     maxDev = Math.max(maxDev, Math.abs(yt - ym));
     surfPts.push(x, yt, zFace);
     meanPts.push(x, ym, zFace - 0.002);
   }
 
   if (L.isSea) {
-    const segs = sampleSegments(L, n);
+    const segs = sampleSegments(-hw, hw, n, heightsOf(L));
     const home = kit.home();
     for (let i = 0; i < segs.length; i++) {
       const seg = segs[i];
@@ -691,25 +571,26 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
     // Groundwater table (phreatic line) across strata
     if (solid > 0) {
       // Thin translucent blue phreatic sheet in 3D
-      const pos = new Float32Array((n + 1) * 2 * 3);
-      for (let i = 0; i <= n; i++) {
-        const x = -hw + (L.width * i) / n;
-        const y = L.topAt(x);
+      const m = line.xs.length;
+      const pos = new Float32Array(m * 2 * 3);
+      for (let i = 0; i < m; i++) {
+        const [x, y] = [line.xs[i], line.top[i]];
         const k0 = i * 3;
-        const k1 = (n + 1 + i) * 3;
+        const k1 = (m + i) * 3;
         pos[k0] = x; pos[k0 + 1] = y; pos[k0 + 2] = -L.depth / 2;
         pos[k1] = x; pos[k1 + 1] = y; pos[k1 + 2] = L.depth / 2;
       }
-      const geo = G.sheet(pos, n, 1);
+      const geo = G.sheet(pos, m - 1, 1);
       geo.home = kit.home();
-      kit.put(geo, kit.m, solid * 0.35, 0, materials.water, waveCol, true);
+      kit.put(geo, kit.m, solid * (pressure ? 0.22 : 0.35), 0, materials.water, waveCol, true);
     }
-    kit.stroke(surfPts, alpha, 2.4, tone, true);
+    kit.stroke(surfPts, alpha, Math.max(0.5, num(p.line, e, pressure ? 3.2 : 2.4)), tone, (raw.dash as boolean | undefined) ?? !pressure);
     const mx = clamp(num(p.mark, e, L.width * 0.28), -hw * 0.85, hw * 0.85);
     const my = L.topAt(mx);
     const ms = Math.max(0.2, Math.min(0.38, L.width * 0.032));
-    drawWaterMark(mx, my, zFace + 0.005, ms, alpha, kit, tone);
     const side = (raw.side as string | undefined) ?? "top";
+    if (pressure) return kit.wordsAt([mx, my + (side === "bottom" ? -0.06 : side === "top" ? 0.06 : 0), zFace + 0.04], side, tone);
+    drawWaterMark(mx, my, zFace + 0.005, ms, alpha, kit, tone);
     kit.words([mx, my + ms * 1.2, zFace + 0.04], side);
   }
 }
@@ -733,8 +614,12 @@ function drawWell(node: CNode, e: Env, kit: GroundKit): void {
   if (solid > 0) {
     // 3D casing cylinder at the front cutaway face when attached to a layer
     if (casingLen > 1e-4) {
-      kit.put(G.rod(kit.sides(14, 28)), mul(kit.m, along([w.x, (w.yTop + w.yShoe) / 2, z3], [0, 1, 0], 1, [w.r * 2.15, casingLen, w.r * 2.15])), solid, w.r * 0.08, materials.iron, darkMetal);
+      const casing = mul(kit.m, along([w.x, (w.yTop + w.yShoe) / 2, z3], [0, 1, 0], 1, [w.r * 2.15, casingLen, w.r * 2.15]));
+      // With a water level inside, the casing is a glass one, so that the water can be seen
+      if (w.yLevel === undefined) kit.put(G.rod(kit.sides(14, 28)), casing, solid, w.r * 0.08, materials.iron, darkMetal);
+      else kit.put(G.rod(kit.sides(14, 28)), casing, solid * 0.3, 0, materials.glass, steel, true);
     }
+    if (w.yLevel !== undefined && w.yLevel - w.yBot > 1e-4) kit.put(G.rod(kit.sides(14, 28)), mul(kit.m, along([w.x, (w.yLevel + w.yBot) / 2, z3], [0, 1, 0], 1, [w.r * 1.7, w.yLevel - w.yBot, w.r * 1.7])), solid * 0.85, 0, materials.water, fluidCol);
     // 3D open / screened interval with slotted rings
     if (w.open > 1e-4) {
       kit.put(G.rod(kit.sides(14, 24)), mul(kit.m, along([w.x, (w.yShoe + w.yBot) / 2, z3], [0, 1, 0], 1, [w.r * 1.75, w.open, w.r * 1.75])), solid * 0.55, 0, materials.glass, fluidCol, true);
@@ -750,9 +635,11 @@ function drawWell(node: CNode, e: Env, kit: GroundKit): void {
 
   if (drawn > 0) {
     const boreCol = pale(fluidCol, theme.dark, 0.58);
-    const total = w.yTop - w.yBot;
-    // Borehole interior fill
-    kit.put(G.box(), scaled(mul(kit.m, atM([w.x, (w.yTop + w.yBot) / 2, z2])), w.r * 1.85, total, 0.004), drawn, 0, flatly(boreCol), boreCol);
+    // Borehole interior fill, up to the water level when there is one
+    const full = w.yLevel ?? w.yTop;
+    if (w.yLevel !== undefined) emptyBore(w, w.r * 1.85, z2 - 0.002, drawn, kit);
+    if (full - w.yBot > 1e-4) kit.put(G.box(), scaled(mul(kit.m, atM([w.x, (full + w.yBot) / 2, z2])), w.r * 1.85, full - w.yBot, 0.004), drawn, 0, flatly(boreCol), boreCol);
+    if (w.yLevel !== undefined) kit.stroke([w.x - w.r * 0.92, full, z2 + 0.007, w.x + w.r * 0.92, full, z2 + 0.007], drawn, 2.4, tone);
     // Double-wall casing above shoe
     const wall = Math.max(0.045, w.r * 0.34);
     if (casingLen > 1e-4) {
@@ -788,10 +675,11 @@ function drawWell(node: CNode, e: Env, kit: GroundKit): void {
   }
 
   // Animated flow chevrons inside the borehole when flow is set (including at t = 0)
-  const hasFlow = p.flow !== undefined && raw.flow !== 0;
+  const hasFlow = p.flow !== undefined && raw.flow !== 0 && num(p.on, e, 1) > 0;
   const flow = num(p.flow, e, 0);
   if (hasFlow && Number.isFinite(flow)) {
-    const total = w.yTop - w.yBot;
+    // In a well with a water level nothing flows through the air above it
+    const total = Math.max(1e-6, (w.yLevel ?? w.yTop) - w.yBot);
     const gap = Math.max(0.45, w.r * 3.6);
     const n = Math.max(1, Math.min(30, Math.round(total / gap)));
     const dir = flow < 0 ? -1 : 1;
@@ -811,6 +699,58 @@ function drawWell(node: CNode, e: Env, kit: GroundKit): void {
 
   const side = (raw.side as string | undefined) ?? "top";
   kit.words([w.x, w.yTop + headH + 0.14, flat > 0.5 ? z2 + 0.04 : z3 + w.r + 0.06], side);
+}
+
+/** The inside of a pipe above its water. */
+function emptyBore(w: ReturnType<typeof wellSpan>, wide: number, z: number, alpha: number, kit: GroundKit): void {
+  const air: RGB = kit.theme.dark ? [0.085, 0.092, 0.1] : [1, 1, 1];
+  kit.put(G.box(), scaled(mul(kit.m, atM([w.x, (w.yTop + w.yBot) / 2, z])), wide, w.yTop - w.yBot, 0.004), alpha, 0, flatly(air), air);
+}
+
+/** A narrow open pipe that shows how high the water of a layer stands. */
+function drawPipe(node: CNode, e: Env, kit: GroundKit): void {
+  const { raw } = node;
+  const { theme, flat, alpha } = kit;
+  const w = wellSpan(node, e, kit.nodeOf);
+  const level = w.yLevel ?? w.yTop;
+  const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
+  const tone = (raw.tone as Tone | undefined) ?? "cold";
+  const water = kit.shade ?? theme.tones[tone];
+  const steel = theme.dark ? onDark(materials.steel.color) : materials.steel.color;
+  const z = 0.03;
+  const z3 = w.attached ? w.depth / 2 : 0;
+  const tall = w.yTop - w.yBot;
+  if (solid > 0) {
+    const rod = G.rod(kit.sides(12, 24));
+    const tube = (y0: number, y1: number, r: number) => mul(kit.m, along([w.x, (y0 + y1) / 2, z3], [0, 1, 0], 1, [2 * r, y1 - y0, 2 * r]));
+    if (level - w.yBot > 1e-4) kit.put(rod, tube(w.yBot, level, w.r * 0.74), solid, 0, { ...painted, rough: 0.25 }, water);
+    kit.put(rod, tube(w.yShoe, w.yTop, w.r), solid * 0.42, 0, materials.glass, steel, true);
+    const rings = Math.max(2, Math.min(8, Math.round(w.open / (w.r * 1.4))));
+    if (w.open > 1e-4) for (let i = 0; i <= rings; i++) {
+      const y = w.yBot + (w.open * i) / rings;
+      kit.put(rod, tube(y - w.r * 0.12, y + w.r * 0.12, w.r), solid, 0, materials.steel, steel);
+    }
+    kit.put(rod, tube(w.yTop - w.r * 0.2, w.yTop + w.r * 0.2, w.r * 1.12), solid, 0, materials.steel, steel);
+  }
+  if (drawn > 0) {
+    emptyBore(w, w.r * 2, z - 0.002, drawn, kit);
+    if (level - w.yBot > 1e-4) kit.put(G.box(), scaled(mul(kit.m, atM([w.x, (level + w.yBot) / 2, z])), w.r * 2, level - w.yBot, 0.004), drawn, 0, flatly(water), water);
+    for (const s of [-1, 1]) {
+      const x = w.x + s * w.r;
+      kit.stroke([x, w.yTop, z + 0.006, x, w.yShoe, z + 0.006], drawn, 1.8, "ink");
+      if (w.open < 1e-4) continue;
+      // Slots where the water comes in
+      const slots = Math.max(2, Math.min(8, Math.round(w.open / (w.r * 1.3))));
+      for (let i = 0; i < slots; i++) {
+        const y = w.yBot + (w.open * (i + 0.5)) / slots;
+        kit.stroke([x - w.r * 0.35, y, z + 0.006, x + w.r * 0.35, y, z + 0.006], drawn, 1.5, "ink");
+      }
+    }
+    kit.stroke([w.x - w.r, w.yBot, z + 0.006, w.x + w.r, w.yBot, z + 0.006], drawn, 1.8, "ink");
+  }
+  const side = (raw.side as string | undefined) ?? "top";
+  const [lx, ly] = side === "left" ? [-w.r * 1.3, -Math.min(0.2, tall / 2)] : side === "right" ? [w.r * 1.3, -Math.min(0.2, tall / 2)] : [0, side === "bottom" ? -tall - 0.1 : 0.1];
+  kit.words([w.x + lx, w.yTop + ly, flat > 0.5 ? z + 0.04 : z3 + w.r + 0.04], side);
 }
 
 /** Hull cross-section outline in local hull coordinates (origin at keel centre). */
@@ -1098,7 +1038,7 @@ function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
 // ------------------------------------------------------------------ the vocabulary
 
 /** Where a node is when no port is named */
-const MAIN: Record<string, string> = { well: "top", hull: "waterline" };
+const MAIN: Record<string, string> = { well: "top", piezometer: "top", hull: "waterline" };
 
 export const earth: Vocab = {
   name: "Earth and sea",
@@ -1112,6 +1052,7 @@ export const earth: Vocab = {
         top: expr("Top elevation, may be a formula of x for folds and faults"),
         bottom: expr("Bottom elevation, may be a formula of x"),
         thick: expr("Thickness, may be a formula of x. 1.5 by default"),
+        without: node(["slices"], "Name of `slices` that is taken out of the top of this layer, so that it can move away"),
         width: expr("Width of the cross-section. Inherited from under/above, or 10"),
         depth: expr("Depth in z for the 3d block. Inherited from under/above, or 2.4"),
         side: one(["center", "left", "right"], "Where its name sits inside the layer, center by default"),
@@ -1120,26 +1061,28 @@ export const earth: Vocab = {
       locals: ["x"], start: { kind: "sand", width: 1, thick: 0.25, depth: 0.3 },
     },
     water: {
-      doc: "A sea surface with waves by formula, or a groundwater table across layers. Its ports are top, mid, bottom, left and right.",
+      doc: "A sea surface with waves by formula, a groundwater table across layers, or the pressure level of a confined layer. Its ports are top, mid, bottom, left and right.",
       fields: {
-        kind: one(["sea", "table"], "sea: water body down to the seabed. table: groundwater table line with inverted triangle"),
+        kind: one(["sea", "table", "pressure"], "sea: water body down to the seabed. table: groundwater table, a dashed line with an inverted triangle. pressure: how high the water of a confined layer would stand in a pipe, a solid line above that layer"),
         level: expr("Still-water level or phreatic elevation, may be a formula of x. 0 by default"),
         wave: expr("Surface wave displacement above level, as a formula of x and t"),
         above: node(["stratum"], "Name of the seabed stratum directly below the water"),
-        across: node(["stratum"], "Name of a stratum this water table crosses, to inherit its width"),
+        across: node(["stratum"], "Name of the stratum that a water table crosses, or whose pressure a pressure level shows. Gives the width"),
         bottom: expr("Bottom elevation for a sea without an above stratum"),
         thick: expr("Water depth below level when neither above nor bottom is set. 3 by default"),
         width: expr("Width across x. Inherited from above/across, or 10"),
         depth: expr("Depth in z in 3d. Inherited from above/across, or 2.4"),
-        mark: expr("x position of the water-table triangle mark"),
-        tone: one(TONES, "cold by default"),
+        mark: expr("x position of the triangle mark, and of the label"),
+        dash: f("bool", "Dashed line. A water table is dashed by default, a pressure level is solid"),
+        line: expr("Thickness of the line in pixels, 2.4 for a water table and 3.2 for a pressure level by default"),
+        tone: one(TONES, "cold by default, accent for a pressure level"),
         side: one(["center", "left", "right", "top", "bottom"], "Where its label sits"),
         ...SHADE, opacity: expr("0 to 1"),
       },
       locals: ["x"], start: { kind: "sea", width: 1, level: 0, thick: 0.4, depth: 0.3 },
     },
     well: {
-      doc: "A borehole or well with steel casing and an open or perforated bottom part that attaches to named layers. Its ports are top, shoe, open and bottom.",
+      doc: "A borehole or well with steel casing and an open or perforated bottom part that attaches to named layers. Give `level` for the water that stands in it. Its ports are top, shoe, open, bottom, and level when it has one.",
       fields: {
         x: expr("Horizontal position in the cross-section, 0 by default"),
         from: node(["stratum", "water"], "Name of the top layer where the wellhead sits"),
@@ -1151,12 +1094,39 @@ export const earth: Vocab = {
         open: expr("Length of the open or perforated part at the bottom"),
         r: expr("Borehole radius, 0.16 by default"),
         flow: expr("Fluid travel inside the borehole: positive flows up, negative injects down"),
+        on: expr("Its flow arrows show only while this is above 0, such as a pumping rate. 1 by default"),
+        level: expr("Elevation of the water surface inside the well. Above it the well is empty. Without it the well is full"),
+        reads: node(["water"], "Name of the water whose level stands in the well, in place of `level`"),
         tone: one(TONES, "Fluid colour, cold by default"),
         side: one(["top", "left", "right", "bottom"], "Where its label stands, top by default"),
         ...SHADE, opacity: expr("0 to 1"),
       },
+      oneOf: [["level", "reads"]],
       start: { top: 0.3, bottom: -0.3, open: 0.2, r: 0.03 },
     },
+    piezometer: {
+      doc: "A narrow observation pipe that stands in a layer and shows how high the water there rises. It is open only at its lower end. Its ports are top, level, open and bottom.",
+      fields: {
+        x: expr("Horizontal position in the cross-section, 0 by default"),
+        to: req(node(["stratum", "water"], "Name of the layer whose water it shows")),
+        reads: node(["water"], "Name of the water table or pressure level that stands in it. By default the one `across` its layer, when there is only one"),
+        level: expr("Elevation of the water in it, in place of `reads`"),
+        from: node(["stratum", "water"], "Name of the layer at the ground. By default the highest one above `to`"),
+        height: expr("How far it stands out of the ground, 0.35 by default"),
+        top: expr("Elevation of its upper end, overrides from and height"),
+        into: expr("How far it reaches into its layer, as a fraction of the thickness from 0 to 1, 0.5 by default"),
+        bottom: expr("Elevation of its lower end, overrides into"),
+        open: expr("Length of the open part at its lower end"),
+        r: expr("Radius of the pipe, 0.09 by default"),
+        tone: one(TONES, "Colour of the water, cold by default"),
+        side: one(["top", "left", "right", "bottom"], "Where its label stands, top by default"),
+        ...SHADE, opacity: expr("0 to 1"),
+      },
+      oneOf: [["level", "reads"]],
+      words: "observation well standpipe pressure head manometer",
+      with: { sand: { type: "stratum", kind: "sand", width: 1, thick: 0.25, depth: 0.3 } }, start: { to: "sand", level: 0.08, height: 0.15, r: 0.02 },
+    },
+    slices: slicesType,
     hull: {
       doc: "A floating or sunken hull with waterline, centre of gravity (G) and centre of buoyancy (B). Its ports are cg, cb, keel, deck and waterline.",
       fields: {
@@ -1210,13 +1180,38 @@ export const earth: Vocab = {
       locals: ["x", "y", "d"], with: { sand: { type: "stratum", kind: "sand", width: 1, thick: 0.25, depth: 0.3 } }, start: { layer: "sand", field: [1, 0], from: "left", lines: 4, beads: 3, moved: "t" },
     },
   },
-  plan: () => (_, raw) => (raw.type === "seepage" && raw.moved === undefined ? { ...raw, moved: "t" } : raw),
-  compile: (_, c) => c.followAll(),
-  ports: (n) => groundPorts(n.type),
+  plan: (doc) => (_, raw) => {
+    if (raw.type === "seepage" && raw.moved === undefined) return { ...raw, moved: "t" };
+    if (raw.type !== "piezometer") return raw;
+    const out: SceneNode = { ...raw };
+    if (raw.level === undefined && raw.reads === undefined) {
+      const levels = Object.keys(doc.nodes).filter((id) => doc.nodes[id].type === "water" && doc.nodes[id].across === raw.to);
+      if (levels.length === 1) out.reads = levels[0];
+    }
+    if (raw.from === undefined && raw.top === undefined) {
+      const seen = new Set<string>();
+      let up = raw.to as string;
+      while (!seen.has(up) && typeof doc.nodes[up]?.under === "string") {
+        seen.add(up);
+        up = doc.nodes[up].under as string;
+      }
+      if (doc.nodes[up]?.type === "stratum") out.from = up;
+    }
+    return out;
+  },
+  compile: (n, c) => {
+    c.followAll();
+    if (n.type === "piezometer" && n.raw.level === undefined && n.raw.reads === undefined) {
+      const levels = Object.keys(c.doc.nodes).filter((id) => c.doc.nodes[id].type === "water" && c.doc.nodes[id].across === n.raw.to);
+      c.err(c.path, "A piezometer needs the level of the water in it", levels.length ? `Several levels are drawn across "${String(n.raw.to)}": give \`reads\`, one of ${levels.join(", ")}` : `Give \`level\`, an elevation, or draw { "type": "water", "kind": "pressure", "across": "${String(n.raw.to)}", "level": … }`);
+    }
+    if (n.type === "slices") compileSlices(n, c);
+  },
+  ports: (n) => groundPorts(n.type, n.raw),
   place: (n, port, e) => groundPort(n, port ?? MAIN[n.type] ?? "mid", e, (id) => n.all.get(id)) ?? { at: [0, 0, 0] },
   draw: (n, kit) => drawGround(n, kit.e, {
     ...kit, nodeOf: (id) => n.all.get(id),
     tag: (at, side, text, tone, key) => kit.say(at, side, text, { tone, key }),
-    wordsAt: (at, side) => kit.say(at, side, undefined, { key: "in" }),
+    wordsAt: (at, side, tone) => kit.say(at, side, undefined, { key: "in", tone }),
   }),
 };

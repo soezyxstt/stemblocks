@@ -106,7 +106,8 @@ const MOST = 3000;
 /** Below this a value is as quick to work out as to look up */
 const WORTH = 3;
 
-export function hoist(src: Ast, scope: Scope, moves: Moves, keep: Keep): Ast {
+/** `runs` are names that a drawing sets by itself, many times for one point: x along a layer, px along a member. */
+export function hoist(src: Ast, scope: Scope, moves: Moves, keep: Keep, runs?: ReadonlySet<string>): Ast {
   let size = 0;
   let fresh = 0;
   // Substitution shares subtrees, but the next walk visits every copy.
@@ -155,7 +156,7 @@ export function hoist(src: Ast, scope: Scope, moves: Moves, keep: Keep): Ast {
     }
   };
   /** Uses something that changes without a new point: the number of a sum, or a place on a field line */
-  const loose = (args: Ast[]) => args.some((a) => [...symbols(a)].some((s) => s.includes("'") || s === "px" || s === "py" || s === "pz"));
+  const loose = (args: Ast[]) => args.some((a) => [...symbols(a)].some((s) => s.includes("'") || s === "px" || s === "py" || s === "pz" || runs?.has(s)));
   type Part = { a: Ast; still: boolean; free: readonly string[]; w: number };
   const wrap = (p: Part): Ast => (p.still && !p.free.length && p.w >= WORTH ? { k: "keep", a: p.a, keep } : p.a);
   const mark = (n: Ast, bound: ReadonlySet<string>): Part => {

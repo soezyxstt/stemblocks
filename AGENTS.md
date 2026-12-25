@@ -20,6 +20,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | --- | --- |
 | `spec.ts` | The document format. Everything else about the format is made from it: validation, `schema.json`, the help of the command line |
 | `expr.ts`, `units.ts` | Formulas, and their units |
+| `special.ts` | erf, gamma, Bessel functions and the exponential integral, for formulas |
 | `fluids.ts` | Properties of water, steam and R134a, for formulas |
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
 | `scene.ts`, `geo.ts` | From nodes to shapes. Draws the basic shapes and marks itself |
@@ -32,6 +33,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `circuit.ts`, `signal.ts` | Circuits; electronics, logic, control and wires |
 | `structure.ts`, `graph.ts` | Joints, supports and loads; graphs, arrays and their algorithms |
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
+| `section.ts`, `slices.ts` | Curves of x that are sampled where they bend, and slabs between two; the slices of a slope |
 | `optics.ts` | Lenses, mirrors, prisms, slabs, fibres, apertures, polarizers, eye, camera, traced rays, wavefronts and polarization |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
 | `process.ts`, `labware.ts` | Process units; laboratory apparatus |

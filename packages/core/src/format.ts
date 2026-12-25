@@ -1,5 +1,6 @@
 /** The document format in short, made from the spec. The command line and the MCP server show it. */
 import { BINDERS, BUILTINS, CONSTANTS } from "./expr.ts";
+import { DASH, LABEL_SIZE, PAINT, TIP, TIP_SIZE } from "./form.ts";
 import { COMMON, DOC, NODES, ownType, STYLE, type Field } from "./spec.ts";
 import { styleFields } from "./style.ts";
 
@@ -26,6 +27,9 @@ export const formatList = (doc?: Own): string => [
   ...(["styles", "tones", "maps"] as const).flatMap((k) => (names(doc?.[k]).length ? [`\nIts own ${k}: ${names(doc![k]).join(", ")}`] : [])),
   "\nNode types:", ...Object.entries(NODES).map(([k, n]) => `  ${k}: ${n.doc}`),
 ].join("\n");
+
+/** Fields that every node takes, and the ones for colour and lines that many share */
+const ANY: Record<string, Field> = Object.assign(Object.create(null), PAINT, { dash: DASH, tip: TIP, tipSize: TIP_SIZE, labelSize: LABEL_SIZE }, COMMON);
 
 const PARTS = `Example:
   "parts": { "cell": {
@@ -62,10 +66,12 @@ export function formatOf(topic: string, doc?: Own): string | undefined {
   if (topic === "fluids") return ["Properties of water, steam and the refrigerant R134a, for formulas. P in kPa, T in K, h in kJ/kg, s in kJ/kg/K, v in m^3/kg. Outside of their range they give no value:", ...fluids.map(([, b]) => `  ${b.doc}`)].join("\n");
   if (topic === "parts") return [...table({ parts: DOC.parts }), PARTS].join("\n");
   if (topic === "styles") return [`styles: ${DOC.styles.doc}. For every style:`, ...table(STYLE), "The style of a type takes the other fields of that type as well. From weak to strong: all, the type, the groups around, `style`, the node itself.", STYLES].join("\n");
-  if (Object.hasOwn(DOC, topic)) return table({ [topic]: DOC[topic] }).join("\n");
+  const common = ANY[topic];
+  if (Object.hasOwn(DOC, topic)) return [...table({ [topic]: DOC[topic] }), ...(common ? ["\nA node has a field of this name too:", ...table({ [topic]: common })] : [])].join("\n");
+  if (common) return [`A field of ${Object.hasOwn(COMMON, topic) ? "every node" : "many nodes"}:`, ...table({ [topic]: common })].join("\n");
   for (const k of ["styles", "tones", "maps"] as const) {
     const own = doc?.[k];
     if (own && Object.hasOwn(own, topic)) return [`${topic}, one of the ${k} of this document: ${JSON.stringify(own[topic])}`, ...(k === "styles" ? ["It can say:", ...table(styleFields(doc, topic))] : [])].join("\n");
   }
 }
-export const noFormat = (topic: string, doc?: Own): string => `There is no "${topic}". Sections: ${SECTIONS.join(", ")}. ${names(doc?.parts).length ? `Parts: ${names(doc!.parts).join(", ")}. ` : ""}Nodes: ${NODE_TYPES.join(", ")}. Also: nodes, formulas, fluids`;
+export const noFormat = (topic: string, doc?: Own): string => `There is no "${topic}". Sections: ${SECTIONS.join(", ")}. ${names(doc?.parts).length ? `Parts: ${names(doc!.parts).join(", ")}. ` : ""}Nodes: ${NODE_TYPES.join(", ")}. Also: nodes, formulas, fluids, and the name of a field that nodes share, such as repeat, show or tone`;

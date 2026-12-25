@@ -137,7 +137,7 @@ type Lookup = (name: string) => Known | undefined;
 type FnLookup = (name: string) => { args: string[]; ast: Ast; table?: { input: string; output: string } } | undefined;
 
 const ANGLE = new Set(["sin", "cos", "tan"]);
-const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan"]);
+const PURE = new Set(["exp", "ln", "log10", "sinh", "cosh", "tanh", "asin", "acos", "atan", "expint", "erf", "erfc", "gamma_fn", "bessel_J0", "bessel_J1"]);
 const KEEP = new Set(["abs", "floor", "ceil", "round", "fract", "passed"]);
 const turns = (n: Ast) => n.k === "sym" && (n.name === "pi" || n.name === "tau");
 const SAME = new Set(["min", "max", "hypot", "wrap"]);
@@ -154,7 +154,7 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
     return { d: a.d, f: a.f ?? b.f };
   };
   const pure = (a: Known, name: string) => {
-    if (a && !a.lit && !sameDim(a.d, ONE.d)) throw new UnitError(`${name}() gets a value in ${dimName(a.d)}; it needs a number without a unit`);
+    if (a && !a.lit && !sameDim(a.d, ONE.d)) throw new UnitError(`${name}() gets a value in ${dimName(a.d)}; it needs a number without a unit. Divide by a reference in the same unit, as in ${name}(x/x0)`);
     if (a && ANGLE.has(name) && a.f !== null && Math.abs(a.f - Math.PI / 180) < 1e-9) throw new UnitError(`${name}() gets degrees; multiply by pi/180 first`);
     return free;
   };

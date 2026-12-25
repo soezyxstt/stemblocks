@@ -2,8 +2,8 @@
  * The checker: names, units, numbers, physics and composition. It answers what an author who
  * cannot see the picture needs to know: is it right for every setting, and can it be read?
  */
-import { compileBlock, compiled, type Block } from "./block.ts";
-import { cameraOf, poseOf } from "./camera.ts";
+import { compileBlock, compiled, type Block, type Words } from "./block.ts";
+import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
 import { CONSTANTS, copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
@@ -12,13 +12,13 @@ import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
-import { SceneRunner, type LabelItem } from "./scene.ts";
+import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
 import { pick } from "./text.ts";
 import { innerOf, once as dedupe } from "./parts.ts";
 import { faint } from "./style.ts";
-import type { Issue, StemDoc } from "./types.ts";
-import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
+import type { Issue, Mode, StemDoc } from "./types.ts";
+import { dimName, infer, ONE, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
 
 export type Report = { ok: boolean; issues: Issue[]; /** Physics that was tested */ laws: { about: string; settings: number; worst: number }[] };
 
@@ -166,6 +166,51 @@ function units(b: Block, out: Issue[]) {
     if (!u) say(`readouts.${i}.unit`, `The unit "${r.unit}" is not known`);
     else test(r.expr, { d: u.d, f: u.f }, `readouts.${i}`, "The readout");
   }
+
+  // A value worked out inside a text prints as a bare number, though its formula has a unit
+  const units = [...Object.values(doc.params ?? {}), ...Object.values(doc.states ?? {}), ...Object.values(doc.vars ?? {}).map(varOf)].flatMap((x) => (x.unit ? [x.unit] : []));
+  const bare = (words: Words | undefined, path: string) => {
+    for (const parts of Object.values(words ?? {})) {
+      const found: { src: string; k: NonNullable<Known> }[] = [];
+      /** Units that the author wrote behind a value. "3 times a second instead of 2" says it once for both */
+      const told: Known[] = [];
+      parts.forEach((p, i) => {
+        if (p.t !== "value" || p.unit !== undefined) return;
+        const next = parts[i + 1];
+        let k: Known = null;
+        try {
+          k = infer(parse(p.src), sym, fn);
+        } catch (e) {
+          if (!(e instanceof UnitError)) throw e;
+        }
+        if (!k || k.lit || sameDim(k.d, ONE.d)) return;
+        if (next?.t === "tex" || (next?.t === "text" && spells(next.s))) told.push(k);
+        else found.push({ src: p.src, k });
+      });
+      for (const { src, k } of found) {
+        if (told.some((q) => q && sameDim(q.d, k.d))) continue;
+        const unit = units.find((u) => {
+          const q = parseUnit(u);
+          return q && sameDim(q.d, k.d) && (k.f === null || Math.abs(q.f / k.f - 1) < 1e-6);
+        });
+        out.push({ level: "warning", path, message: `{${src}} is in ${unit ?? dimName(k.d)}, but the reader sees a number without a unit`, hint: `Write {${src}:3|${unit ?? "unit"}}, or give the value a name in \`vars\` with a \`unit\`` });
+      }
+    }
+  };
+  bare(b.about, "about");
+  b.say.forEach(({ words, ask }, i) => {
+    bare(words, `story.${i}.say`);
+    if (!ask) return;
+    bare(ask.question, `story.${i}.ask.question`);
+    ask.options.forEach((o, k) => (bare(o.text, `story.${i}.ask.options.${k}.text`), bare(o.reply, `story.${i}.ask.options.${k}.reply`)));
+  });
+  for (const n of b.scene.nodes) bare(n.label, `nodes.${n.id}.${n.type === "label" ? "text" : "label"}`);
+}
+
+/** Whether a text goes on with a unit, as in "{x} m" or "{x} metres". */
+function spells(s: string): boolean {
+  const word = /^[\s\u202f\u00a0]*([^\s,;:.!?()]+)/.exec(s)?.[1];
+  return !!word && (/^[%°×]/.test(word) || !!parseUnit(word) || /^(\w*met(er|re)|gram|kilogram|tonne|(milli|micro|nano)?second|minute|hour|day|week|year|degree|kelvin|\w*newton|\w*joule|\w*watt|\w*volt|\w*amp(ere)?|\w*pascal|\w*ohm|lit(er|re)|mole|\w*hertz|time)s?$/i.test(word));
 }
 
 // ------------------------------------------------------------------ numbers and physics
@@ -343,8 +388,10 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       if (on && vs.length && none(vs)) out.push({ level: "warning", path: `plots.${c.id}.log`, message: `Nothing on the ${axis} axis is above 0, so it cannot be drawn in powers of ten`, hint: "Leave `log` out for this axis, or plot the size with abs()" });
     }
   }
+  // An error on the same node, or on the part that it belongs to, is the reason. Say only that
+  const wrong = out.filter((i) => i.level === "error" && i.path.startsWith("nodes.")).map((i) => i.path.split(".")[1].split("/")[0]);
   for (const n of b.scene.nodes) {
-    if (!appears(n) || bad.has(`drawn:${n.id}`)) continue;
+    if (!appears(n) || bad.has(`drawn:${n.id}`) || wrong.includes(n.id.split("/")[0])) continue;
     out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings and at the moments that were tried", hint: "Its size, opacity or `show` may be 0" });
   }
   return checks.map((c) => ({ about: c.raw.about, settings: c.runs, worst: c.worst }));
@@ -395,6 +442,65 @@ function idle(doc: StemDoc, out: Issue[]) {
 
 // ------------------------------------------------------------------ composition
 
+const root = (id: string) => id.split("/")[0];
+/** Takes out of `wanted` what can be seen, and writes what stands before the others into `behind`. */
+function unveil(items: readonly Item[], cam: Camera, wanted: Set<string>, behind: Map<string, string>): void {
+  const lined = new Set(items.filter((i) => i.t === "line").map((i) => i.node));
+  const meshes = items.filter((i): i is MeshItem => i.t === "mesh");
+  let solid: MeshItem[] | undefined;
+  for (const id of [...wanted]) {
+    const own = meshes.filter((i) => i.node === id);
+    if (!own.length) continue;
+    // Lines run over all, and glass is there to be looked through
+    if (lined.has(id) || own.some((i) => i.glass || i.cut)) {
+      wanted.delete(id);
+      continue;
+    }
+    solid ??= meshes.filter((i) => !i.glass && !i.cut && i.c.subarray(0, i.n * 4).every((v, k) => k % 4 < 3 || v > 0.9));
+    const others = solid.filter((i) => root(i.node) !== root(id));
+    const all = [...others, ...own];
+    let over: string | undefined;
+    for (const it of own) for (let k = 0; k < Math.min(it.n, 6) && wanted.has(id); k++) {
+      const m = it.m.subarray(((k * it.n / Math.min(it.n, 6)) | 0) * 16);
+      const n = it.geo.c.length / 3;
+      for (let j = 0; j < 14 && wanted.has(id); j++) {
+        const q = Math.floor((j * n) / 14) * 3;
+        const [x, y, z] = it.geo.c.subarray(q, q + 3);
+        const at = project(cam, m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
+        const hit = pointed(all, cam, at[0], at[1], 1, 1);
+        // A ray along the very edge may miss everything
+        if (!hit) continue;
+        if (hit.node === id) wanted.delete(id);
+        else over = hit.node;
+      }
+    }
+    if (over && wanted.has(id)) behind.set(id, over);
+  }
+}
+/** A solid that nobody can ever see, though a label or the legend names it. From every side, at every setting. */
+function* veiled(b: Block, behind: Map<string, string>, wanted: Set<string>, modes: readonly Mode[], out: Issue[]) {
+  const sim = new Sim(b.program);
+  const run = new SceneRunner(b.scene, sim);
+  for (const s of settings(b.doc, 4)) {
+    for (const n in s) sim.set(n, s[n]);
+    yield* sim.prepare();
+    for (const t of sim.duration ? [0, 0.1, 0.37, 0.8, 1].map((q) => q * sim.duration) : [0]) {
+      sim.at(t);
+      for (const mode of modes) {
+        yield;
+        const frame = framesOf(b)[mode];
+        const items = run.items({ theme: light, coarse: true, width: frame.width, flat: +(mode === "2d") });
+        const pose = poseOf(b.doc.view, mode, frame);
+        const poses = mode === "2d" ? [pose] : [pose, ...[0, 1.6, 3.1, 4.7].flatMap((yaw) => [-0.6, 0.6].map((pitch) => ({ ...pose, yaw, pitch }))), { ...pose, pitch: 1.5 }, { ...pose, pitch: -1.5 }];
+        for (const q of poses) unveil(items, cameraOf(q, aspectOf(b.doc, false)), wanted, behind);
+        for (const id of behind.keys()) if (!wanted.has(id)) behind.delete(id);
+        if (!behind.size) return;
+      }
+    }
+  }
+  for (const [id, over] of behind) out.push({ level: "warning", path: `nodes.${id}`, message: `Is always hidden inside or behind "${over}", though a label or the legend names it`, hint: `Give "${over}" an \`opacity\` below 0.9, the material glass or a \`cut\`, or move one of them` });
+}
+
 const MANY = 14;
 /** Is the scene in the picture, large enough, and can the words be read? */
 function* composition(b: Block, out: Issue[]) {
@@ -407,6 +513,9 @@ function* composition(b: Block, out: Issue[]) {
   if (view.mode && !modes.includes(view.mode)) out.push({ level: "error", path: "view.modes", message: `The opening view "${view.mode}" is not among the views on offer` });
   const T = sim.duration;
   const said = new Set<string>();
+  // Parts that are named, until one of the pictures shows them
+  const named = new Set([...b.scene.nodes.filter((n) => n.label && n.type !== "label").map((n) => n.id), ...b.legend.flatMap((r) => (r.node ? [r.node] : []))]);
+  const behind = new Map<string, string>();
   // The opening view also as a phone shows it, where the same words need twice the room
   for (const [mode, small] of [...modes.map((m) => [m, false] as const), [view.mode ?? modes[0], true] as const]) {
     const frame = framesOf(b, false, {}, small)[mode];
@@ -420,6 +529,7 @@ function* composition(b: Block, out: Issue[]) {
       const items = run.items({ theme: light, coarse: true, width, small, flat: +(mode === "2d") });
       const cam = cameraOf(pose, aspect);
       arrange(items, cam, { env: sim.e, w: small ? 360 : 720, h: (small ? 360 : 720) / cam.aspect, letter: small ? 7.4 : 8.4 });
+      unveil(items, cam, named, behind);
       const box = boxOf(items, cam);
       if (Number.isFinite(box[0]) && !said.has("size")) {
         const [x0, y0, x1, y1] = box;
@@ -458,6 +568,9 @@ function* composition(b: Block, out: Issue[]) {
       });
     }
   }
+  for (const id of behind.keys()) if (!named.has(id)) behind.delete(id);
+  // What pulls apart shows its inside
+  if (behind.size && !b.scene.explodes) yield* veiled(b, behind, new Set(behind.keys()), modes, out);
   // Someone who cannot see the picture depends on these
   if (pick(doc.about).length < 30) out.push({ level: "warning", path: "about", message: "Says little", hint: "Screen readers read this instead of the picture" });
   if (!doc.checks?.length) out.push({ level: "warning", path: "checks", message: "No physics is checked", hint: "State a law that must hold for every setting, such as conservation of energy or a balance of forces" });

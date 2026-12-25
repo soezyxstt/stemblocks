@@ -355,12 +355,20 @@ export const DEMOS: Record<string, Demo> = {
     doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { f: p(0.45, 0, 0.9, 0.05, "Fold height") }, nodes: { cap: { type: "stratum", kind: "clay", width: 8, top: "2.2 + f*cos(0.65*x)", thick: 0.9, label: "Cap clay" }, oil: { type: "stratum", kind: "oil", under: "cap", bottom: 0.3, label: "Oil sand" }, aquifer: { type: "stratum", kind: "water", under: "oil", bottom: -1.4, label: "Water" }, base: { type: "stratum", kind: "rock", under: "aquifer", thick: 0.9, label: "Bedrock" } } },
   },
   water: {
-    main: "sea", pick: [{ field: "kind", label: "Kind", values: ["sea", "table"] }], say: "A wavy sea surface over a seabed, or a groundwater table line with the inverted triangle mark.",
+    main: "sea", pick: [{ field: "kind", label: "Kind", values: ["sea", "table", "pressure"] }], say: "A wavy sea surface over a seabed, a groundwater table line with the inverted triangle mark, or the pressure level of a confined layer.",
     doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { A: p(0.35, 0, 0.7, 0.05, "Wave amplitude") }, nodes: { bed: { type: "stratum", kind: "sand", width: 10, top: -2.6, thick: 1.0, label: "Sand" }, sea: { type: "water", kind: "sea", above: "bed", level: 0, wave: "A*cos(1.1*x - 1.5*t)", label: "Sea" } } },
   },
   well: {
     main: "well", say: "A borehole with steel casing, casing shoe and an open or perforated bottom part that attaches directly to named layers.",
     doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { d: p(1.2, 0.4, 1.8, 0.1, "Penetration"), q: p(1.2, -1.5, 2, 0.1, "Flow speed") }, nodes: { cap: { type: "stratum", kind: "clay", width: 8, top: 2, thick: 0.9, side: "left", label: "Clay" }, oil: { type: "stratum", kind: "oil", under: "cap", thick: 2.0, side: "left", label: "Oil" }, water: { type: "stratum", kind: "water", under: "oil", thick: 1.1, side: "left", label: "Water" }, well: { type: "well", from: "cap", to: "oil", depth: "d", open: 0.55, flow: "q*t", tone: "accent", label: "Well" } } },
+  },
+  piezometer: {
+    main: "near", say: "A narrow pipe that stands in a layer and shows how high the water there rises. It reads the pressure level drawn `across` its layer.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { s: p(0.35, 0, 0.6, 0.05, "Pumping") }, nodes: { clay: { type: "stratum", kind: "clay", width: 9, top: 1.6, thick: 2.1, side: "left", label: "Clay" }, sand: { type: "stratum", kind: "sand", under: "clay", thick: 1.5, side: "left", label: "Sand" }, rock: { type: "stratum", kind: "rock", under: "sand", thick: 0.6 }, level: { type: "water", kind: "pressure", across: "sand", level: "1.2 + s*ln(max(abs(x), 0.05)/4.5)", label: "Pressure level", mark: -2.9 }, well: { type: "well", from: "clay", to: "sand", into: 0.9, r: 0.12, reads: "level", side: "left", label: "Well" }, near: { type: "piezometer", x: 1.2, to: "sand" }, far: { type: "piezometer", x: 3.4, to: "sand" } } },
+  },
+  slices: {
+    main: "body", say: "The part of a slope above a slip circle, cut into upright slices. It finds its ends by itself, can hold water, and turns along the circle. The layer below leaves it out with `without`.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { n: p(10, 4, 20, 1, "Slices"), m: p(0.4, 0, 1, 0.05, "Water"), a: p(0, 0, 0.3, 0.02, "Slide"), k: p(4, 0, 10, 1, "Chosen slice") }, fns: { ground: { args: ["x"], expr: "3*clamp(x/5, 0, 1)" } }, nodes: { soil: { type: "stratum", kind: "clay", width: 16, top: "ground(x)", bottom: -1.6, without: "body" }, body: { type: "slices", top: "ground(x)", circle: { at: [1.6, 5.6], r: 6 }, count: "n", wet: "m", turn: "a", chosen: "k" } } },
   },
   hull: {
     main: "boat", pick: [{ field: "shape", label: "Shape", values: ["ship", "barge", "sub"] }], say: "A floating or sunken hull with waterline, centre of gravity (G) and centre of buoyancy (B). Attach `on` a water node to ride its waves.",
