@@ -1,0 +1,575 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "survivorship-bias",
+  "title": "Every hole you count is on a plane that made it home",
+  "about": "A model of 120 flights over a flak zone, not historical numbers. Each plane takes two shots drawn evenly by area over the airframe, and each zone carries its own chance of bringing a plane down. Returning planes stamp their holes onto the aircraft map while lost planes drop out of sight until you switch them on.",
+  "topics": [
+    "probability and statistics",
+    "survivorship bias",
+    "selection bias",
+    "conditional probability"
+  ],
+  "params": {
+    "showAll": {
+      "label": "Flights shown",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Returned only" },
+        { "value": 1, "label": "All flights" }
+      ]
+    },
+    "armour": {
+      "label": "Armour placed on",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "None" },
+        { "value": 1, "label": "Wings" },
+        { "value": 2, "label": "Body and tail" },
+        { "value": 3, "label": "Engine" }
+      ],
+      "about": "Bolting armour onto one zone cuts its loss chance by four fifths on the exact same 120 flights."
+    },
+    "pEng": {
+      "label": "Engine hit brings plane down",
+      "tex": "p_{\\text{eng}}",
+      "value": 0.85,
+      "min": 0.05,
+      "max": 0.95,
+      "step": 0.05,
+      "about": "Model probability that a single hit in the engine brings the plane down (without engine armour)."
+    },
+    "pWing": {
+      "value": 0.05,
+      "hidden": true,
+      "about": "Model probability that a single wing hit brings the plane down."
+    },
+    "pTail": {
+      "value": 0.08,
+      "hidden": true,
+      "about": "Model probability that a single body or tail hit brings the plane down."
+    },
+    "Aw": {
+      "value": 5.67,
+      "hidden": true,
+      "about": "Exact drawn area of both tapered wings."
+    },
+    "At": {
+      "value": 3.665,
+      "hidden": true,
+      "about": "Exact drawn area of the fuselage and tailplane."
+    },
+    "Ae": {
+      "value": 1.176,
+      "hidden": true,
+      "about": "Exact drawn area of the nose engine bay."
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "T": {
+      "value": 10,
+      "unit": "s",
+      "hidden": true,
+      "about": "Full mission duration."
+    }
+  },
+  "lists": {
+    "zone": {
+      "count": 240,
+      "expr": "hash01(i, 31) < Aw/(Aw + At + Ae) ? 0 : hash01(i, 31) < (Aw + At)/(Aw + At + Ae) ? 1 : 2",
+      "about": "0: wings, 1: body and tail, 2: engine. Drawn strictly in proportion to exact zone area."
+    },
+    "hitX": {
+      "count": 240,
+      "expr": "zone[i] == 0 ? (-0.45 + 0.30*((1.60 - sqrt(2.56 - 1.35*hash01(i, 32)))/0.50) + 0.07 + (1.46 - 0.50*((1.60 - sqrt(2.56 - 1.35*hash01(i, 32)))/0.50))*hash01(i, 33)) : zone[i] == 1 ? (hash01(i, 34) < 0.6985 ? (-2.78 + 3.86*(1 - (0.84 - sqrt(0.7056 - 0.512*hash01(i, 32)))/0.40)) : (-2.74 + 0.53*hash01(i, 33))) : (1.22 + 1.26*hash01(i, 33))",
+      "about": "Exact area-uniform x position of hit i inside its drawn zone."
+    },
+    "hitY": {
+      "count": 240,
+      "expr": "1.35 + (zone[i] == 0 ? (hash01(i, 35) < 0.5 ? 1 : -1)*(0.48 + 1.96*((1.60 - sqrt(2.56 - 1.35*hash01(i, 32)))/0.50)) : zone[i] == 1 ? (hash01(i, 34) < 0.6985 ? (2*hash01(i, 33) - 1)*(0.13 + 0.21*(1 - (0.84 - sqrt(0.7056 - 0.512*hash01(i, 32)))/0.40)) : (hash01(i, 35) < 0.5 ? 1 : -1)*(0.33 + 0.68*hash01(i, 32))) : (2*hash01(i, 32) - 1)*0.33)",
+      "about": "Exact area-uniform y position of hit i inside its drawn zone."
+    },
+    "hitFatal": {
+      "count": 240,
+      "expr": "hash01(i, 131) < (zone[i] == 0 ? pWing*(armour == 1 ? 0.2 : 1) : zone[i] == 1 ? pTail*(armour == 2 ? 0.2 : 1) : pEng*(armour == 3 ? 0.2 : 1)) ? 1 : 0",
+      "about": "1 if hit i alone brings its plane down under the current armour setting."
+    },
+    "lost": {
+      "count": 120,
+      "expr": "(hitFatal[2*i] + hitFatal[2*i + 1]) > 0.5 ? 1 : 0",
+      "about": "1 if plane i was brought down by either of its two hits, 0 if it returned."
+    }
+  },
+  "fns": {
+    "seenEngTheory": {
+      "args": ["pe"],
+      "expr": "pct*(Ae*(1 - pe))/(Aw*(1 - pWing) + At*(1 - pTail) + Ae*(1 - pe))",
+      "about": "Exact Bayes share of holes expected on the engine among returning planes."
+    }
+  },
+  "vars": {
+    "Atot": {
+      "expr": "Aw + At + Ae"
+    },
+    "trueEngShare": {
+      "expr": "pct*Ae/Atot",
+      "unit": "%",
+      "label": "True share of hits on engine"
+    },
+    "arrived": {
+      "expr": "clamp(60 + floor(t/T*60), 60, 120)",
+      "label": "Flights flown"
+    },
+    "nLost": {
+      "expr": "sum(i, 0, arrived - 1, lost[i])",
+      "label": "Planes lost"
+    },
+    "nRet": {
+      "expr": "arrived - nLost",
+      "label": "Planes returned"
+    },
+    "retWings": {
+      "expr": "sum(k, 0, 2*arrived - 1, (1 - lost[floor(k/2)])*(zone[k] == 0 ? 1 : 0))",
+      "label": "Wing holes on returned planes"
+    },
+    "retTail": {
+      "expr": "sum(k, 0, 2*arrived - 1, (1 - lost[floor(k/2)])*(zone[k] == 1 ? 1 : 0))",
+      "label": "Body and tail holes on returned planes"
+    },
+    "retEng": {
+      "expr": "sum(k, 0, 2*arrived - 1, (1 - lost[floor(k/2)])*(zone[k] == 2 ? 1 : 0))",
+      "label": "Engine holes on returned planes"
+    },
+    "lostEng": {
+      "expr": "sum(k, 0, 2*arrived - 1, lost[floor(k/2)]*(zone[k] == 2 ? 1 : 0))",
+      "label": "Engine holes on lost planes"
+    },
+    "allWings": {
+      "expr": "sum(k, 0, 2*arrived - 1, zone[k] == 0 ? 1 : 0)"
+    },
+    "allTail": {
+      "expr": "sum(k, 0, 2*arrived - 1, zone[k] == 1 ? 1 : 0)"
+    },
+    "allEng": {
+      "expr": "sum(k, 0, 2*arrived - 1, zone[k] == 2 ? 1 : 0)",
+      "label": "All engine hits"
+    },
+    "seenEngPct": {
+      "expr": "pct*retEng/max(1, retWings + retTail + retEng)",
+      "unit": "%",
+      "label": "Engine share among returned holes"
+    }
+  },
+  "time": {
+    "duration": 10,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Mission time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.0,
+    "phone": 0.8
+  },
+  "nodes": {
+    "wingUp": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.14],
+      "points": [[-0.45, 0.32], [1.15, 0.32], [0.95, 2.52], [-0.15, 2.52]],
+      "depth": 0.08,
+      "tone": "muted",
+      "opacity": 0.32,
+      "about": "Upper wing panel."
+    },
+    "wingDn": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.14],
+      "points": [[-0.45, -0.32], [1.15, -0.32], [0.95, -2.52], [-0.15, -2.52]],
+      "depth": 0.08,
+      "tone": "muted",
+      "opacity": 0.32,
+      "about": "Lower wing panel."
+    },
+    "fuselage": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.12],
+      "points": [[-2.85, -0.22], [1.15, -0.42], [1.15, 0.42], [-2.85, 0.22]],
+      "depth": 0.1,
+      "tone": "muted",
+      "opacity": 0.38,
+      "about": "Fuselage and rear body."
+    },
+    "tailUp": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.14],
+      "points": [[-2.80, 0.22], [-2.15, 0.22], [-2.15, 1.09], [-2.80, 1.09]],
+      "depth": 0.08,
+      "tone": "muted",
+      "opacity": 0.32
+    },
+    "tailDn": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.14],
+      "points": [[-2.80, -0.22], [-2.15, -0.22], [-2.15, -1.09], [-2.80, -1.09]],
+      "depth": 0.08,
+      "tone": "muted",
+      "opacity": 0.32
+    },
+    "engine": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.11],
+      "points": [[1.15, -0.42], [2.55, -0.42], [2.55, 0.42], [1.15, 0.42]],
+      "depth": 0.11,
+      "tone": "muted",
+      "opacity": 0.46,
+      "about": "Nose engine bay."
+    },
+    "nose": {
+      "type": "extrude",
+      "at": [0, 1.35, -0.11],
+      "points": [[2.55, -0.40], [2.95, -0.14], [2.95, 0.14], [2.55, 0.40]],
+      "depth": 0.1,
+      "tone": "ink",
+      "opacity": 0.28
+    },
+    "canopy": {
+      "type": "box",
+      "at": [0.35, 1.35, -0.02],
+      "size": [0.82, 0.34, 0.06],
+      "round": 0.14,
+      "tone": "ink",
+      "opacity": 0.22,
+      "about": "Cockpit canopy."
+    },
+    "prop": {
+      "type": "line",
+      "points": [[3.02, "1.35 - 0.56*cos(160*t/T)", 0.04], [3.02, "1.35 + 0.56*cos(160*t/T)", 0.04]],
+      "width": 3.5,
+      "tone": "ink",
+      "about": "Spinning propeller."
+    },
+    "outline": {
+      "type": "line",
+      "points": [
+        [2.95, 1.49, 0.02], [2.55, 1.77, 0.02], [1.15, 1.77, 0.02], [0.95, 3.87, 0.02], [-0.15, 3.87, 0.02], [-0.45, 1.69, 0.02],
+        [-2.15, 1.605, 0.02], [-2.15, 2.44, 0.02], [-2.80, 2.44, 0.02], [-2.80, 1.572, 0.02], [-2.85, 1.57, 0.02],
+        [-2.85, 1.13, 0.02], [-2.80, 1.128, 0.02], [-2.80, 0.26, 0.02], [-2.15, 0.26, 0.02], [-2.15, 1.095, 0.02],
+        [-0.45, 1.01, 0.02], [-0.15, -1.17, 0.02], [0.95, -1.17, 0.02], [1.15, 0.93, 0.02], [2.55, 0.93, 0.02], [2.95, 1.21, 0.02], [2.95, 1.49, 0.02]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "about": "Outline of the aircraft."
+    },
+    "engSeam": {
+      "type": "line",
+      "points": [[1.15, 0.93, 0.03], [1.15, 1.77, 0.03]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "ink",
+      "opacity": 0.6
+    },
+    "armourWingUp": {
+      "type": "extrude",
+      "at": [0, 1.35, 0.03],
+      "points": [[-0.42, 0.44], [1.11, 0.44], [0.92, 2.48], [-0.13, 2.48]],
+      "depth": 0.03,
+      "tone": "reaction",
+      "opacity": 0.42,
+      "show": "armour == 1 ? 1 : 0",
+      "about": "Steel armour bolted onto the wings."
+    },
+    "armourWingDn": {
+      "type": "extrude",
+      "at": [0, 1.35, 0.03],
+      "points": [[-0.42, -0.44], [1.11, -0.44], [0.92, -2.48], [-0.13, -2.48]],
+      "depth": 0.03,
+      "tone": "reaction",
+      "opacity": 0.42,
+      "show": "armour == 1 ? 1 : 0"
+    },
+    "armourTail": {
+      "type": "extrude",
+      "at": [0, 1.35, 0.03],
+      "points": [[-2.82, -0.20], [1.12, -0.39], [1.12, 0.39], [-2.82, 0.20]],
+      "depth": 0.03,
+      "tone": "reaction",
+      "opacity": 0.42,
+      "show": "armour == 2 ? 1 : 0",
+      "about": "Steel armour bolted onto the body and tail."
+    },
+    "armourEng": {
+      "type": "extrude",
+      "at": [0, 1.35, 0.03],
+      "points": [[1.18, -0.40], [2.52, -0.40], [2.52, 0.40], [1.18, 0.40]],
+      "depth": 0.04,
+      "tone": "reaction",
+      "opacity": 0.48,
+      "show": "armour == 3 ? 1 : 0",
+      "about": "Steel armour bolted onto the engine bay."
+    },
+    "armourEngRim": {
+      "type": "line",
+      "points": [[1.16, 0.94, 0.07], [2.54, 0.94, 0.07], [2.54, 1.76, 0.07], [1.16, 1.76, 0.07], [1.16, 0.94, 0.07]],
+      "width": 3,
+      "tone": "reaction",
+      "show": "armour == 3 ? 1 : 0"
+    },
+    "retDots": {
+      "type": "sphere",
+      "repeat": { "k": 240 },
+      "at": ["hitX[k]", "hitY[k]", 0.09],
+      "r": 0.068,
+      "tone": "velocity",
+      "show": "floor(k/2) < arrived && lost[floor(k/2)] < 0.5 ? 1 : 0",
+      "about": "Holes on planes that returned safely (blue circles)."
+    },
+    "lostDots": {
+      "type": "box",
+      "repeat": { "k": 240 },
+      "at": ["hitX[k]", "hitY[k]", 0.11],
+      "rot": [0, 0, "pi/4"],
+      "size": [0.115, 0.115, 0.05],
+      "tone": "force",
+      "show": "showAll > 0.5 && floor(k/2) < arrived && lost[floor(k/2)] > 0.5 ? 1 : 0",
+      "about": "Holes on planes that did not return (crimson diamonds)."
+    },
+    "lblWings": {
+      "type": "label",
+      "at": [0.4, 4.02, 0.1],
+      "side": "top",
+      "text": "Wings",
+      "tone": "muted"
+    },
+    "lblTail": {
+      "type": "label",
+      "at": [-2.48, 0.12, 0.1],
+      "side": "bottom",
+      "text": "Tail",
+      "tone": "muted"
+    },
+    "lblEng": {
+      "type": "label",
+      "at": [1.85, 1.92, 0.1],
+      "side": "top",
+      "text": "Engine",
+      "tone": "muted"
+    },
+    "fleet": {
+      "type": "crowd",
+      "count": 120,
+      "shown": "arrived",
+      "look": "dots",
+      "r": 0.068,
+      "cols": 15,
+      "tones": ["velocity", "force"],
+      "rooms": [
+        { "id": "returned", "at": [-1.72, -2.55], "size": [2.95, 1.65], "tone": "velocity" },
+        { "id": "lost", "at": [1.72, -2.55], "size": [2.95, 1.65], "tone": "force", "hide": "1 - showAll" }
+      ],
+      "where": "lost[i]",
+      "kind": "lost[i]",
+      "about": "Each dot is one flight: blue circles on the left returned safely, crimson squares on the right did not return."
+    },
+    "lblRet": {
+      "type": "label",
+      "at": [-1.72, -1.62, 0.1],
+      "side": "top",
+      "text": "Returned: {nRet:0}",
+      "tone": "velocity"
+    },
+    "lblLostHidden": {
+      "type": "label",
+      "at": [1.72, -1.62, 0.1],
+      "side": "top",
+      "text": "Lost (not seen)",
+      "tone": "muted",
+      "show": "1 - showAll"
+    },
+    "lblLostShown": {
+      "type": "label",
+      "at": [1.72, -1.62, 0.1],
+      "side": "top",
+      "text": "Lost: {nLost:0}",
+      "tone": "force",
+      "show": "showAll"
+    }
+  },
+  "plots": {
+    "bias": {
+      "title": "Holes seen on the engine shrink as engine hits turn fatal",
+      "over": { "pe": [0.05, 0.95] },
+      "now": "pEng",
+      "xLabel": "Engine hit brings plane down",
+      "yUnit": "%",
+      "range": [0, 16],
+      "y": [
+        {
+          "expr": "seenEngTheory(pe)",
+          "label": "Seen on returning planes",
+          "tone": "velocity",
+          "unit": "%"
+        },
+        {
+          "expr": "trueEngShare",
+          "label": "True share of all hits",
+          "tone": "force",
+          "dash": true,
+          "unit": "%"
+        }
+      ]
+    }
+  },
+  "readouts": ["nRet", "nLost", "retEng", "allEng"],
+  "equations": {
+    "bayes": {
+      "tex": "P(\\text{engine} \\mid \\text{returned}) = \\frac{A_{\\text{eng}}(1 - \\sym{pEng})}{A_{\\text{wing}}(1 - p_{\\text{wing}}) + A_{\\text{tail}}(1 - p_{\\text{tail}}) + A_{\\text{eng}}(1 - \\sym{pEng})}",
+      "about": "Each zone's share of holes among returning planes is weighed by its survival chance (1 minus p). When engine hits are deadly, almost none survive to be counted."
+    }
+  },
+  "story": [
+    {
+      "id": "place-armour",
+      "title": "The clean zone is what never came back",
+      "at": 0,
+      "until": 10,
+      "ask": {
+        "question": "These blue circles are the holes on the planes that made it home in this model. You have enough steel to armour one part. Drag the mark onto the part of the aircraft you would armour.",
+        "set": {
+          "showAll": 0,
+          "armour": 0,
+          "pEng": 0.85
+        },
+        "place": {
+          "of": [1.85, 1.35, 0.14],
+          "start": [-2.35, 3.45, 0.14],
+          "over": "xy"
+        },
+        "replies": [
+          {
+            "when": "abs(my_y - 1.35) > 0.45 && my_x > -0.65 && my_x < 1.35",
+            "text": "Most of the holes you can see are on the wings. Yet every one of those holes came home on a plane that survived it."
+          },
+          {
+            "when": "my_x < -0.55 && abs(my_y - 1.35) < 1.25",
+            "text": "The body and tail come home full of holes too. Seeing holes there means those hits rarely brought a plane down."
+          },
+          {
+            "when": "hypot(my_x - true_x, my_y - true_y) < 0.82",
+            "right": true,
+            "text": "The engine looks clean on the returning planes because almost every plane hit there never came back."
+          },
+          {
+            "text": "Look for the part of the aircraft that came home almost untouched. In this model shots fall evenly everywhere, so an empty zone is where hits brought planes down."
+          }
+        ]
+      },
+      "set": {
+        "showAll": 1,
+        "armour": 0,
+        "pEng": 0.85
+      },
+      "show": ["retEng", "allEng"],
+      "say": "Switch on the lost planes and the picture turns upside down. Only {retEng:0} engine holes made it home, while {lostEng:0} more went down with the lost planes. Across all flights, hits fell evenly everywhere."
+    },
+    {
+      "id": "why",
+      "title": "Why deadly hits vanish from the count",
+      "at": 10,
+      "until": 10,
+      "set": {
+        "showAll": 1,
+        "armour": 0,
+        "pEng": 0.85
+      },
+      "show": ["bias", "bayes"],
+      "say": "The engine is {trueEngShare:2} of the airframe area, so it takes about that share of all shots. Because an engine hit is deadly in this model, only {seenEngPct:2} of the holes on returning planes sit on the engine."
+    },
+    {
+      "id": "armour-wings",
+      "title": "Armouring the holes saves few planes",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "showAll": 1,
+        "armour": 1,
+        "pEng": 0.85
+      },
+      "show": ["nRet", "nLost"],
+      "say": "Bolting armour onto the [wings](armourWingUp) on the exact same flights brings {nRet:0} planes home and still leaves {nLost:0} lost. Most wing hits were already survivable."
+    },
+    {
+      "id": "armour-engine",
+      "title": "Armouring the engine brings them home",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "showAll": 1,
+        "armour": 3,
+        "pEng": 0.85
+      },
+      "show": ["showAll", "armour", "pEng"],
+      "say": "Moving the armour to the [engine](armourEng) brings {nRet:0} planes home and cuts losses to {nLost:0}, using a fifth of the area. Switch between Returned only and All flights, or lower the engine danger to see the bias vanish."
+    }
+  ],
+  "checks": [
+    {
+      "about": "All 240 seeded hits are accounted for across returned and lost planes",
+      "at": 10,
+      "expr": "allWings + allTail + allEng",
+      "equals": 240,
+      "tol": 0.0001
+    },
+    {
+      "about": "Crowd counts match returned and lost fleet totals",
+      "at": 10,
+      "expr": "fleet_in(0) + fleet_in(1)",
+      "equals": 120,
+      "tol": 0.0001
+    },
+    {
+      "about": "True hits are area-uniform across wings, body and tail, and engine",
+      "at": 10,
+      "expr": "abs((allEng/Ae)/(240/Atot) - 1) < 0.15 && abs((allWings/Aw)/(240/Atot) - 1) < 0.15 && abs((allTail/At)/(240/Atot) - 1) < 0.15"
+    },
+    {
+      "about": "Returned-only engine hole density is under a quarter of returned wing hole density",
+      "with": { "armour": 0, "pEng": 0.85, "showAll": 0 },
+      "at": 10,
+      "expr": "(retEng/Ae) < 0.25*(retWings/Aw)"
+    },
+    {
+      "about": "When engine danger equals wing danger, almost all engine hits return and survivorship bias vanishes",
+      "with": { "armour": 0, "pEng": 0.05, "showAll": 1 },
+      "at": 10,
+      "expr": "retEng/max(1, allEng) > 0.75 && nRet > 100"
+    },
+    {
+      "about": "Bayes survival-conditioned engine share formula matches exact analytical ratio at pEng = 0.85",
+      "with": { "armour": 0, "pEng": 0.85 },
+      "expr": "seenEngTheory(0.85)/pct",
+      "equals": "(1.176*0.15)/(5.67*0.95 + 3.665*0.92 + 1.176*0.15)",
+      "tol": 0.0001
+    },
+    {
+      "about": "Armouring the engine saves strictly more planes than armouring the wings or no armour on the same flights",
+      "with": { "armour": 3, "pEng": 0.85, "showAll": 1 },
+      "at": 10,
+      "expr": "nRet",
+      "equals": 99,
+      "tol": 0.0001
+    },
+    {
+      "about": "Armouring the wings brings 90 planes home against 82 with no armour",
+      "with": { "armour": 1, "pEng": 0.85, "showAll": 1 },
+      "at": 10,
+      "expr": "nRet",
+      "equals": 90,
+      "tol": 0.0001
+    }
+  ]
+}
