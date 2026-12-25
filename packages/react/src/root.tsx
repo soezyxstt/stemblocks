@@ -19,6 +19,9 @@ export const strings = {
   arrow: "Arrow", limit: "limit", arrowRight: "right", arrowLeft: "left", arrowUp: "up", arrowDown: "down", arrowNear: "towards you", arrowAway: "away from you", and: "and", above: "above level", below: "below level", long: "length",
   settings: "Settings", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
+  full: "Full screen", unfull: "Leave full screen", float: "Keep the picture in sight", floatBack: "Put the picture back", floatAway: "The picture is in a corner of the window. The settings here still drive it.",
+  floatAt: "The picture is at the {corner} of the window.", topLeft: "top left", topRight: "top right", bottomLeft: "bottom left", bottomRight: "bottom right",
+  floatMove: "Move the picture to another corner, by dragging or with the arrow keys", floatSize: "Size of the picture", floatWide: "{w} pixels wide",
   keys: "Space plays or pauses. The arrow keys step through time. Square brackets step between moments. Shift with an arrow key turns the scene. P pins this setting, to compare it with others.",
 };
 export type Strings = typeof strings;

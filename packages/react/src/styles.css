@@ -2,6 +2,7 @@
  * StemBlocks. Colours come from your theme where it has them (shadcn/ui names), so a block
  * looks at home without any work. Override any --stem-* variable to change it.
  */
+@import "./seat.css";
 @layer components {
   [data-slot="stem"] {
     --stem-text: var(--foreground, #1f2527);

@@ -50,13 +50,15 @@ export function Kit() {
     </section>
   );
 }
+/** The switches beside the picture need it where it is */
+const STAYS = { scene: { full: false, float: false } };
 function Shown({ kit, active }: { kit: Model; active: string[] }) {
   const own = use(docOf(kit.block));
   const doc = useMemo(() => {
     const id = `kit-${kit.block}`;
     return kit.extras.filter((e) => active.includes(e.id)).reduce((d, e) => merge(d, e.patch), merge({ ...own, id }, kit.base)) as StemDoc;
   }, [own, kit, active]);
-  return <div className="kit-show"><StemBlock doc={doc} /><Run id={doc.id} /></div>;
+  return <div className="kit-show"><StemBlock doc={doc} ui={STAYS} /><Run id={doc.id} /></div>;
 }
 /** Starts the model when it comes into sight. */
 function Run({ id }: { id: string }) {

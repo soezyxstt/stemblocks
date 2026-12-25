@@ -349,7 +349,7 @@ export const DOC: Fields = {
   legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
   ui: obj({
     ...Object.fromEntries(UI_PARTS.map((p) => [p, UI_BOX])),
-    scene: obj({ share: f("number", "Its share of the width when something stands beside it, 0.3 to 0.85"), side: one(["left", "right"], "left by default"), height: f("number", "Pixels"), frame: f("bool", "false leaves out the line around the box") }),
+    scene: obj({ share: f("number", "Its share of the width when something stands beside it, 0.3 to 0.85"), side: one(["left", "right"], "left by default"), height: f("number", "Pixels"), frame: f("bool", "false leaves out the line around the box"), full: f("bool", "false leaves out the button for the full screen"), float: f("bool", "false leaves out the button that keeps the picture in a corner of the window while the reader scrolls") }),
   }, "Where the parts of the interface stand and how large they are. All of it can be left out"),
   parts: map(obj({
     about: text("What it is. Readers see it when they click one"),
