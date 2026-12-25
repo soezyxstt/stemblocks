@@ -591,7 +591,7 @@
       "until": 6,
       "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "asked": 0, "edgeMark": 1 },
       "show": ["swapGain", "lp"],
-      "say": "Start at 4 tables (120 coins). Crossing out 1 table for 2 chairs keeps wood at zero and adds {swapGain:2} coins, landing at the middle of the edge (130 coins). Because each swap adds the same {swapGain:2} coins, you never stop in the middle. You swap again until paint runs out at the corner."
+      "say": "Start at 4 tables (120 coins). One table less gives 2 more chairs and {swapGain:2} coins more, at the middle of the edge. The next swap adds the same {swapGain:2} coins. So you never stop in the middle. You swap until the paint runs out at the corner."
     },
     {
       "id": "prices",
