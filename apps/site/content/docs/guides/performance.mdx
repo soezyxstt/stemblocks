@@ -10,7 +10,8 @@ group: Guides
 - **Off the screen, a block rests.** It is solved and drawn when the reader comes within half a screen of it.
 - **A still scene is not drawn again.** A new picture is drawn only when something changed.
 - **At most 60 pictures a second,** also on a faster screen.
-- **Less sharp before less smooth.** If a device cannot keep up, the scene gets fewer pixels, in two steps. It goes back when there is time again.
+- **Less sharp before less smooth.** If a device cannot keep up, the scene gets fewer pixels, in two steps, and at the lowest one no shadows. A very slow device goes there within a few pictures. It goes back when there is time again. A scene that has come to rest is drawn once more in full.
+- **A sum is not worked out twice.** Each bar of a histogram may ask for `sum(j, 0, N - 1, round(walk(j)) == i)`. The walks are worked out once for all of them, and again only when something in them changes.
 - **One solution for each setting.** The scene, the frame and the plots share it. The last three are kept.
 
 So a long article can hold many blocks.

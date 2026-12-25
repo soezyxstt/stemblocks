@@ -417,7 +417,11 @@ export class Painter {
       gl.polygonOffset(1.5, 3);
       gl.useProgram(this.depth.p);
       gl.uniformMatrix4fv(this.depth.u.uVP, false, light);
-      for (const it of all) if (!it.glass && it.c[3] * fade(it.node) > 0.5) this.draw(it, starts.get(it)!, this.depth);
+      for (const it of all) if (!it.glass && it.c[3] * fade(it.node) > 0.5) {
+        this.hide(it);
+        this.draw(it, starts.get(it)!, this.depth);
+      }
+      gl.disable(gl.CULL_FACE);
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
@@ -461,7 +465,11 @@ export class Painter {
     gl.uniform3f(this.mesh.u.uEye, ...f.cam.eye);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.BLEND);
-    for (const it of opaque) paint(it, 1);
+    for (const it of opaque) {
+      this.hide(it);
+      paint(it, 1);
+    }
+    gl.disable(gl.CULL_FACE);
 
     gl.enable(gl.BLEND);
     gl.depthMask(false);
@@ -548,6 +556,13 @@ export class Painter {
     target.drawImage(canvas, 0, canvas.height - h, w, h, f.into?.[0] ?? 0, f.into?.[1] ?? 0, w, h);
     if (this.frame % 24 === 0) this.sweep();
     return true;
+  }
+  /** The faces that look away from the reader are hidden by the shape itself, and they are half of it. A spring is open at its ends. */
+  private hide(it: MeshItem) {
+    const { gl } = this;
+    if (it.cut || !it.geo.solid || it.geo.hull) return gl.disable(gl.CULL_FACE);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
   }
   private draw(it: MeshItem, first: number, q: Prog, fade?: number) {
     const { gl } = this;

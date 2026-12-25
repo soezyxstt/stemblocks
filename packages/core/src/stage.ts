@@ -12,6 +12,7 @@ import { mountLoupes, type LoupeWords } from "./loupehands.ts";
 import { mountMeasure, type MeasureWords } from "./measurehands.ts";
 import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
+import { Pace } from "./pace.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
@@ -86,6 +87,8 @@ export function settle(el: Pick<Element, "getAnimations">): void {
   for (const a of el.getAnimations?.({ subtree: true }) ?? []) if (/color|shadow/.test((a as CSSTransition).transitionProperty ?? "")) a.finish();
 }
 
+/** Milliseconds without a new picture before a scene is at rest */
+const REST = 250;
 const SIDE: Record<string, string> = { left: "translate(calc(-100% - 9px), -50%)", right: "translate(9px, -50%)", top: "translate(-50%, calc(-100% - 6px))", bottom: "translate(-50%, 7px)", center: "translate(-50%, -50%)" };
 
 /** The same as a property of its own, which can move without the place */
@@ -115,11 +118,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   }
 
   let [w, h] = [host.clientWidth, host.clientHeight];
-  let quality = 1;
-  let slow = 0;
-  let fast = 0;
-  let retry = 0;
-  let last = 0;
+  const pace = new Pace();
+  /** Draws a picture that has come to rest once more with all its pixels */
+  let sharpen: ReturnType<typeof setTimeout> | undefined;
   let items: Item[] = [];
   let cam: Camera = stem.camera();
   let theme = themeOf(host);
@@ -131,8 +132,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const rings = mountLoupes(stem, host, o.loupeWords);
   const measure = mountMeasure(stem, host, o.measureWords);
 
-  const paint = () => {
+  const paint = (full = false) => {
+    clearTimeout(sharpen);
     if (!w || !h || !visible) return;
+    const quality = full ? 1 : pace.quality;
     stem.fit(w);
     stem.theme = theme;
     items = stem.items(!gl);
@@ -153,7 +156,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       gl.dpr = dpr;
       gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
-      adapt();
+      pace.drawn(performance.now(), stem.snap.playing);
+      if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(paint, REST, true);
     } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
     miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
@@ -164,24 +168,6 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     rings.draw(items, cam, w, h);
     measure.draw(items, cam, [w, h]);
     host.dataset.live = "";
-  };
-  /** A device that cannot keep up gets fewer pixels, not fewer frames. */
-  const adapt = () => {
-    const t = performance.now();
-    const gap = t - last;
-    last = t;
-    if (!stem.snap.playing || gap > 250) return;
-    fast = gap < 21 ? fast + 1 : Math.max(0, fast - 5);
-    if (fast > 180 && quality < 1 && t >= retry) {
-      quality = quality < 0.7 ? 0.7 : 1;
-      fast = slow = 0;
-    }
-    slow = Math.max(0, slow + (gap > 27 ? 1 : -0.35));
-    if (slow > 24 && quality > 0.5) {
-      quality = quality > 0.7 ? 0.7 : 0.5;
-      fast = slow = 0;
-      retry = t + 15000;
-    }
   };
 
   // ---------------------------------------------------------------- words
@@ -516,6 +502,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     sight.disconnect();
     attrs.disconnect();
     media.removeEventListener("change", retheme);
+    clearTimeout(sharpen);
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
