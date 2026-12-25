@@ -186,7 +186,7 @@ There are ninety-five. They use ready-made parts for structures, circuits, elect
 | [What changes as a truck crosses a marked section?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
-| [Is acceleration zero when a mass stops to turn around?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
+| [A swing takes the same time whether pulled far or little](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
 | [Two opposite waves meet on a fixed string](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |

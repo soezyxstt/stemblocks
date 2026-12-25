@@ -102,7 +102,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "derivative-secant-to-tangent": { say: "Look at the tip of a sharp ridge and zoom in. The corner never goes away.", patch: { params: { shape: { value: 1 }, x0: { value: 0 } } } },
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Double the head mass to 3 kg and watch the handle loops grow wider while the parabola stays put.", patch: { params: { mHead: { value: 3 } } } },
-  "simple-harmonic-phase": { say: "Pull the block farther out to 1.3 m and check whether one full cycle takes any longer.", patch: { params: { A: { value: 1.3 } } } },
+  "simple-harmonic-phase": { say: "Double the right mass to 2 kg and watch it fall behind the left block.", patch: { params: { m2: { value: 2.0 } } } },
   "gauss-shell-field": { say: "Start with the charge even over the shell and watch the beads inside.", patch: { params: { h: { value: 0 } } } },
   "maxwell-arrhenius-tail": { say: "Heat the right box to 500 K. The molecules get only a little faster, but far more of them react.", patch: { params: { T: { value: 500 } } } },
   "shaft-torsion-shear": { say: "Make the wall of the tube thinner. It keeps its weight and turns even less.", patch: { params: { hole: { value: 0.85 } } } },
