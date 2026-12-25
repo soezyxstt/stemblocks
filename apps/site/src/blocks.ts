@@ -47,7 +47,7 @@ export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
 export const TRY: Record<string, { say: string; patch: unknown }> = {
   "planetary-gear-ratios": { say: "Take a sun with 12 teeth and count how often it turns for one turn of the carrier.", patch: { params: { Ns: { value: 12 } } } },
   "bond-energy": { say: "Give the atoms a stronger kick and watch for a turn.", patch: { params: { kick: { value: 5.5 } } } },
-  "film-boiling": { say: "Raise the wall superheat and compare the bubbles with the peak.", patch: { params: { heat: { value: 35 } } } },
+  "film-boiling": { say: "Take a little less power, 1100 in place of 1200, and see how hot the strip gets.", patch: { params: { P: { value: 1100 } } } },
   "uniform-load": { say: "Move the section to midspan and compare the shear and moment.", patch: { params: { s: { value: 0.5 } } } },
   "static-friction": { say: "Make the ramp rougher and compare the friction force with its limit.", patch: { params: { mu: { value: 1 } } } },
   truss: { say: "Start at the middle and watch the diagonal as the load moves right.", patch: { params: { start: { value: 0.25 } } } },

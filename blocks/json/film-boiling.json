@@ -1,462 +1,633 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "film-boiling",
-  "title": "How does a hot wall boil water?",
-  "about": "Water at its boiling point on polished steel, at one atmosphere. Superheat is how much hotter the wall is than the boiling point. Both axes rise tenfold at each step. Bubbles and vapour patches are schematic. The peak and the minimum come from Zuber's formulas and the rise from natural convection and Rohsenow's formula for boiling, joined by the rule of Bergles and Rohsenow. The first bubbles are taken to form at 5 K. The fall between them is interpolated, and radiation is left out.",
+  "title": "A little more power, and boiling water stops cooling",
+  "about": "An electric strip of steel, 0.1 mm thick, boils water that is already at 100 °C. All is shown 40 times slower than it is. Each spot on the strip makes one bubble after another. When the spots stand too close, the bubbles join and steam covers the steel. Only about one bubble in forty is drawn.",
   "topics": [
     "heat transfer",
     "boiling",
     "Leidenfrost effect"
   ],
   "params": {
-    "heat": {
-      "label": "Wall superheat",
-      "value": 12,
-      "unit": "K",
-      "min": 1,
-      "max": 600,
-      "step": 1
+    "P": {
+      "label": "Electric power",
+      "value": 1200,
+      "unit": "kW/m^2",
+      "min": 200,
+      "max": 1400,
+      "step": 50,
+      "about": "Heat made in each square metre of the strip. It rises to this value in 0.2 seconds and then stays."
+    },
+    "rise": {
+      "value": 200,
+      "unit": "ms",
+      "hidden": true,
+      "about": "Time in which the power rises"
+    },
+    "A3": {
+      "value": 0.140784,
+      "unit": "kW/m^2/K^3",
+      "hidden": true,
+      "about": "Rohsenow, water on polished steel at one atmosphere: heat flux over superheat cubed"
     },
     "peak": {
-      "label": "peak",
       "value": 1110.674,
       "unit": "kW/m^2",
-      "hidden": true
+      "hidden": true,
+      "label": "The most that water can take",
+      "about": "Zuber's formula for water at one atmosphere"
     },
     "low": {
-      "label": "low",
       "value": 19.09138,
       "unit": "kW/m^2",
-      "hidden": true
+      "hidden": true,
+      "about": "Heat through a film at 120 K of superheat, Zuber and Berenson"
     },
-    "start": {
-      "label": "start",
-      "value": 120,
-      "unit": "K",
-      "hidden": true
+    "cap": {
+      "value": 395,
+      "unit": "J/m^2/K",
+      "hidden": true,
+      "about": "Heat that 1 m² of strip needs for one kelvin: 0.1 mm of steel"
     },
-    "critical": {
-      "label": "critical",
-      "value": 20.00952,
-      "unit": "K",
-      "hidden": true
-    },
-    "kelvin": {
-      "label": "Kelvin",
+    "K1": {
       "value": 1,
       "unit": "K",
       "hidden": true
     },
-    "fluxUnit": {
-      "label": "Flux unit",
-      "value": 1,
-      "unit": "kW/m^2",
-      "hidden": true
+    "Tb": {
+      "value": 373.15,
+      "unit": "K",
+      "hidden": true,
+      "about": "Boiling point of water"
+    },
+    "sb": {
+      "value": 5.670374419e-11,
+      "unit": "kW/m^2/K^4",
+      "hidden": true,
+      "about": "Stefan-Boltzmann constant"
+    },
+    "eps": {
+      "value": 0.8,
+      "hidden": true,
+      "about": "Emissivity of oxidised steel"
+    },
+    "f": {
+      "value": 0.037,
+      "unit": "1/ms",
+      "hidden": true,
+      "about": "Bubbles per spot: 37 in a second, from Zuber's rule for bubbles of 2.4 mm"
+    },
+    "up": {
+      "value": 0.044,
+      "unit": "1/ms",
+      "hidden": true,
+      "about": "Rise of a bubble in the picture: 0.2 m/s, where 1 stands for 4.5 mm"
+    },
+    "full": {
+      "value": 30,
+      "hidden": true,
+      "about": "Feet of bubbles that would cover the strip if they stood side by side"
+    },
+    "foot": {
+      "value": 0.4,
+      "hidden": true,
+      "about": "Width of the foot of a bubble in the picture"
+    },
+    "kv": {
+      "value": 0.000036,
+      "unit": "kW/m/K",
+      "hidden": true,
+      "about": "Heat conduction of steam at the mean temperature of the film"
     }
   },
-  "vars": {
-    "flow": {
-      "expr": "flux(heat/kelvin)*fluxUnit",
-      "unit": "kW/m^2",
-      "label": "Heat flux"
+  "lists": {
+    "spot": {
+      "count": 110,
+      "expr": "12*(rand(i, 506) - 0.5)",
+      "about": "Places where bubbles form, in the order in which they start"
     },
     "cover": {
-      "expr": "max(0,min(1,ln(heat/critical)/ln(start/critical)))",
-      "unit": "1",
-      "label": "cover"
+      "count": 110,
+      "expr": "ceil(-log10(2^(-200) + sum(n, 0, 109, n != i && abs(spot[n] - spot[i]) < foot/2 ? 2^(-n) : 0))/log10(2))",
+      "about": "The first spot whose bubble covers this one"
+    },
+    "cell": {
+      "count": 97,
+      "expr": "min(150, ceil(-log10(2^(-200) + sum(n, 0, 109, abs(spot[n] - 12*(i/96 - 0.5)) < foot/2 ? 2^(-n) : 0))/log10(2)))",
+      "about": "The first spot whose bubble covers this place"
     }
   },
   "fns": {
-    "boil": {
+    "spots": {
       "args": [
-        "x"
+        "s"
       ],
-      "expr": "0.140784*x^3",
-      "about": "Rohsenow for polished steel, in kW/m²"
+      "expr": "full*A3*s^3/(peak*exp(1))",
+      "about": "Spots at work in the picture. Their number grows with the cube of the superheat, as the heat does"
     },
-    "convect": {
+    "dry": {
       "args": [
-        "x"
+        "s"
       ],
-      "expr": "0.15*680*(9.81*7.501e-4/(2.913e-7*1.683e-7))^(1/3)*x^(4/3)/1000000",
-      "about": "Natural convection above a warm plate in kW/m²: Nu = 0.15 Ra^(1/3), with water at 100 °C"
+      "expr": "1 - exp(-spots(s)/full)",
+      "about": "Share of the strip under steam when the spots stand at random places"
+    },
+    "thin": {
+      "args": [
+        "s"
+      ],
+      "expr": "low*(max(s, 0*s)/(120*K1))^0.75",
+      "about": "Heat through a film of steam"
+    },
+    "glow": {
+      "args": [
+        "s"
+      ],
+      "expr": "eps*sb*((Tb + s)^4 - Tb^4)",
+      "about": "Heat that leaves as radiation"
     },
     "flux": {
       "args": [
-        "x"
+        "s"
       ],
-      "expr": "x<5 ? convect(x) : x<(critical/kelvin) ? sqrt(convect(x)^2+(boil(x)-boil(5))^2) : x<(start/kelvin) ? (peak/fluxUnit)*((low/fluxUnit)/(peak/fluxUnit))^(ln(x/(critical/kelvin))/ln((start/kelvin)/(critical/kelvin))) : (low/fluxUnit)*(x/(start/kelvin))^0.75"
+      "expr": "A3*s^3*(1 - dry(s)) + (thin(s) + glow(s))*dry(s)",
+      "about": "Heat that the water takes: boiling where it touches the steel, and what gets through the steam elsewhere"
+    },
+    "free": {
+      "args": [
+        "k",
+        "n"
+      ],
+      "expr": "k < n && cover[k] >= n",
+      "about": "1 when spot k makes bubbles and no other bubble covers it"
+    },
+    "film": {
+      "args": [
+        "i"
+      ],
+      "expr": "clamp((spots(sup) - cell[i])/1.5, 0, 1)"
+    }
+  },
+  "states": {
+    "sup": {
+      "init": "0.1*K1",
+      "rate": "(now - q)/cap",
+      "label": "Strip above the boiling point",
+      "unit": "K"
+    },
+    "n1": {
+      "init": 0,
+      "rate": "(N - n1)*f",
+      "about": "Spots at work one bubble ago"
+    },
+    "n2": {
+      "init": 0,
+      "rate": "(n1 - n2)*f"
+    },
+    "n3": {
+      "init": 0,
+      "rate": "(n2 - n3)*f"
+    },
+    "n4": {
+      "init": 0,
+      "rate": "(n3 - n4)*f"
+    },
+    "out": {
+      "init": 0,
+      "rate": "slowRate",
+      "about": "Bubbles that the film has let go, at each of two places"
+    }
+  },
+  "vars": {
+    "now": {
+      "expr": "P*min(t/rise, 1)",
+      "unit": "kW/m^2",
+      "label": "Power now"
+    },
+    "q": {
+      "expr": "flux(sup)",
+      "unit": "kW/m^2",
+      "label": "Heat that the water takes"
+    },
+    "N": {
+      "expr": "min(spots(sup), 110)",
+      "label": "Spots at work"
+    },
+    "T": {
+      "expr": "sup + 100*K1",
+      "unit": "degC",
+      "label": "Strip"
+    },
+    "steam": {
+      "expr": "dry(sup)",
+      "label": "Share of the strip under steam"
+    },
+    "slowRate": {
+      "expr": "f*full*thin(sup)*steam/(peak*exp(1))/2",
+      "unit": "1/ms",
+      "about": "The film lets go bubbles of the same size, as many as its heat makes"
+    },
+    "thick": {
+      "expr": "3*kv*max(sup, K1)/thin(max(sup, K1))*steam",
+      "unit": "m",
+      "about": "Thickness of the film, enlarged three times"
+    },
+    "high": {
+      "expr": "thick*222",
+      "about": "The same in the picture"
     }
   },
   "time": {
-    "duration": 4,
-    "unit": "s"
+    "duration": 450,
+    "rate": 25,
+    "unit": "ms",
+    "loop": false,
+    "label": "Time"
+  },
+  "tones": {
+    "steam": {
+      "light": "#748fa3",
+      "dark": "#b9cfdf",
+      "about": "Steam"
+    }
   },
   "view": {
     "mode": "2d",
     "modes": [
       "2d"
     ],
-    "aspect": 2.3
+    "aspect": 1.5,
+    "phone": 1.15
   },
   "nodes": {
-    "wall": {
-      "type": "box",
-      "at": [
-        4.2,
-        4.57,
-        0
-      ],
-      "size": [
-        8.5,
-        0.32,
-        0.2
-      ],
-      "tone": "hot"
-    },
     "water": {
       "type": "box",
       "at": [
-        4.2,
-        5.55,
-        -0.4
+        0,
+        3.1,
+        -1
       ],
       "size": [
-        8.5,
-        1.66,
+        12.6,
+        6.2,
         0.1
       ],
       "tone": "cold",
-      "opacity": 0.22
+      "opacity": 0.22,
+      "about": "Water at 100 °C. It does not get hotter. It turns into steam."
     },
-    "film": {
+    "top": {
+      "type": "line",
+      "points": [
+        [
+          -6.3,
+          6.2,
+          0
+        ],
+        [
+          6.3,
+          6.2,
+          0
+        ]
+      ],
+      "tone": "cold",
+      "width": 2
+    },
+    "strip": {
       "type": "box",
-      "repeat": {
-        "i": 5
-      },
-      "let": {
-        "w": "1.7*cover",
-        "tall": "(0.26+0.2*cover)*max(1,heat/start)^0.25"
-      },
       "at": [
-        "0.8+1.7*i",
-        "4.73+tall/2",
+        0,
+        -0.25,
         0
       ],
       "size": [
-        "w",
-        "tall",
+        12,
+        0.5,
+        0.6
+      ],
+      "round": 0.05,
+      "material": "steel",
+      "about": "The strip of steel. A current heats it. It is drawn thicker than it is."
+    },
+    "glowing": {
+      "type": "box",
+      "at": [
+        0,
+        -0.25,
+        0.02
+      ],
+      "size": [
+        12,
+        0.5,
+        0.62
+      ],
+      "round": 0.05,
+      "color": "sup + Tb",
+      "map": "incandescent",
+      "range": [
+        700,
+        1700
+      ],
+      "finish": "glow",
+      "opacity": "smooth(750, 950, (sup + Tb)/K1)",
+      "show": "(sup + Tb)/K1 > 750",
+      "about": "Steel starts to glow near 500 °C."
+    },
+    "film": {
+      "type": "extrude",
+      "at": [
+        0,
+        0,
         0.1
       ],
-      "tone": "muted",
-      "round": 0.12,
-      "show": "cover>0.03",
-      "about": "Vapour that covers the wall. Patches grow until they join. Then the film gets a little thicker with more superheat."
-    },
-    "steam": {
-      "type": "label",
-      "at": [
-        4.2,
-        4.98,
-        0.6
-      ],
-      "text": "Vapour",
-      "side": "center",
-      "tone": "ink",
-      "show": "cover>0.6"
-    },
-    "circulation": {
-      "type": "arrow",
-      "repeat": {
-        "i": 3,
-        "j": 4
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            2,
+            193
+          ]
+        },
+        "at": [
+          "u < 1 ? 12*(u - 0.5) : 12*(1.5 - u)",
+          "u < 1 ? 0 : 0.004 + high*film(round(96*(2 - u)))*(1 + 0.35*cos(tau*2*(2 - u) - pi)*cos(tau*t*0.01))"
+        ]
       },
-      "let": {
-        "a": "(i%2 ? -1 : 1)*(t*tau/4*sqrt(heat/kelvin/4)+j*tau/4)",
-        "s": "i%2 ? -1 : 1"
-      },
-      "at": [
-        "1.4+2.8*i+0.97*cos(a)",
-        "5.55+0.54*sin(a)",
-        0.3
-      ],
-      "vec": [
-        "-0.45*s*sin(a)",
-        "0.3*s*cos(a)"
-      ],
-      "r": 0.03,
-      "tone": "velocity",
-      "show": "heat<5",
-      "about": "Arrows trace rising and sinking water before bubbles form. It moves faster over a hotter wall."
+      "depth": 0.05,
+      "tone": "steam",
+      "opacity": 0.95,
+      "show": "steam > 0.001",
+      "about": "Steam that covers the steel. It is drawn three times as thick as it is. Heat gets through it only slowly."
     },
-    "bubbles": {
+    "grow": {
       "type": "sphere",
-      "at": [
-        "0.27+i*0.49+0.07*sin(phase*tau)",
-        "4.83+0.51*wet+phase*(1.28-0.51*wet)",
-        0.3
-      ],
-      "r": "(0.08+0.14*phase)*(1-0.55*phase^8)",
-      "tone": "cold",
       "repeat": {
-        "i": 17
+        "k": 80
       },
       "let": {
-        "wet": "cover>0.03 && abs((0.27+i*0.49-0.8)-1.7*round((0.27+i*0.49-0.8)/1.7))<0.85*cover",
-        "phase": "fract(t*(wet ? 0.5 : 1)+i*0.618)"
+        "s": "fract(f*t + rand(k, 5))"
       },
-      "show": "heat>=5 && (wet ? i%4==0 : fract(0.3+i*0.618)<(heat-5*kelvin)/(critical-5*kelvin))",
-      "about": "Steam bubbles. Their number and size are schematic."
+      "at": [
+        "spot[k]",
+        "0.26*sqrt(s)",
+        0
+      ],
+      "r": "0.26*sqrt(s) + 0.001",
+      "tone": "steam",
+      "opacity": 0.6,
+      "show": "free(k, N) && f*t > 0.2",
+      "about": "A bubble that grows on the steel. It leaves when it is 2.4 mm wide."
     },
-    "stage0": {
+    "rise1": {
+      "type": "sphere",
+      "repeat": {
+        "k": 80,
+        "b": 4
+      },
+      "let": {
+        "s": "fract(f*t + rand(k, 5))",
+        "old": "(s + b)/f"
+      },
+      "at": [
+        "spot[k] + 0.12*sin(4*(s + b) + k)*min(1, s + b)",
+        "0.26 + up*old",
+        0
+      ],
+      "r": 0.26,
+      "tone": "steam",
+      "opacity": 0.6,
+      "show": "free(k, b == 0 ? n1 : b == 1 ? n2 : b == 2 ? n3 : n4) && 0.26 + up*old < 6",
+      "about": "Bubbles on their way up. Each one carries the same amount of heat."
+    },
+    "slow": {
+      "type": "sphere",
+      "repeat": {
+        "i": 2
+      },
+      "let": {
+        "s": "fract(out + i/2)"
+      },
+      "at": [
+        "i*6 - 3",
+        "high + 0.26*cbrt(s)",
+        0
+      ],
+      "r": "0.26*cbrt(s)",
+      "tone": "steam",
+      "opacity": 0.6,
+      "show": "steam > 0.9",
+      "about": "A bubble that the film lets go."
+    },
+    "slowUp": {
+      "type": "sphere",
+      "repeat": {
+        "i": 2
+      },
+      "let": {
+        "s": "fract(out + i/2)",
+        "h": "high + 0.26 + up*s/max(slowRate, 0.0001*f)"
+      },
+      "at": [
+        "i*6 - 3 + 0.12*sin(h*3)",
+        "h",
+        0
+      ],
+      "r": 0.26,
+      "tone": "steam",
+      "opacity": 0.6,
+      "show": "steam > 0.9 && h < 6 && out + i/2 > 1"
+    },
+    "name": {
       "type": "label",
       "at": [
-        4.2,
-        6.83,
+        0,
+        -1,
         0.6
       ],
-      "text": "Natural convection",
+      "text": "Steel strip {T:3}",
       "side": "center",
-      "show": "heat<5"
-    },
-    "stage1": {
-      "type": "label",
-      "at": [
-        4.2,
-        6.83,
-        0.6
-      ],
-      "text": "Nucleate boiling",
-      "side": "center",
-      "show": "heat>=5 && heat<=critical"
-    },
-    "stage2": {
-      "type": "label",
-      "at": [
-        4.2,
-        6.83,
-        0.6
-      ],
-      "text": "Transition boiling",
-      "side": "center",
-      "show": "heat>critical && heat<start"
-    },
-    "stage3": {
-      "type": "label",
-      "at": [
-        4.2,
-        6.83,
-        0.6
-      ],
-      "text": "Stable film boiling",
-      "side": "center",
-      "show": "heat>=start"
-    },
-    "rate": {
-      "type": "label",
-      "at": [
-        4.2,
-        4.05,
-        0.6
-      ],
-      "text": "Heat flux  {flow:3}",
-      "side": "center"
+      "tone": "hot",
+      "labelSize": 1.15
     },
     "waterName": {
       "type": "label",
-      "text": "Water",
       "at": [
-        -0.75,
-        5.55,
+        -5.8,
+        6.75,
         0.6
       ],
-      "side": "center",
+      "text": "Water 100 °C",
+      "side": "right",
       "tone": "cold"
     },
-    "wallName": {
+    "filmName": {
       "type": "label",
-      "text": "Hot wall",
       "at": [
-        -0.95,
-        4.57,
+        0,
+        0.95,
         0.6
       ],
+      "text": "Steam shuts the water out",
       "side": "center",
-      "tone": "hot"
+      "tone": "ink",
+      "show": "steam > 0.97"
     }
   },
   "plots": {
-    "boiling": {
-      "title": "Boiling curve",
+    "curve": {
+      "title": "Heat that the water takes",
       "over": {
-        "heat": [
+        "s": [
           1,
-          600
+          1000
         ]
       },
+      "x": "s",
       "log": "both",
+      "now": "sup",
+      "xLabel": "Strip above 100 °C",
+      "xUnit": "K",
+      "yUnit": "kW/m^2",
       "y": [
         {
-          "expr": "flux(heat/kelvin)*fluxUnit",
+          "expr": "flux(s)",
+          "label": "Water takes",
           "unit": "kW/m^2",
-          "label": "Heat flux"
-        }
-      ],
-      "points": {
-        "peak": {
-          "x": "critical",
-          "y": "peak",
-          "label": "Peak"
+          "tone": "accent"
         },
-        "minimum": {
-          "x": "start",
-          "y": "low",
-          "label": "Minimum"
+        {
+          "expr": "now",
+          "label": "Power",
+          "unit": "kW/m^2",
+          "tone": "hot",
+          "dash": true
         }
-      }
+      ]
     }
   },
+  "readouts": [
+    "T",
+    {
+      "expr": "now",
+      "digits": 3
+    },
+    {
+      "expr": "q",
+      "digits": 3
+    }
+  ],
   "story": [
     {
-      "id": "warm",
-      "title": "Water moves without bubbles",
-      "say": "Warm water rises from the wall. Cooler water takes its place. Heat flux measures how much energy crosses each square metre each second.",
+      "id": "boil",
+      "title": "Bubbles carry the heat away",
+      "say": "A current heats the [steel strip](strip). Water at 100 °C touches it. At some spots a [bubble](grow) grows, leaves, and carries heat away. With more power more spots start, so the steel gets only a little hotter: {T:3}. All is 40 times slower than it is.",
       "set": {
-        "heat": 2
+        "P": 900
       },
+      "at": 0,
+      "until": 450,
       "show": [
-        "heat"
+        "P"
       ]
     },
     {
-      "id": "sites",
-      "title": "Bubbles carry energy away",
-      "say": "Bubbles grow at spots on the wall. As they leave, fresh water reaches the hot surface. Heat flux climbs steeply.",
+      "id": "jump",
+      "title": "One third more power",
+      "say": "The [strip](strip) gets 1200 kW on each square metre in place of 900. The spots stand so close that their bubbles join. [Steam](film) covers the steel and shuts the water out. Steam carries heat badly, so the heat stays in the steel: {T:3}.",
       "set": {
-        "heat": 12
+        "P": 1200
       },
-      "show": [
-        "heat"
-      ]
-    },
-    {
-      "id": "peak",
-      "title": "The wall starts to dry",
-      "say": "Near {critical:3} of superheat, the critical heat flux is {peak:4}. Vapour patches begin to join.",
-      "set": {
-        "heat": 20
-      },
-      "show": [
-        "heat"
-      ]
-    },
-    {
-      "id": "dry",
-      "title": "Vapour blocks contact",
-      "say": "Less liquid touches the wall. Heat flux falls to {flow}. The line through transition boiling is an interpolation.",
-      "set": {
-        "heat": 65
-      },
-      "show": [
-        "heat",
-        "boiling"
-      ],
+      "at": 0,
+      "until": 450,
+      "show": [],
       "ask": {
-        "question": "What happens to heat flux as the wall gets hotter from the current setting?",
+        "question": "At 900 kW/m² the strip stays just above 120 °C. We raise the power by one third. How hot is the strip after half a second?",
         "set": {
-          "heat": 20
+          "P": 900
         },
         "options": [
           {
-            "text": "It rises",
-            "reply": "More superheat helps while water still wets the wall. Vapour now covers more of it."
+            "text": "About 130 °C. There are just more bubbles",
+            "reply": "That is true only up to a limit. Look at the spots where the bubbles touch."
           },
           {
-            "text": "It falls",
-            "reply": "The growing vapour layer insulates the wall.",
-            "right": true
+            "text": "About 160 °C, one third more",
+            "reply": "The steel does not follow the power in this simple way. Look at the bubbles."
+          },
+          {
+            "text": "Many hundreds of degrees",
+            "right": true,
+            "reply": "Yes. Look at the bubbles to see what makes it so."
           }
         ]
       }
     },
     {
-      "id": "film",
-      "title": "A blanket of vapour",
-      "say": "At the Leidenfrost minimum a continuous film separates water and wall. Raise superheat again. More heat now passes through the film.",
+      "id": "curve",
+      "title": "The water has a limit",
+      "say": "The curve shows how much heat the water takes when the strip is hotter. It has a top, near 1100 kW on each square metre. Above the top nothing holds the steel, and it runs to the far right.",
       "set": {
-        "heat": 120
+        "P": 1200
       },
+      "at": 0,
+      "until": 450,
       "show": [
-        "heat",
-        "boiling"
+        "curve"
+      ]
+    },
+    {
+      "id": "try",
+      "title": "Find the limit yourself",
+      "say": "Set the power and play. Where is the last value at which the steel stays near 130 °C? Water-cooled reactors and boilers must stay well below it.",
+      "set": {
+        "P": 1050
+      },
+      "at": 0,
+      "until": 450,
+      "show": [
+        "P",
+        "curve"
       ]
     }
   ],
   "checks": [
     {
-      "about": "The curve does not jump at the peak",
-      "expr": "flux(critical/kelvin*0.99999)",
-      "equals": "flux(critical/kelvin*1.00001)",
-      "at": 0,
-      "tol": 0.001
-    },
-    {
-      "about": "The curve does not jump where the first bubbles form",
-      "expr": "flux(5.001)",
-      "equals": "flux(4.999)",
-      "at": 0,
-      "tol": 0.003
-    },
-    {
-      "about": "Natural convection carries most of the heat below the first bubbles: about 0.9 kW/m² for each kelvin at 5 K",
-      "expr": "flux(4.999)",
-      "equals": 4.63,
-      "at": 0,
-      "tol": 0.01
-    },
-    {
-      "about": "Rohsenow at ten kelvin",
-      "expr": "boil(10)",
-      "equals": 140.784,
+      "about": "At rest the water takes all the power",
+      "expr": "q",
+      "equals": 600,
+      "at": 450,
       "with": {
-        "heat": 10
+        "P": 600
       },
-      "at": 0
+      "tol": 0.005
     },
     {
-      "about": "Critical flux",
-      "expr": "flux(critical/kelvin)",
-      "equals": 1110.674,
-      "with": {},
-      "at": 0
+      "about": "The most that the water takes is Zuber's critical heat flux",
+      "expr": "flux((peak*exp(1)/A3)^(1/3))",
+      "equals": "peak",
+      "tol": 0.03
     },
     {
-      "about": "Transition loses flux",
-      "expr": "flux(60)<flux(30)",
-      "equals": 1,
-      "with": {},
-      "at": 0
+      "about": "The bubbles in the picture leave as often as the heat asks for",
+      "expr": "sum(k, 0, 79, free(k, spots(15*K1)))/full",
+      "equals": "spots(15*K1)*exp(-spots(15*K1)/full)/full",
+      "scale": 0.37,
+      "tol": 0.15
     },
     {
-      "about": "Minimum flux",
-      "expr": "flow",
-      "equals": 19.09138,
-      "with": {
-        "heat": 120
-      },
-      "at": 0
+      "about": "The same near the peak",
+      "expr": "sum(k, 0, 79, free(k, spots(26*K1)))/full",
+      "equals": "spots(26*K1)*exp(-spots(26*K1)/full)/full",
+      "scale": 0.37,
+      "tol": 0.2
     },
     {
-      "about": "Film slope",
-      "expr": "flux(480)/flux(120)",
-      "equals": 2.82843,
-      "with": {},
-      "at": 0
+      "about": "The steam in the picture covers the calculated share of the strip",
+      "expr": "sum(i, 0, 96, cell[i] < N)/97",
+      "equals": "steam",
+      "scale": 1,
+      "tol": 0.1
     }
-  ],
-  "readouts": [
-    "flow",
-    "peak",
-    "low"
   ]
 }
