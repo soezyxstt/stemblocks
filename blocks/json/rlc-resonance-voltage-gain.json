@@ -152,7 +152,7 @@
       },
       "set": { "f": 159, "R": 25, "L": 100, "C": 10 },
       "show": ["VLamp", "VCamp"],
-      "say": "Both peak voltages jump to {VCamp:3}, four times the {Vs:2} source. On the right, the [coil](phasorL) and [capacitor](phasorC) arrows shoot far outside the dashed 10 V circle."
+      "say": "Both peak voltages jump to {VCamp:3}, four times the {Vs:2} source. Among the phasors, the [coil](phasorL) and [capacitor](phasorC) arrows shoot far outside the dashed 10 V circle."
     },
     {
       "id": "cancel",
