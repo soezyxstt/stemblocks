@@ -583,6 +583,49 @@ export const DEMOS: Record<string, Demo> = {
       },
     },
   },
+  bulb: {
+    main: "lamp",
+    pick: [{ field: "socket", label: "Socket", values: ["up", "down", "none"] }],
+    say: "A lamp over a table. Its glass, its halo and the length of its rays follow the power, so it can be read without colour too.",
+    doc: {
+      view: both,
+      params: { P: p(40, 0, 60, 1, "Power in watts") },
+      nodes: {
+        lamp: { type: "bulb", at: [0, 0.5, 0], r: 0.4, power: "P/60", socket: "up" },
+        cord: { type: "line", points: [[0, 1.19, 0], [0, 2, 0]], width: 3, tone: "ink" },
+        table: { type: "box", at: [0, -1.1, 0], size: [2.6, 0.1, 1.2], material: "wood" },
+        legs: { type: "box", repeat: { i: 2 }, at: ["2.2*i - 1.1", -1.45, 0], size: [0.1, 0.6, 1], material: "wood" },
+      },
+    },
+  },
+  person: {
+    main: "worker",
+    pick: [{ field: "pose", label: "Pose", values: ["push", "pull", "stand", "sit"] }],
+    say: "A quiet figure with a real height, for scale or for who does the work. Join things to the port `hands`.",
+    doc: {
+      view: both,
+      params: { h: p(1.75, 1.2, 2, 0.05, "Height in metres"), c: p(1.3, 0.8, 1.6, 0.1, "Size of the crate") },
+      nodes: {
+        worker: { type: "person", at: ["-0.43*h - 0.2", 0, 0], height: "h", pose: "push" },
+        crate: { type: "box", at: ["c/2 - 0.2", "c/2", 0], size: ["c", "c", "c"], material: "wood" },
+        floor: { type: "box", at: [0.1, -0.06, 0], size: [4, 0.12, 2], material: "concrete" },
+      },
+    },
+  },
+  vehicle: {
+    main: "ride",
+    pick: [{ field: "kind", label: "Kind", values: ["car", "truck", "bicycle", "cart"] }, { field: "dir", label: "Way", values: ["right", "left"] }],
+    say: "A car, a truck, a bicycle or a cart in its real size. The wheels turn exactly as far as it goes. The person beside it is 1.75 m tall.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { v: p(0.6, -1, 1, 0.1, "Speed") },
+      nodes: {
+        ride: { type: "vehicle", at: ["v*(t - 3)", 0, 0], kind: "car", dir: "right", moved: "v*t", tone: "velocity" },
+        person: { type: "person", at: [-5.4, 0, 0], height: 1.75 },
+        road: { type: "box", at: [-0.2, -0.08, 0], size: [12.4, 0.16, 3], material: "graphite" },
+      },
+    },
+  },
   bars: {
     main: "energy",
     pick: [{ field: "dir", label: "Way", values: ["up", "right"] }],

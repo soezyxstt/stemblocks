@@ -1,10 +1,13 @@
 /**
  * Everyday parts, for a picture of few nodes: a bucket, a wheel, a piston, particles, a falling jet and
- * bars. What flows is in `streams.ts`, the bars are in `bars.ts`.
+ * bars. What flows is in `streams.ts`, the bars are in `bars.ts`, lamps in `bulb.ts`, people and vehicles
+ * in `figures.ts`.
  */
 import type { Env, Fn } from "./expr.ts";
 import { bars, barsLegend, barsPlace, barsPorts, compileBars, drawBars } from "./bars.ts";
 import { axisBase, BASE, cup, disc, GLASS_DARK, GLASS_LIGHT, metal, num, piece, PTS, ring, trace } from "./brush.ts";
+import { bulb, BULB_PORTS, bulbPlace, drawBulb } from "./bulb.ts";
+import { drawPerson, drawVehicle, person, PERSON_PORTS, personPlace, vehicle, VEHICLE_PORTS, vehiclePlace } from "./figures.ts";
 import { expr, f, obj, one, PAINT, req, side, text, vec, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { colorAt, finishOf, materials, painted, type MapName, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
@@ -609,6 +612,9 @@ export const basics: Vocab = {
     },
     jet,
     bars,
+    bulb,
+    person,
+    vehicle,
   },
   compile(n, c) {
     if (n.type === "bucket" && n.raw.markLabel !== undefined) n.p.markLabel = c.say(n.raw.markLabel as Text, `${c.path}.markLabel`);
@@ -622,6 +628,6 @@ export const basics: Vocab = {
   legend: (n) => (n.type === "bars" ? barsLegend(n) : []),
 };
 
-const PORTS: Record<string, (n: CNode) => readonly string[]> = { bucket: () => BUCKET_PORTS, wheel: () => WHEEL_PORTS, piston: () => PISTON_PORTS, jet: () => JET_PORTS, bars: barsPorts };
-const PLACES: Record<string, (n: CNode, port: string | undefined, e: Env) => End | null> = { bucket: bucketPlace, wheel: wheelPlace, piston: pistonPlace, jet: jetPlace, bars: barsPlace };
-const DRAWS: Record<string, (n: CNode, kit: Draw) => void> = { bucket: drawBucket, wheel: drawWheel, piston: drawPiston, particles: drawParticles, jet: drawJet, bars: drawBars };
+const PORTS: Record<string, (n: CNode) => readonly string[]> = { bucket: () => BUCKET_PORTS, wheel: () => WHEEL_PORTS, piston: () => PISTON_PORTS, jet: () => JET_PORTS, bars: barsPorts, bulb: () => BULB_PORTS, person: () => PERSON_PORTS, vehicle: () => VEHICLE_PORTS };
+const PLACES: Record<string, (n: CNode, port: string | undefined, e: Env) => End | null> = { bucket: bucketPlace, wheel: wheelPlace, piston: pistonPlace, jet: jetPlace, bars: barsPlace, bulb: bulbPlace, person: personPlace, vehicle: vehiclePlace };
+const DRAWS: Record<string, (n: CNode, kit: Draw) => void> = { bucket: drawBucket, wheel: drawWheel, piston: drawPiston, particles: drawParticles, jet: drawJet, bars: drawBars, bulb: drawBulb, person: drawPerson, vehicle: drawVehicle };
