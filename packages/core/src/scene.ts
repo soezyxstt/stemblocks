@@ -11,6 +11,7 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { drawPipe, drawPlant, lengthOf, loopPlaces, onWay, pipeWay, PLANT, portOf, PORTS, type End } from "./plant.ts";
+import { COMPARTMENTS, compPort, drawCompartment, halfBoxOf, LOOP_EXTRA, portsOf } from "./compartment.ts";
 import { COMMON, NODES, type Field, type Fields } from "./spec.ts";
 import { richText, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
@@ -51,7 +52,7 @@ export function compileScene(p: Program): SceneProgram {
   const busy = new Set<string>();
 
   /** The machines of a loop, in order */
-  const inLoop = (id: string) => Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === id && Object.hasOwn(PLANT, doc.nodes[k].type) && doc.nodes[k].at === undefined);
+  const inLoop = (id: string) => Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === id && (Object.hasOwn(PLANT, doc.nodes[k].type) || LOOP_EXTRA.has(doc.nodes[k].type)) && doc.nodes[k].at === undefined);
   const make = (id: string): CNode | undefined => {
     const old = byId.get(id);
     if (old) return old;
@@ -68,14 +69,15 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.in`, `There is no node "${raw.in}"`, near && `Did you mean "${near}"?`);
       } else parent = make(raw.in);
     }
-    const machine = Object.hasOwn(PLANT, raw.type);
+    const machine = Object.hasOwn(PLANT, raw.type) || LOOP_EXTRA.has(raw.type);
     if (parent?.raw.layout === "loop" && machine && raw.at === undefined) {
       const all = inLoop(parent.id);
       const [w, h] = Array.isArray(parent.raw.size) ? parent.raw.size.map(Number) : [9, 6];
       raw = { ...raw, ...loopPlaces(all.length, w, h)[all.indexOf(id)] } as SceneNode;
     }
-    if (machine && raw.run === undefined) raw = { ...raw, run: "t" };
-    if (raw.type === "pipe" && raw.moved === undefined) raw = { ...raw, moved: "t" };
+    if ((Object.hasOwn(PLANT, raw.type) || raw.type === "reactor" || (raw.type === "compartment" && raw.count !== undefined)) && raw.run === undefined) raw = { ...raw, run: "t" };
+    if ((raw.type === "pipe" || raw.type === "vessel") && raw.moved === undefined) raw = { ...raw, moved: "t" };
+    if (raw.type === "vessel" && raw.pulse !== undefined && raw.phase === undefined) raw = { ...raw, phase: "t" };
     const own = new Scope(parent?.scope ?? scope);
     const deps = new Set<number>();
     const local = new Set<number>();
@@ -111,7 +113,7 @@ export function compileScene(p: Program): SceneProgram {
       if (busy.has(name)) return err(at, `"${id}" and "${name}" take their place from each other`), [none, none, none];
       const to = make(name);
       if (!to) return [none, none, none];
-      const ports = PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : [];
+      const ports = PLANT[to.type] ? [...PORTS] : COMPARTMENTS.has(to.type) ? [...portsOf(to.type)] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : [];
       if (port && !ports.includes(port as never)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
       if ([...to.chain, ...(parent?.chain ?? [])].some((c) => c.loops.length)) return err(at, "A node that is repeated has no single place", "Write the place as [x, y, z]"), [none, none, none];
       to.deps.forEach((d) => deps.add(d));
@@ -186,7 +188,12 @@ export function compileScene(p: Program): SceneProgram {
     if (type === "tracer") {
       const loop = String(raw.loop);
       if (doc.nodes[loop]?.layout !== "loop") err(`${path}.loop`, `"${loop}" is not a group with a layout`, 'Give a group "layout": "loop" and put the machines in it');
-      else for (const k of [loop, ...Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === loop && (PLANT[doc.nodes[k].type] || doc.nodes[k].type === "pipe"))]) make(k)?.deps.forEach((d) => deps.add(d));
+      else for (const k of [loop, ...Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === loop && (PLANT[doc.nodes[k].type] || LOOP_EXTRA.has(doc.nodes[k].type) || doc.nodes[k].type === "pipe" || doc.nodes[k].type === "vessel"))]) make(k)?.deps.forEach((d) => deps.add(d));
+    }
+    if (type === "membrane") {
+      const ch = (raw.channels ?? []) as Record<string, unknown>[];
+      const pm = (raw.pumps ?? []) as Record<string, unknown>[];
+      if (ch.some((q) => q.moved === undefined && q.flux !== undefined) || pm.some((q) => q.moved === undefined && q.rate !== undefined)) deps.add(p.t);
     }
     if (raw.drag) {
       const d = raw.drag as { param: string };
@@ -204,7 +211,7 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    node.twofold = PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
+    node.twofold = PARTS.has(type) || type === "pipe" || !!kind || COMPARTMENTS.has(type) || !!node.only;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -218,6 +225,9 @@ export function compileScene(p: Program): SceneProgram {
   const powered = nodes.filter((n) => n.tells);
   const energy = new Map(powered.map((n) => [n, n.deps]));
   for (const n of powered) n.deps = [...new Set(powered.filter((q) => q.parent === n.parent).flatMap((q) => energy.get(q)!))];
+  const exchanges = nodes.filter((n) => n.type === "exchange" && n.p.max === undefined);
+  const exDeps = new Map(exchanges.map((n) => [n, n.deps]));
+  for (const n of exchanges) n.deps = [...new Set(exchanges.filter((q) => q.parent === n.parent).flatMap((q) => exDeps.get(q)!))];
   for (const n of nodes) {
     n.deps = n.deps.filter((d) => inputs.has(d));
     n.moves = n.deps.some((d) => active.has(d));
@@ -656,6 +666,24 @@ export class SceneRunner {
             words: (at, side) => words(m, at, a, side),
           };
           if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
+          if (COMPARTMENTS.has(type)) {
+            const sibs = type === "exchange" ? this.s.nodes.filter((n) => n.type === "exchange" && n.parent === node.parent) : [];
+            const most = type === "exchange" && p.max === undefined ? Math.max(...sibs.map((n) => Math.abs((n.p.rate as Fn)(e))).filter(Number.isFinite), 0) : 0;
+            const head = (v: unknown) => (typeof v === "string" ? v.split(".")[0] : "");
+            const autoShift = type === "exchange" && head(raw.from) && head(raw.to) && sibs.some((n) => n !== node && head(n.raw.from) === head(raw.to) && head(n.raw.to) === head(raw.from)) ? 0.34 : 0;
+            const trimEnd = (v: unknown): [number, number] | null => {
+              if (typeof v !== "string" || v.includes(".")) return null;
+              const target = this.s.byId.get(v);
+              return target ? halfBoxOf(target.type, target.p, e) : null;
+            };
+            return drawCompartment(type, p, raw, {
+              ...kit, t: e[this.sim.p.t], most, autoShift,
+              trim: type === "exchange" ? [trimEnd(raw.from), trimEnd(raw.to)] : undefined,
+              way: type === "vessel" ? pipeOf(node, e) : undefined,
+              note: (at_, side_, text_, tone_, key_) => words(m, at_, a, side_, { "": [{ t: "text", s: text_ }] }, tone_, key_),
+              home,
+            });
+          }
           if (!PLANT[type]) return drawPart(type, p, raw, kit);
           const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
           drawPlant(type, p, raw, {
@@ -783,7 +811,7 @@ export class SceneRunner {
   private onLoop(id: string, s: number, e: Env): V3 | null {
     const { nodes, byId } = this.s;
     const loop = byId.get(id);
-    const all = nodes.filter((n) => n.parent === loop && PLANT[n.type]);
+    const all = nodes.filter((n) => n.parent === loop && (PLANT[n.type] || LOOP_EXTRA.has(n.type)));
     if (!loop || !all.length || !Number.isFinite(s)) return null;
     // In the order of the document, whatever order they were compiled in
     const order = Object.keys(this.sim.p.doc.nodes);
@@ -792,7 +820,7 @@ export class SceneRunner {
     const k = ((Math.floor(s) % n) + n) % n;
     const f = s - Math.floor(s);
     const between = (a: CNode, b: CNode, w: number): V3 => {
-      const pipe = nodes.find((q) => q.type === "pipe" && q.parent === loop && q.raw.from === `${a.id}.out` && q.raw.to === `${b.id}.in`);
+      const pipe = nodes.find((q) => (q.type === "pipe" || q.type === "vessel") && q.parent === loop && q.raw.from === `${a.id}.out` && q.raw.to === `${b.id}.in`);
       const way = pipe ? pipeOf(pipe, e) : pipeWay(placeOf(a, "out", e, loop), placeOf(b, "in", e, loop), [], 0.4);
       return onWay(way, lengthOf(way) * w).at;
     };
@@ -909,9 +937,10 @@ function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode): E
   const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
   let here: End = { at: [0, 0, 0] };
   if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
+  else if (port && COMPARTMENTS.has(type) && compPort(type, p, raw, e, port)) here = compPort(type, p, raw, e, port)!;
   else if (p.from && p.to) {
     if (port === "from" || port === "to") here = { at: v3(p[port]) };
-    else if (type === "pipe") {
+    else if (type === "pipe" || type === "vessel") {
       const way = pipeOf(node, e);
       here = { at: onWay(way, lengthOf(way) / 2).at };
     } else {

@@ -11,6 +11,7 @@ const GROUPS: [string, string[]][] = [
   ["Circuit", ["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]],
   ["Plant", ["pump", "compressor", "turbine", "boiler", "evaporator", "condenser", "valve", "tank", "pipe", "tracer"]],
   ["Structure", ["group"]],
+  ["Compartments", ["compartment", "exchange", "membrane", "vessel", "heart", "reactor"]],
 ];
 const known = new Set(GROUPS.flatMap(([, t]) => t));
 export const PALETTE: { group: string; types: string[] }[] = [...GROUPS.map(([group, types]) => ({ group, types: types.filter((t) => Object.hasOwn(NODES, t)) })), { group: "More", types: Object.keys(NODES).filter((t) => !known.has(t)) }].filter((g) => g.types.length);
@@ -44,6 +45,12 @@ const START: Record<string, Obj> = {
   pipe: { ...ENDS, r: 0.02, dry: 0 },
   tracer: { loop: "loop", s: "t" },
   flow: { points: [[-0.2, 0, 0], [0.2, 0, 0]], moved: 0, gap: 0.05, r: 0.008 },
+  compartment: { size: [0.44, 0.36], level: 0.6, count: 12 },
+  exchange: { ...ENDS, rate: 1, max: 1, width: 0.08 },
+  membrane: { ...ENDS, thickness: 0.1, channels: [{ at: 0.35, open: 1, flux: 1 }], pumps: [{ at: 0.72, rate: 1 }] },
+  vessel: { ...ENDS, r: 0.05, pulse: 0.25 },
+  heart: { size: 0.55, ra: 0.6, rv: 0.6, la: 0.6, lv: 0.6, tricuspid: 1, mitral: 1, pulmonary: 0, aortic: 0 },
+  reactor: { size: 0.42, level: 0.7, jacket: 0.6 },
 };
 export function starter(type: string): SceneNode {
   const { fields } = NODES[type];

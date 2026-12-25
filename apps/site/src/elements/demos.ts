@@ -152,6 +152,30 @@ export const DEMOS: Record<string, Demo> = {
     main: "arm", say: "Moves and turns everything that is `in` it, also other groups. This is how a robot arm or an engine is built.",
     doc: { params: { a: p(0.6, -0.4, 1.4, 0.02, "Turn of the arm"), b: p(-0.9, -2, 0.4, 0.02, "Turn of the hand") }, nodes: { arm: { type: "group", rot: [0, 0, "a"] }, upper: { type: "extrude", in: "arm", link: { length: 1.1, r0: 0.2, r1: 0.15 }, depth: 0.16, material: "aluminium" }, hand: { type: "group", in: "arm", at: [1.1, 0, 0], rot: [0, 0, "b"] }, lower: { type: "extrude", in: "hand", at: [0, 0, 0.16], link: { length: 0.8, r0: 0.15, r1: 0.09 }, depth: 0.12, material: "copper" }, pin: { type: "cylinder", in: "hand", axis: "z", at: [0, 0, 0.08], h: 0.4, r: 0.06, material: "steel" }, foot: { type: "cylinder", axis: "z", h: 0.4, r: 0.09, material: "steel" }, stand: { ...PLATE, at: [0, -0.32, 0], size: [0.9, 0.2, 0.5] } } },
   },
+  compartment: {
+    main: "pool", say: "A well-mixed organ, fluid space or chemical holdup. Shows its amount as liquid fill, countable particles, or both, with ports on every side.",
+    doc: { view: both, time: { duration: 60 }, params: { f: p(0.65, 0, 1, 0.05, "Fill level"), n: p(18, 0, 40, 1, "Particles") }, nodes: { pool: { type: "compartment", size: [2.2, 1.7], level: "f", count: "n", tone: "cold", label: "Blood" } } },
+  },
+  exchange: {
+    main: "fwd", say: "A transfer arrow whose shaft width follows a rate formula. Two opposite arrows between the same pair shift into separate lanes by themselves.",
+    doc: { view: both, params: { f: p(35, 0, 60, 1, "Forward rate"), r: p(12, 0, 60, 1, "Return rate") }, nodes: { a: { type: "compartment", at: [-2.2, 0, 0], size: [1.7, 1.5], level: 0.7, count: 16, tone: "cold", label: "Blood" }, b: { type: "compartment", at: [2.2, 0, 0], size: [1.7, 1.5], level: 0.3, count: 6, tone: "reaction", label: "Tissue" }, fwd: { type: "exchange", from: "a.right", to: "b.left", rate: "f", max: 60, tone: "accent", label: "In {f}" }, rev: { type: "exchange", from: "b.left", to: "a.right", rate: "r", max: 60, tone: "reaction", label: "Back {r}" } } },
+  },
+  membrane: {
+    main: "wall", say: "A phospholipid bilayer with gated passive channels and active pumps. Particles cross according to your formulas.",
+    doc: { view: both, time: { duration: 60 }, params: { g: p(1, 0, 1, 0.05, "Channel gate"), r: p(1, 0, 2, 0.1, "Pump rate") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0], channels: [{ at: 0.25, open: "g", flux: 1, tone: "cold", label: "K+" }, { at: 0.52, open: "1 - g", flux: -1, tone: "hot", label: "Na+" }], pumps: [{ at: 0.8, rate: "r", outTone: "hot", inTone: "cold", label: "Pump" }] } } },
+  },
+  vessel: {
+    main: "artery", say: "A blood or fluid vessel whose width follows a formula and carries a travelling pulse wave.",
+    doc: { view: both, time: { duration: 60 }, params: { r: p(0.24, 0.12, 0.4, 0.02, "Radius"), w: p(0.32, 0, 0.5, 0.02, "Pulse") }, nodes: { artery: { type: "vessel", from: [-2.4, 0, 0], to: [2.4, 0, 0], r: "r", pulse: "w", tone: "hot", label: "Artery" } } },
+  },
+  heart: {
+    main: "heart", say: "Four chambers and four valves driven by your formulas, with ports for the great vessels.",
+    doc: { view: both, params: { s: p(0.8, 0, 1, 0.05, "Systole") }, nodes: { heart: { type: "heart", size: 2.6, ra: "0.4 + 0.4*s", rv: "0.9 - 0.55*s", la: "0.4 + 0.4*s", lv: "0.9 - 0.55*s", tricuspid: "1 - s", mitral: "1 - s", pulmonary: "s", aortic: "s" }, aorta: { type: "vessel", from: "heart.ao", to: [2.1, 1.8, 0], r: 0.14, tone: "hot" }, vc: { type: "vessel", from: [-2.3, 0.52, 0], to: "heart.vc", r: 0.14, tone: "cold" } } },
+  },
+  reactor: {
+    main: "cstr", say: "A stirred tank reactor with an agitator, baffles and an optional thermal jacket. Connects directly to pipes and plant loops.",
+    doc: { view: both, time: { duration: 60 }, params: { f: p(0.72, 0.1, 0.95, 0.05, "Level"), j: p(0.8, -1, 1, 0.1, "Jacket heat") }, nodes: { cstr: { type: "reactor", level: "f", jacket: "j", tone: "accent" }, feed: { type: "pipe", from: [-2.6, 0, 0], to: "cstr.in" }, out: { type: "pipe", from: "cstr.out", to: [2.6, 0, 0], tone: "accent" } } },
+  },
 };
 /** The demo as a whole document. */
 export function demoOf(type: string): StemDoc | null {
