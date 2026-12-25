@@ -11,6 +11,7 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { drawPipe, drawPlant, lengthOf, loopPlaces, onWay, pipeWay, PLANT, portOf, PORTS, type End } from "./plant.ts";
+import { drawGround, groundLocals, groundPort, groundPorts, groundRefs, isGround } from "./ground.ts";
 import { COMMON, NODES, type Field, type Fields } from "./spec.ts";
 import { richText, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
@@ -76,6 +77,7 @@ export function compileScene(p: Program): SceneProgram {
     }
     if (machine && raw.run === undefined) raw = { ...raw, run: "t" };
     if (raw.type === "pipe" && raw.moved === undefined) raw = { ...raw, moved: "t" };
+    if (raw.type === "seepage" && raw.moved === undefined) raw = { ...raw, moved: "t" };
     const own = new Scope(parent?.scope ?? scope);
     const deps = new Set<number>();
     const local = new Set<number>();
@@ -111,12 +113,12 @@ export function compileScene(p: Program): SceneProgram {
       if (busy.has(name)) return err(at, `"${id}" and "${name}" take their place from each other`), [none, none, none];
       const to = make(name);
       if (!to) return [none, none, none];
-      const ports = PLANT[to.type] ? [...PORTS] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : [];
+      const ports = PLANT[to.type] ? [...PORTS] : isGround(to.type) ? [...groundPorts(to.type)] : to.p.from && to.p.to ? ["from", "to", ...(to.type === "pipe" ? ["mid"] : [])] : [];
       if (port && !ports.includes(port as never)) return err(at, `"${name}" has no port "${port}"`, ports.length ? `It has ${ports.join(", ")}` : `Use "${name}" alone: its own position`), [none, none, none];
       if ([...to.chain, ...(parent?.chain ?? [])].some((c) => c.loops.length)) return err(at, "A node that is repeated has no single place", "Write the place as [x, y, z]"), [none, none, none];
       to.deps.forEach((d) => deps.add(d));
       let q: End = { at: [NaN, NaN, NaN] };
-      const work = (e: Env) => (q = placeOf(to, port, e, parent));
+      const work = (e: Env) => (q = placeOf(to, port, e, parent, byId));
       return Object.assign([(e: Env) => work(e).at[0], () => q.at[1], () => q.at[2]], { out: () => q.out });
     };
     const field = (x: Field, v: unknown, at: string): unknown => {
@@ -171,6 +173,7 @@ export function compileScene(p: Program): SceneProgram {
     }
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
+    for (const n of groundLocals(raw.type)) local.add(own.add(n));
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, ...rest } = raw;
     const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
     const words = (type === "label" ? text : label) as Text | undefined;
@@ -188,6 +191,16 @@ export function compileScene(p: Program): SceneProgram {
       if (doc.nodes[loop]?.layout !== "loop") err(`${path}.loop`, `"${loop}" is not a group with a layout`, 'Give a group "layout": "loop" and put the machines in it');
       else for (const k of [loop, ...Object.keys(doc.nodes).filter((k) => doc.nodes[k].in === loop && (PLANT[doc.nodes[k].type] || doc.nodes[k].type === "pipe"))]) make(k)?.deps.forEach((d) => deps.add(d));
     }
+    for (const r of groundRefs(type, raw)) {
+      if (!doc.nodes[r.id]) {
+        const near = nearest(r.id, Object.keys(doc.nodes));
+        err(`${path}.${r.field}`, `There is no node "${r.id}"`, near && `Did you mean "${near}"?`);
+      } else if (!r.kinds.includes(doc.nodes[r.id].type)) {
+        err(`${path}.${r.field}`, `"${r.id}" is a ${doc.nodes[r.id].type}, not ${r.kinds.join(" or ")}`);
+      } else if (busy.has(r.id)) {
+        err(`${path}.${r.field}`, `"${id}" and "${r.id}" depend on each other`);
+      } else make(r.id)?.deps.forEach((d) => deps.add(d));
+    }
     if (raw.drag) {
       const d = raw.drag as { param: string };
       if (!doc.params?.[d.param]) {
@@ -204,7 +217,7 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    node.twofold = PARTS.has(type) || type === "pipe" || !!kind || !!node.only;
+    node.twofold = PARTS.has(type) || type === "pipe" || !!kind || isGround(type) || !!node.only;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -349,9 +362,9 @@ export class SceneRunner {
       if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
       b.add(m, c[0], c[1], c[2], alpha, edge);
     };
-    const line = (pts: number[], alpha: number, w: number, dash: boolean, tone: Tone, col?: Float32Array) => {
+    const line = (pts: number[], alpha: number, w: number, dash: boolean, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
       if (pts.length < 6 || alpha < 0.004 || !pts.every(Number.isFinite)) return;
-      const c = theme.tones[tone];
+      const c = rgbCol ?? theme.tones[tone];
       out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
     };
     /** Lines that measure something run across parts of any colour, so they are cased like the words. */
@@ -656,6 +669,18 @@ export class SceneRunner {
             words: (at, side) => words(m, at, a, side),
           };
           if (type === "pipe") return drawPipe(pipeOf(node, e), p, raw, kit, 2);
+          if (isGround(type)) {
+            return drawGround(node, e, {
+              ...kit, small: !!o.small, home, nodeOf: (id) => this.s.byId.get(id),
+              stroke: (pts, alpha_, w, tone, dash = false, color) => {
+                const q: number[] = [];
+                for (let k = 0; k < pts.length; k += 3) q.push(...apply(m, pts[k], pts[k + 1], pts[k + 2]));
+                line(q, alpha_, w, dash, tone, undefined, color);
+              },
+              tag: (at, side, text, tone, key) => words(m, at, a, side, { "": [{ t: "text", s: text }] }, tone, key),
+              wordsAt: (at, side) => words(m, at, a, side, node.label, undefined, "in"),
+            });
+          }
           if (!PLANT[type]) return drawPart(type, p, raw, kit);
           const all = node.tells ? this.s.nodes.filter((n) => n.tells && n.parent === node.parent) : [];
           drawPlant(type, p, raw, {
@@ -904,12 +929,15 @@ function halves(all: Record<string, Part[]>) {
   return { head: cut(false), value: cut(true) };
 }
 /** A node or one of its ports, seen from the group `from`. */
-function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode): End {
+function placeOf(node: CNode, port: string | undefined, e: Env, from?: CNode, byId?: Map<string, CNode>): End {
   const { p, type, raw } = node;
   const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
   let here: End = { at: [0, 0, 0] };
   if (port && PLANT[type]) here = portOf(type, raw as { dir?: unknown }, p.size ? (p.size as Fn)(e) : 2, port)!;
-  else if (p.from && p.to) {
+  else if (isGround(type) && byId) {
+    const def = type === "well" ? "top" : type === "hull" ? "waterline" : "mid";
+    here = groundPort(node, port ?? def, e, (id) => byId.get(id)) ?? here;
+  } else if (p.from && p.to) {
     if (port === "from" || port === "to") here = { at: v3(p[port]) };
     else if (type === "pipe") {
       const way = pipeOf(node, e);

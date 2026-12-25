@@ -1,0 +1,417 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "wave-orbits",
+  "title": "Ocean waves move water in circles that shrink with depth",
+  "about": "Watch water particles and a floating hull as a progressive surface wave passes from left to right. Change the water depth and wavelength to see deep-water circles decay with depth and flatten into ellipses near the seabed.",
+  "topics": [
+    "ocean engineering",
+    "coastal engineering",
+    "waves",
+    "fluid mechanics"
+  ],
+  "time": {
+    "duration": 6,
+    "rate": 1,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.6
+  },
+  "params": {
+    "A": {
+      "value": 0.5,
+      "min": 0.15,
+      "max": 0.65,
+      "step": 0.05,
+      "unit": "m",
+      "tex": "A",
+      "label": "Wave amplitude"
+    },
+    "L": {
+      "value": 9,
+      "min": 4,
+      "max": 14,
+      "step": 0.5,
+      "unit": "m",
+      "tex": "\\lambda",
+      "label": "Wavelength"
+    },
+    "H": {
+      "value": 5.5,
+      "min": 1.8,
+      "max": 6.5,
+      "step": 0.1,
+      "unit": "m",
+      "tex": "H",
+      "label": "Water depth"
+    },
+    "g": {
+      "value": 9.81,
+      "unit": "m/s^2",
+      "tex": "g",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "k": {
+      "expr": "tau / L",
+      "unit": "1/m",
+      "tex": "k",
+      "label": "Wavenumber"
+    },
+    "kH": {
+      "expr": "k * H",
+      "unit": "1"
+    },
+    "w": {
+      "expr": "sqrt(g * k * tanh(kH))",
+      "unit": "1/s",
+      "tex": "\\omega",
+      "label": "Angular frequency"
+    },
+    "T": {
+      "expr": "tau / w",
+      "unit": "s",
+      "tex": "T",
+      "label": "Wave period"
+    },
+    "c": {
+      "expr": "w / k",
+      "unit": "m/s",
+      "tex": "c",
+      "label": "Wave speed"
+    },
+    "aSurfX": {
+      "expr": "A * cosh(kH) / sinh(kH)",
+      "unit": "m",
+      "label": "Surface horizontal radius"
+    },
+    "aSurfY": {
+      "expr": "A",
+      "unit": "m",
+      "label": "Surface vertical radius"
+    },
+    "aMidX": {
+      "expr": "A * cosh(k * (H * 0.5)) / sinh(kH)",
+      "unit": "m"
+    },
+    "aMidY": {
+      "expr": "A * sinh(k * (H * 0.5)) / sinh(kH)",
+      "unit": "m"
+    },
+    "aBedX": {
+      "expr": "A / sinh(kH)",
+      "unit": "m",
+      "label": "Seabed horizontal sway"
+    },
+    "aBedY": {
+      "expr": "A * sinh(0) / sinh(kH)",
+      "unit": "m"
+    },
+    "ratio": {
+      "expr": "H / L",
+      "unit": "1",
+      "label": "Depth over wavelength"
+    },
+    "boatX": {
+      "expr": "aSurfX * sin(w * t)",
+      "unit": "m"
+    },
+    "boatHeel": {
+      "expr": "atan(A * k * sin(k * boatX - w * t))",
+      "unit": "1"
+    }
+  },
+  "nodes": {
+    "seabed": {
+      "type": "stratum",
+      "kind": "sand",
+      "width": 12,
+      "top": "-H",
+      "thick": 1.1,
+      "side": "left",
+      "label": "Sand seabed",
+      "about": "Solid sandy seabed at depth H. Water cannot pass down through this boundary."
+    },
+    "bedrock": {
+      "type": "stratum",
+      "kind": "rock",
+      "under": "seabed",
+      "thick": 0.9,
+      "side": "left",
+      "label": "Bedrock",
+      "about": "Impermeable bedrock beneath the sand layer."
+    },
+    "ocean": {
+      "type": "water",
+      "kind": "sea",
+      "above": "seabed",
+      "level": 0,
+      "wave": "A*cos(k*x - w*t)",
+      "about": "Water column carrying a progressive surface wave to the right."
+    },
+    "orbits": {
+      "type": "orbit",
+      "layer": "ocean",
+      "rows": 4,
+      "cols": 5,
+      "rx": "A*cosh(k*(H - d))/sinh(k*H)",
+      "ry": "A*sinh(k*(H - d))/sinh(k*H)",
+      "phase": "k*x - w*t",
+      "tone": "accent",
+      "about": "Water particles at four depths moving in closed orbits as the wave travels past."
+    },
+    "boat": {
+      "type": "hull",
+      "on": "ocean",
+      "x": "boatX",
+      "width": 1.8,
+      "height": 0.85,
+      "draft": 0.42,
+      "heel": "boatHeel",
+      "cg": 0.48,
+      "cb": [
+        "0.22*sin(boatHeel)",
+        0.21
+      ],
+      "shape": "ship",
+      "label": "Hull",
+      "about": "A floating hull riding the wave. It traces a closed loop with the surface water instead of travelling forward."
+    }
+  },
+  "checks": [
+    {
+      "about": "Airy linear wave dispersion relation holds",
+      "expr": "w^2",
+      "equals": "g*k*tanh(k*H)"
+    },
+    {
+      "about": "Vertical orbit radius at the surface equals the wave amplitude",
+      "expr": "A*sinh(k*H)/sinh(k*H)",
+      "equals": "A"
+    },
+    {
+      "about": "Vertical motion vanishes at the impermeable seabed",
+      "expr": "aBedY",
+      "equals": 0,
+      "scale": "A"
+    },
+    {
+      "about": "Horizontal orbit radius is never smaller than vertical radius",
+      "expr": "aSurfX >= aSurfY - 1e-9 && aMidX >= aMidY - 1e-9 && aBedX > 0"
+    },
+    {
+      "about": "Deep-water orbit radius falls below 5 percent at half a wavelength down",
+      "expr": "A*cosh(k*(H - L/2))/sinh(k*H) < 0.05*A",
+      "with": {
+        "H": 6.5,
+        "L": 4
+      }
+    },
+    {
+      "about": "Wave speed never exceeds the deep-water phase speed",
+      "expr": "c <= sqrt(g/k) * 1.0001"
+    }
+  ],
+  "readouts": [
+    {
+      "expr": "T",
+      "label": "Wave period"
+    },
+    {
+      "expr": "c",
+      "label": "Wave speed"
+    },
+    {
+      "expr": "aSurfX",
+      "label": "Surface horizontal radius"
+    },
+    {
+      "expr": "aBedX",
+      "label": "Seabed horizontal sway"
+    },
+    {
+      "expr": "ratio",
+      "label": "Depth over wavelength"
+    }
+  ],
+  "equations": {
+    "orbits": {
+      "tex": "a_x = \\sym{A}\\frac{\\cosh(\\sym{k}(\\sym{H}-d))}{\\sinh(\\sym{k}\\sym{H})}, \\quad a_y = \\sym{A}\\frac{\\sinh(\\sym{k}(\\sym{H}-d))}{\\sinh(\\sym{k}\\sym{H})}",
+      "about": "Horizontal and vertical semi-axes of a water particle orbit at depth d."
+    },
+    "dispersion": {
+      "tex": "\\sym{w}^2 = \\sym{g}\\,\\sym{k}\\tanh(\\sym{k}\\sym{H})",
+      "about": "Linear wave dispersion linking frequency, wavenumber and water depth."
+    }
+  },
+  "plots": {
+    "profile": {
+      "title": "Orbit radii against depth",
+      "over": {
+        "z": [
+          0,
+          "H"
+        ]
+      },
+      "xLabel": "Depth below still water",
+      "xUnit": "m",
+      "yLabel": "Orbit radius",
+      "yUnit": "m",
+      "high": 180,
+      "y": [
+        {
+          "expr": "A*cosh(k*(H - z))/sinh(k*H)",
+          "label": "Horizontal",
+          "unit": "m",
+          "tone": "accent"
+        },
+        {
+          "expr": "A*sinh(k*(H - z))/sinh(k*H)",
+          "label": "Vertical",
+          "unit": "m",
+          "tone": "cold"
+        }
+      ]
+    },
+    "speed": {
+      "title": "Wave speed against water depth",
+      "over": {
+        "H": [
+          1.8,
+          6.5
+        ]
+      },
+      "xLabel": "Water depth",
+      "xUnit": "m",
+      "yLabel": "Wave speed",
+      "yUnit": "m/s",
+      "now": "H",
+      "y": [
+        {
+          "expr": "c",
+          "label": "Wave speed",
+          "unit": "m/s",
+          "tone": "velocity"
+        }
+      ]
+    }
+  },
+  "story": [
+    {
+      "id": "ride",
+      "title": "The wave moves, the water orbits",
+      "say": "Watch the [floating hull](boat) and the [top row of particles](orbits) as crests move right at {c}. Each particle turns clockwise in a closed circle. Under a crest it moves forward, under a trough it moves back, and after one period ({T}) it returns to where it started.",
+      "at": 0,
+      "until": 2.4,
+      "set": {
+        "A": 0.5,
+        "L": 9,
+        "H": 5.5
+      },
+      "show": [
+        "T",
+        "c"
+      ]
+    },
+    {
+      "id": "decay",
+      "title": "Orbits shrink quickly with depth",
+      "say": "Compare the top [water particles](orbits) with the bottom row near the [seabed](seabed). In deep water the orbit radius shrinks exponentially with depth. At the surface the horizontal radius is {aSurfX}, while near the bottom it is only {aBedX}.",
+      "at": 0.6,
+      "until": 3.0,
+      "set": {
+        "A": 0.5,
+        "L": 7,
+        "H": 5.8
+      },
+      "show": [
+        "profile"
+      ],
+      "focus": [
+        "ocean",
+        "orbits",
+        "seabed"
+      ]
+    },
+    {
+      "id": "shallow",
+      "title": "The seabed flattens deep orbits",
+      "say": "In shallow water ({H} deep for a {L} wave), the wave reaches the [sand seabed](seabed). Water cannot move down into the sand, so vertical motion drops to zero at the bottom while water still sways back and forth by {aBedX}. Look at the two curves splitting apart on the chart.",
+      "at": 0.4,
+      "until": 3.2,
+      "set": {
+        "A": 0.35,
+        "L": 10,
+        "H": 2.2
+      },
+      "show": [
+        "profile",
+        "orbits"
+      ],
+      "ask": {
+        "set": {
+          "A": 0.35,
+          "L": 10,
+          "H": 6.2
+        },
+        "question": "If the seabed rises so the water is only 2.2 m deep under this 10 m wave, what happens to the orbits near the seabed?",
+        "options": [
+          {
+            "text": "They flatten into horizontal ellipses",
+            "right": true,
+            "reply": "Water cannot pass through the solid seabed, so vertical motion drops to zero there while horizontal swaying continues."
+          },
+          {
+            "text": "They stay round circles, just smaller",
+            "reply": "Near the surface in deep water the paths are round, so it is tempting to expect circles everywhere. Because water cannot move into the sand, the vertical axis shrinks to zero at the seabed."
+          },
+          {
+            "text": "All water motion stops at the seabed",
+            "reply": "In very deep water motion fades away before reaching the bottom. When the water is shallow compared to the wavelength, horizontal swaying reaches all the way to the sand."
+          }
+        ]
+      }
+    },
+    {
+      "id": "slow",
+      "title": "Shallow water slows the wave",
+      "say": "When depth falls below half a wavelength ({ratio} here), the [seabed](seabed) holds back the wave and lowers its phase speed to {c}. Slide the water depth and follow the curve to see where the wave begins to feel the bottom.",
+      "at": 0,
+      "until": 3.0,
+      "set": {
+        "A": 0.35,
+        "L": 10,
+        "H": 2.2
+      },
+      "show": [
+        "H",
+        "speed",
+        "dispersion"
+      ]
+    },
+    {
+      "id": "explore",
+      "title": "Depth over wavelength decides",
+      "say": "What counts is the ratio of depth to wavelength, here {ratio}. A long swell feels a bottom that a short ripple never notices. Try changing both wavelength and water depth while watching the [orbits](orbits) and the [hull](boat).",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "A": 0.5,
+        "L": 9,
+        "H": 3.6
+      },
+      "show": [
+        "L",
+        "H",
+        "ratio"
+      ]
+    }
+  ]
+}

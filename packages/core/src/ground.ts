@@ -1,0 +1,1130 @@
+/**
+ * Earth, sea and reservoirs: cross-sections of named strata, wells, water tables and waves,
+ * floating or sunken hulls, wave orbits and seepage flow. Parts attach to layers by name.
+ */
+import type { Kit } from "./circuit.ts";
+import { spend, type Env, type Fn } from "./expr.ts";
+import * as G from "./geo.ts";
+import { materials, onDark, painted, rgb, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
+import { along, clamp, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
+import type { CNode } from "./scene.ts";
+import type { End } from "./plant.ts";
+
+export const STRATA_KINDS = ["sand", "clay", "rock", "water", "oil", "gas", "air"] as const;
+export type StratumKind = (typeof STRATA_KINDS)[number];
+export const GROUND_TYPES = new Set(["stratum", "well", "water", "hull", "orbit", "seepage"]);
+export const isGround = (type: string): boolean => GROUND_TYPES.has(type);
+
+const LAYER_PORTS = ["top", "mid", "bottom", "left", "right"] as const;
+const WELL_PORTS = ["top", "shoe", "open", "bottom"] as const;
+const HULL_PORTS = ["cg", "cb", "keel", "deck", "waterline"] as const;
+
+export function groundPorts(type: string): readonly string[] {
+  if (type === "stratum" || type === "water") return LAYER_PORTS;
+  if (type === "well") return WELL_PORTS;
+  if (type === "hull") return HULL_PORTS;
+  return [];
+}
+
+/** Node references declared on a ground-vocabulary node: [fieldName, targetId, allowedTypes]. */
+export function groundRefs(type: string, raw: Record<string, unknown>): { field: string; id: string; kinds: readonly string[] }[] {
+  const out: { field: string; id: string; kinds: readonly string[] }[] = [];
+  const add = (field: string, kinds: readonly string[]) => {
+    if (typeof raw[field] === "string" && raw[field]) out.push({ field, id: raw[field] as string, kinds });
+  };
+  if (type === "stratum") {
+    add("under", ["stratum", "water"]);
+    add("above", ["stratum", "water"]);
+  } else if (type === "water") {
+    add("above", ["stratum"]);
+    add("across", ["stratum"]);
+  } else if (type === "well") {
+    add("from", ["stratum", "water"]);
+    add("to", ["stratum", "water"]);
+  } else if (type === "hull") {
+    add("on", ["water", "stratum"]);
+  } else if (type === "orbit" || type === "seepage") {
+    add("layer", ["water", "stratum"]);
+  }
+  return out;
+}
+
+/** Local formula variables bound inside each ground node type. */
+export function groundLocals(type: string): readonly string[] {
+  if (type === "stratum" || type === "water") return ["x"];
+  if (type === "orbit" || type === "seepage") return ["x", "y", "d"];
+  return [];
+}
+
+export type GroundKit = Kit & {
+  stroke: (pts: number[], alpha: number, w: number, tone: Tone, dash?: boolean, color?: RGB) => void;
+  tag: (at: V3, side: string, text: string, tone: Tone, key: string) => void;
+  wordsAt: (at: V3, side: string) => void;
+  nodeOf: (id: string) => CNode | undefined;
+  home: () => object;
+  small: boolean;
+};
+
+type LayerInfo = {
+  width: number;
+  depth: number;
+  meanTopAt: (x: number) => number;
+  topAt: (x: number) => number;
+  botAt: (x: number) => number;
+  isSea: boolean;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Props = Record<string, any>;
+const num = (f: Fn | undefined, e: Env, d: number) => (f ? f(e) : d);
+const atM = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
+const flatly = (color: RGB): Surface => ({ ...painted, glow: 1, color } as Surface);
+const pale = (c: RGB, dark: boolean, k: number): RGB => c.map((v) => v + ((dark ? 0.03 : 0.96) - v) * k) as RGB;
+
+/** Evaluates a node formula with local variable x bound (saving and restoring its previous value). */
+function evalX(node: CNode, f: Fn, e: Env, x: number): number {
+  const sx = node.scope.slots.get("x");
+  if (sx === undefined) return f(e);
+  const old = e[sx];
+  e[sx] = x;
+  const v = f(e);
+  e[sx] = old;
+  return v;
+}
+
+/** Evaluates a node formula with local variables (x, y, d) bound. */
+function evalXYD(node: CNode, f: Fn, e: Env, x: number, y: number, d: number): number {
+  const sx = node.scope.slots.get("x");
+  const sy = node.scope.slots.get("y");
+  const sd = node.scope.slots.get("d");
+  const [ox, oy, od] = [sx !== undefined ? e[sx] : 0, sy !== undefined ? e[sy] : 0, sd !== undefined ? e[sd] : 0];
+  if (sx !== undefined) e[sx] = x;
+  if (sy !== undefined) e[sy] = y;
+  if (sd !== undefined) e[sd] = d;
+  const v = f(e);
+  if (sx !== undefined) e[sx] = ox;
+  if (sy !== undefined) e[sy] = oy;
+  if (sd !== undefined) e[sd] = od;
+  return v;
+}
+
+/** Resolves a stratum or water layer's vertical profile and extent. */
+export function layerOf(node: CNode, e: Env, lookup: (id: string) => CNode | undefined, seen = new Set<string>()): LayerInfo {
+  const fallback: LayerInfo = { width: 10, depth: 2.4, meanTopAt: () => 0, topAt: () => 0, botAt: () => -1.5, isSea: false };
+  if (seen.has(node.id)) return fallback;
+  seen.add(node.id);
+  const { p, raw, type } = node;
+  if (type === "water") {
+    const dnNode = typeof raw.above === "string" ? lookup(raw.above) : undefined;
+    const acNode = typeof raw.across === "string" ? lookup(raw.across) : undefined;
+    const dn = dnNode ? layerOf(dnNode, e, lookup, new Set(seen)) : undefined;
+    const ac = acNode ? layerOf(acNode, e, lookup, new Set(seen)) : undefined;
+    const width = Math.max(0.2, num(p.width, e, dn?.width ?? ac?.width ?? 10));
+    const depth = Math.max(0.1, num(p.depth, e, dn?.depth ?? ac?.depth ?? 2.4));
+    const isSea = raw.kind ? raw.kind === "sea" : !!(dnNode || p.bottom || p.thick || p.wave);
+    const meanTopAt = (x: number) => (p.level ? evalX(node, p.level, e, x) : 0);
+    const topAt = (x: number) => meanTopAt(x) + (p.wave ? evalX(node, p.wave, e, x) : 0);
+    const botAt = (x: number) => {
+      const t = topAt(x);
+      if (dn) return Math.min(t, dn.topAt(x));
+      if (p.bottom) return Math.min(t, evalX(node, p.bottom, e, x));
+      if (p.thick) return Math.min(t, meanTopAt(x) - Math.max(0, evalX(node, p.thick, e, x)));
+      if (ac) return ac.botAt(x);
+      return isSea ? t - 3 : t;
+    };
+    return { width, depth, meanTopAt, topAt, botAt, isSea };
+  }
+  const upNode = typeof raw.under === "string" ? lookup(raw.under) : undefined;
+  const dnNode = typeof raw.above === "string" ? lookup(raw.above) : undefined;
+  const up = upNode ? layerOf(upNode, e, lookup, new Set(seen)) : undefined;
+  const dn = dnNode ? layerOf(dnNode, e, lookup, new Set(seen)) : undefined;
+  const width = Math.max(0.2, num(p.width, e, up?.width ?? dn?.width ?? 10));
+  const depth = Math.max(0.1, num(p.depth, e, up?.depth ?? dn?.depth ?? 2.4));
+  let topAt: (x: number) => number;
+  let botAt: (x: number) => number;
+  if (up) {
+    topAt = (x) => up.botAt(x);
+    if (p.bottom) botAt = (x) => Math.min(topAt(x), evalX(node, p.bottom, e, x));
+    else if (p.thick) botAt = (x) => topAt(x) - Math.max(0, evalX(node, p.thick, e, x));
+    else if (dn) botAt = (x) => Math.min(topAt(x), dn.topAt(x));
+    else botAt = (x) => topAt(x) - 1.5;
+  } else if (dn) {
+    botAt = (x) => dn.topAt(x);
+    if (p.top) topAt = (x) => Math.max(botAt(x), evalX(node, p.top, e, x));
+    else if (p.thick) topAt = (x) => botAt(x) + Math.max(0, evalX(node, p.thick, e, x));
+    else topAt = (x) => botAt(x) + 1.5;
+  } else if (p.top && p.bottom) {
+    topAt = (x) => evalX(node, p.top, e, x);
+    botAt = (x) => Math.min(topAt(x), evalX(node, p.bottom, e, x));
+  } else if (p.bottom && p.thick) {
+    botAt = (x) => evalX(node, p.bottom, e, x);
+    topAt = (x) => botAt(x) + Math.max(0, evalX(node, p.thick, e, x));
+  } else {
+    topAt = (x) => (p.top ? evalX(node, p.top, e, x) : 0);
+    botAt = (x) => topAt(x) - Math.max(0, p.thick ? evalX(node, p.thick, e, x) : 1.5);
+  }
+  return { width, depth, meanTopAt: topAt, topAt, botAt, isSea: false };
+}
+
+/** Resolves a well's vertical span and open section from its named layers. */
+export function wellSpan(node: CNode, e: Env, lookup: (id: string) => CNode | undefined) {
+  const { p, raw } = node;
+  const x = num(p.x, e, 0);
+  const fromNode = typeof raw.from === "string" ? lookup(raw.from) : undefined;
+  const toNode = typeof raw.to === "string" ? lookup(raw.to) : undefined;
+  const fromL = fromNode ? layerOf(fromNode, e, lookup) : undefined;
+  const toL = toNode ? layerOf(toNode, e, lookup) : undefined;
+  const yTop = p.top ? p.top(e) : fromL ? fromL.topAt(x) : toL ? toL.topAt(x) + 1.5 : 2;
+  let yBot: number;
+  if (p.bottom) yBot = p.bottom(e);
+  else if (p.depth) yBot = (toL ? toL.topAt(x) : yTop) - Math.max(0.05, p.depth(e));
+  else if (toL) {
+    const f = clamp(num(p.into, e, 0.65), 0, 1);
+    const t = toL.topAt(x);
+    const b = toL.botAt(x);
+    yBot = t - (t - b) * f;
+  } else yBot = yTop - 3.5;
+  if (yBot > yTop - 0.05) yBot = yTop - 0.05;
+  const total = yTop - yBot;
+  const open = clamp(num(p.open, e, Math.min(0.65, total * 0.35)), 0, total);
+  const r = Math.max(0.03, num(p.r, e, 0.16));
+  const depth = fromL?.depth ?? toL?.depth ?? 2.4;
+  const attached = !!(fromL || toL);
+  return { x, yTop, yBot, yShoe: yBot + open, open, r, depth, attached };
+}
+
+/** Resolves a hull's keel, waterline, CG and CB in local coordinates. */
+export function hullFrame(node: CNode, e: Env, lookup: (id: string) => CNode | undefined) {
+  const { p, raw } = node;
+  const x = num(p.x, e, 0);
+  const w = Math.max(0.2, num(p.width, e, 2.4));
+  const h = Math.max(0.15, num(p.height, e, 1.1));
+  const onNode = typeof raw.on === "string" ? lookup(raw.on) : undefined;
+  const onL = onNode ? layerOf(onNode, e, lookup) : undefined;
+  const l = Math.max(0.2, num(p.length, e, onL ? onL.depth * 0.72 : w * 0.9));
+  const draft = Math.max(0, num(p.draft, e, h * 0.55));
+  const heel = num(p.heel, e, 0);
+  const yWL = onL ? onL.topAt(x) : draft;
+  const yKeel = yWL - draft;
+  // Positive heel tilts clockwise (to the right) around the keel centre
+  const ch = Math.cos(heel);
+  const sh = Math.sin(heel);
+  const toWorld = (lx: number, ly: number, lz = 0): V3 => [x + lx * ch + ly * sh, yKeel - lx * sh + ly * ch, lz];
+  const pair = (v: unknown, defY: number): [number, number] =>
+    Array.isArray(v) ? [(v[0] as Fn)(e), (v[1] as Fn)(e)] : [0, v ? (v as Fn)(e) : defY];
+  const cgLocal = pair(p.cg, h * 0.55);
+  const cbLocal = pair(p.cb, Math.min(draft, h) * 0.5);
+  return {
+    x, w, h, l, draft, heel, yWL, yKeel, toWorld,
+    cg: toWorld(cgLocal[0], cgLocal[1]),
+    cb: toWorld(cbLocal[0], cbLocal[1]),
+    keel: toWorld(0, 0),
+    deck: toWorld(0, h),
+    waterline: [x, yWL, 0] as V3,
+    cgLocal, cbLocal,
+  };
+}
+
+/** Local position and outward direction of a port on a ground-vocabulary node. */
+export function groundPort(node: CNode, port: string, e: Env, lookup: (id: string) => CNode | undefined): End | null {
+  if (node.type === "stratum" || node.type === "water") {
+    const L = layerOf(node, e, lookup);
+    const hw = L.width / 2;
+    const t0 = L.topAt(0);
+    const b0 = L.botAt(0);
+    switch (port) {
+      case "top": return { at: [0, t0, 0], out: [0, 1, 0] };
+      case "mid": return { at: [0, (t0 + b0) / 2, 0] };
+      case "bottom": return { at: [0, b0, 0], out: [0, -1, 0] };
+      case "left": return { at: [-hw, (L.topAt(-hw) + L.botAt(-hw)) / 2, 0], out: [-1, 0, 0] };
+      case "right": return { at: [hw, (L.topAt(hw) + L.botAt(hw)) / 2, 0], out: [1, 0, 0] };
+    }
+    return null;
+  }
+  if (node.type === "well") {
+    const w = wellSpan(node, e, lookup);
+    switch (port) {
+      case "top": return { at: [w.x, w.yTop, 0], out: [0, 1, 0] };
+      case "shoe": return { at: [w.x, w.yShoe, 0] };
+      case "open": return { at: [w.x, (w.yShoe + w.yBot) / 2, 0] };
+      case "bottom": return { at: [w.x, w.yBot, 0], out: [0, -1, 0] };
+    }
+    return null;
+  }
+  if (node.type === "hull") {
+    const h = hullFrame(node, e, lookup);
+    switch (port) {
+      case "cg": return { at: h.cg };
+      case "cb": return { at: h.cb };
+      case "keel": return { at: h.keel, out: [Math.sin(h.heel), -Math.cos(h.heel), 0] };
+      case "deck": return { at: h.deck, out: [Math.sin(h.heel), Math.cos(h.heel), 0] };
+      case "waterline": return { at: h.waterline };
+    }
+    return null;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ colours and geometry
+
+type StratumLook = { light: RGB; dark: RGB; inkLight: RGB; inkDark: RGB; rough: number; alpha: number };
+const STRATA_LOOK: Record<StratumKind, StratumLook> = {
+  sand: { light: rgb("#e6d9be"), dark: rgb("#3c3324"), inkLight: rgb("#7b633c"), inkDark: rgb("#b8a176"), rough: 0.9, alpha: 1 },
+  clay: { light: rgb("#d5d9dc"), dark: rgb("#2e3338"), inkLight: rgb("#555f68"), inkDark: rgb("#939fa8"), rough: 0.85, alpha: 1 },
+  rock: { light: rgb("#c3c6c9"), dark: rgb("#26292d"), inkLight: rgb("#484e54"), inkDark: rgb("#878f97"), rough: 0.92, alpha: 1 },
+  water: { light: rgb("#c4def2"), dark: rgb("#17324a"), inkLight: rgb("#2b74c4"), inkDark: rgb("#66aef5"), rough: 0.12, alpha: 0.62 },
+  oil: { light: rgb("#c7a26b"), dark: rgb("#48331c"), inkLight: rgb("#4f3518"), inkDark: rgb("#cc9e62"), rough: 0.55, alpha: 1 },
+  gas: { light: rgb("#efe2b8"), dark: rgb("#3f371e"), inkLight: rgb("#96721e"), inkDark: rgb("#d6b85e"), rough: 0.72, alpha: 1 },
+  air: { light: rgb("#eff2f5"), dark: rgb("#22262b"), inkLight: rgb("#8b9396"), inkDark: rgb("#6f777b"), rough: 0.95, alpha: 0.25 },
+};
+
+/**
+ * Samples a layer into contiguous segments, splitting cleanly at pinch-outs (zero thickness)
+ * and at mathematical discontinuities (faults).
+ */
+type Segment = { xs: number[]; top: number[]; bot: number[] };
+function sampleSegments(L: LayerInfo, n: number): Segment[] {
+  const hw = L.width / 2;
+  const dx = L.width / n;
+  const xs: number[] = [];
+  const top: number[] = [];
+  const bot: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = -hw + dx * i;
+    const t = L.topAt(x);
+    const b = Math.min(t, L.botAt(x));
+    xs.push(x);
+    top.push(t);
+    bot.push(b);
+  }
+  const segs: Segment[] = [];
+  let cur: Segment | null = null;
+  const close = () => {
+    if (cur && cur.xs.length >= 2) segs.push(cur);
+    cur = null;
+  };
+  const push = (x: number, t: number, b: number) => {
+    if (!cur) cur = { xs: [], top: [], bot: [] };
+    cur.xs.push(x);
+    cur.top.push(t);
+    cur.bot.push(b);
+  };
+  const eps = 1e-4;
+  for (let i = 0; i <= n; i++) {
+    const thick = top[i] - bot[i];
+    if (i > 0) {
+      const prevThick = top[i - 1] - bot[i - 1];
+      // Detect true fault jump via bisection when slope is steeper than 3.5
+      const jump = Math.max(Math.abs(top[i] - top[i - 1]), Math.abs(bot[i] - bot[i - 1]));
+      if (jump > Math.max(dx * 3.5, 0.22) && (thick > eps || prevThick > eps)) {
+        let [a, b] = [xs[i - 1], xs[i]];
+        let [ta, ba, tb, bb] = [top[i - 1], bot[i - 1], top[i], bot[i]];
+        for (let k = 0; k < 7; k++) {
+          const mid = (a + b) / 2;
+          const tm = L.topAt(mid);
+          const bm = Math.min(tm, L.botAt(mid));
+          const left = Math.max(Math.abs(tm - ta), Math.abs(bm - ba));
+          const right = Math.max(Math.abs(tb - tm), Math.abs(bb - bm));
+          if (left >= right) [b, tb, bb] = [mid, tm, bm];
+          else [a, ta, ba] = [mid, tm, bm];
+        }
+        const sharp = Math.max(Math.abs(tb - ta), Math.abs(bb - ba));
+        if (sharp > 0.14) {
+          if (prevThick > eps) push(a, ta, ba);
+          close();
+          if (thick > eps) {
+            push(b, tb, bb);
+            push(xs[i], top[i], bot[i]);
+          }
+          continue;
+        }
+      }
+      // Pinch-out transitions
+      if (prevThick <= eps && thick > eps) {
+        const f = prevThick === thick ? 0.5 : -prevThick / (thick - prevThick);
+        const x0 = xs[i - 1] + dx * clamp(f, 0, 1);
+        const y0 = L.topAt(x0);
+        push(x0, y0, y0);
+        push(xs[i], top[i], bot[i]);
+        continue;
+      }
+      if (prevThick > eps && thick <= eps) {
+        const f = prevThick === thick ? 0.5 : prevThick / (prevThick - thick);
+        const x0 = xs[i - 1] + dx * clamp(f, 0, 1);
+        const y0 = L.topAt(x0);
+        push(x0, y0, y0);
+        close();
+        continue;
+      }
+    }
+    if (thick > eps) push(xs[i], top[i], bot[i]);
+  }
+  close();
+  return segs;
+}
+
+/** Builds a clean 3D slab (or flat 2D strip) between top(x) and bot(x) without earcut edge cases. */
+function slabGeo(seg: Segment, depth: number): G.Geo {
+  const { xs, top, bot } = seg;
+  const m = xs.length;
+  const hz = depth / 2;
+  const b = new G.Builder();
+  const frontTop: number[] = [];
+  const frontBot: number[] = [];
+  const backTop: number[] = [];
+  const backBot: number[] = [];
+  for (let i = 0; i < m; i++) {
+    frontTop.push(b.add([xs[i], top[i], hz], [0, 0, 1]));
+    frontBot.push(b.add([xs[i], bot[i], hz], [0, 0, 1]));
+    backTop.push(b.add([xs[i], top[i], -hz], [0, 0, -1]));
+    backBot.push(b.add([xs[i], bot[i], -hz], [0, 0, -1]));
+  }
+  for (let i = 0; i + 1 < m; i++) {
+    b.quad(frontBot[i], frontBot[i + 1], frontTop[i + 1], frontTop[i], false);
+    b.quad(backBot[i + 1], backBot[i], backTop[i], backTop[i + 1], false);
+  }
+  // Single clean front/back face polygon for vector & CPU flat painters
+  const frontLoop = [...frontBot, ...[...frontTop].reverse()];
+  const backLoop = [...backTop, ...[...backBot].reverse()];
+  b.faces.push([frontLoop], [backLoop]);
+
+  if (depth > 0.01) {
+    // Top ribbon
+    const tF: number[] = [];
+    const tB: number[] = [];
+    const bF: number[] = [];
+    const bB: number[] = [];
+    for (let i = 0; i < m; i++) {
+      const i0 = Math.max(0, i - 1);
+      const i1 = Math.min(m - 1, i + 1);
+      const ddx = xs[i1] - xs[i0] || 1;
+      const nt = unit([-(top[i1] - top[i0]) / ddx, 1, 0]);
+      const nb = unit([(bot[i1] - bot[i0]) / ddx, -1, 0]);
+      tF.push(b.add([xs[i], top[i], hz], nt));
+      tB.push(b.add([xs[i], top[i], -hz], nt));
+      bF.push(b.add([xs[i], bot[i], hz], nb));
+      bB.push(b.add([xs[i], bot[i], -hz], nb));
+    }
+    b.skin([tF, tB], () => true);
+    b.skin([bB, bF], () => true);
+    // Left and right end caps
+    for (const [idx, dir] of [[0, -1], [m - 1, 1]] as const) {
+      if (top[idx] - bot[idx] <= 1e-4) continue;
+      const n: V3 = [dir, 0, 0];
+      const v0 = b.add([xs[idx], bot[idx], -hz], n);
+      const v1 = b.add([xs[idx], bot[idx], hz], n);
+      const v2 = b.add([xs[idx], top[idx], hz], n);
+      const v3 = b.add([xs[idx], top[idx], -hz], n);
+      if (dir > 0) b.quad(v1, v0, v3, v2, true);
+      else b.quad(v0, v1, v2, v3, true);
+    }
+  }
+  return b.done({ brief: true });
+}
+
+/** Textbook geological pattern drawn on the front cross-section face of a stratum. */
+function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number, color: RGB, alpha: number, kit: GroundKit) {
+  if (alpha < 0.02 || kind === "air") return;
+  const hw = L.width / 2;
+  let yLo = Infinity;
+  let yHi = -Infinity;
+  for (const s of segs) for (let i = 0; i < s.xs.length; i++) {
+    yLo = Math.min(yLo, s.bot[i]);
+    yHi = Math.max(yHi, s.top[i]);
+  }
+  if (!Number.isFinite(yLo) || yHi - yLo < 0.08) return;
+  const step = Math.max(0.28, Math.min(0.55, L.width / 20));
+  const pad = Math.min(0.08, step * 0.22);
+  const inside = (x: number, y: number) => y > L.botAt(x) + pad && y < L.topAt(x) - pad;
+
+  if (kind === "sand") {
+    // Classic stippled sandstone dots in a staggered grid
+    const sx = step * 0.85;
+    const sy = step * 0.65;
+    const r = Math.min(0.036, step * 0.085);
+    const dotGeo = G.rod(kit.sides(6, 10));
+    const look = flatly(color);
+    let row = 0;
+    for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
+      const off = (row % 2) * sx * 0.5;
+      for (let x = -hw + sx * 0.4 + off; x < hw - sx * 0.2; x += sx) {
+        const jx = x + (Math.sin(row * 17.3 + x * 11.1) * 0.16) * sx;
+        const jy = y + (Math.cos(row * 9.7 + x * 19.3) * 0.16) * sy;
+        if (!inside(jx, jy)) continue;
+        kit.put(dotGeo, mul(kit.m, along([jx, jy, z], [0, 0, 1], 1, [2 * r, 0.004, 2 * r])), alpha * 0.85, 0, look, color);
+      }
+    }
+    return;
+  }
+
+  if (kind === "clay") {
+    // Classic staggered horizontal shale/clay bedding dashes
+    const sy = step * 0.62;
+    const sx = step * 1.45;
+    const dash = sx * 0.46;
+    let row = 0;
+    for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
+      const off = (row % 2) * sx * 0.5;
+      for (let x = -hw + off + 0.12; x + dash < hw - 0.08; x += sx) {
+        const x1 = x + dash;
+        if (inside(x, y) && inside((x + x1) / 2, y) && inside(x1, y)) {
+          kit.stroke([x, y, z, x1, y, z], alpha * 0.72, 1.35, "ink", false, color);
+        }
+      }
+    }
+    return;
+  }
+
+  if (kind === "rock") {
+    // Classic limestone/bedrock masonry: horizontal bedding lines with staggered vertical joints
+    const sy = step * 0.92;
+    const sx = step * 1.65;
+    let row = 0;
+    const sampleDx = Math.max(0.12, L.width / 48);
+    for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
+      // Horizontal bedding line clipped to inside
+      let run: number[] = [];
+      const flush = () => {
+        if (run.length >= 6) kit.stroke(run, alpha * 0.68, 1.25, "ink", false, color);
+        run = [];
+      };
+      for (let x = -hw + 0.05; x <= hw - 0.05; x += sampleDx) {
+        if (inside(x, y)) run.push(x, y, z);
+        else flush();
+      }
+      flush();
+      // Staggered vertical joints between this row and the next
+      const yNext = y + sy;
+      const off = (row % 2) * sx * 0.5;
+      for (let x = -hw + sx * 0.5 + off; x < hw - 0.1; x += sx) {
+        const ya = Math.max(y, L.botAt(x) + pad * 0.6);
+        const yb = Math.min(yNext, L.topAt(x) - pad * 0.6);
+        if (yb - ya > sy * 0.25) kit.stroke([x, ya, z, x, yb, z], alpha * 0.62, 1.2, "ink", false, color);
+      }
+    }
+    return;
+  }
+
+  if (kind === "water") {
+    // Gentle broken horizontal ripple lines
+    const sy = step * 0.95;
+    const sx = step * 2.1;
+    const wlen = sx * 0.52;
+    let row = 0;
+    for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
+      const off = (row % 2) * sx * 0.5;
+      for (let x = -hw + 0.15 + off; x + wlen < hw - 0.1; x += sx) {
+        if (!inside(x, y) || !inside(x + wlen / 2, y) || !inside(x + wlen, y)) continue;
+        const pts: number[] = [];
+        for (let k = 0; k <= 6; k++) {
+          const f = k / 6;
+          pts.push(x + f * wlen, y + Math.sin(f * Math.PI * 2) * step * 0.08, z);
+        }
+        kit.stroke(pts, alpha * 0.52, 1.2, "cold", false, color);
+      }
+    }
+    return;
+  }
+
+  if (kind === "oil") {
+    // Classic diagonal hatch lines with subtle oil ticks
+    const gap = step * 1.05;
+    const dx = Math.max(0.12, L.width / 48);
+    for (let c = yLo - hw; c <= yHi + hw; c += gap) {
+      let run: number[] = [];
+      const flush = () => {
+        if (run.length >= 6) kit.stroke(run, alpha * 0.62, 1.25, "ink", false, color);
+        run = [];
+      };
+      for (let x = -hw + 0.05; x <= hw - 0.05; x += dx) {
+        const y = x + c;
+        if (inside(x, y)) run.push(x, y, z);
+        else flush();
+      }
+      flush();
+    }
+    return;
+  }
+
+  if (kind === "gas") {
+    // Classic open gas-bubble circles in a staggered grid
+    const sx = step * 1.15;
+    const sy = step * 0.9;
+    const r = Math.min(0.085, step * 0.19);
+    const segsCircle = 10;
+    let row = 0;
+    for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
+      const off = (row % 2) * sx * 0.5;
+      for (let x = -hw + sx * 0.5 + off; x < hw - sx * 0.3; x += sx) {
+        if (!inside(x, y + r) || !inside(x, y - r)) continue;
+        const pts: number[] = [];
+        for (let k = 0; k <= segsCircle; k++) {
+          const a = (k / segsCircle) * Math.PI * 2;
+          pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r, z);
+        }
+        kit.stroke(pts, alpha * 0.72, 1.25, "ink", false, color);
+      }
+    }
+  }
+}
+
+/** Draws a textbook inverted-triangle waterline/water-table mark touching (x, y, z). */
+function drawWaterMark(x: number, y: number, z: number, s: number, alpha: number, kit: GroundKit, tone: Tone = "cold") {
+  const h = s * 0.92;
+  const w = s * 0.62;
+  kit.stroke([x, y, z, x - w, y + h, z, x + w, y + h, z, x, y, z], alpha, 1.75, tone);
+  kit.stroke([x - w * 0.62, y - s * 0.28, z, x + w * 0.62, y - s * 0.28, z], alpha * 0.85, 1.4, tone);
+  kit.stroke([x - w * 0.32, y - s * 0.52, z, x + w * 0.32, y - s * 0.52, z], alpha * 0.75, 1.25, tone);
+}
+
+// ------------------------------------------------------------------ main draw dispatch
+
+export function drawGround(node: CNode, e: Env, kit: GroundKit): void {
+  switch (node.type) {
+    case "stratum": return drawStratum(node, e, kit);
+    case "water": return drawWater(node, e, kit);
+    case "well": return drawWell(node, e, kit);
+    case "hull": return drawHull(node, e, kit);
+    case "orbit": return drawOrbit(node, e, kit);
+    case "seepage": return drawSeepage(node, e, kit);
+  }
+}
+
+function drawStratum(node: CNode, e: Env, kit: GroundKit): void {
+  const { raw } = node;
+  const { theme, flat, alpha } = kit;
+  const kind = (raw.kind as StratumKind) ?? "sand";
+  const L = layerOf(node, e, kit.nodeOf);
+  const segs = sampleSegments(L, kit.sides(36, 72));
+  if (!segs.length) return;
+
+  const lookInfo = STRATA_LOOK[kind];
+  const fillCol = kit.shade ?? (theme.dark ? lookInfo.dark : lookInfo.light);
+  const patCol = theme.dark ? lookInfo.inkDark : lookInfo.inkLight;
+  const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
+  const glass = kind === "water" || kind === "air";
+  const surf3d: Surface = kind === "water" ? materials.water : { rough: lookInfo.rough, metal: 0, glow: 0 };
+  const zFace = flat > 0.5 ? 0.008 : L.depth / 2 + 0.01;
+  const home = kit.home();
+
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    if (solid > 0) {
+      const geo = slabGeo(seg, L.depth);
+      if (i === 0) geo.home = home;
+      kit.put(geo, kit.m, solid * lookInfo.alpha, 0, surf3d, fillCol, glass);
+    }
+    if (drawn > 0) {
+      const geo = slabGeo(seg, 0.004);
+      if (i === 0) geo.home = home;
+      kit.put(geo, kit.m, drawn * (kind === "air" ? 0.45 : 1), 0, flatly(fillCol), fillCol, kind === "air");
+    }
+    // Crisp geological contact lines on the front cross-section face
+    const topPts: number[] = [];
+    const botPts: number[] = [];
+    for (let k = 0; k < seg.xs.length; k++) {
+      topPts.push(seg.xs[k], seg.top[k], zFace + 0.004);
+      botPts.push(seg.xs[k], seg.bot[k], zFace + 0.004);
+    }
+    const edgeA = alpha * (flat > 0.5 ? 0.85 : 0.45);
+    kit.stroke(topPts, edgeA, flat > 0.5 ? 1.8 : 1.25, "ink");
+    kit.stroke(botPts, edgeA, flat > 0.5 ? 1.8 : 1.25, "ink");
+    // Vertical left/right border ticks in 2D
+    if (drawn > 0) {
+      for (const idx of [0, seg.xs.length - 1]) {
+        if (seg.top[idx] - seg.bot[idx] > 1e-3) {
+          kit.stroke([seg.xs[idx], seg.bot[idx], zFace + 0.004, seg.xs[idx], seg.top[idx], zFace + 0.004], drawn * 0.55, 1.25, "ink");
+        }
+      }
+    }
+  }
+
+  // Textbook pattern on the front cross-section face
+  drawPattern(kind, L, segs, zFace, patCol, alpha * (flat > 0.5 ? 1 : 0.72), kit);
+
+  // Label placed cleanly inside the thickest (or requested) region of the layer
+  const side = (raw.side as string | undefined) ?? "center";
+  const wantX = side === "left" ? -L.width * 0.44 : side === "right" ? L.width * 0.44 : 0;
+  let bestX = wantX;
+  let align = side === "left" ? "right" : side === "right" ? "left" : "center";
+  let bestThick = L.topAt(wantX) - L.botAt(wantX);
+  if (bestThick < 0.25) {
+    align = "center";
+    for (const s of segs) {
+      for (let i = 0; i < s.xs.length; i++) {
+        const th = s.top[i] - s.bot[i];
+        if (th > bestThick) {
+          bestThick = th;
+          bestX = s.xs[i];
+        }
+      }
+    }
+  }
+  if (bestThick > 0.08) {
+    const yMid = (L.topAt(bestX) + L.botAt(bestX)) / 2;
+    kit.wordsAt([bestX, yMid, zFace + 0.04], align);
+  }
+}
+
+function drawWater(node: CNode, e: Env, kit: GroundKit): void {
+  const { p, raw } = node;
+  const { theme, flat, alpha } = kit;
+  const L = layerOf(node, e, kit.nodeOf);
+  const tone = (raw.tone as Tone | undefined) ?? "cold";
+  const waveCol = theme.tones[tone];
+  const fillCol = kit.shade ?? (theme.dark ? rgb("#16344e") : pale(waveCol, false, 0.72));
+  const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
+  const n = kit.sides(44, 88);
+  const hw = L.width / 2;
+
+  // Surface curve and still-water reference
+  const surfPts: number[] = [];
+  const meanPts: number[] = [];
+  let maxDev = 0;
+  const zFace = flat > 0.5 ? 0.014 : L.depth / 2 + 0.016;
+  for (let i = 0; i <= n; i++) {
+    const x = -hw + (L.width * i) / n;
+    const yt = L.topAt(x);
+    const ym = L.meanTopAt(x);
+    maxDev = Math.max(maxDev, Math.abs(yt - ym));
+    surfPts.push(x, yt, zFace);
+    meanPts.push(x, ym, zFace - 0.002);
+  }
+
+  if (L.isSea) {
+    const segs = sampleSegments(L, n);
+    const home = kit.home();
+    for (let i = 0; i < segs.length; i++) {
+      const seg = segs[i];
+      if (solid > 0) {
+        const geo = slabGeo(seg, L.depth);
+        if (i === 0) geo.home = home;
+        kit.put(geo, kit.m, solid * 0.42, 0, materials.water, fillCol, true);
+      }
+      if (drawn > 0) {
+        const geo = slabGeo(seg, 0.004);
+        if (i === 0) geo.home = home;
+        kit.put(geo, kit.m, drawn * 0.92, 0, flatly(fillCol), fillCol, false);
+      }
+    }
+    // Dashed still-water level when waving
+    if (maxDev > 0.025) kit.stroke(meanPts, alpha * 0.45, 1.25, tone, true);
+    // Bold wavy surface line on front (and back rim in 3D)
+    kit.stroke(surfPts, alpha, flat > 0.5 ? 2.6 : 2.2, tone);
+    if (solid > 0) {
+      const backPts = surfPts.map((v, idx) => (idx % 3 === 2 ? -L.depth / 2 : v));
+      kit.stroke(backPts, solid * 0.5, 1.3, tone);
+    }
+    // Label neatly inside or beside the water
+    const side = (raw.side as string | undefined) ?? "left";
+    const lx = side === "right" ? L.width * 0.44 : side === "center" ? 0 : -L.width * 0.44;
+    const align = side === "left" ? "right" : side === "right" ? "left" : side;
+    const ly = L.meanTopAt(lx) - Math.min(0.65, (L.meanTopAt(lx) - L.botAt(lx)) * 0.25);
+    kit.wordsAt([lx, ly, zFace + 0.04], align);
+  } else {
+    // Groundwater table (phreatic line) across strata
+    if (solid > 0) {
+      // Thin translucent blue phreatic sheet in 3D
+      const pos = new Float32Array((n + 1) * 2 * 3);
+      for (let i = 0; i <= n; i++) {
+        const x = -hw + (L.width * i) / n;
+        const y = L.topAt(x);
+        const k0 = i * 3;
+        const k1 = (n + 1 + i) * 3;
+        pos[k0] = x; pos[k0 + 1] = y; pos[k0 + 2] = -L.depth / 2;
+        pos[k1] = x; pos[k1 + 1] = y; pos[k1 + 2] = L.depth / 2;
+      }
+      const geo = G.sheet(pos, n, 1);
+      geo.home = kit.home();
+      kit.put(geo, kit.m, solid * 0.35, 0, materials.water, waveCol, true);
+    }
+    kit.stroke(surfPts, alpha, 2.4, tone, true);
+    const mx = clamp(num(p.mark, e, L.width * 0.28), -hw * 0.85, hw * 0.85);
+    const my = L.topAt(mx);
+    const ms = Math.max(0.2, Math.min(0.38, L.width * 0.032));
+    drawWaterMark(mx, my, zFace + 0.005, ms, alpha, kit, tone);
+    const side = (raw.side as string | undefined) ?? "top";
+    kit.words([mx, my + ms * 1.2, zFace + 0.04], side);
+  }
+}
+
+function drawWell(node: CNode, e: Env, kit: GroundKit): void {
+  const { p, raw } = node;
+  const { theme, flat, alpha } = kit;
+  const w = wellSpan(node, e, kit.nodeOf);
+  const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
+  const tone = (raw.tone as Tone | undefined) ?? "cold";
+  const fluidCol = kit.shade ?? theme.tones[tone];
+  const steel = theme.dark ? onDark(materials.steel.color) : materials.steel.color;
+  const darkMetal = theme.dark ? onDark(materials.iron.color) : materials.iron.color;
+  const casingLen = Math.max(0, w.yTop - w.yShoe);
+  const z2 = 0.025;
+
+  // Wellhead collar at surface
+  const headH = w.r * 1.4;
+  const headW = w.r * 3.4;
+  const z3 = w.attached ? w.depth / 2 : 0;
+  if (solid > 0) {
+    // 3D casing cylinder at the front cutaway face when attached to a layer
+    if (casingLen > 1e-4) {
+      kit.put(G.rod(kit.sides(14, 28)), mul(kit.m, along([w.x, (w.yTop + w.yShoe) / 2, z3], [0, 1, 0], 1, [w.r * 2.15, casingLen, w.r * 2.15])), solid, w.r * 0.08, materials.iron, darkMetal);
+    }
+    // 3D open / screened interval with slotted rings
+    if (w.open > 1e-4) {
+      kit.put(G.rod(kit.sides(14, 24)), mul(kit.m, along([w.x, (w.yShoe + w.yBot) / 2, z3], [0, 1, 0], 1, [w.r * 1.75, w.open, w.r * 1.75])), solid * 0.55, 0, materials.glass, fluidCol, true);
+      const rings = Math.max(2, Math.min(12, Math.round(w.open / (w.r * 1.1))));
+      for (let i = 0; i <= rings; i++) {
+        const y = w.yBot + (w.open * i) / rings;
+        kit.put(G.rod(kit.sides(12, 24)), mul(kit.m, along([w.x, y, z3], [0, 1, 0], 1, [w.r * 2.1, w.r * 0.25, w.r * 2.1])), solid, 0, materials.steel, steel);
+      }
+    }
+    // Wellhead flange
+    kit.put(G.box(), scaled(mul(kit.m, atM([w.x, w.yTop + headH * 0.5, z3])), headW, headH, headW), solid, headH * 0.15, materials.iron, darkMetal);
+  }
+
+  if (drawn > 0) {
+    const boreCol = pale(fluidCol, theme.dark, 0.58);
+    const total = w.yTop - w.yBot;
+    // Borehole interior fill
+    kit.put(G.box(), scaled(mul(kit.m, atM([w.x, (w.yTop + w.yBot) / 2, z2])), w.r * 1.85, total, 0.004), drawn, 0, flatly(boreCol), boreCol);
+    // Double-wall casing above shoe
+    const wall = Math.max(0.045, w.r * 0.34);
+    if (casingLen > 1e-4) {
+      for (const s of [-1, 1]) {
+        kit.put(G.box(), scaled(mul(kit.m, atM([w.x + s * (w.r + wall * 0.45), (w.yTop + w.yShoe) / 2, z2 + 0.004])), wall, casingLen, 0.004), drawn, 0, flatly(darkMetal), darkMetal);
+        kit.stroke([w.x + s * w.r, w.yTop, z2 + 0.008, w.x + s * w.r, w.yShoe, z2 + 0.008], drawn, 2, "ink");
+      }
+      // Casing shoe triangles (textbook symbol!)
+      const sh = w.r * 0.7;
+      for (const s of [-1, 1]) {
+        const x0 = w.x + s * (w.r + wall * 0.9);
+        kit.stroke([x0, w.yShoe, z2 + 0.01, x0 + s * sh, w.yShoe, z2 + 0.01, x0, w.yShoe + sh * 1.1, z2 + 0.01], drawn, 1.8, "ink");
+      }
+    }
+    // Open / perforated screen below shoe
+    if (w.open > 1e-4) {
+      for (const s of [-1, 1]) {
+        kit.stroke([w.x + s * w.r, w.yShoe, z2 + 0.008, w.x + s * w.r, w.yBot, z2 + 0.008], drawn, 1.8, "ink", true);
+      }
+      const slots = Math.max(3, Math.min(14, Math.round(w.open / (w.r * 0.85))));
+      for (let i = 1; i < slots; i++) {
+        const y = w.yBot + (w.open * i) / slots;
+        // Perforation ticks pointing into the formation
+        for (const s of [-1, 1]) {
+          kit.stroke([w.x + s * w.r * 0.85, y, z2 + 0.01, w.x + s * w.r * 1.7, y, z2 + 0.01], drawn * 0.9, 1.6, "ink");
+        }
+      }
+      kit.stroke([w.x - w.r, w.yBot, z2 + 0.008, w.x + w.r, w.yBot, z2 + 0.008], drawn, 2, "ink");
+    }
+    // Surface wellhead flange
+    kit.put(G.box(), scaled(mul(kit.m, atM([w.x, w.yTop + headH * 0.45, z2 + 0.006])), headW, headH * 0.9, 0.004), drawn, 0, flatly(darkMetal), darkMetal);
+    kit.stroke([w.x - headW / 2, w.yTop, z2 + 0.01, w.x + headW / 2, w.yTop, z2 + 0.01], drawn, 2.2, "ink");
+  }
+
+  // Animated flow chevrons inside the borehole when flow is set (including at t = 0)
+  const hasFlow = p.flow !== undefined && raw.flow !== 0;
+  const flow = num(p.flow, e, 0);
+  if (hasFlow && Number.isFinite(flow)) {
+    const total = w.yTop - w.yBot;
+    const gap = Math.max(0.45, w.r * 3.6);
+    const n = Math.max(1, Math.min(30, Math.round(total / gap)));
+    const dir = flow < 0 ? -1 : 1;
+    const zFlow = flat > 0.5 ? z2 + 0.012 : z3 + w.r * 1.15;
+    const c = fluidCol;
+    const cone = G.cone(kit.sides(8, 14));
+    for (let k = 0; k < n; k++) {
+      let s = (k / n) * total + flow;
+      s -= Math.floor(s / total) * total;
+      const edge = clamp(Math.min(s, total - s) / (w.r * 1.2), 0, 1);
+      if (edge < 0.08) continue;
+      const y = w.yBot + s;
+      const ch = w.r * 1.35 * edge;
+      kit.put(cone, mul(kit.m, along([w.x, y - dir * ch * 0.5, zFlow], [0, dir, 0], 1, [w.r * 1.15 * edge, ch, w.r * 0.4])), alpha, 0, flatly(c), c);
+    }
+  }
+
+  const side = (raw.side as string | undefined) ?? "top";
+  kit.words([w.x, w.yTop + headH + 0.14, flat > 0.5 ? z2 + 0.04 : z3 + w.r + 0.06], side);
+}
+
+/** Hull cross-section outline in local hull coordinates (origin at keel centre). */
+function hullOutline(shape: string, w: number, h: number): [number, number][] {
+  const hw = w / 2;
+  if (shape === "barge") return [[-hw, 0], [hw, 0], [hw, h], [-hw, h]];
+  if (shape === "sub") {
+    const pts: [number, number][] = [];
+    const n = 24;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      pts.push([Math.cos(a) * hw, h / 2 + Math.sin(a) * (h / 2)]);
+    }
+    return pts;
+  }
+  // Classic ship/boat cross-section: flat bottom, rounded bilges, gently flared sides, deck
+  return [
+    [-hw * 0.62, 0], [hw * 0.62, 0], [hw * 0.84, h * 0.12], [hw * 0.94, h * 0.34],
+    [hw, h], [-hw, h], [-hw * 0.94, h * 0.34], [-hw * 0.84, h * 0.12],
+  ];
+}
+
+function drawHull(node: CNode, e: Env, kit: GroundKit): void {
+  const { raw } = node;
+  const { theme, flat, alpha } = kit;
+  const H = hullFrame(node, e, kit.nodeOf);
+  const shape = (raw.shape as string | undefined) ?? "ship";
+  const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
+  const matName = (raw.material as MaterialName | undefined) ?? "steel";
+  const mat = materials[matName];
+  const bodyCol = kit.shade ?? (theme.dark ? onDark(mat.color) : mat.color);
+  const fill2d = theme.dark ? pale(bodyCol, true, 0.35) : pale(bodyCol, false, 0.45);
+  const pts = hullOutline(shape, H.w, H.h);
+  // Local-to-world matrix for the heeled hull (positive heel = clockwise)
+  const ch = Math.cos(H.heel);
+  const sh = Math.sin(H.heel);
+  const hullM = mul(kit.m, Float64Array.of(ch, -sh, 0, 0, sh, ch, 0, 0, 0, 0, 1, 0, H.x, H.yKeel, 0, 1));
+  const zFace = flat > 0.5 ? 0.03 : H.l / 2 + 0.025;
+
+  if (solid > 0) {
+    kit.put(G.extrude(pts, [], H.l), hullM, solid * 0.88, 0, mat, bodyCol);
+    // Subtle cabin/bridge detail on ship deck in 3D for unmistakable silhouette
+    if (shape === "sub") {
+      kit.put(G.box(), scaled(mul(hullM, atM([0, H.h * 1.12, 0])), H.w * 0.18, H.h * 0.32, H.l * 0.35), solid, H.h * 0.03, mat, bodyCol);
+    }
+  }
+  if (drawn > 0) {
+    kit.put(G.extrude(pts, [], 0.004), mul(hullM, atM([0, 0, 0.022])), drawn, 0, flatly(fill2d), fill2d);
+    if (shape === "sub") {
+      const tw = H.w * 0.1;
+      const th = H.h * 0.28;
+      const tower: [number, number][] = [[-tw, H.h * 0.96], [tw, H.h * 0.96], [tw, H.h * 0.96 + th], [-tw, H.h * 0.96 + th]];
+      kit.put(G.extrude(tower, [], 0.004), mul(hullM, atM([0, 0, 0.022])), drawn, 0, flatly(fill2d), fill2d);
+      const tPts = [...tower, tower[0]].flatMap(([a, b]) => H.toWorld(a, b, zFace));
+      kit.stroke(tPts, drawn, 2.2, "ink");
+    }
+    const ring = [...pts, pts[0]].flatMap(([a, b]) => H.toWorld(a, b, zFace));
+    kit.stroke(ring, drawn, 2.4, "ink");
+    // Centreline of the hull (dashed, tilted with heel — essential for metacentre & stability!)
+    const cl0 = H.toWorld(0, -H.h * 0.08, zFace + 0.002);
+    const cl1 = H.toWorld(0, H.h * 1.12, zFace + 0.002);
+    kit.stroke([...cl0, ...cl1], drawn * 0.45, 1.2, "muted", true);
+  }
+
+  // Waterline across the hull + inverted-triangle waterline mark
+  const wlSpan = H.w * 0.78;
+  kit.stroke([H.x - wlSpan, H.yWL, zFace + 0.004, H.x + wlSpan, H.yWL, zFace + 0.004], alpha * 0.9, 1.8, "cold", true);
+  const ms = Math.max(0.14, Math.min(0.26, H.w * 0.1));
+  drawWaterMark(H.x + wlSpan * 0.78, H.yWL, zFace + 0.005, ms, alpha, kit, "cold");
+
+  // Centre of gravity G and Centre of buoyancy B markers
+  const mr = Math.max(0.065, Math.min(0.13, Math.min(H.w, H.h) * 0.095));
+  const bgCol: RGB = theme.dark ? [0.05, 0.05, 0.05] : [1, 1, 1];
+  const marker = (pt: V3, tone: Tone, ringOnly = false) => {
+    const q: V3 = [pt[0], pt[1], zFace + 0.01];
+    const c = theme.tones[tone];
+    if (flat > 0.5) {
+      kit.put(G.rod(kit.sides(14, 24)), mul(kit.m, along(q, [0, 0, 1], 1, [2.3 * mr, 0.004, 2.3 * mr])), alpha, 0, flatly(bgCol), bgCol);
+      kit.put(G.rod(kit.sides(14, 24)), mul(kit.m, along([q[0], q[1], q[2] + 0.003], [0, 0, 1], 1, [1.65 * mr, 0.004, 1.65 * mr])), alpha, 0, flatly(c), c);
+      if (ringOnly) {
+        kit.put(G.rod(kit.sides(12, 20)), mul(kit.m, along([q[0], q[1], q[2] + 0.006], [0, 0, 1], 1, [0.8 * mr, 0.004, 0.8 * mr])), alpha, 0, flatly(bgCol), bgCol);
+      }
+    } else {
+      kit.put(G.ball(kit.sides(12, 24)), scaled(mul(kit.m, atM(q)), 2 * mr, 2 * mr, 2 * mr), alpha, 0, { ...painted, glow: 0.4 }, c);
+    }
+  };
+  marker(H.cg, "force", false);
+  marker(H.cb, "cold", true);
+
+  // Place G and B labels on opposite sides so they never overlap even when close
+  const gRight = H.cg[0] >= H.cb[0];
+  const off = mr * 1.9;
+  kit.tag([H.cg[0] + (gRight ? off : -off), H.cg[1], zFace + 0.04], gRight ? "right" : "left", "G", "force", "G");
+  kit.tag([H.cb[0] + (gRight ? -off : off), H.cb[1], zFace + 0.04], gRight ? "left" : "right", "B", "cold", "B");
+
+  // Optional hull name above the deck
+  const side = (raw.side as string | undefined) ?? "top";
+  const topPt = H.toWorld(0, H.h + (shape === "sub" ? H.h * 0.36 : 0.14), zFace + 0.04);
+  kit.words(topPt, side);
+}
+
+function drawOrbit(node: CNode, e: Env, kit: GroundKit): void {
+  const { p, raw } = node;
+  const { theme, flat, alpha } = kit;
+  const layerNode = typeof raw.layer === "string" ? kit.nodeOf(raw.layer) : undefined;
+  if (!layerNode) return;
+  const L = layerOf(layerNode, e, kit.nodeOf);
+  const cols = clamp(Math.round(num(p.cols, e, 5)), 1, 16);
+  const depthsList = Array.isArray(p.depths) ? (p.depths as Fn[]).map((f) => f(e)) : null;
+  const rows = depthsList ? depthsList.length : clamp(Math.round(num(p.rows, e, 4)), 1, 12);
+  spend(e, rows * cols * 48);
+
+  const tone = (raw.tone as Tone | undefined) ?? "accent";
+  const beadCol = kit.shade ?? theme.tones[tone];
+  const ringTone: Tone = tone === "accent" ? "cold" : tone;
+  const r = Math.max(0.028, num(p.r, e, Math.max(kit.u * 0.68, Math.min(0.084, L.width * 0.0075))));
+  const z = flat > 0.5 ? 0.025 : L.depth / 2 + 0.028;
+  const ballGeo = G.ball(kit.sides(10, 18));
+  const segs = kit.sides(20, 36);
+
+  for (let c = 0; c < cols; c++) {
+    const x0 = cols === 1 ? 0 : L.width * (-0.38 + (0.76 * c) / (cols - 1));
+    const yTop = L.meanTopAt(x0);
+    const yBot = L.botAt(x0);
+    const H = yTop - yBot;
+    if (!(H > 0.1)) continue;
+    for (let row = 0; row < rows; row++) {
+      const d = depthsList ? depthsList[row] : H * (0.14 + (0.74 * row) / Math.max(1, rows - 1));
+      if (d < 0 || d > H + 1e-4) continue;
+      const y0 = yTop - d;
+      const rx = Math.max(0, evalXYD(node, p.rx, e, x0, y0, d));
+      const ry = Math.max(0, p.ry ? evalXYD(node, p.ry, e, x0, y0, d) : rx);
+      const phase = p.phase ? evalXYD(node, p.phase, e, x0, y0, d) : 0;
+      if (!Number.isFinite(rx + ry + phase)) continue;
+
+      // Orbit ellipse ring (drawn when large enough to see)
+      if (Math.max(rx, ry) > r * 0.2) {
+        const pts: number[] = [];
+        for (let k = 0; k <= segs; k++) {
+          const a = (k / segs) * Math.PI * 2;
+          pts.push(x0 + Math.cos(a) * rx, y0 + Math.sin(a) * ry, z - 0.004);
+        }
+        kit.stroke(pts, alpha * 0.58, 1.45, ringTone);
+      }
+
+      // Particle position: matches surface wave eta = A*cos(k*x - w*t) with clockwise orbits
+      const px = x0 - rx * Math.sin(phase);
+      const py = y0 + ry * Math.cos(phase);
+
+      // Subtle radius spoke from rest centre to bead so phase and shrinking radius read at a glance
+      if (Math.hypot(px - x0, py - y0) > r * 0.5) {
+        kit.stroke([x0, y0, z - 0.002, px, py, z - 0.002], alpha * 0.45, 1.2, tone);
+      }
+      kit.put(ballGeo, scaled(mul(kit.m, atM([px, py, z])), 2 * r, 2 * r, 2 * r), alpha, 0, { ...painted, glow: 0.35 + 0.65 * flat }, beadCol);
+    }
+  }
+  const yMid = (L.meanTopAt(0) + L.botAt(0)) / 2;
+  kit.words([0, yMid, z + 0.04], (raw.side as string | undefined) ?? "right");
+}
+
+function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
+  const { p, raw } = node;
+  const { theme, flat, alpha } = kit;
+  const layerNode = typeof raw.layer === "string" ? kit.nodeOf(raw.layer) : undefined;
+  if (!layerNode) return;
+  const L = layerOf(layerNode, e, kit.nodeOf);
+  const count = clamp(Math.round(num(p.lines, e, 6)), 1, 20);
+  const beads = clamp(Math.round(num(p.beads, e, 4)), 0, 16);
+  const from = (raw.from as string | undefined) ?? "left";
+  const moved = num(p.moved, e, 0);
+  const tone = (raw.tone as Tone | undefined) ?? "cold";
+  const c = kit.shade ?? theme.tones[tone];
+  const r = Math.max(0.025, num(p.r, e, Math.max(kit.u * 0.65, Math.min(0.085, L.width * 0.009))));
+  const z = flat > 0.5 ? 0.024 : L.depth / 2 + 0.026;
+  const field = p.field as Fn[];
+  const hw = L.width / 2;
+  const steps = kit.sides(48, 84);
+  const stepLen = Math.max(L.width, 4) / steps;
+  spend(e, count * steps * 24);
+
+  const inside = (x: number, y: number) => x >= -hw - 1e-4 && x <= hw + 1e-4 && y >= L.botAt(x) - 1e-4 && y <= L.topAt(x) + 1e-4;
+  const dirAt = (x: number, y: number): [number, number] | null => {
+    const d = Math.max(0, L.topAt(x) - y);
+    const vx = evalXYD(node, field[0], e, x, y, d);
+    const vy = evalXYD(node, field[1], e, x, y, d);
+    const m = Math.hypot(vx, vy);
+    return Number.isFinite(m) && m > 1e-7 ? [vx / m, vy / m] : null;
+  };
+
+  // Seed starting points strictly inside the named layer
+  const seeds: [number, number][] = [];
+  const seedEdge = (sx: number, n: number) => {
+    const yt = L.topAt(sx);
+    const yb = L.botAt(sx);
+    if (yt - yb < 0.06) return;
+    for (let i = 0; i < n; i++) {
+      const f = (i + 0.5) / n;
+      seeds.push([sx, yb + (yt - yb) * (0.1 + 0.8 * f)]);
+    }
+  };
+  if (from === "left") seedEdge(-hw + 0.04, count);
+  else if (from === "right") seedEdge(hw - 0.04, count);
+  else if (from === "edges") {
+    const half = Math.max(1, Math.ceil(count / 2));
+    seedEdge(-hw + 0.04, half);
+    seedEdge(hw - 0.04, Math.max(1, count - half));
+  } else if (from === "bottom" || from === "top") {
+    for (let i = 0; i < count; i++) {
+      const f = (i + 0.5) / count;
+      const sx = -hw * 0.88 + L.width * 0.88 * f;
+      const yt = L.topAt(sx);
+      const yb = L.botAt(sx);
+      if (yt - yb < 0.06) continue;
+      seeds.push([sx, from === "bottom" ? yb + Math.min(0.06, (yt - yb) * 0.1) : yt - Math.min(0.06, (yt - yb) * 0.1)]);
+    }
+  }
+
+  const cone = G.cone(kit.sides(8, 14));
+  const ball = G.ball(kit.sides(8, 14));
+  const look = { ...painted, glow: 0.35 + 0.65 * flat };
+  let labelAt: V3 | null = null;
+
+  for (let sIdx = 0; sIdx < seeds.length; sIdx++) {
+    const pts: V3[] = [[seeds[sIdx][0], seeds[sIdx][1], z]];
+    const dists: number[] = [0];
+    let prevDir: [number, number] | null = null;
+    for (let k = 0; k < steps; k++) {
+      const q = pts[k];
+      const d0 = dirAt(q[0], q[1]);
+      if (!d0) break;
+      // Stop cleanly at sinks where direction reverses sharply
+      if (prevDir && d0[0] * prevDir[0] + d0[1] * prevDir[1] < -0.2) break;
+      const dm = dirAt(q[0] + d0[0] * stepLen * 0.5, q[1] + d0[1] * stepLen * 0.5);
+      if (!dm) break;
+      const nx = q[0] + dm[0] * stepLen;
+      const ny = q[1] + dm[1] * stepLen;
+      if (!inside(nx, ny)) {
+        // Clip last step to layer boundary so lines meet contacts cleanly
+        const hx = clamp(nx, -hw, hw);
+        const hy = clamp(ny, L.botAt(hx), L.topAt(hx));
+        const seg = Math.hypot(hx - q[0], hy - q[1]);
+        if (seg > 1e-3) {
+          pts.push([hx, hy, z]);
+          dists.push(dists[k] + seg);
+        }
+        break;
+      }
+      pts.push([nx, ny, z]);
+      dists.push(dists[k] + stepLen);
+      prevDir = dm;
+    }
+    const S = dists.at(-1)!;
+    if (pts.length < 2 || S < 0.08) continue;
+    if (!labelAt) labelAt = pts[pts.length >> 1];
+    kit.stroke(pts.flat(), alpha * 0.58, 1.5, tone);
+
+    // Moving droplets / direction cones along each seepage line
+    if (beads > 0) {
+      for (let b = 0; b < beads; b++) {
+        let s = (b / beads) * S + moved + (sIdx * 0.37 * S) / beads;
+        s -= Math.floor(s / S) * S;
+        const edge = clamp(Math.min(s, S - s) / (r * 2), 0, 1);
+        if (edge < 0.08) continue;
+        let i = 0;
+        while (i + 2 < dists.length && dists[i + 1] < s) i++;
+        const f = (s - dists[i]) / (dists[i + 1] - dists[i] || 1);
+        const q: V3 = [
+          pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f,
+          pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f,
+          z + 0.004,
+        ];
+        const d = unit(sub(pts[i + 1], pts[i]));
+        if (b % 2 === 0) {
+          const ch = r * 2.5 * edge;
+          kit.put(cone, mul(kit.m, along([q[0] - d[0] * ch * 0.5, q[1] - d[1] * ch * 0.5, q[2]], d, 1, [r * 1.9 * edge, ch, r * 0.8])), alpha, 0, look, c);
+        } else {
+          kit.put(ball, scaled(mul(kit.m, atM(q)), 1.5 * r * edge, 1.5 * r * edge, 1.5 * r * edge), alpha, 0, look, c);
+        }
+      }
+    }
+  }
+  if (labelAt) kit.words(labelAt, (raw.side as string | undefined) ?? "top");
+}

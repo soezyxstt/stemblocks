@@ -89,6 +89,26 @@ Steam engines, refrigerators, heat pumps, gas turbines and cooling circuits are 
 - For the chart write functions of the place in the cycle, such as `P(u)` and `S(u)`, and give the curve its own `x`: `{ "expr": "water_T_ps(P(u), S(u))", "x": "S(u)", "inside": true }`. The dome is `{ "expr": "water_dome_T(u/4)", "x": "water_dome_s(u/4)", "mark": false }`. `points` names the states.
 - `blocks/json/rankine-cycle.json` is a whole example.
 
+### Earth, sea and reservoirs
+
+Geological cross-sections, wells, waves, hulls and groundwater flow attach to named layers instead of typed coordinates.
+
+```json
+{
+  "seabed": { "type": "stratum", "kind": "sand", "width": 12, "top": "-H", "thick": 1.1, "label": "Sand" },
+  "ocean": { "type": "water", "kind": "sea", "above": "seabed", "level": 0, "wave": "A*cos(k*x - w*t)" },
+  "orbits": { "type": "orbit", "layer": "ocean", "rows": 4, "cols": 5, "rx": "A*cosh(k*(H - d))/sinh(k*H)", "ry": "A*sinh(k*(H - d))/sinh(k*H)", "phase": "k*x - w*t" },
+  "boat": { "type": "hull", "on": "ocean", "draft": 0.45, "heel": "theta", "cg": 0.5, "cb": ["0.2*sin(theta)", 0.22] }
+}
+```
+
+- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width` and `depth` and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
+- Use `water` with `kind: "sea"` (`above` a seabed stratum, `level` and `wave`) for waves, or `kind: "table"` (`across` a stratum, `level`) for a phreatic groundwater table with its inverted triangle mark.
+- Attach a `well` with `from` and `to` layer names. Use `depth` (below `to`'s top) when a fluid contact moves underneath (such as water coning), or `into` (0 to 1) to stay at a fraction of the layer thickness. Ports: `top`, `shoe`, `open`, `bottom`.
+- Attach a `hull` with `on` to ride a `water` surface. Give `cg` and `cb` as heights above the keel or `[x, y]` pairs in hull coordinates. Ports: `cg`, `cb`, `keel`, `deck`, `waterline`.
+- `orbit` and `seepage` attach to a `layer` by name and bind local `x`, `y` and `d` (depth below top). Put `side: "left"` or `"right"` on strata when a central well crosses the middle so names stay clear of the borehole.
+- `blocks/json/wave-orbits.json` is a whole example.
+
 ## The story
 
 - Four to six beats. Each has one idea: what to look at, what happens, why.

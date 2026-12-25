@@ -7,4 +7,5 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Arrows and measures", about: "They show a quantity where it acts.", types: ["arrow", "angle", "dimension", "label"] },
   { name: "Lines, surfaces and fields", about: "For graphs in space, paths and field lines.", types: ["line", "trail", "stream", "surface"] },
   { name: "Structure", about: "Holds other elements together.", types: ["group"] },
+  { name: "Earth and sea", about: "Geological strata, wells, waves, hulls, wave orbits and seepage flow.", types: ["stratum", "water", "well", "hull", "orbit", "seepage"] },
 ];

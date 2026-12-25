@@ -50,6 +50,8 @@ export function localsOf(nodes: Obj, id: string): Set<string> {
     const n: unknown = Object.hasOwn(nodes, at) ? nodes[at] : undefined;
     if (!isObj(n)) break;
     for (const m of [n.repeat, n.let, n.over, ...[n.curve, n.profile, n.path].map((c) => (isObj(c) ? c.over : undefined))]) keys(m).forEach((k) => out.add(k));
+    if (n.type === "stratum" || n.type === "water") out.add("x");
+    if (n.type === "orbit" || n.type === "seepage") for (const k of ["x", "y", "d"]) out.add(k);
     at = typeof n.in === "string" ? n.in : undefined;
   }
   return out;
@@ -151,9 +153,15 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   if (section === "nodes") {
     const links = (s: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m)).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
     d = walk(d, { expr: (s) => s, text: links, place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
+    const refKeys = ["in", "loop", "under", "above", "across", "from", "to", "on", "layer"];
+    const renode = (n: StemDoc["nodes"][string]) => {
+      let next: Obj | null = null;
+      for (const k of refKeys) if (typeof n[k] === "string" && n[k] === from) (next ??= { ...n })[k] = to;
+      return (next ?? n) as StemDoc["nodes"][string];
+    };
     return {
       ...d,
-      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from ? { ...n, ...(n.in === from && { in: to }), ...(n.loop === from && { loop: to }) } : n])),
+      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n ? renode(n) : n])),
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }
