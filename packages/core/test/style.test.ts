@@ -144,3 +144,10 @@ test("the schema lets a document use its own names", () => {
   assert.ok(s.$defs.tone.anyOf[0].enum!.includes("force"));
   assert.match(JSON.stringify(s.properties.nodes.additionalProperties.oneOf.at(-1)), /"not":\{"enum"/);
 });
+
+test("parts with the same colours and the same words have one key between them", () => {
+  const ball = (more: object) => ({ type: "sphere", r: 1, color: "1", range: [0, 2], key: ["Cold", "Hot"], ...more });
+  const b = compileBlock({ stem: 1, id: "k", title: "K", about: "K", nodes: { a: ball({}), b: ball({}), c: ball({ map: "depth" }), d: ball({ key: ["Low", "High"] }) } } as unknown as StemDoc);
+  assert.ok(compiled(b), JSON.stringify(b.issues));
+  assert.deepEqual(b.keys.map((k) => k.id), ["a", "c", "d"]);
+});
