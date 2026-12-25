@@ -23,7 +23,9 @@ export type CSeries = { f: Fn; src: string; label?: Text;
   /** Only a shaded region, without a line */
   band: boolean;
   /** Against the second axis */
-  right: boolean };
+  right: boolean;
+  /** Model slots this curve reads directly, for linking */
+  deps: number[] };
 /** The words of a name in each language, or under "" when there is only one */
 export type Name = Record<string, readonly Part[]>;
 export type CPoint = { id: string; x: Fn; y: Fn; label: Name; side: ReturnType<typeof compileSide> };
@@ -109,8 +111,11 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       if (q.axis === "right" && raw.polar) err("A round chart has one scale", "Leave `axis` out", "axis");
       if (raw.polar && (as === "bars" || as === "boxes" || q.errX !== undefined)) err("A round chart draws lines, dots and stems", "Leave `polar` out for this one", q.errX === undefined ? "as" : "errX");
       const band = as === "line" && q.to !== undefined;
+      const yCompiled = tryCompile(q.expr, inner, `${path}.y.${i}${typeof s === "string" ? "" : ".expr"}`, issues);
+      yCompiled?.deps.forEach((d) => deps.add(d));
+      const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: c(q.expr, `y.${i}${typeof s === "string" ? "" : ".expr"}`, inner), src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
     const second = y.find((s) => s.right);
     if (second && y.every((s) => s.right)) issues.push({ level: "error", path: `${path}.y`, message: "Every curve stands on the right axis", hint: "Leave `axis` out for the first one" });

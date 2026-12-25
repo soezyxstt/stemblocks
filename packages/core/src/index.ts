@@ -6,14 +6,17 @@ export { markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curv
 export { bars, baseOf, edges, inside, layout, open, seen, spot, under, sizeOf, stretches, type Chart, type PointName } from "./chart.ts";
 export { bandOf, isBand, marksOf, stemOf, type ChartMark } from "./marking.ts";
 export type { Side } from "./side.ts";
+export { askedOf, bend, KNOTS, lift, lineIn, shownTo, shutIn, STEPS, stroke, valueAt, valueOf, whole, windowOf, type Asked, type Drawn, type Guess, type Span } from "./guess.ts";
+export { replyOf } from "./story.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
 export type { TipWords } from "./tiphands.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
 export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments, type EventHit, type Moment, type SlowState } from "./moments.ts";
+export { describeLinks, linkFocus, sameTarget, seriesKey, termReadings, type CEquation, type CTerm, type LinkGraph, type LinkSet, type LinkSummary, type LinkTarget, type TermReading } from "./links.ts";
 export { toneCss } from "./style.ts";
-export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withUnit, type Part } from "./text.ts";
+export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withUnit, type MathOptions, type Part } from "./text.ts";
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";
 export { UI, uiOf } from "./ui.ts";

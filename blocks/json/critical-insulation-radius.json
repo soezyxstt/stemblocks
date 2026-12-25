@@ -216,7 +216,12 @@
   },
   "equations": {
     "resist": {
-      "tex": "R = \\frac{\\ln(b/\\sym{a})}{2\\pi k} + \\frac{1}{2\\pi b h}",
+      "tex": "R = \\term{jacket}{\\frac{\\ln(b/\\sym{a})}{2\\pi k}} + \\term{air}{\\frac{1}{2\\pi b h}}",
+      "sum": "settles(dj)/q",
+      "terms": {
+        "jacket": { "expr": "ln(b/a)/(2*pi*k)", "label": "Through the plastic", "unit": "K*m/W", "nodes": ["wrapface", "wrapside"], "series": ["warm.Tm"] },
+        "air": { "expr": "1/(2*pi*b*h)", "label": "Into the air", "unit": "K*m/W", "nodes": ["wrapheat"], "series": ["warm.Tm"] }
+      },
       "about": "What holds the heat back on each metre: the plastic, and the step into the air. A thicker jacket raises the first part and lowers the second."
     }
   },
@@ -251,6 +256,7 @@
       "at": 0,
       "until": 16,
       "play": true,
+      "look": "resist.air",
       "show": ["resist", "area"]
     },
     {

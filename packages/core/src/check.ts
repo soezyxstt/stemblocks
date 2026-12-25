@@ -2,11 +2,13 @@
  * The checker: names, units, numbers, physics and composition. It answers what an author who
  * cannot see the picture needs to know: is it right for every setting, and can it be read?
  */
+import { checkGuesses, guessUnits } from "./guess.ts";
 import { compileBlock, compiled, type Block, type Words } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
 import { CONSTANTS, copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
+import { checkEquationSums, checkEquationUnits } from "./links.ts";
 import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
@@ -67,6 +69,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   yield;
   yield* frameSteps(b);
   const laws = full ? yield* physics(b, issues) : [];
+  yield* checkGuesses(b, issues);
   yield* composition(b, issues);
   // What does not hold is mended first
   if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
@@ -176,6 +179,7 @@ function units(b: Block, out: Issue[]) {
     if (!u) say(`readouts.${i}.unit`, `The unit "${r.unit}" is not known`);
     else test(r.expr, { d: u.d, f: u.f }, `readouts.${i}`, "The readout");
   }
+  checkEquationUnits(b.equations, sym, fn, say);
 
   // A value worked out inside a text prints as a bare number, though its formula has a unit
   const units = [...Object.values(doc.params ?? {}), ...Object.values(doc.states ?? {}), ...Object.values(doc.vars ?? {}).map(varOf)].flatMap((x) => (x.unit ? [x.unit] : []));
@@ -213,6 +217,19 @@ function units(b: Block, out: Issue[]) {
     if (!ask) return;
     bare(ask.question, `story.${i}.ask.question`);
     ask.options.forEach((o, k) => (bare(o.text, `story.${i}.ask.options.${k}.text`), bare(o.reply, `story.${i}.ask.options.${k}.reply`)));
+    if (!ask.guess) return;
+    // The numbers of a drawing have the unit of its curve, and only the replies know them
+    const own = guessUnits(ask.guess, doc.time?.unit ?? "s");
+    for (const [n, u] of own) {
+      const k = u === undefined ? null : parseUnit(u);
+      table.set(n, k && { d: k.d, f: k.f });
+    }
+    ask.guess.replies.forEach((r, k) => {
+      const { when } = doc.story![i].ask!.replies![k];
+      if (when !== undefined) test(when, undefined, `story.${i}.ask.replies.${k}.when`, "The condition");
+      bare(r.text, `story.${i}.ask.replies.${k}.text`);
+    });
+    for (const n of own.keys()) table.delete(n);
   });
   for (const n of b.scene.nodes) bare(n.label, `nodes.${n.id}.${n.type === "label" ? "text" : "label"}`);
 }
@@ -368,6 +385,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       });
     }
     for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
+    checkEquationSums(b.equations, sim, times, show(doc, s), bad, out);
     // The scene only at a few moments, it is the slowest part
     if (k > 18) continue;
     // A part may show for a short while only, so more moments are tried while one is still missing

@@ -163,7 +163,12 @@
   "readouts": [ "I", "vC", "q", "tc" ],
   "equations": {
     "loop": {
-      "tex": "\\sym{V} = \\sym{I}\\,\\sym{R} + \\frac{\\sym{q}}{\\sym{C}}",
+      "tex": "\\sym{V} = \\term{resistor}{\\sym{I}\\,\\sym{R}} + \\term{capacitor}{\\frac{\\sym{q}}{\\sym{C}}}",
+      "sum": "closed*V",
+      "terms": {
+        "resistor": { "expr": "I*R", "label": "Across the resistor", "unit": "V", "nodes": [ "resistor", "resistorName" ] },
+        "capacitor": { "expr": "q/C", "label": "Across the capacitor", "unit": "V", "nodes": [ "capacitor", "capacitorName" ] }
+      },
       "about": "The battery voltage is shared between the resistor and the capacitor."
     },
     "current": {
@@ -200,6 +205,7 @@
       "at": 3,
       "until": 12,
       "view": { "yaw": -20, "pitch": 40 },
+      "look": "loop.capacitor",
       "show": [ "voltage", "loop" ]
     },
     {

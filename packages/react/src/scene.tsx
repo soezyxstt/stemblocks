@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } fro
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Icon } from "./icons.tsx";
+import { useLegendLink } from "./links.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
 import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
@@ -23,7 +24,7 @@ export function StemStage({ children, style, ...props }: ComponentProps<"div">) 
   // A block far down the page is solved and drawn when the reader comes near it
   const [due, setDue] = useState(false);
   useEffect(() => (due ? undefined : near(host.current!, (on) => on && setDue(true))), [due]);
-  useEffect(() => (due ? mountStage(stem, host.current!, { tex, handleLabel: () => words.drag, tipWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long } }) : undefined), [due, stem, tex, words]);
+  useEffect(() => (due ? mountStage(stem, host.current!, { tex, handleLabel: () => words.drag, tipWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long }, markLabel: () => ({ name: words.mark, help: words.markHow, at: words.markAt }) }) : undefined), [due, stem, tex, words]);
   return (
     <div data-slot="stem-stage" style={{ "--stem-aspect": aspectOf(doc, false), "--stem-phone": phoneAspect(doc), ...style } as CSSProperties} {...props}>
       <div ref={host} data-slot="stem-scene" data-flat={flat || undefined} role="group" aria-roledescription="interactive scene" tabIndex={0} aria-label={said(stem, doc.title)} aria-describedby={help}>
@@ -73,7 +74,9 @@ function LegendRow({ row }: { row: CLegend }) {
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
     return (row.most?.now ? "≤ " : "") + withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
   };
-  const ref = useLive<HTMLDivElement>(stem, (el) => {
+  const rowEl = useRef<HTMLDivElement>(null);
+  useLegendLink(stem, row.node, rowEl);
+  const liveRef = useLive<HTMLDivElement>(stem, (el) => {
     const s = text();
     const value = el.querySelector("dd:not([data-slot])")!;
     if (value.textContent !== s) value.textContent = s;
@@ -84,6 +87,10 @@ function LegendRow({ row }: { row: CLegend }) {
     el.toggleAttribute("data-last", last);
     el.toggleAttribute("data-gone", gone);
   }, 100);
+  const ref = (el: HTMLDivElement | null) => {
+    rowEl.current = el;
+    return liveRef(el);
+  };
   const { seen, away, last, gone } = stem.rowState(row);
   return (
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>

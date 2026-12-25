@@ -201,7 +201,7 @@ function maths(x: Tex, st: Style): Words {
     case "o": return text(/^[=<>≈≤≥≠+−±×→⇒∝≡]$/.test(x.v) || ROOMY.includes(x.v) ? ` ${drawn(x.v)} ` : x.v, st);
     case "gap": return { w: x.w * size, up: 0, down: 0, marks: [], bars: [] };
     case "row": return join(x.c.map((c) => maths(c, st)));
-    case "sym": return maths(x.a, st);
+    case "sym": case "term": return maths(x.a, st);
     case "over": {
       const a = maths(x.a, st);
       const v = { "˙": ".", "¨": "..", "→": "→", "^": "^", "¯": "–", "~": "~" }[x.v] ?? x.v;

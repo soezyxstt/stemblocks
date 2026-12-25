@@ -74,8 +74,26 @@
   },
   "readouts": ["w1", "w2", "Tb"],
   "equations": {
-    "left": { "tex": "\\sym{m}\\,\\ddot{x}_1 = -\\sym{k}\\,\\sym{x1} + \\sym{kc}\\,(\\sym{x2}-\\sym{x1}) - \\sym{c}\\,\\sym{v1}", "about": "Newton for cart 1. The middle term is there only because the carts are joined. The last one is friction." },
-    "right": { "tex": "\\sym{m}\\,\\ddot{x}_2 = -\\sym{k}\\,\\sym{x2} - \\sym{kc}\\,(\\sym{x2}-\\sym{x1}) - \\sym{c}\\,\\sym{v2}", "about": "The same for cart 2, with the middle spring pulling the other way." },
+    "left": {
+      "tex": "\\sym{m}\\,\\ddot{x}_1 = \\term{outer}{-\\sym{k}\\,\\sym{x1}} \\term{link}{+\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v1}}",
+      "sum": "m*a1",
+      "terms": {
+        "outer": { "expr": "-k*x1", "label": "Left spring", "unit": "N", "nodes": ["springL"] },
+        "link": { "expr": "kc*(x2 - x1)", "label": "Middle spring", "unit": "N" },
+        "drag": { "expr": "-c*v1", "label": "Bearing friction", "unit": "N", "nodes": ["leftBearing", "vel1"] }
+      },
+      "about": "Newton for cart 1. The middle term is there only because the carts are joined. The last one is friction."
+    },
+    "right": {
+      "tex": "\\sym{m}\\,\\ddot{x}_2 = \\term{outer}{-\\sym{k}\\,\\sym{x2}} \\term{link}{-\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v2}}",
+      "sum": "m*a2",
+      "terms": {
+        "outer": { "expr": "-k*x2", "label": "Right spring", "unit": "N", "nodes": ["springR"] },
+        "link": { "expr": "-kc*(x2 - x1)", "label": "Middle spring", "unit": "N" },
+        "drag": { "expr": "-c*v2", "label": "Bearing friction", "unit": "N", "nodes": ["rightBearing", "vel2"] }
+      },
+      "about": "The same for cart 2, with the middle spring pulling the other way."
+    },
     "modes": { "tex": "\\sym{w1}=\\sqrt{\\frac{\\sym{k}}{\\sym{m}}},\\quad \\sym{w2}=\\sqrt{\\frac{\\sym{k}+2\\,\\sym{kc}}{\\sym{m}}}", "about": "The two simple motions, without friction." }
   },
   "story": [
@@ -85,7 +103,7 @@
     { "id": "against", "title": "Second simple motion: against each other", "say": "Now pull them apart and let go. They move like mirror images. The [centre of the middle spring](centre) stands still above its [mark](centreRest). This time the middle spring works too, and it helps to pull the carts back. So they swing faster: {w2/tau:3} times in a second instead of {w1/tau:3}. No energy moves over here either.", "set": { "start": 2, "kc": 30, "c": 0}, "at": 0, "until": 4, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springC", "centre", "centreRest", "rest", "place"], "show": []},
     { "id": "mix", "title": "Pulling one cart starts both", "say": "Start with [cart 1](leftCart) pulled by {A*100:2|cm} and [cart 2](rightCart) at zero. That is half of 'together' (both at {A*50:2|cm}) plus half of 'against' (cart 1 at {A*50:2|cm}, cart 2 at {-A*50:2|cm}). On cart 1 the two halves add up; on cart 2 they cancel at the start. So pulling one cart starts both simple motions at once.", "set": { "start": 0, "kc": 30, "c": 0}, "at": 0, "until": 0.4, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springL", "springC", "springR", "rods", "rest", "place"], "show": ["parts"]},
     { "id": "cancel", "title": "Out of step, then back in step", "say": "In the plot, the two simple motions add up to cart 1. At first they swing in step, so cart 1 swings far. Because 'against' is a little faster, after {Tb/2:2|s} the two motions point opposite ways and cancel on cart 1, while adding up on cart 2. That is why the energy moves over.", "set": { "start": 0, "kc": 30, "c": 0}, "at": 0, "until": 4.5, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springL", "springC", "springR", "rods", "rest", "place"], "show": ["parts"]},
-    { "id": "stiff", "title": "A stiffer middle spring trades faster", "say": "The middle spring is now twice as stiff. Only the motion against each other uses it, so only that one gets faster. The two get out of step sooner, and the energy needs only {Tb/2:2|s} to move over. Try other springs.", "set": { "start": 0, "kc": 60, "c": 0}, "at": 0, "until": 3.2, "view": { "mode": "3d"}, "show": ["energy", "kc"]}
+    { "id": "stiff", "title": "A stiffer middle spring trades faster", "say": "The middle spring is now twice as stiff. Only the motion against each other uses it, so only that one gets faster. The two get out of step sooner, and the energy needs only {Tb/2:2|s} to move over. Try other springs.", "set": { "start": 0, "kc": 60, "c": 0}, "at": 0, "until": 3.2, "view": { "mode": "3d"}, "look": "left.link", "show": ["energy", "left", "kc"]}
   ],
   "checks": [
     { "about": "Energy is only traded or turned into heat", "expr": "E1 + E2 + Ec + lost", "constant": true, "tol": 0.0001 },

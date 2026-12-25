@@ -141,11 +141,36 @@ export type Part = {
 /** A colour of the document's own, on a light and on a dark page. */
 export type OwnTone = string | { light: string; dark?: string; about?: Text };
 export type OwnMap = (string | [number, string])[];
-export type Equation = { tex: string; about?: Text };
+export type EquationTerm = {
+  /** Formula for this term's live value. Defaults to the term id when that is a name in the model. */
+  expr?: Expr;
+  label?: Text;
+  unit?: string;
+  digits?: number;
+  /** Scene nodes this term belongs to, when dependencies alone are not enough. */
+  nodes?: string[];
+  /** Plot curves this term belongs to: "Ec", "energy.Ec", or a single-curve plot id. */
+  series?: string[];
+};
+export type Equation = {
+  tex: string;
+  about?: Text;
+  /** Named terms marked with \term{id}{...} in `tex`. */
+  terms?: Record<string, EquationTerm>;
+  /** Formula that the additive terms in `terms` must sum to (checked over all settings). */
+  sum?: Expr;
+};
 /** A question that comes before a beat runs. */
 export type BeatAsk = {
   question: Text;
-  options: { text: Text; reply: Text; right?: boolean }[];
+  /** The reader chooses. Exactly one of `options`, `sketch` and `place` is there */
+  options?: { text: Text; reply: Text; right?: boolean }[];
+  /** The reader draws how a curve over time goes on */
+  sketch?: { plot: string; curve?: Expr };
+  /** The reader puts a mark where something will be at the end of the beat */
+  place?: { of: string | Expr[]; start: Expr[]; over?: "x" | "y" | "z" | "xy" | "xz" | "yz" };
+  /** What a drawing or a mark is answered with: the first one that is true */
+  replies?: { when?: Expr; text: Text; right?: boolean }[];
   /** Parameters while the question waits */
   set?: Record<string, number>;
 };
@@ -170,6 +195,8 @@ export type Beat = {
   play?: boolean;
   view?: Partial<Pick<View, "mode" | "center" | "width" | "yaw" | "pitch">> & { at?: string; zoom?: number };
   focus?: string[];
+  /** Term or symbol to highlight across the equation, scene and plots during this beat, such as "left.link" */
+  look?: string;
   explode?: number;
   hold?: number;
   pin?: PinSpec;

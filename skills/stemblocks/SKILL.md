@@ -31,6 +31,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - Calculate what the picture shows. A shape that is switched on when a limit is passed, such as `"P > limit ? 0.4*sin(pi*u) : 0"`, is a drawing and teaches a wrong idea. Make it a state or a solution of the balance, so that it grows for the right reason (see `blocks/json/euler-column-buckling.json`).
 - `states` follow a differential equation: `init` and `rate`. `events` change them at a crossing of zero, for impacts and switches. Give an event a short `label` (or `about`) to place a mark on the time bar that readers can step to with touch or `[` and `]`.
 - `time.slow` slows playback briefly around named events and `time.moments`, and shows a quiet note beside the speed. Off by default, so existing runs keep constant speed. Use `"slow": true`, a factor such as `0.2`, or `{ "factor": 0.15, "before": 0.04, "after": 0.18 }` for brief impacts, slips and snaps; set `"slow": false` on `time` or on a single event to switch it off. `time.moments` adds named marks at known times: `[{ "at": "tPeak", "label": "Peak" }]`.
+- `equations` link scene parts, plot curves and symbols from their existing dependencies. Group composite terms with `\term{id}{...}` and declare them in `terms` (`expr`, `label`, `unit`, and `nodes` or `series` only where dependencies cannot derive them) to enable "Show numbers" with live values and direction bars. Give `sum` so `check` verifies the terms really add up across all settings. Story beats can highlight a term with `"look": "eq.term"`.
 - `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves, by formula or by a table of points.
 - `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`.
 - `lists` are numbers worked out once for each setting: `"draw": { "count": 500, "expr": "rand(i)" }`. Read one as `draw[i]`, and add them up with `sum(k, 0, 499, draw[k])`. They may read parameters and other lists, not time. Use them for random draws and long sums.
@@ -642,7 +643,43 @@ A student who only watches learns little. In one or two beats, let them predict 
 - Nothing may give the answer away before the choice. The title, `say` and what `show` names stay hidden until then. You look after the rest: a live value in the question, a label or an arrow in the scene, and the `title` and `about` of the block. Keep parts that tell too much out of `focus`, or hide them with a parameter in `ask.set`.
 - Exactly one option has `"right": true`. The question names all of its options or none.
 - `pnpm stem render file.json --beat <id>` draws the end of the beat. For the moment of the question use `--t` with the value of `at`, and `--set` with the values of `ask.set`.
-- An assistant sees the question and the choice in `stem_read`. While it waits, give a hint and not the answer.
+- An assistant sees the question and the answer in `stem_read`, and `stem_control` with `answer` can answer for the reader. While it waits, give a hint and not the answer.
+
+### Let the reader draw or point
+
+An option names the answer for the reader. A drawing shows what they really think. Instead of `options`, use `sketch` to let them draw how a curve goes on, or `place` to let them drag a mark to where something ends. Both need `replies`.
+
+```json
+"ask": {
+  "question": "The ball is climbing. Draw its horizontal speed from here to the very top.",
+  "sketch": { "plot": "vel", "curve": "vxPlot" },
+  "replies": [
+    { "when": "my_end < 0.25*my_start", "text": "The ball stops rising at the top, so a full stop is tempting. But it still flies sideways at {true_end:3}." },
+    { "when": "my_end < 0.9*my_start", "text": "You let it slow down. But nothing pushes it backwards." },
+    { "right": true, "text": "Nothing pushes it sideways, so this speed stays the same." }
+  ]
+}
+```
+
+```json
+"ask": {
+  "question": "Where will the steel puck be a moment later?",
+  "place": { "of": "puck2", "start": [0, 0.01, 0], "over": "xz" },
+  "replies": [
+    { "when": "miss < 0.1", "right": true, "text": "It goes away from the point where it was touched." },
+    { "text": "The push points away from the point where it was touched." }
+  ]
+}
+```
+
+- Choose `sketch` if the shape is the lesson: does it stay, turn around, level off? Choose `place` for a direction or a distance. Choose `options` for a reason, which nobody can draw.
+- The first reply whose `when` is true is read. The last one has no `when`. There are two to eight, and at least one is `right`. Write one for each wrong idea that you know, and let the last one fit everything else.
+- A sketch gives `my_start`, `my_end`, `my_max`, `my_max_at`, `my_min`, `my_min_at`, `my_mean` and `my_slope`. A mark gives `my_x`, `my_y` and `my_z`. The same names with `true_` tell what really happens, and `miss` is how far off the answer is. Names of the model have their values at the end of the beat. All of them work in the text of a reply too.
+- Be generous. A finger is not exact, so test the shape and not the number, and compare with `my_start` or `true_...` instead of a typed value.
+- A sketch goes over time, from `at` to `until`. The chart stands in the question by itself, and its future is blank. `curve` is only needed if the plot has more than one.
+- No earlier beat may show this part of the curve with the same settings. The checker refuses it. It also refuses an exact answer that gets a wrong reply, and a mark that starts at the answer or cannot reach it.
+- `"over": "xz"` names the directions in which the mark moves. Turn the scene with `view` so that the reader looks straight at them.
+- Use it once in a story. It takes longer than a click.
 
 ## Edit a block
 
