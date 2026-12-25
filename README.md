@@ -184,7 +184,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 
 | Block | Topic |
 | --- | --- |
-| [Can used shower water warm up the next shower?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
+| [Can used shower water warm up the fresh water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
 | [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |

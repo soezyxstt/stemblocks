@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "induction-motor",
   "title": "A magnet runs round a copper drum. Does the drum follow?",
-  "about": "Copper is not magnetic, and no wire leads to the drum. The iron between the bars is round, so the magnet cannot drag it along either. The most common motor in the world still works like this, in washing machines, pumps and lifts. The magnet makes 50 turns a second here, and you see it in slow motion. The torque is the one of steady running at each speed.",
+  "about": "Copper is not magnetic, and no wire leads to the drum. The iron between the bars is round, so the magnet cannot drag it along either. The most common motor in industry works like this, and so do many washing machines, pumps and lifts. The magnet makes 50 turns a second here, and you see it in slow motion. The torque is the one of steady running at each speed.",
   "topics": [
     "electric machines",
     "induction motor",
@@ -19,7 +19,7 @@
       "label": "Load on the shaft",
       "tex": "T_L",
       "unit": "N*m",
-      "about": "The torque that the machine behind the motor needs. Until 0.3 s the motor runs almost free."
+      "about": "The torque that the machine behind the motor needs. When the drum runs already at the start, the first 0.08 s are almost free."
     },
     "Rr": {
       "value": 0.8,
@@ -661,7 +661,7 @@
         "real": 0
       },
       "show": [],
-      "say": "A magnet that sweeps past a bar drives a [current](bars) in it: yellow towards you, blue away from you. The magnet [pushes](pushA) a bar with a current. At the start all this is strong. As the drum catches up, the magnet passes the bars more slowly, and the pushes shrink. At the same speed there would be none at all."
+      "say": "A magnet that sweeps past a bar drives a [current](bars) in it: yellow towards you, blue away from you. The magnet [pushes](pushA) a bar with a current. At the start the currents are strong. As the drum catches up, the magnet passes the bars more slowly, the currents shrink, and in the end the pushes do too. At the same speed there would be none at all."
     },
     {
       "id": "load",
@@ -723,7 +723,7 @@
         "Rr",
         "curve"
       ],
-      "say": "In a real motor [coils](wires) take the place of the magnet. Their currents take turns, so the field goes round while the coils stand still. Raise the load above {Tm:2} and play again: the drum falls back too far, and the motor stalls."
+      "say": "In a real motor [coils](wires) take the place of the magnet. Their currents take turns, so the field goes round while the coils stand still. Raise the load above {torque(1):2|N*m} and play again: at rest the motor cannot pull more, and the drum does not get going. Once it runs, it holds up to {Tm:2}."
     }
   ],
   "checks": [
@@ -779,6 +779,17 @@
         "warm": 1
       },
       "expr": "s > 0.5 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "At rest the motor pulls less than its largest torque: a load between the two does not start.",
+      "at": 0.3,
+      "with": {
+        "load": 22,
+        "Rr": 0.8,
+        "warm": 0
+      },
+      "expr": "s > 0.9 ? 1 : 0",
       "equals": 1
     }
   ],
