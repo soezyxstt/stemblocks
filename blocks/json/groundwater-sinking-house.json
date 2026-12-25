@@ -115,7 +115,7 @@
       "unit": "m"
     },
     "sunk": {
-      "expr": "sum(j, 0, 9, e[j])*dz",
+      "expr": "sum(j, 0, 9, e(j))*dz",
       "unit": "m",
       "label": "Sunk"
     },
@@ -155,6 +155,14 @@
       "about": "How far the house had sunk when the pump stopped, also after that"
     }
   },
+  "lists": {
+    "first": {
+      "count": 10,
+      "unit": "kPa",
+      "expr": "q + (gs - gw)*Hs + (gc - gw)*(i + 0.5)*dz",
+      "about": "Load on the grains of each row before the pump"
+    }
+  },
   "fns": {
     "all": {
       "args": [
@@ -163,12 +171,12 @@
       "expr": "q + gs*Hs + gc*(j + 0.5)*dz",
       "about": "Weight above row j. It never changes"
     },
-    "first": {
+    "e": {
       "args": [
         "j"
       ],
-      "expr": "all(j) - gw*(Hs + (j + 0.5)*dz)",
-      "about": "Load on the grains of row j before the pump"
+      "expr": "Cc*(log10(most[j]/first[j]) + back*log10((first[j] + gw*d[j])/most[j]))",
+      "about": "Share by which row j got thinner"
     },
     "bend": {
       "args": [
@@ -177,18 +185,25 @@
       "expr": "((j == 0 ? -2*d[0] : d[max(j - 1, 0)] - d[j]) + (j == 9 ? 2*(low - d[9]) : d[min(j + 1, 9)] - d[j]))/dz^2",
       "about": "Water that leaves row j, from the differences to its neighbours"
     },
+    "new": {
+      "args": [
+        "j"
+      ],
+      "expr": "bend(j) > 0/m1 ? clamp(1 + (first[j] + gw*d[j] - most[j])/(0.2*kPa), 0, 1) : 0",
+      "about": "1 while row j carries more than ever before, 0 once its load has fallen"
+    },
     "soft": {
       "args": [
         "j"
       ],
-      "expr": "Cc/((first(j) + gw*d[j])*ln(10))*(bend(j) > 0/m1 && first(j) + gw*d[j] >= most[j] - 0.01*kPa ? 1 : back)",
+      "expr": "Cc/ln(10)*(back/(first[j] + gw*d[j]) + (1 - back)*new(j)/most[j])",
       "about": "Share by which row j gets thinner for each kPa on its grains. A load it has carried before does little"
     },
     "yr_": {
       "args": [
         "j"
       ],
-      "expr": "deep + S*dz*(9.5 - j - sum(k, j, 9, e[k]) + e[j]/2)",
+      "expr": "deep + S*dz*(9.5 - j - sum(k, j, 9, e(k)) + e(j)/2)",
       "about": "Height of row j in the picture"
     }
   },
@@ -206,17 +221,11 @@
       "rate": "kv*bend(i)/(gw*soft(i))",
       "label": "Water level in the rows of clay, below the start"
     },
-    "e": {
-      "count": 10,
-      "init": 0,
-      "rate": "kv*bend(i)",
-      "label": "Share by which each row got thinner"
-    },
     "most": {
       "count": 10,
-      "init": "first(i)",
+      "init": "first[i]",
       "unit": "kPa",
-      "rate": "bend(i) > 0/m1 && first(i) + gw*d[i] >= most[i] - 0.01*kPa ? kv*bend(i)/soft(i) : 0*kPa*kv/m1",
+      "rate": "new(i)*bend(i)*kv/soft(i)",
       "label": "Largest load that the grains of each row have carried"
     },
     "out": {
@@ -250,6 +259,7 @@
   "time": {
     "duration": 40,
     "rate": 3.5,
+    "tol": 1e-05,
     "unit": "yr",
     "loop": false,
     "label": "Time"
@@ -699,7 +709,7 @@
         "drop",
         "stop"
       ],
-      "say": "With the water only {drop:0} lower, the house sinks {100*was:2|cm}. Now lower it by 15 m again, but stop the pump sooner. Clay lets its water out slowly, so each year less saves some of the height."
+      "say": "Here the pump lowers the water by {drop:0}. After {t/y1:0} years the house is {100*sunk:2|cm} lower. Now lower the water by 15 m again, but stop the pump sooner. Clay lets its water out slowly, so each year less saves some of the height."
     }
   ],
   "checks": [
@@ -727,9 +737,9 @@
     },
     {
       "about": "In the end each row is thinner by the logarithm law of clay under its first load.",
-      "expr": "e[9]",
+      "expr": "e(9)",
       "at": 20,
-      "equals": "Cc*log10((first(9) + gw*d[9])/first(9))",
+      "equals": "Cc*log10((first[9] + gw*d[9])/first[9])",
       "tol": 0.01,
       "with": {
         "drop": 15,
