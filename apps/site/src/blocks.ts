@@ -107,7 +107,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "maxwell-arrhenius-tail": { say: "Heat the right box to 500 K. The molecules get only a little faster, but far more of them react.", patch: { params: { T: { value: 500 } } } },
   "shaft-torsion-shear": { say: "Make the wall of the tube thinner. It keeps its weight and turns even less.", patch: { params: { hole: { value: 0.85 } } } },
   "bayes-base-rate-updating": { say: "Cut the false alarms from 5 % to 1 % and compare the two piles in the box.", patch: { params: { fpr: { value: 1 } } } },
-  "lti-convolution-overlap": { say: "Switch to a unit box impulse response with a 1 s pulse and watch a symmetric triangle appear.", patch: { params: { shape: { value: 1 }, W: { value: 1 } } } },
+  "lti-convolution-overlap": { say: "Make the bucket leak three times as fast. The level now follows the tap closely.", patch: { params: { k: { value: 1.5 } } } },
   "three-phase-neutral-cancellation": { say: "Double the Phase C load to 48 ohm and watch the closed current triangle open up.", patch: { params: { Rc: { value: 48 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Let the robot read its speed only 5 times and see how far from the shed it stops.", patch: { params: { N: { value: 5 } } } },
