@@ -1197,11 +1197,7 @@
     },
     "lblKitchen": {
       "type": "label",
-      "at": [
-        4.1,
-        3.25,
-        0.4
-      ],
+      "at": [3.6, 3.25, 0.4],
       "side": "center",
       "tone": "hot",
       "labelSize": 1.15,
@@ -1216,26 +1212,18 @@
       ],
       "side": "center",
       "tone": "cold",
-      "text": "Heat in {Qin:2}"
+      "text": "In {Qin:2}"
     },
     "lblOut": {
       "type": "label",
-      "at": [
-        3.85,
-        0.68,
-        0.45
-      ],
+      "at": [4.25, 0.95, 0.45],
       "side": "center",
       "tone": "hot",
-      "text": "Heat out {Qout:2}"
+      "text": "Out {Qout:2}"
     },
     "lblWork": {
       "type": "label",
-      "at": [
-        3.1,
-        -2.55,
-        0.45
-      ],
+      "at": [3.75, -2.65, 0.45],
       "side": "center",
       "tone": "accent",
       "text": "Work {W:2}"
