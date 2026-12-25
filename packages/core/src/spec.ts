@@ -21,7 +21,7 @@ const ROW = obj({
   digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
 });
 
-export const UI_PARTS = ["title", "views", "keys", "player", "controls", "legend", "story", "readouts", "plots", "equations"] as const;
+export const UI_PARTS = ["title", "views", "keys", "player", "controls", "legend", "trials", "story", "readouts", "plots", "equations"] as const;
 const PLACES = one(["above", "box", "over", "beside", "below", "more", "none"], "box: under the scene, in its box. over: floats on the scene. more: folded away at the end. none: left out");
 const UI_BOX: Field = {
   ...obj({
@@ -343,6 +343,7 @@ export const DOC: Fields = {
     about: text(),
   })),
   readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Values shown next to the scene: names or formulas"),
+  log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Columns of the Trials table: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
   legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
   ui: obj({
     ...Object.fromEntries(UI_PARTS.map((p) => [p, UI_BOX])),

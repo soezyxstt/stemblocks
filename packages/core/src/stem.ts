@@ -23,6 +23,7 @@ import { framesOf, holds, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { plain } from "./text.ts";
+import { captureTrial, MAX_TRIALS, type Trial } from "./trials.ts";
 import type { Beat, BeatAsk, Issue, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
 
@@ -51,6 +52,8 @@ export type Snap = {
   folds: Partial<Record<UiPart, boolean>>;
   /** The setting that is held fast to compare with. While a question waits it is there, but not shown: see `pinned` */
   pin: Pinned | null;
+  /** Saved trials recorded by the reader. Hidden while a question waits: see `trials` */
+  trials: readonly Trial[];
 };
 export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string; /** Pinned values that differ from the document */ pin?: Record<string, number> };
 export type Answer = number | "skipped" | Guess;
@@ -62,6 +65,7 @@ const now = () => (typeof performance === "undefined" ? 0 : performance.now());
 const REST = 140;
 /** Opacity of parts outside the focus of a beat or a pointer. */
 export const UNFOCUSED = 0.32;
+const EMPTY_TRIALS: readonly Trial[] = [];
 
 // ------------------------------------------------------------------ one clock for the page
 
@@ -129,6 +133,7 @@ export class Stem {
   private held = false;
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
+  private trialSeq = 1;
 
   private phone = false;
 
@@ -137,7 +142,7 @@ export class Stem {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [] };
     this.load(doc, {});
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -242,7 +247,7 @@ export class Stem {
     // What the reader opened or closed stays so, unless the document now says something else
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
     const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
-    this.snap = { ...this.snap, doc, params, answers, draft, folds };
+    this.snap = { ...this.snap, doc, params, answers, draft, folds, trials: [] };
     // A pin of the reader goes on to the edited model, with what it still has of the old settings
     this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
@@ -491,6 +496,44 @@ export class Stem {
     // The camera has made room for it, and the interface says where it is shown
     if (pinned.crowded) queueMicrotask(() => pinned === this.kept && this.reframe(() => this.emit({}), 700));
     return out;
+  }
+
+  // ---------------------------------------------------------------- saved trials
+
+  /** Saved trials visible right now. Empty while a question waits so nothing gives the answer away. */
+  get trials(): readonly Trial[] {
+    return this.asking ? EMPTY_TRIALS : this.snap.trials;
+  }
+  /** Records the current settings, moment and readouts as a trial. Only called on demand; at most 12 rows. */
+  saveTrial(): Trial | null {
+    if (this.asking || this.snap.trials.length >= MAX_TRIALS) return null;
+    if (!Object.keys(this.block.doc.params ?? {}).length) return null;
+    this.start();
+    const trial = captureTrial(this.trialSeq++, this.block, this.sim, this.t);
+    this.emit({ trials: [...this.snap.trials, trial] });
+    return trial;
+  }
+  /** Brings the model back to a saved trial, at its settings and its moment. */
+  applyTrial(id: number): boolean {
+    if (this.asking) return false;
+    const trial = this.snap.trials.find((x) => x.id === id);
+    if (!trial) return false;
+    if (this.snap.playing) this.pause();
+    const dynamic = typeof this.block.doc.time?.duration === "string";
+    this.set({ ...trial.params }, dynamic && trial.t > this.duration ? 0 : 400);
+    if (this.duration) this.seek(trial.t);
+    return true;
+  }
+  /** Removes one saved trial by id. */
+  removeTrial(id: number): boolean {
+    if (!this.snap.trials.some((x) => x.id === id)) return false;
+    this.emit({ trials: this.snap.trials.filter((x) => x.id !== id) });
+    return true;
+  }
+  /** Removes all saved trials. */
+  clearTrials(): void {
+    if (!this.snap.trials.length) return;
+    this.emit({ trials: [] });
   }
 
   // ---------------------------------------------------------------- view

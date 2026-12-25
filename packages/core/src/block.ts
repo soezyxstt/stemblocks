@@ -13,6 +13,7 @@ import { DOC, fields, validateNode } from "./spec.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
 import { checkTex, richText, type Part } from "./text.ts";
 import { tidy } from "./tidy.ts";
+import { compileLog, type CLogCol } from "./trials.ts";
 import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 export type Words = Record<string, Part[]>;
@@ -29,6 +30,7 @@ export type Block = {
   scene: SceneProgram;
   plots: CPlot[];
   readouts: CReadout[];
+  log?: CLogCol[];
   say: { beat: Beat; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
@@ -117,13 +119,14 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
     return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, digits: q.digits ?? about?.digits ?? 3 }] : [];
   });
+  const log = compileLog(doc, scope, known, issues);
   const equations = compileEquations(doc, flat, program, plots, known, words, issues);
   const links = buildLinks(doc, flat, program, scene, plots, equations);
   // Symbols are maths too, wherever they stand
   const symbols = (of: Record<string, unknown> | readonly unknown[] | undefined, path: string) => {
     for (const [k, x] of Object.entries(of ?? {})) if (x && typeof x === "object" && typeof (x as { tex?: unknown }).tex === "string") checkTex((x as { tex: string }).tex, `${path}.${k}.tex`, issues);
   };
-  for (const k of ["params", "vars", "states", "lists", "fields", "equations", "readouts", "legend"] as const) symbols(doc[k] as Record<string, unknown> | undefined, k);
+  for (const k of ["params", "vars", "states", "lists", "fields", "equations", "readouts", "log", "legend"] as const) symbols(doc[k] as Record<string, unknown> | undefined, k);
   if (doc.time?.tex) checkTex(doc.time.tex, "time.tex", issues);
   for (const [id, q] of Object.entries(doc.plots ?? {})) symbols(q.y, `plots.${id}.y`);
   const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []))
@@ -189,7 +192,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     for (let k = issues.length - 1; k >= 0; k--) if (issues[k].path.startsWith(`nodes.${g.node}`) && bad.some((i) => i.message === issues[k].message)) issues.splice(k, 1);
     issues.push(...bad);
   }
-  return { doc, flat, trace, given, program, scene, plots, readouts, say, about, equations, links, legend, keys, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

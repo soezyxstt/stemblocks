@@ -179,6 +179,12 @@ function units(b: Block, out: Issue[]) {
     if (!u) say(`readouts.${i}.unit`, `The unit "${r.unit}" is not known`);
     else test(r.expr, { d: u.d, f: u.f }, `readouts.${i}`, "The readout");
   }
+  for (const [i, r] of (doc.log ?? []).entries()) {
+    if (typeof r === "string" || r.unit === undefined) continue;
+    const u = parseUnit(r.unit);
+    if (!u) say(`log.${i}.unit`, `The unit "${r.unit}" is not known`);
+    else test(r.expr, { d: u.d, f: u.f }, `log.${i}`, "The log column");
+  }
   checkEquationUnits(b.equations, sym, fn, say);
 
   // A value worked out inside a text prints as a bare number, though its formula has a unit
