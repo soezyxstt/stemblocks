@@ -10,7 +10,7 @@ import type { Pool } from "./pool.ts";
 export const VERSION = "0.1.0";
 export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ write?: boolean };
 
-const INSTRUCTIONS = `StemBlocks turns a JSON document into a physics model that a reader can play, turn, take apart and change. These tools write, check, look at and edit such documents.
+const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. These tools write, check, look at and edit such documents.
 
 To write a block:
 1. stem_guide with topics ["skill"] says how to plan and write one. Read it before your first block. stem_blocks finds a bundled block to learn from.

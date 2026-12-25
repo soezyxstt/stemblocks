@@ -61,12 +61,12 @@ function Lead() {
   return (
     <section className="lead">
       <div className="lead-top">
-        <h1>Physics you can take apart</h1>
-        <p className="what">StemBlocks turns one JSON document into a working model. Play it, stop it <StemLink href="stem:slider-crank?t=0.207">where the piston is fastest</StemLink>, and take it apart.</p>
+        <h1>Interactive physics models</h1>
+        <p className="what">StemBlocks is a React library for building models from JSON. <StemLink href="stem:slider-crank?t=0.207">Pause the engine</StemLink> when the piston is moving close to its top speed.</p>
         <div className="actions">
           <div className="actions-main">
             <Link className="button main" to="/docs" viewTransition>Get started</Link>
-            <a className="button" href={REPO}><GitHub />Star on GitHub</a>
+            <a className="button" href={REPO}><GitHub />View on GitHub</a>
           </div>
           <a className="button quiet lead-sponsor" href={SPONSOR}><Heart />Sponsor</a>
         </div>
@@ -176,13 +176,13 @@ function Parts({ position, box, onActive }: { position: RefObject<number>; box: 
     <section className="parts" ref={box} aria-labelledby="parts">
       <div className="parts-in">
         <div className="parts-head">
-          <h2 id="parts">Every part is a line you can read</h2>
+          <h2 id="parts">Engine parts in JSON</h2>
           <div className="parts-meter" aria-hidden="true">
             <span className="parts-count">{idx ? `${idx} / ${PARTS.length}` : `0 / ${PARTS.length}`}{shot ? ` · ${SHOT_LABEL[shot]}` : ""}</span>
             <span className="parts-track"><span style={{ transform: `scaleX(${fill})` }} /></span>
           </div>
         </div>
-        <p>Point at a line, and its part lights up. Click a part, and you see its line.</p>
+        <p>Point at a line to highlight the engine part. Click that part to highlight its line.</p>
         <div className="code nodes">
           <div className="nodes-in">
             {PARTS.map((id) => {
@@ -194,7 +194,7 @@ function Parts({ position, box, onActive }: { position: RefObject<number>; box: 
             })}
           </div>
         </div>
-        <p className="about" aria-live="off">{now ? typeof about === "string" && about : <span>The engine has {Object.keys(nodes).length} parts. These are nine of them.</span>}</p>
+        <p className="about" aria-live="off">{now ? typeof about === "string" && about : <span>The list shows {PARTS.length} engine parts.</span>}</p>
       </div>
     </section>
   );
@@ -203,12 +203,12 @@ function Parts({ position, box, onActive }: { position: RefObject<number>; box: 
 // ------------------------------------------------------------------ the edit
 
 const EDITS: { name: string; said: string; patch: Record<string, unknown>; /** Letters in a line. A short edit is narrow, so that it still has the shape of a document */ wide?: number }[] = [
-  { name: "Make the rod longer", said: "Accepted. A longer rod tilts less, so the piston turns around more evenly at both ends.", patch: { params: { l: { value: 0.22 } } } },
+  { name: "Make the rod longer", said: "The longer rod tilts less. The difference in piston acceleration between the top and bottom is now smaller.", patch: { params: { l: { value: 0.22 } } } },
   {
-    name: "Add a flywheel", wide: 62, said: "Accepted. The new part turns with the shaft, and it comes off when you take the engine apart.",
-    patch: { nodes: { flywheel: { type: "extrude", in: "shaft", at: [0, 0, -0.092], disc: 0.064, holes: [{ r: 0.01, count: 5, ring: 0.041 }], depth: 0.018, material: "steel", explode: [0, 0, -0.14], about: "The flywheel. It keeps the shaft turning evenly." } } },
+    name: "Add a flywheel", wide: 62, said: "The flywheel now turns with the shaft. It slides off when the engine comes apart.",
+    patch: { nodes: { flywheel: { type: "extrude", in: "shaft", at: [0, 0, -0.092], disc: 0.064, holes: [{ r: 0.01, count: 5, ring: 0.041 }], depth: 0.018, material: "steel", explode: [0, 0, -0.14], about: "The flywheel turns with the crankshaft." } } },
   },
-  { name: "Break the physics", said: "Refused. The rod would change its length while the crank turns. The engine stays as it is.", patch: { vars: { x: { expr: "r*cos(th) + l" } } } },
+  { name: "Try a wrong piston formula", said: "StemBlocks kept the original formula. The new one would make the rod change length as the crank turns.", patch: { vars: { x: { expr: "r*cos(th) + l" } } } },
 ];
 function Change() {
   const stem = useStem();
@@ -260,8 +260,8 @@ function Change() {
   let left = typed;
   return (
     <section className="change" ref={box} aria-labelledby="change">
-      <h2 id="change">Edit the text, and the machine follows</h2>
-      <p>An edit holds only what changes. StemBlocks checks names, units and the laws of the model first, then turns the old scene into the new one.</p>
+      <h2 id="change">Edit the engine model</h2>
+      <p>Each example changes part of the JSON. StemBlocks checks the names and units, then tests rules such as whether the rod stays the same length.</p>
       <div className="picks" role="group" aria-label="Edits to try">
         {EDITS.map((e, i) => <button key={e.name} type="button" className="button" aria-pressed={at === i} onClick={() => void go(i)}>{e.name}</button>)}
       </div>
@@ -276,7 +276,7 @@ function Change() {
         </code></pre>
       </div>
       <div className="result">
-        {busy && typed === Infinity ? <p className="answer">Checking names, units and laws</p> : back ? <p className="answer" role="status">The last edit is undone.</p> : <Outcome answer={answer} said={EDITS[at].said} />}
+        {busy && typed === Infinity ? <p className="answer">Checking the engine model</p> : back ? <p className="answer" role="status">Undid the last engine edit.</p> : <Outcome answer={answer} said={EDITS[at].said} />}
         {canUndo && !busy && <button type="button" className="button quiet undo" onClick={() => { setBack(true); void undo(); }}>Undo</button>}
       </div>
       </div>

@@ -1,15 +1,18 @@
 import { StemRoot, StemStage } from "@stemblocks/react";
 import { startTransition, use, useEffect, useRef, useState } from "react";
 import { Link, useViewTransitionState } from "react-router";
-import { docOf, entries, fieldOf } from "../blocks.ts";
+import { docOf, entries, entryOf, fieldOf, fields } from "../blocks.ts";
 import { STILL } from "../stills.ts";
 import { ready } from "../ui/wake.tsx";
 import { behind } from "../ui/still.tsx";
 import { From } from "../ui/live.tsx";
 
+/** A few that differ in subject and in looks. The gallery has all of them. */
+const PICKED = ["contours", "gyroscope", "heat-exchanger", "bond-energy", "rc-circuit", "double-integral"].map((id) => entryOf(id)!);
+
 /** One stage for the whole list: the scene turns from one block into the next. */
 export function List() {
-  const [id, setId] = useState(entries[0].id);
+  const [id, setId] = useState(PICKED[0].id);
   const doc = use(docOf(id));
   // The picture goes with the reader to the page of the block
   const going = useViewTransitionState(`/blocks/${id}`);
@@ -41,14 +44,18 @@ export function List() {
         </StemRoot>
       </div>
       <div>
-        <h2 id="index">{entries.length} blocks to start from</h2>
+        <h2 id="index">Example models</h2>
         <ol ref={list}>
-          {entries.map((e) => (
+          {PICKED.map((e) => (
             <li key={e.id} data-id={e.id} data-now={e.id === id || undefined}>
               <Link to={`/blocks/${e.id}`} viewTransition prefetch="intent" onPointerEnter={(p) => { if (p.pointerType === "mouse") show(e.id); ready(e.id); }} onFocus={() => { show(e.id); ready(e.id); }}><span>{e.title}</span><small>{fieldOf(e.id)}</small></Link>
             </li>
           ))}
         </ol>
+        <p className="index-all"><Link to="/blocks" viewTransition>See all {entries.length} blocks</Link></p>
+        <nav aria-label="Blocks by subject">
+          {fields.map((f) => <Link key={f} to={`/blocks?field=${encodeURIComponent(f)}`}>{f}</Link>)}
+        </nav>
       </div>
     </section>
   );

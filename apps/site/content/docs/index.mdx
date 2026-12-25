@@ -1,42 +1,42 @@
 ---
 title: Introduction
-description: What StemBlocks is, who it is for, and what it does not do.
+description: How StemBlocks displays a physics model from a JSON document in React.
 order: 1
 group: Get started
 ---
 
-StemBlocks turns one JSON document into a physics model that a reader can play, turn, take apart and change. We call such a model a **block**.
+StemBlocks is a React library for interactive physics models. We call each model a **block**. A JSON document describes the parts and the equations that move them.
 
-This is a block. Press play, drag to turn it, or click a part to see its name.
+Press play to see how the crank moves the piston. Drag to turn the engine, or click a part to see its name.
 
 <Block id="slider-crank" hide={["story"]} />
 
 ## What is in a document
 
-One document holds everything the block needs:
+A block can include the following sections.
 
 - **A model.** Parameters, formulas and differential equations.
 - **Checks.** Laws that must hold, such as "no energy is lost". The checker tests them over many settings.
-- **A scene.** Solid parts, arrows and labels. Their places come from the model.
+- **A scene.** The model sets the positions of parts, arrows and labels.
 - **Plots, values and equations.**
 - **A story.** Short steps that explain the model. A step can ask the reader for a prediction first.
 
-A document holds no code. So an AI agent can write one, a person can read it, and your page can show it. [How a block works](/docs/concepts/how-a-block-works) follows a document from file to screen.
+A block contains data and formulas. You can edit the JSON yourself or ask an AI assistant to change it. [How a block works](/docs/concepts/how-a-block-works) explains how StemBlocks draws the scene from that JSON.
 
 ## Who it is for
 
 - **Developers of learning sites.** You add a block to a React page with one component.
-- **Teachers and authors.** You write the document, or ask an agent to write it, and look at the result.
-- **People who build AI tutors.** The assistant can read the model, calculate with it, move it and edit it. See [AI agents](/docs/agents).
+- **Teachers and authors.** Edit the JSON in Studio to try a different spring stiffness or add a question to the story.
+- **People who build AI tutors.** An assistant can calculate when the piston moves fastest and pause the engine there. See [AI agents](/docs/agents).
 
 The bundled blocks are made for engineering and science students.
 
-## What it is not
+## Limits of the model
 
-- **Not a tool for exact engineering.** A block explains an idea. It does not replace software for finite elements or fluid dynamics.
-- **Not a free drawing tool.** A scene is built from the [elements](/elements) that exist. You cannot add your own shader or script.
-- **Not a course system.** There are no accounts, scores or tracking.
-- **Not finished.** This is version 0.1. The document format can still change, and the packages are not on npm yet.
+- **Engineering calculations.** Use dedicated software for finite element analysis or computational fluid dynamics. StemBlocks models are teaching examples.
+- **Drawing.** Build scenes from the available [elements](/elements). You cannot add your own shader or script.
+- **Course management.** StemBlocks has no student accounts, scores or tracking.
+- **Version 0.1.** The document format can still change, and the packages are not on npm yet.
 
 [Compared with other tools](/docs/project/compare) says when another tool is the better choice.
 

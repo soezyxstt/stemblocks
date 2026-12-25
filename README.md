@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-Physics models that students can play, turn, take apart and change. Each one is a single JSON document.
+StemBlocks is a React library for interactive physics models. Each model is a single JSON document.
 
 [![CI](https://github.com/soezyxstt/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soezyxstt/stemblocks/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
@@ -14,16 +14,16 @@ Physics models that students can play, turn, take apart and change. Each one is 
 
 ## What it is
 
-A block is a working model with a scene, plots and a story. Its numbers come from equations that run in the page, so you can stop at any moment and ask about it. Many stories ask the student to predict what will happen, and then show it.
+A **block** is a model that runs in the browser. In the engine block, equations give the position and speed of the piston as the crank turns. A story can ask students to predict the motion before they see it.
 Use `stemblocks data "g, R, k_B"` for constants, `stemblocks data 100 psi in kPa` to convert, `stemblocks data copper` to find properties, and `--curve T` to use one as a function of temperature. See the [data guide](apps/site/content/docs/guides/data.mdx) for units, conditions and sources.
 
 
-- **For students:** play it, turn it around, open it, change a value and see what follows.
-- **For teachers and authors:** write one JSON document. The library solves it, draws it in 2D and 3D and makes the controls.
-- **For developers:** put a block in a React page with one component.
-- **For AI assistants:** read the model, calculate with it, point at a part, or edit it while the student watches.
+- **For students.** Change the length of the connecting rod and watch the piston move.
+- **For teachers and authors.** Define the equations and parts in JSON. StemBlocks draws the model and builds controls from its parameters.
+- **For developers.** Add a block to a React page with the `StemBlock` component.
+- **For AI assistants.** Use the model's equations to answer questions about the motion, then pause the model at the relevant time.
 
-Before a block runs, it is checked: names, units, labels that overlap, and the laws of physics that the author wrote down.
+The checker reports unknown names, inconsistent units and overlapping labels. It also tests rules from the document, such as whether the connecting rod keeps its length.
 
 | | |
 | --- | --- |

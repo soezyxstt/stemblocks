@@ -79,13 +79,13 @@ export function Starter() {
         const built = compileBlock(parsed);
         if (!compiled(built)) {
           const first = built.issues[0];
-          setError(first ? first.message : "Check the document fields.");
+          setError(first ? first.message : "Check the fields in spring.json.");
           return;
         }
         setError("");
         setDoc(parsed);
       } catch (e) {
-        setError(`Not valid JSON yet: ${(e as Error).message}`);
+        setError(`Check the JSON in spring.json. ${(e as Error).message}`);
       }
     }, 240);
   };
@@ -114,8 +114,8 @@ export function Starter() {
   return (
     <section className="starter" aria-labelledby="starter">
       <div className="starter-head">
-        <h2 id="starter">Start from one small document</h2>
-        <p>Change a parameter, a material or a formula below. The block checks your JSON and updates beside it.</p>
+        <h2 id="starter">Edit the spring model</h2>
+        <p>Increase the mass in spring.json and press play. The block takes longer to move back and forth.</p>
       </div>
       <div className="starter-grid">
         <div className="starter-code">
@@ -129,7 +129,7 @@ export function Starter() {
           </div>
           <textarea className="starter-input" aria-label="Starter JSON document" value={text} onChange={(e) => update(e.target.value)} spellCheck={false} rows={24} />
           <p className="starter-status" role={error ? "alert" : "status"} data-ok={!error || undefined}>
-            {error || (edited ? "Valid document. The block beside it updated." : "Try changing m, k, or material (steel, copper, brass, wood).")}
+            {error || (edited ? "Spring model updated." : "Set the value of m for mass or k for spring stiffness.")}
           </p>
         </div>
         <div className="starter-live">

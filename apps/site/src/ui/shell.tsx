@@ -144,7 +144,7 @@ const FOOT: [string, [string, string][]][] = [
 export function Footer() {
   return (
     <footer className="foot">
-      <div className="foot-mark"><Mark /><p>StemBlocks is open source under the MIT licence. Use it in a course, a book or a product.</p></div>
+      <div className="foot-mark"><Mark /><p>StemBlocks is an open source React library for physics models, released under the MIT licence.</p></div>
       {FOOT.map(([name, links]) => (
         <nav key={name} aria-label={name}>
           <h2>{name}</h2>

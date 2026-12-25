@@ -12,10 +12,10 @@ const TURNS: Turn[] = [
   { ask: "When does the right cart have nearly all the energy?" },
   { tool: "stem_compute", args: { exprs: ["E1", "E2"], over: { name: "t", from: 0, to: 4.48, steps: 4 } }, rows: 6 },
   { tool: "stem_control", args: { t: MARK_T }, rows: 1 },
-  { say: <><StemLink href="stem:coupled-carts?t=2.24">After 2.24 seconds.</StemLink> The left cart then stands almost still. Later the energy comes back.</> },
-  { ask: "And if the middle spring is four times as stiff?" },
+  { say: <><StemLink href="stem:coupled-carts?t=2.24">At about {MARK_T} seconds</StemLink>, the left cart barely moves. Energy then flows back to the left cart.</> },
+  { ask: "What if we make the middle spring four times as stiff?" },
   { tool: "stem_patch", args: { patch: { params: { kc: { value: 120 } } } }, rows: 1 },
-  { say: <>I made that change, so you can watch it. The energy now crosses over and returns in <StemValue name="Tb" />.</> },
+  { say: <>With the stiffer spring, energy moves between the carts faster. The trip to the right cart and back takes <StemValue name="Tb" />.</> },
 ];
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -105,8 +105,8 @@ function Talk() {
   return (
     <section className="agent" aria-labelledby="agent">
       <div className="agent-head">
-        <h2 id="agent">An assistant that works with the model, not with its memory</h2>
-        <p>Four tools let it read what the student sees, calculate, move the scene and edit it. This conversation is an example. The calls below run on this block, and the answers come from its equations.</p>
+        <h2 id="agent">How an AI tutor uses the cart model</h2>
+        <p>We wrote the dialogue in advance. The tool calls run on the carts below. They calculate each cart’s energy, pause the model and change the stiffness of the middle spring.</p>
       </div>
       <figure data-slot="stem" data-stem={stem.id} style={behind("coupled-carts")}>
         <StemStage />

@@ -1,6 +1,6 @@
 # Working on this repository
 
-StemBlocks turns a JSON document into a physics model that a reader can play, turn, take apart and change. Read [DESIGN.md](DESIGN.md) before you change anything a reader sees, and [skills/stemblocks/SKILL.md](skills/stemblocks/SKILL.md) before you write or edit a block.
+StemBlocks turns a JSON document into an interactive physics model. Read [DESIGN.md](DESIGN.md) before you change anything a reader sees, and [skills/stemblocks/SKILL.md](skills/stemblocks/SKILL.md) before you write or edit a block.
 
 ## Commands
 

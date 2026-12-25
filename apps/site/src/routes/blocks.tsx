@@ -2,19 +2,28 @@ import "@stemblocks/react/styles.css";
 import "../styles/live.css";
 import "../styles/pages.css";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { Link } from "react-router";
+import { useHydrated } from "../ui/hooks.ts";
+import { Link, useSearchParams } from "react-router";
 import { entries, fieldOf, fields } from "../blocks.ts";
 import { head } from "../site.ts";
 import { Search } from "../ui/icons.tsx";
 import { Wake } from "../ui/wake.tsx";
 
-export const meta = () => head("/blocks", "Blocks", "Physics models that are ready to use: machines, circuits, heat, waves and quantum physics. Each one is a JSON document that you can copy and change.");
+export const meta = () => head("/blocks", "Blocks", "Browse models by subject or search for a machine or circuit. Each block is a JSON document that you can copy and edit.");
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export default function Blocks() {
-  const [field, setField] = useState("");
+  const [params, setParams] = useSearchParams();
+  // The prerendered gallery always starts with all subjects.
+  const requested = useHydrated() ? params.get("field") : null;
+  const field = requested && fields.includes(requested) ? requested : "";
+  const setField = (next: string) => {
+    const query = new URLSearchParams(params);
+    if (next) query.set("field", next);
+    else query.delete("field");
+    setParams(query, { preventScrollReset: true, flushSync: true });
+  };
   const [text, setText] = useState("");
   const words = useDeferredValue(text);
   const topics = useRef<HTMLDivElement>(null);
@@ -29,6 +38,9 @@ export default function Blocks() {
     if (!el) return;
     const place = () => {
       const b = el.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (b && (b.offsetLeft < el.scrollLeft || b.offsetLeft + b.offsetWidth > el.scrollLeft + el.clientWidth)) {
+        el.scrollLeft = b.offsetLeft;
+      }
       el.style.setProperty("--x", `${b?.offsetLeft ?? 0}px`);
       el.style.setProperty("--w", b ? String(b.offsetWidth) : "0");
     };
@@ -39,12 +51,13 @@ export default function Blocks() {
   }, [field]);
   /** The pictures that stay glide to their new places. */
   const pick = (f: string) => {
+    if (f === field) return;
     const go = () => setField(f);
     if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
     active.current?.skipTransition();
     const id = ++sortId.current;
     document.documentElement.dataset.sort = "";
-    const t = document.startViewTransition(() => flushSync(go));
+    const t = document.startViewTransition(go);
     active.current = t;
     void t.finished.catch(() => {}).finally(() => {
       if (sortId.current !== id) return;
@@ -56,7 +69,7 @@ export default function Blocks() {
     <main id="main" className="page gallery" tabIndex={-1}>
       <div className="page-head">
         <h1>Blocks</h1>
-        <p>Working models, ready for your page. Point at one to see it run. Each is one JSON document, so you can also use it as a start for your own.</p>
+        <p>Point at a model to see it run. To build a similar model, copy the JSON and change the equations or parts.</p>
       </div>
       <div className="sift">
         <div ref={topics} role="group" aria-label="Topic">
@@ -77,11 +90,11 @@ export default function Blocks() {
       </ul>
       {!shown.length && (
         <div className="none">
-          <p>No block fits {text ? `“${text}”` : "this topic"}{field && text ? ` in ${field}` : ""}.</p>
+          <p>No blocks match {text ? `“${text}”` : "this topic"}{field && text ? ` in ${field}` : ""}.</p>
           <button type="button" className="button" onClick={() => { setText(""); setField(""); }}>Show all blocks</button>
         </div>
       )}
-      <p className="after">Is a model missing? <Link to="/docs/first-block" viewTransition>Write your first block</Link>, or install the <Link to="/skills" viewTransition>Agent skill</Link>.</p>
+      <p className="after"><Link to="/docs/first-block" viewTransition>Write your first block</Link> or install the <Link to="/skills" viewTransition>Agent skill</Link> to help an AI assistant write the JSON.</p>
     </main>
   );
 }

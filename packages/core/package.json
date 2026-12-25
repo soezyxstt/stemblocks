@@ -1,7 +1,7 @@
 {
   "name": "@stemblocks/core",
   "version": "0.1.0",
-  "description": "Physics you can read, play, take apart and patch. The engine behind StemBlocks: a JSON document with a model, a 3D scene, plots and a story.",
+  "description": "The engine behind StemBlocks. It solves, checks and draws interactive physics models that are written in JSON.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
