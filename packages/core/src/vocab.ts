@@ -124,7 +124,7 @@ export type Row = { src: string[]; /** Its name */ label?: Text; /** Its name wh
 export type Pull = { param: string; along: string; gain: number };
 export type Layout = { doc: string; /** What the group adds to the nodes in it that have no place */ place?: (doc: StemDoc, group: string, typeOf: (n: SceneNode) => NodeType | undefined) => Record<string, Partial<SceneNode>> };
 /** Something that a node works out for formulas, such as a run of an algorithm */
-export type Work = { /** What is wrong with the values now */ valid?: (e: Env) => string | undefined };
+export type Work = { /** What is wrong with the values now */ valid?: (e: Env) => string | undefined; /** The field at fault. `run` when nothing is said */ at?: string };
 
 export type Vocab = {
   name: string;

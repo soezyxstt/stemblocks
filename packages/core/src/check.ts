@@ -264,11 +264,11 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       yield;
       sim.at(t);
       for (const [id,run] of p.runs) {
-        if (!b.flat.nodes[id]?.run || bad.has("run:"+id)) continue;
+        if ((!b.flat.nodes[id]?.run && run.at === undefined) || bad.has("run:"+id)) continue;
         const message = run.valid?.(sim.e);
         if (message) {
           bad.add("run:"+id);
-          out.push({ level: "error", path: "nodes."+id+".run", message, hint: "With "+show(doc,s) });
+          out.push({ level: "error", path: "nodes."+id+(run.at === undefined ? ".run" : run.at && "."+run.at), message, hint: "With "+show(doc,s) });
         }
       }
       for (const v of [...p.vars, ...p.states]) {

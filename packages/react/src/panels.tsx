@@ -315,7 +315,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
     if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
     const box = e.currentTarget.getBoundingClientRect();
-    const v = under(c, e.clientX - box.left, e.clientY - box.top, time ? stem.t : stem.params[own!]);
+    const v = under(c, e.clientX - box.left, e.clientY - box.top, time ? stem.t : stem.snap.params[own!]);
     if (time) {
       stem.pause();
       stem.seek(v);

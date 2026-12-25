@@ -22,6 +22,16 @@ export const DEMOS: Record<string, Demo> = {
   edge: { main: "link", say: "Name the two ends. A weight can stand for cost or probability.", doc: { view: both, params: { w: p(0.5, 0, 1, 0.05, "Probability") }, nodes: { ...network, link: { ...network.link, weight: "w" } } } },
   token: { main: "dot", say: "A token follows the edge from start to end.", doc: { view: both, params: { s: p(0.4, 0, 1, 0.01, "Progress") }, nodes: { ...network, dot: { type: "token", edge: "link", s: "s" } } } },
   grid: { main: "table", say: "A cell adds the counts above and to the left. Follow the arrows.", doc: { view: both, nodes: { table: { type: "grid", rows: ["A","B","C"], columns: ["X","Y","Z"], value: "i*j+1+(i==2 && j==2)", current: [2,2], depends: [[1,2],[2,1]], range: [1,6] } } } },
+  queue: {
+    main: "desk", say: "Raise the arrivals towards one per minute, which is all that one server can do. Then open a second desk.",
+    doc: { view: flat, time: { duration: 60, rate: 2, unit: "min" }, params: { a: p(0.8, 0.2, 1.2, 0.05, "Arrivals per minute"), c: p(1, 1, 3, 1, "Servers") }, nodes: { desk: { type: "queue", arrive: "a", work: 1, servers: "c", label: "{desk_waiting(t):1} waiting" } } },
+    pick: [{ field: "look", label: "Look", values: ["people", "boxes"] }],
+  },
+  schedule: {
+    main: "plan", say: "Four jobs on one processor. A long turn is fair to nobody, and a very short one makes everybody late.",
+    doc: { view: flat, time: { duration: 26, rate: 3 }, params: { q: p(3, 1, 9, 1, "Longest turn") }, nodes: { cpu: { type: "queue", arrive: [0, 1, 2, 3], work: [8, 4, 9, 5], slice: "q", look: "boxes", names: ["A", "B", "C", "D"], rows: 1, tones: ["velocity", "force", "reaction", "moment"] }, plan: { type: "schedule", of: "cpu", at: { below: "cpu", gap: 0.5 } } } },
+    pick: [{ field: "rows", label: "Rows", values: ["customers", "servers"] }],
+  },
   array: { main: "row", say: "Swap the outer values. The pointers stay at their addresses.", doc: { view: both, params: { s: p(0.45, 0, 1, 0.01, "Swap") }, nodes: { row: { type: "array", values: [8, 3, 5, 2], head: 0, tail: 3, swap: [0, 3, "s"] } } } },
   box: {
     main: "block", pick: [METALS], say: "A beam, a table, a cart or a wall. The rounded edges catch the light, so a box never looks like cardboard.",

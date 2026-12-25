@@ -10,12 +10,13 @@ import { matters } from "./matter.ts";
 import { optics } from "./optics.ts";
 import { plants } from "./plant.ts";
 import { probes } from "./probe.ts";
+import { lines } from "./queue.ts";
 import { signals } from "./signal.ts";
 import { structures } from "./structure.ts";
 import type { Vocab } from "./vocab.ts";
 
 /** In the order in which the documentation and the Studio show them */
-export const VOCABS: readonly Vocab[] = [signals, circuits, plants, structures, graphs, axes, marks, maps, probes, compartments, earth, matters, optics];
+export const VOCABS: readonly Vocab[] = [signals, circuits, plants, structures, graphs, lines, axes, marks, maps, probes, compartments, earth, matters, optics];
 
 const table = new Map(VOCABS.flatMap((v) => Object.keys(v.types).map((type) => [type, v] as const)));
 /** The vocabulary that a type belongs to. None for the basic shapes and marks, which scene.ts draws itself. */
