@@ -895,6 +895,10 @@ export class Stem {
     const own = askedOf(this);
     if (own?.waits && (!draft || isDrawn(draft) === (own.guess.kind === "sketch"))) this.emit({ draft });
   }
+  /** A run of the model, such as that of grains, is still being solved. Values of moments that it has not reached are not numbers yet. */
+  get counting(): boolean {
+    return this.sim.known < Infinity;
+  }
   /** The drawing has reached its end, or the mark has been moved: it can be handed in. */
   get ready(): boolean {
     const own = askedOf(this);

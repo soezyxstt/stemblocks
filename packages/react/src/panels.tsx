@@ -8,7 +8,7 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useSt
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
-import { said, useBlock, useLive, useSnap } from "./root.tsx";
+import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Maths, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
@@ -158,13 +158,13 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
   );
 }
 function Readout({ f, digits, unit, gap, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; gap?: Quantity["gap"]; /** Without the difference from a pinned setting */ alone?: boolean }) {
-  const { stem } = useBlock();
+  const { stem, words } = useBlock();
   // Decimals follow the largest value so far, so a number that swings through zero stays still
   const top = useRef(0);
   const text = () => {
     const v = f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current);
+    return orWait(stem, words, v, told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current));
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
@@ -404,6 +404,19 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
+  // A chart in the window keeps the block going, also where the scene has left it: the run goes on in its curves
+  useEffect(() => {
+    let on = false;
+    const tell = (now: boolean) => {
+      if (now !== on) stem.show((on = now));
+    };
+    const sight = new IntersectionObserver((all) => tell(all[all.length - 1].isIntersecting));
+    sight.observe(plotRoot.current!);
+    return () => {
+      sight.disconnect();
+      tell(false);
+    };
+  }, [stem, plotRoot]);
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;

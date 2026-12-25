@@ -205,6 +205,7 @@ export function mountMeasure(stem: Stem, host: HTMLElement, own?: Partial<Measur
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
+      host.closest<HTMLElement>('[data-slot="stem-scene"]')?.focus();
       stem.setMeasure(null);
       return;
     }

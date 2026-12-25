@@ -1,11 +1,13 @@
 "use client";
 import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
-import { goalsOf, roomOf, type Goal } from "./reach.ts";
+import { goalsOf, lowOf, roomOf, type Goal } from "./reach.ts";
+import { tied } from "./tied.ts";
+import { lacks, sentences } from "./waiting.ts";
 
 /** Maths. The symbols in \sym{name} belong to the model. */
 export function StemTex({ children, ...props }: { children: string } & Omit<ComponentProps<"span">, "children">) {
@@ -42,9 +44,31 @@ function put(el: Element, s: string) {
   if (el.textContent !== s) el.textContent = s;
 }
 function LivePart({ p }: { p: Part & { t: "value" } }) {
-  const { stem } = useBlock();
-  const ref = useLive<HTMLSpanElement>(stem, (el, s) => put(el, partText(p, s.env, s.locale)), 100);
-  return <span data-slot="stem-value" ref={ref} suppressHydrationWarning>{partText(p, stem.env, stem.locale)}</span>;
+  const { stem, words } = useBlock();
+  const text = (s: Stem) => orWait(s, words, p.f(s.env), partText(p, s.env, s.locale));
+  const ref = useLive<HTMLSpanElement>(stem, (el, s) => put(el, text(s)), 100);
+  return <span data-slot="stem-value" ref={ref} suppressHydrationWarning>{text(stem)}</span>;
+}
+/**
+ * The words of a beat. While a slow run has not reached the moment that they tell about, the sentences with its
+ * numbers wait, and one line says why.
+ */
+function Telling({ parts }: { parts: readonly Part[] }) {
+  const { stem, words } = useBlock();
+  const all = useMemo(() => sentences(parts), [parts]);
+  const waits = (s: Stem) => (s.counting ? all.map((x) => lacks(x, s.env)) : all.map(() => false));
+  const ref = useLive<HTMLParagraphElement>(stem, (el, s) => {
+    const now = waits(s);
+    now.forEach((on, i) => ((el.children[i] as HTMLElement).hidden = on));
+    (el.lastElementChild as HTMLElement).hidden = !now.includes(true);
+  }, 100);
+  const now = waits(stem);
+  return (
+    <p ref={ref}>
+      {all.map((x, i) => <span key={i} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
+      <small data-slot="stem-wait" hidden={!now.includes(true)} suppressHydrationWarning>{words.countingAll}</small>
+    </p>
+  );
 }
 
 /** An own colour of the document, where the page needs it. */
@@ -93,11 +117,11 @@ export function unlight(stem: Stem): void {
 
 /** Text with live values, maths and pointers, as `say` and `about` have it. In a button, `flat` leaves the pointers as words. */
 export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: boolean }): ReactNode {
-  return parts.map((p, i) => (
-    <Fragment key={i}>
-      {p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? flat ? p.s : <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />}
-    </Fragment>
-  ));
+  return tied(parts).map(({ part: p, before, after }, i) => {
+    const it = p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />;
+    if (flat && p.t === "ref") return before + p.s + after;
+    return before || after ? <span key={i} data-slot="stem-tied">{before}{it}{after}</span> : <Fragment key={i}>{it}</Fragment>;
+  });
 }
 /** Plain text that may hold `$...$` maths, rendered with StemTex. */
 export function Maths({ text }: { text: string }): ReactNode {
@@ -138,25 +162,64 @@ function above(el: HTMLElement) {
   return { fig, screen, bar: parseFloat(look.top) || 0, sticks: (screen.dataset.free !== undefined || look.position === "sticky") && screen.offsetWidth > fig.offsetWidth * 0.8 };
 }
 
+/** From the top of a part to the lower end of another one. */
+const spanOf = (el: HTMLElement, end: HTMLElement) => end.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+/** Gives the scene its place and its height again. */
+function restore(screen: HTMLElement): void {
+  delete screen.dataset.free;
+  delete screen.dataset.low;
+  screen.style.removeProperty("--stem-low");
+}
+
 /**
  * Scrolls as little as needed to have `el` below the scene, or all of the story where it fits.
  * What does not fit is shown from its top. With `alone` the scene gives up its place where both do not fit.
+ * `end` is a part further down that comes along where there is room for all from `el` to there. With `runs` the scene
+ * has something to show meanwhile: before it gives up its place it gets lower, without the rows that are not needed.
  */
-function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolean, close: boolean): void {
+function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolean, close: boolean, end?: HTMLElement | null, runs = false): void {
   const on = above(el);
   if (!on) return;
   const { fig, screen, bar, sticks } = on;
-  delete screen.dataset.free;
-  const room = (x: HTMLElement, more: { alone: boolean; close: boolean }) => roomOf({
-    height: x.offsetHeight, window: innerHeight, bar, scene: sticks ? screen.offsetHeight : 0,
+  restore(screen);
+  const room = (height: number, more: { alone: boolean; close: boolean }) => roomOf({
+    height, window: innerHeight, bar, scene: sticks ? screen.offsetHeight : 0,
     pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, ...more,
   });
-  const all = room(story, { alone: false, close: false });
+  const all = room(story.offsetHeight, { alone: false, close: false });
   const whole = sticks && all.block === "nearest";
-  const { margin, free, block } = whole ? all : room(el, { alone, close: close && sticks });
+  if (runs && sticks && !whole && !(end && room(spanOf(el, end), { alone: false, close: false }).block === "nearest")) {
+    screen.dataset.low = "";
+    const rest = screen.offsetHeight - screen.querySelector<HTMLElement>("[data-slot=stem-scene]")!.offsetHeight;
+    const high = lowOf({ needs: end ? [spanOf(el, end), el.offsetHeight] : [el.offsetHeight], window: innerHeight, bar, rest });
+    if (high) screen.style.setProperty("--stem-low", `${high}px`);
+    else restore(screen);
+  }
+  const from = el.getBoundingClientRect().top;
+  const both = end && !whole ? room(spanOf(el, end), { alone, close: false }) : undefined;
+  const joint = both?.block === "nearest" ? both : undefined;
+  const { margin, free, block } = whole ? all : joint ?? room(el.offsetHeight, { alone, close: close && sticks });
   if (free) screen.dataset.free = "";
   fig.style.setProperty("--stem-clear", `${margin}px`);
-  (whole ? story : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+  // The two fit, so the page has to move for one of them only
+  (whole ? story : joint && from >= joint.clear ? end! : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+}
+
+/**
+ * After a choice: the option and its reply, together where they fit. If not, the reply comes, and says itself what was chosen.
+ * Where the two fit, the page has to move for one of them only.
+ */
+function answered(reply: HTMLElement): HTMLElement {
+  const ask = reply.closest<HTMLElement>("[data-slot=stem-ask]");
+  const option = ask?.querySelector<HTMLElement>("[data-slot=stem-option][aria-pressed=true]");
+  const on = above(reply);
+  if (!ask || !option || !on) return reply;
+  delete ask.dataset.apart;
+  if (!on.sticks) return reply;
+  const [from, to] = [option.getBoundingClientRect().top, reply.getBoundingClientRect().bottom];
+  const { clear, block } = roomOf({ height: to - from, window: innerHeight, bar: on.bar, scene: on.screen.offsetHeight, pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, alone: false });
+  if (block === "start") ask.dataset.apart = "";
+  return block === "nearest" && from < clear ? option : reply;
 }
 
 /** Whether a story that plays by itself stands in the window, below a scene that sticks above it. */
@@ -180,7 +243,11 @@ export function StemStory(props: ComponentProps<"div">) {
   const now = at < 0 ? undefined : block.say[at];
   const part = picked ? block.doc.nodes[picked] : undefined;
   const about = part && partAbout(stem, picked!);
-  const text = (w: Parameters<typeof inLocale>[0]) => plain(inLocale(w, stem.locale), stem.env, stem.locale);
+  const text = (w: Parameters<typeof inLocale>[0]) => {
+    const all = sentences(inLocale(w, stem.locale));
+    const there = stem.counting ? all.filter((x) => !lacks(x, stem.env)) : all;
+    return there.map((x) => plain(x, stem.env, stem.locale)).join("") + (there.length < all.length ? ` ${words.countingAll}` : "");
+  };
   const reply = now?.ask && replyOf(stem);
 
   useEffect(() => {
@@ -213,17 +280,18 @@ export function StemStory(props: ComponentProps<"div">) {
     held.current = true;
   };
   // On a small screen what a click brings can lie below the edge, or under the scene that stays in sight
-  const asked = useRef(false);
+  const asked = useRef(-Infinity);
   useEffect(() => {
     // A story that plays on by itself takes the reader along, as long as they still look at its words
-    if (!asked.current && !led(box.current!, stem.snap.touring)) return undefined;
-    asked.current = false;
+    // The answer and the end of the wait can come in two steps, so one click counts for a while
+    if (performance.now() - asked.current > 3000 && !led(box.current!, stem.snap.touring)) return undefined;
     const sketch = now?.ask?.guess?.kind === "sketch";
     const goals = goalsOf({ asks: !!now?.ask, waits, sketch });
     const find = (x: Goal) => (x === "story" ? box.current : box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`));
     const show = () => {
-      const el = goals.map(find).find((x) => x);
-      if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits);
+      const found = goals.map(find).find((x) => x);
+      const el = found?.dataset.slot === "stem-reply" ? answered(found) : found;
+      if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits, sketch && !waits ? find("reply") : null, sketch && !waits);
     };
     show();
     // Panels that open or shut move everything once more, and so does a scene that grows by the names of
@@ -240,12 +308,22 @@ export function StemStory(props: ComponentProps<"div">) {
       sizes.disconnect();
     };
     const own = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
-    for (const e of own) addEventListener(e, stop, { passive: true, once: true });
+    const taken = () => {
+      asked.current = -Infinity;
+      stop();
+    };
+    for (const e of own) addEventListener(e, taken, { passive: true, once: true });
     return () => {
       stop();
-      for (const e of own) removeEventListener(e, stop);
+      for (const e of own) removeEventListener(e, taken);
     };
   }, [stem, beat, chosen, waits, now]);
+
+  // In another step the scene has its own height again, however the reader came there
+  useEffect(() => () => {
+    const screen = box.current && above(box.current)?.screen;
+    if (screen) restore(screen);
+  }, [stem, beat]);
 
   const bar = (
     <div data-slot="stem-steps">
@@ -262,7 +340,7 @@ export function StemStory(props: ComponentProps<"div">) {
     </div>
   );
   return (
-    <div data-slot="stem-story" ref={box} onClickCapture={() => void (asked.current = true)} {...props}>
+    <div data-slot="stem-story" ref={box} onClickCapture={() => void (asked.current = performance.now())} {...props}>
       {/* In the story the steps stand above the words, so that they stay in place whatever the length of a text */}
       {(part || now) && bar}
       <div data-slot="stem-story-stage" ref={stage}>
@@ -273,7 +351,7 @@ export function StemStory(props: ComponentProps<"div">) {
             <>
               {now.ask?.guess ? <Guessing ask={now.ask} guess={now.ask.guess} keep={keep} /> : now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
               {/* The title says what the reader will understand, so it comes after the choice */}
-              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title">{said(stem, now.beat.title)}</p><p><Rich parts={inLocale(now.words, stem.locale)} /></p></div>}
+              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title">{said(stem, now.beat.title)}</p><Telling parts={inLocale(now.words, stem.locale)} /></div>}
               {/* On a phone the question and the reply have pushed the steps out of sight */}
               {!waits && now.ask && at < beats.length - 1 && <Button data-kind="main" data-of="on" onClick={() => stem.next()}>{words.next}</Button>}
             </>
@@ -281,11 +359,32 @@ export function StemStory(props: ComponentProps<"div">) {
       </div>
       </div>
       {!part && !now && bar}
-      <span data-slot="stem-said" aria-live="polite">
-        {part ? about : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`}
-      </span>
+      <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
     </div>
   );
+}
+/**
+ * What a screen reader is told when a step changes: once, with the numbers of that moment. A reader who goes through
+ * the page line by line finds the same words in the panel, so they do not stay here.
+ */
+function Heard({ text, on }: { text: string; on: string }) {
+  const [now, setNow] = useState("");
+  const latest = useRef(text);
+  latest.current = text;
+  const first = useRef(on);
+  useEffect(() => {
+    // Nobody has to hear what stood there when the page came
+    if (first.current === on) return undefined;
+    first.current = "";
+    // An answer and the end of the wait can come in two renders. Only the last one is said
+    const soon = setTimeout(() => setNow(latest.current), 80);
+    const late = setTimeout(() => setNow(""), 5000);
+    return () => {
+      clearTimeout(soon);
+      clearTimeout(late);
+    };
+  }, [on]);
+  return <span data-slot="stem-said" aria-live="polite">{now}</span>;
 }
 /** The question before a beat. After the choice it stays, with the reply, and another option can be tried. */
 function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined; skip: () => void }) {
@@ -304,7 +403,7 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         ))}
       </div>
       {chosen === undefined && <Button data-kind="skip" onClick={skip}>{words.skip}</Button>}
-      {reply && <p key={String(chosen)} data-slot="stem-reply"><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
+      {reply && <p key={String(chosen)} data-slot="stem-reply"><small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
     </div>
   );
 }

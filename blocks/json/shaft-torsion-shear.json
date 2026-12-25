@@ -96,7 +96,7 @@
       "map": "thermal",
       "range": [0, "Y/1e6"],
       "in": "solid",
-      "key": ["No stress", "{Y/1e6|MPa}, steel yields"],
+      "key": ["No stress", "Steel yields, {Y/1e6|MPa}"],
       "about": "Solid steel bar. The grid was straight before the torque came. The colour is the shear stress in the steel."
     },
     "solidend": {
@@ -163,7 +163,7 @@
       "map": "thermal",
       "range": [0, "Y/1e6"],
       "in": "tube",
-      "key": ["No stress", "{Y/1e6|MPa}, steel yields"],
+      "key": ["No stress", "Steel yields, {Y/1e6|MPa}"],
       "about": "Tube of the same weight as the solid bar. The grid was straight before the torque came. The colour is the shear stress in the steel."
     },
     "tubeend": {

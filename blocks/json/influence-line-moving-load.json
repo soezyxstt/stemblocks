@@ -283,7 +283,7 @@
     },
     "midName": {
       "type": "label",
-      "at": [6, "yBase - 0.56", 0.1],
+      "at": [6, "yBase - 0.92", 0.1],
       "side": "center",
       "tone": "muted",
       "text": "Middle (6 m)",

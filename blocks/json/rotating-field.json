@@ -2,99 +2,874 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rotating-field",
-  "title": "Three still coils make a field that turns",
-  "about": "No coil in this motor moves, and yet a magnet in the middle is made to turn. Start with one coil, add a second and a third, and watch the field that they make together.",
-  "topics": ["electric machines", "three-phase", "rotating magnetic field", "synchronous motor"],
-
+  "title": "Three coils stand still. Can they turn a magnet?",
+  "about": "Three coils stand round a magnet on a pin. Each gets an alternating current, so its end turns red, then blue, then red again. Red pulls the blue end of the magnet and blue pulls the red end. Here the current swings very slowly. At a socket it swings 50 or 60 times a second.",
+  "topics": [
+    "electric machines",
+    "three-phase",
+    "rotating magnetic field",
+    "synchronous motor"
+  ],
   "params": {
-    "phases": { "value": 3, "label": "Coils in use", "options": [{ "value": 1, "label": "One" }, { "value": 2, "label": "Two" }, { "value": 3, "label": "All three" }] },
-    "swap": { "value": 0, "label": "Wires B and C", "options": [{ "value": 0, "label": "Normal" }, { "value": 1, "label": "Swapped" }] },
-    "I0": { "value": 10, "min": 2, "max": 14, "step": 1, "label": "Current", "tex": "I", "unit": "A" },
-    "load": { "value": 15, "min": 0, "max": 60, "step": 5, "label": "Rotor lag behind the field", "tex": "\\delta", "unit": "deg", "about": "Angle between the field and the rotor while the motor runs steadily. A heavier load makes it larger" },
-    "was": { "value": 0, "hidden": true, "about": "1 marks the direction in which the field turns with the normal wires" },
-    "kB": { "value": 0.05, "hidden": true, "unit": "T/A" },
-    "f": { "value": 50, "hidden": true, "unit": "Hz" }
+    "f": {
+      "label": "Swings of the current",
+      "value": 0.5,
+      "min": 0.3,
+      "max": 3,
+      "step": 0.1,
+      "unit": "1/s"
+    },
+    "swap": {
+      "label": "Two wires",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "As they were"
+        },
+        {
+          "value": 1,
+          "label": "Swapped"
+        }
+      ]
+    },
+    "coils": {
+      "label": "Coils in use",
+      "value": 3,
+      "options": [
+        {
+          "value": 1,
+          "label": "1"
+        },
+        {
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "value": 3,
+          "label": "3"
+        }
+      ]
+    },
+    "arrow": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the field of all coils"
+    },
+    "pull": {
+      "value": 40,
+      "hidden": true,
+      "unit": "rad/s^2",
+      "about": "Pull of one coil on the magnet, for its mass and size"
+    },
+    "drag": {
+      "value": 2.5,
+      "hidden": true,
+      "unit": "1/s",
+      "about": "Friction, for its mass and size"
+    },
+    "th0": {
+      "value": 0.35,
+      "hidden": true,
+      "unit": "rad",
+      "about": "Angle of the magnet at the start"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "r1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "rad",
+      "about": "One radian"
+    }
   },
-
+  "maps": {
+    "wood": [
+      "#c9a77a",
+      "#c9a77a"
+    ],
+    "field": [
+      "#20262b",
+      "#20262b"
+    ],
+    "iron": [
+      "#6b757c",
+      "#6b757c"
+    ],
+    "copper": [
+      "#c0703a",
+      "#c0703a"
+    ],
+    "box": [
+      "#3d464d",
+      "#3d464d"
+    ],
+    "brass": [
+      "#c9a23f",
+      "#c9a23f"
+    ],
+    "w0": [
+      "#e0b020",
+      "#e0b020"
+    ],
+    "w1": [
+      "#2f9e6e",
+      "#2f9e6e"
+    ],
+    "w2": [
+      "#8a5fc0",
+      "#8a5fc0"
+    ],
+    "red": [
+      "#d8432f",
+      "#d8432f"
+    ],
+    "blue": [
+      "#2f6fd0",
+      "#2f6fd0"
+    ],
+    "white": [
+      "#f3f1ea",
+      "#f3f1ea"
+    ],
+    "pole": [
+      "#2f6fd0",
+      "#e8e6df",
+      "#d8432f"
+    ],
+    "pair": [
+      "#2f9e6e",
+      "#8a5fc0"
+    ]
+  },
   "vars": {
-    "wt": { "expr": "tau*t", "tex": "\\omega t" },
-    "way": "swap ? -1 : 1",
-    "iA": { "expr": "I0*cos(wt)", "unit": "A", "tex": "i_A", "label": "Current in coil A" },
-    "iB": { "expr": "phases > 1.5 ? I0*cos(wt - way*tau/3) : 0", "unit": "A", "tex": "i_B", "label": "Current in coil B" },
-    "iC": { "expr": "phases > 2.5 ? I0*cos(wt + way*tau/3) : 0", "unit": "A", "tex": "i_C", "label": "Current in coil C" },
-    "Bx": { "expr": "kB*(iA + iB*cos(tau/3) + iC*cos(2*tau/3))", "unit": "T" },
-    "By": { "expr": "kB*(iB*sin(tau/3) + iC*sin(2*tau/3))", "unit": "T" },
-    "B": { "expr": "hypot(Bx, By)", "unit": "T", "tex": "B", "label": "Strength of the whole field" },
-    "turn": { "expr": "atan2(By, Bx)", "unit": "rad" },
-    "follow": { "expr": "way*(wt - load*pi/180)", "unit": "rad", "about": "Angle of the rotor" },
-    "scale": { "expr": "1.24", "unit": "1/T", "about": "Length in the picture for one tesla" }
+    "w": {
+      "expr": "2*pi*f",
+      "unit": "1/s"
+    },
+    "p1": {
+      "expr": "swap > 0 ? 2*tau/3 : tau/3",
+      "about": "Delay of the current in the second coil"
+    },
+    "p2": {
+      "expr": "swap > 0 ? tau/3 : 2*tau/3",
+      "about": "Delay of the current in the third coil"
+    },
+    "i0": {
+      "expr": "cos(w*t)"
+    },
+    "i1": {
+      "expr": "coils > 1 ? cos(w*t - p1) : 0"
+    },
+    "i2": {
+      "expr": "coils > 2 ? cos(w*t - p2) : 0"
+    },
+    "Bx": {
+      "expr": "-(i0*cos(pi/2) + i1*cos(tau/3 + pi/2) + i2*cos(2*tau/3 + pi/2))",
+      "about": "Field to the right, one coil alone gives 1"
+    },
+    "By": {
+      "expr": "-(i0*sin(pi/2) + i1*sin(tau/3 + pi/2) + i2*sin(2*tau/3 + pi/2))",
+      "about": "Field to the back"
+    },
+    "B": {
+      "expr": "hypot(Bx, By)",
+      "label": "Strength of the field, one coil alone gives 1"
+    },
+    "fast": {
+      "expr": "f*s1",
+      "about": "Swings in one second"
+    },
+    "rounds": {
+      "expr": "(th - th0)/(tau*r1)",
+      "label": "Rounds of the magnet"
+    },
+    "swings": {
+      "expr": "f*t",
+      "label": "Swings of the current so far"
+    }
   },
-
-  "fns": {
-    "cur": { "args": ["k"], "expr": "k % 3 == 0 ? iA : k % 3 == 1 ? iB : iC", "about": "Current of coil k" },
-    "ang": { "args": ["k"], "expr": "k*tau/3" }
+  "states": {
+    "th": {
+      "init": "th0",
+      "rate": "om",
+      "unit": "rad",
+      "label": "Angle of the magnet"
+    },
+    "om": {
+      "init": 0,
+      "rate": "pull*(By*cos(th) - Bx*sin(th)) - drag*om",
+      "unit": "rad/s",
+      "label": "Turning of the magnet"
+    }
   },
-  "time": { "duration": 3, "rate": 0.25, "label": "Turns of the field", "unit": "1" },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.4, "yaw": -30, "pitch": 20, "ground": -1.75 },
-
+  "time": {
+    "duration": 12,
+    "unit": "s",
+    "rate": 1,
+    "maxStep": 0.02,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.45,
+    "phone": 1.05,
+    "yaw": 0,
+    "pitch": 42
+  },
   "nodes": {
-    "stator": { "type": "extrude", "disc": 1.62, "holes": [{ "r": 1.24 }], "depth": 0.9, "at": [0, 0, -0.08], "material": "iron", "explode": [0, 0, -1.6], "about": "The stator ring. It is iron and leads the field from one pole to the next. It stands still." },
-    "poles": { "type": "extrude", "repeat": { "k": 6 }, "rot": [0, 0, "k*tau/6"], "at": [0, 0, -0.08], "points": [[0.84, -0.26], [0.92, -0.17], [1.26, -0.17], [1.26, 0.17], [0.92, 0.17], [0.84, 0.26], [0.8, 0.14], [0.79, 0], [0.8, -0.14]], "depth": 0.8, "material": "iron", "explode": [0, 0, -1.6], "about": "Poles. Two opposite ones belong to one coil." },
-    "coils": { "type": "extrude", "repeat": { "k": 6 }, "rot": [0, 0, "k*tau/6"], "at": [0, 0, -0.08], "points": [[0.95, -0.3], [1.2, -0.3], [1.2, -0.175], [0.95, -0.175]], "depth": 0.98, "color": "cur(k)*(k % 2 == 0 ? 1 : -1)", "map": "signed", "range": [-14, 14], "explode": [0, 0, -1.6], "about": "One side of each winding. The colour shows which way the current runs and how strong it is." },
-    "coils2": { "type": "extrude", "repeat": { "k": 6 }, "rot": [0, 0, "k*tau/6"], "at": [0, 0, -0.08], "points": [[0.95, 0.175], [1.2, 0.175], [1.2, 0.3], [0.95, 0.3]], "depth": 0.98, "color": "-cur(k)*(k % 2 == 0 ? 1 : -1)", "map": "signed", "range": [-14, 14], "explode": [0, 0, -1.6], "about": "The other side of each winding. Here the current comes back." },
-    "nameA": { "type": "label", "at": [1.84, 0, 0.35], "text": "Coil A", "tone": "force" },
-    "nameB": { "type": "label", "at": ["1.84*cos(tau/3)", "1.84*sin(tau/3)", 0.35], "text": "Coil B", "tone": "moment", "show": "phases > 1.5 ? 1 : 0.25" },
-    "nameC": { "type": "label", "at": ["1.84*cos(2*tau/3)", "1.84*sin(2*tau/3)", 0.35], "text": "Coil C", "tone": "reaction", "show": "phases > 2.5 ? 1 : 0.25" },
-    "leads": { "type": "line", "repeat": { "k": 3 }, "points": [["1.76*cos(k*tau/3)", "1.76*sin(k*tau/3)", 0.38], ["1.08*cos(k*tau/3) - 0.24*sin(k*tau/3)", "1.08*sin(k*tau/3) + 0.24*cos(k*tau/3)", 0.42]], "tone": "muted", "show": "k < phases ? 1 : 0.2" },
-    "rotor": { "type": "group", "rot": [0, 0, "follow"], "explode": [0, 0, 1], "show": "phases > 2.5" },
-    "north": { "type": "extrude", "in": "rotor", "curve": { "over": { "q": [0, 1, 36] }, "at": ["0.7*cos((q - 0.5)*2.5)", "0.7*sin((q - 0.5)*2.5)"] }, "depth": 0.78, "at": [0, 0, -0.08], "material": "copper", "about": "North end of the rotor magnet. It is pulled along by the field." },
-    "south": { "type": "extrude", "in": "rotor", "curve": { "over": { "q": [0, 1, 36] }, "at": ["-0.7*cos((q - 0.5)*2.5)", "0.7*sin((q - 0.5)*2.5)"] }, "depth": 0.78, "at": [0, 0, -0.08], "material": "steel", "about": "South end of the rotor magnet." },
-    "core": { "type": "extrude", "in": "rotor", "rect": { "w": 0.5, "h": 0.8, "round": 0.05 }, "depth": 0.74, "at": [0, 0, -0.08], "material": "graphite" },
-    "axle": { "type": "cylinder", "in": "rotor", "axis": "z", "h": 2.1, "r": 0.11, "at": [0, 0, -0.35], "material": "steel", "about": "The shaft carries the turning force out of the motor." },
-    "nameN": { "type": "label", "in": "rotor", "at": [0.42, "-0.3*way", 0.36], "text": "N", "tone": "ink" },
-    "nameS": { "type": "label", "in": "rotor", "at": [-0.52, 0, 0.36], "text": "S", "tone": "ink" },
-    "axis": { "type": "line", "in": "rotor", "points": [[0, 0, 0.74], [1.06, 0, 0.74]], "tone": "ink", "dash": true, "width": 2.5, "about": "The direction in which the north pole of the rotor points." },
-    "axisName": { "type": "label", "in": "rotor", "at": [1.14, "-0.28*way", 0.74], "text": "rotor", "tone": "ink" },
-    "lag": { "type": "angle", "at": [0, 0, 0.74], "from": "follow", "to": "way*wt", "r": 0.66, "width": 3, "tone": "ink", "show": "phases > 2.5 && load > 4", "about": "How far the rotor stays behind the field." },
-    "lagName": { "type": "label", "at": ["0.8*cos(way*wt - way*load*pi/360)", "0.8*sin(way*wt - way*load*pi/360)", 0.74], "text": "$\\delta$", "tone": "ink", "show": "phases > 2.5 && load > 4 && load < 25" },
-    "lagValue": { "type": "label", "at": ["1.08*cos(way*wt - way*load*pi/360)", "1.08*sin(way*wt - way*load*pi/360)", 0.74], "text": "$\\delta$ = {load:2}", "tone": "ink", "show": "phases > 2.5 && load >= 25" },
-    "sumRing": { "type": "line", "curve": { "over": { "q": [0, "tau", 90] }, "at": ["1.5*kB*I0*scale*cos(q)", "1.5*kB*I0*scale*sin(q)", 0.72] }, "tone": "muted", "dash": true, "show": "phases > 2.5", "about": "The tip of the whole field stays on this circle." },
-    "ownLine": { "type": "line", "repeat": { "k": 2 }, "points": [["-1.0*cos(k*tau/3)", "-1.0*sin(k*tau/3)", 0.6], ["1.0*cos(k*tau/3)", "1.0*sin(k*tau/3)", 0.6]], "tone": "muted", "dash": true, "show": "phases < 2.5 && k < phases", "about": "The line on which the field of a coil lies, from one pole to the opposite one." },
-    "before": { "type": "angle", "at": [0, 0, 0.4], "from": 0.45, "to": 1.4, "r": 1.75, "arrow": true, "width": 3, "tone": "ink", "show": "was", "about": "The direction in which the field turned before the swap." },
-    "beforeT": { "type": "label", "at": ["1.86*cos(0.93)", "1.86*sin(0.93)", 0.4], "text": "before", "side": "right", "tone": "ink", "show": "was" },
-    "partA": { "type": "arrow", "show": "phases > 1.5", "at": [0, 0, 0.62], "vec": ["kB*iA", 0], "len": "scale", "r": 0.032, "tone": "force", "about": "Field of coil A. It only moves along its own line." },
-    "partB": { "type": "arrow", "at": ["scale*kB*iA", 0, 0.62], "vec": ["kB*iB*cos(tau/3)", "kB*iB*sin(tau/3)"], "len": "scale", "r": 0.032, "tone": "moment", "about": "Field of coil B, added to the tip of A." },
-    "partC": { "type": "arrow", "at": ["scale*kB*(iA + iB*cos(tau/3))", "scale*kB*iB*sin(tau/3)", 0.62], "vec": ["kB*iC*cos(2*tau/3)", "kB*iC*sin(2*tau/3)"], "len": "scale", "r": 0.032, "tone": "reaction", "about": "Field of coil C, added to the tip of B." },
-    "whole": { "type": "arrow", "at": [0, 0, 0.74], "vec": ["Bx", "By"], "len": "scale", "r": 0.05, "tone": "field", "label": "field", "drag": { "tip": true }, "about": "The whole field: the three parts, tip to tail." }
+    "table": {
+      "type": "box",
+      "at": [
+        0,
+        -0.06,
+        0.08
+      ],
+      "size": [
+        3.3,
+        0.12,
+        3.25
+      ],
+      "round": 0,
+      "about": "A table of wood.",
+      "legend": "none",
+      "map": "wood",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "core": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 3
+      },
+      "from": [
+        "0.74*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(0.74)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "to": [
+        "1.32*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(1.32)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "r": 0.13,
+      "about": "An iron core. It gathers the field of the coil.",
+      "legend": "none",
+      "map": "iron",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "winding": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 3
+      },
+      "from": [
+        "0.84*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(0.84)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "to": [
+        "1.24*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(1.24)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "r": 0.25,
+      "about": "A coil of copper wire. It is screwed to the table.",
+      "legend": "none",
+      "map": "copper",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "cheek": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 3
+      },
+      "from": [
+        "0.8*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(0.8)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "to": [
+        "0.84*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(0.84)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "r": 0.3,
+      "about": "The end of the coil.",
+      "legend": "none",
+      "map": "white",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "cheek2": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 3
+      },
+      "from": [
+        "1.24*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(1.24)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "to": [
+        "1.28*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(1.28)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "r": 0.3,
+      "about": "The end of the coil.",
+      "legend": "none",
+      "map": "white",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "face": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 3
+      },
+      "from": [
+        "0.71*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(0.71)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "to": [
+        "0.745*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.34,
+        "-(0.745)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "r": 0.2,
+      "color": "cos(w*t - (k == 0 ? 0 : k == 1 ? p1 : p2))*(coils > k ? 1 : 0)",
+      "map": "pole",
+      "range": [
+        -1,
+        1
+      ],
+      "about": "The end of the iron. Red pulls the blue end of the magnet, blue pulls the red end. The stronger the colour, the stronger the pull.",
+      "legend": "none"
+    },
+    "foot": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 3
+      },
+      "about": "The foot of the coil.",
+      "from": [
+        "1.04*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0,
+        "-(1.04)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "to": [
+        "1.04*cos(k*tau/3 + pi/2) - (0)*sin(k*tau/3 + pi/2)",
+        0.1,
+        "-(1.04)*sin(k*tau/3 + pi/2) - (0)*cos(k*tau/3 + pi/2)"
+      ],
+      "r": 0.15,
+      "legend": "none",
+      "map": "box",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "pin": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        0.36,
+        0
+      ],
+      "r": 0.02,
+      "about": "A pin. The magnet can turn on it freely.",
+      "legend": "none",
+      "map": "brass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "dish": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        0.03,
+        0
+      ],
+      "r": 0.12,
+      "about": "The foot of the pin.",
+      "legend": "none",
+      "map": "brass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "magnet": {
+      "type": "group",
+      "at": [
+        0,
+        0.37,
+        0
+      ],
+      "rot": [
+        0,
+        "th",
+        0
+      ]
+    },
+    "north": {
+      "in": "magnet",
+      "type": "box",
+      "at": [
+        0.24,
+        0,
+        0
+      ],
+      "size": [
+        0.48,
+        0.09,
+        0.17
+      ],
+      "round": 0,
+      "about": "The red end of the magnet, its north pole.",
+      "legend": "none",
+      "map": "red",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "south": {
+      "in": "magnet",
+      "type": "box",
+      "at": [
+        -0.24,
+        0,
+        0
+      ],
+      "size": [
+        0.48,
+        0.09,
+        0.17
+      ],
+      "round": 0,
+      "about": "The blue end of the magnet, its south pole.",
+      "legend": "none",
+      "map": "blue",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "cap": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0.4,
+        0
+      ],
+      "to": [
+        0,
+        0.45,
+        0
+      ],
+      "r": 0.05,
+      "about": "The bearing.",
+      "legend": "none",
+      "map": "brass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "supply": {
+      "type": "box",
+      "at": [
+        0,
+        0.17,
+        1.45
+      ],
+      "size": [
+        1.1,
+        0.34,
+        0.3
+      ],
+      "round": 0,
+      "about": "The box sends an alternating current through each wire. The three currents rise and fall one after the other.",
+      "legend": "none",
+      "map": "box",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "plug0": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0.34,
+        1.45
+      ],
+      "to": [
+        0,
+        0.4,
+        1.45
+      ],
+      "r": 0.06,
+      "about": "Here a wire is plugged in.",
+      "legend": "none",
+      "map": "w0",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "plug1": {
+      "type": "cylinder",
+      "from": [
+        -0.35,
+        0.34,
+        1.45
+      ],
+      "to": [
+        -0.35,
+        0.4,
+        1.45
+      ],
+      "r": 0.06,
+      "about": "Here a wire is plugged in.",
+      "legend": "none",
+      "map": "w1",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "plug2": {
+      "type": "cylinder",
+      "from": [
+        0.35,
+        0.34,
+        1.45
+      ],
+      "to": [
+        0.35,
+        0.4,
+        1.45
+      ],
+      "r": 0.06,
+      "about": "Here a wire is plugged in.",
+      "legend": "none",
+      "map": "w2",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "wire0": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            24
+          ]
+        },
+        "at": [
+          "0.62*sin(pi*q)^0.7",
+          "0.02 + 0.36*(1 - q)^6 + 0.3*q^12",
+          "1.45 - 2.4*q"
+        ]
+      },
+      "r": 0.022,
+      "about": "Wire of the coil at the back.",
+      "legend": "none",
+      "map": "w0",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "wire1": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            24
+          ]
+        },
+        "at": [
+          "mix(swap > 0 ? 1*0.35 : -1*0.35, -1*0.9, smooth(0.15, 1, q))",
+          "0.02 + 0.38*(1 - q)^8 + 0.06*swap*sin(pi*q) + 0.12*q^12",
+          "1.45 - 0.93*q + 0.3*sin(pi*q)"
+        ]
+      },
+      "r": 0.022,
+      "color": "swap > 0 ? 1 : 0",
+      "map": "pair",
+      "range": [
+        0,
+        1
+      ],
+      "about": "Wire to this coil. Its colour tells where it is plugged in.",
+      "legend": "none"
+    },
+    "wire2": {
+      "type": "tube",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            24
+          ]
+        },
+        "at": [
+          "mix(swap > 0 ? -1*0.35 : 1*0.35, 1*0.9, smooth(0.15, 1, q))",
+          "0.02 + 0.38*(1 - q)^8 + 0 + 0.12*q^12",
+          "1.45 - 0.93*q + 0.3*sin(pi*q)"
+        ]
+      },
+      "r": 0.022,
+      "color": "swap > 0 ? 0 : 1",
+      "map": "pair",
+      "range": [
+        0,
+        1
+      ],
+      "about": "Wire to this coil. Its colour tells where it is plugged in.",
+      "legend": "none"
+    },
+    "field": {
+      "type": "arrow",
+      "at": [
+        0,
+        0.62,
+        0
+      ],
+      "vec": [
+        "0.42*Bx",
+        "0",
+        "-0.42*By"
+      ],
+      "r": 0.03,
+      "show": "arrow*(B > 0.02 ? 1 : 0)",
+      "about": "The field of all coils together. It pulls the red end of the magnet to where it points.",
+      "legend": "none",
+      "map": "field",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    }
   },
-
-  "plots": {
-    "currents": { "title": "Three currents that take turns", "y": [{ "expr": "iA", "tone": "force" }, { "expr": "iB", "tone": "moment" }, { "expr": "iC", "tone": "reaction" }] },
-    "field": { "title": "Strength of the whole field", "y": [{ "expr": "B", "tone": "field", "fill": true, "unit": "T" }], "range": [0, 1.2] }
-  },
-
+  "legend": [],
   "readouts": [
-    "B",
-    { "expr": "f*60", "label": "Steady speed at 50 Hz, three coils", "unit": "rpm" },
-    { "expr": "sin(load*pi/180)", "label": "Torque, as a share of the maximum", "tex": "\\sin\\delta" }
+    "rounds",
+    "swings"
   ],
-
-  "equations": {
-    "sum": { "tex": "\\vec{B} = \\vec{B}_A + \\vec{B}_B + \\vec{B}_C", "about": "Three fields along three fixed lines, 120° apart in space and in time." },
-    "steady": { "tex": "\\sym{B} = \\frac{3}{2}\\,k\\,\\sym{I0}", "about": "With three equal currents, each a third of a period after the last, the whole field keeps its strength while it turns." }
+  "plots": {
+    "r": {
+      "title": "Rounds of the magnet",
+      "future": false,
+      "y": [
+        {
+          "expr": "rounds",
+          "label": "Magnet"
+        },
+        {
+          "expr": "swings",
+          "label": "Current",
+          "dash": true
+        }
+      ]
+    }
   },
-
-  "story": [
-    { "id": "one", "title": "One coil cannot turn its field", "ask": { "question": "Only coil A gets a current. It is an alternating current: it changes direction again and again. What does the [field](whole) in the middle do?", "options": [{ "text": "It turns around like the hand of a clock", "reply": "The current alternates, but the coil stands still. It can only make a field along one line. The arrow gets shorter, reverses and grows again, and it never points sideways."}, { "text": "It grows, shrinks and reverses on one line", "right": true, "reply": "The coil stands still, so the direction of its field is fixed. Only the strength and the sign follow the current."}, { "text": "It stays as it is", "reply": "That would be true for a steady current, as from a battery. This current changes all the time, and the field changes with it."}], "set": { "phases": 1, "swap": 0, "was": 0}}, "say": "The current in coil A swings back and forth; one full swing is a period. Coil A wraps around two opposite iron teeth, called [poles](poles). Its [field](whole) grows, shrinks and reverses with the current, always on [the line between those two poles](ownLine). So one coil alone cannot make a field that turns.", "at": 0, "until": 2, "view": { "mode": "2d"}, "focus": ["coils", "coils2", "poles", "nameA", "leads", "whole", "ownLine"], "show": [], "set": { "phases": 1, "swap": 0, "was": 0}},
-    { "id": "two", "title": "A second coil, a little later", "say": "Coil B has its own [line](ownLine). Its current does the same as that of coil A, but a third of a period later. The two fields are added: the [arrow of B](partB) starts at the tip of the [arrow of A](partA). The [sum](whole) now turns, but it gets longer and shorter on the way. The plot shows how much.", "set": { "phases": 2, "swap": 0, "was": 0}, "at": 0, "until": 2, "view": { "mode": "2d"}, "focus": ["coils", "coils2", "poles", "nameA", "leads", "partA", "partB", "whole", "nameB", "ownLine"], "show": ["field"]},
-    { "id": "three", "title": "With three coils the strength is steady", "say": "Coil C comes another third of a period later. Each of the coloured arrows still only grows, shrinks and reverses. But their [sum](whole) now turns evenly, and its tip stays on the [circle](sumRing). The field is always {B:2} strong.", "set": { "phases": 3, "swap": 0, "was": 0}, "at": 0, "until": 2, "view": { "mode": "2d"}, "focus": ["coils", "coils2", "poles", "nameA", "leads", "partA", "partB", "partC", "whole", "sumRing", "nameB", "nameC"], "show": ["field"]},
-    { "id": "rotor", "title": "The rotor follows the field", "say": "The rotor is a magnet whose [north pole](north), N, is pulled along by the [field](whole) at the same speed. Under load it [stays behind](lag) by the angle $\\delta$ (here {load:2}), and a heavier load makes $\\delta$ larger. The field makes one full turn in each period. With {f:2|periods} in a second and 60 seconds in a minute, the rotor turns at {f*60:4|rpm}.", "set": { "phases": 3, "load": 40, "swap": 0, "was": 0}, "at": 0, "until": 2, "view": { "mode": "2d"}, "focus": ["rotor", "north", "south", "core", "axle", "nameN", "nameS", "axis", "axisName", "lag", "lagName", "lagValue", "whole", "sumRing", "stator"], "show": ["load"]},
-    { "id": "swap", "title": "Swap two wires, and the field turns back", "ask": { "question": "The three wires go to coils A, B and C. We swap the wires of B and C. What happens to the turning [field](whole)?", "options": [{ "text": "Nothing changes: the three currents are the same", "reply": "The currents are the same, but their order around the ring is not. Before, coil B came after coil A. Now coil C does, and the field turns against the [arrow](before)."}, { "text": "It turns the other way", "right": true, "reply": "The field goes from one coil to the next. With two wires swapped, the coils take turns in the opposite order."}, { "text": "It stops turning", "reply": "For that the coils would have to work at the same time. They still take turns, only in another order, so the field still turns."}], "set": { "phases": 3, "swap": 0, "load": 15, "was": 1}}, "say": "Now the currents reach the coils in the opposite order: A, C, B instead of A, B, C. So the field turns the other way, against the [arrow from before](before), and the rotor follows. This is how a real three-phase motor is reversed. A real rotor first has to stop. Here you see it after it has settled.", "set": { "phases": 3, "swap": 1, "load": 15, "was": 1}, "at": 0, "until": 2, "view": { "mode": "2d"}, "focus": ["coils", "coils2", "poles", "nameA", "leads", "whole", "sumRing", "nameB", "nameC", "before", "beforeT", "rotor", "north", "south", "core", "axle", "nameN", "nameS"], "show": ["swap"]}
-  ],
-
   "checks": [
-    { "about": "Three equal phases give a field of steady strength", "with": { "phases": 3 }, "expr": "B", "equals": "1.5*kB*I0" },
-    { "about": "The three currents add up to nothing, so no return wire is needed", "with": { "phases": 3 }, "expr": "iA + iB + iC", "equals": "0*I0", "scale": "I0" },
-    { "about": "The field turns once in one period", "with": { "phases": 3 }, "expr": "cos(turn - way*wt)", "equals": 1 }
+    {
+      "about": "The three pulls add up to a field that is always 1.5 times that of one coil.",
+      "expr": "B",
+      "equals": 1.5,
+      "with": {
+        "coils": 3
+      },
+      "tol": 1e-06
+    },
+    {
+      "about": "The magnet makes one round for each swing of the current.",
+      "expr": "t > 9*s1 ? abs(om)/(2*pi*f*r1) : 1",
+      "equals": 1,
+      "with": {
+        "coils": 3,
+        "f": 0.5
+      },
+      "tol": 0.01
+    },
+    {
+      "about": "Friction holds the magnet a little behind the field: the pull at that angle balances it.",
+      "expr": "t > 11*s1 ? (By*cos(th) - Bx*sin(th))*pull/(drag*w*r1) : 1",
+      "equals": 1,
+      "with": {
+        "coils": 3,
+        "f": 0.5,
+        "swap": 0
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "With two wires swapped the field turns the other way, just as fast.",
+      "expr": "atan2(Bx*sin(w*t) + By*cos(w*t), Bx*cos(w*t) - By*sin(w*t)) + 5",
+      "equals": "-pi/2 + 5",
+      "with": {
+        "coils": 3,
+        "swap": 1
+      },
+      "tol": 1e-06
+    }
+  ],
+  "story": [
+    {
+      "id": "turn",
+      "title": "The pull runs round",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "coils": 3,
+        "swap": 0,
+        "f": 0.5,
+        "arrow": 0
+      },
+      "show": [
+        "rounds"
+      ],
+      "ask": {
+        "question": "The [coils](winding) are screwed down. The end of each one only swings between red and blue, on and on. What does the [magnet](north) in the middle do?",
+        "options": [
+          {
+            "text": "It shakes to and fro, because the pulls swing to and fro",
+            "reply": "One coil alone would do that. But the three do not swing together."
+          },
+          {
+            "text": "It turns round and round",
+            "right": true,
+            "reply": "The three coils reach their strongest pull one after the other, so the pull runs round in a circle."
+          },
+          {
+            "text": "It stays still, because the three pulls cancel",
+            "reply": "They would cancel if all three were equally strong at each moment. They take turns."
+          }
+        ]
+      },
+      "say": "Watch the [ends of the coils](face): red comes first at one, then at the next, then at the third. The magnet runs after it. It has made {rounds:1} rounds, and nothing else has moved. In most big electric motors the pull runs round like this."
+    },
+    {
+      "id": "swap",
+      "title": "Swap two wires",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "coils": 3,
+        "swap": 1,
+        "f": 0.5,
+        "arrow": 0
+      },
+      "show": [
+        "swap",
+        "rounds"
+      ],
+      "ask": {
+        "question": "Now two of the three [wires](wire1) change places at the [box](supply). What does the magnet do?",
+        "set": {
+          "coils": 3,
+          "swap": 1,
+          "f": 0.5,
+          "arrow": 0
+        },
+        "options": [
+          {
+            "text": "It turns as before, all coils still get the same current",
+            "reply": "The same currents, yes. But they come in another order."
+          },
+          {
+            "text": "It turns the other way",
+            "right": true,
+            "reply": "The coils now take turns in the opposite order, so the pull runs round the other way."
+          },
+          {
+            "text": "It stops",
+            "reply": "There is still a pull that runs round."
+          }
+        ]
+      },
+      "say": "The coils now take turns the other way round, and so does the magnet. Electricians use this: if a pump or a saw with three wires runs backwards, they swap any two of them."
+    },
+    {
+      "id": "fast",
+      "title": "Too fast to follow",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "coils": 3,
+        "swap": 0,
+        "f": 3,
+        "arrow": 1
+      },
+      "show": [
+        "f",
+        "coils",
+        "r"
+      ],
+      "say": "The current now swings {fast:1} times a second, and the [field](field) runs round so fast that the magnet cannot catch it. It only shakes. A real motor of this kind needs help to start. Slow the current down until the magnet follows. Then use only 1 coil: the magnet no longer knows which way to turn."
+    }
   ]
 }

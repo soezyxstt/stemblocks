@@ -14,7 +14,7 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
-import { covers, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
+import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
@@ -440,8 +440,10 @@ export class SceneRunner {
   private lenses(e: Env, o: SceneOptions, one: (node: CNode, o: SceneOptions, out: Item[]) => void, out: Item[]): void {
     const near = { ...o, width: 2 };
     let k = 0;
+    const under = o.small ? [...this.s.loupes.keys()].filter((n) => goesBelow(n.raw)).length : 0;
     for (const [n, parts] of this.s.loupes) {
-      const nth = k++;
+      const low = o.small && goesBelow(n.raw);
+      const nth = low ? k++ : 0;
       const q = n.p.magnify as { on: Fn[]; at: Fn[]; r?: Fn; size: Fn };
       const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
       const alpha = n.p.show ? clamp((n.p.show as Fn)(e), 0, 1) : 1;
@@ -450,11 +452,11 @@ export class SceneRunner {
       const items: Item[] = [];
       for (const x of parts) one(x, near, items);
       slide(items);
-      const lens: LoupeItem = { t: "loupe", node: n.id, alpha, on, r: q.r ? q.r(e) : size * 0.1, at, size, below: o.small ? [nth, this.s.loupes.size] : undefined, items: items.filter((i) => i.t !== "label") };
+      const lens: LoupeItem = { t: "loupe", node: n.id, alpha, on, r: q.r ? q.r(e) : size * 0.1, at, size, below: low ? [nth, under] : undefined, items: items.filter((i) => i.t !== "label") };
       out.push(lens);
       for (const i of items) if (i.t === "label") out.push({ ...i, free: undefined, split: undefined, inside: { of: lens, at: i.at } });
       const text = n.label && (n.label[""] ?? n.label[o.locale ?? "en"] ?? n.label.en ?? Object.values(n.label)[0]);
-      if (text) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !o.small && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
+      if (text) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !low && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
     }
   }
 

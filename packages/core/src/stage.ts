@@ -448,7 +448,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.zoom(Math.exp(e.deltaY * 0.012));
   };
   const key = (e: KeyboardEvent) => {
-    if (e.target !== host || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // From a ring, a tab or the end of an arrow back to the scene
+    if (e.key === "Escape" && e.target !== host) return void host.focus();
+    if (e.target !== host) return;
     const d = stem.duration;
     const side = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
     const rise = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
@@ -462,6 +465,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
     else if (e.key === "-") stem.zoom(1.18);
     else if (e.key === "Escape") {
+      // With nothing to let go of it belongs to what is around the scene, such as the small picture
+      if (!stem.snap.selected && !stem.heldLink && !stem.snap.measure) return;
       stem.select(null);
       stem.clearLink();
       stem.setMeasure(null);

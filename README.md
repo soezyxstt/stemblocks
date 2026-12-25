@@ -181,7 +181,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
-| [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
+| [How do you catch a space station ahead of you?](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Does summer come when the Earth is nearest to the Sun?](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
@@ -200,7 +200,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
-| [The bottom of a rolling wheel stands still](blocks/json/rolling-without-slipping.json) | rotation, velocity |
+| [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
 | [How does a capacitor fill up?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [What does a charged shell do to a bead inside it?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
@@ -212,22 +212,22 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Where does pure lithium land?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [Twist a stick of chalk. How does it break?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Which turns further, a solid bar or a tube?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
-| [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
+| [Three coils stand still. Can they turn a magnet?](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire. What flows in it?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Keep the lighthouse at your side. Where does your ship go?](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
-| [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
+| [How long do you see the sea from a big wheel?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [What does a fan do in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
-| [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
+| [How can a needle feel atoms without touching them?](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Where is the piston after a quarter turn?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
-| [Pull a sheet askew. Which arrows keep their direction?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
+| [Can you turn a photo by only sliding its rows and columns?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [How much of a sideways pull moves the cart?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |

@@ -61,7 +61,7 @@
     "Out": { "init": 0, "rate": "k10*A1", "unit": "mg", "label": "Gone from the body" },
     "doses": { "init": 0, "rate": 0, "label": "Pills after the first" }
   },
-  "events": [{"when": "t - (doses + 1)*tau_d", "dir": "up", "set": {"G": "shot ? G : G + D", "doses": "shot ? doses : doses + 1"}, "about": "The next pill"}],
+  "events": [{"when": "t - (doses + 1)*tau_d", "dir": "up", "set": {"G": "shot ? G : G + D", "doses": "shot ? doses : doses + 1"}}],
   "vars": {
     "rMax": { "expr": "max(ka*D*first, k12*Cmax*V1)*1.02", "unit": "mg/h", "about": "Rate of the widest arrow" },
     "Gmax": { "expr": "D*max(2, first*1.02)", "unit": "mg" },
@@ -333,7 +333,7 @@
       "until": 72,
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": ["budget"],
-      "say": "After the first pill of {D:3} only {outBy(1):2|mg} goes out before the next one, so the level climbs. More medicine in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in: the steady state."
+      "say": "Of the first {D:3} only {outBy(1):2|mg} goes out before the next pill, so the level climbs. More in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in: the steady state."
     },
     {
       "id": "twice",
@@ -342,7 +342,7 @@
       "until": 72,
       "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": ["D"],
-      "say": "With {D:3} in each pill everything doubles, and the steady level is too much. The time to get there stays the same: about five half-lives, here {5*th:2|h}. The half-life alone sets this time."
+      "say": "With {D:3} in each pill everything doubles, and the steady level is too much. The time to get there stays the same: about five half-lives, here {5*th:2|h}."
     },
     {
       "id": "load",
@@ -351,7 +351,7 @@
       "until": 72,
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 2, "real": 0, "shot": 0 },
       "show": ["first", "th"],
-      "say": "The first time the patient takes two pills, then one every 8 hours. The level is in the band within hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: now the same pills are too much."
+      "say": "With two pills first, the level is in the band within hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: now the same pills are too much."
     },
     {
       "id": "others",
@@ -361,7 +361,7 @@
       "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
       "show": [],
       "ensemble": { "runs": 12, "vary": { "th": "4.5 + 0.75*k" }, "nodes": ["line", "pen"], "label": "12 more patients" },
-      "say": "The bold line is the patient from before. The pale lines are 12 more, with half-lives from {4.5:2|h} to {12.75:3|h}. With the same pills the mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} of them and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So doctors measure the blood and then change the dose."
+      "say": "The bold line is the patient from before. The pale ones are 12 more, with half-lives from {4.5:2|h} to {12.75:3|h}. The mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So doctors measure the blood and change the dose."
     },
     {
       "id": "shot",
@@ -370,7 +370,7 @@
       "until": 24,
       "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 1 },
       "show": [],
-      "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours, because much of it moves into the [muscles](tissue). Then they give it back while the body cleans the blood, and the rest leaves slowly, by half in {th:1|h}."
+      "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours, because much goes into the [muscles](tissue). Then they give it back, and the rest leaves slowly, by half in {th:1|h}."
     }
   ],
   "checks": [
