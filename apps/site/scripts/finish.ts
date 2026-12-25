@@ -57,14 +57,19 @@ const closure = (first: (string | undefined)[]) => {
 const blockIds = new Set(blocks().map((b) => b.id));
 /** The vocabularies that this document needs, which its page would otherwise find last. */
 const fieldsOf = (id: string) => vocabulariesIn(JSON.parse(readFileSync(new URL(`blocks/json/${id}.json`, REPO), "utf8"))).flatMap((name) => scripts.filter((f) => f.replace(/-[\w-]{8}\.js$/, "") === name));
-/** The style of the page in the page itself, so that its words do not wait for one more journey. The files come later, for the next pages. */
+/**
+ * The style of the page in the page itself, so that its words do not wait for one more journey. The files come later, for the next pages.
+ * They start to count together: the first file alone would give the layers of the style another order, and the page would jump.
+ */
 const styled = (html: string) => {
-  let css = "";
+  let css = "", n = 0;
   const page = html.replace(/<link rel="stylesheet" href="([^"#]*\/assets\/([\w.-]+\.css))(#?)"\/>/g, (_, href: string, f: string, end: string) => {
     css += read(f);
-    return `<link rel="stylesheet" href="${href}${end}" media="print" onload="this.media='all'"/>`;
+    n++;
+    return `<link rel="stylesheet" href="${href}${end}" media="print" onload="styled(this)" onerror="styled(this)"/>`;
   });
-  return page.replace("</head>", () => `<style>${css}</style></head>`);
+  const together = `<script>(function(all){window.styled=function(l){all.push(l);if(all.length===${n})all.forEach(function(l){l.media="all"})}})([])</script>`;
+  return page.replace(/<link rel="stylesheet"/, (l) => together + l).replace("</head>", () => `<style>${css}</style></head>`);
 };
 
 const lines = await outline(new URL("stills/hero-light.webp", dist));
