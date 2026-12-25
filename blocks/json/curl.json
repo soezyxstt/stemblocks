@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "curl",
-  "title": "Water that goes round need not turn what floats in it",
+  "title": "Water carries a wheel round in a circle. Does the wheel turn?",
   "about": "A small wheel floats in water and shows how the water turns at its place. The specks and the dye go where the water carries them.",
   "topics": [
     "vector calculus",

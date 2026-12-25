@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "archimedes-buoyancy-depth",
-  "title": "Deeper water does not push a sunken block up any harder",
+  "title": "Does deeper water push a sunken block up harder?",
   "about": "A block hangs from a spring scale into a full tank. What it pushes aside runs over into a beaker. The scale loses exactly what the spilled liquid weighs. The arrows show the pressure on the top and the bottom. The pressure on the sides cancels and is not drawn.",
   "topics": [ "fluid statics", "Archimedes' principle", "buoyancy", "hydrostatic pressure" ],
   "params": {

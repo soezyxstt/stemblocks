@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "simple-harmonic-phase",
-  "title": "A swing takes the same time whether pulled far or little",
-  "about": "Two blocks hang side by side on springs and are let go together from different distances. With equal mass and equal springs they cross the middle at the exact same moment.",
+  "title": "Pull a swing further back. Does it take longer?",
+  "about": "Two blocks hang side by side on springs and are let go together from different distances. They have the same mass and the same spring.",
   "topics": [
     "oscillations",
     "simple harmonic motion",
