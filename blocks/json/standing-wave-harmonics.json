@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "standing-wave-harmonics",
-  "title": "Two opposite waves meet on a fixed string",
-  "about": "A taut string is pinned at both ends. Two equal waves travel in opposite directions along the string and add together. Heights are drawn 20 times larger than they are, and one thousandth of a second takes nearly two.",
+  "title": "Stop the plate of a microwave oven. Where does the chocolate melt?",
+  "about": "Drops of chocolate lie on the plate of a microwave oven, 37 cm wide. The roof and the door are taken off here. The waves run to and fro between the left and the right wall. A real oven has waves in all directions, so it makes spots in place of rows. The chocolate passes no heat on, and everything runs four times faster.",
   "topics": [
     "waves",
     "standing waves",
@@ -11,694 +11,676 @@
     "superposition"
   ],
   "params": {
-    "n": {
-      "value": 2,
+    "turn": {
+      "label": "Plate",
+      "value": 0,
       "options": [
-        { "value": 1, "label": "1st (fundamental)" },
-        { "value": 2, "label": "2nd" },
-        { "value": 3, "label": "3rd" },
-        { "value": 4, "label": "4th" }
-      ],
-      "label": "Harmonic",
-      "tex": "n",
-      "unit": "1",
-      "about": "Number of half-wavelength loops between the two pinned ends."
+        {
+          "value": 0,
+          "label": "Stands still"
+        },
+        {
+          "value": 1,
+          "label": "Turns"
+        }
+      ]
     },
-    "tension": {
-      "value": 64,
-      "min": 16,
-      "max": 256,
-      "step": 8,
-      "label": "String tension",
-      "tex": "T",
-      "unit": "N",
-      "about": "Pull along the string. Tighter strings carry faster waves."
+    "n": {
+      "label": "Half waves between the walls",
+      "value": 6,
+      "min": 2,
+      "max": 7,
+      "step": 1
+    },
+    "see": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the wave and the distance between the rows"
     },
     "L": {
-      "value": 0.8,
-      "min": 0.4,
-      "max": 1.2,
-      "step": 0.05,
-      "label": "String length",
-      "tex": "L",
-      "unit": "m",
-      "about": "Distance between the two fixed bridges."
-    },
-    "parts": {
-      "value": 1,
-      "options": [
-        { "value": 0, "label": "Sum only" },
-        { "value": 1, "label": "Show both waves" }
-      ],
-      "label": "Travelling waves",
-      "about": "Show or hide the rightward and leftward waves that add to form the string shape."
-    },
-    "mu": {
-      "value": 0.0004,
-      "hidden": true,
-      "unit": "kg/m",
-      "about": "Mass per metre of the string."
-    },
-    "A": {
-      "value": 0.004,
+      "value": 0.367,
       "hidden": true,
       "unit": "m",
-      "about": "Amplitude of each travelling wave."
+      "about": "From wall to wall"
     },
-    "yscale": {
-      "value": 20,
+    "c": {
+      "value": 299792458,
       "hidden": true,
-      "unit": "1",
-      "about": "Vertical display magnification so small string vibrations are easy to see."
+      "unit": "m/s",
+      "about": "Speed of light"
     },
-    "clues": {
+    "p": {
       "value": 1,
       "hidden": true,
-      "unit": "1",
-      "about": "1 shows the envelope, wavelength mark and node labels; 0 hides them before a question."
+      "unit": "W/g",
+      "about": "Heat that a gram of chocolate gets on average"
     },
-    "msUnit": {
-      "value": 0.001,
+    "warm": {
+      "value": 22,
       "hidden": true,
-      "unit": "s/ms",
-      "about": "Seconds per millisecond."
+      "unit": "J/g",
+      "about": "Heat that brings a gram of chocolate to its melting point"
     },
-    "mmUnit": {
-      "value": 1000,
+    "latent": {
+      "value": 45,
       "hidden": true,
-      "unit": "mm/m",
-      "about": "Millimetres per metre."
+      "unit": "J/g",
+      "about": "Heat that melts a gram of chocolate"
+    },
+    "lap": {
+      "value": 10,
+      "hidden": true,
+      "unit": "s",
+      "about": "Time for one turn of the plate"
+    },
+    "slow": {
+      "value": 6,
+      "hidden": true,
+      "unit": "s",
+      "about": "Time for one swing of the wave in the picture"
+    },
+    "dm": {
+      "value": 0.1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One unit of the picture"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "hz": {
+      "value": 1,
+      "hidden": true,
+      "unit": "Hz",
+      "about": "One hertz"
+    },
+    "mps": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m/s",
+      "about": "One metre a second"
     }
   },
+  "maps": {
+    "choc": [
+      "#c08a5c",
+      "#8a5230",
+      "#32150a"
+    ],
+    "steelin": [
+      "#c3c9cd",
+      "#c3c9cd"
+    ],
+    "case": [
+      "#5d666d",
+      "#5d666d"
+    ],
+    "dark": [
+      "#23282c",
+      "#23282c"
+    ],
+    "plate": [
+      "#f4f2ec",
+      "#f4f2ec"
+    ]
+  },
   "vars": {
-    "v": {
-      "expr": "sqrt(tension/mu)",
-      "unit": "m/s",
-      "label": "Wave speed",
-      "tex": "v"
-    },
-    "f1": {
-      "expr": "v/(2*L)",
-      "unit": "Hz",
-      "label": "Fundamental frequency",
-      "tex": "f_1"
-    },
-    "fn": {
-      "expr": "n*f1",
-      "unit": "Hz",
-      "label": "Harmonic frequency",
-      "tex": "f_n"
-    },
     "lam": {
       "expr": "2*L/n",
       "unit": "m",
-      "label": "Wavelength",
-      "tex": "\\lambda_n"
+      "label": "Length of one wave"
     },
-    "halfLam": {
-      "expr": "L/n",
-      "unit": "m",
-      "label": "Half-wavelength"
+    "f": {
+      "expr": "c/lam",
+      "unit": "Hz",
+      "label": "Swings each second"
     },
     "k": {
-      "expr": "n*pi/L",
-      "unit": "1/m",
-      "label": "Wavenumber",
-      "tex": "k"
+      "expr": "2*pi/lam",
+      "unit": "rad/m"
+    },
+    "odd": {
+      "expr": "n%2 == 0 ? 1 : -1",
+      "about": "1 when the middle of the oven is a place without field"
+    },
+    "x1": {
+      "expr": "n%2 == 0 ? -lam/4 : 0*lam",
+      "unit": "m",
+      "about": "Place of a strongest row near the middle"
     },
     "w": {
-      "expr": "2*pi*fn",
-      "unit": "1/s",
-      "label": "Angular frequency",
-      "tex": "\\omega"
+      "expr": "2*pi/lap",
+      "unit": "rad/s",
+      "about": "Speed of the plate"
     },
-    "ts": {
-      "expr": "t*msUnit",
-      "unit": "s"
+    "turned": {
+      "expr": "turn*w*t",
+      "about": "Angle of the plate"
     },
-    "phase": {
-      "expr": "w*ts",
-      "unit": "rad"
+    "cell": {
+      "expr": "0.21*dm",
+      "unit": "m",
+      "about": "From drop to drop"
     },
-    "peakAmp": {
-      "expr": "2*A*mmUnit",
-      "unit": "mm",
-      "label": "Peak amplitude"
-    },
-    "xAnti": {
-      "expr": "L/(2*n)",
-      "unit": "m"
-    },
-    "yAnti": {
-      "expr": "yS(xAnti)",
-      "unit": "m"
-    },
-    "yAntiMm": {
-      "expr": "yAnti*mmUnit",
-      "unit": "mm",
-      "label": "Peak bead height"
-    },
-    "vyAnti": {
-      "expr": "vyFn(xAnti)",
-      "unit": "m/s",
-      "label": "Peak bead speed"
-    },
-    "xMid": {
-      "expr": "L/n",
-      "unit": "m"
-    },
-    "hasMid": {
-      "expr": "n >= 1.5 ? 1 : 0",
-      "unit": "1"
-    },
-    "yRMid": {
-      "expr": "yR(xMid)",
-      "unit": "m"
-    },
-    "yLMid": {
-      "expr": "yL(xMid)",
-      "unit": "m"
-    },
-    "yMid": {
-      "expr": "yS(xMid)",
-      "unit": "m"
-    },
-    "yRMidMm": {
-      "expr": "yRMid*mmUnit",
-      "unit": "mm",
-      "label": "Right wave at middle"
-    },
-    "yLMidMm": {
-      "expr": "yLMid*mmUnit",
-      "unit": "mm",
-      "label": "Left wave at middle"
-    },
-    "yMidMm": {
-      "expr": "yMid*mmUnit",
-      "unit": "mm",
-      "label": "String at middle"
-    },
-    "xCRRaw": {
-      "expr": "wrap((phase + pi/2)/k, lam)",
-      "unit": "m"
-    },
-    "xCR": {
-      "expr": "xCRRaw <= L ? xCRRaw : xCRRaw - L",
-      "unit": "m"
-    },
-    "yCR": {
-      "expr": "yR(xCR)",
-      "unit": "m"
-    },
-    "xCLRaw": {
-      "expr": "wrap((pi/2 - phase)/k, lam)",
-      "unit": "m"
-    },
-    "xCL": {
-      "expr": "xCLRaw <= L ? xCLRaw : xCLRaw - L",
-      "unit": "m"
-    },
-    "yCL": {
-      "expr": "yL(xCL)",
-      "unit": "m"
-    },
-    "Knum": {
-      "expr": "integral(s, 0, L, 0.5*mu*vyFn(s)^2)",
-      "unit": "J",
-      "label": "Kinetic energy"
-    },
-    "Unum": {
-      "expr": "integral(s, 0, L, 0.5*tension*dydx(s)^2)",
-      "unit": "J",
-      "label": "Elastic energy"
-    },
-    "Etot": {
-      "expr": "Knum + Unum",
-      "unit": "J",
-      "label": "Total wave energy"
+    "done": {
+      "expr": "sum(i, 0, 168, (i%13 - 6)^2 + (floor(i/13) - 6)^2 < 37.5 ? melt(i%13 - 6, floor(i/13) - 6) : 0)/113",
+      "label": "Melted share"
+    }
+  },
+  "lists": {
+    "J": {
+      "count": 429,
+      "expr": "sum(j, 1, 32, cos(2*(i%11)*pi*(j - 0.5)/32 - 2*k*cell*sqrt(floor(i/11))*sin(pi*(j - 0.5)/32)))/32",
+      "about": "Bessel functions J0, J2, ... J20 for each distance from the middle"
     }
   },
   "fns": {
-    "yR": {
-      "args": ["x"],
-      "expr": "A*sin(k*x - phase)",
-      "about": "Travelling wave moving to the right"
+    "field": {
+      "args": [
+        "x"
+      ],
+      "expr": "sin(k*(x + L/2))",
+      "about": "Strength of the field across the oven: two equal waves, one to the right and one to the left"
     },
-    "yL": {
-      "args": ["x"],
-      "expr": "A*sin(k*x + phase)",
-      "about": "Travelling wave moving to the left"
+    "still": {
+      "args": [
+        "x"
+      ],
+      "expr": "1 - odd*cos(2*k*x)",
+      "about": "Heating at a place, 1 on average"
     },
-    "yS": {
-      "args": ["x"],
-      "expr": "yR(x) + yL(x)",
-      "about": "Standing wave displacement as the sum of both travelling waves"
+    "dose": {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expr": "turn > 0.5 ? t*(1 - odd*J[(a^2 + b^2)*11]) - 2*odd*sum(m, 1, 10, (m%2 == 0 ? 1 : -1)*J[(a^2 + b^2)*11 + m]*(sin(2*m*((a == 0 && b == 0 ? 0 : atan2(-b, a)) + w*t)) - sin(2*m*(a == 0 && b == 0 ? 0 : atan2(-b, a))))/(2*m*w)) : t*still(cell*a)",
+      "about": "Heating of the drop in column a and row b until now, as seconds of average heating"
     },
-    "vyFn": {
-      "args": ["x"],
-      "expr": "-2*A*w*sin(k*x)*sin(phase)",
-      "about": "Vertical speed of the string"
-    },
-    "dydx": {
-      "args": ["x"],
-      "expr": "2*A*k*cos(k*x)*cos(phase)",
-      "about": "Slope of the string"
-    },
-    "fOfT": {
-      "args": ["m", "Ts"],
-      "expr": "m*sqrt(Ts/mu)/(2*L)",
-      "about": "Frequency of harmonic m at tension Ts"
+    "melt": {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expr": "clamp((p*dose(a, b) - warm)/latent, 0, 1)",
+      "about": "Melted share of the drop in column a and row b"
     }
   },
   "time": {
-    "duration": 4,
-    "rate": 0.6,
-    "unit": "ms",
+    "duration": "turn > 0.5 ? 72 : 40",
+    "unit": "s",
+    "rate": 4,
+    "loop": false,
     "label": "Time"
   },
   "view": {
-    "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.75,
-    "yaw": -14,
-    "pitch": 16
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.35,
+    "phone": 1.1,
+    "yaw": 0,
+    "pitch": 42
   },
   "nodes": {
-    "rail": {
+    "floor": {
       "type": "box",
-      "at": ["L/2", -0.215, 0],
-      "size": ["L + 0.14", 0.032, 0.08],
-      "material": "wood",
-      "only": "3d",
-      "about": "Bench rail supporting the two fixed bridges."
-    },
-    "leftPost": {
-      "type": "box",
-      "at": [-0.022, -0.09, 0],
-      "size": [0.044, 0.22, 0.055],
-      "material": "steel",
-      "about": "Left fixed bridge. It pins the string end at zero height."
-    },
-    "rightPost": {
-      "type": "box",
-      "at": ["L + 0.022", -0.09, 0],
-      "size": [0.044, 0.22, 0.055],
-      "material": "steel",
-      "about": "Right fixed bridge. Waves reflect here and travel back to the left."
-    },
-    "leftPin": {
-      "type": "sphere",
-      "at": [0, 0, 0],
-      "r": 0.013,
-      "material": "brass",
-      "about": "Left fixed end node."
-    },
-    "rightPin": {
-      "type": "sphere",
-      "at": ["L", 0, 0],
-      "r": 0.013,
-      "material": "brass",
-      "about": "Right fixed end node."
-    },
-    "restLine": {
-      "type": "line",
-      "points": [[0, 0, 0], ["L", 0, 0]],
-      "dash": true,
-      "width": 1.2,
-      "tone": "muted",
-      "opacity": 0.65,
-      "about": "Flat rest line of the unplucked string."
-    },
-    "envTop": {
-      "type": "line",
-      "curve": {
-        "over": { "s": [0, "L", 96] },
-        "at": ["s", "2*A*yscale*sin(k*s)", 0]
-      },
-      "dash": true,
-      "width": 1.2,
-      "tone": "muted",
-      "opacity": 0.55,
-      "show": "clues",
-      "about": "Upper boundary of the standing wave loops."
-    },
-    "envBot": {
-      "type": "line",
-      "curve": {
-        "over": { "s": [0, "L", 96] },
-        "at": ["s", "-2*A*yscale*sin(k*s)", 0]
-      },
-      "dash": true,
-      "width": 1.2,
-      "tone": "muted",
-      "opacity": 0.55,
-      "show": "clues",
-      "about": "Lower boundary of the standing wave loops."
-    },
-    "waveR": {
-      "type": "line",
-      "curve": {
-        "over": { "s": [0, "L", 96] },
-        "at": ["s", "yR(s)*yscale", 0]
-      },
-      "width": 2,
-      "dash": true,
-      "tone": "velocity",
-      "show": "parts",
-      "legend": { "value": "v", "label": "Right wave", "sign": "line", "tone": "velocity" },
-      "about": "Travelling wave moving to the right at the wave speed."
-    },
-    "waveL": {
-      "type": "line",
-      "curve": {
-        "over": { "s": [0, "L", 96] },
-        "at": ["s", "yL(s)*yscale", 0]
-      },
-      "width": 2,
-      "dash": true,
-      "tone": "reaction",
-      "show": "parts",
-      "legend": { "value": "v", "label": "Left wave", "sign": "line", "tone": "reaction" },
-      "about": "Equal travelling wave reflected back to the left."
-    },
-    "crestR": {
-      "type": "sphere",
-      "at": ["xCR", "yCR*yscale", 0],
-      "r": 0.011,
-      "tone": "velocity",
-      "show": "parts",
-      "about": "Moving marker riding the rightward wave."
-    },
-    "dirR": {
-      "type": "arrow",
-      "at": ["xCR", "yCR*yscale", 0],
-      "vec": [0.095, 0, 0],
-      "len": 1,
-      "r": 0.0045,
-      "tone": "velocity",
-      "show": "parts*(xCR < L - 0.11 ? 1 : 0)",
+      "at": [
+        0,
+        -0.06,
+        0
+      ],
+      "size": [
+        3.87,
+        0.08,
+        3.2
+      ],
+      "round": 0.02,
       "legend": "none",
-      "about": "Direction of the rightward travelling wave."
+      "about": "The floor of the oven.",
+      "map": "steelin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "crestL": {
-      "type": "sphere",
-      "at": ["xCL", "yCL*yscale", 0],
-      "r": 0.011,
-      "tone": "reaction",
-      "show": "parts",
-      "about": "Moving marker riding the leftward wave."
-    },
-    "dirL": {
-      "type": "arrow",
-      "at": ["xCL", "yCL*yscale", 0],
-      "vec": [-0.095, 0, 0],
-      "len": 1,
-      "r": 0.0045,
-      "tone": "reaction",
-      "show": "parts*(xCL > 0.11 ? 1 : 0)",
+    "back": {
+      "type": "box",
+      "at": [
+        0,
+        0.72,
+        -1.64
+      ],
+      "size": [
+        3.87,
+        1.5,
+        0.08
+      ],
+      "round": 0.02,
       "legend": "none",
-      "about": "Direction of the leftward travelling wave."
+      "about": "The back wall of the oven.",
+      "map": "steelin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "string": {
-      "type": "tube",
-      "curve": {
-        "over": { "s": [0, "L", 96] },
-        "at": ["s", "yS(s)*yscale", 0]
-      },
-      "r": 0.0085,
-      "tone": "accent",
-      "legend": { "value": "fn", "label": "String (sum)", "sign": "line", "tone": "accent" },
-      "about": "The actual string shape: the sum of the right and left travelling waves."
+    "wallL": {
+      "type": "box",
+      "at": [
+        -1.885,
+        0.72,
+        0
+      ],
+      "size": [
+        0.1,
+        1.5,
+        3.2
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "A metal wall. It throws the waves back.",
+      "map": "steelin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "peakTrack": {
-      "type": "line",
-      "points": [["xAnti", "-2*A*yscale", 0], ["xAnti", "2*A*yscale", 0]],
-      "dash": true,
-      "width": 1.3,
-      "tone": "ink",
-      "opacity": 0.4,
-      "show": "clues",
-      "about": "Vertical path swept by the peak bead."
+    "wallR": {
+      "type": "box",
+      "at": [
+        1.885,
+        0.72,
+        0
+      ],
+      "size": [
+        0.1,
+        1.5,
+        3.2
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "A metal wall. It throws the waves back.",
+      "map": "steelin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "peakBead": {
-      "type": "sphere",
-      "at": ["xAnti", "yAnti*yscale", 0],
-      "r": 0.019,
-      "tone": "ink",
-      "about": "Peak bead at an antinode. It swings up and down by the full sum of both waves."
+    "panel": {
+      "type": "box",
+      "at": [
+        2.335,
+        0.72,
+        0
+      ],
+      "size": [
+        0.8,
+        1.5,
+        3.2
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "The housing with the clock.",
+      "map": "case",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "peakVel": {
-      "type": "arrow",
-      "at": ["xAnti", "yAnti*yscale", 0],
-      "vec": [0, "vyAnti", 0],
-      "len": 0.0038,
-      "r": 0.006,
-      "tone": "velocity",
-      "show": "clues*(abs(vyAnti) > 1.2 ? 1 : 0)",
-      "label": "$v_y$",
-      "about": "Peak bead velocity: fastest as it crosses the centre line."
+    "side": {
+      "type": "box",
+      "at": [
+        -1.975,
+        0.72,
+        0
+      ],
+      "size": [
+        0.08,
+        1.5,
+        3.2
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "The housing.",
+      "map": "case",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "peakLbl": {
+    "display": {
+      "type": "box",
+      "at": [
+        2.335,
+        1.1,
+        1.62
+      ],
+      "size": [
+        0.56,
+        0.24,
+        0.04
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "The clock.",
+      "map": "dark",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "knob": {
+      "type": "cylinder",
+      "from": [
+        2.335,
+        0.45,
+        1.6
+      ],
+      "to": [
+        2.335,
+        0.45,
+        1.72
+      ],
+      "r": 0.16,
+      "legend": "none",
+      "about": "The knob.",
+      "map": "dark",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "clock": {
       "type": "label",
-      "at": ["xAnti", "2*A*yscale + 0.045", 0],
-      "text": "Peak bead",
+      "at": [
+        2.335,
+        1.5,
+        1.62
+      ],
       "side": "top",
-      "tone": "ink"
+      "text": "{t/s1:0} s on"
     },
-    "cancelR": {
-      "type": "arrow",
-      "at": ["xMid - 0.014", 0, 0],
-      "vec": [0, "yRMid*yscale", 0],
-      "len": 1,
-      "r": 0.0055,
-      "tone": "velocity",
-      "show": "parts*clues*hasMid*(abs(yRMid) > 0.0005 ? 1 : 0)",
+    "plate": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0.02,
+        0
+      ],
+      "to": [
+        0,
+        0.07,
+        0
+      ],
+      "r": 1.46,
       "legend": "none",
-      "about": "Right wave pull at the node."
+      "about": "The plate.",
+      "map": "plate",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "cancelL": {
-      "type": "arrow",
-      "at": ["xMid + 0.014", 0, 0],
-      "vec": [0, "yLMid*yscale", 0],
-      "len": 1,
-      "r": 0.0055,
-      "tone": "reaction",
-      "show": "parts*clues*hasMid*(abs(yLMid) > 0.0005 ? 1 : 0)",
-      "legend": "none",
-      "about": "Left wave pull at the node: always equal and opposite to the right wave."
-    },
-    "midBead": {
+    "choc": {
       "type": "sphere",
-      "at": ["xMid", "yMid*yscale", 0],
-      "r": 0.02,
-      "tone": "moment",
-      "show": "hasMid",
-      "about": "Middle bead placed at a node, where the two travelling waves always cancel."
+      "repeat": {
+        "i": 169
+      },
+      "let": {
+        "a": "i%13 - 6",
+        "b": "floor(i/13) - 6",
+        "m": "a^2 + b^2 < 37.5 ? melt(a, b) : 0"
+      },
+      "at": [
+        "0.21*(a*cos(turned) + b*sin(turned))",
+        "0.075",
+        "0.21*(b*cos(turned) - a*sin(turned))"
+      ],
+      "r": 0.088,
+      "scale": [
+        "1 + 0.3*m",
+        "0.95 - 0.62*m",
+        "1 + 0.3*m"
+      ],
+      "show": "a^2 + b^2 < 37.5 ? 1 : 0",
+      "color": "m",
+      "map": "choc",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "satin",
+      "legend": "none",
+      "key": [
+        "Hard",
+        "Melted"
+      ],
+      "about": "Drops of chocolate. They grow dark and flat as they melt."
     },
-    "midStem": {
+    "wave": {
       "type": "line",
-      "points": [["xMid", -0.022, 0], ["xMid", -0.175, 0]],
-      "width": 1.1,
-      "tone": "ink",
-      "opacity": 0.55,
-      "show": "hasMid"
-    },
-    "midLbl": {
-      "type": "label",
-      "at": ["xMid", -0.185, 0],
-      "text": "Middle bead",
-      "side": "bottom",
-      "tone": "ink",
-      "show": "hasMid*(1 - clues)"
-    },
-    "nodeLbl": {
-      "type": "label",
-      "at": ["xMid", -0.185, 0],
-      "text": "Node (fixed)",
-      "side": "bottom",
+      "curve": {
+        "over": {
+          "q": [
+            "-1.835",
+            1.835,
+            120
+          ]
+        },
+        "at": [
+          "q",
+          "0.95 + 0.34*field(q*dm)*cos(tau*t/slow)",
+          "0*q"
+        ]
+      },
+      "width": 3,
       "tone": "accent",
-      "show": "hasMid*clues"
+      "show": "see",
+      "legend": "none",
+      "about": "The electric field of the waves across the oven, slowed down enormously."
     },
-    "extraNodes": {
-      "type": "sphere",
-      "repeat": { "m": "n - 1" },
-      "at": ["(m + 1)*L/n", 0, 0],
-      "r": 0.015,
-      "tone": "moment",
-      "show": "clues*(m > 0.5 ? 1 : 0)",
-      "about": "Other interior nodes along the string."
-    },
-    "halfWave": {
-      "type": "dimension",
-      "from": [0, 0.175, 0],
-      "to": ["L/n", 0.175, 0],
-      "offset": [0, 0.045, 0],
+    "rest": {
+      "type": "line",
+      "points": [
+        [
+          -1.835,
+          0.95,
+          0
+        ],
+        [
+          1.835,
+          0.95,
+          0
+        ]
+      ],
+      "dash": true,
+      "width": 1,
       "tone": "muted",
-      "show": "clues*(1 - hasMid)",
-      "label": "{halfLam:3}"
+      "show": "see",
+      "legend": "none",
+      "about": "No field."
     },
-    "halfWaveRight": {
+    "gap": {
       "type": "dimension",
-      "from": ["(n - 1)*L/n", 0.175, 0],
-      "to": ["L", 0.175, 0],
-      "offset": [0, 0.045, 0],
-      "tone": "muted",
-      "show": "clues*hasMid",
-      "label": "{halfLam:3}"
+      "from": [
+        "x1/dm",
+        0.12,
+        1.5
+      ],
+      "to": [
+        "(x1 + lam/2)/dm",
+        0.12,
+        1.5
+      ],
+      "tone": "accent",
+      "label": "{5*lam/dm:2} cm",
+      "show": "see",
+      "about": "From one melted row to the next."
     }
   },
-  "plots": {
-    "cancel": {
-      "future": false,
-      "title": "At the middle bead, both waves cancel",
-      "xLabel": "Time",
-      "xUnit": "ms",
-      "yLabel": "Height",
-      "yUnit": "mm",
-      "y": [
-        { "expr": "yRMidMm", "label": "Right wave", "tone": "velocity", "dash": true, "unit": "mm" },
-        { "expr": "yLMidMm", "label": "Left wave", "tone": "reaction", "dash": true, "unit": "mm" },
-        { "expr": "yMidMm", "label": "Middle bead (sum)", "tone": "accent", "unit": "mm" },
-        { "expr": "yAntiMm", "label": "Peak bead", "tone": "ink", "unit": "mm" }
-      ]
-    },
-    "harmonics": {
-      "title": "Allowed frequencies vs tension",
-      "over": { "Ts": [16, 256] },
-      "now": "tension",
-      "xLabel": "String tension",
-      "xUnit": "N",
-      "yLabel": "Frequency",
-      "yUnit": "Hz",
-      "y": [
-        { "expr": "fOfT(1, Ts)", "label": "n = 1", "tone": "muted", "unit": "Hz" },
-        { "expr": "fOfT(2, Ts)", "label": "n = 2", "tone": "accent", "unit": "Hz" },
-        { "expr": "fOfT(3, Ts)", "label": "n = 3", "tone": "velocity", "unit": "Hz" },
-        { "expr": "fOfT(4, Ts)", "label": "n = 4", "tone": "reaction", "unit": "Hz" }
-      ]
-    }
-  },
+  "legend": [],
   "readouts": [
-    "fn",
     "lam",
-    "v"
+    "f",
+    "done"
   ],
   "equations": {
-    "sum": {
-      "tex": "y(x,t) = A\\sin(kx - \\omega t) + A\\sin(kx + \\omega t) = 2A\\sin(kx)\\cos(\\omega t)",
-      "about": "Two equal travelling waves going opposite ways add into a fixed spatial shape times a beat in time."
-    },
-    "freq": {
-      "tex": "f_n = \\frac{\\sym{n}}{2\\sym{L}}\\sqrt{\\frac{\\sym{tension}}{\\mu}}",
-      "about": "Only whole numbers of half-waves fit between the pinned ends."
+    "speed": {
+      "tex": "c = \\lambda f",
+      "about": "Length of the wave times its swings each second gives the speed of light."
     }
   },
+  "checks": [
+    {
+      "about": "The field is the sum of a wave to the right and one to the left, and is zero at both walls.",
+      "expr": "abs(field(-L/2)) + abs(field(L/2)) + abs(2*field(0.37*L)*cos(1.3) - sin(k*0.87*L - 1.3) - sin(k*0.87*L + 1.3)) + 1",
+      "equals": 1,
+      "tol": 1e-09
+    },
+    {
+      "about": "The heat of a drop is the square of the field where it passes, added up over time.",
+      "expr": "dose(4, 1)/s1 + 1",
+      "equals": "1 + sum(j, 1, 400, 2*field(cell*(4*cos(turn*w*t*(j - 0.5)/400) + sin(turn*w*t*(j - 0.5)/400)))^2)/400*t/s1",
+      "tol": 0.002
+    },
+    {
+      "about": "The same for a drop at the rim.",
+      "expr": "dose(-2, 5)/s1 + 1",
+      "equals": "1 + sum(j, 1, 400, 2*field(cell*(-2*cos(turn*w*t*(j - 0.5)/400) + 5*sin(turn*w*t*(j - 0.5)/400)))^2)/400*t/s1",
+      "tol": 0.002
+    },
+    {
+      "about": "In a real oven with 2.45 GHz a half wave is 6.1 cm.",
+      "expr": "f*(6/n)",
+      "equals": "2.45e9*hz",
+      "tol": 0.002
+    }
+  ],
   "story": [
     {
-      "id": "node",
-      "title": "The middle bead never moves",
+      "id": "rows",
+      "title": "The waves stand still, and so does the chocolate",
       "at": 0,
-      "until": 1.6,
+      "until": 40,
+      "set": {
+        "turn": 0,
+        "n": 6,
+        "see": 1
+      },
+      "show": [
+        "done"
+      ],
       "ask": {
-        "question": "The [string](string) is held at both ends. Compare the [middle bead](midBead) with the [peak bead](peakBead) as the wave runs. How does the middle bead move?",
-        "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 0 },
+        "set": {
+          "see": 0
+        },
+        "question": "We stop the [plate](plate) of the oven and switch the waves on. They run between the two [metal](wallL) [walls](wallR). Where does the [chocolate](choc) melt first?",
         "options": [
           {
-            "text": "It slides sideways along the string with the wave",
-            "reply": "A moving wave shape makes it look as if the string itself slides along. In fact each point can only move up and down, and the middle bead does not move at all."
+            "text": "Everywhere at the same time",
+            "reply": "Then no oven would need a plate that turns."
           },
           {
-            "text": "It moves up and down, just later than the peak bead",
-            "reply": "That happens in a single travelling wave. On this pinned string, the wave reflects at the ends and locks the middle bead at zero."
+            "text": "At the rim first, and then further in",
+            "reply": "The waves go right through the chocolate. The rim is nothing special for them."
           },
           {
-            "text": "It stays still while the peak bead moves up and down",
+            "text": "In rows, with hard chocolate between them",
             "right": true,
-            "reply": "The peak bead swings up and down by {peakAmp:2}, while the middle bead stays fixed on the centre line. A fixed zero point is a node."
+            "reply": "The waves meet their own echo from the wall. Together they swing strongly in some places and not at all in others."
           }
         ]
       },
-      "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 1 },
-      "view": { "mode": "2d" },
-      "show": [],
-      "say": "The [peak bead](peakBead) swings up and down by {peakAmp:2} at {fn:3}. The [middle bead](midBead) stays pinned at zero the whole time."
+      "say": "Look at the [wave](wave) above the plate. Between two hot rows there is a place where it never moves. The chocolate there stays hard, however long you wait."
     },
     {
-      "id": "two",
-      "title": "Two opposite waves cancel at the node",
+      "id": "light",
+      "title": "You have measured the speed of light",
       "at": 0,
-      "until": 2.4,
-      "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 1, "clues": 1 },
-      "view": { "mode": "2d" },
-      "show": ["cancel"],
-      "say": "Turn on the two travelling waves. The [rightward wave](waveR) and the [leftward wave](waveL) both travel at {v:3}. At the [node](midBead) they are always equal and opposite, so their sum stays zero. At the [peak bead](peakBead) they line up and double."
+      "until": 40,
+      "set": {
+        "turn": 0,
+        "n": 6,
+        "see": 1
+      },
+      "show": [
+        "speed"
+      ],
+      "ask": {
+        "set": {
+          "see": 0
+        },
+        "question": "The melted rows are {5*lam/dm:2} cm apart. How long is one whole wave?",
+        "options": [
+          {
+            "text": "{5*lam/dm:2} cm, one wave from row to row",
+            "reply": "A wave has an up and a down, and both heat the chocolate. So one wave makes two rows."
+          },
+          {
+            "text": "{10*lam/dm:2} cm, two rows to one wave",
+            "right": true,
+            "reply": "Its hill heats one row and its valley the next."
+          },
+          {
+            "text": "{2.5*lam/dm:2} cm, half a wave from row to row",
+            "reply": "Follow the wave from one row to the next: it goes from a hill to a valley. That is half a wave, not two."
+          }
+        ]
+      },
+      "say": "The label of the oven says that the waves swing {f/1e9/hz:3} billion times a second. Times {10*lam/dm:2} cm, that is {round(c/1e6/mps):0} thousand km a second. A ruler and a bar of chocolate are enough."
     },
     {
-      "id": "fit",
-      "title": "Only whole half-waves fit between the ends",
+      "id": "turn",
+      "title": "Turning helps all but the middle",
       "at": 0,
-      "until": 1.65,
-      "set": { "n": 3, "tension": 64, "L": 0.8, "parts": 1, "clues": 1 },
-      "view": { "mode": "2d" },
-      "show": ["n", "fn", "lam"],
-      "say": "Both bridges pin the string at zero, so the length {L:2} must hold a whole number of half-waves. At harmonic {n:1}, each loop is {halfLam:3} long and the frequency jumps to {fn:3}. Try other harmonics."
-    },
-    {
-      "id": "tight",
-      "title": "Four times the tension doubles the speed",
-      "at": 0,
-      "until": 2.18,
-      "set": { "n": 2, "tension": 256, "L": 0.8, "parts": 0, "clues": 1 },
-      "view": { "mode": "2d" },
-      "show": ["harmonics", "tension", "v"],
-      "say": "Raise the tension fourfold to {tension:3}. Because wave speed grows as the square root of tension, the wave runs twice as fast at {v:3} and the frequency doubles to {fn:3}."
-    }
-  ],
-  "checks": [
-    {
-      "about": "Sum of right and left travelling waves equals 2*A*sin(k*x)*cos(w*t)",
-      "expr": "yS(0.37*L)",
-      "equals": "2*A*sin(k*0.37*L)*cos(phase)",
-      "scale": "2*A"
-    },
-    {
-      "about": "Interior node stays at zero displacement at all times for n = 2",
-      "with": { "n": 2 },
-      "expr": "yS(L/2)",
-      "equals": 0,
-      "scale": "2*A"
-    },
-    {
-      "about": "Interior nodes stay at zero displacement at all times for n = 3",
-      "with": { "n": 3 },
-      "expr": "yS(L/3) + abs(yS(2*L/3))",
-      "equals": 0,
-      "scale": "2*A"
-    },
-    {
-      "about": "Total string energy (kinetic plus elastic integral) stays constant in time",
-      "expr": "Etot",
-      "constant": true
-    },
-    {
-      "about": "Total integrated energy matches analytical standing wave energy mu*A^2*w^2*L",
-      "expr": "Etot",
-      "equals": "mu*A^2*w^2*L",
-      "tol": 0.002
-    },
-    {
-      "about": "Halliday & Resnick Ch. 16 guitar string: L = 0.65 m, v = 429 m/s gives f1 = 330 Hz",
-      "with": { "L": 0.65, "tension": 73.6164, "n": 1 },
-      "expr": "fn",
-      "equals": 330,
-      "tol": 0.002
-    },
-    {
-      "about": "Doubling tension multiplies fundamental frequency by sqrt(2)",
-      "with": { "tension": 128, "L": 0.8, "n": 1 },
-      "expr": "fn",
-      "equals": "250*sqrt(2)",
-      "tol": 0.001
+      "until": 72,
+      "set": {
+        "turn": 1,
+        "n": 6,
+        "see": 1
+      },
+      "show": [
+        "turn",
+        "n",
+        "done"
+      ],
+      "ask": {
+        "set": {
+          "turn": 1,
+          "see": 0
+        },
+        "question": "Now the plate turns, once in ten seconds. Does all the chocolate melt?",
+        "options": [
+          {
+            "text": "Yes, every drop passes hot and cold places",
+            "reply": "Nearly. But one drop does not pass anything: it turns on the spot."
+          },
+          {
+            "text": "Nearly all, but the middle stays hard",
+            "right": true,
+            "reply": "The middle turns on the spot, and here it is a place without waves."
+          },
+          {
+            "text": "No, now the rows become rings that stay cold",
+            "reply": "Some rings do melt later than others. But every ring crosses hot places."
+          }
+        ]
+      },
+      "say": "So put your cup at the rim of the plate, not in the middle. Try another number of half waves: only whole numbers fit between the walls. With an odd number the middle gets the most."
     }
   ]
 }

@@ -104,7 +104,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "rolling-without-slipping": { say: "Double the time per turn. Compare the mark and hub speeds at the top.", patch: { params: { period: { value: 8 } } } },
   "solid-of-revolution-washer": { say: "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.", patch: { params: { c: { value: 2 } } } },
   "guitar-string-touch": { say: "Pluck close to the bridge and touch one fourth of the string. It swings four times as often.", patch: { params: { pluck: { value: 6 }, touch: { value: 16.5 } } } },
-  "standing-wave-harmonics": { say: "Switch to the fourth harmonic and watch how the wavelength and frequency change.", patch: { params: { n: { value: 4 } } } },
+  "standing-wave-harmonics": { say: "Let only three half waves fit between the walls, and let the plate turn. Now the middle melts first.", patch: { params: { n: { value: 3 }, turn: { value: 1 } } } },
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Look at the tip of a sharp ridge and zoom in. The corner never goes away.", patch: { params: { shape: { value: 1 }, x0: { value: 0 } } } },
   "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },

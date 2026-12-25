@@ -188,7 +188,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [Pull a swing further back. Does it take longer?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
-| [Two opposite waves meet on a fixed string](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
+| [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [Why does a skyscraper carry a 660-tonne ball in its top?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [Why can this motor never catch up with its field?](blocks/json/induction-motor.json) | electric machines, induction motor |

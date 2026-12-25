@@ -14,6 +14,7 @@ export const STILL: Record<string, number> = {
   "unit-circle-trig-waves": 9.5, "variance-bessel-correction": 11.4, "vector-dot-projection-3d": 1.44, "michaelis-menten-enzyme-inhibition": 12, "isothermal-vs-adiabatic": 4.8,
   "shaft-torsion-shear": 5.4, "guitar-string-touch": 49, "spherical-coordinates": 6, "regression-to-the-mean": 10, "tampering-control-limits": 8.5,
   "forced-resonance-phase": 27.2,
+  "standing-wave-harmonics": 38,
 };
 /**
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.
