@@ -31,10 +31,11 @@
       "about": "Drag the copper handle below the oxygen balance (or move this slider) to add or remove O₂ blocks."
     },
     "peek": {
-      "value": 1,
+      "value": 0,
       "hidden": true,
-      "about": "0 seals the tanks during Beat 1's question, showing only proportional grey mass blocks."
+      "about": "0 keeps the tanks closed while the question is asked: only the mass shows"
     },
+    "grip": {"value": 0, "hidden": true, "about": "1 shows the handle for the oxygen"},
     "MH": {
       "value": 2,
       "unit": "g/mol",
@@ -146,14 +147,9 @@
       "expr": "leftH*u^2 + leftO*(4*u)^2 + made*(3*u)^2",
       "about": "Exact drawn geometric area of remaining reactants plus water blocks."
     },
-    "sealH": {
-      "expr": "u*sqrt(H)",
-      "about": "Exact-area side of the sealed grey H₂ mass crate (area = H*u^2)."
-    },
-    "sealO": {
-      "expr": "u*sqrt(16*O)",
-      "about": "Exact-area side of the sealed grey O₂ mass crate (area = 16*O*u^2)."
-    },
+    "sealH": {"expr": "u*sqrt(H - 2*min(t, runs))", "about": "Side of the square for the hydrogen that is left: its area is the mass"},
+    "sealO": {"expr": "u*sqrt(16*(O - min(t, runs)))", "about": "Side of the square for the oxygen that is left"},
+    "sealW": {"expr": "u*sqrt(18*min(t, runs))", "about": "Side of the square for the water that was made"},
     "dragX": {
       "expr": "-1.5 + ((mO - 4*g1)/(36*g1))*3.0"
     }
@@ -219,14 +215,6 @@
       "at": [1.54, 3.36, 0],
       "size": ["3*u", "3*u", 0.04],
       "tone": "reaction",
-      "show": "peek > 0.5"
-    },
-    "keyText": {
-      "type": "label",
-      "at": [0, 4.04, 0.05],
-      "side": "top",
-      "text": "Area = mass (1² + 1² + 4² = 3² + 3²)",
-      "tone": "muted",
       "show": "peek > 0.5"
     },
     "trayH": {
@@ -318,18 +306,19 @@
       "type": "box",
       "at": [-2.85, "-1.62 + sealH/2", 0.04],
       "size": ["sealH", "sealH", 0.06],
-      "tone": "muted",
+      "tone": "velocity",
       "show": "peek < 0.5",
-      "about": "Sealed 4 g hydrogen crate, drawn to exact mass area."
+      "about": "All hydrogen in the tank, drawn as one square. Its area is the mass."
     },
     "sealedO": {
       "type": "box",
       "at": [0, "-1.62 + sealO/2", 0.04],
       "size": ["sealO", "sealO", 0.06],
-      "tone": "muted",
+      "tone": "accent",
       "show": "peek < 0.5",
-      "about": "Sealed 16 g oxygen crate, visibly 4 times larger in mass area."
+      "about": "All oxygen in the tank, drawn as one square. Its area is the mass."
     },
+    "sealedW": {"type": "box", "at": [2.85, "-1.62 + sealW/2", 0.04], "size": ["max(0.001, sealW)", "max(0.001, sealW)", 0.06], "tone": "reaction", "show": "peek < 0.5 && t > 0.05", "about": "All water made so far, drawn as one square."},
     "lblH": {
       "type": "label",
       "at": [-2.85, 2.22, 0.1],
@@ -407,7 +396,7 @@
       "points": [[-1.5, -2.88, 0], [1.5, -2.88, 0]],
       "width": 3,
       "tone": "muted",
-      "show": "peek > 0.5"
+      "show": "grip > 0.5"
     },
     "dragO": {
       "type": "box",
@@ -415,7 +404,7 @@
       "size": [0.36, 0.24, 0.1],
       "round": 0.06,
       "tone": "accent",
-      "show": "peek > 0.5",
+      "show": "grip > 0.5",
       "drag": {
         "param": "mO",
         "along": "x",
@@ -429,7 +418,7 @@
       "side": "bottom",
       "text": "Drag oxygen: {mO:2}",
       "tone": "accent",
-      "show": "peek > 0.5"
+      "show": "grip > 0.5"
     }
   },
   "plots": {
@@ -484,56 +473,21 @@
   "story": [
     {
       "id": "ask-heavy",
-      "title": "4 g of hydrogen against 16 g of oxygen",
+      "title": "The heavier pile runs out",
       "at": 0,
       "until": 4,
-      "ask": {
-        "question": "Two sealed tanks hold 4 g of hydrogen and 16 g of oxygen. Their grey blocks are drawn to the same mass scale, so oxygen has four times the area. When they react to make water, which tank runs empty first?",
-        "set": {
-          "mH": 4,
-          "mO": 16,
-          "peek": 0
-        },
-        "options": [
-          {
-            "text": "The hydrogen tank, since 4 g is much less mass",
-            "reply": "Hydrogen has fewer grams, yet the recipe counts molecule kits, not grams. Each H₂ is 16 times lighter than an O₂."
-          },
-          {
-            "text": "The oxygen tank",
-            "right": true,
-            "reply": "Each heavy O₂ block outweighs an H₂ block 16 to 1, so 16 g holds only 4 oxygen blocks against 8 pairs of hydrogen."
-          },
-          {
-            "text": "Both empty at the same moment",
-            "reply": "Both empty together only when the kit counts match, at 4 g of hydrogen to 32 g of oxygen."
-          }
-        ]
-      },
+      "ask": {"question": "Two closed tanks hold 4 g of hydrogen and 16 g of oxygen. Each square is as large as its mass. The two gases react and make water. Which tank is empty first?", "set": {"mH": 4, "mO": 16, "peek": 0}, "options": [{"text": "The hydrogen tank. It holds much less", "reply": "Less mass, yes. But the reaction counts molecules, and one of hydrogen weighs only a sixteenth of one of oxygen."}, {"text": "The oxygen tank", "right": true, "reply": "One molecule of oxygen weighs as much as 16 of hydrogen. So there are only a few of them in 16 g."}, {"text": "Both at the same moment", "reply": "That happens with 32 g of oxygen. Here there is only half of it."}]},
       "set": {
         "mH": 4,
         "mO": 16,
         "peek": 1
       },
       "show": ["eq"],
-      "say": "Open the tanks: 4 g of hydrogen is 16 tiny 1x1 blocks grouped into 8 pairs, while 16 g of oxygen is only 4 giant 4x4 blocks. Four kits react to make {gW:2} of water, leaving the oxygen tray empty and {leftPairs:0} hydrogen pairs ({gH:2}) stranded."
-    },
-    {
-      "id": "mass-scale",
-      "title": "Why 16 g holds fewer blocks than 4 g",
-      "at": 0,
-      "until": 0.55,
-      "set": {
-        "mH": 4,
-        "mO": 16,
-        "peek": 1
-      },
-      "show": ["n0H", "n0O"],
-      "say": "Look at the starting trays before the reaction finishes: 4 g of hydrogen is 8 tiny blue pairs ({n0H:2}), while 16 g of oxygen is only 4 giant 4x4 copper blocks ({n0O:2}). Watch one pair and one heavy oxygen block glide across together as 1² + 1² + 4² turns into 3² + 3²."
+      "say": "Each step takes two small blocks of hydrogen and one large block of oxygen. The 16 g of oxygen are only 4 blocks, but the 4 g of hydrogen make 8 pairs. So the oxygen is gone after 4 steps, and {gH:2} of hydrogen stay over."
     },
     {
       "id": "pair-rule",
-      "title": "Pairs matter, not just molecule count",
+      "title": "More oxygen, and hydrogen runs out",
       "at": 0,
       "until": 8,
       "set": {
@@ -542,20 +496,21 @@
         "peek": 1
       },
       "show": ["moles"],
-      "say": "Now start with 40 g of oxygen ({n0O:3}, 10 blocks) against 4 g of hydrogen ({n0H:2}, 16 blocks). Hydrogen has more molecules, yet because each kit needs a pair of 2 H₂, there are only 8 pairs for 10 oxygen blocks. Now hydrogen empties first, leaving {leftO:0} heavy oxygen blocks ({gO:2})."
+      "say": "Now there are 40 g of oxygen, which is 10 blocks. The 8 pairs of hydrogen need only 8 of them. Hydrogen is gone first, and {gO:2} of oxygen stay over."
     },
     {
       "id": "balance-kit",
-      "title": "Find the exact 1-to-8 mass balance",
-      "at": 4,
+      "title": "Find the amounts that fit",
+      "at": 0,
       "until": 8,
       "set": {
         "mH": 4,
         "mO": 32,
-        "peek": 1
+        "peek": 1,
+        "grip": 1
       },
       "show": ["mH", "mO", "gH + gO + gW"],
-      "say": "Drag the [copper oxygen handle](dragO) to 32 g: now 8 hydrogen pairs match 8 oxygen blocks and both trays empty cleanly into {gW:2} of water. Notice total mass stays {gH + gO + gW:2|g} at every step."
+      "say": "With 32 g of oxygen there is one block for each pair, and nothing stays over. Pull the [handle](dragO) and see what is left with other amounts. The mass of all three together never changes."
     }
   ],
   "checks": [
@@ -605,6 +560,7 @@
       "expr": "(sealO/sealH)^2",
       "equals": 4,
       "tol": 0.001
-    }
+    },
+    {"about": "The three squares together keep their area, as the mass does", "at": 2.4, "expr": "sealH^2 + sealO^2 + sealW^2", "equals": "areaStart", "tol": 0.0001}
   ]
 }
