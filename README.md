@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are ninety-six. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are ninety-five. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -252,7 +252,6 @@ There are ninety-six. They use ready-made parts for structures, circuits, electr
 | [Two atoms alone cannot bond](blocks/json/bond-energy.json) | chemistry, chemical bonds |
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [A little more power, and boiling water stops cooling](blocks/json/film-boiling.json) | heat transfer, boiling |
-| [Where does a loaded beam bend most?](blocks/json/uniform-load.json) | civil engineering, bending |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |

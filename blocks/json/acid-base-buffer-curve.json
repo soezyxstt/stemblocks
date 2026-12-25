@@ -10,7 +10,12 @@
   },
   "params": {
     "c": { "value": 0.1, "label": "Buffer in the right beaker, mol/L", "tex": "c", "min": 0.02, "max": 0.1, "step": 0.02, "about": "HA and A⁻ together." },
-    "kind": { "value": 1, "label": "What drips in", "options": [{ "value": 1, "label": "Lye (NaOH)" }, { "value": -1, "label": "Strong acid (HCl)" }] },
+    "kind": {
+      "value": 1,
+      "hidden": true,
+      "label": "What drips in",
+      "options": [{ "value": 1, "label": "Lye (NaOH)" }, { "value": -1, "label": "Strong acid (HCl)" }]
+    },
     "pKa": { "value": 7.2, "hidden": true, "about": "Strength of the weak acid. 7.2 is that of dihydrogen phosphate, which holds the pH inside our cells" },
     "cb": { "value": 0.1, "hidden": true, "about": "Strength of the solution in the burettes, mol/L" },
     "start": { "value": 50, "hidden": true, "about": "Liquid in each beaker at the start, mL" },
@@ -264,7 +269,7 @@
       "at": 0,
       "until": 20,
       "play": true,
-      "show": ["curve", "kind", "c"]
+      "show": ["curve", "c"]
     }
   ],
   "checks": [
