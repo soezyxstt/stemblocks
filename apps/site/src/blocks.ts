@@ -56,7 +56,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   curl: { say: "Drop the dye into the channel and see which of its two lines turns.", patch: { params: { straight: { value: 1 }, dye: { value: 1 } } } },
   diffusion: { say: "Lower the diffusion coefficient and compare the width at the same time.", patch: { params: { D: { value: 0.06 } } } },
   "otto-cycle": { say: "Add less heat and compare the loop area and efficiency.", patch: { params: { q: { value: 360 } } } },
-  "rankine-cycle": { say: "Raise the condenser to 100 kPa and watch the loop on the chart lose its lower part.", patch: { params: { low: { value: 100 } } } },
+  "rankine-cycle": { say: "Raise the pressure in the kettle to 3000 kPa. The fire stays the same, but the lamp gets brighter.", patch: { params: { high: { value: 3000 } } } },
   dijkstra: { say: "Lower the bridge cost and follow the new route to F.", patch: { params: { bridge: { value: 2 } } } },
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
