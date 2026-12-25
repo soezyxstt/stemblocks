@@ -1,0 +1,606 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "thevenin-maximum-power",
+  "title": "Does peak power to the load mean high efficiency?",
+  "about": "A Thevenin voltage source with internal resistance feeds a variable load resistor. As load resistance changes, the electrical power splits between heat inside the source and useful power in the load.",
+  "topics": [
+    "electric circuits",
+    "Thevenin equivalent",
+    "maximum power transfer",
+    "efficiency"
+  ],
+  "params": {
+    "Vth": {
+      "label": "Source voltage",
+      "tex": "V_{\\text{th}}",
+      "unit": "V",
+      "value": 12,
+      "min": 6,
+      "max": 24,
+      "step": 2,
+      "about": "Open-circuit voltage of the Thevenin source."
+    },
+    "Rth": {
+      "label": "Source resistance",
+      "tex": "R_{\\text{th}}",
+      "unit": "ohm",
+      "value": 6,
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "about": "Internal resistance inside the Thevenin source."
+    },
+    "RL": {
+      "label": "Load resistance",
+      "tex": "R_L",
+      "unit": "ohm",
+      "value": 6,
+      "min": 2,
+      "max": 24,
+      "step": 1,
+      "about": "Resistance of the external load connected across the source terminals."
+    },
+    "ohm1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "ohm",
+      "about": "One ohm unit constant for plotting against load resistance."
+    },
+    "showPower": {
+      "value": 1,
+      "hidden": true,
+      "unit": "1",
+      "about": "1 shows the live power split bars beside the circuit."
+    }
+  },
+  "states": {
+    "q": {
+      "init": 0,
+      "rate": "I",
+      "unit": "C",
+      "about": "Charge circulated around the series loop."
+    }
+  },
+  "fns": {
+    "PLof": {
+      "args": ["r"],
+      "expr": "(Vth / (Rth + r*ohm1))^2 * (r*ohm1)",
+      "about": "Power delivered to a load of resistance r ohms."
+    },
+    "Pthof": {
+      "args": ["r"],
+      "expr": "(Vth / (Rth + r*ohm1))^2 * Rth",
+      "about": "Heat wasted inside the source for a load of r ohms."
+    },
+    "Psrcof": {
+      "args": ["r"],
+      "expr": "Vth^2 / (Rth + r*ohm1)",
+      "about": "Total electrical power drawn from the ideal voltage source."
+    },
+    "effof": {
+      "args": ["r"],
+      "expr": "100 * (r*ohm1) / (Rth + r*ohm1)",
+      "about": "Percentage of source power delivered to the load."
+    }
+  },
+  "vars": {
+    "Rtot": {
+      "expr": "Rth + RL",
+      "unit": "ohm",
+      "label": "Total resistance",
+      "tex": "R_{\\text{tot}}"
+    },
+    "I": {
+      "expr": "Vth / Rtot",
+      "unit": "A",
+      "label": "Loop current",
+      "tex": "I"
+    },
+    "Vint": {
+      "expr": "I * Rth",
+      "unit": "V",
+      "label": "Drop inside source",
+      "tex": "V_{\\text{int}}"
+    },
+    "Vload": {
+      "expr": "I * RL",
+      "unit": "V",
+      "label": "Load voltage",
+      "tex": "V_L"
+    },
+    "Pth": {
+      "expr": "I^2 * Rth",
+      "unit": "W",
+      "label": "Heat in source",
+      "tex": "P_{\\text{th}}"
+    },
+    "PL": {
+      "expr": "I^2 * RL",
+      "unit": "W",
+      "label": "Load power",
+      "tex": "P_L"
+    },
+    "Psrc": {
+      "expr": "Vth * I",
+      "unit": "W",
+      "label": "Total source power",
+      "tex": "P_{\\text{src}}"
+    },
+    "Pmax": {
+      "expr": "Vth^2 / (4 * Rth)",
+      "unit": "W",
+      "label": "Maximum load power",
+      "tex": "P_{\\max}"
+    },
+    "eff": {
+      "expr": "100 * RL / Rtot",
+      "unit": "%",
+      "label": "Efficiency",
+      "tex": "\\eta"
+    },
+    "hTh": {
+      "expr": "1.05 * Pth / Pmax",
+      "unit": "1",
+      "about": "Scaled height of the internal source heat bar."
+    },
+    "hL": {
+      "expr": "1.05 * PL / Pmax",
+      "unit": "1",
+      "about": "Scaled height of the useful load power bar."
+    }
+  },
+  "time": {
+    "duration": 6,
+    "loop": true
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.65,
+    "yaw": -18,
+    "pitch": 40,
+    "flat": {
+      "pitch": 90
+    },
+    "ground": -0.66
+  },
+  "nodes": {
+    "bench": {
+      "type": "group",
+      "rot": ["-pi/2", 0, 0],
+      "about": "The circuit and power bars lie on a workbench."
+    },
+    "board": {
+      "type": "box",
+      "in": "bench",
+      "only": "3d",
+      "at": [0.75, 0.05, -0.54],
+      "size": [11.3, 5.3, 0.24],
+      "round": 0.05,
+      "material": "wood",
+      "about": "Wooden board supporting the circuit in 3D view."
+    },
+    "posts": {
+      "type": "cylinder",
+      "in": "bench",
+      "only": "3d",
+      "repeat": { "i": 2, "j": 2 },
+      "let": {
+        "px0": "i == 0 ? -3.4 : 1.55",
+        "py0": "j == 0 ? -1.65 : 1.65"
+      },
+      "at": ["px0", "py0", 0],
+      "from": [0, 0, -0.42],
+      "to": [0, 0, 0.05],
+      "r": 0.065,
+      "material": "brass"
+    },
+    "sourceBox2d": {
+      "type": "line",
+      "in": "bench",
+      "only": "2d",
+      "points": [
+        [-4.15, -2.05, -0.02],
+        [-0.05, -2.05, -0.02],
+        [-0.05, 2.25, -0.02],
+        [-4.15, 2.25, -0.02],
+        [-4.15, -2.05, -0.02]
+      ],
+      "dash": true,
+      "tone": "muted",
+      "width": 1.6,
+      "about": "Boundary of the Thevenin source, containing both V_th and its internal resistance R_th."
+    },
+    "sourceBox3d": {
+      "type": "line",
+      "in": "bench",
+      "only": "3d",
+      "points": [
+        [-4.15, -2.05, -0.4],
+        [-0.05, -2.05, -0.4],
+        [-0.05, 2.25, -0.4],
+        [-4.15, 2.25, -0.4],
+        [-4.15, -2.05, -0.4]
+      ],
+      "dash": true,
+      "tone": "muted",
+      "width": 1.8,
+      "about": "Boundary of the Thevenin source painted on the workbench."
+    },
+    "termA": {
+      "type": "sphere",
+      "in": "bench",
+      "at": [-0.05, 1.65, 0],
+      "r": 0.085,
+      "material": "brass",
+      "about": "Top output terminal of the source."
+    },
+    "termB": {
+      "type": "sphere",
+      "in": "bench",
+      "at": [-0.05, -1.65, 0],
+      "r": 0.085,
+      "material": "brass",
+      "about": "Bottom output terminal of the source."
+    },
+    "battery": {
+      "type": "source",
+      "in": "bench",
+      "from": [-3.4, -0.85, 0],
+      "to": [-3.4, 0.85, 0],
+      "size": 0.8,
+      "side": "left",
+      "about": "Thevenin voltage source V_th driving the circuit."
+    },
+    "rth": {
+      "type": "resistor",
+      "in": "bench",
+      "from": [-2.25, 1.65, 0],
+      "to": [-0.75, 1.65, 0],
+      "size": 0.46,
+      "value": "Rth",
+      "tone": "hot",
+      "about": "Internal source resistance R_th. Power lost here turns directly into waste heat."
+    },
+    "rload": {
+      "type": "resistor",
+      "in": "bench",
+      "from": [1.55, 0.85, 0],
+      "to": [1.55, -0.85, 0],
+      "size": 0.48,
+      "value": "RL",
+      "tone": "reaction",
+      "about": "External load resistor R_L receiving useful power."
+    },
+    "wire1": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[-3.4, 0.85, 0], [-3.4, 1.65, 0], [-2.25, 1.65, 0]]
+    },
+    "wire2": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[-0.75, 1.65, 0], [1.55, 1.65, 0], [1.55, 0.85, 0]]
+    },
+    "wire3": {
+      "type": "wire",
+      "in": "bench",
+      "points": [[1.55, -0.85, 0], [1.55, -1.65, 0], [-3.4, -1.65, 0], [-3.4, -0.85, 0]]
+    },
+    "charge": {
+      "type": "flow",
+      "in": "bench",
+      "points": [
+        [-3.4, -1.65, 0],
+        [-3.4, 1.65, 0],
+        [1.55, 1.65, 0],
+        [1.55, -1.65, 0],
+        [-3.4, -1.65, 0]
+      ],
+      "closed": true,
+      "moved": "0.75 * q",
+      "gap": 0.55,
+      "r": 0.072,
+      "about": "Charge beads moving clockwise around the single series loop. The same current passes through R_th and R_L."
+    },
+    "iArrow": {
+      "type": "arrow",
+      "in": "bench",
+      "at": [-0.25, -2.35, 0],
+      "vec": ["-I", 0, 0],
+      "len": 0.85,
+      "r": 0.044,
+      "tone": "current",
+      "label": "$I$",
+      "about": "Current I flowing through both resistors."
+    },
+    "barBase": {
+      "type": "line",
+      "in": "bench",
+      "points": [[2.55, -1.65, 0.02], [5.8, -1.65, 0.02]],
+      "tone": "ink",
+      "width": 2.2,
+      "show": "showPower",
+      "about": "Shared zero baseline for comparing source heat and load power on one scale."
+    },
+    "barTh": {
+      "type": "box",
+      "in": "bench",
+      "at": [3.25, "-1.65 + hTh/2", 0.06],
+      "size": [0.76, "max(0.06, hTh)", 0.28],
+      "round": 0.02,
+      "tone": "hot",
+      "show": "showPower",
+      "about": "Heat power wasted inside the source resistor R_th."
+    },
+    "barL": {
+      "type": "box",
+      "in": "bench",
+      "at": [5.1, "-1.65 + hL/2", 0.06],
+      "size": [0.76, "max(0.06, hL)", 0.28],
+      "round": 0.02,
+      "tone": "reaction",
+      "show": "showPower",
+      "about": "Useful electrical power delivered to the load resistor R_L."
+    },
+    "srcBoxLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [-2.1, 2.42, 0.12],
+      "side": "top",
+      "text": "Thevenin source",
+      "tone": "muted"
+    },
+    "batLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [-2.95, -0.2, 0.14],
+      "side": "right",
+      "text": "{Vth:2}",
+      "tone": "ink"
+    },
+    "rthLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [-1.55, 1.0, 0.14],
+      "side": "bottom",
+      "text": "$R_{\\text{th}}$ = {Rth:2}",
+      "tone": "hot"
+    },
+    "rlLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [1.55, 2.02, 0.14],
+      "side": "top",
+      "text": "$R_L$ = {RL:2}",
+      "tone": "reaction"
+    },
+    "barThLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [3.25, -1.96, 0.14],
+      "side": "bottom",
+      "text": "Source",
+      "tone": "hot",
+      "show": "showPower"
+    },
+    "barLLab": {
+      "type": "label",
+      "in": "bench",
+      "at": [5.1, -1.96, 0.14],
+      "side": "bottom",
+      "text": "Load",
+      "tone": "reaction",
+      "show": "showPower"
+    },
+    "barThVal": {
+      "type": "label",
+      "in": "bench",
+      "at": [3.25, "-1.65 + max(0.06, hTh) + 0.18", 0.14],
+      "side": "top",
+      "text": "{Pth:3}",
+      "tone": "hot",
+      "show": "showPower"
+    },
+    "barLVal": {
+      "type": "label",
+      "in": "bench",
+      "at": [5.1, "-1.65 + max(0.06, hL) + 0.18", 0.14],
+      "side": "top",
+      "text": "{PL:3}",
+      "tone": "reaction",
+      "show": "showPower"
+    }
+  },
+  "plots": {
+    "power": {
+      "title": "Power split on one Watt scale",
+      "over": { "r": [2, 24] },
+      "now": "RL / ohm1",
+      "xLabel": "Load resistance",
+      "xUnit": "ohm",
+      "yLabel": "Power",
+      "yUnit": "W",
+      "range": [0, "3.2 * Pmax"],
+      "y": [
+        {
+          "expr": "PLof(r)",
+          "label": "Load power",
+          "tone": "reaction",
+          "unit": "W",
+          "fill": true
+        },
+        {
+          "expr": "Pthof(r)",
+          "label": "Heat in source",
+          "tone": "hot",
+          "unit": "W"
+        },
+        {
+          "expr": "Psrcof(r)",
+          "label": "Total from source",
+          "tone": "muted",
+          "unit": "W",
+          "dash": true
+        }
+      ]
+    },
+    "effPlot": {
+      "title": "Efficiency climbs as load resistance grows",
+      "over": { "r": [2, 24] },
+      "now": "RL / ohm1",
+      "xLabel": "Load resistance",
+      "xUnit": "ohm",
+      "yLabel": "Efficiency",
+      "yUnit": "%",
+      "range": [0, 100],
+      "y": [
+        {
+          "expr": "effof(r)",
+          "label": "Efficiency",
+          "tone": "velocity",
+          "unit": "%",
+          "fill": true
+        },
+        {
+          "expr": "50",
+          "label": "50% at match",
+          "tone": "muted",
+          "unit": "%",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "I",
+    "Vload",
+    "PL",
+    "Pth",
+    "eff"
+  ],
+  "equations": {
+    "loadPower": {
+      "tex": "\\sym{PL} = \\left(\\frac{\\sym{Vth}}{\\sym{Rth} + \\sym{RL}}\\right)^2 \\sym{RL}",
+      "about": "Power delivered to the load peaks when R_L equals R_th."
+    },
+    "efficiency": {
+      "tex": "\\sym{eff} = 100\\,\\frac{\\sym{RL}}{\\sym{Rth} + \\sym{RL}}",
+      "about": "Because both resistors share the same current, efficiency equals the load's share of total resistance."
+    }
+  },
+  "story": [
+    {
+      "id": "circuit",
+      "title": "One series current feeds both resistors",
+      "say": "A real power supply acts like an ideal voltage source {Vth:2} in series with an [internal resistance](rth), $R_{\\text{th}}$ = {Rth:2}. When the [load](rload) is {RL:2}, the same current {I:2} flows through both resistors. The load takes {Vload:2} and receives {PL:3}, while the source wastes {Pth:3} as heat.",
+      "set": { "Vth": 12, "Rth": 6, "RL": 18, "showPower": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["I", "Vload"]
+    },
+    {
+      "id": "small",
+      "title": "A tiny load wastes most energy inside the source",
+      "say": "Lower the [load](rload) to {RL:2}. Total resistance falls, so the [current](iArrow) jumps to {I:2}. Because most of the voltage now drops across the larger [internal resistor](rth), the [source heat bar](barTh) shoots up to {Pth:3} while the load gets only {PL:3}.",
+      "set": { "Vth": 12, "Rth": 6, "RL": 2, "showPower": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["I", "Vload"]
+    },
+    {
+      "id": "match",
+      "title": "Peak load power splits the energy in half",
+      "ask": {
+        "question": "At $R_L$ = {RL:2}, the load gets more power than the source wastes. Now we lower the [load resistance](rload) to match the internal resistance $R_{\\text{th}}$ = {Rth:2}, which gives the load its largest possible power. At this match, how does the useful power in the load compare with the heat wasted inside the source?",
+        "set": { "Vth": 12, "Rth": 6, "RL": 18, "showPower": 1 },
+        "options": [
+          {
+            "text": "Almost all the source power reaches the load",
+            "reply": "Maximum power sounds like maximum efficiency, so this is a common guess. Because both resistors carry the exact same current and have equal resistance, each burns the same power: {PL:3} in the load and {Pth:3} inside the source."
+          },
+          {
+            "text": "Half goes to the load and half is wasted in the source",
+            "right": true,
+            "reply": "When $R_L = R_{\\text{th}}$, identical current runs through two equal resistors, so $I^2 R_L$ equals $I^2 R_{\\text{th}}$. Both bars stand at {PL:3}, giving exactly 50% efficiency."
+          },
+          {
+            "text": "More than half is wasted inside the source",
+            "reply": "That happens only when the load resistance is smaller than $R_{\\text{th}}$. At the exact match, the two equal resistors split the power fifty-fifty: {PL:3} each."
+          }
+        ]
+      },
+      "say": "At $R_L = R_{\\text{th}}$ = {RL:2}, [load power](barL) peaks at {PL:3}, right where its curve meets [source heat](barTh) at {Pth:3}. Getting the highest power out of the source always costs half of the energy as heat inside it.",
+      "set": { "Vth": 12, "Rth": 6, "RL": 6, "showPower": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["power", "loadPower"]
+    },
+    {
+      "id": "efficiency",
+      "title": "High efficiency needs a larger load resistance",
+      "say": "Raise the [load](rload) to {RL:2}, four times $R_{\\text{th}}$. Load power drops from {Pmax:3} to {PL:3}, yet efficiency climbs to {eff:3}. That is why power grids keep line resistance tiny compared to loads, while radio receivers match $R_L = R_{\\text{th}}$ to grab every microwatt of signal.",
+      "set": { "Vth": 12, "Rth": 6, "RL": 24, "showPower": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "2d" },
+      "show": ["effPlot", "efficiency"]
+    },
+    {
+      "id": "workbench",
+      "title": "Explore the circuit on the bench",
+      "say": "Turn to the solid bench view and drag the load resistance across $R_{\\text{th}}$. Watch how the [load resistor](rload) and power bars track the chart.",
+      "set": { "Vth": 12, "Rth": 6, "RL": 6, "showPower": 1 },
+      "at": 0,
+      "until": 3,
+      "view": { "mode": "3d" },
+      "show": ["RL", "Rth", "power"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Energy conservation: source heat plus load power equals total source power",
+      "expr": "Pth + PL",
+      "equals": "Psrc"
+    },
+    {
+      "about": "Kirchhoff voltage law: internal drop plus load voltage equals Thevenin voltage",
+      "expr": "Vint + Vload",
+      "equals": "Vth"
+    },
+    {
+      "about": "Alexander and Sadiku: at R_L = R_th, load power equals V_th^2 / (4*R_th) and efficiency is 50%",
+      "with": { "Vth": 12, "Rth": 6, "RL": 6 },
+      "expr": "PL",
+      "equals": "Pmax"
+    },
+    {
+      "about": "Efficiency at the matched load is strictly 50%",
+      "with": { "Vth": 12, "Rth": 6, "RL": 6 },
+      "expr": "eff",
+      "equals": "50"
+    },
+    {
+      "about": "Derivative of P_L(R_L) vanishes at R_L = R_th",
+      "expr": "(PLof(Rth/ohm1 + 0.001) - PLof(Rth/ohm1 - 0.001)) / 0.002",
+      "equals": "0*Pmax",
+      "scale": "Pmax",
+      "tol": 0.001
+    },
+    {
+      "about": "Load power at any R_L never exceeds the matched peak Pmax",
+      "expr": "PL <= Pmax * 1.000001"
+    },
+    {
+      "about": "Reciprocal ratio symmetry: R_L = 3*R_th and R_L = R_th/3 deliver identical load power",
+      "expr": "PLof(3*Rth/ohm1)",
+      "equals": "PLof(Rth/(3*ohm1))",
+      "tol": 0.0001
+    }
+  ]
+}
