@@ -230,12 +230,15 @@ test("Stem pointing/pinning does not fire Snap subscribers, handles unlinked sym
   assert.equal(stem.focused, false);
 
   // Story beat `look` highlights automatically (and waits while a question is unanswered)
+  const active = () => stem.linked;
   stem.goto("askbeat");
-  assert.equal(stem.linked, null, "beat.look must stay hidden while ask waits");
+  assert.equal(active(), null, "beat.look must stay hidden while ask waits");
   stem.answer(0);
-  assert.equal(stem.linked?.target.id, "left.link");
-  assert.ok(stem.linked?.nodes.has("springC"));
-  assert.ok(stem.linked?.series.has(seriesKey("energy", 2)));
+  const looked = active();
+  assert.ok(looked !== null);
+  assert.equal(looked.target.id, "left.link");
+  assert.ok(looked.nodes.has("springC"));
+  assert.ok(looked.series.has(seriesKey("energy", 2)));
 
   // Live term readings at t = 0: x1 = 0.06, x2 = 0, v1 = 0 -> outer = -12 N (lead), link = -1.8 N, drag = 0 N
   stem.seek(0);

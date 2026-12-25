@@ -175,7 +175,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     if (parts) d = { ...d, parts: Object.fromEntries(Object.entries(d.parts!).map(([k, def]) => [k, Object.hasOwn(parts[k].nodes ?? {}, from) ? parts[k] : def])) };
     return {
       ...d,
-      ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
+      ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.look === from && !model(from) && { look: to }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }
   const shown = (was: string, next: string, also: readonly string[]) => {
@@ -184,7 +184,16 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     const still = also.some((s) => Object.hasOwn(((d as unknown as Obj)[s] ?? {}) as Obj, was) && !(s === "params" && d.params![was].hidden));
     d = { ...d, story: d.story.map((b) => (b.show?.includes(was) ? { ...b, show: still ? (doc.params?.[from]?.hidden ? b.show : [...new Set([...b.show, next])]) : [...new Set(list(b.show, was, next)!)] } : b)) };
   };
-  if (section === "plots" && d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.under === from ? { ...p, under: to } : p])) };
+  if (section === "plots" && d.plots) {
+    d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.under === from ? { ...p, under: to } : p])) };
+    if (d.equations) {
+      const rePlot = (s: string) => (s === from ? to : s.startsWith(`${from}.`) || s.startsWith(`${from}:`) ? to + s.slice(from.length) : s);
+      d = { ...d, equations: Object.fromEntries(Object.entries(d.equations).map(([id, eq]) => [id, eq.terms ? { ...eq, terms: Object.fromEntries(Object.entries(eq.terms).map(([k, t]) => [k, t.series ? { ...t, series: t.series.map(rePlot) } : t])) } : eq])) };
+    }
+  }
+  if (section === "equations" && d.story) {
+    d = { ...d, story: d.story.map((b) => (b.look?.startsWith(`${from}.`) ? { ...b, look: to + b.look.slice(from.length) } : b)) };
+  }
   if (section === "plots" || section === "equations") {
     shown(from, to, section === "plots" ? ["params", "equations"] : ["params", "plots"]);
     return d;
@@ -209,7 +218,15 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const set = <T,>(o: Record<string, T> | undefined) => (o && Object.hasOwn(o, from) ? (rekey(o, from, to) as Record<string, T>) : o);
   if (d.events) d = { ...d, events: d.events.map((e) => ({ ...e, set: set(e.set)! })) };
   if (d.checks) d = { ...d, checks: d.checks.map((c) => (c.with ? { ...c, with: set(c.with) } : c)) };
-  if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.set && { set: set(b.set) }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
+  if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.set && { set: set(b.set) }), ...(b.look === from && { look: to }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
+  if (d.equations) {
+    const reSeries = (s: string) => {
+      if (s === from) return to;
+      const dot = s.indexOf(".");
+      return dot > 0 && s.slice(dot + 1) === from ? `${s.slice(0, dot + 1)}${to}` : s;
+    };
+    d = { ...d, equations: Object.fromEntries(Object.entries(d.equations).map(([id, eq]) => [id, eq.terms ? { ...eq, terms: Object.fromEntries(Object.entries(eq.terms).map(([k, t]) => [k, t.series ? { ...t, series: t.series.map(reSeries) } : t])) } : eq])) };
+  }
   if (section === "params") {
     d = { ...d, nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, isObj(n?.drag) && n.drag.param === from ? { ...n, drag: { ...n.drag, param: to } } : n])) };
     if (d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.over ? { ...p, over: set(p.over) } : p])) };
