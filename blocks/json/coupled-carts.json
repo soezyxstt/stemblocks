@@ -503,7 +503,7 @@
       "wire": "0.0022 + 0.0022*kc/200",
       "turns": 8,
       "material": "copper",
-      "label": "middle spring",
+      "label": "$k_c$",
       "about": "The coupling. Energy can only cross from one cart to the other through this spring."
     },
     "springR": {
@@ -869,7 +869,7 @@
           }
         ]
       },
-      "say": "Look at the paper. The [red waves](trace1) shrink to almost nothing, while the [blue waves](trace2) grow. The [soft spring](springC) pushes cart 2 a little on every swing, like a hand at a playground swing. After {Tb/2:2|s} nearly all the motion is with cart 2. Let it run on: it comes back."
+      "say": "Look at the paper. The [red waves](trace1) shrink to almost nothing, while the [blue waves](trace2) grow. The [soft spring](springC), marked $k_c$, pushes cart 2 a little on every swing, like a hand at a playground swing. After {Tb/2:2|s} nearly all the motion is with cart 2. Let it run on: it comes back."
     },
     {
       "id": "together",
