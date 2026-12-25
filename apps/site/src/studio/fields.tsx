@@ -5,7 +5,7 @@ import { Fold } from "../ui/fold.tsx";
 import { CheckField, SelectField } from "../ui/select.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
-import { choices, COMMON, compile, inputKind, MATERIALS, NODES, Scope, TONES, typeIn, type Field, type Fields, type Issue, type SceneNode } from "./model/core.ts";
+import { choices, COMMON, compile, inputKind, KINDS, MATERIALS, NODES, Scope, TONES, typeIn, type Field, type Fields, type Issue, type SceneNode } from "./model/core.ts";
 import { renameInner, type Inner } from "./model/names.ts";
 import { turned as retyped } from "./model/ops.ts";
 import { blank, starter } from "./model/parts.ts";
@@ -327,7 +327,10 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
       </div>
     );
   }
-  return <Raw path={path} value={value} label={name} />;
+  // The value of an input is what its kind says
+  const kind = isObj(def) && isObj(def.inputs) && group === "inputs" && /^parts\.[^.]+\.inputs\.[^.]+\.value$/.test(path) ? KINDS[inputKind(def.inputs[path.split(".")[3]])] : undefined;
+  if (kind && kind.t !== "any") return <Value path={path} name={name} field={shapeOf(kind, value)} value={value} />;
+  return typeof value === "object" && value !== null ? <Raw path={path} value={value} label={name} /> : <Formula path={path} value={value} label={name} />;
 }
 
 /** The fields that are set, and a list of those that can be added. */

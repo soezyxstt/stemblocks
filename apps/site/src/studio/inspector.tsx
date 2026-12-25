@@ -84,7 +84,7 @@ export function Inspector() {
           {ownType(v.doc, node.type) && <button type="button" className="st-swap" onClick={() => desk.select(`parts.${String(node.type)}`)}>{`Edit what a ${String(node.type)} is made of`}</button>}
         </div>
       )}
-      {at !== "block" && !node && <p className="st-kind"><Note text={DOC[section].doc} /></p>}
+      {at !== "block" && !node && <div className="st-kind"><p><Note text={DOC[section].doc} /></p></div>}
       {loose.length > 0 && <ul className="st-loose">{loose.map((i, k) => <li key={k} className={i.level === "error" ? "st-bad" : undefined}>{i.message}{i.hint ? `. ${i.hint}` : ""}</li>)}</ul>}
       <FormContext value={form}>
         {/* Another entry starts with its own fields, not with what was being typed */}

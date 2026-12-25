@@ -18,8 +18,8 @@ const ALSO: Record<string, string> = { box: "cube block mass wall plate", sphere
 const made = new Map<string, string>();
 /** A part of the document looks as its author last made it. */
 const keyOf = (type: string, theme: string, doc: StemDoc) => `${type} ${theme}${Object.hasOwn(NODES, type) ? "" : ` ${JSON.stringify([doc.parts, doc.styles, doc.tones])}`}`;
-/** The document with none of its nodes, for a picture of one of its own parts. */
-const aloneOf = ({ story: _s, checks: _c, plots: _p, camera: _v, ...doc }: StemDoc & { camera?: unknown }): StemDoc => ({ ...doc, readouts: undefined, nodes: {} }) as unknown as StemDoc;
+/** What an own part can read from its document, without the nodes and the story. */
+const aloneOf = (doc: StemDoc): StemDoc => ({ ...EMPTY, ...Object.fromEntries((["params", "vars", "fns", "states", "lists", "fields", "events", "time", "parts", "styles", "tones", "maps"] as const).flatMap((k) => (doc[k] ? [[k, doc[k]]] : []))) });
 /** A picture of the part as it is added. An image, so nothing in it can run. */
 function picture(type: string, theme: "light" | "dark", doc: StemDoc): string {
   const key = keyOf(type, theme, doc);

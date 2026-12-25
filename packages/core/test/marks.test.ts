@@ -132,7 +132,7 @@ test("mark computes weighted centre of mass and renders all nine kinds in 2D, 3D
   assert.equal(items2d.filter((i) => i.t === "line" && i.node === "eq").length, 4);
 
   // Instant centre with 2 rays has dashed lines
-  assert.ok(items2d.filter((i): i is LineItem => i.t === "line" && i.node === "ic" && i.dash).length === 2);
+  assert.ok(items2d.filter((i): i is LineItem => i.t === "line" && i.node === "ic" && !!i.dash).length === 2);
 
   // Every mark renders cleanly in 3D, dark, SVG and PNG
   const s = new Stem(b.doc, { calm: true });
@@ -166,10 +166,10 @@ test("projection decomposes arrows along scene, turned, sloped line and 3D axes 
   assert.ok(slopeLabels.some((s) => s.includes("80") && s.includes("N")), `expected 80 N in ${slopeLabels}`);
   assert.ok(slopeLabels.some((s) => s.includes("60") && s.includes("N")), `expected 60 N in ${slopeLabels}`);
   // Dashed box lines present
-  assert.equal(items.filter((i): i is LineItem => i.t === "line" && i.node === "pSlope" && i.dash).length, 2);
+  assert.equal(items.filter((i): i is LineItem => i.t === "line" && i.node === "pSlope" && !!i.dash).length, 2);
   // 3D projection emits 3 labels and 9 dashed box edges
   assert.equal(items.filter((i) => i.t === "label" && i.node === "p3d").length, 3);
-  assert.equal(items.filter((i): i is LineItem => i.t === "line" && i.node === "p3d" && i.dash).length, 9);
+  assert.equal(items.filter((i): i is LineItem => i.t === "line" && i.node === "p3d" && !!i.dash).length, 9);
 });
 
 test("fbd isolates body in place or aside, moves force tails to body, and draws net force or equilibrium", () => {

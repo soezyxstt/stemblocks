@@ -80,9 +80,9 @@ test("mistakes in a style name the style", () => {
 test("an own tone has a colour for each page, in every painter", () => {
   const doc = make({ tones: { plasma: { light: "#7a2fd0", dark: "#c79bff" }, force: "#1f63c9" }, nodes: { b: { ...BOX, tone: "plasma", label: "Hot gas" }, f: { type: "arrow", vec: [1, 0, 0] } } });
   const mesh = (items: Item[], node: string) => items.find((i): i is MeshItem => i.t === "mesh" && i.node === node)!;
-  assert.equal(hex(mesh(draw(doc), "b").c), "#7a2fd0");
-  assert.equal(hex(mesh(draw(doc, dark), "b").c), "#c79bff");
-  assert.equal(hex(mesh(draw(doc), "f").c), "#1f63c9");
+  assert.equal(hex([...mesh(draw(doc), "b").c]), "#7a2fd0");
+  assert.equal(hex([...mesh(draw(doc, dark), "b").c]), "#c79bff");
+  assert.equal(hex([...mesh(draw(doc), "f").c]), "#1f63c9");
   assert.equal(themeOf(doc, light), themeOf(doc, light));
   const s = new Stem(doc, { calm: true });
   s.theme = dark;
@@ -112,7 +112,7 @@ test("an own map runs through its colours, at their places", () => {
   assert.ok(colorAt(placed as MapName, 0.2)[1] > 0.97);
   assert.equal(gradientOf(placed as MapName), "linear-gradient(90deg, #ff0000 0%, #00ff00 20%, #0000ff 100%)");
   const doc = make({ maps: { ice: ["#ffffff", "#123a63"] }, nodes: { b: { ...BOX, color: "1", map: "ice", key: ["warm", "cold"] } } });
-  assert.equal(hex((draw(doc)[0] as MeshItem).c), "#123a63");
+  assert.equal(hex([...(draw(doc)[0] as MeshItem).c]), "#123a63");
   assert.match(block(doc).keys[0].paint, /#ffffff 0%, #123a63 100%/);
   wrong(make({ maps: { ice: ["#ffffff", "#123a63"] }, nodes: { b: { ...BOX, color: "1", map: "icy" } } }), "nodes.b.map", /not one of .*ice/);
 });
