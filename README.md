@@ -244,7 +244,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [How much of a cooling solder is already solid?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
-| [How does a buffer hold its pH?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
+| [The same lye drips into water and into a buffer. What happens?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [Loaded clay sinks only as fast as its water gets out](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
 | [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |

@@ -912,7 +912,7 @@
         "lb",
         "I"
       ],
-      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. On the lower chart, lines that meet on the left edge have the same top speed."
+      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. Flipping the speed formula upside down gives $1/\\text{speed} = (1/V_{\\max}) + (K_m/V_{\\max})(1/[S])$, a straight line in $1/[S]$ whose left-edge height is $1/V_{\\max}$, so lines meeting on the left share the same top speed."
     }
   ],
   "checks": [
