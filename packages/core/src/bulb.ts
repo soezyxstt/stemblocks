@@ -12,6 +12,7 @@ const WARM: RGB = [1, 0.6, 0.06], PALE: RGB = [1, 0.86, 0.5];
 const RAY_LIGHT: RGB = [0.62, 0.3, 0.0];
 const NOW: RGB = [0, 0, 0];
 const GLOW: Surface = { rough: 0.6, metal: 0, glow: 1 };
+const HALO: Surface = { ...GLOW, halo: true };
 const RAYS = 12;
 /** The wire in the glass, for a radius of 1 */
 const WIRE = [-0.3, -1, -0.34, -0.1, -0.2, 0.22, -0.07, -0.08, 0.07, 0.22, 0.2, -0.08, 0.34, 0.2, 0.3, -1];
@@ -56,7 +57,7 @@ export function drawBulb(n: CNode, kit: Draw): void {
   // The halo is behind the glass in the drawing and around it in the round
   if (p > 0.004) for (let k = 0; k < 2; k++) {
     const w = 2 * r * (1.12 + (k ? 0.95 : 0.5) * reach);
-    piece(kit, ball, kit.m, 0, 0, drawn ? -r * 1.2 - 0.01 * k : 0, w, w, drawn ? 0.02 : w, GLOW, light, alpha * (k ? 0.16 : 0.24) * full, 0, 0, true);
+    piece(kit, ball, kit.m, 0, 0, drawn ? -r * 1.2 - 0.01 * k : 0, w, w, drawn ? 0.02 : w, drawn ? GLOW : HALO, light, alpha * (k ? 0.16 : 0.24) * full, 0, 0, true);
   }
   piece(kit, ball, kit.m, 0, 0, 0, 2 * r, 2 * r, 2 * r, { ...painted, glow: 0.25 + 0.75 * Math.min(1, p) }, NOW, alpha * (drawn ? 1 : 0.55 + 0.4 * full));
 

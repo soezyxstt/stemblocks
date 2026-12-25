@@ -447,7 +447,7 @@ export class SceneRunner {
         m = m.slice() as M4;
         for (let i = 8; i < 11; i++) m[i] = -m[i];
       }
-      const key = `${s === look ? "" : [s.rough, s.metal, s.glow, see]}|`;
+      const key = `${s === look ? "" : [s.rough, s.metal, s.glow, see, s.halo]}|`;
       let b = batches.get(key + geoId(geo));
       if (!b) {
         b = Object.assign(new Batch(geo), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
