@@ -392,27 +392,46 @@ function joints(p: readonly P2[], N: number) {
   return g;
 }
 
+/** Whether the triangles of outlines and their holes are as large as what the outlines enclose. */
+function covers(loops: readonly P2[][], tris: readonly number[]): boolean {
+  const p = loops.flat();
+  let sum = 0;
+  for (let k = 0; k < tris.length; k += 3) sum += Math.abs(area([p[tris[k]], p[tris[k + 1]], p[tris[k + 2]]]));
+  const all = loops.reduce((s, l) => s + area(l), 0);
+  return Math.abs(sum - all) <= 1e-6 * Math.abs(all);
+}
 /** A flat outline with holes and thickness, its edges broken by a small chamfer. */
 export const extrude = (outline: P2[], holes: P2[][], depth: number) => shape(`ex${num(depth)}|${keyOf(outline)}|${holes.map(keyOf).join("|")}`, () => {
   const b = new Builder();
   const wind = (p: P2[], ccw: boolean) => (area(p) > 0 === ccw ? p : [...p].reverse());
   const loops = [wind(outline, true), ...holes.map((h) => wind(h, false))];
   const w = Math.max(...outline.map((p) => p[0])) - Math.min(...outline.map((p) => p[0]));
-  const cut = Math.min(depth * 0.18, w * 0.01, 0.02);
+  // Each corner moves into the material by the chamfer
+  const inside = (p: readonly P2[], n: { a: P2; b: P2 }[], by: number) => p.map((q, k): P2 => {
+    const [e, f] = [n[(k - 1 + p.length) % p.length].b, n[k].a];
+    const d = Math.max(0.35, 1 + e[0] * f[0] + e[1] * f[1]);
+    return [q[0] - ((e[0] + f[0]) / d) * by, q[1] - ((e[1] + f[1]) / d) * by];
+  });
+  const rim = loops.map((p) => rims(p, true));
+  const starts = loops.slice(1).map((_, k) => loops.slice(0, k + 1).reduce((m, p) => m + p.length, 0));
+  // Where the material is thinner than its chamfer the outline would cross itself and leave a hole
+  let cut = Math.min(depth * 0.18, w * 0.01, 0.02);
+  let within: P2[][];
+  let tris: number[];
+  for (let tries = 0; ; tries++) {
+    if (tries === 5) cut = 0;
+    within = loops.map((p, k) => inside(p, rim[k], cut));
+    tris = earcut(within.flat(2), starts);
+    if (!cut || covers(within, tris)) break;
+    cut /= 3;
+  }
   const h = depth / 2;
   const caps: { front: number[]; back: number[] }[] = [];
   const sharp: typeof caps = [];
-  const flat: number[] = [];
-  const starts: number[] = [];
-  for (const p of loops) {
+  loops.forEach((p, l) => {
     const m = p.length;
-    const n = rims(p, true);
-    // Move each corner into the material by the chamfer
-    const inner = p.map((q, k): P2 => {
-      const [e, f] = [n[(k - 1 + m) % m].b, n[k].a];
-      const d = Math.max(0.35, 1 + e[0] * f[0] + e[1] * f[1]);
-      return [q[0] - ((e[0] + f[0]) / d) * cut, q[1] - ((e[1] + f[1]) / d) * cut];
-    });
+    const n = rim[l];
+    const inner = within[l];
     for (let k = 0; k < m; k++) {
       const j = (k + 1) % m;
       const pair = (q: readonly P2[], z: number, up: number) => [[k, n[k].a], [j, n[k].b]].map(([i, d]) => {
@@ -423,12 +442,9 @@ export const extrude = (outline: P2[], holes: P2[][], depth: number) => shape(`e
       const [lo, hi] = [pair(p, -h, 0), pair(p, h, 0)];
       b.faces.push([[lo[0], lo[1], hi[1], hi[0]]]);
     }
-    if (flat.length) starts.push(flat.length / 2);
-    flat.push(...inner.flat());
     caps.push({ front: inner.map((q) => b.add([q[0], q[1], h], [0, 0, 1])), back: inner.map((q) => b.add([q[0], q[1], -h], [0, 0, -1])) });
     sharp.push({ front: p.map((q) => b.add([q[0], q[1], h], [0, 0, 1])), back: p.map((q) => b.add([q[0], q[1], -h], [0, 0, -1])) });
-  }
-  const tris = earcut(flat, starts);
+  });
   const [front, back] = [caps.flatMap((c) => c.front), caps.flatMap((c) => c.back)];
   for (let k = 0; k < tris.length; k += 3) {
     facing(b, front[tris[k]], front[tris[k + 1]], front[tris[k + 2]]);
