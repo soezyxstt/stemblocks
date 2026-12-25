@@ -154,7 +154,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
-    out.solve = kind === "param" && p.states.length > 0 && [...deps].some((d) => moving.has(d));
+    out.solve = kind === "param" && (p.states.length > 0 || p.fields.length > 0) && [...deps].some((d) => moving.has(d));
     const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
     if (slow.length && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
     const goes = [...told].filter((d) => moving.has(d));
@@ -228,10 +228,19 @@ const N = 240;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
+const copyInto = (into: Env, from: Env) => {
+  into.set(from);
+  into.fields = from.fields;
+  into.lists = from.lists;
+  into.reach = from.reach;
+  into.soon = from.soon;
+  into.flat = from.flat;
+};
 /** Works out the curves of a plot, and where the marker is now. */
 export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves, "now"> {
+  sim.ready();
   const { e, p } = sim;
-  scratch.set(e);
+  copyInto(scratch, e);
   const t = e[p.t];
   const [from, b] = [c.from(e), c.to(e)];
   // An axis in powers of ten has no zero
@@ -423,7 +432,8 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
     const q = other.at(e[p.t]);
     return place(c, q);
   }
-  scratch.set(e);
+  sim.ready();
+  copyInto(scratch, e);
   if (c.now) {
     scratch[c.slot] = c.now(e);
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot]);
