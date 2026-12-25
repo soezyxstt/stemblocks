@@ -706,6 +706,8 @@ A student who only watches learns little. In one or two beats, let them predict 
 - The scene must show the answer after the choice, without a calculation. If the reader has to compare with something, draw it: a line at the middle, a mark at the old place.
 - The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. The `set` of the beat comes after it.
 - A `reply` explains. For a wrong option say which idea it comes from and what the scene shows instead. Do not scold, and do not write "Right" or "Wrong": the block does that.
+- A live value has the value of now. For "it ends at" or "it settles at" write a formula for the end, or a reader sees a wrong number while the scene still runs: `{V*(1 - exp(-1)):2|V}` and not `{vC:2}`. Test it with a check against the run.
+- Words that count on a translucent thing getting brighter where copies overlap need single nodes: the browser draws only the nearest copy of one `repeat`.
 - Nothing may give the answer away before the choice. The title, `say` and what `show` names stay hidden until then. You look after the rest: a live value in the question, a label or an arrow in the scene, and the `title` and `about` of the block. Keep parts that tell too much out of `focus`, or hide them with a parameter in `ask.set`.
 - Exactly one option has `"right": true`. The question names all of its options or none.
 - `pnpm stem render file.json --beat <id>` draws the end of the beat. For the moment of the question use `--t` with the value of `at`, and `--set` with the values of `ask.set`.

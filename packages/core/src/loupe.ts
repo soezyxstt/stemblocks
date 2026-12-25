@@ -26,7 +26,7 @@ export type LoupeItem = {
 export type Round = { x: number; y: number; r: number; on: { x: number; y: number; r: number }; /** The spot is before the eye */ ahead: boolean };
 
 /** Height of the band below the scene on a phone, in widths of the picture. */
-const BAND = 0.68;
+const BAND = 0.54;
 /** The least radius of a ring, so that it can still be seen */
 const LEAST = 0.012;
 
@@ -56,7 +56,7 @@ export function roundOf(it: LoupeItem, cam: Camera): Round {
   const on = { x: p[0], y: p[1] / cam.aspect, r: Math.max(size(it.r, p[2]), it.below ? LEAST * 1.7 : LEAST) };
   if (it.below) {
     const [k, n] = it.below;
-    const r = Math.min(0.28, 0.46 / n);
+    const r = Math.min(0.215, 0.46 / n);
     return { x: (k + 0.5) / n, y: 1 / cam.aspect - BAND + 0.03 + r, r, on, ahead: p[2] > 0 };
   }
   const q = project(cam, ...it.at);

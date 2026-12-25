@@ -90,6 +90,7 @@
     "Q": { "expr": "cB^2/((1 - x)*c0/room)", "unit": "mol/L", "label": "Quotient", "tex": "Q" },
     "K": { "expr": "Kc(Tnow)", "unit": "mol/L", "label": "Constant", "tex": "K" },
     "dark": { "expr": "cB/cA0", "label": "Brown, lower against upper" },
+    "darkEnd": { "expr": "still(c0/v, Kc(T1))/(v*x0)", "label": "Brown at the end, lower against upper", "about": "The same ratio once both directions are equally fast again" },
     "kk": { "expr": "min(floor(t/dt), 49)" },
     "fr": { "expr": "smooth(0, 1, t/dt - kk)" },
     "broke": { "expr": "sum(p, 0, 27, sum(i, 1, 50, i <= kk && sa[51*p + i] > sa[51*p + i - 1] ? 1 : 0))", "label": "Pairs that broke, upper syringe" },
@@ -270,7 +271,7 @@
         ],
         "set": { "v": 0.5, "T1": 330 }
       },
-      "say": "Pressing packed the brown molecules twice as close, so the gas turned dark at once. Then more of them met and joined in pairs, and it got paler again. It ends {dark:3} times as brown as the gas above. The gas works against the squeeze, but only in part.",
+      "say": "Pressing packed the brown molecules twice as close, so the gas turned dark at once. Then more of them met and joined in pairs, and it got paler again. It ends {darkEnd:3} times as brown as the gas above. The gas works against the squeeze, but only in part.",
       "set": { "v": 0.5, "T1": 330 },
       "play": true,
       "show": []
@@ -299,7 +300,7 @@
     {
       "id": "heat",
       "title": "Heat moves the goal itself",
-      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {dark:2} times as brown. Pressing left K as it was, and Q came back to it. Only the temperature changes K. Cool the syringe and the colour almost goes.",
+      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {darkEnd:2} times as brown. Pressing left K as it was, and Q came back to it. Only the temperature changes K. Cool the syringe and the colour almost goes.",
       "set": { "v": 1, "T1": 360 },
       "at": 0,
       "until": 20,
@@ -308,6 +309,8 @@
     }
   ],
   "checks": [
+    { "about": "The brown at the end that the text names is where the run comes to rest.", "expr": "dark", "equals": "darkEnd", "at": 20, "with": { "v": 0.5, "T1": 330 }, "tol": 0.005 },
+    { "about": "Heated, too.", "expr": "dark", "equals": "darkEnd", "at": 20, "with": { "v": 1, "T1": 360 }, "tol": 0.005 },
     { "about": "At the start nothing changes on the whole.", "expr": "split", "equals": "join", "at": 2 },
     {
       "about": "Pressed, the gas comes to the share that K asks for.",
