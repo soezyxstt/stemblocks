@@ -132,7 +132,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   const legend = compileLegend(flat, program, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own
-  const run = new Sim(program);
+  const run = new Sim(program, 2);
   const lasts = (values: Readonly<Record<string, number>> | undefined) => {
     for (const n in values) run.set(n, values[n]);
     return issues.some((i) => i.level === "error") ? Infinity : run.duration;

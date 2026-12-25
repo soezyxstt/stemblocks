@@ -28,6 +28,8 @@ export type CPlot = {
   id: string; raw: Plot; slot: number; name: string;
   /** What has to be worked out again for each point */
   kind: "time" | "param" | "local";
+  /** It reads a slow run, so it is worked out again as more of that is known */
+  grows: boolean;
   from: Fn; to: Fn; x: Fn; y: CSeries[]; now?: Fn; range?: [Fn, Fn]; deps: number[];
   /** How many steps the author wants */
   steps?: Fn;
@@ -114,7 +116,7 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
       x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
       y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
+      deps: [], grows: false, xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
       yUnit: raw.yUnit ?? y[0]?.unit,
       points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: q.label ?? k, side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
@@ -124,8 +126,11 @@ export function compilePlots(p: Program): { plots: CPlot[]; issues: Issue[] } {
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
-    if (kind === "time" || kind === "param") out.deps = [...inputs];
-    else out.deps = [...deps].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || p.vars.some((v) => v.slot === d)));
+    const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
+    out.grows = slow.length > 0;
+    if (out.grows && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
+    if (kind === "time" || kind === "param") out.deps = [...inputs, ...slow];
+    else out.deps = [...deps].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));
     return out;
   });
   for (const c of plots) {
@@ -369,7 +374,7 @@ export function gapOf(xs: ArrayLike<number>): number {
   return Number.isFinite(g) ? g : 1;
 }
 function sweep(sim: Sim): Sim {
-  const s = new Sim(sim.p);
+  const s = new Sim(sim.p, sim.e.soon);
   for (const { name, slot } of sim.p.params) s.set(name, sim.e[slot]);
   return s;
 }

@@ -179,7 +179,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   // The curves depend on settings, and those over a place also on the moment
   const inputs = useRef("");
   const key = () => plots.map((p) => p.deps.map((d) => stem.env[d]).join()).join("|");
-  const lively = plots.some((p) => p.kind === "local");
+  const lively = plots.some((p) => p.kind === "local" || p.grows);
   const curves = useMemo(() => {
     stem.sim.at(stem.t);
     inputs.current = key();

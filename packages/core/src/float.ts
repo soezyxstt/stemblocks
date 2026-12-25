@@ -30,7 +30,7 @@ export function covered(stem: Stem, aspect: number): Cover {
   const { block, snap, small, theme } = stem;
   let t = tools.get(block);
   if (!t) {
-    const sim = new Sim(block.program);
+    const sim = new Sim(block.program, 2);
     tools.set(block, (t = { sim, run: new SceneRunner(block.scene, sim) }));
   }
   const { sim, run } = t;
