@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are seventy-nine. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, optics, and maps of fields.
+There are eighty-one. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -234,6 +234,8 @@ There are seventy-nine. They use ready-made parts for structures, circuits, elec
 | [If a 95% accurate test says positive, how likely is a defect?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why can a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [At equilibrium, forward and reverse reactions keep running at equal speed](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
+| [The same volume cleans far better as a tube than as a stirred tank](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
+| [Electrons go round through the wire, and ions through the salt bridge](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [A weak acid resists pH change most strongly when half neutralised](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |

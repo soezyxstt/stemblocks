@@ -200,6 +200,7 @@ function drawTube(h: Hand) {
     for (const s of [-1, 1]) put(G.lathe([[r, -t], [r * 1.42, -t], [r * 1.42, t], [r, t], [r, -t]], 0, Math.PI * 2, pen.sides(20, 48)), along([(s * L) / 2, 0, 0], [1, 0, 0], 1, [1, 1, 1]));
     for (const s of [-1, 1]) {
       const a = (s * pen.open) / 2;
+      // Not in the accent colour of other cuts: here it would look like the species inside
       if (pen.open > 0.05) pen.box([0, Math.sin(a) * (r + t / 2), Math.cos(a) * (r + t / 2)], [L, t * 1.02, S * 0.012], { color: pen.metal }, Float64Array.of(1, 0, 0, 0, 0, Math.sin(a), Math.cos(a), 0, 0, -Math.cos(a), Math.sin(a), 0, 0, 0, 0, 1));
     }
   }

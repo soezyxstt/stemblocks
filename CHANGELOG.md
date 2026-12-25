@@ -19,6 +19,7 @@ The first version. Not on npm yet.
 - Structures: joints, supports, members, loads, cables, pulleys, a block on a slope, and diagrams of shear and moment.
 - Graphs and memory: vertices, edges, tokens, arrays and grids, with runs of Dijkstra, sorting and other algorithms that formulas can read.
 - Compartments and body: pools, exchange rates, membranes, vessels, a heart and a stirred reactor.
+- Process units and laboratory: tubular and packed reactors, distillation, absorber, flash drum, mixer, divider, membrane, crystalliser and filter with ports, dots for the share of each species, kinds of valves and tanks, thin stream lines, glassware whose level follows from the volume, burette, pipette, burner, balances, condenser, gas syringe and electrochemical cells.
 - Electronics, logic and signals: diodes, transistors, op-amps, meters, transformers, gates and control blocks, wires that find their way, and `layout: "flow"`.
 - Earth and sea: strata, wells, waves, hulls, wave orbits and seepage.
 - Matter: atoms, bonds, molecules, electron shells and crystals.
@@ -39,6 +40,6 @@ The first version. Not on npm yet.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: seventy-nine blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: eighty-one blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.

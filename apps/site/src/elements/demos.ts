@@ -124,20 +124,94 @@ export const DEMOS: Record<string, Demo> = {
     doc: { view: both, time: { duration: 60 }, params: { E: p(40, 0, 100, 5, label), z: p(2, 1.4, 2.4, 0.1, "Size") }, nodes: { [type]: { type, energy: "E", size: "z" }, before: { type: "pipe", from: [-2.6, 0, 0], to: `${type}.in`, dry: a }, after: { type: "pipe", from: `${type}.out`, to: [2.6, 0, 0], dry: b } } },
   }])),
   valve: {
-    main: "valve", say: "The narrow place takes pressure away and gives no work back. In a refrigerator part of the liquid boils here.",
+    main: "valve", pick: [{ field: "kind", label: "Kind", values: ["gate", "globe", "ball", "check", "control", "relief"] }], say: "The narrow place takes pressure away and gives no work back. In a refrigerator part of the liquid boils here.",
     doc: { view: both, time: { duration: 60 }, params: { z: p(2, 1.4, 2.4, 0.1, "Size"), x: p(0.3, 0, 1, 0.05, "Vapour after it") }, nodes: { valve: { type: "valve", size: "z" }, before: { type: "pipe", from: [-2.6, 0, 0], to: "valve.in" }, after: { type: "pipe", from: "valve.out", to: [2.6, 0, 0], dry: "x" } } },
   },
   tank: {
-    main: "tank", say: "Holds liquid between two parts of a plant.",
+    main: "tank", pick: [{ field: "kind", label: "Kind", values: ["closed", "storage", "open", "sphere"] }], say: "Holds liquid between two parts of a plant.",
     doc: { view: both, time: { duration: 60 }, params: { f: p(0.6, 0, 1, 0.05, "How full") }, nodes: { tank: { type: "tank", level: "f" }, before: { type: "pipe", from: [-2.6, 0, 0], to: "tank.in" }, after: { type: "pipe", from: "tank.out", to: [2.6, 0, 0] } } },
   },
   pipe: {
-    main: "pipe", say: "Give it two ports and it finds its way at right angles. `dry` says how much of the fluid is vapour.",
+    main: "pipe", pick: [{ field: "look", label: "Look", values: ["pipe", "line"] }], say: "Give it two ports and it finds its way at right angles. `dry` says how much of the fluid is vapour.",
     doc: { view: both, time: { duration: 60 }, params: { x: p(0.4, 0, 1, 0.05, "Share of vapour"), y: p(1, -1, 1.4, 0.1, "Height of the tank") }, nodes: { pipe: { type: "pipe", from: "pump.out", to: "tank.in", dry: "x" }, pump: { type: "pump", at: [-2, 0, 0] }, tank: { type: "tank", at: [2, "y", 0] } } },
   },
   tracer: {
     main: "drop", say: "One marked bit of fluid. A chart that uses `passed(s)` moves its marker together with it.",
     doc: { view: both, params: { s: p(0.5, 0, 4, 0.05, "Place in the loop") }, nodes: { drop: { type: "tracer", loop: "plant", s: "s" }, plant: { type: "group", layout: "loop" }, pump: { type: "pump", in: "plant", run: 0 }, boiler: { type: "boiler", in: "plant", run: 0 }, turbine: { type: "turbine", in: "plant", run: 0 }, condenser: { type: "condenser", in: "plant", run: 0 }, a: { type: "pipe", in: "plant", from: "pump.out", to: "boiler.in", moved: 0 }, b: { type: "pipe", in: "plant", from: "boiler.out", to: "turbine.in", dry: 1, moved: 0 }, c: { type: "pipe", in: "plant", from: "turbine.out", to: "condenser.in", dry: 0.9, moved: 0 }, d: { type: "pipe", in: "plant", from: "condenser.out", to: "pump.in", moved: 0 } } },
+  },
+  // Process units
+  tubeReactor: {
+    main: "pfr", say: "Slices of fluid travel along and never mix with each other, so a species fades on the way. With `packed` it is a bed of catalyst.",
+    doc: { view: both, time: { duration: 60 }, params: { k: p(3, 0, 6, 0.2, "Rate times time") }, nodes: { pfr: { type: "tubeReactor", run: "0.6*t", mix: { A: "exp(-k*px)" } }, feed: { type: "pipe", from: [-2.8, 0, 0], to: "pfr.in", tone: "accent" }, out: { type: "pipe", from: "pfr.out", to: [2.8, 0, 0] } } },
+  },
+  distillation: {
+    main: "column", say: "Vapour rises through the trays and liquid runs down from one to the next. `color` and `mix` may use `px`, the height from 0 to 1.",
+    doc: { view: both, time: { duration: 60 }, params: { n: p(8, 3, 16, 1, "Trays"), f: p(4, 1, 8, 1, "Feed tray") }, nodes: { column: { type: "distillation", size: 2.6, trays: "n", feed: "min(f, n)", mix: { Light: "0.1 + 0.8*px", Heavy: "0.9 - 0.8*px" } } } },
+  },
+  absorber: {
+    main: "tower", say: "Gas rises through the packing, and liquid that trickles down takes one species out of it.",
+    doc: { view: both, time: { duration: 60 }, params: { n: p(2.5, 0, 5, 0.25, "How well it washes") }, nodes: { tower: { type: "absorber", size: 2.6, mix: { SO2: "0.8*exp(-n*px)" } } } },
+  },
+  flash: {
+    main: "drum", say: "A hot feed parts into vapour and liquid. Give each of them its own shares.",
+    doc: { view: both, time: { duration: 60 }, params: { f: p(0.45, 0.1, 0.9, 0.05, "Level"), x: p(0.3, 0, 1, 0.05, "Light part in the liquid") }, nodes: { drum: { type: "flash", size: 2.4, level: "f", mix: { Light: "x", Heavy: "1 - x" }, vapour: { Light: "2.5*x/(1 + 1.5*x)", Heavy: "1 - 2.5*x/(1 + 1.5*x)" } } } },
+  },
+  mixer: {
+    main: "tee", say: "Two streams become one. `share` is the part that comes in above, and sets the widths.",
+    doc: { view: both, time: { duration: 60 }, params: { s: p(0.5, 0.1, 0.9, 0.05, "Share of the upper stream") }, nodes: { tee: { type: "mixer", share: "s" } } },
+  },
+  divider: {
+    main: "tee", say: "One stream becomes two with the same composition, for example for a recycle.",
+    doc: { view: both, time: { duration: 60 }, params: { s: p(0.7, 0.1, 0.9, 0.05, "Share that goes up") }, nodes: { tee: { type: "divider", share: "s" } } },
+  },
+  membraneUnit: {
+    main: "module", say: "Water passes the membrane, and most of the salt stays behind and gets stronger along the way.",
+    doc: { view: both, time: { duration: 60 }, params: { r: p(0.6, 0, 0.8, 0.05, "Water that passes") }, nodes: { module: { type: "membraneUnit", mix: { Salt: "min(1, 0.15/(1 - r*px))" }, permeate: { Salt: 0.02 } } } },
+  },
+  crystalliser: {
+    main: "vessel", say: "Crystals grow in a stirred vessel and sink into the cone.",
+    doc: { view: both, time: { duration: 60 }, params: { n: p(50, 0, 150, 5, "Crystals"), g: p(0.1, 0.04, 0.2, 0.01, "Size of a crystal") }, nodes: { vessel: { type: "crystalliser", crystals: "n", grain: "g" } } },
+  },
+  filter: {
+    main: "filter", say: "The cloth holds the solid back. The cake grows, and clear liquid runs out below.",
+    doc: { view: both, time: { duration: 60 }, params: { c: p(0.4, 0, 1, 0.05, "Cake"), f: p(0.5, 0, 1, 0.05, "Filtrate") }, nodes: { filter: { type: "filter", cake: "c", level: "f", mix: { Solid: 0.5 } } } },
+  },
+  shares: {
+    main: "bar", say: "The key to the dots of a mixture: a bar cut into shares, with the names in their colours.",
+    doc: { view: both, params: { x: p(0.6, 0, 1, 0.05, "Share of A") }, nodes: { bar: { type: "shares", size: [3, 0.4], values: true, mix: { A: "x", B: "1 - x" } } } },
+  },
+  // Laboratory
+  glassware: {
+    main: "glass", pick: [{ field: "kind", label: "Vessel", values: ["beaker", "conical", "round", "volumetric", "cylinder", "tube", "dish"] }], say: "Give the volume, and the level follows from the shape. Vessels without `size` share one scale, so equal volumes look equal.",
+    doc: { view: both, time: { duration: 60 }, params: { V: p(60, 0, 100, 5, "Volume") }, nodes: { glass: { type: "glassware", kind: "beaker", volume: "V" } } },
+  },
+  burette: {
+    main: "burette", say: "The scale starts at 0 at the top, and `used` is what has run out. Drops fall while the tap is open.",
+    doc: { view: both, time: { duration: 60 }, params: { V: p(18, 0, 50, 1, "Volume used"), q: p(0.4, 0, 1, 0.05, "Tap open") }, nodes: { flask: { type: "glassware", kind: "conical", size: 1.3, volume: "30 + V", at: [0, -1.2, 0] }, burette: { type: "burette", at: [0, 1.2, 0], used: "V", open: "q", to: "flask.surface" } } },
+  },
+  pipette: {
+    main: "pipette", say: "Holds one exact volume, up to the mark on its neck.",
+    doc: { view: both, time: { duration: 60 }, params: { V: p(25, 0, 25, 1, "Volume") }, nodes: { pipette: { type: "pipette", volume: "V" } } },
+  },
+  burner: {
+    main: "burner", say: "With air the flame is blue and hot. Close the hole, and it turns yellow.",
+    doc: { view: both, time: { duration: 60 }, params: { f: p(1, 0, 1.5, 0.05, "Flame"), a: p(1, 0, 1, 0.05, "Air") }, nodes: { burner: { type: "burner", flame: "f", air: "a" } } },
+  },
+  balance: {
+    main: "balance", pick: [{ field: "kind", label: "Kind", values: ["digital", "beam"] }], say: "A digital balance shows a value of the model. A beam balance tilts by an angle.",
+    doc: { view: both, params: { m: p(0.05, -0.2, 0.2, 0.01, "Tilt and reading") }, nodes: { balance: { type: "balance", value: "m", tilt: "m" } } },
+  },
+  liebig: {
+    main: "condenser", say: "Vapour turns into drops in the inner tube, while cooling water runs around it.",
+    doc: { view: both, time: { duration: 60 }, params: { v: p(0.7, 0, 1, 0.05, "Vapour") }, nodes: { condenser: { type: "liebig", from: [-1.6, 0.6, 0], to: [1.6, -0.6, 0], vapour: "v" } } },
+  },
+  gasSyringe: {
+    main: "syringe", say: "The plunger stands where the volume says, and the number of molecules stays the same.",
+    doc: { view: both, time: { duration: 60 }, params: { V: p(60, 20, 100, 5, "Volume of the gas") }, nodes: { syringe: { type: "gasSyringe", volume: "V", count: 30 } } },
+  },
+  electrocell: {
+    main: "cell", pick: [{ field: "kind", label: "Kind", values: ["galvanic", "electrolytic"] }], say: "Electrons run through the wire, and ions through the liquid and the bridge. `moved` drives all of them.",
+    doc: { view: both, time: { duration: 60 }, params: { w: p(0, 0, 1, 0.05, "Plates used up") }, nodes: { cell: { type: "electrocell", moved: "1.5*t", wear: "w", right: "1 - w" } } },
   },
   // Electronics, logic and control
   diode: {
