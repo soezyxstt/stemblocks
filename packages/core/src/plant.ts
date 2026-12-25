@@ -11,6 +11,7 @@ import { materials, onDark, painted, type RGB, type Surface, type Tone } from ".
 import { along, apply, clamp, compose, dot, len, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 import { endOf, lengthOf, loopPlaces, matrixOf, onWay, placeOf, wayOf } from "./place.ts";
 import { valuesOf, type Part } from "./text.ts";
+import { drawFlowline, drawTank, drawValve, TANKS, VALVES } from "./fittings.ts";
 import type { Text } from "./types.ts";
 import type { CNode, Draw, End, Vocab, Words } from "./vocab.ts";
 
@@ -93,6 +94,7 @@ export type PlantKit = Kit & {
   small: boolean; row: number;
   /** Words of the energy arrow */
   tell: (at: V3, side: string, tone: Tone, part?: "head" | "value") => void;
+  home?: () => object;
 };
 const flatly = (color: RGB): Surface & { color: RGB } => ({ ...painted, glow: 1, color });
 const pale = (c: RGB, dark: boolean, k: number): RGB => c.map((v) => v + ((dark ? 0.02 : 0.95) - v) * k) as RGB;
@@ -100,9 +102,14 @@ const pale = (c: RGB, dark: boolean, k: number): RGB => c.map((v) => v + ((dark 
 export function drawPipe(way: V3[], p: Props, raw: Props, kit: Kit, size: number): void {
   const { e, theme, sides } = kit;
   const num = (f: Fn | undefined, d: number) => (f ? f(e) : d);
-  const r = num(p.r, size * 0.062);
+  const thin = raw.look === "line";
+  const r = num(p.r, size * (thin ? 0.02 : 0.062));
   if (!(r > 0) || way.length < 2 || !way.flat().every(Number.isFinite)) return;
   const tone = (raw.tone as Tone | undefined) ?? "cold";
+  if (thin) {
+    drawFlowline(way, num, p, (raw.tone as Tone | undefined) ?? "ink", size, kit);
+    return nameOf(way, raw, r * 4, kit);
+  }
   const c = kit.shade ?? theme.tones[tone];
   const path = bent(way, r * 2.4, sides(3, 8));
   const dry = clamp(num(p.dry, 0), 0, 1);
@@ -140,14 +147,17 @@ export function drawPipe(way: V3[], p: Props, raw: Props, kit: Kit, size: number
       kit.put(G.ball(sides(10, 16)), scaled(mul(kit.m, at(q)), d, d, d), kit.alpha, 0, flatly(c), c);
     }
   }
-  // Words stand outside, at the middle of the longest straight piece
+  nameOf(way, raw, r * 2, kit);
+}
+/** Words stand outside, at the middle of the longest straight piece. */
+function nameOf(way: V3[], raw: Props, gap: number, kit: Kit): void {
   let k = 1;
   way.forEach((q, i) => i && len(sub(q, way[i - 1])) > len(sub(way[k], way[k - 1])) + 1e-6 && (k = i));
   const mid = way[k].map((v, i) => (v + way[k - 1][i]) / 2) as V3;
   const lies = Math.abs(way[k][0] - way[k - 1][0]) > Math.abs(way[k][1] - way[k - 1][1]);
   const side = (raw.side as string) ?? (lies ? (mid[1] < 0 ? "bottom" : "top") : mid[0] < 0 ? "left" : "right");
   const o = { left: [-1, 0], right: [1, 0], top: [0, 1], bottom: [0, -1] }[side] ?? [0, 0];
-  kit.words([mid[0] + o[0] * r * 2, mid[1] + o[1] * r * 2, mid[2] + r], side);
+  kit.words([mid[0] + o[0] * gap, mid[1] + o[1] * gap, mid[2] + gap / 2], side);
 }
 
 export function drawPlant(type: string, p: Props, raw: Props, kit: PlantKit): void {
@@ -217,6 +227,8 @@ export function drawPlant(type: string, p: Props, raw: Props, kit: PlantKit): vo
     }
     area(G.circle(0, 0, A * 0.2, sides(16, 32)) as P2[], ink, 1, 0.06);
     stroke([...ring, ring[0]], 2.25);
+  } else if (type === "valve" && raw.kind) {
+    drawValve(raw.kind as string, A, B, num(p.open, 1), S, kit, Float64Array.of(cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
   } else if (type === "valve") {
     for (const s of [-1, 1]) {
       area([[0, 0], [s * A, B], [s * A, -B]], page);
@@ -226,6 +238,9 @@ export function drawPlant(type: string, p: Props, raw: Props, kit: PlantKit): vo
     if (solid > 0) kit.put(G.rod(sides(10, 20)), mul(T, along([0, B * 0.6, 0], [0, 1, 0], 1, [B * 0.24, B * 1.2, B * 0.24])), solid, 0, materials.steel, metal);
     stroke([[0, 0], [0, B * 1.2]]);
     stroke([[-A * 0.45, B * 1.2], [A * 0.45, B * 1.2]], 3);
+  } else if (type === "tank" && raw.kind && raw.kind !== "closed") {
+    const [w, h] = turn % 2 ? [B, A] : [A, B];
+    drawTank(raw.kind as string, w, h, num(p.level, 0.6), S, kit, kit.home!(), (raw.tone as Tone | undefined) ?? "cold");
   } else {
     // Vessels stand upright whatever way the fluid goes, because liquid does
     const [w, h] = turn % 2 ? [B, A] : [A, B];
@@ -397,14 +412,15 @@ export const plants: Vocab = {
     boiler: { doc: `A vessel where liquid boils on a hot tube. ${HAS}`, fields: { ...MACHINE, ...WORK }, tone: "hot", role: "machine", sign: "arrow", start: { size: 0.4 }, words: "steam heat" },
     evaporator: { doc: `A vessel where cold liquid boils and takes in heat, as in a refrigerator. ${HAS}`, fields: { ...MACHINE, ...WORK }, tone: "hot", role: "machine", sign: "arrow", start: { size: 0.4 }, words: "refrigerator heat exchanger" },
     condenser: { doc: `A vessel where vapour turns to liquid on a cooled tube. ${HAS}`, fields: { ...MACHINE, ...WORK }, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 } },
-    valve: { doc: `A valve, or anything else that throttles. ${HAS}`, fields: MACHINE, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 }, words: "throttle expansion" },
-    tank: { doc: `A closed tank with liquid. ${HAS}`, fields: { ...MACHINE, level: expr("How full it is, 0 to 1") }, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 }, words: "vessel reservoir" },
+    valve: { doc: `A valve, or anything else that throttles. ${HAS}`, fields: { ...MACHINE, kind: one(VALVES, "The general sign by default. gate, globe, ball, check (one way), control (with a drive) and relief (with a spring) have a sign of their own, and in 3D a body that is cut open"), open: expr("How far it is open, 0 to 1. For a valve with a `kind`. Shut valves are dark on a flow sheet. 1 by default") }, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 }, words: "throttle expansion" },
+    tank: { doc: `A tank with liquid: closed, with a roof for storage, open, or a sphere. ${HAS}`, fields: { ...MACHINE, level: expr("How full it is, 0 to 1"), kind: one(TANKS, "closed by default. storage has a roof, open has none, sphere is for gas under pressure"), tone: one(TONES, "Of the liquid, when it has a `kind`. cold by default") }, sign: "arrow", tone: "cold", role: "machine", start: { size: 0.4 }, words: "vessel reservoir" },
     pipe: {
       doc: "A pipe with the fluid that moves in it. Between two ports it finds its own way at right angles.",
       fields: {
         ...ENDS, via: list(place(), "Corners it has to pass"), r: expr("Radius"),
         moved: expr("How far the fluid has gone. t by default"), dry: expr("Share of vapour: 0 liquid, 1 vapour. In between, slugs of liquid move with the vapour"),
-        tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1"),
+        look: one(["pipe", "line"], "line: the thin line of a flow sheet, with an arrow head at its end. pipe by default"),
+        tone: one(TONES, "cold by default, and ink for a line"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1"),
       },
       sign: "line", role: "pipe", start: { r: 0.02, dry: 0 }, words: "tube duct",
     },

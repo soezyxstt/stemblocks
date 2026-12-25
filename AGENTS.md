@@ -34,6 +34,8 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
 | `optics.ts` | Lenses, mirrors, prisms, slabs, fibres, apertures, polarizers, eye, camera, traced rays, wavefronts and polarization |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
+| `process.ts`, `labware.ts` | Process units; laboratory apparatus |
+| `apparatus.ts`, `fittings.ts` | What both draw with: outlines and their volumes, mixtures as dots, the pen for both looks; kinds of valves and tanks, stream lines |
 | `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows and streamlines |
 | `probe.ts` | Probes and sensors: what they read, their looks, and how a hand moves them |
 | `cut.ts` | Cutaways: planes and wedges, the closed face and its hatching. `webgl.ts` does the same for each pixel |
