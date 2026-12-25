@@ -28,10 +28,12 @@ export type Bench = {
 export type Open = {
   /** A whole document that was refused. The next patch goes on top of it, so it need not be sent again */
   refused: StemDoc | null;
+  /** The document of the person when it was refused. With another one the draft is out of date */
+  over: StemDoc | null;
   /** The scene has changed since the assistant last looked at it */
   unseen: boolean;
 };
-export const nothingOpen = (): Open => ({ refused: null, unseen: false });
+export const nothingOpen = (): Open => ({ refused: null, over: null, unseen: false });
 /** What the assistant should still do before it ends, or null. */
 export const leftOver = (o: Open): string | null =>
   o.refused ? "<studio>\nNot finished: your last document was refused, so the person still sees the old block. Fix the errors with patch_block. If you cannot, say so plainly.\n</studio>"
@@ -68,7 +70,15 @@ const SHOT = { t: { type: "number", description: "Time. 0 by default" }, beat: {
 const LOOK = { ...obj(SHOT), description: "Draws the result in the same step, when the change is accepted. The fields are those of the tool look" };
 
 export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
+  /** A draft must not wipe out what the person has changed since it was refused. */
+  const fresh = () => {
+    const { doc, slip } = b.read();
+    if (!open.refused || (doc === open.over && !slip)) return;
+    open.refused = open.over = null;
+    throw new Error("The person has changed the block since your document was refused, so that document is gone and nothing was changed. Read the block again and work on top of it");
+  };
   const now = (): StemDoc => {
+    fresh();
     if (open.refused) return open.refused;
     const { doc, slip } = b.read();
     if (slip) throw new Error(`The person is editing the JSON, and it has a mistake at the moment: ${slip}. Tell them, or replace the whole document with write_block`);
@@ -82,13 +92,15 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
   const put = async (doc: StemDoc, signal: AbortSignal, whole: boolean, shot?: Shot): Promise<string | { text: string; image: NonNullable<Result["image"]> }> => {
     const large = tooLarge(doc);
     if (large) throw new Error(large);
-    const before = picture(b.read().doc);
+    fresh();
+    const over = b.read().doc;
+    const before = picture(over);
     const { ok, issues } = await b.apply(doc, signal);
     if (!ok) {
-      if (whole || open.refused) open.refused = doc;
+      if (whole || open.refused) [open.refused, open.over] = [doc, over];
       return `The block on the screen has not changed. Fix these first:\n${lines(issues.filter((i) => i.level === "error"))}${open.refused ? "\nYour document is kept aside. Send the fixes with patch_block: they go on top of it" : ""}`;
     }
-    open.refused = null;
+    open.refused = open.over = null;
     if (before !== picture(doc)) open.unseen = true;
     const said = `Done. The person sees the change.${issues.length ? `\n${lines(issues)}` : " No errors and no warnings"}`;
     if (!shot) return said;

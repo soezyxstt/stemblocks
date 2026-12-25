@@ -351,6 +351,42 @@ test("a refused document is dropped when the person has changed the block", asyn
   assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /refused document is gone[\s\S]*Mine/);
   assert.deepEqual([desk.view.doc.id, desk.view.doc.title, desk.view.doc.about], [spring.id, "Mine", "New words."]);
 });
+test("a repair does not wipe out what the person changed in the meantime", async () => {
+  for (const next of [fix, { calls: [["write_block", { document: TEMPLATES[0].doc, why: "A pendulum" }]] } satisfies Answer]) {
+    const { desk, talk, setup } = talking();
+    await desk.rest();
+    answers = [{ calls: [["write_block", { document: broken, why: "A pendulum" }]] }, next, { text: "Sorry." }];
+    // The person edits as soon as the document was refused
+    let edited = false;
+    talk.subscribe(() => {
+      const a = talk.view.items.at(-1);
+      if (edited || a?.who !== "assistant" || !a.pieces.some((p) => p.t === "step" && p.step.result)) return;
+      edited = true;
+      desk.edit({ ...desk.view.doc, title: "Mine" }, "Rename");
+    });
+    await talk.ask("A pendulum", setup);
+    assert.deepEqual([edited, desk.view.doc.id, desk.view.doc.title], [true, spring.id, "Mine"]);
+    assert.match(JSON.stringify(last().at(-1)), /has changed the block since your document was refused/);
+  }
+});
+test("the document is sent again when an old version comes back after a change on top of an edit", async () => {
+  const { desk, talk, setup } = talking();
+  await desk.rest();
+  const old = desk.view.doc;
+  answers = [{ calls: [["format_guide", { topics: ["spring"] }]] }, { calls: [["patch_block", { patch: second, why: "x" }]] }, { text: "", why: "length" }];
+  let edited = false;
+  talk.subscribe(() => {
+    if (edited || !asked.length) return;
+    edited = true;
+    desk.edit({ ...old, title: "Mine" }, "Rename");
+  });
+  await talk.ask("Add a spring", setup);
+  assert.ok(desk.view.doc.nodes.spring2 && desk.view.doc.title === "Mine");
+  desk.edit(old, "Back");
+  await desk.rest();
+  await talk.ask("Go on", setup);
+  assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /The document now/);
+});
 test("an edit of the person during an answer reaches the model with the next question", async () => {
   const { desk, talk, setup } = talking();
   await desk.rest();

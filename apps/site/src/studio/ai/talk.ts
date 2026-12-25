@@ -27,8 +27,8 @@ export class Talk {
   private past: Past[] = [];
   private told = new Set<string>();
   private voice = "";
-  /** The document as the model knows it. An edit of the person while it worked is not in here */
-  private known = "";
+  /** The document as the model knows it. Null when it cannot know: the person made an edit while it worked, or the JSON had a mistake */
+  private known: string | null = null;
   private open = nothingOpen();
   private stopper: AbortController | null = null;
   private readonly listeners = new Set<() => void>();
@@ -83,8 +83,9 @@ export class Talk {
     const document = !view.slip && (!goesOn || changed) ? view.text : undefined;
     // A draft that was kept aside does not hold what the person has changed since
     const dropped = changed && !!this.open.refused;
-    if (changed) this.open.refused = null;
+    if (changed) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
+    else if (view.slip) this.known = null;
     const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, dropped, past: goesOn ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
     this.voice = now;
     this.stopper = new AbortController();
@@ -102,7 +103,7 @@ export class Talk {
       apply: async (doc, s) => {
         const before = desk.view.text;
         const r = await desk.apply(doc, label, id, s);
-        if (r.ok && before === this.known) this.known = desk.view.text;
+        if (r.ok) this.known = before === this.known ? desk.view.text : null;
         if (r.ok && desk.view.text !== before) this.changed(id, before, desk.view.text);
         return r;
       },
