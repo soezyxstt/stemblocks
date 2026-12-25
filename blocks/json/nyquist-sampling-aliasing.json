@@ -242,7 +242,7 @@
     "folds": {
       "title": "What the film shows of each true speed",
       "over": { "v": [0, 40] },
-      "now": "speed",
+      "now": "k > 0 ? step*fs : speed",
       "xLabel": "True turns a second",
       "yLabel": "Turns a second in the film",
       "y": [{ "expr": "fold(v)", "label": "In the film", "tone": "warn" }]
