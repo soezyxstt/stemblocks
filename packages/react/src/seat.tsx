@@ -228,7 +228,7 @@ function Bar({ box, corner, width, put, size, back }: { box: RefObject<HTMLDivEl
   };
   const go = (e: KeyboardEvent) => {
     const [v, h] = corner.split("-");
-    const to = ({ ArrowUp: `top-${h}`, ArrowDown: `bottom-${h}`, ArrowLeft: `${v}-left`, ArrowRight: `${v}-right` } as Record<string, Corner>)[e.key];
+    const to = { ArrowUp: `top-${h}`, ArrowDown: `bottom-${h}`, ArrowLeft: `${v}-left`, ArrowRight: `${v}-right` }[e.key] as Corner | undefined;
     if (!to) return;
     e.preventDefault();
     if (to !== corner) put(to);
