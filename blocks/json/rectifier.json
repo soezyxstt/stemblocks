@@ -446,7 +446,12 @@
       "about": "The diode conducts only while the transformer has more voltage than the capacitor."
     },
     "store": {
-      "tex": "\\sym{iC} = \\sym{iD} - \\sym{iL}",
+      "tex": "\\sym{iC} = \\term{in}{\\sym{iD}} \\term{out}{- \\sym{iL}}",
+      "sum": "iC",
+      "terms": {
+        "in": { "expr": "iD", "label": "From diode", "unit": "A", "nodes": ["diode", "pushed"], "series": ["current.iD"] },
+        "out": { "expr": "-iL", "label": "To lamp", "unit": "A", "nodes": ["lamp", "used"], "series": ["current.iL"] }
+      },
       "about": "What the lamp does not use goes into the capacitor. Without diode current it comes out again."
     },
     "tau": {

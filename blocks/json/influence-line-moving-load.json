@@ -509,7 +509,12 @@
   "readouts": ["M", "Mpeak", "Mmid", "sag", "left", "right"],
   "equations": {
     "eqM": {
-      "tex": "\\sym{M} = \\sym{F}\\,I(x_f) + \\sym{P}\\,I(x_r)",
+      "tex": "\\sym{M} = \\term{front}{\\sym{F}\\,I(x_f)} + \\term{rear}{\\sym{P}\\,I(x_r)}",
+      "sum": "M",
+      "terms": {
+        "front": { "expr": "F*infl(xf)", "label": "Front axle", "unit": "kN*m", "nodes": ["loadF", "wheelF", "hubF"] },
+        "rear": { "expr": "P*infl(xr)", "label": "Rear axle", "unit": "kN*m", "nodes": ["loadR", "wheelR", "hubR"] }
+      },
       "about": "Each axle weight times the height of the influence triangle under that axle."
     }
   },

@@ -936,7 +936,12 @@
   },
   "equations": {
     "node": {
-      "tex": "\\sym{Ic} = \\sym{I1} + \\sym{I2}",
+      "tex": "\\sym{Ic} = \\term{one}{\\sym{I1}} + \\term{two}{\\sym{I2}}",
+      "sum": "Ic",
+      "terms": {
+        "one": { "expr": "I1", "label": "First lamp", "unit": "A", "nodes": ["lampc1", "haloc1", "beadsc1"] },
+        "two": { "expr": "I2", "label": "Second lamp", "unit": "A", "nodes": ["lampc2", "haloc2", "beadsc2"] }
+      },
       "about": "Where the ways join, the currents add up. This is Kirchhoff's first law."
     },
     "mesh": {

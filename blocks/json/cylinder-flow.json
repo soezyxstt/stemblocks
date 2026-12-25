@@ -60,7 +60,15 @@
   },
   "readouts": [{ "expr": "here", "label": "Speed at the mark", "unit": "m/s" }, "beside", "front", "side", "back"],
   "equations": {
-    "bernoulli": { "tex": "p + \\tfrac{1}{2}\\sym{rho}\\,v^2 = \\text{the same along a line}", "about": "Where the speed goes up, the pressure goes down" }
+    "bernoulli": {
+      "tex": "\\term{stat}{p} + \\term{dyn}{\\tfrac{1}{2}\\sym{rho}\\,v^2} = \\text{the same along a line}",
+      "sum": "0.5*rho*U^2",
+      "terms": {
+        "stat": { "expr": "hypot(qx, qy) >= 0.999*R ? p(qx, qy) : wall(pi/2)", "label": "Pressure", "unit": "Pa", "nodes": ["mark", "map"], "series": ["round"] },
+        "dyn": { "expr": "hypot(qx, qy) >= 0.999*R ? 0.5*rho*(u(qx, qy)^2 + v(qx, qy)^2) : 0.5*rho*beside^2", "label": "From speed", "unit": "Pa", "nodes": ["mark", "speed"], "series": [] }
+      },
+      "about": "Where the speed goes up, the pressure goes down"
+    }
   },
   "checks": [
     { "about": "Newton's second law for a bit of air: the drop in pressure gives the acceleration along x", "expr": "rho*(u(-1.3*R, 1.1*R)*(u(-1.299*R, 1.1*R) - u(-1.301*R, 1.1*R)) + v(-1.3*R, 1.1*R)*(u(-1.3*R, 1.101*R) - u(-1.3*R, 1.099*R)))", "equals": "p(-1.301*R, 1.1*R) - p(-1.299*R, 1.1*R)", "tol": 0.001 },

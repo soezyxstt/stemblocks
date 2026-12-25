@@ -136,7 +136,15 @@
   ],
 
   "equations": {
-    "sv": { "tex": "\\text{pumped out} = \\sym{EDV}{V_{full}} - \\sym{ESV}{V_{rest}}", "about": "The stroke volume. Times the beats in a minute it gives the flow through the body." }
+    "sv": {
+      "tex": "\\text{pumped out} = \\term{full}{\\sym{EDV}{V_{full}}} \\term{rest}{- \\sym{ESV}{V_{rest}}}",
+      "sum": "SV",
+      "terms": {
+        "full": { "expr": "EDV", "label": "Full chamber", "unit": "mL", "nodes": ["lv"], "series": ["volume.V"] },
+        "rest": { "expr": "-ESV", "label": "Left behind", "unit": "mL", "nodes": ["lv"], "series": ["volume.V"] }
+      },
+      "about": "The stroke volume. Times the beats in a minute it gives the flow through the body."
+    }
   },
 
   "story": [
