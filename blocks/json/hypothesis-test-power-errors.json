@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hypothesis-test-power-errors",
-  "title": "Can one alarm catch every fault without crying wolf?",
-  "about": "Two bottle-filling machines run side by side: the top machine averages 500 mL, while the bottom machine overfills by a fixed amount. Each day, n bottles are poured (level differences are drawn enlarged so they are easy to see) and weighed together; their daily average drops as a ball onto that machine's pile. Past the copper alarm line the alarm lamp lights up.",
+  "title": "Where should the alarm limit stand?",
+  "about": "Two bottle-filling machines run side by side: the top machine is set to 500 mL, while the bottom machine overfills by a fixed amount. Each day, n bottles are poured (level differences are drawn enlarged so a few millilitres are easy to see) and weighed together; their daily average drops as a ball onto that machine's pile. Past the copper alarm line the alarm lamp lights up.",
   "topics": [
     "probability and statistics",
     "hypothesis test",
@@ -102,6 +102,16 @@
       "args": ["v"],
       "expr": "-1.45 + 6*(v - 495*one)/(14*one)",
       "about": "Horizontal scene coordinate across the 495 to 509 mL piles."
+    },
+    "pdfG": {
+      "args": ["x"],
+      "expr": "exp(-0.5*((x - mu/one)/(se/one))^2)/((se/one)*sqrt(2*pi))",
+      "about": "Long-run normal distribution of daily means from the good machine."
+    },
+    "pdfB": {
+      "args": ["x"],
+      "expr": "exp(-0.5*((x - (mu + d)/one)/(se/one))^2)/((se/one)*sqrt(2*pi))",
+      "about": "Long-run normal distribution of daily means from the faulty machine."
     }
   },
   "lists": {
@@ -151,6 +161,16 @@
     "wrongB": {
       "expr": "pileB_below()",
       "label": "Missed faults (out of 100)"
+    },
+    "endGate": {
+      "expr": "sweep > 0.5 ? strict : cut",
+      "unit": "mL"
+    },
+    "wrongGEnd": {
+      "expr": "sum(i, 0, 99, meanG[i]*one > endGate ? 1 : 0)"
+    },
+    "wrongBEnd": {
+      "expr": "sum(i, 0, 99, meanB[i]*one <= endGate ? 1 : 0)"
     },
     "falseP": {
       "expr": "100*pc*(1 - norm_cdf((gate - mu)/se))",
@@ -287,6 +307,7 @@
       "aboveTone": "alarm",
       "cutTone": "accent",
       "markTone": "muted",
+      "density": "days >= 90 ? pdfG(px) : none",
       "about": "100 daily averages from the good machine. Copper balls past the gate are false alarms."
     },
     "nameG": {
@@ -385,6 +406,7 @@
       "aboveTone": "muted",
       "cutTone": "accent",
       "markTone": "muted",
+      "density": "days >= 90 ? pdfB(px) : none",
       "about": "100 daily averages from the faulty machine. Blue balls left of the gate are missed faults."
     },
     "nameB": {
@@ -471,7 +493,7 @@
       "until": 14,
       "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 0 },
       "show": [],
-      "say": "Each day {n:0} glass bottles are weighed on the tray and their average drops onto the pile. The good machine trips the copper alarm on {wrongG:0} of 100 days (false alarms). The faulty machine slips under the limit on {wrongB:0} of 100 days (blue missed faults)."
+      "say": "Each day {n:0} glass bottles are weighed on the tray and their average drops onto the pile. Over 100 days, the good machine trips the copper alarm on {wrongGEnd:0} days (false alarms), while the faulty machine slips under the limit on {wrongBEnd:0} days (blue missed faults). The dashed curves show the long-run shapes built from these cases."
     },
     {
       "id": "strict",
@@ -484,7 +506,7 @@
         "options": [
           {
             "text": "Fewer missed faults, because the alarm is stricter",
-            "reply": "A higher threshold is stricter about ringing, which means it lets more overfilled days slip past in silence."
+            "reply": "A higher threshold is stricter about ringing, which means it lets more overfilled days pass in silence."
           },
           {
             "text": "The same, because the faulty machine did not change",
@@ -493,13 +515,13 @@
           {
             "text": "More missed faults",
             "right": true,
-            "reply": "Sliding the gate right clears the copper false alarms, but pushes deeper into the faulty machine's pile."
+            "reply": "Sliding the gate right clears the copper false alarms, but cuts deeper into the faulty machine's pile."
           }
         ]
       },
       "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 1 },
       "show": ["trade"],
-      "say": "False alarms drop to {wrongG:0}, yet missed faults climb to {wrongB:0} of 100 days. With the same two overlapping piles, every gain on one mistake is paid for by the other."
+      "say": "At the higher limit of {strict:5}, false alarms fall to {wrongGEnd:0} while missed faults climb to {wrongBEnd:0} of 100 days. While the two piles overlap, lowering one error raises the other."
     },
     {
       "id": "more",
@@ -508,7 +530,7 @@
       "until": 14,
       "set": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
       "show": ["se"],
-      "say": "Now {n:0} bottles are weighed each day. Random bottle luck averages out, cutting the spread of each day's mean in half to {se:2}. Both piles pull cleanly apart so one alarm line gives {wrongG:0} false alarms and {wrongB:0} missed faults."
+      "say": "Now {n:0} bottles are weighed each day. Random bottle variation averages down, cutting the spread of each day's mean to {se:2}. Both piles narrow and pull apart, leaving {wrongGEnd:0} false alarms and {wrongBEnd:0} missed faults in this 100-day run."
     },
     {
       "id": "try",
@@ -517,7 +539,7 @@
       "until": 14,
       "set": { "cut": 501.25, "n": 4, "d": 3, "sweep": 0 },
       "show": ["cut", "n", "d", "trade"],
-      "say": "[Drag the copper handle](grip) left and right, or change the bottles per day and overfill size. Which mistake costs more: stopping a healthy line, or shipping overfilled bottles? That cost decides where the gate belongs."
+      "say": "[Drag the copper handle](grip) left and right, or change the bottles per day and overfill size. Which mistake costs more, stopping a healthy line or shipping overfilled bottles, decides where the limit belongs."
     }
   ],
   "checks": [
