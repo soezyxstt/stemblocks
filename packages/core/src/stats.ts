@@ -960,10 +960,10 @@ function statsModel(doc: StemDoc, scope: Scope, compile: (x: unknown, path: stri
 
 // ------------------------------------------------------------------ drawing: springFit
 
-const fitDims = (n: CNode, e: Env): [number, number] => {
+const fitDims = (n: CNode, e: Env, count = 5): [number, number] => {
   const isRod = n.raw.mode !== "trolley";
-  if (n.p.size) return [Math.max(0.5, num(n.p.size[0], e, 6)), Math.max(0.3, num(n.p.size[1], e, isRod ? 3.6 : 1.2))];
-  return isRod ? [6, 3.6] : [6, 1.2];
+  if (n.p.size) return [Math.max(0.5, num(n.p.size[0], e, 6)), Math.max(0.3, num(n.p.size[1], e, isRod ? 3.6 : 1.8))];
+  return isRod ? [6, 3.6] : [6, Math.max(1.4, 0.55 + Math.min(count, 16) * 0.26)];
 };
 
 function drawSpringFit(n: CNode, kit: Draw): void {
@@ -972,7 +972,7 @@ function drawSpringFit(n: CNode, kit: Draw): void {
   const w = p.run as FitWork | undefined;
   if (!w || alpha < 0.004) return;
   const s = w.eval(e);
-  const [W, H] = fitDims(n, e);
+  const [W, H] = fitDims(n, e, s.n);
   const [hw, hh] = [W / 2, H / 2];
   const X = (v: number) => -hw + ((v - s.xLo) / (s.xHi - s.xLo)) * W;
   const Y = (v: number) => -hh + ((v - s.yLo) / (s.yHi - s.yLo)) * H;
@@ -1070,48 +1070,55 @@ function drawSpringFit(n: CNode, kit: Draw): void {
   }
 
   // ---------------------------------------------------------------- trolley mode (1D horizontal rail)
-  const railY = -hh * 0.22;
-  put(rodGeo, mul(m, along([0, railY, 0], [W + 0.2, 0, 0], 1, [0.075, W + 0.2, 0.075])), alpha, 0, materials.steel, steel);
-  for (const sx of [-1, 1]) put(G.box(), mul(m, compose([sx * (hw + 0.1), railY, 0], [0, 0, 0], [0.1, 0.34, 0.18 - 0.12 * flat])), alpha, 0.01, materials.steel, steel);
+  // Every ball gets its own horizontal row at equal vertical spacing; springs stay strictly parallel with zero overlap
+  const belowRoom = s.hasAnchor && !s.clamped ? 0.36 : 0.14;
+  const railY = -hh + belowRoom;
+  const topRoom = Math.max(0.4, H - belowRoom - 0.16);
+  const rowGap = topRoom / Math.max(1, s.n);
+  const baseR = clamp(rowGap * 0.3, 0.042, 0.1);
+  const sprR = clamp(rowGap * 0.19, 0.026, 0.062);
+  const postTop = railY + 0.12 + s.n * rowGap + 0.04;
+
+  put(rodGeo, mul(m, along([0, railY, 0], [W + 0.2, 0, 0], 1, [0.068, W + 0.2, 0.068])), alpha, 0, materials.steel, steel);
+  for (const sx of [-1, 1]) put(G.box(), mul(m, compose([sx * (hw + 0.1), railY, 0], [0, 0, 0], [0.1, 0.28, 0.16 - 0.1 * flat])), alpha, 0.01, materials.steel, steel);
 
   const cx = clamp(X(s.a), -hw, hw);
-  const sprR = 0.062;
-  const laneGap = Math.min(0.24, (H * 0.65) / Math.max(1, s.n));
 
-  // Optional anchor post + copper difference spring to free trolley
+  // Optional anchor post cleanly below the rail + subtle dashed reference wire + copper difference spring
   if (s.hasAnchor && !s.clamped) {
     const ax = clamp(X(s.anchorVal), -hw, hw);
-    put(G.box(), mul(m, compose([ax, railY - 0.18, 0.02], [0, 0, 0], [0.14, 0.22, 0.18 - 0.12 * flat])), alpha, 0.01, materials.steel, steel);
-    put(rodGeo, mul(m, compose([ax, railY + 0.28, -0.02], [0, 0, 0], [0.055, H * 0.72, 0.055])), alpha * 0.75, 0, materials.steel, steel);
+    const diffY = railY - 0.22;
+    kit.stroke([ax, diffY - 0.06, -0.02, ax, postTop, -0.02], alpha * 0.45, 1.5, "muted", true);
+    put(G.box(), mul(m, compose([ax, diffY, 0.02], [0, 0, 0], [0.12, 0.18, 0.16 - 0.1 * flat])), alpha, 0.01, materials.steel, steel);
+    put(G.box(), mul(m, compose([cx, diffY, 0.02], [0, 0, 0], [0.09, 0.18, 0.14 - 0.08 * flat])), alpha, 0.01, materials.brass, brass);
     const dx = cx - ax;
-    if (Math.abs(dx) > 0.06) {
-      put(coilGeo, mul(m, along([(ax + cx) / 2, railY - 0.18, 0.05], [dx, 0, 0], 1, [2 * 0.075, Math.abs(dx), 2 * 0.075])), alpha, 0.02, look, accCol);
+    if (Math.abs(dx) > 0.05) {
+      put(coilGeo, mul(m, along([(ax + cx) / 2, diffY, 0.05], [dx, 0, 0], 1, [2 * 0.062, Math.abs(dx), 2 * 0.062])), alpha, 0.018, look, accCol);
     }
   }
 
-  // Trolley (brass slider) or clamped steel post
-  const postTop = railY + Math.max(0.32, s.n * laneGap + 0.1);
+  // Trolley (brass slider) or clamped steel post rising as high as all rows
   if (s.clamped) {
-    put(G.box(), mul(m, compose([cx, railY - 0.04, 0.03], [0, 0, 0], [0.34, 0.16, 0.24 - 0.16 * flat])), alpha, 0.015, materials.steel, steel);
-    put(rodGeo, mul(m, compose([cx, (railY + postTop) / 2, 0.03], [0, 0, 0], [0.085, postTop - railY + 0.08, 0.085])), alpha, 0, materials.steel, steel);
+    put(G.box(), mul(m, compose([cx, railY - 0.02, 0.03], [0, 0, 0], [0.32, 0.16, 0.22 - 0.14 * flat])), alpha, 0.015, materials.steel, steel);
+    put(rodGeo, mul(m, compose([cx, (railY + postTop) / 2, 0.03], [0, 0, 0], [0.078, postTop - railY + 0.06, 0.078])), alpha, 0, materials.steel, steel);
   } else {
-    put(G.box(), mul(m, compose([cx, railY, 0.04], [0, 0, 0], [0.3, 0.22, 0.24 - 0.16 * flat])), alpha, 0.02, materials.brass, brass);
-    put(rodGeo, mul(m, compose([cx, (railY + postTop) / 2, 0.04], [0, 0, 0], [0.07, postTop - railY + 0.06, 0.07])), alpha, 0, look, rodCol);
+    put(G.box(), mul(m, compose([cx, railY, 0.04], [0, 0, 0], [0.28, 0.18, 0.22 - 0.14 * flat])), alpha, 0.02, materials.brass, brass);
+    put(rodGeo, mul(m, compose([cx, (railY + postTop) / 2, 0.04], [0, 0, 0], [0.066, postTop - railY + 0.04, 0.066])), alpha, 0, look, rodCol);
   }
 
-  // Marbles and horizontal springs (stacked cleanly in thin lanes above the rail so springs never collide)
+  // Marbles and strictly parallel horizontal springs, one clean row per marble
   for (let i = 0; i < s.n; i++) {
     const xv = s.xs[i];
     if (!Number.isFinite(xv)) continue;
     const px = clamp(X(xv), -hw, hw);
-    const py = railY + 0.18 + i * laneGap;
+    const py = railY + 0.12 + (i + 0.5) * rowGap;
     const dx = cx - px;
     const marked = i === s.mark;
-    if (Math.abs(dx) > 0.05) {
+    if (Math.abs(dx) > 0.04) {
       if (s.isL1) kit.stroke([px, py, 0.05, cx, py, 0.05], alpha * 0.9, 2, marked ? "accent" : springTone);
-      else put(coilGeo, mul(m, along([(px + cx) / 2, py, 0.04], [dx, 0, 0], 1, [2 * sprR, Math.abs(dx), 2 * sprR])), alpha * 0.9, sprR * 0.2, look, marked ? accCol : sprCol);
+      else put(coilGeo, mul(m, along([(px + cx) / 2, py, 0.04], [dx, 0, 0], 1, [2 * sprR, Math.abs(dx), 2 * sprR])), alpha * 0.9, sprR * 0.22, look, marked ? accCol : sprCol);
     }
-    const mr = marked ? 0.12 : 0.088;
+    const mr = marked ? baseR * 1.2 : baseR;
     studs.add(m, px, py, 0.07, 2 * mr, 2 * mr, 2 * mr, marked ? accCol : ptCol, alpha);
   }
   if (studs.n) out.push({ t: "mesh", node: n.id, geo: ballGeo, n: studs.n, m: studs.m, c: studs.c, b: studs.b, look, glass: false });
@@ -1141,12 +1148,20 @@ function drawPile(n: CNode, kit: Draw): void {
     if (flat < 0.95) kit.put(G.box(), mul(m, compose([0, yFloor - 0.04, 0], [0, 0, 0], [W + 0.12, 0.06, 0.36 * (1 - flat) + 0.02])), alpha * (1 - flat), 0.01, materials.steel, theme.dark ? onDark(materials.steel.color) : materials.steel.color);
   }
 
-  // Ball radius and vertical pitch (strictly linear in row count so density overlays match exactly)
+  // Ball radius and sub-columns per bin: neighbouring columns nearly touch by default (`gap` = 0.06),
+  // packing 2+ balls per row inside tall bins instead of shrinking balls into separated thin stacks
   const colW = W / s.bins;
-  const autoR = clamp(Math.min(colW * 0.44, H / Math.max(12, s.maxRow * 2)), 0.032, 0.14);
-  const r = p.r ? clamp(num(p.r, e, autoR), 0.02, colW * 0.48) : autoR;
-  const naturalH = s.maxRow * 2 * r;
-  const pitch = naturalH <= H ? 2 * r : (H - 2 * r) / Math.max(1, s.maxRow - 1);
+  const gap = clamp(p.gap ? num(p.gap, e, 0.06) : 0.06, 0, 0.6);
+  const usableCol = colW * (1 - gap);
+  let sub = 1;
+  if (!p.r) {
+    while (sub < 5 && Math.ceil(s.maxRow / sub) * (usableCol / sub) > H * 1.05) sub++;
+  }
+  const autoR = clamp(usableCol / (2 * sub), 0.024, Math.min(colW * 0.495, H * 0.22));
+  const r = p.r ? clamp(num(p.r, e, autoR), 0.02, colW * 0.495) : autoR;
+  const rowsMax = Math.ceil(s.maxRow / sub);
+  const naturalH = rowsMax * 2 * r;
+  const pitch = naturalH <= H ? 2 * r : (H - 2 * r) / Math.max(1, rowsMax - 1);
 
   const home = kit.home() as { many?: Many; densBuf?: Float32Array; densN?: number };
   const many = (home.many ??= new Many());
@@ -1185,8 +1200,12 @@ function drawPile(n: CNode, kit: Draw): void {
         a = alpha * clamp(rem * 2.5, 0, 1);
       }
     }
-    const bx = -hw + (b + 0.5) * colW;
-    const by = yFloor + r + s.stackRow[i] * pitch + yOff;
+    const slot = s.stackRow[i];
+    const subCol = slot % sub;
+    const row = Math.floor(slot / sub);
+    const bx = -hw + b * colW + (colW - usableCol) * 0.5 + (subCol + 0.5) * (usableCol / sub);
+    const by = yFloor + r + row * pitch + yOff;
+    // Colour every ball strictly by its own value against `cut`, matching `_above()` even inside a split bin
     const col = s.hasCut && s.vals[i] > s.cut ? aboveCol : baseCol;
     many.add(m, bx, by, 0.04, d, d, dz, col, a, isBox ? r * 0.18 : 0);
   }
@@ -1196,14 +1215,14 @@ function drawPile(n: CNode, kit: Draw): void {
     out.push({ t: "mesh", node: n.id, geo: isBox ? G.box() : G.ball(seg), n: many.n, m: many.m, c: many.c, b: many.b, look, glass: false });
   }
 
-  // Optional theoretical density curve scaled to exact pile area: N * f(x) * step * pitch
+  // Optional theoretical density curve scaled to exact pile area: N * f(x) * step * (pitch / sub)
   if (p.density) {
     const pxSlot = n.scope.slots.get("px")!;
     const steps = sides(48, 96);
     const ptsN = (steps + 1) * 3;
     if (!home.densBuf || home.densBuf.length !== ptsN) home.densBuf = new Float32Array(ptsN);
     const buf = home.densBuf;
-    const scale = p.densityScale ? num(p.densityScale, e, 1) : Math.max(1, s.n) * s.step * pitch;
+    const scale = p.densityScale ? num(p.densityScale, e, 1) : (Math.max(1, s.n) * s.step * pitch) / sub;
     const prevPx = e[pxSlot];
     const fn = p.density as Fn;
     let valid = true;
@@ -1318,7 +1337,8 @@ function drawCrowd(n: CNode, kit: Draw): void {
   if (!R) return;
 
   const home = kit.home() as {
-    main?: Many; head?: Many; rbs?: RoomBox[]; p0?: Float64Array; p1?: Float64Array; p2?: Float64Array;
+    main?: Many; head?: Many; alt?: Many; altHead?: Many; hole?: Many;
+    rbs?: RoomBox[]; p0?: Float64Array; p1?: Float64Array; p2?: Float64Array;
     toneRgb?: RGB[];
   };
   const rbs = (home.rbs ??= []);
@@ -1402,11 +1422,19 @@ function drawCrowd(n: CNode, kit: Draw): void {
 
   const main = (home.main ??= new Many());
   const head = isPeople ? (home.head ??= new Many()) : undefined;
+  // Secondary shape / hollow cutout batches so kind 1+ differs from kind 0 by shape/outline, not only colour
+  const alt = (home.alt ??= new Many());
+  const hole = (home.hole ??= new Many());
+  const altHead = isPeople ? (home.altHead ??= new Many()) : undefined;
   main.n = 0;
+  alt.n = 0;
+  hole.n = 0;
   if (head) head.n = 0;
+  if (altHead) altHead.n = 0;
 
   const d = 2 * r;
   const dz = isPart ? d * 0.25 : isBox ? d * (1 - 0.65 * flat) : d;
+  const pageCol: RGB = theme.dark ? [0.15, 0.155, 0.165] : [0.94, 0.945, 0.95];
 
   for (let i = 0; i < s.live; i++) {
     const rm = s.curRoom[i];
@@ -1445,22 +1473,41 @@ function drawCrowd(n: CNode, kit: Draw): void {
 
     const a = alpha * vis;
     if (a < 0.01) continue;
+    const isAlt = k % 2 === 1;
     if (isPeople) {
       main.add(m, x, y - r * 0.34, z, d * 0.92, d * 0.85, d * (0.6 - 0.42 * flat), col, a);
       head!.add(m, x, y + r * 0.56, z, d * 0.52, d * 0.52, d * 0.52, col, a);
+      if (isAlt) {
+        // Hollow/outlined silhouette for kind 1: crisp inner page cutout on torso and head
+        hole.add(m, x, y - r * 0.34, z + d * 0.22, d * 0.46, d * 0.44, d * 0.26, pageCol, a);
+        altHead!.add(m, x, y + r * 0.56, z + d * 0.26, d * 0.25, d * 0.25, d * 0.25, pageCol, a);
+      }
+    } else if (isAlt && !isBox && !isPart) {
+      // For `dots`: kind 0 is a sphere, kind 1 is a crisp rounded square
+      alt.add(m, x, y, z, d * 0.86, d * 0.86, dz * 0.86, col, a, r * 0.2);
     } else {
       main.add(m, x, y, z, d, d, dz, col, a, isBox ? r * 0.16 : 0);
+      if (isAlt) hole.add(m, x, y, z + dz * 0.45, d * 0.48, d * 0.48, dz * 0.25, pageCol, a);
     }
   }
 
+  const seg = sides(8, s.live > 400 ? 10 : 14);
   if (main.n) {
-    const seg = sides(8, main.n > 400 ? 10 : 14);
     const geo = isPeople ? personBodyGeo(sides(6, 10)) : isBox ? G.box() : isPart ? circleGeo(seg) : G.ball(seg);
     out.push({ t: "mesh", node: n.id, geo, n: main.n, m: main.m, c: main.c, b: main.b, look, glass: false });
   }
   if (head?.n) {
-    const seg = sides(8, head.n > 400 ? 10 : 14);
     out.push({ t: "mesh", node: n.id, geo: G.ball(seg), n: head.n, m: head.m, c: head.c, b: head.b, look, glass: false });
+  }
+  if (alt.n) {
+    out.push({ t: "mesh", node: n.id, geo: G.box(), n: alt.n, m: alt.m, c: alt.c, b: alt.b, look, glass: false });
+  }
+  if (hole.n) {
+    const holeGeo = isPeople ? personBodyGeo(sides(6, 10)) : isBox ? G.box() : circleGeo(seg);
+    out.push({ t: "mesh", node: n.id, geo: holeGeo, n: hole.n, m: hole.m, c: hole.c, b: hole.b, look: { ...painted, glow: 1 }, glass: false });
+  }
+  if (altHead?.n) {
+    out.push({ t: "mesh", node: n.id, geo: G.ball(seg), n: altHead.n, m: altHead.m, c: altHead.c, b: altHead.b, look: { ...painted, glow: 1 }, glass: false });
   }
 
   // Node-level label above the first room
@@ -1553,6 +1600,7 @@ export const stats: Vocab = {
         density: expr("Optional theoretical density curve f(px) overlaid on the pile (uses px)"),
         densityScale: expr("Manual vertical scale for `density`; auto-scaled to match pile area when omitted"),
         look: one(["balls", "blocks"], "balls by default"),
+        gap: expr("Gap between neighbouring columns as a share of column width, 0.06 by default (0 touches)"),
         r: expr("Item radius; auto-sized when omitted"),
         floor: f("bool", "Draws the baseline floor (true by default)"),
         tone: one(TONES, "Colour of items, velocity by default"),
@@ -1594,14 +1642,15 @@ export const stats: Vocab = {
       const w = n.p.run as FitWork | undefined;
       if (!w) return;
       const s = w.eval(e);
-      const [W, H] = fitDims(n, e);
+      const [W, H] = fitDims(n, e, s.n);
       const [hw, hh] = [W / 2, H / 2];
+      const railY = -hh + (s.hasAnchor && !s.clamped ? 0.36 : 0.14);
       const X = (v: number) => -hw + ((v - s.xLo) / (s.xHi - s.xLo)) * W;
       const Y = (v: number) => -hh + ((v - s.yLo) / (s.yHi - s.yLo)) * H;
-      if (port === "left") return { at: [-hw, s.isRod ? clamp(Y(s.a + s.b * s.xLo), -hh, hh) : -hh * 0.22, 0] as V3, out: [-1, 0, 0] };
-      if (port === "right") return { at: [hw, s.isRod ? clamp(Y(s.a + s.b * s.xHi), -hh, hh) : -hh * 0.22, 0] as V3, out: [1, 0, 0] };
-      if (port === "centroid") return { at: [clamp(X(s.xMean), -hw, hw), s.isRod ? clamp(Y(s.a + s.b * s.xMean), -hh, hh) : -hh * 0.22, 0] as V3, out: [0, 1, 0] };
-      if (port === "trolley") return { at: [clamp(X(s.isRod ? s.xMean : s.a), -hw, hw), s.isRod ? clamp(Y(s.a + s.b * s.xMean), -hh, hh) : -hh * 0.22, 0] as V3, out: [0, 1, 0] };
+      if (port === "left") return { at: [-hw, s.isRod ? clamp(Y(s.a + s.b * s.xLo), -hh, hh) : railY, 0] as V3, out: [-1, 0, 0] };
+      if (port === "right") return { at: [hw, s.isRod ? clamp(Y(s.a + s.b * s.xHi), -hh, hh) : railY, 0] as V3, out: [1, 0, 0] };
+      if (port === "centroid") return { at: [clamp(X(s.xMean), -hw, hw), s.isRod ? clamp(Y(s.a + s.b * s.xMean), -hh, hh) : railY, 0] as V3, out: [0, 1, 0] };
+      if (port === "trolley") return { at: [clamp(X(s.isRod ? s.xMean : s.a), -hw, hw), s.isRod ? clamp(Y(s.a + s.b * s.xMean), -hh, hh) : railY, 0] as V3, out: [0, 1, 0] };
       return null;
     }
     if (n.type === "pile") {

@@ -154,6 +154,23 @@ test("pile computes exact count, mean, SD and threshold counts, and renders in 2
       assert.ok(items.length > 0);
     }
   }
+  // Cut falling inside a bin colours each ball by its own value, agreeing strictly with _above()
+  const splitDoc = makeDoc(
+    { p: { type: "pile", values: [0.1, 0.2, 0.3, 0.6, 0.7, 0.8], range: [0, 1], step: 1, cut: 0.5, aboveTone: "force", tone: "velocity" } },
+    { vars: { hi: "p_above()" } },
+  );
+  const ss = new Stem(splitDoc);
+  const itemsSplit = new SceneRunner(ss.block.scene, ss.sim).items({ theme: light, width: 8, flat: 1 });
+  const ballsMesh = itemsSplit.find((it) => it.t === "mesh" && it.n === 6);
+  assert.ok(ballsMesh && ballsMesh.t === "mesh");
+  const aboveCol = light.tones.force;
+  let redCount = 0;
+  for (let i = 0; i < 6; i++) {
+    if (Math.abs(ballsMesh.c[i * 4] - aboveCol[0]) < 1e-4 && Math.abs(ballsMesh.c[i * 4 + 1] - aboveCol[1]) < 1e-4) redCount++;
+  }
+  assert.equal(redCount, val(ss, "hi"));
+  assert.equal(redCount, 3);
+
   const rep = check(doc);
   assert.deepEqual(rep.issues.filter((i) => i.level === "error"), []);
 });
@@ -263,7 +280,10 @@ test("performance: 1,000-item pile and 1,000-item crowd stay well under 1 ms per
     const t1 = performance.now();
     const items = crowdRun.items({ theme: light, width: 12, flat: 1 });
     crowdTimes.push(performance.now() - t1);
-    assert.ok(items.some((it) => it.t === "mesh" && it.n === 1000));
+    // Two distinct shape meshes (spheres for kind 0, rounded boxes for kind 1) totalling 1,000 items
+    const meshes = items.filter((it) => it.t === "mesh" && it.n > 10);
+    assert.equal(meshes.length, 2);
+    assert.equal(meshes.reduce((q, it) => q + it.n, 0), 1000);
   }
   crowdTimes.sort((a, b) => a - b);
   const crowdMs = crowdTimes[FRAMES >> 1];
