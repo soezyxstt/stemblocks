@@ -440,7 +440,7 @@
     },
     {
       "id": "tail",
-      "title": "Mean barely moves, tail multiplies",
+      "title": "The mean shifts, the tail multiplies",
       "at": 0,
       "until": 10,
       "set": {
@@ -449,7 +449,7 @@
         "reveal": 1
       },
       "show": ["T", "faster", "more"],
-      "say": "Look at the two fulcrums under the piles: the mean energy shifts only slightly from {meanEC:2} to {meanEW:2}. Yet past the [copper barrier](barrierHandle) at {Ea:2}, the count jumps from {pileC_above():0} to {pileW_above():0} out of 300 ({more:2}x in Maxwell's curve)."
+      "say": "Look at the two fulcrums under the piles: the mean energy rises from {meanEC:2} to {meanEW:2}. Yet past the [copper barrier](barrierHandle) at {Ea:2}, the count jumps from {pileC_above():0} to {pileW_above():0} out of 300 ({more:2}x in Maxwell's curve)."
     },
     {
       "id": "catalyst",
