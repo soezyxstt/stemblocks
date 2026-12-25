@@ -10,18 +10,20 @@ export { askedOf, bend, coveredIn, knotsOf, lift, lineIn, shownTo, shutIn, STEPS
 export { replyOf } from "./story.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
-export { mountMini } from "./mini.ts";
+export { miniLabels, mountMini, type MiniLabel } from "./mini.ts";
 export type { TipWords } from "./tiphands.ts";
 export type { CutWords } from "./cuthands.ts";
 export type { LoupeWords } from "./loupehands.ts";
 export { type CEnsemble, type Ensemble, spread, strands } from "./ensemble.ts";
+export type { MeasureWords } from "./measurehands.ts";
+export { activePlaneOf, defaultPoints, defaultProtractor, hitPlane, measureIssues, measureItems, nearestSnap, planeBasis, projectToPlane, protractorReading, rulerReading, scaleOf, snapPointsOf, type ActivePlane, type MeasurePoints, type SceneScale, type SnapPoint } from "./measure.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { describeTrials, formatTrialCell, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialCurveAlike, trialDots, trialLayout, trialTimeCurves, trialUsesTime, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialCurve, type TrialDot, type TrialLayout, type TrialPoint } from "./trials.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
 export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments, type EventHit, type Moment, type SlowState } from "./moments.ts";
 export { describeLinks, linkFocus, sameTarget, seriesKey, termReadings, type CEquation, type CTerm, type LinkGraph, type LinkSet, type LinkSummary, type LinkTarget, type TermReading } from "./links.ts";
 export { toneCss } from "./style.ts";
-export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withUnit, type MathOptions, type Part } from "./text.ts";
+export { esc, fmt, math, mathSpans, partText, pick, plain, plainMaths, rawPick, texNow, texText, unitText, withUnit, type MathOptions, type Part } from "./text.ts";
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";
 export { UI, uiOf } from "./ui.ts";
@@ -30,3 +32,4 @@ export type { Panel, Room } from "./float.ts";
 /** Room for panels on the scene. It comes when it is asked for, because few blocks need it. */
 export const roomFinder = () => import("./float.ts");
 export { conversion, convert } from "./units.ts";
+export { changeOf, decimals, told, toldStep, typed, unitNow, type Quantity, type ShownUnits, type UnitRow } from "./shown.ts";

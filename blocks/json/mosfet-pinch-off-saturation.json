@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mosfet-pinch-off-saturation",
-  "title": "A pinched channel still carries its full current",
-  "about": "A MOSFET is a switch without moving parts. The gate pulls up a thin channel of electrons between source and drain. With a high drain voltage the channel ends before the drain, and the current stays at its top value.",
+  "title": "What does a pinched channel do to the current?",
+  "about": "A MOSFET is a switch without moving parts. The gate pulls up a thin channel of electrons between source and drain. With a high drain voltage the channel ends before it reaches the drain.",
   "topics": ["electronics", "semiconductors", "MOSFET", "pinch-off", "saturation"],
   "params": {
     "VG": { "value": 3, "min": 0, "max": 4, "step": 0.1, "unit": "V", "label": "Gate voltage", "tex": "V_{GS}" },

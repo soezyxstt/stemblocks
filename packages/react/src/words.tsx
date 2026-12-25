@@ -1,10 +1,11 @@
 "use client";
-import { fmt, infoOf, inLocale, math, parseCite, partText, plain, texNow, withUnit, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
+import { goalsOf, roomOf, type Goal } from "./reach.ts";
 
 /** Maths. The symbols in \sym{name} belong to the model. */
 export function StemTex({ children, ...props }: { children: string } & Omit<ComponentProps<"span">, "children">) {
@@ -33,7 +34,7 @@ export const symbolOf = (stem: Stem, name: string, tex?: string): string => tex 
 export function StemValue({ name, of, digits, unit, ...props }: { /** A name in the model */ name: string; /** Id of the block, when this is not inside it */ of?: string; digits?: number; unit?: string } & ComponentProps<"span">) {
   const stem = useStem(of as string);
   const top = useRef(0);
-  const text = (s: Stem) => withUnit(fmt(s.sim.read(name), digits ?? infoOf(s.block.doc, name)?.digits ?? 3, s.locale, (top.current = Math.max(top.current, Math.abs(s.sim.get(name)) || 0))), unit ?? infoOf(s.block.doc, name)?.unit);
+  const text = (s: Stem) => told(s.sim.read(name), digits ?? infoOf(s.block.doc, name)?.digits ?? 3, { unit: unit ?? infoOf(s.block.doc, name)?.unit }, s.env, s.locale, (top.current = Math.max(top.current, Math.abs(s.sim.get(name)) || 0)));
   const ref = useLive<HTMLSpanElement>(stem, (el, s) => put(el, text(s)), 100);
   return <span data-slot="stem-value" ref={ref} suppressHydrationWarning {...props}>{stem ? text(stem) : "…"}</span>;
 }
@@ -98,6 +99,12 @@ export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: b
     </Fragment>
   ));
 }
+/** Plain text that may hold `$...$` maths, rendered with StemTex. */
+export function Maths({ text }: { text: string }): ReactNode {
+  const spans = mathSpans(text);
+  if (spans.length === 1 && spans[0].t === "text") return spans[0].s;
+  return spans.map((p, i) => <Fragment key={i}>{p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.s}</Fragment>);
+}
 
 /**
  * A link to a moment: `stem:block-id?t=2.4&k=300`. Give it to your Markdown renderer as `a`, and
@@ -121,6 +128,44 @@ export function StemLink({ href = "", children, onClick, ...props }: ComponentPr
 
 /** How many stories are on the page for a block. Without one nobody can answer its questions. */
 const tellers = new WeakMap<Stem, number>();
+
+/** The scene of a block, and whether it sticks above the words. Only then it takes room from them. */
+function above(el: HTMLElement) {
+  const fig = el.closest<HTMLElement>("[data-slot=stem]");
+  const screen = fig?.querySelector<HTMLElement>("[data-slot=stem-screen]");
+  if (!fig || !screen) return undefined;
+  const look = getComputedStyle(screen);
+  return { fig, screen, bar: parseFloat(look.top) || 0, sticks: (screen.dataset.free !== undefined || look.position === "sticky") && screen.offsetWidth > fig.offsetWidth * 0.8 };
+}
+
+/**
+ * Scrolls as little as needed to have `el` below the scene, or all of the story where it fits.
+ * What does not fit is shown from its top. With `alone` the scene gives up its place where both do not fit.
+ */
+function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolean, close: boolean): void {
+  const on = above(el);
+  if (!on) return;
+  const { fig, screen, bar, sticks } = on;
+  delete screen.dataset.free;
+  const room = (x: HTMLElement, more: { alone: boolean; close: boolean }) => roomOf({
+    height: x.offsetHeight, window: innerHeight, bar, scene: sticks ? screen.offsetHeight : 0,
+    pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, ...more,
+  });
+  const all = room(story, { alone: false, close: false });
+  const whole = sticks && all.block === "nearest";
+  const { margin, free, block } = whole ? all : room(el, { alone, close: close && sticks });
+  if (free) screen.dataset.free = "";
+  fig.style.setProperty("--stem-clear", `${margin}px`);
+  (whole ? story : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+}
+
+/** Whether a story that plays by itself stands in the window, below a scene that sticks above it. */
+function led(el: HTMLElement, touring: boolean): boolean {
+  const on = touring ? above(el) : undefined;
+  if (!on?.sticks) return false;
+  const { top, bottom } = el.getBoundingClientRect();
+  return top < innerHeight && bottom > on.screen.getBoundingClientRect().bottom;
+}
 
 /** The words of the block: what it shows, the beat of the story, or the part that was picked. */
 export function StemStory(props: ComponentProps<"div">) {
@@ -167,14 +212,40 @@ export function StemStory(props: ComponentProps<"div">) {
   const keep = () => {
     held.current = true;
   };
-  // On a small screen what a click brings can lie below the edge: the question, the reply or the words
+  // On a small screen what a click brings can lie below the edge, or under the scene that stays in sight
   const asked = useRef(false);
   useEffect(() => {
-    if (!asked.current) return;
+    // A story that plays on by itself takes the reader along, as long as they still look at its words
+    if (!asked.current && !led(box.current!, stem.snap.touring)) return undefined;
     asked.current = false;
-    const all = ["ask", "reply", "say"].map((x) => box.current!.querySelector(`[data-slot="stem-${x}"]`));
-    (waits ? all[0] : (all[1] ?? all[2]))?.scrollIntoView({ block: "nearest", behavior: stem.calm ? "auto" : "smooth" });
-  }, [stem, beat, chosen, waits]);
+    const sketch = now?.ask?.guess?.kind === "sketch";
+    const goals = goalsOf({ asks: !!now?.ask, waits, sketch });
+    const find = (x: Goal) => (x === "story" ? box.current : box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`));
+    const show = () => {
+      const el = goals.map(find).find((x) => x);
+      if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits);
+    };
+    show();
+    // Panels that open or shut move everything once more, and so does a scene that grows by the names of
+    // its events. The page follows until the reader takes over
+    let late = setTimeout(show, 450);
+    const sizes = new ResizeObserver(() => {
+      clearTimeout(late);
+      late = setTimeout(show, 150);
+    });
+    const on = above(box.current!);
+    if (on?.sticks) for (const e of [on.screen, box.current!]) sizes.observe(e);
+    const stop = () => {
+      clearTimeout(late);
+      sizes.disconnect();
+    };
+    const own = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    for (const e of own) addEventListener(e, stop, { passive: true, once: true });
+    return () => {
+      stop();
+      for (const e of own) removeEventListener(e, stop);
+    };
+  }, [stem, beat, chosen, waits, now]);
 
   const bar = (
     <div data-slot="stem-steps">
@@ -203,6 +274,8 @@ export function StemStory(props: ComponentProps<"div">) {
               {now.ask?.guess ? <Guessing ask={now.ask} guess={now.ask.guess} keep={keep} /> : now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
               {/* The title says what the reader will understand, so it comes after the choice */}
               {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title">{said(stem, now.beat.title)}</p><p><Rich parts={inLocale(now.words, stem.locale)} /></p></div>}
+              {/* On a phone the question and the reply have pushed the steps out of sight */}
+              {!waits && now.ask && at < beats.length - 1 && <Button data-kind="main" data-of="on" onClick={() => stem.next()}>{words.next}</Button>}
             </>
           )}
       </div>

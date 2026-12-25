@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "earth-tilt-seasons-insolation",
-  "title": "Seasons come from the lean of the Earth, not from its distance to the Sun",
+  "title": "Does summer come when the Earth is nearest to the Sun?",
   "about": "The Earth goes round the Sun in one year with a leaning axis. The model compares day length, the height of the noon sun and the sunlight of a whole day in June and December.",
   "topics": ["geography", "astronomy", "seasons", "sunlight"],
 

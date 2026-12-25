@@ -1,17 +1,18 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
 import { nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { isGap, type Gap } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
-import { hold, richText, valuesOf, type Known, type Part } from "./text.ts";
+import { checkTex, hold, mathSpans, richText, valuesOf, type Known, type Part } from "./text.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
 export type CSeries = { f: Fn; src: string; label?: Text;
   /** The author gave this curve its own name, which is then shown next to the symbol */
   named?: boolean;
-  tex?: string; unit?: string; tone: Tone; fill: boolean; dash: boolean;
+  tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean;
   /** Its own horizontal value */
   x?: Fn; inside: boolean; mark: boolean;
   /** How it is drawn, and how wide: pixels, or the unit of the axis for bars */
@@ -88,9 +89,19 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       for (const v of valuesOf(words)) for (const d of v.deps) told.add(d);
       return [l, words];
     }));
+    const checkWords = (x: Text | undefined, at: string) => {
+      if (x === undefined) return;
+      for (const s of typeof x === "string" ? [x] : Object.values(x)) for (const q of mathSpans(s)) if (q.t === "tex") checkTex(q.s, at, issues);
+    };
+    checkWords(raw.title, `${path}.title`);
+    checkWords(raw.xLabel, `${path}.xLabel`);
+    checkWords(raw.yLabel, `${path}.yLabel`);
+    checkWords(raw.right?.label, `${path}.right.label`);
+    raw.names?.forEach((n, i) => checkWords(n, `${path}.names.${i}`));
     const ends = raw.over?.[name];
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
+      checkWords(q.label, `${path}.y.${i}.label`);
       const src = String(q.expr);
       const known = info(src);
       const err = (message: string, hint: string, key: string) => issues.push({ level: "error", path: `${path}.y.${i}.${key}`, message, hint });
@@ -117,7 +128,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       yCompiled?.deps.forEach((d) => deps.add(d));
       const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, gap: isGap(src, q.unit ?? known?.unit, info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
     const second = y.find((s) => s.right);
     if (second && y.every((s) => s.right)) issues.push({ level: "error", path: `${path}.y`, message: "Every curve stands on the right axis", hint: "Leave `axis` out for the first one" });
@@ -145,7 +156,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
-    out.solve = kind === "param" && p.states.length > 0 && [...deps].some((d) => moving.has(d));
+    out.solve = kind === "param" && (p.states.length > 0 || p.fields.length > 0) && [...deps].some((d) => moving.has(d));
     const read = new Set(deps);
     for (const v of [...p.vars].reverse()) if (read.has(v.slot)) v.deps.forEach((d) => read.add(d));
     const runs = new Set(kind === "time" ? [p.t, ...p.states.map((s) => s.slot)] : [slot]);
@@ -225,10 +236,19 @@ const N = 240;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
+const copyInto = (into: Env, from: Env) => {
+  into.set(from);
+  into.fields = from.fields;
+  into.lists = from.lists;
+  into.reach = from.reach;
+  into.soon = from.soon;
+  into.flat = from.flat;
+};
 /** Works out the curves of a plot, and where the marker is now. */
 export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves, "now"> {
+  sim.ready();
   const { e, p } = sim;
-  scratch.set(e);
+  copyInto(scratch, e);
   const t = e[p.t];
   const [from, b] = [c.from(e), c.to(e)];
   // An axis in powers of ten has no zero
@@ -420,7 +440,8 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
     const q = other.at(e[p.t]);
     return place(c, q);
   }
-  scratch.set(e);
+  sim.ready();
+  copyInto(scratch, e);
   if (c.now) {
     scratch[c.slot] = c.now(e);
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot], c.along);

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rc-circuit",
-  "title": "The current is largest at the first moment",
-  "about": "A battery charges a capacitor through a resistor. The current is largest just after the switch closes. As charge gathers on the plates, the capacitor pushes back harder. The current stops when its voltage equals that of the battery.",
+  "title": "How does a capacitor fill up?",
+  "about": "A battery charges a capacitor through a resistor. Charge gathers on the plates, and the capacitor pushes back harder and harder. The current stops when its voltage equals that of the battery.",
   "topics": [ "electric circuits", "capacitor", "RC circuit", "time constant" ],
   "params": {
     "V": { "value": 9, "min": 3, "max": 12, "step": 0.5, "label": "Battery voltage", "tex": "V", "unit": "V" },
@@ -181,7 +181,7 @@
     {
       "id": "first",
       "title": "The first moment",
-      "say": "Nothing moves until the [switch](switch) closes. The empty [capacitor](capacitor) has no voltage yet, so the whole {V:2} of the battery drives charge through the [resistor](resistor). The current is never larger than now: {V/R:2|mA}.",
+      "say": "Nothing moves until the [switch](switch) closes. The [capacitor](capacitor) is empty, so the whole {V:2} of the battery drives charge through the [resistor](resistor). The current is never larger than now: {V/R:2|mA}.",
       "set": { "V": 9, "R": 10, "C": 0.2 },
       "at": 0.7,
       "until": 1.2,
@@ -190,7 +190,7 @@
     {
       "id": "back",
       "title": "The capacitor pushes back",
-      "say": "Each charge that arrives on a plate makes it harder for the next one. After one time constant ({tc:2}, which is $R\\,C$), the capacitor has {vC:2}, and only {vR:2} are left for the resistor. The [charge](charge) moves more slowly.",
+      "say": "Each charge that arrives on a plate makes it harder for the next one. After one time constant ({tc:2}, which is $R\\,C$), the capacitor has {V*(1 - exp(-1)):2|V}, and only {V*exp(-1):2|V} are left for the resistor. The [charge](charge) moves more slowly.",
       "set": { "V": 9, "R": 10, "C": 0.2 },
       "at": 1,
       "until": 3,

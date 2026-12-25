@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "linear-programming-feasible-corner",
-  "title": "Why does the best workshop plan always end at a corner?",
-  "about": "A workshop plans tables and chairs on an order board while paint and wood are set aside from the shelves. One whole piece at a time, the plan grows until a shelf runs dry, then crosses out a planned table for two chairs until both limits stop it at a corner.",
+  "title": "Which plan earns a workshop the most?",
+  "about": "A workshop plans tables and chairs on an order board while paint and wood are set aside from the shelves. One whole piece at a time, the plan grows until a shelf runs dry, then crosses out a planned table for two chairs as long as that earns more.",
   "topics": [
     "operations research",
     "industrial engineering",
@@ -609,7 +609,7 @@
       "until": 6,
       "set": { "c1": 50, "c2": 10, "paint": 7, "wood": 8, "asked": 0, "edgeMark": 0 },
       "show": ["paint", "wood"],
-      "say": "One extra can of paint adds zero coins because {paintLeft:1} cans already sit unused. Only the empty shelf pays: two extra planks of wood add {yW:2} coins. Try raising wood or paint."
+      "say": "One extra can of paint adds zero coins, because the best plan leaves paint over. Now {paintLeft:1} cans sit unused. Only the empty shelf pays: two extra planks of wood add {yW:2} coins. Try raising wood or paint."
     }
   ],
   "checks": [

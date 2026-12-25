@@ -18,6 +18,8 @@ export function StemTrials(props: ComponentProps<"div">) {
   const trials = useSnap(stem, () => stem.trials);
   const params = useSnap(stem, (s) => s.params);
   const version = useSnap(stem, (s) => s.version);
+  // The rows keep the units of the document, and are written in those the reader chose
+  useSnap(stem, (s) => s.units);
   const { columns: cols, same } = useMemo(() => trialLayout(stem.block, trials), [stem, version, trials]);
   const full = trials.length >= MAX_TRIALS;
   const usesTime = useMemo(() => trialUsesTime(stem.block), [stem, version]);
@@ -46,7 +48,7 @@ export function StemTrials(props: ComponentProps<"div">) {
       }
     }
   }, 50);
-  const cell = (tr: Trial, col: (typeof cols)[number]) => formatTrialCell(stem.block, tr, col, stem.locale);
+  const cell = (tr: Trial, col: (typeof cols)[number]) => formatTrialCell(stem.block, tr, col, stem.locale, stem.env);
   return (
     <div data-slot="stem-trials" {...props}>
       <div data-slot="stem-trials-bar">

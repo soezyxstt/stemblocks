@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "riemann-sum-signed-area",
-  "title": "Bars below the axis bring the engine home",
-  "about": "An engine rolls past its shed, slows down and comes back. Each bar of speed times time is a piece of track. Bars above the axis carry it out, bars below carry it back.",
+  "title": "An engine rolls out and comes back. Where does it end?",
+  "about": "An engine rolls past its shed, slows down and comes back. Each bar of speed times time is a piece of track.",
   "topics": [ "calculus", "Riemann sum", "definite integral", "signed area" ],
   "time": { "duration": 11, "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.35, "yaw": -12, "pitch": 10 },
@@ -181,7 +181,7 @@
           { "text": "Still 32 m out, because areas below do not count", "reply": "They do count. The engine is moving, only the other way." }
         ]
       },
-      "say": "The engine stands at the shed again: the integral of its speed is {home:1}. Yet it has driven {path:2} of track. That is the plain area, without the sign."
+      "say": "The engine rolls back to the shed, and there the integral of its speed is zero. Now it is {home:1}. Yet the engine has driven {path:2} of track so far. That is the plain area, without the sign."
     },
     {
       "id": "coarse",
@@ -190,7 +190,7 @@
       "until": 10,
       "set": { "N": 5 },
       "show": [ "miss", "gap" ],
-      "say": "The [robot](robotBody) reads its speed only {N:1} times and holds it in between. The engine slows down all the time, so the robot always drives a little too fast. It stops {miss:2} short of the shed. This is the error of a sum with few bars."
+      "say": "The [robot](robotBody) reads its speed only {N:1} times and holds it in between. The engine slows down all the time, so the robot always drives a little too fast. It stops {at[N]:2|m} short of the shed. This is the error of a sum with few bars."
     },
     {
       "id": "fine",
@@ -199,7 +199,7 @@
       "until": 10,
       "set": { "N": 40 },
       "show": [ "N", "sum" ],
-      "say": "With {N:1} readings the robot misses by only {miss:2}. Double the readings and the miss halves. In the limit of endlessly many bars it drives exactly like the engine. That limit is the integral."
+      "say": "With {N:1} readings the robot misses by only {at[N]:2|m}. Double the readings and the miss halves. In the limit of endlessly many bars it drives exactly like the engine. That limit is the integral."
     }
   ],
   "checks": [

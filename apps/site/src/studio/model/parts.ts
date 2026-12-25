@@ -61,7 +61,7 @@ export function blank(f: Field, name = ""): unknown {
     case "point": return [0, 0];
     case "span": return [0, 1];
     case "text": return "";
-    case "string": return f.hex ? "#7a2fd0" : "";
+    case "string": return f.hex ? "#7a2fd0" : name === "unit" ? "m" : "";
     case "number": return f.min ?? 1;
     case "bool": return true;
     case "enum": return f.values![0];

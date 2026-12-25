@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "wave-orbits",
-  "title": "Ocean waves move water in circles that shrink with depth",
-  "about": "Watch water particles and a floating hull as a progressive surface wave passes from left to right. Change the water depth and wavelength to see deep-water circles decay with depth and flatten into ellipses near the seabed. This is the theory of small waves. In a real wave the water also drifts a little forward.",
+  "title": "How does the water move under a wave?",
+  "about": "Watch water particles and a floating hull as a progressive surface wave passes from left to right. Change the water depth and wavelength and see how the paths of the water change. This is the theory of small waves. In a real wave the water also drifts a little forward.",
   "topics": [
     "ocean engineering",
     "coastal engineering",

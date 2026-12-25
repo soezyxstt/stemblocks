@@ -53,7 +53,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 
 - x is right, y is up, z points at the reader.
 - Leave out `view.center` and `view.width`. The whole run is measured and framed.
-- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
+- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with part names and an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
 - Put moving parts in a `group` with `at` and `rot`, and place the rest `in` it.
 - `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else. `tone` also accepts a state formula such as `"bad[i] ? accent : cold"` or `"pick(k, cold, warn, accent)"` (using built-in or document `tones`), so do not create fake two-colour `maps` just to switch between states.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
@@ -80,6 +80,8 @@ A block can pass every check and still teach nothing. Judge the picture as stric
 - The name of an arrow stands past the tip and steps aside from lines and words. `"labelAt": "middle"` or `"tail"` and `"side": "left"` put it where you want it.
 - `ui` places controls, legend, trials, values and plots. `"ui": { "legend": "over" }` floats the legend where the scene is empty over the whole run, or puts it below a scene that is full. `"at": "top-right"` fixes the corner. `"ui": { "trials": "none" }` hides the folded Trials panel. Every block has buttons for the full screen and for a small floating picture; `"ui": { "scene": { "full": false, "float": false } }` leaves them out. Leave `ui` out unless the user asks.
 - `log` optionally chooses the columns of the folded **Trials** table (up to 12 reader-saved rows, with numbered dots on parameter-axis plots and pale curves on time plots): `"log": ["d", "lossB", "lossJ"]` or `{ "expr": "...", "label": "...", "unit": "..." }`. Leave `log` out to log differing parameters and readouts automatically (constant parameters move to a "Same in all" line above the table).
+- Readers can have values shown in other units (km/h for m/s, bar for kPa, °F for °C) and see what a unit is made of. It works without JSON. `"units": { "kPa": ["bar"], "deg": [] }` gives a list of your own or none, and `"ui": { "units": "none" }` leaves the panel out. Write temperatures in `degC` and differences between two temperatures in `K`, and take numbers in texts from the model (`{v}`), or they cannot follow.
+- `view.scale` (`{ "unit": "m", "per": 1, "plane": "xy", "at": 0 }`) offers a stowed **ruler** and **protractor** in the scene. Set it only when both axes of the plane are true to scale; without it, measuring tools are not offered.
 - A colour keeps its meaning for the whole block: hot, cold, force. `accent` marks the one thing to follow.
 - Show the same moment in the scene and in the chart, so that the eye can go from one to the other.
 - Render the story for a phone as well: `--beats --phone`. Many students read there.
@@ -463,7 +465,7 @@ Geological cross-sections, wells, waves, hulls and groundwater flow attach to na
 }
 ```
 
-- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width` and `depth` and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
+- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width`, `depth` and `at` offsets and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
 - Use `water` with `kind: "sea"` (`above` a seabed stratum, `level` and `wave`) for waves, or `kind: "table"` (`across` a stratum, `level`) for a phreatic groundwater table with its inverted triangle mark. `kind: "pressure"` (`across` the confined layer, `level` as a formula of `x`) is a solid line that shows how high the water of that layer would stand in a pipe. With `"dash": true, "tone": "ink"` it marks the level from before.
 - Attach a `well` with `from` and `to` layer names. Use `depth` (below `to`'s top) when a fluid contact moves underneath (such as water coning), or `into` (0 to 1) to stay at a fraction of the layer thickness. `reads` (the name of a `water` node) or `level` puts a water surface in it. `flow` moves the arrows, and they show only while `on` is above 0, such as `"on": "Q"`. Ports: `top`, `shoe`, `open`, `bottom`, `level`.
 - A `piezometer` is a narrow pipe that stands in the layer `to` and shows its level: `{ "type": "piezometer", "x": 3, "to": "sand", "label": "60 m" }`. It takes the one `water` that lies `across` that layer. With several, name one in `reads`.
@@ -674,7 +676,7 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 - `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
 - A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.
 - It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
-- A dollar sign starts maths. Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
+- A dollar sign starts maths (in labels, stories, plot titles, axis labels and series keys). Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
 - `set` moves parameters, `at` and `until` play a stretch of time (the same moment for both makes a still beat), `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.
@@ -704,6 +706,8 @@ A student who only watches learns little. In one or two beats, let them predict 
 - The scene must show the answer after the choice, without a calculation. If the reader has to compare with something, draw it: a line at the middle, a mark at the old place.
 - The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. The `set` of the beat comes after it.
 - A `reply` explains. For a wrong option say which idea it comes from and what the scene shows instead. Do not scold, and do not write "Right" or "Wrong": the block does that.
+- A live value has the value of now. For "it ends at" or "it settles at" write a formula for the end, or a reader sees a wrong number while the scene still runs: `{V*(1 - exp(-1)):2|V}` and not `{vC:2}`. Test it with a check against the run. Where no formula gives it, say that it is the value now: "It is now at {T:3}". The checker warns about "settles at", "drops to" and the like in English, but not about every wording.
+- Words that count on a translucent thing getting brighter where copies overlap need single nodes: the browser draws only the nearest copy of one `repeat`.
 - Nothing may give the answer away before the choice. The title, `say` and what `show` names stay hidden until then. You look after the rest: a live value in the question, a label or an arrow in the scene, and the `title` and `about` of the block. Keep parts that tell too much out of `focus`, or hide them with a parameter in `ask.set`.
 - Exactly one option has `"right": true`. The question names all of its options or none.
 - `pnpm stem render file.json --beat <id>` draws the end of the beat. For the moment of the question use `--t` with the value of `at`, and `--set` with the values of `ask.set`.

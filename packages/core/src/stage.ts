@@ -9,6 +9,7 @@ import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
 import { paintLoupes } from "./loupe.ts";
 import { mountLoupes, type LoupeWords } from "./loupehands.ts";
+import { mountMeasure, type MeasureWords } from "./measurehands.ts";
 import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
 import { Pace } from "./pace.ts";
@@ -51,6 +52,8 @@ export type StageOptions = {
   cutWords?: Partial<CutWords>;
   /** Words for the ring of a zoom lens */
   loupeWords?: Partial<LoupeWords>;
+  /** Words for the ruler and protractor */
+  measureWords?: Partial<MeasureWords>;
 };
 
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
@@ -127,6 +130,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const tips = mountTips(stem, host, o.tipWords);
   const cuts = mountCuts(stem, host, o.cutWords);
   const rings = mountLoupes(stem, host, o.loupeWords);
+  const measure = mountMeasure(stem, host, o.measureWords);
 
   const paint = (full = false) => {
     clearTimeout(sharpen);
@@ -141,7 +145,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const pale = stem.pale(items, !gl);
     const runs = stem.runs(!gl);
     const ways = tips.items(theme);
-    const all = pale.length || ways.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items] : items;
+    const ruled = measure.items(theme, cam);
+    const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
     const focus = stem.focused;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves
@@ -161,6 +166,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     tips.draw(cam, [w, h], put);
     cuts.draw(items, cam, w, h);
     rings.draw(items, cam, w, h);
+    measure.draw(items, cam, [w, h]);
     host.dataset.live = "";
   };
 
@@ -423,6 +429,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (e.key === "Escape") {
       stem.select(null);
       stem.clearLink();
+      stem.setMeasure(null);
     } else if ((e.key === "p" || e.key === "P") && stem.pins && !stem.asking) {
       if (stem.snap.pin) stem.unpin();
       else stem.pin();
@@ -502,6 +509,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     tips.off();
     cuts.off();
     rings.off();
+    measure.off();
     canvas.remove();
     layer.remove();
     target.remove();

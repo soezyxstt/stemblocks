@@ -8,6 +8,7 @@ import type { Env } from "./expr.ts";
 import { wordAt } from "./loupe.ts";
 import { crossing, mix } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
+import { shownBy, type ShownUnits } from "./shown.ts";
 import { plain, valuesOf, type Part } from "./text.ts";
 
 type Box = [number, number, number, number];
@@ -61,7 +62,7 @@ function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLik
 }
 
 /** Letters in words whose values may run. They are only read again when a value has changed. */
-const lengths = new WeakMap<readonly Part[], { live: ReturnType<typeof valuesOf>; was: Float64Array; n: number }>();
+const lengths = new WeakMap<readonly Part[], { live: ReturnType<typeof valuesOf>; was: Float64Array; n: number; units?: ShownUnits }>();
 function letters(l: LabelItem, env: Env, locale?: string): number {
   let q = lengths.get(l.text);
   const e = l.values ?? env;
@@ -69,7 +70,10 @@ function letters(l: LabelItem, env: Env, locale?: string): number {
     const live = valuesOf(l.text);
     lengths.set(l.text, (q = { live, was: new Float64Array(live.length).fill(NaN), n: live.length ? 0 : [...plain(l.text, e, locale)].length }));
   }
-  let same = true;
+  // Another unit makes the words longer or shorter
+  const units = q.live.length ? shownBy(e) : undefined;
+  let same = units === q.units;
+  q.units = units;
   for (let i = 0; i < q.live.length; i++) {
     const v = q.live[i].f(e);
     if (v !== q.was[i]) {

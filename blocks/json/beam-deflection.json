@@ -41,6 +41,8 @@
     "leftL": { "expr": "look <= xP ? 1 : 0", "about": "The lens looks at the left half" },
     "tiltL": { "expr": "t <= brokeP ? 0*1 : leftL > 0.5 ? tilt(0) : tilt(1)" },
     "farL": { "expr": "leftL > 0.5 ? look : L - look", "unit": "m" },
+    "lastP": { "expr": "1 + sum(n, 1, 24, self(xP) + W*n*one(xP, a - c/2) < most ? 1 : 0)", "label": "Bag that breaks the plank, in a pile" },
+    "lastS": { "expr": "1 + sum(n, 1, 24, self(L/2) + W*sum(i, 0, n - 1, one(L/2, spot(i)*c)) < most ? 1 : 0)", "label": "Bag that breaks the plank, spread out" },
     "useP": { "expr": "bendP(xP)/most", "label": "Load on the wood, pile" },
     "useS": { "expr": "bendS(L/2)/most", "label": "Load on the wood, spread" }
   },
@@ -101,6 +103,7 @@
     "mode": "2d",
     "modes": ["2d", "3d"],
     "aspect": 1.05,
+    "phone": 1.5,
     "yaw": -20,
     "pitch": 12
   },
@@ -359,7 +362,7 @@
           { "text": "About twice as many", "right": true, "reply": "Spread out, the same bags bend the plank only half as hard." }
         ]
       },
-      "say": "The pile broke its plank with bag {countP:1}. The other plank held until bag {countS:1}, which is {countS*bag/(1000*1):2|t}. Both are the same wood. So weight alone does not tell you if a plank holds. It matters where the weight lies.",
+      "say": "The pile breaks its plank with bag {lastP:1}. The other plank holds until bag {lastS:1}, which is {lastS*bag/(1000*1):2|t}. Both are the same wood. So weight alone does not tell you if a plank holds. It matters where the weight lies.",
       "set": { "a": 2, "h": 0.04, "look": 2 },
       "at": 0,
       "until": 18,
@@ -382,7 +385,7 @@
           { "text": "The pile stands in the middle, so the wood is bent most there. To both sides it gets less, down to nothing at the supports." }
         ]
       },
-      "say": "Look into the wood below the pile. The lower [fibres](fibres) are pulled longer (orange), the upper ones are squeezed shorter (blue), and the one in the middle keeps its length. The lowest is really only {100*eps:2|%} longer. Drag the ring to a support, where the wood is hardly bent. With {countP:1} bags the pile has used up {100*useP:2|%} of the strength, the spread bags only {100*useS:2|%}. Each support pushes up with half the weight and bends the plank like a lever. Spread bags sit on that lever and push half of the turning back.",
+      "say": "Look into the wood below the pile. The lower [fibres](fibres) are pulled longer (orange), the upper ones are squeezed shorter (blue). Each support pushes up and bends the plank like a lever, hardest below the pile. With {countP:1} bags the pile has used up {100*useP:2|%} of the strength. The spread bags use only {100*useS:2|%}, because they sit on the lever and push half of the turning back. Drag the ring to a support, where the wood is hardly bent.",
       "set": { "a": 2, "h": 0.04, "look": 2 },
       "play": true,
       "show": ["bend", "arm", "look"]
@@ -390,7 +393,7 @@
     {
       "id": "where",
       "title": "The pile can win",
-      "say": "Now the pile stands {a:2} from the left support. All {countP:1} bags lie on it and it holds, while the spread load has broken its plank. Close to a support the lever is short. Move the pile and find where it starts to break the plank.",
+      "say": "Now the pile stands {a:2} from the left support, where the lever is short. It takes every bag and holds, while the spread load breaks its plank. Move the pile and find where it starts to break the plank.",
       "set": { "a": 0.5, "h": 0.04, "look": 2 },
       "at": 0,
       "until": 18,
@@ -400,7 +403,7 @@
     {
       "id": "thick",
       "title": "A little more wood",
-      "say": "The pile is back in the middle, and both planks are {1000*h/m1:2|mm} thick instead of 40 mm. That is a quarter more wood, but it takes {countP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
+      "say": "The planks are now {1000*h/m1:2|mm} thick, not 40 mm. That is a quarter more wood, but it takes {lastP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
       "set": { "a": 2, "h": 0.05, "look": 2 },
       "at": 0,
       "until": 18,
@@ -409,6 +412,9 @@
     }
   ],
   "checks": [
+    { "about": "The bag that breaks the pile's plank by the formula is the last one that it got in the run.", "expr": "lastP", "equals": "countP", "at": 18, "with": { "a": 2, "h": 0.04 }, "tol": 0.001 },
+    { "about": "The same for the thicker plank.", "expr": "lastP", "equals": "countP", "at": 18, "with": { "a": 2, "h": 0.05 }, "tol": 0.001 },
+    { "about": "The same for the spread bags.", "expr": "lastS", "equals": "countS", "at": 18, "with": { "a": 2, "h": 0.04 }, "tol": 0.001 },
     {
       "about": "The stretch of the lowest fibre in the lens times the stiffness is the stress of the bending formula.",
       "expr": "E*eps",

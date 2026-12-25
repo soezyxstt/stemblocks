@@ -55,6 +55,21 @@ export type Time = { duration: Expr; rate?: number; maxStep?: number; tol?: numb
 export type Mode = "2d" | "iso" | "3d";
 /** A look straight along an axis of the scene, without perspective */
 export type Face = "front" | "top" | "side";
+/** Plane in which measuring tools work in 3D */
+export type MeasurePlane = "xy" | "xz" | "yz";
+/** Reader measuring tool */
+export type MeasureTool = "ruler" | "protractor";
+/** True-to-scale calibration of the scene, needed for measuring tools */
+export type ViewScale = {
+  /** Physical units per one scene unit, 1 by default */
+  per?: number;
+  /** Length unit of the scene, such as "m", "cm" or "mm" */
+  unit: string;
+  /** Measuring plane in 3D, derived from view.flat by default */
+  plane?: MeasurePlane;
+  /** Coordinate of the measuring plane along its normal, 0 by default */
+  at?: number;
+};
 export type View = {
   mode?: Mode;
   /** The views a reader can switch between */
@@ -71,6 +86,8 @@ export type View = {
   ground?: number;
   /** A small second picture from there */
   mini?: Face;
+  /** True-to-scale calibration for the ruler and protractor */
+  scale?: ViewScale;
 };
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
@@ -109,7 +126,7 @@ export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; d
 /** A row of the legend. `value` is a name of the model or a formula; "none" leaves the row out. */
 export type LegendRow = { value: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: Tone; sign?: "arrow" | "line" | "dot" | "area" };
 /** The parts of the interface around the scene. */
-export type UiPart = "title" | "views" | "mini" | "keys" | "player" | "controls" | "legend" | "trials" | "story" | "readouts" | "plots" | "equations";
+export type UiPart = "title" | "views" | "mini" | "keys" | "player" | "controls" | "legend" | "trials" | "story" | "readouts" | "plots" | "equations" | "units";
 /** "box" is under the scene in its box, "over" floats on the scene, "more" is folded away at the end. */
 export type UiPlace = "above" | "box" | "over" | "beside" | "below" | "more" | "none";
 export type UiCorner = "auto" | "top-left" | "top" | "top-right" | "left" | "right" | "bottom-left" | "bottom" | "bottom-right";
@@ -246,6 +263,8 @@ export type StemDoc = {
   /** Columns of the Trials table: parameter names, "t", readouts or formulas. */
   log?: (string | Readout)[];
   legend?: (string | LegendRow)[];
+  /** Other units that a reader can have the values shown in */
+  units?: Record<string, string[]>;
   ui?: Ui;
   /** Parts of its own, used like types of nodes */
   parts?: Record<string, Part>;

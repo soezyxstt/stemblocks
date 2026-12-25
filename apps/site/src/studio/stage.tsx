@@ -1,4 +1,4 @@
-import { StemControls, StemEquations, StemKeys, StemLegend, StemMini, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
+import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMini, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem } from "@stemblocks/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -40,7 +40,7 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
       <StemRoot key={v.session} doc={v.shown} onDocChange={(d) => desk.edit(d, "Edit from an agent of the browser")}>
         <Sync onStem={onStem} />
         <div data-slot="stem" data-scheme={theme} className="st-scene">
-          <div className="st-views"><StemViews /></div>
+          <div className="st-views"><StemViews /><StemMeasure /></div>
           <StemStage><StemMini className="st-mini" /></StemStage>
           <StemKeys />
           <StemLegend />

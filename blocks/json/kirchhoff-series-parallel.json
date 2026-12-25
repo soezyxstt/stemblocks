@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "kirchhoff-series-parallel",
-  "title": "Two lamps on one battery: in a row it lasts longest, side by side it is empty first",
+  "title": "Two lamps on one battery: in which circuit is it empty first?",
   "about": "Three equal batteries run until they are empty. The lamps are all alike, and each is taken as a plain resistance. The green bar is what is left in the battery. Ten hours pass in a few seconds.",
   "topics": [
     "electric circuits",
@@ -334,6 +334,7 @@
         0.5
       ],
       "text": "{round(100*Ia/A1)/100*A1:2|A}",
+      "show": "t > 0 ? 1 : 0",
       "side": "center",
       "tone": "ink",
       "labelSize": 1.2
@@ -491,6 +492,7 @@
         0.5
       ],
       "text": "{round(100*Ib/A1)/100*A1:2|A}",
+      "show": "t > 0 ? 1 : 0",
       "side": "center",
       "tone": "ink",
       "labelSize": 1.2
@@ -715,6 +717,7 @@
         0.5
       ],
       "text": "{round(100*Ic/A1)/100*A1:2|A}",
+      "show": "t > 0 ? 1 : 0",
       "side": "center",
       "tone": "ink",
       "labelSize": 1.2

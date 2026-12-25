@@ -16,7 +16,8 @@ import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
-import { fmt, pick, withUnit } from "./text.ts";
+import { told } from "./shown.ts";
+import { mathSpans, pick, plainMaths, rawPick } from "./text.ts";
 import { uiOf } from "./ui.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
@@ -112,7 +113,7 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
     return { plot, shut, was, runs, curves: shownTo(s, plot, spread(was ? wide(c, was) : c, runs), end), now: markerOf(plot, sim, scratch) };
   });
   sim.at(s.t);
-  const charts = layout(all, w, { doc: s.block.doc, locale, measure: (t, size, bold) => line(t, size, bold).w });
+  const charts = layout(all, w, { doc: s.block.doc, locale, env: s.env, measure: (t, size, bold) => line(t, size, bold).w });
   const parts = charts.map((c, i) => chartView(s, c, all[i], k, background));
   const out = new Canvas(w * k, parts.reduce((h, p) => h + p.height, 0) + (parts.length - 1) * 6 * k, background);
   let y = 0;
@@ -130,29 +131,35 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
   const page = ink(background);
 
   // The title, then what each curve is and its value now
-  const title = pick(plot.raw.title, locale);
+  const symTex = (n: string) => infoOf(s.block.doc, n)?.tex;
+  const titleRaw = rawPick(plot.raw.title, locale);
+  const title = plainMaths(titleRaw, symTex);
+  const titleWords = (t: string) => (t.includes("$") ? typeset(mathSpans(t), said(s), { size: 14 * k, bold: true }) : line(t, 14 * k, true));
   // A long title goes on in the next line, as it does on the page
-  const names = title ? [line(title, 14 * k, true)] : [];
+  const names = titleRaw ? [titleWords(titleRaw)] : [];
   if (names.length && names[0].w > w * k) {
     names.length = 0;
-    let said = "";
-    for (const word of title.split(" ")) {
-      const more = said ? `${said} ${word}` : word;
-      if (said && line(more, 14 * k, true).w > w * k) {
-        names.push(line(said, 14 * k, true));
-        said = word;
-      } else said = more;
+    let saidLine = "";
+    for (const word of titleRaw.split(" ")) {
+      const more = saidLine ? `${saidLine} ${word}` : word;
+      if (saidLine && titleWords(more).w > w * k) {
+        names.push(titleWords(saidLine));
+        saidLine = word;
+      } else saidLine = more;
     }
-    names.push(line(said, 14 * k, true));
+    names.push(titleWords(saidLine));
   }
   const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
   const own = askedOf(s);
   const covered = coveredIn(s, plot, curves.ys);
   const keys = plot.y.map((y, i) => {
-    const label = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && pick(y.label, locale) === title) ? pick(y.label, locale) : "";
+    const labelRaw = rawPick(y.label, locale);
+    const labelPlain = plainMaths(labelRaw, symTex);
+    const showLabel = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && labelPlain === title);
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
-    const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
-    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? withUnit(fmt(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
+    const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
+    const words = typeset(parts, said(s), { size: 14 * k });
+    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, y, s.env, locale, top) : "", 14 * k, true) };
   });
   const seen = keys.filter((q) => !q.gone);
   const rows: { x: number; row: number }[] = [];
@@ -337,7 +344,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     });
   }
   if (c.xName) {
-    const n = line(c.xName, 13 * k);
+    const n = c.xNameRaw ? typeset(mathSpans(c.xNameRaw), said(s), { size: 13 * k }) : line(c.xName, 13 * k);
     cv.words(n, w * k - n.w, (head + h + 12) * k, grey);
   }
   return cv;
@@ -360,7 +367,7 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
   if (all.every((r) => r.away)) return null;
   const items = all.map((r) => ({
     r, name: typeset([{ t: "text", s: `${pick(r.label, s.locale)} ` }, ...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
-    value: line(r.told ? (r.most?.now ? "≤ " : "") + withUnit(fmt(r.value, r.digits, s.locale), r.unit) : "", 13.5 * k, true),
+    value: line(r.told ? (r.most?.now ? "≤ " : "") + told(r.value, r.digits, r, s.env, s.locale) : "", 13.5 * k, true),
   }));
   const gap = 22 * k;
   const need = Math.max(...items.map((q) => 26 * k + q.name.w + 10 * k + q.value.w));
@@ -400,7 +407,7 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   if (beat && !asked && !o.plain) {
     const { doc, readouts } = s.block;
     const more = [
-      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${withUnit(fmt(r.f(s.env), r.digits, s.locale), r.unit)}`),
+      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${told(r.f(s.env), r.digits, r, s.env, s.locale)}`),
       ...beat.show.params.map((n) => `the control of ${pick(doc.params![n].label, s.locale) || n}`),
       ...beat.show.equations.map((n) => `the equation ${n}`),
     ];

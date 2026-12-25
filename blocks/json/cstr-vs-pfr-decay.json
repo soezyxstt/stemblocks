@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "cstr-vs-pfr-decay",
-  "title": "Stirring lets dirt slip through",
-  "about": "The same hundred bits of pollutant enter a stirred tank and a tube. Volume, flow and decay are the same. In the tube every bit waits its full time. In the tank some find the exit at once.",
+  "title": "Which cleans water better, a stirred tank or a tube?",
+  "about": "The same hundred bits of pollutant enter a stirred tank and a tube. Volume, flow and decay are the same, so water spends the same average time in both.",
   "topics": [ "chemical engineering", "environmental engineering", "reactors", "reaction kinetics" ],
   "time": { "duration": "max(1.25*stay, 4.4/(1/stay + k)) + 0.6*hr", "rate": 0.7, "unit": "h" },
   "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.45, "yaw": -14, "pitch": 12 },
@@ -185,7 +185,7 @@
           { "text": "The jar of the tube", "right": true, "reply": "Every bit has to walk the whole tube. No red one can take a short cut." }
         ]
       },
-      "say": "{redA:1} red bits slip through the [tank](tank) and only {redB:1} through the [tube](tube). Each bit has the same lifetime in both."
+      "say": "So far {redA:1} red bits have slipped through the [tank](tank) and only {redB:1} through the [tube](tube). Each bit has the same lifetime in both."
     },
     {
       "id": "early",

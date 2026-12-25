@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "nyquist-sampling-aliasing",
-  "title": "Why does a fan turn backwards in a film?",
+  "title": "What does a fan do in a film?",
   "about": "On the left a fan turns in the room. On the right you see what a camera records of it: one picture, then the next, with nothing in between. The strip below holds the last pictures. Everything runs 20 times slower than in reality.",
   "topics": ["signals and systems", "sampling", "aliasing", "Nyquist theorem", "digital signal processing"],
   "tones": {

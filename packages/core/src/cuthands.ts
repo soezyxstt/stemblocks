@@ -4,7 +4,8 @@ import { openOf, rimOf, tabsOf, valueFor, type Rim, type Tab } from "./cuttab.ts
 import type { V3 } from "./math.ts";
 import type { Item } from "./scene.ts";
 import type { Stem } from "./stem.ts";
-import { fmt, pick, withUnit } from "./text.ts";
+import { told } from "./shown.ts";
+import { fmt, pick } from "./text.ts";
 import { stepped } from "./tip.ts";
 
 /** What the interface calls things. {x} is a number of percent. */
@@ -30,7 +31,7 @@ export function mountCuts(stem: Stem, host: HTMLElement, own?: Partial<CutWords>
   const say = (hand: Hand, open: number) => {
     const { grip } = hand.tab;
     const v = now(hand.tab);
-    const text = `${withUnit(fmt(v, 3, stem.locale), grip.p.unit)}. ${words.open.replace("{x}", fmt(Math.round(open * 100), 3, stem.locale))}${v <= grip.lo || v >= grip.hi ? `, ${words.limit}` : ""}`;
+    const text = `${told(v, 3, grip.p, stem.env, stem.locale)}. ${words.open.replace("{x}", fmt(Math.round(open * 100), 3, stem.locale))}${v <= grip.lo || v >= grip.hi ? `, ${words.limit}` : ""}`;
     if (text === hand.said) return;
     hand.said = text;
     hand.el.setAttribute("aria-valuetext", text);

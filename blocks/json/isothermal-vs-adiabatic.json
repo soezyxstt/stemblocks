@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "isothermal-vs-adiabatic",
-  "title": "Gas that keeps its heat holds the load higher",
-  "about": "Two equal cylinders of gas stand in the same water, one bare and one in a foam jacket. The same lead shot is poured on both pistons. The jacketed gas cannot lose its heat, gets hot and gives way less. When the jacket comes off, it sinks to the level of the other. The cylinders are drawn three times as wide as they are, and the pistons move without friction.",
+  "title": "Two gases carry the same load. Which one sinks lower?",
+  "about": "Two equal cylinders of gas stand in the same water, one bare and one in a foam jacket. The same lead shot is poured on both pistons. Later the jacket comes off. The cylinders are drawn three times as wide as they are, and the pistons move without friction.",
   "topics": [ "thermodynamics", "ideal gas", "isothermal", "adiabatic" ],
   "time": { "duration": "off > 0.5 ? 17*sec : 8*sec", "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.05 },
@@ -281,7 +281,7 @@
         ]
       },
       "show": [],
-      "say": "Both cups hold {m:2}. The bare gas stays near the water at {Cb:2}. The gas in [foam](foam) has no way to lose the work done on it. It heats up to {Cf:3} and holds its cup higher."
+      "say": "Both cups hold {m:2}. The bare gas stays near the water at {Cb:2}. The gas in [foam](foam) has no way to lose the work done on it. It heats up, now to {Cf:3}, and holds its cup higher."
     },
     {
       "id": "why",

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "guitar-string-touch",
-  "title": "Touch a sounding string, and it goes on higher",
+  "title": "Touch a sounding string. What do you hear?",
   "about": "The lowest A string of a guitar, 100 times slower than it is. It swings {f/one:0} times a second. Its height is drawn much too large. Below it are the first six waves that it is made of. To make the small ones visible, the second is drawn 2 times larger, the third 3 times, and so on. How strongly the finger brakes is an example.",
   "topics": [
     "Fourier series",

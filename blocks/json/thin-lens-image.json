@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "thin-lens-image",
-  "title": "Half a lens still throws the whole picture",
-  "about": "A glowing letter, a lens and a screen. Every patch of the lens throws its own complete picture of the letter. Where the screen stands right, all these pictures lie on top of each other. Cover part of the lens and the picture gets darker, but nothing is cut off. The lens is thin and free of errors, and seven patches stand for its whole area.",
+  "title": "Cover half a lens. What is left of the picture?",
+  "about": "A glowing letter, a lens and a screen. Every patch of the lens throws its own complete picture of the letter. Where the screen stands right, all these pictures lie on top of each other. Then a card covers part of the lens. The lens is thin and free of errors, and seven patches stand for its whole area.",
   "topics": [ "optics", "lenses", "ray optics", "geometric optics" ],
   "time": { "duration": 8, "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.45 },
@@ -39,6 +39,36 @@
   "lists": {
     "hy": { "count": 7, "unit": "cm", "expr": "i < 1 ? 0*cm : 3.72*cm*sin(pi/2 - (i - 1)*pi/3)", "about": "Heights of the seven patches." },
     "hx": { "count": 7, "unit": "cm", "expr": "i < 1 ? 0*cm : 3.72*cm*cos(pi/2 - (i - 1)*pi/3)", "about": "The same sideways." }
+  },
+  "parts": {
+    "picture": {
+      "about": "The picture that one patch of the lens throws. Seven single parts and not one with copies: where they lie on each other, each lets the others shine through.",
+      "inputs": { "j": 0 },
+      "nodes": {
+        "face": {
+          "type": "extrude",
+          "at": [ "3.35 + 0.17*land(hx[j], 0*cm)/cm", "-3.1 + 0.17*land(hy[j], 0*cm)/cm", "0.02*j" ],
+          "points": [
+            [ "0.425*big", "0.68*big" ],
+            [ "0.17*big", "0.68*big" ],
+            [ "0.17*big", "0.119*big" ],
+            [ "-0.255*big", "0.119*big" ],
+            [ "-0.255*big", "-0.136*big" ],
+            [ "0.17*big", "-0.136*big" ],
+            [ "0.17*big", "-0.425*big" ],
+            [ "-0.425*big", "-0.425*big" ],
+            [ "-0.425*big", "-0.68*big" ],
+            [ "0.425*big", "-0.68*big" ]
+          ],
+          "depth": 0.01,
+          "color": 1,
+          "map": "glow",
+          "range": [ 0, 1 ],
+          "opacity": "0.3*share(hy[j])",
+          "show": "share(hy[j]) > 0.01"
+        }
+      }
+    }
   },
   "nodes": {
     "raysTop": {
@@ -174,30 +204,13 @@
       "material": "graphite",
       "about": "The screen, seen along the light."
     },
-    "copies": {
-      "type": "extrude",
-      "repeat": { "j": 7 },
-      "at": [ "3.35 + 0.17*land(hx[j], 0*cm)/cm", "-3.1 + 0.17*land(hy[j], 0*cm)/cm", "0.02*j" ],
-      "points": [
-        [ "0.425*big", "0.68*big" ],
-        [ "0.17*big", "0.68*big" ],
-        [ "0.17*big", "0.119*big" ],
-        [ "-0.255*big", "0.119*big" ],
-        [ "-0.255*big", "-0.136*big" ],
-        [ "0.17*big", "-0.136*big" ],
-        [ "0.17*big", "-0.425*big" ],
-        [ "-0.425*big", "-0.425*big" ],
-        [ "-0.425*big", "-0.68*big" ],
-        [ "0.425*big", "-0.68*big" ]
-      ],
-      "depth": 0.01,
-      "color": 1,
-      "map": "glow",
-      "range": [ 0, 1 ],
-      "opacity": "0.2*share(hy[j])",
-      "show": "share(hy[j]) > 0.01",
-      "about": "The pictures from the seven patches. Where they overlap it is brighter."
-    },
+    "copy0": { "type": "picture", "j": 0, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
+    "copy1": { "type": "picture", "j": 1, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
+    "copy2": { "type": "picture", "j": 2, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
+    "copy3": { "type": "picture", "j": 3, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
+    "copy4": { "type": "picture", "j": 4, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
+    "copy5": { "type": "picture", "j": 5, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
+    "copy6": { "type": "picture", "j": 6, "about": "One of the pictures from the seven patches. Where they overlap it is brighter." },
     "nL": { "type": "label", "at": [ -3.35, -4.8, 0.3 ], "side": "bottom", "text": "Letter" },
     "nG": { "type": "label", "at": [ 0, -4.8, 0.3 ], "side": "bottom", "text": "Lens" },
     "nS": { "type": "label", "at": [ 3.35, -4.8, 0.3 ], "side": "bottom", "text": "Screen" }
@@ -223,7 +236,7 @@
       "until": 4,
       "set": { "s": 30, "act": 0, "place": 30, "down": 0 },
       "show": [ "d", "blur" ],
-      "say": "Each patch of the [lens](lens) throws a whole letter on the [screen](screen), upside down. Near the lens these letters lie apart, and the picture is a blur. As the screen moves away they slide together. At {d:2} they are one."
+      "say": "Each patch of the [lens](lens) throws a whole letter on the [screen](screen), upside down. Near the lens these letters lie apart, and the picture is a blur. As the screen moves away they slide together. At {sharp:2} they are one."
     },
     {
       "id": "past",
@@ -256,7 +269,7 @@
           { "text": "The whole letter, but darker", "right": true, "reply": "Every patch throws the whole letter. Fewer patches, less light." }
         ]
       },
-      "say": "The whole letter is still there. Only {light:2} of the light is left, so it is dark. The free edge of the lens gets light from the top and from the foot of the letter, and brings both to the right place."
+      "say": "The whole letter is still there. But less and less light is left, now {light:2}, so it gets dark. The free edge of the lens gets light from the top and from the foot of the letter, and brings both to the right place."
     },
     {
       "id": "try",

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "galvanic-cell",
-  "title": "Electrons go round through the wire, and ions through the salt bridge",
+  "title": "What happens to a battery without its salt bridge?",
   "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what happens to the electrons. A round picture shows the atoms at a plate, drawn far too large. The signs show where charge is, and what carries it.",
   "topics": [
     "chemistry",
@@ -541,7 +541,7 @@
         "zinc",
         "copper"
       ],
-      "say": "Zinc gives its electrons away more easily than copper. Watch the [zinc](zinc) in the round picture. An atom leaves the plate as an [ion](left) with the charge +2, and its two [electrons](stay) stay in the metal. They run through the wire and light the lamp. One atom in the picture stands for {many:2} real ones."
+      "say": "Zinc gives its electrons away more easily than copper. Watch the [zinc](zinc) in the round picture: an atom leaves as an [ion](left) with the charge +2. Its two [electrons](stay) run through the wire and light the lamp. One atom here stands for {many:2} real ones."
     },
     {
       "id": "out",
@@ -615,7 +615,7 @@
         "qb",
         "where"
       ],
-      "say": "Follow the loop. In the metal only electrons move, in the water and in the [bridge](names) only ions. They change over at the plates. The round picture now shows the copper: an [ion](come) comes out of the water, takes two [electrons](take) and is [metal](new). The charge over the bridge keeps up with the charge through the wire. It is only a tiny bit behind, and that bit pushes the ions."
+      "say": "In the metal only electrons move, in the water and the [bridge](names) only ions. They change over at the plates. The round picture now shows the copper: an [ion](come) comes out of the water, takes two [electrons](take) and is [metal](new)."
     },
     {
       "id": "spent",

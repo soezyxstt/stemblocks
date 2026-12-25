@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hypothesis-test-power-errors",
-  "title": "A stricter alarm misses more real faults",
+  "title": "Where should the alarm limit stand?",
   "about": "Two machines fill bottles, one well and one a little too much. Every day a few bottles are weighed, and the day's mean drops as a ball on the pile. Right of the limit the alarm rings. No limit is right for both piles, because they overlap. Only more bottles pull them apart. Single bottles vary by 4 mL and are drawn at random, independent of each other, and the hundred days shown are typical ones. The mean is read to half a millilitre.",
   "topics": [ "probability and statistics", "hypothesis test", "statistical power", "quality control" ],
   "time": { "duration": "sweep > 0.5 ? 18*sec : 14*sec", "rate": 1, "unit": "s" },
@@ -177,7 +177,7 @@
       "until": 14,
       "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 0 },
       "show": [],
-      "say": "Each ball is the mean of {n:1} bottles from one day. The good machine makes it over the limit on {wrongG:1} days: false alarms. The faulty one stays under it on {wrongB:1} of 100 days, and nobody notices."
+      "say": "Each ball is the mean of {n:1} bottles from one day. The good machine has gone over the limit on {wrongG:1} days so far: false alarms. The faulty one has stayed under it on {wrongB:1} days, and nobody noticed. There are 100 days for each."
     },
     {
       "id": "strict",
@@ -197,7 +197,7 @@
         ]
       },
       "show": [ "trade" ],
-      "say": "False alarms went down to {wrongG:1}. But the limit moved into the other pile, and now {wrongB:1} of 100 faulty days pass unseen. What you win on one side you lose on the other."
+      "say": "The limit moves up, and false alarms go down: {wrongG:1} are left. But the limit moves into the other pile, and now {wrongB:1} of 100 faulty days pass unseen. What you win on one side you lose on the other."
     },
     {
       "id": "more",
@@ -206,7 +206,7 @@
       "until": 14,
       "set": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
       "show": [ "se" ],
-      "say": "Now {n:1} bottles are weighed each day. Chance averages out, and a day's mean varies by only {se:1}. Both piles get narrow. One limit gives {wrongG:1} false alarms and {wrongB:1} missed days. No choice of limit could do that with four bottles."
+      "say": "Now {n:1} bottles are weighed each day. Chance averages out, and a day's mean varies by only {se:1}. Both piles get narrow. So far one limit gives {wrongG:1} false alarms and {wrongB:1} missed days. No choice of limit could do that with four bottles."
     },
     {
       "id": "try",

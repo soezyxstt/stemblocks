@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "contours",
-  "title": "Two raindrops land side by side and never meet again",
+  "title": "Two raindrops land side by side. Where do they end?",
   "about": "Rain falls on a hill beside a hollow. Each line on the ground joins places of the same height, one line for every metre. From straight above, the lines are the map. Each drop runs down the steepest way. So it crosses every contour line at a right angle. Each drop stands for all the rain on its patch. Its speed is set in proportion to the slope, and nothing sinks into the ground. The heights are drawn twice as tall as they are.",
   "topics": [ "geomatics", "contour maps", "gradient" ],
   "time": { "duration": 150, "rate": 13, "tol": 0.0003, "unit": "s" },

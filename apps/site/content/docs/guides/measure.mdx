@@ -1,0 +1,40 @@
+---
+title: Measure in the scene
+description: Offer a quiet ruler and protractor on drawings that are true to scale.
+order: 24
+group: Guides
+---
+
+Press the ruler or protractor button beside the views, then drag the rings in the picture:
+
+<Block id="collision" hide={["story", "equations"]} />
+
+Both tools stay stowed until the reader asks for them, and they are offered only when the document declares a true physical scale.
+
+## Switch it on
+
+```json wrap
+"view": {
+  "mode": "3d",
+  "modes": ["2d", "3d"],
+  "scale": { "unit": "m", "plane": "xz", "at": 0.006 }
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `unit` | The length unit of the scene, such as `"m"`, `"cm"` or `"mm"`. Without a valid length unit, measuring tools are not offered |
+| `per` | Physical units for one scene unit. Defaults to `1` |
+| `plane` | Measuring plane in 3D: `"xy"`, `"xz"` or `"yz"`. Defaults to `"xz"` when `view.flat` looks from above, otherwise `"xy"` |
+| `at` | Position of the measuring plane along its normal. Defaults to `0` |
+
+Set `view.scale` only when both axes of the plane are drawn true to scale. If one axis is stretched (for example a wave amplitude scaled up to be visible), leave `scale` out so the ruler and protractor never report a misleading value.
+
+## What the reader gets
+
+- **True measurements in 2D and 3D.** The ruler reads the length in the document's unit and shows orthogonal components (`Δx`, `Δy` or `Δz`) when laid diagonally. The protractor reads the interior angle in degrees and marks a right angle with a square corner. In 3D the readout names the plane it measures in, and if the camera looks edge-on to that plane (such as Front on an `xz` table) the plane switches to face the view.
+- **Soft snap to parts.** Dragging a ring near a sphere, end or marker softly snaps to its projection on the measuring plane. Hold Shift while dragging to move freely.
+- **Pointer, touch and keyboard.** The handles use the same 44 px rings as draggable arrows and never block turning the 3D scene outside their rings. Focus a handle and use the arrow keys to move it (Shift takes five steps) or press Escape to stow the tool. Screen readers hear the value, direction, plane and any snapped part.
+- **No spoilers.** While a story beat waits for a prediction, measuring tools stay hidden.
+
+In code, `stem.setMeasure("ruler")`, `stem.setMeasure("protractor")` and `stem.setMeasure(null)` control the active tool, and `StemMeasure` renders the two toggle buttons on its own.

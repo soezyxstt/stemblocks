@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rlc-resonance-voltage-gain",
-  "title": "A source of 10 V lights a lamp that needs 90 V",
-  "about": "A weak source pushes charge to and fro through a coil, onto the plates of a capacitor and off again. A neon lamp hangs on the capacitor. Everything is slowed down about 170 times. The tiny current of the lamp is left out. Real flashes follow each other so fast that the eye sees steady light, so the lamp is never drawn quite dark between two of them.",
+  "title": "Can a source of 10 V light a lamp that needs 90 V?",
+  "about": "A weak source pushes charge to and fro through a coil, onto the plates of a capacitor and off again. A neon lamp hangs on the capacitor. Everything is slowed down about 170 times. The tiny current of the lamp is left out. The eye cannot follow the real speed, so the lamp fades slowly in the picture when it goes out.",
   "topics": [
     "electric circuits",
     "AC circuits",

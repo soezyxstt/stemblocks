@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "film-boiling",
-  "title": "A little more power, and boiling water stops cooling",
-  "about": "An electric strip of steel, 0.1 mm thick, boils water that is already at 100 °C. All is shown 40 times slower than it is. Each spot on the strip makes one bubble after another. When the spots stand too close, the bubbles join and steam covers the steel. Only about one bubble in forty is drawn.",
+  "title": "What happens when you heat boiling water a little harder?",
+  "about": "An electric strip of steel, 0.1 mm thick, boils water that is already at 100 °C. All is shown 40 times slower than it is. Each spot on the strip makes one bubble after another. More power wakes more spots. Only about one bubble in forty is drawn.",
   "topics": [
     "heat transfer",
     "boiling",
@@ -534,7 +534,7 @@
     {
       "id": "boil",
       "title": "Bubbles carry the heat away",
-      "say": "A current heats the [steel strip](strip). Water at 100 °C touches it. At some spots a [bubble](grow) grows, leaves, and carries heat away. With more power more spots start, so the steel gets only a little hotter: {T:3}. All is 40 times slower than it is.",
+      "say": "A current heats the [steel strip](strip). Water at 100 °C touches it. At some spots a [bubble](grow) grows, leaves, and carries heat away. With more power more spots start, so the steel gets only a little hotter. It is now at {T:3}. All is 40 times slower than it is.",
       "set": {
         "P": 900,
         "from": 0
@@ -548,7 +548,7 @@
     {
       "id": "jump",
       "title": "One third more power",
-      "say": "The [strip](strip) gets 1200 kW on each square metre in place of 900. The spots stand so close that their bubbles join. [Steam](film) covers the steel and shuts the water out. Steam carries heat badly, so the heat stays in the steel: {T:3}.",
+      "say": "The [strip](strip) gets 1200 kW on each square metre in place of 900. The spots stand so close that their bubbles join. [Steam](film) covers the steel and shuts the water out. Steam carries heat badly, so the heat stays in the steel. It is now at {T:3}.",
       "set": {
         "P": 1200,
         "from": 900

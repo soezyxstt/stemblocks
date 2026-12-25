@@ -710,7 +710,7 @@
     {
       "id": "load",
       "title": "The water takes the load first",
-      "say": "A weight comes on two beds of wet clay. For a moment the grains feel nothing: the [water](waterA) between them carries all. Then [drops](dropsA) squeeze out through the [sand](sandA). Where water has left, the [grains](grainsA) come closer and turn copper, because now they carry the load.",
+      "say": "A weight comes on two beds of wet clay. At first the [water](waterA) between the grains carries all of it. Then [drops](dropsA) squeeze out through the [sand](sandA). There the [grains](grainsA) come closer and turn copper: now they carry the load.",
       "set": {
         "H": 4,
         "q": 100

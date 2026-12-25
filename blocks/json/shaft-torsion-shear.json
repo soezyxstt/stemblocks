@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "shaft-torsion-shear",
-  "title": "Why are drive shafts hollow?",
+  "title": "Which turns further, a solid bar or a tube?",
   "about": "Two steel bars of the same length and the same weight are clamped in a wall and twisted by the same rising torque. One is solid, the other is a tube. The grid on the steel turns with it, and the colour is the shear stress.",
   "topics": ["mechanics of materials", "torsion"],
   "params": {

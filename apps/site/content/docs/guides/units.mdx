@@ -1,0 +1,76 @@
+---
+title: Show other units
+description: Readers see what a unit is made of, and can have speeds in km/h or temperatures in °F.
+order: 23
+group: Guides
+---
+
+A reader who thinks in km/h should not have to work out what 25 m/s means. Every block that has such a unit gives a small list of its units, folded away with the values, plots and equations. Nothing has to be written for it.
+
+Each row says what the unit is made of, first in the words that define it and then in the seven base units: 1 kPa = 1000 N/m² = 1000 kg/(m·s²). Where people really use another unit, the row has a choice. One press changes every value with that unit in the block: settings, values, the legend, names in the scene, the axes and points of the plots, the trials, the words of the story, and what a screen reader says.
+
+```json live title="braking.json" wrap
+{
+  "stem": 1,
+  "id": "docs-braking",
+  "title": "Twice as fast needs four times the road",
+  "about": "A car brakes with all wheels until it stands still.",
+  "params": {
+    "v0": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Speed", "tex": "v_0", "unit": "m/s" },
+    "m": { "value": 1200, "unit": "kg", "hidden": true },
+    "a": { "value": 8, "unit": "m/s^2", "hidden": true }
+  },
+  "vars": {
+    "v": { "expr": "max(0, v0 - a*t)", "unit": "m/s", "label": "Speed now", "tex": "v" },
+    "s": { "expr": "(v0^2 - v^2)/(2*a)", "unit": "m", "label": "Road used", "tex": "s" },
+    "F": { "expr": "v > 0 ? m*a : 0", "unit": "N", "label": "Braking force", "tex": "F" }
+  },
+  "time": { "duration": "v0/a + 0.5", "loop": false },
+  "view": { "mode": "2d", "modes": ["2d"], "center": [50, 5, 0], "width": 116, "aspect": 3 },
+  "nodes": {
+    "road": { "type": "line", "points": [[-4, 0, 0], [104, 0, 0]], "tone": "muted" },
+    "car": { "type": "box", "size": [8, 3, 3], "at": ["s", 1.6, 0], "tone": "accent", "label": "{v}", "about": "The car" }
+  },
+  "plots": { "speed": { "y": ["v"] } },
+  "readouts": ["s", "F"],
+  "units": { "m/s": ["km/h", "mph"], "m": ["ft"] },
+  "checks": [{ "expr": "abs(m*(v0^2 - v^2)/2 - m*a*s) < 1e-6*m*v0^2", "about": "The brakes take away the energy of motion" }]
+}
+```
+
+Press km/h below the values. In a [whole block](/blocks/projectile-independence) the list stands behind **Show values, plots and equations**.
+
+## Only the screen changes
+
+The model, its checks, saved trials, pins, addresses and edits keep the units of the document. A setting that is typed as 90 km/h is kept as 25 m/s.
+
+Equations with **Show numbers** also keep the units of the document. An equation such as `p*V = n*R*T` is only right in those.
+
+## Choose the units
+
+Common units have choices of their own, such as km/h and mph for m/s, K and °F for °C, and bar, atm and psi for kPa. A list of your own takes their place, and an empty list offers none:
+
+```json wrap
+"units": { "kPa": ["bar"], "deg": [] }
+```
+
+The key is the unit as the document writes it. The checker says when a unit in the list is not known or measures something else. `"ui": { "units": "none" }` leaves the whole panel out, and [`ui`](/docs/guides/layout) can also give it another place.
+
+## Temperatures
+
+20 °C is 293 K, but 20 degrees warmer is 20 K warmer. So a block must know which of the two a value is. Write a temperature in `degC` and a difference in `K`:
+
+```json wrap
+"vars": {
+  "T": { "expr": "Ta + (T0 - Ta)*exp(-t/tau)", "unit": "degC" },
+  "dT": { "expr": "T - Ta", "unit": "K" }
+}
+```
+
+A formula that takes one temperature from another, such as `{T - Ta|degC}` in a text, is known to be a difference. A value in K has no choice by itself, because K is used for both. If all of them are temperatures, `"units": { "K": ["degC"] }` offers one, and the checker names the differences it finds. A text that writes °C behind a value in K stays as it is, whatever the reader chose.
+
+A number that you type into a text cannot follow. Write `{v}` and not "25 m/s".
+
+## In code
+
+`stem.showUnit("m/s", "km/h")` changes the unit, and `stem.showUnit("m/s")` goes back. `stem.units()` lists the units of the block with what they are made of and their choices, and `stem.snap.units` holds what is chosen now. If you build the block from its parts, add `StemUnits`.

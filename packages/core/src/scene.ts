@@ -19,6 +19,7 @@ import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, isCommon, NODES } from "./spec.ts";
+import { showLike } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
@@ -29,7 +30,7 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 export type { CNode } from "./vocab.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
@@ -513,9 +514,25 @@ export class SceneRunner {
       b.add(m, c[0], c[1], c[2], alpha, edge);
     };
     const line = (pts: number[], alpha: number, w: number, dash: boolean | number, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
-      if (pts.length < 6 || alpha < 0.004 || !pts.every(Number.isFinite)) return;
+      if (pts.length < 6 || alpha < 0.004) return;
       const c = rgbCol ?? theme.tones[tone];
-      out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
+      if (pts.every(Number.isFinite)) {
+        out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
+        return;
+      }
+      let start = -1;
+      const emit = (end: number) => {
+        if (start >= 0 && end - start >= 6) {
+          out.push({ t: "line", node: node.id, p: Float32Array.from(pts.slice(start, end)), col: col?.subarray(start, end), c: [c[0], c[1], c[2], alpha], width: w, dash });
+        }
+        start = -1;
+      };
+      for (let i = 0; i + 2 < pts.length; i += 3) {
+        if (Number.isFinite(pts[i]) && Number.isFinite(pts[i + 1]) && Number.isFinite(pts[i + 2])) {
+          if (start < 0) start = i;
+        } else emit(i);
+      }
+      emit(pts.length);
     };
     /** Lines that measure something run across parts of any colour, so they are cased like the words. */
     const measure = (pts: number[], alpha: number, w: number, tone: Tone) => {
@@ -526,7 +543,7 @@ export class SceneRunner {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
-      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? copyEnv(e) : null;
+      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
       out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
     };
@@ -758,9 +775,10 @@ export class SceneRunner {
         case "line": {
           const c = p.curve as Curve | undefined;
           const pts = path3();
+          const closed = !!raw.closed && pts.length >= 2;
           let col: Float32Array | undefined;
           if (p.color) {
-            col = new Float32Array(pts.length * 3);
+            col = new Float32Array((pts.length + (closed ? 1 : 0)) * 3);
             const r = c?.over[0];
             const copy = keep.at;
             pts.forEach((_, k) => {
@@ -769,10 +787,12 @@ export class SceneRunner {
               shade((p.color as Fn)(e), col!, k * 3);
             });
             keep.at = copy;
+            if (closed) col.set(col.subarray(0, 3), pts.length * 3);
           }
-          if (raw.closed) pts.push(pts[0]);
+          if (closed) pts.push(pts[0]);
           line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneNow() ?? "ink", col);
-          return words(m, pts[pts.length >> 1], a);
+          const mid = finiteMid(pts);
+          return mid ? words(m, mid, a) : undefined;
         }
         case "angle": {
           const [s, f, r] = [(p.from as Fn)(e), (p.to as Fn)(e), (p.r as Fn)(e)];
@@ -1147,6 +1167,17 @@ function arcOf([from, sweep]: [number, number], d: V3): [number, number] {
   return [from, sweep];
 }
 const near = (a: V3, b: V3) => len(sub(a, b)) < 1e-6;
+/** The finite point closest to the middle of a path, for placing its label when a curve has `none` gaps. */
+function finiteMid(pts: readonly V3[]): V3 | null {
+  const n = pts.length;
+  const h = n >> 1;
+  const ok = (q: V3) => Number.isFinite(q[0]) && Number.isFinite(q[1]) && Number.isFinite(q[2]);
+  for (let d = 0; d < n; d++) {
+    if (h + d < n && ok(pts[h + d])) return pts[h + d];
+    if (d > 0 && h - d >= 0 && ok(pts[h - d])) return pts[h - d];
+  }
+  return null;
+}
 const dropLast = (p: number[][]) => (Math.hypot(p[0][0] - p.at(-1)![0], p[0][1] - p.at(-1)![1]) < 1e-6 ? p.slice(0, -1) : p);
 const ids = new WeakMap<G.Geo, number>();
 let nextId = 1;

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "vector-dot-projection-3d",
-  "title": "Only the part of a pull along the track moves the cart",
-  "about": "Two equal carts stand on rails. Two drones pull them equally hard, one straight along the track, the other at an angle. The rails hold each cart, so only the part of the pull that lies along the track can move it. Friction is left out.",
+  "title": "How much of a sideways pull moves the cart?",
+  "about": "Two equal carts stand on rails. Two drones pull them equally hard, one straight along the track, the other at an angle. The rails hold each cart on its track. Friction is left out.",
   "topics": [
     "linear algebra",
     "vectors",

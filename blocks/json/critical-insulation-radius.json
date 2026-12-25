@@ -245,7 +245,7 @@
           { "text": "Both get equally hot", "reply": "They get the same heat. But it leaves through surfaces of very different size." }
         ]
       },
-      "say": "The [bare cable](barecore) climbs to {20 + Tb/K:2} °C. In [plastic](wrapface) it only reaches {20 + Tm/K:2} °C. The beads are heat on its way out. In the end as much leaves as comes in, for both. Time runs {pace/sec:2} times faster than in reality.",
+      "say": "The [bare cable](barecore) climbs to {20 + settles(0*mm)/K:2} °C. In [plastic](wrapface) it only climbs towards {20 + settles(dj)/K:2} °C. The beads are heat on its way out. In the end as much leaves as comes in, for both. Time runs {pace/sec:2} times faster than in reality.",
       "set": { "a": 0.002, "d": 8 },
       "at": 0,
       "until": 16,
@@ -266,7 +266,7 @@
     {
       "id": "pipe",
       "title": "A thick pipe gets hotter",
-      "say": "Now {d:2} of the same plastic sit on a pipe 50 mm wide, drawn smaller. The pipe already has a large surface, and the jacket makes it only {area:2} times larger. Now the plastic wins and keeps the heat in: {20 + Tm/K:2} °C, against {20 + Tb/K:2} °C bare.",
+      "say": "Now {d:2} of the same plastic sit on a pipe 50 mm wide, drawn smaller. The pipe already has a large surface, and the jacket makes it only {area:2} times larger. Now the plastic wins and keeps the heat in: it ends near {20 + settles(dj)/K:2} °C, against {20 + settles(0*mm)/K:2} °C bare.",
       "set": { "a": 0.025, "d": 20 },
       "at": 0,
       "until": 16,

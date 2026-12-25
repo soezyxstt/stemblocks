@@ -547,6 +547,7 @@ export class Painter {
       gl.depthFunc(gl.LESS);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
+    this.strokes(f, w, h, vp, fade, false, true);
     gl.depthMask(true);
     gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
@@ -625,10 +626,11 @@ export class Painter {
     gl.stencilMask(255);
     gl.disable(gl.STENCIL_TEST);
   }
-  private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number, behind = false) {
+  private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number, behind = false, over = false) {
     const { gl } = this;
-    const ls = f.items.filter((i): i is LineItem => i.t === "line" && !!i.behind === behind);
+    const ls = f.items.filter((i): i is LineItem => i.t === "line" && !!i.behind === behind && !!i.over === over);
     if (!ls.length) return;
+    if (over) gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.lines.p);
     gl.uniformMatrix4fv(this.lines.u.uVP, false, vp);
     gl.uniform2f(this.lines.u.uPx, w, h);
@@ -659,6 +661,7 @@ export class Painter {
       gl.uniform1f(this.lines.u.uDash, l.dash ? f.cam.width * 0.016 * +l.dash : 0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     }
+    if (over) gl.enable(gl.DEPTH_TEST);
   }
   /** Device pixels for one CSS pixel; the caller sets it before it paints. */
   dpr = 1;

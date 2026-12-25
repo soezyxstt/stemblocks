@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "center-of-mass-throw",
-  "title": "A spinning hammer still follows a parabola",
-  "about": "A lopsided hammer is thrown with spin through the air. While the handle end swings in wild loops, the centre of mass traces a clean parabola because gravity acts through it with zero torque. Air drag is left out, and the run ends just before the hammer can touch the ground.",
+  "title": "A hammer flies and spins. Does any point of it take a simple path?",
+  "about": "A lopsided hammer is thrown with spin through the air. Follow the end of the handle and the centre of mass. Air drag is left out, and the run ends just before the hammer can touch the ground.",
   "topics": ["mechanics", "dynamics", "centre of mass", "rotation", "projectile motion"],
   "params": {
     "headH": { "value": 0.56, "hidden": true, "unit": "m", "label": "Head height" },
