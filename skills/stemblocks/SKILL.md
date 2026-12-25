@@ -112,6 +112,25 @@ Type coordinates where they mean something: a distance, an angle, a path. For th
 - Names of `points` keep off the curves by themselves. Leave out `side`.
 - While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway.
 
+More than one line:
+
+```json
+{
+  "tail": { "title": "False alarms", "over": { "x": [-4, 7] }, "now": "zc", "y": [{ "expr": "pdf(x)", "label": "No effect" }, { "expr": "pdf(x)", "to": 0, "between": ["zc", 7], "label": "False alarm" }] },
+  "fit": { "title": "Fit", "over": { "k": [0, 11] }, "y": [{ "expr": "a + b*k", "err": "s", "label": "Fit" }, { "expr": "data[k]", "to": "a + b*k", "as": "dots", "tone": "force", "label": "Measured" }] },
+  "groups": { "title": "Scores", "over": { "k": [0, 1] }, "names": ["Old", "New"], "y": [{ "expr": "score[i + 20*k]", "as": "boxes", "sample": { "i": 20 } }] },
+  "two": { "title": "Heating", "y": [{ "expr": "T", "unit": "degC" }, { "expr": "P", "unit": "Pa", "axis": "right" }], "right": { "label": "Pressure" } },
+  "beam": { "title": "Directivity", "over": { "a": [0, "2*pi"] }, "polar": { "zero": "top" }, "range": [-40, 0], "y": ["dB(a)"] }
+}
+```
+
+- `to` is the other end of a value. On a line it shades the region between both, without an outline: a tail, the room between two curves, or what several limits allow with `"expr": "min(6 - x, 9 - 2*x)", "to": 0`. Draw the curves themselves beside it. On dots it draws the residual, and bars or stems begin there.
+- `between` keeps a curve or a region to a part of the running variable, and ends exactly there.
+- `err` is half an error bar, or `[down, up]`. On a line it is a band around it, for a confidence interval. `errX` is the same along x, for dots.
+- A box plot takes the values that `sample` runs through. The quartiles, the whiskers and the values far out come by themselves. `names` writes words under whole numbers.
+- `"axis": "right"` is for a quantity with another unit. Two curves of one unit belong on one axis, or a reader compares what cannot be compared.
+- `polar` makes the chart round. The running variable or `x` is an angle in radians. For a Nyquist curve let the frequency run with `"log": "x"`, give the phase as `x` and the size as `expr`.
+
 ### Parts and styles of your own
 
 When the same few nodes come back a second time, define them once in `parts` and use the name as a `type`.

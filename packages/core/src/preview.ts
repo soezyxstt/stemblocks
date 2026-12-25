@@ -6,7 +6,8 @@ import { inLocale, infoOf } from "./block.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { bars, edges, inside, layout, open, seen, sizeOf, stretches, type Chart, type Stretch } from "./chart.ts";
+import { bars, baseOf, edges, layout, open, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
+import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
@@ -145,7 +146,7 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
   keys.forEach((q, i) => {
     const [x, y] = [rows[i].x, (15 + rows[i].row * 21) * k];
     const [tone, m] = [ink(theme.tones[q.y.tone]), y - 5 * k];
-    if (q.y.as === "bars") cv.fill([[[x + 2 * k, m - 5 * k], [x + 12 * k, m - 5 * k], [x + 12 * k, m + 5 * k], [x + 2 * k, m + 5 * k]]], tone, 0.75);
+    if (q.y.as === "bars" || q.y.as === "boxes" || q.y.band) cv.fill([[[x + 2 * k, m - 5 * k], [x + 12 * k, m - 5 * k], [x + 12 * k, m + 5 * k], [x + 2 * k, m + 5 * k]]], tone, q.y.band ? 0.35 : 0.75);
     else if (q.y.as === "line") cv.stroke([[x, m], [x + 14 * k, m]], 2.5 * k, tone, 1, q.y.dash ? [4 * k, 3 * k] : undefined);
     else {
       if (q.y.as === "stems") cv.stroke([[x + 7 * k, m - 2 * k], [x + 7 * k, m + 6 * k]], 2 * k, tone);
@@ -156,14 +157,29 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
   });
 
   const at = (x: number, y: number): P2 => [x * k, (head + y) * k];
-  const small = (t: string, x: number, y: number, side: "start" | "middle" | "end") => {
+  const small = (t: string, x: number, y: number, side: "start" | "middle" | "end", tone = grey, casing?: Ink) => {
     const n = line(t, 12.5 * k);
     const [px, py] = at(x, y);
-    cv.words(n, side === "end" ? px - n.w : side === "middle" ? px - n.w / 2 : px, py, grey);
+    cv.words(n, side === "end" ? px - n.w : side === "middle" ? px - n.w / 2 : px, py, tone, casing && { casing, edge: 2 * k });
+  };
+  const { round } = c;
+  if (round) {
+    for (const p of round.rays) cv.stroke([at(round.cx, round.cy), at(...p)], k, hair);
+    for (const r of [...round.rings, round.R]) cv.stroke(circle(round.cx, round.cy, r).map((p) => at(...p)), k, r === round.R ? grey : hair, r === round.R ? 0.7 : 1);
+    for (const q of round.rim) small(q.s, q.x, q.y, q.anchor);
+  }
+  // With two axes the numbers have the colour of their curve, when it is the only one
+  const only = (right: boolean) => {
+    const mine = plot.y.filter((q) => q.right === right && !q.band);
+    return c.y2 && mine.length === 1 ? toned(s, mine[0].tone) : grey;
   };
   for (const q of c.yt) {
     cv.stroke([at(c.l, q.at), at(c.r, q.at)], k, q.v === 0 && curves.y[0] < 0 && curves.y[1] > 0 ? grey : hair);
-    small(q.s, c.l - 7, q.at + 4.3, "end");
+    small(q.s, c.l - 7, q.at + 4.3, "end", only(false));
+  }
+  for (const q of c.y2?.ticks ?? []) {
+    cv.stroke([at(c.r - 4, q.at), at(c.r, q.at)], k, grey, 0.6);
+    small(q.s, c.r + 7, q.at + 4.3, "start", only(true));
   }
   for (const y of c.small.y) cv.stroke([at(c.l, y), at(c.l + 4, y)], k, grey, 0.6);
   for (const x of c.small.x) cv.stroke([at(x, c.b), at(x, c.b - 4)], k, grey, 0.6);
@@ -171,15 +187,38 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
     if (plot.log.x || !q.s) cv.stroke([at(q.at, c.t), at(q.at, c.b)], k, hair);
     small(q.s, q.at, h - 7, q.end ? "end" : "middle");
   }
-  if (c.yName) small(c.yName, 0, 11, "start");
+  if (c.yName) small(c.yName, 0, 11, "start", only(false));
+  if (c.y2?.name) small(c.y2.name, w, 11, "end", only(true));
   const time = plot.kind === "time";
-  const free = plot.raw.x !== undefined;
+  const free = plot.raw.x !== undefined || !!round;
   const env = s.env;
+  // Regions lie behind the curves
   plot.y.forEach((y, i) => {
+    if (!isBand(c, i)) return;
+    let most = Infinity;
+    if (time) for (most = -1; most + 1 < curves.run.length && curves.run[most + 1] <= s.t + 1e-9 * curves.run.at(-1)!; ) most++;
+    const tone = ink(theme.tones[y.tone]);
+    for (const p of bandOf(c, i, most)) cv.fill([p.map((q) => at(...q))], tone, 0.22);
+    if (time && !shut) for (const p of bandOf(c, i)) cv.fill([p.map((q) => at(...q))], tone, 0.07);
+  });
+  plot.y.forEach((y, i) => {
+    if (y.band) return;
     const tone = ink(theme.tones[y.tone]);
     const [xs, ys] = [curves.xss[i], curves.ys[i]];
     const size = sizeOf(y.as, y.width?.(env));
     const late = (n: number) => time && curves.run[n] > s.t + 1e-9 * curves.run.at(-1)!;
+    const around = () => {
+      for (const q of marksOf(c, i, env)) {
+        if (late(q.n) && shut) continue;
+        const a = late(q.n) ? 0.25 : 1;
+        // On a bar of its own colour an error bar would not be seen
+        const own = y.as === "bars" ? text : tone;
+        if (q.t === "area") cv.fill([q.p.map((p) => at(...p))], tone, q.alpha * a);
+        else if (q.t === "line") cv.stroke(q.p.map((p) => at(...p)), q.w * k, own, a);
+        else cv.circle(...at(...q.p), q.r * k, tone, a);
+      }
+    };
+    if (y.as === "boxes") return around();
     if (y.as === "bars") {
       // Bars that do not exist have no box, so they are counted here as they are there
       let n = -1;
@@ -189,14 +228,15 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
         if (late(n) && shut) continue;
         cv.fill([[at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]], tone, late(n) ? 0.2 : 0.75);
       }
-      return;
+      return around();
     }
+    if (y.as !== "line") around();
     if (y.as !== "line") return ys.forEach((v, n) => {
-      const [x, z] = [c.X(xs[n]), inside(c, v)];
+      const { foot, tip: [x, z] } = stemOf(c, i, n);
       if (!Number.isFinite(x + z) || (late(n) && shut)) return;
       const a = late(n) ? 0.25 : 1;
-      if (y.as === "stems") cv.stroke([at(x, c.base), at(x, z)], size * k, tone, a);
-      if (Number.isFinite(seen(c, v))) cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
+      if (y.as === "stems") cv.stroke([at(...foot), at(x, z)], size * k, tone, a);
+      if (Number.isFinite(spot(c, xs[n], v, i)[1])) cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
     });
     const dash = y.dash ? ([5 * k, 5 * k] as const) : undefined;
     const goes = free || !!y.x;
@@ -206,22 +246,26 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
       if (!time) return run;
       if (!goes) return before(run, now ? c.X(now.x) * k : 0);
       const past = run.filter((_, n) => curves.run[Math.ceil(when[n])] <= s.t + 1e-9 * curves.run.at(-1)!);
-      const [mx, my] = now ? [c.X(now.xs[i]), seen(c, now.y[i])] : [NaN, NaN];
+      const [mx, my] = now ? spot(c, now.xs[i], now.y[i], i) : [NaN, NaN];
       if (Number.isFinite(mx + my) && past.length && past.length < run.length) past.push(at(mx, my));
       return past;
     };
     for (const run of edges(c, i).filter((r) => (y.fill || y.inside) && r.p.length > 1)) {
       if (y.inside && run.p.length > 2 && !shut) cv.fill([run.p.map(([x, y]) => at(x, y))], tone, 0.12);
       const past = y.fill ? until(run) : [];
-      if (past.length > 1) cv.fill([[...past, [past.at(-1)![0], at(0, c.base)[1]], [past[0][0], at(0, c.base)[1]]]], tone, 0.12);
+      if (past.length > 1) cv.fill([round ? [...past, at(round.cx, round.cy)] : [...past, [past.at(-1)![0], at(0, baseOf(c, i))[1]], [past[0][0], at(0, baseOf(c, i))[1]]]], tone, 0.12);
     }
     for (const run of stretches(c, i).filter((r) => r.p.length > 1)) {
       const past = until(run);
       if (time && !shut) cv.stroke(run.p.map(([x, y]) => at(x, y)), size * k, tone, 0.25, dash);
       if (past.length > 1) cv.stroke(past, size * k, tone, 1, dash);
     }
-    if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => Number.isFinite(seen(c, ys[n])) && cv.circle(...at(c.X(v), seen(c, ys[n])), 2.2 * k, tone));
+    if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => {
+      const p = spot(c, v, ys[n], i);
+      if (Number.isFinite(p[0] + p[1])) cv.circle(...at(...p), 2.2 * k, tone);
+    });
   });
+  for (const q of round?.words ?? []) small(q.s, q.x, q.y, q.anchor, grey, page);
   for (const q of c.points) {
     // A point that lies ahead would tell where the run goes
     if (shut && now && !free && q.x > c.X(now.x) + 1) continue;
@@ -233,9 +277,9 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
     cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text);
   }
   if (now && now.xs.some(Number.isFinite)) {
-    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke([at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
+    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
     now.y.forEach((v, i) => {
-      const [x, y] = at(c.X(now.xs[i]), seen(c, v));
+      const [x, y] = at(...spot(c, now.xs[i], v, i));
       if (!Number.isFinite(x + y)) return;
       cv.circle(x, y, (plot.y[i].x ? 7 : 5) * k, page);
       cv.circle(x, y, (plot.y[i].x ? 5.4 : 3.4) * k, ink(theme.tones[plot.y[i].tone]));
@@ -247,6 +291,7 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
   }
   return cv;
 }
+const circle = (x: number, y: number, r: number): P2[] => Array.from({ length: 73 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 36), y + r * Math.sin((i * Math.PI) / 36)]);
 /** The part of a curve up to x, for a curve that runs to the right. */
 function before(run: readonly P2[], x: number): P2[] {
   const at = run.findIndex((p) => p[0] > x);

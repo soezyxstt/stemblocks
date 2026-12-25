@@ -38,13 +38,16 @@ export function walk(doc: StemDoc, h: Visit, params: object = doc.params ?? {}):
     else if (k === "tones" || k === "maps") out[k] = v;
     else if (["fns", "states", "lists", "fields", "plots"].includes(k) && isObj(v)) {
       out[k] = Object.fromEntries(Object.entries(v).map(([id, x]) => {
-        const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : k === "lists" ? [String(x.index ?? "i")] : keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n)));
+        const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : k === "lists" ? [String(x.index ?? "i")] : [...keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n))), ...(k === "plots" ? samples(x) : [])];
         return [id, visit(x, f.of!, plus(none, own), h)];
       }));
     } else out[k] = visit(v, f, none, h);
   }
   return out as unknown as StemDoc;
 }
+
+/** What the boxes of a chart count with. */
+const samples = (x: object): string[] => ("y" in x && Array.isArray(x.y) ? x.y.flatMap((s) => (isObj(s) ? keys(s.sample) : [])) : []);
 
 /** Names that formulas share. The same name may not stand in two of these. */
 export const SHARED = ["params", "vars", "fns", "states", "lists", "fields"] as const;
@@ -54,7 +57,7 @@ const locals = (doc: StemDoc): Set<string> => {
   for (const x of Object.values(doc.fns ?? {})) x.args?.forEach?.((a) => out.add(a));
   for (const x of Object.values(doc.states ?? {})) if (x.count !== undefined) out.add(x.index ?? "i");
   for (const x of Object.values(doc.lists ?? {})) out.add(x.index ?? "i");
-  for (const x of [...Object.values(doc.fields ?? {}), ...Object.values(doc.plots ?? {})]) keys(x.over).forEach((k) => out.add(k));
+  for (const x of [...Object.values(doc.fields ?? {}), ...Object.values(doc.plots ?? {})]) [...keys(x.over), ...samples(x)].forEach((k) => out.add(k));
   walk(doc, { expr: (s) => (scan(s, out), s), text: (s) => s });
   return out;
 };
