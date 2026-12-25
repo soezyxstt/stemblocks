@@ -181,5 +181,69 @@ test("wheel draws all five kinds and rotates rim/mark ports with angle", () => {
   assert.ok(Math.abs(pin.m[13] - (0.8 * Math.sin(1.2))) < 1e-4);
 });
 
+test("particles draws stream, rise, gas, radial, shear profile, and variable speed", () => {
+  const doc = make({
+    time: { duration: 4, unit: "s" },
+    nodes: {
+      pipe: { type: "particles", kind: "stream", from: [-3, 1.5, 0], to: [3, 1.5, 0], width: 0.8, count: 80, r: 0.04, speed: "2*(1 - (2*py)^2)", tone: "cold" },
+      nozzle: { type: "particles", kind: "stream", from: [-3, 0, 0], to: [3, 0, 0], width: 0.6, count: 60, r: 0.04, speed: "1 + 3*exp(-((px - 0.5)/0.15)^2)", tone: "velocity" },
+      steam: { type: "particles", kind: "rise", from: [-2, -2, 0], to: [-2, -0.5, 0], width: 0.3, spread: 0.5, grow: 1.2, fade: true, count: 40, r: 0.04, speed: 1, tone: "muted" },
+      atoms: { type: "particles", kind: "gas", at: [0, -1.5, 0], size: [1.4, 1.2], count: 40, r: 0.05, speed: 1.5, tone: "hot" },
+      burst: { type: "particles", kind: "radial", at: [2.5, -1.5, 0], width: 1.1, fade: true, count: 40, r: 0.04, speed: 1.2, color: "u", map: "thermal", range: [0, 1] },
+    },
+  });
+  const r = check(doc);
+  assert.ok(r.ok, JSON.stringify(r.issues));
+  const f0 = draw(doc, 0, light, 0);
+  const f1 = draw(doc, 1.2, light, 0);
+  for (const id of ["pipe", "nozzle", "steam", "atoms", "burst"]) {
+    const m0 = f0.find((i): i is MeshItem => i.t === "mesh" && i.node === id)!;
+    const m1 = f1.find((i): i is MeshItem => i.t === "mesh" && i.node === id)!;
+    assert.ok(m0 && m1 && m0.n > 0 && m1.n > 0, `${id} drawn`);
+    // Particles actually moved between t = 0 and t = 1.2
+    let moved = false;
+    for (let k = 0; k < Math.min(m0.n, m1.n); k++) {
+      if (Math.abs(m0.m[k * 16 + 12] - m1.m[k * 16 + 12]) > 1e-3 || Math.abs(m0.m[k * 16 + 13] - m1.m[k * 16 + 13]) > 1e-3) {
+        moved = true;
+        break;
+      }
+    }
+    assert.ok(moved, `${id} must move over time`);
+  }
+});
+
+test("1000 particles render well under 1 ms per frame in Node with reused buffers", () => {
+  const doc = make({
+    time: { duration: 10, unit: "s" },
+    nodes: {
+      p: { type: "particles", kind: "stream", from: [-5, 0, 0], to: [5, 0, 0], width: 1.5, count: 1000, r: 0.04, speed: "2*(1 - (2*py)^2)", tone: "cold" },
+    },
+  });
+  const b = compileBlock(doc);
+  assert.ok(compiled(b), JSON.stringify(b.issues));
+  const sim = new Sim(b.program);
+  const runner = new SceneRunner(b.scene, sim);
+  const opts = { theme: light, width: 10, flat: 0 };
+  // Warm up JIT and allocate reusable typed arrays once
+  for (let k = 0; k < 20; k++) {
+    sim.at(k * 0.05);
+    runner.items(opts);
+  }
+  const first = runner.items(opts).find((i): i is MeshItem => i.t === "mesh" && i.node === "p")!;
+  assert.equal(first.n, 1000);
+  const refM = first.m;
+  const N = 200;
+  const t0 = performance.now();
+  for (let k = 0; k < N; k++) {
+    sim.at(1 + k * 0.03);
+    const items = runner.items(opts);
+    const mesh = items[0] as MeshItem;
+    assert.equal(mesh.m, refM, "instance matrix buffer must be reused across frames");
+  }
+  const ms = (performance.now() - t0) / N;
+  assert.ok(ms < 1, `1000 particles took ${ms.toFixed(3)} ms/frame, expected < 1 ms`);
+});
+
+
 
 

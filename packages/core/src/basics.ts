@@ -2,8 +2,8 @@
  * Everyday physical parts that combine into models across high school and engineering:
  * open filling buckets, spinning wheels/gears/impellers, and high-speed particle streams/clouds.
  */
-import type { Env, Fn } from "./expr.ts";
-import { expr, f, obj, one, PAINT, req, side, text, vec, type Fields } from "./form.ts";
+import { rand, type Env, type Fn } from "./expr.ts";
+import { expr, f, obj, one, PAINT, place, req, side, text, vec, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
 import { clamp, mul, type M4, type V3 } from "./math.ts";
@@ -477,6 +477,309 @@ function drawWheel(n: CNode, kit: Draw): void {
   kit.words(lbl, "bottom");
 }
 
+// ------------------------------------------------------------------ particles
+
+const PARTICLE_KINDS = ["stream", "rise", "gas", "radial"] as const;
+type ParticleKind = (typeof PARTICLE_KINDS)[number];
+const MAX_PARTICLES = 1200;
+const CDF_N = 128;
+
+type ParticleBuf = {
+  cap: number;
+  seed: number;
+  /** Four seeded uniform random numbers per particle: [r0, r1, r2, r3] in [0, 1). */
+  rnd: Float64Array;
+  /** Reused instanced mesh buffers (zero per-frame allocations). */
+  m: Float32Array;
+  c: Float32Array;
+  b: Float32Array;
+  /** Cached cumulative travel-time table when speed varies along px. */
+  cdf?: Float64Array;
+};
+
+function ensureParticleBuf(home: object, count: number, seed: number): ParticleBuf {
+  const buf = home as ParticleBuf;
+  if (buf.cap !== undefined && buf.cap >= count && buf.seed === seed) return buf;
+  const cap = Math.max(count, buf.cap ?? 0);
+  if (!buf.rnd || buf.rnd.length < cap * 4 || buf.seed !== seed) {
+    const rnd = buf.rnd && buf.rnd.length >= cap * 4 ? buf.rnd : new Float64Array(cap * 4);
+    const s = seed * 97.31;
+    for (let i = 0; i < cap; i++) {
+      const k = i * 4;
+      rnd[k] = rand(i + s, 1);
+      rnd[k + 1] = rand(i + s, 2);
+      rnd[k + 2] = rand(i + s, 3);
+      rnd[k + 3] = rand(i + s, 4);
+    }
+    buf.rnd = rnd;
+    buf.seed = seed;
+  }
+  if (!buf.m || buf.m.length < cap * 16) {
+    buf.m = new Float32Array(cap * 16);
+    buf.c = new Float32Array(cap * 4);
+    buf.b = new Float32Array(cap);
+  }
+  buf.cap = cap;
+  return buf;
+}
+
+/** Triangle bounce 0 -> 1 -> 0 over period 2, inline for hot particle loop. */
+const tri01 = (x: number): number => 1 - Math.abs(x - 2 * Math.floor(x * 0.5) - 1);
+
+/** Writes m * translate(x,y,z) * scale(s,s,s) directly into Float32Array `out` at offset `o`. */
+function writeInst(out: Float32Array, o: number, m: M4, x: number, y: number, z: number, s: number): void {
+  out[o]      = m[0] * s;  out[o + 1]  = m[1] * s;  out[o + 2]  = m[2] * s;  out[o + 3]  = 0;
+  out[o + 4]  = m[4] * s;  out[o + 5]  = m[5] * s;  out[o + 6]  = m[6] * s;  out[o + 7]  = 0;
+  out[o + 8]  = m[8] * s;  out[o + 9]  = m[9] * s;  out[o + 10] = m[10] * s; out[o + 11] = 0;
+  out[o + 12] = m[0] * x + m[4] * y + m[8] * z + m[12];
+  out[o + 13] = m[1] * x + m[5] * y + m[9] * z + m[13];
+  out[o + 14] = m[2] * x + m[6] * y + m[10] * z + m[14];
+  out[o + 15] = 1;
+}
+
+function drawParticles(n: CNode, kit: Draw): void {
+  const { e, m, theme, alpha, sides, out } = kit;
+  if (alpha < 0.004) return;
+  const kind: ParticleKind = (n.raw.kind as ParticleKind | undefined) ?? "stream";
+  const count = Math.max(0, Math.min(MAX_PARTICLES, Math.round(num(n.p.count, e, 60))));
+  if (!count) return;
+  const seed = (n.raw.seed as number | undefined) ?? 1;
+  const buf = ensureParticleBuf(kit.home(), count, seed);
+  const { rnd, m: mOut, c: cOut, b: bOut } = buf;
+
+  const t = e[kit.sim.p.t];
+  const hasMoved = !!n.p.moved;
+  const movedVal = hasMoved ? num(n.p.moved, e, 0) : 0;
+  const speedFn = n.p.speed as Fn | undefined;
+  const speedPerP = !!n.p.speedPerP;
+  const speedHasPx = !!n.p.speedHasPx;
+  const rFn = n.p.r as Fn | undefined;
+  const rPerP = !!n.p.rPerP;
+  const colFn = n.p.color as Fn | undefined;
+  const colPerP = !!n.p.colPerP;
+  const toneFn = n.tone;
+  const tonePerP = !!n.p.tonePerP;
+
+  const iSlot = n.scope.slots.get("i")!;
+  const uSlot = n.scope.slots.get("u")!;
+  const pxSlot = n.scope.slots.get("px")!;
+  const pySlot = n.scope.slots.get("py")!;
+
+  const baseR = !rPerP ? Math.max(0.004, num(rFn, e, 0.05)) : 0.05;
+  const baseSpeed = !speedPerP ? num(speedFn, e, 1) : 1;
+  const spread = num(n.p.spread, e, 0);
+  const grow = num(n.p.grow, e, 0);
+  const gravity = num(n.p.gravity, e, 0);
+  const fade = !!n.raw.fade;
+
+  const matName = n.raw.material as MaterialName | undefined;
+  const staticTone: Tone = kit.tone ?? (n.raw.tone as Tone | undefined) ?? "cold";
+  const mat = matName ? materials[matName] : undefined;
+  const finish = n.raw.finish ? finishOf(n.raw.finish) : undefined;
+  const look: Surface = finish ?? (mat && !colFn && !toneFn ? mat : painted);
+  const mapName = (n.raw.map as MapName | undefined) ?? "thermal";
+  const rng = n.p.range as Fn[] | undefined;
+  const rLo = rng ? num(rng[0], e, 0) : 0;
+  const rHi = rng ? num(rng[1], e, 1) : 1;
+  const rInvSpan = 1 / (rHi - rLo || 1);
+
+  let baseC0: number, baseC1: number, baseC2: number;
+  if (colFn && !colPerP) {
+    colorAt(mapName, (num(colFn, e, 0) - rLo) * rInvSpan, RGB_SCRATCH, 0);
+    baseC0 = RGB_SCRATCH[0]; baseC1 = RGB_SCRATCH[1]; baseC2 = RGB_SCRATCH[2];
+  } else if (mat && !toneFn && !n.raw.tone) {
+    const mc = theme.dark ? onDark(mat.color) : mat.color;
+    baseC0 = mc[0]; baseC1 = mc[1]; baseC2 = mc[2];
+  } else {
+    const tc = theme.tones[staticTone];
+    baseC0 = tc[0]; baseC1 = tc[1]; baseC2 = tc[2];
+  }
+
+  // Geometry endpoints / box dimensions
+  const fromF = n.p.from as Fn[] | undefined;
+  const toF = n.p.to as Fn[] | undefined;
+  const sizeF = n.p.size as Fn[] | undefined;
+  let fx = 0, fy = 0, fz = 0, tx = 0, ty = 0, tz = 0;
+  let dx = 1, dy = 0, dz = 0, L = 1;
+  let nx = 0, ny = 1, nz = 0, bx = 0, by = 0, bz = 1;
+  let width = Math.max(0, num(n.p.width, e, kind === "radial" ? 2.4 : 0.8));
+  let boxW = 2, boxH = 2, boxD = 0;
+
+  if (sizeF) {
+    boxW = Math.max(0.05, num(sizeF[0], e, 2));
+    boxH = Math.max(0.05, num(sizeF[1], e, 2));
+    boxD = n.raw.size && (n.raw.size as unknown[]).length >= 3 ? Math.max(0, num(sizeF[2], e, 0)) : 0;
+  }
+  if (fromF) {
+    fx = num(fromF[0], e, 0); fy = num(fromF[1], e, 0); fz = num(fromF[2], e, 0);
+  } else if (kind === "stream") {
+    fx = -boxW * 0.5; fy = 0; fz = 0;
+  } else if (kind === "rise") {
+    fx = 0; fy = -boxH * 0.5; fz = 0;
+  }
+  if (toF) {
+    tx = num(toF[0], e, 0); ty = num(toF[1], e, 0); tz = num(toF[2], e, 0);
+  } else if (kind === "stream") {
+    tx = boxW * 0.5; ty = 0; tz = 0;
+  } else if (kind === "rise") {
+    tx = 0; ty = boxH * 0.5; tz = 0;
+  }
+  if (kind === "stream" || kind === "rise") {
+    dx = tx - fx; dy = ty - fy; dz = tz - fz;
+    L = Math.hypot(dx, dy, dz);
+    if (L < 1e-6) { dx = kind === "rise" ? 0 : 1; dy = kind === "rise" ? 1 : 0; dz = 0; L = 1; }
+    const ux = dx / L, uy = dy / L, uz = dz / L;
+    // Perpendicular basis (nx,ny,nz) in xy-plane when possible, plus depth (bx,by,bz)
+    if (Math.abs(uz) > 0.99) {
+      nx = 1; ny = 0; nz = 0;
+    } else {
+      const nl = Math.hypot(uy, ux) || 1;
+      nx = -uy / nl; ny = ux / nl; nz = 0;
+    }
+    bx = uy * nz - uz * ny;
+    by = uz * nx - ux * nz;
+    bz = ux * ny - uy * nx;
+    if (sizeF && !n.p.width) width = kind === "rise" ? boxW : boxH;
+  }
+
+  // If speed varies along px in stream/rise, build cumulative transit-time CDF (128 cells, zero alloc)
+  let cdf: Float64Array | undefined;
+  let totalT = 1;
+  let cdfSgn = 1;
+  if (speedHasPx && speedFn && (kind === "stream" || kind === "rise")) {
+    cdf = buf.cdf ?? (buf.cdf = new Float64Array(CDF_N + 1));
+    cdf[0] = 0;
+    e[pySlot] = 0;
+    for (let k = 0; k < CDF_N; k++) {
+      e[pxSlot] = (k + 0.5) / CDF_N;
+      const sv = num(speedFn, e, 1);
+      if (k === (CDF_N >> 1)) cdfSgn = sv < 0 ? -1 : 1;
+      cdf[k + 1] = cdf[k] + 1 / Math.max(1e-4, Math.abs(sv));
+    }
+    totalT = cdf[CDF_N] || 1;
+  }
+
+  let drawn = 0;
+  const invL = 1 / L;
+  const invCount = 1 / count;
+
+  for (let i = 0; i < count; i++) {
+    const rk = i * 4;
+    const r0 = rnd[rk];
+    const r1 = rnd[rk + 1];
+    const r2 = rnd[rk + 2];
+    const r3 = rnd[rk + 3];
+
+    let x = 0, y = 0, z = 0;
+    let u = 0, px = 0, py = 0;
+
+    if (kind === "stream" || kind === "rise") {
+      py = r1 - 0.5;
+      const pz = boxD > 0 ? (r2 - 0.5) * boxD : 0;
+      let phase: number;
+      if (hasMoved) {
+        phase = movedVal * invL + (i + 0.5) * invCount;
+      } else if (speedHasPx && cdf) {
+        const rawP = r0 + (t * cdfSgn) / (totalT * L / CDF_N);
+        phase = rawP - Math.floor(rawP);
+      } else {
+        let v = baseSpeed;
+        if (speedPerP && speedFn) {
+          e[iSlot] = i; e[uSlot] = r0; e[pxSlot] = r0; e[pySlot] = py;
+          v = num(speedFn, e, 1);
+        }
+        const jitter = kind === "rise" ? 0.75 + 0.5 * r3 : 1;
+        phase = r0 + v * jitter * t * invL;
+      }
+      u = phase - Math.floor(phase);
+      if (cdf) {
+        // Binary search CDF for exact position matching variable speed v(px)
+        const target = u * totalT;
+        let lo = 0, hi = CDF_N;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (cdf[mid] <= target) lo = mid;
+          else hi = mid;
+        }
+        const denom = cdf[lo + 1] - cdf[lo] || 1;
+        px = (lo + (target - cdf[lo]) / denom) / CDF_N;
+      } else {
+        px = u;
+      }
+      const wNow = width + spread * u;
+      const lat = py * wNow;
+      x = fx + dx * px + nx * lat + bx * pz;
+      y = fy + dy * px + ny * lat + by * pz - gravity * px * px;
+      z = fz + dz * px + nz * lat + bz * pz;
+    } else if (kind === "gas") {
+      const drive = hasMoved ? movedVal : baseSpeed * t;
+      const sx = (0.65 + 0.7 * r2) * (r3 < 0.5 ? 1 : -1);
+      const sy = (0.65 + 0.7 * r3) * (r2 < 0.5 ? 1 : -1);
+      const bx0 = tri01(2 * r0 + drive * sx / Math.max(0.1, boxW));
+      const by0 = tri01(2 * r1 + drive * sy / Math.max(0.1, boxH));
+      px = bx0; py = by0 - 0.5; u = bx0;
+      const padR = baseR * 1.1;
+      x = fx + (bx0 - 0.5) * Math.max(0, boxW - 2 * padR);
+      y = fy + (by0 - 0.5) * Math.max(0, boxH - 2 * padR);
+      z = fz + (boxD > 0 ? (tri01(2 * r2 + drive * 0.5 / Math.max(0.1, boxD)) - 0.5) * Math.max(0, boxD - 2 * padR) : 0);
+    } else {
+      // radial
+      const drive = hasMoved ? movedVal : baseSpeed * t;
+      const phase = r0 + drive * (0.75 + 0.5 * r3) / Math.max(0.1, width);
+      u = phase - Math.floor(phase);
+      px = u; py = r1 - 0.5;
+      const ang = r1 * Math.PI * 2;
+      const rad = u * width;
+      x = fx + rad * Math.cos(ang);
+      y = fy + rad * Math.sin(ang);
+      z = fz + (boxD > 0 ? (r2 - 0.5) * boxD * u : 0);
+    }
+
+    let rad = baseR;
+    if (rPerP && rFn) {
+      e[iSlot] = i; e[uSlot] = u; e[pxSlot] = px; e[pySlot] = py;
+      rad = num(rFn, e, 0.05);
+    }
+    if (grow !== 0) rad *= Math.max(0.05, 1 + grow * u);
+    if (!(rad > 1e-4)) continue;
+
+    let a = alpha;
+    if (fade) {
+      const fIn = u < 0.08 ? u / 0.08 : 1;
+      const fOut = u > 0.75 ? (1 - u) / 0.25 : 1;
+      a *= fIn < fOut ? fIn : fOut;
+    }
+    if (a < 0.01) continue;
+
+    let c0 = baseC0, c1 = baseC1, c2 = baseC2;
+    if (colPerP && colFn) {
+      e[iSlot] = i; e[uSlot] = u; e[pxSlot] = px; e[pySlot] = py;
+      colorAt(mapName, (num(colFn, e, 0) - rLo) * rInvSpan, RGB_SCRATCH, 0);
+      c0 = RGB_SCRATCH[0]; c1 = RGB_SCRATCH[1]; c2 = RGB_SCRATCH[2];
+    } else if (tonePerP && toneFn) {
+      e[iSlot] = i; e[uSlot] = u; e[pxSlot] = px; e[pySlot] = py;
+      const tc = theme.tones[toneFn(e)];
+      c0 = tc[0]; c1 = tc[1]; c2 = tc[2];
+    }
+
+    const dia = rad * 2;
+    writeInst(mOut, drawn * 16, m, x, y, z, dia);
+    const ck = drawn * 4;
+    cOut[ck] = c0; cOut[ck + 1] = c1; cOut[ck + 2] = c2; cOut[ck + 3] = a;
+    bOut[drawn] = 0;
+    drawn++;
+  }
+
+  if (drawn > 0) {
+    const seg = count > 250 ? sides(5, 7) : sides(7, 10);
+    out.push({ t: "mesh", node: n.id, geo: G.ball(seg), n: drawn, m: mOut, c: cOut, b: bOut, look, glass: alpha < 0.99 || fade });
+  }
+  if (n.label) {
+    const mid: V3 = kind === "stream" || kind === "rise" ? [(fx + tx) * 0.5, (fy + ty) * 0.5, (fz + tz) * 0.5] : [fx, fy, fz];
+    kit.words(mid, "top");
+  }
+}
+
 // ------------------------------------------------------------------ vocabulary export
 
 const LAYER_FIELDS: Fields = {
@@ -528,10 +831,47 @@ export const basics: Vocab = {
         ...PAINT,
       },
     },
+    particles: {
+      doc: "Fast flowing, rising, bouncing or radiating particles (specks, bubbles, drops, gas, smoke) in one node. Formulas for `speed`, `r`, `color` and `tone` may use local `i`, `u` (0 to 1), `px` (0 to 1 along) and `py` (-0.5 to 0.5 across).",
+      locals: ["i", "u", "px", "py"],
+      sign: "dot",
+      tone: "cold",
+      start: { kind: "stream", from: [-1.4, 0, 0], to: [1.4, 0, 0], width: 0.7, count: 80, r: 0.045, speed: 1.4, tone: "cold" },
+      words: "dots specks bubbles drops spray gas cloud smoke puff flow drift",
+      fields: {
+        kind: one(PARTICLE_KINDS, "stream: along a channel; rise: rising bubbles or falling drops; gas: bouncing inside a box; radial: spreading outward. stream by default"),
+        count: expr("Number of particles, 60 by default, up to 1200"),
+        from: place("Start of a stream, or source centre"),
+        to: place("End of a stream"),
+        width: expr("Width of a stream or reach of a radial burst, 0.8 by default"),
+        size: vec("Box [width, height] or [width, height, depth] for gas or rise"),
+        r: expr("Radius of each particle, 0.05 by default. May use u, px, py, i"),
+        speed: expr("Speed (may use py for shear or px for variable-speed channels), 1 by default"),
+        moved: expr("Distance or phase travelled so far, for state-driven motion without jumps"),
+        spread: expr("Extra widening from u = 0 to u = 1, 0 by default"),
+        grow: expr("Extra radius factor with u: r * (1 + grow * u), 0 by default"),
+        gravity: expr("Downward parabolic bend at u = 1, 0 by default"),
+        fade: f("bool", "Smoothly fades particles in and out near the ends"),
+        seed: f("number", "Random seed, 1 by default"),
+        side: side("Where the label stands"),
+        ...PAINT,
+      },
+    },
   },
   compile(n, c) {
     if (n.type === "bucket" && n.raw.markLabel !== undefined) {
       n.p.markLabel = c.say(n.raw.markLabel as string, `${c.path}.markLabel`);
+    }
+    if (n.type === "particles") {
+      if (n.raw.moved === undefined) c.deps.add(c.program.t);
+      const localSlots = new Set(["i", "u", "px", "py"].map((k) => n.scope.slots.get(k)!));
+      const pxSlot = n.scope.slots.get("px")!;
+      const usesLocal = (src: unknown) => src !== undefined && c.slots(src).some((s) => localSlots.has(s));
+      n.p.speedPerP = usesLocal(n.raw.speed);
+      n.p.speedHasPx = n.raw.speed !== undefined && c.slots(n.raw.speed).includes(pxSlot);
+      n.p.rPerP = usesLocal(n.raw.r);
+      n.p.colPerP = usesLocal(n.raw.color);
+      n.p.tonePerP = !!n.tone && c.slots(n.raw.tone).some((s) => localSlots.has(s));
     }
   },
   ports(n) {
@@ -547,5 +887,6 @@ export const basics: Vocab = {
   draw(n, kit) {
     if (n.type === "bucket") drawBucket(n, kit);
     else if (n.type === "wheel") drawWheel(n, kit);
+    else if (n.type === "particles") drawParticles(n, kit);
   },
 };
