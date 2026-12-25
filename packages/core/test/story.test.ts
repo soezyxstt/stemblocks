@@ -154,3 +154,10 @@ test("show names what stands beside the scene, and a beat shows what it changes 
   assert.match(bad[0].hint!, /way/);
   assert.match(bad[1].message, /hidden/);
 });
+
+test("a hidden parameter with a range has a control in the beats that name it", () => {
+  const beat = { id: "one", title: "One", say: "Look.", show: ["k"] };
+  const with_ = (k: object) => made({ params: { k: { value: 1, hidden: true, ...k } }, story: { one: beat } }).issues.filter((i) => i.message.includes('"k"'));
+  assert.equal(with_({ min: 0, max: 2 }).length, 0);
+  assert.equal(with_({}).length, 1);
+});

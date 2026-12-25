@@ -7,6 +7,7 @@ import { contactSheet, pageView, sceneView, trouble } from "../src/preview.ts";
 import { toPixels } from "../src/raster.ts";
 import type { Item } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
+import { still } from "../src/still.ts";
 import { toSvg } from "../src/svg.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -162,4 +163,9 @@ test("preview: a beat draws only the plots that it shows", () => {
   const s = tiny({ b: { type: "box", size: [1, 1, 1] } }, { time: { duration: 10 }, plots: { p: plot("One"), q: plot("Two") }, story: [{ id: "none", title: "None", say: "Look.", show: [] }, { id: "one", title: "One", say: "Look.", show: ["q"] }] });
   const tall = (id: string) => (s.goto(id), pageView(s, { width: 600, background: "#ffffff", fade: () => 1 }, "Title").picture.height);
   assert.ok(tall("one") > tall("none") + 60);
+});
+
+test("the picture of the server knows the own tones of a document", () => {
+  const s = new Stem({ stem: 1, id: "own", title: "Own", about: "Own", tones: { brick: "#a03020" }, nodes: { l: { type: "label", at: [0, 0, 0], text: "Wall", tone: "brick" } } } as never);
+  assert.match(still(s), /fill="#a03020"[^>]*>Wall/);
 });

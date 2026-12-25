@@ -1,0 +1,149 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "earth-tilt-seasons-insolation",
+  "title": "Seasons come from the lean of the Earth, not from its distance to the Sun",
+  "about": "The Earth goes round the Sun in one year with a leaning axis. The model compares day length, the height of the noon sun and the sunlight of a whole day in June and December.",
+  "topics": ["geography", "astronomy", "seasons", "sunlight"],
+
+  "params": {
+    "lat": { "value": 45, "min": 0, "max": 90, "step": 1, "label": "Latitude, north", "tex": "\\varphi", "about": "In degrees. 0 is the equator, 90 is the North Pole." },
+    "tilt": { "value": 23.4, "min": 0, "max": 40, "step": 0.1, "label": "Lean of the axis", "tex": "\\varepsilon", "about": "In degrees. The real one is 23.4." },
+    "scene": { "value": 0, "hidden": true, "about": "0 shows the orbit and the Earth, 1 the beam on the ground" },
+    "far": { "value": 0, "hidden": true, "about": "1 shows the distance" },
+    "whole": { "value": 24, "hidden": true, "unit": "h" },
+    "ecc": { "value": 0.0167, "hidden": true, "about": "Eccentricity of the orbit of the Earth" },
+    "au": { "value": 149.6, "hidden": true, "unit": "Gm", "about": "Mean distance to the Sun, in million km" },
+    "year": { "value": 365.25, "hidden": true, "unit": "d" },
+    "first": { "value": 3, "hidden": true, "unit": "d", "about": "The Earth is nearest to the Sun on 3 or 4 January" },
+    "S0": { "value": 1361, "hidden": true, "unit": "W/m^2", "about": "Sunlight at the mean distance, above the air" },
+    "peri": { "value": 283, "hidden": true, "about": "Direction of the Sun on that day, in degrees from its place at the March equinox" }
+  },
+
+  "fns": {
+    "radius": { "args": ["n"], "expr": "4*(1 - ecc^2)/(1 + ecc*cos(n))", "about": "Distance in the scene at the angle n from the nearest point" },
+    "anom": { "args": ["d"], "expr": "mean(d) + 2*ecc*sin(mean(d)) + 1.25*ecc^2*sin(2*mean(d))", "about": "Angle from the nearest point on day d, by the law of Kepler" },
+    "mean": { "args": ["d"], "expr": "tau*(d - first)/year" },
+    "declAt": { "args": ["d", "e"], "expr": "asin(sin(e)*sin(anom(d) + peri*pi/180))", "about": "How far north of the equator the Sun stands overhead" },
+    "decl": { "args": ["d"], "expr": "declAt(d, eps)" },
+    "halfAt": { "args": ["d", "e"], "expr": "acos(clamp(-tan(min(phi, 1.5707))*tan(declAt(d, e)), -1, 1))", "about": "Half of the day as an angle" },
+    "half": { "args": ["d"], "expr": "halfAt(d, eps)" },
+    "sunAt": { "args": ["d", "e"], "expr": "S0*(4/radius(anom(d)))^2*whole/pi*(halfAt(d, e)*sin(phi)*sin(declAt(d, e)) + cos(phi)*cos(declAt(d, e))*sin(halfAt(d, e)))", "about": "Sunlight on a flat square metre in one day, for the lean e" },
+    "sunDay": { "args": ["d"], "expr": "sunAt(d, eps)" }
+  },
+
+  "vars": {
+    "eps": "tilt*pi/180",
+    "phi": "lat*pi/180",
+    "turn": { "expr": "peri*pi/180 + pi/2", "about": "Turns the picture so that June is on the left" },
+    "th": "anom(t) + turn",
+    "ex": "radius(anom(t))*cos(th)",
+    "ez": "-radius(anom(t))*sin(th)",
+    "dist": { "expr": "au*radius(anom(t))/4", "unit": "Gm", "label": "Distance to the Sun" },
+    "HJ": "acos(clamp(-tan(min(phi, 1.5707))*tan(eps), -1, 1))",
+    "HD": "pi - HJ",
+    "dayJ": { "expr": "whole*HJ/pi", "unit": "h", "label": "Daylight on 21 June" },
+    "dayD": { "expr": "whole*HD/pi", "unit": "h", "label": "Daylight on 21 December" },
+    "H": "half(t)",
+    "hours": { "expr": "whole*H/pi", "unit": "h", "label": "Daylight" },
+    "spin": { "expr": "tau*t/36.525", "about": "The turning of the Earth, slowed down to ten turns in a year" },
+    "noon": { "expr": "atan2(sin(th), -cos(th)*cos(eps))", "about": "Where on the ring it is noon" },
+    "hN": { "expr": "max(0.2, pi/2 - abs(phi - decl(t)))", "about": "Height of the noon sun" },
+    "hJ": { "expr": "max(0.2, pi/2 - abs(phi - eps))" },
+    "hD": { "expr": "max(0.2, pi/2 - phi - eps)" }
+  },
+  "time": { "duration": 365, "rate": 24, "unit": "d", "label": "Day of the year" },
+
+  "tones": {
+    "sun": { "light": "#d06c00", "dark": "#ffc23d" },
+    "day": { "light": "#3f8fcb", "dark": "#7dbdec" },
+    "night": { "light": "#26384f", "dark": "#55709a" },
+    "dusk": { "light": "#4a5f7c", "dark": "#7f97b8" },
+    "axis": { "light": "#b3341f", "dark": "#ff8a70" },
+    "town": { "light": "#c2185b", "dark": "#ff7eb6" },
+    "grid": { "light": "#5f7f98", "dark": "#8aa0b4" },
+    "soil": { "light": "#7d6a52", "dark": "#8f7b61" }
+  },
+  "view": { "mode": "3d", "modes": ["3d"], "aspect": 1.75, "yaw": 0, "pitch": 20 },
+
+  "maps": {
+    "warm": ["#5b4a3a", "#c0661a", "#ffc64a"]
+  },
+
+  "nodes": {
+    "orbitG": { "type": "group", "at": [-3.35, 0, 0], "show": "scene < 0.5" },
+    "sun": { "type": "sphere", "in": "orbitG", "at": [0, 0, 0], "r": 0.42, "tone": "sun", "finish": "glow", "legend": "none", "about": "The Sun. In truth it is 109 times as wide as the Earth, and much farther away." },
+    "orbit": { "type": "line", "in": "orbitG", "curve": { "over": { "q": [0, "tau", 120] }, "at": ["0.5*radius(q)*cos(q + turn)", 0, "-0.5*radius(q)*sin(q + turn)"] }, "closed": true, "tone": "muted", "width": 2, "about": "The path of the Earth. It is nearly a circle, with the Sun a little beside its middle." },
+    "earth": { "type": "group", "in": "orbitG", "at": ["0.5*ex", 0, "0.5*ez"] },
+    "eTurn": { "type": "group", "in": "earth", "rot": [0, "atan2(ez, -ex)", 0] },
+    "eDay": { "type": "lathe", "in": "eTurn", "axis": "x", "profile": { "over": { "q": [0, "pi/2", 18] }, "at": ["0.3*cos(q)", "1*0.3*sin(q)"] }, "tone": "day", "about": "The half of the Earth that faces the Sun." },
+    "eNight": { "type": "lathe", "in": "eTurn", "axis": "x", "profile": { "over": { "q": [0, "pi/2", 18] }, "at": ["0.3*cos(q)", "-1*0.3*sin(q)"] }, "tone": "night", "about": "The half of the Earth that faces away from the Sun." },
+    "eAxis": { "type": "cylinder", "in": "earth", "from": ["-0.55*sin(eps)", "-0.55*cos(eps)", 0], "to": ["0.55*sin(eps)", "0.55*cos(eps)", 0], "r": 0.03, "tone": "axis", "about": "The axis of the Earth. It points to the same place in the sky all year." },
+    "near": { "type": "line", "in": "orbitG", "points": [["0.5*cos(th)", 0, "-0.5*sin(th)"], ["0.5*ex + 0.36*cos(th + pi)", 0, "0.5*ez - 0.36*sin(th + pi)"]], "tone": "ink", "width": 2, "dash": true, "show": "far > 0.5", "about": "From the Sun to the Earth." },
+    "dist": { "type": "label", "at": [-3.35, 1.35, 0], "side": "top", "text": "{149.6*dist/au:4} million km", "show": "scene < 0.5 && far > 0.5" },
+    "mJun": { "type": "label", "at": [-5.4, -1.3, 0], "side": "bottom", "text": "June", "tone": "muted", "show": "scene < 0.5" },
+    "mDec": { "type": "label", "at": [-1.4000000000000001, -1.3, 0], "side": "bottom", "text": "December", "tone": "muted", "show": "scene < 0.5" },
+    "globe": { "type": "group", "at": [2.75, 0.1, 0], "show": "scene < 0.5" },
+    "day": { "type": "lathe", "in": "globe", "axis": "x", "profile": { "over": { "q": [0, "pi/2", 18] }, "at": ["1.6*cos(q)", "-1*1.6*sin(q)"] }, "tone": "day", "about": "The half that faces the Sun. It is day there." },
+    "night": { "type": "lathe", "in": "globe", "axis": "x", "profile": { "over": { "q": [0, "pi/2", 18] }, "at": ["1.6*cos(q)", "1*1.6*sin(q)"] }, "tone": "night", "about": "The half in the shadow. It is night there." },
+    "swing": { "type": "group", "in": "globe", "rot": [0, "-th", 0] },
+    "lean": { "type": "group", "in": "swing", "rot": [0, 0, "-eps"] },
+    "axis": { "type": "cylinder", "in": "lean", "from": [0, -2.1, 0], "to": [0, 2.1, 0], "r": 0.035, "tone": "axis", "about": "The axis of the Earth. The Earth turns round it once a day." },
+    "north": { "type": "label", "in": "lean", "at": [0, 2.15, 0], "side": "top", "text": "North", "tone": "axis" },
+    "grid": { "type": "line", "in": "lean", "repeat": { "i": 6 }, "curve": { "over": { "q": [0, "pi", 40] }, "at": ["1.61*sin(q)*cos(i*pi/3 - spin)", "1.61*cos(q)", "1.61*sin(q)*sin(i*pi/3 - spin)"] }, "tone": "grid", "width": 1, "opacity": 0.6, "legend": "none", "about": "Lines from pole to pole. They show how the Earth turns." },
+    "ringD": { "type": "tube", "in": "lean", "curve": { "over": { "q": ["noon - H", "noon + H", 50] }, "at": ["1.62*cos(phi)*cos(q)", "1.62*sin(phi)", "1.62*cos(phi)*sin(q)"] }, "r": 0.05, "tone": "sun", "show": "H > 0.01", "about": "The way of the town through the day: here it has sunlight." },
+    "ringN": { "type": "tube", "in": "lean", "curve": { "over": { "q": ["noon + H", "noon + tau - H", 50] }, "at": ["1.62*cos(phi)*cos(q)", "1.62*sin(phi)", "1.62*cos(phi)*sin(q)"] }, "r": 0.05, "tone": "dusk", "show": "H < 3.13", "about": "The way of the town through the night." },
+    "town": { "type": "sphere", "in": "lean", "at": ["1.6600000000000001*cos(phi)*cos(noon - spin)", "1.6600000000000001*sin(phi)", "1.6600000000000001*cos(phi)*sin(noon - spin)"], "r": 0.14, "tone": "town", "about": "A town at the latitude that you set. The Earth carries it round." },
+    "light": { "type": "sphere", "repeat": { "i": 45 }, "let": { "y": "(wrap(i, 5) - 2)*0.62" }, "at": ["mix(-0.35, 2.75 - sqrt(2.5600000000000005 - y^2), fract(floor(i/5)/9 + t/20))", "0.1 + y", 0], "r": 0.045, "tone": "sun", "legend": "none", "show": "scene < 0.5", "about": "Sunlight. It arrives from one direction, because the Sun is so far away." },
+    "bar": { "type": "box", "at": [2.75, -2.35, 0], "size": [3.6, 0.3, 0.1], "round": 0.02, "tone": "dusk", "show": "scene < 0.5", "about": "One whole day of 24 hours. The dark part is the night." },
+    "barD": { "type": "box", "at": [2.75, -2.35, 0.06], "size": ["max(0.001, 3.6*H/pi)", 0.3, 0.1], "round": 0.02, "tone": "sun", "show": "scene < 0.5 && H > 0.01", "about": "The part of the 24 hours with daylight." },
+    "barT": { "type": "sphere", "at": ["2.75 + 1.8*wrap(spin + pi, tau)/pi - 1.8", -2.35, 0.2], "r": 0.13, "tone": "town", "legend": "none", "show": "scene < 0.5", "about": "The time of day in the town. The middle of the bar is noon." },
+    "barL": { "type": "label", "at": [2.75, -2.62, 0], "side": "bottom", "text": "{hours:3} of daylight", "show": "scene < 0.5" },
+    "ground": { "type": "box", "at": [0.9, -1.56, 0], "size": [5.6, 0.3, 1.2], "tone": "soil", "show": "scene > 0.5", "about": "Flat ground in the town." },
+    "beam": { "type": "extrude", "points": [["0.9 + -1*(1.3/sin(hN))/2 - 0*3.6*cos(hN)", "-1.4 + 0*3.6*sin(hN)"], ["0.9 + 1*(1.3/sin(hN))/2 - 0*3.6*cos(hN)", "-1.4 + 0*3.6*sin(hN)"], ["0.9 + 1*(1.3/sin(hN))/2 - 1*3.6*cos(hN)", "-1.4 + 1*3.6*sin(hN)"], ["0.9 + -1*(1.3/sin(hN))/2 - 1*3.6*cos(hN)", "-1.4 + 1*3.6*sin(hN)"]], "depth": 0.05, "tone": "sun", "opacity": 0.25, "show": "scene > 0.5", "about": "A beam of sunlight at noon. It always has the same width and carries the same light." },
+    "drops": { "type": "sphere", "repeat": { "i": 63 }, "let": { "v": "1 - fract(floor(i/7)/9 + wrap(i, 7)*0.377 + t/30)", "u": "(wrap(i, 7) - 3)/3.5" }, "at": ["0.9 + u*(1.3/sin(hN))/2 - v*3.6*cos(hN)", "-1.4 + v*3.6*sin(hN)", 0.1], "r": 0.055, "tone": "sun", "legend": "none", "show": "scene > 0.5", "about": "Light on its way to the ground. Equally much arrives each day at noon." },
+    "spot": { "type": "box", "at": [0.9, -1.37, 0.02], "size": ["(1.3/sin(hN))", 0.09, 1.24], "color": "sin(hN)", "map": "warm", "range": [0.2, 1], "key": ["Little light on each m²", "Much light on each m²"], "show": "scene > 0.5", "about": "The ground that this beam lights." },
+    "dim": { "type": "dimension", "from": ["0.9 - (1.3/sin(hN))/2", -2, 0.6], "to": ["0.9 + (1.3/sin(hN))/2", -2, 0.6], "label": "{1/sin(hN):3|m²}", "show": "scene > 0.5" },
+    "one": { "type": "label", "at": ["0.9 + 0*(1.3/sin(hN))/2 - 1.04*3.6*cos(hN)", "-1.4 + 1.04*3.6*sin(hN)", 0.1], "side": "top", "text": "Beam of 1 m²", "tone": "sun", "show": "scene > 0.5" },
+    "alt": { "type": "angle", "at": ["0.9 - (1.3/sin(hN))/2", -1.4, 0.65], "from": "pi - hN", "to": "pi", "r": 0.75, "tone": "ink", "show": "scene > 0.5" },
+    "altL": { "type": "label", "at": ["0.9 - (1.3/sin(hN))/2 - 0.9*cos(hN/2)", "-1.4 + 0.9*sin(hN/2)", 0.1], "side": "left", "text": "{hN*180/pi:3|deg}", "show": "scene > 0.5" }
+  },
+
+  "plots": {
+    "sun": { "title": "Sunlight on 1 m² in one day", "y": [{ "expr": "sunDay(t)/1000", "label": "With the lean you set", "unit": "kW*h/m^2", "tone": "accent" }, { "expr": "sunAt(t, 23.4*pi/180)/1000", "label": "With 23.4°", "unit": "kW*h/m^2", "tone": "muted", "dash": true }], "range": [0, 13], "future": true },
+    "hours": { "title": "Hours of daylight", "y": [{ "expr": "hours", "label": "At the latitude you set", "tone": "accent" }, { "expr": "whole/pi*acos(-tan(pi/4)*tan(decl(t)))", "label": "At 45°", "tone": "muted", "dash": true }], "range": [0, 24], "future": true }
+  },
+
+  "readouts": [
+    { "expr": "dist", "digits": 4 }
+  ],
+
+  "equations": {
+    "noon": { "tex": "h = 90^\\circ - |\\varphi - \\delta|", "about": "Height of the noon sun. $\\delta$ is the latitude where the Sun stands overhead that day: 23.4° north in June, 23.4° south in December." }
+  },
+
+  "story": [
+    { "id": "what", "title": "One trip round the Sun takes a year", "at": 0, "until": 365, "set": { "lat": 45, "tilt": 23.4, "far": 0, "scene": 0 }, "view": { "mode": "3d", "yaw": 0, "pitch": 20 }, "show": [], "say": "This model shows why many countries have a warm and a cold season. On the left the Earth goes round the [Sun](sun) once a year. On the right is the same Earth, seen from near. It turns round its [axis](axis), which leans by {tilt:3|deg} and points the same way all year. The [dot](town) is a town. Sizes are not to scale, and the Earth turns only 10 times in this year, so that you can follow it." },
+    { "id": "near", "title": "Near or far does not decide", "at": 3, "until": 185, "set": { "lat": 45, "tilt": 23.4, "far": 1, "scene": 0 }, "view": { "mode": "3d", "yaw": 0, "pitch": 20 }, "show": [], "ask": { "question": "The Earth is nearest to the Sun in early January, at 147 million km. In July it is 152 million km away. Where is it summer in January?", "set": { "lat": 45, "tilt": 23.4, "far": 1, "scene": 0 }, "options": [{ "text": "Everywhere, because the whole Earth is nearer", "reply": "A nearer fire is warmer, so this is a fair guess. But then the north would also have summer in January, and it has winter. The Earth comes nearer by only 3 parts in 100." }, { "text": "Only in the southern half", "right": true, "reply": "In January the southern half leans towards the Sun. Australia has its summer then." }, { "text": "Nowhere, because January is a winter month", "reply": "January is a winter month in the north only. In Australia and Argentina it is the middle of summer." }] }, "say": "Now it is July. The Earth is farther away, and still the north has its summer, because it leans towards the Sun. Both halves are always at the same distance from the Sun. So the distance cannot be the reason why one half has summer while the other has winter." },
+    { "id": "days", "title": "The side that leans to the Sun has longer days", "at": 172, "until": 355, "set": { "lat": 45, "tilt": 23.4, "far": 0, "scene": 0 }, "view": { "mode": "3d", "yaw": 0, "pitch": 20 }, "show": ["lat"], "say": "Follow the [town](town) at {lat:2|deg} north. In June most of its [ring](ringD) lies in the light, and the day has {dayJ:3}. Half a year later the north leans away from the Sun. Most of the ring lies in the dark, and only {dayD:3} are left." },
+    { "id": "beam", "title": "A low sun spreads its light over more ground", "at": 172, "until": 355, "set": { "lat": 45, "tilt": 23.4, "far": 0, "scene": 1 }, "view": { "mode": "3d", "yaw": 0, "pitch": 4 }, "show": [], "say": "Now stand in that town at noon, from June to December. The [beam](beam) keeps its width and its light. In June the sun stood {hJ*180/pi:3|deg} high, and the beam lit {1/sin(hJ):3|m²} of [ground](spot). In December it stands at {hD*180/pi:3|deg}, and the same light has to cover {1/sin(hD):3|m²}. Each square metre gets less, so it stays colder." },
+    { "id": "equator", "title": "The equator does not get longer days", "at": 0, "until": 365, "set": { "lat": 0, "tilt": 23.4, "far": 0, "scene": 0 }, "view": { "mode": "3d", "yaw": 0, "pitch": 20 }, "show": ["lat", "hours"], "say": "Many people think that hot places have long days. But the ring of the equator is always cut in half, so every day of the year has {hours:3} of light. The longest summer days are near the poles. The equator is warm because its noon sun is high all year." },
+    { "id": "upright", "title": "Without the lean the seasons are gone", "at": 0, "until": 365, "set": { "lat": 45, "tilt": 0, "far": 0, "scene": 0 }, "view": { "mode": "3d", "yaw": 0, "pitch": 20 }, "show": ["tilt", "sun"], "say": "Set the axis upright. Now a town at {lat:2|deg} north gets nearly the same sunlight each day. The small change that is left comes from the distance. The dashed line shows the real lean, with a large wave from winter to summer. The model leaves out air, clouds and sea. The sea warms up slowly, so the hottest weeks come about a month after the longest day." }
+  ],
+
+  "checks": [
+    { "about": "Kepler: the line from the Sun sweeps equal areas in equal times", "expr": "radius(anom(t))^2*(anom(t + 0.5) - anom(t - 0.5))", "equals": "tau*16*sqrt(1 - ecc^2)/365.25", "tol": 0.0005 },
+    { "about": "The Earth comes as near as 147.1 million km", "expr": "dist", "equals": 147.1, "at": 3, "tol": 0.0005 },
+    { "about": "The Earth goes as far as 152.1 million km", "expr": "dist", "equals": 152.1, "at": 185.6, "tol": 0.0005 },
+    { "about": "The Sun stands highest over the north on 21 June", "expr": "decl(171.6)", "equals": "eps", "scale": 1, "tol": 0.0002 },
+    { "about": "In the picture the axis leans to the Sun by the same angle as the formula says", "expr": "(-ex*sin(eps))/hypot(ex, ez)", "equals": "sin(decl(t))", "scale": 1, "tol": 0.0001 },
+    { "about": "In the picture the ring changes from day to night exactly at the edge of the shadow", "expr": "cos(th)*(cos(phi)*cos(noon + H)*cos(eps) + sin(phi)*sin(eps)) - sin(th)*cos(phi)*sin(noon + H)", "equals": 0, "scale": 1, "tol": 0.0001, "with": { "lat": 45, "tilt": 23.4 } },
+    { "about": "At noon the town has the Sun at the height of the formula", "expr": "sin(hN)", "equals": "-(cos(th)*(cos(phi)*cos(noon)*cos(eps) + sin(phi)*sin(eps)) - sin(th)*cos(phi)*sin(noon))", "scale": 1, "tol": 0.0001, "with": { "lat": 45, "tilt": 23.4 } },
+    { "about": "Adding up the height of the sun through 24 hours gives the sunlight of the day", "expr": "sunDay(t)", "equals": "S0*whole*(au/dist)^2*sum(k, 0, 1439, max(0, sin(phi)*sin(decl(t)) + cos(phi)*cos(decl(t))*cos(tau*(k + 0.5)/1440)))/1440", "scale": "S0*whole", "tol": 0.0002 },
+    { "about": "At 45 degrees north the noon sun of June gives 2.53 times the light of the one of December", "expr": "sin(hJ)/sin(hD)", "equals": 2.531, "with": { "lat": 45, "tilt": 23.44 } },
+    { "about": "At 45 degrees north the longest day has 15.4 hours without the bending of light by the air", "expr": "dayJ", "equals": 15.43, "with": { "lat": 45, "tilt": 23.4 }, "tol": 0.002 },
+    { "about": "The equator has 12 hours of daylight on every day", "expr": "24*half(t)/pi", "equals": 12, "with": { "lat": 0 } },
+    { "about": "Without a lean every place has 12 hours of daylight all year", "expr": "24*half(t)/pi", "equals": 12, "with": { "tilt": 0 } },
+    { "about": "At the pole the Sun does not set in June", "expr": "dayJ", "equals": 24, "with": { "lat": 90, "tilt": 23.4 } }
+  ]
+}

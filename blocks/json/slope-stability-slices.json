@@ -42,7 +42,8 @@
       "label": "Friction angle",
       "tex": "\\varphi",
       "unit": "deg",
-      "about": "Friction angle of the whole soil, for the slices. A slope of the grains in this model, dry and cut steeper and steeper, stands up to about this angle. It is larger than the angle for two grains that touch, because grains also hook into each other"
+      "about": "Friction angle of the whole soil, for the slices. A slope of the grains in this model, dry and cut steeper and steeper, stands up to about this angle. It is larger than the angle for two grains that touch, because grains also hook into each other",
+      "hidden": true
     },
     "n": {
       "value": 12,
@@ -50,7 +51,8 @@
       "max": 20,
       "step": 1,
       "label": "Number of slices",
-      "tex": "n"
+      "tex": "n",
+      "hidden": true
     },
     "k": {
       "value": 8,
@@ -58,7 +60,8 @@
       "max": 20,
       "step": 1,
       "label": "Slice to look at",
-      "tex": "k"
+      "tex": "k",
+      "hidden": true
     },
     "H": {
       "value": 10,
@@ -746,7 +749,8 @@
         "bars",
         "F",
         "grip",
-        "push"
+        "push",
+        "n"
       ]
     },
     {
@@ -767,7 +771,8 @@
       "until": 0,
       "show": [
         "fs",
-        "m"
+        "m",
+        "phi"
       ]
     }
   ],
@@ -802,7 +807,7 @@
         "phi": 0,
         "c": 10
       },
-      "tol": 1e-06
+      "tol": 0.000001
     },
     {
       "about": "The factor of safety of Bishop solves its own equation",

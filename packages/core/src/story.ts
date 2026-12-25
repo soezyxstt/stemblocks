@@ -50,12 +50,13 @@ export function compileShow(doc: StemDoc, readouts: readonly CReadout[], at: num
     const was: Record<string, number> = Object.assign(Object.fromEntries(params.map(([n, p]) => [n, p.value])), ...story.slice(0, at).map((b) => b.set), ask?.set);
     return { params: free.filter((n) => set?.[n] !== undefined && set[n] !== was[n]), plots: [], equations: [], readouts: [] };
   }
-  const own = { params: free, plots: Object.keys(doc.plots ?? {}), equations: Object.keys(doc.equations ?? {}), readouts: readouts.map((r) => r.id) };
+  // A hidden parameter with a range has a control only in the beats that name it
+  const own = { params: params.flatMap(([n, p]) => (p.hidden && !p.options && (p.min === undefined || p.max === undefined) ? [] : [n])), plots: Object.keys(doc.plots ?? {}), equations: Object.keys(doc.equations ?? {}), readouts: readouts.map((r) => r.id) };
   const all = Object.values(own).flat();
   show.forEach((n, i) => {
     if (all.includes(n)) return;
     const near = nearest(n, all);
-    out.push({ level: "error", path: `${path}.${i}`, message: doc.params?.[n] ? `The parameter "${n}" is hidden, so it has no control to show` : `There is no plot, equation, readout or parameter "${n}"`, hint: near ? `Did you mean "${near}"?` : `There is ${all.join(", ") || "nothing to show"}` });
+    out.push({ level: "error", path: `${path}.${i}`, message: doc.params?.[n] ? `The parameter "${n}" is hidden and has no min and max, so there is no control to show` : `There is no plot, equation, readout or parameter "${n}"`, hint: near ? `Did you mean "${near}"?` : `There is ${all.join(", ") || "nothing to show"}` });
   });
   const named = (l: string[]) => l.filter((n) => show.includes(n));
   return { params: named(own.params), plots: named(own.plots), equations: named(own.equations), readouts: named(own.readouts) };
