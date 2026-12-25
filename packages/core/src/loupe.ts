@@ -8,7 +8,7 @@ import { cameraOf, project, type Camera } from "./camera.ts";
 import { rgb, type RGB, type Theme } from "./look.ts";
 import type { V3 } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
-import type { StemDoc } from "./types.ts";
+import type { SceneNode, StemDoc } from "./types.ts";
 import type { Painter } from "./webgl.ts";
 
 export type LoupeItem = {
@@ -32,7 +32,7 @@ const LEAST = 0.012;
 
 const lenses = new WeakMap<StemDoc, number>();
 /** Whether a lens stands below the scene on a phone. */
-export const goesBelow = (q: { magnify?: unknown }): boolean => (q.magnify as { below?: boolean } | undefined)?.below !== false;
+export const goesBelow = (q: SceneNode): boolean => (q.magnify as { below?: boolean } | undefined)?.below !== false;
 /** How much higher the picture is on a phone, in widths of it, to have room for the lenses. */
 export function bandOf(doc: StemDoc): number {
   let n = lenses.get(doc);
