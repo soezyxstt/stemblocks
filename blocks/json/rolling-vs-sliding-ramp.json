@@ -561,14 +561,14 @@
       },
       "until": 1.195,
       "ask": {
-        "question": "The ball and the ring start together. Who finishes first?",
+        "question": "Compare the ball with the ring. How do they finish?",
         "options": [
           {
-            "text": "Neither, they tie",
+            "text": "They tie",
             "reply": "Both fall the same height. But the ring needs more energy to spin at the same forward speed."
           },
           {
-            "text": "The ball",
+            "text": "The ball wins",
             "reply": "The solid ball carries more of its mass near the centre. It takes less energy to spin up.",
             "right": true
           }
