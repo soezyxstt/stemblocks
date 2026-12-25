@@ -77,7 +77,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "rotating-field": { say: "Leave only one coil on. Which way does the magnet turn now?", patch: { params: { coils: { value: 1 } } } },
   "complex-exponential": { say: "Keep the lighthouse at 85 degrees, only 5 less than a right angle. The ship still ends on the rocks.", patch: { params: { hold: { value: 85 } } } },
   "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },
-  tunnelling: { say: "Give the electron more energy than the wall needs and watch what happens at the barrier.", patch: { params: { E: { value: 0.8 }, V: { value: 0.6 } } } },
+  tunnelling: { say: "Lower the needle by a tenth of a nanometre and watch the electrons stream across.", patch: { params: { d: { value: 0.4 } } } },
   "mohr-circle": { say: "Twist clay instead of chalk. It slips straight across, because the largest shear is there.", patch: { params: { mat: { value: 1 } } } },
   gyroscope: { say: "Let the wheel spin the other way and watch how the axle responds.", patch: { params: { spin: { value: -9 } } } },
   "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },

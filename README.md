@@ -222,7 +222,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
-| [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
+| [How can a needle feel atoms without touching them?](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Where is the piston after a quarter turn?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
