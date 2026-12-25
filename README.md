@@ -203,6 +203,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [Why a drug leaves the blood in two stages](blocks/json/drug-compartments.json) | biomedical engineering, pharmacokinetics |
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
+| [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 

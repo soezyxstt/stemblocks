@@ -16,6 +16,7 @@ const GROUPS: [string, string[]][] = [
   ["Logic and control", ["gate", "transfer", "sum", "takeoff", "terminal", "signal"]],
   ["Structure", ["group"]],
   ["Compartments", ["compartment", "exchange", "membrane", "vessel", "heart", "reactor"]],
+  ["Earth and sea", ["stratum", "water", "well", "hull", "orbit", "seepage"]],
 ];
 const known = new Set(GROUPS.flatMap(([, t]) => t));
 export const PALETTE: { group: string; types: string[] }[] = [...GROUPS.map(([group, types]) => ({ group, types: types.filter((t) => Object.hasOwn(NODES, t)) })), { group: "More", types: Object.keys(NODES).filter((t) => !known.has(t)) }].filter((g) => g.types.length);
@@ -71,6 +72,12 @@ const START: Record<string, Obj> = {
   vessel: { ...ENDS, r: 0.05, pulse: 0.25 },
   heart: { size: 0.55, ra: 0.6, rv: 0.6, la: 0.6, lv: 0.6, tricuspid: 1, mitral: 1, pulmonary: 0, aortic: 0 },
   reactor: { size: 0.42, level: 0.7, jacket: 0.6 },
+  stratum: { kind: "sand", width: 1, thick: 0.25, depth: 0.3 },
+  water: { kind: "sea", width: 1, level: 0, thick: 0.4, depth: 0.3 },
+  well: { top: 0.3, bottom: -0.3, open: 0.2, r: 0.03 },
+  hull: { width: 0.45, height: 0.22, draft: 0.12, shape: "ship" },
+  orbit: { layer: "sea", rows: 3, cols: 4, rx: "0.06*exp(-3*d)", phase: "8*x - t" },
+  seepage: { layer: "sand", field: [1, 0], from: "left", lines: 4, beads: 3 },
 };
 export function starter(type: string): SceneNode {
   const { fields } = NODES[type];

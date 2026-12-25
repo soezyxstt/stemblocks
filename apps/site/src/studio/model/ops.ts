@@ -95,7 +95,7 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   const { type: t, ...rest } = starter(type);
   const node: Obj = { type: t, ...(up !== undefined && { in: up }), ...rest };
   // What moves needs a clock
-  const time = (type === "trail" || type === "tracer") && !doc.time ? { time: { duration: 6 } } : {};
+  const time = (type === "trail" || type === "tracer" || type === "orbit" || type === "seepage") && !doc.time ? { time: { duration: 6 } } : {};
   const extra: Record<string, SceneNode> = {};
   if (type === "diagram") {
     const member = (near && nodes[near]?.type === "member" ? near : Object.keys(nodes).find(n => nodes[n].type === "member" && nodes[n].in === up)) ?? freeName(n => has(nodes, n), "beam");
@@ -129,6 +129,12 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
       for (const k of ["pump", "boiler", "turbine", "condenser"]) extra[freeName((n) => has(nodes, n), k)] = { type: k, in: loop, size: 0.4 };
     }
     node.loop = loop;
+  }
+  if (type === "orbit" || type === "seepage") {
+    const want = type === "orbit" ? "water" : "stratum";
+    const layer = Object.keys(nodes).find((n) => nodes[n].type === want || nodes[n].type === "stratum" || nodes[n].type === "water") ?? freeName((n) => has(nodes, n), want === "water" ? "sea" : "sand");
+    if (!has(nodes, layer)) extra[layer] = starter(want);
+    node.layer = layer;
   }
   return { doc: { ...doc, ...time, nodes: { ...nodes, ...extra, [id]: node as unknown as SceneNode } }, at: `nodes.${id}` };
 }

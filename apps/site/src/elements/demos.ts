@@ -235,6 +235,30 @@ export const DEMOS: Record<string, Demo> = {
     main: "cstr", say: "A stirred tank reactor with an agitator, baffles and an optional thermal jacket. Connects directly to pipes and plant loops.",
     doc: { view: both, time: { duration: 60 }, params: { f: p(0.72, 0.1, 0.95, 0.05, "Level"), j: p(0.8, -1, 1, 0.1, "Jacket heat") }, nodes: { cstr: { type: "reactor", level: "f", jacket: "j", tone: "accent" }, feed: { type: "pipe", from: [-2.6, 0, 0], to: "cstr.in" }, out: { type: "pipe", from: "cstr.out", to: [2.6, 0, 0], tone: "accent" } } },
   },
+  stratum: {
+    main: "oil", pick: [{ field: "kind", label: "Layer", values: ["sand", "clay", "rock", "water", "oil", "gas", "air"] }], say: "A geological or fluid layer with a textbook hatch pattern and its name inside. Stack layers with `under` or `above`, and write `top` or `bottom` as a formula of `x` for folds and faults.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { f: p(0.45, 0, 0.9, 0.05, "Fold height") }, nodes: { cap: { type: "stratum", kind: "clay", width: 8, top: "2.2 + f*cos(0.65*x)", thick: 0.9, label: "Cap clay" }, oil: { type: "stratum", kind: "oil", under: "cap", bottom: 0.3, label: "Oil sand" }, aquifer: { type: "stratum", kind: "water", under: "oil", bottom: -1.4, label: "Water" }, base: { type: "stratum", kind: "rock", under: "aquifer", thick: 0.9, label: "Bedrock" } } },
+  },
+  water: {
+    main: "sea", pick: [{ field: "kind", label: "Kind", values: ["sea", "table"] }], say: "A wavy sea surface over a seabed, or a groundwater table line with the inverted triangle mark.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { A: p(0.35, 0, 0.7, 0.05, "Wave amplitude") }, nodes: { bed: { type: "stratum", kind: "sand", width: 10, top: -2.6, thick: 1.0, label: "Sand" }, sea: { type: "water", kind: "sea", above: "bed", level: 0, wave: "A*cos(1.1*x - 1.5*t)", label: "Sea" } } },
+  },
+  well: {
+    main: "well", say: "A borehole with steel casing, casing shoe and an open or perforated bottom part that attaches directly to named layers.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { d: p(1.2, 0.4, 1.8, 0.1, "Penetration"), q: p(1.2, -1.5, 2, 0.1, "Flow speed") }, nodes: { cap: { type: "stratum", kind: "clay", width: 8, top: 2, thick: 0.9, side: "left", label: "Clay" }, oil: { type: "stratum", kind: "oil", under: "cap", thick: 2.0, side: "left", label: "Oil" }, water: { type: "stratum", kind: "water", under: "oil", thick: 1.1, side: "left", label: "Water" }, well: { type: "well", from: "cap", to: "oil", depth: "d", open: 0.55, flow: "q*t", tone: "accent", label: "Well" } } },
+  },
+  hull: {
+    main: "boat", pick: [{ field: "shape", label: "Shape", values: ["ship", "barge", "sub"] }], say: "A floating or sunken hull with waterline, centre of gravity (G) and centre of buoyancy (B). Attach `on` a water node to ride its waves.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { d: p(0.65, 0.25, 1.8, 0.05, "Draft"), h: p(0.18, -0.4, 0.4, 0.02, "Heel") }, nodes: { sea: { type: "water", kind: "sea", width: 8, level: 0, thick: 2.6 }, boat: { type: "hull", on: "sea", width: 2.4, height: 1.1, draft: "d", heel: "h", cg: 0.62, cb: ["0.35*sin(h)", "min(d, 1.1)*0.48"], shape: "ship" } } },
+  },
+  orbit: {
+    main: "drops", say: "Water particles moving in wave orbits inside a named water layer. Formulas for `rx`, `ry` and `phase` may use `x`, `y` and depth `d`.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { A: p(0.36, 0.1, 0.55, 0.02, "Wave amplitude") }, nodes: { bed: { type: "stratum", kind: "sand", width: 10, top: -3.4, thick: 0.9, label: "Seabed" }, sea: { type: "water", above: "bed", level: 0, wave: "A*cos(0.9*x - 1.6*t)" }, drops: { type: "orbit", layer: "sea", rows: 4, cols: 5, rx: "A*cosh(0.9*(3.4 - d))/sinh(0.9*3.4)", ry: "A*sinh(0.9*(3.4 - d))/sinh(0.9*3.4)", phase: "0.9*x - 1.6*t" } } },
+  },
+  seepage: {
+    main: "flow", pick: [{ field: "from", label: "Starts at", values: ["edges", "left", "bottom"] }], say: "Streamlines and moving droplets clipped cleanly inside a named stratum. Field formulas may use `x`, `y` and depth `d`.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { q: p(1, 0.2, 2, 0.1, "Flow speed") }, nodes: { cap: { type: "stratum", kind: "clay", width: 9, top: 2.2, thick: 0.9, side: "left", label: "Cap clay" }, sand: { type: "stratum", kind: "sand", under: "cap", thick: 2.4, side: "left", label: "Aquifer" }, rock: { type: "stratum", kind: "rock", under: "sand", thick: 0.9, side: "left", label: "Bedrock" }, well: { type: "well", from: "cap", to: "sand", depth: 1.4, open: 0.6, flow: "q*t", label: "Well" }, flow: { type: "seepage", layer: "sand", from: "edges", field: ["-x/(x^2 + (y - 0.2)^2 + 0.15)", "-(y - 0.2)/(x^2 + (y - 0.2)^2 + 0.15)"], lines: 6, beads: 4, moved: "q*t" } } },
+  },
 };
 /** The demo as a whole document. */
 export function demoOf(type: string): StemDoc | null {

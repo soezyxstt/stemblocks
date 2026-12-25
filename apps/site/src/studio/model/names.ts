@@ -50,6 +50,8 @@ export function localsOf(nodes: Obj, id: string): Set<string> {
     const n: unknown = Object.hasOwn(nodes, at) ? nodes[at] : undefined;
     if (!isObj(n)) break;
     for (const m of [n.repeat, n.let, n.over, ...[n.curve, n.profile, n.path].map((c) => (isObj(c) ? c.over : undefined))]) keys(m).forEach((k) => out.add(k));
+    if (n.type === "stratum" || n.type === "water") out.add("x");
+    if (n.type === "orbit" || n.type === "seepage") for (const k of ["x", "y", "d"]) out.add(k);
     at = typeof n.in === "string" ? n.in : undefined;
   }
   return out;
@@ -153,9 +155,17 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     const run = doc.nodes[from]?.run && ["array","group"].includes(doc.nodes[from].type);
     const calls = (s: string) => run ? s.replace(/\b([A-Za-z_]\w*)_(steps|comparisons|distance|value|found)(?=\s*\()/g, (m, id, key) => id === from.replaceAll("-", "_") ? to.replaceAll("-", "_") + "_" + key : m) : s;
     d = walk(d, { expr: calls, text: s => calls(links(s)), place: (s) => (s === from || s.startsWith(`${from}.`) ? to + s.slice(from.length) : s) });
+    const refKeys = ["in", "loop", "member", "under", "above", "across", "from", "to", "on", "layer"];
+    const renode = (n: StemDoc["nodes"][string]) => {
+      let next: Obj | null = null;
+      for (const k of refKeys) if (typeof n[k] === "string" && n[k] === from) (next ??= { ...n })[k] = to;
+      if (n.type === "group" && n.start === from) (next ??= { ...n }).start = to;
+      if (n.type === "token" && n.edge === from) (next ??= { ...n }).edge = to;
+      return (next ?? n) as StemDoc["nodes"][string];
+    };
     return {
       ...d,
-      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n?.in === from || n?.loop === from || n?.member === from || (n?.type === "group" && n.start === from) || (n?.type === "token" && n.edge === from) ? { ...n, ...(n.in === from && { in: to }), ...(n.type === "group" && n.start === from && { start: to }), ...(n.loop === from && { loop: to }), ...(n.member === from && { member: to }), ...(n.type === "token" && n.edge === from && { edge: to }) } : n])),
+      nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, n ? renode(n) : n])),
       ...(d.story && { story: d.story.map((b) => ({ ...b, ...(b.focus && { focus: list(b.focus)! }), ...(b.view?.at === from && { view: { ...b.view, at: to } }) })) }),
     };
   }

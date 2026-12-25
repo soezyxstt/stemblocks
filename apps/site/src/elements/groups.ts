@@ -12,4 +12,5 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Graphs and memory", about: "Follow a path or move values between cells.", types: ["vertex", "edge", "token", "array", "grid"] },
   { name: "Structure", about: "Holds other elements together.", types: ["group"] },
   { name: "Compartments and body", about: "Well-mixed pools, rate arrows, cell membranes, pulsing vessels, a heart and a stirred reactor.", types: ["compartment", "exchange", "membrane", "vessel", "heart", "reactor"] },
+  { name: "Earth and sea", about: "Geological strata, wells, waves, hulls, wave orbits and seepage flow.", types: ["stratum", "water", "well", "hull", "orbit", "seepage"] },
 ];
