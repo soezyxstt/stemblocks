@@ -48,11 +48,11 @@ function make() {
   const engine = new WorkerEngine(() => new Worker(new URL("./model/worker.ts", import.meta.url), { type: "module" }));
   const desk = new Desk(engine, drafts);
   // The instructions are made of the same skill that other agents get, and load with the first question
-  const system = async () => {
-    const [{ systemPrompt }, skill] = await Promise.all([import("./ai/prompt.ts"), import("../../../../skills/stemblocks/SKILL.md?raw")]);
-    return systemPrompt(skill.default);
+  const skill = async () => {
+    const [{ readSkill }, text] = await Promise.all([import("./ai/guides.ts"), import("../../../../skills/stemblocks/SKILL.md?raw")]);
+    return readSkill(text.default);
   };
-  const talk = new Talk(desk, engine, system, { blocks: entries.map(({ id, title }) => ({ id, title })), block: docOf });
+  const talk = new Talk(desk, engine, skill, { blocks: entries.map(({ id, title }) => ({ id, title })), block: docOf });
   return { drafts, engine, desk, talk };
 }
 
