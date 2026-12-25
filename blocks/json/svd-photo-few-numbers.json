@@ -76,11 +76,11 @@
       "about": "The turn in radians"
     },
     "done": {
-      "expr": "keep*clamp(t/(0.95*T), 0, 1)",
-      "about": "Patterns added so far"
+      "expr": "1 + (keep - 1)*clamp(t/(0.95*T), 0, 1)",
+      "about": "Patterns added so far. The first one is there from the start"
     },
     "last": {
-      "expr": "min(floor(done), keep - 1)",
+      "expr": "clamp(ceil(done - 1e-9) - 1, 0, keep - 1)",
       "about": "The pattern that is being added"
     },
     "numbers": {
@@ -219,8 +219,8 @@
         0
       ],
       "size": [
-        0.10200000000000001,
-        0.10200000000000001,
+        0.10400000000000001,
+        0.10400000000000001,
         0.05
       ],
       "round": 0,
@@ -246,8 +246,8 @@
         0
       ],
       "size": [
-        0.04743,
-        0.04743,
+        0.04836,
+        0.04836,
         0.05
       ],
       "round": 0,
@@ -273,8 +273,8 @@
         0
       ],
       "size": [
-        0.04743,
-        0.04743,
+        0.04836,
+        0.04836,
         0.05
       ],
       "round": 0,
@@ -300,7 +300,7 @@
       ],
       "size": [
         0.16,
-        0.04743,
+        0.04836,
         0.05
       ],
       "round": 0,
@@ -325,7 +325,7 @@
         0
       ],
       "size": [
-        0.04743,
+        0.04836,
         0.16,
         0.05
       ],

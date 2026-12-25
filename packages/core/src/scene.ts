@@ -528,7 +528,7 @@ export class SceneRunner {
           const s = v3(p.size).map(Math.abs) as V3;
           if (Math.min(...s) < 1e-7) return;
           const edge = Math.min(p.round ? (p.round as Fn)(e) : Math.min(...s) * 0.08, Math.min(...s) * 0.499);
-          put(G.box(), scaled(m, s[0], s[1], s[2], SIZED), a, edge);
+          put(edge > 0 ? G.box() : G.cube(), scaled(m, s[0], s[1], s[2], SIZED), a, edge);
           return words(m, [s[0] / 2, 0, 0], a);
         }
         case "sphere": {

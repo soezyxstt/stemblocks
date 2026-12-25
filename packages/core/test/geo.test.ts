@@ -110,3 +110,16 @@ test("the faces of a closed shape cover it and look outwards", () => {
     assert.ok(volume > 0, `${name} is turned inside out`);
   }
 });
+test("a sharp box has few triangles, with the same corners and with normals that look out", () => {
+  const [a, b] = [G.cube(), G.box()];
+  assert.equal(a.i.length, 36);
+  const far = (g: G.Geo) => [0, 1, 2].map((k) => Math.max(...[...g.c].filter((_, i) => i % 3 === k)));
+  assert.deepEqual(far(a), far(b));
+  for (let t = 0; t < a.i.length; t += 3) {
+    const [p, q, r] = [0, 1, 2].map((k) => [...a.c.slice(a.i[t + k] * 3, a.i[t + k] * 3 + 3)]);
+    const [u, v] = [q.map((x, k) => x - p[k]), r.map((x, k) => x - p[k])];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const own = [...a.n.slice(a.i[t] * 3, a.i[t] * 3 + 3)];
+    assert.ok(n[0] * own[0] + n[1] * own[1] + n[2] * own[2] > 0.99 && n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > 0);
+  }
+});
