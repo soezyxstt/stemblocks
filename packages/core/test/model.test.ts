@@ -94,3 +94,14 @@ test("problems in a model come with a path", () => {
   assert.match(at["vars.sin"], /reserved/);
   assert.match(at["time"], /need a time/);
 });
+
+test("a function from a table", () => {
+  const f = (table: object, extra: object = {}) => doc({ fns: { f: { args: ["x"], table: { input: "1", output: "1", ...table }, ...extra } } } as never);
+  const s = sim({ fns: { f: { args: ["x"], table: { x: [0, 1, 3, 4], y: [5, 7, 3, 3], input: "1", output: "1" } } }, vars: { a: "f(0)", b: "f(0.5)", c: "f(2)", d: "f(4)", low: "f(-0.1)", high: "f(4.1)", none_: "f(none)" } });
+  s.at(0);
+  assert.deepEqual(["a", "b", "c", "d"].map((k) => s.get(k)), [5, 6, 5, 3]);
+  for (const k of ["low", "high", "none_"]) assert.ok(Number.isNaN(s.get(k)), k);
+  for (const bad of [f({ x: [0, 0], y: [1, 2] }), f({ x: [0, 1], y: [1] }), f({ x: [0], y: [1] }), f({ x: [0, 1], y: [1, 2], input: "blob" }), f({ x: [0, 1], y: [1, 2] }, { args: ["x", "y"] }), f({ x: [0, 1], y: [1, 2] }, { expr: "x" })])
+    assert.match(compileModel(bad).issues[0].message, /A table needs/);
+  assert.match(compileModel(doc({ fns: { f: { args: ["x"] } } })).issues[0].message, /expr or table/);
+});

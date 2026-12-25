@@ -70,7 +70,7 @@ after(async () => {
 
 test("tools, resources and prompts are described", async () => {
   const { tools } = await reads.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["stem_guide", "stem_blocks", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch"]);
+  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_blocks", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch"]);
   for (const t of tools) {
     assert.ok(t.description && t.title && t.annotations?.readOnlyHint, t.name);
     assert.ok(t.outputSchema || t.name === "stem_render", t.name);
@@ -87,6 +87,12 @@ test("tools, resources and prompts are described", async () => {
   assert.deepEqual((await reads.listPrompts()).prompts.map((p) => p.name), ["explain_phenomenon", "review_block"]);
   const p = await reads.getPrompt({ name: "review_block", arguments: { block: "collision" } });
   assert.match(JSON.stringify(p.messages), /block: ..collision/);
+});
+
+test("physical properties, as a value and as a curve", async () => {
+  assert.match(words(await call(reads, "stem_data", { query: "aluminium conductivity" })), /solid\/aluminum/);
+  assert.match(words(await call(reads, "stem_data", { query: "gas/air", kelvin: 300, property: "mu", as: "air_mu" })), /params[\s\S]*Pa\*s[\s\S]*CoolProp/);
+  assert.match(words(await call(reads, "stem_data", { query: "gas/air", property: "mu", as: "air_mu", curve: "T" })), /fns[\s\S]*table/);
 });
 
 test("the guide and the bundled blocks", async () => {

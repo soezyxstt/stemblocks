@@ -15,6 +15,8 @@ Physics models that students can play, turn, take apart and change. Each one is 
 ## What it is
 
 A block is a working model with a scene, plots and a story. Its numbers come from equations that run in the page, so you can stop at any moment and ask about it. Many stories ask the student to predict what will happen, and then show it.
+Use `stemblocks data copper` to find physical properties, and `--curve T` to use one as a function of temperature. See the [data guide](apps/site/content/docs/guides/data.mdx) for units, conditions and sources.
+
 
 - **For students:** play it, turn it around, open it, change a value and see what follows.
 - **For teachers and authors:** write one JSON document. The library solves it, draws it in 2D and 3D and makes the controls.

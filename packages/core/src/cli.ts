@@ -18,6 +18,9 @@ import type { Issue, Mode, StemDoc } from "./types.ts";
 
 const HELP = `stemblocks <command>
 
+  data <words>                     Physical properties: search, or read an id. A fluid needs --kelvin 300
+                                   --property mu --as air_mu gives a hidden parameter with its source,
+                                   and with --curve T a function air_mu(T). --into file.json adds it, and --write saves
   check <files...>                 Names, units, numbers, physics and layout. Exits with 1 on an error
   render <file> [-o out.png]       What a reader sees: the scene with its words, and the plots. PNG, or the scene as SVG.
                                    Lists words that cover each other or leave the picture
@@ -58,6 +61,7 @@ const numbers = (s: string | undefined) => Object.fromEntries((s ?? "").split(",
 const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: {
+    into: { type: "string" }, kelvin: { type: "string" }, property: { type: "string" }, as: { type: "string" }, curve: { type: "string" },
     out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string" }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, explode: { type: "string" },
     dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
@@ -74,6 +78,35 @@ const open = (): Stem => {
 };
 
 switch (o.help ? "help" : cmd) {
+  case "data": {
+    try {
+      // Resolve the optional package only for this command. Source checkouts use the sibling workspace.
+      const moduleId = import.meta.url.endsWith(".ts") ? "../../data/src/index.ts" : "@stemblocks/data";
+      const { data } = await import(moduleId).catch((error) => {
+        if (error.code === "ERR_MODULE_NOT_FOUND") fail("Install @stemblocks/data alongside @stemblocks/core");
+        throw error;
+      });
+      const result = await data(positionals.slice(1).join(" "), { kelvin: o.kelvin === undefined ? undefined : Number(o.kelvin), property: o.property, as: o.as, curve: o.curve });
+      if (o.into) {
+        if (!result.params && !result.fns) fail("--into needs --property and --as");
+        const doc = read(o.into);
+        if ([doc.params, doc.vars, doc.fns, doc.states, doc.fields].some((g) => Object.hasOwn(g ?? {}, o.as!))) fail(`The document already has "${o.as}". Choose another name`);
+        if (result.params) doc.params = { ...doc.params, ...result.params };
+        if (result.fns) doc.fns = { ...doc.fns, ...result.fns };
+        const report = check(doc);
+        if (!report.ok) fail(report.issues.map(show).join("\n"));
+        if (o.write) writeFileSync(o.into, print(doc));
+        else process.stdout.write(print(doc));
+      } else {
+        if (o.write) fail("--write needs --into <file>");
+        if (Array.isArray(result)) say(result.map((r) => `${r.id}  ${r.name}: ${r.properties.join(", ")}${r.kelvin ? `, ${r.kelvin[0]} to ${r.kelvin[1]} K` : ""}`).join("\n"));
+        else say(JSON.stringify(result, null, 2));
+      }
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
+  }
   case "check": {
     if (!file) fail("check needs at least one file");
     let bad = false;

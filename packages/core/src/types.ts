@@ -24,7 +24,7 @@ export type Param = {
   hidden?: boolean;
 };
 export type Var = { expr: Expr; label?: Text; tex?: string; unit?: string; about?: Text };
-export type UserFunction = { args: string[]; expr: Expr; about?: Text };
+export type UserFunction = { args: string[]; expr?: Expr; table?: { x: number[]; y: number[]; input: string; output: string }; about?: Text };
 export type State = { init: Expr; rate: Expr; count?: number; index?: string; live?: boolean; label?: Text; tex?: string; unit?: string; about?: Text };
 /** What happens at one end: held at a value, given a slope, coupled to something around it, or open. */
 export type FieldEnd = { value: Expr } | { slope: Expr } | { to: Expr; by: Expr } | { open: true };
