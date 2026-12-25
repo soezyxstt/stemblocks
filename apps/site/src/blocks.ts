@@ -80,7 +80,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   tunnelling: { say: "Lower the needle by a tenth of a nanometre and watch the electrons stream across.", patch: { params: { d: { value: 0.4 } } } },
   "mohr-circle": { say: "Twist clay instead of chalk. It slips straight across, because the largest shear is there.", patch: { params: { mat: { value: 1 } } } },
   gyroscope: { say: "Let the wheel spin the other way and watch how the axle responds.", patch: { params: { spin: { value: -9 } } } },
-  "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },
+  "induction-motor": { say: "Load the shaft with 34 N·m. That is more than the motor can pull, and the drum stops.", patch: { params: { load: { value: 34 } } } },
   "rc-circuit": { say: "Halve the capacitance and see how quickly the capacitor fills.", patch: { params: { C: { value: 0.1 } } } },
   rectifier: { say: "Put in a capacitor twice as large. How long does the lamp glow after the plug is out?", patch: { params: { C: { value: 2 } } } },
   "slider-crank": { say: "Turn the crank at 300 rpm and see how high the coin flies.", patch: { params: { rpm: { value: 300 } } } },
