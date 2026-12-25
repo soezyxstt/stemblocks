@@ -1,0 +1,827 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "meatball-biot-number",
+  "title": "Why the middle cooks after dinner is out of the pot",
+  "about": "A ball of minced meat from the fridge, cut open to show its temperature, in broth just below boiling. After it leaves the pot it is wrapped in foil. The heat inside is calculated shell by shell. The meat only conducts: juice that moves, shrinking and the heat of cooking itself are left out.",
+  "topics": [
+    "heat transfer",
+    "transient conduction",
+    "Biot number"
+  ],
+  "params": {
+    "out": {
+      "label": "Taken out after",
+      "value": 25,
+      "min": 10,
+      "max": 75,
+      "step": 1,
+      "unit": "min"
+    },
+    "wide": {
+      "label": "Width of the ball",
+      "value": 8,
+      "min": 4,
+      "max": 8,
+      "step": 1,
+      "unit": "cm"
+    },
+    "h": {
+      "label": "Heat from the broth",
+      "tex": "h",
+      "value": 600,
+      "min": 200,
+      "max": 1800,
+      "step": 200,
+      "unit": "W/m^2/K",
+      "about": "How well the broth passes heat to a surface. Still broth has a small value, a wild boil a large one."
+    },
+    "k": {
+      "value": 0.45,
+      "unit": "W/m/K",
+      "hidden": true,
+      "about": "How well meat conducts heat. A usual value for lean meat"
+    },
+    "c": {
+      "value": 3500000.0,
+      "unit": "J/m^3/K",
+      "hidden": true,
+      "about": "Heat that a cubic metre of meat stores for each degree. It is mostly water"
+    },
+    "ka": {
+      "value": 237,
+      "unit": "W/m/K",
+      "hidden": true,
+      "about": "How well aluminium conducts heat"
+    },
+    "ca": {
+      "value": 2430000.0,
+      "unit": "J/m^3/K",
+      "hidden": true,
+      "about": "Heat that a cubic metre of aluminium stores for each degree"
+    },
+    "ha": {
+      "value": 12,
+      "unit": "W/m^2/K",
+      "hidden": true,
+      "about": "Heat from the foil to still air"
+    },
+    "Tw": {
+      "value": 95,
+      "unit": "K",
+      "hidden": true,
+      "about": "Broth, in degrees Celsius"
+    },
+    "Ta": {
+      "value": 20,
+      "unit": "K",
+      "hidden": true,
+      "about": "Kitchen air, in degrees Celsius"
+    },
+    "T0": {
+      "value": 8,
+      "unit": "K",
+      "hidden": true,
+      "about": "Fridge, in degrees Celsius"
+    },
+    "Td": {
+      "value": 70,
+      "unit": "K",
+      "hidden": true,
+      "about": "Minced meat is done at this temperature, in degrees Celsius"
+    },
+    "K": {
+      "value": 1,
+      "unit": "K",
+      "hidden": true
+    },
+    "cm": {
+      "value": 0.01,
+      "unit": "m/cm",
+      "hidden": true
+    },
+    "mi": {
+      "value": 60,
+      "unit": "s/min",
+      "hidden": true
+    },
+    "S": {
+      "value": 36,
+      "unit": "1/m",
+      "hidden": true,
+      "about": "Scale of the picture"
+    },
+    "both": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 puts an aluminium ball beside the meat"
+    },
+    "one": {
+      "value": 1,
+      "unit": "min",
+      "hidden": true
+    },
+    "one_h": {
+      "value": 1,
+      "unit": "W/m^2/K",
+      "hidden": true
+    },
+    "m1": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "area": {
+      "args": [
+        "j"
+      ],
+      "expr": "4*pi*(j*dr)^2",
+      "about": "Surface around the first j shells"
+    },
+    "room": {
+      "args": [
+        "j"
+      ],
+      "expr": "4/3*pi*dr^3*((j + 1)^3 - j^3)",
+      "about": "Volume of shell j"
+    },
+    "T": {
+      "args": [
+        "r"
+      ],
+      "expr": "r <= dr/2 ? mix(Tc, Tm[0], (r/(dr/2))^2) : r >= R - dr/2 ? mix(Tm[11], skin, (r - R + dr/2)/(dr/2)) : Tm[r/dr - 0.5]",
+      "about": "Temperature at a distance from the middle"
+    }
+  },
+  "vars": {
+    "R": {
+      "expr": "wide*cm/2",
+      "unit": "m"
+    },
+    "dr": {
+      "expr": "R/12",
+      "unit": "m"
+    },
+    "inn": {
+      "expr": "t < out ? 1 : 0"
+    },
+    "hn": {
+      "expr": "inn > 0.5 ? h : ha",
+      "unit": "W/m^2/K"
+    },
+    "Tn": {
+      "expr": "inn > 0.5 ? Tw : Ta",
+      "unit": "K"
+    },
+    "Ts": {
+      "expr": "(hn*Tn + 2*k/dr*Tm[11])/(hn + 2*k/dr)",
+      "unit": "K"
+    },
+    "early": {
+      "expr": "h/k*sqrt(k/c*mi*t)",
+      "about": "How far the heat has come, against the step into the skin"
+    },
+    "skin": {
+      "expr": "early < 3 ? min(Ts, Tw - (Tw - T0)*exp(min(early, 3)^2)*erfc(min(early, 3))) : Ts",
+      "unit": "K",
+      "label": "Skin, in °C",
+      "about": "In the first half minute the outer shell is too thick to give the skin, so the exact law for a thick body is used."
+    },
+    "Tc": {
+      "expr": "Tm[0] - (Tm[1] - Tm[0])/8",
+      "unit": "K",
+      "label": "Middle, in °C"
+    },
+    "asked": {
+      "expr": "t <= out ? Tc : left",
+      "unit": "K",
+      "about": "The middle when the ball leaves the pot, also after that"
+    },
+    "gain": {
+      "expr": "hn*area(12)*(Tn - Ts)",
+      "unit": "W",
+      "label": "Heat that goes in"
+    },
+    "bi": {
+      "expr": "h*R/k",
+      "label": "Biot number of the meat"
+    },
+    "ba": {
+      "expr": "h*R/ka",
+      "label": "Biot number of the aluminium"
+    },
+    "go": {
+      "expr": "smooth(0, 1, (t - out)/(1.2*one))",
+      "about": "Way from the pot to the board"
+    },
+    "X": {
+      "expr": "both > 0.5 ? -3.9 : mix(-2.3, 3.2, smooth(0.25, 0.8, go))"
+    },
+    "Y": {
+      "expr": "0.1 + 3.4*(smooth(0, 0.4, go) - smooth(0.65, 1, go)) - (1.25 + (0.04 - R/m1)*S*m1)*smooth(0.65, 1, go)"
+    }
+  },
+  "states": {
+    "Tm": {
+      "count": 12,
+      "init": "T0",
+      "unit": "K",
+      "label": "Shells of the meat",
+      "rate": "mi*((i == 0 ? 0*gain : k*area(i)*(Tm[max(i - 1, 0)] - Tm[i])/dr) - (i == 11 ? -gain : k*area(i + 1)*(Tm[i] - Tm[min(i + 1, 11)])/dr))/(c*room(i))"
+    },
+    "Tl": {
+      "init": "T0",
+      "unit": "K",
+      "rate": "mi*3*hn*(Tn - Tl)/(ca*R)",
+      "label": "Aluminium ball, in °C",
+      "about": "It is so even inside that one number is enough."
+    },
+    "got": {
+      "init": 0,
+      "unit": "J",
+      "rate": "mi*gain",
+      "label": "Heat taken in so far"
+    },
+    "ready": {
+      "init": 0,
+      "unit": "min",
+      "rate": 0,
+      "label": "Middle done after"
+    },
+    "left": {
+      "init": "T0",
+      "unit": "K",
+      "rate": 0,
+      "label": "Middle when taken out, in °C"
+    },
+    "top": {
+      "init": "T0",
+      "unit": "K",
+      "rate": 0,
+      "label": "Middle at its hottest, in °C"
+    }
+  },
+  "events": [
+    {
+      "when": "Tc - Td",
+      "dir": "up",
+      "label": "Middle done",
+      "set": {
+        "ready": "t"
+      },
+      "about": "The middle has reached 70 °C."
+    },
+    {
+      "when": "t - out",
+      "dir": "up",
+      "label": "Out of the pot",
+      "set": {
+        "left": "Tc"
+      },
+      "about": "From here on the ball lies in foil on the board."
+    },
+    {
+      "when": "Tm[1] - Tm[0]",
+      "dir": "down",
+      "label": "Middle hottest",
+      "set": {
+        "top": "Tc"
+      },
+      "about": "The middle has caught up with the layers around it. From here on it cools."
+    }
+  ],
+  "time": {
+    "duration": 70,
+    "rate": 5,
+    "unit": "min",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.7,
+    "yaw": -16,
+    "pitch": 12
+  },
+  "nodes": {
+    "pot": {
+      "type": "line",
+      "points": [
+        [
+          "-2.3 - W",
+          2.25,
+          0
+        ],
+        [
+          "-2.3 - W",
+          -1.9,
+          0
+        ],
+        [
+          "-2.3 + W",
+          -1.9,
+          0
+        ],
+        [
+          "-2.3 + W",
+          2.25,
+          0
+        ]
+      ],
+      "width": 7,
+      "tone": "muted",
+      "let": {
+        "W": "both > 0.5 ? 3.45 : 2.5"
+      },
+      "about": "The pot, cut open."
+    },
+    "broth": {
+      "type": "box",
+      "at": [
+        -2.3,
+        -0.07,
+        -0.6
+      ],
+      "size": [
+        "both > 0.5 ? 6.8 : 4.9",
+        3.55,
+        0.3
+      ],
+      "color": "Tw",
+      "map": "thermal",
+      "range": [
+        "5*K",
+        "95*K"
+      ],
+      "opacity": 0.28,
+      "about": "Broth just below boiling. It stays at 95 °C."
+    },
+    "bubbles": {
+      "type": "particles",
+      "kind": "rise",
+      "from": [
+        -2.3,
+        -1.8,
+        -0.3
+      ],
+      "to": [
+        -2.3,
+        1.65,
+        -0.3
+      ],
+      "width": "both > 0.5 ? 6.5 : 4.6",
+      "count": "10 + h/(20*one_h)",
+      "r": 0.06,
+      "speed": 0.7,
+      "tone": "muted",
+      "opacity": 0.5,
+      "about": "The harder it boils, the better the broth passes on its heat."
+    },
+    "stove": {
+      "type": "box",
+      "at": [
+        -2.3,
+        -2.12,
+        0
+      ],
+      "size": [
+        "both > 0.5 ? 6 : 4.2",
+        0.2,
+        0.6
+      ],
+      "tone": "hot",
+      "about": "The stove."
+    },
+    "board": {
+      "type": "box",
+      "at": [
+        3.2,
+        -2.72,
+        0
+      ],
+      "size": [
+        4,
+        0.2,
+        0.8
+      ],
+      "material": "wood",
+      "show": "both < 0.5 && out < 69.5*one",
+      "about": "A board beside the stove."
+    },
+    "meat": {
+      "type": "surface",
+      "over": {
+        "q": [
+          0,
+          1,
+          24
+        ],
+        "th": [
+          0,
+          "tau",
+          48
+        ]
+      },
+      "point": [
+        "X + S*R*q*cos(th)",
+        "Y + S*R*q*sin(th)",
+        0
+      ],
+      "color": "T(R*q)",
+      "map": "thermal",
+      "range": [
+        "5*K",
+        "95*K"
+      ],
+      "key": [
+        "Fridge, 5 °C",
+        "Broth, 95 °C"
+      ],
+      "about": "The ball of meat, cut through the middle. The colour is its temperature."
+    },
+    "foil": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            "tau",
+            48
+          ]
+        },
+        "at": [
+          "X + (S*R + 0.05)*cos(u)",
+          "Y + (S*R + 0.05)*sin(u)",
+          0.05
+        ]
+      },
+      "closed": true,
+      "width": 4,
+      "tone": "muted",
+      "show": "go > 0.9",
+      "about": "Foil. It keeps the steam in."
+    },
+    "midT": {
+      "type": "label",
+      "at": [
+        "X",
+        "Y",
+        0.2
+      ],
+      "text": "{Tc/K:0} °C",
+      "labelSize": 1.25,
+      "about": "Temperature in the middle."
+    },
+    "skinT": {
+      "type": "label",
+      "at": [
+        "X",
+        "Y + S*R + 0.3",
+        0.2
+      ],
+      "text": "Skin {skin/K:0} °C",
+      "show": "both < 0.5"
+    },
+    "alu": {
+      "type": "surface",
+      "over": {
+        "q": [
+          0,
+          1,
+          6
+        ],
+        "th": [
+          0,
+          "tau",
+          48
+        ]
+      },
+      "point": [
+        "-0.7 + S*R*q*cos(th)",
+        "0.1 + S*R*q*sin(th)",
+        0
+      ],
+      "color": "Tl",
+      "map": "thermal",
+      "range": [
+        "5*K",
+        "95*K"
+      ],
+      "show": "both",
+      "legend": "none",
+      "about": "A solid aluminium ball of the same size, cut through the middle."
+    },
+    "aluT": {
+      "type": "label",
+      "at": [
+        -0.7,
+        0.1,
+        0.2
+      ],
+      "text": "{Tl/K:0} °C",
+      "labelSize": 1.25,
+      "show": "both"
+    },
+    "nameM": {
+      "type": "label",
+      "at": [
+        -3.9,
+        2.05,
+        0.2
+      ],
+      "text": "Meat",
+      "show": "both"
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -0.7,
+        2.05,
+        0.2
+      ],
+      "text": "Aluminium",
+      "show": "both"
+    }
+  },
+  "legend": [],
+  "readouts": [
+    "ready",
+    "bi"
+  ],
+  "plots": {
+    "mid": {
+      "title": "Temperature",
+      "range": [
+        0,
+        100
+      ],
+      "xLabel": "Time",
+      "y": [
+        {
+          "expr": "Tc/K",
+          "label": "Middle",
+          "unit": "°C",
+          "tone": "accent"
+        },
+        {
+          "expr": "skin/K",
+          "label": "Skin",
+          "unit": "°C",
+          "tone": "muted"
+        },
+        {
+          "expr": "Td/K",
+          "label": "Done",
+          "unit": "°C",
+          "tone": "ok",
+          "dash": true
+        }
+      ]
+    },
+    "across": {
+      "title": "Across the ball",
+      "over": {
+        "x": [
+          -4,
+          4
+        ]
+      },
+      "xLabel": "Distance from the middle",
+      "xUnit": "cm",
+      "range": [
+        0,
+        100
+      ],
+      "y": [
+        {
+          "expr": "abs(x)*cm <= R*1.0001 ? T(min(abs(x)*cm, R))/K : none",
+          "label": "Meat",
+          "unit": "°C",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "equations": {
+    "biot": {
+      "tex": "\\mathrm{Bi} = \\frac{\\sym{h}\\,R}{k}",
+      "about": "The Biot number compares two brakes for the heat: the way through the inside and the step from the broth into the skin. If it is large, the inside is the brake. If it is far below 1, the skin is, and the ball warms evenly."
+    }
+  },
+  "story": [
+    {
+      "id": "raw",
+      "title": "Hot outside, cold inside",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "out": 75,
+        "wide": 8,
+        "h": 600,
+        "both": 0
+      },
+      "show": [
+        "across"
+      ],
+      "ask": {
+        "question": "A ball of [minced meat](meat), 8 cm wide, goes from the fridge into [broth](broth) at 95 °C. After ten minutes its skin is above 90 °C. How warm is the middle?",
+        "options": [
+          {
+            "text": "About 80 °C, a little behind the skin",
+            "reply": "The heat has to pass 4 cm of meat, and each layer keeps some of it to get warm itself. After ten minutes almost nothing has arrived."
+          },
+          {
+            "text": "About 45 °C, halfway",
+            "reply": "Halfway would be fair if the heat spread evenly. But the outer layers take the heat first, and little is left for the middle."
+          },
+          {
+            "text": "Still about as cold as in the fridge",
+            "right": true,
+            "reply": "The middle does not know yet that there is hot broth outside. The outer layers have taken all of the heat."
+          }
+        ]
+      },
+      "say": "The skin is at {skin/K:0} °C and the middle at {Tc/K:0} °C. Meat conducts heat about 500 times worse than aluminium, so the heat gets through layer by layer."
+    },
+    {
+      "id": "rest",
+      "title": "It goes on cooking without a stove",
+      "at": 25,
+      "until": 70,
+      "set": {
+        "out": 25,
+        "wide": 8,
+        "h": 600,
+        "both": 0
+      },
+      "show": [
+        "mid",
+        "out"
+      ],
+      "ask": {
+        "question": "After {out:0} the middle is at {asked/K:0} °C. We take the [ball](meat) out and wrap it in foil on a board. No more heat goes in. Draw the temperature of the middle.",
+        "sketch": {
+          "plot": "mid"
+        },
+        "replies": [
+          {
+            "when": "my_max < my_start + 4",
+            "text": "No stove, no more heat: that holds for the ball as a whole. But the layers around the middle are much hotter than the middle, and they go on passing heat inwards."
+          },
+          {
+            "when": "my_max > true_max + 12",
+            "text": "It does get warmer. But no new heat comes in. The outer layers have to share what they have, so the middle cannot get close to the broth."
+          },
+          {
+            "when": "my_max < true_max - 10",
+            "text": "Right, it gets warmer by itself. It is more than you drew: most of the meat lies in the outer layers, and those are hot."
+          },
+          {
+            "when": "my_end > my_max - 1.5",
+            "text": "The climb is right. But later the skin is cooler than the middle. Then the heat runs outwards, and the middle cools too."
+          },
+          {
+            "right": true,
+            "text": "The hot outer layers go on heating the middle. When all is even, the whole ball cools slowly."
+          }
+        ]
+      },
+      "say": "The middle climbed from {left/K:0} °C to {top/K:0} °C on the board. The heat was already in the outer layers. It only needed time to get in. Cooks call this resting. How early can you take it out so that the middle still gets to {Td/K:0} °C?"
+    },
+    {
+      "id": "hurry",
+      "title": "Smaller helps, a wild boil does not",
+      "at": 0,
+      "until": 45,
+      "set": {
+        "out": 75,
+        "wide": 4,
+        "h": 600,
+        "both": 0
+      },
+      "show": [
+        "mid",
+        "wide",
+        "h"
+      ],
+      "ask": {
+        "question": "Now the ball stays in the broth until its middle reaches 70 °C. We are in a hurry. What helps more?",
+        "set": {
+          "wide": 8
+        },
+        "options": [
+          {
+            "text": "Let the broth boil wildly, so that it passes on three times the heat",
+            "reply": "The skin is almost as hot as the broth already. The slow part is the way through the meat, and a wild boil does not change that. Try it: it saves about one minute."
+          },
+          {
+            "text": "Make the ball half as wide",
+            "right": true,
+            "reply": "Half the way, and each layer has less behind it to warm. Together that makes it about four times as fast."
+          }
+        ]
+      },
+      "say": "Half as wide, the middle is done after {ready:0|min}. Now set the width back to 8 cm and let the broth boil as wildly as it can. The skin gets a little hotter. The middle hardly notices."
+    },
+    {
+      "id": "lump",
+      "title": "A metal ball has no cold middle",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "out": 75,
+        "wide": 8,
+        "h": 600,
+        "both": 1
+      },
+      "show": [
+        "biot",
+        "h"
+      ],
+      "say": "Same pot, same size. The aluminium is almost as hot as the broth, and just as hot in its middle. Here the step from the broth into the skin is the brake. The Biot number tells the two apart: {bi:2} for the meat, {ba:1} for the metal. Change the heat from the broth: now it matters, but only for the metal."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Nothing is lost: the heat in the shells is the heat that went in.",
+      "expr": "sum(j, 0, 11, c*room(j)*(Tm[j] - T0))/got",
+      "at": 40,
+      "equals": 1,
+      "tol": 0.001
+    },
+    {
+      "about": "In the pot the middle follows the exact solution for a ball. Its first term has the root 3.08275 of x/tan(x) = 1 - Bi.",
+      "expr": "(Tw - Tc)/(Tw - T0)",
+      "at": 40,
+      "equals": "4*(sin(3.08275) - 3.08275*cos(3.08275))/(2*3.08275 - sin(2*3.08275))*exp(-3.08275^2*k*mi*t/(c*R^2))",
+      "tol": 0.02,
+      "with": {
+        "out": 75,
+        "wide": 8,
+        "h": 600
+      }
+    },
+    {
+      "about": "After ten minutes the middle is still cold.",
+      "expr": "Tc < 12*K && Ts > 85*K ? 1 : 0",
+      "at": 10,
+      "equals": 1,
+      "with": {
+        "out": 25,
+        "wide": 8,
+        "h": 600
+      }
+    },
+    {
+      "about": "Out of the pot the middle climbs by more than 20 degrees.",
+      "expr": "Tc > 65*K ? 1 : 0",
+      "at": 48,
+      "equals": 1,
+      "with": {
+        "out": 25,
+        "wide": 8,
+        "h": 600
+      }
+    },
+    {
+      "about": "Half as wide is done in about a quarter of the time.",
+      "expr": "abs(ready/one - 43/4) < 1 ? 1 : 0",
+      "at": 60,
+      "equals": 1,
+      "with": {
+        "out": 75,
+        "wide": 4,
+        "h": 600
+      }
+    },
+    {
+      "about": "Three times the heat from the broth saves less than two minutes.",
+      "expr": "abs(ready/one - 41.7) < 1 ? 1 : 0",
+      "at": 60,
+      "equals": 1,
+      "with": {
+        "out": 75,
+        "wide": 8,
+        "h": 1800
+      }
+    },
+    {
+      "about": "The aluminium ball follows the law of a body that is even inside.",
+      "expr": "(Tw - Tl)/(Tw - T0)",
+      "at": 2,
+      "equals": "exp(-3*h*mi*t/(ca*R))",
+      "tol": 0.001
+    },
+    {
+      "about": "For the aluminium the way through the inside is no brake.",
+      "expr": "ba < 0.35 ? 1 : 0",
+      "equals": 1
+    }
+  ]
+}
