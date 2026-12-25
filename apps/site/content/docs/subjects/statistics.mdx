@@ -27,7 +27,7 @@ Each ball below is the mean of several rolls of a die. Take more rolls for each 
   "time": { "duration": 8, "unit": "s" },
   "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.7},
   "nodes": {
-    "bins": { "type": "pile", "values": "m[i]", "count": 200, "shown": "floor(200*min(t/7, 1))", "range": [0.5, 6.5], "step": 0.25, "density": "exp(-((px - 3.5)/s)^2/2)/(s*sqrt(2*pi))" }
+    "bins": { "type": "pile", "values": "m[i]", "count": 200, "shown": "floor(200*min((t + 1)/8, 1))", "range": [0.5, 6.5], "step": 0.25, "density": "exp(-((px - 3.5)/s)^2/2)/(s*sqrt(2*pi))" }
   },
   "readouts": ["s", { "expr": "bins_sd()", "label": "Spread of the balls so far", "unit": "1" }]
 }

@@ -123,7 +123,7 @@ function sands(doc: StemDoc, scope: Scope, _: unknown, error: (path: string, mes
       inputs.forEach(go);
       settings = [...keys];
       follow = p.vars.filter((v) => moving.has(v.slot));
-      const own = slow.has(slot) && [...p.states.flatMap((s) => [...s.deps]), ...p.starts, ...p.rateVars.flatMap((v) => [...v.deps])].includes(slot);
+      const own = slow.has(slot) && [...p.states.flatMap((s) => [...s.deps]), ...p.starts, ...[...p.rateVars, ...p.setVars].flatMap((v) => [...v.deps])].includes(slot);
       if (own) wrong ??= "A state cannot read the grains, because both are solved ahead of time";
       if (typeof doc.time?.duration === "string" && doc.time.duration.includes(`${name}_`)) wrong ??= "The length of the run cannot read the grains";
       return wrong;

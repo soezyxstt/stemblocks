@@ -33,16 +33,16 @@ export function joined(ways: readonly V3[][]): V3[] {
 
 // ------------------------------------------------------------------ places
 
-/** The place and turn of a node inside its group, or null when it has none. */
-export function own(p: Props, e: Env, explode = 0): M4 | null {
-  const m = stand(p, e, explode);
+/** The place and turn of a node inside its group, or null when it has none. It may be written into `into`, which must start as `ident()`. */
+export function own(p: Props, e: Env, explode = 0, into?: M4): M4 | null {
+  const m = stand(p, e, explode, into);
   if (p.layout !== "table") return m;
   // Lies down on the way from the flat view to the others
   const a = (1 - (e.flat ?? 0)) * -Math.PI / 2;
   const w = compose([0, 0, 0], [a, 0, 0], [1, 1, 1]);
   return m ? mul(m, w) : w;
 }
-function stand(p: Props, e: Env, explode: number): M4 | null {
+function stand(p: Props, e: Env, explode: number, into?: M4): M4 | null {
   const at: V3 = p.at ? [p.at[0](e), p.at[1](e), p.at[2](e)] : [0, 0, 0];
   if (explode && p.explode) for (let i = 0; i < 3; i++) at[i] += (p.explode as Fn[])[i](e) * explode;
   if (p.aim || p.rot || p.scale) {
@@ -51,7 +51,7 @@ function stand(p: Props, e: Env, explode: number): M4 | null {
     return p.aim ? mul(along(at, [p.aim[0](e), p.aim[1](e), p.aim[2](e)], 0, [1, 1, 1]), compose([0, 0, 0], r, s)) : compose(at, r, s);
   }
   if (!(at[0] || at[1] || at[2])) return null;
-  const m = ident();
+  const m = into ?? ident();
   m[12] = at[0];
   m[13] = at[1];
   m[14] = at[2];
