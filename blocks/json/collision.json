@@ -2,129 +2,903 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "collision",
-  "title": "One short push decides where both pucks go",
-  "about": "A smooth copper puck slides over an air table and strikes a steel puck at rest, a little off centre. They touch for only a moment. The push of that moment decides where each of them goes.",
-  "topics": ["dynamics", "impact", "momentum", "coefficient of restitution"],
-
+  "title": "The red ball drops. Where does the white ball go?",
+  "about": "A shot on a small pool table. The white ball slides without rolling and meets the red one off centre. The two touch for only a moment, and that moment decides both paths.",
+  "topics": [
+    "dynamics",
+    "impact",
+    "momentum",
+    "coefficient of restitution"
+  ],
   "params": {
-    "b": { "value": 0.16, "min": -0.36, "max": 0.36, "step": 0.01, "label": "How far off centre", "tex": "b", "unit": "m", "about": "Zero is a head-on hit." },
-    "e": { "value": 0.9, "min": 0, "max": 1, "step": 0.05, "label": "Bounce", "tex": "e", "about": "How much of the approach speed comes back after the hit. 1 is a perfect bounce. With 0 they do not bounce apart along the line of centres." },
-    "m1": { "value": 1, "min": 0.5, "max": 2, "step": 0.1, "label": "Mass of the copper puck", "tex": "m_1", "unit": "kg" },
-    "m2": { "value": 1, "min": 0.5, "max": 2, "step": 0.1, "label": "Mass of the steel puck", "tex": "m_2", "unit": "kg" },
-    "v0": { "value": 1.2, "hidden": true, "unit": "m/s" },
-    "R": { "value": 0.2, "hidden": true, "unit": "m" },
-    "x0": { "value": -1.2, "hidden": true, "unit": "m" },
-    "xr": { "value": -0.35, "hidden": true, "unit": "m" },
-    "ahead": { "value": 0, "hidden": true, "about": "1 shows the direction in which the copper puck came" },
-    "split": { "value": 0, "hidden": true, "about": "1 shows the two parts of the first momentum" }
+    "b": {
+      "value": 0.0546,
+      "min": -0.066,
+      "max": 0.066,
+      "step": 0.0002,
+      "label": "How far off centre",
+      "tex": "b",
+      "unit": "m",
+      "about": "Zero is a head-on hit."
+    },
+    "e": {
+      "value": 0.98,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "label": "Bounce",
+      "tex": "e",
+      "about": "How much of the approach speed comes back after the hit. 1 is a perfect bounce. Good pool balls come close to it."
+    },
+    "m1": {
+      "value": 0.17,
+      "min": 0.08,
+      "max": 0.34,
+      "step": 0.01,
+      "label": "Mass of the white ball",
+      "tex": "m_1",
+      "unit": "kg"
+    },
+    "m2": {
+      "value": 0.17,
+      "min": 0.08,
+      "max": 0.34,
+      "step": 0.01,
+      "label": "Mass of the red ball",
+      "tex": "m_2",
+      "unit": "kg"
+    },
+    "v0": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m/s",
+      "about": "Speed of the white ball before the hit"
+    },
+    "R": {
+      "value": 0.035,
+      "hidden": true,
+      "unit": "m",
+      "about": "Radius of a ball"
+    },
+    "x0": {
+      "value": -0.38,
+      "hidden": true,
+      "unit": "m",
+      "about": "Where the white ball starts"
+    },
+    "xr": {
+      "value": 0.25,
+      "hidden": true,
+      "unit": "m",
+      "about": "Where the red ball lies"
+    },
+    "X": {
+      "value": 0.45,
+      "hidden": true,
+      "unit": "m",
+      "about": "Half the length of the table"
+    },
+    "Y": {
+      "value": 0.25,
+      "hidden": true,
+      "unit": "m",
+      "about": "Half the width"
+    },
+    "cap": {
+      "value": 0.06,
+      "hidden": true,
+      "unit": "m",
+      "about": "So near to a pocket a ball falls in"
+    },
+    "cush": {
+      "value": 0.7,
+      "hidden": true,
+      "about": "Bounce of the cushion"
+    },
+    "tri": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the triangle of the three speeds"
+    },
+    "m1u": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    }
   },
   "states": {
-    "x1": { "init": "x0", "rate": "u1", "unit": "m" },
-    "y1": { "init": "b", "rate": "w1", "unit": "m" },
-    "x2": { "init": "xr", "rate": "u2", "unit": "m" },
-    "y2": { "init": 0, "rate": "w2", "unit": "m" },
-    "u1": { "init": "v0", "rate": 0, "unit": "m/s" },
-    "w1": { "init": 0, "rate": 0, "unit": "m/s" },
-    "u2": { "init": 0, "rate": 0, "unit": "m/s" },
-    "w2": { "init": 0, "rate": 0, "unit": "m/s" },
-    "hit": { "init": -9, "rate": 0, "unit": "s", "about": "When they met" },
-    "Jx": { "init": 0, "rate": 0, "unit": "N*s" },
-    "Jy": { "init": 0, "rate": 0, "unit": "N*s" }
+    "x1": {
+      "init": "x0",
+      "rate": "u1",
+      "unit": "m"
+    },
+    "y1": {
+      "init": "b",
+      "rate": "w1",
+      "unit": "m"
+    },
+    "x2": {
+      "init": "xr",
+      "rate": "u2",
+      "unit": "m"
+    },
+    "y2": {
+      "init": 0,
+      "rate": "w2",
+      "unit": "m"
+    },
+    "u1": {
+      "init": "v0",
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "w1": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "u2": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "w2": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "hit": {
+      "init": -9,
+      "rate": 0,
+      "unit": "s",
+      "about": "When they met"
+    },
+    "in1": {
+      "init": 0,
+      "rate": 0,
+      "about": "1 when the white ball is in a pocket"
+    },
+    "in2": {
+      "init": 0,
+      "rate": 0,
+      "about": "1 when the red ball is in a pocket"
+    },
+    "a1": {
+      "init": "v0",
+      "rate": 0,
+      "unit": "m/s",
+      "about": "Speed of the white ball along the table, right after the hit"
+    },
+    "c1": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "a2": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "c2": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m/s"
+    },
+    "hx": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m",
+      "about": "Where the white ball was at the hit"
+    },
+    "hy": {
+      "init": 0,
+      "rate": 0,
+      "unit": "m"
+    }
   },
   "vars": {
-    "gap": { "expr": "hypot(x2 - x1, y2 - y1)", "unit": "m" },
+    "gap": {
+      "expr": "hypot(x2 - x1, y2 - y1)",
+      "unit": "m"
+    },
     "nx": "(x2 - x1)/gap",
     "ny": "(y2 - y1)/gap",
-    "close": { "expr": "(u1 - u2)*nx + (w1 - w2)*ny", "unit": "m/s", "about": "How fast they come closer, along the line of centres" },
-    "J": { "expr": "(1 + e)*m1*m2/(m1 + m2)*close", "unit": "N*s" },
+    "close": {
+      "expr": "(u1 - u2)*nx + (w1 - w2)*ny",
+      "unit": "m/s",
+      "about": "How fast they come closer, along the line of centres"
+    },
+    "J": {
+      "expr": "(1 + e)*m1*m2/(m1 + m2)*close",
+      "unit": "N*s",
+      "about": "The push of the hit"
+    },
     "met": "hit >= 0 ? 1 : 0",
-    "ax": { "expr": "met ? Jx/hypot(Jx, Jy) : nx", "about": "Direction of the push. It is fixed when they touch" },
-    "ay": "met ? Jy/hypot(Jx, Jy) : ny",
-    "along": { "expr": "px1*ax + py1*ay", "unit": "kg*m/s", "about": "Part of the first momentum along the line" },
-    "across": { "expr": "py1*ax - px1*ay", "unit": "kg*m/s", "about": "Part of the first momentum across the line. The push cannot touch it" },
-    "px1": { "expr": "m1*u1", "unit": "kg*m/s" }, "py1": { "expr": "m1*w1", "unit": "kg*m/s" },
-    "px2": { "expr": "m2*u2", "unit": "kg*m/s" }, "py2": { "expr": "m2*w2", "unit": "kg*m/s" },
-    "P": { "expr": "hypot(px1 + px2, py1 + py2)", "label": "Momentum of both", "tex": "P", "unit": "kg*m/s" },
-    "E": { "expr": "m1*(u1^2 + w1^2)/2 + m2*(u2^2 + w2^2)/2", "label": "Kinetic energy of both", "tex": "E", "unit": "J" },
-    "s1": { "expr": "hypot(u1, w1)", "label": "Speed of the copper puck", "tex": "v_1", "unit": "m/s" },
-    "s2": { "expr": "hypot(u2, w2)", "label": "Speed of the steel puck", "tex": "v_2", "unit": "m/s" },
-    "turn": { "expr": "met && s1 > 0.001 && s2 > 0.001 ? acos(clamp((u1*u2 + w1*w2)/(s1*s2), -1, 1))*180/pi : none", "label": "Angle between their paths", "tex": "\\alpha" },
-    "side": "across >= 0 ? 1 : -1",
-    "square": { "expr": "met && abs(b) > 0.02 && e > 0.999 && abs(m1 - m2) < 0.001 ? 1 : 0", "about": "1 when the paths open to a right angle" },
-    "xc": { "expr": "(m1*x1 + m2*x2)/(m1 + m2)", "unit": "m" },
-    "yc": { "expr": "(m1*y1 + m2*y2)/(m1 + m2)", "unit": "m" }
+    "sa": {
+      "expr": "hypot(a1, c1)",
+      "label": "White ball after the hit",
+      "tex": "v_1",
+      "unit": "m/s"
+    },
+    "sb": {
+      "expr": "hypot(a2, c2)",
+      "label": "Red ball after the hit",
+      "tex": "v_2",
+      "unit": "m/s"
+    },
+    "ang1": {
+      "expr": "met && sa > 0.001*v0 ? atan2(c1, a1) : 0"
+    },
+    "ang2": {
+      "expr": "met ? atan2(c2, a2) : 0"
+    },
+    "turn": {
+      "expr": "met && sa > 0.001*v0 && sb > 0.001*v0 ? acos(clamp((a1*a2 + c1*c2)/(sa*sb), -1, 1))*180/pi : none",
+      "label": "Angle between the paths",
+      "tex": "\\alpha"
+    },
+    "will": {
+      "expr": "atan2(abs(b), sqrt(4*R^2 - b^2)*(m1 - e*m2)/(m1 + m2))*180/pi",
+      "about": "The angle that the masses, the bounce and the aim lead to"
+    },
+    "E": {
+      "expr": "m1*(a1^2 + c1^2)/2 + m2*(a2^2 + c2^2)/2",
+      "label": "Kinetic energy after the hit",
+      "tex": "E",
+      "unit": "J"
+    }
   },
   "events": [
-    { "label": "Contact", "about": "The pucks touch", "when": "(x2 - x1)^2 + (y2 - y1)^2 - 4*R^2", "set": { "u1": "u1 - J*nx/m1", "w1": "w1 - J*ny/m1", "u2": "u2 + J*nx/m2", "w2": "w2 + J*ny/m2", "hit": "t", "Jx": "J*nx", "Jy": "J*ny" } }
+    {
+      "label": "Contact",
+      "about": "The balls touch",
+      "when": "in1 + in2 > 0.5 ? R^2 : (x2 - x1)^2 + (y2 - y1)^2 - 4*R^2",
+      "set": {
+        "u1": "u1 - J*nx/m1",
+        "w1": "w1 - J*ny/m1",
+        "u2": "u2 + J*nx/m2",
+        "w2": "w2 + J*ny/m2",
+        "a1": "met ? a1 : u1 - J*nx/m1",
+        "c1": "met ? c1 : w1 - J*ny/m1",
+        "a2": "met ? a2 : u2 + J*nx/m2",
+        "c2": "met ? c2 : w2 + J*ny/m2",
+        "hx": "met ? hx : x1",
+        "hy": "met ? hy : y1",
+        "hit": "met ? hit : t"
+      }
+    },
+    {
+      "label": "White ball drops",
+      "when": "in1 > 0.5 ? cap : min(hypot(abs(x1) - X, abs(y1) - Y), hypot(x1, abs(y1) - Y)) - cap",
+      "set": {
+        "x1": "abs(x1) < X/2 ? 0*X : x1 > 0*X ? X : -X",
+        "y1": "y1 > 0*Y ? Y : -Y",
+        "u1": "0*v0",
+        "w1": "0*v0",
+        "in1": "1"
+      }
+    },
+    {
+      "label": "White ball meets an end",
+      "when": "in1 > 0.5 ? -R : abs(x1) - (X - R)",
+      "set": {
+        "u1": "-cush*u1"
+      }
+    },
+    {
+      "label": "White ball meets a side",
+      "when": "in1 > 0.5 ? -R : abs(y1) - (Y - R)",
+      "set": {
+        "w1": "-cush*w1"
+      }
+    },
+    {
+      "label": "Red ball drops",
+      "when": "in2 > 0.5 ? cap : min(hypot(abs(x2) - X, abs(y2) - Y), hypot(x2, abs(y2) - Y)) - cap",
+      "set": {
+        "x2": "abs(x2) < X/2 ? 0*X : x2 > 0*X ? X : -X",
+        "y2": "y2 > 0*Y ? Y : -Y",
+        "u2": "0*v0",
+        "w2": "0*v0",
+        "in2": "1"
+      }
+    },
+    {
+      "label": "Red ball meets an end",
+      "when": "in2 > 0.5 ? -R : abs(x2) - (X - R)",
+      "set": {
+        "u2": "-cush*u2"
+      }
+    },
+    {
+      "label": "Red ball meets a side",
+      "when": "in2 > 0.5 ? -R : abs(y2) - (Y - R)",
+      "set": {
+        "w2": "-cush*w2"
+      }
+    }
   ],
-  "time": { "duration": 1.4, "rate": 0.4, "slow": { "factor": 0.15, "before": 0.04, "after": 0.18 } },
-
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.7, "yaw": -14, "pitch": 56, "flat": { "yaw": 0, "pitch": 90 }, "ground": -0.16, "scale": { "unit": "m", "plane": "xz", "at": 0.006 } },
+  "time": {
+    "duration": 1.6,
+    "rate": 0.35
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.7,
+    "yaw": -10,
+    "pitch": 58,
+    "flat": {
+      "yaw": 0,
+      "pitch": 90
+    },
+    "ground": -0.06
+  },
   "nodes": {
-    "table": { "type": "extrude", "rect": { "w": 3.4, "h": 1.9, "round": 0.05 }, "depth": 0.06, "rot": ["pi/2", 0, 0], "at": [0, -0.03, 0], "tone": "muted", "opacity": 0.16, "about": "An air table. Air from the holes carries the pucks, so there is almost no friction." },
-    "frame": { "type": "tube", "points": [[-1.7, 0.015, -0.95], [1.7, 0.015, -0.95], [1.7, 0.015, 0.95], [-1.7, 0.015, 0.95]], "closed": true, "r": 0.026, "material": "aluminium" },
-    "holes": { "type": "cylinder", "repeat": { "i": 17, "j": 9 }, "at": ["(i - 8)*0.2", 0.0005, "(j - 4)*0.2"], "r": 0.006, "h": 0.002, "material": "graphite" },
-
-    "path1": { "type": "trail", "at": ["x1", 0.004, "-y1"], "width": 2.5, "tone": "force" },
-    "path2": { "type": "trail", "at": ["x2", 0.004, "-y2"], "width": 2.5, "tone": "velocity" },
-    "pathC": { "type": "trail", "at": ["xc", 0.004, "-yc"], "width": 1.5, "tone": "muted", "dash": true, "about": "Path of the centre of mass. It does not notice the collision." },
-    "would": { "type": "line", "points": [["x1", 0.003, "-y1"], [1.6, 0.003, "-y1"]], "dash": true, "tone": "muted", "show": "1 - met", "opacity": 0.6 },
-
-    "straight": { "type": "line", "points": [["xr", 0.004, 0], [0.6, 0.004, 0]], "dash": true, "tone": "ink", "width": 2, "show": "ahead", "about": "Straight ahead: the direction in which the copper puck came." },
-    "straightT": { "type": "label", "at": [0.64, 0.004, 0.13], "text": "straight ahead", "side": "right", "tone": "ink", "show": "ahead" },
-    "corner": { "type": "line", "points": [["xr - 2*R*ax + 0.13*ax", 0.007, "2*R*ay - 0.13*ay"], ["xr - 2*R*ax + 0.13*ax - 0.13*ay*side", 0.007, "2*R*ay - 0.13*ay - 0.13*ax*side"], ["xr - 2*R*ax - 0.13*ay*side", 0.007, "2*R*ay - 0.13*ax*side"]], "tone": "ink", "width": 2.5, "show": "square", "about": "A right angle between the two paths." },
-
-    "puck1": { "type": "group", "at": ["x1", 0.012, "-y1"], "drag": { "param": "b", "along": "z", "gain": -1, "handle": [-0.32, 0.02, 0] } },
-    "base1": { "type": "lathe", "in": "puck1", "profile": [[0, 0], [0.186, 0], ["R", 0.014], ["R", 0.05], [0.188, 0.062], [0.1, 0.062], [0.085, 0.07], [0.05, 0.075], [0.045, 0.12], [0.052, 0.135], [0.052, 0.15], [0, 0.152]], "material": "copper", "about": "The copper puck. It carries all the momentum at the start." },
-    "puck2": { "type": "group", "at": ["x2", 0.012, "-y2"] },
-    "base2": { "type": "lathe", "in": "puck2", "profile": [[0, 0], [0.186, 0], ["R", 0.014], ["R", 0.05], [0.188, 0.062], [0.1, 0.062], [0.085, 0.07], [0.05, 0.075], [0.045, 0.12], [0.052, 0.135], [0.052, 0.15], [0, 0.152]], "material": "steel", "about": "The steel puck, at rest until it is struck." },
-
-    "mom1": { "type": "arrow", "at": ["x1", 0.19, "-y1"], "vec": ["px1", 0, "-py1"], "len": 0.42, "opacity": "1 - 0.75*split", "tone": "force", "label": "$p_1$", "about": "Momentum of the copper puck." },
-    "mom2": { "type": "arrow", "at": ["x2", 0.19, "-y2"], "vec": ["px2", 0, "-py2"], "len": 0.42, "tone": "velocity", "label": "$p_2$", "about": "Momentum of the steel puck." },
-    "line": { "type": "line", "points": [["xr - ax*0.75", 0.006, "ay*0.75"], ["xr + ax*1.5", 0.006, "-ay*1.5"]], "tone": "accent", "dash": true, "width": 2, "show": "met ? 1 : smooth(0.6, 0.42, gap)", "about": "The line through both centres at the moment they touch. The push acts along it." },
-    "parts": { "type": "group", "at": ["x1", 0.19, "-y1"], "show": "split" },
-    "partA": { "type": "arrow", "in": "parts", "vec": ["along*ax", 0, "-along*ay"], "len": 0.42, "r": 0.013, "tone": "accent", "about": "The part along the line. The push changes it." },
-    "partB": { "type": "arrow", "in": "parts", "vec": ["-across*ay", 0, "-across*ax"], "len": 0.42, "r": 0.013, "tone": "reaction", "about": "The part across the line. It is the same before and after." },
-    "push2": { "type": "arrow", "at": ["x2", 0.24, "-y2"], "vec": ["Jx", 0, "-Jy"], "len": 0.42, "r": 0.022, "tone": "accent", "show": "met*smooth(0.3, 0.1, t - hit)", "about": "The push on the steel puck, on the same scale as the momentum. It lasts only a moment. The arrow stays a little longer so that you can see it." },
-    "push1": { "type": "arrow", "at": ["x1", 0.24, "-y1"], "vec": ["-Jx", 0, "Jy"], "len": 0.42, "r": 0.022, "tone": "accent", "show": "met*smooth(0.3, 0.1, t - hit)", "about": "The push on the copper puck: just as strong, the other way." },
-
-    "sum": { "type": "group", "at": [-1.55, 0.02, 0.78] },
-    "sum1": { "type": "arrow", "in": "sum", "vec": ["px1", 0, "-py1"], "len": 0.75, "r": 0.012, "tone": "force" },
-    "sum2": { "type": "arrow", "in": "sum", "at": ["px1*0.75", 0, "-py1*0.75"], "vec": ["px2", 0, "-py2"], "len": 0.75, "r": 0.012, "tone": "velocity" },
-    "sumT": { "type": "arrow", "in": "sum", "at": [0, 0, 0.05], "vec": ["px1 + px2", 0, "-(py1 + py2)"], "len": 0.75, "r": 0.012, "tone": "ink", "label": "$p_1 + p_2$", "about": "Both momenta, tip to tail. Their sum is the same arrow before and after." }
+    "wood": {
+      "type": "extrude",
+      "rect": {
+        "w": 1.08,
+        "h": 0.68,
+        "round": 0.06
+      },
+      "depth": 0.05,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "at": [
+        0,
+        -0.027,
+        0
+      ],
+      "color": 0,
+      "map": "wood",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The frame of a small pool table."
+    },
+    "felt": {
+      "type": "box",
+      "at": [
+        0,
+        -0.001,
+        0
+      ],
+      "size": [
+        0.93,
+        0.004,
+        0.53
+      ],
+      "round": 0,
+      "color": 0,
+      "map": "felt",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The cloth. In this short time it hardly slows the balls."
+    },
+    "cushion": {
+      "type": "tube",
+      "points": [
+        [
+          "-X - 0.012*m1u",
+          0.018,
+          "-Y - 0.012*m1u"
+        ],
+        [
+          "X + 0.012*m1u",
+          0.018,
+          "-Y - 0.012*m1u"
+        ],
+        [
+          "X + 0.012*m1u",
+          0.018,
+          "Y + 0.012*m1u"
+        ],
+        [
+          "-X - 0.012*m1u",
+          0.018,
+          "Y + 0.012*m1u"
+        ]
+      ],
+      "closed": true,
+      "r": 0.012,
+      "color": 0,
+      "map": "felt",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The cushion. Balls bounce back from it."
+    },
+    "holes": {
+      "type": "cylinder",
+      "repeat": {
+        "i": 3,
+        "j": 2
+      },
+      "at": [
+        "(i - 1)*X",
+        0.0305,
+        "(j - 0.5)*2*Y*1.04"
+      ],
+      "r": 0.046,
+      "h": 0.002,
+      "color": 0,
+      "map": "hole",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The pockets."
+    },
+    "straight": {
+      "type": "trail",
+      "at": [
+        "min(x0 + v0*t, X - R)",
+        0.004,
+        "-b"
+      ],
+      "width": 2,
+      "tone": "muted",
+      "dash": true,
+      "about": "The way the white ball would have gone without the hit."
+    },
+    "path1": {
+      "type": "trail",
+      "at": [
+        "x1",
+        0.006,
+        "-y1"
+      ],
+      "width": 4,
+      "color": 0,
+      "map": "ivory",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The way of the white ball."
+    },
+    "path2": {
+      "type": "trail",
+      "at": [
+        "x2",
+        0.006,
+        "-y2"
+      ],
+      "width": 4,
+      "color": 0,
+      "map": "red",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The way of the red ball."
+    },
+    "arc": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            30
+          ]
+        },
+        "at": [
+          "hx + 0.1*m1u*cos(ang1 + q*(ang2 - ang1))",
+          0.008,
+          "-hy - 0.1*m1u*sin(ang1 + q*(ang2 - ang1))"
+        ]
+      },
+      "width": 3,
+      "tone": "accent",
+      "show": "met && sa > 0.001*v0 ? 1 : 0",
+      "about": "The angle between the two ways."
+    },
+    "angle": {
+      "type": "label",
+      "at": [
+        "hx + 0.16*m1u*cos((ang1 + ang2)/2)",
+        0.01,
+        "-hy - 0.16*m1u*sin((ang1 + ang2)/2)"
+      ],
+      "text": "{turn:0}°",
+      "side": "center",
+      "labelSize": 1.3,
+      "show": "met && sa > 0.001*v0 ? 1 : 0"
+    },
+    "white": {
+      "type": "group",
+      "at": [
+        "x1",
+        "R - in1*0.07*m1u",
+        "-y1"
+      ],
+      "show": "1 - in1",
+      "drag": {
+        "param": "b",
+        "along": "z",
+        "gain": -1,
+        "handle": [
+          -0.06,
+          0.02,
+          0
+        ]
+      }
+    },
+    "ball1": {
+      "type": "sphere",
+      "in": "white",
+      "r": "R",
+      "color": 0,
+      "map": "ivory",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "polished",
+      "about": "The white ball. It slides without rolling. Players call that a stun shot."
+    },
+    "ball2": {
+      "type": "sphere",
+      "at": [
+        "x2",
+        "R",
+        "-y2"
+      ],
+      "r": "R",
+      "show": "1 - in2",
+      "color": 0,
+      "map": "red",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "polished",
+      "about": "The red ball. It lies still until it is hit."
+    },
+    "tri0": {
+      "type": "arrow",
+      "at": [
+        -0.4,
+        0.03,
+        0.1
+      ],
+      "vec": [
+        "v0",
+        0,
+        0
+      ],
+      "len": 0.3,
+      "tone": "ink",
+      "show": "tri*met",
+      "legend": "none",
+      "about": "Velocity of the white ball before the hit."
+    },
+    "tri1": {
+      "type": "arrow",
+      "at": [
+        -0.4,
+        0.03,
+        0.1
+      ],
+      "vec": [
+        "a1",
+        0,
+        "-c1"
+      ],
+      "len": 0.3,
+      "color": 0,
+      "map": "ivory",
+      "range": [
+        0,
+        1
+      ],
+      "show": "tri*met",
+      "legend": "none",
+      "about": "Velocity of the white ball after the hit."
+    },
+    "tri2": {
+      "type": "arrow",
+      "at": [
+        "-0.4*m1u + 0.3*m1u*a1/v0",
+        0.03,
+        "0.1*m1u - 0.3*m1u*c1/v0"
+      ],
+      "vec": [
+        "a2",
+        0,
+        "-c2"
+      ],
+      "len": 0.3,
+      "tone": "force",
+      "show": "tri*met",
+      "legend": "none",
+      "about": "Velocity of the red ball after the hit."
+    },
+    "name0": {
+      "type": "label",
+      "at": [
+        "m1u*(.15 - 0.4)",
+        0.03,
+        "m1u*(.045 + 0.1)"
+      ],
+      "text": "$v_0$",
+      "side": "center",
+      "labelSize": 1.2,
+      "show": "tri*met"
+    },
+    "name1": {
+      "type": "label",
+      "at": [
+        "m1u*(.15*a1/v0 - 0.035 - 0.4)",
+        0.03,
+        "m1u*(-0.15*c1/v0 - 0.01 + 0.1)"
+      ],
+      "text": "$v_1$",
+      "side": "center",
+      "labelSize": 1.2,
+      "show": "tri*met"
+    },
+    "name2": {
+      "type": "label",
+      "at": [
+        "m1u*(0.3*a1/v0 + 0.15*a2/v0 + 0.03 - 0.4)",
+        0.03,
+        "m1u*(-0.3*c1/v0 - 0.15*c2/v0 - 0.02 + 0.1)"
+      ],
+      "text": "$v_2$",
+      "side": "center",
+      "labelSize": 1.2,
+      "show": "tri*met"
+    }
   },
-
-  "plots": {
-    "momentum": { "title": "Momentum across the table", "y": [{ "expr": "py1", "label": "Copper puck", "tone": "force" }, { "expr": "py2", "label": "Steel puck", "tone": "velocity" }, { "expr": "py1 + py2", "label": "Both", "tone": "ink", "dash": true, "unit": "kg*m/s" }] },
-    "energy": { "title": "Kinetic energy", "y": [{ "expr": "E", "label": "Both pucks", "tone": "accent", "fill": true }] }
-  },
-  "readouts": ["P", "E", { "expr": "turn", "label": "Angle between their paths", "unit": "deg" }],
+  "plots": {},
+  "readouts": [
+    "sa",
+    "sb",
+    {
+      "expr": "turn",
+      "label": "Angle between the paths",
+      "unit": "deg"
+    }
+  ],
   "equations": {
-    "push": { "tex": "J = (1+\\sym{e})\\,\\frac{\\sym{m1}\\,\\sym{m2}}{\\sym{m1}+\\sym{m2}}\\,v_{closing}", "about": "The push along the line of centres. It is as strong as it must be to turn the closing speed around." },
-    "keep": { "tex": "\\sym{m1}\\vec{v}_1 + \\sym{m2}\\vec{v}_2 = \\text{constant}", "about": "Both pucks feel the same push in opposite directions, so the sum cannot change." }
+    "push": {
+      "tex": "J = (1+\\sym{e})\\,\\frac{\\sym{m1}\\,\\sym{m2}}{\\sym{m1}+\\sym{m2}}\\,v_{closing}",
+      "about": "The push along the line through both centres. Two smooth balls cannot push each other in any other direction."
+    },
+    "keep": {
+      "tex": "\\sym{m1}\\vec{v}_1 + \\sym{m2}\\vec{v}_2 = \\text{constant}",
+      "about": "Both balls feel the same push in opposite directions, so the sum cannot change."
+    }
   },
   "story": [
-    { "id": "aim", "title": "Aim a little to the side", "say": "The [copper puck](base1) slides towards the steel one, but not at its centre. Its path runs {b*100:2|cm} beside that centre. The arrow $p_1$ is its [momentum](mom1): mass times velocity. It points in the direction of the motion.", "set": { "b": 0.16, "e": 0.9, "m1": 1, "m2": 1, "split": 0, "ahead": 0}, "at": 0, "until": 0.12, "view": { "mode": "3d"}, "focus": ["base1", "base2", "mom1", "path1", "table", "frame", "holes", "would"], "show": []},
-    { "id": "after", "title": "The steel puck follows the line of the push", "ask": { "question": "The copper puck comes from the left and strikes the [steel puck](base2) above its centre. Where will the steel puck be a moment later?", "place": { "of": "puck2", "start": ["xr", 0.012, 0], "over": "xz" },
-      "replies": [
-        { "when": "my_x < xr + 0.05", "text": "The copper puck pushes from the left, so the steel puck cannot go back towards it. A push always points away from the one who pushes." },
-        { "when": "abs(atan2(my_z, my_x - xr)) < 0.17", "text": "The copper puck moves that way, so this is a natural guess. But the pucks are smooth and cannot drag each other along. The steel puck does not follow the line [straight ahead](straight)." },
-        { "when": "my_z < 0", "text": "The copper puck passes above the centre, so perhaps it could take the steel puck along. But it can only push, not pull. It touches at the upper left, so the push points down to the right." },
-        { "when": "abs(atan2(my_z, my_x - xr) - atan2(true_z, true_x - xr)) < 0.2", "right": true, "text": "The copper puck touches it at the upper left and pushes it away from there. How far it gets in this time depends on its speed, which you could not know." },
-        { "text": "You have the right side. It is pushed down to the right, but not this steeply: the push follows the [line through both centres](line), and the copper puck struck only a little above the middle." }
-      ], "set": { "b": 0.16, "e": 0.9, "m1": 1, "m2": 1, "split": 0, "ahead": 0}}, "say": "The steel puck was at rest, so all its motion comes from the push. Smooth edges can only push straight away from each other. Where two round pucks touch, that is along [the line through both centres](line). So the steel puck leaves along this line. It does not matter from where the copper puck came.", "at": 0, "until": 1.15, "view": { "mode": "2d"}, "focus": ["base1", "base2", "path2", "path1", "line", "straight", "straightT", "table", "frame", "holes"], "show": [], "set": { "b": 0.16, "e": 0.9, "m1": 1, "m2": 1, "split": 0, "ahead": 1}},
-    { "id": "touch", "title": "Each gets the same push", "say": "Look closer at the moment of contact. The steel puck gets [this push](push2). The copper puck gets [the same push](push1) in the opposite direction. Both lie on [the line through the centres](line).", "set": { "b": 0.16, "e": 0.9, "m1": 1, "m2": 1, "split": 0, "ahead": 0}, "at": 0.3, "until": 0.47, "focus": ["base1", "base2", "line", "push1", "push2"], "view": { "mode": "2d", "center": [-0.45, 0, 0.03], "width": 1.7}, "show": []},
-    { "id": "keeps", "title": "What the push cannot change", "say": "Split the momentum of the copper puck into two parts. [One part](partA) points along the line of the push, like a head-on hit between equal pucks, so nearly all of it passes over to the steel puck. [The other part](partB) points across that line. No push acts across the line, so that part stays {m1*v0*b/(2*R):2|kg·m/s} before and after.", "set": { "b": 0.16, "e": 0.9, "m1": 1, "m2": 1, "split": 1, "ahead": 0}, "at": 0, "until": 0.95, "focus": ["base1", "base2", "line", "partA", "partB", "path1"], "view": { "mode": "2d"}, "show": []},
-    { "id": "sum", "title": "The sum never changes", "say": "In the corner both momenta are added: the arrow of the steel puck starts [at the tip](sum2) of the arrow of the copper puck. At the collision both arrows change. But they still end at the same place, so [the sum](sumT) stays the same: {P:3}. What one puck loses, the other one gets.", "set": { "b": 0.16, "e": 0.9, "m1": 1, "m2": 1, "split": 0, "ahead": 0}, "at": 0, "until": 1.3, "view": { "mode": "2d"}, "focus": ["sum1", "sum2", "sumT", "base1", "base2", "path1", "path2"], "show": []},
-    { "id": "right", "title": "Equal pucks part at a right angle", "say": "Now no kinetic energy is lost. With equal masses, the velocities form a [triangle](sumT) ($\\vec{v}_0 = \\vec{v}_1 + \\vec{v}_2$) and keeping energy means $v_0^2 = v_1^2 + v_2^2$. By Pythagoras, that triangle has a right angle, so the two paths open to a [right angle](corner) after any off-centre hit. Measure it with the protractor. Then change the masses or the bounce.", "set": { "b": 0.16, "e": 1, "m1": 1, "m2": 1, "split": 0, "ahead": 0}, "at": 0, "until": 1.3, "view": { "mode": "2d"}, "focus": ["base1", "base2", "path1", "path2", "line", "corner", "sum1", "sum2", "sumT", "table", "frame", "holes"], "show": ["b"]}
+    {
+      "id": "pot",
+      "title": "Both balls drop",
+      "at": 0,
+      "until": 1.3,
+      "set": {
+        "b": 0.0546,
+        "e": 0.98,
+        "m1": 0.17,
+        "m2": 0.17,
+        "xr": 0.25,
+        "tri": 0
+      },
+      "show": [],
+      "view": {
+        "mode": "3d"
+      },
+      "ask": {
+        "question": "The [white ball](ball1) hits the [red ball](ball2) off centre. The red ball rolls into the pocket at the lower right. A good shot. But where does the white ball go?",
+        "options": [
+          {
+            "text": "It follows the red ball",
+            "reply": "It has just pushed the red ball away, and was pushed back equally hard. It cannot go the same way."
+          },
+          {
+            "text": "Straight on, a little slower",
+            "reply": "The push does not only slow it down. It came from the side, so it also turns the white ball."
+          },
+          {
+            "text": "Into the pocket at the upper right",
+            "right": true,
+            "reply": "Every pool player knows this pain. The white ball leaves at a right angle to the red one, and here a pocket is waiting."
+          }
+        ]
+      },
+      "say": "Both balls drop, and the good shot is a foul. Look at the angle between [the white way](path1) and [the red way](path2): it is {will:0}°."
+    },
+    {
+      "id": "aim",
+      "title": "The same angle again",
+      "at": 0,
+      "until": 0.72,
+      "set": {
+        "b": 0.03,
+        "e": 0.98,
+        "m1": 0.17,
+        "m2": 0.17,
+        "xr": -0.05,
+        "tri": 0
+      },
+      "show": [],
+      "view": {
+        "mode": "3d"
+      },
+      "ask": {
+        "question": "Now the red ball lies elsewhere, and the white ball hits it much closer to its middle. What happens to the angle between the two ways?",
+        "set": {
+          "b": 0.03,
+          "e": 0.98,
+          "m1": 0.17,
+          "m2": 0.17,
+          "xr": -0.05,
+          "tri": 0
+        },
+        "options": [
+          {
+            "text": "It gets smaller",
+            "reply": "The red ball does go more straight on. But the white ball turns away further, by just as much."
+          },
+          {
+            "text": "It gets larger",
+            "reply": "The white ball does turn away further. But the red ball goes more straight on, by just as much."
+          },
+          {
+            "text": "It stays about the same",
+            "right": true,
+            "reply": "Both ways turn together, like the two sides of a square corner."
+          }
+        ]
+      },
+      "say": "The whole corner has turned, but it is still {will:0}°. Aim as you like: two equal balls always part at almost a right angle. So a player knows where the white ball will go before the shot."
+    },
+    {
+      "id": "why",
+      "title": "The corner comes from a triangle",
+      "at": 0,
+      "until": 0.72,
+      "set": {
+        "b": 0.03,
+        "e": 0.98,
+        "m1": 0.17,
+        "m2": 0.17,
+        "xr": -0.05,
+        "tri": 1
+      },
+      "show": [],
+      "view": {
+        "mode": "2d"
+      },
+      "say": "The balls weigh the same, so the two new velocities add up to [the old one](tri0). Together they make a triangle. The hit wastes almost no energy, so $v_1^2 + v_2^2 = v_0^2$. That is the rule of Pythagoras, and it only holds in a triangle with a right angle."
+    },
+    {
+      "id": "heavy",
+      "title": "A heavier white ball breaks the rule",
+      "at": 0,
+      "until": 0.6,
+      "set": {
+        "b": 0.03,
+        "e": 0.98,
+        "m1": 0.25,
+        "m2": 0.17,
+        "xr": -0.05,
+        "tri": 0
+      },
+      "show": [
+        "m1",
+        "b"
+      ],
+      "view": {
+        "mode": "3d"
+      },
+      "say": "The white ball is now heavier than the red one, as on some old pub tables. It ploughs on, and the angle is only {will:0}°. Try other masses, and move the aim with the slider or by hand."
+    }
   ],
   "checks": [
-    { "about": "The momentum across the line of centres is not touched", "expr": "abs(across)", "equals": "m1*v0*abs(b)/(2*R)", "scale": "m1*v0", "at": 1.2 },
-    { "about": "Momentum along the table is kept", "expr": "px1 + px2", "constant": true },
-    { "about": "Momentum across the table is kept", "expr": "py1 + py2", "constant": true, "scale": "m1*v0" },
-    { "about": "A perfect bounce keeps the kinetic energy", "with": { "e": 1 }, "expr": "E", "constant": true },
-    { "about": "A perfect bounce between equal masses ends at a right angle", "with": { "e": 1, "m1": 1, "m2": 1, "b": 0.2 }, "at": 1.3, "expr": "turn", "equals": 90 },
-    { "about": "The centre of mass runs straight on", "expr": "xc", "equals": "(m1*(x0 + v0*t) + m2*xr)/(m1 + m2)", "scale": "R" },
-    { "about": "The push is exactly the momentum that the steel puck gets", "at": 1.2, "expr": "hypot(px2 - Jx, py2 - Jy)", "equals": 0, "scale": "m1*v0" }
-  ]
+    {
+      "about": "The angle in the picture is the one that the masses, the bounce and the aim lead to.",
+      "at": 1.2,
+      "with": {
+        "b": 0.04
+      },
+      "expr": "turn",
+      "equals": "will"
+    },
+    {
+      "about": "Momentum along the table is kept.",
+      "expr": "m1*a1 + m2*a2",
+      "equals": "m1*v0"
+    },
+    {
+      "about": "Momentum across the table is kept.",
+      "expr": "m1*c1 + m2*c2 + m1*v0",
+      "equals": "m1*v0"
+    },
+    {
+      "about": "A perfect bounce keeps the kinetic energy.",
+      "with": {
+        "e": 1
+      },
+      "expr": "E",
+      "equals": "m1*v0^2/2"
+    },
+    {
+      "about": "With a perfect bounce, equal balls part at a right angle.",
+      "with": {
+        "e": 1,
+        "m1": 0.17,
+        "m2": 0.17,
+        "b": 0.02
+      },
+      "at": 1.2,
+      "expr": "turn",
+      "equals": 90
+    },
+    {
+      "about": "The red ball leaves along the line through both centres.",
+      "at": 1.2,
+      "expr": "abs(c2)*sqrt(4*R^2 - b^2) + v0*R",
+      "equals": "abs(a2*b) + v0*R"
+    },
+    {
+      "about": "With no bounce the balls keep no speed apart along that line.",
+      "with": {
+        "e": 0
+      },
+      "at": 1.2,
+      "expr": "((a2 - a1)*a2 + (c2 - c1)*c2)/v0 + v0",
+      "equals": "v0"
+    },
+    {
+      "about": "In the first shot both balls end in a pocket.",
+      "with": {
+        "xr": 0.25,
+        "b": 0.0546,
+        "e": 0.98,
+        "m1": 0.17,
+        "m2": 0.17
+      },
+      "at": 1.5,
+      "expr": "in1 + in2",
+      "equals": 2
+    }
+  ],
+  "maps": {
+    "felt": [
+      "#2f7d5b",
+      "#2f7d5b"
+    ],
+    "wood": [
+      "#7a4a2b",
+      "#7a4a2b"
+    ],
+    "ivory": [
+      "#f4f1e6",
+      "#f4f1e6"
+    ],
+    "red": [
+      "#cf2f2f",
+      "#cf2f2f"
+    ],
+    "hole": [
+      "#15181a",
+      "#15181a"
+    ]
+  },
+  "legend": []
 }
