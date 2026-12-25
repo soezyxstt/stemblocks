@@ -1,0 +1,170 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "cardiac-cycle-pressure-valves",
+  "title": "Blood pressure opens and shuts the valves of the heart",
+  "about": "The left half of the heart, cut open, in slow motion. The atrium fills the ventricle, and the ventricle pumps blood into the aorta. Two valves let the blood go one way only.",
+  "topics": ["biology", "heart", "blood pressure", "valves", "circulation"],
+
+  "params": {
+    "hr": { "value": 72, "min": 50, "max": 120, "step": 1, "label": "Heart beats in a minute", "tex": "f" },
+    "Emax": { "value": 2.62, "min": 1.3, "max": 4, "step": 0.01, "label": "Strength of the heart muscle", "tex": "E_{max}", "unit": "mmHg/mL", "about": "Pressure that the squeezing ventricle makes for each millilitre in it." },
+    "R": { "value": 1.1, "min": 0.7, "max": 1.8, "step": 0.05, "label": "Resistance of the body", "tex": "R", "unit": "mmHg*s/mL", "about": "Large when the small vessels of the body are narrow." },
+    "minute": { "value": 60, "hidden": true, "unit": "s" },
+    "Emin": { "value": 0.0403, "hidden": true, "unit": "mmHg/mL", "about": "The same for the relaxed ventricle" },
+    "V0": { "value": 10, "hidden": true, "unit": "mL", "about": "Blood in the ventricle that makes no pressure" },
+    "C": { "value": 2.17, "hidden": true, "unit": "mL/mmHg", "about": "How much the aorta and the large arteries stretch" },
+    "Zc": { "value": 0.051, "hidden": true, "unit": "mmHg*s/mL", "about": "Pressure for pushing blood into the aorta" },
+    "Ra": { "value": 0.01, "hidden": true, "unit": "mmHg*s/mL", "about": "Resistance of the open aortic valve" },
+    "Rm": { "value": 0.012, "hidden": true, "unit": "mmHg*s/mL", "about": "Resistance of the open mitral valve" },
+    "Rv": { "value": 0.02, "hidden": true, "unit": "mmHg*s/mL", "about": "Resistance of the veins of the lungs" },
+    "Pv": { "value": 8, "hidden": true, "unit": "mmHg", "about": "Pressure in the veins of the lungs" },
+    "Ea0": { "value": 0.13, "hidden": true, "unit": "mmHg/mL" },
+    "Ea1": { "value": 0.3, "hidden": true, "unit": "mmHg/mL", "about": "Squeeze of the atrium" },
+    "Va0": { "value": 5, "hidden": true, "unit": "mL" },
+    "kick": { "value": 0.16, "hidden": true, "unit": "s", "about": "How long the atrium squeezes" },
+    "one": { "value": 1, "hidden": true, "unit": "mmHg" },
+    "sec": { "value": 1, "hidden": true, "unit": "s" },
+    "ml": { "value": 1, "hidden": true, "unit": "mL" }
+  },
+
+  "fns": {
+    "squeeze": { "args": ["x"], "expr": "x < sys ? (1 - cos(pi*x/sys))/2 : x < 1.51*sys ? (1 + cos(pi*(x - sys)/(0.51*sys)))/2 : 0", "about": "How hard the ventricle squeezes, from 0 to 1, at the time x of a beat" },
+    "arcX": { "args": ["s", "o"], "expr": "s < 0.35 ? 0.52 - o : s < 0.65 ? 1.22 - (0.7 + o)*cos((s - 0.35)/0.3*pi/2) : 1.22 + (s - 0.65)/0.35*1.9", "about": "Outline of the aorta: the place s along it, o to the side" },
+    "arcY": { "args": ["s", "o"], "expr": "s < 0.35 ? 5*s : s < 0.65 ? 1.75 + (0.7 + o)*sin((s - 0.35)/0.3*pi/2) : 2.45 + o" },
+    "wide": { "args": ["u"], "expr": "sqrt(max(0, 1 - u^2.6))*(1.12 + (g*(1.3 + 0.35*sin(pi*u)) - 1.12)*smooth(0, 0.35, u))", "about": "Half of the width of the ventricle at the share u of its depth" }
+  },
+
+  "vars": {
+    "T": { "expr": "minute/hr", "unit": "s", "label": "Time for one beat" },
+    "sys": { "expr": "0.35*sec*sqrt(T/sec/0.8333)", "unit": "s", "about": "Time to the hardest squeeze" },
+    "beat": { "expr": "wrap(t, T)", "unit": "s" },
+    "lh": "ln(hr/72)",
+    "le": "ln(Emax*ml/one/2.62)",
+    "lr": "ln(R*ml/one/sec/1.1)",
+    "PLV": { "expr": "(Emin + (Emax - Emin)*squeeze(beat))*(V - V0)", "unit": "mmHg", "label": "Pressure in the ventricle" },
+    "PAT": { "expr": "(Ea0 + Ea1*(beat > T - kick ? (1 - cos(tau*(beat - T + kick)/kick))/2 : 0))*(VA - Va0)", "unit": "mmHg", "label": "Pressure in the atrium" },
+    "qm": { "expr": "max(0, PAT - PLV)/Rm", "unit": "mL/s", "label": "Flow through the mitral valve" },
+    "qa": { "expr": "max(0, PLV - PW)/(Ra + Zc)", "unit": "mL/s", "label": "Flow through the aortic valve" },
+    "PAO": { "expr": "PW + Zc*qa", "unit": "mmHg", "label": "Pressure in the aorta" },
+    "openM": "smooth(0, 0.35, (PAT - PLV)/one)",
+    "openA": "smooth(0, 1.5, (PLV - PW)/one)",
+    "g": "cbrt(V/ml/120)",
+    "ga": "cbrt(VA/ml/52)",
+    "thick": "0.4/g^2",
+    "SV": { "expr": "EDV - ESV", "unit": "mL", "label": "Pumped out in one beat" },
+    "EF": { "expr": "100*SV/EDV", "label": "Share that is pumped out" },
+    "CO": { "expr": "SV*hr/1000/ml", "label": "Pumped in one minute" }
+  },
+
+  "states": {
+    "V": { "init": "ml*(120.14 + -65.8*lh + -23.41*le + 18.77*lr + 8.13*lh^2 + 10.82*le^2 + 8.01*lr^2 + -13*lh*le + 8.64*lh*lr + -15.94*le*lr + -56.85*lh^3)", "rate": "qm - qa", "unit": "mL", "label": "Blood in the ventricle" },
+    "PW": { "init": "one*(84.51 + 20.26*lh + 13.25*le + 78.21*lr + -27.98*lh^2 + -4.37*le^2 + 26.38*lr^2 + -3.78*lh*le + -10.69*lh*lr + 23.8*le*lr + -65.1*lh^3)", "rate": "(qa - PW/R)/C", "unit": "mmHg", "about": "Pressure of the stretched wall of the aorta" },
+    "VA": { "init": "ml*(30.03 + -3.62*lh + -1.42*le + 1.11*lr + -0.84*lh^2 + 0.3*le^2 + 0.27*lr^2 + -2.03*lh*le + 1.52*lh*lr + -0.49*le*lr + -3.16*lh^3)", "rate": "(Pv - PAT)/Rv - qm", "unit": "mL", "label": "Blood in the atrium" },
+    "EDV": { "init": "ml*(120.14 + -65.8*lh + -23.41*le + 18.77*lr + 8.13*lh^2 + 10.82*le^2 + 8.01*lr^2 + -13*lh*le + 8.64*lh*lr + -15.94*le*lr + -56.85*lh^3)", "rate": 0, "unit": "mL", "label": "Blood in the full ventricle" },
+    "ESV": { "init": "0*ml", "rate": 0, "unit": "mL", "label": "Blood that stays behind" },
+    "PO": { "init": "0*one", "rate": 0, "unit": "mmHg", "label": "The aortic valve opened at" },
+    "PC": { "init": "0*one", "rate": 0, "unit": "mmHg", "label": "The aortic valve shut at" },
+    "VO": { "init": "0*ml", "rate": 0, "unit": "mL" },
+    "came": { "init": "0*ml", "rate": "(Pv - PAT)/Rv", "unit": "mL" },
+    "went": { "init": "0*ml", "rate": "PW/R", "unit": "mL" },
+    "sumP": { "init": "0*one*minute", "rate": "t > T ? PW : 0*one", "unit": "mmHg*s", "about": "Adds up the pressure during the second beat" },
+    "inM": { "init": 0, "rate": "qm/ml/25", "live": true },
+    "outA": { "init": 0, "rate": "qa/ml/25", "live": true }
+  },
+
+  "events": [
+    { "about": "The mitral valve shuts", "when": "PAT - PLV", "set": { "EDV": "V" } },
+    { "about": "The aortic valve opens", "when": "PLV - PW", "dir": "up", "set": { "PO": "PW", "VO": "V" } },
+    { "about": "The aortic valve shuts", "when": "PLV - PW", "dir": "down", "set": { "PC": "PW", "ESV": "V" } }
+  ],
+  "time": { "duration": "2*T", "rate": 0.16, "maxStep": 0.002 },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.45, "phone": 0.95 },
+
+  "tones": {
+    "muscle": { "light": "#8c6a63", "dark": "#a07d75" },
+    "flap": { "light": "#8a7a3a", "dark": "#f3e6b0" }
+  },
+
+  "maps": {
+    "blood": ["#f3cfc8", "#e58a80", "#b3202c"]
+  },
+
+  "nodes": {
+    "lvWall": { "type": "extrude", "at": [0, 0.12, -0.3], "curve": { "over": { "q": [-1, 1, 48] }, "at": ["(q < 0 ? -1 : 1)*(wide(sin(pi/2*(1 - abs(q)))) + thick*sin(pi/2*abs(q))^0.7)", "-sin(pi/2*(1 - abs(q)))*(3.1*g + thick)"] }, "depth": 0.1, "tone": "muscle", "about": "Muscle of the left ventricle. It gets thicker when it squeezes, because the same muscle has less blood to go round." },
+    "lv": { "type": "extrude", "at": [0, 0, -0.1], "curve": { "over": { "q": [-1, 1, 48] }, "at": ["(q < 0 ? -1 : 1)*(wide(sin(pi/2*(1 - abs(q)))))", "-sin(pi/2*(1 - abs(q)))*(3.1*g)"] }, "depth": 0.1, "color": "PLV", "map": "blood", "range": [0, 150], "key": ["Low pressure", "High pressure"], "about": "Left ventricle: the strong chamber that pumps blood to the body." },
+    "laWall": { "type": "cylinder", "axis": "z", "at": [-0.95, "0.2 + 0.9*ga", -0.3], "r": "0.95*ga + 0.13", "h": 0.1, "tone": "muscle", "about": "Thin wall of the left atrium." },
+    "vein": { "type": "box", "at": [-2.05, 1.25, -0.25], "size": [1.3, 0.5, 0.1], "tone": "muscle", "about": "Vein from the lungs." },
+    "veinIn": { "type": "box", "at": [-1.95, 1.25, -0.12], "size": [1.5, 0.3, 0.1], "color": "PAT", "map": "blood", "range": [0, 150], "about": "Blood that comes from the lungs with fresh oxygen." },
+    "la": { "type": "cylinder", "axis": "z", "at": [-0.95, "0.2 + 0.9*ga", -0.1], "r": "0.95*ga", "h": 0.1, "color": "PAT", "map": "blood", "range": [0, 150], "about": "Left atrium: it collects blood from the lungs and lets it down into the ventricle." },
+    "aoWall": { "type": "extrude", "at": [0, 0, -0.35], "curve": { "over": { "q": [0, 2, 140] }, "at": ["arcX(min(1, 1.03*(q < 1 ? q : 2 - q)), q < 1 ? 0.43 : -0.43)", "arcY(min(1, 1.03*(q < 1 ? q : 2 - q)), q < 1 ? 0.43 : -0.43)"] }, "depth": 0.1, "tone": "muscle", "about": "Elastic wall of the aorta." },
+    "ao": { "type": "extrude", "at": [0, 0, -0.15], "curve": { "over": { "q": [0, 2, 140] }, "at": ["arcX(min(1, 1.03*(q < 1 ? q : 2 - q)), q < 1 ? 0.33 : -0.33)", "arcY(min(1, 1.03*(q < 1 ? q : 2 - q)), q < 1 ? 0.33 : -0.33)"] }, "depth": 0.1, "color": "PAO", "map": "blood", "range": [0, 150], "about": "Aorta: the large vessel that takes blood to the whole body." },
+    "neckW": { "type": "box", "at": [-0.52, 0.3, -0.28], "size": [1.08, 0.5, 0.1], "round": 0.02, "tone": "muscle", "about": "Wall of the atrium." },
+    "neck": { "type": "box", "at": [-0.55, 0.2, -0.05], "size": [0.8, 0.42, 0.1], "color": "PAT", "map": "blood", "range": [0, 150], "about": "Way from the atrium to the ventricle." },
+    "ringa": { "type": "box", "at": [-1.22, 0.03, 0.02], "size": [0.56, 0.24, 0.1], "round": 0.05, "tone": "muscle", "legend": "none", "about": "Firm ring that holds the valves." },
+    "ringb": { "type": "box", "at": [0.02, 0.03, 0.02], "size": [0.34, 0.24, 0.1], "round": 0.05, "tone": "muscle", "legend": "none", "about": "Firm ring that holds the valves." },
+    "ringc": { "type": "box", "at": [1.17, 0.03, 0.02], "size": [0.66, 0.24, 0.1], "round": 0.05, "tone": "muscle", "legend": "none", "about": "Firm ring that holds the valves." },
+    "m1": { "type": "group", "at": [-0.95, 0.03, 0.12], "rot": [0, 0, "-0.42 - 0.95*openM"] },
+    "m1F": { "type": "cylinder", "in": "m1", "from": [0, 0, 0], "to": [0.44, 0, 0], "r": 0.055, "tone": "flap", "about": "A flap of the mitral valve. It has no muscle that opens it. Blood pushes it." },
+    "m2": { "type": "group", "at": [-0.15, 0.03, 0.12], "rot": [0, 0, "0.42 + 0.95*openM"] },
+    "m2F": { "type": "cylinder", "in": "m2", "from": [0, 0, 0], "to": [-0.44, 0, 0], "r": 0.055, "tone": "flap", "about": "A flap of the mitral valve. It has no muscle that opens it. Blood pushes it." },
+    "a1": { "type": "group", "at": [0.19, 0.03, 0.12], "rot": [0, 0, "0.42 + 0.95*openA"] },
+    "a1F": { "type": "cylinder", "in": "a1", "from": [0, 0, 0], "to": [0.36, 0, 0], "r": 0.055, "tone": "flap", "about": "A flap of the aortic valve. It has no muscle. Blood pushes it." },
+    "a2": { "type": "group", "at": [0.85, 0.03, 0.12], "rot": [0, 0, "-0.42 - 0.95*openA"] },
+    "a2F": { "type": "cylinder", "in": "a2", "from": [0, 0, 0], "to": [-0.36, 0, 0], "r": 0.055, "tone": "flap", "about": "A flap of the aortic valve. It has no muscle. Blood pushes it." },
+    "beadM": { "type": "sphere", "repeat": { "i": 9 }, "let": { "q": "(i + fract(inM/0.34))*0.34" }, "at": ["mix(-1.05, -0.35, smooth(0, 3, q))", "1.35 - q", 0.25], "r": "0.055*smooth(0, 0.2, q)*smooth(3.06, 2.8, q)", "material": "graphite", "about": "Blood on its way from the atrium into the ventricle." },
+    "beadA": { "type": "sphere", "repeat": { "i": 17 }, "let": { "q": "(i + fract(outA/0.34))*0.34" }, "at": ["q < 1.45 ? 0.3 + 0.22*smooth(0, 1.45, q) : q < 3.2 ? 0.52 : q < 4.3 ? arcX(0.35 + 0.3*(q - 3.2)/1.1, 0) : 1.22 + q - 4.3", "q < 3.2 ? -1.45 + q : q < 4.3 ? arcY(0.35 + 0.3*(q - 3.2)/1.1, 0) : 2.45", 0.25], "r": "0.055*smooth(0, 0.2, q)*smooth(5.78, 5.6, q)", "material": "graphite", "about": "Blood on its way from the ventricle into the aorta." },
+    "laT": { "type": "label", "at": [-1.35, 2.42, 0.3], "side": "top", "text": "Atrium {PAT:1}" },
+    "lvT": { "type": "label", "at": [0, -4.05, 0.3], "side": "bottom", "text": "Ventricle {PLV:1}" },
+    "aoT": { "type": "label", "at": [1.75, 3, 0.3], "side": "top", "text": "Aorta {PAO:1}" },
+    "mT": { "type": "label", "at": [-1.95, 0.03, 0.3], "side": "left", "text": "Mitral valve" },
+    "mTo": { "type": "label", "at": [-1.95, -0.5, 0.3], "side": "left", "text": "open", "tone": "accent", "show": "openM > 0.02" },
+    "mTs": { "type": "label", "at": [-1.95, -0.5, 0.3], "side": "left", "text": "shut", "show": "openM <= 0.02" },
+    "aT": { "type": "label", "at": [1.95, 0.03, 0.3], "side": "right", "text": "Aortic valve" },
+    "aTo": { "type": "label", "at": [1.95, -0.5, 0.3], "side": "right", "text": "open", "tone": "accent", "show": "openA > 0.02" },
+    "aTs": { "type": "label", "at": [1.95, -0.5, 0.3], "side": "right", "text": "shut", "show": "openA <= 0.02" },
+    "mL": { "type": "line", "points": [[-1.9, 0.03, 0.3], [-1, 0.03, 0.3]], "width": 1, "tone": "muted" },
+    "aL": { "type": "line", "points": [[1.9, 0.03, 0.3], [0.9, 0.03, 0.3]], "width": 1, "tone": "muted" }
+  },
+
+  "plots": {
+    "pressure": { "title": "Pressure", "y": [{ "expr": "PLV", "label": "Ventricle", "tone": "accent" }, { "expr": "PAO", "label": "Aorta", "tone": "ink" }, { "expr": "PAT", "label": "Atrium", "tone": "cold" }], "range": [0, 200], "high": 180 },
+    "volume": { "title": "Blood in the ventricle", "under": "pressure", "y": [{ "expr": "V", "label": "Ventricle", "tone": "accent" }], "range": [0, 150] }
+  },
+
+  "readouts": [
+    "EDV",
+    "ESV",
+    "SV",
+    { "expr": "EF", "digits": 2 },
+    { "expr": "CO", "unit": "L/min", "digits": 2 },
+    { "expr": "PO", "digits": 2 }
+  ],
+
+  "equations": {
+    "sv": { "tex": "\\text{pumped out} = \\sym{EDV}{V_{full}} - \\sym{ESV}{V_{rest}}", "about": "The stroke volume. Times the beats in a minute it gives the flow through the body." }
+  },
+
+  "story": [
+    { "id": "what", "title": "The left side of the heart is a pump", "at": 0, "until": 0.833, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": [], "say": "The heart pushes blood through the body. This is its left half, cut open and in slow motion. The [atrium](la) collects blood from the lungs. The strong [ventricle](lv) pumps it into the [aorta](ao), which leads to the whole body. The numbers are pressures in mmHg, the unit of a blood pressure meter. A darker red means a higher pressure." },
+    { "id": "fill", "title": "The ventricle fills while it is relaxed", "at": 0.5, "until": 0.7, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["volume"], "say": "The ventricle rests, and its pressure drops to {PLV:1}. The atrium has {PAT:1}, a little more. This small difference pushes the flaps of the [mitral valve](m1F) down, and blood runs in. Above the [aortic valve](a1F) the aorta still has {PAO:1}. That holds the flaps shut, so no blood falls back." },
+    { "id": "open", "title": "The aortic valve opens when the ventricle passes the aorta", "at": 0.07, "until": 0.2, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["pressure"], "ask": { "question": "The ventricle squeezes, and its pressure climbs. Both valves are shut. The aorta has about 82 mmHg. When does the [aortic valve](a1F) open?", "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "options": [{ "text": "As soon as the squeeze starts, because the heart muscle pulls it open", "reply": "The heart is a muscle, so this sounds natural. But the flaps of the aortic valve have no muscle at all. The squeeze has started, and the valve is still shut." }, { "text": "When the ventricle has more than about 80 mmHg", "right": true, "reply": "The flaps are pushed from both sides. They open when the push from below is the stronger one." }, { "text": "When the ventricle has its highest pressure, about 120 mmHg", "reply": "Then blood would wait behind a shut door although it is pushed harder from below than from above. The flaps are thin and give way much earlier." }] }, "say": "The valve opened when the ventricle passed {PO:2}, the pressure of the aorta at that moment. From then on blood streams out. The shut [mitral valve](m1F) keeps it from going back into the atrium. Thin cords hold its flaps from below. They are left out here." },
+    { "id": "shut", "title": "Falling pressure shuts it again", "at": 0.3, "until": 0.46, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["pressure"], "say": "The muscle relaxes, and the pressure in the ventricle falls. At {PC:3} it drops below the aorta. Blood starts to turn back, catches the flaps, and they shut. You can hear this as the second sound of the heart. The stretched aorta keeps pushing blood to the body, so its pressure falls only slowly." },
+    { "id": "rest", "title": "The ventricle never empties", "at": 0.8, "until": 1.25, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["volume", "EDV", "ESV", "SV"], "say": "The full ventricle held {EDV:3}. After the squeeze {ESV:2} are still in it. So one beat pumps {SV:2}, or {EF:2|%} of the blood. With {hr:2} beats a minute that makes {CO:2|L} each minute, about all the blood of an adult." },
+    { "id": "narrow", "title": "Narrow vessels make the heart work harder", "at": 0.8, "until": 1.25, "set": { "hr": 72, "Emax": 2.62, "R": 1.6 }, "show": ["R", "pressure", "ESV"], "say": "Now the small vessels of the body are narrow, as in many people with high blood pressure. The aorta stays at a higher pressure, so the valve opens only at {PO:3}. The muscle uses more of its force to open it, and {ESV:2} stay behind. The model has no nerves. A real body would change the heart rate and the vessels as well." }
+  ],
+
+  "checks": [
+    { "about": "No blood is made or lost: ventricle, atrium and arteries, with what came and what left", "expr": "V + VA + C*PW - came + went", "constant": true, "tol": 0.0005 },
+    { "about": "While both valves are shut the ventricle keeps its blood", "expr": "VO", "equals": "EDV", "at": 0.4, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.002 },
+    { "about": "Mean pressure of the arteries is the flow times the resistance", "expr": "sumP/T", "equals": "SV/T*R", "at": 1.6666, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.01 },
+    { "about": "The beat repeats itself", "expr": "V", "equals": "120.14*ml", "at": 1.6666, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.005 },
+    { "about": "A full ventricle at rest holds about 120 mL (Guyton and Hall)", "expr": "EDV", "equals": 120, "at": 1.6, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.02 },
+    { "about": "One beat pumps about 70 mL (Guyton and Hall)", "expr": "SV", "equals": 70, "at": 1.6, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.03 },
+    { "about": "The aortic valve opens at about 80 mmHg (Guyton and Hall)", "expr": "PO", "equals": 80, "at": 1.6, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.03 },
+    { "about": "The aortic valve shuts at about 100 mmHg (Guyton and Hall)", "expr": "PC", "equals": 100, "at": 1.6, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.05 },
+    { "about": "The highest pressure in the aorta is that of a healthy adult, about 120 mmHg", "expr": "PAO", "equals": 120, "at": 1.054, "with": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "tol": 0.03 },
+    { "about": "The ventricle never empties", "expr": "V > 15*ml" },
+    { "about": "Blood never flows through both valves at once", "expr": "qm*qa", "equals": 0, "scale": "(ml/minute)^2" }
+  ]
+}
