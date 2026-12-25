@@ -181,7 +181,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
 | [Spin changes what the weight does to a wheel](blocks/json/gyroscope.json) | dynamics, gyroscope |
-| [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
+| [How do you catch a space station ahead of you?](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Does summer come when the Earth is nearest to the Sun?](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
