@@ -6,6 +6,7 @@ import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError,
 import { tidy } from "./tidy.ts";
 import { parseUnit } from "./units.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
+import { compileMoments, type CMoment, type EventHit } from "./moments.ts";
 import type { Work } from "./vocab.ts";
 import { VOCABS } from "./vocabularies.ts";
 import type { FieldEnd, Issue, Param, StemDoc, Var } from "./types.ts";
@@ -22,7 +23,10 @@ export type Program = {
   /** In an order in which each one only needs those before it */
   vars: (Slot & { f: Fn; deps: Set<number>; ast: Ast; moves: boolean })[];
   states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string; deps: Set<number> })[];
-  events: { when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
+  events: { index: number; when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
+  /** Named moments from time.moments, and the slots they read */
+  moments: CMoment[];
+  momentDeps: number[];
   /** Slots that shape the start of a run */
   starts: Set<number>;
   /** Vars the rates need, so that solving does not touch the rest */
@@ -337,9 +341,11 @@ export function compileModel(doc: StemDoc): Program {
       c?.deps.forEach(want);
       return c ? [{ slot: stateSlots[at], f: c.f }] : [];
     });
-    return when ? [{ when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
+    return when ? [{ index: i, when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
   });
-  return { doc, runs, scope, issues, t, params, vars, states, events, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
+  const moments = compileMoments(doc, scope, moving, (s) => !!bySlot.get(s)?.moves, tryCompile, issues);
+  const momentDeps = [...new Set(moments.flatMap((m) => m.deps))];
+  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
 }
 
 /** The longest list */
@@ -391,6 +397,8 @@ export class Run {
   readonly ts: number[] = [];
   readonly ys: Float64Array[] = [];
   readonly ds: Float64Array[] = [];
+  /** Exact event crossings recorded while solving */
+  readonly hits: EventHit[] = [];
   /** Why it ended early, if it did */
   trouble?: string;
   private i = 0;
@@ -548,6 +556,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       rate(t, y, k[0]);
       if (when > 0) run.push(t, y, k[0]);
       const ev = p.events[hit];
+      run.hits.push({ event: ev.index, t });
       const now = ev.set.map((s) => s.f(e));
       ev.set.forEach((s, i) => {
         const at = S.findIndex((q) => q.slot === s.slot);

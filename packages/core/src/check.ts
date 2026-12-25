@@ -155,7 +155,10 @@ function units(b: Block, out: Issue[]) {
   }
   const t = table.get("t")!;
   for (const [n, l] of Object.entries(doc.lists ?? {})) test(l.expr, table.get(n), `lists.${n}.expr`, `"${n}"`);
-  if (doc.time) test(doc.time.duration, t, "time.duration", "The length of the run");
+  if (doc.time) {
+    test(doc.time.duration, t, "time.duration", "The length of the run");
+    (doc.time.moments ?? []).forEach((m, i) => test(m.at, t, `time.moments.${i}.at`, "The time of the moment"));
+  }
   for (const [n, s] of Object.entries(doc.states ?? {})) {
     const k = table.get(n);
     test(s.init, k, `states.${n}.init`, `"${n}"`);
