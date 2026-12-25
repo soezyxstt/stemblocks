@@ -158,4 +158,28 @@ test("bucket draws single fill, stacked layers, wave, mark, spout and live ports
   }
 });
 
+test("wheel draws all five kinds and rotates rim/mark ports with angle", () => {
+  const doc = make({
+    params: { th: { value: 1.2, min: 0, max: 6.28, step: 0.1 } },
+    nodes: {
+      sp: { type: "wheel", at: [-4, 0, 0], r: 0.8, kind: "spokes", count: 6, angle: "th", mark: true, label: "Flywheel" },
+      bl: { type: "wheel", at: [-2, 0, 0], r: 0.8, kind: "blades", count: 8, angle: "th", tone: "accent", label: "Turbine" },
+      gr: { type: "wheel", at: [0, 0, 0], r: 0.8, kind: "gear", count: 14, angle: "-th", mark: true, label: "Gear" },
+      ds: { type: "wheel", at: [2, 0, 0], r: 0.8, kind: "disc", angle: "th", label: "Disc" },
+      tr: { type: "wheel", at: [4, 0, 0], r: 0.8, kind: "tire", angle: "-th", mark: true, label: "Tire" },
+      pin: { type: "sphere", at: "sp.rim", r: 0.08, tone: "accent" },
+    },
+  });
+  const r = check(doc);
+  assert.ok(r.ok, JSON.stringify(r.issues));
+  const items = draw(doc, 0, light, 0);
+  for (const id of ["sp", "bl", "gr", "ds", "tr"]) {
+    assert.ok(items.some((i) => i.t === "mesh" && i.node === id), `${id} drawn`);
+  }
+  const pin = items.find((i): i is MeshItem => i.t === "mesh" && i.node === "pin")!;
+  assert.ok(Math.abs(pin.m[12] - (-4 + 0.8 * Math.cos(1.2))) < 1e-4);
+  assert.ok(Math.abs(pin.m[13] - (0.8 * Math.sin(1.2))) < 1e-4);
+});
+
+
 

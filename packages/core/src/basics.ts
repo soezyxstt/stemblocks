@@ -3,18 +3,41 @@
  * open filling buckets, spinning wheels/gears/impellers, and high-speed particle streams/clouds.
  */
 import type { Env, Fn } from "./expr.ts";
-import { expr, obj, one, PAINT, req, side, text, vec, type Fields } from "./form.ts";
+import { expr, f, obj, one, PAINT, req, side, text, vec, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
-import { colorAt, finishOf, materials, onDark, painted, type MapName, type RGB, type Surface, type Tone } from "./look.ts";
-import { clamp, mul, type M4 } from "./math.ts";
+import { colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
+import { clamp, mul, type M4, type V3 } from "./math.ts";
 import type { CNode, Draw, End, Props, Vocab } from "./vocab.ts";
 
 // ------------------------------------------------------------------ zero-alloc transform & colour helpers
 
 const M_LOCAL = new Float64Array(16);
 const M_WORLD = new Float64Array(16);
+const M_AXIS = new Float64Array(16);
+const M_BASE = new Float64Array(16);
 const RGB_SCRATCH: RGB = [0, 0, 0];
 const PTS_SCRATCH: number[] = [];
+
+/** Static basis rotation placing local z onto the chosen wheel axis. */
+function axisBase(m: M4, axis: string | undefined, out: M4): M4 {
+  if (axis === "x") {
+    // Rotate +90 deg about Y: local z -> +x, local x -> -z, local y -> +y
+    M_AXIS[0] = 0; M_AXIS[1] = 0; M_AXIS[2] = -1; M_AXIS[3] = 0;
+    M_AXIS[4] = 0; M_AXIS[5] = 1; M_AXIS[6] = 0;  M_AXIS[7] = 0;
+    M_AXIS[8] = 1; M_AXIS[9] = 0; M_AXIS[10] = 0; M_AXIS[11] = 0;
+    M_AXIS[12] = 0; M_AXIS[13] = 0; M_AXIS[14] = 0; M_AXIS[15] = 1;
+    return mul(m, M_AXIS, out);
+  }
+  if (axis === "y") {
+    // Rotate -90 deg about X: local z -> +y, local y -> -z, local x -> +x
+    M_AXIS[0] = 1; M_AXIS[1] = 0;  M_AXIS[2] = 0; M_AXIS[3] = 0;
+    M_AXIS[4] = 0; M_AXIS[5] = 0;  M_AXIS[6] = -1; M_AXIS[7] = 0;
+    M_AXIS[8] = 0; M_AXIS[9] = 1;  M_AXIS[10] = 0; M_AXIS[11] = 0;
+    M_AXIS[12] = 0; M_AXIS[13] = 0; M_AXIS[14] = 0; M_AXIS[15] = 1;
+    return mul(m, M_AXIS, out);
+  }
+  return m;
+}
 
 /** Writes translation + non-uniform scale into `out` without allocating. */
 function setTS(out: M4, tx: number, ty: number, tz: number, sx: number, sy: number, sz: number): M4 {
@@ -273,6 +296,187 @@ function drawBucket(n: CNode, kit: Draw): void {
   kit.words([0, -hh - 0.14 * Math.max(0.8, h * 0.5), zLine], "bottom");
 }
 
+// ------------------------------------------------------------------ wheel
+
+const WHEEL_PORTS = ["center", "top", "bottom", "left", "right", "rim", "mark"] as const;
+const WHEEL_KINDS = ["spokes", "blades", "gear", "disc", "tire"] as const;
+type WheelKind = (typeof WHEEL_KINDS)[number];
+
+/** Quantised unit ring in x-y plane with thickness 1 along z. */
+function unitRingGeo(ratio: number, seg: number): G.Geo {
+  const q = Math.max(0.05, Math.min(0.95, Math.round(ratio * 40) / 40));
+  return G.shape(`wring${seg},${q}`, () => G.extrude(G.circle(0, 0, 1, seg), [G.circle(0, 0, q, seg)], 1));
+}
+
+/** Unit solid disc in x-y plane with thickness 1 along z. */
+function unitDiscGeo(seg: number): G.Geo {
+  return G.shape(`wdisc${seg}`, () => G.extrude(G.circle(0, 0, 1, seg), [], 1));
+}
+
+/** Unit spur gear outline with `teeth` trapezoidal teeth (outer radius 1) and central bore `bore`. */
+function unitGearGeo(teeth: number, bore: number): G.Geo {
+  const n = Math.max(6, Math.min(48, Math.round(teeth)));
+  const q = Math.max(0, Math.min(0.65, Math.round(bore * 40) / 40));
+  return G.shape(`wgear${n},${q}`, () => {
+    const rRoot = 1 - Math.min(0.24, 1.9 / n);
+    const rTip = 1;
+    const step = (Math.PI * 2) / n;
+    const pts: [number, number][] = [];
+    for (let k = 0; k < n; k++) {
+      const a = k * step;
+      const a0 = a - step * 0.34;
+      const a1 = a - step * 0.18;
+      const a2 = a + step * 0.18;
+      const a3 = a + step * 0.34;
+      pts.push(
+        [rRoot * Math.cos(a0), rRoot * Math.sin(a0)],
+        [rTip * Math.cos(a1), rTip * Math.sin(a1)],
+        [rTip * Math.cos(a2), rTip * Math.sin(a2)],
+        [rRoot * Math.cos(a3), rRoot * Math.sin(a3)],
+      );
+    }
+    return G.extrude(pts, q > 0.04 ? [G.circle(0, 0, q, 24)] : [], 1);
+  });
+}
+
+function axisVec(axis: string | undefined, x: number, y: number, z: number): V3 {
+  if (axis === "x") return [z, y, -x];
+  if (axis === "y") return [x, z, -y];
+  return [x, y, z];
+}
+
+function wheelPlace(n: CNode, port: string | undefined, e: Env): End | null {
+  const r = Math.max(0.05, num(n.p.r, e, 1));
+  const a = num(n.p.angle, e, 0);
+  const ax = n.raw.axis as string | undefined;
+  const v = (x: number, y: number, z = 0) => axisVec(ax, x, y, z);
+  switch (port) {
+    case undefined:
+    case "center": return { at: [0, 0, 0] };
+    case "top": return { at: v(0, r), out: v(0, 1) };
+    case "bottom": return { at: v(0, -r), out: v(0, -1) };
+    case "left": return { at: v(-r, 0), out: v(-1, 0) };
+    case "right": return { at: v(r, 0), out: v(1, 0) };
+    case "rim": return { at: v(r * Math.cos(a), r * Math.sin(a)), out: v(Math.cos(a), Math.sin(a)) };
+    case "mark": return { at: v(0.78 * r * Math.cos(a), 0.78 * r * Math.sin(a)), out: v(Math.cos(a), Math.sin(a)) };
+    default: return null;
+  }
+}
+
+function drawWheel(n: CNode, kit: Draw): void {
+  const { e, m, theme, alpha, flat, sides, put, stroke } = kit;
+  if (alpha < 0.004) return;
+  const r = Math.max(0.05, num(n.p.r, e, 1));
+  const kind: WheelKind = (n.raw.kind as WheelKind | undefined) ?? "spokes";
+  const angle = num(n.p.angle, e, 0);
+  const thick = Math.max(0.02, num(n.p.thick, e, r * 0.16));
+  const defaultCount = kind === "gear" ? 12 : kind === "blades" ? 8 : 6;
+  const count = Math.max(1, Math.min(48, Math.round(num(n.p.count, e, defaultCount))));
+  const hubR = Math.max(0, Math.min(r * 0.65, num(n.p.hub, e, kind === "blades" ? r * 0.24 : kind === "gear" ? r * 0.2 : r * 0.18)));
+  const innerDefault = kind === "tire" ? r * 0.62 : r * 0.82;
+  const innerR = Math.max(hubR, Math.min(r * 0.94, num(n.p.inner, e, innerDefault)));
+  const mark = n.raw.mark !== undefined ? Boolean(n.raw.mark) : kind === "disc";
+
+  const base = axisBase(m, n.raw.axis as string | undefined, M_BASE);
+  const seg = sides(18, 36);
+  const matName = n.raw.material as MaterialName | undefined;
+  const tone = kit.tone ?? (n.raw.tone as Tone | undefined);
+  const mat = materials[matName ?? (kind === "tire" ? "rubber" : kind === "gear" ? "steel" : "graphite")];
+  const own = !matName && (!!tone || !!kit.shade);
+  const finish = n.raw.finish ? finishOf(n.raw.finish) : undefined;
+  const mainLook: Surface = finish ?? (own ? painted : mat);
+  const mainColor: RGB = kit.shade ?? (own ? theme.tones[tone ?? "ink"] : theme.dark ? onDark(mat.color) : mat.color);
+  const metalColor: RGB = theme.dark ? onDark(materials.aluminium.color) : materials.aluminium.color;
+  const accentColor: RGB = theme.tones.accent;
+  const spokeColor: RGB = kind === "tire" ? metalColor : theme.tones.muted;
+
+  if (kind === "spokes" || kind === "tire") {
+    // Outer rim / tire
+    setTRzS(M_LOCAL, 0, 0, 0, angle, r, r, thick);
+    put(unitRingGeo(innerR / r, seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, mainLook, mainColor);
+    if (kind === "tire") {
+      // Metallic inner rim band
+      const rimInner = Math.max(hubR, innerR * 0.8);
+      setTRzS(M_LOCAL, 0, 0, 0, angle, innerR, innerR, thick * 0.85);
+      put(unitRingGeo(rimInner / innerR, seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.aluminium, metalColor);
+    }
+    // Spokes
+    const spokeLen = Math.max(0.01, innerR - hubR * 0.6);
+    const spokeW = Math.max(0.025, r * 0.055);
+    const spokeT = thick * 0.65;
+    const step = (Math.PI * 2) / count;
+    for (let k = 0; k < count; k++) {
+      const a = angle + k * step;
+      const isMark = mark && k === 0;
+      const mid = hubR * 0.6 + spokeLen * 0.5;
+      setTRzS(M_LOCAL, mid * Math.cos(a), mid * Math.sin(a), 0, a, spokeLen, isMark ? spokeW * 1.35 : spokeW, spokeT);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.003, isMark ? painted : materials.steel, isMark ? accentColor : spokeColor);
+    }
+    // Hub
+    if (hubR > 0.01) {
+      setTS(M_LOCAL, 0, 0, 0, hubR, hubR, thick * 1.15);
+      put(unitDiscGeo(sides(12, 24)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, metalColor);
+    }
+  } else if (kind === "blades") {
+    const bladeLen = Math.max(0.05, r - hubR * 0.7);
+    const bladeW = Math.max(0.03, r * 0.11);
+    const step = (Math.PI * 2) / count;
+    for (let k = 0; k < count; k++) {
+      const a = angle + k * step;
+      const isMark = mark && k === 0;
+      const mid = hubR * 0.7 + bladeLen * 0.5;
+      setTRzS(M_LOCAL, mid * Math.cos(a), mid * Math.sin(a), 0, a, bladeLen, bladeW, thick);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.008, isMark ? painted : mainLook, isMark ? accentColor : mainColor);
+    }
+    if (hubR > 0.01) {
+      setTS(M_LOCAL, 0, 0, 0, hubR, hubR, thick * 1.25);
+      put(unitDiscGeo(sides(12, 24)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, metalColor);
+    }
+  } else if (kind === "gear") {
+    setTRzS(M_LOCAL, 0, 0, 0, angle, r, r, thick);
+    put(unitGearGeo(count, hubR / r), mul(base, M_LOCAL, M_WORLD), alpha, 0, mainLook, mainColor);
+    if (mark) {
+      const mr = r * 0.6;
+      const dotR = Math.max(0.04, r * 0.09);
+      setTS(M_LOCAL, mr * Math.cos(angle), mr * Math.sin(angle), thick * 0.52, dotR, dotR, thick * 0.14);
+      put(unitDiscGeo(14), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
+    }
+  } else {
+    // Solid disc with crisp radial reference line & optional rim spot
+    setTRzS(M_LOCAL, 0, 0, 0, angle, r, r, thick);
+    put(unitDiscGeo(seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, mainLook, mainColor);
+    if (hubR > 0.01) {
+      setTS(M_LOCAL, 0, 0, 0, hubR * 0.7, hubR * 0.7, thick * 1.16);
+      put(unitDiscGeo(sides(10, 20)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.iron, theme.dark ? onDark(materials.iron.color) : materials.iron.color);
+    }
+    if (mark) {
+      const zTop = thick * 0.52;
+      const barLen = r * 0.78;
+      setTRzS(M_LOCAL, barLen * 0.5 * Math.cos(angle), barLen * 0.5 * Math.sin(angle), zTop, angle, barLen, Math.max(0.03, r * 0.07), thick * 0.1);
+      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
+      const dotR = Math.max(0.04, r * 0.1);
+      setTS(M_LOCAL, r * 0.8 * Math.cos(angle), r * 0.8 * Math.sin(angle), zTop + 0.005, dotR, dotR, thick * 0.12);
+      put(unitDiscGeo(14), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
+    }
+  }
+
+  // Subtle rim highlight in 2D flat mode so dark wheels keep a clean outline
+  if (flat > 0.5 && kind !== "blades" && kind !== "gear") {
+    const nSeg = 32;
+    PTS_SCRATCH.length = 0;
+    const zRim = thick * 0.55;
+    for (let k = 0; k <= nSeg; k++) {
+      const a = (k / nSeg) * Math.PI * 2;
+      const q = axisVec(n.raw.axis as string | undefined, r * Math.cos(a), r * Math.sin(a), zRim);
+      PTS_SCRATCH.push(q[0], q[1], q[2]);
+    }
+    stroke(PTS_SCRATCH, alpha * 0.45, 1.5, "ink");
+  }
+
+  const lbl = axisVec(n.raw.axis as string | undefined, 0, -r - 0.14 * Math.max(0.8, r), 0);
+  kit.words(lbl, "bottom");
+}
+
 // ------------------------------------------------------------------ vocabulary export
 
 const LAYER_FIELDS: Fields = {
@@ -306,6 +510,24 @@ export const basics: Vocab = {
         ...PAINT,
       },
     },
+    wheel: {
+      doc: "A turning wheel, flywheel, turbine impeller, gear, disc or tire whose spin is easy to read from its spokes, blades, teeth or mark. Ports: center, top, bottom, left, right, rim, mark.",
+      start: { r: 0.7, kind: "spokes", count: 6, mark: true },
+      words: "flywheel gear rotor impeller fan pulley tire disc spin",
+      fields: {
+        r: req(expr("Outer radius")),
+        inner: expr("Inner radius of the rim, optional"),
+        thick: expr("Thickness along the axis, 0.16*r by default"),
+        kind: one(WHEEL_KINDS, "spokes, blades, gear, disc or tire. spokes by default"),
+        count: expr("Number of spokes, blades or teeth"),
+        angle: expr("Turn in radians, counter-clockwise"),
+        axis: one(["x", "y", "z"], "Rotation axis, z by default"),
+        hub: expr("Central hub radius, optional"),
+        mark: f("bool", "Highlights one spoke, blade or rim spot in accent colour"),
+        side: side("Where the label stands"),
+        ...PAINT,
+      },
+    },
   },
   compile(n, c) {
     if (n.type === "bucket" && n.raw.markLabel !== undefined) {
@@ -314,13 +536,16 @@ export const basics: Vocab = {
   },
   ports(n) {
     if (n.type === "bucket") return BUCKET_PORTS;
+    if (n.type === "wheel") return WHEEL_PORTS;
     return undefined;
   },
   place(n, port, e) {
     if (n.type === "bucket") return bucketPlace(n, port, e);
+    if (n.type === "wheel") return wheelPlace(n, port, e);
     return undefined;
   },
   draw(n, kit) {
     if (n.type === "bucket") drawBucket(n, kit);
+    else if (n.type === "wheel") drawWheel(n, kit);
   },
 };
