@@ -47,6 +47,16 @@ In a copied part, `explode` can use the running name. So two halves can move to 
 - The cut face of a solid part is copper, so that the reader sees where the material is.
 - Do not cut the part that moves inside. A whole piston in an open cylinder is easier to read.
 
+### Let the reader pull it open
+
+Give the cut an `amount` that follows from one parameter, and `drag`. A tab on the rim then moves the plane along its normal, by hand or with the arrow keys.
+
+```json wrap
+{ "cut": { "at": [0, 0, 0], "normal": [0, 0, -1], "amount": "open", "drag": true } }
+```
+
+The parameter needs `min` and `max`. It keeps its slider too, for a view where the plane is seen along its normal and the tab has nowhere to go. A `wedge` has no tab. Use it where the first look at the closed part means something, as with a [heat exchanger](/blocks/heat-exchanger).
+
 ## In a story
 
 A beat with `"explode": 1` takes the model apart. Stop the time first, so that nothing moves while the parts leave:

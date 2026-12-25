@@ -9,12 +9,12 @@ import { contactSheet, pageView } from "./preview.ts";
 import { marksOf } from "./raster.ts";
 import { parseCite, UNFOCUSED, type Stem } from "./stem.ts";
 import { pick, withUnit } from "./text.ts";
-import type { Mode } from "./types.ts";
+import type { Face, Mode } from "./types.ts";
 
 export type Aim = {
   /** A cited moment, as in "stem:id?t=2.4&k=300" */ at?: string;
   /** What this story beat shows at its end */ beat?: string;
-  t?: number; set?: Record<string, number>; /** Another setting beside it, as a reader pins one */ pin?: Record<string, number>; view?: Mode; explode?: number; dark?: boolean; /** As on a phone, with the words as large as there */ phone?: boolean;
+  t?: number; set?: Record<string, number>; /** Another setting beside it, as a reader pins one */ pin?: Record<string, number>; view?: Mode; /** Straight from one side */ from?: Face; explode?: number; dark?: boolean; /** As on a phone, with the words as large as there */ phone?: boolean;
 };
 export type Shot = Aim & { /** Every beat on one sheet */ beats?: boolean; /** Several moments on one sheet */ times?: readonly number[]; marks?: boolean; plain?: boolean; width?: number; /** The most pixels of one picture */ limit?: number };
 export type Picture = { width: number; height: number; data: Uint8Array };
@@ -38,6 +38,7 @@ function own(s: Stem, o: Aim): void {
   if (o.pin) s.pin(o.pin);
   if (o.set) s.set(o.set);
   if (o.view) s.look(o.view);
+  if (o.from) s.from(o.from);
   if (o.explode) s.explode(o.explode);
 }
 /** Brings the block to the moment that is asked for. The block must be calm, so nothing glides. */

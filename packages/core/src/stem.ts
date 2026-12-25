@@ -7,6 +7,7 @@ import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./gues
 import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
+import { FACES, facePose, other, samePose, type Shown } from "./facing.ts";
 import { aspectOf } from "./layout.ts";
 import type { CLegend } from "./legend.ts";
 import { linkFocus, sameTarget, type LinkSet, type LinkTarget } from "./links.ts";
@@ -19,12 +20,12 @@ import { ownerOf } from "./parts.ts";
 import { applyPatch, type Patch } from "./patch.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { framesOf, holds, type Frame } from "./frame.ts";
+import { framesOf, holds, sidesOf, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { plain } from "./text.ts";
 import { captureTrial, MAX_TRIALS, type Trial } from "./trials.ts";
-import type { Beat, BeatAsk, Issue, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
+import type { Beat, BeatAsk, Face, Issue, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
 
 /** What changes at a click, not at every frame. A new object each time. */
@@ -37,6 +38,13 @@ export type Snap = {
   /** Where the parameters are, or are on their way to */
   params: Readonly<Record<string, number>>;
   mode: Mode;
+  /** The reader looks straight from one side. `null` is the view of the author, or one turned by hand: then `turned` is true */
+  face: Face | null;
+  turned: boolean;
+  /** What the small picture shows when it is open. See `mini` of the block */
+  mini: Shown;
+  /** The reader opened or closed it. Before that the document and the width decide */
+  miniOpen: boolean | null;
   explode: number;
   beat: string | null;
   /** What the reader chose at each question of the story: the number of the option, from 0, or their drawing or mark */
@@ -55,7 +63,7 @@ export type Snap = {
   /** Saved trials recorded by the reader. Hidden while a question waits: see `trials` */
   trials: readonly Trial[];
 };
-export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string; /** Pinned values that differ from the document */ pin?: Record<string, number> };
+export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; from?: Face; sel?: string; beat?: string; /** Pinned values that differ from the document */ pin?: Record<string, number> };
 export type Answer = number | "skipped" | Guess;
 export type Edit = { ok: boolean; issues: Issue[] };
 type Tween = { key: string; from: number; ms: number; step: (s: number) => void; done?: () => void };
@@ -136,13 +144,15 @@ export class Stem {
   private trialSeq = 1;
 
   private phone = false;
+  /** The width of the picture is known */
+  private met = false;
 
   /** With `lazy` the document is compiled now, and the rest waits until somebody looks. See `start`. */
   constructor(doc: StemDoc, o: { locale?: string; calm?: boolean; lazy?: boolean } = {}) {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [] };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [] };
     this.load(doc, {});
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -247,7 +257,8 @@ export class Stem {
     // What the reader opened or closed stays so, unless the document now says something else
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
     const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
-    this.snap = { ...this.snap, doc, params, answers, draft, folds, trials: [] };
+    const mini = doc.view?.mini && doc.view.mini !== this.snap.doc.view?.mini ? other("own", this.snap.face ?? "own", doc.view.mini) : this.snap.mini;
+    this.snap = { ...this.snap, doc, params, answers, draft, folds, mini, trials: [] };
     // A pin of the reader goes on to the edited model, with what it still has of the old settings
     this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
@@ -542,19 +553,88 @@ export class Stem {
     this.start();
     // A setting that made no difference from the front may well do so from the side
     this.seat = this.snap.params;
+    this.leave();
     this.fly(poseOf(this.view, mode, this.frame(mode)), ms);
     this.flatten(mode, ms);
     if (mode !== this.snap.mode) this.recast();
     this.emit({ mode });
   }
-  private frame(mode: Mode = this.snap.mode): Frame {
+  /** Looks straight from the front, the top or the side, or again as the author does. The camera travels there. */
+  from(face: Face | null, ms = 900): void {
+    this.start();
+    const { mode } = this.snap;
+    // A flat drawing has no sides
+    const deep = mode === "2d" ? this.block.doc.view?.modes?.find((m) => m !== "2d") : mode;
+    if (!deep) return;
+    if (deep !== mode) this.look(deep, ms);
+    if (!this.snap.face) this.mine = this.goal;
+    this.seat = this.snap.params;
+    this.turned(face, false);
+    this.fly(this.aim(), ms);
+    this.emit({});
+  }
+  /** What the small picture shows, or null while there is none. */
+  get mini(): Shown | null {
+    const { mini, miniOpen, mode, doc } = this.snap;
+    return doc.view?.mini && mode !== "2d" && this.met && (miniOpen ?? !this.phone) ? mini : null;
+  }
+  showMini(on: boolean): void {
+    this.near = null;
+    this.emit({ miniOpen: on });
+  }
+  /** The large and the small picture change places. */
+  trade(): void {
+    const { mini, mine } = this;
+    if (!mini) return;
+    if (mini !== "own") return this.from(mini);
+    this.turned(null, !!mine && this.byHand);
+    this.fly(mine ? { ...this.aim(), yaw: mine.yaw, pitch: mine.pitch, fov: mine.fov } : this.aim(), 900);
+    this.emit({});
+  }
+  /** The view before the reader looked from a side, and whether a hand had turned it */
+  private mine: Pose | null = null;
+  private byHand = false;
+  /** The camera of the small picture, and where it goes */
+  private near: Pose | null = null;
+  private far: Pose | null = null;
+  private turned(face: Face | null, turned: boolean): void {
+    const was = this.snap;
+    if (!was.face) this.byHand = was.turned;
+    this.snap = { ...was, face, turned, mini: other(was.face ?? "own", face ?? "own", was.mini) };
+  }
+  /** Back to the camera of the document. */
+  private leave(): void {
+    if (this.snap.face || this.snap.turned) this.turned(null, false);
+  }
+  /** Where the camera stands for what is chosen, and what the picture has to hold. */
+  private aim(now: Frame = this.frame()): Pose {
+    const { face, mode } = this.snap;
+    return face ? facePose(this.view, face, now) : poseOf(this.view, mode, now);
+  }
+  /** The camera of the small picture. It has some room around the scene, for the mark. */
+  miniCamera(aspect: number): Camera | null {
+    const { mini } = this;
+    if (!mini) return null;
+    const { mode } = this.snap;
+    const now = this.frame(mode, mini === "own" ? null : mini);
+    const to = mini === "own" ? { ...poseOf(this.view, mode, now), ...(this.mine && { yaw: this.mine.yaw, pitch: this.mine.pitch }) } : facePose(this.view, mini, now);
+    if (!this.near) this.near = this.far = to;
+    else if (!samePose(to, this.far!)) {
+      const from = this.near;
+      const yaw = from.yaw + Math.PI - ((((from.yaw - to.yaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+      this.far = to;
+      this.tween("mini", 900, (s) => (this.near = s < 1 ? lerpPose(from, { ...to, yaw }, s) : to));
+    }
+    return this.shot({ ...this.near, width: this.near.width * 1.12 }, aspect);
+  }
+  private frame(mode: Mode = this.snap.mode, face: Face | null = this.snap.face): Frame {
     const k = this.block.scene.explodes ? this.snap.explode : 0;
     const { pinned } = this;
     // Both settings stay in the picture
     const beside = pinned && !pinned.crowded && pinned.of.scene !== false ? pinned.of.params : null;
     const of = (apart: boolean) => {
-      const now = framesOf(this.block, apart, this.seat, this.phone)[mode];
-      return beside ? around(now, framesOf(this.block, apart, beside, this.phone)[mode]) : now;
+      const at = (p: Readonly<Record<string, number>>) => (face ? sidesOf(this.block, apart, p, this.phone)[face] : framesOf(this.block, apart, p, this.phone)[mode]);
+      return beside ? around(at(this.seat), at(beside)) : at(this.seat);
     };
     const whole = of(false);
     if (k <= 0) return whole;
@@ -569,11 +649,15 @@ export class Stem {
   /** Tells how wide the picture is, in pixels of the page. A narrow one needs more room for its words. */
   fit(px: number): void {
     const phone = px > 0 && px < 480;
+    const first = !this.met && px > 0;
+    if (first) this.met = true;
+    // Now it is known whether there is room for the small picture
+    if (this.snap.doc.view?.mini && (first || phone !== this.phone)) queueMicrotask(() => this.emit({}));
     if (phone === this.phone) return;
     this.start();
     const was = this.frame();
     this.phone = phone;
-    const { center, width, span } = poseOf(this.view, this.snap.mode, this.frame());
+    const { center, width, span } = this.aim();
     this.tweens.delete("pose");
     this.pose = this.goal = { ...this.goal, center, span, width: (width * this.goal.width) / was.width };
     this.touch();
@@ -586,6 +670,10 @@ export class Stem {
     if (this.snap.mode === "2d") return;
     this.tweens.delete("pose");
     this.pose = this.goal = orbit(this.pose, dx, dy);
+    if (this.snap.face || !this.snap.turned) {
+      this.turned(null, true);
+      this.emit({});
+    }
     this.touch();
   }
   zoom(k: number): void {
@@ -624,7 +712,7 @@ export class Stem {
     const now = this.frame();
     if (now === was) return;
     if (!exact && holds(was, now)) return void (this.seat = seat);
-    const { center, width, span } = poseOf(this.view, this.snap.mode, now);
+    const { center, width, span } = this.aim(now);
     this.fly({ ...this.goal, center, span, width: (width * this.goal.width) / was.width }, ms);
   }
   focus(ids: readonly string[]): void {
@@ -779,6 +867,7 @@ export class Stem {
     if (from !== undefined || beat.ask) this.jump(from ?? 0);
     this.explode(waits ? 0 : (beat.explode ?? 0), ms + 200);
     const mode = view.mode ?? "3d";
+    this.leave();
     const pose = poseOf(view, mode, this.frame(mode));
     if (view.zoom) pose.width = this.frame(mode).width / view.zoom;
     pose.center = (view.at && this.placeOf(view.at)) || pose.center;
@@ -897,6 +986,7 @@ export class Stem {
     if (this.duration) q.set("t", String(+this.t.toFixed(3)));
     for (const [n, p] of Object.entries(this.block.doc.params ?? {})) if (params[n] !== p.value) q.set(n, String(+params[n].toPrecision(6)));
     if (mode !== (this.block.doc.view?.mode ?? "3d")) q.set("view", mode);
+    if (this.snap.face) q.set("from", this.snap.face);
     if (selected) q.set("sel", selected);
     if (beat) q.set("beat", beat);
     const { pin } = this.snap;
@@ -913,6 +1003,7 @@ export class Stem {
     if (c.t !== undefined && this.asking && c.t > this.point + 1e-3) this.answer("skipped");
     if (Object.keys(c.params).length) this.set({ ...(c.beat ? {} : Object.fromEntries(Object.entries(this.block.doc.params ?? {}).map(([n, p]) => [n, p.value]))), ...c.params }, 500);
     if (c.mode) this.look(c.mode);
+    if (c.from) this.from(c.from);
     if (c.t !== undefined) {
       this.pause();
       this.seek(c.t);
@@ -1048,8 +1139,11 @@ export class Stem {
   /** Shows all that the author framed, whatever the shape of the picture. In a tall one the empty sides go. */
   camera(aspect = this.aspect): Camera {
     if (!this.reach) this.reach = Math.max(boundsOf(this.items()).r * 3, this.frame().width * 1.5);
-    const fit = Math.max(aspect / this.aspect, Math.min(1, (this.pose.span ?? 1) + 0.06));
-    return cameraOf({ ...this.pose, width: this.pose.width * fit }, aspect, this.reach * (1 + this.boom));
+    return this.shot(this.pose, aspect);
+  }
+  private shot(p: Pose, aspect: number): Camera {
+    const fit = Math.max(aspect / this.aspect, Math.min(1, (p.span ?? 1) + 0.06));
+    return cameraOf({ ...p, width: p.width * fit }, aspect, this.reach * (1 + this.boom));
   }
   /** The camera once it has arrived, for what is laid out around the picture. */
   settled(aspect = this.aspect): Camera {
@@ -1059,6 +1153,14 @@ export class Stem {
   /** How much of a space the scene is: 0 for a flat drawing, 1 in the other views, between them while it turns. */
   get deep(): number {
     return 1 - this.plan;
+  }
+  /** How far the parts are taken apart now, 0 to 1. */
+  get apart(): number {
+    return this.boom;
+  }
+  /** How much of the shadow on the floor is drawn. Straight from above it lies under everything and looks like a part. */
+  get floor(): number {
+    return this.deep * clamp((1.5 - this.pose.pitch) / 0.25, 0, 1);
   }
   /** A hand holds something in the scene, so the camera stays where it is: what is held must not slip away. Afterwards it goes where it was going. */
   grip(on: boolean): void {
@@ -1108,6 +1210,8 @@ export function parseCite(s: string): Cite | null {
     else if (k === "pin") out.pin = Object.fromEntries(v.split(",").map((q) => q.split(":")).filter(([n, x]) => n && x && Number.isFinite(+x)).map(([n, x]) => [n, +x]));
     else if (k === "view") {
       if (VIEWS.has(v)) out.mode = v as Mode;
+    } else if (k === "from") {
+      if ((FACES as readonly string[]).includes(v)) out.from = v as Face;
     } else if (v !== "" && Number.isFinite(+v)) {
       if (k === "t") out.t = +v;
       else out.params[k] = +v;

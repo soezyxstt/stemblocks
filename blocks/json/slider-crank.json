@@ -11,6 +11,7 @@
     "rpm": { "value": 3000, "min": 600, "max": 6000, "step": 100, "label": "Crank speed", "about": "It changes the numbers. The picture always turns at the same slow speed, and its arrows are lengths compared with the crank pin.", "unit": "rpm", "tex": "n", "hidden": true },
     "r": { "value": 0.045, "min": 0.025, "max": 0.055, "step": 0.001, "label": "Crank radius", "tex": "r", "unit": "m" },
     "l": { "value": 0.15, "min": 0.12, "max": 0.22, "step": 0.002, "label": "Length of the rod", "tex": "l", "unit": "m" },
+    "open": { "value": 1, "min": 0, "max": 1, "step": 0.01, "label": "How far the cylinder is cut open" },
     "bore": { "value": 0.043, "hidden": true, "unit": "m" },
     "showMarks": { "value": 1, "hidden": true, "about": "0 hides the twelve piston marks during the question" }
   },
@@ -49,8 +50,8 @@
     "body": { "type": "lathe", "in": "piston", "profile": [[0, 0.034], [0.037, 0.034], [0.0422, 0.0322], [0.0422, 0.0285], [0.0385, 0.0285], [0.0385, 0.026], [0.0422, 0.026], [0.0422, 0.0225], [0.0385, 0.0225], [0.0385, 0.02], [0.0422, 0.02], [0.0422, 0.0165], [0.0385, 0.0165], [0.0385, 0.0135], [0.0422, 0.0135], [0.0422, -0.024], [0.037, -0.024], [0.037, 0.012], [0.03, 0.024], [0, 0.025]], "cut": { "at": [0, 0, 0.006], "normal": [0, 0, -1] }, "material": "aluminium", "about": "The piston, cut open. It can only slide up and down." },
     "rings": { "type": "cylinder", "in": "piston", "repeat": { "k": 3 }, "at": [0, "0.0272 - 0.006*k", 0], "h": 0.0022, "r": 0.043, "inner": 0.0388, "cut": { "at": [0, 0, 0.006], "normal": [0, 0, -1] }, "material": "graphite", "about": "Piston rings. They keep the gas above the piston." },
     "wrist": { "type": "cylinder", "in": "piston", "axis": "z", "h": 0.066, "r": 0.009, "inner": 0.005, "material": "steel", "explode": [0, 0, 0.09], "about": "The wrist pin joins the rod to the piston." },
-    "liner": { "type": "cylinder", "at": [0, "(crown + 0.02 + l - r - 0.03)/2", 0], "h": "2*r + 0.084", "r": 0.052, "inner": "bore", "cut": { "at": [0, 0, -0.002], "normal": [0, 0, -1] }, "material": "steel", "explode": [0, 0.21, 0], "about": "The cylinder guides the piston. The front half is cut away." },
-    "head": { "type": "cylinder", "at": [0, "crown + 0.028", 0], "h": 0.018, "r": 0.062, "cut": { "at": [0, 0, -0.002], "normal": [0, 0, -1] }, "material": "aluminium", "explode": [0, 0.27, 0] },
+    "liner": { "type": "cylinder", "at": [0, "(crown + 0.02 + l - r - 0.03)/2", 0], "h": "2*r + 0.084", "r": 0.052, "inner": "bore", "cut": { "at": [0, 0, -0.002], "normal": [0, 0, -1], "amount": "open", "drag": true }, "material": "steel", "explode": [0, 0.21, 0], "about": "The cylinder guides the piston. The front half is cut away." },
+    "head": { "type": "cylinder", "at": [0, "crown + 0.028", 0], "h": 0.018, "r": 0.062, "cut": { "at": [0, 0, -0.002], "normal": [0, 0, -1], "amount": "open" }, "material": "aluminium", "explode": [0, 0.27, 0] },
     "headBolts": { "type": "cylinder", "repeat": { "k": 4 }, "at": ["0.0565*cos(pi + (k + 0.5)*pi/4)", "crown + 0.022", "0.0565*sin(pi + (k + 0.5)*pi/4)"], "h": 0.05, "r": 0.0028, "material": "steel", "explode": [0, 0.36, 0] },
     "circle": { "type": "line", "curve": { "over": { "q": [0, "tau", 90] }, "at": ["r*sin(q)", "r*cos(q)", 0.0335] }, "tone": "accent", "dash": true, "about": "Path of the crank pin: a circle." },
     "even": { "type": "sphere", "repeat": { "k": 12 }, "at": ["r*sin(k*tau/12)", "r*cos(k*tau/12)", 0.0335], "r": 0.0022, "tone": "accent", "about": "Twelve places of the pin, evenly spread over one turn." },

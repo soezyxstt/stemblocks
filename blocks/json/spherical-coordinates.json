@@ -35,7 +35,7 @@
     "share": { "expr": "sin(a)", "unit": "1", "label": "Share of the way on the equator", "tex": "\\sin\\theta" }
   },
   "time": { "duration": 4 },
-  "view": { "mode": "3d", "modes": ["3d", "2d"], "yaw": 20, "pitch": 24, "aspect": 1.5, "flat": { "yaw": -90, "pitch": 90 } },
+  "view": { "mode": "3d", "modes": ["3d", "2d"], "mini": "top", "yaw": 20, "pitch": 24, "aspect": 1.5, "flat": { "yaw": -90, "pitch": 90 } },
 
   "nodes": {
     "globe": { "type": "sphere", "r": "1.012*r", "material": "glass", "about": "All points at the distance r from the middle." },

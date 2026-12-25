@@ -3,9 +3,11 @@
  * the React package wraps it, and a plain page can use it as it is.
  */
 import { project, ray, type Camera } from "./camera.ts";
+import { mountCuts, type CutWords } from "./cuthands.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
+import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
@@ -42,6 +44,8 @@ export type StageOptions = {
   markLabel?: () => { name: string; help: string; at: string };
   /** Words for an arrow that can be dragged by its end */
   tipWords?: Partial<TipWords>;
+  /** Words for the tab of a cut that can be pulled */
+  cutWords?: Partial<CutWords>;
 };
 
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
@@ -116,6 +120,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   frame.dataset.scheme = theme.dark ? "dark" : "light";
   let visible = false;
   const tips = mountTips(stem, host, o.tipWords);
+  const cuts = mountCuts(stem, host, o.cutWords);
 
   const paint = () => {
     if (!w || !h || !visible) return;
@@ -135,13 +140,15 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       adapt();
     } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
+    miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
     words();
     target.put(cam, w, h);
     tips.draw(cam, [w, h], put);
+    cuts.draw(items, cam, w, h);
     host.dataset.live = "";
   };
   /** A device that cannot keep up gets fewer pixels, not fewer frames. */
@@ -492,6 +499,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (hoverNode !== null) stem.hover(null);
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     tips.off();
+    cuts.off();
     canvas.remove();
     layer.remove();
     target.remove();

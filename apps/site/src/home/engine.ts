@@ -14,5 +14,7 @@ const NAMES = {
 export function heroDoc(doc: StemDoc): StemDoc {
   const { story: _, plots: __, equations: ___, ...rest } = doc;
   const { middleName: ____, ...nodes } = doc.nodes;
-  return { ...rest, time: doc.time && { ...doc.time, autoplay: false }, nodes: { ...nodes, ...NAMES } as Nodes } as StemDoc;
+  // The page takes it apart by itself, so there is no tab to pull
+  const liner = { ...nodes.liner, cut: { ...(nodes.liner.cut as object), drag: false } };
+  return { ...rest, time: doc.time && { ...doc.time, autoplay: false }, nodes: { ...nodes, liner, ...NAMES } as Nodes } as StemDoc;
 }

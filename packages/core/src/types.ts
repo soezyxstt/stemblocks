@@ -53,6 +53,8 @@ export type TimeMoment = { at: Expr; label: Text; slow?: boolean | number; span?
 export type Time = { duration: Expr; rate?: number; maxStep?: number; tol?: number; loop?: boolean; autoplay?: boolean; slow?: boolean | number | TimeSlow; moments?: TimeMoment[]; label?: Text; tex?: string; unit?: string };
 
 export type Mode = "2d" | "iso" | "3d";
+/** A look straight along an axis of the scene, without perspective */
+export type Face = "front" | "top" | "side";
 export type View = {
   mode?: Mode;
   /** The views a reader can switch between */
@@ -67,6 +69,8 @@ export type View = {
   /** Direction of the flat view */
   flat?: { yaw?: number; pitch?: number };
   ground?: number;
+  /** A small second picture from there */
+  mini?: Face;
 };
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
@@ -105,7 +109,7 @@ export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; d
 /** A row of the legend. `value` is a name of the model or a formula; "none" leaves the row out. */
 export type LegendRow = { value: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: Tone; sign?: "arrow" | "line" | "dot" | "area" };
 /** The parts of the interface around the scene. */
-export type UiPart = "title" | "views" | "keys" | "player" | "controls" | "legend" | "trials" | "story" | "readouts" | "plots" | "equations";
+export type UiPart = "title" | "views" | "mini" | "keys" | "player" | "controls" | "legend" | "trials" | "story" | "readouts" | "plots" | "equations";
 /** "box" is under the scene in its box, "over" floats on the scene, "more" is folded away at the end. */
 export type UiPlace = "above" | "box" | "over" | "beside" | "below" | "more" | "none";
 export type UiCorner = "auto" | "top-left" | "top" | "top-right" | "left" | "right" | "bottom-left" | "bottom" | "bottom-right";

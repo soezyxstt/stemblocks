@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProper
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
+import { StemMini } from "./mini.tsx";
 import { StemTrials } from "./trials.tsx";
 import { near, said, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
@@ -149,7 +150,7 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
     }
     const part = {
       title: <Title id={title} data-slot="stem-title">{said(stem, doc.title)}</Title>,
-      views: <StemViews />, keys: <StemKeys />, player: <StemPlayer />, story: <StemStory />,
+      views: <StemViews />, mini: <StemMini />, keys: <StemKeys />, player: <StemPlayer />, story: <StemStory />,
     }[p];
     const { place, size, ...box } = at[p];
     if (place !== "over" && !size && !box.width && !box.height) return <Bare key={p}>{part}</Bare>;
@@ -157,7 +158,8 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
   };
   // Title and views share a line, other parts above the scene have a row of their own
   const above = parts("above");
-  const over = parts("over");
+  const mini = useSnap(stem, () => !!stem.mini);
+  const over = parts("over").filter((p) => p !== "mini" || mini);
   // Where the scene is full a panel stands below it
   const [low, setLow] = useState<readonly UiPart[]>([]);
   const boxed = parts("box");
@@ -243,7 +245,7 @@ function useRooms(auto: readonly UiPart[], low: readonly UiPart[], setLow: (f: (
     let key = "";
     const state = () => {
       const s = stem.snap;
-      return [Object.values(s.params).join(), s.mode, s.beat, s.version, s.explode, !!stem.asking].join("|");
+      return [Object.values(s.params).join(), s.mode, s.face, s.beat, s.version, s.explode, !!stem.asking].join("|");
     };
     const place = async () => {
       const { roomFor, CROWDED } = await roomFinder();

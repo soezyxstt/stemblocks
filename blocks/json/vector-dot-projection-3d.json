@@ -129,6 +129,7 @@
     ],
     "aspect": 1.7,
     "phone": 1.3,
+    "mini": "top",
     "yaw": -22,
     "pitch": 30,
     "ground": 0,

@@ -64,7 +64,7 @@
     "grid": { "light": "#5f7f98", "dark": "#8aa0b4" },
     "soil": { "light": "#7d6a52", "dark": "#8f7b61" }
   },
-  "view": { "mode": "3d", "modes": ["3d"], "aspect": 1.75, "yaw": 0, "pitch": 20 },
+  "view": { "mode": "3d", "modes": ["3d"], "aspect": 1.75, "mini": "top", "yaw": 0, "pitch": 20 },
 
   "maps": {
     "warm": ["#5b4a3a", "#c0661a", "#ffc64a"]

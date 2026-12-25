@@ -123,6 +123,8 @@ void main() {
   // Dark metal on a dark page needs an edge
   c += uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
   c = mix(c, uMark.rgb, uMark.a * (.22 + .78 * pow(1. - nv, 2.)));
+  // Light has no surface: most of it in the middle, nothing at the rim
+  if (uGlass > 1.5) { float g = min(a * 1.7 * nv * nv, .9); o = vec4(gamma(neutral(base)) * g, g); return; }
   if (uGlass > .5) {
     float fr = .04 + .96 * pow(1. - nv, 4.);
     float s = clamp(dot(spec, vec3(.33)) * .75, 0., .85);
@@ -562,7 +564,7 @@ export class Painter {
     if (fade !== undefined) {
       if (q.u.uLook) gl.uniform3f(q.u.uLook, it.look.rough, it.look.metal, it.look.glow);
       gl.uniform1f(q.u.uFade, fade);
-      gl.uniform1f(q.u.uGlass, it.glass ? 1 : 0);
+      gl.uniform1f(q.u.uGlass, it.glass ? (it.look.halo ? 2 : 1) : 0);
     }
     gl.drawElementsInstanced(gl.TRIANGLES, b.count, gl.UNSIGNED_INT, 0, it.n);
   }

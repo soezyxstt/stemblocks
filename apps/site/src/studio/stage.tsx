@@ -1,4 +1,4 @@
-import { StemControls, StemEquations, StemKeys, StemLegend, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
+import { StemControls, StemEquations, StemKeys, StemLegend, StemMini, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem } from "@stemblocks/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -41,7 +41,7 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
         <Sync onStem={onStem} />
         <div data-slot="stem" data-scheme={theme} className="st-scene">
           <div className="st-views"><StemViews /></div>
-          <StemStage />
+          <StemStage><StemMini className="st-mini" /></StemStage>
           <StemKeys />
           <StemLegend />
           {v.shown.time && <StemPlayer />}

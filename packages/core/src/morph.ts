@@ -73,6 +73,6 @@ function between(o: Item, it: Item, s: number): Item {
   const geo: Geo = m.geo === it.geo ? it.geo : { ...it.geo, c: lerp(m.geo.c, it.geo.c, s), n: lerp(m.geo.n, it.geo.n, s), col: m.geo.col && it.geo.col ? lerp(m.geo.col, it.geo.col, s) : it.geo.col, r: Math.max(m.geo.r, it.geo.r), brief: true };
   return {
     ...it, geo, m: lerp(m.m.subarray(0, n16), it.m.subarray(0, n16), s), c: lerp(m.c.subarray(0, n4), it.c.subarray(0, n4), s), b: lerp(m.b.subarray(0, it.n), it.b.subarray(0, it.n), s),
-    look: { rough: mix(m.look.rough, it.look.rough, s), metal: mix(m.look.metal, it.look.metal, s), glow: mix(m.look.glow, it.look.glow, s) },
+    look: { rough: mix(m.look.rough, it.look.rough, s), metal: mix(m.look.metal, it.look.metal, s), glow: mix(m.look.glow, it.look.glow, s), halo: it.look.halo },
   };
 }

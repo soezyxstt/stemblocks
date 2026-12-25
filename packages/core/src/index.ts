@@ -10,7 +10,9 @@ export { askedOf, bend, coveredIn, knotsOf, lift, lineIn, shownTo, shutIn, STEPS
 export { replyOf } from "./story.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
+export { mountMini } from "./mini.ts";
 export type { TipWords } from "./tiphands.ts";
+export type { CutWords } from "./cuthands.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { describeTrials, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialDots, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialDot, type TrialPoint } from "./trials.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";

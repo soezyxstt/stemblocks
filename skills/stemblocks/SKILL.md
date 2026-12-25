@@ -52,6 +52,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 
 - x is right, y is up, z points at the reader.
 - Leave out `view.center` and `view.width`. The whole run is measured and framed.
+- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
 - Put moving parts in a `group` with `at` and `rot`, and place the rest `in` it.
 - `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else. `tone` also accepts a state formula such as `"bad[i] ? accent : cold"` or `"pick(k, cold, warn, accent)"` (using built-in or document `tones`), so do not create fake two-colour `maps` just to switch between states.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
@@ -570,6 +571,7 @@ A `probe` is an instrument that the reader puts somewhere to see what is there. 
 - The instrument stands above its place. `aside` moves it, `size` makes it larger, `side` moves the words. Look at `--phone` too.
 - `"cut": {}` takes the front half off. `at` and `normal` give another plane, both in the scene, and `normal` points to the side that stays. `"wedge": "pi/2"` takes out a quarter around the `axis` (y unless you say so).
 - `amount` from 0 (whole) to 1 (cut) can be a parameter with a slider, or change from beat to beat: first the outside, then the inside.
+- `"amount": "open", "drag": true` puts a tab on the rim of a plane, and the reader pulls it open. `open` is a parameter with `min` and `max`. Not for a `wedge`. Use it only where the inside is worth finding.
 - A cut on a `group` goes through all solids in it at one plane. `"cut": "none"` keeps one of them whole, as drawings do with shafts, bolts and balls. Lines, arrows and labels always stay.
 - Only a solid has a face. The `profile` of a lathe has to end where it starts, or on the axis at both ends. An open one is a thin shell.
 - The face is copper with lines. `"face": "part"` uses the colour of each part, with lines that turn from part to part: good for many parts that touch. `"local": true` lets the cut turn with a moving part.
