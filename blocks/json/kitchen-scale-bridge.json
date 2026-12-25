@@ -468,7 +468,8 @@
         0.86,
         0.1
       ],
-      "material": "white",
+      "tone": "ink",
+      "opacity": 0.14,
       "about": "Display of the scale."
     },
     "digits": {
