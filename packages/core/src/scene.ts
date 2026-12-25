@@ -313,12 +313,16 @@ export function compileScene(p: Program): SceneProgram {
 
 class Batch {
   n = 0;
-  m = new Float32Array(16 * 4);
-  c = new Float32Array(4 * 4);
-  b = new Float32Array(4);
+  m: Float32Array<ArrayBuffer>;
+  c: Float32Array<ArrayBuffer>;
+  b: Float32Array<ArrayBuffer>;
   readonly geo: G.Geo;
-  constructor(geo: G.Geo) {
+  /** `room` is how many copies there will be, as far as one knows */
+  constructor(geo: G.Geo, room = 4) {
     this.geo = geo;
+    this.m = new Float32Array(16 * room);
+    this.c = new Float32Array(4 * room);
+    this.b = new Float32Array(room);
   }
   add(m: M4, r: number, g: number, b: number, a: number, edge: number) {
     if (this.n === this.b.length) {
@@ -340,6 +344,10 @@ class Batch {
     this.b[this.n++] = edge;
   }
 }
+
+type Drawn = Batch & { look: Surface; glass: boolean };
+/** A batch copies what it gets, so the matrix of every box and ball can be the same one. */
+const SIZED = ident();
 
 export type SceneOptions = {
   theme: Theme;
@@ -412,7 +420,10 @@ export class SceneRunner {
     const { theme, coarse } = o;
     keep.begin(e, coarse ? 1 : o.draft ? 2 : 0);
     const u = o.width / 100;
-    const batches = new Map<string, Batch & { look: Surface; glass: boolean }>();
+    const batches = new Map<string, Drawn>();
+    const before = this.memo.get(node.id)?.items;
+    // Copies of one thing come one after the other
+    let last: { geo: G.Geo; s: Surface; see: boolean; b: Drawn } | undefined;
     const matName = raw.material as MaterialName | undefined;
     const staticTone = node.tone ? undefined : (raw.tone as Tone | undefined);
     const toneNow = (): Tone | undefined => (node.tone ? node.tone(e) : staticTone);
@@ -447,11 +458,16 @@ export class SceneRunner {
         m = m.slice() as M4;
         for (let i = 8; i < 11; i++) m[i] = -m[i];
       }
-      const key = `${s === look ? "" : [s.rough, s.metal, s.glow, see, s.halo]}|`;
-      let b = batches.get(key + geoId(geo));
+      let b = last && last.geo === geo && last.s === s && last.see === see ? last.b : undefined;
       if (!b) {
-        b = Object.assign(new Batch(geo), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
-        batches.set(key + geoId(geo), b);
+        const key = `${s === look ? "" : [s.rough, s.metal, s.glow, see, s.halo]}|${geoId(geo)}`;
+        b = batches.get(key);
+        if (!b) {
+          const was = before?.find((i) => i.t === "mesh" && i.geo === geo) as MeshItem | undefined;
+          b = Object.assign(new Batch(geo, was?.n || 4), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
+          batches.set(key, b);
+        }
+        last = { geo, s, see, b };
       }
       let c: RGB = color ?? (own && node.tone ? theme.tones[toneNow() ?? (vector ? "force" : "ink")] : base);
       if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
@@ -512,13 +528,13 @@ export class SceneRunner {
           const s = v3(p.size).map(Math.abs) as V3;
           if (Math.min(...s) < 1e-7) return;
           const edge = Math.min(p.round ? (p.round as Fn)(e) : Math.min(...s) * 0.08, Math.min(...s) * 0.499);
-          put(G.box(), scaled(m, s[0], s[1], s[2]), a, edge);
+          put(G.box(), scaled(m, s[0], s[1], s[2], SIZED), a, edge);
           return words(m, [s[0] / 2, 0, 0], a);
         }
         case "sphere": {
           const r = (p.r as Fn)(e);
           if (!(r > 1e-7)) return;
-          put(G.ball(round(12, 48, r)), scaled(m, 2 * r, 2 * r, 2 * r), a);
+          put(G.ball(round(12, 48, r)), scaled(m, 2 * r, 2 * r, 2 * r, SIZED), a);
           return words(m, [r, 0, 0], a);
         }
         case "cylinder": {
@@ -1160,6 +1176,8 @@ function slide(items: readonly Item[]): void {
 function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number) => void | false): void {
   const { chain } = node;
   let going = true;
+  // Many copies of a box or a ball need no matrix each: nobody keeps it
+  const lent = node.type === "box" || node.type === "sphere" ? chain.map(() => [ident(), new Float64Array(16)]) : undefined;
   for (const c of chain) c.keep.begin(e);
   const walk = (d: number, m: M4, alpha: number, copy: number) => {
     if (d === chain.length) {
@@ -1183,9 +1201,9 @@ function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number
       for (const l of c.lets) e[l.slot] = l.f(e);
       const show = p.show ? clamp((p.show as Fn)(e), 0, 1) : 1;
       if (!(show > 0.003)) return;
-      const here = own(p, e, explode);
+      const here = own(p, e, explode, lent?.[d][0]);
       if (here && !Number.isFinite(here[0] + here[5] + here[10] + here[12] + here[13] + here[14])) return;
-      walk(d + 1, here ? (d ? mul(m, here) : here) : m, alpha * show, own_);
+      walk(d + 1, here ? (d ? mul(m, here, lent?.[d][1]) : here) : m, alpha * show, own_);
     };
     loop(0, copy);
   };

@@ -31,6 +31,8 @@ export type Program = {
   starts: Set<number>;
   /** Vars the rates need, so that solving does not touch the rest */
   rateVars: Program["vars"];
+  /** Those that only the changes at an event need */
+  setVars: Program["vars"];
   fields: FieldProgram[];
   /** Vars that change with time and that the fields need */
   fieldVars: Program["vars"];
@@ -317,11 +319,14 @@ export function compileModel(doc: StemDoc): Program {
   if (stateNames.length && !doc.time) err("time", "States need a time", 'Add "time": { "duration": 10 }');
 
   const need = new Set<number>();
-  const want = (s: number) => {
-    if (need.has(s)) return;
-    need.add(s);
+  /** What only the changes at an event need: worked out when one happens, not at every step */
+  const late = new Set<number>();
+  const into = (all: Set<number>) => function want(s: number): void {
+    if (all.has(s)) return;
+    all.add(s);
     bySlot.get(s)?.deps.forEach(want);
   };
+  const want = into(need);
   states.filter((s) => !s.live).forEach((s) => s.deps.forEach(want));
   const events = (doc.events ?? []).flatMap((ev, i) => {
     const when = tryCompile(ev.when, scope, `events.${i}.when`, issues);
@@ -338,14 +343,14 @@ export function compileModel(doc: StemDoc): Program {
         return [];
       }
       const c = tryCompile(x, scope, `events.${i}.set.${name}`, issues);
-      c?.deps.forEach(want);
+      c?.deps.forEach(into(late));
       return c ? [{ slot: stateSlots[at], f: c.f }] : [];
     });
     return when ? [{ index: i, when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
   });
   const moments = compileMoments(doc, scope, moving, (s) => !!bySlot.get(s)?.moves, tryCompile, issues);
   const momentDeps = [...new Set(moments.flatMap((m) => m.deps))];
-  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, rateVars: vars.filter((v) => need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
+  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, rateVars: vars.filter((v) => need.has(v.slot)), setVars: vars.filter((v) => late.has(v.slot) && !need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
 }
 
 /** The longest list */
@@ -561,6 +566,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       if (when > 0) run.push(t, y, k[0]);
       const ev = p.events[hit];
       run.hits.push({ event: ev.index, t });
+      for (const v of p.setVars) e[v.slot] = v.f(e);
       const now = ev.set.map((s) => s.f(e));
       ev.set.forEach((s, i) => {
         const at = S.findIndex((q) => q.slot === s.slot);

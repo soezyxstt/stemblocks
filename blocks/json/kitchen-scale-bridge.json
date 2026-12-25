@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "kitchen-scale-bridge",
   "title": "Hot soup makes a simple scale lie",
-  "about": "A kitchen scale, opened. Its plate stands on the end of a metal bar. A thin metal strip is glued on the bar and stretches when the bar bends. The strip is one arm of a bridge of four resistors. The bending is drawn {big:2} times too large. How fast the soup warms the bar is an example.",
+  "about": "A kitchen scale, opened. Its plate stands on the end of a metal bar. A thin metal strip is glued on the bar and stretches when the bar bends. The strip is one arm of a bridge of four resistors. The bending is drawn {big:2} times too large. How fast the soup warms the bar is an example, and so is how strongly the strip reacts to warmth.",
   "topics": [
     "electrical measurement",
     "strain gauge",
