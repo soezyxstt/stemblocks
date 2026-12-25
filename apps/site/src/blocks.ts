@@ -93,7 +93,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "kirchhoff-series-parallel": { say: "Unscrew one of the two lamps. In a row both go dark, side by side the other one burns on.", patch: { params: { out: { value: 1 } } } },
   "matrix-2d-transformation-det": { say: "Make the off-diagonal entries larger than the diagonal ones and watch the letter F flip over.", patch: { params: { a: { value: 0.5 }, b: { value: 1.5 }, c: { value: 1.5 }, d: { value: 0.5 } } } },
   "nyquist-sampling-aliasing": { say: "Shift the phase to 90 degrees at 5 Hz and watch where every sample dot lands.", patch: { params: { f0: { value: 5 }, phase: { value: 90 } } } },
-  "rlc-resonance-voltage-gain": { say: "Double the inductance and watch where the resonance peak moves on the frequency chart.", patch: { params: { L: { value: 200 } } } },
+  "rlc-resonance-voltage-gain": { say: "Let the source push 200 times a second. The plates hardly fill, and the lamp stays dark.", patch: { params: { f: { value: 200 } } } },
   "rolling-vs-sliding-ramp": { say: "Make each body wider. Watch the dots turn less on the way to the same finish times.", patch: { params: { R: { value: 0.42 } } } },
   "rolling-without-slipping": { say: "Double the time per turn. Compare the mark and hub speeds at the top.", patch: { params: { period: { value: 8 } } } },
   "solid-of-revolution-washer": { say: "Move the highlighted strip to x = 0.65 and compare the hollow copper washer with the solid disc.", patch: { params: { xs: { value: 0.65 } } } },
