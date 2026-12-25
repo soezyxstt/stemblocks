@@ -3,7 +3,7 @@ export const STILL: Record<string, number> = {
   "heat-exchanger": 2, gyroscope: 1.2, "coupled-carts": 1.1, "induction-motor": 0.4, collision: 0.9, "rc-circuit": 1.5, "rotating-field": 0.12, "complex-exponential": 0.5, "double-slit": 4, tunnelling: 2.2, "slider-crank": 0.17,
   "ac-reactive-power-slosh": 18, "acid-base-buffer-curve": 6, "angle-of-repose": 1.2, "archimedes-buoyancy-depth": 0.6, "bayes-base-rate-updating": 7.8,
   "beam-deflection": 5.4, "binary-eutectic-lever-rule": 7.6, "blackbody-radiation-wien-stefan": 9.6, "center-of-mass-throw": 1, "central-limit-theorem-skewed": 13.3,
-  "critical-insulation-radius": 9.6, "cstr-vs-pfr-decay": 1.7, diffusion: 4.8, dijkstra: 8.1, "double-integral": 6.5,
+  "critical-insulation-radius": 9.6, "cstr-vs-pfr-decay": 1.7, diffusion: 4, dijkstra: 8.1, "double-integral": 6.5,
   eigenvectors: 3.6, "euler-column-buckling": 7.2, "faraday-lenz-induction": 1.8, "film-boiling": 270, "hodgkin-huxley-action-potential": 7.5,
   "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 9.3, "kitchen-scale-bridge": 54, "laminar-pipe-velocity-shear-profile": 9.8, "limiting-reagent-stoichiometry": 2.4,
   "linear-programming-feasible-corner": 5.7, "lti-convolution-overlap": 2.7, "mass-spectrometer-isotopes": 9.5, "maxwell-arrhenius-tail": 6.6, "meatball-biot-number": 21,

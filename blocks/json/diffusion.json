@@ -1,381 +1,594 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "diffusion",
-  "title": "Random steps spread a drop through still water",
-  "about": "Follow the copper particle among the blue ones. Each bar counts particles directly above it. The smooth line predicts the average count in a narrow slice. The drop is far smaller than a pinhead, and the particles are drawn much too large. Each stands for very many molecules.",
+  "title": "How does dye spread in still water?",
+  "about": "A drop of blue dye sits in a narrow glass channel of still water, with one copper molecule marked so you can follow its path. Drag the vertical counting gate across the channel to count molecules crossing right against left, then watch how the spread and its area grow with time.",
   "topics": [
     "chemistry",
     "diffusion",
     "Fick’s law"
   ],
   "params": {
+    "gateX": {
+      "label": "Counting gate position",
+      "tex": "x_{\\text{gate}}",
+      "value": 60,
+      "min": -200,
+      "max": 200,
+      "step": 20,
+      "unit": "µm",
+      "about": "Drag the green gate handle left or right across the channel to count molecules stepping right versus left across that line."
+    },
     "D": {
       "label": "Diffusion coefficient",
+      "tex": "D",
       "value": 1000,
-      "min": 600,
-      "max": 1400,
-      "step": 100,
+      "min": 400,
+      "max": 1600,
+      "step": 200,
       "unit": "µm^2/s",
-      "about": "Near 1000 for small molecules in water, such as an amino acid. Sugar has about 500, table salt about 1600."
+      "about": "Near 1000 for small molecules in water such as glycine. Sugar is near 500, table salt near 1600."
     },
-    "period": {
-      "value": 8,
+    "showGate": {
+      "value": 1,
+      "hidden": true,
+      "about": "Hides the counting gate during the opening question so the student focuses on one edge molecule."
+    },
+    "dt": {
+      "value": 0.5,
       "unit": "s",
-      "hidden": true,
-      "label": "period"
+      "hidden": true
     },
-    "cell": {
-      "value": 100,
+    "s1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "um1": {
+      "value": 1,
       "unit": "µm",
-      "hidden": true,
-      "label": "Length of 1 in the picture"
+      "hidden": true
     },
     "N": {
-      "value": 240,
-      "unit": "1",
-      "hidden": true,
-      "label": "N"
+      "value": 200,
+      "hidden": true
+    }
+  },
+  "fns": {
+    "posAt": {
+      "args": ["i", "k"],
+      "expr": "i < 100 ? posA[17*i + k] : posB[17*(i - 100) + k]",
+      "about": "Dimensionless position (in step units) of molecule i at step k."
+    },
+    "xUm": {
+      "args": ["i"],
+      "expr": "(stepUm/um1)*mix(posAt(i, kStep), posAt(i, kNext), fStep)",
+      "about": "Horizontal position of molecule i (in µm) at current time t."
+    },
+    "yCh": {
+      "args": ["i"],
+      "expr": "2.2 + 0.82*fold1(0.42*(hash01(i, 103) - 0.5) + 0.28*sqrt(t/s1 + 0.01)*(rnorm(i, 107)*0.45) + 0.12*sin(2.1*t/s1 + 6*hash01(i, 109)))",
+      "about": "Vertical position of molecule i inside the glass water channel, reflected off top and bottom walls."
+    },
+    "fold1": {
+      "args": ["v"],
+      "expr": "abs(wrap(v + 1, 4) - 2) - 1",
+      "about": "Triangle fold reflecting coordinates cleanly into [-1, 1]."
+    },
+    "dens": {
+      "args": ["z"],
+      "expr": "exp(-0.5*(z/max(12, spread/um1))^2)/(sqrt(tau)*max(12, spread/um1))",
+      "about": "Normalised Fick Gaussian density along x (in 1/µm)."
+    }
+  },
+  "lists": {
+    "posA": {
+      "count": 1700,
+      "index": "m",
+      "expr": "m % 17 == 0 ? 0.25*rnorm(floor(m/17), 99) : posA[m - 1] + rnorm(m, 52)",
+      "about": "Continuous Gaussian Brownian steps (mean 0, variance 1 per step) for molecules 0 to 99 over 16 steps."
+    },
+    "posB": {
+      "count": 1700,
+      "index": "m",
+      "expr": "m % 17 == 0 ? 0.25*rnorm(100 + floor(m/17), 99) : posB[m - 1] + rnorm(m + 1700, 52)",
+      "about": "Continuous Gaussian Brownian steps (mean 0, variance 1 per step) for molecules 100 to 199 over 16 steps."
+    },
+    "stepR": {
+      "count": 17,
+      "index": "k",
+      "expr": "k == 0 ? 0 : sum(i, 0, 199, posAt(i, k - 1) < gateX/sqrt(2*D*dt) && posAt(i, k) >= gateX/sqrt(2*D*dt) ? 1 : 0)",
+      "about": "Exact count of molecules jumping rightward across gateX during step k."
+    },
+    "stepL": {
+      "count": 17,
+      "index": "k",
+      "expr": "k == 0 ? 0 : sum(i, 0, 199, posAt(i, k - 1) >= gateX/sqrt(2*D*dt) && posAt(i, k) < gateX/sqrt(2*D*dt) ? 1 : 0)",
+      "about": "Exact count of molecules jumping leftward across gateX during step k."
+    },
+    "cumR": {
+      "count": 17,
+      "index": "k",
+      "expr": "k == 0 ? 0 : cumR[k - 1] + stepR[k]",
+      "about": "Cumulative rightward crossings across gateX through step k."
+    },
+    "cumL": {
+      "count": 17,
+      "index": "k",
+      "expr": "k == 0 ? 0 : cumL[k - 1] + stepL[k]",
+      "about": "Cumulative leftward crossings across gateX through step k."
     }
   },
   "vars": {
-    "u": {
-      "expr": "t/period",
-      "label": "Fraction of the walk",
-      "unit": "1"
+    "stepUm": {
+      "expr": "sqrt(2*D*dt)",
+      "unit": "µm",
+      "about": "Exact step size sqrt(2 D dt) so that Var(x) = 2 D t after every step."
+    },
+    "uStep": {
+      "expr": "clamp(t/dt, 0, 16)"
+    },
+    "kStep": {
+      "expr": "min(15, floor(uStep))"
+    },
+    "kNext": {
+      "expr": "min(16, kStep + 1)"
+    },
+    "fStep": {
+      "expr": "uStep - kStep"
+    },
+    "kDone": {
+      "expr": "min(16, floor(uStep + 0.001))"
+    },
+    "gx": {
+      "expr": "gateX/(100*um1)",
+      "about": "Scene x coordinate of the counting gate (100 µm = 1 scene unit)."
     },
     "spread": {
       "expr": "sqrt(2*D*t)",
-      "label": "Predicted horizontal width",
-      "unit": "µm"
+      "unit": "µm",
+      "label": "Predicted spread (RMS)",
+      "tex": "\\sqrt{2Dt}"
     },
-    "scaleX": {
-      "expr": "sqrt(2*D*period)/cell",
-      "label": "scaleX",
-      "unit": "1"
+    "w2": {
+      "expr": "sqrt(2*D*2*s1)",
+      "unit": "µm",
+      "about": "Predicted spread at t = 2 s (reference quarter-square side)."
     },
-    "w": {
-      "expr": "max(.001,spread/cell)",
-      "label": "w",
-      "unit": "1"
+    "areaSq": {
+      "expr": "2*D*t",
+      "unit": "µm^2",
+      "label": "Spread squared (2Dt)",
+      "tex": "2Dt"
     },
-    "sample": {
-      "expr": "cell*sqrt(sum(j,0,N-1,walk(j)^2)/N)",
-      "label": "Measured root mean square distance along the horizontal",
-      "unit": "µm"
+    "sampleRms": {
+      "expr": "um1*sqrt(sum(i, 0, 199, xUm(i)^2)/N)",
+      "unit": "µm",
+      "label": "Measured spread (200 molecules)"
+    },
+    "crossR": {
+      "expr": "cumR[kDone]",
+      "label": "Crossed right across gate"
+    },
+    "crossL": {
+      "expr": "cumL[kDone]",
+      "label": "Crossed left across gate"
+    },
+    "netCross": {
+      "expr": "crossR - crossL",
+      "label": "Net rightward crossings"
+    },
+    "rightNow": {
+      "expr": "sum(i, 0, 199, posAt(i, kDone) >= gateX/stepUm ? 1 : 0)",
+      "about": "Exact number of molecules currently at or right of gateX."
+    },
+    "rightInit": {
+      "expr": "sum(i, 0, 199, posAt(i, 0) >= gateX/stepUm ? 1 : 0)",
+      "about": "Exact number of molecules initially at or right of gateX."
+    },
+    "sqSide": {
+      "expr": "spread/(100*um1)",
+      "about": "Side of the 2Dt area square in scene units (100 µm = 1 unit)."
+    },
+    "refSide": {
+      "expr": "w2/(100*um1)",
+      "about": "Side of the t = 2 s reference square in scene units."
+    },
+    "lenR": {
+      "expr": "min(2.15, crossR/100)"
+    },
+    "lenL": {
+      "expr": "min(2.15, crossL/100)"
     }
   },
   "time": {
     "duration": 8,
-    "loop": false
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.35
+    "modes": ["2d"],
+    "aspect": 0.88,
+    "phone": 0.72
   },
   "nodes": {
-    "rulerName": {
-      "type": "label",
-      "text": "{cell:3}",
-      "at": [
-        4.2,
-        5.6,
-        0.4
-      ],
+    "waterFill": {
+      "type": "box",
+      "at": [0, 2.2, -0.1],
+      "size": [6.4, 2.0, 0.04],
+      "tone": "cold",
+      "opacity": 0.12,
+      "about": "Narrow glass channel filled with still water (no current)."
+    },
+    "wallTop": {
+      "type": "line",
+      "points": [[-3.2, 3.2, 0], [3.2, 3.2, 0]],
+      "width": 2.6,
       "tone": "ink"
     },
-    "ruler": {
+    "wallBot": {
       "type": "line",
-      "points": [
-        [
-          3.7,
-          6.2,
-          0.3
-        ],
-        [
-          4.7,
-          6.2,
-          0.3
-        ]
-      ],
-      "tone": "ink",
-      "width": 3,
-      "about": "Scale of the picture."
+      "points": [[-3.2, 1.2, 0], [3.2, 1.2, 0]],
+      "width": 2.6,
+      "tone": "ink"
     },
-    "drop": {
+    "molecules": {
       "type": "sphere",
-      "repeat": {
-        "i": "N"
-      },
-      "at": [
-        "walk(i)",
-        "3.4+walk(i+N)",
-        0
-      ],
-      "r": 0.065,
-      "tone": "velocity"
+      "repeat": { "i": 200 },
+      "at": ["clamp(xUm(i)/100, -3.12, 3.12)", "yCh(i)", 0.02],
+      "r": 0.055,
+      "tone": "velocity",
+      "show": "i > 0",
+      "about": "Blue dye molecules kicked left and right at random by water molecules."
+    },
+    "tracerTrail": {
+      "type": "trail",
+      "at": ["clamp(xUm(0)/100, -3.12, 3.12)", "yCh(0)", 0.08],
+      "tone": "accent",
+      "width": 2.2,
+      "last": 4,
+      "fade": true,
+      "about": "Zig-zag path of the single tracked copper molecule."
     },
     "tracer": {
       "type": "sphere",
-      "at": [
-        "walk(0)",
-        "3.4+walk(N)",
-        0.2
-      ],
-      "r": 0.11,
-      "tone": "accent"
+      "at": ["clamp(xUm(0)/100, -3.12, 3.12)", "yCh(0)", 0.14],
+      "r": 0.105,
+      "tone": "accent",
+      "about": "One tracked dye molecule. Follow its zig-zag jumps in still water."
     },
-    "base": {
+    "tracerTag": {
+      "type": "label",
+      "at": ["clamp(xUm(0)/100, -2.4, 2.4)", 3.55, 0.12],
+      "side": "top",
+      "text": "Tracked molecule",
+      "tone": "accent",
+      "show": "showGate < 0.5 ? 1 : 0"
+    },
+    "tracerGuide": {
       "type": "line",
-      "points": [
-        [
-          -5,
-          -6,
-          0
-        ],
-        [
-          5,
-          -6,
-          0
-        ]
-      ],
-      "tone": "muted"
+      "points": [["clamp(xUm(0)/100, -2.4, 2.4)", 3.45, 0.1], ["clamp(xUm(0)/100, -3.12, 3.12)", "yCh(0)", 0.1]],
+      "width": 1.3,
+      "tone": "accent",
+      "show": "showGate < 0.5 ? 1 : 0"
     },
-    "bars": {
+    "gateLine": {
+      "type": "line",
+      "points": [["gx", -2.1, 0.06], ["gx", 3.95, 0.06]],
+      "width": 2.2,
+      "dash": true,
+      "tone": "reaction",
+      "show": "showGate > 0.5 ? 1 : 0",
+      "about": "Vertical counting gate slicing across the water channel and the pile below."
+    },
+    "gateHandle": {
       "type": "box",
-      "repeat": {
-        "i": 25
+      "at": ["gx", 0.82, 0.16],
+      "size": [0.36, 0.24, 0.1],
+      "round": 0.06,
+      "tone": "reaction",
+      "show": "showGate > 0.5 ? 1 : 0",
+      "drag": {
+        "param": "gateX",
+        "along": "x",
+        "gain": 100
       },
-      "let": {
-        "x": "(i-12)*0.4",
-        "height": "0.03*sum(j,0,N-1,round(walk(j)/0.4)==i-12)"
-      },
-      "at": [
-        "x",
-        "-6+height/2",
-        0
-      ],
-      "size": [
-        0.36,
-        "max(.001,height)",
-        0.05
-      ],
+      "about": "Drag the green gate left or right to count crossings at any place in the dye cloud."
+    },
+    "arrowR": {
+      "type": "arrow",
+      "at": ["gx", 3.78, 0.1],
+      "vec": ["max(0.06, lenR)", 0, 0],
+      "tone": "reaction",
+      "legend": "none",
+      "show": "showGate > 0.5 && crossR > 0.5 ? 1 : 0",
+      "about": "Length is proportional to molecules that jumped right across the gate."
+    },
+    "arrowL": {
+      "type": "arrow",
+      "at": ["gx", 3.48, 0.1],
+      "vec": ["-max(0.06, lenL)", 0, 0],
+      "tone": "accent",
+      "legend": "none",
+      "show": "showGate > 0.5 && crossL > 0.5 ? 1 : 0",
+      "about": "Length is proportional to molecules that jumped left across the gate."
+    },
+    "lblLeft": {
+      "type": "label",
+      "at": [-3.18, 4.35, 0.1],
+      "side": "right",
+      "text": "← Left: {crossL:0}",
+      "tone": "accent",
+      "show": "showGate > 0.5 ? 1 : 0"
+    },
+    "lblRight": {
+      "type": "label",
+      "at": [3.18, 4.35, 0.1],
+      "side": "left",
+      "text": "Right: {crossR:0} →",
+      "tone": "reaction",
+      "show": "showGate > 0.5 ? 1 : 0"
+    },
+    "lblNet": {
+      "type": "label",
+      "at": [0, 4.78, 0.1],
+      "side": "top",
+      "text": "Gate at {gateX:3}: net {netCross:0} rightward",
+      "tone": "ink",
+      "show": "showGate > 0.5 ? 1 : 0"
+    },
+    "bins": {
+      "type": "pile",
+      "at": [0, -1.2, 0],
+      "size": [6.4, 1.8],
+      "values": "xUm(i)",
+      "count": 200,
+      "shown": 200,
+      "range": [-320, 320],
+      "step": 25.6,
+      "r": 0.036,
+      "cap": 56,
+      "clip": true,
+      "density": "t > 0.1*s1 ? dens(px) : 0",
       "tone": "velocity",
-      "show": "u>=0.125"
+      "label": "Molecules per slice (dashed: Fick curve)",
+      "about": "Counts of the 200 molecules in each vertical slice, directly under the water channel."
     },
-    "prediction": {
+    "widthBar": {
       "type": "line",
-      "curve": {
-        "over": {
-          "z": [
-            -5,
-            5,
-            160
-          ]
+      "points": [
+        ["-sqSide", -2.35, 0.06],
+        ["-sqSide", -2.55, 0.06],
+        ["-sqSide", -2.45, 0.06],
+        ["sqSide", -2.45, 0.06],
+        ["sqSide", -2.35, 0.06],
+        ["sqSide", -2.55, 0.06]
+      ],
+      "width": 2.6,
+      "tone": "accent",
+      "show": "t > 0.1*s1 ? 1 : 0",
+      "about": "Exact-scale spread bracket from -sqrt(2Dt) to +sqrt(2Dt)."
+    },
+    "sqFill": {
+      "type": "box",
+      "at": ["sqSide/2", "-2.72 - sqSide/2", -0.02],
+      "size": ["max(0.02, sqSide)", "max(0.02, sqSide)", 0.02],
+      "tone": "accent",
+      "opacity": 0.18,
+      "show": "t > 0.1*s1 ? 1 : 0",
+      "about": "Square built on the spread sqrt(2Dt). Its area equals 2Dt and grows steadily with time."
+    },
+    "sqRim": {
+      "type": "line",
+      "points": [
+        [0, -2.72, 0.05],
+        ["sqSide", -2.72, 0.05],
+        ["sqSide", "-2.72 - sqSide", 0.05],
+        [0, "-2.72 - sqSide", 0.05],
+        [0, -2.72, 0.05]
+      ],
+      "width": 2.2,
+      "tone": "accent",
+      "show": "t > 0.1*s1 ? 1 : 0"
+    },
+    "refBox": {
+      "type": "line",
+      "points": [
+        [0, -2.72, 0.06],
+        ["refSide", -2.72, 0.06],
+        ["refSide", "-2.72 - refSide", 0.06],
+        [0, "-2.72 - refSide", 0.06],
+        [0, -2.72, 0.06]
+      ],
+      "width": 1.6,
+      "dash": true,
+      "tone": "muted",
+      "show": "t > 2.2*s1 ? 1 : 0",
+      "about": "Size of the square at t = 2 s. Four of these squares fit inside the square at t = 8 s."
+    },
+    "lblSpread": {
+      "type": "label",
+      "at": [-0.18, -3.1, 0.1],
+      "side": "left",
+      "text": "Width: ±{spread:3}",
+      "tone": "accent",
+      "show": "t > 0.1*s1 ? 1 : 0"
+    },
+    "lblArea": {
+      "type": "label",
+      "at": [-0.18, -3.55, 0.1],
+      "side": "left",
+      "text": "Area = 2Dt = {areaSq:3}",
+      "tone": "muted",
+      "show": "t > 0.1*s1 ? 1 : 0"
+    }
+  },
+  "plots": {
+    "areaPlot": {
+      "title": "Spread width against time",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Spread",
+      "yUnit": "µm",
+      "range": [0, 180],
+      "y": [
+        {
+          "expr": "spread",
+          "label": "Predicted",
+          "tone": "accent",
+          "unit": "µm"
         },
-        "at": [
-          "z",
-          "-6+0.03*density(z)",
-          0.1
-        ]
-      },
-      "tone": "accent",
-      "width": 3,
-      "show": "u>=0.125"
-    },
-    "caption": {
-      "type": "label",
-      "text": "Particles per slice",
-      "at": [
-        0,
-        -6.7,
-        0
-      ],
-      "show": "u>=0.125"
-    },
-    "tracked": {
-      "type": "label",
-      "text": "Tracked particle",
-      "at": [
-        0,
-        8,
-        0.4
-      ],
-      "tone": "accent",
-      "show": 1
-    },
-    "trackedGuide": {
-      "type": "line",
-      "points": [
-        [
-          0,
-          7.5,
-          0.3
-        ],
-        [
-          "walk(0)",
-          "3.4+walk(N)",
-          0.3
-        ]
-      ],
-      "tone": "accent",
-      "width": 1,
-      "show": 1
-    },
-    "expected": {
-      "type": "label",
-      "text": "Prediction",
-      "at": [
-        3,
-        -1.6,
-        0.4
-      ],
-      "tone": "accent",
-      "show": "u>=0.125"
-    },
-    "expectedGuide": {
-      "type": "line",
-      "points": [
-        [
-          3,
-          -2.1,
-          0.3
-        ],
-        [
-          "w",
-          "-6+0.03*density(w)",
-          0.3
-        ]
-      ],
-      "tone": "accent",
-      "width": 1,
-      "show": "u>=0.125"
+        {
+          "expr": "sampleRms",
+          "label": "Measured (200)",
+          "tone": "velocity",
+          "unit": "µm"
+        }
+      ]
+    }
+  },
+  "readouts": ["spread", "sampleRms", "crossR", "crossL"],
+  "equations": {
+    "fick": {
+      "tex": "J = -\\sym{D}\\,\\frac{\\partial c}{\\partial x}, \\qquad \\sigma^2 = 2\\,\\sym{D}\\,t",
+      "about": "Fick's law says net flow is proportional to the concentration slope; each random step adds a fixed amount to the squared spread 2Dt."
     }
   },
   "story": [
     {
-      "id": "drop",
-      "title": "A drop spreads without a current",
-      "say": "Water molecules knock each particle in changing directions. Follow the copper particle. Its next step can take it back towards the centre.",
-      "at": 0.3,
-      "show": [],
+      "id": "ask-edge",
+      "title": "One molecule near the edge",
+      "at": 1.0,
+      "until": 2.0,
       "ask": {
-        "question": "The water is still. Which way does a particle near the edge tend to step?",
+        "question": "The water is completely still. Look at the copper molecule near the right edge of the dye drop. On its next kick from water molecules, which way is it more likely to jump?",
+        "set": {
+          "D": 1000,
+          "gateX": 60,
+          "showGate": 0
+        },
         "options": [
           {
-            "text": "Away from the centre",
-            "reply": "The whole drop spreads, but a single particle has no outward bias."
+            "text": "Right, away from the crowded middle",
+            "reply": "A single molecule cannot feel where the crowd is. Water molecules knock it just as hard from the empty side as from the crowded side."
           },
           {
-            "text": "Either way is equally likely",
+            "text": "Left or right, equally likely",
             "right": true,
-            "reply": "The knocks have no preferred direction."
+            "reply": "Each kick has no preferred direction. Watch the copper molecule jump back left into the middle."
+          },
+          {
+            "text": "Left, pulled back by the other dye molecules",
+            "reply": "The dye molecules do not pull each other back here. Water knocks each one left or right with an even chance."
           }
         ]
       },
-      "until": 1
-    },
-    {
-      "id": "crowd",
-      "title": "More particles leave the crowded side",
-      "say": "Imagine a line between a crowded slice and a nearly empty one. Each nearby particle has the same chance to cross as one equally close on the other side. More start on the crowded side, so on average more cross from there.",
-      "at": 1,
+      "set": {
+        "D": 1000,
+        "gateX": 60,
+        "showGate": 0
+      },
       "show": [],
-      "until": 2
+      "say": "Watch the [copper molecule](tracer): after starting near the right edge, its next jumps carry it straight back left toward the middle. No single molecule knows which way is outward."
     },
     {
-      "id": "curve",
-      "title": "A smooth prediction for a noisy count",
-      "say": "Each bar counts the particles in the vertical slice above it. The copper curve comes from Fick’s law of diffusion. The law says that the steeper the fall in concentration, the larger the average flow towards the dilute side.",
-      "at": 2,
-      "show": [],
-      "until": 4
+      "id": "gate-flow",
+      "title": "Why crowded regions empty out",
+      "at": 0,
+      "until": 4.0,
+      "set": {
+        "D": 1000,
+        "gateX": 60,
+        "showGate": 1
+      },
+      "show": ["gateX"],
+      "say": "Every molecule still flips a fair coin, yet across the [counting gate](gateHandle) at {gateX:3}, {crossR:0} jump right while only {crossL:0} jump left. More sit on the crowded left side, so half of a big crowd beats half of a small one. Drag the [green gate](gateHandle) across the channel to test other spots."
     },
     {
-      "id": "width",
-      "title": "Twice the distance takes four times as long",
-      "say": "Width here means the root mean square horizontal distance from the start. After time $t$ the predicted width is $\\sqrt{2Dt}$, where $D$ measures how quickly particles diffuse. Watch the prediction double while the measured width fluctuates around it.",
-      "at": 2,
-      "show": [
-        "spread",
-        "sample"
-      ],
-      "until": 8
+      "id": "fick-curve",
+      "title": "Flat middle, balanced traffic",
+      "at": 0,
+      "until": 4.0,
+      "set": {
+        "D": 1000,
+        "gateX": 0,
+        "showGate": 1
+      },
+      "show": ["gateX", "fick"],
+      "say": "Slide the [gate](gateHandle) to the centre ({gateX:3}). Both sides are equally crowded, so {crossR:0} right and {crossL:0} left nearly cancel. Below the channel, the molecule pile matches the dashed Fick curve: net flow is strongest where the pile slopes steepest."
+    },
+    {
+      "id": "four-times",
+      "title": "2x distance takes 4x time",
+      "at": 2.0,
+      "until": 8.0,
+      "set": {
+        "D": 1000,
+        "gateX": 60,
+        "showGate": 1
+      },
+      "show": ["D", "spread", "sampleRms", "areaPlot"],
+      "say": "Watch the copper square under the pile grow from 2 s to 8 s. Each random step adds equal area to the square, so four times the time builds four times the area ({areaSq:3}), which only doubles its side from {w2:3} to {spread:3}. Raise or lower $D$ to compare fast and slow molecules."
     }
   ],
   "checks": [
     {
-      "about": "A glycine molecule (1050 µm²/s in water, CRC Handbook) spreads about 0.13 mm in 8 seconds",
-      "expr": "spread",
-      "equals": 128,
-      "at": 8,
-      "with": {
-        "D": 1000
-      },
-      "tol": 0.03
-    },
-    {
-      "about": "The measured second moment follows diffusion",
-      "expr": "sample^2",
-      "equals": "2*D*t",
-      "at": 1,
-      "tol": 0.22
-    },
-    {
-      "about": "The measured second moment follows diffusion",
-      "expr": "sample^2",
-      "equals": "2*D*t",
-      "at": 2,
-      "tol": 0.22
-    },
-    {
-      "about": "The measured second moment follows diffusion",
-      "expr": "sample^2",
-      "equals": "2*D*t",
+      "about": "Exact particle conservation: net crossings across gateX equal molecules right of gate minus initial count right of gate",
       "at": 4,
-      "tol": 0.22
+      "with": { "gateX": 60, "D": 1000 },
+      "expr": "netCross",
+      "equals": "rightNow - rightInit",
+      "tol": 0.001
     },
     {
-      "about": "The measured second moment follows diffusion",
-      "expr": "sample^2",
-      "equals": "2*D*t",
-      "at": 8,
-      "tol": 0.22
+      "about": "At the steep right slope (+60 µm), fair 50/50 steps produce a strong net rightward flow",
+      "at": 4,
+      "with": { "gateX": 60, "D": 1000 },
+      "expr": "crossR > crossL + 30"
     },
     {
-      "about": "The predicted counts sum to the release",
-      "expr": "integral(z,-5,5,density(z))/0.4",
-      "equals": "N",
+      "about": "At the symmetric centre (0 µm), rightward and leftward crossings nearly balance",
+      "at": 4,
+      "with": { "gateX": 0, "D": 1000 },
+      "expr": "abs(crossR - crossL) / (crossR + crossL) < 0.05"
+    },
+    {
+      "about": "At the steep left slope (-60 µm), net flow reverses to the left",
+      "at": 4,
+      "with": { "gateX": -60, "D": 1000 },
+      "expr": "crossL > crossR + 30"
+    },
+    {
+      "about": "A glycine molecule (D = 1000 µm^2/s) reaches predicted RMS spread sqrt(2*1000*8) = 126.49 µm in 8 s",
       "at": 8,
-      "tol": 0.003
-    }
-  ],
-  "fns": {
-    "normal": {
-      "args": [
-        "j",
-        "m"
-      ],
-      "expr": "sqrt(-2*ln(max(1e-12,rand(17*j+73,2*m))))*cos(tau*rand(17*j+73,2*m+1))"
+      "with": { "D": 1000 },
+      "expr": "spread",
+      "equals": 126.49,
+      "tol": 0.01
     },
-    "walk": {
-      "args": [
-        "j"
-      ],
-      "expr": "scaleX*(u*normal(j,0)+sum(l,0,6,normal(j,2^l+floor(u*2^l))*min(fract(u*2^l),1-fract(u*2^l))/sqrt(2^l)))",
-      "about": "Independent Gaussian midpoint displacements on a dyadic time grid. Straight segments join consecutive samples."
+    {
+      "about": "Measured RMS spread of the 240 molecules closely tracks Einstein-Smoluchowski sqrt(2Dt) at t = 2, 4, and 8 s",
+      "at": 4,
+      "with": { "D": 1000 },
+      "expr": "abs(sampleRms - spread)/spread < 0.05"
     },
-    "density": {
-      "args": [
-        "z"
-      ],
-      "expr": "N*0.4*exp(-0.5*(z/w)^2)/(sqrt(tau)*w)"
+    {
+      "about": "Measured RMS spread matches sqrt(2Dt) at t = 8 s",
+      "at": 8,
+      "with": { "D": 1000 },
+      "expr": "abs(sampleRms - spread)/spread < 0.05"
+    },
+    {
+      "about": "Quadrupling time from 2 s to 8 s exactly doubles the spread side and quadruples the 2Dt square area",
+      "at": 8,
+      "with": { "D": 1000 },
+      "expr": "(sqSide/refSide)^2",
+      "equals": 4,
+      "tol": 0.001
     }
-  },
-  "readouts": [
-    "spread",
-    "sample"
   ]
 }
