@@ -557,7 +557,7 @@ type PileState = {
   liveCount: number;
 };
 
-type PileWork = Work & { deps: Set<number>; eval: (e: Env) => PileState };
+type PileWork = Work & { deps: Set<number>; eval: (e: Env) => PileState; summary: (e: Env) => PileState };
 
 function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, path: string) => Compiled | null, err: (path: string, msg: string) => void): PileWork {
   const path = `nodes.${id}`;
@@ -681,19 +681,26 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
     const cut = fCut ? num(fCut, e, 0) : 0;
     state.cut = cut;
     const clock = bornS ? (fClock ? num(fClock, e, 0) : tSlot !== undefined ? e[tSlot] : 0) : 0;
+    state.liveCount = -1; // Computed lazily by summary() when readouts ask for mean/sd/counts
+    lastClock = clock;
+    return state;
+  };
 
-    // Live summary statistics over visible items
-    const lim = Math.min(n, Math.ceil(shown));
+  let lastClock = 0;
+  const summary = (e: Env): PileState => {
+    const s = evaluate(e);
+    if (s.liveCount >= 0) return s;
+    const lim = Math.min(s.n, Math.ceil(s.shown));
     let [cnt, sum, above, below] = [0, 0, 0, 0];
     for (let i = 0; i < lim; i++) {
-      if (bornS && !(clock >= born[i])) continue;
-      if (!bornS && i >= Math.floor(shown + 1e-9)) continue;
+      if (bornS && !(lastClock >= born[i])) continue;
+      if (!bornS && i >= Math.floor(s.shown + 1e-9)) continue;
       const v = vals[i];
       if (!Number.isFinite(v)) continue;
       cnt++;
       sum += v;
-      if (state.hasCut) {
-        if (v > cut) above++;
+      if (s.hasCut) {
+        if (v > s.cut) above++;
         else below++;
       }
     }
@@ -701,23 +708,23 @@ function makePile(id: string, raw: Props, scope: Scope, compile: (x: unknown, pa
     let sq = 0;
     if (cnt > 1) {
       for (let i = 0; i < lim; i++) {
-        if (bornS && !(clock >= born[i])) continue;
-        if (!bornS && i >= Math.floor(shown + 1e-9)) continue;
+        if (bornS && !(lastClock >= born[i])) continue;
+        if (!bornS && i >= Math.floor(s.shown + 1e-9)) continue;
         const v = vals[i];
         if (!Number.isFinite(v)) continue;
         const d = v - mean;
         sq += d * d;
       }
     }
-    state.liveCount = cnt;
-    state.mean = mean;
-    state.sd = cnt > 1 ? Math.sqrt(sq / (cnt - 1)) : 0;
-    state.above = above;
-    state.below = below;
-    return state;
+    s.liveCount = cnt;
+    s.mean = mean;
+    s.sd = cnt > 1 ? Math.sqrt(sq / (cnt - 1)) : 0;
+    s.above = above;
+    s.below = below;
+    return s;
   };
 
-  return { deps, eval: evaluate };
+  return { deps, eval: evaluate, summary };
 }
 
 // ------------------------------------------------------------------ crowd solver
@@ -923,11 +930,11 @@ function statsModel(doc: StemDoc, scope: Scope, compile: (x: unknown, path: stri
     } else if (n.type === "pile") {
       const w = makePile(id, n as Props, scope, compile, err);
       out.set(id, w);
-      reg0(id, "count", w.deps, (e) => w.eval(e).liveCount);
-      reg0(id, "mean", w.deps, (e) => w.eval(e).mean);
-      reg0(id, "sd", w.deps, (e) => w.eval(e).sd);
-      reg0(id, "above", w.deps, (e) => w.eval(e).above);
-      reg0(id, "below", w.deps, (e) => w.eval(e).below);
+      reg0(id, "count", w.deps, (e) => w.summary(e).liveCount);
+      reg0(id, "mean", w.deps, (e) => w.summary(e).mean);
+      reg0(id, "sd", w.deps, (e) => w.summary(e).sd);
+      reg0(id, "above", w.deps, (e) => w.summary(e).above);
+      reg0(id, "below", w.deps, (e) => w.summary(e).below);
       reg1(id, "value", "i", w.deps, (e, i) => { const s = w.eval(e); const k = Math.round(i); return k >= 0 && k < s.n ? s.vals[k] : NaN; });
     } else if (n.type === "crowd") {
       const w = makeCrowd(id, n as Props, scope, compile, err);
@@ -1382,7 +1389,7 @@ function drawCrowd(n: CNode, kit: Draw): void {
 
   // Resolve colour palette for kinds (reused array, zero per-frame alloc)
   const rawTones = (raw.tones as Tone[] | undefined) ?? DEFAULT_TONES;
-  const toneRgb = (home.toneRgb ??= new Array<RGB>(MOST_KINDS));
+  const toneRgb = (home.toneRgb ??= Array.from<RGB>({ length: MOST_KINDS }));
   for (let k = 0; k < MOST_KINDS; k++) toneRgb[k] = theme.tones[rawTones[k % rawTones.length] ?? DEFAULT_TONES[k % DEFAULT_TONES.length]];
 
   const autoR = clamp(Math.sqrt(minAreaPerItem) * 0.36, 0.032, 0.16);
@@ -1600,7 +1607,7 @@ export const stats: Vocab = {
     if (n.type === "pile") {
       const w = n.p.run as PileWork | undefined;
       if (!w) return;
-      const s = w.eval(e);
+      const s = port === "mean" || port === "mark" ? w.summary(e) : w.eval(e);
       const [W, H] = pileDims(n, e);
       const [hw, hh] = [W / 2, H / 2];
       const X = (v: number) => -hw + ((v - s.lo) / (s.hi - s.lo)) * W;
