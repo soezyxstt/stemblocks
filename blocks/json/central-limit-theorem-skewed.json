@@ -56,8 +56,8 @@
     },
     "rawBin": {
       "count": 200,
-      "expr": "floor(rawW[i]/0.32)",
-      "about": "Column index of each ball in the top pile"
+      "expr": "rawW[i] < 8 ? floor(rawW[i]/0.32) : 25",
+      "about": "Column index of each ball in the top pile, with bin 25 holding waits of 8 min or more"
     },
     "rawSlot": {
       "count": 200,
@@ -67,12 +67,12 @@
     "avgW": {
       "count": 200,
       "expr": "sum(j, 0, n - 1, waitDraw(i, j)/m1)/n",
-      "about": "Average waiting time of group i in minutes"
+      "about": "True unclamped average waiting time of group i in minutes"
     },
     "avgBin": {
       "count": 200,
-      "expr": "floor(avgW[i]/0.32)",
-      "about": "Column index of each group average ball in the lower pile"
+      "expr": "avgW[i] < 8 ? floor(avgW[i]/0.32) : 25",
+      "about": "Column index of each group average ball in the lower pile, with bin 25 holding 8 min or more"
     },
     "avgSlot": {
       "count": 200,
@@ -113,23 +113,32 @@
       "expr": "prog < 200 ? prog - floor(prog) : 1",
       "about": "Phase within the current group drop, from 0 to 1"
     },
+    "landed": {
+      "expr": "prog >= 200 ? n : frac >= 0.88 ? 0 : sum(j, 0, n - 1, frac >= 0.14*j/max(1, n - 1) + 0.28)",
+      "about": "How many balls of the current group have landed in the tray"
+    },
+    "traySum": {
+      "expr": "sum(j, 0, n - 1, (prog >= 200 || (frac >= 0.14*j/max(1, n - 1) + 0.28 && frac < 0.88)) ? waitDraw(active, j)/m1 : 0)",
+      "about": "Sum of true waiting times of the balls currently lying in the tray"
+    },
+    "trayMean": {
+      "expr": "landed > 0 ? (traySum/landed)*m1 : none",
+      "unit": "min",
+      "label": "Tray balance",
+      "tex": "\\bar{x}"
+    },
     "curMean": {
       "expr": "avgW[active]*m1",
       "unit": "min",
-      "label": "Current group average",
-      "tex": "\\bar{x}"
-    },
-    "prevMean": {
-      "expr": "active > 0 ? avgW[active - 1] : mu/m1",
-      "about": "Balance point of the previous group"
+      "label": "Current group average"
     },
     "fulcX": {
-      "expr": "mix(prevMean, avgW[active], smooth(0.28, 0.54, frac)) - 4",
-      "about": "Horizontal scene position of the tray fulcrum"
+      "expr": "landed > 0 ? min(traySum/landed, 8.38) - 4 : mu/m1 - 4",
+      "about": "Horizontal scene position of the tray fulcrum at the balance point of the landed balls"
     },
     "trayTilt": {
-      "expr": "0.045*sin(pi*clamp((frac - 0.16)/0.38, 0, 1))*(1 - smooth(0.46, 0.60, frac))*sign(avgW[active] - prevMean + 0.001)",
-      "about": "Small tilt as balls land before the tray settles level at the balance point"
+      "expr": "landed > 0 ? 0.035*sin(pi*clamp((frac - 0.28)/0.28, 0, 1))*(1 - smooth(0.46, 0.58, frac))*sign(traySum/max(1, landed) - mu/m1 + 0.001) : 0",
+      "about": "Small settle as balls land before the tray levels at their balance point"
     },
     "nDone": {
       "expr": "max(1, done)",
@@ -176,8 +185,8 @@
     "modes": ["2d"],
     "aspect": 1.35,
     "phone": 1.05,
-    "center": [0, 0.35, 0],
-    "width": 9.4
+    "center": [0.3, 0.35, 0],
+    "width": 10.1
   },
   "nodes": {
     "meanLine": {
@@ -193,27 +202,33 @@
       "points": [[-4, 1.64, 0], [4, 1.64, 0]],
       "tone": "ink",
       "width": 2,
-      "about": "Base of the lopsided single-wait pile"
+      "about": "Base of the lopsided single-wait pile from 0 to 8 min"
+    },
+    "topShelfOver": {
+      "type": "line",
+      "points": [[4.16, 1.64, 0], [4.60, 1.64, 0]],
+      "tone": "ink",
+      "width": 2,
+      "about": "Overflow bin for single waits of 8 min or more"
     },
     "topBalls": {
       "type": "sphere",
       "repeat": { "i": 200 },
       "at": [
-        "(rawBin[i] + 0.5)*0.32 - 4 + (rawSlot[i] % 3 - 1)*0.098",
+        "(rawBin[i] < 25 ? (rawBin[i] + 0.5)*0.32 - 4 : 4.38) + (rawSlot[i] % 3 - 1)*0.098",
         "1.70 + floor(rawSlot[i]/3)*0.094",
         0
       ],
       "r": 0.046,
       "tone": "velocity",
       "finish": "matt",
-      "show": "rawW[i] < 8",
-      "about": "Single waiting times. Most are short, with a long tail to the right. The few draws above 8 min lie off the right edge."
+      "about": "Single waiting times. Most are short, with a long tail; waits of 8 min or more gather in the last column."
     },
     "trayBeam": {
       "type": "box",
-      "at": [0, "0.45 - fulcX*sin(trayTilt)", 0],
+      "at": [0.3, "0.45 + (0.3 - fulcX)*sin(trayTilt)", 0],
       "rot": [0, 0, "trayTilt"],
-      "size": [8.1, 0.07, 0.1],
+      "size": [8.7, 0.07, 0.1],
       "material": "steel",
       "about": "Balance tray that catches n waiting times and levels at their average"
     },
@@ -227,14 +242,15 @@
       ],
       "tone": "accent",
       "width": 3,
-      "about": "Balance point of the tray, at the average of the n draws"
+      "show": "landed >= 1",
+      "about": "Balance point of the tray, at the average of the balls that have landed"
     },
     "drawBalls": {
       "type": "sphere",
       "repeat": { "j": "n" },
       "let": {
-        "w": "clamp(waitDraw(active, j)/m1, 0.08, 7.92)",
-        "x": "w - 4",
+        "w": "waitDraw(active, j)/m1",
+        "x": "w < 8 ? clamp(w, 0.08, 7.92) - 4 : 4.38",
         "stag": "0.14*j/max(1, n - 1)",
         "sf": "clamp((frac - stag)/0.28, 0, 1)",
         "yRest": "0.55 + (x - fulcX)*sin(trayTilt)"
@@ -243,16 +259,16 @@
       "r": 0.068,
       "tone": "velocity",
       "show": "prog >= 200 || frac < 0.88",
-      "about": "The n waiting times drawn in the current group"
+      "about": "The n waiting times drawn in the current group. Draws of 8 min or more land at the right end, while the average still uses their true value."
     },
     "dropBall": {
       "type": "sphere",
       "let": {
         "sd": "clamp((frac - 0.68)/0.30, 0, 1)",
-        "tx": "(avgBin[active] + 0.5)*0.32 - 4 + (avgSlot[active] % 3 - 1)*0.098",
+        "tx": "(avgBin[active] < 25 ? (avgBin[active] + 0.5)*0.32 - 4 : 4.38) + (avgSlot[active] % 3 - 1)*0.098",
         "ty": "-2.44 + floor(avgSlot[active]/3)*0.094"
       },
-      "at": ["mix(avgW[active] - 4, tx, sd)", "mix(0.24, ty, sd^2)", 0.16],
+      "at": ["mix(min(avgW[active], 8.38) - 4, tx, sd)", "mix(0.24, ty, sd^2)", 0.16],
       "r": 0.072,
       "tone": "accent",
       "show": "prog < 200 && frac >= 0.54",
@@ -263,25 +279,32 @@
       "points": [[-4, -2.50, 0], [4, -2.50, 0]],
       "tone": "ink",
       "width": 2,
-      "about": "Base of the lower pile of group averages"
+      "about": "Base of the lower pile of group averages from 0 to 8 min"
+    },
+    "botShelfOver": {
+      "type": "line",
+      "points": [[4.16, -2.50, 0], [4.60, -2.50, 0]],
+      "tone": "ink",
+      "width": 2,
+      "about": "Overflow bin for group averages of 8 min or more"
     },
     "avgBalls": {
       "type": "sphere",
       "repeat": { "k": 200 },
       "at": [
-        "(avgBin[k] + 0.5)*0.32 - 4 + (avgSlot[k] % 3 - 1)*0.098",
+        "(avgBin[k] < 25 ? (avgBin[k] + 0.5)*0.32 - 4 : 4.38) + (avgSlot[k] % 3 - 1)*0.098",
         "-2.44 + floor(avgSlot[k]/3)*0.094",
         0.04
       ],
       "r": 0.047,
       "tone": "accent",
       "finish": "matt",
-      "show": "k < done && avgW[k] < 8",
+      "show": "k < done",
       "about": "Group averages that have landed so far, building the lower pile ball by ball"
     },
     "lblTop": {
       "type": "label",
-      "at": [3.95, 2.75, 0.2],
+      "at": [4.55, 2.75, 0.2],
       "side": "left",
       "text": "Single waits",
       "tone": "velocity"
@@ -293,16 +316,25 @@
       "text": "Mean {mu:2}",
       "tone": "ink"
     },
+    "lblTrayWait": {
+      "type": "label",
+      "at": [4.55, 1.24, 0.2],
+      "side": "left",
+      "text": "Tray: {landed:1} of {n:1}",
+      "tone": "ink",
+      "show": "landed < 1"
+    },
     "lblTray": {
       "type": "label",
-      "at": [3.95, 1.24, 0.2],
+      "at": [4.55, 1.24, 0.2],
       "side": "left",
-      "text": "Tray ({n:1}), balance {curMean:2}",
-      "tone": "ink"
+      "text": "Tray: {landed:1} of {n:1}, balance {trayMean:2}",
+      "tone": "ink",
+      "show": "landed >= 1"
     },
     "lblBot": {
       "type": "label",
-      "at": [3.95, -0.65, 0.2],
+      "at": [4.55, -0.65, 0.2],
       "side": "left",
       "text": "Group averages ({done:1})",
       "tone": "accent"
@@ -310,15 +342,15 @@
     "lblZero": {
       "type": "label",
       "at": [-4, -2.82, 0.2],
-      "side": "center",
+      "side": "right",
       "text": "0 min",
       "tone": "muted"
     },
     "lblEight": {
       "type": "label",
-      "at": [4, -2.82, 0.2],
-      "side": "center",
-      "text": "8 min",
+      "at": [4.62, -2.82, 0.2],
+      "side": "left",
+      "text": "8 min or more",
       "tone": "muted"
     }
   },
@@ -379,7 +411,6 @@
       "until": 14,
       "ask": {
         "question": "Now each group drops 9 balls from the same lopsided top pile into the tray, settles at their balance point, and drops one copper ball. What shape will the lower pile make?",
-        "set": { "n": 1 },
         "options": [
           {
             "text": "The same lopsided shape as the top pile",
@@ -461,6 +492,11 @@
       "at": 14,
       "expr": "done",
       "equals": 200
+    },
+    {
+      "about": "Averages use the true unclamped waiting times even for draws above 8 min",
+      "with": { "n": 1 },
+      "expr": "sum(i, 0, 199, avgW[i] > 8) > 0"
     }
   ]
 }

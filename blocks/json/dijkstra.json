@@ -100,9 +100,9 @@
     "ceBlocked": { "expr": "roadCE > 0.5 && tCE_arr > tE + 0.01*min1" },
     "dfBlocked": { "expr": "tViaUpper > tF + 0.01*min1" },
 
-    "sBE": { "expr": "beBlocked > 0.5 ? min(sBE_raw, 0.87) : sBE_raw" },
-    "sCE": { "expr": "ceBlocked > 0.5 ? min(sCE_raw, 0.84) : sCE_raw" },
-    "sDF": { "expr": "dfBlocked > 0.5 ? min(sDF_raw, 0.85) : sDF_raw" },
+    "sBE": { "expr": "beBlocked > 0.5 ? min(sBE_raw, 0.84) : sBE_raw" },
+    "sCE": { "expr": "ceBlocked > 0.5 ? min(sCE_raw, 0.78) : sCE_raw" },
+    "sDF": { "expr": "dfBlocked > 0.5 ? min(sDF_raw, 0.72) : sDF_raw" },
     "sEF": { "expr": "sEF_raw" },
 
     "backT": { "expr": "max(0, (t - tF)/min1)", "about": "Time since F was settled, driving the backwards highlight" },
@@ -311,21 +311,21 @@
       "at": ["mix(xB, xE, sBE)", "mix(yB, yE, sBE)", 0.12],
       "r": 0.14,
       "tone": "velocity",
-      "show": "shortcut > 0.5 && sBE_raw > 0.01 && sBE_raw < (beBlocked > 0.5 ? 0.87 : 0.99)"
+      "show": "shortcut > 0.5 && sBE_raw > 0.01 && sBE_raw < (beBlocked > 0.5 ? 0.84 : 0.99)"
     },
     "frontCE": {
       "type": "sphere",
       "at": ["mix(xC, xE, sCE)", "mix(yC, yE, sCE)", 0.12],
       "r": 0.14,
       "tone": "velocity",
-      "show": "roadCE > 0.5 && sCE_raw > 0.01 && sCE_raw < (ceBlocked > 0.5 ? 0.84 : 0.99)"
+      "show": "roadCE > 0.5 && sCE_raw > 0.01 && sCE_raw < (ceBlocked > 0.5 ? 0.78 : 0.99)"
     },
     "frontDF": {
       "type": "sphere",
       "at": ["mix(xD, xF, sDF)", "mix(yD, yF, sDF)", 0.12],
       "r": 0.14,
       "tone": "velocity",
-      "show": "sDF_raw > 0.01 && sDF_raw < (dfBlocked > 0.5 ? 0.85 : 0.99)"
+      "show": "sDF_raw > 0.01 && sDF_raw < (dfBlocked > 0.5 ? 0.72 : 0.99)"
     },
     "frontEF": {
       "type": "sphere",
@@ -338,23 +338,23 @@
     "gateCE": {
       "type": "line",
       "points": [
-        ["mix(xC, xE, 0.84) - 0.18", "mix(yC, yE, 0.84) + 0.16", 0.18],
-        ["mix(xC, xE, 0.84) + 0.18", "mix(yC, yE, 0.84) - 0.16", 0.18]
+        ["mix(xC, xE, 0.78) - 0.16", "mix(yC, yE, 0.78) + 0.14", 0.18],
+        ["mix(xC, xE, 0.78) + 0.16", "mix(yC, yE, 0.78) - 0.14", 0.18]
       ],
       "width": 4,
       "tone": "ink",
-      "show": "ceBlocked > 0.5 && sCE_raw >= 0.84",
+      "show": "ceBlocked > 0.5 && sCE_raw >= 0.78",
       "about": "Blocked stream: E was already settled by a faster arrival"
     },
     "gateDF": {
       "type": "line",
       "points": [
-        ["mix(xD, xF, 0.85) - 0.15", "mix(yD, yF, 0.85) - 0.20", 0.18],
-        ["mix(xD, xF, 0.85) + 0.15", "mix(yD, yF, 0.85) + 0.20", 0.18]
+        ["mix(xD, xF, 0.72) - 0.14", "mix(yD, yF, 0.72) - 0.18", 0.18],
+        ["mix(xD, xF, 0.72) + 0.14", "mix(yD, yF, 0.72) + 0.18", 0.18]
       ],
       "width": 4,
       "tone": "ink",
-      "show": "dfBlocked > 0.5 && sDF_raw >= 0.85",
+      "show": "dfBlocked > 0.5 && sDF_raw >= 0.72",
       "about": "Blocked stream: F was already settled by a faster arrival"
     },
 
@@ -513,7 +513,7 @@
     },
     "lblD_w": {
       "type": "label",
-      "at": ["xD + 0.45", "yD + 0.30", 0.4],
+      "at": ["xD + 0.36", "yD + 0.48", 0.4],
       "side": "right",
       "text": "D",
       "tone": "muted",
@@ -521,7 +521,7 @@
     },
     "lblD_d": {
       "type": "label",
-      "at": ["xD + 0.45", "yD + 0.30", 0.4],
+      "at": ["xD + 0.36", "yD + 0.48", 0.4],
       "side": "right",
       "text": "D ({tD:2})",
       "tone": "ink",
@@ -529,32 +529,32 @@
     },
     "lblE_w": {
       "type": "label",
-      "at": ["xE + 0.22", "yE - 0.50", 0.4],
-      "side": "right",
+      "at": ["xE + 0.12", "yE + 0.62", 0.4],
+      "side": "center",
       "text": "E",
       "tone": "muted",
       "show": "eReach < 0.5 || t < tE"
     },
     "lblE_d": {
       "type": "label",
-      "at": ["xE + 0.22", "yE - 0.50", 0.4],
-      "side": "right",
+      "at": ["xE + 0.12", "yE + 0.62", 0.4],
+      "side": "center",
       "text": "E ({tE:2})",
       "tone": "ink",
       "show": "eReach > 0.5 && t >= tE"
     },
     "lblF_w": {
       "type": "label",
-      "at": ["xF", "yF + 0.56", 0.4],
-      "side": "center",
+      "at": ["xF + 0.14", "yF + 0.54", 0.4],
+      "side": "right",
       "text": "F",
       "tone": "muted",
       "show": "t < tF"
     },
     "lblF_d": {
       "type": "label",
-      "at": ["xF", "yF + 0.56", 0.4],
-      "side": "center",
+      "at": ["xF + 0.14", "yF + 0.54", 0.4],
+      "side": "right",
       "text": "F ({tF:2})",
       "tone": "accent",
       "show": "t >= tF"
@@ -562,33 +562,33 @@
 
     "lblStart": {
       "type": "label",
-      "at": ["xA", "yA - 0.62", 0.4],
+      "at": ["xA", "yA - 0.68", 0.4],
       "side": "center",
       "text": "Start",
       "tone": "muted"
     },
     "lblGoal": {
       "type": "label",
-      "at": ["xF", "yF - 0.62", 0.4],
+      "at": ["xF", "yF - 0.66", 0.4],
       "side": "center",
       "text": "Goal",
       "tone": "muted"
     },
     "lblBlockDF": {
       "type": "label",
-      "at": ["mix(xD, xF, 0.52) + 0.22", "mix(yD, yF, 0.52) + 0.36", 0.4],
+      "at": ["mix(xD, xF, 0.48) + 0.26", "mix(yD, yF, 0.48) + 0.42", 0.4],
       "side": "right",
       "text": "Blocked",
       "tone": "ink",
-      "show": "dfBlocked > 0.5 && sDF_raw >= 0.85"
+      "show": "dfBlocked > 0.5 && sDF_raw >= 0.72"
     },
     "lblBlockCE": {
       "type": "label",
-      "at": ["mix(xC, xE, 0.45) + 0.30", "mix(yC, yE, 0.45) - 0.26", 0.4],
+      "at": ["mix(xC, xE, 0.52) + 0.35", "mix(yC, yE, 0.52) - 0.22", 0.4],
       "side": "right",
       "text": "Blocked",
       "tone": "ink",
-      "show": "ceBlocked > 0.5 && sCE_raw >= 0.84"
+      "show": "ceBlocked > 0.5 && sCE_raw >= 0.78"
     }
   },
   "readouts": [
