@@ -304,6 +304,7 @@
   "legend": [],
   "plots": {
     "line": {
+      "future": false,
       "title": "People waiting",
       "high": 190,
       "range": [0, 36],

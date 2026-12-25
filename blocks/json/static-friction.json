@@ -221,6 +221,7 @@
   },
   "plots": {
     "forces": {
+      "future": false,
       "title": "On the big crate",
       "xLabel": "Time",
       "xUnit": "s",

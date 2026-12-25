@@ -821,6 +821,7 @@
   "legend": [],
   "plots": {
     "sway": {
+      "future": false,
       "title": "Top of both towers",
       "y": [
         "xa",

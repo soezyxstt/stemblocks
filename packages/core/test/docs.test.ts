@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { check } from "../src/check.ts";
 import { NODES } from "../src/spec.ts";
 import type { StemDoc } from "../src/types.ts";
+import { STILL, startOf } from "../../../apps/site/src/stills.ts";
+import { Stem } from "../src/stem.ts";
 import { liveDocs, pictureOf } from "../../../apps/site/build/live.ts";
 
 // The docs fall behind without a sound: a new package, tool, command or element works without a word about it
@@ -44,4 +46,13 @@ test("links between pages of the docs lead somewhere", () => {
     return kind === "docs" ? !known.has(l) : name !== undefined && (kind === "blocks" ? !blocks.has(name) : kind === "elements" && !(name in NODES));
   }).map((l) => `${file}: ${l}`));
   assert.deepEqual(lost, []);
+});
+test("a card shows its best moment, and the page of a block opens at the start", () => {
+  for (const [id, t] of Object.entries(STILL)) {
+    const stem = new Stem(JSON.parse(read(`blocks/json/${id}.json`)), { calm: true });
+    assert.ok(t > 0 && t <= stem.duration, `${id}: ${t} is in its run of ${stem.duration}`);
+    assert.equal(stem.t, 0, id);
+    assert.equal(startOf(id), `start-${id}`, "the picture that waits for the model is not the one of the card");
+  }
+  assert.equal(startOf("curl"), "curl", "without a best moment one picture serves both");
 });

@@ -512,6 +512,7 @@
   },
   "plots": {
     "split": {
+      "future": false,
       "title": "Forward energy up to the finish",
       "y": [
         {

@@ -123,7 +123,7 @@ Type coordinates where they mean something: a distance, an angle, a path. For th
 - `"as": "stems"`, `"bars"` or `"dots"` is for values that stand alone: samples, spectra, shares. Put a plain curve beside them to show the law.
 - `under` puts a chart below another one with the same x axis, so that a reader can compare one moment: position and speed, shear and moment.
 - Names of `points` keep off the curves by themselves. Leave out `side`. A name can hold values: `"label": "Best {Z:2}"`.
-- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway.
+- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway. Outside the story the whole run is there from the start: set `"future": false` where it would answer the first question.
 
 More than one line:
 
@@ -633,7 +633,7 @@ Trajectories, stroboscopic ghosts, diagram marks, vector components and free-bod
 - `mark`: `kind` is `"com"` (quartered circle; give `of: [{ at, mass }, ...]` to compute the centre of mass automatically so other nodes can attach to `"com"`), `"pivot"`, `"hinge"`, `"node"`, `"antinode"`, `"fixed"`, `"right-angle"` (rays from `at` to `from` and `to`), `"equal"` (`from`/`to` or `segments`, with `count` 1 to 3), or `"instant"` (optional `rays` for dashed construction lines).
 - `projection`: decomposes an `arrow` (`of`) into component arrows and a dashed box with names and values. Leave out axes for scene x/y/z, set `angle` for turned axes, or set `along` to a vector, a sloped node, or a moving node/`trail` for tangent and normal components.
 - `fbd`: isolates a body or `group` (`of`) with only the forces acting on it, making the body pale with an outline (`pale: true` by default) so tails show through, moving force tails to the body (`tails: "body"` by default), and adding the resultant with `"sum": true` when two or more forces act. Toggle it with a parameter in `show`. Leave out `aside` to fade the rest in place, or set `"aside": [dx, dy, dz]` to place a clean copy beside the scene. Force arrows belong to a body automatically when they start at it (`at: "crate"`), or explicitly via `"body": "crate"` on the arrow.
-- `blocks/json/center-of-mass-throw.json` and `blocks/json/projectile-independence.json` are whole examples.
+- `blocks/json/projectile-independence.json` is a whole example. `blocks/json/center-of-mass-throw.json` shows a `com` mark on a body that bends.
 
 ### Axes, points and phasors
 

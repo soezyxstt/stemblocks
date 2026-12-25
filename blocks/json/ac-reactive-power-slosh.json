@@ -854,6 +854,7 @@
   },
   "plots": {
     "energy": {
+      "future": false,
       "title": "Energy that went in",
       "xLabel": "Time",
       "yUnit": "J",

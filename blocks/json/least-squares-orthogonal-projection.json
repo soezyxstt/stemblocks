@@ -173,6 +173,7 @@
   },
   "plots": {
     "squares": {
+      "future": false,
       "title": "Sum of the squared misses",
       "xLabel": "Time",
       "xUnit": "s",

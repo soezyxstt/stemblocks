@@ -78,7 +78,7 @@
     "rightName": {"type": "label", "at": [1.5, "low - 0.06", 0], "text": "behind {round(100*through):1}%", "side": "bottom", "show": "graph == 1 && !see", "about": "Chance to find the electron behind the wall. 100% means certain."}
   },
   "plots": {
-    "got": {"title": "Chance behind the wall", "y": [{"expr": "through", "tone": "accent", "fill": true}], "range": [0, 1]},
+    "got": {"future": false, "title": "Chance behind the wall", "y": [{"expr": "through", "tone": "accent", "fill": true}], "range": [0, 1]},
     "thick": {"title": "Chance behind a thicker wall", "over": {"w": [0.1, 1.2]}, "y": [{"expr": "exact", "tone": "accent"}], "range": [0, 1], "about": "For one exact energy. The electron here has a mix of energies around it, so its chance differs a little."}
   },
   "readouts": ["through", "left", "lam"],

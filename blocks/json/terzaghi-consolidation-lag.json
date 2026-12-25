@@ -679,6 +679,7 @@
   },
   "plots": {
     "share": {
+      "future": false,
       "title": "Load on the grains",
       "y": [
         {

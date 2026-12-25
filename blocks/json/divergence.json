@@ -139,6 +139,7 @@
   "maps": { "patch": [ "#3b7fc4", "#d2400a" ] },
   "plots": {
     "size": {
+      "future": false,
       "title": "Area of the patch, times its first area",
       "xLabel": "Time",
       "xUnit": "s",

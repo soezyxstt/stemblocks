@@ -100,7 +100,7 @@ import { CodeBlock, packages, snippet } from "../ui/code.tsx";
 
 ## Pictures
 
-`scripts/stills.ts` draws every block and element in both themes with the painter of the library, into `public/stills` (not in git). `src/stills.ts` says which moment is shown. An element gets its page from `spec.ts` by itself. Its demo is in `src/elements/demos.ts`: a new type without a demo shows its fields only.
+`scripts/stills.ts` draws every block and element in both themes with the painter of the library, into `public/stills` (not in git). `src/stills.ts` says which moment a card shows. The page of a block opens at its start, also while it loads, so the best moment may show the answer to its first question. An element gets its page from `spec.ts` by itself. Its demo is in `src/elements/demos.ts`: a new type without a demo shows its fields only.
 
 ## The pages
 

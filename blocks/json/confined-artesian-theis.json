@@ -215,6 +215,7 @@
   "readouts": ["sn", "sw", "V", "taken"],
   "plots": {
     "fall": {
+      "future": false,
       "title": "Water level in the neighbour's well",
       "yLabel": "Against the start",
       "yUnit": "m",
