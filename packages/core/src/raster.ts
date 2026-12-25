@@ -5,6 +5,7 @@
 import type { Camera } from "./camera.ts";
 import { project } from "./camera.ts";
 import { cover, flatten, neutral, shade } from "./flat.ts";
+import { groundOf, pixelLoupes } from "./loupe.ts";
 import { rgb, type Theme } from "./look.ts";
 import { unit, type V3 } from "./math.ts";
 import type { Item } from "./scene.ts";
@@ -58,6 +59,7 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
       data[(y * W + x) * 4 + 3] = 255;
     }
   }
+  pixelLoupes({ width: W, height: H, data }, items, cam, o.theme, o.stroke ?? 1, o.fade, (inside, near, width) => toPixels(inside, near, { ...o, width, background: groundOf(o.theme), marks: undefined }));
   // Numbered marks, white on black, twice the size of the 3 by 5 digits
   for (const m of o.marks ?? []) {
     const p = project(cam, ...m.at);
@@ -78,6 +80,7 @@ const DIGITS = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 
 export function marksOf(items: readonly Item[]): Mark[] {
   const seen = new Map<string, V3>();
   for (const it of items) {
+    if (it.t === "loupe") continue;
     if (it.t === "label") seen.set(it.node, seen.get(it.node) ?? it.at);
     else if (seen.has(it.node)) continue;
     else if (it.t === "line") {

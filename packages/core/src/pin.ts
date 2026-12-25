@@ -93,7 +93,7 @@ export class Pin {
     const all = this.runner.items(o);
     const near = o.width * 2e-3;
     const at = new Map<string, Item[]>();
-    for (const it of live) if (it.t !== "label") {
+    for (const it of live) if (it.t !== "label" && it.t !== "loupe") {
       const l = at.get(it.t + it.node);
       if (l) l.push(it);
       else at.set(it.t + it.node, [it]);
@@ -103,7 +103,7 @@ export class Pin {
     const out: Item[] = [];
     let parts = 0;
     for (const it of all) {
-      if (it.t === "label") continue;
+      if (it.t === "label" || it.t === "loupe") continue;
       const key = it.t + it.node;
       const k = next.get(key) ?? 0;
       next.set(key, k + 1);
@@ -135,7 +135,7 @@ export class Pin {
     const places = () => {
       const out = new Map<string, number[]>();
       for (const it of this.runner!.items(o)) {
-        if (it.t === "label") continue;
+        if (it.t === "label" || it.t === "loupe") continue;
         const l = out.get(it.node) ?? [];
         // A copy that is large in one picture and small in the other keeps its place in the row
         for (const c of beads(it, o.width)) l.push(...(c ?? [0, 0, 0]));

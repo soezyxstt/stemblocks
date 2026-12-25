@@ -14,6 +14,7 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
+import { covers, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
@@ -30,13 +31,14 @@ export type { CNode } from "./vocab.ts";
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
+  /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
-export type Item = MeshItem | LineItem | LabelItem;
+export type Item = MeshItem | LineItem | LabelItem | LoupeItem;
 
 type Range = { slot: number; from: Fn; to: Fn; n?: Fn };
 type Curve = { over: Range[]; at: Fn[] };
-export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[]; /** Finds the places that nobody typed */ arranger?: Arranger };
+export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** Groups that are zoom lenses, with what is in them */ loupes: Map<CNode, CNode[]>; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[]; /** Finds the places that nobody typed */ arranger?: Arranger };
 
 const MAX_COPIES = 12000;
 
@@ -229,7 +231,8 @@ export function compileScene(p: Program): SceneProgram {
       for (const q of valuesOf(ps)) q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));
-    const parts = say(words, type === "label" ? "text" : "label");
+    const lens = type === "group" ? (raw.magnify as { label?: Text } | undefined) : undefined;
+    const parts = lens ? say(lens.label, "magnify.label") : say(words, type === "label" ? "text" : "label");
     /** What the vocabulary of the node can use */
     const maker = (): Maker => {
       const follow = (id: string) => {
@@ -254,6 +257,15 @@ export function compileScene(p: Program): SceneProgram {
         },
       };
     };
+    if (type === "group" && props.magnify) {
+      const q = raw.magnify as { label?: Text; drag?: string };
+      if (raw.in !== undefined) err(`${path}.in`, "A zoom lens cannot be in a group", "Take `in` out. Its `on` can be a place that follows from the same formulas");
+      if (loops.length) err(`${path}.repeat`, "A zoom lens cannot be repeated", "Write a group for each lens");
+      if (q.drag !== undefined && !doc.params?.[q.drag]) {
+        const near = nearest(q.drag, Object.keys(doc.params ?? {}));
+        err(`${path}.magnify.drag`, `"${q.drag}" is not a parameter`, near && `Did you mean "${near}"?`);
+      }
+    }
     if (props.drag) {
       const d = raw.drag as { param?: string; tip?: boolean | string[] };
       const named = (name: string, at: string) => {
@@ -304,7 +316,7 @@ export function compileScene(p: Program): SceneProgram {
     n.moves = n.deps.some((d) => active.has(d));
     n.keep.watch(n.deps.filter((d) => !active.has(d)));
   }
-  const scene: SceneProgram = { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), twofold: nodes.some((n) => n.twofold && n.type !== "group"), settings: p.params.map((q) => q.slot) };
+  const scene: SceneProgram = { nodes, byId, issues, explodes: nodes.some((n) => n.p.explode), loupes: new Map(nodes.filter((n) => n.type === "group" && n.p.magnify && !n.parent).map((n) => [n, nodes.filter((x) => x !== n && x.type !== "group" && x.chain[0] === n)])), twofold: nodes.some((n) => n.twofold && n.type !== "group"), settings: p.params.map((q) => q.slot) };
   if (laid.size) scene.arranger = new Arranger(scene, p, plan, laid);
   return scene;
 }
@@ -380,11 +392,14 @@ export class SceneRunner {
   only?: ReadonlySet<CNode>;
   private readonly bare: boolean;
   private readonly placed = {};
+  /** What is in a zoom lens, and so not in the scene */
+  private readonly inside: ReadonlySet<CNode>;
   /** `bare` leaves the places of the layout to the one who asks. */
   constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
     this.sim = sim;
     this.bare = bare;
+    this.inside = new Set([...s.loupes.values()].flat());
     this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
   /** Everything to draw, at the values that are in the environment now. */
@@ -397,8 +412,8 @@ export class SceneRunner {
     if (!this.bare) this.s.arranger?.fill(e, !!o.small, this.placed);
     const out: Item[] = [];
     const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.small ? 1 : 0}|${o.asking ? 1 : 0}|${o.width}`;
-    for (const node of this.s.nodes) {
-      if (node.type === "group" || (this.only && !this.only.has(node)) || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) continue;
+    const one = (node: CNode, o: SceneOptions, out: Item[]) => {
+      if (node.type === "group" || (this.only && !this.only.has(node)) || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) return;
       let m = this.memo.get(node.id);
       const own = o.draft && node.type === "surface" ? `${sig}|draft` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
       if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {
@@ -406,12 +421,36 @@ export class SceneRunner {
         this.memo.set(node.id, m);
       }
       for (const it of m.items) out.push(it);
-    }
+    };
+    for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
+    if (this.s.loupes.size && !this.only) this.lenses(e, o, one, out);
     if (!this.postVocabs.length) return out;
     let cur: Item[] = out;
     for (const v of this.postVocabs) cur = v.post!(this.s.nodes, cur, e, { width: o.width, flat: o.flat ?? 0 });
     return cur;
+  }
+
+  /** The zoom lenses, each with its small world. Their words go to the others, which one layer shows. */
+  private lenses(e: Env, o: SceneOptions, one: (node: CNode, o: SceneOptions, out: Item[]) => void, out: Item[]): void {
+    const near = { ...o, width: 2 };
+    let k = 0;
+    for (const [n, parts] of this.s.loupes) {
+      const nth = k++;
+      const q = n.p.magnify as { on: Fn[]; at: Fn[]; r?: Fn; size: Fn };
+      const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
+      const alpha = n.p.show ? clamp((n.p.show as Fn)(e), 0, 1) : 1;
+      const [on, at, size] = [v3(q.on), v3(q.at), q.size(e)];
+      if (!(alpha > 0.003) || !(size > 0) || ![...on, ...at].every(Number.isFinite)) continue;
+      const items: Item[] = [];
+      for (const x of parts) one(x, near, items);
+      slide(items);
+      const lens: LoupeItem = { t: "loupe", node: n.id, alpha, on, r: q.r ? q.r(e) : size * 0.1, at, size, below: o.small ? [nth, this.s.loupes.size] : undefined, items: items.filter((i) => i.t !== "label") };
+      out.push(lens);
+      for (const i of items) if (i.t === "label") out.push({ ...i, free: undefined, split: undefined, inside: { of: lens, at: i.at } });
+      const text = n.label && (n.label[""] ?? n.label[o.locale ?? "en"] ?? n.label.en ?? Object.values(n.label)[0]);
+      if (text) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !o.small && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
+    }
   }
 
   private draw(node: CNode, e: Env, o: SceneOptions): Item[] {
@@ -1237,6 +1276,12 @@ export function boundsOf(items: readonly Item[]): { c: V3; r: number } {
 export function pick(items: readonly Item[], cam: Camera, x: number, y: number, w: number, h: number): { node: string; at: V3 } | null {
   let best: { node: string; at: V3 } | null = null;
   let low = Infinity;
+  for (const it of items) if (it.t === "loupe" && it.alpha > 0.2) {
+    const q = roundOf(it, cam);
+    if (!covers(q, x, y / cam.aspect)) continue;
+    const side = q.r * 2 * w;
+    return { node: pick(it.items, within(cam), (x - q.x) / q.r / 2 + 0.5, (y / cam.aspect - q.y) / q.r / 2 + 0.5, side, side)?.node ?? it.node, at: placeAt(cam, x, y / cam.aspect) };
+  }
   const { from, dir } = ray(cam, x, y);
   for (const it of items) {
     if (it.t === "mesh") {

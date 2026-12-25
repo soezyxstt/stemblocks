@@ -8,7 +8,8 @@ import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
 import { FACES, facePose, other, samePose, type Shown } from "./facing.ts";
-import { aspectOf } from "./layout.ts";
+import { aspectOf, pageAspect } from "./layout.ts";
+import { bandOf } from "./loupe.ts";
 import type { CLegend } from "./legend.ts";
 import { linkFocus, sameTarget, type LinkSet, type LinkTarget } from "./links.ts";
 import { light, type Theme } from "./look.ts";
@@ -1134,21 +1135,24 @@ export class Stem {
   }
   /** The shape of the picture the author had in mind. */
   get aspect(): number {
-    return aspectOf(this.block.doc, this.phone);
+    return pageAspect(this.block.doc, this.phone);
   }
   /** Shows all that the author framed, whatever the shape of the picture. In a tall one the empty sides go. */
   camera(aspect = this.aspect): Camera {
     if (!this.reach) this.reach = Math.max(boundsOf(this.items()).r * 3, this.frame().width * 1.5);
-    return this.shot(this.pose, aspect);
+    return this.shot(this.pose, aspect, this.phone);
   }
-  private shot(p: Pose, aspect: number): Camera {
-    const fit = Math.max(aspect / this.aspect, Math.min(1, (p.span ?? 1) + 0.06));
-    return cameraOf({ ...p, width: p.width * fit }, aspect, this.reach * (1 + this.boom));
+  /** On a phone a band below the scene belongs to the zoom lenses (`page`), so the camera looks a little lower. */
+  private shot(p: Pose, aspect: number, page = false): Camera {
+    const band = page ? bandOf(this.block.doc) : 0;
+    const shape = band ? 1 / Math.max(0.2, 1 / aspect - band) : aspect;
+    const fit = Math.max(shape / aspectOf(this.block.doc, this.phone), Math.min(1, (p.span ?? 1) + 0.06));
+    const now = cameraOf({ ...p, width: p.width * fit }, aspect, this.reach * (1 + this.boom));
+    return band ? cameraOf({ ...p, width: now.width, center: p.center.map((v, i) => v - now.up[i] * now.width * (1 / aspect - 1 / shape) * 0.5) as V3 }, aspect, this.reach * (1 + this.boom)) : now;
   }
   /** The camera once it has arrived, for what is laid out around the picture. */
   settled(aspect = this.aspect): Camera {
-    const fit = Math.max(aspect / this.aspect, Math.min(1, (this.goal.span ?? 1) + 0.06));
-    return cameraOf({ ...this.goal, width: this.goal.width * fit }, aspect, this.reach);
+    return this.shot(this.goal, aspect, this.phone);
   }
   /** How much of a space the scene is: 0 for a flat drawing, 1 in the other views, between them while it turns. */
   get deep(): number {

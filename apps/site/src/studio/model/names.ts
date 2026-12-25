@@ -231,7 +231,11 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
     d = { ...d, equations: Object.fromEntries(Object.entries(d.equations).map(([id, eq]) => [id, eq.terms ? { ...eq, terms: Object.fromEntries(Object.entries(eq.terms).map(([k, t]) => [k, t.series ? { ...t, series: t.series.map(reSeries) } : t])) } : eq])) };
   }
   if (section === "params") {
-    d = { ...d, nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, isObj(n?.drag) ? { ...n, drag: { ...n.drag, ...(n.drag.param === from && { param: to }), ...(Array.isArray(n.drag.tip) && { tip: list(n.drag.tip as string[]) }) } } : n])) };
+    d = { ...d, nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, {
+      ...n,
+      ...(isObj(n?.drag) && { drag: { ...n.drag, ...(n.drag.param === from && { param: to }), ...(Array.isArray(n.drag.tip) && { tip: list(n.drag.tip as string[]) }) } }),
+      ...(isObj(n?.magnify) && n.magnify.drag === from && { magnify: { ...n.magnify, drag: to } }),
+    }])) } as StemDoc;
     if (d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.over ? { ...p, over: set(p.over) } : p])) };
   }
   return d;

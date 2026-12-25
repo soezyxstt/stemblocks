@@ -7,6 +7,8 @@ import { mountCuts, type CutWords } from "./cuthands.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
+import { paintLoupes } from "./loupe.ts";
+import { mountLoupes, type LoupeWords } from "./loupehands.ts";
 import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
@@ -46,6 +48,8 @@ export type StageOptions = {
   tipWords?: Partial<TipWords>;
   /** Words for the tab of a cut that can be pulled */
   cutWords?: Partial<CutWords>;
+  /** Words for the ring of a zoom lens */
+  loupeWords?: Partial<LoupeWords>;
 };
 
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
@@ -121,6 +125,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   let visible = false;
   const tips = mountTips(stem, host, o.tipWords);
   const cuts = mountCuts(stem, host, o.cutWords);
+  const rings = mountLoupes(stem, host, o.loupeWords);
 
   const paint = () => {
     if (!w || !h || !visible) return;
@@ -141,6 +146,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
       gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
       adapt();
     } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     else return; // Keep the waiting picture until the vector painter is ready.
@@ -149,6 +155,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     target.put(cam, w, h);
     tips.draw(cam, [w, h], put);
     cuts.draw(items, cam, w, h);
+    rings.draw(items, cam, w, h);
     host.dataset.live = "";
   };
   /** A device that cannot keep up gets fewer pixels, not fewer frames. */
@@ -500,6 +507,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     tips.off();
     cuts.off();
+    rings.off();
     canvas.remove();
     layer.remove();
     target.remove();

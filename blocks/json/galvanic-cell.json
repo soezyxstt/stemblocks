@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "galvanic-cell",
   "title": "Electrons go round through the wire, and ions through the salt bridge",
-  "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what happens to the electrons. The signs show where charge is, and what carries it.",
+  "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what happens to the electrons. A round picture shows the atoms at a plate, drawn far too large. The signs show where charge is, and what carries it.",
   "topics": [
     "chemistry",
     "electrochemistry",
@@ -41,6 +41,21 @@
       "step": 0.05,
       "label": "Copper ions used up",
       "about": "Share of the copper ions that have become metal. As many zinc ions have come into the other beaker."
+    },
+    "where": {
+      "value": 0,
+      "label": "Lens at",
+      "options": [
+        {
+          "value": 0,
+          "label": "Zinc"
+        },
+        {
+          "value": 1,
+          "label": "Copper"
+        }
+      ],
+      "about": "The plate that the zoom lens looks at."
     },
     "R": {
       "value": 10,
@@ -104,6 +119,12 @@
       "unit": "g/mol",
       "hidden": true,
       "about": "Molar mass of zinc."
+    },
+    "unitQ": {
+      "value": 1.602176634e-19,
+      "unit": "C",
+      "hidden": true,
+      "about": "Charge of one electron."
     }
   },
   "states": {
@@ -156,6 +177,15 @@
       "expr": "3600*I*MZn/(2*F)",
       "unit": "g/h",
       "label": "Zinc lost"
+    },
+    "gone": {
+      "expr": "q/(2*qe)",
+      "label": "Atoms that have left the zinc in the lens",
+      "about": "Two electrons for each atom"
+    },
+    "many": {
+      "expr": "qe/unitQ",
+      "about": "Real atoms for each one that is drawn, the same as for the electrons"
     }
   },
   "nodes": {
@@ -187,6 +217,240 @@
       "side": "center",
       "text": "Salt bridge",
       "show": "bridge"
+    },
+    "lens": {
+      "type": "group",
+      "magnify": {
+        "on": [
+          "(2*where - 1)*2.71",
+          -1.18,
+          0
+        ],
+        "r": 0.13,
+        "at": [
+          0,
+          -0.9,
+          0
+        ],
+        "size": 0.98,
+        "label": "Atoms, far too large",
+        "drag": "where"
+      },
+      "about": "A look at the surface of the plate where the ring sits. Atoms leave the zinc and settle on the copper at the pace of the current."
+    },
+    "water": {
+      "type": "box",
+      "in": "lens",
+      "only": "2d",
+      "at": [
+        0,
+        0,
+        -0.8
+      ],
+      "size": [
+        2.2,
+        2.2,
+        0.02
+      ],
+      "tone": "cold",
+      "opacity": 0.16,
+      "about": "Water. It has no free electrons."
+    },
+    "zincSide": {
+      "type": "group",
+      "in": "lens",
+      "show": "where < 0.5"
+    },
+    "copperSide": {
+      "type": "group",
+      "in": "lens",
+      "show": "where > 0.5"
+    },
+    "zinc": {
+      "type": "sphere",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x",
+        "y",
+        0
+      ],
+      "r": 0.195,
+      "material": "aluminium",
+      "show": "u <= 0",
+      "about": "Zinc atoms in the plate."
+    },
+    "left": {
+      "type": "sphere",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x + 0.75*u",
+        "y + 0.06*sin(4*u)",
+        0.1
+      ],
+      "r": "0.195 - 0.05*min(1, 3*u)",
+      "tone": "warn",
+      "show": "u > 0 && u < 3.4",
+      "about": "Zinc ions. Each has left two electrons behind, so it carries the charge +2."
+    },
+    "leftSign": {
+      "type": "label",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x + 0.75*u",
+        "y + 0.06*sin(4*u)",
+        0.3
+      ],
+      "side": "center",
+      "text": "2+",
+      "labelSize": 0.85,
+      "show": "u > 0.25 && x + 0.75*u < 0.8"
+    },
+    "stay": {
+      "type": "sphere",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20,
+        "e": 2
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x + 0.2*(2*e - 1)",
+        "y + 0.6*u + 0.1*e",
+        0.25
+      ],
+      "r": 0.075,
+      "tone": "cold",
+      "show": "u > 0 && u < 4",
+      "about": "Electrons. They stay in the metal and go up to the wire."
+    },
+    "plate": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "i": 2,
+        "j": 5
+      },
+      "at": [
+        "0.42 + 0.4*i",
+        "0.4*(j - 2)",
+        0
+      ],
+      "r": 0.195,
+      "material": "copper",
+      "about": "Copper atoms of the plate."
+    },
+    "new": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x",
+        "y",
+        0
+      ],
+      "r": 0.195,
+      "material": "copper",
+      "show": "v <= 0",
+      "about": "Copper atoms that have come out of the water."
+    },
+    "come": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "k": 24
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x - 0.75*v",
+        "y + 0.06*sin(4*v)",
+        0.1
+      ],
+      "r": "0.195 - 0.05*min(1, 3*v)",
+      "tone": "warn",
+      "show": "v > 0 && v < 3.4",
+      "about": "Copper ions, with the charge +2. Each takes two electrons at the plate and becomes metal."
+    },
+    "comeSign": {
+      "type": "label",
+      "in": "copperSide",
+      "repeat": {
+        "k": 24
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x - 0.75*v",
+        "y + 0.06*sin(4*v)",
+        0.3
+      ],
+      "side": "center",
+      "text": "2+",
+      "labelSize": 0.85,
+      "show": "v > 0.25 && x - 0.75*v > -0.8"
+    },
+    "take": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "k": 24,
+        "e": 2
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x + 0.2 + 0.2*(2*e - 1)",
+        "y + 0.6*v + 0.1*e",
+        0.25
+      ],
+      "r": 0.075,
+      "tone": "cold",
+      "show": "v > 0 && v < 4",
+      "about": "Electrons that come down from the wire."
     }
   },
   "readouts": [
@@ -242,8 +506,21 @@
       "tex": "\\sym{E} = \\term{base}{\\sym{ECu} - \\sym{EZn}} \\term{shift}{- \\frac{\\sym{Rg}\\sym{T}}{2\\sym{F}}\\ln\\frac{[\\mathrm{Zn}^{2+}]}{[\\mathrm{Cu}^{2+}]}}",
       "sum": "E",
       "terms": {
-        "base": { "expr": "ECu - EZn", "label": "Fresh cell voltage", "unit": "V", "nodes": [] },
-        "shift": { "expr": "-Rg*T/(2*F)*ln((1 + used)/(1 - used))", "label": "Drop from ion balance", "unit": "V", "nodes": [], "series": ["current.I"] }
+        "base": {
+          "expr": "ECu - EZn",
+          "label": "Fresh cell voltage",
+          "unit": "V",
+          "nodes": []
+        },
+        "shift": {
+          "expr": "-Rg*T/(2*F)*ln((1 + used)/(1 - used))",
+          "label": "Drop from ion balance",
+          "unit": "V",
+          "nodes": [],
+          "series": [
+            "current.I"
+          ]
+        }
       },
       "about": "The voltage falls a little while copper ions are used up."
     }
@@ -257,13 +534,14 @@
       "set": {
         "bridge": 1,
         "used": 0,
-        "R": 10
+        "R": 10,
+        "where": 0
       },
       "show": [
         "zinc",
         "copper"
       ],
-      "say": "Zinc gives its electrons away more easily than copper. Each [zinc](cell) atom leaves two electrons in the plate and goes into the water as an ion with charge +2. The electrons (blue dots with −) run through the wire and light the lamp."
+      "say": "Zinc gives its electrons away more easily than copper. Watch the [zinc](zinc) in the round picture. An atom leaves the plate as an [ion](left) with the charge +2, and its two [electrons](stay) stay in the metal. They run through the wire and light the lamp. One atom in the picture stands for {many:2} real ones."
     },
     {
       "id": "out",
@@ -273,7 +551,8 @@
       "set": {
         "bridge": 0,
         "used": 0,
-        "R": 10
+        "R": 10,
+        "where": 0
       },
       "show": [
         "current"
@@ -282,7 +561,8 @@
         "set": {
           "bridge": 1,
           "used": 0,
-          "R": 10
+          "R": 10,
+          "where": 0
         },
         "question": "We take the salt bridge out and leave the wire and the lamp as they are. What do the electrons in the wire do?",
         "options": [
@@ -301,7 +581,7 @@
           }
         ]
       },
-      "say": "Zinc ions (+) pile up on the left. On the right copper ions are gone, and negative ions are left over (−). This holds the electrons back. The lamp goes out. Here the stop is slowed down. In a real beaker you cannot see it happen."
+      "say": "Zinc ions (+) pile up on the left. On the right copper ions are gone, and negative ions are left over (−). This holds the electrons back. The lamp goes out, and no more atoms leave the plate. Here the stop is slowed down. In a real beaker you cannot see it happen."
     },
     {
       "id": "bridge",
@@ -311,7 +591,8 @@
       "set": {
         "bridge": 1,
         "used": 0,
-        "R": 10
+        "R": 10,
+        "where": 0
       },
       "show": [
         "current"
@@ -326,13 +607,15 @@
       "set": {
         "bridge": 1,
         "used": 0,
-        "R": 10
+        "R": 10,
+        "where": 1
       },
       "show": [
         "q",
-        "qb"
+        "qb",
+        "where"
       ],
-      "say": "Follow the loop. In the metal only electrons move. In the water and in the [bridge](names) only ions move. They change over at the plates. The charge over the bridge keeps up with the charge through the wire. It is only a tiny bit behind, and that bit is what pushes the ions."
+      "say": "Follow the loop. In the metal only electrons move, in the water and in the [bridge](names) only ions. They change over at the plates. The round picture now shows the copper: an [ion](come) comes out of the water, takes two [electrons](take) and is [metal](new). The charge over the bridge keeps up with the charge through the wire. It is only a tiny bit behind, and that bit pushes the ions."
     },
     {
       "id": "spent",
@@ -342,7 +625,8 @@
       "set": {
         "bridge": 1,
         "used": 0.9,
-        "R": 10
+        "R": 10,
+        "where": 0
       },
       "show": [
         "used",
@@ -402,6 +686,12 @@
     {
       "about": "Used copper ions lower the voltage",
       "expr": "E <= ECu - EZn"
+    },
+    {
+      "about": "Two electrons go through the wire for each zinc atom that leaves",
+      "expr": "2*gone*many*unitQ",
+      "equals": "q",
+      "scale": "Cap*E"
     }
   ]
 }

@@ -1,0 +1,49 @@
+---
+title: Look closer with a zoom lens
+description: Show the small world at one spot of a large object, in a round picture beside it.
+---
+
+A colour on a beam says that the wood is pulled. It does not show what that does to the wood. A zoom lens shows both at once: a ring sits on a spot of the object, and a round picture beside it shows what happens there. The [plank](/blocks/beam-deflection) and the [galvanic cell](/blocks/galvanic-cell) use one.
+
+## Make one
+
+Give a group `magnify`, and put the parts of the small world in that group.
+
+```json wrap
+{
+  "nodes": {
+    "rod": { "type": "box", "size": [4, 0.3, 0.3], "material": "steel" },
+    "lens": { "type": "group", "magnify": { "on": ["x", 0, 0], "r": 0.15, "at": [0, 1.4, 0], "size": 0.8, "label": "Stretch drawn 100 times", "drag": "x" } },
+    "grain": { "type": "sphere", "in": "lens", "repeat": { "i": 5 }, "at": ["(i - 2)*0.4*(1 + 100*strain(x))", 0, 0], "r": 0.15 }
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `on` | The spot in the scene |
+| `r` | Radius of the ring |
+| `at` | Middle of the round picture, in the scene |
+| `size` | Radius of the round picture |
+| `label` | Words beside it |
+| `drag` | The parameter behind `on`, for a ring that a reader can move |
+
+Inside the group the middle is `[0, 0, 0]` and the radius is 1. What lies outside the circle is not drawn. The lens looks from the same side as the reader, and turns with the scene in 3D.
+
+## Keep it true
+
+- Let every part follow from the model at the spot. In the plank, the length of each fibre comes from the bending moment below the ring.
+- Say how much is enlarged. The plank says that its bend is drawn 60 times stronger. The cell says how many real atoms one drawn atom stands for.
+- Show it only where the small world explains something that the large one cannot.
+
+## Let the reader move it
+
+With `drag`, a reader pulls the ring along the object, or moves it with the arrow keys, Home and End. The parameter needs `min` and `max`, or `options` when there are only a few spots. A screen reader hears its value and the words of the lens.
+
+## On a phone
+
+There the round picture stands below the scene, and the two lines still lead to it. You need no other settings.
+
+## What the checker finds
+
+It warns when the round picture or its spot leaves the frame, when it hides the part or the words that it stands near, when it is too small to read, and when nothing in it ever changes.

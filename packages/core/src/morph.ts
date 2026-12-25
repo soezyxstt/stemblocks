@@ -12,6 +12,7 @@ const byNode = (items: readonly Item[]) => {
 };
 export function faded<T extends Item>(it: T, k: number): T {
   if (it.t === "label") return { ...it, alpha: it.alpha * k };
+  if (it.t === "loupe") return { ...it, alpha: it.alpha * k };
   if (it.t === "line") return { ...it, c: [it.c[0], it.c[1], it.c[2], it.c[3] * k] };
   const c = it.c.slice();
   for (let i = 3; i < it.n * 4; i += 4) c[i] *= k;
@@ -20,7 +21,7 @@ export function faded<T extends Item>(it: T, k: number): T {
 /** What stays of a picture when the next one comes: its words keep their numbers, and what has nearly faded is let go. */
 export function left(items: readonly Item[], e: Env): Item[] {
   const clear = (it: Item): boolean => {
-    if (it.t === "label") return it.alpha > 0.2;
+    if (it.t === "label" || it.t === "loupe") return it.alpha > 0.2;
     if (it.t === "line") return it.c[3] > 0.2;
     // Glass is faint to begin with
     for (let i = 3; i < it.n * 4; i += 4) if (it.c[i] > (it.glass ? 0.03 : 0.2)) return true;
@@ -57,13 +58,18 @@ export function blend(a: readonly Item[], b: readonly Item[], s: number): Item[]
   return out;
 }
 function fits(o: Item, it: Item): boolean {
-  if (it.t === "label") return true;
+  if (it.t === "label" || it.t === "loupe") return true;
   if (it.t === "line") return (o as LineItem).p.length === it.p.length;
   const m = o as MeshItem;
   return m.n === it.n && alike(m.geo, it.geo);
 }
 function between(o: Item, it: Item, s: number): Item {
   if (it.t === "label") return { ...it, at: it.at.map((v, i) => mix((o as typeof it).at[i], v, s)) as V3, alpha: mix((o as typeof it).alpha, it.alpha, s) };
+  if (it.t === "loupe") {
+    const q = o as typeof it;
+    const way = (a: V3, b: V3) => a.map((v, i) => mix(v, b[i], s)) as V3;
+    return { ...it, on: way(q.on, it.on), at: way(q.at, it.at), r: mix(q.r, it.r, s), size: mix(q.size, it.size, s), alpha: mix(q.alpha, it.alpha, s), items: blend(q.items, it.items, s) };
+  }
   if (it.t === "line") {
     const q = o as LineItem;
     return { ...it, p: lerp(q.p, it.p, s), c: it.c.map((v, i) => mix(q.c[i], v, s)) as LineItem["c"], width: mix(q.width, it.width, s) };
