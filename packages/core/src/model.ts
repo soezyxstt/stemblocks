@@ -376,6 +376,9 @@ function listOf(f: Fn, at: number, slot: number, n: number, mark: number, deps: 
       const { work } = e;
       const most = Math.min(work ?? Infinity, 4 * LIMIT);
       e.work = most;
+      // It has no version while it is made, so nothing that reads it now is kept
+      const old = e[mark];
+      e[mark] = NaN;
       try {
         // Nothing of an older version may be read
         e.fill(NaN, slot, slot + n);
@@ -385,6 +388,7 @@ function listOf(f: Fn, at: number, slot: number, n: number, mark: number, deps: 
           e[slot + i] = f(e);
         }
       } finally {
+        e[mark] = old;
         e.work = work === undefined ? undefined : work - (most - e.work);
       }
       one = { from: Float64Array.from(deps, (s) => e[s]), values: e.slice(slot, slot + n), version: ++listVersion };
@@ -659,6 +663,8 @@ export class Sim {
   private stale = true;
   private readonly y: Float64Array;
   private dirty = true;
+  /** The moment that `e` holds, or NaN when something in it has changed since */
+  private now = NaN;
   private readonly phases: boolean;
   private readonly shown = new Map<string, Fn>();
   private readonly slow: NonNullable<Work["slow"]>[];
@@ -699,6 +705,7 @@ export class Sim {
   /** Works out what does not move: formulas of the settings, and the lists. */
   private settle(): void {
     if (!this.stale) return;
+    this.now = NaN;
     const { p, e } = this;
     const { work } = e;
     e.work = 12 * LIMIT;
@@ -727,6 +734,7 @@ export class Sim {
   }
   *prepare(): Generator<void, void> {
     if (!this.dirty) return;
+    this.now = NaN;
     const { p, e } = this;
     this.settle();
     if (!p.states.length && !p.fields.length) {
@@ -753,13 +761,17 @@ export class Sim {
   at(t: number): Env {
     this.ready();
     this.e.work = LIMIT;
-    return this.fill(this.e, t);
+    // The scene, the frame and each chart ask for the same moment
+    if (t === this.now && !this.stale && t === this.e[this.p.t]) return this.e;
+    this.fill(this.e, t);
+    if (!this.phases && !this.slow.length) this.now = t;
+    return this.e;
   }
   private mark(e: Env): void {
     for (const r of this.slow) e[r.slot] = r.solved(e);
   }
-  /** Fills any environment with the model at time t. */
-  fill(e: Env, t: number): Env {
+  /** Fills any environment with the model at time t. `vars` are the formulas that matter, when the others are not read. */
+  fill(e: Env, t: number, vars = this.p.vars): Env {
     const { p } = this;
     e.soon = this.e.soon;
     e[p.t] = t;
@@ -774,13 +786,13 @@ export class Sim {
       const s = p.states[i];
       if (s.live) e[s.slot] = this.live ? this.live[i] : 0;
     }
-    for (const v of p.vars) e[v.slot] = v.f(e);
+    for (const v of vars) e[v.slot] = v.f(e);
     if (this.phases && !this.live) {
       // Nobody plays it: the phase it would have if this setting had always been on
       p.states.forEach((s) => {
         if (s.live) e[s.slot] = s.init(e) + s.rate(e) * t;
       });
-      for (const v of p.vars) e[v.slot] = v.f(e);
+      for (const v of vars) e[v.slot] = v.f(e);
     }
     return e;
   }

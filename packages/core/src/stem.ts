@@ -1127,9 +1127,10 @@ export class Stem {
       busy = true;
     }
     if (this.settle(dt)) busy = true;
-    // While a setting moves the picture is a little rougher. It is drawn in full once it rests
-    if (this.hasty && (this.held || now() - this.moved < REST)) busy = true;
-    else if (this.hasty) {
+    // While a setting moves the picture is a little rougher. It is drawn in full once it rests.
+    // A hand that rests on the slider moves nothing, so nothing is drawn until then
+    const waits = this.hasty && (this.held || now() - this.moved < REST);
+    if (!waits && this.hasty) {
       this.hasty = false;
       busy = true;
       this.reframe(() => (this.seat = this.snap.params), 700);
@@ -1139,7 +1140,7 @@ export class Stem {
       this.sim.at(this.t);
       this.frames.forEach((f) => f(this.t));
     }
-    return busy;
+    return busy || waits;
   }
   private settle(dt: number): boolean {
     const active = this.linked;
