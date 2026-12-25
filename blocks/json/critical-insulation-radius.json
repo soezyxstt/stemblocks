@@ -284,7 +284,7 @@
     {
       "id": "start",
       "title": "Start with equal wires",
-      "say": "Both wires are {delta} warmer than the air. Each red bar shows how much heat leaves a metre of wire each second.",
+      "say": "Both wires are {delta} warmer than the air. Each orange bar shows how much heat leaves a metre of wire each second.",
       "show": [],
       "set": {
         "r": 3,
@@ -307,7 +307,7 @@
         "options": [
           {
             "text": "Less heat escapes",
-            "reply": "The jacket does resist heat flow. Look at the longer red bar. The larger surface more than offsets that resistance."
+            "reply": "The jacket does resist heat flow. Look at the longer orange bar. The larger surface more than offsets that resistance."
           },
           {
             "text": "More heat escapes",

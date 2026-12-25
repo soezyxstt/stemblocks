@@ -26,7 +26,7 @@ The first version. Not on npm yet.
 - Maps of fields: colours and contour lines over a region, arrows, streamlines, and `layout: "table"`.
 - Probes and cutaways: a `probe` reads a place, a node or a map as a mark, thermometer, gauge, meter, spring balance or scope, a reader can drag it, and formulas use its reading. `cut` opens any solid with a plane or a wedge, as far as a formula says, and hatches the face.
 - Axes and phasors: cartesian, polar, cylindrical and spherical axes, points with projections, angles and unit vectors, the plane of complex numbers, and phasors that turn and draw their waves.
-- Parts, styles and colours of your own, as data: `parts` with inputs, formulas, ports and a legend row, `styles` for a whole document, a type or a node, `tones` for light and dark pages and colour `maps`. New are `finish`, `tip`, `labelSize`, longer dashes and the map `incandescent`.
+- Parts, styles and colours of your own, as data: `parts` with inputs, formulas, ports and a legend row, `styles` for a whole document, a type or a node, `tones` for light and dark pages and colour `maps`. New are `finish`, `tip`, `labelSize`, longer dashes and the map `incandescent`. The tones `force` (now red) and `hot` (now orange) no longer look like `accent`.
 - One interface for all of these vocabularies. A new field of study is one file and one line.
 - A frame of its own for phones, so that words fit in the picture. `stemblocks render --phone` draws it.
 - A legend under the picture with the name and the value of each force, load, velocity, heat and exchange rate. It makes itself, with six rows at most.

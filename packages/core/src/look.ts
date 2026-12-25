@@ -43,11 +43,11 @@ export function finishOf(x: unknown): Surface | undefined {
 const tones = (t: Record<Tone, string>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, rgb(v)])) as Record<Tone, RGB>;
 export const light: Theme = {
   id: "light", dark: false,
-  tones: tones({ ink: "#22282a", muted: "#8b9396", accent: "#c4491b", force: "#d1401a", reaction: "#0b7d6e", velocity: "#1f63c9", acceleration: "#b3246b", moment: "#8a6100", field: "#2a7fd0", current: "#c77700", hot: "#d2481c", cold: "#2b74c4", ok: "#2f8a4c", warn: "#b97700" }),
+  tones: tones({ ink: "#22282a", muted: "#8b9396", accent: "#c4491b", force: "#c8102e", reaction: "#0b7d6e", velocity: "#1f63c9", acceleration: "#b3246b", moment: "#8a6100", field: "#2a7fd0", current: "#c77700", hot: "#d05d00", cold: "#2b74c4", ok: "#2f8a4c", warn: "#b97700" }),
 };
 export const dark: Theme = {
   id: "dark", dark: true,
-  tones: tones({ ink: "#e9edee", muted: "#8d9699", accent: "#ff8a5c", force: "#ff7a52", reaction: "#3fcfb8", velocity: "#6aa8ff", acceleration: "#f57bb4", moment: "#e0b13c", field: "#63b3f5", current: "#f5b041", hot: "#ff7f50", cold: "#66aef5", ok: "#62c983", warn: "#efb04a" }),
+  tones: tones({ ink: "#e9edee", muted: "#8d9699", accent: "#ff8a5c", force: "#ff5f6b", reaction: "#3fcfb8", velocity: "#6aa8ff", acceleration: "#f57bb4", moment: "#e0b13c", field: "#63b3f5", current: "#f5b041", hot: "#ff983a", cold: "#66aef5", ok: "#62c983", warn: "#efb04a" }),
 };
 
 const stops: Record<MapName, RGB[]> = Object.fromEntries(Object.entries({

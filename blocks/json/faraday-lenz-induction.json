@@ -127,6 +127,9 @@
     ],
     "aspect": 1.9
   },
+  "tones": {
+    "north": { "light": "#c8102e", "dark": "#ff5f6b", "about": "The north pole of a magnet. It is red by custom." }
+  },
   "nodes": {
     "side": {
       "type": "label",
@@ -184,7 +187,7 @@
         0.91,
         0.25
       ],
-      "tone": "hot"
+      "tone": "north"
     },
     "Nlabel": {
       "type": "label",

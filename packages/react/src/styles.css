@@ -21,8 +21,8 @@
     --stem-both: var(--both, cubic-bezier(0.6, 0, 0.25, 1));
     /* One of these is empty, so that an own colour of a document shows its light or its dark value */
     --stem-day: initial; --stem-night: ;
-    --ink: #22282a; --muted-tone: #6f7a7d; --accent-tone: #c4491b; --force: #d1401a; --reaction: #0b7d6e; --velocity: #1f63c9; --acceleration: #b3246b;
-    --moment: #8a6100; --field: #2a7fd0; --current: #b06800; --hot: #d2481c; --cold: #2b74c4; --ok: #2f8a4c; --warn: #a56a00;
+    --ink: #22282a; --muted-tone: #6f7a7d; --accent-tone: #c4491b; --force: #c8102e; --reaction: #0b7d6e; --velocity: #1f63c9; --acceleration: #b3246b;
+    --moment: #8a6100; --field: #2a7fd0; --current: #b06800; --hot: #b85500; --cold: #2b74c4; --ok: #2f8a4c; --warn: #a56a00;
     container: stem / inline-size;
     margin: 0;
     color: var(--stem-text);
@@ -40,8 +40,8 @@
     --stem-on-main: var(--primary-foreground, #121516);
     --stem-ring: var(--ring, #e8eced);
     --stem-day: ; --stem-night: initial;
-    --ink: #e9edee; --muted-tone: #97a1a4; --accent-tone: #ff8a5c; --force: #ff7a52; --reaction: #3fcfb8; --velocity: #6aa8ff; --acceleration: #f57bb4;
-    --moment: #e0b13c; --field: #63b3f5; --current: #f5b041; --hot: #ff7f50; --cold: #66aef5; --ok: #62c983; --warn: #efb04a;
+    --ink: #e9edee; --muted-tone: #97a1a4; --accent-tone: #ff8a5c; --force: #ff5f6b; --reaction: #3fcfb8; --velocity: #6aa8ff; --acceleration: #f57bb4;
+    --moment: #e0b13c; --field: #63b3f5; --current: #f5b041; --hot: #ff983a; --cold: #66aef5; --ok: #62c983; --warn: #efb04a;
   }
   [data-slot="stem"] :is([data-slot="stem-panel"], [data-slot="stem-equation"]) p { margin: 0; text-wrap: pretty; }
 
