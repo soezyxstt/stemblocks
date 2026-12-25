@@ -246,7 +246,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Does deeper water push a sunken block up harder?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [A good test rings. Is the part really bad?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
-| [How much faster does a warmer gas react?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [Two glow sticks, one in cold water, one in warm. Which still glows in the morning?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Which cleans water better, a stirred tank or a tube?](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |

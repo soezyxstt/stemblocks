@@ -2,531 +2,107 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "maxwell-arrhenius-tail",
-  "title": "How much faster does a warmer gas react?",
-  "about": "Two closed chambers hold the same gas at 300 K and 400 K while molecules collide and react whenever a hit clears the energy barrier. Below the chambers, two aligned piles sort 300 molecules from each gas by kinetic energy, with a draggable barrier wall slicing through both piles. For simplicity, the energy of one molecule stands for the energy of a hit.",
-  "topics": [
-    "chemistry",
-    "chemical kinetics",
-    "Maxwell distribution",
-    "Arrhenius law"
-  ],
+  "title": "Two glow sticks, one in cold water, one in warm. Which still glows in the morning?",
+  "about": "A glow stick shines while two liquids in it react. Every reaction gives one flash of light. The model takes one barrier of 50 kJ/mol for it, a usual size, and a stick that lasts some hours at room temperature. The glow is drawn as the eye sees it: a tenth of the light still looks almost half as bright.",
+  "topics": ["chemistry", "chemical kinetics", "Maxwell distribution", "Arrhenius law"],
   "params": {
-    "T": {
-      "value": 400,
-      "unit": "K",
-      "label": "Temperature of right chamber",
-      "tex": "T",
-      "min": 300,
-      "max": 500,
-      "step": 10
-    },
-    "Ea": {
-      "value": 14,
-      "unit": "kJ/mol",
-      "label": "Energy barrier",
-      "tex": "E_a",
-      "min": 10,
-      "max": 20,
-      "step": 0.5,
-      "about": "Drag the copper barrier wall left or right (as a catalyst lowers Ea) to count how many molecules clear it."
-    },
-    "reveal": {
-      "value": 1,
-      "hidden": true,
-      "about": "Hides the energy piles during Beat 1's prediction so only the two chambers are shown."
-    },
-    "T0": {
-      "value": 300,
-      "unit": "K",
-      "hidden": true,
-      "label": "Temperature of left chamber"
-    },
-    "Rg": {
-      "value": 0.008314,
-      "unit": "kJ/mol/K",
-      "hidden": true,
-      "about": "Ideal gas constant."
-    },
-    "kj1": {
-      "value": 1,
-      "unit": "kJ/mol",
-      "hidden": true
-    }
-  },
-  "fns": {
-    "fold": {
-      "args": ["v", "lim"],
-      "expr": "abs(wrap(v + lim, 4*lim) - 2*lim) - lim",
-      "about": "Reflects a moving molecule cleanly off chamber walls at +/- lim."
-    },
-    "above": {
-      "args": ["z"],
-      "expr": "erfc(sqrt(z)) + 2*sqrt(z/pi)*exp(-z)",
-      "about": "Exact 3D Maxwell-Boltzmann fraction of molecules with kinetic energy above z*R*T."
-    },
-    "mbPdf": {
-      "args": ["e", "Temp"],
-      "expr": "e <= 0 ? 0 : (2/sqrt(pi))*(kj1/(Rg*Temp))^1.5*sqrt(e)*exp(-e*kj1/(Rg*Temp))",
-      "about": "Exact 3D Maxwell-Boltzmann kinetic energy probability density (per kJ/mol)."
-    },
-    "real": {
-      "args": ["Temp"],
-      "expr": "above(52/(0.008314*Temp))",
-      "about": "Fraction above a typical real-world 52 kJ/mol barrier at temperature Temp (in K)."
-    }
-  },
-  "lists": {
-    "ePile": {
-      "count": 300,
-      "index": "i",
-      "expr": "(rnorm(3*i, 123)^2 + rnorm(3*i + 1, 123)^2 + rnorm(3*i + 2, 123)^2)/2",
-      "about": "300 independent 3D Maxwell-Boltzmann kinetic energies in units of R*T (mean 3/2)."
-    },
-    "bx": {
-      "count": 660,
-      "index": "n",
-      "expr": "n % 11 == 0 ? 2.4*(hash01(floor(n/11), 31) - 0.5) : bx[n - 1] + 0.45*rnorm(n, 41)",
-      "about": "Horizontal path of 60 chamber molecules over 10 collisions."
-    },
-    "by": {
-      "count": 660,
-      "index": "n",
-      "expr": "n % 11 == 0 ? 1.5*(hash01(floor(n/11), 37) - 0.5) : by[n - 1] + 0.45*rnorm(n, 43)",
-      "about": "Vertical path of 60 chamber molecules over 10 collisions."
-    },
-    "eMax": {
-      "count": 660,
-      "index": "n",
-      "expr": "n % 11 == 0 ? 0 : max(eMax[n - 1], (rnorm(3*n, 46)^2 + rnorm(3*n + 1, 46)^2 + rnorm(3*n + 2, 46)^2)/2)",
-      "about": "Highest kinetic energy (in units of R*T) each chamber molecule has hit so far."
-    }
+    "T": {"value": 40, "min": 0, "max": 60, "step": 5, "unit": "degC", "label": "Water in the right glass"},
+    "Ea": {"value": 50, "min": 44, "max": 56, "step": 1, "unit": "kJ/mol", "label": "Energy barrier", "tex": "E_a", "about": "A hit with less energy than this does nothing. A catalyst lowers it."},
+    "map": {"value": 0, "hidden": true, "about": "1 shows the energies of the molecules"},
+    "Tc": {"value": 5, "unit": "degC", "hidden": true, "about": "Water in the left glass"},
+    "Rg": {"value": 0.008314, "unit": "kJ/mol/K", "hidden": true, "about": "Gas constant"},
+    "life": {"value": 6, "unit": "h", "hidden": true, "about": "Mean life of the stick at 20 °C with a barrier of 50 kJ/mol"},
+    "E50": {"value": 50, "unit": "kJ/mol", "hidden": true},
+    "kj": {"value": 1, "unit": "kJ/mol", "hidden": true},
+    "h1": {"value": 1, "unit": "h", "hidden": true},
+    "K1": {"value": 1, "unit": "K", "hidden": true}
   },
   "vars": {
-    "tc": {
-      "expr": "t"
-    },
-    "limC": {
-      "expr": "Ea/(Rg*T0)",
-      "about": "Barrier in units of R*T0 for the 300 K chamber."
-    },
-    "limW": {
-      "expr": "Ea/(Rg*T)",
-      "about": "Barrier in units of R*T for the right chamber."
-    },
-    "faster": {
-      "expr": "sqrt(T/T0)",
-      "label": "Mean speed ratio (right / left)"
-    },
-    "meanEC": {
-      "expr": "1.5*Rg*T0",
-      "unit": "kJ/mol",
-      "label": "Mean energy at 300 K"
-    },
-    "meanEW": {
-      "expr": "1.5*Rg*T",
-      "unit": "kJ/mol",
-      "label": "Mean energy in right chamber"
-    },
-    "shareC": {
-      "expr": "above(limC)",
-      "label": "Exact tail share at 300 K"
-    },
-    "shareW": {
-      "expr": "above(limW)",
-      "label": "Exact tail share in right chamber"
-    },
-    "more": {
-      "expr": "shareW/shareC",
-      "label": "Tail ratio (right / left)"
-    },
-    "countC": {
-      "expr": "sum(i, 0, 59, eMax[11*i + floor(min(tc + 0.9*hash01(i, 71), 10.999))] > limC ? 1 : 0)",
-      "label": "Reacted at 300 K (of 60)"
-    },
-    "countW": {
-      "expr": "sum(i, 0, 59, eMax[11*i + floor(min(tc + 0.9*hash01(i, 71), 10.999))] > limW ? 1 : 0)",
-      "label": "Reacted in right chamber (of 60)"
-    },
-    "barX": {
-      "expr": "-3.2 + (Ea/(24*kj1))*6.4",
-      "about": "Scene x coordinate of the draggable copper energy barrier (0 to 24 kJ/mol over 6.4 units)."
-    },
-    "gainW": {
-      "expr": "sqrt(T/T0)"
-    }
+    "Kc": {"expr": "kelvin(Tc)", "unit": "K"},
+    "Kh": {"expr": "kelvin(T)", "unit": "K"},
+    "kc": {"expr": "pace(Kc, Ea)", "unit": "1/h", "label": "Share that reacts each hour, cold"},
+    "kh": {"expr": "pace(Kh, Ea)", "unit": "1/h", "label": "Share that reacts each hour, warm"},
+    "faster": {"expr": "kh/kc", "label": "Warm against cold: reactions"},
+    "speed": {"expr": "sqrt(Kh/Kc)", "label": "Warm against cold: speed of the molecules"},
+    "lc": {"expr": "kc*Nc*life", "about": "Light of the cold stick, against a fresh one at 20 °C"},
+    "lh": {"expr": "kh*Nh*life", "about": "Light of the warm stick"},
+    "gc": "min(1, 0.72*lc^0.4)",
+    "gh": "min(1, 0.72*lh^0.4)",
+    "nc": {"expr": "round(1e9*above(Ea/(Rg*Kc)))", "label": "Of a billion cold molecules, over the barrier"},
+    "nh": {"expr": "round(1e9*above(Ea/(Rg*Kh)))", "label": "Of a billion warm molecules, over the barrier"},
+    "xb": {"expr": "0.1*Ea/kj", "about": "Place of the barrier on the map"}
   },
-  "time": {
-    "duration": 10,
-    "rate": 1,
-    "unit": "1",
-    "loop": false,
-    "label": "Collisions per molecule"
+  "fns": {
+    "kelvin": {"args": ["c"], "expr": "c + 273.15*K1", "about": "From degrees Celsius to kelvin"},
+    "pace": {"args": ["K", "E"], "expr": "exp(E50/(Rg*kelvin(20*K1)) - E/(Rg*K))/life", "about": "Arrhenius: the share of the hits over the barrier sets the pace"},
+    "above": {"args": ["z"], "expr": "erfc(sqrt(z)) + 2*sqrt(z/pi)*exp(-z)", "about": "Share of molecules with more than z times R T of energy, after Maxwell and Boltzmann"},
+    "many": {"args": ["e", "K"], "expr": "e <= 0 ? 0 : 2/sqrt(pi)*(kj/(Rg*K))^1.5*sqrt(e)*exp(-e*kj/(Rg*K))", "about": "How many molecules have the energy e, in kJ/mol"}
   },
-  "view": {
-    "mode": "2d",
-    "modes": ["2d"],
-    "aspect": 0.9,
-    "phone": 0.72
+  "states": {
+    "Nc": {"init": 1, "rate": "-kc*Nc", "label": "Left to react in the cold stick"},
+    "Nh": {"init": 1, "rate": "-kh*Nh", "label": "Left to react in the warm stick"}
+  },
+  "time": {"duration": 12, "rate": 1.3, "unit": "h", "label": "Hours"},
+  "view": {"mode": "2d", "modes": ["2d"], "aspect": 1.75, "phone": 0.8},
+  "maps": {
+    "pale": ["#dfe9f2", "#dfe9f2"],
+    "night": ["#10182b", "#10182b"],
+    "lime": ["#7dff4a", "#7dff4a"],
+    "shine": ["#1d3a2a", "#2f8f3a", "#7dff4a", "#efffd0"]
   },
   "nodes": {
-    "cool": {
-      "type": "group",
-      "at": [-1.78, 3.36, 0]
-    },
-    "coolBg": {
-      "type": "box",
-      "in": "cool",
-      "at": [0, 0, -0.08],
-      "size": [2.84, 1.88, 0.04],
-      "tone": "cold",
-      "opacity": 0.08
-    },
-    "coolWall": {
-      "type": "line",
-      "in": "cool",
-      "points": [[-1.42, -0.94, 0], [1.42, -0.94, 0], [1.42, 0.94, 0], [-1.42, 0.94, 0]],
-      "closed": true,
-      "width": 2.6,
-      "tone": "ink",
-      "about": "Closed gas chamber held at 300 K with 60 colliding molecules."
-    },
-    "coolGas": {
-      "type": "sphere",
-      "in": "cool",
-      "repeat": { "i": 60 },
-      "let": {
-        "s": "min(tc + 0.9*hash01(i, 71), 10.999)",
-        "k": "min(9, floor(s))",
-        "n": "11*i + k"
-      },
-      "at": ["fold(mix(bx[n], bx[n + 1], s - k), 1.3)", "fold(mix(by[n], by[n + 1], s - k), 0.82)", 0.02],
-      "r": 0.064,
-      "tone": "cold",
-      "show": "eMax[n] <= limC ? 1 : 0",
-      "about": "Gas molecule at 300 K that has not yet cleared the energy barrier."
-    },
-    "coolNew": {
-      "type": "sphere",
-      "in": "cool",
-      "repeat": { "i": 60 },
-      "let": {
-        "s": "min(tc + 0.9*hash01(i, 71), 10.999)",
-        "k": "min(9, floor(s))",
-        "n": "11*i + k"
-      },
-      "at": ["fold(mix(bx[n], bx[n + 1], s - k), 1.3)", "fold(mix(by[n], by[n + 1], s - k), 0.82)", 0.05],
-      "r": 0.088,
-      "tone": "accent",
-      "show": "eMax[n] > limC ? 1 : 0",
-      "about": "Molecule at 300 K that hit above the energy barrier and reacted."
-    },
-    "coolTemp": {
-      "type": "label",
-      "in": "cool",
-      "at": [0, 1.15, 0.1],
-      "side": "top",
-      "text": "{T0:3}",
-      "tone": "cold"
-    },
-    "coolCount": {
-      "type": "label",
-      "in": "cool",
-      "at": [0, -1.16, 0.1],
-      "side": "bottom",
-      "text": "{countC:0} of 60 reacted",
-      "tone": "accent",
-      "show": "reveal"
-    },
-    "warm": {
-      "type": "group",
-      "at": [1.78, 3.36, 0]
-    },
-    "warmBg": {
-      "type": "box",
-      "in": "warm",
-      "at": [0, 0, -0.08],
-      "size": [2.84, 1.88, 0.04],
-      "tone": "hot",
-      "opacity": 0.08
-    },
-    "warmWall": {
-      "type": "line",
-      "in": "warm",
-      "points": [[-1.42, -0.94, 0], [1.42, -0.94, 0], [1.42, 0.94, 0], [-1.42, 0.94, 0]],
-      "closed": true,
-      "width": 2.6,
-      "tone": "ink",
-      "about": "Closed gas chamber at temperature T with the same 60 molecules."
-    },
-    "warmGas": {
-      "type": "sphere",
-      "in": "warm",
-      "repeat": { "i": 60 },
-      "let": {
-        "s": "min(tc + 0.9*hash01(i, 71), 10.999)",
-        "k": "min(9, floor(s))",
-        "n": "11*i + k"
-      },
-      "at": ["fold(gainW*mix(bx[n], bx[n + 1], s - k), 1.3)", "fold(gainW*mix(by[n], by[n + 1], s - k), 0.82)", 0.02],
-      "r": 0.064,
-      "tone": "velocity",
-      "show": "eMax[n] <= limW ? 1 : 0",
-      "about": "Gas molecule at temperature T that has not yet cleared the energy barrier."
-    },
-    "warmNew": {
-      "type": "sphere",
-      "in": "warm",
-      "repeat": { "i": 60 },
-      "let": {
-        "s": "min(tc + 0.9*hash01(i, 71), 10.999)",
-        "k": "min(9, floor(s))",
-        "n": "11*i + k"
-      },
-      "at": ["fold(gainW*mix(bx[n], bx[n + 1], s - k), 1.3)", "fold(gainW*mix(by[n], by[n + 1], s - k), 0.82)", 0.05],
-      "r": 0.088,
-      "tone": "accent",
-      "show": "eMax[n] > limW ? 1 : 0",
-      "about": "Molecule at temperature T that hit above the energy barrier and reacted."
-    },
-    "warmTemp": {
-      "type": "label",
-      "in": "warm",
-      "at": [0, 1.15, 0.1],
-      "side": "top",
-      "text": "{T:3}",
-      "tone": "velocity"
-    },
-    "warmCount": {
-      "type": "label",
-      "in": "warm",
-      "at": [0, -1.16, 0.1],
-      "side": "bottom",
-      "text": "{countW:0} of 60 reacted",
-      "tone": "accent",
-      "show": "reveal"
-    },
-    "pileC": {
-      "type": "pile",
-      "at": [0, 0.15, 0],
-      "size": [6.4, 1.15],
-      "values": "ePile[i]*Rg*T0/kj1",
-      "count": 300,
-      "shown": 300,
-      "range": [0, 24],
-      "step": 0.8,
-      "r": 0.032,
-      "cap": 45,
-      "clip": true,
-      "fulcrum": true,
-      "cut": "Ea/kj1",
-      "density": "mbPdf(px, T0)",
-      "tone": "cold",
-      "show": "reveal",
-      "label": "300 K: {pileC_above():0} of 300 past wall",
-      "about": "300 molecules at 300 K sorted by kinetic energy (0 to 24 kJ/mol). The fulcrum marks the mean; copper balls clear the barrier."
-    },
-    "pileW": {
-      "type": "pile",
-      "at": [0, -1.85, 0],
-      "size": [6.4, 1.15],
-      "values": "ePile[i]*Rg*T/kj1",
-      "count": 300,
-      "shown": 300,
-      "range": [0, 24],
-      "step": 0.8,
-      "r": 0.032,
-      "cap": 45,
-      "clip": true,
-      "fulcrum": true,
-      "cut": "Ea/kj1",
-      "density": "mbPdf(px, T)",
-      "tone": "velocity",
-      "show": "reveal",
-      "label": "{T:3}: {pileW_above():0} of 300 past wall",
-      "about": "The same 300 molecules heated to T. The mean fulcrum shifts slightly right, while the copper tail past the barrier multiplies."
-    },
-    "barrierWall": {
-      "type": "line",
-      "points": [["barX", -2.92, 0.08], ["barX", -2.42, 0.08]],
-      "width": 2.4,
-      "tone": "accent",
-      "show": "reveal",
-      "about": "Stem linking the draggable copper handle to the activation energy barrier across both piles."
-    },
-    "barrierHandle": {
-      "type": "box",
-      "at": ["barX", -2.92, 0.16],
-      "size": [0.36, 0.24, 0.1],
-      "round": 0.06,
-      "tone": "accent",
-      "show": "reveal",
-      "drag": {
-        "param": "Ea",
-        "along": "x",
-        "gain": 3.75
-      },
-      "about": "Drag the copper barrier left (like a catalyst) or right to count how many molecules clear it."
-    },
-    "barrierTag": {
-      "type": "label",
-      "at": ["clamp(barX, -2.0, 2.0)", -3.38, 0.1],
-      "side": "bottom",
-      "text": "Barrier: {Ea:2}",
-      "tone": "accent",
-      "show": "reveal"
-    }
+    "both": {"type": "group", "layout": "row", "wrap": true, "gap": 0.5, "room": "run"},
+    "desk": {"type": "group", "in": "both"},
+    "chart": {"type": "group", "in": "both", "show": "map"},
+    "dark": {"type": "box", "in": "desk", "at": [0, 0.38, -1.2], "size": [6.6, 4.5, 0.05], "round": 0.12, "color": 0.5, "map": "night", "finish": "matt", "about": "A dark room at night"},
+    "table": {"type": "box", "in": "desk", "at": [0, -1.72, -0.6], "size": [6.6, 0.36, 0.2], "material": "wood", "about": "Table"},
+    "cold": {"type": "group", "in": "desk", "at": [-1.6, 0, 0]},
+    "coldWater": {"type": "box", "in": "cold", "at": [0, -0.35, -0.5], "size": [2.0, 2.3, 0.1], "round": 0.08, "tone": "cold", "opacity": 0.3, "about": "Cold water"},
+    "coldHalo": {"type": "sphere", "in": "cold", "repeat": {"a": 5}, "at": [0, 0.1, "-0.4 + 0.02*a"], "r": "(0.35 + 0.24*a)", "scale": [0.75, 1.45, 0.05], "color": 0.5, "map": "lime", "finish": "glow", "opacity": "0.13*gc", "about": "Light of the stick"},
+    "coldStick": {"type": "extrude", "in": "cold", "at": [0, 0.1, 0.2], "rect": {"w": 0.42, "h": 2.9, "round": 0.2}, "depth": 0.2, "rot": [0, 0, -0.12], "color": "gc", "map": "shine", "range": [0, 1], "finish": "glow", "about": "A glow stick. It shines as brightly as its liquids react."},
+    "coldCap": {"type": "extrude", "in": "cold", "at": [0.18, 1.55, 0.25], "rect": {"w": 0.46, "h": 0.3, "round": 0.08}, "depth": 0.2, "rot": [0, 0, -0.12], "color": 0.5, "map": "pale"},
+    "coldGlass": {"type": "line", "in": "cold", "points": [[-1.12, 1.15, 0.3], [-1.02, -1.5, 0.3], [1.02, -1.5, 0.3], [1.12, 1.15, 0.3]], "color": 0.5, "map": "pale", "width": 3, "about": "A glass"},
+    "iceCubes": {"type": "box", "in": "cold", "repeat": {"a": 3}, "at": ["-0.68 + 0.62*a + (a > 0 ? 0.1 : 0)", "0.72 + 0.05*sin(5*a)", 0.1], "size": [0.36, 0.36, 0.1], "rot": [0, 0, "0.4*a - 0.2"], "round": 0.06, "color": 0.5, "map": "pale", "opacity": 0.7, "about": "Ice"},
+    "coldName": {"type": "label", "in": "cold", "at": [0, 2.95, 0.5], "side": "center", "text": "{Tc:2}", "tone": "cold", "labelSize": 1.2},
+    "warm": {"type": "group", "in": "desk", "at": [1.6, 0, 0]},
+    "warmWater": {"type": "box", "in": "warm", "at": [0, -0.35, -0.5], "size": [2.0, 2.3, 0.1], "round": 0.08, "tone": "hot", "opacity": 0.3, "about": "Warm water"},
+    "warmHalo": {"type": "sphere", "in": "warm", "repeat": {"a": 5}, "at": [0, 0.1, "-0.4 + 0.02*a"], "r": "(0.35 + 0.24*a)", "scale": [0.75, 1.45, 0.05], "color": 0.5, "map": "lime", "finish": "glow", "opacity": "0.13*gh", "about": "Light of the stick"},
+    "warmStick": {"type": "extrude", "in": "warm", "at": [0, 0.1, 0.2], "rect": {"w": 0.42, "h": 2.9, "round": 0.2}, "depth": 0.2, "rot": [0, 0, 0.12], "color": "gh", "map": "shine", "range": [0, 1], "finish": "glow", "about": "A glow stick. It shines as brightly as its liquids react."},
+    "warmCap": {"type": "extrude", "in": "warm", "at": [-0.18, 1.55, 0.25], "rect": {"w": 0.46, "h": 0.3, "round": 0.08}, "depth": 0.2, "rot": [0, 0, 0.12], "color": 0.5, "map": "pale"},
+    "warmGlass": {"type": "line", "in": "warm", "points": [[-1.12, 1.15, 0.3], [-1.02, -1.5, 0.3], [1.02, -1.5, 0.3], [1.12, 1.15, 0.3]], "color": 0.5, "map": "pale", "width": 3, "about": "A glass"},
+    "warmName": {"type": "label", "in": "warm", "at": [0, 2.95, 0.5], "side": "center", "text": "{T:2}", "tone": "hot", "labelSize": 1.2},
+    "clock": {"type": "label", "in": "desk", "at": [0, -1.72, 0.5], "side": "center", "text": "After {t/h1:2} hours", "tone": "ink"},
+    "axis": {"type": "axes", "in": "chart", "x": [0, 60], "y": [0, 1], "size": [6, 3.6], "names": ["", ""], "step": [20, 2], "about": "Molecules sorted by their energy"},
+    "cCurve": {"type": "line", "in": "chart", "curve": {"over": {"e": [0, 60, 140]}, "at": ["0.1*e", "14*many(e, Kc)", 0.1]}, "tone": "cold", "width": 3.5, "about": "How many molecules have each energy in the cold stick"},
+    "hCurve": {"type": "line", "in": "chart", "curve": {"over": {"e": [0, 60, 140]}, "at": ["0.1*e", "14*many(e, Kh)", 0.1]}, "tone": "hot", "width": 3.5, "about": "How many molecules have each energy in the warm stick"},
+    "wall": {"type": "box", "in": "chart", "at": ["xb", 1.7, 0.05], "size": [0.09, 3.4, 0.05], "tone": "accent", "drag": {"param": "Ea", "along": "x", "gain": 10}, "about": "The barrier. Only a molecule beyond it can react."},
+    "wallName": {"type": "label", "in": "chart", "at": ["xb", 3.75, 0.2], "side": "center", "text": "Barrier", "tone": "accent"},
+    "cFew": {"type": "sphere", "in": "chart", "repeat": {"j": 120}, "at": ["xb + 0.25 + 0.17*floor(j/8)", "0.35 + 0.17*(j % 5)", 0.2], "r": 0.07, "tone": "cold", "show": "j < nc ? 1 : 0", "about": "Molecules out of a billion that have enough energy"},
+    "hFew": {"type": "sphere", "in": "chart", "repeat": {"j": 120}, "at": ["xb + 0.25 + 0.17*floor(j/8)", "1.45 + 0.17*(j % 8)", 0.2], "r": 0.07, "tone": "hot", "show": "j < nh ? 1 : 0", "about": "Molecules out of a billion that have enough energy"},
+    "cTell": {"type": "label", "in": "chart", "at": [3.1, 0.62, 0.2], "side": "center", "text": "Cold: {nc:0}", "tone": "cold"},
+    "hTell": {"type": "label", "in": "chart", "at": [3.1, 2.0, 0.2], "side": "center", "text": "Warm: {nh:0}", "tone": "hot"},
+    "bill": {"type": "label", "in": "chart", "at": [3.1, 2.75, 0.2], "side": "center", "text": "Out of a billion:", "tone": "ink"},
+    "xName": {"type": "label", "in": "chart", "at": [3, -0.72, 0.2], "side": "center", "text": "Energy of a molecule, kJ/mol", "tone": "ink"}
   },
   "plots": {
-    "counts": {
-      "title": "Molecules reacted over 10 collisions",
-      "range": [0, 60],
-      "y": [
-        {
-          "expr": "countC",
-          "label": "300 K",
-          "tone": "cold"
-        },
-        {
-          "expr": "countW",
-          "label": "Right chamber",
-          "tone": "accent"
-        }
-      ]
-    }
+    "light": {"title": "Light of the sticks", "xLabel": "Time", "xUnit": "h", "yLabel": "Against a fresh one at 20 °C", "y": [{"expr": "lc", "label": "Cold", "tone": "cold"}, {"expr": "lh", "label": "Warm", "tone": "hot"}]}
   },
-  "readouts": ["faster", "more", "meanEC", "meanEW"],
   "equations": {
-    "arrhenius": {
-      "tex": "k = A\\,e^{-\\frac{\\sym{Ea}}{R\\,\\sym{T}}}",
-      "about": "Because Ea/(RT) sits in the exponent, a modest rise in temperature or a catalyst drop in Ea multiplies the tail of molecules that can react."
-    }
+    "arrhenius": {"tex": "k = A\\,e^{-\\frac{\\sym{Ea}}{R\\,T}}", "about": "The barrier divided by R T stands in the exponent. So a little more temperature gives many times more reactions."}
   },
   "story": [
-    {
-      "id": "race",
-      "title": "A small boost in average speed",
-      "at": 0,
-      "until": 10,
-      "ask": {
-        "question": "A molecule reacts when a collision gives it enough energy to clear the barrier. In the 400 K chamber, molecules move only {100*(faster - 1):2|%} faster on average than at 300 K. How much faster will the 400 K chamber react?",
-        "set": {
-          "T": 400,
-          "Ea": 14,
-          "reveal": 0
-        },
-        "options": [
-          {
-            "text": "About {100*(faster - 1):2|%} faster",
-            "reply": "That would hold if every collision reacted. Because only the fastest tail clears the barrier, a small average shift multiplies the tail."
-          },
-          {
-            "text": "About {more:1} times as fast",
-            "right": true,
-            "reply": "Only the thin high-energy tail clears the barrier, and warming to 400 K makes that tail {more:2} times larger."
-          },
-          {
-            "text": "The same rate, since the molecules are identical",
-            "reply": "The molecules are identical, yet higher temperature puts far more of them into the high-energy tail."
-          }
-        ]
-      },
-      "set": {
-        "T": 400,
-        "Ea": 14,
-        "reveal": 1
-      },
-      "show": ["counts"],
-      "say": "Count the reacted copper molecules in the two chambers: {countC:0} of 60 at 300 K against {countW:0} of 60 at {T:3}. Below, the two piles sort 300 molecules by kinetic energy so you can see why."
-    },
-    {
-      "id": "tail",
-      "title": "The mean shifts, the tail multiplies",
-      "at": 0,
-      "until": 10,
-      "set": {
-        "T": 400,
-        "Ea": 14,
-        "reveal": 1
-      },
-      "show": ["T", "faster", "more"],
-      "say": "Look at the two fulcrums under the piles: the mean energy rises from {meanEC:2} to {meanEW:2}. Yet past the [copper barrier](barrierHandle) at {Ea:2}, the count jumps from {pileC_above():0} to {pileW_above():0} out of 300 ({more:2}x in Maxwell's curve)."
-    },
-    {
-      "id": "catalyst",
-      "title": "A catalyst slides the wall left",
-      "at": 0,
-      "until": 10,
-      "set": {
-        "T": 400,
-        "Ea": 10,
-        "reveal": 1
-      },
-      "show": ["Ea"],
-      "say": "Drag the [copper barrier](barrierHandle) left to {Ea:2}, as a catalyst does. Neither gas gets any warmer, yet moving the wall into the shoulder of both piles raises the clearing counts to {pileC_above():0} and {pileW_above():0} of 300."
-    },
-    {
-      "id": "real",
-      "title": "Higher barriers sharpen the jump",
-      "at": 0,
-      "until": 10,
-      "set": {
-        "T": 400,
-        "Ea": 18,
-        "reveal": 1
-      },
-      "show": ["Ea", "T", "arrhenius"],
-      "say": "Slide the [barrier](barrierHandle) right to {Ea:2}: the 300 K tail drops to {pileC_above():0} while 400 K still holds {pileW_above():0} ({more:2}x ratio). Real barriers near 52 kJ/mol sit even farther out, where just 10 K more at 300 K multiplies the rate by {real(310)/real(300):2}x."
-    }
+    {"id": "night", "title": "The cold one lasts", "at": 0, "until": 12, "set": {"T": 40, "Ea": 50, "map": 0}, "show": ["light"], "ask": {"question": "Two fresh glow sticks stand in the dark, one in ice water and one in water of {T:2}. Which one still glows in the morning, after 12 hours?", "set": {"T": 40, "Ea": 50, "map": 0}, "options": [{"text": "The warm one, because heat gives it energy", "reply": "Heat does make it brighter. But then its liquids are used up sooner. The light comes from them, not from the water."}, {"text": "The cold one", "right": true, "reply": "In the cold its liquids react slowly, so they last."}, {"text": "Both go out together", "reply": "They hold the same liquids. But warm ones react much faster, and then they are used up."}]}, "say": "The warm stick starts much brighter, because its liquids react {faster:2} times as fast. But after 12 hours it is used up. The cold one still has {100*exp(-kc*12*h1):2} % of its liquids left. So put a glow stick in the freezer to save it."},
+    {"id": "why", "title": "Only the fastest few can react", "at": 0.6, "until": 4, "set": {"T": 40, "Ea": 50, "map": 1}, "show": [], "say": "Why does 35 degrees do so much? The molecules move only {100*(speed - 1):2} % faster, and the two curves look almost alike. But a hit counts only if it gets over the [barrier](wall). Out of a billion molecules {nc:0} can do it in the cold, and {nh:0} in the warm."},
+    {"id": "try", "title": "Move the barrier", "at": 0, "until": 6, "set": {"T": 20, "Ea": 46, "map": 1}, "show": ["T", "Ea", "arrhenius"], "say": "Pull the [barrier](wall) to the left, as a catalyst does, and both sticks get brighter without any heat. Or warm the right glass: around room temperature, 10 degrees more make a reaction with this barrier about {pace(kelvin(30*K1), Ea)/pace(kelvin(20*K1), Ea):2} times as fast."}
   ],
   "checks": [
-    {
-      "about": "300-ball energy pile has the exact 3D Maxwell-Boltzmann mean energy 3/2 * R * T at 300 K",
-      "at": 10,
-      "with": { "T": 400, "Ea": 14 },
-      "expr": "pileC_mean()*kj1",
-      "equals": "1.5*Rg*T0",
-      "tol": 0.03
-    },
-    {
-      "about": "Heated 300-ball energy pile scales mean energy proportionally to T (3/2 * R * T at 400 K)",
-      "at": 10,
-      "with": { "T": 400, "Ea": 14 },
-      "expr": "pileW_mean()*kj1",
-      "equals": "1.5*Rg*T",
-      "tol": 0.03
-    },
-    {
-      "about": "Exact analytical tail fraction equals the integral of the 3D Maxwell-Boltzmann energy density above Ea",
-      "at": 10,
-      "with": { "T": 400, "Ea": 14 },
-      "expr": "integral(e, Ea/kj1, 60, mbPdf(e, T))",
-      "equals": "shareW",
-      "tol": 0.002
-    },
-    {
-      "about": "Count of balls past the barrier in the 400 K pile exceeds 300 K by roughly the exact 3.6x Arrhenius tail ratio",
-      "at": 10,
-      "with": { "T": 400, "Ea": 14 },
-      "expr": "pileW_above() >= 3*pileC_above() && pileC_above() >= 2"
-    },
-    {
-      "about": "Lowering the barrier (catalyst from 14 to 10 kJ/mol) increases clearing counts without changing mean energy",
-      "at": 10,
-      "with": { "T": 400, "Ea": 10 },
-      "expr": "pileW_above() > 28 && pileC_above() > 10"
-    },
-    {
-      "about": "At equal temperatures (T = 300 K), both chambers and both piles agree identically",
-      "at": 10,
-      "with": { "T": 300, "Ea": 14 },
-      "expr": "countW == countC && pileW_above() == pileC_above()"
-    },
-    {
-      "about": "With a realistic 52 kJ/mol barrier, warming by 10 K from 298 K to 308 K nearly doubles the reaction rate",
-      "at": 10,
-      "expr": "real(308)/real(298)",
-      "equals": 1.95,
-      "tol": 0.02
-    }
+    {"about": "What is left follows the exact decay", "at": 5, "expr": "Nh", "equals": "exp(-kh*t)", "tol": 0.002},
+    {"about": "All the light of a stick is what has reacted", "at": 9, "expr": "integral(u, 0, 1, kh*exp(-kh*u*t)*t)", "equals": "1 - Nh", "tol": 0.003},
+    {"about": "The share over the barrier is the area of the curve beyond it", "with": {"Ea": 44, "T": 60}, "expr": "integral(e, 0, 40, many(e + Ea/kj, Kh))", "equals": "above(Ea/(Rg*Kh))", "tol": 0.02},
+    {"about": "The curve holds all molecules", "expr": "integral(e, 0, 60, many(e, Kh))", "equals": 1, "tol": 0.01},
+    {"about": "The mean energy of the curve is 3/2 R T", "expr": "integral(e, 0, 80, e*many(e, Kh))*kj", "equals": "1.5*Rg*Kh", "tol": 0.01},
+    {"about": "Ten degrees more, near room temperature, make it about twice as fast", "with": {"Ea": 50}, "expr": "pace(kelvin(30*K1), Ea)/pace(kelvin(20*K1), Ea)", "equals": 1.97, "tol": 0.01},
+    {"about": "The warm stick is brighter at first and darker in the morning", "at": 12, "with": {"T": 40, "Ea": 50}, "expr": "kh > 5*kc && lh < 0.1*lc"},
+    {"about": "At the same temperature both sticks are the same", "with": {"T": 5}, "at": 7, "expr": "lh", "equals": "lc"}
   ]
 }
