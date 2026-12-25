@@ -112,6 +112,25 @@ Type coordinates where they mean something: a distance, an angle, a path. For th
 - Names of `points` keep off the curves by themselves. Leave out `side`.
 - While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway.
 
+More than one line:
+
+```json
+{
+  "tail": { "title": "False alarms", "over": { "x": [-4, 7] }, "now": "zc", "y": [{ "expr": "pdf(x)", "label": "No effect" }, { "expr": "pdf(x)", "to": 0, "between": ["zc", 7], "label": "False alarm" }] },
+  "fit": { "title": "Fit", "over": { "k": [0, 11] }, "y": [{ "expr": "a + b*k", "err": "s", "label": "Fit" }, { "expr": "data[k]", "to": "a + b*k", "as": "dots", "tone": "force", "label": "Measured" }] },
+  "groups": { "title": "Scores", "over": { "k": [0, 1] }, "names": ["Old", "New"], "y": [{ "expr": "score[i + 20*k]", "as": "boxes", "sample": { "i": 20 } }] },
+  "two": { "title": "Heating", "y": [{ "expr": "T", "unit": "degC" }, { "expr": "P", "unit": "Pa", "axis": "right" }], "right": { "label": "Pressure" } },
+  "beam": { "title": "Directivity", "over": { "a": [0, "2*pi"] }, "polar": { "zero": "top" }, "range": [-40, 0], "y": ["dB(a)"] }
+}
+```
+
+- `to` is the other end of a value. On a line it shades the region between both, without an outline: a tail, the room between two curves, or what several limits allow with `"expr": "min(6 - x, 9 - 2*x)", "to": 0`. Draw the curves themselves beside it. On dots it draws the residual, and bars or stems begin there.
+- `between` keeps a curve or a region to a part of the running variable, and ends exactly there.
+- `err` is half an error bar, or `[down, up]`. On a line it is a band around it, for a confidence interval. `errX` is the same along x, for dots.
+- A box plot takes the values that `sample` runs through. The quartiles, the whiskers and the values far out come by themselves. `names` writes words under whole numbers.
+- `"axis": "right"` is for a quantity with another unit. Two curves of one unit belong on one axis, or a reader compares what cannot be compared.
+- `polar` makes the chart round. The running variable or `x` is an angle in radians. For a Nyquist curve let the frequency run with `"log": "x"`, give the phase as `x` and the size as `expr`.
+
 ### Parts and styles of your own
 
 When the same few nodes come back a second time, define them once in `parts` and use the name as a `type`.
@@ -220,6 +239,29 @@ Give a group `"run": "dijkstra", "start": "A", "step": "t"`. Use named edges, wi
 - Use `binary` on an ascending row with a `target`. The result `row_found(t)` is the index, or minus one until found. See `dijkstra` and `sorting-work` for whole lessons.
 - For a table use `{"type":"grid","rows":["A","B"],"columns":["X","Y"],"value":"i+j","range":[0,2],"current":[1,1],"depends":[[0,1],[1,0]]}`. Row i and column j start at zero. Empty names hide headings. For images set `numbers` to false.
 
+### Queues and schedules
+
+For service desks, machines, processors and routers. The run goes from event to event by itself: no `states` and no `events`.
+
+```json
+{
+  "time": { "duration": 480, "rate": 20, "unit": "min" },
+  "nodes": {
+    "desk": { "type": "queue", "arrive": 0.9, "work": 1, "servers": 1, "label": "{desk_waiting(t):1} waiting" },
+    "cpu": { "type": "queue", "arrive": [0, 1, 2], "work": [8, 4, 9], "slice": 3, "look": "boxes", "names": ["A", "B", "C"] },
+    "plan": { "type": "schedule", "of": "cpu", "at": { "below": "cpu" } }
+  },
+  "plots": { "line": { "title": "Waiting", "y": ["desk_waiting(t)"] } }
+}
+```
+
+- `arrive` and `work` are both rates, in one per unit of `t`, or both lists: when each one comes, and how long each one needs. The use is `arrive/(servers*work)`.
+- Read a queue named `desk` with `desk_waiting(t)`, `desk_busy(t)`, `desk_inside(t)`, `desk_served(t)` and `desk_lost(t)`. Means over time are `desk_mean_waiting(t)`, `desk_mean_inside(t)` and `desk_use(t)`. Means over those who have left are `desk_mean_wait(t)` and `desk_mean_stay(t)`. One customer, from 0: `desk_wait(3)`, `desk_arrive(3)`, `desk_start(3)`, `desk_leave(3)`. Write counts with `:1`, as in `{desk_waiting(t):1}`.
+- The same `seed` gives the same customers, also at another rate, so two settings are compared fairly. One run is one day and not the mean: a law such as `rho/(work*(1 - rho))` is a curve beside it, and a check of it needs a long run and a wide `tol`. Little's law `inside = arrivals * stay` holds for every run that ends empty.
+- `spread` 0 is clockwork, 1 is fully random. `"lines": "each"` gives every server its own line. `room` turns people away, `order` picks who is next, `slice` shares a server in turns, and `mark` follows one customer.
+- `rows` and `columns` set how many people the line shows. The rest is written as +7. At most 4000 come in a run.
+- A `schedule` also takes its own `tasks`: `[{ "name": "Dig", "start": 0, "end": 5 }]`. It fills with time. `"future": true` shows the rest, paler.
+
 ### Compartments, body and reactors
 
 Drug kinetics, cell membranes, circulation and stirred chemical reactors are built from `compartment`, `exchange`, `membrane`, `vessel`, `heart` and `reactor`, combined with `pipe`, `tank` and `layout: "loop"` from plants where they fit.
@@ -289,6 +331,27 @@ A flow sheet of chemical engineering: units with ports, and pipes between the po
 - `burner` (`flame`, `air`), `balance` (`digital` with `value`, `beam` with `tilt` in radians) and `liebig` (a condenser between `from` and `to`) complete the bench. The foot of a burette with `stand` is 0.36 of its size below the tip.
 - `electrocell` is a whole galvanic or electrolytic cell. `moved` drives the electrons and the ions: give it the integral of the current, such as a state with `"rate": "I"`, and all of them stop with the current. `bridge` is 0 when the salt bridge is out, `pile` counts the charges left behind, `wear` thins one plate and thickens the other. The anode is on the left.
 - `blocks/json/galvanic-cell.json` is a whole example.
+
+### Living cells
+
+`livingCell`, `ions`, `neuron` and `blood` are drawn ready to use. Channels, pumps, a simple vessel and the heart are in the section above.
+
+```json
+{
+  "leaf": { "type": "livingCell", "kind": "plant", "volume": "V", "names": true },
+  "wall": { "type": "membrane", "from": [-2.4, 0, 0], "to": [2.4, 0, 0] },
+  "salts": { "type": "ions", "from": "wall.from", "to": "wall.to", "unit": "mM", "per": 5, "kinds": [{ "name": "K+", "up": 4, "down": 140 }, { "name": "Na+", "up": 145, "down": 12 }] },
+  "nerve": { "type": "neuron", "from": [-3, 0, 0], "to": [3, 0, 0], "fire": [0.5, 3], "push": "q", "myelin": 5, "ions": true },
+  "artery": { "type": "blood", "from": [-3, 0, 0], "to": [3, 0, 0], "r": "0.6 - 0.3*exp(-((px - 0.5)/0.1)^2)" }
+}
+```
+
+- `livingCell` is `animal`, `plant` or `bacterium`. `names: true` names each organelle beside it, and a map names only the ones you list, in your words. Leave about the width of the cell free on both sides for them. `organelles` keeps only some, `parts` adds more, and `mark` makes the rest pale.
+- `volume` is relative to a cell at rest. Below 1 an animal cell shrivels and a plant cell comes off its wall. Above 1 an animal cell swells, and a plant cell is held by its wall.
+- `ions`: `up` is the upper or left side. All kinds share one scale. Give `per`, the amount for one dot, when a value changes.
+- `neuron`: `fire` is a list of times or a rate, and `push` is the strength in mV above rest. Below the threshold nothing travels, above it each spike is the same, and within `width` after a spike nothing starts. `nerve_v(s, t)` is the voltage in mV at the share `s` of the axon, for a chart: `"expr": "nerve_v(0.5, t)"`. `nerve_spikes(t)` counts. `speed` is in lengths of the axon, also with myelin, so make it larger yourself for a coated axon.
+- This spike has a fixed shape. For Hodgkin and Huxley, solve the states and give `v`, a formula of the place `px` from 0 to 1.
+- `blood`: `r` may depend on `px`. The cells keep the flow the same everywhere, so they are fast where it is narrow. A `cell` as wide as the vessel makes a capillary.
 
 ### Electronics, logic and control
 

@@ -67,7 +67,9 @@ export type View = {
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
 
-export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots"; width?: Expr };
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
+  /** The other end of a band, a bar, a stem or a residual line */
+  to?: Expr; between?: [Expr, Expr]; err?: Expr | [Expr, Expr]; errX?: Expr | [Expr, Expr]; sample?: Record<string, Expr>; axis?: "left" | "right" };
 export type Plot = {
   points?: Record<string, { x: Expr; y: Expr; label?: Text; side?: Expr }>;
   high?: number;
@@ -87,6 +89,12 @@ export type Plot = {
   now?: Expr;
   range?: [Expr, Expr];
   equal?: boolean;
+  /** The second vertical axis */
+  right?: { label?: Text; unit?: string; range?: [Expr, Expr]; log?: boolean };
+  /** Round: the running variable is an angle, and the value the distance from the middle */
+  polar?: boolean | { zero?: "right" | "top"; clockwise?: boolean; angles?: "degrees" | "radians" | "none" };
+  /** Names under the axis in place of whole numbers */
+  names?: Text[];
   about?: Text;
 };
 export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number };

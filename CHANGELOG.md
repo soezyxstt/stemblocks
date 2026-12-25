@@ -11,6 +11,7 @@ The first version. Not on npm yet.
 - Layout: groups with `row`, `column` and `grid` that go by the real size of what is in them and can wrap on a phone, `"at": { "right": "pump" }` for a place beside another node, circuits and plants that are placed by their wires and pipes, and floating panels that find the empty part of the scene. Curves of a chart end exactly at the edge of its range.
 - `@stemblocks/data`, `stemblocks data` and `stem_data` look up 490 materials, fluids, elements, constants and units, with conditions and sources. `data "g, R, k_B"` gives constants as parameters, and `data 100 psi in kPa` converts. `--curve T` writes a property as a function of temperature.
 - Charts: log axes, stems, bars and dots, charts below each other (`under`), names that keep off the curves, and no look at the future while a question lies ahead. `lists` hold numbers worked out once per setting, `time.duration` may be a formula, names of arrows step aside, and `{name}` works in maths.
+- Charts for data and statistics: regions between two curves or limits (`to`, `between`), error bars and confidence bands (`err`), residual lines, box plots from raw values (`boxes` with `sample`), names under an axis, a second axis on the right, and round charts for directivity, Nyquist and polar curves (`polar`).
 - The document format: one JSON file with a model, a scene, plots and a story, and no code.
 - Stories that ask before they show. The scene waits, the reader predicts, and then it runs (`ask`). `show` names what stands beside the scene in a beat.
 - `@stemblocks/core`: formulas with units, a solver with events, fields along a line, WebGL2, SVG and pixel painters, a checker, tools for assistants and the command line.
@@ -18,8 +19,11 @@ The first version. Not on npm yet.
 - Plants: pumps, compressors, turbines, boilers, evaporators, condensers, valves and tanks with ports, a `loop` that places them, pipes that find their way, and a `tracer` that moves in the scene and on a chart at once.
 - Structures: joints, supports, members, loads, cables, pulleys, a block on a slope, and diagrams of shear and moment.
 - Graphs and memory: vertices, edges, tokens, arrays and grids, with runs of Dijkstra, sorting and other algorithms that formulas can read.
+- Queues and schedules: a `queue` with random arrivals, servers, priorities, turns and a full waiting room, worked out from event to event with the same luck each time and read by formulas, and a `schedule` of bars along time.
+- Blocks on a hypothesis test with its two kinds of mistake, and on a service desk whose wait explodes near full use.
 - Compartments and body: pools, exchange rates, membranes, vessels, a heart and a stirred reactor.
 - Process units and laboratory: tubular and packed reactors, distillation, absorber, flash drum, mixer, divider, membrane, crystalliser and filter with ports, dots for the share of each species, kinds of valves and tanks, thin stream lines, glassware whose level follows from the volume, burette, pipette, burner, balances, condenser, gas syringe and electrochemical cells.
+- Living cells: a `livingCell` (animal, plant or bacterium) cut open with named organelles and a volume that water changes, `ions` that can be counted on both sides of a membrane, a `neuron` whose spike travels, jumps along myelin and is read by formulas, and a `blood` vessel in which cells hurry through a narrow place.
 - Electronics, logic and signals: diodes, transistors, op-amps, meters, transformers, gates and control blocks, wires that find their way, and `layout: "flow"`.
 - Earth and sea: strata, wells, waves, hulls, wave orbits and seepage.
 - Matter: atoms, bonds, molecules, electron shells and crystals.
@@ -40,6 +44,6 @@ The first version. Not on npm yet.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: eighty-three blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: eighty-five blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.

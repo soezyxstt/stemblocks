@@ -1,5 +1,5 @@
 "use client";
-import { bars, edges, fmt, infoOf, inside, layout, markerOf, open, samplePlot, seen, sizeOf, stacks, stretches, withUnit, type Chart, type CPlot, type Param, type Side } from "@stemblocks/core";
+import { bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, open, samplePlot, sizeOf, spot, stacks, stemOf, stretches, under, withUnit, type Chart, type CPlot, type Param, type Side } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -215,9 +215,9 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       put(at.mark, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
       if (!m) return;
       const x = c.X(m.x);
-      put(at.rule, "transform", `translate(${x.toFixed(1)} 0)`);
+      put(at.rule, "transform", c.round ? `translate(${c.round.cx} ${c.round.cy}) rotate(${c.round.turn(m.x).toFixed(1)})` : `translate(${x.toFixed(1)} 0)`);
       m.y.forEach((v, i) => {
-        const [px, y] = [c.X(m.xs[i]), seen(c, v)];
+        const [px, y] = spot(c, m.xs[i], v, i);
         const ok = Number.isFinite(px + y);
         put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
       });
@@ -229,11 +229,11 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
           if (!el || !roams(plot, i)) return;
           const n = Math.floor(((s.t - run[0]) / (run[run.length - 1] - run[0])) * (run.length - 1) + 1e-6);
           const { d, ends } = traced(c, i);
-          const [px, y] = [c.X(m.xs[i]), seen(c, m.y[i])];
-          const on = ends[n] && Number.isFinite(px + y + seen(c, c.curves.ys[i][n]));
+          const [px, y] = spot(c, m.xs[i], m.y[i], i);
+          const on = ends[n] && Number.isFinite(px + y + spot(c, c.curves.xss[i][n], c.curves.ys[i][n], i)[1]);
           put(el, "d", `${d.slice(0, ends[Math.max(0, Math.min(ends.length - 1, n))]) || "M0 0"}${on ? `L${px.toFixed(1)} ${y.toFixed(1)}` : ""}`);
         });
-        at.points.forEach((el, i) => put(el, "visibility", shuts(c) && plot.raw.x === undefined && c.points[i].x > x + 1 ? "hidden" : "visible"));
+        at.points.forEach((el, i) => put(el, "visibility", shuts(c) && plot.raw.x === undefined && !c.round && c.points[i].x > x + 1 ? "hidden" : "visible"));
         at.singles.forEach((g) => {
           if (!g) return;
           for (const el of g.children) put(el, "data-late", +el.getAttribute("data-at")! > s.t + 1e-9 * run[run.length - 1] ? "true" : "false");
@@ -258,7 +258,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   );
 }
 /** Over time, with a horizontal value of its own: it need not run to the right. */
-const roams = (plot: CPlot, i: number) => plot.kind === "time" && (plot.raw.x !== undefined || !!plot.y[i].x);
+const roams = (plot: CPlot, i: number) => plot.kind === "time" && (plot.raw.x !== undefined || !!plot.y[i].x || !!plot.polar);
 const paths = new WeakMap<Chart, { d: string; ends: Uint32Array }[]>();
 /** The path of a curve, and how much of it there is after each sample. */
 function traced(c: Chart, i: number): { d: string; ends: Uint32Array } {
@@ -278,8 +278,28 @@ function traced(c: Chart, i: number): { d: string; ends: Uint32Array } {
 /** An area under a curve, or inside it when it has no `base`. */
 const areaOf = (c: Chart, i: number, base?: number) => edges(c, i).filter(({ p }) => p.length > 1).map(({ p }) => {
   const [a, b] = [p[0][0].toFixed(1), p[p.length - 1][0].toFixed(1)];
+  if (c.round && base !== undefined) return `M${c.round.cx} ${c.round.cy}L${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
   return `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}${base === undefined ? "" : `L${b} ${base.toFixed(1)}L${a} ${base.toFixed(1)}`}Z`;
 }).join("");
+const bandPath = (c: Chart, i: number) => bandOf(c, i).map((p) => `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`).join("");
+/** Error bars, residual lines and boxes, each with its moment when the chart runs over time. */
+const around = (c: Chart, i: number, env: Float64Array, time: boolean) => marksOf(c, i, env).map((q, k) => {
+  const late = time ? c.curves.run[q.n] : undefined;
+  if (q.t === "dot") return <circle key={`m${k}`} data-at={late} cx={q.p[0]} cy={q.p[1]} r={q.r} />;
+  const d = `M${q.p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
+  return q.t === "area" ? <path key={`m${k}`} data-at={late} d={`${d}Z`} data-bar="" fillOpacity={q.alpha / 0.75} /> : <path key={`m${k}`} data-at={late} d={d} data-around={c.plot.y[i].as} strokeWidth={q.w} />;
+});
+/** The lines and the numbers of a round chart. */
+function Round({ round }: { round: NonNullable<Chart["round"]> }) {
+  return (
+    <>
+      <path data-ray="" d={round.rays.map(([x, y]) => `M${round.cx} ${round.cy}L${x.toFixed(1)} ${y.toFixed(1)}`).join("")} />
+      {round.rings.map((r) => <circle key={r} cx={round.cx} cy={round.cy} r={r} />)}
+      <circle cx={round.cx} cy={round.cy} r={round.R} data-rim="" />
+      {round.rim.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}
+    </>
+  );
+}
 function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
@@ -294,7 +314,8 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
   const pull = (e: PointerEvent<SVGSVGElement>) => {
     if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
-    const v = c.xAt(e.clientX - e.currentTarget.getBoundingClientRect().left);
+    const box = e.currentTarget.getBoundingClientRect();
+    const v = under(c, e.clientX - box.left, e.clientY - box.top, time ? stem.t : stem.snap.params[own!]);
     if (time) {
       stem.pause();
       stem.seek(v);
@@ -306,15 +327,18 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
     const s = plot.y[i];
     const size = sizeOf(s.as, s.width?.(env));
     const [xs, ys] = [curves.xss[i], curves.ys[i]];
+    if (s.band) return null;
+    if (s.as === "boxes") return <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">{around(c, i, env, time)}</g>;
     if (s.as === "bars") {
       const real = [...ys.keys()].filter((n) => Number.isFinite(ys[n]) && Number.isFinite(xs[n]));
-      return <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">{bars(c, i, env).map(([x0, y0, x1, y1], n) => <rect key={n} data-at={time ? curves.run[real[n]] : undefined} x={x0} y={y0} width={Math.max(0.5, x1 - x0)} height={y1 - y0} data-bar="" />)}</g>;
+      return <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">{bars(c, i, env).map(([x0, y0, x1, y1], n) => <rect key={n} data-at={time ? curves.run[real[n]] : undefined} x={x0} y={y0} width={Math.max(0.5, x1 - x0)} height={y1 - y0} data-bar="" />)}{around(c, i, env, time)}</g>;
     }
     if (s.as !== "line") return (
       <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">
+        {around(c, i, env, time)}
         {[...ys].map((v, n) => {
-          const [x, y] = [c.X(xs[n]), inside(c, v)];
-          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={x} x2={x} y1={c.base} y2={y} strokeWidth={size} />}{Number.isFinite(seen(c, v)) && <circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} />}</g>;
+          const { foot, tip: [x, y] } = stemOf(c, i, n);
+          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={foot[0]} x2={x} y1={foot[1]} y2={y} strokeWidth={size} />}{Number.isFinite(spot(c, xs[n], v, i)[1]) && <circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} />}</g>;
         })}
       </g>
     );
@@ -323,13 +347,21 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
     const wide = s.width && { strokeWidth: size };
     return (
       <>
-        {s.fill && <path d={areaOf(c, i, c.base)} data-fill="" clipPath={cut} />}
+        {s.fill && <path d={areaOf(c, i, baseOf(c, i))} data-fill="" clipPath={cut} />}
         {s.inside && !shut && <path d={areaOf(c, i)} data-fill="" />}
         {time && !shut && <path d={d} data-future="" style={wide} />}
         <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.dash || undefined} clipPath={cut} style={wide} />
-        {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => Number.isFinite(seen(c, ys[n])) && <circle key={n} cx={c.X(x)} cy={seen(c, ys[n])} r={2.2} data-point="" />)}
+        {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => {
+          const p = spot(c, x, ys[n], i);
+          return Number.isFinite(p[0] + p[1]) && <circle key={n} cx={p[0]} cy={p[1]} r={2.2} data-point="" />;
+        })}
       </>
     );
+  };
+  /** With two axes the numbers have the colour of their curve, when it is the only one */
+  const only = (right: boolean) => {
+    const mine = plot.y.filter((s) => s.right === right && !s.band);
+    return c.y2 && mine.length === 1 ? { "data-tone": mine[0].tone, "data-own": "", style: toned(stem.block.doc, mine[0].tone) } : {};
   };
   return (
     <div data-slot="stem-plot">
@@ -337,20 +369,30 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
         {title && <span data-slot="stem-plot-title">{title}</span>}
         {plot.y.map((s, i) => (
           <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
-            <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.as === "line" ? undefined : s.as} />
-            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} <b ref={(el) => void (at.vals[i] = el)} />
+            <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
+            {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
           </span>
         ))}
       </div>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull}>
         {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
-          {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end">{q.s}</text></g>)}
+          {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end" {...only(false)}>{q.s}</text></g>)}
+          {c.round && <Round round={c.round} />}
+          {c.y2?.ticks.map((q) => <text key={`r${q.v}`} x={c.r + 7} y={q.at} dy="0.34em" {...only(true)}>{q.s}</text>)}
           {c.xt.map((q) => <g key={q.v}>{(plot.log.x || !q.s) && <line x1={q.at} x2={q.at} y1={c.t} y2={c.b} />}<text x={q.at} y={h - 7} textAnchor={q.end ? "end" : "middle"}>{q.s}</text></g>)}
-          {(c.small.x.length > 0 || c.small.y.length > 0) && <path data-small="" d={[...c.small.x.map((x) => `M${x.toFixed(1)} ${c.b}v-4`), ...c.small.y.map((y) => `M${c.l} ${y.toFixed(1)}h4`)].join("")} />}
-          {c.yName && <text x={0} y={11}>{c.yName}</text>}
+          {(c.small.x.length > 0 || c.small.y.length > 0 || c.y2) && <path data-small="" d={[...c.small.x.map((x) => `M${x.toFixed(1)} ${c.b}v-4`), ...c.small.y.map((y) => `M${c.l} ${y.toFixed(1)}h4`), ...(c.y2?.ticks ?? []).map((q) => `M${c.r} ${q.at.toFixed(1)}h-4`)].join("")} />}
+          {c.yName && <text x={0} y={11} {...only(false)}>{c.yName}</text>}
+          {c.y2?.name && <text x={w} y={11} textAnchor="end" {...only(true)}>{c.y2.name}</text>}
         </g>
+        {plot.y.map((s, i) => isBand(c, i) && !(shut && roams(plot, i)) && (
+          <g key={`b${i}`} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
+            {time && !shut && <path d={bandPath(c, i)} data-band="ahead" />}
+            <path d={bandPath(c, i)} data-band="" clipPath={time && !roams(plot, i) ? `url(#${clip})` : undefined} />
+          </g>
+        ))}
         {plot.y.map((s, i) => <g key={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
+        {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
         {c.points.map((q, i) => (
           <g key={q.id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
             <circle cx={q.x} cy={q.y} r={3.4} />
@@ -358,7 +400,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
           </g>
         ))}
         <g ref={(el) => void (at.mark = el)} data-now="">
-          {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} y1={c.t} y2={c.b} />}
+          {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
           {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
       </svg>

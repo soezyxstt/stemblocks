@@ -283,6 +283,7 @@
   [data-slot="stem-plot-key"] > i { display: inline-block; width: 0.9rem; height: 0; border-top: 2.5px solid var(--tone); vertical-align: 0.28em; margin-right: 0.125rem; }
   [data-slot="stem-plot-key"] > i[data-dash] { border-top-style: dashed; }
   [data-slot="stem-plot-key"] > i[data-as] { width: 0.625rem; height: 0.625rem; border: 0; vertical-align: -0.05em; margin: 0 0.25rem 0 0.125rem; background: var(--tone); }
+  [data-slot="stem-plot-key"] > i[data-as="band"] { opacity: 0.35; }
   [data-slot="stem-plot-key"] > i[data-as="dots"] { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; vertical-align: 0.08em; }
   [data-slot="stem-plot-key"] > i[data-as="stems"] { height: 0.8125rem; vertical-align: -0.12em; background: radial-gradient(circle at 50% 3.5px, var(--tone) 3.3px, transparent 3.8px), linear-gradient(var(--tone) 0 0) 50% 100% / 2px 75% no-repeat; }
   [data-slot="stem-plot-key"] > b { display: inline-block; min-width: 4.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -299,6 +300,14 @@
   [data-slot="stem-plot"] [data-single] { fill: var(--tone); stroke: var(--tone); }
   [data-slot="stem-plot"] [data-single] circle { stroke: none; }
   [data-slot="stem-plot"] [data-bar] { stroke: none; opacity: 0.75; }
+  [data-slot="stem-plot"] [data-around] { fill: none; stroke: var(--tone); }
+  [data-slot="stem-plot"] [data-around="bars"] { stroke: var(--stem-text); }
+  [data-slot="stem-plot"] [data-band] { fill: var(--tone); opacity: 0.22; }
+  [data-slot="stem-plot"] [data-band="ahead"] { opacity: 0.07; }
+  [data-slot="stem-plot-grid"] :is(circle, [data-ray]) { fill: none; stroke: var(--stem-line); }
+  [data-slot="stem-plot-grid"] [data-rim] { stroke: color-mix(in oklab, var(--stem-soft) 70%, var(--stem-page)); }
+  [data-slot="stem-plot-grid"][data-over] text { paint-order: stroke; stroke: var(--stem-page); stroke-width: 4; stroke-linejoin: round; }
+  [data-slot="stem-plot-grid"] text[data-own] { fill: color-mix(in oklab, var(--tone) 78%, var(--stem-text)); }
   [data-slot="stem-plot"] [data-late="true"] { opacity: 0.22; }
   [data-slot="stem-plot"] svg[data-shut] [data-late="true"] { visibility: hidden; }
   [data-slot="stem-plot-grid"] [data-small] { fill: none; stroke: var(--stem-soft); opacity: 0.6; }

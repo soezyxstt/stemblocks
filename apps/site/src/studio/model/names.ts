@@ -38,13 +38,16 @@ export function walk(doc: StemDoc, h: Visit, params: object = doc.params ?? {}):
     else if (k === "tones" || k === "maps") out[k] = v;
     else if (["fns", "states", "lists", "fields", "plots"].includes(k) && isObj(v)) {
       out[k] = Object.fromEntries(Object.entries(v).map(([id, x]) => {
-        const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : k === "lists" ? [String(x.index ?? "i")] : keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n)));
+        const own = !isObj(x) ? [] : k === "fns" ? (Array.isArray(x.args) ? x.args.map(String) : []) : k === "states" ? (x.count === undefined ? [] : [String(x.index ?? "i")]) : k === "lists" ? [String(x.index ?? "i")] : [...keys(x.over).filter((n) => !(k === "plots" && Object.hasOwn(params, n))), ...(k === "plots" ? samples(x) : [])];
         return [id, visit(x, f.of!, plus(none, own), h)];
       }));
     } else out[k] = visit(v, f, none, h);
   }
   return out as unknown as StemDoc;
 }
+
+/** What the boxes of a chart count with. */
+const samples = (x: object): string[] => ("y" in x && Array.isArray(x.y) ? x.y.flatMap((s) => (isObj(s) ? keys(s.sample) : [])) : []);
 
 /** Names that formulas share. The same name may not stand in two of these. */
 export const SHARED = ["params", "vars", "fns", "states", "lists", "fields"] as const;
@@ -54,7 +57,7 @@ const locals = (doc: StemDoc): Set<string> => {
   for (const x of Object.values(doc.fns ?? {})) x.args?.forEach?.((a) => out.add(a));
   for (const x of Object.values(doc.states ?? {})) if (x.count !== undefined) out.add(x.index ?? "i");
   for (const x of Object.values(doc.lists ?? {})) out.add(x.index ?? "i");
-  for (const x of [...Object.values(doc.fields ?? {}), ...Object.values(doc.plots ?? {})]) keys(x.over).forEach((k) => out.add(k));
+  for (const x of [...Object.values(doc.fields ?? {}), ...Object.values(doc.plots ?? {})]) [...keys(x.over), ...samples(x)].forEach((k) => out.add(k));
   walk(doc, { expr: (s) => (scan(s, out), s), text: (s) => s });
   return out;
 };
@@ -77,7 +80,7 @@ export function badName(doc: StemDoc, section: string, name: string): string | n
 }
 
 /** Functions that a part gives to formulas, such as `row_steps()` */
-const GIVEN = new RegExp(`\\b([A-Za-z_]\\w*)_(${VOCABS.flatMap((v) => v.gives ?? []).join("|")})(?=\\s*\\()`, "g");
+const GIVEN = new Set(VOCABS.flatMap((v) => v.gives ?? []));
 const linked = (s: string, from: string, to: string) => s.replace(/(\[[^\]]+\]\()([^)\s]+)(\))/g, (m, a, id, z) => (id === from ? a + to + z : m));
 const placed = (from: string, to: string) => (s: string) => (s === from || s.startsWith(`${from}.`) || s.startsWith(`${from}/`) ? to + s.slice(from.length) : s);
 /** Texts with other names in the values between braces, the symbols and the links. */
@@ -162,7 +165,9 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   }
   if (section === "nodes") {
     const links = (s: string) => linked(s, from, to).replace(/\\sym\{([^{}]*)\}/g, (m, n) => (n === from && !model(from) ? `\\sym{${to}}` : m));
-    const calls = (s: string) => s.replace(GIVEN, (m, id, end) => (id === from.replaceAll("-", "_") && !(doc.fns && Object.hasOwn(doc.fns, m)) ? `${to.replaceAll("-", "_")}_${end}` : m));
+    // The whole ending counts: desk_mean_wait belongs to desk, unless a node is called desk_mean
+    const [head, next] = [`${from.replaceAll("-", "_")}_`, `${to.replaceAll("-", "_")}_`];
+    const calls = (s: string) => s.replace(/\b[A-Za-z_]\w*(?=\s*\()/g, (m) => (m.startsWith(head) && GIVEN.has(m.slice(head.length)) && !(doc.fns && Object.hasOwn(doc.fns, m)) ? next + m.slice(head.length) : m));
     const parts = d.parts;
     d = walk(d, { expr: calls, text: (s) => calls(links(s)), place: placed(from, to) });
     // A part that has a node of this name means its own

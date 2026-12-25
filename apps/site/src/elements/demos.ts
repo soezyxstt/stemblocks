@@ -22,6 +22,16 @@ export const DEMOS: Record<string, Demo> = {
   edge: { main: "link", say: "Name the two ends. A weight can stand for cost or probability.", doc: { view: both, params: { w: p(0.5, 0, 1, 0.05, "Probability") }, nodes: { ...network, link: { ...network.link, weight: "w" } } } },
   token: { main: "dot", say: "A token follows the edge from start to end.", doc: { view: both, params: { s: p(0.4, 0, 1, 0.01, "Progress") }, nodes: { ...network, dot: { type: "token", edge: "link", s: "s" } } } },
   grid: { main: "table", say: "A cell adds the counts above and to the left. Follow the arrows.", doc: { view: both, nodes: { table: { type: "grid", rows: ["A","B","C"], columns: ["X","Y","Z"], value: "i*j+1+(i==2 && j==2)", current: [2,2], depends: [[1,2],[2,1]], range: [1,6] } } } },
+  queue: {
+    main: "desk", say: "Raise the arrivals towards one per minute, which is all that one server can do. Then open a second desk.",
+    doc: { view: flat, time: { duration: 60, rate: 2, unit: "min" }, params: { a: p(0.8, 0.2, 1.2, 0.05, "Arrivals per minute"), c: p(1, 1, 3, 1, "Servers") }, nodes: { desk: { type: "queue", arrive: "a", work: 1, servers: "c", label: "{desk_waiting(t):1} waiting" } } },
+    pick: [{ field: "look", label: "Look", values: ["people", "boxes"] }],
+  },
+  schedule: {
+    main: "plan", say: "Four jobs on one processor. A long turn is fair to nobody, and a very short one makes everybody late.",
+    doc: { view: flat, time: { duration: 26, rate: 3 }, params: { q: p(3, 1, 9, 1, "Longest turn") }, nodes: { cpu: { type: "queue", arrive: [0, 1, 2, 3], work: [8, 4, 9, 5], slice: "q", look: "boxes", names: ["A", "B", "C", "D"], rows: 1, tones: ["velocity", "force", "reaction", "moment"] }, plan: { type: "schedule", of: "cpu", at: { below: "cpu", gap: 0.5 } } } },
+    pick: [{ field: "rows", label: "Rows", values: ["customers", "servers"] }],
+  },
   array: { main: "row", say: "Swap the outer values. The pointers stay at their addresses.", doc: { view: both, params: { s: p(0.45, 0, 1, 0.01, "Swap") }, nodes: { row: { type: "array", values: [8, 3, 5, 2], head: 0, tail: 3, swap: [0, 3, "s"] } } } },
   box: {
     main: "block", pick: [METALS], say: "A beam, a table, a cart or a wall. The rounded edges catch the light, so a box never looks like cardboard.",
@@ -333,6 +343,24 @@ export const DEMOS: Record<string, Demo> = {
   exchange: {
     main: "fwd", say: "A transfer arrow whose shaft width follows a rate formula. Two opposite arrows between the same pair shift into separate lanes by themselves.",
     doc: { view: both, params: { f: p(35, 0, 60, 1, "Forward rate"), r: p(12, 0, 60, 1, "Return rate") }, nodes: { a: { type: "compartment", at: [-2.2, 0, 0], size: [1.7, 1.5], level: 0.7, count: 16, tone: "cold", label: "Blood" }, b: { type: "compartment", at: [2.2, 0, 0], size: [1.7, 1.5], level: 0.3, count: 6, tone: "reaction", label: "Tissue" }, fwd: { type: "exchange", from: "a.right", to: "b.left", rate: "f", max: 60, tone: "accent", label: "In {f}" }, rev: { type: "exchange", from: "b.left", to: "a.right", rate: "r", max: 60, tone: "reaction", label: "Back {r}" } } },
+  },
+  livingCell: {
+    main: "cell", say: "Take water out: an animal cell shrivels, and a plant cell comes off its wall.",
+    doc: { view: { ...flat, aspect: 1.9 }, params: { v: p(1, 0.4, 1.6, 0.05, "Volume") }, nodes: { cell: { type: "livingCell", volume: "v", names: true } } },
+    pick: [{ field: "kind", label: "Kind", values: ["animal", "plant", "bacterium"] }],
+  },
+  ions: {
+    main: "salts", say: "Potassium is crowded inside, sodium outside. One dot stands for a fixed amount, so you can count.",
+    doc: { view: flat, time: { duration: 60 }, params: { k: p(4, 2, 60, 1, "Potassium outside") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0] }, salts: { type: "ions", from: "wall.from", to: "wall.to", unit: "mM", per: 5, kinds: [{ name: "K+", up: "k", down: 140 }, { name: "Na+", up: 145, down: 12 }] } } },
+  },
+  neuron: {
+    main: "nerve", say: "Below 15 mV the push fades near the body. Above it the spike is always the same.",
+    doc: { view: flat, time: { duration: 6 }, params: { q: p(20, 5, 40, 1, "Push in mV"), m: p(4, 0, 8, 1, "Sleeves of myelin") }, nodes: { nerve: { type: "neuron", from: [-2.4, 0, 0], to: [2.4, 0, 0], fire: [0.3, 3.2], push: "q", myelin: "m", ions: true } } },
+  },
+  blood: {
+    main: "vessel", say: "Narrow the middle. The same blood has to pass each second, so the cells hurry there.",
+    doc: { view: flat, time: { duration: 60 }, params: { n: p(0.3, 0, 0.42, 0.01, "Narrowing") }, nodes: { vessel: { type: "blood", from: [-2.6, 0, 0], to: [2.6, 0, 0], r: "0.65 - n*exp(-((px - 0.5)/0.1)^2)", moved: "0.4*t" } } },
+    pick: [{ field: "profile", label: "Profile", values: ["parabolic", "plug"] }],
   },
   membrane: {
     main: "wall", say: "A phospholipid bilayer with gated passive channels and active pumps. Particles cross according to your formulas.",
