@@ -21,7 +21,7 @@ type Ports = Record<string, [x: number, y: number, dx: number, dy: number]>;
 
 const FLIP: M4 = Float64Array.of(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 /** Seen from the front, the flow goes to the left */
-const flipped = (raw: { dir?: unknown }) => raw.dir === "left" || raw.dir === "down";
+const flipped = (raw: object) => ["left", "down"].includes((raw as Raw).dir as string);
 
 const COLUMN = { r: 0.2, h: 1.05, top: 1.2, cool: 0.62, drum: 0.76, boil: -0.92 };
 const DISTIL_BARE: Ports = { top: [0, COLUMN.h, 0, 1], bottom: [0, -COLUMN.h, 0, -1], reflux: [COLUMN.r, 0.8, 1, 0], boilup: [COLUMN.r, -0.78, 1, 0] };
@@ -133,10 +133,10 @@ export function stirrer(pen: Pen, top: number, y: number, r: number, run: number
 }
 
 function drawTube(h: Hand) {
-  const { n, pen, num, S, run, e, kit } = h;
+  const { n, pen, num, S, run, e } = h;
   const { L, r } = tube(n, num, S);
   if (!(L > 0) || !(r > 0)) return;
-  const { theme, flat, slab, line, rod, bead, put } = pen;
+  const { theme, flat, slab, line, rod, put } = pen;
   const packed = !!n.raw.packed;
   const parts = n.p.color ? 48 : 1;
   const step = L / parts;
@@ -210,7 +210,7 @@ function drawTube(h: Hand) {
 
 function drawColumn(h: Hand) {
   const { n, pen, num, S, run, e } = h;
-  const { theme, line, slab, spot, bead, body, pool, rod, put, area, page } = pen;
+  const { theme, line, slab, bead, body, pool, rod, put, area, page } = pen;
   const { cold, hot } = theme.tones;
   const r = COLUMN.r * S;
   const H = COLUMN.h * S;
@@ -389,7 +389,7 @@ function drawFlash(h: Hand) {
 }
 
 function drawTee(h: Hand, split: boolean) {
-  const { n, pen, num, S, e } = h;
+  const { n, pen, num, S } = h;
   const { theme, line, area, rod, ball } = pen;
   const s = split ? -1 : 1;
   const [A, B] = [0.24 * S, 0.27 * S];
@@ -424,8 +424,8 @@ function drawTee(h: Hand, split: boolean) {
 }
 
 function drawMembraneUnit(h: Hand) {
-  const { n, pen, num, S, run, e } = h;
-  const { theme, line, slab, box, area, rod, page } = pen;
+  const { n, pen, S, run, e } = h;
+  const { theme, line, slab, box, area, page } = pen;
   const [A, B, D] = [0.7 * S, 0.24 * S, 0.22 * S];
   const my = -0.04 * S;
   const wet = n.p.color ? h.tint(0) : pale(h.tint(0), theme.dark, 0.6);
@@ -462,7 +462,7 @@ function drawMembraneUnit(h: Hand) {
 
 function drawCrystalliser(h: Hand) {
   const { n, pen, num, S, run, e, kit } = h;
-  const { theme, body, pool, box, slab } = pen;
+  const { theme, body, pool, box } = pen;
   const [r, H] = [0.36 * S, 0.6 * S];
   const inner: P2[] = [[0, -0.68 * S], [0.045 * S, -0.68 * S], [r, -0.3 * S], [r, 0.42 * S], ...bow(0, 0.42 * S, r, 0.18 * S, Math.PI / 2, Math.PI, 6).slice(1)];
   body(inner);

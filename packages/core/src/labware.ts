@@ -5,7 +5,7 @@
  */
 import { rand, type Env, type Fn } from "./expr.ts";
 import { bow, frac, heightOf, mixField, MIX_TONES, mixOf, move, nameAt, numOf, pale, penOf, radiusAt, tonesOf, volumeTo, type P2, type Pen } from "./apparatus.ts";
-import { ENDS, expr, f, one, place, req, SHADE, side, text, TONES, type Fields } from "./form.ts";
+import { ENDS, expr, f, one, place, SHADE, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, painted, rgb, type RGB, type Tone } from "./look.ts";
 import { along, clamp, cross, len, mix as blend, mul, scaled, sub, unit, type V3 } from "./math.ts";

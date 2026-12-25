@@ -13,7 +13,7 @@ export const TANKS = ["closed", "storage", "open", "sphere"] as const;
 /** A valve in the frame of its flow, half as long as A and half as high as B. `open` is 0 to 1. */
 export function drawValve(kind: string, A: number, B: number, open: number, S: number, kit: Kit, local: M4): void {
   const pen = penOf(kit, S, 1, local);
-  const { line, area, spot, rod, box, body, theme, page, put } = pen;
+  const { line, area, spot, rod, box, theme, page, put } = pen;
   const { ink } = theme.tones;
   const o = clamp(open, 0, 1);
   // Flat: the two triangles, dark when the valve is shut, as on a flow sheet
