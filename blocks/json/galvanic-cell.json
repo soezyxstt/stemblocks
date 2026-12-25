@@ -318,22 +318,6 @@
       "tone": "accent",
       "show": "hill > 0.5"
     },
-    "znShelfLbl": {
-      "type": "label",
-      "at": [-2.25, "yZn + 0.24", 0.1],
-      "side": "top",
-      "text": "Zinc ledge",
-      "tone": "ink",
-      "show": "hill > 0.5"
-    },
-    "cuShelfLbl": {
-      "type": "label",
-      "at": [2.4, "yCu - 0.2", 0.1],
-      "side": "bottom",
-      "text": "Copper ledge",
-      "tone": "ink",
-      "show": "hill > 0.5"
-    },
     "lens": {
       "type": "group",
       "magnify": {
