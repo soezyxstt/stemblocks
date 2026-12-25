@@ -322,13 +322,13 @@
       "tone": "ink",
       "width": 2.2,
       "show": "showPower",
-      "about": "Shared zero baseline for comparing source heat and load power on one scale."
+      "about": "Shared zero baseline for comparing source heat and load power on one scale. The scale follows the source: the largest possible load power always has the same height."
     },
     "barTh": {
       "type": "box",
       "in": "bench",
       "at": [3.25, "-1.65 + hTh/2", 0.06],
-      "size": [0.76, "max(0.06, hTh)", 0.28],
+      "size": [0.76, "max(0.004, hTh)", 0.28],
       "round": 0.02,
       "tone": "hot",
       "show": "showPower",
@@ -338,7 +338,7 @@
       "type": "box",
       "in": "bench",
       "at": [5.1, "-1.65 + hL/2", 0.06],
-      "size": [0.76, "max(0.06, hL)", 0.28],
+      "size": [0.76, "max(0.004, hL)", 0.28],
       "round": 0.02,
       "tone": "reaction",
       "show": "showPower",

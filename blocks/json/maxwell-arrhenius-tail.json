@@ -2,532 +2,282 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "maxwell-arrhenius-tail",
-  "title": "Why can a little heat speed up a reaction so much?",
-  "about": "Compare two equal gas samples: a reference at 298 K and a warmed or catalysed sample. Blue arrows show mean speed, and orange dots magnify the rare molecules with enough energy to clear the barrier.",
-  "topics": [
-    "chemistry",
-    "chemical kinetics",
-    "Maxwell distribution",
-    "Arrhenius law"
-  ],
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.45
-  },
+  "title": "Why does a little heat speed up a reaction so much?",
+  "about": "Two closed boxes hold the same 100 gas molecules. The right box is warmer. Collisions keep giving each molecule a new speed, and the few that get enough energy cross the barrier and react.",
+  "topics": ["chemistry", "chemical kinetics", "Maxwell distribution", "Arrhenius law"],
   "params": {
-    "T": {
-      "value": 308,
-      "unit": "K",
-      "label": "Sample temperature",
-      "tex": "T",
-      "min": 298,
-      "max": 310,
-      "step": 1
-    },
-    "base": {
-      "value": 298,
-      "unit": "K",
-      "hidden": true
-    },
+    "T": { "value": 400, "unit": "K", "label": "Temperature of the right box", "tex": "T", "min": 300, "max": 500, "step": 10 },
     "Ea": {
-      "value": 52,
+      "value": 14,
       "unit": "kJ/mol",
-      "label": "Uncatalysed barrier",
+      "label": "Energy barrier",
       "tex": "E_a",
-      "min": 20,
-      "max": 56,
-      "step": 1
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "about": "The energy a molecule needs to react. A catalyst lowers it."
     },
-    "cat": {
-      "value": 0,
-      "label": "Catalyst",
-      "options": [
-        {
-          "value": 0,
-          "label": "Off"
-        },
-        {
-          "value": 1,
-          "label": "On"
-        }
-      ]
+    "T0": { "value": 300, "unit": "K", "hidden": true, "label": "Temperature of the left box" },
+    "Rg": { "value": 0.008314, "unit": "kJ/mol/K", "hidden": true, "about": "Gas constant" },
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second stands for one collision of each molecule" },
+    "pace": { "value": 0.5, "hidden": true, "about": "Speed in the picture that one direction has on average at 300 K" }
+  },
+  "lists": {
+    "cx": {
+      "count": 1300,
+      "index": "n",
+      "expr": "n%13 == 0 ? 0 : cx[n - 1] + g(n - 1, 1, cos(tau*rand(n - 1, 2)))",
+      "about": "Way to the right before each collision, 13 values for each molecule"
     },
-    "lower": {
-      "value": 3,
-      "unit": "kJ/mol",
-      "hidden": true
+    "cy": {
+      "count": 1300,
+      "index": "n",
+      "expr": "n%13 == 0 ? 0 : cy[n - 1] + g(n - 1, 1, sin(tau*rand(n - 1, 2)))",
+      "about": "Way upwards before each collision"
     },
-    "R": {
-      "value": 0.008314,
-      "unit": "kJ/mol/K",
-      "hidden": true
-    },
-    "A": {
-      "value": 1000000000000,
-      "unit": "1/s",
-      "hidden": true
+    "top": {
+      "count": 1300,
+      "index": "n",
+      "expr": "n%13 == 0 ? 0 : max(top[n - 1], energy(n))",
+      "about": "Largest energy that a collision has given this molecule so far, in units of R*T"
     }
   },
   "fns": {
-    "density": {
-      "args": [
-        "z"
-      ],
-      "expr": "2*sqrt(z/pi)*exp(-z)",
-      "about": "Maxwell-Boltzmann energy density in units of thermal energy R*T."
+    "g": {
+      "args": ["n", "k", "turn"],
+      "expr": "sqrt(-2*ln(1 - rand(n, k)))*turn",
+      "about": "Draws a speed along one direction from a bell curve, as Maxwell found"
     },
-    "fraction": {
-      "args": [
-        "a"
-      ],
-      "expr": "integral(u, 0, 25, density(a + u))",
-      "about": "Share of molecules with kinetic energy above a*R*T."
-    }
+    "energy": { "args": ["n"], "expr": "(g(n, 1, 1)^2 + g(n, 3, cos(tau*rand(n, 4)))^2)/2", "about": "Energy of motion after collision n, in units of R*T" },
+    "fold": { "args": ["x"], "expr": "abs(wrap(x, 6) - 3) - 1.5", "about": "A molecule that reaches a wall bounces back" },
+    "above": { "args": ["z"], "expr": "erfc(sqrt(z)) + 2*sqrt(z/pi)*exp(-z)", "about": "Share of molecules with more energy than z times R*T, by Maxwell" },
+    "speeds": { "args": ["c", "T"], "expr": "4*pi*(m/(2*pi*8.314*T))^1.5*c^2*exp(-m*c^2/(2*8.314*T))*100", "about": "Maxwell's curve of speeds" },
+    "real": { "args": ["T"], "expr": "above(52/(0.008314*T))" }
   },
   "vars": {
-    "barrier": {
-      "expr": "Ea - cat*lower",
-      "unit": "kJ/mol",
-      "label": "Active barrier"
-    },
-    "speedGain": {
-      "expr": "sqrt(T/base)",
-      "unit": "1",
-      "label": "Mean speed ratio"
-    },
-    "tailRef": {
-      "expr": "fraction(Ea/(R*base))",
-      "unit": "1"
-    },
-    "tail": {
-      "expr": "fraction(barrier/(R*T))",
-      "unit": "1",
-      "label": "Share above barrier"
-    },
-    "tailGain": {
-      "expr": "tail/tailRef",
-      "unit": "1",
-      "label": "Tail ratio vs 298 K"
-    },
-    "rateRef": {
-      "expr": "A*exp(-Ea/(R*base))",
-      "unit": "1/s"
-    },
-    "rate": {
-      "expr": "A*exp(-barrier/(R*T))",
-      "unit": "1/s",
-      "label": "Rate constant",
-      "tex": "k"
-    },
-    "gain": {
-      "expr": "rate/rateRef",
-      "unit": "1",
-      "label": "Rate ratio vs 298 K"
-    }
+    "m": { "expr": "0.028", "about": "Mass of a mole of nitrogen, in kg" },
+    "limC": { "expr": "Ea/(Rg*T0)", "about": "The barrier in units of R*T, left box" },
+    "limW": { "expr": "Ea/(Rg*T)", "about": "The same, right box" },
+    "gainC": { "expr": "pace" },
+    "gainW": { "expr": "pace*sqrt(T/T0)" },
+    "faster": { "expr": "sqrt(T/T0)", "label": "Mean speed, right against left" },
+    "shareC": { "expr": "above(Ea/(Rg*T0))", "label": "Above the barrier, left" },
+    "shareW": { "expr": "above(Ea/(Rg*T))", "label": "Above the barrier, right" },
+    "more": { "expr": "shareW/shareC", "label": "Molecules above the barrier, right against left" },
+    "countC": { "expr": "sum(i, 0, 99, top[13*i + floor(min(t/sec + rand(i, 7), 11.999))] > limC ? 1 : 0)", "label": "Reacted, left box" },
+    "countW": { "expr": "sum(i, 0, 99, top[13*i + floor(min(t/sec + rand(i, 7), 11.999))] > limW ? 1 : 0)", "label": "Reacted, right box" },
+    "need": { "expr": "sqrt(2*Ea*1000/m)", "label": "Speed that is enough" }
+  },
+  "time": {
+    "duration": 11,
+    "label": "Collisions"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.7,
+    "phone": 1.6
   },
   "nodes": {
-    "guideTop": {
+    "cool": { "type": "group", "at": [-1.8, 0, 0] },
+    "coolwall": {
       "type": "line",
-      "points": [
-        [
-          0.2,
-          1.18,
-          -0.02
-        ],
-        [
-          0.2,
-          0.86,
-          -0.02
-        ]
-      ],
-      "tone": "muted",
-      "dash": true,
-      "width": 1.5,
-      "about": "Reference mark at the tip of the 298 K mean speed arrow."
+      "in": "cool",
+      "points": [[-1.58, -1.58, 0], [1.58, -1.58, 0], [1.58, 1.58, 0], [-1.58, 1.58, 0]],
+      "closed": true,
+      "width": 3,
+      "tone": "ink",
+      "about": "Closed box with 100 molecules, seen from the front."
     },
-    "guideBot": {
-      "type": "line",
-      "points": [
-        [
-          0.2,
-          -0.34,
-          -0.02
-        ],
-        [
-          0.2,
-          -0.68,
-          -0.02
-        ]
-      ],
-      "tone": "muted",
-      "dash": true,
-      "width": 1.5,
-      "about": "Same 298 K reference line on the lower arrow, so you can see how little the mean speed grows."
-    },
-    "temp0": {
-      "type": "label",
-      "at": [
-        -1.9,
-        1.36,
-        0
-      ],
-      "side": "right",
-      "text": "Reference: {base}, {Ea}"
-    },
-    "speed0": {
-      "type": "arrow",
-      "at": [
-        -1.9,
-        1.02,
-        0
-      ],
-      "vec": [
-        2.1,
-        0,
-        0
-      ],
-      "tone": "velocity",
-      "r": 0.036,
-      "legend": "none",
-      "about": "Mean speed in the 298 K reference sample."
-    },
-    "gain0": {
-      "type": "label",
-      "at": [
-        0.38,
-        1.02,
-        0
-      ],
-      "side": "right",
-      "text": "Mean speed ×{base/base:4}",
-      "tone": "velocity"
-    },
-    "dots0": {
+    "coolgas": {
       "type": "sphere",
-      "repeat": {
-        "j": 10
-      },
-      "at": [
-        "-1.82 + 0.19*j",
-        0.64,
-        0
-      ],
-      "r": 0.072,
-      "tone": "hot",
-      "about": "Reference group of molecules above the uncatalysed barrier at 298 K (10 dots = ×1.00)."
+      "in": "cool",
+      "repeat": { "i": 100 },
+      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "at": ["fold(3*rand(i, 5) + gainC*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainC*(mix(cy[n], cy[n + 1], s - k)))", 0],
+      "r": 0.075,
+      "tone": "cold",
+      "show": "top[n] <= limC",
+      "about": "A molecule that has not reacted yet."
     },
-    "count0": {
-      "type": "label",
-      "at": [
-        -1.9,
-        0.34,
-        0
-      ],
-      "side": "right",
-      "text": "Above barrier ×{base/base:3}",
-      "tone": "hot"
-    },
-    "divider": {
-      "type": "line",
-      "points": [
-        [
-          -1.95,
-          0.12,
-          0
-        ],
-        [
-          1.95,
-          0.12,
-          0
-        ]
-      ],
-      "tone": "muted"
-    },
-    "temp1": {
-      "type": "label",
-      "at": [
-        -1.9,
-        -0.16,
-        0
-      ],
-      "side": "right",
-      "text": "Sample: {T}, {barrier}"
-    },
-    "speed1": {
-      "type": "arrow",
-      "at": [
-        -1.9,
-        -0.5,
-        0
-      ],
-      "vec": [
-        "2.1*speedGain",
-        0,
-        0
-      ],
-      "tone": "velocity",
-      "r": 0.036,
-      "legend": "none",
-      "about": "Mean speed in the test sample."
-    },
-    "gain1": {
-      "type": "label",
-      "at": [
-        0.38,
-        -0.5,
-        0
-      ],
-      "side": "right",
-      "text": "Mean speed ×{speedGain:4}",
-      "tone": "velocity"
-    },
-    "dots1": {
+    "coolnew": {
       "type": "sphere",
-      "repeat": {
-        "j": 80
-      },
-      "at": [
-        "-1.82 + 0.19*(j%20)",
-        "-0.88 - 0.19*floor(j/20)",
-        0
-      ],
-      "show": "j + 0.5 <= 10*tailGain",
-      "r": 0.072,
+      "in": "cool",
+      "repeat": { "i": 100 },
+      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "at": ["fold(3*rand(i, 5) + gainC*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainC*(mix(cy[n], cy[n + 1], s - k)))", 0.02],
+      "r": 0.1,
       "tone": "hot",
-      "about": "Molecules above the active barrier, on the exact same scale as the 10 reference dots above."
+      "show": "top[n] > limC",
+      "about": "A molecule that once got enough energy to cross the barrier, and has reacted."
     },
-    "count1": {
-      "type": "label",
-      "at": [
-        -1.9,
-        "-1.18 - 0.19*floor((max(1, round(10*tailGain)) - 1)/20)",
-        0
+    "cooltemp": { "type": "label", "in": "cool", "at": [0, 1.86, 0], "text": "{T0:3}", "labelSize": 1.2, "tone": "ink" },
+    "coolcount": { "type": "label", "in": "cool", "at": [0, -1.88, 0], "text": "{countC:1} of 100 reacted", "tone": "hot" },
+    "warm": { "type": "group", "at": [1.8, 0, 0] },
+    "warmwall": {
+      "type": "line",
+      "in": "warm",
+      "points": [[-1.58, -1.58, 0], [1.58, -1.58, 0], [1.58, 1.58, 0], [-1.58, 1.58, 0]],
+      "closed": true,
+      "width": 3,
+      "tone": "ink",
+      "about": "Closed box with 100 molecules, seen from the front."
+    },
+    "warmgas": {
+      "type": "sphere",
+      "in": "warm",
+      "repeat": { "i": 100 },
+      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "at": ["fold(3*rand(i, 5) + gainW*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainW*(mix(cy[n], cy[n + 1], s - k)))", 0],
+      "r": 0.075,
+      "tone": "cold",
+      "show": "top[n] <= limW",
+      "about": "A molecule that has not reacted yet."
+    },
+    "warmnew": {
+      "type": "sphere",
+      "in": "warm",
+      "repeat": { "i": 100 },
+      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "at": ["fold(3*rand(i, 5) + gainW*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainW*(mix(cy[n], cy[n + 1], s - k)))", 0.02],
+      "r": 0.1,
+      "tone": "hot",
+      "show": "top[n] > limW",
+      "about": "A molecule that once got enough energy to cross the barrier, and has reacted."
+    },
+    "warmtemp": { "type": "label", "in": "warm", "at": [0, 1.86, 0], "text": "{T:3}", "labelSize": 1.2, "tone": "ink" },
+    "warmcount": { "type": "label", "in": "warm", "at": [0, -1.88, 0], "text": "{countW:1} of 100 reacted", "tone": "hot" }
+  },
+  "legend": [],
+  "readouts": ["faster", "more", "shareC", "shareW"],
+  "plots": {
+    "counts": {
+      "title": "Molecules that have reacted",
+      "range": [0, 100],
+      "y": [{ "expr": "countC", "label": "Left box", "tone": "cold" }, { "expr": "countW", "label": "Right box", "tone": "hot" }]
+    },
+    "curve": {
+      "title": "How many molecules have which speed",
+      "over": { "c": [0, 1600] },
+      "xLabel": "Speed",
+      "xUnit": "m/s",
+      "yLabel": "Molecules",
+      "y": [
+        { "expr": "speeds(c, T0)", "label": "Left box", "tone": "cold" },
+        { "expr": "speeds(c, T)", "label": "Right box", "tone": "hot" },
+        { "expr": "speeds(c, T)", "to": 0, "between": ["need", 1600], "label": "Enough to react", "tone": "hot" }
       ],
-      "side": "right",
-      "text": "Above barrier ×{tailGain:3}",
-      "tone": "hot"
+      "points": { "need": { "x": "need", "y": 0, "label": "Barrier" } }
     }
   },
-  "legend": [
-    {
-      "value": "speedGain",
-      "label": "Mean speed ratio",
-      "tone": "velocity",
-      "sign": "arrow"
-    },
-    {
-      "value": "tailGain",
-      "label": "Molecules above barrier",
-      "tone": "hot",
-      "sign": "dot"
-    }
-  ],
-  "readouts": [
-    "speedGain",
-    "tail",
-    "tailGain",
-    "rate",
-    "gain",
-    "barrier"
-  ],
   "equations": {
     "arrhenius": {
-      "tex": "\\sym{rate} = A\\,\\exp\\!\\left(-\\frac{E_a}{R\\,\\sym{T}}\\right)",
-      "about": "Because the barrier sits inside an exponential, a small rise in temperature or drop in barrier changes the rate strongly."
-    }
-  },
-  "plots": {
-    "energy": {
-      "title": "Energy distribution of the sample",
-      "over": {
-        "w": [
-          0,
-          60
-        ]
-      },
-      "xLabel": "Energy per mole",
-      "xUnit": "kJ/mol",
-      "yUnit": "mol/kJ",
-      "y": [
-        {
-          "expr": "density(w/(R*T))/(R*T)",
-          "label": "All molecules",
-          "tone": "velocity",
-          "unit": "mol/kJ"
-        },
-        {
-          "expr": "w >= barrier ? density(w/(R*T))/(R*T) : none",
-          "label": "Above barrier",
-          "tone": "hot",
-          "fill": true
-        }
-      ],
-      "points": {
-        "bar": {
-          "x": "barrier",
-          "y": 0,
-          "label": "Barrier"
-        }
-      }
-    },
-    "tailPlot": {
-      "title": "Zoomed into the tail above the barrier",
-      "over": {
-        "u": [
-          0,
-          10
-        ]
-      },
-      "xLabel": "Energy past barrier",
-      "xUnit": "kJ/mol",
-      "yUnit": "1",
-      "y": [
-        {
-          "expr": "density((Ea + u)/(R*base))/density(Ea/(R*base))",
-          "label": "298 K reference",
-          "tone": "cold",
-          "dash": true,
-          "unit": "1",
-          "mark": false
-        },
-        {
-          "expr": "density((barrier + u)/(R*T))/density(Ea/(R*base))",
-          "label": "Current sample",
-          "tone": "hot",
-          "fill": true,
-          "unit": "1"
-        }
-      ]
+      "tex": "k = A\\,e^{-\\frac{\\sym{Ea}}{R\\,\\sym{T}}}",
+      "about": "Arrhenius' law. The temperature stands in the exponent, so a small change counts for much."
     }
   },
   "story": [
     {
-      "id": "equal",
-      "title": "Start with equal samples",
-      "say": "The [blue arrow](speed0) shows mean speed. The [orange dots](dots0) count only molecules above the {Ea} barrier. Only a share of {tail:3} clears it, far out at the right edge of the distribution.",
-      "set": {
-        "T": 298,
-        "Ea": 52,
-        "cat": 0
-      },
-      "show": [
-        "energy",
-        "tail"
-      ]
-    },
-    {
-      "id": "warm",
-      "title": "The rare tail nearly doubles",
-      "say": "The [lower speed arrow](speed1) creeps past the dashed guide by just {100*(speedGain - 1):2|%}. Yet the [molecules above the barrier](dots1) nearly double to ×{tailGain:3}. Zooming into the tail shows the curve rising almost twice as high.",
-      "set": {
-        "T": 308,
-        "Ea": 52,
-        "cat": 0
-      },
-      "show": [
-        "tailPlot",
-        "T"
-      ],
+      "id": "race",
+      "title": "The same gas, a little warmer",
       "ask": {
-        "question": "Warm a gas from {base} to {base+10|K} with the energy barrier fixed at {Ea}. Which grows more in percentage terms?",
-        "set": {
-          "T": 298,
-          "Ea": 52,
-          "cat": 0
-        },
+        "question": "A molecule reacts when a collision gives it enough energy. In the right box the molecules move only {100*(faster - 1):2|%} faster on average. How much faster will that box react?",
+        "set": { "T": 400, "Ea": 14 },
         "options": [
           {
-            "text": "The mean speed",
-            "reply": "Warmer molecules do move faster, so this sounds plausible. Look at the dashed guide line: the blue arrow barely moves."
+            "text": "About {100*(faster - 1):2|%} faster",
+            "reply": "That would be so if every collision counted. But only the few fastest molecules react."
           },
           {
-            "text": "The share of molecules above the barrier",
-            "reply": "Mean speed rises by less than two percent, yet many more molecules now clear the barrier.",
-            "right": true
+            "text": "About {more:1} times as fast",
+            "right": true,
+            "reply": "Only the very fast molecules react, and there are {more:2} times as many of them."
+          },
+          {
+            "text": "Just as fast, the molecules are the same",
+            "reply": "The molecules are the same, but in a warm gas more of them are very fast."
           }
         ]
-      }
-    },
-    {
-      "id": "rate",
-      "title": "The reaction rate follows the tail",
-      "say": "With a fixed prefactor, the Arrhenius rate constant grows by ×{gain:3}, tracking the ×{tailGain:3} jump in energetic molecules. Faster collisions alone cannot explain a doubling; the exponential tail does.",
-      "set": {
-        "T": 308,
-        "Ea": 52,
-        "cat": 0
       },
-      "show": [
-        "arrhenius",
-        "gain",
-        "tailGain",
-        "rate"
-      ]
+      "say": "Each molecule that gets over the barrier turns [orange](warmnew) and stays orange. Count them: {countC:1} in the left box and {countW:1} in the right one. The motion is slowed down greatly, and one second stands for one collision of each molecule.",
+      "set": { "T": 400, "Ea": 14 },
+      "at": 0,
+      "until": 11,
+      "play": true,
+      "show": ["counts"]
     },
     {
-      "id": "lower",
+      "id": "tail",
+      "title": "Only the fastest few count",
+      "say": "The two curves differ only a little. But a molecule needs more than {need:3|m/s} to react, and there only the thin end of the curve is left: {100*shareC:2|%} on the left and {100*shareW:2|%} on the right. The middle of the crowd moved a little. Its thin end grew {more:2} times.",
+      "set": { "T": 400, "Ea": 14 },
+      "at": 0,
+      "until": 11,
+      "play": true,
+      "show": ["curve", "T"]
+    },
+    {
+      "id": "catalyst",
       "title": "A catalyst lowers the barrier",
-      "say": "Return to {T} and switch the catalyst on. The barrier drops from {Ea} to {barrier}. The [mean speed](speed1) stays completely unchanged, yet the [group above the barrier](dots1) jumps to ×{tailGain:3} and the rate reaches {rate:3}.",
-      "set": {
-        "T": 298,
-        "Ea": 52,
-        "cat": 1
-      },
-      "show": [
-        "cat",
-        "barrier",
-        "rate"
-      ]
+      "say": "The temperatures stay, and no molecule moves faster. But now {Ea:2} is enough. Both boxes react sooner, and the cold one gains most.",
+      "set": { "T": 400, "Ea": 10 },
+      "at": 0,
+      "until": 11,
+      "play": true,
+      "show": ["Ea", "counts"]
+    },
+    {
+      "id": "real",
+      "title": "Real barriers are higher",
+      "say": "Here the barrier is low, so that you can see it happen with 100 molecules. Many reactions need about 52 kJ/mol. Then only {real(300)*1e9:2} in a billion molecules are fast enough at 300 K. So the end of the curve is thinner still, and just 10 K more makes it {real(310)/real(300):2} times as large. Raise the barrier and compare the boxes.",
+      "set": { "T": 400, "Ea": 18 },
+      "at": 0,
+      "until": 11,
+      "play": true,
+      "show": ["Ea", "T", "arrhenius"]
     }
   ],
   "checks": [
     {
-      "about": "Mean speed scales with the square root of absolute temperature",
-      "expr": "speedGain",
-      "equals": 1.01664,
-      "with": {
-        "T": 308,
-        "Ea": 52,
-        "cat": 0
-      },
-      "tol": 0.0001
-    },
-    {
-      "about": "Room temperature Arrhenius benchmark (Chang Ch. 13: 52 kJ/mol nearly doubles from 298 K to 308 K)",
-      "expr": "gain",
-      "equals": 1.97672,
-      "with": {
-        "T": 308,
-        "Ea": 52,
-        "cat": 0
-      },
-      "tol": 0.0001
-    },
-    {
-      "about": "Maxwell density integrates to unity",
-      "expr": "integral(x, 0, 8, 2*x*density(x^2))",
-      "equals": 1,
-      "tol": 1e-05
-    },
-    {
-      "about": "Mean kinetic energy equals three halves of thermal energy",
-      "expr": "integral(z, 0, 20, z*density(z))",
+      "about": "The drawn molecules have the mean energy of a gas, 3/2 of R*T.",
+      "expr": "sum(n, 0, 1299, energy(n))/1300",
       "equals": 1.5,
-      "tol": 0.0001
+      "tol": 0.03
     },
     {
-      "about": "Maxwell tail matches analytical complementary error function at 298 K and 52 kJ/mol",
-      "expr": "tail",
-      "equals": 4.0583e-09,
-      "with": {
-        "T": 298,
-        "Ea": 52,
-        "cat": 0
-      },
+      "about": "The drawn molecules pass the barrier as often as Maxwell's law says.",
+      "expr": "sum(n, 0, 1299, energy(n) > Ea/(Rg*T) ? 1 : 0)/1300",
+      "equals": "shareW",
+      "with": { "T": 400, "Ea": 14 },
+      "scale": "0.01",
+      "tol": 0.7
+    },
+    {
+      "about": "So many have reacted as a steady chance at each collision gives.",
+      "expr": "countW",
+      "at": 11,
+      "equals": "100*(1 - (1 - shareW)^11)",
+      "with": { "T": 400, "Ea": 14 },
+      "scale": "100",
+      "tol": 0.1
+    },
+    {
+      "about": "The same in the cold box.",
+      "expr": "countC",
+      "at": 11,
+      "equals": "100*(1 - (1 - shareC)^11)",
+      "with": { "T": 400, "Ea": 14 },
+      "scale": "100",
+      "tol": 0.1
+    },
+    {
+      "about": "The share above the barrier is the area under Maxwell's curve of speeds.",
+      "expr": "integral(c, need, need + 4000, speeds(c, T))/100",
+      "equals": "shareW",
+      "scale": "shareW",
       "tol": 0.001
-    }
+    },
+    { "about": "With 52 kJ/mol, 10 degrees more nearly double the rate.", "expr": "real(308)/real(298)", "equals": 1.95, "tol": 0.02 },
+    { "about": "With equal temperatures both boxes react alike.", "expr": "countW", "at": 9, "equals": "countC", "with": { "T": 300 } }
   ]
 }

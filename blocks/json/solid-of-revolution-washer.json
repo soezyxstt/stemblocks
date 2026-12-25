@@ -425,7 +425,7 @@
       "r": "sc*Rx*0.6",
       "inner": "sc*rx*0.6",
       "material": "copper",
-      "about": "True washer face at xs. Its area is pi*(R^2 - r^2)."
+      "about": "True washer face at xs. Its area is pi*(R^2 - r^2). Both faces are drawn at 0.6 of the size in the bowl."
     },
     "trueFaceLabel": {
       "type": "label",
@@ -443,7 +443,7 @@
       "h": 0.08,
       "r": "sc*thick*0.6",
       "material": "steel",
-      "about": "Wrong solid disc with radius R - r. Its area is only pi*(R - r)^2."
+      "about": "Wrong solid disc with radius R - r. Its area is only pi*(R - r)^2. Drawn to the same scale as the washer above it."
     },
     "wrongFaceLabel": {
       "type": "label",

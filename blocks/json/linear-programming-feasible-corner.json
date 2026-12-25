@@ -17,7 +17,7 @@
     "real": { "value": 0, "hidden": true, "about": "1 shows a table and a chair in place of the chart" },
     "asked": { "value": 0, "hidden": true, "about": "1 shows the three plans of the question" }
   },
-  "fns": { "earn": {"args": ["x", "y"], "expr": "c1*x + c2*y", "about": "Profit of a plan"} },
+  "fns": { "earn": {"args": ["x", "y"], "expr": "c1*x + c2*y", "about": "Profit of a plan"}, "topOf": { "args": ["p", "w"], "expr": "max(earn(min(p, w/2), 0), earn(clamp(w - p, 0, p), min(p - clamp(w - p, 0, p), w - 2*clamp(w - p, 0, p))), earn(0, min(p, w)))", "about": "Largest profit with p cans and w boards" } },
   "lists": {
     "tryX": { "count": 400, "expr": "rand(i, 1)*8", "label": "Plans at random: tables" },
     "tryY": { "count": 400, "expr": "rand(i, 2)*8", "label": "Plans at random: chairs" }
@@ -41,7 +41,7 @@
     "ny": { "expr": "plan > 0.5 ? x2 : sweep > 0.5 && t > 3.98 ? wy : 0" },
     "usedP": { "expr": "nx + ny", "label": "Paint used" },
     "usedW": { "expr": "2*nx + ny", "label": "Wood used" },
-    "yW": { "expr": "clamp(c1 - c2, 0, c1/2)", "label": "Worth of one more board, in coins" },
+    "yW": { "expr": "topOf(paint, wood + 1) - top", "label": "Worth of one more board, in coins" },
     "dualA": { "expr": "paint*max(c1, c2)" },
     "dualB": { "expr": "wood*max(c1/2, c2)" },
     "dualC": { "expr": "c1 >= c2 && c1 <= 2*c2 ? paint*(2*c2 - c1) + wood*(c1 - c2) : 1e9" }
@@ -456,6 +456,8 @@
       "equals": 200,
       "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 }
     },
-    { "about": "A board more is worth its shadow price", "expr": "top", "equals": 225, "with": {"c1": 50, "c2": 10, "paint": 6, "wood": 9} }
+    { "about": "A board more is worth its shadow price", "expr": "top", "equals": 225, "with": {"c1": 50, "c2": 10, "paint": 6, "wood": 9} },
+    { "about": "With boards enough, one more board earns nothing", "expr": "yW", "equals": 0, "scale": 1, "with": { "c1": 50, "c2": 10, "paint": 4, "wood": 12 } },
+    { "about": "In the story one more board earns half a table", "expr": "yW", "equals": 25, "with": { "c1": 50, "c2": 10, "paint": 7, "wood": 8 } }
   ]
 }

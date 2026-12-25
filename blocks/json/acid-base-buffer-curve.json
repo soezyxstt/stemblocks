@@ -118,7 +118,8 @@
       ],
       "expr": "ln(10)*Ka*10^(-p)/(10^(-p) + Ka)^2",
       "about": "Weak-acid buffer capacity per mole of total acid. Peaks strictly at pH = pKa (half-equivalence) at ln(10)/4."
-    }
+    },
+    "shareA": { "args": ["p"], "expr": "Ka/(10^(-p) + Ka)", "about": "Share of the acid that is A- at the pH p" }
   },
   "vars": {
     "Ka": {
@@ -231,11 +232,7 @@
       "label": "Buffer capacity per mol",
       "tex": "\\beta / C_A"
     },
-    "convRate": {
-      "expr": "Vb > 0.4 ? clamp(fHA/0.06, 0, 1) : 0",
-      "unit": "1",
-      "about": "Active conversion of HA into A- per added drop of NaOH. Drops to zero once HA runs out at equivalence."
-    },
+    "convRate": { "expr": "Ca*Va*(shareA(pH + 0.001) - shareA(pH - 0.001))/(Cb*(vbAt(pH + 0.001) - vbAt(pH - 0.001)))", "unit": "1", "label": "Share of the next drop that turns HA into A⁻", "about": "Taken from the titration curve: how much A- appears for a little more NaOH" },
     "pHhh": {
       "expr": "Vb > 1 && Vb < Veq - 1 ? pKa + log10(fA/fHA) : none",
       "unit": "1"
@@ -255,7 +252,9 @@
     "pHeq": {
       "expr": "14 + log10((-Kb + sqrt(Kb^2 + 4*Kb*cAeq))/2)",
       "unit": "1"
-    }
+    },
+    "cHalf": { "expr": "(Ca/cUnit)*Va/(Va + Vhalf)", "unit": "1" },
+    "pHhalf": { "expr": "-log10((-(Ka + cHalf/2) + sqrt((Ka + cHalf/2)^2 + 2*Ka*cHalf))/2)", "unit": "1", "about": "pH at half-equivalence. A little above pKa when the acid is rather strong" }
   },
   "nodes": {
     "burette": {
@@ -283,7 +282,7 @@
         0
       ],
       "size": 2.15,
-      "level": "0.38 + 0.48*(Vb/75)",
+      "level": "0.36*Vtot/Va",
       "color": "14 - pH",
       "map": "thermal",
       "range": [
@@ -296,7 +295,7 @@
       ],
       "side": "left",
       "label": "Flask",
-      "about": "Stirred titration flask starting with 50 mL of weak acid. Its indicator colour shifts from warm acid to cool base as pH climbs."
+      "about": "Stirred titration flask starting with 50 mL of weak acid. The liquid rises with its volume. The colour is a scale for pH, from warm for acid to cool for base, and not the colour of a real dye."
     },
     "phRead": {
       "type": "label",
@@ -318,12 +317,12 @@
         0.66,
         0
       ],
-      "rate": "Vb > 0.4 ? 0.65 : 0",
+      "rate": "Vb > 0 ? 0.65 : 0",
       "max": 1.2,
       "width": 0.16,
       "tone": "cold",
       "legend": "none",
-      "about": "Added NaOH stream entering the acid flask beside the stirrer shaft."
+      "about": "The way the NaOH takes from the burette into the flask. Its width says nothing about a speed."
     },
     "poolHA": {
       "type": "compartment",
@@ -372,7 +371,7 @@
       "side": "right",
       "label": "HA → A⁻",
       "legend": "none",
-      "about": "Active neutralisation of HA into A- per added drop of NaOH. Drops to zero once HA runs out at equivalence."
+      "about": "How much of the next drop of NaOH turns HA into A-. Full width means the whole drop. It is about half at equivalence, and almost nothing after it."
     },
     "scaleTrack": {
       "type": "line",
@@ -528,19 +527,13 @@
     "curve": {
       "title": "Titration curve: pH against added NaOH",
       "over": {
-        "p": [
-          2,
-          12.6
-        ]
+        "p": [1.5, 12.6]
       },
       "xLabel": "Added NaOH",
       "xUnit": "mL",
       "yLabel": "pH",
       "yUnit": "1",
-      "range": [
-        2,
-        13
-      ],
+      "range": [1, 13],
       "now": "pH",
       "y": [
         {
@@ -551,7 +544,7 @@
         },
         {
           "expr": 7,
-          "x": "75*(p - 2)/10.6",
+          "x": "75*(p - 1.5)/11.1",
           "label": "Neutral (7)",
           "tone": "muted",
           "dash": true,
@@ -561,7 +554,7 @@
       "points": {
         "half": {
           "x": "Vb >= Vhalf - 0.1 || reveal > 0.5 ? Vhalf : none",
-          "y": "pKa",
+          "y": "pHhalf",
           "label": "Half-eq",
           "side": "bottom"
         },
@@ -598,7 +591,7 @@
       ],
       "points": {
         "peak": {
-          "x": "Vhalf",
+          "x": "vbAt(pKa)",
           "y": "betaMolAt(pKa)",
           "label": "Best buffer",
           "side": "top"
@@ -695,7 +688,7 @@
           }
         ]
       },
-      "say": "At {Vb:2}, [HA](poolHA) drops to {100*fHA:1|%} and [A⁻](poolA) fills to {100*fA:3|%}, so the [conversion arrow](convert) dies away. Because A⁻ is a weak base, the [equivalence pH](phDot) lands at {pH:3}, well above neutral pH 7.",
+      "say": "At {Vb:2}, [HA](poolHA) drops to {100*fHA:1|%} and [A⁻](poolA) fills to {100*fA:3|%}, so the [conversion arrow](convert) gets thin: only {100*convRate:2|%} of the next drop still finds HA to convert. Because A⁻ is a weak base, the [equivalence pH](phDot) lands at {pH:3}, well above neutral pH 7.",
       "set": {
         "Vb": 50,
         "pKa": 4.76,
@@ -780,6 +773,10 @@
         "pKa": 4.76,
         "Ca": 0.1
       }
-    }
+    },
+    { "about": "At equivalence only half of the next drop still converts HA", "expr": "convRate", "equals": 0.5, "with": { "Vb": 50, "pKa": 4.76, "Ca": 0.1 }, "tol": 0.02 },
+    { "about": "The whole next drop converts HA at half-equivalence", "expr": "convRate", "equals": 1, "with": { "Vb": 25, "pKa": 4.76, "Ca": 0.1 }, "tol": 0.01 },
+    { "about": "After equivalence the next drop finds no HA", "expr": "convRate < 0.01", "with": { "Vb": 60, "pKa": 4.76, "Ca": 0.1 } },
+    { "about": "The mark of half-equivalence lies on the curve, also for a rather strong acid", "expr": "vbAt(pHhalf)", "equals": "Vhalf", "with": { "pKa": 2.5 }, "tol": 0.001 }
   ]
 }
