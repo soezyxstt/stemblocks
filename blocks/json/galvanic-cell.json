@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "galvanic-cell",
   "title": "What happens to a battery without its salt bridge?",
-  "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what happens to the electrons. A round picture shows the atoms at a plate, drawn far too large. The signs show where charge is, and what carries it.",
+  "about": "A zinc and copper cell lights a lamp. Above the cell, the height difference between the zinc and copper ledges shows why electrons flow downhill through the wire. Take the salt bridge out and see what happens to the height drop and the current. A round picture shows the atoms at a plate, drawn far too large.",
   "topics": [
     "chemistry",
     "electrochemistry",
@@ -21,7 +21,8 @@
       "2d",
       "3d"
     ],
-    "aspect": 1.5,
+    "aspect": 1.15,
+    "phone": 0.9,
     "yaw": -14,
     "pitch": 16
   },
@@ -125,6 +126,11 @@
       "unit": "C",
       "hidden": true,
       "about": "Charge of one electron."
+    },
+    "V1": {
+      "value": 1,
+      "unit": "V",
+      "hidden": true
     }
   },
   "states": {
@@ -153,6 +159,26 @@
       "unit": "V",
       "label": "Voltage of the cell",
       "tex": "E"
+    },
+    "Enet": {
+      "expr": "max(0*V1, E - P/Cap)",
+      "unit": "V",
+      "label": "Remaining height drop"
+    },
+    "yBase": {
+      "expr": "4.3"
+    },
+    "hCell": {
+      "expr": "1.25*(E/(1.104*V1))"
+    },
+    "hPile": {
+      "expr": "1.25*(min(E, P/Cap)/(1.104*V1))"
+    },
+    "yZn": {
+      "expr": "yBase + hCell"
+    },
+    "yCu": {
+      "expr": "yBase + hPile"
     },
     "I": {
       "expr": "(E - P/Cap)/R",
@@ -217,6 +243,86 @@
       "side": "center",
       "text": "Salt bridge",
       "show": "bridge"
+    },
+    "znShelf": {
+      "type": "box",
+      "at": [-2.25, "yZn - 0.09", 0],
+      "size": [1.85, 0.18, 0.14],
+      "round": 0.03,
+      "material": "aluminium",
+      "about": "Zinc stands higher in electron energy than copper, so electrons want to leave it and roll downhill."
+    },
+    "cuShelf": {
+      "type": "box",
+      "at": [2.25, "yCu - 0.09", 0],
+      "size": [1.85, 0.18, 0.14],
+      "round": 0.03,
+      "material": "copper",
+      "about": "Copper sits lower in electron energy. When the salt bridge is removed, piled-up charge lifts this side until both ledges are level."
+    },
+    "cuFloor": {
+      "type": "line",
+      "points": [[-1.32, "yBase", 0], [3.18, "yBase", 0]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "muted",
+      "about": "Base copper level when no opposing charge has piled up."
+    },
+    "znLevel": {
+      "type": "line",
+      "points": [[-1.32, "yZn", 0.02], [1.32, "yZn", 0.02]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "accent",
+      "about": "Level of the zinc ledge carried across so the vertical drop can be read directly."
+    },
+    "ramp": {
+      "type": "line",
+      "points": [[-1.32, "yZn", 0.04], [1.32, "yCu", 0.04]],
+      "width": 3,
+      "tone": "ink",
+      "about": "Path of electrons falling from the higher zinc ledge down to the lower copper ledge."
+    },
+    "eRoll": {
+      "type": "sphere",
+      "repeat": { "k": 5 },
+      "let": { "u": "wrap(q/(6*qe) + k/5, 1)" },
+      "at": ["mix(-1.25, 1.25, u)", "mix(yZn, yCu, u) + 0.13", 0.1],
+      "r": 0.09,
+      "tone": "cold",
+      "about": "Electrons rolling downhill from zinc to copper at the pace of the current."
+    },
+    "dropArrow": {
+      "type": "arrow",
+      "at": [1.05, "yZn", 0.08],
+      "vec": [0, "-(yZn - yCu)", 0],
+      "tip": "both",
+      "r": 0.04,
+      "tone": "accent",
+      "show": "yZn - yCu > 0.08",
+      "legend": "none",
+      "about": "The height drop pushing electrons from zinc to copper: 1.10 V in a fresh cell."
+    },
+    "dropLbl": {
+      "type": "label",
+      "at": [1.3, "max((yZn + yCu)/2, yCu + 0.24)", 0.12],
+      "side": "right",
+      "text": "{bridge > 0.5 ? E : Enet:3|V}",
+      "tone": "accent"
+    },
+    "znShelfLbl": {
+      "type": "label",
+      "at": [-2.25, "yZn + 0.24", 0.1],
+      "side": "top",
+      "text": "Zinc (higher)",
+      "tone": "ink"
+    },
+    "cuShelfLbl": {
+      "type": "label",
+      "at": [2.25, "yBase - 0.34", 0.1],
+      "side": "bottom",
+      "text": "Copper (lower)",
+      "tone": "ink"
     },
     "lens": {
       "type": "group",
@@ -541,7 +647,7 @@
         "zinc",
         "copper"
       ],
-      "say": "Zinc gives its electrons away more easily than copper. Watch the [zinc](zinc) in the round picture: an atom leaves as an [ion](left) with the charge +2. Its two [electrons](stay) run through the wire and light the lamp. One atom here stands for {many:2} real ones."
+      "say": "Zinc gives its electrons away more easily than copper: above the cell, the [zinc ledge](znShelf) stands {E:3} higher than [copper](cuShelf), so electrons roll downhill through the wire and light the lamp. Watch the [zinc](zinc) in the round picture: an atom leaves as an [ion](left) with charge +2 and leaves two [electrons](stay) in the metal. One atom here stands for {many:2} real ones."
     },
     {
       "id": "out",
@@ -581,7 +687,7 @@
           }
         ]
       },
-      "say": "Zinc ions (+) pile up on the left. On the right copper ions are gone, and negative ions are left over (−). This holds the electrons back. The lamp goes out, and no more atoms leave the plate. Here the stop is slowed down. In a real beaker you cannot see it happen."
+      "say": "Zinc ions (+) pile up on the left and negative ions are left over on the right. Above the cell, that opposing charge lifts the [copper ledge](cuShelf) until both sides sit level (only {Enet:2} left). With no height drop, electrons stop rolling and the lamp goes out. Here the stop is slowed down; in a real beaker you cannot see it happen."
     },
     {
       "id": "bridge",
@@ -686,6 +792,13 @@
     {
       "about": "Used copper ions lower the voltage",
       "expr": "E <= ECu - EZn"
+    },
+    {
+      "about": "Fresh zinc-copper cell height drop equals standard 1.104 V",
+      "expr": "E",
+      "equals": 1.104,
+      "tol": 0.002,
+      "with": { "used": 0 }
     },
     {
       "about": "Two electrons go through the wire for each zinc atom that leaves",
