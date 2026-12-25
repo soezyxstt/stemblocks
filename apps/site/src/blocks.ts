@@ -86,7 +86,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "bernoulli-venturi-throat": { say: "Open the throat to the full pipe width. Compare the three water levels.", patch: { params: { ratio: { value: 1 } } } },
   "central-limit-theorem-skewed": { say: "Switch to the bimodal population and watch where the sample averages land compared to the empty gap.", patch: { params: { shape: { value: 1 } } } },
   "critical-insulation-radius": { say: "Use a better insulator and compare the bars again.", patch: { params: { k: { value: 0.05 } } } },
-  "euler-column-buckling": { say: "Clamp both ends and see which bar straightens.", patch: { params: { K: { value: 0.5 } } } },
+  "euler-column-buckling": { say: "Clamp both ends and play again: the long bar now carries the load.", patch: { params: { K: { value: 0.5 } } } },
   "faraday-lenz-induction": { say: "Double the turns at the same resistance and compare the voltage peaks.", patch: { params: { N: { value: 200 } } } },
   "forced-resonance-phase": { say: "Halve the damping at the natural frequency. Compare the swing and the lag.", patch: { params: { damping: { value: 0.1 } } } },
   "hohmann-orbit-transfer": { say: "Switch Burn 2 off and follow the craft after it passes apogee.", patch: { params: { burn2On: { value: 0 } } } },
