@@ -326,6 +326,66 @@ export const DEMOS: Record<string, Demo> = {
     main: "diagram", pick: [{ field: "sum", label: "Net force", values: [true, false] }], say: "Free-body diagram mode: isolates a body in place (fading the rest) or moves a copy aside, placing all force tails on the body with an optional net force arrow.",
     doc: { view: both, params: { on: { value: 1, label: "Mode", options: [{ value: 0, label: "Full scene" }, { value: 1, label: "FBD" }] } }, nodes: { floor: { type: "box", size: [4.2, 0.2, 1.4], at: [0, -0.5, 0], material: "concrete" }, crate: { type: "box", size: [0.9, 0.8, 0.8], at: [0, 0, 0], material: "copper" }, W: { type: "arrow", at: "crate", vec: [0, -1.2, 0], tone: "force", label: "$W$" }, N: { type: "arrow", at: [0, -0.4, 0], body: "crate", vec: [0, 1.2, 0], tone: "reaction", label: "$N$" }, P: { type: "arrow", at: [-0.45, 0, 0], body: "crate", vec: [1.1, 0, 0], tone: "moment", label: "$P$" }, diagram: { type: "fbd", of: "crate", show: "on", sum: true } } },
   },
+  object: {
+    main: "obj", say: "An upright optical object arrow on the axis. Pair it with a lens or mirror and a principal ray node to build real and virtual images automatically.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { s: p(3.0, 0.8, 4.2, 0.1, "Object distance") }, nodes: { obj: { type: "object", at: ["-s", 0], height: 0.9, label: "Object" }, L: { type: "lens", at: [0, 0], f: 1.5, height: 2.4 }, rays: { type: "ray", from: "obj", kind: "principal" } } },
+  },
+  lens: {
+    main: "L", pick: [{ field: "shape", label: "Shape", values: ["biconvex", "biconcave", "plano-convex", "plano-concave"] }], say: "A thin lens (by focal length f) or a thick spherical lens (by radii r1, r2, thickness and index n).",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { f: p(1.8, -2.5, 2.5, 0.1, "Focal length") }, nodes: { L: { type: "lens", at: [0, 0], f: "abs(f) < 0.35 ? 0.35 : f", height: 2.4, shape: "biconvex" }, beam: { type: "ray", at: [-3.2, 0], kind: "bundle", count: 5, spread: 1.5 } } },
+  },
+  mirror: {
+    main: "M", pick: [{ field: "kind", label: "Kind", values: ["concave", "convex", "plane"] }], say: "A plane, concave or convex mirror with exact spherical reflection or ideal paraxial reflection.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { f: p(1.8, 1.0, 3.0, 0.1, "Focal length") }, nodes: { M: { type: "mirror", at: [1.6, 0], kind: "concave", f: "f", height: 2.4 }, beam: { type: "ray", at: [-2.8, 0], kind: "bundle", count: 5, spread: 1.4 } } },
+  },
+  prism: {
+    main: "P", pick: [{ field: "kind", label: "Kind", values: ["isosceles", "right"] }], say: "A triangular glass prism that refracts, reflects by TIR and splits white light into spectral colours.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { a: p(12, -15, 35, 1, "Beam angle") }, nodes: { P: { type: "prism", at: [0, 0], size: 2.2, n: 1.62, abbe: 34 }, beam: { type: "ray", at: [-2.6, -0.45], angle: "a*pi/180", spectrum: true, tail: 3.6 } } },
+  },
+  slab: {
+    main: "S", say: "A flat refractive block that shifts rays laterally by Snell's law and splits optional Fresnel reflections.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { a: p(32, 0, 60, 2, "Angle"), n: p(1.52, 1.1, 2.2, 0.02, "Index n") }, nodes: { S: { type: "slab", at: [0, 0], width: 1.8, height: 2.8, n: "n" }, beam: { type: "ray", at: [-2.4, "-1.5*tan(a*pi/180)"], angle: "a*pi/180", normal: true, fresnel: true, tail: 2.4 } } },
+  },
+  aperture: {
+    main: "A", pick: [{ field: "kind", label: "Kind", values: ["stop", "mask", "slit", "grating"] }], say: "An opaque stop, half-lens cover mask, multi-slit plate or diffraction grating.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { c: p(0.5, 0, 1, 0.05, "Cover / open") }, nodes: { A: { type: "aperture", at: [0, 0], kind: "mask", height: 2.6, cover: "c", open: "0.3 + 1.8*c", orders: 2 }, beam: { type: "ray", at: [-2.8, 0], kind: "bundle", count: 7, spread: 2.0, wavelength: 550 } } },
+  },
+  screen: {
+    main: "Sc", say: "A viewing screen that catches rays, marks hit spots and exposes hit positions and power to formulas.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { x: p(2.4, 1.2, 3.6, 0.1, "Screen position") }, nodes: { L: { type: "lens", at: [-0.8, 0], f: 2.0, height: 2.2 }, Sc: { type: "screen", at: ["x", 0], height: 2.6, label: "Screen" }, beam: { type: "ray", at: [-3.2, 0], kind: "bundle", count: 5, spread: 1.4 } } },
+  },
+  splitter: {
+    main: "BS", pick: [{ field: "kind", label: "Kind", values: ["cube", "plate"] }], say: "A plate or cube beam splitter that divides incoming light into reflected and transmitted branches.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { r: p(0.5, 0.1, 0.9, 0.05, "Reflect share") }, nodes: { BS: { type: "splitter", at: [0, 0], kind: "cube", reflect: "r", height: 1.6, angle: 0 }, beam: { type: "ray", at: [-2.6, 0], angle: 0, length: 5 } } },
+  },
+  polarizer: {
+    main: "Pol", pick: [{ field: "kind", label: "Kind", values: ["linear", "quarter", "half"] }], say: "A linear polarizer (Malus's law) or wave plate (quarter-wave, half-wave or retarder) using Jones calculus.",
+    doc: { view: both, time: { duration: 6 }, params: { a: p(45, 0, 180, 5, "Axis angle") }, nodes: { Pol: { type: "polarizer", at: [0, 0], kind: "quarter", axis: "a*pi/180", height: 2.2 }, wave: { type: "polarization", at: [0, 0], kind: "linear", length: 5.5, wavelength: 2.2, phase: "t*2.4" } } },
+  },
+  fibre: {
+    main: "F", say: "A step-index optical fibre with core, cladding, exact Snell entry, total internal reflection and optional bend.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { a: p(18, 2, 38, 1, "Launch angle"), b: p(0, 0, 48, 2, "Bend") }, nodes: { F: { type: "fibre", at: [0.3, 0], length: 5.4, core: 0.8, cladding: 1.5, n: 1.52, nClad: 1.458, bend: "b*pi/180" }, beam: { type: "ray", at: ["-2.4 - 1.1*cos(a*pi/180)", "-1.1*sin(a*pi/180)"], angle: "a*pi/180", wavelength: 635, bounces: 20, tail: 1.3 } } },
+  },
+  eye: {
+    main: "E", say: "A schematic human eye with crystalline lens, iris pupil and retina showing accommodation, myopia and hyperopia.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { f: p(1.8, 1.1, 2.6, 0.05, "Lens focus") }, nodes: { E: { type: "eye", at: [1.0, 0], f: "f", size: 2.2, label: "Eye" }, beam: { type: "ray", at: [-2.8, 0], kind: "bundle", count: 5, spread: 0.65 } } },
+  },
+  camera: {
+    main: "C", say: "A simple camera with a front lens, adjustable aperture and movable sensor plane.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { d: p(1.6, 1.0, 2.2, 0.05, "Sensor distance") }, nodes: { C: { type: "camera", at: [1.0, 0], f: 1.6, sensor: "d", size: 2.0, label: "Camera" }, beam: { type: "ray", at: [-2.8, 0], kind: "bundle", count: 5, spread: 0.9 } } },
+  },
+  ray: {
+    main: "rays", pick: [{ field: "kind", label: "Kind", values: ["bundle", "fan", "single", "principal"] }], say: "Light traced automatically through every optical part it meets, with reflection, Snell refraction, TIR, dispersion and Fresnel power.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, params: { a: p(0, -25, 25, 2, "Angle") }, nodes: { L: { type: "lens", at: [0.4, 0], f: 1.8, height: 2.4 }, rays: { type: "ray", at: [-2.8, 0], kind: "bundle", count: 5, spread: 1.4, angle: "a*pi/180" } } },
+  },
+  wavefront: {
+    main: "wf", pick: [{ field: "kind", label: "Kind", values: ["plane", "circular", "converging"] }], say: "Propagating wave crests that slow down and compress inside refractive slabs.",
+    doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 6 }, params: { n: p(1.6, 1.0, 2.2, 0.05, "Slab index") }, nodes: { S: { type: "slab", at: [0.2, 0], width: 1.8, height: 3.0, n: "n", angle: 0.25 }, wf: { type: "wavefront", at: [-2.8, 0], kind: "plane", wavelength: 0.6, width: 2.6, length: 5.6, phase: "t*2.5" } } },
+  },
+  polarization: {
+    main: "wave", pick: [{ field: "kind", label: "Kind", values: ["circular", "linear", "elliptical"] }], say: "A transverse electromagnetic wave with turning E-field arrows, optional B-field and live polarization ellipse.",
+    doc: { view: both, time: { duration: 6 }, params: { d: p(90, 0, 180, 10, "Phase shift") }, nodes: { wave: { type: "polarization", at: [0, 0], kind: "circular", delta: "d*pi/180", length: 5.5, wavelength: 2.2, phase: "t*2.5", magnetic: true } } },
+  },
 };
 /** The demo as a whole document. */
 export function demoOf(type: string): StemDoc | null {

@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are seventy-five. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are seventy-seven. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, optics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -214,6 +214,8 @@ There are seventy-five. They use ready-made parts for structures, circuits, elec
 | [Which way does a phase shift move a sine wave?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [Convolution slides a flipped response across the input](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
+| [What happens to a lens image when half the lens is covered?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
+| [Why can light stay trapped inside a bent glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
