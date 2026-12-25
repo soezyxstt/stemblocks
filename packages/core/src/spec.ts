@@ -95,10 +95,11 @@ export const NODES: Record<string, NodeType> = {
       magnify: obj({
         on: req(place("The spot that is looked at, in the scene. A ring marks it")),
         r: expr("Radius of the ring, in the scene"),
-        at: req(place("Middle of the round picture, in the scene. On a phone it stands below the scene, whatever this says")),
+        at: req(place("Middle of the round picture, in the scene. On a phone it stands below the scene, unless `below` is false")),
         size: req(expr("Radius of the round picture, in the scene")),
         label: text("Words below the round picture. Say here how much is enlarged or exaggerated"),
         drag: PARAM_NAME,
+        below: f("bool", "false keeps the round picture at `at` on a phone too, where it has free room beside the object. Then the scene stays low and the words of the story fit below it"),
       }, "Makes the group a zoom lens: what is in it is a small world, drawn only in a round picture beside the object. There the middle is [0, 0, 0] and the radius is 1. Let its parts follow from the value of the model at the spot. `drag` names the parameter that `on` follows from, and a reader then moves the ring"),
     },
   },

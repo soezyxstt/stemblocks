@@ -31,10 +31,12 @@ const BAND = 0.54;
 const LEAST = 0.012;
 
 const lenses = new WeakMap<StemDoc, number>();
+/** Whether a lens stands below the scene on a phone. */
+export const goesBelow = (q: { magnify?: unknown }): boolean => (q.magnify as { below?: boolean } | undefined)?.below !== false;
 /** How much higher the picture is on a phone, in widths of it, to have room for the lenses. */
 export function bandOf(doc: StemDoc): number {
   let n = lenses.get(doc);
-  if (n === undefined) lenses.set(doc, (n = Object.values(doc.nodes ?? {}).some((q) => q?.type === "group" && q.magnify) ? BAND : 0));
+  if (n === undefined) lenses.set(doc, (n = Object.values(doc.nodes ?? {}).some((q) => q?.type === "group" && q.magnify && goesBelow(q)) ? BAND : 0));
   return n;
 }
 
