@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- Two blocks of statistics are rebuilt under their old ids. Bottles of two machines drop their daily average on two piles, and one line decides between false alarms and missed faults (hypothesis test). Darts are measured from their own middle, and a bar shows what then goes missing (dividing by n - 1).
 - Two blocks are rebuilt under their old ids. A wave spreads over the streets of a town at the pace of a clock and shows when a search for the fastest way may stop (Dijkstra), and a dropped ball and a thrown one stay level all the way to the ground (projectile).
 - A truth check of 25 more blocks from heat, fluids, soil, structures and fields. Their models agree with separate calculations. Sentences in 12 of them were repaired: what holds the water in a confined layer, what a front axle does to a bridge, which end of the gyroscope is free.
 - Three blocks are rebuilt under their old ids: a magnet runs round a copper drum (induction motor), the drain of a shower warms the next shower (heat exchanger), and a battery and a light show why a transistor stops obeying (MOSFET). The nerve spike, the solder and the workshop plan now ask first and bring their maps later. A small person is drawn with fewer sides, so scenes with several people run up to three times as fast without a graphics card.

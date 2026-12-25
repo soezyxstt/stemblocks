@@ -64,7 +64,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "otto-cycle": { say: "Let the left engine squeeze as hard as the right one and watch both weights rise.", patch: { params: { rA: { value: 10 } } } },
   "rankine-cycle": { say: "Raise the pressure in the kettle to 3000 kPa. The fire stays the same, but the lamp gets brighter.", patch: { params: { high: { value: 3000 } } } },
   dijkstra: { say: "Clear High St down to 3 min and watch the search stop before the wave even reaches Hill.", patch: { params: { jam: { value: 3 } } } },
-  "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
+  "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 506.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
   "sorting-work": { say: "Put the tallest child at the short end instead. Who is done first now?", patch: { params: { order: { value: 3 } } } },
   refrigerator: { say: "Open the fridge door wide and see which way the kitchen temperature goes.", patch: { params: { door: { value: 100 } } } },
