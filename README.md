@@ -210,7 +210,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Hot soup makes a simple scale lie](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
 | [A strong magnet at rest drives no current](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Pure lithium lands in two places](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
-| [A stick of chalk you twist breaks on a slant](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
+| [How does a stick of chalk break when you twist it?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Why are drive shafts hollow?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire, and nothing flows in it](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
@@ -267,7 +267,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why does the best workshop plan always end at a corner?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Where air is squeezed, its pressure falls](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [Leaving the fridge door open warms the kitchen](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
-| [Blood pressure opens and shuts the valves of the heart](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
+| [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [Equal pills climb to a steady level, not for ever](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |

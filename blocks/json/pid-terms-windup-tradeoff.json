@@ -112,7 +112,7 @@
   },
 
   "story": [
-    { "id": "what", "title": "A controller holds the water at 60 cm", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 1, "other": 0, "start": 0 }, "show": [], "say": "Water runs out of this tank all the time, and a controller has to hold the level at 60 cm. Water towers and toilets have the same task. The [float](float) reports the level. The [controller](panel) looks at the gap to 60 cm and moves the [valve](gate). Two parts decide, P and I. Their bars show how far each wants to open the valve. The green band ends at 100 %, where the valve is fully open." },
+    { "id": "what", "title": "A controller holds the water at 60 cm", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 1, "other": 0, "start": 0 }, "show": [], "say": "Water runs out all the time, and a controller has to hold the level at 60 cm. The [float](float) reports the level, and the [controller](panel) moves the [valve](gate). Its two parts, P and I, show as bars how far each wants to open it. At 100 % the valve is fully open." },
     {
       "id": "p",
       "title": "P alone stops too low",

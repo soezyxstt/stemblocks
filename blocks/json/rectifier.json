@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "rectifier",
   "title": "The diode works only in short bursts",
-  "about": "A transformer, a diode and a capacitor turn an alternating voltage into a nearly steady one. The diode conducts only near the top of each wave, and still the lamp keeps shining.",
+  "about": "A transformer, a diode and a capacitor turn an alternating voltage into a nearly steady one for a lamp. The diode conducts only near the top of each wave.",
   "topics": [
     "electric circuits",
     "electronics",
@@ -148,7 +148,7 @@
       "set": {
         "tOn": "t"
       },
-      "about": "The diode begins to conduct"
+      "about": "Diode opens"
     },
     {
       "when": "drive",
@@ -158,7 +158,7 @@
         "vOff": "vC",
         "burst": "t - tOn"
       },
-      "about": "The diode stops"
+      "about": "Diode shuts"
     }
   ],
   "vars": {
