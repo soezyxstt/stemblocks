@@ -97,7 +97,8 @@
       "at": ["-0.95 + 1.9*rand(i, 21) + 0.09*sin(1.3*t + 6*rand(i, 22))", "-1.32 + (deep - 0.2)*rand(i, 23) + 0.07*sin(1.7*t + 6*rand(i, 24))", 0.1],
       "r": 0.085,
       "tone": "cold",
-      "show": "i < round(freeW)",
+      "show": "kind > 0 && i < round(freeW)",
+      "legend": { "value": "round(freeW)", "label": "Free OH⁻ in the water", "sign": "dot", "digits": 1 },
       "about": "OH⁻ from the lye that nothing has caught. It makes the liquid basic. One ball stands for 0.1 mmol."
     },
     "waterh": {
@@ -107,7 +108,8 @@
       "at": ["-0.95 + 1.9*rand(i, 31) + 0.09*sin(1.3*t + 6*rand(i, 32))", "-1.32 + (deep - 0.2)*rand(i, 33) + 0.07*sin(1.7*t + 6*rand(i, 34))", 0.1],
       "r": 0.085,
       "tone": "force",
-      "show": "i < round(-(freeW))",
+      "show": "kind < 0 && i < round(-(freeW))",
+      "legend": { "value": "round(-(freeW))", "label": "Free H⁺ in the water", "sign": "dot", "digits": 1 },
       "about": "H⁺ from the acid that nothing has caught. It makes the liquid acidic. One ball stands for 0.1 mmol."
     },
     "buffer": { "type": "group", "at": [1.75, 0, 0] },
@@ -154,7 +156,8 @@
       "at": ["-0.95 + 1.9*rand(i, 21) + 0.09*sin(1.3*t + 6*rand(i, 22))", "-1.32 + (deep - 0.2)*rand(i, 23) + 0.07*sin(1.7*t + 6*rand(i, 24))", 0.1],
       "r": 0.085,
       "tone": "cold",
-      "show": "i < round(freeB)",
+      "show": "kind > 0 && i < round(freeB)",
+      "legend": { "value": "round(freeB)", "label": "Free OH⁻ in the buffer", "sign": "dot", "digits": 1 },
       "about": "OH⁻ from the lye that nothing has caught. It makes the liquid basic. One ball stands for 0.1 mmol."
     },
     "bufferh": {
@@ -164,7 +167,8 @@
       "at": ["-0.95 + 1.9*rand(i, 31) + 0.09*sin(1.3*t + 6*rand(i, 32))", "-1.32 + (deep - 0.2)*rand(i, 33) + 0.07*sin(1.7*t + 6*rand(i, 34))", 0.1],
       "r": 0.085,
       "tone": "force",
-      "show": "i < round(-(freeB))",
+      "show": "kind < 0 && i < round(-(freeB))",
+      "legend": { "value": "round(-(freeB))", "label": "Free H⁺ in the buffer", "sign": "dot", "digits": 1 },
       "about": "H⁺ from the acid that nothing has caught. It makes the liquid acidic. One ball stands for 0.1 mmol."
     },
     "ha": {
@@ -190,8 +194,7 @@
   },
   "legend": [
     { "value": "round(10*acid)", "label": "HA, catches OH⁻", "tone": "hot", "sign": "dot", "digits": 1 },
-    { "value": "round(10*base)", "label": "A⁻, catches H⁺", "tone": "muted", "sign": "dot", "digits": 1 },
-    { "value": "max(0, round(freeW))", "label": "Free OH⁻ in the water", "tone": "cold", "sign": "dot", "digits": 1 }
+    { "value": "round(10*base)", "label": "A⁻, catches H⁺", "tone": "muted", "sign": "dot", "digits": 1 }
   ],
   "readouts": ["acid", "base"],
   "plots": {
