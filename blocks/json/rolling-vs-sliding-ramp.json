@@ -561,10 +561,10 @@
       },
       "until": 1.195,
       "ask": {
-        "question": "How do these two racers finish?",
+        "question": "The ball and the ring start together. Who finishes first?",
         "options": [
           {
-            "text": "They tie",
+            "text": "Neither, they tie",
             "reply": "Both fall the same height. But the ring needs more energy to spin at the same forward speed."
           },
           {

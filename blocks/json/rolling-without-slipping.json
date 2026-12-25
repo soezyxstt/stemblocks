@@ -220,6 +220,7 @@
       "r": 0.028,
       "tone": "velocity",
       "about": "Forward motion.",
+      "legend": "none",
       "show": "t < 0.001"
     },
     "spin": {
@@ -238,6 +239,7 @@
       "r": 0.028,
       "tone": "moment",
       "about": "Motion from spin.",
+      "legend": { "value": "hub", "label": "Speed from the spin" },
       "show": "t < 0.001"
     },
     "value": {
