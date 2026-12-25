@@ -436,4 +436,4 @@
 .st-json .cm-panel.cm-search { padding: 0.5rem 2rem 0.5rem 0.75rem; font-size: 0.8125rem; }
 .st-json .cm-panel.cm-search input { width: 12rem; }
 .st-json .cm-button { background: var(--muted); border: 0; border-radius: 4px; color: inherit; font-size: 0.8125rem; }
-.st-mini { position: absolute !important; top: 0.625rem; right: 0.625rem; border: 1px solid var(--stem-line); background: var(--stem-page); border-radius: var(--stem-corner); overflow: hidden; }
+.st-mini { position: absolute !important; top: 3.5rem; right: 0.625rem; border: 1px solid var(--stem-line); background: var(--stem-page); border-radius: var(--stem-corner); overflow: hidden; }
