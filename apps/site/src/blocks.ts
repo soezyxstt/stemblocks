@@ -69,7 +69,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   refrigerator: { say: "Open the fridge door wide and see which way the kitchen temperature goes.", patch: { params: { door: { value: 100 } } } },
   "svd-photo-few-numbers": { say: "Turn the cat by 45 degrees. The same six patterns now lose more of it.", patch: { params: { tilt: { value: 45 } } } },
   eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },
-  "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },
+  "heat-exchanger": { say: "Let the two streams run against each other, and compare the two temperatures at the end.", patch: { params: { flow: { value: 1 } } } },
   "beam-deflection": { say: "Put the pile 1 m from the support and count the bags until the plank breaks.", patch: { params: { a: { value: 1 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and see how much sooner the motion comes back to cart 1.", patch: { params: { kc: { value: 120 } } } },
   collision: { say: "Make the white ball twice as heavy as the red one. What happens to the angle between their paths?", patch: { params: { m1: { value: 0.34 } } } },
