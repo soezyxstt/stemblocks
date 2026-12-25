@@ -4,7 +4,7 @@ import { check } from "../src/check.ts";
 import { bars, layout, open, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
-import { samplePlot, stacks } from "../src/plot.ts";
+import { samplePlot, stacks, ticksAcross } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -108,4 +108,15 @@ test("the scale before the answer does not end where the curve will", () => {
   const o = open(q.plot, q.curves);
   assert.ok(o.y[1] > 10.5 && o.y[0] <= 0, o.y.join());
   assert.deepEqual(o.x, q.curves.x);
+});
+
+test("numbers below an axis keep apart, also the last one that moves inwards", () => {
+  for (const w of [250, 310, 420, 600]) for (const hi of [1, 7, 90, 5000, 80000]) {
+    const at = ticksAcross(hi / 25, hi, w);
+    assert.ok(at.length >= 1);
+    if (at.length < 2) continue;
+    const long = Math.max(...at.map((v) => v.toLocaleString("en").length)) * 7;
+    const step = ((at[1] - at[0]) / (hi - hi / 25)) * w * 0.85;
+    assert.ok(step >= long * (at.at(-1)! > hi * 0.99 ? 1.5 : 1), `${w} px to ${hi}: ${at}`);
+  }
 });
