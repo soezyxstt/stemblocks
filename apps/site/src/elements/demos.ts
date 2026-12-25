@@ -259,6 +259,26 @@ export const DEMOS: Record<string, Demo> = {
     main: "flow", pick: [{ field: "from", label: "Starts at", values: ["edges", "left", "bottom"] }], say: "Streamlines and moving droplets clipped cleanly inside a named stratum. Field formulas may use `x`, `y` and depth `d`.",
     doc: { view: { mode: "2d", modes: ["2d", "3d"] }, time: { duration: 12 }, params: { q: p(1, 0.2, 2, 0.1, "Flow speed") }, nodes: { cap: { type: "stratum", kind: "clay", width: 9, top: 2.2, thick: 0.9, side: "left", label: "Cap clay" }, sand: { type: "stratum", kind: "sand", under: "cap", thick: 2.4, side: "left", label: "Aquifer" }, rock: { type: "stratum", kind: "rock", under: "sand", thick: 0.9, side: "left", label: "Bedrock" }, well: { type: "well", from: "cap", to: "sand", depth: 1.4, open: 0.6, flow: "q*t", label: "Well" }, flow: { type: "seepage", layer: "sand", from: "edges", field: ["-x/(x^2 + (y - 0.2)^2 + 0.15)", "-(y - 0.2)/(x^2 + (y - 0.2)^2 + 0.15)"], lines: 6, beads: 4, moved: "q*t" } } },
   },
+  atom: {
+    main: "ion", pick: [{ field: "element", label: "Element", values: ["O", "H", "C", "Na", "Cl", "Fe"] }], say: "One atom. The element sets its colour and relative size, and `charge` marks an ion or a partial charge.",
+    doc: { view: both, params: { q: p(0, -2, 2, 0.5, "Charge") }, nodes: { ion: { type: "atom", element: "O", charge: "q" } } },
+  },
+  bond: {
+    main: "link", pick: [{ field: "kind", label: "Kind", values: ["covalent", "hydrogen", "ionic"] }], say: "Connects two atoms by name. `order` can be a formula: 1 single, 2 double, 3 triple, or between 0 and 1 for a bond that is forming.",
+    doc: { view: both, params: { n: p(2, 0, 3, 0.25, "Bond order") }, nodes: { a: { type: "atom", element: "C", at: [-0.85, 0, 0] }, b: { type: "atom", element: "O", at: [0.85, 0, 0] }, link: { type: "bond", from: "a", to: "b", order: "n" } } },
+  },
+  molecule: {
+    main: "mol", pick: [{ field: "formula", label: "Molecule", values: ["H2O", "CO2", "CH4", "NH3", "C2H4", "NaCl"] }], say: "A known molecule with its real bond lengths and angles, or a custom list of atoms and bonds. Every atom is a port.",
+    doc: { view: both, params: { a: p(104.5, 90, 180, 0.5, "Bond angle") }, nodes: { mol: { type: "molecule", formula: "H2O", angle: "a*pi/180", charges: true } } },
+  },
+  shells: {
+    main: "bohr", pick: [{ field: "element", label: "Element", values: ["C", "O", "Na", "Cl"] }], say: "A Bohr-like picture of electron shells. Changing `charge` adds or removes outer electrons.",
+    doc: { view: both, params: { q: p(0, -1, 1, 1, "Net charge") }, nodes: { bohr: { type: "shells", element: "Na", charge: "q" } } },
+  },
+  crystal: {
+    main: "lat", pick: [{ field: "kind", label: "Lattice", values: ["sc", "bcc", "fcc", "hcp", "NaCl", "diamond"] }], say: "A crystal lattice with its unit cell, a chosen Miller plane, and shift of the upper half for slip or a gliding edge dislocation.",
+    doc: { view: { modes: ["3d", "2d"], mode: "3d", yaw: -32, pitch: 22 }, params: { s: p(0, 0, 1, 0.05, "Slip"), pack: p(0.55, 0.35, 0.95, 0.05, "Packing") }, nodes: { lat: { type: "crystal", kind: "fcc", plane: [1, 1, 1], slip: "s", packing: "pack" } } },
+  },
 };
 /** The demo as a whole document. */
 export function demoOf(type: string): StemDoc | null {

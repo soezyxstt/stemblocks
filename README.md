@@ -204,6 +204,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [Why a drug leaves the blood in two stages](blocks/json/drug-compartments.json) | biomedical engineering, pharmacokinetics |
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [Ocean waves move water in circles that shrink with depth](blocks/json/wave-orbits.json) | ocean engineering, waves |
+| [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 

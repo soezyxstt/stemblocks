@@ -1,0 +1,540 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "water-polarity",
+  "title": "A water molecule is polar because it is bent",
+  "about": "A water molecule whose H-O-H bond angle can be bent from 90 degrees to 180 degrees. Oxygen pulls shared electrons from both hydrogens, so each O-H bond has a dipole. The bent shape stops those two pulls from cancelling, which lets neighbouring water molecules attract each other.",
+  "topics": [
+    "chemistry",
+    "molecular polarity",
+    "dipole moment",
+    "hydrogen bonding"
+  ],
+  "params": {
+    "theta": {
+      "label": "H-O-H bond angle",
+      "tex": "\\theta",
+      "value": 104.5,
+      "min": 90,
+      "max": 180,
+      "step": 0.5,
+      "unit": "deg",
+      "about": "Angle between the two O-H bonds. Real water sits at 104.5 degrees; 180 degrees makes it straight like carbon dioxide."
+    },
+    "qFrac": {
+      "label": "Partial charge on H (in e)",
+      "tex": "\\delta",
+      "value": 0.328,
+      "min": 0.1,
+      "max": 0.55,
+      "step": 0.01,
+      "unit": "1",
+      "about": "Share of one elementary charge pulled away from each hydrogen atom towards oxygen."
+    },
+    "L": {
+      "value": 9.58e-11,
+      "hidden": true,
+      "unit": "m",
+      "about": "O-H bond length, 95.8 pm"
+    },
+    "eCharge": {
+      "value": 1.602176634e-19,
+      "hidden": true,
+      "unit": "C"
+    },
+    "debye": {
+      "value": 3.33564e-30,
+      "hidden": true,
+      "unit": "C*m"
+    },
+    "showNet": {
+      "value": 1,
+      "hidden": true,
+      "unit": "1"
+    },
+    "showShells": {
+      "value": 0,
+      "hidden": true,
+      "unit": "1"
+    },
+    "showCO2": {
+      "value": 0,
+      "hidden": true,
+      "unit": "1"
+    },
+    "showGuest": {
+      "value": 0,
+      "hidden": true,
+      "unit": "1"
+    }
+  },
+  "vars": {
+    "rad": {
+      "expr": "theta * pi / 180",
+      "unit": "rad"
+    },
+    "pBond": {
+      "label": "One O-H bond dipole",
+      "tex": "p_{\\text{OH}}",
+      "expr": "qFrac * eCharge * L",
+      "unit": "C*m",
+      "about": "Strength of the charge separation along one O-H bond"
+    },
+    "pBondD": {
+      "label": "One O-H bond dipole (D)",
+      "tex": "p_{\\text{OH}}",
+      "expr": "pBond / debye",
+      "unit": "1"
+    },
+    "px1": {
+      "expr": "pBondD * sin(rad / 2)",
+      "unit": "1"
+    },
+    "px2": {
+      "expr": "-pBondD * sin(rad / 2)",
+      "unit": "1"
+    },
+    "py1": {
+      "expr": "pBondD * cos(rad / 2)",
+      "unit": "1"
+    },
+    "pNet": {
+      "label": "Net dipole moment",
+      "tex": "p_{\\text{net}}",
+      "expr": "2 * pBond * cos(rad / 2)",
+      "unit": "C*m",
+      "about": "Vector sum of the two O-H bond dipoles"
+    },
+    "pNetD": {
+      "label": "Net dipole (Debye)",
+      "tex": "p_{\\text{net}}",
+      "expr": "pNet / debye",
+      "unit": "1",
+      "about": "Net dipole moment measured in Debye (water is 1.85 D)"
+    },
+    "hbStrength": {
+      "label": "Hydrogen bond strength",
+      "expr": "min(1, pNetD / 1.85)",
+      "unit": "1",
+      "about": "Relative pull on a neighbour water molecule"
+    }
+  },
+  "fns": {
+    "netAt": {
+      "args": [
+        "a"
+      ],
+      "expr": "2 * pBondD * cos(a * pi / 360)"
+    }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "yaw": -20,
+    "pitch": 14
+  },
+  "nodes": {
+    "water": {
+      "type": "molecule",
+      "formula": "H2O",
+      "angle": "rad",
+      "charges": true,
+      "about": "Water molecule. Oxygen pulls shared electrons closer than hydrogen, leaving oxygen partly negative and both hydrogens partly positive."
+    },
+    "bend": {
+      "type": "angle",
+      "at": "water.O",
+      "from": "-pi/2 - rad/2",
+      "to": "-pi/2 + rad/2",
+      "r": 0.52,
+      "tone": "muted",
+      "about": "Angle between the two O-H bonds."
+    },
+    "bendVal": {
+      "type": "label",
+      "at": [
+        0,
+        -0.76,
+        0.05
+      ],
+      "text": "{theta:3}",
+      "tone": "muted",
+      "side": "center",
+      "about": "Current H-O-H bond angle."
+    },
+    "dip1": {
+      "type": "arrow",
+      "at": [
+        "-0.96*sin(rad/2) - 0.34*cos(rad/2)",
+        "-0.96*cos(rad/2) + 0.34*sin(rad/2)",
+        0
+      ],
+      "vec": [
+        "px1",
+        "py1",
+        0
+      ],
+      "len": 0.44,
+      "r": 0.036,
+      "tone": "field",
+      "about": "Dipole along the left O-H bond, pointing from the positive hydrogen towards the negative oxygen."
+    },
+    "dip2": {
+      "type": "arrow",
+      "at": [
+        "0.96*sin(rad/2) + 0.34*cos(rad/2)",
+        "-0.96*cos(rad/2) + 0.34*sin(rad/2)",
+        0
+      ],
+      "vec": [
+        "px2",
+        "py1",
+        0
+      ],
+      "len": 0.44,
+      "r": 0.036,
+      "tone": "field",
+      "about": "Dipole along the right O-H bond, pointing from the positive hydrogen towards the negative oxygen."
+    },
+    "net": {
+      "type": "arrow",
+      "at": [
+        0,
+        0.88,
+        0
+      ],
+      "vec": [
+        0,
+        "pNetD",
+        0
+      ],
+      "len": 0.48,
+      "r": 0.052,
+      "tone": "accent",
+      "show": "showNet * (pNetD > 0.03 ? 1 : 0)",
+      "label": "Net {pNetD:3} D",
+      "about": "Net dipole moment of the whole molecule. Its sideways parts cancel, while its upward parts add."
+    },
+    "oshells": {
+      "type": "shells",
+      "element": "O",
+      "at": [
+        -2.95,
+        0,
+        0
+      ],
+      "r": 0.4,
+      "step": 0.3,
+      "show": "showShells",
+      "label": "Oxygen (2, 6)",
+      "about": "Oxygen has 6 outer electrons: 2 pair with hydrogen and 4 stay as two lone pairs that push the bonds together."
+    },
+    "co2": {
+      "type": "molecule",
+      "formula": "CO2",
+      "at": [
+        3.15,
+        -0.15,
+        0
+      ],
+      "charges": true,
+      "show": "showCO2",
+      "label": "CO₂ (180°)",
+      "about": "Carbon dioxide has two polar C=O bonds, yet its straight shape makes their dipoles cancel."
+    },
+    "co2L": {
+      "type": "arrow",
+      "at": [
+        3.05,
+        0.44,
+        0
+      ],
+      "vec": [
+        -1.5,
+        0,
+        0
+      ],
+      "len": 0.56,
+      "r": 0.036,
+      "tone": "field",
+      "show": "showCO2",
+      "about": "Left C=O bond dipole."
+    },
+    "co2R": {
+      "type": "arrow",
+      "at": [
+        3.25,
+        0.44,
+        0
+      ],
+      "vec": [
+        1.5,
+        0,
+        0
+      ],
+      "len": 0.56,
+      "r": 0.036,
+      "tone": "field",
+      "show": "showCO2",
+      "about": "Right C=O bond dipole, equal and opposite to the left one."
+    },
+    "guest": {
+      "type": "molecule",
+      "formula": "H2O",
+      "at": [
+        3.05,
+        -0.88,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        0.72
+      ],
+      "charges": true,
+      "show": "showGuest",
+      "label": "Neighbour",
+      "about": "A second water molecule whose negative oxygen faces the positive hydrogen of the first."
+    },
+    "hbond": {
+      "type": "bond",
+      "from": "water.H2",
+      "to": "guest.O",
+      "kind": "hydrogen",
+      "order": "hbStrength",
+      "show": "showGuest",
+      "side": "bottom",
+      "label": "H-bond",
+      "about": "Hydrogen bond between the positive hydrogen of one water molecule and the negative oxygen of its neighbour."
+    }
+  },
+  "plots": {
+    "dipole": {
+      "title": "Net dipole against bond angle",
+      "over": {
+        "a": [
+          90,
+          180
+        ]
+      },
+      "xLabel": "Bond angle",
+      "xUnit": "deg",
+      "yLabel": "Net dipole (Debye)",
+      "yUnit": "1",
+      "now": "theta",
+      "y": [
+        {
+          "expr": "netAt(a)",
+          "label": "Net dipole",
+          "tex": "p_{\\text{net}}",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "expr": "pBondD",
+          "label": "One O-H bond",
+          "tex": "p_{\\text{OH}}",
+          "tone": "field",
+          "dash": true,
+          "mark": false
+        }
+      ],
+      "points": {
+        "water": {
+          "x": 104.5,
+          "y": "netAt(104.5)",
+          "label": "H₂O",
+          "side": "top"
+        },
+        "linear": {
+          "x": 180,
+          "y": 0,
+          "label": "180°",
+          "side": "left"
+        }
+      }
+    }
+  },
+  "readouts": [
+    {
+      "expr": "theta",
+      "label": "Bond angle",
+      "tex": "\\theta",
+      "digits": 4
+    },
+    {
+      "expr": "pBondD",
+      "label": "One O-H bond (D)",
+      "tex": "p_{\\text{OH}}",
+      "digits": 3
+    },
+    {
+      "expr": "pNetD",
+      "label": "Net dipole (D)",
+      "tex": "p_{\\text{net}}",
+      "digits": 3
+    }
+  ],
+  "equations": {
+    "sum": {
+      "tex": "p_{\\text{net}} = 2\\,p_{\\text{OH}}\\cos\\!\\left(\\frac{\\theta}{2}\\right)",
+      "about": "Vector sum of two equal bond dipoles"
+    }
+  },
+  "story": [
+    {
+      "id": "bonds",
+      "title": "Each O-H bond is polar",
+      "set": {
+        "theta": 104.5,
+        "qFrac": 0.328,
+        "showNet": 0,
+        "showShells": 0,
+        "showCO2": 0,
+        "showGuest": 0
+      },
+      "say": "Oxygen pulls shared electrons more strongly than hydrogen. Each [O-H bond](dip1) carries a dipole of {pBondD:3} D from the positive hydrogen towards oxygen, leaving oxygen negative and both hydrogens positive.",
+      "show": [
+        "pBondD"
+      ]
+    },
+    {
+      "id": "shells",
+      "title": "Oxygen's shell bends the molecule",
+      "set": {
+        "theta": 104.5,
+        "qFrac": 0.328,
+        "showNet": 1,
+        "showShells": 1,
+        "showCO2": 0,
+        "showGuest": 0
+      },
+      "say": "[Oxygen's outer shell](oshells) holds 6 electrons: 2 shared in O-H bonds and 4 left as two lone pairs. Those lone pairs push the two bonds down to {theta:4}, so their upward pulls add into a [net dipole](net) of {pNetD:3} D.",
+      "show": [
+        "sum",
+        "pNetD"
+      ]
+    },
+    {
+      "id": "straighten",
+      "title": "Straightening cancels the dipole",
+      "ask": {
+        "question": "Bend the two hydrogens straight out to 180 degrees. Both [O-H bonds](dip1) keep the same bond dipole of {pBondD:3} D. What happens to the net dipole of the molecule?",
+        "set": {
+          "theta": 104.5,
+          "qFrac": 0.328,
+          "showNet": 0,
+          "showShells": 0,
+          "showCO2": 0,
+          "showGuest": 0
+        },
+        "options": [
+          {
+            "text": "It stays the same, because neither O-H bond changed",
+            "reply": "Each bond really does keep its own pull, so this sounds natural. But dipoles have direction: when the two bonds point opposite ways, their pulls cancel."
+          },
+          {
+            "text": "It doubles, because the hydrogens sit further apart",
+            "reply": "Separating the two hydrogens does not add their pulls. They sit on opposite sides of oxygen, so one pulls right while the other pulls equally left."
+          },
+          {
+            "text": "It drops to zero, because the two equal arrows point opposite ways",
+            "right": true,
+            "reply": "At 180 degrees the two bond dipoles are equal and opposite. Their sum is zero even though every bond is still polar."
+          }
+        ]
+      },
+      "set": {
+        "theta": 180,
+        "qFrac": 0.328,
+        "showNet": 1,
+        "showShells": 0,
+        "showCO2": 0,
+        "showGuest": 0
+      },
+      "say": "At {theta:3}, the two [bond arrows](dip1) point opposite ways and the net dipole drops to {pNetD:3} D. Drag the angle slider on the chart to watch how the cosine law turns the angle into polarity.",
+      "show": [
+        "dipole",
+        "theta"
+      ]
+    },
+    {
+      "id": "co2",
+      "title": "That is why CO₂ is nonpolar",
+      "set": {
+        "theta": 104.5,
+        "qFrac": 0.328,
+        "showNet": 1,
+        "showShells": 0,
+        "showCO2": 1,
+        "showGuest": 0
+      },
+      "say": "[Carbon dioxide](co2) has strongly polar C=O bonds, yet it has no lone pairs on carbon and stays straight at 180 degrees. Its two [bond dipoles](co2L) cancel, while bent [water](water) keeps a net dipole of {pNetD:3} D.",
+      "show": [
+        "dipole"
+      ]
+    },
+    {
+      "id": "hbond",
+      "title": "Polarity drives hydrogen bonds",
+      "set": {
+        "theta": 104.5,
+        "qFrac": 0.328,
+        "showNet": 1,
+        "showShells": 0,
+        "showCO2": 0,
+        "showGuest": 1
+      },
+      "say": "Because water stays polar, the positive hydrogen on one molecule attracts the negative oxygen on a [neighbour](guest), forming a [hydrogen bond](hbond). Open the bond angle towards 180 degrees and watch that attraction fade away.",
+      "show": [
+        "theta",
+        "pNetD"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Horizontal components of the two O-H dipoles always cancel",
+      "expr": "px1 + px2",
+      "equals": 0,
+      "scale": "pBondD",
+      "tol": 0.000001
+    },
+    {
+      "about": "Net dipole equals the sum of the two vertical bond components",
+      "expr": "pNetD - 2 * py1",
+      "equals": 0,
+      "scale": "pBondD",
+      "tol": 0.000001
+    },
+    {
+      "about": "Real water at 104.5 degrees has a dipole near 1.85 D",
+      "with": {
+        "theta": 104.5,
+        "qFrac": 0.328
+      },
+      "expr": "pNetD",
+      "equals": 1.848,
+      "tol": 0.01
+    },
+    {
+      "about": "A linear 180-degree molecule has zero net dipole",
+      "with": {
+        "theta": 180
+      },
+      "expr": "pNetD",
+      "equals": 0,
+      "scale": "pBondD",
+      "tol": 0.000001
+    },
+    {
+      "about": "Net dipole never exceeds twice one bond dipole",
+      "expr": "pNetD <= 2 * pBondD + 1e-6",
+      "equals": 1,
+      "tol": 0.000001
+    }
+  ]
+}
