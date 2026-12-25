@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are sixty-four. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are sixty-seven. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -200,6 +200,7 @@ There are sixty-four. They use ready-made parts for structures, circuits, electr
 | [What does a charge feel near the inside wall?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [At resonance the coil and capacitor voltages can exceed the source](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [Adding a parallel branch lowers total resistance and pulls more current](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
+| [Does peak power to the load mean high efficiency?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
 | [Can a magnet keep a current flowing?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [How much torque can a drilled shaft carry?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
@@ -214,6 +215,8 @@ There are sixty-four. They use ready-made parts for structures, circuits, electr
 | [Why the piston turns around faster at the top](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [Some arrows keep their direction as the grid stretches](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [The determinant measures how a matrix scales or flips every area](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
+| [How does the angle change the dot product?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
+| [Which point in the column space makes the error smallest?](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Divergence counts what leaves a box](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl measures the spin of a tiny wheel](blocks/json/curl.json) | vector calculus, curl |
 | [More compression turns a larger share of heat into work](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
