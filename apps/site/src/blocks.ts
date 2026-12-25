@@ -6,7 +6,7 @@ import { keep } from "./ui/keep.ts";
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
 /** In the order in which they are shown. New ones come last until they get a place here. */
-const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "rankine-cycle", "refrigerator", "diffusion", "bond-energy", "film-boiling", "truss", "static-friction", "uniform-load", "contours", "water-polarity", "wave-orbits", "rectifier", "drug-compartments", "dijkstra", "sorting-work"];
+const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "rankine-cycle", "refrigerator", "diffusion", "bond-energy", "film-boiling", "truss", "static-friction", "uniform-load", "contours", "cylinder-flow", "water-polarity", "wave-orbits", "rectifier", "drug-compartments", "dijkstra", "sorting-work"];
 const rank = (id: string) => FIRST.indexOf(id) + 1 || 99;
 export const entries = list.toSorted((a, b) => rank(a.id) - rank(b.id));
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
@@ -45,6 +45,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "uniform-load": { say: "Move the section to midspan and compare the shear and moment.", patch: { params: { s: { value: 0.5 } } } },
   "static-friction": { say: "Make the ramp rougher and compare the friction force with its limit.", patch: { params: { mu: { value: 1 } } } },
   truss: { say: "Start at the middle and watch the diagonal as the load moves right.", patch: { params: { start: { value: 0.25 } } } },
+  "cylinder-flow": { say: "Drag the mark along the wall and find the place where the pressure is that of the open air.", patch: { params: { qx: { value: -0.9 }, qy: { value: 0.55 } } } },
   contours: { say: "Move the survey point south and compare the bend in the water path.", patch: { params: { south: { value: 0.65 } } } },
   divergence: { say: "Turn the top and bottom arrows outwards and add the face values again.", patch: { params: { flowType: { value: 1 } } } },
   curl: { say: "Switch to straight streams and watch the marked paddle as the wheel travels.", patch: { params: { flowType: { value: 2 } } } },

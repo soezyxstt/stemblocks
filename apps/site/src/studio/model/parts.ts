@@ -84,6 +84,10 @@ const START: Record<string, Obj> = {
   molecule: { formula: "H2O", scale: 0.25 },
   shells: { element: "Na", r: 0.16, step: 0.11 },
   crystal: { kind: "fcc", a: 0.4, plane: [1, 1, 1] },
+  fieldmap: { x: [-0.4, 0.4], y: [-0.25, 0.25], value: "sin(6*px)*cos(8*py)", map: "signed" },
+  vectors: { x: [-0.4, 0.4], y: [-0.25, 0.25], field: ["-py", "px"], tone: "velocity" },
+  streamlines: { x: [-0.4, 0.4], y: [-0.25, 0.25], field: [1, "cos(8*px)"], tone: "field" },
+  probe: { on: "map", at: [0.1, 0.05] },
 };
 export function starter(type: string): SceneNode {
   const { fields } = NODES[type];

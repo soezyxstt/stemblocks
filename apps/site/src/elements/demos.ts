@@ -10,6 +10,9 @@ export type Demo = { main: string; say: string; doc: Omit<Partial<StemDoc>, "nod
 const p = (value: number, min: number, max: number, step: number, label: string) => ({ value, min, max, step, label });
 const METALS: Pick = { field: "material", label: "Material", values: ["aluminium", "steel", "copper", "brass", "graphite", "glass", "wood"] };
 const both: StemDoc["view"] = { mode: "3d", modes: ["2d", "3d"] };
+const table: StemDoc["view"] = { mode: "2d", modes: ["2d", "3d"], pitch: 38, yaw: -24 };
+const flat: StemDoc["view"] = { mode: "2d", modes: ["2d", "3d"] };
+const PAIR = { V: { args: ["x", "y"], expr: "1/hypot(x + a, y) - 1/hypot(x - a, y)" } };
 const PLATE = { type: "box", at: [0, -0.62, 0], size: [2.4, 0.08, 0.9], material: "graphite" };
 const wires = (half: number) => ({ left: { type: "wire", points: [[-1.5, 0, 0], [-half, 0, 0]] }, right: { type: "wire", points: [[half, 0, 0], [1.5, 0, 0]] } });
 
@@ -206,6 +209,22 @@ export const DEMOS: Record<string, Demo> = {
   surface: {
     main: "sheet", pick: [{ field: "map", label: "Colours", values: ["signed", "thermal", "depth", "phase"] }], say: "A sheet over two variables: a graph, a membrane, a potential. The colour can show the height or any other value.",
     doc: { time: { duration: 6.283 }, params: { A: p(0.32, 0, 0.6, 0.01, "Height"), n: p(2, 1, 4, 0.1, "Waves") }, view: { yaw: -35, pitch: 28 }, nodes: { sheet: { type: "surface", over: { x: [-1.2, 1.2, 40], z: [-1.2, 1.2, 40] }, point: ["x", "A*sin(n*hypot(x, z)*2.6 - t)", "z"], color: "sin(n*hypot(x, z)*2.6 - t)", map: "signed", range: [-1, 1], grid: true } } },
+  },
+  fieldmap: {
+    main: "map", pick: [{ field: "map", label: "Colours", values: ["signed", "thermal", "depth"] }, { field: "values", label: "Numbers on the lines", values: [true, false] }], say: "The value at every place of a region, as a colour. The contour lines, their numbers and the scale come with it. In 3D the map can rise.",
+    doc: { view: table, params: { a: p(1.2, 0.4, 2, 0.05, "Distance of the charges"), n: p(8, 0, 16, 1, "Contour lines") }, fns: PAIR, nodes: { stand: { type: "group", layout: "table" }, map: { type: "fieldmap", in: "stand", x: [-3, 3], y: [-2, 2], value: "V(px, py)", range: [-3, 3], levels: "n", height: 0.4, map: "signed", unit: "V", label: "Potential" } } },
+  },
+  vectors: {
+    main: "arrows", pick: [{ field: "equal", label: "All of one length", values: [false, true] }], say: "Arrows that stand evenly over a region. The longest one just fits between its neighbours, so they never cross. With a unit, one arrow shows the measure.",
+    doc: { view: flat, params: { w: p(1, -2, 2, 0.1, "Speed of the turn"), u: p(0.6, 0, 2, 0.1, "Wind"), g: p(0.4, 0.25, 0.8, 0.05, "Distance of the arrows") }, nodes: { arrows: { type: "vectors", x: [-3, 3], y: [-2, 2], field: ["u - w*py", "w*px"], gap: "g", most: 6, unit: "m/s" } } },
+  },
+  streamlines: {
+    main: "lines", pick: [{ field: "from", label: "Start", values: ["left", "even"] }], say: "Many lines that follow a field, from one part. They fill the region evenly, or start at an edge or around a point. The dots travel with the speed of the field.",
+    doc: { view: flat, time: { duration: 20 }, params: { R: p(0.8, 0.3, 1.3, 0.05, "Radius of the pillar"), g: p(0.32, 0.2, 0.6, 0.02, "Distance of the lines") }, nodes: { lines: { type: "streamlines", x: [-3, 3], y: [-2, 2], where: "hypot(px, py) > R", field: ["1 - R^2*(px^2 - py^2)/(px^2 + py^2)^2", "-2*R^2*px*py/(px^2 + py^2)^2"], from: "left", gap: "g", run: "t", tone: "field" }, pillar: { type: "cylinder", axis: "z", h: 0.1, r: "R", material: "aluminium" } } },
+  },
+  probe: {
+    main: "probe", say: "Reads the map at one place. When it stands at two parameters, a reader can drag it over the map.",
+    doc: { view: table, params: { x: p(-0.4, -2.8, 2.8, 0.05, "Place, to the right"), y: p(0.8, -1.8, 1.8, 0.05, "Place, up") }, fns: { V: { args: ["x", "y"], expr: "1/hypot(x + 1.2, y) - 1/hypot(x - 1.2, y)" } }, nodes: { probe: { type: "probe", on: "map", at: ["x", "y"] }, stand: { type: "group", layout: "table" }, map: { type: "fieldmap", in: "stand", x: [-3, 3], y: [-2, 2], value: "V(px, py)", range: [-3, 3], height: 0.4, map: "signed", unit: "V", label: "Potential" } } },
   },
   group: {
     main: "arm", say: "Moves and turns everything that is `in` it, also other groups. This is how a robot arm or an engine is built.",

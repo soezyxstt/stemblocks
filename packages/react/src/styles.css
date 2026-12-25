@@ -80,9 +80,12 @@
   [data-slot="stem-handle"][data-along="y"] { cursor: ns-resize; }
   [data-slot="stem-handle"]:is([data-along="y"], [data-along="z"])::before { rotate: 90deg; }
   [data-slot="stem-handle"][data-along="turn"] { cursor: grab; }
+  [data-slot="stem-handle"][data-along="xy"] { cursor: move; }
+  [data-slot="stem-handle"][data-along="xy"]::before { inset: 3px; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0l2.6 3.4H5.4zM8 16l2.6-3.4H5.4zM0 8l3.4 2.6V5.4zM16 8l-3.4 2.6V5.4z'/%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3C/svg%3E"); }
   [data-slot="stem-handle"][data-along="turn"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.6a5.4 5.4 0 1 0 5.4 5.4h-1.7A3.7 3.7 0 1 1 8 4.3v2.2l3.8-3L8 .4z'/%3E%3C/svg%3E"); }
-  [data-slot="stem-handle"]:hover { box-shadow: 0 0 0 2px var(--stem-text); scale: 1.08; }
-  [data-slot="stem-handle"]:active { scale: 1.14; }
+  [data-slot="stem-handle"]:hover { box-shadow: 0 0 0 2px var(--stem-text); }
+  [data-slot="stem-handle"]:hover::before { scale: 1.12; }
+  [data-slot="stem-handle"]:active::before { scale: 1.2; }
   [data-slot="stem-said"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* ---------------------------------------------------------------- buttons and sliders */

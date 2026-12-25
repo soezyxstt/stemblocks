@@ -7,6 +7,7 @@ import { GRAPH, graphLayout, drawGraph, cellAt, edgePath } from "./graph.ts";
 import { drawPart, PARTS, route, type Kit } from "./circuit.ts";
 import * as G from "./geo.ts";
 import { prepareStructures, STRUCTURES, drawStructure, structurePlace, structurePorts } from "./structure.ts";
+import { drawField, FIELDS, readsOf, type FieldNode } from "./fieldmap.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
 import { colorAt, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
@@ -22,7 +23,7 @@ import { richText, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
 
 export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: [number, number, number, number]; glass: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; dash: boolean; /** Not one line but many pieces: each two points belong together */ pieces?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null };
 export type Item = MeshItem | LineItem | LabelItem;
 
@@ -37,6 +38,8 @@ export type CNode = {
   p: Props; deps: number[]; keep: Keep; /** Local names whose value belongs to the copy or the point, whatever the time */ fixed: Set<number>; label?: Record<string, Part[]>; /** Words of the energy arrow */ tells?: Record<string, Part[]>; /** Words inside a block, or the bit of a wire */ inner?: Record<string, Part[]>; /** The wires of its group, for a wire that finds its own way */ net?: Net; /** The same, before the first value and from there on */ split?: { head?: Record<string, Part[]>; value?: Record<string, Part[]> }; moves: boolean;
   /** Looks different in the flat view: a circuit part, or something that only one view shows */
   twofold: boolean; only?: "2d" | "3d";
+  /** For fields: slots that the region and the lines need, and whether the region stands still */
+  shape?: number[]; uses?: number[]; rules?: number[]; firm?: boolean; /** Probes on a map */ guests?: CNode[];
 };
 /** All wires of a group that find their own way, and the parts they go round. Worked out again when one of these moves. */
 type Net = { group?: CNode; parts: CNode[]; wires: CNode[]; slots: number[]; vals?: Float64Array; way: V3[][]; dots: { at: V3; job: number }[]; spots: (Spot | null)[]; head: number };
@@ -91,6 +94,12 @@ export function compileScene(p: Program): SceneProgram {
         const near = nearest(raw.in, Object.keys(doc.nodes));
         err(`${path}.in`, `There is no node "${raw.in}"`, near && `Did you mean "${near}"?`);
       } else parent = make(raw.in);
+    }
+    if (raw.on !== undefined && FIELDS.has(raw.type)) {
+      // What lies on a map moves, turns and shows with it
+      const to = String(raw.on);
+      if (doc.nodes[to]?.type === "fieldmap") parent = make(to);
+      else err(`${path}.on`, doc.nodes[to] ? `"${to}" is not a fieldmap` : `There is no node "${to}"`, `Maps here: ${Object.keys(doc.nodes).filter((k) => doc.nodes[k].type === "fieldmap").join(", ") || "none yet"}`);
     }
     if (raw.type === "vertex" && raw.at === undefined && graph.positions.has(id)) raw = { ...raw, at: graph.positions.get(id) };
     if (raw.type === "edge" && raw.bend === undefined) raw = { ...raw, bend: graph.bends.get(id) ?? 0 };
@@ -210,6 +219,14 @@ export function compileScene(p: Program): SceneProgram {
     if (raw.type === "sweep") for (const n of ["px", "py"]) local.add(own.add(n));
     if (raw.type === "stream" || raw.type === "flow") for (const n of ["px", "py", "pz"]) local.add(own.add(n));
     for (const n of groundLocals(raw.type)) local.add(own.add(n));
+    const region = FIELDS.has(raw.type);
+    const firm = region && still([raw.x, raw.y, raw.where].flat().filter((x) => x !== undefined && typeof x !== "object"));
+    if (region) for (const n of ["px", "py"]) {
+      const s = own.add(n);
+      local.add(s);
+      // The points of a map stay where they are, so what only depends on them is kept
+      if (firm) fixed.add(s);
+    }
     const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, energyLabel, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...NODES[type].fields }, rest, path);
     if (type === "diagram") {
@@ -287,6 +304,7 @@ export function compileScene(p: Program): SceneProgram {
         err(`${path}.drag.param`, `"${d.param}" is not a parameter`, near && `Did you mean "${near}"?`);
       }
     }
+    if ((type === "vectors" || type === "streamlines") && parent?.type !== "fieldmap" && raw.on === undefined && !(raw.x && raw.y)) err(path, `${type === "vectors" ? "Vectors need" : "Streamlines need"} a region`, 'Put them on a map: "on": "map", or give x and y');
     if (type === "extrude" && !["points", "curve", "link", "rect", "disc"].some((k) => k in raw)) err(path, "An extrude needs an outline", "Give it points, curve, link, rect or disc");
     if (type === "sweep" && !["points", "curve", "rect", "disc"].some((k) => k in raw)) err(path, "A sweep needs an outline", "Give it points, curve, rect or disc");
     if (type === "surface" && Object.keys((raw.over ?? {}) as object).length !== 2) err(`${path}.over`, "A surface runs over two variables");
@@ -302,7 +320,21 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     const node: CNode = { id, type, raw, parent, chain: [], scope: own, loops, lets, p: props, deps: [...deps], keep, fixed, label: parts, tells, inner, split: tells && halves(tells), moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
-    node.twofold = STRUCTURES.has(type) || GRAPH.has(type) || COMPARTMENTS.has(type) || isGround(type) || MATTER.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only || TWO.has(type) || CHIPS.has(type) || LINKS.has(type) || !!raw.along;
+    if (region) {
+      const slots = (xs: unknown): number[] => (Array.isArray(xs) ? xs : xs && typeof xs === "object" ? Object.values(xs) : [xs]).flatMap((x) => (x && typeof x === "object" ? slots(x) : x === undefined ? [] : [...(tryCompile(x, own, "", [])?.deps ?? [])]));
+      const free = (xs: unknown[]) => [...new Set(slots(xs))].filter((s) => s !== own.slots.get("px") && s !== own.slots.get("py"));
+      Object.assign(node, { firm, shape: free([raw.x, raw.y, raw.where]) });
+      // What a value over the whole run depends on. A quantity with a course of its own may depend on every setting
+      const all = free([raw.x, raw.y, raw.where, raw.value, raw.field, ...(parent?.type === "fieldmap" ? [parent.raw.x, parent.raw.y, parent.raw.where] : [])]).filter((s) => s !== p.t);
+      node.rules = all.every((s) => known.has(s) && !active.has(s)) ? all : undefined;
+      node.uses = [...new Set([...(parent?.shape ?? node.shape!), ...free([raw.field, typeof raw.from === "string" ? undefined : raw.from])])];
+      if (type === "probe" && parent?.type === "fieldmap") {
+        props.reads = readsOf(parent as FieldNode, own);
+        // The hand takes hold of it where it stands on the map
+        if (Array.isArray(raw.at) && raw.at.some((v) => typeof v === "string" && doc.params?.[v.trim()]) && !props.drag) props.drag = { param: String(raw.at.find((v) => typeof v === "string" && doc.params?.[v.trim()])).trim() };
+      }
+    }
+    node.twofold = STRUCTURES.has(type) || GRAPH.has(type) || COMPARTMENTS.has(type) || isGround(type) || MATTER.has(type) || PARTS.has(type) || type === "pipe" || !!kind || !!node.only || TWO.has(type) || CHIPS.has(type) || LINKS.has(type) || !!raw.along || region || raw.layout === "table" || !!parent?.twofold;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -314,6 +346,11 @@ export function compileScene(p: Program): SceneProgram {
   const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
   const nodes = [...byId.values()];
   prepareStructures(nodes, p, unitOf);
+  // The numbers on a map make room for its probes
+  for (const n of nodes) if (n.type === "probe" && n.parent?.type === "fieldmap") {
+    (n.parent.guests ??= []).push(n);
+    n.parent.deps = [...new Set([...n.parent.deps, ...n.deps])];
+  }
   // One scale for all energies of a plant, so each arrow depends on all of them
   const powered = nodes.filter((n) => n.tells);
   const energy = new Map(powered.map((n) => [n, n.deps]));
@@ -420,6 +457,7 @@ export class SceneRunner {
   items(o: SceneOptions): Item[] {
     const e = this.sim.e;
     e.work = 4 * LIMIT;
+    e.flat = o.flat ?? 0;
     const out: Item[] = [];
     const sig = `${o.theme.id}|${o.explode ?? 0}|${o.coarse ? 1 : 0}|${o.locale ?? ""}|${o.small ? 1 : 0}|${o.width}`;
     for (const node of this.s.nodes) {
@@ -777,6 +815,16 @@ export class SceneRunner {
           for (const [k, c] of [[1.35, theme.dark ? [0.02, 0.02, 0.02] : [1, 1, 1]], [1, theme.tones[toneName ?? "accent"]]] as [number, RGB][]) put(k > 1 ? G.rod(sides(20, 40)) : G.ball(sides(16, 32)), k > 1 ? along(w, [0, 0, 1], 1, [2 * r * k, r * 0.02, 2 * r * k]) : compose(w, [0, 0, 0], [2 * r, 2 * r, 2 * r]), a, 0, { ...painted, glow: k > 1 ? 1 : 0.5 }, c);
           return words(m, [q[0] + r * 1.4, q[1], q[2] + r], a);
         }
+        case "fieldmap": case "vectors": case "streamlines": case "probe":
+          return drawField(node as FieldNode, {
+            e, m, theme, sim: this.sim, out, settings: this.s.settings, alpha, flat: o.flat ?? 0, u, width: o.width, coarse: !!coarse, small: !!o.small, locale: o.locale ?? "en", copy: copies,
+            stay: (id) => {
+              let h = this.homes.get(id);
+              if (!h) this.homes.set(id, (h = {}));
+              return h;
+            },
+            words: (at, side, own, opacity = 1) => words(m, at, alpha * opacity, side, own),
+          });
         default: {
           const kit: Kit = {
             e, m, theme, u, sides, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0, shade: p.color ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
@@ -966,11 +1014,13 @@ export class SceneRunner {
   /** Where a point of a node is, for its first copy. What lies between two ends is in their middle. */
   placeOf(id: string, local?: readonly Fn[]): V3 | null {
     const node = this.s.byId.get(id);
+    // A probe rises with its map
+    const z = node?.type === "probe" ? ((this.homes.get(`${id}#1`) as { z?: number } | undefined)?.z ?? 0) : 0;
     let out: V3 | null = null;
     if (node) eachCopy(node, this.sim.e, 0, (m) => {
       const { from, to } = node.p as { from?: Fn[]; to?: Fn[] };
       const { e } = this.sim;
-      out = apply(m, ...((local ? local.map((f) => f(e)) : from?.length === 3 && to?.length === 3 ? from.map((f, i) => (f(e) + to[i](e)) / 2) : [0, 0, 0]) as V3));
+      out = apply(m, ...((local ? local.map((f) => f(e)) : from?.length === 3 && to?.length === 3 ? from.map((f, i) => (f(e) + to[i](e)) / 2) : [0, 0, z]) as V3));
       return false;
     });
     return out;
@@ -1011,8 +1061,9 @@ export class SceneRunner {
     const last = node.p.last ? (node.p.last as Fn)(e) : Infinity;
     const from = Math.max(0, now - last);
     const at = (t: number, out: number[] | Float32Array, k: number) => {
-      const probe = (this.probe ??= new Float64Array(e.length));
+      const probe: Env = (this.probe ??= new Float64Array(e.length));
       probe.set(e);
+      probe.flat = e.flat;
       sim.fill(probe, t);
       eachCopy(node, probe, o.explode ?? 0, (m) => {
         for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
@@ -1064,6 +1115,14 @@ export const geoId = (g: G.Geo) => {
 
 /** The place and turn of a node inside its group, or null when it has none. */
 function own(p: Props, e: Env, explode = 0): M4 | null {
+  const m = stand(p, e, explode);
+  if (p.layout !== "table") return m;
+  // Lies down on the way from the flat view to the others
+  const a = (1 - (e.flat ?? 0)) * -Math.PI / 2;
+  const w = compose([0, 0, 0], [a, 0, 0], [1, 1, 1]);
+  return m ? mul(m, w) : w;
+}
+function stand(p: Props, e: Env, explode: number): M4 | null {
   const at: V3 = p.at ? [p.at[0](e), p.at[1](e), p.at[2](e)] : [0, 0, 0];
   if (explode && p.explode) for (let i = 0; i < 3; i++) at[i] += (p.explode as Fn[])[i](e) * explode;
   if (p.aim || p.rot || p.scale) {
@@ -1290,7 +1349,7 @@ export function pick(items: readonly Item[], cam: Camera, x: number, y: number, 
         best = { node: it.node, at: p };
       }
     } else if (it.t === "line") {
-      for (let k = 0; k + 5 < it.p.length; k += 3) {
+      for (let k = 0; k + 5 < it.p.length; k += it.pieces ? 6 : 3) {
         const [a, b] = [project(cam, it.p[k], it.p[k + 1], it.p[k + 2]), project(cam, it.p[k + 3], it.p[k + 4], it.p[k + 5])];
         const [ax, ay, bx, by] = [a[0] * w, a[1] * h, b[0] * w, b[1] * h];
         const [dx, dy] = [bx - ax, by - ay];

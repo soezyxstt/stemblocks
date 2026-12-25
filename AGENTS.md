@@ -24,6 +24,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
 | `scene.ts`, `geo.ts` | From nodes to shapes |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |
+| `fieldmap.ts` | Maps of a quantity over a region: colours, contour lines, arrows, streamlines and probes |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
 | `check.ts` | The checker |

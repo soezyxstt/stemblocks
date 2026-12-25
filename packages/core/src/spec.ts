@@ -119,6 +119,13 @@ const CHIP: Fields = {
 const LINK: Fields = {
   from: place('Where it starts, such as "amp.out"'), to: place('Where it ends, such as "load.from". It finds its own way at right angles, round the parts in the same group'),
 };
+/** Where a field is shown */
+const REGION: Fields = {
+  x: f("span", "Left and right edge"),
+  y: f("span", "Lower and upper edge"),
+  where: expr("The map exists only where this is true, in px and py: \"hypot(px, py) > R\" cuts a hole, \"py < h(px)\" gives it a shape"),
+};
+const ON = f("string", "The `fieldmap` it lies on. It takes the region, the hole and the height of that map, so leave out x, y, where and `in`");
 const SHADE: Fields = { color: PAINT.color, map: PAINT.map, range: PAINT.range, key: PAINT.key };
 
 export const NODES: Record<string, { doc: string; fields: Fields }> = {
@@ -128,7 +135,7 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
       run: one(["bfs", "dfs", "dijkstra", "prim", "kruskal"], "Visit vertices in this group by named edges. Dijkstra needs nonnegative weights. Prim and Kruskal need undirected edges. For a group net use net_steps(), net_comparisons(s) and net_distance(i,s), with vertex index i from zero in document order"),
       start: f("string", "First vertex by default"),
       step: expr("Edge inspection number from zero, t by default. A fraction moves the token"),
-      layout: one(["loop", "flow", "tree", "layered", "circle"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. flow: gates, blocks and op-amps stand from left to right, as the wires and signals between them say, and feedback goes below. Leave out their `at` and `dir`"),
+      layout: one(["loop", "flow", "tree", "layered", "circle", "table"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. flow: gates, blocks and op-amps stand from left to right, as the wires and signals between them say, and feedback goes below. Leave out their `at` and `dir`. table: it faces the reader in 2d and lies down in 3d, so that its z points up. For maps that rise"),
       size: f("point", "Width and height of the loop, [9, 6] by default. For a flow: from the middle of the first part to that of the last. It follows from the parts by default"),
     },
   },
@@ -236,6 +243,44 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   },
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
+  fieldmap: {
+    doc: "A map of a quantity over a plane region: colours with a scale, and contour lines with their values. Temperature, stress, potential, pressure, height of land. Flat in 2d; with `height` it rises as a surface in 3d.",
+    fields: {
+      ...REGION, x: req(REGION.x), y: req(REGION.y),
+      value: req(expr("The quantity at the point (px, py). May use t")), unit: f("string", 'Unit of the value, as in "kPa". Stands at the scale and in a probe'),
+      map: one(MAPS, "thermal by default. signed for values on both sides of zero, depth for land and other heights, phase for angles"),
+      range: f("span", "Values at both ends of the colours. Found from the whole run by default, and then it changes with the settings. Give it when readers compare settings"),
+      levels: { ...expr("About how many contour lines, 8 by default. 0 draws none"), or: list(expr(), "The values that get a line") },
+      values: f("bool", "false: no numbers on the lines"),
+      scale: one(["right", "left", "bottom", "none"], "Where the scale stands. Right by default, and below the map on a phone. The label of the map is its title"),
+      height: expr("How far the map rises in 3d for one unit of the value. Put it in a group with the layout `table`"),
+      n: f("number", "Cells across, 80 by default, at most 200"), opacity: expr("0 to 1"),
+    },
+  },
+  vectors: {
+    doc: "A vector field as arrows on an even grid. Their length is the size of the vector, and the longest just fits between its neighbours.",
+    fields: {
+      on: ON, ...REGION, field: req(vec("[along x, along y] at the point (px, py)")), gap: expr("From one arrow to the next"),
+      most: expr("Size of the vector that gets the longest arrow. Found from the whole run by default. Larger ones do not get longer"),
+      equal: f("bool", "All arrows are as long, for the direction alone. Good near a point where the field has no limit"),
+      unit: f("string", "Unit of the vector. Draws one arrow above the field with its value"),
+      tone: one(TONES, "velocity by default. On a map without a tone: dark on light colours, light on dark ones"), ...SHADE, color: expr("A value shown as colour, may use px and py"), opacity: expr("0 to 1"),
+    },
+  },
+  streamlines: {
+    doc: "Many lines that follow a vector field, with heads that show the way. They fill the region evenly, or start where you say. Use it for flow, field lines and paths of steepest descent.",
+    fields: {
+      on: ON, ...REGION, field: req(vec("[along x, along y] at the point (px, py)")),
+      from: { ...list(obj({ at: req(f("point", "Centre")), r: expr("Radius of the circle on which the lines start"), lines: expr("How many, 12 by default. Give charges lines in proportion to their size") }), "Circles where lines start, such as charges and wells"), or: one(["even", "left", "right", "top", "bottom"], "even fills the region. An edge starts them there at equal distances: where a uniform flow comes in, lines that come close then mean faster flow") },
+      gap: expr("Distance between two lines, at their start or everywhere"),
+      run: expr('Sends particles along the lines at the speed of the field, and says for how long they have moved. "t" for a steady flow. Leave it out for field lines where nothing moves'),
+      width: f("number", "In pixels, 1.5 by default"), tone: one(TONES, "field by default. On a map without a tone: dark on light colours, light on dark ones"), ...SHADE, color: expr("A value shown as colour, may use px and py"), opacity: expr("0 to 1"),
+    },
+  },
+  probe: {
+    doc: "A mark that reads a map at its place. When `at` is made of two parameters, as in [\"qx\", \"qy\"], a reader can drag it over the map. Without a label it shows the value of the map.",
+    fields: { on: req(f("string", "The `fieldmap` that it reads")), tone: one(TONES, "accent by default"), side: one(["left", "right", "top", "bottom"], "Where its words stand"), opacity: expr("0 to 1") },
+  },
   label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point") } },
   joint: { doc: "A named hinge. Use its name as an end of a member or cable.", fields: { r: expr("Pin radius") } },
   support: { doc: "Support at a joint. Rotate about z to change the bearing face.", fields: { kind: req(one(["pin", "roller", "fixed"], "Fixed wall faces right")), size: expr("Symbol height"), rx: expr("Horizontal force, positive right"), ry: expr("Vertical force, positive up"), moment: expr("Reaction moment, positive anticlockwise") } },
@@ -476,7 +521,7 @@ for (const [type, keys] of Object.entries({ support: ["rx", "ry", "moment"], loa
   for (const key of keys) NODES[type].fields[key + "Label"] = f("string", "Name before the " + key + " value and its unit");
 }
 // A label can sit on anything
-for (const [k, n] of Object.entries(NODES)) if (k !== "label" && k !== "group") n.fields.label = text("Words next to it. $...$ is maths, {name} is a value");
+for (const [k, n] of Object.entries(NODES)) if (k !== "label" && k !== "group") n.fields.label = text(`Words next to it. $...$ is maths, {name} is a value${k === "probe" ? ". px and py are its place" : ""}`);
 
 const SYMBOL: Fields = { label: text("Name for readers"), tex: f("string", "Symbol in TeX, as in \\omega_n"), unit: f("string", 'Unit, as in "N/m". Formulas are checked with it'), about: text("Meaning") };
 const NUMS = map(f("number"));

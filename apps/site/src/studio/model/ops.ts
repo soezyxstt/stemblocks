@@ -136,6 +136,13 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
     if (!has(nodes, layer)) extra[layer] = starter(want);
     node.layer = layer;
   }
+  if (type === "probe") {
+    // It reads a map, so there has to be one
+    const map = Object.keys(nodes).find((n) => nodes[n].type === "fieldmap") ?? freeName((n) => has(nodes, n), "map");
+    if (!has(nodes, map)) extra[map] = starter("fieldmap");
+    node.on = map;
+    delete node.in;
+  }
   return { doc: { ...doc, ...time, nodes: { ...nodes, ...extra, [id]: node as unknown as SceneNode } }, at: `nodes.${id}` };
 }
 export function duplicateNode(doc: StemDoc, id: string): Made {
@@ -144,6 +151,7 @@ export function duplicateNode(doc: StemDoc, id: string): Made {
   for (const n of family(nodes, id)) names.set(n, freeName((x) => has(nodes, x) || [...names.values()].includes(x), n));
   const copies = [...names].map(([was, now]) => {
     const n = structuredClone(nodes[was]);
+    if (typeof n.on === "string" && names.has(n.on)) n.on = names.get(n.on);
     return [now, was !== id && n.in !== undefined ? { ...n, in: names.get(n.in) ?? n.in } : n] as const;
   });
   const last = [...names.keys()].at(-1);
@@ -154,6 +162,8 @@ export function duplicateNode(doc: StemDoc, id: string): Made {
 /** Takes a part away with all that is in it, and what the texts and the story say about it. */
 export function removeNode(doc: StemDoc, id: string): StemDoc {
   const gone = new Set(family(doc.nodes, id));
+  // What lies on a map goes with it
+  for (const [n, x] of Object.entries(doc.nodes)) if (typeof x.on === "string" && gone.has(x.on)) gone.add(n);
   const unlink = (s: unknown): unknown => {
     if (typeof s === "string") return s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, words, to) => (gone.has(to) ? words : m));
     if (Array.isArray(s)) return s.map(unlink);
