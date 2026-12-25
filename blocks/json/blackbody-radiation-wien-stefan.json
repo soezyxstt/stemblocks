@@ -401,8 +401,8 @@
         }
       ],
       "points": {
-        "vis": { "x": 0.55, "y": 0, "label": "Visible", "side": "top" },
-        "pk": { "x": "lam_max_um", "y": "M_lam(lam_max_um, T, eps)", "label": "Peak", "side": "right" }
+        "vis": { "x": 0.55, "y": 0, "label": "Visible" },
+        "pk": { "x": "lam_max_um", "y": "M_lam(lam_max_um, T, eps)", "label": "Peak" }
       }
     }
   },

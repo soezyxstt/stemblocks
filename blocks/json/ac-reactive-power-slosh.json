@@ -484,7 +484,7 @@
       ]
     },
     "power": {
-      "title": "Power into each part on one scale",
+      "title": "Power into each part on one scale", "under": "vi",
       "yLabel": "Power",
       "yUnit": "W",
       "range": ["-1.15*pScale", "1.15*pScale"],
@@ -513,7 +513,7 @@
       ]
     },
     "energy": {
-      "title": "Energy over one cycle",
+      "title": "Energy over one cycle", "under": "power",
       "yLabel": "Energy",
       "yUnit": "mJ",
       "range": [0, "1.15*eScale"],
