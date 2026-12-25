@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cameraOf, project } from "../src/camera.ts";
+import { project } from "../src/camera.ts";
 import { arrange } from "../src/dodge.ts";
 import type { Item, LabelItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";

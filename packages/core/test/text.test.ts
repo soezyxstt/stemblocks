@@ -21,7 +21,7 @@ test("fmt keeps width steady when zero follows a known scale", () => {
 
 test("a PNG has an outline for every sign that maths can write", () => {
   const src = readFileSync(new URL("../src/text.ts", import.meta.url), "utf8");
-  const signs = [...src.matchAll(/^const (?:GREEK|OPER) = "([^"]*)"/gm)].flatMap((m) => m[1].match(/[^\x00-\x7f]/gu) ?? []);
+  const signs = [...src.matchAll(/^const (?:GREEK|OPER) = "([^"]*)"/gm)].flatMap((m) => m[1].match(/[^ -~]/gu) ?? []);
   assert.ok(signs.length > 80);
   assert.deepEqual(signs.filter((c) => !REGULAR[c] || !BOLD[c]), []);
 });

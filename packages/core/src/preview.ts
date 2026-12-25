@@ -80,7 +80,7 @@ export function trouble(all: readonly Placed[], width: number, height: number, c
 
 /** Charts that share an x axis, `w` wide on the page and `k` times as large here, the way the page draws them. */
 export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number, background: string): Canvas {
-  const { sim, theme, locale } = s;
+  const { sim, locale } = s;
   const scratch = new Float64Array(s.env.length);
   const all = plots.map((plot) => {
     sim.at(s.t);
