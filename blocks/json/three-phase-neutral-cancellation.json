@@ -836,7 +836,7 @@
         -1.85,
         0.5
       ],
-      "text": "House C: {nC:1} × {round(PC/W1)*W1:1|W}",
+      "text": "House C: {nC:1}×{round(PC/W1)*W1:1|W}",
       "side": "center",
       "tone": "ink",
       "labelSize": 1.1,
