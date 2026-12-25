@@ -223,9 +223,16 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     }
   }
   // The name of a point at the top needs room above it, and one that has to stand below needs room there
-  if (!c.range && !c.log.y && hi > lo) for (const q of points) {
-    if (Number.isFinite(q.y) && (typeof q.label === "string" ? q.label : Object.values(q.label).some(Boolean)) && q.side !== "left" && q.side !== "right") {
-      const room = ((hi - lo) * 20) / Math.max(60, c.high - 40);
+  if (!c.range && hi > lo && (!c.log.y || lo > 0)) for (const q of points) {
+    if (Number.isFinite(q.y) && (!c.log.y || q.y > 0) && (typeof q.label === "string" ? q.label : Object.values(q.label).some(Boolean)) && q.side !== "left" && q.side !== "right") {
+      const share = 20 / Math.max(60, c.high - 40);
+      if (c.log.y) {
+        const by = (hi / lo) ** share;
+        if (q.side !== "bottom") hi = Math.max(hi, q.y * by);
+        else lo = Math.min(lo, q.y / by);
+        continue;
+      }
+      const room = (hi - lo) * share;
       if (q.side !== "bottom") hi = Math.max(hi, q.y + room);
       // An axis that starts at zero stays there
       if (q.side === "bottom" || (!q.side && q.y < 0)) lo = Math.min(lo, q.y - room);
@@ -290,8 +297,11 @@ export function ticksAcross(lo: number, hi: number, w: number, whole = false): n
     let at = ticks(lo, hi, n);
     // Between the third and the fourth there is nothing to point at
     if (whole && at.some((v) => v % 1)) at = at.filter((v) => !(v % 1));
-    const long = Math.max(...at.map((v) => (+v.toPrecision(4)).toLocaleString("en").length));
-    if (n < 3 || (at.length * (long * 7.5 + 10)) <= w * 0.85) return at;
+    const long = Math.max(...at.map((v) => (+v.toPrecision(4)).toLocaleString("en").length)) * 7.5;
+    // A number at the end of the axis stands left of its mark, so it comes closer to the one before
+    const last = at.at(-1)! > hi - (hi - lo) * 0.03 ? 1.5 : 1;
+    const gap = at.length > 1 ? ((at[1] - at[0]) / (hi - lo)) * w * 0.85 : Infinity;
+    if (n < 2 || (at.length * (long + 10) <= w * 0.85 && gap >= long * last + 5)) return at;
   }
 }
 /** Round values for an axis. */

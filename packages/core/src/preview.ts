@@ -110,7 +110,20 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
 
   // The title, then what each curve is and its value now
   const title = pick(plot.raw.title, locale);
-  const name = line(title, 14 * k, true);
+  // A long title goes on in the next line, as it does on the page
+  const names = title ? [line(title, 14 * k, true)] : [];
+  if (names.length && names[0].w > w * k) {
+    names.length = 0;
+    let said = "";
+    for (const word of title.split(" ")) {
+      const more = said ? `${said} ${word}` : word;
+      if (said && line(more, 14 * k, true).w > w * k) {
+        names.push(line(said, 14 * k, true));
+        said = word;
+      } else said = more;
+    }
+    names.push(line(said, 14 * k, true));
+  }
   const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
   const keys = plot.y.map((y, i) => {
     const label = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && pick(y.label, locale) === title) ? pick(y.label, locale) : "";
@@ -119,7 +132,7 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
     return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
   });
   const rows: { x: number; row: number }[] = [];
-  let [x, row] = [title ? name.w + 20 * k : 0, 0];
+  let [x, row] = names.length ? [names.at(-1)!.w + 20 * k, names.length - 1] : [0, 0];
   for (const q of keys) {
     const wide = 20 * k + q.words.w + q.value.w;
     if (x > 0 && x + wide > w * k) [x, row] = [0, row + 1];
@@ -128,7 +141,7 @@ function chartView(s: Stem, c: Chart, { shut, now }: { shut: boolean; now: Retur
   }
   const head = (row + 1) * 21 + 5;
   const cv = new Canvas(w * k, (head + h + (c.xName ? 18 : 0)) * k, background);
-  if (title) cv.words(name, 0, 15 * k, text);
+  names.forEach((n, i) => cv.words(n, 0, (15 + i * 21) * k, text));
   keys.forEach((q, i) => {
     const [x, y] = [rows[i].x, (15 + rows[i].row * 21) * k];
     const [tone, m] = [ink(theme.tones[q.y.tone]), y - 5 * k];
