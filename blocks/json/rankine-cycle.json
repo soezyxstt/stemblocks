@@ -98,6 +98,11 @@
       "expr": "100*(wt - wp)/qin",
       "unit": "%",
       "label": "Efficiency"
+    },
+    "T4": {
+      "expr": "water_T_ps(low, s3)",
+      "unit": "K",
+      "label": "Temperature after the turbine"
     }
   },
   "fns": {
@@ -257,7 +262,7 @@
         },
         "p4": {
           "x": "s3",
-          "y": "water_Tsat(low)",
+          "y": "T4",
           "label": "4"
         }
       }
@@ -402,6 +407,17 @@
         "low": 75,
         "high": 3000,
         "hot": 623.15
+      }
+    },
+    {
+      "about": "The steam is still hotter than its boiling point when it leaves a hot turbine at a high condenser pressure, and point 4 stands there",
+      "expr": "water_h(low, T4)",
+      "equals": "h4",
+      "tol": 0.001,
+      "with": {
+        "low": 100,
+        "high": 1000,
+        "hot": 823.15
       }
     }
   ]
