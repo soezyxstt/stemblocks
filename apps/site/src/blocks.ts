@@ -119,7 +119,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "vector-dot-projection-3d": { say: "Turn the pull to 90° and see whether the cart moves at all.", patch: { params: { side: { value: 90 } } } },
   "acid-base-buffer-curve": { say: "Put five times less buffer into the right beaker. It gives way after the first few millilitres.", patch: { params: { c: { value: 0.02 } } } },
   "equilibrium-q-vs-k": { say: "Warm the vessel to 390 K and watch K climb while the forward arrow widens.", patch: { params: { T: { value: 390 } } } },
-  "vsepr-lone-pair-squeeze": { say: "Lower the lone-pair repulsion factor to 1 and watch the bonds relax back to the dashed 109.5-degree lines.", patch: { params: { q: { value: 1 } } } },
+  "vsepr-lone-pair-squeeze": { say: "Take the push of the lone pairs away and watch water become straight.", patch: { params: { q: { value: 0 } } } },
   "ac-reactive-power-slosh": { say: "Set resistance to 0 ohm and watch large current oscillate while net work drops to zero.", patch: { params: { R: { value: 0 } } } },
   "blackbody-radiation-wien-stefan": { say: "Give the bulb only 20 W. It still gets hot, but hardly any of its energy is light.", patch: { params: { power: { value: 20 } } } },
   "laminar-pipe-velocity-shear-profile": { say: "Make the lower pipe 40 percent narrower and find the push that fills both cups together.", patch: { params: { R2: { value: 3 } } } },
