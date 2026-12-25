@@ -16,6 +16,7 @@ const M_WORLD = new Float64Array(16);
 const M_AXIS = new Float64Array(16);
 const M_BASE = new Float64Array(16);
 const RGB_SCRATCH: RGB = [0, 0, 0];
+const SPOUT_RGB: RGB = [0, 0, 0];
 const PTS_SCRATCH: number[] = [];
 
 /** Static basis rotation placing local z onto the chosen wheel axis. */
@@ -127,9 +128,11 @@ function bucketPlace(n: CNode, port: string | undefined, e: Env): End | null {
     }
     case "spout": {
       const sgn = n.raw.spout === "left" ? -1 : 1;
-      const sa = clamp(num(n.p.spoutAt, e, 0.85), 0.03, 0.96);
+      const sa = clamp(num(n.p.spoutAt, e, 0.85), 0.03, 0.95);
+      const spGap = Math.min(0.28, h * 0.08);
+      const spY = Math.max(-hh + spGap * 0.5, -hh + sa * h);
       const spLen = Math.min(0.65, w * 0.32);
-      return { at: [sgn * (hw + spLen), -hh + sa * h, 0], out: [sgn, 0, 0] };
+      return { at: [sgn * (hw + spLen), spY, 0], out: [sgn, 0, 0] };
     }
     default: return null;
   }
@@ -141,30 +144,42 @@ function drawBucket(n: CNode, kit: Draw): void {
   const [w, h, d] = bucketDims(n, e);
   const hw = w / 2, hh = h / 2;
   const round = n.raw.shape === "round";
-  const pad = Math.min(0.05, Math.min(w, h) * 0.03);
-  const innerW = Math.max(0.02, w - 2 * pad);
-  const innerD = Math.max(0.02, d - 2 * pad);
-  const usable = Math.max(0.01, h - pad * 1.4);
+  const wallT = Math.min(0.045, Math.min(w, h) * 0.025);
+  const is2d = flat > 0.5;
+  // In 2D flat mode liquid touches walls and floor flush behind the wall outline; in 3D it sits inside the walls.
+  const padX = is2d ? 0 : round ? wallT * 1.1 : wallT * 0.85;
+  const padY = is2d ? 0 : wallT * 0.85;
+  const innerW = Math.max(0.02, w - 2 * padX);
+  const innerD = Math.max(0.02, d - 2 * padX);
+  const floorY = -hh + padY;
+  const usable = Math.max(0.01, h - padY * 1.15);
   const solid = alpha * (1 - flat);
   const drawn = alpha * flat;
 
   const tone: Tone = kit.tone ?? (n.raw.tone as Tone | undefined) ?? "cold";
   const liquidColor: RGB = kit.shade ?? theme.tones[tone];
-  const liquidLook: Surface = n.raw.finish ? (finishOf(n.raw.finish) ?? painted) : flat > 0.5 ? painted : { rough: 0.25, metal: 0, glow: 0.12 };
-  const liquidAlpha = alpha * (round && flat < 0.5 ? 0.85 : 1);
+  const liquidLook: Surface = n.raw.finish ? (finishOf(n.raw.finish) ?? painted) : is2d ? painted : { rough: 0.25, metal: 0, glow: 0.12 };
+  const liquidAlpha = alpha * (round && !is2d ? 0.85 : 1);
   const wallColor: RGB = theme.dark ? GLASS_DARK : GLASS_LIGHT;
   const glassLook: Surface = { rough: 0.08, metal: 0, glow: 0 };
-  const wallT = Math.min(0.045, Math.min(w, h) * 0.025);
+
+  const spout = n.raw.spout as "left" | "right" | undefined;
+  const sa = spout ? clamp(num(n.p.spoutAt, e, 0.85), 0.03, 0.95) : 0;
+  const spGap = Math.min(0.28, h * 0.08);
+  const spY = Math.max(-hh + spGap * 0.5, -hh + sa * h);
+  const spLen = Math.min(0.65, w * 0.32);
 
   // 1. Liquid fill (single level or stacked layers)
   const layers = n.p.layers as Props | undefined;
-  let topY = -hh + pad;
+  let topY = floorY;
   const mapName = (n.raw.map as MapName | undefined) ?? "thermal";
   const rng = n.p.range as Fn[] | undefined;
   const rLo = rng ? num(rng[0], e, 0) : 0;
   const rHi = rng ? num(rng[1], e, 1) : 1;
   const rSpan = rHi - rLo || 1;
-  const seg = sides(14, 28);
+  const seg = sides(20, 48);
+  let spoutCol: RGB = liquidColor;
+  let hasSpoutCol = false;
 
   if (layers) {
     const count = Math.max(0, Math.min(64, Math.round(num(layers.count, e, 0))));
@@ -173,12 +188,17 @@ function drawBucket(n: CNode, kit: Draw): void {
     for (let k = 0; k < count; k++) {
       if (iSlot !== undefined) e[iSlot] = k;
       const frac = Math.max(0, num(layers.height, e, 0));
-      const lh = Math.min(frac * usable, hh - pad * 0.4 - topY);
+      const lh = Math.min(frac * usable, hh - padY * 0.2 - topY);
       if (lh > 1e-4) {
         let col: RGB = liquidColor;
         if (hasCol) {
           const cv = num(layers.color, e, k);
           col = colorAt(mapName, (cv - rLo) / rSpan, RGB_SCRATCH, 0);
+        }
+        if (spout && (!hasSpoutCol || (topY <= spY && topY + lh >= spY))) {
+          SPOUT_RGB[0] = col[0]; SPOUT_RGB[1] = col[1]; SPOUT_RGB[2] = col[2];
+          spoutCol = SPOUT_RGB;
+          hasSpoutCol = true;
         }
         const cy = topY + lh * 0.5;
         if (round) {
@@ -186,7 +206,7 @@ function drawBucket(n: CNode, kit: Draw): void {
           put(G.rod(seg), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0, liquidLook, col);
         } else {
           setTS(M_LOCAL, 0, cy, -0.01, innerW, lh, innerD);
-          put(G.box(), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0.002, liquidLook, col);
+          put(G.box(), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0, liquidLook, col);
         }
         topY += lh;
       }
@@ -195,24 +215,35 @@ function drawBucket(n: CNode, kit: Draw): void {
     const lvl = clamp(num(n.p.level, e, 0.5), 0, 1);
     const fh = lvl * usable;
     if (fh > 1e-4) {
-      const cy = -hh + pad + fh * 0.5;
+      const cy = floorY + fh * 0.5;
       if (round) {
         setTS(M_LOCAL, 0, cy, 0, innerW, fh, innerD);
         put(G.rod(seg), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0, liquidLook, liquidColor);
       } else {
         setTS(M_LOCAL, 0, cy, -0.01, innerW, fh, innerD);
-        put(G.box(), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0.004, liquidLook, liquidColor);
+        put(G.box(), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0, liquidLook, liquidColor);
       }
-      topY = -hh + pad + fh;
+      topY = floorY + fh;
     }
   }
 
+  // Fill the side spout cleanly whenever liquid reaches its opening
+  if (spout && topY > spY - spGap * 0.5 + 1e-4) {
+    const sgn = spout === "left" ? -1 : 1;
+    const fillBot = spY - spGap * 0.5;
+    const fillTop = Math.min(spY + spGap * 0.5, topY);
+    const fillH = Math.max(0.004, fillTop - fillBot);
+    const overlap = 0.03;
+    setTS(M_LOCAL, sgn * (hw + (spLen - overlap) * 0.5), (fillBot + fillTop) * 0.5, -0.01, spLen + overlap, fillH, is2d ? innerD : spGap * 0.72);
+    put(G.box(), mul(m, M_LOCAL, M_WORLD), liquidAlpha, 0, liquidLook, spoutCol);
+  }
+
   // Surface meniscus / optional wave curve
-  if (topY > -hh + pad + 1e-4) {
-    const zSurf = flat > 0.5 ? 0.04 : innerD * 0.5 + 0.01;
+  if (topY > floorY + 1e-4) {
+    const zSurf = is2d ? 0.04 : innerD * 0.5 + 0.01;
     if (n.p.wave) {
       const pxSlot = n.scope.slots.get("px");
-      const steps = sides(12, 24);
+      const steps = sides(16, 28);
       PTS_SCRATCH.length = 0;
       for (let k = 0; k <= steps; k++) {
         const s = k / steps;
@@ -229,11 +260,6 @@ function drawBucket(n: CNode, kit: Draw): void {
   }
 
   // 2. Container walls (2D U-outline + 3D translucent shell)
-  const spout = n.raw.spout as "left" | "right" | undefined;
-  const sa = spout ? clamp(num(n.p.spoutAt, e, 0.85), 0.03, 0.95) : 0;
-  const spGap = Math.min(0.28, h * 0.08);
-  const spY = Math.max(-hh + spGap * 0.5, -hh + sa * h);
-  const spLen = Math.min(0.65, w * 0.32);
 
   if (solid > 0.004) {
     if (round) {
@@ -285,7 +311,7 @@ function drawBucket(n: CNode, kit: Draw): void {
   // 3. Optional target mark line
   if (n.p.mark) {
     const mk = clamp(num(n.p.mark, e, 0.75), 0, 1);
-    const my = -hh + pad + mk * usable;
+    const my = floorY + mk * usable;
     PTS_SCRATCH.length = 0;
     PTS_SCRATCH.push(-hw * 0.96, my, zLine + 0.01, hw * 0.96, my, zLine + 0.01);
     stroke(PTS_SCRATCH, alpha * 0.8, 1.8, "ink", true);
@@ -380,7 +406,8 @@ function drawWheel(n: CNode, kit: Draw): void {
   const mark = n.raw.mark !== undefined ? Boolean(n.raw.mark) : kind === "disc";
 
   const base = axisBase(m, n.raw.axis as string | undefined, M_BASE);
-  const seg = sides(18, 36);
+  const seg = sides(28, 72);
+  const hubSeg = sides(20, 48);
   const matName = n.raw.material as MaterialName | undefined;
   const tone = kit.tone ?? (n.raw.tone as Tone | undefined);
   const mat = materials[matName ?? (kind === "tire" ? "rubber" : kind === "gear" ? "steel" : "graphite")];
@@ -393,7 +420,7 @@ function drawWheel(n: CNode, kit: Draw): void {
   const spokeColor: RGB = kind === "tire" ? metalColor : theme.tones.muted;
 
   if (kind === "spokes" || kind === "tire") {
-    // Outer rim / tire
+    // Outer rim / tire (high-segment smooth circle on both outer and inner edges)
     setTRzS(M_LOCAL, 0, 0, 0, angle, r, r, thick);
     put(unitRingGeo(innerR / r, seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, mainLook, mainColor);
     if (kind === "tire") {
@@ -402,69 +429,70 @@ function drawWheel(n: CNode, kit: Draw): void {
       setTRzS(M_LOCAL, 0, 0, 0, angle, innerR, innerR, thick * 0.85);
       put(unitRingGeo(rimInner / innerR, seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.aluminium, metalColor);
     }
-    // Spokes
-    const spokeLen = Math.max(0.01, innerR - hubR * 0.6);
+    // Spokes embedded firmly into both hub and rim so no gap ever shows from any 3D angle
+    const spokeStart = hubR * 0.45;
+    const spokeEnd = innerR + (r - innerR) * 0.35;
+    const spokeLen = Math.max(0.01, spokeEnd - spokeStart);
     const spokeW = Math.max(0.025, r * 0.055);
     const spokeT = thick * 0.65;
     const step = (Math.PI * 2) / count;
+    const mid = (spokeStart + spokeEnd) * 0.5;
     for (let k = 0; k < count; k++) {
       const a = angle + k * step;
       const isMark = mark && k === 0;
-      const mid = hubR * 0.6 + spokeLen * 0.5;
       setTRzS(M_LOCAL, mid * Math.cos(a), mid * Math.sin(a), 0, a, spokeLen, isMark ? spokeW * 1.35 : spokeW, spokeT);
       put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.003, isMark ? painted : materials.steel, isMark ? accentColor : spokeColor);
     }
     // Hub
     if (hubR > 0.01) {
       setTS(M_LOCAL, 0, 0, 0, hubR, hubR, thick * 1.15);
-      put(unitDiscGeo(sides(12, 24)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, metalColor);
+      put(unitDiscGeo(hubSeg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, metalColor);
     }
   } else if (kind === "blades") {
-    const bladeLen = Math.max(0.05, r - hubR * 0.7);
+    const bladeStart = hubR * 0.45;
+    const bladeLen = Math.max(0.05, r - bladeStart);
     const bladeW = Math.max(0.03, r * 0.11);
     const step = (Math.PI * 2) / count;
+    const mid = bladeStart + bladeLen * 0.5;
     for (let k = 0; k < count; k++) {
       const a = angle + k * step;
       const isMark = mark && k === 0;
-      const mid = hubR * 0.7 + bladeLen * 0.5;
       setTRzS(M_LOCAL, mid * Math.cos(a), mid * Math.sin(a), 0, a, bladeLen, bladeW, thick);
       put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0.008, isMark ? painted : mainLook, isMark ? accentColor : mainColor);
     }
     if (hubR > 0.01) {
       setTS(M_LOCAL, 0, 0, 0, hubR, hubR, thick * 1.25);
-      put(unitDiscGeo(sides(12, 24)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, metalColor);
+      put(unitDiscGeo(hubSeg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.steel, metalColor);
     }
   } else if (kind === "gear") {
     setTRzS(M_LOCAL, 0, 0, 0, angle, r, r, thick);
     put(unitGearGeo(count, hubR / r), mul(base, M_LOCAL, M_WORLD), alpha, 0, mainLook, mainColor);
     if (mark) {
       const mr = r * 0.6;
-      const dotR = Math.max(0.04, r * 0.09);
+      const dotR = Math.max(0.035, r * 0.09);
       setTS(M_LOCAL, mr * Math.cos(angle), mr * Math.sin(angle), thick * 0.52, dotR, dotR, thick * 0.14);
-      put(unitDiscGeo(14), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
+      put(unitDiscGeo(24), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
     }
   } else {
-    // Solid disc with crisp radial reference line & optional rim spot
+    // Solid disc with a clean dot near the edge so rotation reads clearly at any size
     setTRzS(M_LOCAL, 0, 0, 0, angle, r, r, thick);
     put(unitDiscGeo(seg), mul(base, M_LOCAL, M_WORLD), alpha, 0, mainLook, mainColor);
     if (hubR > 0.01) {
-      setTS(M_LOCAL, 0, 0, 0, hubR * 0.7, hubR * 0.7, thick * 1.16);
-      put(unitDiscGeo(sides(10, 20)), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.iron, theme.dark ? onDark(materials.iron.color) : materials.iron.color);
+      setTS(M_LOCAL, 0, 0, 0, hubR * 0.65, hubR * 0.65, thick * 1.16);
+      put(unitDiscGeo(hubSeg), mul(base, M_LOCAL, M_WORLD), alpha, 0, materials.iron, theme.dark ? onDark(materials.iron.color) : materials.iron.color);
     }
     if (mark) {
-      const zTop = thick * 0.52;
-      const barLen = r * 0.78;
-      setTRzS(M_LOCAL, barLen * 0.5 * Math.cos(angle), barLen * 0.5 * Math.sin(angle), zTop, angle, barLen, Math.max(0.03, r * 0.07), thick * 0.1);
-      put(G.box(), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
-      const dotR = Math.max(0.04, r * 0.1);
-      setTS(M_LOCAL, r * 0.8 * Math.cos(angle), r * 0.8 * Math.sin(angle), zTop + 0.005, dotR, dotR, thick * 0.12);
-      put(unitDiscGeo(14), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
+      const zTop = thick * 0.53;
+      const dotR = Math.max(0.028, r * 0.14);
+      const mr = r * 0.66;
+      setTS(M_LOCAL, mr * Math.cos(angle), mr * Math.sin(angle), zTop, dotR, dotR, thick * 0.12);
+      put(unitDiscGeo(24), mul(base, M_LOCAL, M_WORLD), alpha, 0, painted, accentColor);
     }
   }
 
   // Subtle rim highlight in 2D flat mode so dark wheels keep a clean outline
   if (flat > 0.5 && kind !== "blades" && kind !== "gear") {
-    const nSeg = 32;
+    const nSeg = 64;
     PTS_SCRATCH.length = 0;
     const zRim = thick * 0.55;
     for (let k = 0; k <= nSeg; k++) {

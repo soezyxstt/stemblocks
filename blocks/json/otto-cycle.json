@@ -115,7 +115,7 @@
       "thick": 0.12,
       "kind": "spokes",
       "count": 6,
-      "angle": "-thA",
+      "angle": "pi/2 - thA",
       "hub": 0.22,
       "material": "graphite",
       "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
@@ -197,7 +197,7 @@
       "thick": 0.12,
       "kind": "spokes",
       "count": 6,
-      "angle": "-thB",
+      "angle": "pi/2 - thB",
       "hub": 0.22,
       "material": "graphite",
       "about": "The flywheel. It keeps the crank turning while the gas is squeezed."

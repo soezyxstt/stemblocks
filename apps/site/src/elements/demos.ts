@@ -540,9 +540,13 @@ export const DEMOS: Record<string, Demo> = {
     say: "Fast flowing specks, rising bubbles, bouncing gas or radiating bursts in one node, with shear or space-varying speed.",
     doc: {
       view: flat, time: { duration: 6 },
-      params: { v: p(2.0, 0.2, 4.0, 0.2, "Speed"), n: p(140, 20, 400, 20, "Count") },
+      params: { v: p(2.0, 0.2, 4.0, 0.2, "Speed"), n: p(160, 20, 400, 20, "Count") },
       nodes: {
-        flow: { type: "particles", kind: "stream", from: [-2.4, 0, 0], to: [2.4, 0, 0], width: 1.4, size: [3.2, 2.0], count: "n", r: 0.05, speed: "v*(1 - 0.85*(2*py)^2)", spread: 0.5, fade: true, tone: "cold", label: "Flow" },
+        channel: { type: "box", at: [0, 0, -0.15], size: [4.8, 1.4, 0.05], tone: "cold", opacity: 0.14 },
+        topWall: { type: "box", at: [0, 0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
+        botWall: { type: "box", at: [0, -0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
+        flow: { type: "particles", kind: "stream", from: [-2.35, 0, 0.05], to: [2.35, 0, 0.05], width: 1.24, size: [4.4, 1.24], count: "n", r: 0.048, speed: "v*(1 - 0.85*(2*py)^2)", fade: true, tone: "cold" },
+        title: { type: "label", at: [0, 1.02, 0.1], side: "top", text: "Laminar flow", tone: "cold" },
       },
     },
   },
