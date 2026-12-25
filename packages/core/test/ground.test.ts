@@ -302,3 +302,45 @@ test("slices say what is missing", () => {
   assert.match(say({ bottom: "-1" }), /nodes\.b\.from .*needs `from`/);
   assert.match(say({ bottom: "-1", from: -1, to: 1, turn: 1 }), /Only a body on a circle can turn/);
 });
+
+test("attached strata, water, wells, hulls, orbits and seepage follow a layer shifted by at", () => {
+  const { items, r } = run({
+    ...base,
+    nodes: {
+      cap: { type: "stratum", kind: "clay", width: 4, top: "2 + 0.4*x", thick: 1, at: [5, 1, 0], label: "Cap" },
+      sand: { type: "stratum", kind: "sand", under: "cap", thick: 1.5, label: "Sand" },
+      sea: { type: "water", kind: "sea", above: "cap", level: 4.5, label: "Sea" },
+      wt: { type: "water", kind: "table", across: "sand", level: 1.5, label: "WT" },
+      w: { type: "well", from: "cap", to: "sand", x: 6 },
+      ship: { type: "hull", on: "sea", x: 5, draft: 0.5 },
+      drops: { type: "orbit", layer: "sea", rows: 2, cols: 3, rx: 0.1, phase: 0 },
+      seep: { type: "seepage", layer: "sand", field: [1, 0.4], lines: 3, beads: 0 },
+      pLeft: { type: "sphere", r: 0.05, at: "sand.left" },
+      pRight: { type: "sphere", r: 0.05, at: "sand.right" },
+      wTop: { type: "sphere", r: 0.05, at: "w.top" },
+      wl: { type: "sphere", r: 0.05, at: "ship.waterline" },
+    },
+  });
+  const xSpan = (id: string) => {
+    let [lo, hi] = [Infinity, -Infinity];
+    for (const it of items) if (it.node === id && it.t === "line") for (let i = 0; i < it.p.length; i += 3) {
+      lo = Math.min(lo, it.p[i]);
+      hi = Math.max(hi, it.p[i]);
+    }
+    return [lo, hi];
+  };
+  for (const id of ["cap", "sand", "sea", "wt"]) {
+    const [lo, hi] = xSpan(id);
+    assert.ok(Math.abs(lo - 3) < 0.08 && Math.abs(hi - 7) < 0.08, `${id} x span [${lo}, ${hi}] should be [3, 7]`);
+  }
+  const [seepLo, seepHi] = xSpan("seep");
+  assert.ok(Math.abs(seepLo - 3.04) < 0.05 && seepHi > 6.5 && seepHi <= 7.01, `seep x span [${seepLo}, ${seepHi}] should lie inside [3, 7]`);
+  const [orbLo, orbHi] = xSpan("drops");
+  assert.ok(orbLo > 3 && orbHi < 7, `orbit x span [${orbLo}, ${orbHi}] should sit inside [3, 7]`);
+  // At world x = 6 (local x = 1 on cap): cap top is 1 + (2 + 0.4*1) = 3.4
+  near(r.placeOf("wTop"), [6, 3.4, 0], 1e-5);
+  // Sand left/right ports sit at x = 3 and x = 7, matching cap
+  near(r.placeOf("pLeft")!.slice(0, 1), [3], 1e-5);
+  near(r.placeOf("pRight")!.slice(0, 1), [7], 1e-5);
+  near(r.placeOf("wl"), [5, 4.5, 0], 1e-5);
+});

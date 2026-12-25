@@ -7,6 +7,7 @@ import { spend, type Env, type Fn } from "./expr.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type MaterialName, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, clamp, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
+import { matrixOf } from "./place.ts";
 import { expr, f, list, MATERIALS, node, one, req, SHADE, side, TONES } from "./form.ts";
 import { evalX, sampled, sampleSegments, slabGeo, type Heights, type Segment } from "./section.ts";
 import { compileSlices, drawSlices, slicePort, slicesOf, SLICE_PORTS, slicesType } from "./slices.ts";
@@ -42,6 +43,7 @@ export type GroundKit = Kit & {
 };
 
 type LayerInfo = {
+  cx: number;
   width: number;
   depth: number;
   meanTopAt: (x: number) => number;
@@ -49,6 +51,15 @@ type LayerInfo = {
   botAt: (x: number) => number;
   isSea: boolean;
 };
+
+/** Offset of `to`'s origin in `from`'s local frame, in x and y. Zero when neither has a placement. */
+function relXY(from: CNode, to: CNode, e: Env): [number, number] {
+  if (from.chain.every((c) => !c.p.at) && to.chain.every((c) => !c.p.at)) return [0, 0];
+  const [mf, mt] = [matrixOf(from, e), matrixOf(to, e)];
+  return [mt[12] - mf[12], mt[13] - mf[13]];
+}
+const shifted = (L: LayerInfo, dx: number, dy: number): LayerInfo =>
+  dx === 0 && dy === 0 ? L : { ...L, cx: L.cx + dx, meanTopAt: (x) => L.meanTopAt(x - dx) + dy, topAt: (x) => L.topAt(x - dx) + dy, botAt: (x) => L.botAt(x - dx) + dy };
 
 const num = (f: Fn | undefined, e: Env, d: number) => (f ? f(e) : d);
 const atM = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
@@ -73,15 +84,17 @@ function evalXYD(node: CNode, f: Fn, e: Env, x: number, y: number, d: number): n
 
 /** Resolves a stratum or water layer's vertical profile and extent. */
 export function layerOf(node: CNode, e: Env, lookup: (id: string) => CNode | undefined, seen = new Set<string>()): LayerInfo {
-  const fallback: LayerInfo = { width: 10, depth: 2.4, meanTopAt: () => 0, topAt: () => 0, botAt: () => -1.5, isSea: false };
+  const fallback: LayerInfo = { cx: 0, width: 10, depth: 2.4, meanTopAt: () => 0, topAt: () => 0, botAt: () => -1.5, isSea: false };
   if (seen.has(node.id)) return fallback;
   seen.add(node.id);
   const { p, raw, type } = node;
+  const ref = (other: CNode | undefined) => (other ? shifted(layerOf(other, e, lookup, new Set(seen)), ...relXY(node, other, e)) : undefined);
   if (type === "water") {
     const dnNode = typeof raw.above === "string" ? lookup(raw.above) : undefined;
     const acNode = typeof raw.across === "string" ? lookup(raw.across) : undefined;
-    const dn = dnNode ? layerOf(dnNode, e, lookup, new Set(seen)) : undefined;
-    const ac = acNode ? layerOf(acNode, e, lookup, new Set(seen)) : undefined;
+    const dn = ref(dnNode);
+    const ac = ref(acNode);
+    const cx = raw.at === undefined ? (dn?.cx ?? ac?.cx ?? 0) : 0;
     const width = Math.max(0.2, num(p.width, e, dn?.width ?? ac?.width ?? 10));
     const depth = Math.max(0.1, num(p.depth, e, dn?.depth ?? ac?.depth ?? 2.4));
     const isSea = raw.kind ? raw.kind === "sea" : !!(dnNode || p.bottom || p.thick || p.wave);
@@ -95,12 +108,13 @@ export function layerOf(node: CNode, e: Env, lookup: (id: string) => CNode | und
       if (ac) return ac.botAt(x);
       return isSea ? t - 3 : t;
     };
-    return { width, depth, meanTopAt, topAt, botAt, isSea };
+    return { cx, width, depth, meanTopAt, topAt, botAt, isSea };
   }
   const upNode = typeof raw.under === "string" ? lookup(raw.under) : undefined;
   const dnNode = typeof raw.above === "string" ? lookup(raw.above) : undefined;
-  const up = upNode ? layerOf(upNode, e, lookup, new Set(seen)) : undefined;
-  const dn = dnNode ? layerOf(dnNode, e, lookup, new Set(seen)) : undefined;
+  const up = ref(upNode);
+  const dn = ref(dnNode);
+  const cx = raw.at === undefined ? (up?.cx ?? dn?.cx ?? 0) : 0;
   const width = Math.max(0.2, num(p.width, e, up?.width ?? dn?.width ?? 10));
   const depth = Math.max(0.1, num(p.depth, e, up?.depth ?? dn?.depth ?? 2.4));
   let topAt: (x: number) => number;
@@ -129,22 +143,26 @@ export function layerOf(node: CNode, e: Env, lookup: (id: string) => CNode | und
   const gone = typeof raw.without === "string" ? lookup(raw.without) : undefined;
   if (gone) {
     const body = slicesOf(gone, e);
+    const [dx, dy] = relXY(node, gone, e);
     const whole = topAt;
-    topAt = (x) => (x > body.from && x < body.to ? Math.min(whole(x), body.botAt(x)) : whole(x));
+    topAt = (x) => {
+      const bx = x - dx;
+      return bx > body.from && bx < body.to ? Math.min(whole(x), body.botAt(bx) + dy) : whole(x);
+    };
     const under = botAt;
     botAt = (x) => Math.min(topAt(x), under(x));
   }
-  return { width, depth, meanTopAt: topAt, topAt, botAt, isSea: false };
+  return { cx, width, depth, meanTopAt: topAt, topAt, botAt, isSea: false };
 }
 
 /** Resolves the vertical span, the open section and the water level of a well or a piezometer from its named layers. */
 export function wellSpan(node: CNode, e: Env, lookup: (id: string) => CNode | undefined) {
   const { p, raw } = node;
-  const x = num(p.x, e, 0);
   const fromNode = typeof raw.from === "string" ? lookup(raw.from) : undefined;
   const toNode = typeof raw.to === "string" ? lookup(raw.to) : undefined;
-  const fromL = fromNode ? layerOf(fromNode, e, lookup) : undefined;
-  const toL = toNode ? layerOf(toNode, e, lookup) : undefined;
+  const fromL = fromNode ? shifted(layerOf(fromNode, e, lookup), ...relXY(node, fromNode, e)) : undefined;
+  const toL = toNode ? shifted(layerOf(toNode, e, lookup), ...relXY(node, toNode, e)) : undefined;
+  const x = num(p.x, e, fromL?.cx ?? toL?.cx ?? 0);
   const pipe = node.type === "piezometer";
   const yTop = (p.top ? p.top(e) : fromL ? fromL.topAt(x) : toL ? toL.topAt(x) + 1.5 : 2) + (pipe && !p.top ? Math.max(0, num(p.height, e, 0.35)) : 0);
   let yBot: number;
@@ -163,7 +181,8 @@ export function wellSpan(node: CNode, e: Env, lookup: (id: string) => CNode | un
   const depth = fromL?.depth ?? toL?.depth ?? 2.4;
   const attached = !!(fromL || toL);
   const reads = typeof raw.reads === "string" ? lookup(raw.reads) : undefined;
-  const level = p.level ? (p.level as Fn)(e) : reads ? layerOf(reads, e, lookup).topAt(x) : undefined;
+  const readsL = reads ? shifted(layerOf(reads, e, lookup), ...relXY(node, reads, e)) : undefined;
+  const level = p.level ? (p.level as Fn)(e) : readsL ? readsL.topAt(x) : undefined;
   /** Water stands no higher than the pipe, and no lower than its end */
   const yLevel = level === undefined ? undefined : clamp(level, yBot, yTop);
   return { x, yTop, yBot, yShoe: yBot + open, open, r, depth, attached, yLevel };
@@ -172,11 +191,11 @@ export function wellSpan(node: CNode, e: Env, lookup: (id: string) => CNode | un
 /** Resolves a hull's keel, waterline, CG and CB in local coordinates. */
 export function hullFrame(node: CNode, e: Env, lookup: (id: string) => CNode | undefined) {
   const { p, raw } = node;
-  const x = num(p.x, e, 0);
   const w = Math.max(0.2, num(p.width, e, 2.4));
   const h = Math.max(0.15, num(p.height, e, 1.1));
   const onNode = typeof raw.on === "string" ? lookup(raw.on) : undefined;
-  const onL = onNode ? layerOf(onNode, e, lookup) : undefined;
+  const onL = onNode ? shifted(layerOf(onNode, e, lookup), ...relXY(node, onNode, e)) : undefined;
+  const x = num(p.x, e, onL?.cx ?? 0);
   const l = Math.max(0.2, num(p.length, e, onL ? onL.depth * 0.72 : w * 0.9));
   const draft = Math.max(0, num(p.draft, e, h * 0.55));
   const heel = num(p.heel, e, 0);
@@ -206,14 +225,15 @@ export function groundPort(node: CNode, port: string, e: Env, lookup: (id: strin
   if (node.type === "stratum" || node.type === "water") {
     const L = layerOf(node, e, lookup);
     const hw = L.width / 2;
-    const t0 = L.topAt(0);
-    const b0 = L.botAt(0);
+    const x0 = L.cx;
+    const t0 = L.topAt(x0);
+    const b0 = L.botAt(x0);
     switch (port) {
-      case "top": return { at: [0, t0, 0], out: [0, 1, 0] };
-      case "mid": return { at: [0, (t0 + b0) / 2, 0] };
-      case "bottom": return { at: [0, b0, 0], out: [0, -1, 0] };
-      case "left": return { at: [-hw, (L.topAt(-hw) + L.botAt(-hw)) / 2, 0], out: [-1, 0, 0] };
-      case "right": return { at: [hw, (L.topAt(hw) + L.botAt(hw)) / 2, 0], out: [1, 0, 0] };
+      case "top": return { at: [x0, t0, 0], out: [0, 1, 0] };
+      case "mid": return { at: [x0, (t0 + b0) / 2, 0] };
+      case "bottom": return { at: [x0, b0, 0], out: [0, -1, 0] };
+      case "left": return { at: [x0 - hw, (L.topAt(x0 - hw) + L.botAt(x0 - hw)) / 2, 0], out: [-1, 0, 0] };
+      case "right": return { at: [x0 + hw, (L.topAt(x0 + hw) + L.botAt(x0 + hw)) / 2, 0], out: [1, 0, 0] };
     }
     return null;
   }
@@ -265,6 +285,7 @@ const heightsOf = (L: LayerInfo): Heights => (x, out) => {
 function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number, color: RGB, alpha: number, kit: GroundKit) {
   if (alpha < 0.02 || kind === "air") return;
   const hw = L.width / 2;
+  const [xLo, xHi] = [L.cx - hw, L.cx + hw];
   let yLo = Infinity;
   let yHi = -Infinity;
   for (const s of segs) for (let i = 0; i < s.xs.length; i++) {
@@ -286,7 +307,7 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
     let row = 0;
     for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
       const off = (row % 2) * sx * 0.5;
-      for (let x = -hw + sx * 0.4 + off; x < hw - sx * 0.2; x += sx) {
+      for (let x = xLo + sx * 0.4 + off; x < xHi - sx * 0.2; x += sx) {
         const jx = x + (Math.sin(row * 17.3 + x * 11.1) * 0.16) * sx;
         const jy = y + (Math.cos(row * 9.7 + x * 19.3) * 0.16) * sy;
         if (!inside(jx, jy)) continue;
@@ -304,7 +325,7 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
     let row = 0;
     for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
       const off = (row % 2) * sx * 0.5;
-      for (let x = -hw + off + 0.12; x + dash < hw - 0.08; x += sx) {
+      for (let x = xLo + off + 0.12; x + dash < xHi - 0.08; x += sx) {
         const x1 = x + dash;
         if (inside(x, y) && inside((x + x1) / 2, y) && inside(x1, y)) {
           kit.stroke([x, y, z, x1, y, z], alpha * 0.72, 1.35, "ink", false, color);
@@ -327,7 +348,7 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
         if (run.length >= 6) kit.stroke(run, alpha * 0.68, 1.25, "ink", false, color);
         run = [];
       };
-      for (let x = -hw + 0.05; x <= hw - 0.05; x += sampleDx) {
+      for (let x = xLo + 0.05; x <= xHi - 0.05; x += sampleDx) {
         if (inside(x, y)) run.push(x, y, z);
         else flush();
       }
@@ -335,7 +356,7 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
       // Staggered vertical joints between this row and the next
       const yNext = y + sy;
       const off = (row % 2) * sx * 0.5;
-      for (let x = -hw + sx * 0.5 + off; x < hw - 0.1; x += sx) {
+      for (let x = xLo + sx * 0.5 + off; x < xHi - 0.1; x += sx) {
         const ya = Math.max(y, L.botAt(x) + pad * 0.6);
         const yb = Math.min(yNext, L.topAt(x) - pad * 0.6);
         if (yb - ya > sy * 0.25) kit.stroke([x, ya, z, x, yb, z], alpha * 0.62, 1.2, "ink", false, color);
@@ -352,7 +373,7 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
     let row = 0;
     for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
       const off = (row % 2) * sx * 0.5;
-      for (let x = -hw + 0.15 + off; x + wlen < hw - 0.1; x += sx) {
+      for (let x = xLo + 0.15 + off; x + wlen < xHi - 0.1; x += sx) {
         if (!inside(x, y) || !inside(x + wlen / 2, y) || !inside(x + wlen, y)) continue;
         const pts: number[] = [];
         for (let k = 0; k <= 6; k++) {
@@ -369,13 +390,13 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
     // Classic diagonal hatch lines with subtle oil ticks
     const gap = step * 1.05;
     const dx = Math.max(0.12, L.width / 48);
-    for (let c = yLo - hw; c <= yHi + hw; c += gap) {
+    for (let c = yLo - xHi; c <= yHi - xLo; c += gap) {
       let run: number[] = [];
       const flush = () => {
         if (run.length >= 6) kit.stroke(run, alpha * 0.62, 1.25, "ink", false, color);
         run = [];
       };
-      for (let x = -hw + 0.05; x <= hw - 0.05; x += dx) {
+      for (let x = xLo + 0.05; x <= xHi - 0.05; x += dx) {
         const y = x + c;
         if (inside(x, y)) run.push(x, y, z);
         else flush();
@@ -394,7 +415,7 @@ function drawPattern(kind: StratumKind, L: LayerInfo, segs: Segment[], z: number
     let row = 0;
     for (let y = Math.ceil(yLo / sy) * sy; y < yHi; y += sy, row++) {
       const off = (row % 2) * sx * 0.5;
-      for (let x = -hw + sx * 0.5 + off; x < hw - sx * 0.3; x += sx) {
+      for (let x = xLo + sx * 0.5 + off; x < xHi - sx * 0.3; x += sx) {
         if (!inside(x, y + r) || !inside(x, y - r)) continue;
         const pts: number[] = [];
         for (let k = 0; k <= segsCircle; k++) {
@@ -436,7 +457,7 @@ function drawStratum(node: CNode, e: Env, kit: GroundKit): void {
   const { theme, flat, alpha } = kit;
   const kind = (raw.kind as StratumKind) ?? "sand";
   const L = layerOf(node, e, kit.nodeOf);
-  const segs = sampleSegments(-L.width / 2, L.width / 2, kit.sides(36, 72), heightsOf(L));
+  const segs = sampleSegments(L.cx - L.width / 2, L.cx + L.width / 2, kit.sides(36, 72), heightsOf(L));
   if (!segs.length) return;
 
   const lookInfo = STRATA_LOOK[kind];
@@ -485,7 +506,7 @@ function drawStratum(node: CNode, e: Env, kit: GroundKit): void {
 
   // Label placed cleanly inside the thickest (or requested) region of the layer
   const side = (raw.side as string | undefined) ?? "center";
-  const wantX = side === "left" ? -L.width * 0.44 : side === "right" ? L.width * 0.44 : 0;
+  const wantX = L.cx + (side === "left" ? -L.width * 0.44 : side === "right" ? L.width * 0.44 : 0);
   let bestX = wantX;
   let align = side === "left" ? "right" : side === "right" ? "left" : "center";
   let bestThick = L.topAt(wantX) - L.botAt(wantX);
@@ -519,6 +540,7 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
   const [solid, drawn] = [alpha * (1 - flat), alpha * flat];
   const n = kit.sides(44, 88);
   const hw = L.width / 2;
+  const [xLo, xHi] = [L.cx - hw, L.cx + hw];
 
   // Surface curve and still-water reference
   const surfPts: number[] = [];
@@ -526,7 +548,7 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
   let maxDev = 0;
   // The pressure level runs over the pipes that show it
   const zFace = flat > 0.5 ? (pressure ? 0.06 : 0.014) : L.depth / 2 + 0.016;
-  const line = sampled(-hw, hw, n, (x, out) => {
+  const line = sampled(xLo, xHi, n, (x, out) => {
     out[0] = L.topAt(x);
     out[1] = L.meanTopAt(x);
   });
@@ -538,7 +560,7 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
   }
 
   if (L.isSea) {
-    const segs = sampleSegments(-hw, hw, n, heightsOf(L));
+    const segs = sampleSegments(xLo, xHi, n, heightsOf(L));
     const home = kit.home();
     for (let i = 0; i < segs.length; i++) {
       const seg = segs[i];
@@ -563,7 +585,7 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
     }
     // Label neatly inside or beside the water
     const side = (raw.side as string | undefined) ?? "left";
-    const lx = side === "right" ? L.width * 0.44 : side === "center" ? 0 : -L.width * 0.44;
+    const lx = L.cx + (side === "right" ? L.width * 0.44 : side === "center" ? 0 : -L.width * 0.44);
     const align = side === "left" ? "right" : side === "right" ? "left" : side;
     const ly = L.meanTopAt(lx) - Math.min(0.65, (L.meanTopAt(lx) - L.botAt(lx)) * 0.25);
     kit.wordsAt([lx, ly, zFace + 0.04], align);
@@ -585,7 +607,7 @@ function drawWater(node: CNode, e: Env, kit: GroundKit): void {
       kit.put(geo, kit.m, solid * (pressure ? 0.22 : 0.35), 0, materials.water, waveCol, true);
     }
     kit.stroke(surfPts, alpha, Math.max(0.5, num(p.line, e, pressure ? 3.2 : 2.4)), tone, (raw.dash as boolean | undefined) ?? !pressure);
-    const mx = clamp(num(p.mark, e, L.width * 0.28), -hw * 0.85, hw * 0.85);
+    const mx = clamp(num(p.mark, e, L.cx + L.width * 0.28), L.cx - hw * 0.85, L.cx + hw * 0.85);
     const my = L.topAt(mx);
     const ms = Math.max(0.2, Math.min(0.38, L.width * 0.032));
     const side = (raw.side as string | undefined) ?? "top";
@@ -857,7 +879,7 @@ function drawOrbit(node: CNode, e: Env, kit: GroundKit): void {
   const { theme, flat, alpha } = kit;
   const layerNode = typeof raw.layer === "string" ? kit.nodeOf(raw.layer) : undefined;
   if (!layerNode) return;
-  const L = layerOf(layerNode, e, kit.nodeOf);
+  const L = shifted(layerOf(layerNode, e, kit.nodeOf), ...relXY(node, layerNode, e));
   const cols = clamp(Math.round(num(p.cols, e, 5)), 1, 16);
   const depthsList = Array.isArray(p.depths) ? (p.depths as Fn[]).map((f) => f(e)) : null;
   const rows = depthsList ? depthsList.length : clamp(Math.round(num(p.rows, e, 4)), 1, 12);
@@ -872,7 +894,7 @@ function drawOrbit(node: CNode, e: Env, kit: GroundKit): void {
   const segs = kit.sides(20, 36);
 
   for (let c = 0; c < cols; c++) {
-    const x0 = cols === 1 ? 0 : L.width * (-0.38 + (0.76 * c) / (cols - 1));
+    const x0 = L.cx + (cols === 1 ? 0 : L.width * (-0.38 + (0.76 * c) / (cols - 1)));
     const yTop = L.meanTopAt(x0);
     const yBot = L.botAt(x0);
     const H = yTop - yBot;
@@ -907,8 +929,8 @@ function drawOrbit(node: CNode, e: Env, kit: GroundKit): void {
       kit.put(ballGeo, scaled(mul(kit.m, atM([px, py, z])), 2 * r, 2 * r, 2 * r), alpha, 0, { ...painted, glow: 0.35 + 0.65 * flat }, beadCol);
     }
   }
-  const yMid = (L.meanTopAt(0) + L.botAt(0)) / 2;
-  kit.words([0, yMid, z + 0.04], (raw.side as string | undefined) ?? "right");
+  const yMid = (L.meanTopAt(L.cx) + L.botAt(L.cx)) / 2;
+  kit.words([L.cx, yMid, z + 0.04], (raw.side as string | undefined) ?? "right");
 }
 
 function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
@@ -916,7 +938,7 @@ function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
   const { theme, flat, alpha } = kit;
   const layerNode = typeof raw.layer === "string" ? kit.nodeOf(raw.layer) : undefined;
   if (!layerNode) return;
-  const L = layerOf(layerNode, e, kit.nodeOf);
+  const L = shifted(layerOf(layerNode, e, kit.nodeOf), ...relXY(node, layerNode, e));
   const count = clamp(Math.round(num(p.lines, e, 6)), 1, 20);
   const beads = clamp(Math.round(num(p.beads, e, 4)), 0, 16);
   const from = (raw.from as string | undefined) ?? "left";
@@ -927,11 +949,12 @@ function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
   const z = flat > 0.5 ? 0.024 : L.depth / 2 + 0.026;
   const field = p.field as Fn[];
   const hw = L.width / 2;
+  const [xLo, xHi] = [L.cx - hw, L.cx + hw];
   const steps = kit.sides(48, 84);
   const stepLen = Math.max(L.width, 4) / steps;
   spend(e, count * steps * 24);
 
-  const inside = (x: number, y: number) => x >= -hw - 1e-4 && x <= hw + 1e-4 && y >= L.botAt(x) - 1e-4 && y <= L.topAt(x) + 1e-4;
+  const inside = (x: number, y: number) => x >= xLo - 1e-4 && x <= xHi + 1e-4 && y >= L.botAt(x) - 1e-4 && y <= L.topAt(x) + 1e-4;
   const dirAt = (x: number, y: number): [number, number] | null => {
     const d = Math.max(0, L.topAt(x) - y);
     const vx = evalXYD(node, field[0], e, x, y, d);
@@ -951,16 +974,16 @@ function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
       seeds.push([sx, yb + (yt - yb) * (0.1 + 0.8 * f)]);
     }
   };
-  if (from === "left") seedEdge(-hw + 0.04, count);
-  else if (from === "right") seedEdge(hw - 0.04, count);
+  if (from === "left") seedEdge(xLo + 0.04, count);
+  else if (from === "right") seedEdge(xHi - 0.04, count);
   else if (from === "edges") {
     const half = Math.max(1, Math.ceil(count / 2));
-    seedEdge(-hw + 0.04, half);
-    seedEdge(hw - 0.04, Math.max(1, count - half));
+    seedEdge(xLo + 0.04, half);
+    seedEdge(xHi - 0.04, Math.max(1, count - half));
   } else if (from === "bottom" || from === "top") {
     for (let i = 0; i < count; i++) {
       const f = (i + 0.5) / count;
-      const sx = -hw * 0.88 + L.width * 0.88 * f;
+      const sx = L.cx - hw * 0.88 + L.width * 0.88 * f;
       const yt = L.topAt(sx);
       const yb = L.botAt(sx);
       if (yt - yb < 0.06) continue;
@@ -989,7 +1012,7 @@ function drawSeepage(node: CNode, e: Env, kit: GroundKit): void {
       const ny = q[1] + dm[1] * stepLen;
       if (!inside(nx, ny)) {
         // Clip last step to layer boundary so lines meet contacts cleanly
-        const hx = clamp(nx, -hw, hw);
+        const hx = clamp(nx, xLo, xHi);
         const hy = clamp(ny, L.botAt(hx), L.topAt(hx));
         const seg = Math.hypot(hx - q[0], hy - q[1]);
         if (seg > 1e-3) {
