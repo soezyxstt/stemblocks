@@ -219,7 +219,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Why does a fan turn backwards in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
-| [Half a lens still throws the whole picture](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
+| [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [Bend a glass fibre too tightly, and its light runs out through the wall](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
@@ -232,7 +232,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Faster does not mean spreading](blocks/json/divergence.json) | vector calculus, divergence |
 | [Water that goes round need not turn what floats in it](blocks/json/curl.json) | vector calculus, curl |
-| [The engine that squeezes harder gets more from the same fuel](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Two engines, the same fuel. Which one gets stuck?](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
 | [Gas that keeps its heat holds the load higher](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [Can you save the heat that a steam engine throws away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
@@ -261,7 +261,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Why bridge panels carry two crossed cables](blocks/json/truss.json) | civil engineering, trusses |
 | [Two raindrops land side by side and never meet again](blocks/json/contours.json) | geomatics, contour maps |
-| [The cheapest first road can lead to the longer route](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [Does the shortest first road lead to the shortest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [Why does a busy desk have such a long line?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Why does the best workshop plan always end at a corner?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
@@ -270,7 +270,7 @@ There are one hundred and six. They use ready-made parts for structures, circuit
 | [Blood pressure opens and shuts the valves of the heart](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [Equal pills climb to a steady level, not for ever](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
-| [A stronger push does not make a taller nerve spike](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
+| [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [More substrate can beat one inhibitor, but not the other](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [The diode works only in short bursts](blocks/json/rectifier.json) | electronics, rectifier |
 | [A pinched channel still carries its full current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |

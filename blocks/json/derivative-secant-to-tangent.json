@@ -149,7 +149,7 @@
       "until": 3,
       "set": { "x0": -0.9, "shape": 0 },
       "show": [ "slope" ],
-      "say": "The line through [P](P) and [Q](Q) starts out level, although the hill climbs at P. Now Q comes closer, and the magnifier follows. Its picture gets straighter, until ground and line are one. The slope settles at {m:3}."
+      "say": "The line through [P](P) and [Q](Q) starts out level, although the hill climbs at P. Now Q comes closer, and the magnifier follows. Its picture gets straighter, until ground and line are one. The slope settles at {slope:3}."
     },
     {
       "id": "ratio",
@@ -158,7 +158,7 @@
       "until": 3,
       "set": { "x0": -0.9, "shape": 0 },
       "show": [ "h", "rise", "m", "limit" ],
-      "say": "The gap shrinks to {h:2} and the rise to {rise:2}. Both go to nothing. But each keeps pace with the other, so rise over gap comes to rest at {m:3}. This number is the derivative at P."
+      "say": "The gap shrinks to {h:2} and the rise to {rise:2}. Both go to nothing. But each keeps pace with the other, so rise over gap comes to rest at {slope:3}. This number is the derivative at P."
     },
     {
       "id": "ridge",

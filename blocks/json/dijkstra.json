@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "dijkstra",
-  "title": "The cheapest first road can lead to the longer route",
+  "title": "Does the shortest first road lead to the shortest route?",
   "about": "Water leaves A along all open roads at the same speed, so road length is the cost. The first stream to reach a place settles it and blocks later ones. Then the winning route lights up backwards from F to A.",
   "topics": [
     "informatics",

@@ -190,7 +190,7 @@
     {
       "id": "back",
       "title": "The capacitor pushes back",
-      "say": "Each charge that arrives on a plate makes it harder for the next one. After one time constant ({tc:2}, which is $R\\,C$), the capacitor has {vC:2}, and only {vR:2} are left for the resistor. The [charge](charge) moves more slowly.",
+      "say": "Each charge that arrives on a plate makes it harder for the next one. After one time constant ({tc:2}, which is $R\\,C$), the capacitor has {V*(1 - exp(-1)):2|V}, and only {V*exp(-1):2|V} are left for the resistor. The [charge](charge) moves more slowly.",
       "set": { "V": 9, "R": 10, "C": 0.2 },
       "at": 1,
       "until": 3,

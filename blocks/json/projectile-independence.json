@@ -378,7 +378,7 @@
       "at": 1.1533,
       "until": 2.35,
       "show": ["vel"],
-      "say": "The strobe dots mark every 0.3 seconds. Every ground tick is spaced by the same {stepX:3|m}, while the downward drops grow faster each step. On the way down, vertical speed reaches {vy:3|m/s} while horizontal speed is still {vx:3|m/s}."
+      "say": "The strobe dots mark every 0.3 seconds. Every ground tick is spaced by the same {stepX:3|m}, while the downward drops grow faster each step. On the way down the vertical speed grows and grows. Now it is {vy:3|m/s}, while the horizontal speed is still {vx:3|m/s}."
     },
     {
       "id": "flat",
@@ -387,7 +387,7 @@
       "at": 0,
       "until": 1.1,
       "show": ["vel"],
-      "say": "Set the angle to {theta:2|deg}. Now the [steel ball](steelBall) drops from rest while the [copper ball](ball) fires flat at {v0:3|m/s}. The level line stays horizontal all the way down, and both reach the floor together at {tFlight:3|s}. Forward speed does not delay the fall."
+      "say": "Now the [copper ball](ball) is fired flat at {v0:3|m/s}, and the [steel ball](steelBall) drops from rest. The level line stays horizontal all the way down, and both reach the floor together at {tFlight:3|s}. Forward speed does not delay the fall."
     },
     {
       "id": "range",
@@ -396,7 +396,7 @@
       "at": 0,
       "until": 2.95,
       "show": ["theta", "v0", "h0"],
-      "say": "From flat ground at {v0:3|m/s} and {theta:2|deg}, the [copper ball](ball) lands at {xLand:4|m}. Try changing the angle to 30 or 60 degrees: both give the same shorter range, because one trades flight time for sideways speed and the other does the reverse. Open Trials, raise the launch height above zero, and save several angles: does the farthest angle stay at 45 degrees or shift?"
+      "say": "From flat ground at {v0:3|m/s} and {theta:2|deg}, the [copper ball](ball) lands at {xFlight:3|m}. Try changing the angle to 30 or 60 degrees: both give the same shorter range, because one trades flight time for sideways speed and the other does the reverse. Open Trials, raise the launch height above zero, and save several angles: does the farthest angle stay at 45 degrees or shift?"
     }
   ],
 
