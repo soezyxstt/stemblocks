@@ -170,7 +170,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are fifty-eight. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are sixty-one. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -201,7 +201,9 @@ There are fifty-eight. They use ready-made parts for structures, circuits, elect
 | [Why the stresses on all cuts lie on one circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [How much torque can a drilled shaft carry?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
+| [Does three-phase power need a neutral wire three times as thick?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [Convolution slides a flipped response across the input](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
@@ -214,6 +216,7 @@ There are fifty-eight. They use ready-made parts for structures, circuits, elect
 | [Does the same squeeze take the same work?](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [Why must a steam engine give heat away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
 | [Random steps spread a drop through still water](blocks/json/diffusion.json) | chemistry, diffusion |
+| [If a 95% accurate test says positive, how likely is a defect?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why can a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [When does loaded clay settle?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [Sample averages turn bell-shaped even when raw data stay skewed](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
