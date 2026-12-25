@@ -15,11 +15,12 @@ import { hasAutoSlow, momentsOf, slowAt, stepMoment as nextMomentOf, visibleMome
 import { blend, left } from "./morph.ts";
 import { ownerOf } from "./parts.ts";
 import { applyPatch, type Patch } from "./patch.ts";
+import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
 import { framesOf, holds, type Frame } from "./frame.ts";
-import { boundsOf, SceneRunner, type Item } from "./scene.ts";
+import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { plain } from "./text.ts";
-import type { Beat, BeatAsk, Issue, Mode, StemDoc, UiPart, View } from "./types.ts";
+import type { Beat, BeatAsk, Issue, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
 
 /** What changes at a click, not at every frame. A new object each time. */
@@ -43,8 +44,10 @@ export type Snap = {
   canUndo: boolean;
   /** Parts of the interface that the reader opened or closed */
   folds: Partial<Record<UiPart, boolean>>;
+  /** The setting that is held fast to compare with. While a question waits it is there, but not shown: see `pinned` */
+  pin: Pinned | null;
 };
-export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string };
+export type Cite = { id: string; t?: number; params: Record<string, number>; mode?: Mode; sel?: string; beat?: string; /** Pinned values that differ from the document */ pin?: Record<string, number> };
 export type Answer = number | "skipped";
 export type Edit = { ok: boolean; issues: Issue[] };
 type Tween = { key: string; from: number; ms: number; step: (s: number) => void; done?: () => void };
@@ -124,7 +127,7 @@ export class Stem {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, touring: false, focus: [], selected: null, canUndo: false, folds: {} };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, explode: 0, beat: null, answers: {}, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null };
     this.load(doc, {});
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -216,8 +219,7 @@ export class Stem {
     const params: Record<string, number> = {};
     for (const [n, p] of Object.entries(doc.params ?? {})) {
       const v = values[n];
-      const fits = v !== undefined && (p.options ? p.options.some((o) => o.value === v) : v >= (p.min ?? -Infinity) && v <= (p.max ?? Infinity));
-      params[n] = fits ? v : p.value;
+      params[n] = fits(p, v) ? v : p.value;
       this.model.set(n, params[n]);
     }
     this.seat = params;
@@ -226,7 +228,10 @@ export class Stem {
     const answers = Object.fromEntries(Object.entries(this.snap.answers).filter(([id]) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id)));
     // What the reader opened or closed stays so, unless the document now says something else
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
+    const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
     this.snap = { ...this.snap, doc, params, answers, folds };
+    // A pin of the reader goes on to the edited model, with what it still has of the old settings
+    this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
   }
 
@@ -422,6 +427,56 @@ export class Stem {
     this.look(this.view.mode ?? "3d");
     this.recast();
     this.emit({ beat: null, answers: {}, touring: false, focus: [], selected: null, speed: 1 });
+    this.repin(this.given());
+  }
+
+  // ---------------------------------------------------------------- a pinned setting
+
+  private kept: Pin | null = null;
+  /** The pinned model, for whoever draws it. None while a question waits, because it could answer it. */
+  get pinned(): Pin | null {
+    return this.kept && !this.asking ? this.kept : null;
+  }
+  /** Whether there is a control to move away from a pinned setting with. */
+  get pins(): boolean {
+    return Object.values(this.block.doc.params ?? {}).some((p) => !p.hidden);
+  }
+  /** Pins this setting, or this one with other values, so that the next changes can be compared with it. */
+  pin(values: Readonly<Record<string, number>> = {}, label?: Pinned["label"]): void {
+    const { params } = this.block.doc;
+    const own = Object.entries(values).flatMap(([n, v]) => (params?.[n] && Number.isFinite(v) ? [[n, snapped(params[n], v)]] : []));
+    this.repin({ params: { ...this.snap.params, ...Object.fromEntries(own) }, by: "reader", ...(label !== undefined && { label }) });
+  }
+  unpin(): void {
+    if (this.snap.pin) this.repin(null);
+  }
+  private repin(p: Pinned | null): void {
+    this.reframe(() => {
+      this.hold(p);
+      this.emit({});
+    }, 700);
+  }
+  private hold(p: Pinned | null): void {
+    this.kept = p && new Pin(this.block, p);
+    // The flows of both go on from the same place
+    if (this.kept && this.model.live) this.kept.sim.live = this.model.live.slice();
+    this.snap = { ...this.snap, pin: p };
+  }
+  /** What the document pins here: a beat only its own, and the block without a beat that of the document. */
+  private given(): Pinned | null {
+    const { beat } = this;
+    const spec: PinSpec | undefined = beat ? beat.pin : this.block.doc.pin;
+    if (!spec) return null;
+    return { params: { ...this.settingsAt(beat ? this.beats.indexOf(beat) : -1), ...spec.set }, by: "document", label: spec.label, scene: spec.scene };
+  }
+  /** What to draw of the pinned setting, behind the items of now. */
+  pale(items: readonly Item[], coarse = false): Item[] {
+    const { pinned } = this;
+    if (!pinned || pinned.crowded || pinned.of.scene === false) return [];
+    const out = pinned.items(this.t, items, this.options(coarse));
+    // The camera has made room for it, and the interface says where it is shown
+    if (pinned.crowded) queueMicrotask(() => pinned === this.kept && this.reframe(() => this.emit({}), 700));
+    return out;
   }
 
   // ---------------------------------------------------------------- view
@@ -437,9 +492,16 @@ export class Stem {
   }
   private frame(mode: Mode = this.snap.mode): Frame {
     const k = this.block.scene.explodes ? this.snap.explode : 0;
-    const whole = framesOf(this.block, false, this.seat, this.phone)[mode];
+    const { pinned } = this;
+    // Both settings stay in the picture
+    const beside = pinned && !pinned.crowded && pinned.of.scene !== false ? pinned.of.params : null;
+    const of = (apart: boolean) => {
+      const now = framesOf(this.block, apart, this.seat, this.phone)[mode];
+      return beside ? around(now, framesOf(this.block, apart, beside, this.phone)[mode]) : now;
+    };
+    const whole = of(false);
     if (k <= 0) return whole;
-    const apart = framesOf(this.block, true, this.seat, this.phone)[mode];
+    const apart = of(true);
     if (k >= 1) return apart;
     return {
       center: whole.center.map((c, i) => mix(c, apart.center[i], k)) as V3,
@@ -552,7 +614,12 @@ export class Stem {
   goto(id: string | null, tour = false): void {
     const at = this.beats.findIndex((b) => b.id === id);
     this.recast();
-    if (at < 0) return this.emit({ beat: null, answers: {}, touring: false, focus: [] });
+    if (at < 0) {
+      this.emit({ beat: null, answers: {}, touring: false, focus: [] });
+      // What the reader has pinned stays, as the settings do
+      if (this.snap.pin?.by !== "reader") this.repin(this.given());
+      return;
+    }
     this.start();
     const { doc } = this.block;
     const beat = this.beats[at];
@@ -569,6 +636,9 @@ export class Stem {
     if (waits) Object.assign(values, beat.ask!.set);
     this.view = view;
     const ms = this.snap.beat === null && at === 0 ? 500 : 800;
+    // The pin of a beat is its own, whatever was pinned before. The camera flies further down
+    this.snap = { ...this.snap, beat: beat.id };
+    this.hold(this.given());
     this.set(values, ms);
     this.seat = this.snap.params;
     // Without motion the end of the run answers the question
@@ -667,6 +737,7 @@ export class Stem {
       this.block.program.states.forEach((s, i) => {
         if (s.live && live.has(s.name)) this.sim.live![i] = live.get(s.name)!;
       });
+      if (this.kept) this.kept.sim.live = this.sim.live!.slice();
     }
     this.old = { items, s: 0 };
     // Another block altogether has nothing to carry over, so it does not take as long
@@ -692,6 +763,8 @@ export class Stem {
     if (mode !== (this.block.doc.view?.mode ?? "3d")) q.set("view", mode);
     if (selected) q.set("sel", selected);
     if (beat) q.set("beat", beat);
+    const { pin } = this.snap;
+    if (pin?.by === "reader") q.set("pin", Object.entries(this.block.doc.params ?? {}).filter(([n, p]) => pin.params[n] !== p.value).map(([n]) => `${n}:${+pin.params[n].toPrecision(6)}`).join() || "start");
     const s = q.toString();
     return `stem:${this.id}${s ? `?${s}` : ""}`;
   }
@@ -709,6 +782,7 @@ export class Stem {
       this.seek(c.t);
     }
     if (c.sel !== undefined) this.select(c.sel);
+    if (c.pin) this.pin({ ...Object.fromEntries(Object.entries(this.block.doc.params ?? {}).map(([n, p]) => [n, p.value])), ...c.pin });
     return true;
   }
 
@@ -737,13 +811,19 @@ export class Stem {
     const { time } = this.block.doc;
     this.within();
     // A page with few frames gets more done in each, and blocks that run together share the time
+    const pin = this.pinned;
     if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) busy = true;
+    else if (seen && pin?.sim.ahead(SLICE / 2)) busy = true;
     if (playing && time && seen) {
       const ms = momentsOf(this.sim);
       const warp = this.calm ? 1 : slowAt(ms, this.t, this.slowed).factor;
       const d = dt * (time.rate ?? 1) * speed * warp;
       this.sim.at(this.t);
       this.sim.advance(d);
+      if (pin) {
+        pin.at(this.t);
+        pin.sim.advance(d);
+      }
       // It plays as fast as a slow run is solved
       this.t = Math.min(this.t + d, Math.max(this.t, this.sim.known));
       const end = Math.min(this.stop ?? Infinity, this.duration);
@@ -807,8 +887,11 @@ export class Stem {
   /** What to draw now. */
   items(coarse = false): Item[] {
     this.start();
-    const items = this.runner.items({ theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width });
+    const items = this.runner.items(this.options(coarse));
     return this.old ? blend(this.old.items, items, this.old.s) : items;
+  }
+  private options(coarse: boolean): SceneOptions {
+    return { theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width };
   }
   private readonly sides: Memory = new Map();
   /** Lets the names of arrows keep off lines and other words, in a picture of w by h pixels. */
@@ -861,6 +944,8 @@ export class Stem {
   }
 }
 
+const fits = (p: Param, v: number | undefined): boolean => v !== undefined && (p.options ? p.options.some((o) => o.value === v) : v >= (p.min ?? -Infinity) && v <= (p.max ?? Infinity));
+
 const VIEWS = new Set(["2d", "iso", "3d"]);
 export function parseCite(s: string): Cite | null {
   const m = /^stem:([A-Za-z0-9_-]+)(?:\?(.*))?$/.exec(s.trim());
@@ -869,6 +954,7 @@ export function parseCite(s: string): Cite | null {
   for (const [k, v] of new URLSearchParams(m[2] ?? "")) {
     if (k === "sel") out.sel = v;
     else if (k === "beat") out.beat = v;
+    else if (k === "pin") out.pin = Object.fromEntries(v.split(",").map((q) => q.split(":")).filter(([n, x]) => n && x && Number.isFinite(+x)).map(([n, x]) => [n, +x]));
     else if (k === "view") {
       if (VIEWS.has(v)) out.mode = v as Mode;
     } else if (v !== "" && Number.isFinite(+v)) {

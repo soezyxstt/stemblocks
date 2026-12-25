@@ -11,9 +11,9 @@ export const strings = {
   play: "Play", pause: "Pause", time: "Time", restart: "Start again", speed: "Speed", view: "View", flat: "2D", iso: "2.5D", deep: "3D", apart: "Take apart", together: "Put back together",
   predict: "What do you expect?", skip: "Show me without choosing", right: "Right.", wrong: "Not this one.", chosen: "Your choice",
   more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", move: "Move with the arrow keys or by dragging",
-  walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", settings: "Settings", broken: "This block has an error",
+  walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", pin: "Pin", unpin: "Unpin", pinned: "Pinned", compare: "Move a control to compare.", crowded: "Shown in the charts and values only.", difference: "Difference from the pinned setting:", ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", settings: "Settings", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow",
-  keys: "Space plays or pauses. The arrow keys step through time. Square brackets step between moments. Shift with an arrow key turns the scene.",
+  keys: "Space plays or pauses. The arrow keys step through time. Square brackets step between moments. Shift with an arrow key turns the scene. P pins this setting, to compare it with others.",
 };
 export type Strings = typeof strings;
 

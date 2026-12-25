@@ -209,7 +209,8 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const set = <T,>(o: Record<string, T> | undefined) => (o && Object.hasOwn(o, from) ? (rekey(o, from, to) as Record<string, T>) : o);
   if (d.events) d = { ...d, events: d.events.map((e) => ({ ...e, set: set(e.set)! })) };
   if (d.checks) d = { ...d, checks: d.checks.map((c) => (c.with ? { ...c, with: set(c.with) } : c)) };
-  if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.set && { set: set(b.set) }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
+  if (d.pin?.set) d = { ...d, pin: { ...d.pin, set: set(d.pin.set) } };
+  if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.pin?.set && { pin: { ...b.pin, set: set(b.pin.set) } }), ...(b.set && { set: set(b.set) }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
   if (section === "params") {
     d = { ...d, nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, isObj(n?.drag) && n.drag.param === from ? { ...n, drag: { ...n.drag, param: to } } : n])) };
     if (d.plots) d = { ...d, plots: Object.fromEntries(Object.entries(d.plots).map(([id, p]) => [id, p.over ? { ...p, over: set(p.over) } : p])) };

@@ -233,6 +233,13 @@ const END = obj({ value: expr("Held at this value"), slope: expr("Given this slo
 /** The row of an own part. Its tone may be an input, which is looked at when the part is used */
 const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields!.tone, doc: "A tone, or an input that is one. By default the first input that is one", or: f("string") } } };
 
+/** Compared with the setting around it */
+const PIN = (doc: string) => obj({
+  set: map(f("number"), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
+  label: text("What this setting is called, such as \"Thin wall\". By default its values are named"),
+  scene: f("bool", "false: only in the charts and beside the values. true: in the scene even when many parts change. By default a crowded scene leaves it out"),
+}, doc);
+
 export const DOC: Fields = {
   $schema: f("string"),
   stem: req(f("number", "Version of the format: 1")),
@@ -301,6 +308,7 @@ export const DOC: Fields = {
     flat: obj({ yaw: f("number"), pitch: f("number") }, "Direction of the 2d view, from the front by default"),
     ground: f("number", "Height of the floor that catches shadows"),
   }),
+  pin: PIN("A second setting to compare with, there from the start: pale in the scene, dashed in the charts, and as a difference beside each value, all at the same time t. Readers can pin a setting themselves in every block, so use it only where the comparison is the point"),
   nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),
   plots: map(obj({
     title: text(),
@@ -370,6 +378,7 @@ export const DOC: Fields = {
     view: obj({ mode: one(["2d", "iso", "3d"]), at: f("string", "Node to look at, for this beat"), zoom: f("number", "How much closer than the full view, for this beat"), yaw: f("number"), pitch: f("number"), center: list(f("number"), undefined, { min: 3, max: 3 }), width: f("number") }),
     focus: list(f("string"), "Nodes that stay bright while the rest fades"),
     explode: f("number", "0 assembled, 1 apart"), hold: f("number", "Seconds before the next beat"),
+    pin: PIN("A second setting to compare this beat with, as { \"set\": { \"w\": 0.4 } }. It belongs to this beat alone, and waits until a question is answered"),
   }), "A guided run, like the chapters of a video"),
   checks: list(obj({
     about: req(f("string", "The law, in words")), expr: req(expr("Must be true, or equal `equals`, or stay `constant`")),

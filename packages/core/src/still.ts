@@ -2,4 +2,8 @@
 import type { Stem } from "./stem.ts";
 import { toSvg } from "./svg.ts";
 
-export const still = (stem: Stem): string => toSvg(stem.items(true), stem.camera(), { env: stem.env, theme: stem.theme, locale: stem.locale });
+const shown = (stem: Stem) => {
+  const items = stem.items(true);
+  return [...stem.pale(items, true), ...items];
+};
+export const still = (stem: Stem): string => toSvg(shown(stem), stem.camera(), { env: stem.env, theme: stem.theme, locale: stem.locale });

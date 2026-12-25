@@ -1,5 +1,5 @@
 "use client";
-import { bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, open, samplePlot, sizeOf, spot, stacks, stemOf, stretches, under, withUnit, type Chart, type CPlot, type Param, type Side } from "@stemblocks/core";
+import { alike, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, open, samplePlot, sizeOf, spot, stacks, stemOf, stretches, under, wide, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -27,6 +27,37 @@ export function StemReset(props: ComponentProps<typeof Button>) {
   const all = Object.entries(stem.block.doc.params ?? {});
   return <Button data-kind="reset" disabled={same} onClick={() => stem.set(Object.fromEntries(all.map(([n, p]) => [n, p.value])), 400)} {...props}>{words.reset}</Button>;
 }
+/** Holds this setting fast, so that the next one can be compared with it, or lets it go. */
+export function StemPin(props: ComponentProps<typeof Button>) {
+  const { stem, words } = useBlock();
+  const on = useSnap(stem, (s) => !!s.pin);
+  useSnap(stem, (s) => s.version);
+  if (!stem.pins) return null;
+  return <Button data-kind="pin" onClick={() => (on ? stem.unpin() : stem.pin())} {...props}>{on ? words.unpin : words.pin}</Button>;
+}
+/** What is pinned, in a line of words. It is the only name that the pale picture has. */
+export function StemPinned(props: ComponentProps<"div">) {
+  const { stem, words } = useBlock();
+  const { pin, params, doc } = useSnap(stem);
+  const on = useSnap(stem, () => !!stem.pinned);
+  const crowded = useSnap(stem, () => !!stem.pinned?.crowded);
+  const own = Object.entries(doc.params ?? {}).filter(([n, p]) => pin && pin.params[n] !== params[n] && !(p.hidden && !p.label));
+  const name = pin && (said(stem, pin.label) || own.map(([n, p]) => `${said(stem, p.label) || n} ${valueOf(stem, p, pin.params[n])}`).join(", "));
+  return (
+    <div data-slot="stem-pinned" role="status" {...props}>
+      {on && <p><i aria-hidden="true" />{name ? <span>{words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.pinned}. {words.compare}</span>}</p>}
+    </div>
+  );
+}
+const stepOf = (p: Param) => p.step ?? (p.max! - p.min!) / 100;
+const digitsOf = (step: number) => Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
+/** A value of a parameter as its control writes it. */
+function valueOf(stem: Stem, p: Param, v: number): string {
+  if (p.options) return said(stem, p.options.find((o) => o.value === v)?.label) || String(v);
+  if (p.min === undefined || p.max === undefined) return withUnit(fmt(v, 3, stem.locale), p.unit);
+  const digits = digitsOf(stepOf(p));
+  return withUnit(new Intl.NumberFormat(stem.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v), p.unit);
+}
 function Control({ name, p }: { name: string; p: Param }) {
   const { stem } = useBlock();
   const value = useSnap(stem, (s) => s.params[name]);
@@ -45,9 +76,9 @@ function Control({ name, p }: { name: string; p: Param }) {
       </div>
     );
   }
-  const step = p.step ?? (p.max! - p.min!) / 100;
-  const digits = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
-  const text = (v: number) => withUnit(new Intl.NumberFormat(stem.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v), p.unit);
+  const step = stepOf(p);
+  const digits = digitsOf(step);
+  const text = (v: number) => valueOf(stem, p, v);
   return (
     <div data-slot="stem-control" onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
       <span data-slot="stem-control-label" id={id}>{label} {p.tex && <StemTex>{p.tex}</StemTex>}</span>
@@ -97,7 +128,7 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
     </dl>
   );
 }
-function Readout({ f, digits, unit }: { f: (e: Float64Array) => number; digits: number; unit?: string }) {
+function Readout({ f, digits, unit, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; /** Without the difference from a pinned setting */ alone?: boolean }) {
   const { stem } = useBlock();
   // Decimals follow the largest value so far, so a number that swings through zero stays still
   const top = useRef(0);
@@ -110,7 +141,33 @@ function Readout({ f, digits, unit }: { f: (e: Float64Array) => number; digits: 
     const s = text();
     if (el.textContent !== s) el.textContent = s;
   }, 100);
-  return <dd ref={ref} suppressHydrationWarning>{text()}</dd>;
+  return <>{!alone && <Difference f={f} digits={digits} top={top} />}<dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
+}
+/** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
+export function Difference({ f, digits, top }: { f: (e: Float64Array) => number; digits: number; top: { current: number } }) {
+  const { stem } = useBlock();
+  const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
+  return on ? <Apart f={f} digits={digits} top={top} /> : null;
+}
+function Apart({ f, digits, top }: { f: (e: Float64Array) => number; digits: number; top: { current: number } }) {
+  const { stem, words } = useBlock();
+  const text = () => {
+    const pin = stem.pinned;
+    if (!pin) return "";
+    const [v, was] = [f(stem.env), f(pin.at(stem.t))];
+    if (!Number.isFinite(v - was)) return "";
+    // As many decimals as the value beside it, and nothing left of rounding
+    const most = Math.max(top.current, Math.abs(was));
+    const d = Math.abs(v - was) < most * 1e-6 ? 0 : v - was;
+    const s = fmt(Math.abs(d), most ? digits : 1, stem.locale, most);
+    return `Δ\u202f${/[1-9]/.test(s) ? (d < 0 ? "−" : "+") : ""}${s}`;
+  };
+  const ref = useLive<HTMLElement>(stem, (el) => {
+    const s = text();
+    const at = el.lastChild!;
+    if (at.textContent !== s) at.textContent = s;
+  }, 100);
+  return <dd ref={ref} data-slot="stem-difference" suppressHydrationWarning><span data-slot="stem-said">{words.difference} </span><span suppressHydrationWarning>{text()}</span></dd>;
 }
 
 /** The equations. Point at a symbol to see its value and where it is in the scene. */
@@ -149,7 +206,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
 }
 function Named({ name, unit }: { name: string; unit?: string }) {
   const { stem } = useBlock();
-  return <Readout f={() => stem.sim.get(name)} digits={3} unit={unit} />;
+  return <Readout f={() => stem.sim.get(name)} digits={3} unit={unit} alone />;
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */
@@ -162,9 +219,10 @@ export function StemPlots({ only, ...props }: { only?: readonly string[] } & Com
   if (!all.length) return null;
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} />)}</div>;
 }
+const settingsOf = ({ p, e }: Stem["sim"]) => p.params.map((q) => e[q.slot]).join();
 /** What the frames of one chart move. */
-type Moving = { mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
-const still = (): Moving => ({ mark: null, rule: null, past: null, vals: [], dots: [], lines: [], points: [], singles: [] });
+type Moving = { mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
+const still = (): Moving => ({ mark: null, rule: null, past: null, vals: [], dots: [], was: [], lines: [], points: [], singles: [] });
 
 function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const { stem } = useBlock();
@@ -187,16 +245,25 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const lively = plots.some((p) => p.lively);
   // A setting comes through `params`, so that the curves can wait for the hand
   const now = lively ? (inputs.current = key()) : "";
-  const curves = useMemo(() => {
+  const { curves, made } = useMemo(() => {
     stem.sim.at(stem.t);
-    return plots.map((plot) => {
+    // A setting may still be on its way, so what they were made for is read here
+    const made = settingsOf(stem.sim);
+    return { made, curves: plots.map((plot) => {
       const c = samplePlot(plot, stem.sim, scratch);
       stem.sim.at(stem.t);
       return c;
-    });
+    }) };
   }, [plots, stem, scratch, params, now]);
+  // The pinned setting has curves of its own, and the axes hold both. At the moment of the pin they are the same ones
+  const pin = useSnap(stem, () => stem.pinned);
+  const held = useMemo(() => pin && plots.map((plot, i) => pin.curves(plot, stem.t, settingsOf(pin.sim) === made ? curves[i] : undefined)), [pin, plots, stem, curves, made]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: ahead && plot.kind === "time" && !plot.raw.future ? open(plot, curves[i]) : curves[i], sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, w, ahead, stem]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => {
+    const all = held ? wide(curves[i], held[i]) : curves[i];
+    return { plot, curves: ahead && plot.kind === "time" && !plot.raw.future ? open(plot, all) : all, sides: sides.current[i] };
+  }), w, { doc: stem.block.doc, locale: stem.locale }), [plots, curves, held, w, ahead, stem]);
+  const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
   const wrote = useMemo(() => new Map<Element, string>(), [charts]);
@@ -218,6 +285,11 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       const at = parts.current[k];
       const m = markerOf(plot, s.sim, scratch);
       s.sim.at(s.t);
+      const was = pin && !pin.same(s.snap.params) ? pin.marker(plot, s.t) : null;
+      at.was.forEach((el, i) => {
+        const [px, y] = was ? spot(c, was.xs[i], was.y[i], i) : [NaN, NaN];
+        put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-99 -99"})`);
+      });
       put(at.mark, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
       if (!m) return;
       const x = c.X(m.x);
@@ -260,7 +332,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   }, [root]);
   return (
     <div data-slot="stem-plot-stack" ref={hold}>
-      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} shut={shuts(c)} at={parts.current[k]} />)}
+      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} shut={shuts(c)} at={parts.current[k]} />)}
     </div>
   );
 }
@@ -288,6 +360,17 @@ const areaOf = (c: Chart, i: number, base?: number) => edges(c, i).filter(({ p }
   if (c.round && base !== undefined) return `M${c.round.cx} ${c.round.cy}L${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
   return `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}${base === undefined ? "" : `L${b} ${base.toFixed(1)}L${a} ${base.toFixed(1)}`}Z`;
 }).join("");
+/** A pinned curve in one path: a line as it is, bars as outlines, dots and the ends of stems as rings. */
+const paleOf = (c: Chart, i: number, env: Float64Array): string => {
+  const { as } = c.plot.y[i];
+  const n1 = (v: number) => v.toFixed(1);
+  if (as === "line") return traced(c, i).d;
+  if (as === "bars") return bars(c, i, env).map(([x0, y0, x1, y1]) => `M${n1(x0)} ${n1(y0)}H${n1(x1)}V${n1(y1)}H${n1(x0)}Z`).join("");
+  return [...c.curves.ys[i]].map((_, n) => {
+    const { foot, tip: [x, y] } = stemOf(c, i, n);
+    return Number.isFinite(x + y) ? `${as === "stems" ? `M${n1(foot[0])} ${n1(foot[1])}L${n1(x)} ${n1(y)}` : ""}M${n1(x - 3)} ${n1(y)}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0` : "";
+  }).join("");
+};
 const bandPath = (c: Chart, i: number) => bandOf(c, i).map((p) => `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`).join("");
 /** Error bars, residual lines and boxes, each with its moment when the chart runs over time. */
 const around = (c: Chart, i: number, env: Float64Array, time: boolean) => marksOf(c, i, env).map((q, k) => {
@@ -307,7 +390,7 @@ function Round({ round }: { round: NonNullable<Chart["round"]> }) {
     </>
   );
 }
-function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
+function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
   const clip = useId();
@@ -398,6 +481,9 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
             <path d={bandPath(c, i)} data-band="" clipPath={time && !roams(plot, i) ? `url(#${clip})` : undefined} />
           </g>
         ))}
+        {pale && plot.y.map((s, i) => !s.band && s.as !== "boxes" && !(shut && (roams(plot, i) || s.as !== "line")) && !alike(c.curves, pale.curves, i) && (
+          <g key={`p${i}`} data-pinned="" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
+        ))}
         {plot.y.map((s, i) => <g key={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
         {c.points.map((q, i) => (
@@ -406,6 +492,7 @@ function PlotView({ c, shut, at }: { c: Chart; shut: boolean; at: Moving }) {
             <text x={q.tx} y={q.ty} textAnchor={q.anchor}>{q.s}</text>
           </g>
         ))}
+        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
           {plot.y.map((s, i) => <circle key={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}

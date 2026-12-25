@@ -24,6 +24,7 @@ The reader has weak basics and finds pictures in space hard. So the screen holds
 - **In the story** the words are on the left, and on the right stands only what the beat names in `show`. On a phone it comes below the words. The steps (Back, Next, Close) are above the words, so they stay in place whatever the length of a text.
 - **A question comes first** where a beat has an `ask`. The scene stands still, and the title and all that could answer it are out of sight. The options are plain filled boxes, all alike. Next is always open, but it is quiet while a question waits.
 - **After the choice** the scene runs. The chosen option gets an outline in ink and the words "Your choice", the reply begins with "Right." or "Not this one.", and the text of the beat follows. No green, no red, no score: a wrong guess is a good start.
+- **A pinned setting** is the same drawing, paler, and only where it differs. It has no colour, no names and no box of its own: dashes in a chart, a Δ in the second text colour beside a value, and one line of words below the scene. Where it would only cover the model, it stays out of the scene. Pin is a quiet button beside Reset.
 - New things appear below or beside what is there. Nothing that the reader is using moves.
 
 ## Values

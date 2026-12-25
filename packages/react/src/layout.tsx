@@ -4,7 +4,7 @@ import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
-import { StemControls, StemEquations, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
+import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
 import { near, said, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { StemStory } from "./words.tsx";
@@ -52,7 +52,7 @@ export function StemPanel({ part, only, place, at, x, y, width, height, size, co
   const waits = useSnap(stem, () => !!stem.asking);
   // What stands here could answer the question. The legend leaves its values out, and keeps the page still
   if ((waits && part !== "legend") || !filled(stem, part, only)) return null;
-  const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <StemReset />}</>;
+  const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <><StemReset /><StemPin /></>}</>;
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
   return (
@@ -101,14 +101,17 @@ export function StemDock({ parts, only, page, ...props }: { parts: readonly Fold
   const doc = useSnap(stem, (s) => s.doc);
   const waits = useSnap(stem, () => !!stem.asking);
   const all = parts.filter((p) => (!waits || p === "legend") && filled(stem, p, only?.[p]));
-  if (!all.length) return null;
+  // A pin of the document has its name here, also in a beat without controls
+  const pinned = useSnap(stem, () => !!stem.pinned);
+  if (!all.length && !pinned) return null;
   return (
     <div data-slot="stem-dock" {...props}>
       {all.map((p) => {
         const { free: _, ...box } = uiOf(doc, p, page);
         return <StemPanel key={p} part={p} only={only?.[p]} {...box} place="box" />;
       })}
-      {all.includes("controls") && <StemReset />}
+      {all.includes("controls") && <><StemReset /><StemPin /></>}
+      <StemPinned />
     </div>
   );
 }
