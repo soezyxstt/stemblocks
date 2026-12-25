@@ -193,6 +193,85 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: one(TONES), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: one(TONES), opacity: expr() } },
   label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, {name} is a value"), tone: one(TONES), side: one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point") } },
+  atom: {
+    doc: "One atom. The element sets its colour and relative size, and charge shows an ion or partial charge. Its ports are left, right, top and bottom.",
+    fields: {
+      element: req(f("string", 'Element symbol or name, such as "O", "H", "Na", "Cl", "Fe"')),
+      r: expr("Radius. Relative to the element when left out"),
+      charge: expr('Net or partial charge: 1 shows "+", -2 shows "2−", 0.35 shows "δ+", -0.7 shows "δ−"'),
+      symbol: f("bool", "Shows the element symbol on the atom. true by default"),
+      tone: one(TONES, "Overrides the element colour when a meaning matters more"),
+      ...SHADE,
+      side: one(["left", "right", "top", "bottom"], "Where its label stands"),
+      opacity: expr("0 to 1"),
+    },
+  },
+  bond: {
+    doc: "A chemical bond between two atoms or places: single, double, triple, partly formed, hydrogen or ionic. Its ports are from, to and mid.",
+    fields: {
+      ...ENDS,
+      order: expr("Bond order as a formula: 1 single, 2 double, 3 triple, 0 to 1 partly formed, 1.5 resonance. 1 by default"),
+      kind: one(["covalent", "hydrogen", "ionic"], "covalent by default. hydrogen draws a dotted attraction"),
+      r: expr("Radius of one rod in 3d"),
+      tone: one(TONES),
+      ...SHADE,
+      side: one(["left", "right", "top", "bottom"], "Where its label stands"),
+      opacity: expr("0 to 1"),
+    },
+  },
+  molecule: {
+    doc: "A molecule with real bond lengths and angles, given by a known formula or a short list of atoms and bonds. Each atom id is a port, plus mid.",
+    fields: {
+      formula: f("string", 'Known molecule such as "H2O", "CO2", "CH4", "NH3", "O2", "N2", "C2H4", "C2H2", "C2H6", "C6H6", "HCl", "HF", "NaCl", "MgO", "BF3", "SO2", "CH2O", "SF6"'),
+      atoms: list(obj({ id: f("string", "Name for bonds and ports"), element: req(f("string", "Element symbol or name")), at: vec("Position; worked out from bonds when left out"), charge: expr("Net or partial charge") }), "Custom atoms when formula is not used", { min: 1 }),
+      bonds: list(obj({ from: req(f("string", "Atom id")), to: req(f("string", "Other atom id")), order: expr("1 single, 2 double, 3 triple, 0 to 1 partly formed"), kind: one(["covalent", "hydrogen", "ionic"]) }), "Bonds between custom atoms"),
+      angle: expr("Overrides the main bond angle in radians, for triatomic or pyramidal molecules such as H2O or NH3"),
+      length: expr("Overrides the bond length in Angstroms"),
+      charges: f("bool", "Shows partial or ionic charge marks on a known molecule. true for ionic pairs, false otherwise"),
+      symbols: f("bool", "Shows element symbols on the atoms. true by default"),
+      tone: one(TONES),
+      side: one(["left", "right", "top", "bottom"], "Where its label stands"),
+      opacity: expr("0 to 1"),
+    },
+  },
+  shells: {
+    doc: "A Bohr-like picture of an atom and its electron shells. Its ports are inner, outer, valence, left, right, top and bottom.",
+    fields: {
+      element: req(f("string", 'Element symbol or name, such as "C", "O", "Na", "Cl"')),
+      charge: expr("Net charge as a formula: 1 removes one outer electron, -1 adds one. 0 by default"),
+      counts: list(expr("Electrons in this shell"), "Explicit electron counts from inner shell outward, such as [2, 8, 1]", { min: 1, max: 7 }),
+      run: expr("Turns the electrons around the nucleus, in radians. 0 by default"),
+      r: expr("Radius of the innermost shell, 0.58 by default"),
+      step: expr("Gap between shells, 0.42 by default"),
+      nucleus: f("bool", "Shows the nucleus at the centre. true by default"),
+      valence: f("bool", "Highlights the outermost occupied shell. true by default"),
+      tone: one(TONES),
+      side: one(["left", "right", "top", "bottom"], "Where its label stands"),
+      opacity: expr("0 to 1"),
+    },
+  },
+  crystal: {
+    doc: "A crystal lattice with its unit cell, an optional Miller plane, and rigid slip or a gliding edge dislocation. Its ports are plane, core, cell, left, right, top and bottom.",
+    fields: {
+      kind: req(one(["sc", "bcc", "fcc", "hcp", "NaCl", "diamond"], "Crystal structure")),
+      a: expr("Lattice constant (edge length of one unit cell). 2 by default"),
+      cells: vec("Unit cells along x, y and z, such as [2, 2, 1]. [1, 1, 1] by default"),
+      element: f("string", 'Element of the atoms, such as "Cu", "Fe", "Si", "Na"'),
+      other: f("string", 'Second element for two-species lattices such as NaCl ("Cl" by default)'),
+      packing: expr("Atom radius as a share of touching hard spheres: 0.45 ball-and-stick, 1 space-filling. 0.55 by default"),
+      cell: f("bool", "Draws the unit cell outline. true by default"),
+      bonds: f("bool", "Draws nearest-neighbour bonds. true for diamond and NaCl, false for metals"),
+      plane: vec("Miller indices [h, k, l] of a highlighted plane, such as [1, 1, 1] or [1, 0, 0]"),
+      slip: expr("Shift of the upper half along the slip plane, in Burgers vectors. 0 by default"),
+      slipDir: vec("Slip direction [u, v, w] in the plane. Shortest lattice vector in the plane by default"),
+      lift: expr("Normal lift of the upper half off the slip plane, in units of a. 0 by default"),
+      dislocation: expr("Position of a gliding edge dislocation along the slip direction, 0 to 1"),
+      tone: one(TONES),
+      ...SHADE,
+      side: one(["left", "right", "top", "bottom"], "Where its label stands"),
+      opacity: expr("0 to 1"),
+    },
+  },
 };
 // A label can sit on anything
 for (const [k, n] of Object.entries(NODES)) if (k !== "label" && k !== "group") n.fields.label = text("Words next to it. $...$ is maths, {name} is a value");
@@ -282,8 +361,8 @@ export const SCHEMA_URL = "https://raw.githubusercontent.com/soezyxstt/stemblock
 
 // ------------------------------------------------------------------ validation
 
-/** A node, or a port of one: pump, pump.out */
-export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[a-z]+)?$/;
+/** A node, or a port of one: pump, pump.out, water.H1 */
+export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z0-9_]+)?$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const WANT: Record<Field["t"], string> = {
@@ -362,7 +441,7 @@ export function validateNode(v: unknown, path: string, out: Issue[]): void {
     if (has.length > 1) out.push({ level: "error", path: `${path}.${has[1]}`, message: `Has ${has.join(" and ")}, which say the same thing twice`, hint: `Keep one. In a patch, set the other to null` });
   }
 }
-const ONE_OF: Record<string, string[][]> = { extrude: [["points", "curve", "link", "rect", "disc"]], line: [["points", "curve"]], flow: [["points", "curve"]], tube: [["points", "curve"]], cylinder: [["h", "from"], ["axis", "from"]] };
+const ONE_OF: Record<string, string[][]> = { extrude: [["points", "curve", "link", "rect", "disc"]], line: [["points", "curve"]], flow: [["points", "curve"]], tube: [["points", "curve"]], cylinder: [["h", "from"], ["axis", "from"]], molecule: [["formula", "atoms"]] };
 
 // ------------------------------------------------------------------ JSON Schema
 

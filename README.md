@@ -197,6 +197,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 | [A bridge brace can switch from pushing to pulling](blocks/json/truss.json) | civil engineering, trusses |
 | [Why does water turn as it runs downhill?](blocks/json/contours.json) | geomatics, contour maps |
 | [A fridge uses work to move heat from cold to warm](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
+| [A water molecule is polar because it is bent](blocks/json/water-polarity.json) | chemistry, molecular polarity |
 
 Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
