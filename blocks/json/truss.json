@@ -1,835 +1,347 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "truss",
-  "title": "A bridge brace can switch from pushing to pulling",
-  "about": "A load moves between the inner deck joints. Each joint takes a share in proportion to the distance from the opposite joint. Thicker and stronger coloured bars carry more force. The upward arrows show the support reactions.",
-  "topics": [
-    "civil engineering",
-    "trusses",
-    "statics"
-  ],
+  "title": "Why bridge panels carry two crossed cables",
+  "about": "A truck crosses a bridge of steel bars. The brace in the middle panel is pulled while the truck is on one side and pushed when it is on the other. A cable cannot push, so with a single cable the panel folds. With two crossed cables one of them always pulls. The bars are over a hundred times softer than steel, the bridge has no weight of its own, and its mass sits in the joints.",
+  "topics": [ "civil engineering", "trusses", "statics" ],
+  "time": { "duration": "kind > 0.5 && kind < 1.5 ? 8.6*sec : 12*sec", "rate": 1.2, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.7 },
   "params": {
-    "start": {
-      "label": "Load starts at",
-      "unit": "1",
+    "kind": {
       "value": 0,
-      "options": [
-        {
-          "label": "Left joint",
-          "value": 0
-        },
-        {
-          "label": "Middle",
-          "value": 0.25
-        },
-        {
-          "label": "Right joint",
-          "value": 0.5
-        }
-      ]
+      "label": "Middle panel",
+      "options": [ { "value": 0, "label": "Steel bar" }, { "value": 1, "label": "One cable" }, { "value": 2, "label": "Two cables" } ]
     },
-    "load": {
-      "label": "Moving load",
-      "value": 60,
-      "unit": "kN",
-      "min": 30,
-      "max": 90,
-      "step": 5
-    },
-    "bay": {
-      "label": "Panel length and height",
-      "value": 4,
+    "load": { "value": 60, "min": 30, "max": 90, "step": 10, "unit": "kN", "label": "Weight of the truck" },
+    "stiff": { "value": 1500, "unit": "kN/m", "hidden": true, "label": "Stiffness of each bar" },
+    "damp": { "value": 20, "unit": "kN s/m", "hidden": true, "label": "Damping in the bars" },
+    "drag": { "value": 1.2, "unit": "kN s/m", "hidden": true },
+    "knot": { "value": 2, "unit": "t", "hidden": true, "label": "Mass in each joint" },
+    "grav": { "value": 9.81, "unit": "m/s^2", "hidden": true },
+    "met": { "value": 1, "unit": "m", "hidden": true },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "vel": { "value": 1, "unit": "m/s", "hidden": true },
+    "kN1": { "value": 1, "unit": "kN", "hidden": true }
+  },
+  "states": {
+    "s": {
+      "init": "12*met",
+      "rate": "t > 0.8*sec && s > 0*met && min(yB, yC) > -0.6*met ? -1.1*vel : 0*vel",
       "unit": "m",
-      "hidden": true
-    }
+      "label": "Truck from the left end"
+    },
+    "xB": { "init": "4*met", "rate": "uB", "unit": "m" },
+    "uB": {
+      "init": "0*vel",
+      "rate": "(nAB*(0*met - xB)/LAB + nBC*(xC - xB)/LBC + nBE*(xE - xB)/LBE + nBF*(xF - xB)/LBF - drag*uB)/(knot + load*partB/grav)",
+      "unit": "m/s"
+    },
+    "yB": { "init": "0*met", "rate": "wB", "unit": "m" },
+    "wB": {
+      "init": "0*vel",
+      "rate": "(nAB*(0*met - yB)/LAB + nBC*(yC - yB)/LBC + nBE*(yE - yB)/LBE + nBF*(yF - yB)/LBF - drag*wB - load*partB*min(1, t/sec))/(knot + load*partB/grav)",
+      "unit": "m/s"
+    },
+    "xC": { "init": "8*met", "rate": "uC", "unit": "m" },
+    "uC": {
+      "init": "0*vel",
+      "rate": "(nBC*(xB - xC)/LBC + nCD*(xD - xC)/LCD + nCF*(xF - xC)/LCF + nEC*(xE - xC)/LEC - drag*uC)/(knot + load*partC/grav)",
+      "unit": "m/s"
+    },
+    "yC": { "init": "0*met", "rate": "wC", "unit": "m" },
+    "wC": {
+      "init": "0*vel",
+      "rate": "(nBC*(yB - yC)/LBC + nCD*(0*met - yC)/LCD + nCF*(yF - yC)/LCF + nEC*(yE - yC)/LEC - drag*wC - load*partC*min(1, t/sec))/(knot + load*partC/grav)",
+      "unit": "m/s"
+    },
+    "xD": { "init": "12*met", "rate": "uD", "unit": "m" },
+    "uD": { "init": "0*vel", "rate": "(nFD*(xF - xD)/LFD + nCD*(xC - xD)/LCD - drag*uD)/knot", "unit": "m/s" },
+    "xE": { "init": "4*met", "rate": "uE", "unit": "m" },
+    "uE": { "init": "0*vel", "rate": "(nAE*(0*met - xE)/LAE + nEF*(xF - xE)/LEF + nBE*(xB - xE)/LBE + nEC*(xC - xE)/LEC - drag*uE)/knot", "unit": "m/s" },
+    "yE": { "init": "4*met", "rate": "wE", "unit": "m" },
+    "wE": { "init": "0*vel", "rate": "(nAE*(0*met - yE)/LAE + nEF*(yF - yE)/LEF + nBE*(yB - yE)/LBE + nEC*(yC - yE)/LEC - drag*wE)/knot", "unit": "m/s" },
+    "xF": { "init": "8*met", "rate": "uF", "unit": "m" },
+    "uF": { "init": "0*vel", "rate": "(nEF*(xE - xF)/LEF + nFD*(xD - xF)/LFD + nCF*(xC - xF)/LCF + nBF*(xB - xF)/LBF - drag*uF)/knot", "unit": "m/s" },
+    "yF": { "init": "4*met", "rate": "wF", "unit": "m" },
+    "wF": { "init": "0*vel", "rate": "(nEF*(yE - yF)/LEF + nFD*(0*met - yF)/LFD + nCF*(yC - yF)/LCF + nBF*(yB - yF)/LBF - drag*wF)/knot", "unit": "m/s" }
   },
   "vars": {
-    "u": {
-      "label": "Fraction across the middle panel",
-      "expr": "(1-cos((t+start)*tau))/2",
-      "unit": "1"
+    "partB": "clamp(1 - abs(s - 4*met)/(4*met), 0, 1)",
+    "partC": "clamp(1 - abs(s - 8*met)/(4*met), 0, 1)",
+    "LAE": { "expr": "hypot(xE - 0*met, yE - 0*met)", "unit": "m" },
+    "sAE": { "expr": "stiff*(LAE - 4*sqrt(2)*met) + damp*((uE - 0*vel)*(xE - 0*met) + (wE - 0*vel)*(yE - 0*met))/LAE", "unit": "kN" },
+    "nAE": { "expr": "sAE", "unit": "kN" },
+    "LEF": { "expr": "hypot(xF - xE, yF - yE)", "unit": "m" },
+    "sEF": { "expr": "stiff*(LEF - 4*met) + damp*((uF - uE)*(xF - xE) + (wF - wE)*(yF - yE))/LEF", "unit": "kN" },
+    "nEF": { "expr": "sEF", "unit": "kN" },
+    "LFD": { "expr": "hypot(xD - xF, 0*met - yF)", "unit": "m" },
+    "sFD": { "expr": "stiff*(LFD - 4*sqrt(2)*met) + damp*((uD - uF)*(xD - xF) + (0*vel - wF)*(0*met - yF))/LFD", "unit": "kN" },
+    "nFD": { "expr": "sFD", "unit": "kN" },
+    "LAB": { "expr": "hypot(xB - 0*met, yB - 0*met)", "unit": "m" },
+    "sAB": { "expr": "stiff*(LAB - 4*met) + damp*((uB - 0*vel)*(xB - 0*met) + (wB - 0*vel)*(yB - 0*met))/LAB", "unit": "kN" },
+    "nAB": { "expr": "sAB", "unit": "kN" },
+    "LBC": { "expr": "hypot(xC - xB, yC - yB)", "unit": "m" },
+    "sBC": { "expr": "stiff*(LBC - 4*met) + damp*((uC - uB)*(xC - xB) + (wC - wB)*(yC - yB))/LBC", "unit": "kN" },
+    "nBC": { "expr": "sBC", "unit": "kN" },
+    "LCD": { "expr": "hypot(xD - xC, 0*met - yC)", "unit": "m" },
+    "sCD": { "expr": "stiff*(LCD - 4*met) + damp*((uD - uC)*(xD - xC) + (0*vel - wC)*(0*met - yC))/LCD", "unit": "kN" },
+    "nCD": { "expr": "sCD", "unit": "kN" },
+    "LBE": { "expr": "hypot(xE - xB, yE - yB)", "unit": "m" },
+    "sBE": { "expr": "stiff*(LBE - 4*met) + damp*((uE - uB)*(xE - xB) + (wE - wB)*(yE - yB))/LBE", "unit": "kN" },
+    "nBE": { "expr": "sBE", "unit": "kN" },
+    "LCF": { "expr": "hypot(xF - xC, yF - yC)", "unit": "m" },
+    "sCF": { "expr": "stiff*(LCF - 4*met) + damp*((uF - uC)*(xF - xC) + (wF - wC)*(yF - yC))/LCF", "unit": "kN" },
+    "nCF": { "expr": "sCF", "unit": "kN" },
+    "LEC": { "expr": "hypot(xC - xE, yC - yE)", "unit": "m" },
+    "sEC": { "expr": "stiff*(LEC - 4*sqrt(2)*met) + damp*((uC - uE)*(xC - xE) + (wC - wE)*(yC - yE))/LEC", "unit": "kN" },
+    "nEC": { "expr": "kind < 0.5 ? sEC : LEC > 4*sqrt(2)*met ? max(0*stiff*met, sEC) : 0*sEC", "unit": "kN", "label": "Force in the brace" },
+    "LBF": { "expr": "hypot(xF - xB, yF - yB)", "unit": "m" },
+    "sBF": { "expr": "stiff*(LBF - 4*sqrt(2)*met) + damp*((uF - uB)*(xF - xB) + (wF - wB)*(yF - yB))/LBF", "unit": "kN" },
+    "nBF": { "expr": "kind > 1.5 && LBF > 4*sqrt(2)*met ? max(0*stiff*met, sBF) : 0*sBF", "unit": "kN", "label": "Force in the second cable" },
+    "theory": {
+      "expr": "sqrt(2)*(load*(1 - s/(12*met)) - load*(s < 4*met ? 1 : s < 8*met ? 2 - s/(4*met) : 0))",
+      "unit": "kN",
+      "label": "Brace, from balance"
     },
-    "place": {
-      "label": "Distance from pin",
-      "expr": "bay*(1+u)",
-      "unit": "m"
-    },
-    "left": {
-      "label": "Pin reaction",
-      "expr": "load*(1-place/(3*bay))",
-      "unit": "kN"
-    },
-    "right": {
-      "label": "Roller reaction",
-      "expr": "load*place/(3*bay)",
-      "unit": "kN"
-    },
-    "near": {
-      "label": "Left joint load",
-      "expr": "load*(1-u)",
-      "unit": "kN"
-    },
-    "far": {
-      "label": "Right joint load",
-      "expr": "load*u",
-      "unit": "kN"
-    },
-    "brace": {
-      "label": "Middle diagonal",
-      "expr": "sqrt(2)*(left-near)",
-      "unit": "kN"
-    },
-    "westForce": {
-      "label": "west axial force",
-      "expr": "-sqrt(2)*left",
-      "unit": "kN"
-    },
-    "eastForce": {
-      "label": "east axial force",
-      "expr": "-sqrt(2)*right",
-      "unit": "kN"
-    },
-    "topForce": {
-      "label": "top axial force",
-      "expr": "-right",
-      "unit": "kN"
-    },
-    "lowerLeftForce": {
-      "label": "lowerLeft axial force",
-      "expr": "left",
-      "unit": "kN"
-    },
-    "lowerMiddleForce": {
-      "label": "lowerMiddle axial force",
-      "expr": "left",
-      "unit": "kN"
-    },
-    "lowerRightForce": {
-      "label": "lowerRight axial force",
-      "expr": "right",
-      "unit": "kN"
-    },
-    "postForce": {
-      "label": "post axial force",
-      "expr": "near",
-      "unit": "kN"
-    },
-    "uprightForce": {
-      "label": "upright axial force",
-      "expr": "right",
-      "unit": "kN"
-    }
+    "tx": "s < 4*met ? s/(4*met)*xB/met : s < 8*met ? mix(xB, xC, s/(4*met) - 1)/met : mix(xC, xD, s/(4*met) - 2)/met",
+    "ty": "s < 4*met ? s/(4*met)*yB/met : s < 8*met ? mix(yB, yC, s/(4*met) - 1)/met : mix(yC, 0*met, s/(4*met) - 2)/met",
+    "tilt": "s < 4*met ? atan2(yB, xB) : s < 8*met ? atan2(yC - yB, xC - xB) : atan2(-yC, xD - xC)"
   },
   "nodes": {
-    "west": {
+    "bank1": { "type": "box", "at": [ -1, -1.6, -0.3 ], "size": [ 2.4, 2.6, 0.5 ], "material": "concrete", "about": "The bank." },
+    "bank2": { "type": "box", "at": [ 13.2, -1.6, -0.3 ], "size": [ 2.4, 2.6, 0.5 ], "material": "concrete" },
+    "barAE": {
       "type": "tube",
-      "points": [
-        [
-          0,
-          0,
-          0
-        ],
-        [
-          4,
-          4,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(westForce)",
-      "color": "westForce",
+      "points": [ [ "0*met/met", "0*met/met", 0 ], [ "xE/met", "yE/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nAE)/kN1",
+      "color": "nAE",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ],
+      "key": [ "Pushed", "Pulled" ],
+      "about": "A steel bar. It is thicker when it carries more."
     },
-    "westMark": {
-      "type": "label",
-      "at": [
-        1.45,
-        2.4,
-        0.35
-      ],
-      "text": "C",
-      "side": "center"
-    },
-    "east": {
+    "barEF": {
       "type": "tube",
-      "points": [
-        [
-          8,
-          4,
-          0
-        ],
-        [
-          12,
-          0,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(eastForce)",
-      "color": "eastForce",
+      "points": [ [ "xE/met", "yE/met", 0 ], [ "xF/met", "yF/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nEF)/kN1",
+      "color": "nEF",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "eastMark": {
-      "type": "label",
-      "at": [
-        10.55,
-        2.4,
-        0.35
-      ],
-      "text": "C",
-      "side": "center"
-    },
-    "top": {
+    "barFD": {
       "type": "tube",
-      "points": [
-        [
-          4,
-          4,
-          0
-        ],
-        [
-          8,
-          4,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(topForce)",
-      "color": "topForce",
+      "points": [ [ "xF/met", "yF/met", 0 ], [ "xD/met", "0*met/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nFD)/kN1",
+      "color": "nFD",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "topMark": {
-      "type": "label",
-      "at": [
-        6,
-        4.57,
-        0.35
-      ],
-      "text": "C",
-      "side": "center"
-    },
-    "lowerLeft": {
+    "barAB": {
       "type": "tube",
-      "points": [
-        [
-          0,
-          0,
-          0
-        ],
-        [
-          4,
-          0,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(lowerLeftForce)",
-      "color": "lowerLeftForce",
+      "points": [ [ "0*met/met", "0*met/met", 0 ], [ "xB/met", "yB/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nAB)/kN1",
+      "color": "nAB",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "lowerLeftMark": {
-      "type": "label",
-      "at": [
-        2,
-        -0.55,
-        0.35
-      ],
-      "text": "T",
-      "side": "center"
-    },
-    "lowerMiddle": {
+    "barBC": {
       "type": "tube",
-      "points": [
-        [
-          4,
-          0,
-          0
-        ],
-        [
-          8,
-          0,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(lowerMiddleForce)",
-      "color": "lowerMiddleForce",
+      "points": [ [ "xB/met", "yB/met", 0 ], [ "xC/met", "yC/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nBC)/kN1",
+      "color": "nBC",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "lowerMiddleMark": {
-      "type": "label",
-      "at": [
-        6,
-        0.55,
-        0.35
-      ],
-      "text": "T",
-      "side": "center"
-    },
-    "lowerRight": {
+    "barCD": {
       "type": "tube",
-      "points": [
-        [
-          8,
-          0,
-          0
-        ],
-        [
-          12,
-          0,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(lowerRightForce)",
-      "color": "lowerRightForce",
+      "points": [ [ "xC/met", "yC/met", 0 ], [ "xD/met", "0*met/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nCD)/kN1",
+      "color": "nCD",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "lowerRightMark": {
-      "type": "label",
-      "at": [
-        10,
-        -0.55,
-        0.35
-      ],
-      "text": "T",
-      "side": "center"
-    },
-    "post": {
+    "barBE": {
       "type": "tube",
-      "points": [
-        [
-          4,
-          0,
-          0
-        ],
-        [
-          4,
-          4,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(postForce)",
-      "color": "postForce",
+      "points": [ [ "xB/met", "yB/met", 0 ], [ "xE/met", "yE/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nBE)/kN1",
+      "color": "nBE",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "postMark0": {
-      "type": "label",
-      "at": [
-        3.43,
-        1.52,
-        0.35
-      ],
-      "text": "T",
-      "side": "center",
-      "show": "postForce>0.00001"
-    },
-    "postMark1": {
-      "type": "label",
-      "at": [
-        3.43,
-        1.52,
-        0.35
-      ],
-      "text": "0",
-      "side": "center",
-      "show": "abs(postForce)<=0.00001"
-    },
-    "upright": {
+    "barCF": {
       "type": "tube",
-      "points": [
-        [
-          8,
-          0,
-          0
-        ],
-        [
-          8,
-          4,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(uprightForce)",
-      "color": "uprightForce",
+      "points": [ [ "xC/met", "yC/met", 0 ], [ "xF/met", "yF/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nCF)/kN1",
+      "color": "nCF",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ]
     },
-    "uprightMark": {
-      "type": "label",
-      "at": [
-        8.57,
-        1.52,
-        0.35
-      ],
-      "text": "T",
-      "side": "center"
-    },
-    "diagonal": {
+    "brace": {
       "type": "tube",
-      "points": [
-        [
-          4,
-          4,
-          0
-        ],
-        [
-          8,
-          0,
-          0
-        ]
-      ],
-      "r": ".045+.002*abs(brace)",
-      "color": "brace",
+      "points": [ [ "xE/met", "yE/met", 0 ], [ "xC/met", "yC/met", 0 ] ],
+      "r": "0.06 + 0.0022*abs(nEC)/kN1",
+      "color": "nEC",
       "map": "signed",
-      "range": [
-        "-load",
-        "load"
-      ]
+      "range": [ "-60*kN1", "60*kN1" ],
+      "show": "kind < 0.5",
+      "about": "The brace of the middle panel."
     },
-    "diagonalMark0": {
-      "type": "label",
-      "at": [
-        6.55,
-        2.5,
-        0.35
-      ],
-      "text": "T",
-      "side": "center",
-      "show": "brace>0.00001"
-    },
-    "diagonalMark1": {
-      "type": "label",
-      "at": [
-        6.55,
-        2.5,
-        0.35
-      ],
-      "text": "0",
-      "side": "center",
-      "show": "abs(brace)<=0.00001"
-    },
-    "diagonalMark2": {
-      "type": "label",
-      "at": [
-        6.55,
-        2.5,
-        0.35
-      ],
-      "text": "C",
-      "side": "center",
-      "show": "brace< -0.00001"
-    },
-    "joint0": {
-      "type": "sphere",
-      "at": [
-        0,
-        0,
-        0.13
-      ],
-      "r": 0.23,
-      "material": "steel"
-    },
-    "joint1": {
-      "type": "sphere",
-      "at": [
-        4,
-        0,
-        0.13
-      ],
-      "r": 0.23,
-      "material": "steel"
-    },
-    "joint2": {
-      "type": "sphere",
-      "at": [
-        8,
-        0,
-        0.13
-      ],
-      "r": 0.23,
-      "material": "steel"
-    },
-    "joint3": {
-      "type": "sphere",
-      "at": [
-        12,
-        0,
-        0.13
-      ],
-      "r": 0.23,
-      "material": "steel"
-    },
-    "joint4": {
-      "type": "sphere",
-      "at": [
-        4,
-        4,
-        0.13
-      ],
-      "r": 0.23,
-      "material": "steel"
-    },
-    "joint5": {
-      "type": "sphere",
-      "at": [
-        8,
-        4,
-        0.13
-      ],
-      "r": 0.23,
-      "material": "steel"
-    },
-    "leftSupport": {
+    "cable1": {
       "type": "line",
-      "points": [
-        [
-          0,
-          -0.15
-        ],
-        [
-          -0.48,
-          -0.8
-        ],
-        [
-          0.48,
-          -0.8
-        ],
-        [
-          0,
-          -0.15
-        ]
-      ],
-      "width": 2,
-      "tone": "ink"
-    },
-    "leftArrow": {
-      "type": "arrow",
-      "at": [
-        0,
-        -1.2
-      ],
-      "head": true,
-      "vec": [
-        0,
-        ".04*left"
-      ],
-      "r": 0.08,
-      "tone": "reaction"
-    },
-    "leftName": {
-      "type": "label",
-      "at": [
-        1.55,
-        -1.95,
-        0.35
-      ],
-      "text": "Pin",
-      "side": "center"
-    },
-    "leftValue": {
-      "type": "label",
-      "at": [
-        1.55,
-        -2.67,
-        0.35
-      ],
-      "text": "{left:3}",
-      "side": "center"
-    },
-    "rightSupport": {
-      "type": "line",
-      "points": [
-        [
-          12,
-          -0.15
-        ],
-        [
-          11.52,
-          -0.8
-        ],
-        [
-          12.48,
-          -0.8
-        ],
-        [
-          12,
-          -0.15
-        ]
-      ],
-      "width": 2,
-      "tone": "ink"
-    },
-    "rightArrow": {
-      "type": "arrow",
-      "at": [
-        12,
-        -1.2
-      ],
-      "head": true,
-      "vec": [
-        0,
-        ".04*right"
-      ],
-      "r": 0.08,
-      "tone": "reaction"
-    },
-    "rightName": {
-      "type": "label",
-      "at": [
-        10.45,
-        -1.95,
-        0.35
-      ],
-      "text": "Roller",
-      "side": "center"
-    },
-    "rightValue": {
-      "type": "label",
-      "at": [
-        10.45,
-        -2.67,
-        0.35
-      ],
-      "text": "{right:3}",
-      "side": "center"
-    },
-    "wheels": {
-      "type": "sphere",
-      "repeat": {
-        "i": 2
+      "curve": {
+        "over": { "q": [ 0, 1, 24 ] },
+        "at": [ "mix(xE/met, xC/met, q)", "mix(yE/met, yC/met, q) - 4*q*(1 - q)*sqrt(max(0, 0.375*LEC*(4*sqrt(2)*met - LEC))/met^2)", 0.1 ]
       },
-      "at": [
-        "11.7+.6*i",
-        -1
-      ],
-      "r": 0.16,
-      "tone": "ink"
+      "width": 4,
+      "tone": "accent",
+      "show": "kind > 0.5",
+      "about": "A steel cable. It can pull, but it cannot push. When its ends come closer it hangs slack."
     },
-    "weight": {
-      "type": "arrow",
-      "at": [
-        "place",
-        -0.27,
-        0.3
-      ],
-      "vec": [
-        0,
-        "-.04*load"
-      ],
-      "r": 0.1,
-      "tone": "force"
+    "cable2": {
+      "type": "line",
+      "curve": {
+        "over": { "q": [ 0, 1, 24 ] },
+        "at": [ "mix(xB/met, xF/met, q)", "mix(yB/met, yF/met, q) - 4*q*(1 - q)*sqrt(max(0, 0.375*LBF*(4*sqrt(2)*met - LBF))/met^2)", 0.1 ]
+      },
+      "width": 4,
+      "tone": "accent",
+      "show": "kind > 1.5",
+      "about": "A steel cable. It can pull, but it cannot push. When its ends come closer it hangs slack."
     },
-    "loadName": {
-      "type": "label",
-      "at": [
-        "place",
-        "-0.85-.04*load",
-        0.35
-      ],
-      "text": "{load}",
-      "side": "center",
-      "tone": "force"
+    "knotA": { "type": "sphere", "at": [ "0*met/met", "0*met/met", 0.2 ], "r": 0.19, "material": "steel", "about": "A joint. The bars turn freely in it." },
+    "knotB": { "type": "sphere", "at": [ "xB/met", "yB/met", 0.2 ], "r": 0.19, "material": "steel", "about": "A joint. The bars turn freely in it." },
+    "knotC": { "type": "sphere", "at": [ "xC/met", "yC/met", 0.2 ], "r": 0.19, "material": "steel", "about": "A joint. The bars turn freely in it." },
+    "knotD": { "type": "sphere", "at": [ "xD/met", "0*met/met", 0.2 ], "r": 0.19, "material": "steel", "about": "A joint. The bars turn freely in it." },
+    "knotE": { "type": "sphere", "at": [ "xE/met", "yE/met", 0.2 ], "r": 0.19, "material": "steel", "about": "A joint. The bars turn freely in it." },
+    "knotF": { "type": "sphere", "at": [ "xF/met", "yF/met", 0.2 ], "r": 0.19, "material": "steel", "about": "A joint. The bars turn freely in it." },
+    "sup1": { "type": "support", "kind": "pin", "at": [ 0, 0, 0 ], "size": 0.5 },
+    "sup2": { "type": "support", "kind": "roller", "at": [ "xD/met", 0, 0 ], "size": 0.5 },
+    "truck": { "type": "group", "at": [ "tx", "ty", 0.4 ], "rot": [ 0, 0, "tilt" ] },
+    "bed": {
+      "type": "box",
+      "in": "truck",
+      "at": [ 0.25, 0.85, 0 ],
+      "size": [ 1.3, 0.75, 0.5 ],
+      "round": 0.05,
+      "tone": "velocity",
+      "about": "The truck. It drives to the left at walking pace."
     },
-    "keyT": {
-      "type": "label",
-      "at": [
-        1.9,
-        5.64,
-        0.35
-      ],
-      "text": "T tension",
-      "side": "center",
-      "tone": "hot"
+    "cab": { "type": "box", "in": "truck", "at": [ -0.72, 0.72, 0 ], "size": [ 0.5, 0.55, 0.5 ], "round": 0.05, "tone": "velocity" },
+    "wheels": {
+      "type": "cylinder",
+      "in": "truck",
+      "repeat": { "i": 2 },
+      "at": [ "-0.6 + 1.2*i", 0.32, 0.2 ],
+      "axis": "z",
+      "r": 0.2,
+      "h": 0.2,
+      "material": "rubber"
     },
-    "keyC": {
-      "type": "label",
-      "at": [
-        6.1,
-        5.64,
-        0.35
-      ],
-      "text": "C compression",
-      "side": "center",
-      "tone": "cold"
-    },
-    "key0": {
-      "type": "label",
-      "at": [
-        10.2,
-        5.64,
-        0.35
-      ],
-      "text": "0 idle",
-      "side": "center",
-      "tone": "muted"
+    "said": { "type": "label", "at": [ 6, 5.5, 0.3 ], "side": "top", "text": "Brace: {nEC:2}", "show": "kind < 1.5" }
+  },
+  "plots": {
+    "force": {
+      "title": "Force in the middle panel",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yUnit": "kN",
+      "y": [
+        { "expr": "nEC", "label": "First brace", "unit": "kN", "tone": "accent" },
+        { "expr": "kind > 1.5 ? nBF : none", "label": "Second cable", "unit": "kN", "tone": "cold" }
+      ]
     }
   },
-  "checks": [
-    {
-      "about": "Vertical support balance",
-      "expr": "left+right",
-      "equals": "load"
-    },
-    {
-      "about": "Moment about pin",
-      "expr": "right*3*bay",
-      "equals": "load*place"
-    },
-    {
-      "about": "Vertical balance at the right deck joint",
-      "expr": "uprightForce+brace/sqrt(2)",
-      "equals": "far",
-      "scale": "load"
-    },
-    {
-      "about": "Horizontal balance at the same joint",
-      "expr": "lowerRightForce-brace/sqrt(2)",
-      "equals": "lowerMiddleForce"
-    },
-    {
-      "about": "Unloaded left post",
-      "expr": "postForce",
-      "equals": 0,
-      "at": 0.5,
-      "with": {
-        "start": 0
-      }
-    },
-    {
-      "about": "Zero shear at midspan",
-      "expr": "brace",
-      "equals": 0,
-      "at": 0.25,
-      "with": {
-        "start": 0
-      }
-    },
-    {
-      "about": "Brace in compression",
-      "expr": "brace<0",
-      "at": 0,
-      "with": {
-        "start": 0
-      }
-    },
-    {
-      "about": "Brace in tension",
-      "expr": "brace>0",
-      "at": 0.5,
-      "with": {
-        "start": 0
-      }
+  "readouts": [ "nEC", "nBF", "s" ],
+  "equations": {
+    "cut": {
+      "tex": "\\frac{N}{\\sqrt 2} = R_A - P_B",
+      "about": "Cut the middle panel. The brace must carry what the left support pushes up, less the load that stands left of the cut."
     }
-  ],
+  },
   "story": [
     {
-      "id": "start",
-      "title": "Follow the load",
-      "set": {
-        "start": 0
-      },
-      "say": "The load hangs from the deck. The nearer joint takes the larger share. Each support pushes up. Together they carry {load}.",
+      "id": "cross",
+      "title": "The brace changes its job",
       "at": 0,
-      "show": [],
-      "until": 0.19
+      "until": 8.1,
+      "set": { "kind": 0, "load": 60 },
+      "show": [ "force" ],
+      "say": "The truck comes from the right. First the [brace](brace) in the middle is pulled. As the truck passes the centre, the pull fades and turns into a push. A bar can do both."
     },
     {
-      "id": "middle",
-      "title": "The diagonal goes idle",
-      "set": {
-        "start": 0
-      },
-      "say": "The load is halfway between the joints. Each upward reaction now balances the load on its side. No force needs to cross the middle panel vertically.",
-      "at": 0.19,
-      "show": [],
-      "until": 0.25
-    },
-    {
-      "id": "switch",
-      "title": "The diagonal pulls",
-      "set": {
-        "start": 0
-      },
-      "say": "The right joint now needs extra upward force. The diagonal pulls it towards the upper left joint.",
-      "at": 0.25,
-      "show": [],
-      "until": 0.44,
+      "id": "one",
+      "title": "A cable instead?",
+      "at": 0,
+      "until": 8.6,
+      "set": { "kind": 1, "load": 60 },
       "ask": {
-        "question": "As the load moves farther right, what will the middle diagonal do?",
+        "question": "The brace was pulled hard at first. A steel cable is great at pulling and much lighter. You put one in its place. How far does the truck get?",
         "options": [
-          {
-            "text": "Push again",
-            "reply": "A push would point down at the right joint and add to the load."
-          },
-          {
-            "text": "Pull",
-            "reply": "A pull lifts the right joint.",
-            "right": true
-          }
+          { "text": "All the way across", "reply": "That would need a cable that can push in the second half." },
+          { "text": "About to the middle", "right": true, "reply": "There the pull ends. A push is needed next, and a cable just goes slack." },
+          { "text": "Not even past the first joint", "reply": "There the brace is pulled, and the cable does that well." }
         ]
-      }
+      },
+      "show": [ "force" ],
+      "say": "Up to the centre all is well. Then the [cable](cable1) goes slack. Nothing keeps the middle panel square any more: it leans over, and the bridge folds. Every bar and joint is still whole. The shape failed, not the steel."
     },
     {
-      "id": "post",
-      "title": "Look at the left post",
-      "set": {
-        "start": 0
-      },
-      "say": "The whole load now acts on the right joint. At the left joint both deck bars are horizontal. A vertical force in the post would have nothing to balance it.",
-      "at": 0.5,
-      "show": []
+      "id": "two",
+      "title": "Two cables take turns",
+      "at": 0,
+      "until": 8.1,
+      "set": { "kind": 2, "load": 60 },
+      "show": [ "force" ],
+      "say": "Add a second cable the other way. When the panel leans to one side the first gets tight, and when it leans to the other the second does. One always pulls. That is why light bridges, towers and scaffolds have crosses."
+    },
+    {
+      "id": "try",
+      "title": "Heavier or lighter",
+      "at": 0,
+      "until": 8.1,
+      "set": { "kind": 0, "load": 90 },
+      "show": [ "kind", "load", "force", "cut" ],
+      "say": "A heavier truck makes every force larger, but the brace still changes sign at the same place. So a lighter truck does not save the single cable. The place depends only on the shape."
     }
   ],
-  "time": {
-    "duration": 1,
-    "unit": "1",
-    "rate": 0.1,
-    "label": "Fraction of round trip"
-  },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.28,
-    "width": 15.6,
-    "center": [
-      6,
-      0.85,
-      0
-    ]
-  },
-  "readouts": [
-    "place",
-    "near",
-    "far",
-    "brace",
-    "left",
-    "right"
+  "checks": [
+    {
+      "about": "While the truck rolls slowly, the swinging bridge has the force that balance asks for",
+      "expr": "nEC",
+      "equals": "theory",
+      "at": 4.5,
+      "scale": "load",
+      "tol": 0.05
+    },
+    {
+      "about": "And in the second half with the opposite sign",
+      "expr": "nEC",
+      "equals": "theory",
+      "at": 7.4,
+      "scale": "load",
+      "tol": 0.05,
+      "with": { "kind": 0 }
+    },
+    {
+      "about": "With the truck gone nothing is left",
+      "expr": "nEC",
+      "equals": "0*load",
+      "at": 11.9,
+      "scale": "load",
+      "tol": 0.03,
+      "with": { "kind": 0 }
+    },
+    { "about": "One cable: the panel folds", "expr": "yB < -1*met", "equals": 1, "at": 8.6, "with": { "kind": 1 } },
+    { "about": "Two cables: it stands", "expr": "yB > -0.3*met && nEC >= 0*load && nBF >= 0*load", "equals": 1, "at": 8.6, "with": { "kind": 2 } },
+    {
+      "about": "Two cables together do what the bar did",
+      "expr": "nEC - nBF",
+      "equals": "theory",
+      "at": 8,
+      "scale": "load",
+      "tol": 0.08,
+      "with": { "kind": 2 }
+    }
   ]
 }
