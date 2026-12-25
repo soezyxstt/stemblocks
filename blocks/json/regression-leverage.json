@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "regression-leverage",
-  "title": "One point at the edge turns the whole rod",
-  "about": "Ten clustered points and one copper point pull on a stiff rod with vertical coil springs. Vertical Hooke springs settle on the exact least-squares line. Move the copper point from the middle to the far edge and watch its lever arm twist the whole rod.",
+  "title": "Which point turns the line the most?",
+  "about": "Ten clustered points and one copper point pull on a stiff rod with vertical coil springs. The springs settle on the exact least-squares line. Move the copper point sideways and see how much the rod turns.",
   "topics": [
     "probability and statistics",
     "regression",

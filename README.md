@@ -218,9 +218,9 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [A sine wave is a turning wheel unrolled over time](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [A leaky bucket remembers, and forgets the oldest first](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
-| [Why does a fan turn backwards in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
+| [What does a fan do in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
-| [Bend a glass fibre too tightly, and its light runs out through the wall](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
+| [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [What an electron does at a wall that is too high](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
 | [Where is the piston after a quarter turn?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
@@ -230,14 +230,14 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Pull a sheet askew. Which arrows keep their direction?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
 | [Only the part of a pull along the track moves the cart](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [Three springs find the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
-| [Faster does not mean spreading](blocks/json/divergence.json) | vector calculus, divergence |
-| [Water that goes round need not turn what floats in it](blocks/json/curl.json) | vector calculus, curl |
+| [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |
+| [Water carries a wheel round in a circle. Does the wheel turn?](blocks/json/curl.json) | vector calculus, curl |
 | [Two engines, the same fuel. Which one gets stuck?](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
-| [Gas that keeps its heat holds the load higher](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
+| [Two gases carry the same load. Which one sinks lower?](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [Can you save the heat that a steam engine throws away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
 | [Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Does deeper water push a sunken block up harder?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
-| [A good test, a box of alarms, and most of them false](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
+| [A good test rings. Is the part really bad?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
 | [Why does a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Stirring lets dirt slip through](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
@@ -250,8 +250,8 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
-| [Why averages of lopsided waits pile up in an even hill](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
-| [A stricter alarm misses more real faults](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
+| [Average lopsided waits. What shape do the averages make?](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
+| [Where should the alarm limit stand?](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
 | [What does a narrow throat do to the pressure of water?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [What happens along a pipe when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
@@ -259,8 +259,8 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The smaller mass is not always used up first](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
 | [What happens when you heat boiling water a little harder?](blocks/json/film-boiling.json) | heat transfer, boiling |
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
-| [Why bridge panels carry two crossed cables](blocks/json/truss.json) | civil engineering, trusses |
-| [Two raindrops land side by side and never meet again](blocks/json/contours.json) | geomatics, contour maps |
+| [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
+| [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
 | [Does the shortest first road lead to the shortest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [One short stick at the wrong end, and one method crawls](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
@@ -269,7 +269,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can an open fridge cool the kitchen?](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [A controller that adds up the gap can flood the tank](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
-| [Equal pills climb to a steady level, not for ever](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
+| [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [More substrate can beat one inhibitor, but not the other](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [When does the diode of a power supply carry current?](blocks/json/rectifier.json) | electronics, rectifier |
@@ -277,13 +277,13 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [A bent molecule follows the field, a straight one does not](blocks/json/water-polarity.json) | chemistry, molecular polarity |
 | [Water is bent by electrons that hold no atom](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
-| [One point at the edge turns the whole rod](blocks/json/regression-leverage.json) | statistics, regression |
-| [Better in both wards, worse in total](blocks/json/simpsons-paradox.json) | statistics, Simpson's paradox |
+| [Which point turns the line the most?](blocks/json/regression-leverage.json) | statistics, regression |
+| [Better in both wards. Better in total?](blocks/json/simpsons-paradox.json) | statistics, Simpson's paradox |
 | [Which of these two is real rain?](blocks/json/rain-random-clumps.json) | probability, statistics, Poisson distribution |
 | [Why divide by n - 1?](blocks/json/variance-bessel-correction.json) | statistics, variance |
-| [Every hole you count is on a plane that made it home](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
+| [Where would you armour the plane?](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
 | [The fish never moves; only the net does](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
-| [Shuffle the pot labels to see how rare a gap really is](blocks/json/p-value-shuffling.json) | statistics, p-value |
+| [Shuffle the pot labels. How rare is the real gap?](blocks/json/p-value-shuffling.json) | statistics, p-value |
 | [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 | [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 

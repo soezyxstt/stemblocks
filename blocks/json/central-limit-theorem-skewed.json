@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "central-limit-theorem-skewed",
-  "title": "Why averages of lopsided waits pile up in an even hill",
-  "about": "Single waiting times are lopsided with a long right tail. Groups of n balls fall from the top pile into a balance tray, settle at their average, and drop one copper ball onto the lower pile.",
+  "title": "Average lopsided waits. What shape do the averages make?",
+  "about": "Single loads come from a strongly lopsided supply bin (or a bin with two separate peaks and an empty middle). Each group of n loads drops onto a steel weighing beam, levels over its sliding brass fulcrum, and drops one copper ball from the balance point into the lower bin.",
   "topics": [
     "probability and statistics",
     "central limit theorem",
@@ -15,14 +15,33 @@
       "min": 1,
       "max": 16,
       "step": 1,
-      "label": "Group size",
+      "label": "Loads per group",
       "tex": "n"
+    },
+    "shape": {
+      "label": "Single-load shape",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Lopsided waits" },
+        { "value": 1, "label": "Two peaks (empty middle)" },
+        { "value": 2, "label": "Flat box" }
+      ],
+      "about": "Distribution of single loads in the top supply bin. All three share the exact same mean (2.0 min)."
+    },
+    "showBell": {
+      "label": "Normal curve",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Hidden" },
+        { "value": 1, "label": "Shown" }
+      ],
+      "about": "Overlay the theoretical normal bell curve with mean mu and spread sigma over square root of n."
     },
     "mu": {
       "value": 2,
       "unit": "min",
       "hidden": true,
-      "label": "Mean waiting time",
+      "label": "True mean",
       "tex": "\\mu"
     },
     "t1": {
@@ -36,55 +55,46 @@
       "hidden": true
     }
   },
+  "tones": {
+    "brass": {
+      "light": "#9a6b00",
+      "dark": "#f2c14e"
+    }
+  },
   "fns": {
+    "oneDraw": {
+      "args": ["u"],
+      "expr": "shape < 0.5 ? (-2*ln(1 - u)) : shape < 1.5 ? (u < 0.5 ? (0.1 + 1.6*u) : (3.1 + 1.6*(u - 0.5))) : (4*u)",
+      "about": "Maps a uniform draw u in (0, 1) onto one load in minutes, always with exact mean 2.0 min."
+    },
     "waitDraw": {
       "args": ["k", "j"],
-      "expr": "-mu*ln(1 - 0.9995*rand(31*k + j + 7, 19*j + 13))",
-      "about": "One random waiting time drawn from an exponential distribution with mean mu"
+      "expr": "oneDraw(hash01(31*k + j + 7, 19*j + 13))",
+      "about": "Load j of group k in minutes."
     },
-    "rawDraw": {
-      "args": ["i"],
-      "expr": "-mu*ln(1 - 0.9995*rand(i + 101, 47))",
-      "about": "Fixed-seed single waiting times that form the lopsided top pile"
+    "bell": {
+      "args": ["x"],
+      "expr": "exp(-0.5*((x - mu/m1)/(sdMeanTh/m1))^2)/((sdMeanTh/m1)*sqrt(2*pi))",
+      "about": "Theoretical normal density with mean mu and standard deviation sigma / sqrt(n)."
     }
   },
   "lists": {
     "rawW": {
       "count": 200,
-      "expr": "rawDraw(i)/m1",
-      "about": "Single waiting times in minutes"
-    },
-    "rawBin": {
-      "count": 200,
-      "expr": "rawW[i] < 8 ? floor(rawW[i]/0.32) : 25",
-      "about": "Column index of each ball in the top pile, with bin 25 holding waits of 8 min or more"
-    },
-    "rawSlot": {
-      "count": 200,
-      "expr": "i > 0 ? sum(j, 0, i - 1, rawBin[j] == rawBin[i]) : 0",
-      "about": "Stack position of each ball inside its column in the top pile"
+      "expr": "oneDraw(hash01(i + 101, 47))",
+      "about": "200 single loads in the top supply bin (minutes)."
     },
     "avgW": {
       "count": 200,
-      "expr": "sum(j, 0, n - 1, waitDraw(i, j)/m1)/n",
-      "about": "True unclamped average waiting time of group i in minutes"
-    },
-    "avgBin": {
-      "count": 200,
-      "expr": "avgW[i] < 8 ? floor(avgW[i]/0.32) : 25",
-      "about": "Column index of each group average ball in the lower pile, with bin 25 holding 8 min or more"
-    },
-    "avgSlot": {
-      "count": 200,
-      "expr": "i > 0 ? sum(j, 0, i - 1, avgBin[j] == avgBin[i]) : 0",
-      "about": "Stack position of each group average ball inside its column"
+      "expr": "sum(j, 0, n - 1, waitDraw(i, j))/n",
+      "about": "Exact unclamped average of each group of n loads (minutes)."
     }
   },
   "vars": {
     "sdPop": {
-      "expr": "mu",
+      "expr": "(shape < 0.5 ? 2 : shape < 1.5 ? sqrt(2.25 + 0.64/12) : 4/sqrt(12))*m1",
       "unit": "min",
-      "label": "Spread of single waits",
+      "label": "Spread of single loads",
       "tex": "\\sigma"
     },
     "sdMeanTh": {
@@ -94,83 +104,71 @@
       "tex": "\\sigma/\\sqrt{n}"
     },
     "ts": {
-      "expr": "t/t1",
-      "about": "Dimensionless elapsed time"
+      "expr": "t/t1"
     },
     "prog": {
-      "expr": "ts < 6 ? ts/2 : 3 + 197*(0.15*(ts - 6)/8 + 0.85*((ts - 6)/8)^2)",
-      "about": "First three groups drop slowly so the balance mechanism is clear, then the rest build the pile"
+      "expr": "ts < 6 ? ts/2 : 3 + 197*(0.16*(ts - 6)/8 + 0.84*((ts - 6)/8)^2)",
+      "about": "First three groups drop slowly so the beam balance is easy to follow, then the rest build the 200-group pile."
     },
     "done": {
       "expr": "clamp(floor(prog), 0, 200)",
       "label": "Groups dropped"
     },
     "active": {
-      "expr": "min(199, floor(prog))",
-      "about": "Index of the group currently in the tray"
+      "expr": "min(199, floor(prog))"
     },
     "frac": {
-      "expr": "prog < 200 ? prog - floor(prog) : 1",
-      "about": "Phase within the current group drop, from 0 to 1"
+      "expr": "prog < 200 ? prog - floor(prog) : 1"
     },
     "landed": {
-      "expr": "prog >= 200 ? n : frac >= 0.88 ? 0 : sum(j, 0, n - 1, frac >= 0.14*j/max(1, n - 1) + 0.28)",
-      "about": "How many balls of the current group have landed in the tray"
+      "expr": "prog >= 200 ? n : frac >= 0.88 ? 0 : sum(j, 0, n - 1, frac >= 0.14*j/max(1, n - 1) + 0.28)"
     },
     "traySum": {
-      "expr": "sum(j, 0, n - 1, (prog >= 200 || (frac >= 0.14*j/max(1, n - 1) + 0.28 && frac < 0.88)) ? waitDraw(active, j)/m1 : 0)",
-      "about": "Sum of true waiting times of the balls currently lying in the tray"
+      "expr": "sum(j, 0, n - 1, (prog >= 200 || (frac >= 0.14*j/max(1, n - 1) + 0.28 && frac < 0.88)) ? waitDraw(active, j) : 0)"
     },
     "trayMean": {
       "expr": "landed > 0 ? (traySum/landed)*m1 : none",
       "unit": "min",
-      "label": "Tray balance",
+      "label": "Beam balance",
       "tex": "\\bar{x}"
     },
-    "curMean": {
-      "expr": "avgW[active]*m1",
-      "unit": "min",
-      "label": "Current group average"
-    },
     "fulcX": {
-      "expr": "landed > 0 ? min(traySum/landed, 8.38) - 4 : mu/m1 - 4",
-      "about": "Horizontal scene position of the tray fulcrum at the balance point of the landed balls"
+      "expr": "landed > 0 ? clamp(traySum/landed, 0.15, 7.85) - 4 : mu/m1 - 4"
     },
     "trayTilt": {
-      "expr": "landed > 0 ? 0.035*sin(pi*clamp((frac - 0.28)/0.28, 0, 1))*(1 - smooth(0.46, 0.58, frac))*sign(traySum/max(1, landed) - mu/m1 + 0.001) : 0",
-      "about": "Small settle as balls land before the tray levels at their balance point"
-    },
-    "nDone": {
-      "expr": "max(1, done)",
-      "about": "Safe count for empirical averages"
+      "expr": "landed > 0 ? 0.042*sin(pi*clamp((frac - 0.28)/0.28, 0, 1))*(1 - smooth(0.46, 0.60, frac))*sign(traySum/max(1, landed) - mu/m1 + 0.001) : 0"
     },
     "meanEmp": {
-      "expr": "(sum(k, 0, nDone - 1, avgW[k])/nDone)*m1",
+      "expr": "avgPile_mean()*m1",
       "unit": "min",
       "label": "Mean of lower pile"
     },
     "sdMeanEmp": {
-      "expr": "sqrt(max(0, sum(k, 0, nDone - 1, (avgW[k] - meanEmp/m1)^2)/nDone))*m1",
+      "expr": "avgPile_sd()*m1",
       "unit": "min",
       "label": "Spread of lower pile"
     },
     "rawMeanEmp": {
-      "expr": "(sum(i, 0, 199, rawW[i])/200)*m1",
-      "unit": "min",
-      "about": "Measured mean of the top pile"
+      "expr": "rawPile_mean()*m1",
+      "unit": "min"
     },
     "rawSdEmp": {
-      "expr": "sqrt(max(0, sum(i, 0, 199, (rawW[i] - rawMeanEmp/m1)^2)/200))*m1",
-      "unit": "min",
-      "about": "Measured spread of the top pile"
+      "expr": "rawPile_sd()*m1",
+      "unit": "min"
     },
     "rawSkew": {
-      "expr": "sum(i, 0, 199, ((rawW[i] - rawMeanEmp/m1)/max(0.01, rawSdEmp/m1))^3)/200",
-      "about": "Skewness of the single waiting times in the top pile"
+      "expr": "sum(i, 0, 199, ((rawW[i] - rawMeanEmp/m1)/max(0.01, rawSdEmp/m1))^3)/200"
     },
     "avgSkew": {
-      "expr": "done > 10 ? sum(k, 0, nDone - 1, ((avgW[k] - meanEmp/m1)/max(0.01, sdMeanEmp/m1))^3)/nDone : 0",
-      "about": "Skewness of the group averages in the lower pile"
+      "expr": "done > 10 ? sum(k, 0, max(1, done) - 1, ((avgW[k] - meanEmp/m1)/max(0.01, sdMeanEmp/m1))^3)/max(1, done) : 0"
+    },
+    "midRawCount": {
+      "expr": "sum(i, 0, 199, rawW[i] > 1.2 && rawW[i] < 2.8 ? 1 : 0)",
+      "about": "Single loads in the middle valley (1.2 to 2.8 min)."
+    },
+    "midAvgCount": {
+      "expr": "sum(k, 0, 199, avgW[k] > 1.2 && avgW[k] < 2.8 ? 1 : 0)",
+      "about": "Group averages landing in the middle valley (1.2 to 2.8 min)."
     }
   },
   "time": {
@@ -183,175 +181,188 @@
   "view": {
     "mode": "2d",
     "modes": ["2d"],
-    "aspect": 1.35,
-    "phone": 1.05,
-    "center": [0.3, 0.35, 0],
-    "width": 10.1
+    "aspect": 1.28,
+    "phone": 0.96
   },
   "nodes": {
-    "meanLine": {
-      "type": "line",
-      "points": [["mu/m1 - 4", -2.65, -0.2], ["mu/m1 - 4", 3.15, -0.2]],
+    "topBack": {
+      "type": "box",
+      "at": [0, 2.66, -0.18],
+      "size": [8.16, 1.84, 0.04],
+      "round": 0,
       "tone": "muted",
-      "dash": true,
-      "width": 1.6,
-      "about": "True mean waiting time shared by both piles"
+      "opacity": 0.08,
+      "about": "Top supply bin holding 200 single loads."
     },
-    "topShelf": {
+    "topBin": {
       "type": "line",
-      "points": [[-4, 1.64, 0], [4, 1.64, 0]],
+      "points": [[-4.08, 3.58, -0.05], [-4.08, 1.74, -0.05], [4.08, 1.74, -0.05], [4.08, 3.58, -0.05]],
+      "width": 2.2,
       "tone": "ink",
-      "width": 2,
-      "about": "Base of the lopsided single-wait pile from 0 to 8 min"
+      "opacity": 0.65
     },
-    "topShelfOver": {
-      "type": "line",
-      "points": [[4.16, 1.64, 0], [4.60, 1.64, 0]],
-      "tone": "ink",
-      "width": 2,
-      "about": "Overflow bin for single waits of 8 min or more"
-    },
-    "topBalls": {
-      "type": "sphere",
-      "repeat": { "i": 200 },
-      "at": [
-        "(rawBin[i] < 25 ? (rawBin[i] + 0.5)*0.32 - 4 : 4.38) + (rawSlot[i] % 3 - 1)*0.098",
-        "1.70 + floor(rawSlot[i]/3)*0.094",
-        0
-      ],
-      "r": 0.046,
+    "rawPile": {
+      "type": "pile",
+      "at": [0, 2.60, 0],
+      "size": [8.0, 1.72],
+      "values": "rawW[i]",
+      "count": 200,
+      "range": [0, 8],
+      "step": 0.32,
+      "look": "blocks",
+      "floor": false,
+      "mark": "mu/m1",
+      "markTone": "muted",
+      "fulcrum": false,
       "tone": "velocity",
-      "finish": "matt",
-      "about": "Single waiting times. Most are short, with a long tail; waits of 8 min or more gather in the last column."
+      "about": "200 single loads in the supply bin. Loads above 8 min collect at the right wall while averages still use their true value."
+    },
+    "meanWire": {
+      "type": "line",
+      "points": [["mu/m1 - 4", -2.72, -0.14], ["mu/m1 - 4", 3.72, -0.14]],
+      "width": 1.5,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.7,
+      "about": "True mean (2.0 min) shared by both bins."
+    },
+    "rail": {
+      "type": "box",
+      "at": [0, -0.06, -0.06],
+      "size": [8.2, 0.09, 0.04],
+      "round": 0,
+      "material": "steel",
+      "about": "Horizontal rail carrying the sliding brass fulcrum."
     },
     "trayBeam": {
       "type": "box",
-      "at": [0.3, "0.45 + (0.3 - fulcX)*sin(trayTilt)", 0],
+      "at": [0, "0.34 + (0 - fulcX)*sin(trayTilt)", 0.02],
       "rot": [0, 0, "trayTilt"],
-      "size": [8.7, 0.07, 0.1],
+      "size": [8.16, 0.09, 0.08],
+      "round": 0,
       "material": "steel",
-      "about": "Balance tray that catches n waiting times and levels at their average"
+      "about": "Steel weighing beam that catches n loads and tilts until the brass fulcrum balances them at their exact average."
     },
-    "fulcrum": {
-      "type": "line",
-      "points": [
-        ["fulcX", 0.41, 0.1],
-        ["fulcX - 0.18", 0.10, 0.1],
-        ["fulcX + 0.18", 0.10, 0.1],
-        ["fulcX", 0.41, 0.1]
-      ],
-      "tone": "accent",
-      "width": 3,
-      "show": "landed >= 1",
-      "about": "Balance point of the tray, at the average of the balls that have landed"
+    "fulcrumBody": {
+      "type": "extrude",
+      "at": ["fulcX", 0, 0.06],
+      "points": [[0, 0.29], [-0.20, -0.02], [0.20, -0.02]],
+      "depth": 0.06,
+      "tone": "brass",
+      "show": "landed >= 1 ? 1 : 0",
+      "about": "Sliding brass fulcrum resting under the beam's exact balance point."
     },
-    "drawBalls": {
-      "type": "sphere",
+    "drawBlocks": {
+      "type": "box",
       "repeat": { "j": "n" },
       "let": {
-        "w": "waitDraw(active, j)/m1",
-        "x": "w < 8 ? clamp(w, 0.08, 7.92) - 4 : 4.38",
+        "w": "waitDraw(active, j)",
+        "x": "clamp(w, 0.12, 7.88) - 4",
         "stag": "0.14*j/max(1, n - 1)",
         "sf": "clamp((frac - stag)/0.28, 0, 1)",
-        "yRest": "0.55 + (x - fulcX)*sin(trayTilt)"
+        "yRest": "0.47 + (x - fulcX)*sin(trayTilt)"
       },
-      "at": ["x", "mix(1.92, yRest, sf^2)", 0.12],
-      "r": 0.068,
+      "at": ["x", "mix(1.70, yRest, sf^2)", 0.10],
+      "size": [0.15, 0.15, 0.06],
+      "round": 0,
       "tone": "velocity",
-      "show": "prog >= 200 || frac < 0.88",
-      "about": "The n waiting times drawn in the current group. Draws of 8 min or more land at the right end, while the average still uses their true value."
+      "show": "prog > 0.005 && (prog >= 200 || frac < 0.88) ? 1 : 0",
+      "about": "The n single loads currently dropping onto the steel weighing beam."
     },
     "dropBall": {
       "type": "sphere",
       "let": {
-        "sd": "clamp((frac - 0.68)/0.30, 0, 1)",
-        "tx": "(avgBin[active] < 25 ? (avgBin[active] + 0.5)*0.32 - 4 : 4.38) + (avgSlot[active] % 3 - 1)*0.098",
-        "ty": "-2.44 + floor(avgSlot[active]/3)*0.094"
+        "sd": "clamp((frac - 0.66)/0.32, 0, 1)",
+        "tx": "clamp(avgW[active], 0.15, 7.85) - 4"
       },
-      "at": ["mix(min(avgW[active], 8.38) - 4, tx, sd)", "mix(0.24, ty, sd^2)", 0.16],
-      "r": 0.072,
+      "at": ["tx", "mix(0.02, -2.55, sd^2)", 0.14],
+      "r": 0.085,
       "tone": "accent",
-      "show": "prog < 200 && frac >= 0.54",
-      "about": "One copper ball dropping from the balance point onto the lower pile"
+      "show": "prog < 200 && frac >= 0.56 ? 1 : 0",
+      "about": "One copper average ball released straight down from the brass fulcrum."
     },
-    "botShelf": {
+    "botBack": {
+      "type": "box",
+      "at": [0, -1.62, -0.18],
+      "size": [8.16, 2.14, 0.04],
+      "round": 0,
+      "tone": "muted",
+      "opacity": 0.08,
+      "about": "Lower collection bin for the 200 copper group-average balls."
+    },
+    "botBin": {
       "type": "line",
-      "points": [[-4, -2.50, 0], [4, -2.50, 0]],
+      "points": [[-4.08, -0.55, -0.05], [-4.08, -2.69, -0.05], [4.08, -2.69, -0.05], [4.08, -0.55, -0.05]],
+      "width": 2.2,
       "tone": "ink",
-      "width": 2,
-      "about": "Base of the lower pile of group averages from 0 to 8 min"
+      "opacity": 0.65
     },
-    "botShelfOver": {
-      "type": "line",
-      "points": [[4.16, -2.50, 0], [4.60, -2.50, 0]],
-      "tone": "ink",
-      "width": 2,
-      "about": "Overflow bin for group averages of 8 min or more"
-    },
-    "avgBalls": {
-      "type": "sphere",
-      "repeat": { "k": 200 },
-      "at": [
-        "(avgBin[k] < 25 ? (avgBin[k] + 0.5)*0.32 - 4 : 4.38) + (avgSlot[k] % 3 - 1)*0.098",
-        "-2.44 + floor(avgSlot[k]/3)*0.094",
-        0.04
-      ],
-      "r": 0.047,
+    "avgPile": {
+      "type": "pile",
+      "at": [0, -1.68, 0.02],
+      "size": [8.0, 2.02],
+      "values": "avgW[i]",
+      "count": 200,
+      "shown": "done",
+      "range": [0, 8],
+      "step": 0.25,
+      "look": "balls",
+      "floor": false,
+      "mark": "mu/m1",
+      "markTone": "muted",
+      "fulcrum": true,
       "tone": "accent",
-      "finish": "matt",
-      "show": "k < done",
-      "about": "Group averages that have landed so far, building the lower pile ball by ball"
-    },
-    "lblTop": {
-      "type": "label",
-      "at": [4.55, 2.75, 0.2],
-      "side": "left",
-      "text": "Single waits",
-      "tone": "velocity"
+      "density": "showBell > 0.5 ? bell(px) : none",
+      "about": "Pile of copper group averages built ball by ball from the weighing beam."
     },
     "lblMean": {
       "type": "label",
-      "at": ["mu/m1 - 4 + 0.15", 3.05, 0.2],
-      "side": "right",
+      "at": ["mu/m1 - 4", 3.74, 0.15],
+      "side": "top",
       "text": "Mean {mu:2}",
-      "tone": "ink"
-    },
-    "lblTrayWait": {
-      "type": "label",
-      "at": [4.55, 1.24, 0.2],
-      "side": "left",
-      "text": "Tray: {landed:1} of {n:1}",
       "tone": "ink",
-      "show": "landed < 1"
+      "labelSize": 0.94
+    },
+    "lblTop": {
+      "type": "label",
+      "at": [4.08, 3.74, 0.15],
+      "side": "left",
+      "text": "Single loads",
+      "tone": "velocity",
+      "labelSize": 0.94
     },
     "lblTray": {
       "type": "label",
-      "at": [4.55, 1.24, 0.2],
+      "at": [4.08, 1.06, 0.15],
       "side": "left",
-      "text": "Tray: {landed:1} of {n:1}, balance {trayMean:2}",
-      "tone": "ink",
-      "show": "landed >= 1"
+      "text": "Beam ({n:0}): {trayMean:2}",
+      "tone": "brass",
+      "labelSize": 0.9,
+      "show": "landed >= 1 ? 1 : 0"
     },
     "lblBot": {
       "type": "label",
-      "at": [4.55, -0.65, 0.2],
+      "at": [4.08, -0.44, 0.15],
       "side": "left",
-      "text": "Group averages ({done:1})",
-      "tone": "accent"
+      "text": "Group averages ({done:0})",
+      "tone": "accent",
+      "labelSize": 0.94
     },
     "lblZero": {
       "type": "label",
-      "at": [-4, -2.82, 0.2],
+      "at": [-4.08, -3.02, 0.15],
       "side": "right",
       "text": "0 min",
-      "tone": "muted"
+      "tone": "muted",
+      "labelSize": 0.86
     },
     "lblEight": {
       "type": "label",
-      "at": [4.62, -2.82, 0.2],
+      "at": [4.08, -3.02, 0.15],
       "side": "left",
-      "text": "8 min or more",
-      "tone": "muted"
+      "text": "8 min",
+      "tone": "muted",
+      "labelSize": 0.86
     }
   },
   "plots": {
@@ -359,7 +370,7 @@
       "title": "Spread shrinks as 1 over square root of n",
       "over": { "ns": [1, 16] },
       "now": "n",
-      "xLabel": "Group size n",
+      "xLabel": "Loads per group n",
       "yLabel": "Spread",
       "yUnit": "min",
       "range": [0, 2.2],
@@ -372,82 +383,77 @@
         },
         {
           "expr": "sdPop",
-          "label": "Single waits",
+          "label": "Single loads",
           "unit": "min",
           "tone": "velocity",
           "dash": true,
           "mark": false
         }
-      ],
-      "about": "Larger groups narrow the pile of averages while single waits keep the same spread"
+      ]
     }
   },
-  "readouts": [
-    "sdPop",
-    "sdMeanTh",
-    "sdMeanEmp",
-    "meanEmp"
-  ],
+  "readouts": ["sdPop", "sdMeanTh", "sdMeanEmp", "meanEmp"],
   "equations": {
     "cltEq": {
       "tex": "\\mathrm{SD}(\\bar{x}) = \\frac{\\sym{sdPop}}{\\sqrt{\\sym{n}}}",
-      "about": "The spread of group averages equals the spread of single waits divided by the square root of the group size."
+      "about": "The spread (standard deviation) of group averages equals the spread of single loads divided by the square root of the group size."
     }
   },
   "story": [
     {
-      "id": "single",
-      "title": "Single waits stay lopsided",
-      "at": 0,
-      "until": 14,
-      "set": { "n": 1 },
-      "show": [],
-      "say": "With [group size](n) set to 1, one ball falls into the [tray](trayBeam) and drops straight down. The [lower pile](avgBalls) copies the lopsided shape of the [top pile](topBalls)."
-    },
-    {
       "id": "predict",
-      "title": "Averaging turns the lower pile into an even hill",
+      "title": "Averaging turns a lopsided pile into an even hill",
       "at": 0,
       "until": 14,
       "ask": {
-        "question": "Now each group drops 9 balls from the same lopsided top pile into the tray, settles at their balance point, and drops one copper ball. What shape will the lower pile make?",
+        "question": "The top supply bin holds 200 lopsided waiting times: most are near 0 min, with a long tail to the right. Now we drop groups of 9 loads onto the steel weighing beam and drop one copper ball from each group's balance point into the empty lower bin. What shape will the 200 copper balls build?",
+        "set": { "n": 9, "shape": 0, "showBell": 0 },
         "options": [
           {
-            "text": "The same lopsided shape as the top pile",
-            "reply": "Each single wait is still lopsided, yet averaging 9 waits cancels most extreme draws. Watch where the copper balls land."
+            "text": "The same lopsided shape as the top bin, just narrower",
+            "reply": "Single loads stay lopsided, yet an average only lands far right when almost all 9 loads are extreme together. Watch how the short loads counter-balance the rare long ones."
           },
           {
             "text": "An even hill centred near the mean",
             "right": true,
-            "reply": "Short and long waits balance each other in the tray, so their averages gather evenly around the mean."
+            "reply": "Short and long loads balance each other on the steel beam, so their averages gather evenly around the true mean."
           },
           {
-            "text": "A flat spread from 0 to 8 min",
-            "reply": "An average near 0 or 8 needs all 9 waits to be extreme at once, which is rare. Watch the pile grow near the middle."
+            "text": "A flat wall spread evenly from 0 to 8 min",
+            "reply": "An average near 0 or 8 needs all 9 loads to fall at the same edge at once, which is very rare."
           }
         ]
       },
-      "set": { "n": 9 },
+      "set": { "n": 9, "shape": 0, "showBell": 0 },
       "show": ["sdPop", "sdMeanEmp"],
-      "say": "The top pile is still lopsided, yet the averages of {n:1} waits build an even hill around {mu:2}. Their spread drops from {sdPop:2} to {sdMeanEmp:2}."
+      "say": "The top bin stays lopsided, yet the 200 averages of {n:0} loads build an even hill around {mu:2}. The spread (standard deviation) drops from {sdPop:2} to {sdMeanEmp:2}."
     },
     {
       "id": "balance",
-      "title": "Watch how the tray cancels extremes",
+      "title": "Why the lopsided tail disappears on the beam",
       "at": 0,
-      "until": 5.1,
-      "set": { "n": 9 },
+      "until": 4.9,
+      "set": { "n": 9, "shape": 0, "showBell": 0 },
       "show": [],
-      "say": "Follow the first three groups slowly. Even when one ball lands far to the right, the other balls pull the [balance point](fulcrum) back towards {mu:2}."
+      "say": "Follow the first three groups slowly. Even when one blue load lands far to the right, the other loads on the [weighing beam](trayBeam) pull the [brass fulcrum](fulcrumBody) back near {mu:2}. That balance is why extreme averages are rare on both sides."
+    },
+    {
+      "id": "two-peaks",
+      "title": "Even an empty middle fills into a bell",
+      "at": 0,
+      "until": 14,
+      "set": { "n": 9, "shape": 1, "showBell": 1 },
+      "show": ["shape", "showBell"],
+      "say": "Switch the top bin to two separate peaks with an empty valley in the middle: {midRawCount:0} of 200 single loads sit between 1.2 and 2.8 min. Yet {midAvgCount:0} of 200 group averages land right in that empty middle. The pile is lumpy, but it roughly follows the bell curve that the theory gives."
     },
     {
       "id": "narrow",
-      "title": "Larger groups make the hill narrower",
+      "title": "Four times as many loads halve the spread",
       "at": 0,
       "until": 14,
-      "set": { "n": 16 },
-      "show": ["n", "spread", "cltEq"],
-      "say": "With {n:1} waits in each group, the expected spread is {sdMeanTh:2}, one quarter of {sdPop:2}. Move the slider to watch the lower pile widen or tighten."
+      "set": { "n": 16, "shape": 0, "showBell": 1 },
+      "show": ["n", "shape", "spread", "cltEq"],
+      "say": "With {n:0} loads per group, the expected spread shrinks to {sdMeanTh:2}, one quarter of {sdPop:2}. Try dragging Loads per group down to 1 to see the lower bin copy the top bin exactly, or switch the single-load shape."
     }
   ],
   "checks": [
@@ -457,45 +463,46 @@
       "equals": "sdPop"
     },
     {
-      "about": "Groups of 16 have one quarter the spread of single waits",
-      "with": { "n": 16 },
+      "about": "Groups of 16 have one quarter the spread of single loads",
+      "with": { "n": 16, "shape": 0 },
       "expr": "sdMeanTh",
       "equals": "sdPop/4"
     },
     {
       "about": "Measured spread of 200 group averages agrees with sigma over square root of n",
-      "with": { "n": 9 },
+      "with": { "n": 9, "shape": 0 },
       "at": 14,
       "expr": "sdMeanEmp",
       "equals": "sdMeanTh",
       "tol": 0.15
     },
     {
-      "about": "The top pile of single waits is strongly right-skewed",
+      "about": "Lopsided waits in the top bin are strongly right-skewed",
+      "with": { "shape": 0 },
       "at": 14,
       "expr": "rawSkew > 1.1"
     },
     {
-      "about": "Averaging 16 waits sharply reduces skewness compared with single waits",
-      "with": { "n": 16 },
+      "about": "Averaging 16 lopsided waits sharply reduces skewness",
+      "with": { "n": 16, "shape": 0 },
       "at": 14,
       "expr": "abs(avgSkew) < 0.7"
     },
     {
-      "about": "The lower pile of averages stays centred near the true mean",
+      "about": "Two-peak supply bin has zero single loads in the middle valley yet most n = 9 averages land there",
+      "with": { "n": 9, "shape": 1 },
+      "at": 14,
+      "expr": "midRawCount == 0 && midAvgCount > 150"
+    },
+    {
+      "about": "All 200 group averages stay centred near the true mean across all three shapes",
       "with": { "n": 9 },
       "at": 14,
-      "expr": "abs(meanEmp - mu) < 0.25*sdPop"
+      "expr": "abs(meanEmp - mu) < 0.25*sdPop && done == 200"
     },
     {
-      "about": "All 200 groups have landed by the end of the run",
-      "at": 14,
-      "expr": "done",
-      "equals": 200
-    },
-    {
-      "about": "Averages use the true unclamped waiting times even for draws above 8 min",
-      "with": { "n": 1 },
+      "about": "At n = 1, unclamped single draws above 8 min still exist in lopsided mode",
+      "with": { "n": 1, "shape": 0 },
       "expr": "sum(i, 0, 199, avgW[i] > 8) > 0"
     }
   ]

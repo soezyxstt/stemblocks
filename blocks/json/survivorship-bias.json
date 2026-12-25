@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "survivorship-bias",
-  "title": "Every hole you count is on a plane that made it home",
-  "about": "A model of 120 flights over a flak zone, not historical numbers. Each plane takes two shots drawn evenly by area over the airframe, and each zone carries its own chance of bringing a plane down. Returning planes stamp their holes onto the aircraft map while lost planes drop out of sight until you switch them on.",
+  "title": "Where would you armour the plane?",
+  "about": "A model of 120 flights over a flak zone, not historical numbers. Each plane takes two shots, spread evenly by area over the airframe. The planes that return stamp their holes onto the map of the aircraft.",
   "topics": [
     "probability and statistics",
     "survivorship bias",

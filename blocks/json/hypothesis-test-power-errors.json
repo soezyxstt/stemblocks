@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hypothesis-test-power-errors",
-  "title": "A stricter alarm misses more real faults",
+  "title": "Where should the alarm limit stand?",
   "about": "Two machines fill bottles, one well and one a little too much. Every day a few bottles are weighed, and the day's mean drops as a ball on the pile. Right of the limit the alarm rings. No limit is right for both piles, because they overlap. Only more bottles pull them apart. Single bottles vary by 4 mL and are drawn at random, independent of each other, and the hundred days shown are typical ones. The mean is read to half a millilitre.",
   "topics": [ "probability and statistics", "hypothesis test", "statistical power", "quality control" ],
   "time": { "duration": "sweep > 0.5 ? 18*sec : 14*sec", "rate": 1, "unit": "s" },

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "p-value-shuffling",
-  "title": "Shuffle the pot labels to see how rare a gap really is",
+  "title": "Shuffle the pot labels. How rare is the real gap?",
   "about": "Twelve potted seedlings on a greenhouse bench: six grown in compost (copper pots) and six in plain soil (slate pots). Keep every plant's height fixed and shuffle only which tray each pot sits in 400 times. Each shuffle drops a ball onto the pile below; the p-value is the share of pure shuffles that reach or pass the real gap.",
   "topics": [
     "probability and statistics",
