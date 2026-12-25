@@ -41,3 +41,42 @@ test("a beat that ends where it starts stands still", () => {
   s.goto("b");
   assert.equal(s.snap.playing, true);
 });
+
+const ball = (more: object = {}) => ({ s: { type: "sphere", r: 1, ...more } });
+const still = /warning time Play changes nothing you can see/;
+test("a run in which nothing in the scene moves is told", () => {
+  const time = { duration: 4 };
+  assert.match(said({ time, nodes: ball() }), still);
+  assert.match(said({ time, nodes: { ...ball(), l: { type: "label", at: [0, 2, 0], text: "{t} s" } } }), still, "a number that counts is only text");
+  assert.match(said({ time, nodes: ball(), plots: { p: { y: ["t^2"] } } }), still, "a chart is not the scene");
+  assert.match(said({ time, nodes: ball({ at: ["1e-5*t", 0, 0] }) }), still, "less than a pixel");
+  assert.match(said({ time, params: { go: { value: 0, min: 0, max: 1 } }, nodes: ball({ at: ["go*t", 0, 0] }) }), still, "the opening stands still");
+  for (const fine of [{ at: ["t", 0, 0] }, { at: ["sin(tau*t)", 0, 0] }, { at: ["t > 3.8 ? 1 : 0", 0, 0] }, { r: "1 + t/4" }, { opacity: "t/4" }, { color: "t/4", map: "thermal", range: [0, 1] }]) assert.doesNotMatch(said({ time, nodes: ball(fine) }), still, JSON.stringify(fine));
+  assert.doesNotMatch(said({ nodes: ball() }), still, "no time, no play");
+});
+
+const dead = /warning params\.k This control changes nothing you can see/;
+test("a control that changes nothing a reader can see is told", () => {
+  const time = { duration: 4 };
+  const doc = (nodes: object, more: object = {}, k: object = { min: 0, max: 2 }) => said({ params: { k: { value: 1, ...k } }, nodes, ...more });
+  assert.match(doc(ball()), dead);
+  assert.match(doc(ball(), { vars: { twice: "2*k" } }), dead, "a value that nobody shows");
+  assert.match(doc(ball({ at: ["t", 0, 0] }), { time }), dead, "a scene that moves without it");
+  assert.match(doc(ball(), {}, { options: [{ value: 0, label: "Off" }, { value: 1, label: "On" }] }), dead);
+  assert.doesNotMatch(doc(ball({ r: "1 + k" })), dead);
+  assert.doesNotMatch(doc(ball({ at: ["t > 3.7 ? k : 0", 0, 0] }), { time }), dead, "it matters late in the run");
+  assert.doesNotMatch(doc(ball(), { plots: { p: { over: { x: [0, 1] }, y: ["k*x"] } } }), dead, "a chart follows it");
+  assert.doesNotMatch(doc(ball(), { readouts: ["3*k"] }), dead, "a readout follows it");
+  assert.doesNotMatch(doc({ ...ball(), l: { type: "label", at: [0, 2, 0], text: "{3*k}" } }), dead, "a label follows it");
+  assert.doesNotMatch(doc(ball({ r: "1 + (k > 0.9 && k < 1.6 ? 0 : 1)" })), dead);
+});
+
+test("a control is judged where it is shown, and next to other settings", () => {
+  const doc = (story: object[], more: object = {}) => said({ params: { k: { value: 1, min: 0, max: 2, hidden: true }, on: { value: 0, min: 0, max: 1, hidden: true } }, nodes: ball({ r: "1 + on*k" }), story, ...more });
+  const beat = { id: "a", title: "A", say: "Look." };
+  assert.doesNotMatch(doc([beat]), dead, "hidden and never shown");
+  assert.match(doc([{ ...beat, show: ["k"] }]), dead);
+  assert.doesNotMatch(doc([{ ...beat, show: ["k"], set: { on: 1 } }]), dead);
+  assert.doesNotMatch(doc([{ ...beat, set: { on: 1 } }, { ...beat, id: "b", show: ["k"] }]), dead, "settings of earlier beats stay");
+  assert.doesNotMatch(said({ params: { k: { value: 1, min: 0, max: 2 }, on: { value: 0, options: [{ value: 0, label: "Off" }, { value: 1, label: "On" }] } }, nodes: ball({ r: "1 + on*k" }) }), dead, "it needs another control");
+});

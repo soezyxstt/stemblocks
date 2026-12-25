@@ -13,6 +13,7 @@ import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
+import { unseen } from "./sight.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
 import { pick, undrawn } from "./text.ts";
 import { innerOf, once as dedupe } from "./parts.ts";
@@ -66,6 +67,8 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   yield* frameSteps(b);
   const laws = full ? yield* physics(b, issues) : [];
   yield* composition(b, issues);
+  // What does not hold is mended first
+  if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
   issues.push(...faint(b.doc));

@@ -52,7 +52,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
-| `check.ts` | The checker |
+| `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `agent.ts` | What an assistant can read and do |
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.

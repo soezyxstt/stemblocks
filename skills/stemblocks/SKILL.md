@@ -22,7 +22,7 @@ Answer these in one line each.
 2. Write `params`, `states`, `vars` and `checks` first. Run `pnpm stem check file.json` until the physics holds.
 3. Add `nodes`. Look at them: `pnpm stem render file.json -o out.png --t 1.2`. It draws what a reader sees, and lists words that overlap or leave the picture. `--marks` puts numbers on the parts, so you can tell which node is which. `--times 0,0.5,2` draws several moments on one sheet. Look at every view in `view.modes`, and at the first, a middle and the last moment.
 4. Add `story`, `plots`, `readouts` and `equations`. Render the whole story with `--beats`, or one beat with `--beat <id>`.
-5. Run `check` again. Fix every error, and every warning that a reader would see.
+5. Run `check` again. Fix every error, and every warning that a reader would see. Two of them mean that the block does not do its work yet. `Play changes nothing you can see`: the scene stands still over the whole run with the opening settings, and only charts or numbers go on. Let a part of the scene follow `t` or a state. `This control changes nothing you can see`: scene, charts and texts are the same over the whole range, at every moment and in the beats that show the control. Use it, hide it or take it out.
 
 A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`) fields (`tunnelling`), circuits (`rc-circuit`) and plants (`rankine-cycle`, `refrigerator`).
 
