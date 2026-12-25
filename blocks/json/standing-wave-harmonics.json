@@ -594,21 +594,12 @@
   },
   "story": [
     {
-      "id": "start",
-      "title": "Two marked beads on a taut string",
-      "say": "The [string](string) is pinned at both [bridges](leftPost) and is {L:2} long. Watch two marks on it: the [peak bead](peakBead) on the left and the [middle bead](midBead) halfway along.",
-      "at": 0,
-      "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 0 },
-      "view": { "mode": "2d" },
-      "show": []
-    },
-    {
       "id": "node",
       "title": "The middle bead never moves",
       "at": 0,
       "until": 1.6,
       "ask": {
-        "question": "Compare the [middle bead](midBead) with the [peak bead](peakBead) as the wave runs. How does the middle bead move?",
+        "question": "The [string](string) is held at both ends. Compare the [middle bead](midBead) with the [peak bead](peakBead) as the wave runs. How does the middle bead move?",
         "set": { "n": 2, "tension": 64, "L": 0.8, "parts": 0, "clues": 0 },
         "options": [
           {

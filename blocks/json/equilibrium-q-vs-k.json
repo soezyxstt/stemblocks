@@ -2,847 +2,352 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "equilibrium-q-vs-k",
-  "title": "At equilibrium, forward and reverse reactions keep running at equal speed",
-  "about": "Watch dinitrogen tetroxide break into two nitrogen dioxide molecules and recombine in a closed vessel. Arrow widths follow the live forward and reverse rates, while the gauge compares the reaction quotient Q with the equilibrium constant K.",
-  "topics": [
-    "chemistry",
-    "chemical equilibrium",
-    "Le Chatelier principle",
-    "reaction kinetics"
-  ],
+  "title": "You squeeze a brown gas. Does it stay darker?",
+  "about": "Two closed syringes hold the same gas. Brown NO₂ molecules join in pairs, which have no colour, and the pairs break again. The lower syringe is pressed or heated. The colour, the pairs and the brown molecules follow from the same rate law. The real reaction is over in microseconds, here it is slowed down greatly.",
+  "topics": ["chemistry", "chemical equilibrium", "Le Chatelier principle", "reaction kinetics"],
+  "maps": {
+    "brown": ["#f7f1e6", "#e0b27c", "#b5651d", "#6b3209"],
+    "pair": ["#b9c6d2", "#8a3b0c"]
+  },
+  "params": {
+    "v": {
+      "value": 0.5,
+      "min": 0.4,
+      "max": 1.2,
+      "step": 0.1,
+      "hidden": true,
+      "label": "Room left in the lower syringe",
+      "tex": "v",
+      "about": "Share of the room at the start"
+    },
+    "T1": { "value": 330, "min": 290, "max": 370, "step": 10, "unit": "K", "hidden": true, "label": "Lower syringe", "tex": "T" },
+    "T0": { "value": 330, "unit": "K", "hidden": true, "label": "Upper syringe" },
+    "c0": { "value": 0.034, "unit": "mol/L", "hidden": true, "about": "Pairs in each litre if all held together, at the start" },
+    "kr": {
+      "value": 2.5,
+      "unit": "L/mol/s",
+      "hidden": true,
+      "about": "How readily two NO₂ join. Chosen small so that you can watch. The real value is about a billion times larger, but it speeds up both directions alike."
+    },
+    "dH": { "value": 57200, "unit": "J/mol", "hidden": true, "about": "Heat that it takes to break a mole of pairs" },
+    "Rg": { "value": 8.3145, "unit": "J/mol/K", "hidden": true },
+    "Kp": { "value": 14830, "unit": "Pa", "hidden": true, "about": "Equilibrium constant at 298.15 K, as a pressure" },
+    "Tr": { "value": 298.15, "unit": "K", "hidden": true },
+    "lpm": { "value": 1000, "unit": "L/m^3", "hidden": true },
+    "dt": { "value": 0.4, "unit": "s", "hidden": true, "about": "One step in the life of a molecule" },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "mol": { "value": 1, "unit": "mol", "hidden": true },
+    "lit": { "value": 1, "unit": "L", "hidden": true }
+  },
+  "fns": {
+    "vol": { "args": ["q"], "expr": "1 + (v - 1)*smooth(4*sec, 5*sec, q)", "about": "Room in the lower syringe at the time q" },
+    "temp": { "args": ["q"], "expr": "T0 + (T1 - T0)*smooth(4*sec, 6*sec, q)", "about": "Its temperature at the time q" },
+    "Kc": {
+      "args": ["T"],
+      "expr": "Kp*exp(-dH/Rg*(1/T - 1/(Tr)))/(Rg*T*lpm)",
+      "about": "Equilibrium constant: van 't Hoff's law, turned into a concentration"
+    },
+    "fold": { "args": ["x"], "expr": "1 - abs(wrap(x, 2) - 1)", "about": "A molecule that reaches a wall bounces back" },
+    "still": { "args": ["c", "K"], "expr": "(-K + sqrt(K^2 + 16*K*c))/(8*c)", "about": "Share of pairs that are apart at equilibrium, solved from K" }
+  },
+  "lists": {
+    "xa": {
+      "count": 51,
+      "index": "n",
+      "expr": "n == 0 ? x0 : xa[n - 1] + dt*(kr*Kc(T0)*(1 - xa[n - 1]) - 4*kr*c0/1*xa[n - 1]^2)",
+      "about": "Share of pairs that are apart, step by step"
+    },
+    "xb": {
+      "count": 51,
+      "index": "n",
+      "expr": "n == 0 ? x0 : xb[n - 1] + dt*(kr*Kc(temp((n - 0.5)*dt))*(1 - xb[n - 1]) - 4*kr*c0/vol((n - 0.5)*dt)*xb[n - 1]^2)",
+      "about": "Share of pairs that are apart, step by step"
+    },
+    "sa": {
+      "count": 1428,
+      "index": "n",
+      "expr": "n%51 == 0 ? (floor(n/51) < round(28*x0) ? 1 : 0) : sa[n - 1] > 0.5 ? (rand(n, 11) < 4*kr*c0/1*xa[n%51 - 1]*dt ? 0 : 1) : (rand(n, 11) < kr*Kc(T0)*dt ? 1 : 0)",
+      "about": "For each pair and each step: 1 while the two are apart, 0 while they hold together. Chance decides, with the true rates"
+    },
+    "sb": {
+      "count": 1428,
+      "index": "n",
+      "expr": "n%51 == 0 ? (floor(n/51) < round(28*x0) ? 1 : 0) : sb[n - 1] > 0.5 ? (rand(n, 12) < 4*kr*c0/vol((n%51 - 0.5)*dt)*xb[n%51 - 1]*dt ? 0 : 1) : (rand(n, 12) < kr*Kc(temp((n%51 - 0.5)*dt))*dt ? 1 : 0)",
+      "about": "For each pair and each step: 1 while the two are apart, 0 while they hold together. Chance decides, with the true rates"
+    }
+  },
+  "states": {
+    "x": { "init": "x0", "rate": "split - join", "about": "Share of pairs that are apart in the lower syringe" }
+  },
+  "vars": {
+    "x0": { "expr": "still(c0, Kc(T0))", "about": "The same at the start, in both syringes" },
+    "room": { "expr": "vol(t)" },
+    "Tnow": { "expr": "temp(t)", "unit": "K", "label": "Lower syringe" },
+    "split": { "expr": "kr*Kc(Tnow)*(1 - x)", "unit": "1/s", "about": "Share of all pairs that breaks in a second" },
+    "join": { "expr": "4*kr*c0/room*x^2", "unit": "1/s", "about": "Share that joins in a second" },
+    "cA0": { "expr": "2*x0*c0", "unit": "mol/L", "label": "Brown NO₂, upper syringe" },
+    "cB": { "expr": "2*x*c0/room", "unit": "mol/L", "label": "Brown NO₂, lower syringe" },
+    "Q": { "expr": "cB^2/((1 - x)*c0/room)", "unit": "mol/L", "label": "Quotient", "tex": "Q" },
+    "K": { "expr": "Kc(Tnow)", "unit": "mol/L", "label": "Constant", "tex": "K" },
+    "dark": { "expr": "cB/cA0", "label": "Brown, lower against upper" },
+    "kk": { "expr": "min(floor(t/dt), 49)" },
+    "fr": { "expr": "smooth(0, 1, t/dt - kk)" },
+    "broke": { "expr": "sum(p, 0, 27, sum(i, 1, 50, i <= kk && sa[51*p + i] > sa[51*p + i - 1] ? 1 : 0))", "label": "Pairs that broke, upper syringe" },
+    "made": { "expr": "sum(p, 0, 27, sum(i, 1, 50, i <= kk && sa[51*p + i] < sa[51*p + i - 1] ? 1 : 0))", "label": "Pairs that formed, upper syringe" }
+  },
   "time": {
-    "duration": 8,
-    "rate": 1,
+    "duration": 20,
+    "rate": 1.3,
     "unit": "s"
   },
   "view": {
     "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "aspect": 1.48,
-    "yaw": -12,
-    "pitch": 16
-  },
-  "params": {
-    "V": {
-      "label": "Vessel volume",
-      "tex": "V",
-      "value": 1,
-      "min": 0.5,
-      "max": 2,
-      "step": 0.1,
-      "unit": "L",
-      "about": "Volume of the closed gas vessel. Halving it doubles both concentrations at once."
-    },
-    "T": {
-      "label": "Temperature",
-      "tex": "T",
-      "value": 373,
-      "min": 345,
-      "max": 390,
-      "step": 1,
-      "unit": "K",
-      "about": "Gas temperature. Dissociation of N2O4 is endothermic, so warming raises K."
-    },
-    "nA0": {
-      "label": "Starting N₂O₄",
-      "tex": "n_{A,0}",
-      "value": 0.5,
-      "min": 0,
-      "max": 0.5,
-      "step": 0.05,
-      "unit": "mol",
-      "about": "Moles of N2O4 placed in the vessel at t = 0."
-    },
-    "nB0": {
-      "label": "Starting NO₂",
-      "tex": "n_{B,0}",
-      "value": 0,
-      "min": 0,
-      "max": 0.5,
-      "step": 0.05,
-      "unit": "mol",
-      "about": "Moles of NO2 placed in the vessel at t = 0."
-    },
-    "dH": {
-      "value": 57.2,
-      "unit": "kJ/mol",
-      "hidden": true,
-      "about": "Standard enthalpy of dissociation N2O4 -> 2 NO2."
-    },
-    "Rgas": {
-      "value": 0.0083145,
-      "unit": "kJ/mol/K",
-      "hidden": true
-    },
-    "Rbar": {
-      "value": 0.083145,
-      "unit": "L*bar/mol/K",
-      "hidden": true
-    },
-    "Tref": {
-      "value": 298.15,
-      "unit": "K",
-      "hidden": true
-    },
-    "Kpref": {
-      "value": 0.1483,
-      "unit": "bar",
-      "hidden": true,
-      "about": "Equilibrium pressure constant at 298.15 K from standard Gibbs energy (4.73 kJ/mol)."
-    },
-    "kr": {
-      "value": 0.7,
-      "unit": "L/mol/s",
-      "hidden": true,
-      "about": "Reverse dimerisation rate constant. Chosen small so that a reader can watch. The real one is about a billion times larger, but it changes both rates alike and not the balance."
-    },
-    "rMax": {
-      "value": 0.75,
-      "unit": "mol/L/s",
-      "hidden": true
-    },
-    "cMax": {
-      "value": 1.5,
-      "unit": "mol/L",
-      "hidden": true
-    },
-    "mRate": {
-      "value": 4,
-      "unit": "L/mol",
-      "hidden": true
-    }
-  },
-  "states": {
-    "nA": {
-      "init": "nA0",
-      "rate": "V*(kr*(nB/V)^2 - kf*(nA/V))",
-      "unit": "mol",
-      "label": "Moles of N₂O₄",
-      "tex": "n_A"
-    },
-    "nB": {
-      "init": "nB0",
-      "rate": "2*V*(kf*(nA/V) - kr*(nB/V)^2)",
-      "unit": "mol",
-      "label": "Moles of NO₂",
-      "tex": "n_B"
-    },
-    "fwdRun": {
-      "init": 0,
-      "rate": "mRate*kf*(nA/V)",
-      "unit": "1",
-      "about": "Cumulative forward chevron travel so arrows keep streaming at equilibrium."
-    },
-    "revRun": {
-      "init": 0,
-      "rate": "mRate*kr*(nB/V)^2",
-      "unit": "1",
-      "about": "Cumulative reverse chevron travel so arrows keep streaming at equilibrium."
-    }
-  },
-  "vars": {
-    "Kp": {
-      "expr": "Kpref*exp(-(dH/Rgas)*(1/T - 1/Tref))",
-      "unit": "bar",
-      "label": "Pressure constant",
-      "tex": "K_p"
-    },
-    "Kc": {
-      "expr": "Kp/(Rbar*T)",
-      "unit": "mol/L",
-      "label": "Equilibrium constant",
-      "tex": "K_c"
-    },
-    "kf": {
-      "expr": "kr*Kc",
-      "unit": "1/s",
-      "label": "Forward rate constant",
-      "tex": "k_f"
-    },
-    "cA": {
-      "expr": "nA/V",
-      "unit": "mol/L",
-      "label": "Concentration of N₂O₄"
-    },
-    "cB": {
-      "expr": "nB/V",
-      "unit": "mol/L",
-      "label": "Concentration of NO₂"
-    },
-    "rf": {
-      "expr": "kf*cA",
-      "unit": "mol/L/s",
-      "label": "Forward rate",
-      "tex": "r_f"
-    },
-    "rr": {
-      "expr": "kr*cB^2",
-      "unit": "mol/L/s",
-      "label": "Reverse rate",
-      "tex": "r_r"
-    },
-    "Q": {
-      "expr": "cA > 1e-6 ? cB^2/cA : none",
-      "unit": "mol/L",
-      "label": "Reaction quotient",
-      "tex": "Q"
-    },
-    "qRatio": {
-      "expr": "cA > 1e-6 ? (cB^2/cA)/Kc : 10",
-      "unit": "1",
-      "label": "Ratio Q / K",
-      "tex": "Q/K_c"
-    },
-    "qPos": {
-      "expr": "1.65*clamp(log10(max(qRatio, 0.04)), -1.1, 1.1)/1.1",
-      "unit": "1"
-    },
-    "cTot": {
-      "expr": "(nA0 + 0.5*nB0)/V",
-      "unit": "mol/L"
-    },
-    "cBeq": {
-      "expr": "(-Kc + sqrt(Kc^2 + 16*Kc*cTot))/4",
-      "unit": "mol/L"
-    },
-    "cAeq": {
-      "expr": "cTot - 0.5*cBeq",
-      "unit": "mol/L"
-    }
+    "modes": ["2d"],
+    "aspect": 1.45,
+    "phone": 1.25
   },
   "nodes": {
-    "molA": {
-      "type": "molecule",
-      "at": [
-        -3.05,
-        2.0,
-        0
-      ],
-      "scale": 0.4,
-      "atoms": [
-        {
-          "id": "N1",
-          "element": "N",
-          "at": [
-            -0.88,
-            0,
-            0
-          ]
-        },
-        {
-          "id": "N2",
-          "element": "N",
-          "at": [
-            0.88,
-            0,
-            0
-          ]
-        },
-        {
-          "id": "O1",
-          "element": "O",
-          "at": [
-            -1.48,
-            1.02,
-            0
-          ]
-        },
-        {
-          "id": "O2",
-          "element": "O",
-          "at": [
-            -1.48,
-            -1.02,
-            0
-          ]
-        },
-        {
-          "id": "O3",
-          "element": "O",
-          "at": [
-            1.48,
-            1.02,
-            0
-          ]
-        },
-        {
-          "id": "O4",
-          "element": "O",
-          "at": [
-            1.48,
-            -1.02,
-            0
-          ]
-        }
-      ],
-      "bonds": [
-        {
-          "from": "N1",
-          "to": "N2",
-          "order": 1
-        },
-        {
-          "from": "N1",
-          "to": "O1",
-          "order": 1.5
-        },
-        {
-          "from": "N1",
-          "to": "O2",
-          "order": 1.5
-        },
-        {
-          "from": "N2",
-          "to": "O3",
-          "order": 1.5
-        },
-        {
-          "from": "N2",
-          "to": "O4",
-          "order": 1.5
-        }
-      ],
-      "symbols": false,
-      "label": "1 mol N₂O₄",
-      "side": "top",
-      "about": "One dinitrogen tetroxide molecule. Splitting its central N-N bond makes two NO2 molecules."
+    "agas": {
+      "type": "box",
+      "at": ["-3 + 1.8*1", 1.05, -0.1],
+      "size": ["3.6*1", 1.4, 0.02],
+      "round": 0.001,
+      "color": "cA0",
+      "map": "brown",
+      "range": ["0*mol/lit", "0.08*mol/lit"],
+      "about": "The gas as the eye sees it. The more NO₂ in each litre, the darker it is."
     },
-    "molB1": {
-      "type": "molecule",
-      "at": [
-        2.32,
-        2.0,
-        0
-      ],
-      "scale": 0.38,
-      "atoms": [
-        {
-          "id": "N",
-          "element": "N",
-          "at": [
-            0,
-            0.25,
-            0
-          ]
-        },
-        {
-          "id": "O1",
-          "element": "O",
-          "at": [
-            -1.05,
-            -0.25,
-            0
-          ]
-        },
-        {
-          "id": "O2",
-          "element": "O",
-          "at": [
-            1.05,
-            -0.25,
-            0
-          ]
-        }
-      ],
-      "bonds": [
-        {
-          "from": "N",
-          "to": "O1",
-          "order": 1.5
-        },
-        {
-          "from": "N",
-          "to": "O2",
-          "order": 1.5
-        }
-      ],
-      "symbols": false,
-      "about": "First nitrogen dioxide molecule produced when one N2O4 splits."
-    },
-    "molB2": {
-      "type": "molecule",
-      "at": [
-        3.78,
-        2.0,
-        0
-      ],
-      "scale": 0.38,
-      "atoms": [
-        {
-          "id": "N",
-          "element": "N",
-          "at": [
-            0,
-            0.25,
-            0
-          ]
-        },
-        {
-          "id": "O1",
-          "element": "O",
-          "at": [
-            -1.05,
-            -0.25,
-            0
-          ]
-        },
-        {
-          "id": "O2",
-          "element": "O",
-          "at": [
-            1.05,
-            -0.25,
-            0
-          ]
-        }
-      ],
-      "bonds": [
-        {
-          "from": "N",
-          "to": "O1",
-          "order": 1.5
-        },
-        {
-          "from": "N",
-          "to": "O2",
-          "order": 1.5
-        }
-      ],
-      "symbols": false,
-      "about": "Second nitrogen dioxide molecule produced when one N2O4 splits."
-    },
-    "molBLabel": {
-      "type": "label",
-      "at": [
-        3.05,
-        2.6,
-        0.05
-      ],
-      "text": "2 mol NO₂",
-      "side": "top",
-      "about": "Two gas molecules form from each N2O4 molecule, so crowding the vessel favours N2O4."
-    },
-    "vesselTag": {
-      "type": "label",
-      "at": [
-        0,
-        1.78,
-        0.05
-      ],
-      "text": "{V:2}, {T:3}",
-      "tone": "muted",
-      "side": "center",
-      "about": "Current vessel volume and temperature."
-    },
-    "poolA": {
-      "type": "compartment",
-      "at": [
-        -3.05,
-        0.05,
-        0
-      ],
-      "size": [
-        2.2,
-        1.85
-      ],
-      "level": "min(1, cA/cMax)",
-      "count": "round(28*min(1, cA/cMax))",
-      "tone": "cold",
-      "side": "bottom",
-      "label": "[N₂O₄] {cA:2}",
-      "about": "N2O4 gas pool inside the vessel. Height and dot density follow its concentration."
-    },
-    "poolB": {
-      "type": "compartment",
-      "at": [
-        3.05,
-        0.05,
-        0
-      ],
-      "size": [
-        2.2,
-        1.85
-      ],
-      "level": "min(1, cB/cMax)",
-      "count": "round(28*min(1, cB/cMax))",
-      "tone": "hot",
-      "side": "bottom",
-      "label": "[NO₂] {cB:2}",
-      "about": "NO2 gas pool inside the vessel. Height and dot density follow its concentration."
-    },
-    "fwd": {
-      "type": "exchange",
-      "from": "poolA.right",
-      "to": "poolB.left",
-      "rate": "rf",
-      "max": "rMax",
-      "width": 0.42,
-      "moved": "fwdRun",
-      "tone": "cold",
-      "side": "top",
-      "label": "Forward",
-      "about": "Forward dissociation rate, proportional to [N2O4]. Chevrons keep moving at equilibrium."
-    },
-    "rev": {
-      "type": "exchange",
-      "from": "poolB.left",
-      "to": "poolA.right",
-      "rate": "rr",
-      "max": "rMax",
-      "width": 0.42,
-      "moved": "revRun",
-      "tone": "hot",
-      "side": "bottom",
-      "label": "Reverse",
-      "about": "Reverse combination rate, proportional to [NO2] squared. Doubling both concentrations quadruples this rate."
-    },
-    "gaugeTrack": {
-      "type": "line",
-      "points": [
-        [
-          -1.85,
-          -3.05,
-          0
-        ],
-        [
-          1.85,
-          -3.05,
-          0
-        ]
-      ],
-      "tone": "muted",
-      "width": 2.5,
-      "about": "Logarithmic scale comparing the live reaction quotient Q against the equilibrium constant K."
-    },
-    "kTick": {
-      "type": "line",
-      "points": [
-        [
-          0,
-          -3.24,
-          0.02
-        ],
-        [
-          0,
-          -2.86,
-          0.02
-        ]
-      ],
-      "tone": "ink",
-      "width": 2.5,
-      "about": "Balance point where Q equals K."
-    },
-    "kMark": {
-      "type": "label",
-      "at": [
-        0,
-        -3.36,
-        0.04
-      ],
-      "text": "K = {Kc:3}",
-      "side": "bottom",
-      "tone": "ink",
-      "about": "Equilibrium constant K_c. It depends only on temperature."
-    },
-    "qDot": {
+    "aone": {
       "type": "sphere",
+      "repeat": { "p": 28 },
+      "let": { "open": "mix(sa[51*p + kk], sa[51*p + kk + 1], fr)", "turn": "0.5*t/sec + tau*rand(p, 9)" },
       "at": [
-        "qPos",
-        -3.05,
-        0.04
+        "-3 + 0.17 + (3.6*1 - 0.34)*mix(fold(9*rand(p + 60, 1) + 0.55*t/sec*cos(tau*rand(p + 60, 3))), fold(9*rand(2*p + 0 + 0, 1) + 0.55*t/sec*cos(tau*rand(2*p + 0 + 0, 3))), open) + (1 - open)*0.075*1*cos(turn)",
+        "1.05 - 0.62 + 1.24*mix(fold(9*rand(p + 60, 2) + 0.55*t/sec*sin(tau*rand(p + 60, 3))), fold(9*rand(2*p + 0 + 0, 2) + 0.55*t/sec*sin(tau*rand(2*p + 0 + 0, 3))), open) + (1 - open)*0.075*1*sin(turn)",
+        0.1
       ],
-      "r": 0.13,
-      "tone": "accent",
-      "about": "Live reaction quotient Q = [NO2]^2 / [N2O4]. Left of K shifts right; right of K shifts left. The scale ends at about a twelfth and at twelve times K; beyond that the mark waits at the end."
+      "r": 0.085,
+      "color": "open",
+      "map": "pair",
+      "range": [0, 1],
+      "about": "NO₂ is brown. Two of them that hold together are one N₂O₄, and that has no colour."
     },
-    "qMark": {
-      "type": "label",
+    "atwo": {
+      "type": "sphere",
+      "repeat": { "p": 28 },
+      "let": { "open": "mix(sa[51*p + kk], sa[51*p + kk + 1], fr)", "turn": "0.5*t/sec + tau*rand(p, 9)" },
       "at": [
-        "qPos",
-        -2.8,
-        0.06
+        "-3 + 0.17 + (3.6*1 - 0.34)*mix(fold(9*rand(p + 60, 1) + 0.55*t/sec*cos(tau*rand(p + 60, 3))), fold(9*rand(2*p + 1 + 0, 1) + 0.55*t/sec*cos(tau*rand(2*p + 1 + 0, 3))), open) + (1 - open)*0.075*-1*cos(turn)",
+        "1.05 - 0.62 + 1.24*mix(fold(9*rand(p + 60, 2) + 0.55*t/sec*sin(tau*rand(p + 60, 3))), fold(9*rand(2*p + 1 + 0, 2) + 0.55*t/sec*sin(tau*rand(2*p + 1 + 0, 3))), open) + (1 - open)*0.075*-1*sin(turn)",
+        0.1
       ],
-      "text": "Q = {Q:3}",
-      "side": "top",
-      "tone": "accent",
-      "about": "Live value of the reaction quotient Q."
+      "r": 0.085,
+      "color": "open",
+      "map": "pair",
+      "range": [0, 1],
+      "about": "NO₂ is brown. Two of them that hold together are one N₂O₄, and that has no colour."
     },
-    "shiftLeftTag": {
-      "type": "label",
+    "awall": {
+      "type": "line",
+      "points": [[1.75, 1.79, 0], [-3.04, 1.79, 0], [-3.04, 0.31000000000000005, 0], [1.75, 0.31000000000000005, 0]],
+      "width": 5,
+      "tone": "ink",
+      "about": "Closed syringe."
+    },
+    "aplunger": { "type": "box", "at": ["-3 + 3.6*1 + 0.1", 1.05, 0.05], "size": [0.18, 1.36, 0.1], "round": 0.03, "tone": "ink", "about": "Plunger." },
+    "arod": { "type": "box", "at": ["-3 + 3.6*1 + 0.9", 1.05, 0], "size": [1.5, 0.16, 0.08], "round": 0.02, "tone": "muted", "about": "Rod of the plunger." },
+    "athumb": { "type": "box", "at": ["-3 + 3.6*1 + 1.65", 1.05, 0], "size": [0.1, 0.7, 0.1], "round": 0.03, "tone": "muted" },
+    "aname": { "type": "label", "at": [-3, 2, 0], "side": "right", "text": "Left alone, {T0:3}", "labelSize": 1.05, "tone": "ink" },
+    "bgas": {
+      "type": "box",
+      "at": ["-3 + 1.8*room", -1.1, -0.1],
+      "size": ["3.6*room", 1.4, 0.02],
+      "round": 0.001,
+      "color": "cB",
+      "map": "brown",
+      "range": ["0*mol/lit", "0.08*mol/lit"],
+      "about": "The gas as the eye sees it. The more NO₂ in each litre, the darker it is."
+    },
+    "bone": {
+      "type": "sphere",
+      "repeat": { "p": 28 },
+      "let": { "open": "mix(sb[51*p + kk], sb[51*p + kk + 1], fr)", "turn": "0.5*t/sec + tau*rand(p, 9)" },
       "at": [
-        -2.05,
-        -3.05,
-        0.04
+        "-3 + 0.17 + (3.6*room - 0.34)*mix(fold(9*rand(p + 160, 1) + 0.55*t/sec*cos(tau*rand(p + 160, 3))), fold(9*rand(2*p + 0 + 100, 1) + 0.55*t/sec*cos(tau*rand(2*p + 0 + 100, 3))), open) + (1 - open)*0.075*1*cos(turn)",
+        "-1.1 - 0.62 + 1.24*mix(fold(9*rand(p + 160, 2) + 0.55*t/sec*sin(tau*rand(p + 160, 3))), fold(9*rand(2*p + 0 + 100, 2) + 0.55*t/sec*sin(tau*rand(2*p + 0 + 100, 3))), open) + (1 - open)*0.075*1*sin(turn)",
+        0.1
       ],
-      "text": "Q < K",
-      "side": "left",
+      "r": 0.085,
+      "color": "open",
+      "map": "pair",
+      "range": [0, 1],
+      "about": "NO₂ is brown. Two of them that hold together are one N₂O₄, and that has no colour."
+    },
+    "btwo": {
+      "type": "sphere",
+      "repeat": { "p": 28 },
+      "let": { "open": "mix(sb[51*p + kk], sb[51*p + kk + 1], fr)", "turn": "0.5*t/sec + tau*rand(p, 9)" },
+      "at": [
+        "-3 + 0.17 + (3.6*room - 0.34)*mix(fold(9*rand(p + 160, 1) + 0.55*t/sec*cos(tau*rand(p + 160, 3))), fold(9*rand(2*p + 1 + 100, 1) + 0.55*t/sec*cos(tau*rand(2*p + 1 + 100, 3))), open) + (1 - open)*0.075*-1*cos(turn)",
+        "-1.1 - 0.62 + 1.24*mix(fold(9*rand(p + 160, 2) + 0.55*t/sec*sin(tau*rand(p + 160, 3))), fold(9*rand(2*p + 1 + 100, 2) + 0.55*t/sec*sin(tau*rand(2*p + 1 + 100, 3))), open) + (1 - open)*0.075*-1*sin(turn)",
+        0.1
+      ],
+      "r": 0.085,
+      "color": "open",
+      "map": "pair",
+      "range": [0, 1],
+      "about": "NO₂ is brown. Two of them that hold together are one N₂O₄, and that has no colour."
+    },
+    "bwall": {
+      "type": "line",
+      "points": [[1.75, -0.3600000000000001, 0], [-3.04, -0.3600000000000001, 0], [-3.04, -1.84, 0], [1.75, -1.84, 0]],
+      "width": 5,
+      "tone": "ink",
+      "about": "Closed syringe."
+    },
+    "bplunger": { "type": "box", "at": ["-3 + 3.6*room + 0.1", -1.1, 0.05], "size": [0.18, 1.36, 0.1], "round": 0.03, "tone": "ink", "about": "Plunger." },
+    "brod": {
+      "type": "box",
+      "at": ["-3 + 3.6*room + 0.9", -1.1, 0],
+      "size": [1.5, 0.16, 0.08],
+      "round": 0.02,
       "tone": "muted",
-      "about": "When Q is below K, forward dissociation outruns combination."
+      "about": "Rod of the plunger."
     },
-    "shiftRightTag": {
+    "bthumb": { "type": "box", "at": ["-3 + 3.6*room + 1.65", -1.1, 0], "size": [0.1, 0.7, 0.1], "round": 0.03, "tone": "muted" },
+    "bname": {
       "type": "label",
-      "at": [
-        2.05,
-        -3.05,
-        0.04
-      ],
-      "text": "Q > K",
+      "at": [-3, -0.15000000000000013, 0],
       "side": "right",
-      "tone": "muted",
-      "about": "When Q is above K, reverse combination outruns dissociation."
+      "text": "{Tnow:3}, room {100*room:2|%}",
+      "labelSize": 1.05,
+      "tone": "ink"
     }
   },
+  "legend": [],
+  "readouts": ["dark", "broke", "made", "Q", "K"],
   "plots": {
-    "rates": {
-      "title": "Forward and reverse rates",
-      "xLabel": "Time",
-      "xUnit": "s",
-      "yLabel": "Rate",
-      "yUnit": "mol/L/s",
-      "now": "t",
-      "y": [
-        {
-          "expr": "rf",
-          "label": "Forward",
-          "tone": "cold"
-        },
-        {
-          "expr": "rr",
-          "label": "Reverse",
-          "tone": "hot"
-        }
-      ]
+    "brown": {
+      "title": "Brown NO₂ in each litre",
+      "yLabel": "NO₂",
+      "yUnit": "mol/L",
+      "range": [0, 0.1],
+      "y": [{ "expr": "cB", "label": "Lower syringe", "tone": "hot" }, { "expr": "cA0", "label": "Left alone", "tone": "muted", "dash": true }]
     },
-    "conc": {
-      "title": "Gas concentrations",
-      "xLabel": "Time",
-      "xUnit": "s",
+    "speeds": {
+      "title": "Pairs in the lower syringe, out of 100, each second",
+      "yLabel": "Pairs",
+      "range": [0, 30],
+      "y": [{ "expr": "100*join*sec", "label": "join", "tone": "cold" }, { "expr": "100*split*sec", "label": "break", "tone": "hot" }]
+    },
+    "meet": {
+      "title": "Q runs after K",
       "yLabel": "Concentration",
       "yUnit": "mol/L",
-      "now": "t",
-      "y": [
-        {
-          "expr": "cA",
-          "label": "N₂O₄",
-          "tone": "cold"
-        },
-        {
-          "expr": "cB",
-          "label": "NO₂",
-          "tone": "hot"
-        }
-      ]
-    },
-    "qk": {
-      "title": "Reaction quotient meets K",
-      "xLabel": "Time",
-      "xUnit": "s",
-      "yLabel": "Quotient",
-      "yUnit": "mol/L",
-      "now": "t",
-      "y": [
-        {
-          "expr": "Q",
-          "label": "Quotient",
-          "tone": "accent"
-        },
-        {
-          "expr": "Kc",
-          "label": "Constant",
-          "tone": "ink",
-          "dash": true,
-          "mark": false
-        }
-      ]
+      "y": [{ "expr": "Q", "label": "Quotient", "tone": "accent" }, { "expr": "K", "label": "Constant", "tone": "ink", "dash": true }]
     }
   },
-  "readouts": [
-    "cA",
-    "cB",
-    "rf",
-    "rr",
-    "Q",
-    "Kc"
-  ],
   "equations": {
-    "quotient": {
-      "tex": "\\sym{Q} = \\frac{[\\text{NO}_2]^2}{[\\text{N}_2\\text{O}_4]}, \\qquad \\sym{Kc} = \\frac{\\sym{kf}}{\\sym{kr}}",
-      "about": "At equilibrium the forward and reverse rates match, so Q equals K_c."
+    "law": {
+      "tex": "\\sym{Q} = \\frac{[\\mathrm{NO_2}]^2}{[\\mathrm{N_2O_4}]} \\;\\to\\; \\sym{K}",
+      "about": "At equilibrium the quotient equals K, and K depends on the temperature alone."
     }
   },
   "story": [
     {
-      "id": "start",
-      "title": "Only the forward reaction runs at first",
-      "say": "Start with {nA0:2} of [N₂O₄](poolA) and no [NO₂](poolB) in a {V:2} vessel at {T:3}. Only the [forward arrow](fwd) is wide at {rf:3}. As NO₂ forms, the [reverse arrow](rev) begins to grow. The real reaction is over within microseconds. Here it is slowed down.",
-      "at": 0,
-      "until": 0.55,
-      "set": {
-        "V": 1,
-        "T": 373,
-        "nA0": 0.5,
-        "nB0": 0
-      },
-      "show": [
-        "rates"
-      ]
-    },
-    {
-      "id": "dynamic",
-      "title": "Both reactions keep running at balance",
-      "say": "By {t:2}, both pools stop changing at {cA:3} and {cB:3}. Look at the two arrows: neither dropped to zero. Both [forward](fwd) and [reverse](rev) rates stay at {rf:3}, and the [Q mark](qDot) rests on K at {Kc:3}.",
-      "at": 0.55,
-      "until": 6,
-      "set": {
-        "V": 1,
-        "T": 373,
-        "nA0": 0.5,
-        "nB0": 0
-      },
-      "show": [
-        "rates",
-        "conc"
-      ]
-    },
-    {
-      "id": "squeeze",
-      "title": "Halving volume doubles Q, not K",
+      "id": "press",
+      "title": "Press the lower syringe",
       "ask": {
-        "question": "This mixture sits at equilibrium in a {V:2} vessel at {T:3}, where Q equals K. If we halve the vessel volume at the same temperature, what happens right away to Q and to the equilibrium constant K?",
-        "set": {
-          "V": 1,
-          "T": 373,
-          "nA0": 0.3062,
-          "nB0": 0.3875
-        },
+        "question": "Both syringes hold the same gas: brown NO₂, and pairs of it that have no colour. We press the lower one to half its room and hold it there. What will its colour do?",
+        "set": { "v": 0.5, "T1": 330 },
         "options": [
           {
-            "text": "Both Q and K stay equal, because both gases double together",
-            "reply": "Both concentrations do double, so it feels like a tie. Because [NO2] is squared in Q, the top grows four times while the bottom only doubles, pushing Q to twice K."
+            "text": "Get darker and stay as dark",
+            "reply": "It does get darker at once, because the same gas has less room. But it does not stay so."
           },
           {
-            "text": "K doubles along with the pressure, so no shift happens",
-            "reply": "Pressure changes concentrations, not the rate constants. At fixed temperature K stays fixed while Q jumps above it."
-          },
-          {
-            "text": "Q doubles above K while K stays fixed, so the reverse arrow wins",
+            "text": "Get darker, then paler again, but not as pale as before",
             "right": true,
-            "reply": "Doubling both concentrations doubles the forward rate but quadruples the reverse rate. Q jumps to twice K, so extra NO2 pairs into N2O4 until Q returns to the same K."
-          }
+            "reply": "Crowded molecules meet more often, so more of them join in pairs without colour."
+          },
+          { "text": "Get darker, then just as pale as before", "reply": "More pairs form, but they only make up for a part of it." }
         ]
       },
-      "say": "Halving volume to {V:2} doubles [N₂O₄](poolA) and [NO₂](poolB), so Q starts at twice K. The [reverse arrow](rev) beats the [forward arrow](fwd) and converts NO₂ into fewer molecules of N₂O₄ until [Q](qDot) lands back on the unchanged K of {Kc:3}.",
+      "say": "Pressing packed the brown molecules twice as close, so the gas turned dark at once. Then more of them met and joined in pairs, and it got paler again. It ends {dark:3} times as brown as the gas above. The gas works against the squeeze, but only in part.",
+      "set": { "v": 0.5, "T1": 330 },
       "at": 0,
-      "until": 5,
-      "set": {
-        "V": 0.5,
-        "T": 373,
-        "nA0": 0.3062,
-        "nB0": 0.3875
-      },
-      "show": [
-        "qk",
-        "quotient"
-      ]
+      "until": 20,
+      "play": true,
+      "show": ["brown"]
     },
     {
-      "id": "warm",
-      "title": "Only temperature changes K",
-      "say": "Return to {V:2} and warm the gas to {T:3}. Breaking the N-N bond absorbs heat, so the constant K climbs to {Kc:3}. Now Q starts below K, the [forward arrow](fwd) outruns the [reverse arrow](rev), and [NO₂](poolB) rises to {cB:3}.",
+      "id": "calm",
+      "title": "Nothing changes, but nothing rests",
+      "say": "Look at the [upper gas](agas). Nobody touches it and its colour stays the same. Yet pick any pair and wait: it breaks, and others form. So far {broke:1} pairs broke and {made:1} formed. That is equilibrium: both go on, equally fast. In the picture each molecule finds its old partner again, in a real gas it takes anyone.",
+      "set": { "v": 0.5, "T1": 330 },
       "at": 0,
-      "until": 5,
-      "set": {
-        "V": 1,
-        "T": 390,
-        "nA0": 0.3062,
-        "nB0": 0.3875
-      },
-      "show": [
-        "qk",
-        "T"
-      ]
+      "until": 20,
+      "play": true,
+      "focus": ["agas", "aone", "atwo", "awall", "aplunger", "arod", "athumb", "aname"],
+      "show": []
     },
     {
-      "id": "cool",
-      "title": "Cooling lowers K and favours N₂O₄",
-      "say": "Cool the same mixture down to {T:3}. Now K drops to {Kc:3}, leaving Q above K. Two [NO₂](poolB) molecules pair back into [N₂O₄](poolA) until both rates match again. Try volume and temperature to see which moves K.",
+      "id": "why",
+      "title": "Meeting takes two",
+      "say": "A pair breaks by itself, however crowded it is. But to join, two molecules have to meet, and with twice as many in each litre that happens four times as often in each litre. So joining runs ahead, until fewer brown molecules are left and both are equal again. Change the room, or pull the plunger out.",
+      "set": { "v": 0.4, "T1": 330 },
       "at": 0,
-      "until": 7,
-      "set": {
-        "V": 1,
-        "T": 350,
-        "nA0": 0.3062,
-        "nB0": 0.3875
-      },
-      "show": [
-        "V",
-        "T",
-        "conc"
-      ]
+      "until": 20,
+      "play": true,
+      "show": ["speeds", "v"]
+    },
+    {
+      "id": "heat",
+      "title": "Heat moves the goal itself",
+      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {dark:2} times as brown. Pressing left K as it was, and Q came back to it. Only the temperature changes K. Cool the syringe and the colour almost goes.",
+      "set": { "v": 1, "T1": 360 },
+      "at": 0,
+      "until": 20,
+      "play": true,
+      "show": ["meet", "law", "T1"]
     }
   ],
   "checks": [
+    { "about": "At the start nothing changes on the whole.", "expr": "split", "equals": "join", "at": 2 },
     {
-      "about": "Nitrogen atoms are conserved at every moment",
-      "expr": "2*nA + nB",
-      "equals": "2*nA0 + nB0",
-      "tol": 0.0001
+      "about": "Pressed, the gas comes to the share that K asks for.",
+      "expr": "x",
+      "equals": "still(c0/v, Kc(T1))",
+      "at": 20,
+      "with": { "v": 0.5, "T1": 330 },
+      "tol": 0.002
     },
+    { "about": "Heated, too.", "expr": "Q", "equals": "K", "at": 20, "with": { "v": 1, "T1": 360 }, "tol": 0.005 },
+    { "about": "Molecules do not get lost: free ones and pairs make up what went in.", "expr": "cB*room/2 + (1 - x)*c0", "equals": "c0", "at": 8 },
     {
-      "about": "At the end of the run the ODE reaches the exact analytical NO2 equilibrium",
-      "expr": "cB",
-      "equals": "cBeq",
-      "at": 8,
-      "scale": "cTot",
-      "tol": 0.005
+      "about": "The gas ends darker than at the start, but less than twice.",
+      "expr": "dark > 1.3 && dark < 1.7",
+      "equals": 1,
+      "at": 20,
+      "with": { "v": 0.5, "T1": 330 }
     },
+    { "about": "At 298 K the constant is the measured one, 0.148 bar.", "expr": "Kc(Tr)*Rg*Tr", "equals": "Kp/lpm" },
     {
-      "about": "At equilibrium the forward and reverse rates match and stay strictly positive",
-      "expr": "abs(rf - rr) < 0.002 && rf > 0.01",
-      "at": 8,
-      "with": {
-        "V": 1,
-        "T": 373,
-        "nA0": 0.5,
-        "nB0": 0
-      }
-    },
-    {
-      "about": "Halving volume from equilibrium doubles Q immediately while K stays constant",
-      "expr": "qRatio",
-      "equals": 2,
-      "at": 0,
-      "with": {
-        "V": 0.5,
-        "T": 373,
-        "nA0": 0.3062,
-        "nB0": 0.3876
-      },
-      "tol": 0.005
-    },
-    {
-      "about": "Equilibrium constant K_c is independent of vessel volume at fixed temperature",
-      "expr": "Kc",
-      "equals": 0.4906,
-      "with": {
-        "V": 0.5,
-        "T": 373
-      },
-      "tol": 0.005
-    },
-    {
-      "about": "At 373 K K_p matches van t Hoff from 298.15 K with dH = 57.2 kJ/mol",
-      "expr": "Kp",
-      "equals": 15.22,
-      "with": {
-        "T": 373
-      },
+      "about": "The steps that the molecules follow agree with the rate law.",
+      "expr": "xb[50]",
+      "equals": "x",
+      "at": 20,
+      "with": { "v": 0.5, "T1": 330 },
       "tol": 0.01
     },
-    { "about": "The pools are never too small for the gas, not even at the start in the smallest vessel", "expr": "max(cA, cB) <= cMax", "at": 0, "with": { "V": 0.5, "nA0": 0.5, "nB0": 0.5 } },
-    { "about": "Nor at the end, when the cold gas has paired up", "expr": "max(cA, cB) <= cMax && max(rf, rr) <= rMax", "at": 8, "with": { "V": 0.5, "nA0": 0.5, "nB0": 0.5, "T": 345 } }
+    {
+      "about": "The drawn molecules are apart as often as the law says.",
+      "expr": "sum(n, 0, 1427, sb[n])/1428",
+      "equals": "sum(n, 0, 50, xb[n])/51",
+      "with": { "v": 0.5, "T1": 330 },
+      "scale": "1",
+      "tol": 0.05
+    },
+    { "about": "The same in the gas that is left alone.", "expr": "sum(n, 0, 1427, sa[n])/1428", "equals": "x0", "scale": "1", "tol": 0.05 }
   ]
 }

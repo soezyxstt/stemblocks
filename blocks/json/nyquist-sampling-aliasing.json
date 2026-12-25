@@ -2,201 +2,347 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "nyquist-sampling-aliasing",
-  "title": "Sampling too slowly makes a fast wave look like a slow one",
-  "about": "A fast blue wave is sampled at fixed steps in time, leaving dark dots. On the left, a spinning wheel shows the true turn rate against the slower perceived turn rate. A smooth copper wave fits through the exact same dots, showing how frequencies above half the sampling rate fold down into slower aliases. One second is played about five times slower.",
+  "title": "Why does a fan turn backwards in a film?",
+  "about": "On the left a fan turns in the room. On the right you see what a camera records of it: one picture, then the next, with nothing in between. The strip below holds the last pictures. Everything runs 20 times slower than in reality.",
   "topics": ["signals and systems", "sampling", "aliasing", "Nyquist theorem", "digital signal processing"],
-
+  "tones": {
+    "blade": { "light": "#6d8296", "dark": "#9fb4c8" }
+  },
   "params": {
-    "f0": { "value": 8, "min": 1, "max": 12, "step": 0.5, "label": "Signal frequency", "tex": "f_0", "unit": "Hz" },
-    "fs": { "value": 10, "min": 4, "max": 24, "step": 1, "label": "Sampling rate", "tex": "f_s", "unit": "Hz" },
-    "phase": { "value": 0, "min": 0, "max": 180, "step": 15, "label": "Phase offset", "tex": "\\varphi", "unit": "deg" },
-    "showTrue": { "value": 1, "hidden": true, "about": "Visibility of the true continuous blue wave" },
-    "showRec": { "value": 1, "hidden": true, "about": "1 shows the reconstructed copper wave and alias spoke" },
-    "T": { "value": 1, "hidden": true, "unit": "s", "about": "Width of the sampling window" }
-  },
-
-  "fns": {
-    "sinc": { "args": ["q"], "expr": "abs(q) < 0.0001 ? 1 : sin(q)/q", "about": "Unnormalised sinc function sin(q)/q" },
-    "xTrue": { "args": ["u"], "expr": "cos(tau*f0*u + phi)", "about": "True continuous signal at time u" },
-    "xRec": { "args": ["u"], "expr": "isHalf ? cos(phi)*cos(pi*fs*u) : cos(tau*fSigned*u + phi)", "about": "Ideal low-pass reconstructed baseband wave at time u" },
-    "xSinc": { "args": ["u"], "expr": "sum(k, -24, 24, xTrue(k/fs)*sinc(pi*(fs*u - k)))", "about": "Whittaker-Shannon sinc interpolation from 49 samples" },
-    "aliasOf": { "args": ["freq"], "expr": "abs(freq - fs*round(freq/fs))", "about": "Folded baseband frequency for any input frequency" },
-    "tone": { "args": ["freq", "at"], "expr": "abs(freq - at) < 0.1 ? 1 : none", "about": "A pure tone has one line in its spectrum" }
-  },
-
-  "vars": {
-    "phi": { "expr": "phase*pi/180", "unit": "rad", "label": "Phase offset", "tex": "\\varphi" },
-    "fNyq": { "expr": "fs/2", "unit": "Hz", "label": "Nyquist frequency", "tex": "f_N" },
-    "kFold": { "expr": "round(f0/fs)", "unit": "1", "about": "Nearest integer multiple of the sampling rate" },
-    "fSigned": { "expr": "f0 - fs*kFold", "unit": "Hz", "label": "Signed alias frequency", "tex": "f_{signed}" },
-    "fAlias": { "expr": "abs(fSigned)", "unit": "Hz", "label": "Seen frequency", "tex": "f_{alias}" },
-    "isHalf": { "expr": "abs(fract(f0/fs) - 0.5) < 0.0001 ? 1 : 0", "unit": "1" },
-    "aliased": { "expr": "f0 > fNyq + 0.0001 ? 1 : 0", "unit": "1" },
-    "nMax": { "expr": "floor(fs*T + 0.0001)", "unit": "1", "about": "Number of sample intervals in the 1 second window" },
-    "angT": { "expr": "tau*f0*t + phi", "unit": "rad" },
-    "angA": { "expr": "isHalf ? pi*fs*t : tau*fSigned*t + phi", "unit": "rad" },
-    "ampA": { "expr": "isHalf ? cos(phi) : 1", "unit": "1" },
-    "wx": { "expr": "-3.55", "unit": "1", "about": "Horizontal centre of the strobe wheel" },
-    "R": { "expr": "1.28", "unit": "1", "about": "Radius of the strobe wheel and amplitude of the wave" },
-    "x0": { "expr": "-1.55", "unit": "1", "about": "Left edge of the 1 second wave strip" },
-    "W": { "expr": "6.0", "unit": "1", "about": "Width of the 1 second wave strip" }
-  },
-
-  "time": { "duration": 1, "rate": 0.22, "unit": "s", "loop": true },
-  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.85 },
-
-  "nodes": {
-    "wheelTitle": { "type": "label", "at": ["wx", 1.92, 0], "text": "Phase wheel", "tone": "ink" },
-    "wheelRing": { "type": "line", "curve": { "over": { "a": [0, "tau", 72] }, "at": ["wx + R*sin(a)", "R*cos(a)", 0] }, "tone": "muted", "width": 1.6, "about": "Unit circle showing the wave angle. Height gives the cosine value" },
-    "wheelH": { "type": "line", "points": [["wx - R - 0.12", 0, 0], ["wx + R + 0.12", 0, 0]], "tone": "muted", "opacity": 0.45 },
-    "wheelV": { "type": "line", "points": [["wx", "-R - 0.12", 0], ["wx", "R + 0.12", 0]], "tone": "muted", "opacity": 0.45 },
-    "trueSpoke": { "type": "arrow", "at": ["wx", 0, 0.02], "vec": ["R*sin(angT)", "R*cos(angT)", 0], "r": 0.04, "tone": "velocity", "opacity": "showTrue", "legend": { "value": "f0", "label": "True wave", "tex": "f_0", "unit": "Hz" }, "about": "True wave spoke turning at f_0 turns per second" },
-    "aliasSpoke": { "type": "arrow", "at": ["wx", 0, 0.05], "vec": ["R*ampA*sin(angA)", "R*ampA*cos(angA)", 0], "r": 0.036, "tone": "accent", "show": "showRec", "legend": { "value": "fAlias", "label": "Seen wave", "tex": "f_{alias}", "unit": "Hz" }, "about": "Reconstructed wave spoke turning at the folded baseband frequency" },
-    "flashDots": { "type": "sphere", "repeat": { "n": 25 }, "let": { "tn": "n/fs", "a": "tau*f0*tn + phi" }, "at": ["wx + R*sin(a)", "R*cos(a)", 0.06], "r": 0.055, "tone": "ink", "show": "tn <= min(1.0001, t + 0.0001) && n <= nMax", "about": "Angles caught on the wheel at the sampling instants" },
-    "wheelNote": { "type": "label", "at": ["wx", -1.85, 0], "text": "{f0:2} true", "tone": "velocity", "show": "showTrue > 0.5" },
-
-    "waveTitle": { "type": "label", "at": ["x0 + W/2", 1.92, 0], "text": "Signal and samples over 1 s", "tone": "ink" },
-    "zeroLine": { "type": "line", "points": [["x0", 0, 0], ["x0 + W", 0, 0]], "tone": "muted", "width": 1.4, "about": "Zero amplitude line across one second" },
-    "startTick": { "type": "line", "points": [["x0", "-R - 0.1", 0], ["x0", "R + 0.1", 0]], "tone": "muted", "opacity": 0.5 },
-    "endTick": { "type": "line", "points": [["x0 + W", "-R - 0.1", 0], ["x0 + W", "R + 0.1", 0]], "tone": "muted", "opacity": 0.5 },
-    "tZero": { "type": "label", "at": ["x0", -1.65, 0], "text": "0 s", "tone": "muted" },
-    "tOne": { "type": "label", "at": ["x0 + W", -1.65, 0], "text": "1 s", "tone": "muted" },
-    "tRate": { "type": "label", "at": ["x0 + W/2", -1.85, 0], "text": "Rate: {fs:2}", "tone": "ink" },
-
-    "trueWave": { "type": "line", "curve": { "over": { "u": [0, 1, 240] }, "at": ["x0 + W*u", "R*xTrue(u)", 0.01] }, "tone": "velocity", "width": 2.4, "opacity": "showTrue", "about": "True continuous cosine wave at frequency f_0" },
-    "recWave": { "type": "line", "curve": { "over": { "u": [0, 1, 200] }, "at": ["x0 + W*u", "R*xRec(u)", 0.03] }, "tone": "accent", "width": 3.4, "show": "showRec", "about": "Smooth lowest-frequency wave passing through every sample dot" },
-    "stems": { "type": "line", "repeat": { "n": 25 }, "let": { "tn": "n/fs" }, "points": [["x0 + W*tn", 0, 0.02], ["x0 + W*tn", "R*xTrue(tn)", 0.02]], "tone": "ink", "width": 1.6, "opacity": 0.55, "show": "tn <= min(1.0001, t + 0.0001) && n <= nMax", "about": "Sample stems taken every 1/f_s seconds" },
-    "dots": { "type": "sphere", "repeat": { "n": 25 }, "let": { "tn": "n/fs" }, "at": ["x0 + W*tn", "R*xTrue(tn)", 0.07], "r": 0.08, "tone": "ink", "show": "tn <= min(1.0001, t + 0.0001) && n <= nMax", "about": "Sample dots recorded every 1/f_s seconds. Both waves hit every dot" },
-    "cursor": { "type": "line", "points": [["x0 + W*t", "-R - 0.14", 0], ["x0 + W*t", "R + 0.14", 0]], "tone": "muted", "dash": true, "width": 1.4 },
-    "linkTrue": { "type": "line", "points": [["wx + R*sin(angT)", "R*cos(angT)", 0.02], ["x0 + W*t", "R*xTrue(t)", 0.02]], "tone": "velocity", "dash": true, "opacity": "0.45*showTrue", "width": 1.2 },
-    "linkAlias": { "type": "line", "points": [["wx + R*ampA*sin(angA)", "R*ampA*cos(angA)", 0.04], ["x0 + W*t", "R*xRec(t)", 0.04]], "tone": "accent", "dash": true, "opacity": 0.45, "width": 1.2, "show": "showRec" },
-    "dotNowT": { "type": "sphere", "at": ["x0 + W*t", "R*xTrue(t)", 0.06], "r": 0.065, "tone": "velocity", "opacity": "showTrue" },
-    "dotNowA": { "type": "sphere", "at": ["x0 + W*t", "R*xRec(t)", 0.08], "r": 0.065, "tone": "accent", "show": "showRec" }
-  },
-
-  "legend": [
-    { "value": "fs", "label": "Sampling rate", "tex": "f_s", "unit": "Hz", "tone": "ink", "sign": "dot" },
-    { "value": "fNyq", "label": "Nyquist limit", "tex": "f_s/2", "unit": "Hz", "tone": "muted", "sign": "line" }
-  ],
-
-  "plots": {
-    "spectrum": {
-      "title": "True frequency against seen frequency",
-      "over": { "freq": [0, 14, 28] },
-      "now": "fNyq",
-      "xLabel": "Frequency",
-      "xUnit": "Hz",
-      "high": 165,
-      "range": [0, 1.3],
-      "y": [
-        { "expr": "tone(freq, f0)", "as": "stems", "width": 5, "label": "True tone", "tone": "velocity", "mark": false },
-        { "expr": "tone(freq, fAlias)", "as": "stems", "width": 2.5, "label": "Seen tone", "tone": "accent", "mark": false }
-      ],
-      "points": {
-        "nyq": { "x": "fNyq", "y": 1.05, "label": "Nyquist" }
-      },
-      "about": "Any true tone to the right of the Nyquist line folds back to the left as a lower alias"
+    "f": {
+      "value": 22,
+      "min": 2,
+      "max": 40,
+      "step": 1,
+      "unit": "Hz",
+      "hidden": true,
+      "label": "The fan turns",
+      "tex": "f",
+      "about": "Turns in one second"
     },
-    "folding": {
-      "title": "How frequency folds above Nyquist",
-      "over": { "freq": [0, 14] },
-      "now": "f0",
-      "xLabel": "True frequency",
-      "xUnit": "Hz",
-      "yLabel": "Seen frequency",
-      "yUnit": "Hz",
-      "high": 170,
-      "y": [
-        { "expr": "aliasOf(freq)", "label": "Seen frequency", "tone": "accent", "unit": "Hz" },
-        { "expr": "fNyq", "label": "Nyquist limit", "tone": "muted", "dash": true, "mark": false, "unit": "Hz" }
-      ],
-      "about": "Above half the sampling rate, raising the true frequency makes the seen frequency drop back down"
+    "fs": {
+      "value": 24,
+      "min": 12,
+      "max": 60,
+      "step": 6,
+      "unit": "Hz",
+      "hidden": true,
+      "label": "The camera takes",
+      "tex": "f_s",
+      "about": "Pictures in one second"
+    },
+    "ramp": { "value": 0, "hidden": true, "about": "1 lets the fan start from rest and speed up evenly" },
+    "why": { "value": 0, "hidden": true, "about": "1 marks the way between two pictures" },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "D": { "value": 1.2, "unit": "s", "hidden": true, "about": "Time that the fan takes to reach its full speed" }
+  },
+  "fns": {
+    "turned": { "args": ["q"], "expr": "ramp ? f*q^2/(2*D) : f*q", "about": "Turns that the fan has made at the time q" },
+    "fold": {
+      "args": ["v"],
+      "expr": "v - fs*round(v/fs)",
+      "about": "Speed that the pictures show of a true speed v: whole turns between two pictures leave no trace"
     }
   },
-
-  "readouts": ["f0", "fs", "fNyq", "fAlias"],
-
-  "equations": {
-    "nyquist": { "tex": "\\sym{fs} > 2\\,\\sym{f0} \\iff \\sym{f0} < \\frac{\\sym{fs}}{2}", "about": "To capture a sine wave without aliasing, sample strictly more than twice per cycle." },
-    "aliasEq": { "tex": "\\sym{fAlias} = \\left|\\sym{f0} - \\sym{fs}\\,\\operatorname{round}\\!\\left(\\frac{\\sym{f0}}{\\sym{fs}}\\right)\\right|", "about": "Any frequency folds into the band from 0 to half the sampling rate." }
+  "vars": {
+    "k": { "expr": "floor(t*fs + 0.0001)", "about": "Number of the last picture" },
+    "now": { "expr": "turned(t)", "about": "Turns of the fan" },
+    "pic": { "expr": "turned(k/fs)", "about": "Turns at the last picture" },
+    "old": { "expr": "turned((k - 1)/fs)", "about": "Turns at the picture before" },
+    "speed": { "expr": "ramp ? f*t/D : f", "unit": "Hz", "label": "The fan turns" },
+    "step": { "expr": "pic - old", "about": "Turns between the last two pictures" },
+    "short": { "expr": "step - round(step)", "label": "Shortest way between two pictures" },
+    "seen": { "expr": "short*fs", "unit": "Hz", "label": "The film shows", "tex": "f_{film}" },
+    "way": {
+      "expr": "abs(abs(short) - 0.5) < 0.001 ? 2 : abs(short) < 0.001 ? 0 : short > 0 ? 1 : -1",
+      "about": "1 forwards, -1 backwards, 0 still, 2 cannot be told"
+    }
   },
-
+  "time": {
+    "duration": "ramp ? D : 0.75",
+    "rate": 0.05,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.55,
+    "phone": 1.3
+  },
+  "nodes": {
+    "roomring": {
+      "type": "line",
+      "curve": { "over": { "a": [0, "tau", 64] }, "at": ["-1.65 + 1.17*sin(a)", "0.8 + 1.17*cos(a)", -0.05] },
+      "width": 2,
+      "tone": "muted",
+      "about": "Cage of the fan."
+    },
+    "roomgrey": {
+      "type": "extrude",
+      "repeat": { "i": 2 },
+      "at": ["-1.65", 0.8, 0],
+      "rot": [0, 0, "-tau*(now + (i + 1)/3)"],
+      "points": [[-0.07, 0.08], [-0.3, 0.5], [-0.3, 0.85], [-0.12, 1.08], [0.12, 1.02], [0.17, 0.6], [0.07, 0.08]],
+      "depth": 0.05,
+      "tone": "blade",
+      "about": "Two plain blades."
+    },
+    "roomred": {
+      "type": "extrude",
+      "at": ["-1.65", 0.8, 0],
+      "rot": [0, 0, "-tau*(now)"],
+      "points": [[-0.07, 0.08], [-0.3, 0.5], [-0.3, 0.85], [-0.12, 1.08], [0.12, 1.02], [0.17, 0.6], [0.07, 0.08]],
+      "depth": 0.05,
+      "tone": "accent",
+      "about": "The painted blade, so that you can follow it."
+    },
+    "roomhub": { "type": "cylinder", "at": ["-1.65", 0.8, 0.05], "axis": "z", "h": 0.12, "r": 0.17, "tone": "ink", "about": "Hub of the fan." },
+    "stand": {
+      "type": "line",
+      "points": [[-1.65, -0.37, -0.1], [-1.65, -0.62, -0.1], [-2.1, -0.62, -0.1], [-1.2, -0.62, -0.1]],
+      "width": 6,
+      "tone": "ink",
+      "about": "Foot of the fan."
+    },
+    "screen": {
+      "type": "line",
+      "points": [[0.25, -0.62, -0.1], [3.05, -0.62, -0.1], [3.05, 2.15, -0.1], [0.25, 2.15, -0.1]],
+      "closed": true,
+      "width": 5,
+      "tone": "ink",
+      "about": "Screen that shows the film."
+    },
+    "filmring": {
+      "type": "line",
+      "curve": { "over": { "a": [0, "tau", 64] }, "at": ["1.65 + 1.17*sin(a)", "0.8 + 1.17*cos(a)", -0.05] },
+      "width": 2,
+      "tone": "muted",
+      "about": "Cage of the fan."
+    },
+    "filmgrey": {
+      "type": "extrude",
+      "repeat": { "i": 2 },
+      "at": ["1.65", 0.8, 0],
+      "rot": [0, 0, "-tau*(pic + (i + 1)/3)"],
+      "points": [[-0.07, 0.08], [-0.3, 0.5], [-0.3, 0.85], [-0.12, 1.08], [0.12, 1.02], [0.17, 0.6], [0.07, 0.08]],
+      "depth": 0.05,
+      "tone": "blade",
+      "about": "Two plain blades."
+    },
+    "filmred": {
+      "type": "extrude",
+      "at": ["1.65", 0.8, 0],
+      "rot": [0, 0, "-tau*(pic)"],
+      "points": [[-0.07, 0.08], [-0.3, 0.5], [-0.3, 0.85], [-0.12, 1.08], [0.12, 1.02], [0.17, 0.6], [0.07, 0.08]],
+      "depth": 0.05,
+      "tone": "accent",
+      "about": "The painted blade, so that you can follow it."
+    },
+    "filmhub": { "type": "cylinder", "at": ["1.65", 0.8, 0.05], "axis": "z", "h": 0.12, "r": 0.17, "tone": "ink", "about": "Hub of the fan." },
+    "roomname": { "type": "label", "at": [-1.65, 2.42, 0], "text": "Room: {speed*sec:2} turns a second", "labelSize": 1.05, "tone": "ink" },
+    "fwd": {
+      "type": "label",
+      "at": [1.65, 2.42, 0],
+      "text": "Film: {abs(seen)*sec:2} forwards",
+      "labelSize": 1.05,
+      "tone": "ink",
+      "show": "k > 0 && way == 1"
+    },
+    "back": {
+      "type": "label",
+      "at": [1.65, 2.42, 0],
+      "text": "Film: {abs(seen)*sec:2} backwards",
+      "labelSize": 1.05,
+      "tone": "warn",
+      "show": "k > 0 && way == -1"
+    },
+    "still": { "type": "label", "at": [1.65, 2.42, 0], "text": "Film: stands still", "labelSize": 1.05, "tone": "warn", "show": "k > 0 && way == 0" },
+    "half": { "type": "label", "at": [1.65, 2.42, 0], "text": "Film: only flips", "labelSize": 1.05, "tone": "warn", "show": "k > 0 && way == 2" },
+    "long": {
+      "type": "line",
+      "curve": { "over": { "u": [0, 1, 60] }, "at": ["-1.65 + 1.3*sin(tau*mix(pic, now, u))", "0.8 + 1.3*cos(tau*mix(pic, now, u))", 0.1] },
+      "width": 5,
+      "tone": "cold",
+      "show": "why",
+      "about": "The way that the painted blade has gone since the last picture."
+    },
+    "brief": {
+      "type": "line",
+      "curve": { "over": { "u": [0, 1, 30] }, "at": ["1.65 + 1.3*sin(tau*(pic - short*u))", "0.8 + 1.3*cos(tau*(pic - short*u))", 0.1] },
+      "width": 5,
+      "tone": "warn",
+      "show": "why*(k > 0)",
+      "about": "The shortest way from the last picture but one to the last one. This is what the eye takes for the motion."
+    },
+    "ghost": {
+      "type": "extrude",
+      "at": [1.65, 0.8, -0.04],
+      "rot": [0, 0, "-tau*old"],
+      "points": [[-0.07, 0.08], [-0.3, 0.5], [-0.3, 0.85], [-0.12, 1.08], [0.12, 1.02], [0.17, 0.6], [0.07, 0.08]],
+      "depth": 0.02,
+      "tone": "accent",
+      "opacity": 0.3,
+      "show": "why*(k > 0)",
+      "about": "The painted blade in the picture before."
+    },
+    "cell": {
+      "type": "box",
+      "repeat": { "j": 8 },
+      "let": { "x": "2.62 - 0.88*(t*fs - (k - j))" },
+      "at": ["x", -1.42, -0.1],
+      "size": [0.84, 0.98, 0.02],
+      "round": 0.03,
+      "tone": "ink",
+      "opacity": 0.14,
+      "show": "k - j >= 0 && x > -2.75",
+      "about": "Pictures that the camera took, the newest on the right."
+    },
+    "mini": {
+      "type": "extrude",
+      "repeat": { "j": 8, "i": 2 },
+      "let": { "x": "2.62 - 0.88*(t*fs - (k - j))" },
+      "at": ["x", -1.42, 0],
+      "rot": [0, 0, "-tau*(turned((k - j)/fs) + (i + 1)/3)"],
+      "points": [[-0.025, 0.029], [-0.108, 0.18], [-0.108, 0.306], [-0.043, 0.389], [0.043, 0.367], [0.061, 0.216], [0.025, 0.029]],
+      "depth": 0.02,
+      "tone": "blade",
+      "show": "k - j >= 0 && x > -2.75"
+    },
+    "minired": {
+      "type": "extrude",
+      "repeat": { "j": 8 },
+      "let": { "x": "2.62 - 0.88*(t*fs - (k - j))" },
+      "at": ["x", -1.42, 0.01],
+      "rot": [0, 0, "-tau*turned((k - j)/fs)"],
+      "points": [[-0.025, 0.029], [-0.108, 0.18], [-0.108, 0.306], [-0.043, 0.389], [0.043, 0.367], [0.061, 0.216], [0.025, 0.029]],
+      "depth": 0.02,
+      "tone": "accent",
+      "show": "k - j >= 0 && x > -2.75",
+      "about": "The painted blade in each picture."
+    }
+  },
+  "legend": [],
+  "readouts": ["seen", "speed"],
+  "plots": {
+    "wave": {
+      "title": "Height of the painted blade's tip",
+      "over": { "n": [0, 12] },
+      "x": "n/fs",
+      "now": "t*fs",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Height",
+      "range": [-1.1, 1.1],
+      "y": [
+        { "expr": "cos(tau*f*n/fs)", "label": "In the room", "tone": "cold" },
+        { "expr": "cos(tau*fold(f)*n/fs)", "label": "In the film", "tone": "warn" },
+        { "expr": "cos(tau*f*n/fs)", "as": "dots", "mark": false, "label": "Pictures", "tone": "ink" }
+      ]
+    },
+    "folds": {
+      "title": "What the film shows of each true speed",
+      "over": { "v": [0, 40] },
+      "now": "speed",
+      "xLabel": "True turns a second",
+      "yLabel": "Turns a second in the film",
+      "y": [{ "expr": "fold(v)", "label": "In the film", "tone": "warn" }]
+    }
+  },
+  "equations": {
+    "rule": {
+      "tex": "\\sym{f} < \\tfrac{1}{2}\\,\\sym{fs}",
+      "about": "Take more than two pictures in each turn. Then the short way between two pictures is the true way. This is the sampling theorem of Nyquist and Shannon."
+    }
+  },
   "story": [
     {
-      "id": "safe",
-      "title": "Fast enough samples capture the true wave",
-      "at": 0,
-      "until": 1,
-      "set": { "f0": 2, "fs": 10, "phase": 0, "showTrue": 1, "showRec": 1 },
-      "show": [],
-      "say": "The [blue wave](trueWave) cycles at {f0:2}, and we sample at {fs:2}, five dots per cycle. That is well above twice the wave frequency, so the [copper wave](recWave) lies right on top of the blue one."
-    },
-    {
-      "id": "alias",
-      "title": "Too few samples turn a fast wave into a slow one",
-      "at": 0.9,
-      "until": 1,
+      "id": "film",
+      "title": "Film a fan",
       "ask": {
-        "question": "Now the [blue wave](trueWave) speeds up to 8 Hz, while we still take 10 [samples](dots) per second. If a smooth wave is drawn through those dots alone, what will it look like?",
-        "set": { "f0": 8, "fs": 10, "phase": 0, "showTrue": 1, "showRec": 0 },
+        "question": "A fan turns forwards, 22 times a second. A camera films it with 24 pictures a second. What will the fan do in the film?",
+        "set": { "f": 22, "fs": 24, "ramp": 0, "why": 0 },
         "options": [
           {
-            "text": "An 8 Hz wave, just looking more jagged",
-            "reply": "Taking fewer samples sounds like losing sharpness only. Yet the dots do not trace a jagged 8 Hz wave; they line up on a smooth, much slower 2 Hz wave."
+            "text": "Turn forwards, as fast as in the room",
+            "reply": "The camera would have to see the blade on its way. It only sees where the blade is, 24 times a second."
           },
-          {
-            "text": "A smooth slow wave at 2 Hz",
-            "right": true,
-            "reply": "At 10 samples per second, an 8 Hz wave and a 2 Hz wave hit the exact same sample points. The smooth reconstruction picks the slow 2 Hz wave."
-          },
-          {
-            "text": "A flat line near zero",
-            "reply": "The dots still rise and fall between +1 and -1, so the wave is not flat. Look how slowly the dots climb and fall: only two full cycles in one second."
-          }
+          { "text": "Turn slowly backwards", "right": true, "reply": "In each picture the painted blade stands a little further back." },
+          { "text": "Stand still", "reply": "That is close. It would, with exactly 24 turns a second." }
         ]
       },
-      "set": { "f0": 8, "fs": 10, "phase": 0, "showTrue": 1, "showRec": 1 },
-      "show": ["fAlias", "fNyq"],
-      "say": "The [copper wave](recWave) glides cleanly through every single dot, yet its frequency is only {fAlias:2} instead of {f0:2}. Both waves share the exact same samples."
+      "say": "Follow the painted blade along the [strip](cell). In each picture it stands a little further back. So the film shows a fan that turns backwards, only {abs(seen)*sec:2} times a second. The camera made no mistake: every single picture is true.",
+      "set": { "f": 22, "fs": 24, "ramp": 0, "why": 0 },
+      "at": 0,
+      "until": 0.75,
+      "play": true,
+      "show": []
     },
     {
-      "id": "hidden",
-      "title": "From the dots alone, the fast wave is gone",
+      "id": "way",
+      "title": "The camera misses the long way",
+      "say": "The [blue arc](long) is the way of the blade since the last picture. From one picture to the next it goes {360*step:3|°} forwards, almost a whole turn. The film shows only the start and the end. From there it looks like a [short step](brief) of {360*abs(short):2|°} back. The chart shows the same: both waves go through every dot.",
+      "set": { "f": 22, "fs": 24, "ramp": 0, "why": 1 },
       "at": 0,
-      "until": 1,
-      "set": { "f0": 8, "fs": 10, "phase": 0, "showTrue": 0.14, "showRec": 1 },
-      "show": ["folding"],
-      "say": "Fade the original blue wave away. From the [dots](dots) alone, no device can tell that the signal was {f0:2} rather than {fAlias:2}. On the chart, frequencies above the Nyquist limit ({fNyq:2}) fold back down."
+      "until": 0.205,
+      "play": true,
+      "show": ["wave"]
     },
     {
-      "id": "wheel",
-      "title": "Why 8 Hz turns backwards at 2 Hz",
+      "id": "start",
+      "title": "Switch the fan on",
+      "say": "Now the fan starts from rest and gets faster all the time. In the film it first speeds up too. At 12 turns a second it goes half way round between two pictures, and nobody can tell which way. Then it runs backwards, slows down, stands still at 24 and starts again.",
+      "set": { "f": 30, "fs": 24, "ramp": 1, "why": 0 },
       "at": 0,
-      "until": 0.65,
-      "set": { "f0": 8, "fs": 10, "phase": 45, "showTrue": 1, "showRec": 1 },
-      "show": ["spectrum", "aliasEq"],
-      "say": "Watch the [phase wheel](wheelRing) on the left. Between two flashes, the [blue spoke](trueSpoke) turns 0.8 of a turn clockwise. That lands at the same spot as turning 0.2 of a turn the other way, so the [copper spoke](aliasSpoke) spins backwards at {fAlias:2}. With a {phase:2} shift, the aliased wave reverses its phase too."
+      "until": 1.2,
+      "play": true,
+      "show": ["folds"]
     },
     {
-      "id": "nyquist",
-      "title": "Sample faster than twice the wave frequency",
+      "id": "rule",
+      "title": "More than two pictures a turn",
+      "say": "The fan turns {f*sec:2} times a second again, but this camera takes {fs*sec:2} pictures. Now the blade goes less than half a turn between two pictures, and the film shows the true motion. Sound is recorded in the same way: 44 100 values a second are enough for every tone that we hear, up to 20 000 Hz. Change both speeds and find where the film starts to lie.",
+      "set": { "f": 22, "fs": 60, "ramp": 0, "why": 0 },
       "at": 0,
-      "until": 1,
-      "set": { "f0": 8, "fs": 20, "phase": 0, "showTrue": 1, "showRec": 1 },
-      "show": ["spectrum", "nyquist", "fs", "f0"],
-      "say": "Raise the sampling rate to {fs:2}, putting the Nyquist limit at {fNyq:2}, above the {f0:2} wave. Now the [copper wave](recWave) matches the [blue wave](trueWave) again. Try dragging the signal frequency past half the sampling rate."
+      "until": 0.75,
+      "play": true,
+      "show": ["rule", "f", "fs"]
     }
   ],
-
   "checks": [
-    { "about": "The reconstructed wave matches the true wave at sample n = 0", "expr": "xRec(0/fs)", "equals": "xTrue(0/fs)", "scale": 1, "at": 0 },
-    { "about": "The reconstructed wave matches the true wave at sample n = 1", "expr": "xRec(1/fs)", "equals": "xTrue(1/fs)", "scale": 1, "at": 0 },
-    { "about": "The reconstructed wave matches the true wave at sample n = 3", "expr": "xRec(3/fs)", "equals": "xTrue(3/fs)", "scale": 1, "at": 0 },
-    { "about": "The reconstructed wave matches the true wave at sample n = 7", "expr": "xRec(7/fs)", "equals": "xTrue(7/fs)", "scale": 1, "at": 0 },
-    { "about": "When f0 = 0.8*fs, the reconstructed signal matches cos(2*pi*(0.2*fs)*t) everywhere (Oppenheim and Willsky)", "with": { "f0": 8, "fs": 10, "phase": 0 }, "expr": "xRec(t)", "equals": "cos(tau*0.2*fs*t)", "scale": 1 },
-    { "about": "Below Nyquist the reconstructed wave equals the true wave at all times", "with": { "f0": 3, "fs": 10 }, "expr": "xRec(t)", "equals": "xTrue(t)", "scale": 1 },
-    { "about": "Truncated Whittaker-Shannon sinc interpolation agrees with the analytic alias wave", "with": { "f0": 8, "fs": 10, "phase": 30 }, "at": 0.43, "expr": "xSinc(t)", "equals": "xRec(t)", "scale": 1, "tol": 0.04 },
-    { "about": "At exact Nyquist with 90 degree phase all samples are zero", "with": { "f0": 5, "fs": 10, "phase": 90 }, "expr": "xRec(t)", "equals": "0", "scale": 1 },
-    { "about": "The seen alias frequency always lies between 0 and fs/2", "expr": "fAlias >= -0.000001*fs && fAlias <= fs/2 + 0.000001*fs" }
+    {
+      "about": "A fan with the speed of the film would give the same pictures.",
+      "expr": "cos(tau*f*7/fs)",
+      "equals": "cos(tau*fold(f)*7/fs)",
+      "scale": "1"
+    },
+    { "about": "The same for the direction, not only the height.", "expr": "sin(tau*f*7/fs)", "equals": "sin(tau*fold(f)*7/fs)", "scale": "1" },
+    { "about": "The film never shows more than half a turn between two pictures.", "expr": "abs(fold(f)) <= fs/2", "equals": 1 },
+    {
+      "about": "22 turns with 24 pictures look like 2 turns backwards.",
+      "expr": "seen",
+      "equals": "-f/11",
+      "at": 0.5,
+      "with": { "f": 22, "fs": 24, "ramp": 0 }
+    },
+    {
+      "about": "With 60 pictures the film shows the true speed.",
+      "expr": "seen",
+      "equals": "f",
+      "at": 0.5,
+      "with": { "f": 22, "fs": 60, "ramp": 0 }
+    },
+    {
+      "about": "With 24 turns the fan stands still in the film.",
+      "expr": "abs(seen) < 0.000001*fs",
+      "equals": 1,
+      "at": 0.5,
+      "with": { "f": 24, "fs": 24, "ramp": 0 }
+    },
+    {
+      "about": "While it speeds up, the turns are the speed added up over time.",
+      "expr": "turned(D)",
+      "equals": "integral(q, 0*D, D, f*q/D)",
+      "with": { "ramp": 1 }
+    }
   ]
 }
