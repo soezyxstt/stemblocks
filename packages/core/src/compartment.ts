@@ -11,6 +11,7 @@ import { along, clamp, cross, dot, len, mix, mul, scaled, sub, unit, type M4, ty
 import { ENDS, expr, f, list, obj, one, place, req, SHADE, side, TONES } from "./form.ts";
 import { lengthOf, onWay } from "./place.ts";
 import { DIRS, pipeOf } from "./plant.ts";
+import { mixField, MIX_TONES, mixOf, penOf, type Share } from "./apparatus.ts";
 import type { Vocab } from "./vocab.ts";
 
 type P2 = [number, number];
@@ -977,8 +978,15 @@ function drawReactor(p: Props, raw: Props, kit: CompKit): void {
     }
   }
 
-  // Swirling mixing dots inside liquid
-  if (level > 0.15) {
+  // The share of each species, the same everywhere in the tank, or else a few dots that only show the swirl
+  if (p.mix && level > 0.02) {
+    const [low, high] = [-h + inset + S * 0.04, topY - S * 0.04];
+    penOf(kit, S).dots(p.mix as Share[], 90, S * 0.02, (u, v, q) => {
+      const a = ang * 0.3 + u * Math.PI * 2;
+      const far = (w - inset * 2) * Math.sqrt(q);
+      return [Math.cos(a) * far, mix(low, Math.max(low, high), v), Math.sin(a) * far];
+    }, e);
+  } else if (level > 0.15) {
     const nDots = 8;
     for (let k = 0; k < nDots; k++) {
       const q = ang * 0.6 + (k / nDots) * Math.PI * 2;
@@ -1047,8 +1055,8 @@ export const compartments: Vocab = {
     },
     reactor: {
       doc: "A stirred tank reactor with an agitator, liquid level and optional thermal jacket. Works in plant loops. Ports: in, out, side, left, right, top, bottom.",
-      fields: { size: expr("2 by default"), dir: one(["right", "up", "left", "down"], "Flow direction, right by default; a loop sets it"), level: expr("Liquid fill height, 0 to 1. 0.72 by default"), run: expr("Turns of the stirrer shaft. t by default"), jacket: expr("Thermal jacket: positive warms, negative cools, 0 hides it"), tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
-      role: "machine", start: { size: 0.42, level: 0.7, jacket: 0.6 },
+      fields: { size: expr("2 by default"), dir: one(["right", "up", "left", "down"], "Flow direction, right by default; a loop sets it"), level: expr("Liquid fill height, 0 to 1. 0.72 by default"), run: expr("Turns of the stirrer shaft. t by default"), jacket: expr("Thermal jacket: positive warms, negative cools, 0 hides it"), mix: mixField('Share of each species, 0 to 1: { "A": "CA/C0" }. Drawn as dots spread evenly, and 0.3 is 30 % of them. A sum below 1 leaves room for the solvent'), mixTones: MIX_TONES, tone: one(TONES, "cold by default"), ...SHADE, side: side("Where its label stands"), opacity: expr("0 to 1") },
+      role: "machine", start: { size: 0.42, level: 0.7, jacket: 0.6 }, words: "cstr stirred tank mixed",
     },
   },
   // Particles, blood and stirrers move with the clock when nobody says how far they are
@@ -1058,7 +1066,8 @@ export const compartments: Vocab = {
     ...(raw.type === "vessel" && raw.moved === undefined && { moved: "t" }),
     ...(raw.type === "vessel" && raw.pulse !== undefined && raw.phase === undefined && { phase: "t" }),
   }),
-  compile: ({ type, raw }, c) => {
+  compile: ({ type, raw, p }, c) => {
+    if (type === "reactor" && raw.mix) p.mix = mixOf(raw.mix, c, "mix");
     if (type !== "membrane") return;
     const goes = (list: unknown, by: string) => ((list ?? []) as Props[]).some((q) => q.moved === undefined && q[by] !== undefined);
     if (goes(raw.channels, "flux") || goes(raw.pumps, "rate")) c.deps.add(c.program.t);
