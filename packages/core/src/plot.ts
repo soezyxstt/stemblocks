@@ -5,7 +5,7 @@ import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
-import { hold, richText, valuesOf, type Known, type Part } from "./text.ts";
+import { checkTex, hold, mathSpans, richText, valuesOf, type Known, type Part } from "./text.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
@@ -48,6 +48,8 @@ export type CPlot = {
   points: CPoint[];
   /** Has to be worked out again while time runs */
   lively: boolean;
+  /** The formulas of the model that its curves read and that change along its axis, in order */
+  along: Program["vars"];
   /** Height in pixels */
   high: number;
   /** The second axis, when a curve uses it */
@@ -87,9 +89,19 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       for (const v of valuesOf(words)) for (const d of v.deps) told.add(d);
       return [l, words];
     }));
+    const checkWords = (x: Text | undefined, at: string) => {
+      if (x === undefined) return;
+      for (const s of typeof x === "string" ? [x] : Object.values(x)) for (const q of mathSpans(s)) if (q.t === "tex") checkTex(q.s, at, issues);
+    };
+    checkWords(raw.title, `${path}.title`);
+    checkWords(raw.xLabel, `${path}.xLabel`);
+    checkWords(raw.yLabel, `${path}.yLabel`);
+    checkWords(raw.right?.label, `${path}.right.label`);
+    raw.names?.forEach((n, i) => checkWords(n, `${path}.names.${i}`));
     const ends = raw.over?.[name];
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
+      checkWords(q.label, `${path}.y.${i}.label`);
       const src = String(q.expr);
       const known = info(src);
       const err = (message: string, hint: string, key: string) => issues.push({ level: "error", path: `${path}.y.${i}.${key}`, message, hint });
@@ -134,7 +146,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
       y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], solve: false, lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
+      deps: [], solve: false, along: [], lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
       yUnit: raw.yUnit ?? y[0]?.unit,
       points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
@@ -144,7 +156,13 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
-    out.solve = kind === "param" && p.states.length > 0 && [...deps].some((d) => moving.has(d));
+    out.solve = kind === "param" && (p.states.length > 0 || p.fields.length > 0) && [...deps].some((d) => moving.has(d));
+    const read = new Set(deps);
+    for (const v of [...p.vars].reverse()) if (read.has(v.slot)) v.deps.forEach((d) => read.add(d));
+    const runs = new Set(kind === "time" ? [p.t, ...p.states.map((s) => s.slot)] : [slot]);
+    for (const v of p.vars) if ([...v.deps].some((d) => runs.has(d))) runs.add(v.slot);
+    // A flow that nobody plays works out its phase from the formulas too
+    out.along = kind === "time" && p.states.some((s) => s.live) ? p.vars : p.vars.filter((v) => runs.has(v.slot) && read.has(v.slot));
     const slow = [...p.runs.values()].flatMap((r) => (r.slow && deps.has(r.slow.slot) ? [r.slow.slot] : []));
     if (slow.length && kind === "param") issues.push({ level: "error", path: `${path}.over`, message: "Grains cannot be solved again for each point of a chart over a parameter", hint: "Let the chart run over t, and let the reader move the slider" });
     const goes = [...told].filter((d) => moving.has(d));
@@ -218,10 +236,19 @@ const N = 240;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
+const copyInto = (into: Env, from: Env) => {
+  into.set(from);
+  into.fields = from.fields;
+  into.lists = from.lists;
+  into.reach = from.reach;
+  into.soon = from.soon;
+  into.flat = from.flat;
+};
 /** Works out the curves of a plot, and where the marker is now. */
 export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves, "now"> {
+  sim.ready();
   const { e, p } = sim;
-  scratch.set(e);
+  copyInto(scratch, e);
   const t = e[p.t];
   const [from, b] = [c.from(e), c.to(e)];
   // An axis in powers of ten has no zero
@@ -255,13 +282,13 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     for (let i = 0; i <= n; i++) {
       const v = (run[i] = at(i));
       let q = scratch;
-      if (c.kind === "time") sim.fill(scratch, v);
+      if (c.kind === "time") sim.fill(scratch, v, c.along);
       else if (other) {
         other.set(c.name, v);
         q = other.at(t);
       } else {
         scratch[c.slot] = v;
-        if (c.kind === "param") for (const w of p.vars) scratch[w.slot] = w.f(scratch);
+        if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
       }
       xs[i] = c.x(q);
       for (let k = 0; k < c.y.length; k++) {
@@ -413,11 +440,12 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
     const q = other.at(e[p.t]);
     return place(c, q);
   }
-  scratch.set(e);
+  sim.ready();
+  copyInto(scratch, e);
   if (c.now) {
     scratch[c.slot] = c.now(e);
-    if (c.kind === "time") sim.fill(scratch, scratch[c.slot]);
-    else if (c.kind === "param") for (const w of p.vars) scratch[w.slot] = w.f(scratch);
+    if (c.kind === "time") sim.fill(scratch, scratch[c.slot], c.along);
+    else if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
   }
   return place(c, scratch);
 }

@@ -2,6 +2,7 @@
  * What a reader sees, without a browser: the scene with its words, the plots with their markers below
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
+import { dayOf, overLight, PALE_EDGE } from "./behind.ts";
 import { outlines } from "./outline.ts";
 import { inLocale, infoOf } from "./block.ts";
 import { askedOf, coveredIn, lineIn, markAt, shownTo, shutIn, windowOf, type Drawn } from "./guess.ts";
@@ -17,7 +18,7 @@ import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { told } from "./shown.ts";
-import { pick } from "./text.ts";
+import { mathSpans, pick, plainMaths, rawPick } from "./text.ts";
 import { uiOf } from "./ui.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
@@ -30,8 +31,8 @@ const soft = (dark: boolean): Ink => ink(dark ? "#9ba7ab" : "#566066");
 const faint = (dark: boolean): Ink => ink(dark ? "#333b3e" : "#d3d8d6");
 const said = (s: Stem): Said => ({ env: s.env, locale: s.locale, tex: (n) => infoOf(s.block.doc, n)?.tex });
 /** Names carry the colour of what they name, a little closer to the text. */
-const toned = (s: Stem, tone: string): Ink => {
-  const [a, b] = [ink(s.theme.tones[tone as LabelItem["tone"]]), ink(s.theme.tones.ink)];
+const toned = (s: Stem, tone: string, theme = s.theme): Ink => {
+  const [a, b] = [ink(theme.tones[tone as LabelItem["tone"]]), ink(theme.tones.ink)];
   return a.map((v, i) => Math.round(v * 0.78 + b[i] * 0.22)) as Ink;
 };
 
@@ -58,7 +59,8 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const [x, y] = [at[0] * p.width, at[1] * p.height];
     const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : x - w.w / 2;
     const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : y + (w.up - w.down) / 2;
-    picture.words(w, left, base, toned(s, l.tone), { alpha, casing: ink(o.background), edge: 2 * k });
+    const day = s.theme.dark && overLight(items, cam, l, p.width / k, p.height / k, w.w / k);
+    picture.words(w, left, base, toned(s, l.tone, day ? dayOf(s.block.doc) : s.theme), { alpha, casing: ink(day ? PALE_EDGE : o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
   }
   // The mark that the reader moves, or has moved
@@ -131,28 +133,34 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
   const page = ink(background);
 
   // The title, then what each curve is and its value now
-  const title = pick(plot.raw.title, locale);
+  const symTex = (n: string) => infoOf(s.block.doc, n)?.tex;
+  const titleRaw = rawPick(plot.raw.title, locale);
+  const title = plainMaths(titleRaw, symTex);
+  const titleWords = (t: string) => (t.includes("$") ? typeset(mathSpans(t), said(s), { size: 14 * k, bold: true }) : line(t, 14 * k, true));
   // A long title goes on in the next line, as it does on the page
-  const names = title ? [line(title, 14 * k, true)] : [];
+  const names = titleRaw ? [titleWords(titleRaw)] : [];
   if (names.length && names[0].w > w * k) {
     names.length = 0;
-    let said = "";
-    for (const word of title.split(" ")) {
-      const more = said ? `${said} ${word}` : word;
-      if (said && line(more, 14 * k, true).w > w * k) {
-        names.push(line(said, 14 * k, true));
-        said = word;
-      } else said = more;
+    let saidLine = "";
+    for (const word of titleRaw.split(" ")) {
+      const more = saidLine ? `${saidLine} ${word}` : word;
+      if (saidLine && titleWords(more).w > w * k) {
+        names.push(titleWords(saidLine));
+        saidLine = word;
+      } else saidLine = more;
     }
-    names.push(line(said, 14 * k, true));
+    names.push(titleWords(saidLine));
   }
   const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
   const own = askedOf(s);
   const covered = coveredIn(s, plot, curves.ys);
   const keys = plot.y.map((y, i) => {
-    const label = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && pick(y.label, locale) === title) ? pick(y.label, locale) : "";
+    const labelRaw = rawPick(y.label, locale);
+    const labelPlain = plainMaths(labelRaw, symTex);
+    const showLabel = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && labelPlain === title);
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
-    const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
+    const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
+    const words = typeset(parts, said(s), { size: 14 * k });
     return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, y, s.env, locale, top) : "", 14 * k, true) };
   });
   const seen = keys.filter((q) => !q.gone);
@@ -338,7 +346,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     });
   }
   if (c.xName) {
-    const n = line(c.xName, 13 * k);
+    const n = c.xNameRaw ? typeset(mathSpans(c.xNameRaw), said(s), { size: 13 * k }) : line(c.xName, 13 * k);
     cv.words(n, w * k - n.w, (head + h + 12) * k, grey);
   }
   return cv;

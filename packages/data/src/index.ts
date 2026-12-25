@@ -236,9 +236,9 @@ export async function data(query: string, { kelvin, property, as, curve }: Ask =
     if (!row.kelvin || typeof p?.value === "number") throw new Error(`${row.id}.${property} has no temperature curve. Leave out curve`);
     const y = p ? p.value as number[] : row.kelvin.map((_, i) => round(derived((key) => (row.properties[key].value as number[])[i])[property]));
     const about = cite(`${row.id}.${property}`, p?.condition ?? row.condition, p?.source ?? row.source);
-    return { fns: { [as]: { args: [curve], table: { x: row.kelvin, y, input: "K", output: p?.unit ?? (property === "Pr" ? "1" : "m^2/s") }, about } } };
+    return { fns: Object.fromEntries([[as, { args: [curve], table: { x: row.kelvin, y, input: "K", output: p?.unit ?? (property === "Pr" ? "1" : "m^2/s") }, about }]]) };
   }
   const { value, unit, range, condition, source } = (await lookup(row.id, kelvin)).values[property];
   const note = range ? `. Typical range ${range[0]} to ${range[1]}${unit === "1" ? "" : ` ${unit}`}` : "";
-  return { params: { [as]: { value: row.kelvin ? round(value) : value, unit, hidden: true, about: cite(`${row.id}.${property}`, condition, source) + note } } };
+  return { params: Object.fromEntries([[as, { value: row.kelvin ? round(value) : value, unit, hidden: true, about: cite(`${row.id}.${property}`, condition, source) + note }]]) };
 }

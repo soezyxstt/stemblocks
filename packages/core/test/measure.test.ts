@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { describe, moment } from "../src/agent.ts";
+import { compileBlock, type Block } from "../src/block.ts";
 import { cameraOf, poseOf } from "../src/camera.ts";
 import { check } from "../src/check.ts";
 import { light } from "../src/look.ts";
@@ -167,4 +169,17 @@ test("Stem.setMeasure is off by default, blocked without scale and while a quest
   assert.ok(s.asking);
   s.setMeasure("ruler");
   assert.equal(s.snap.measure, null);
+});
+
+test("agent.ts reports view.scale in describe and active measuring tool in moment", () => {
+  const b = compileBlock(scaledDoc) as Block;
+  const text = describe(b);
+  assert.match(text, /Scene scale:.*1.*m.*xy.*ruler.*protractor/i);
+  const unscaled = compileBlock({ ...scaledDoc, view: { mode: "2d" } }) as Block;
+  assert.doesNotMatch(describe(unscaled), /Scene scale:/);
+
+  const s = new Stem(scaledDoc, { calm: true });
+  assert.doesNotMatch(moment(s), /measuring tool/);
+  s.setMeasure("ruler");
+  assert.match(moment(s), /ruler/);
 });

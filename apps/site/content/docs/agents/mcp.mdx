@@ -7,6 +7,8 @@ group: AI agents
 
 `@stemblocks/mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). The assistant gets tools to write a document, check its physics, look at it and change it.
 
+<BeforeNpm>
+
 A first version is in the repository. It is **not on npm yet**, so run it from a clone. You need Node 22.18 or later and pnpm.
 
 ```sh
@@ -15,7 +17,16 @@ cd stemblocks
 pnpm install
 ```
 
+</BeforeNpm>
+<OnNpm>
+
+You need Node 22.18 or later. There is nothing to install: `npx` gets the server when the assistant starts it.
+
+</OnNpm>
+
 ## Add it to your assistant
+
+<BeforeNpm>
 
 Replace `/path/to/stemblocks` with the folder of the clone, and `/path/to/documents` with the folder for your blocks. Use full paths.
 
@@ -49,6 +60,44 @@ codex mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --r
 
 </Tab>
 </TabGroup>
+
+</BeforeNpm>
+<OnNpm>
+
+Replace `/path/to/documents` with the folder for your blocks. Use a full path.
+
+<TabGroup label="Assistant">
+<Tab name="Claude Code">
+
+```sh wrap
+claude mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+```
+
+</Tab>
+<Tab name="Codex">
+
+```sh wrap
+codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+```
+
+</Tab>
+<Tab name="VS Code">
+
+```json title=".mcp.json" wrap
+{
+  "mcpServers": {
+    "stemblocks": {
+      "command": "npx",
+      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"]
+    }
+  }
+}
+```
+
+</Tab>
+</TabGroup>
+
+</OnNpm>
 
 The [README of the package](https://github.com/soezyxstt/stemblocks/blob/main/packages/mcp/README.md) has more apps. Then ask for something:
 

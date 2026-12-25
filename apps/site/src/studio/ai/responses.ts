@@ -40,6 +40,8 @@ export function responses({ base, model, key, sees, fetch: get = fetch }: Respon
           body: JSON.stringify({
             model, stream: true, store: false,
             instructions: system,
+            // The instructions are the same for everybody, so requests with one key find them in the cache more often
+            prompt_cache_key: "stemblocks-studio",
             // Models that do not reason refuse this with an error 400
             ...(!/^(ft:)?(gpt-[34]|chatgpt)/.test(model) && { include: ["reasoning.encrypted_content"] }),
             input: wire(messages, sees),
@@ -74,7 +76,7 @@ export function responses({ base, model, key, sees, fetch: get = fetch }: Respon
             type?: string;
             delta?: string;
             item?: StreamItem;
-            response?: { status?: string; incomplete_details?: { reason?: string }; output?: StreamItem[]; usage?: { input_tokens?: number; output_tokens?: number } };
+            response?: { status?: string; incomplete_details?: { reason?: string }; output?: StreamItem[]; usage?: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number } } };
             error?: { message?: string };
           };
           try {
@@ -93,7 +95,7 @@ export function responses({ base, model, key, sees, fetch: get = fetch }: Respon
           } else if (ev.type === "response.completed" || ev.type === "response.incomplete") {
             done = true;
             if (!items.length && Array.isArray(ev.response?.output)) items.push(...ev.response.output);
-            if (ev.response?.usage) usage = { in: ev.response.usage.input_tokens ?? 0, out: ev.response.usage.output_tokens ?? 0 };
+            if (ev.response?.usage) usage = { in: ev.response.usage.input_tokens ?? 0, cached: ev.response.usage.input_tokens_details?.cached_tokens ?? 0, out: ev.response.usage.output_tokens ?? 0 };
             const reason = ev.response?.incomplete_details?.reason;
             if (ev.type === "response.incomplete") stop = reason === "content_filter" ? "refused" : "length";
           }

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxst/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "terzaghi-consolidation-lag",
-  "title": "Loaded clay sinks only as fast as its water gets out",
+  "title": "Why does a building on clay go on sinking for years?",
   "about": "The same weight stands on two beds of wet clay. At first the water between the grains carries it. The water leaves through sand, the grains come closer and take over the load. The beds are to scale, but the grains are drawn very large and all movement of grains and water is enlarged {enlarge:2} times.",
   "topics": [
     "soil mechanics",
@@ -679,6 +679,7 @@
   },
   "plots": {
     "share": {
+      "future": false,
       "title": "Load on the grains",
       "y": [
         {
@@ -710,7 +711,7 @@
     {
       "id": "load",
       "title": "The water takes the load first",
-      "say": "A weight comes on two beds of wet clay. For a moment the grains feel nothing: the [water](waterA) between them carries all. Then [drops](dropsA) squeeze out through the [sand](sandA). Where water has left, the [grains](grainsA) come closer and turn copper, because now they carry the load.",
+      "say": "A weight comes on two beds of wet clay. At first the [water](waterA) between the grains carries all of it. Then [drops](dropsA) squeeze out through the [sand](sandA). There the [grains](grainsA) come closer and turn copper: now they carry the load.",
       "set": {
         "H": 4,
         "q": 100

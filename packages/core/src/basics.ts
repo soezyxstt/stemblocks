@@ -280,7 +280,7 @@ function waterOf(home: Partial<Water>): Water {
       b.quad(2 * N + k + 1, 2 * N + k, 3 * N + k, 3 * N + k + 1, true);
       b.quad(4 * N + k, 4 * N + k + 1, 5 * N + k + 1, 5 * N + k, true);
     }
-    home.geo = b.done({ home });
+    home.geo = b.done({ home, solid: false }); // It has no ends and no floor
     home.other = { ...home.geo };
     home.c = home.geo.c;
   }

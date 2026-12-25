@@ -512,6 +512,7 @@
   },
   "plots": {
     "split": {
+      "future": false,
       "title": "Forward energy up to the finish",
       "y": [
         {
@@ -568,7 +569,7 @@
     {
       "id": "energy",
       "title": "Where the drop goes",
-      "say": "The slider puts all the lost height energy into forward motion. The ring splits it equally between forward motion and spin. When the slider reaches its mark, each share of the ring is {Ering}.",
+      "say": "The slider puts all the lost height energy into forward motion. The ring splits it equally between forward motion and spin. When the slider reaches its mark, each share of the ring is {mass*(aring*Tslide)^2/2:3|J}.",
       "at": 0,
       "show": [
         "split"

@@ -10,7 +10,7 @@ export { askedOf, bend, coveredIn, knotsOf, lift, lineIn, shownTo, shutIn, STEPS
 export { replyOf } from "./story.ts";
 export { onStems, register, stemById, stems } from "./registry.ts";
 export { mountStage, type StageOptions } from "./stage.ts";
-export { mountMini } from "./mini.ts";
+export { miniLabels, mountMini, type MiniLabel } from "./mini.ts";
 export type { TipWords } from "./tiphands.ts";
 export type { CutWords } from "./cuthands.ts";
 export type { LoupeWords } from "./loupehands.ts";
@@ -23,7 +23,7 @@ export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from ".
 export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments, type EventHit, type Moment, type SlowState } from "./moments.ts";
 export { describeLinks, linkFocus, sameTarget, seriesKey, termReadings, type CEquation, type CTerm, type LinkGraph, type LinkSet, type LinkSummary, type LinkTarget, type TermReading } from "./links.ts";
 export { toneCss } from "./style.ts";
-export { esc, fmt, math, partText, pick, plain, texNow, texText, unitText, withUnit, type MathOptions, type Part } from "./text.ts";
+export { esc, fmt, math, mathSpans, partText, pick, plain, plainMaths, rawPick, texNow, texText, unitText, withUnit, type MathOptions, type Part } from "./text.ts";
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";
 export { UI, uiOf } from "./ui.ts";

@@ -5,7 +5,7 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 
 # StemBlocks
 
-A block is one JSON document with a model and a scene. The library solves, draws, animates and checks it. Run the tools from the repository with `pnpm stem <command>`.
+A block is one JSON document with a model and a scene. The library solves, draws, animates and checks it. Run the tools in the StemBlocks repository with `pnpm stem <command>`. In a project of your own, install `@stemblocks/core` and `@stemblocks/blocks`, write `npx stemblocks` for `pnpm stem`, and read `node_modules/@stemblocks/blocks/json` for `blocks/json`. Do not run `npx stemblocks` where the package is not installed: npm would look for another one of that name.
 
 ## Before you write
 
@@ -24,7 +24,7 @@ Answer these in one line each.
 4. Add `story`, `plots`, `readouts` and `equations`. Render the whole story with `--beats`, or one beat with `--beat <id>`.
 5. Run `check` again. Fix every error, and every warning that a reader would see. Two of them mean that the block does not do its work yet. `Play changes nothing you can see`: the scene stands still over the whole run with the opening settings, and only charts or numbers go on. Let a part of the scene follow `t` or a state. `This control changes nothing you can see`: scene, charts and texts are the same over the whole range, at every moment and in the beats that show the control. Use it, hide it or take it out.
 
-A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`) fields (`tunnelling`), circuits (`rc-circuit`) and plants (`rankine-cycle`, `refrigerator`).
+A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-exchanger`), motion over time (`coupled-carts`, `gyroscope`), events (`collision`), diagrams (`mohr-circle`), calculus (`double-integral`), circuits (`rc-circuit`) and plants (`rankine-cycle`, `refrigerator`).
 
 ## The model
 
@@ -33,7 +33,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `time.slow` slows playback briefly around named events and `time.moments`, and shows a quiet note beside the speed. Off by default, so existing runs keep constant speed. Use `"slow": true`, a factor such as `0.2`, or `{ "factor": 0.15, "before": 0.04, "after": 0.18 }` for brief impacts, slips and snaps; set `"slow": false` on `time` or on a single event to switch it off. `time.moments` adds named marks at known times: `[{ "at": "tPeak", "label": "Peak" }]`.
 - `equations` link scene parts, plot curves and symbols from their existing dependencies. Group composite terms with `\term{id}{...}` and declare them in `terms` (`expr`, `label`, `unit`, and `nodes` or `series` only where dependencies cannot derive them) to enable "Show numbers" with live values and direction bars. Give `sum` so `check` verifies the terms really add up across all settings. Story beats can highlight a term with `"look": "eq.term"`.
 - `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves, by formula or by a table of points.
-- `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`.
+- `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`. An electron that meets a wall: `"psi": { "kind": "quantum", "over": { "x": ["-far", "far"] }, "n": 800, "c": "hm", "v": "x > 0 && x < w ? V : 0", "start": ["g(x)*cos(k*x)", "g(x)*sin(k*x)"] }`.
 - `lists` are numbers worked out once for each setting: `"draw": { "count": 500, "expr": "rand(i)" }`. Read one as `draw[i]`, and add them up with `sum(k, 0, 499, draw[k])`. They may read parameters and other lists, not time. Use them for random draws and long sums.
 - `time.duration` may be a formula of parameters. With `"3*T"` the run always shows three periods.
 - Give every quantity a `unit`. The checker walks through each formula with them.
@@ -53,7 +53,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 
 - x is right, y is up, z points at the reader.
 - Leave out `view.center` and `view.width`. The whole run is measured and framed.
-- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
+- `"view": { "mini": "top" }` adds a small second picture from the `front`, the `top` or the `side`, with part names and an eye where the large one looks from. Use it in a 3D scene where two angles or depths are easily mixed up, and nowhere else. Look at each side first: `pnpm stem render file.json --view 3d --from top`.
 - Put moving parts in a `group` with `at` and `rot`, and place the rest `in` it.
 - `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else. `tone` also accepts a state formula such as `"bad[i] ? accent : cold"` or `"pick(k, cold, warn, accent)"` (using built-in or document `tones`), so do not create fake two-colour `maps` just to switch between states.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
@@ -123,7 +123,7 @@ Type coordinates where they mean something: a distance, an angle, a path. For th
 - `"as": "stems"`, `"bars"` or `"dots"` is for values that stand alone: samples, spectra, shares. Put a plain curve beside them to show the law.
 - `under` puts a chart below another one with the same x axis, so that a reader can compare one moment: position and speed, shear and moment.
 - Names of `points` keep off the curves by themselves. Leave out `side`. A name can hold values: `"label": "Best {Z:2}"`.
-- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway.
+- While a question lies ahead, a chart over time shows only what has been played. `"future": true` shows the whole run anyway. Outside the story the whole run is there from the start: set `"future": false` where it would answer the first question.
 
 More than one line:
 
@@ -465,7 +465,7 @@ Geological cross-sections, wells, waves, hulls and groundwater flow attach to na
 }
 ```
 
-- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width` and `depth` and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
+- Stack `stratum` layers (`sand`, `clay`, `rock`, `water`, `oil`, `gas`, `air`) with `under` or `above`. They inherit `width`, `depth` and `at` offsets and split cleanly at faults (`x > 0 ? ... : ...`) and pinch-outs. Write `top`, `bottom` or `thick` as formulas of `x`.
 - Use `water` with `kind: "sea"` (`above` a seabed stratum, `level` and `wave`) for waves, or `kind: "table"` (`across` a stratum, `level`) for a phreatic groundwater table with its inverted triangle mark. `kind: "pressure"` (`across` the confined layer, `level` as a formula of `x`) is a solid line that shows how high the water of that layer would stand in a pipe. With `"dash": true, "tone": "ink"` it marks the level from before.
 - Attach a `well` with `from` and `to` layer names. Use `depth` (below `to`'s top) when a fluid contact moves underneath (such as water coning), or `into` (0 to 1) to stay at a fraction of the layer thickness. `reads` (the name of a `water` node) or `level` puts a water surface in it. `flow` moves the arrows, and they show only while `on` is above 0, such as `"on": "Q"`. Ports: `top`, `shoe`, `open`, `bottom`, `level`.
 - A `piezometer` is a narrow pipe that stands in the layer `to` and shows its level: `{ "type": "piezometer", "x": 3, "to": "sand", "label": "60 m" }`. It takes the one `water` that lies `across` that layer. With several, name one in `reads`.
@@ -610,7 +610,7 @@ A `group` with `magnify` is a small world. Its parts are drawn only in a round p
 - Every part in it follows from the value of the model at the spot: `strain(x)`, not a motion that you made up. When nothing happens there, nothing moves.
 - Say in the `label` or the story by how much something is enlarged or exaggerated, and how many real things one drawn thing stands for.
 - `drag` names the parameter behind `on`. It needs `min` and `max`, or `options` for a few spots, and it may be hidden. Then the reader moves the ring, also with the arrow keys. Use it when another spot looks different.
-- Put `at` where the scene is empty at every setting. A formula can move it: `"a < 1 ? 1.4 : -1.4"`. On a phone the round picture stands below the scene by itself.
+- Put `at` where the scene is empty at every setting. A formula can move it: `"a < 1 ? 1.4 : -1.4"`. On a phone the round picture stands below the scene by itself. That makes the picture tall, so where the scene has free room beside the object write `"below": false`: it stays at `at`, and the words of the story fit below the scene.
 - One lens for a block, two at most. A lens cannot be repeated or be in a group. Use it only when the small world explains something that the large one cannot show.
 - `blocks/json/beam-deflection.json` and `blocks/json/galvanic-cell.json` are whole examples.
 
@@ -633,7 +633,7 @@ Trajectories, stroboscopic ghosts, diagram marks, vector components and free-bod
 - `mark`: `kind` is `"com"` (quartered circle; give `of: [{ at, mass }, ...]` to compute the centre of mass automatically so other nodes can attach to `"com"`), `"pivot"`, `"hinge"`, `"node"`, `"antinode"`, `"fixed"`, `"right-angle"` (rays from `at` to `from` and `to`), `"equal"` (`from`/`to` or `segments`, with `count` 1 to 3), or `"instant"` (optional `rays` for dashed construction lines).
 - `projection`: decomposes an `arrow` (`of`) into component arrows and a dashed box with names and values. Leave out axes for scene x/y/z, set `angle` for turned axes, or set `along` to a vector, a sloped node, or a moving node/`trail` for tangent and normal components.
 - `fbd`: isolates a body or `group` (`of`) with only the forces acting on it, making the body pale with an outline (`pale: true` by default) so tails show through, moving force tails to the body (`tails: "body"` by default), and adding the resultant with `"sum": true` when two or more forces act. Toggle it with a parameter in `show`. Leave out `aside` to fade the rest in place, or set `"aside": [dx, dy, dz]` to place a clean copy beside the scene. Force arrows belong to a body automatically when they start at it (`at: "crate"`), or explicitly via `"body": "crate"` on the arrow.
-- `blocks/json/center-of-mass-throw.json` and `blocks/json/projectile-independence.json` are whole examples.
+- `blocks/json/projectile-independence.json` is a whole example. `blocks/json/center-of-mass-throw.json` shows a `com` mark on a body that bends.
 
 ### Axes, points and phasors
 
@@ -676,7 +676,7 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 - `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
 - A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.
 - It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
-- A dollar sign starts maths. Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
+- A dollar sign starts maths (in labels, stories, plot titles, axis labels and series keys). Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
 - `set` moves parameters, `at` and `until` play a stretch of time (the same moment for both makes a still beat), `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.
@@ -704,8 +704,10 @@ A student who only watches learns little. In one or two beats, let them predict 
 
 - Ask about one wrong idea that students really have. Each wrong option is what somebody with such an idea would say. Two or three options are enough, four is the most.
 - The scene must show the answer after the choice, without a calculation. If the reader has to compare with something, draw it: a line at the middle, a mark at the old place.
-- The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. The `set` of the beat comes after it.
+- The scene waits at `at`, or at 0, and then plays to `until`. If the answer is a change of a setting, or the block has no time, put the values from before the choice in `ask.set`. What stands only in the `set` of the beat is on the screen already while the reader thinks.
 - A `reply` explains. For a wrong option say which idea it comes from and what the scene shows instead. Do not scold, and do not write "Right" or "Wrong": the block does that.
+- A live value has the value of now. For "it ends at" or "it settles at" write a formula for the end, or a reader sees a wrong number while the scene still runs: `{V*(1 - exp(-1)):2|V}` and not `{vC:2}`. Test it with a check against the run. Where no formula gives it, say that it is the value now: "It is now at {T:3}". The checker warns about "settles at", "drops to" and the like in English, but not about every wording.
+- Words that count on a translucent thing getting brighter where copies overlap need single nodes: the browser draws only the nearest copy of one `repeat`.
 - Nothing may give the answer away before the choice. The title, `say` and what `show` names stay hidden until then. You look after the rest: a live value in the question, a label or an arrow in the scene, and the `title` and `about` of the block. Keep parts that tell too much out of `focus`, or hide them with a parameter in `ask.set`.
 - Exactly one option has `"right": true`. The question names all of its options or none.
 - `pnpm stem render file.json --beat <id>` draws the end of the beat. For the moment of the question use `--t` with the value of `at`, and `--set` with the values of `ask.set`.

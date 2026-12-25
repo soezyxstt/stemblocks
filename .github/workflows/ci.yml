@@ -149,12 +149,17 @@ jobs:
       - name: Bundle
         working-directory: ${{ runner.temp }}/app
         run: npx vite build
+      - name: Every entry in Node
+        working-directory: ${{ runner.temp }}/app
+        run: node entries.ts
       - name: Picture from a server
         working-directory: ${{ runner.temp }}/app
         run: node ssr.mjs
       - name: Command line
         working-directory: ${{ runner.temp }}/app
-        run: npx stemblocks check node_modules/@stemblocks/blocks/json/*.json
+        run: |
+          npx stemblocks data 100 psi in kPa
+          npx stemblocks check node_modules/@stemblocks/blocks/json/*.json
 
   site:
     name: Site
@@ -168,6 +173,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build:site
+      - name: Firefox and WebKit
+        run: |
+          pnpm exec playwright install --with-deps firefox webkit
+          pnpm smoke
+        timeout-minutes: 5
 
   # The one check that branch protection asks for
   done:

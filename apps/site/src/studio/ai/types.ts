@@ -3,6 +3,8 @@ export type Schema = { type: "object"; properties: Record<string, unknown>; requ
 export type ToolSpec = { name: string; description: string; schema: Schema };
 export type Call = { id: string; name: string; input: unknown; /** Why the arguments could not be read */ bad?: string };
 export type Result = { id: string; name: string; text: string; image?: { mime: "image/png"; base64: string }; error?: boolean };
+/** Tokens of one answer. `in` is all that was read, `cached` the part of it that came from the cache of the provider */
+export type Usage = { in: number; cached: number; out: number };
 export type Turn = {
   text: string;
   calls: Call[];
@@ -10,7 +12,7 @@ export type Turn = {
   stop: "end" | "tools" | "length" | "refused" | "pause" | "again";
   /** The answer as the provider gave it. It goes back unchanged */
   raw: unknown;
-  usage?: { in: number; out: number };
+  usage?: Usage;
 };
 export type Message = { role: "user"; text: string } | { role: "assistant"; turn: Turn } | { role: "tools"; results: Result[] };
 export type Request = { system: string; tools: readonly ToolSpec[]; messages: readonly Message[]; signal: AbortSignal; onText: (s: string) => void };

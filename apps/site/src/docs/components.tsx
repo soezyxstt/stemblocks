@@ -1,5 +1,5 @@
 /** Small parts that only the docs use. Every export can be used in MDX without an import. */
-import { lazy } from "react";
+import { lazy, type ReactNode } from "react";
 import { ON_NPM } from "../site.ts";
 import { CodeBlock, packages, snippet } from "../ui/code.tsx";
 import { firstBlock } from "./first-block.ts";
@@ -23,7 +23,7 @@ pnpm pack:all ~/stemblocks-packs`);
 const USE = snippet("sh", `# in your project
 npm install ~/stemblocks-packs/stemblocks-{core,react,blocks}-*.tgz @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26`);
 
-/** How to get the packages. It changes to the npm command when ON_NPM in site.ts does. */
+/** How to get the packages. It changes to the npm command when ON_NPM in release.ts does. */
 export function Install() {
   if (ON_NPM) return <CodeBlock code={NPM} />;
   return (
@@ -35,6 +35,10 @@ export function Install() {
     </>
   );
 }
+
+/** Words that hold only until the packages are on npm, and words that hold from then on. ON_NPM in release.ts turns them round. */
+export const BeforeNpm = ({ children }: { children: ReactNode }) => (ON_NPM ? null : children);
+export const OnNpm = ({ children }: { children: ReactNode }) => (ON_NPM ? children : null);
 
 const WORDS = { play: "Reproducir", pause: "Pausa", reset: "Restablecer", speed: "Velocidad", restart: "Empezar de nuevo", time: "Tiempo", settings: "Ajustes", view: "Vista", keys: "Espacio reproduce o pausa. Las flechas izquierda y derecha avanzan en el tiempo. Mayúsculas con una flecha gira la escena." };
 /** The scene of the tutorial in another language. */

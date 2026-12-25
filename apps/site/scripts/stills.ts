@@ -9,7 +9,7 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import sharp from "sharp";
 import { dark, light, Stem, type StemDoc } from "../../../packages/core/src/index.ts";
 import { sceneView } from "../../../packages/core/src/preview.ts";
-import { STILL } from "../src/stills.ts";
+import { startOf, STILL } from "../src/stills.ts";
 import { demoOf } from "../src/elements/demos.ts";
 import { heroDoc } from "../src/home/engine.ts";
 import { liveDocs } from "../build/live.ts";
@@ -32,7 +32,7 @@ const blocks = readdirSync(new URL("blocks/json/", REPO)).filter((f) => f.endsWi
 const { NODES } = await import("../../../packages/core/src/spec.ts");
 const shots: Shot[] = [
   ...blocks.map((doc) => ({ name: doc.id, doc, t: STILL[doc.id], width: 960 })),
-  ...blocks.filter((doc) => STILL[doc.id]).map((doc) => ({ name: `start-${doc.id}`, doc, width: 960 })),
+  ...blocks.filter((doc) => STILL[doc.id]).map((doc) => ({ name: startOf(doc.id), doc, width: 960 })),
   ...Object.keys(NODES).flatMap((type) => {
     const doc = demoOf(type);
     return doc ? [{ name: `el-${type}`, doc, at: 0.3, width: 640 }] : [];

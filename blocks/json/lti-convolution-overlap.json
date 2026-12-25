@@ -2,31 +2,91 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "lti-convolution-overlap",
-  "title": "A leaky bucket remembers, and forgets the oldest first",
-  "about": "Water runs into a bucket that leaks. Each half second of pouring has its own colour. Every colour loses the same share of itself per second, so the oldest is the thinnest. The level is the sum of what is left of everything poured before. That sum is called a convolution. The leak is a long thin pipe, so it runs in proportion to the level. In a real bucket the water mixes: the layers keep the books.",
-  "topics": [ "signals and systems", "convolution", "LTI systems", "impulse response", "calculus" ],
-  "time": { "duration": 9, "rate": 0.8, "unit": "s" },
-  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.6, "phone": 1.5 },
+  "title": "When is a leaking bucket fullest?",
+  "about": "Someone opens a tap over a bucket with a hole, and closes it again. Each half second of water has its own colour, so that you can see how much of it is still there. In a real bucket the water mixes, and the layers only keep the books. The hole leads into a long thin pipe, so the leak is in proportion to the level.",
+  "topics": [
+    "signals and systems",
+    "convolution",
+    "LTI systems",
+    "impulse response",
+    "calculus"
+  ],
+  "time": {
+    "duration": 9,
+    "rate": 0.8,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.6,
+    "phone": 1.25
+  },
   "params": {
     "shape": {
-      "value": 0,
+      "value": 1,
       "label": "How it is poured",
-      "options": [ { "value": 0, "label": "Evenly, 3 s" }, { "value": 1, "label": "Swelling and fading" }, { "value": 2, "label": "Two splashes" } ]
+      "options": [
+        {
+          "value": 1,
+          "label": "Slowly open, slowly closed"
+        },
+        {
+          "value": 0,
+          "label": "Evenly, 3 s"
+        },
+        {
+          "value": 2,
+          "label": "Two splashes"
+        }
+      ]
     },
-    "k": { "value": 0.5, "min": 0.2, "max": 1.5, "step": 0.1, "unit": "1/s", "label": "Share that leaks per second", "tex": "k" },
-    "rule": { "value": 0, "hidden": true, "about": "1 draws the curve of what is left." },
-    "sec": { "value": 1, "unit": "s", "hidden": true },
-    "lit": { "value": 1, "unit": "L", "hidden": true }
+    "k": {
+      "value": 0.5,
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.1,
+      "unit": "1/s",
+      "label": "Share that leaks out per second",
+      "tex": "k"
+    },
+    "rule": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 draws the curve of what is left."
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "lit": {
+      "value": 1,
+      "unit": "L",
+      "hidden": true
+    }
   },
   "fns": {
     "x": {
-      "args": [ "a" ],
+      "args": [
+        "a"
+      ],
       "expr": "pick(shape, a < 3*sec ? 1 : 0, a < 6*sec ? sin(pi*a/(6*sec))^2 : 0, a < 1*sec || (a > 4*sec && a < 5*sec) ? 1 : 0)*lit/sec",
       "about": "What the tap gives at each time."
     },
-    "h": { "args": [ "a" ], "expr": "a < 0*sec ? 0 : exp(-k*a)", "about": "What is left of a splash after a time." },
+    "h": {
+      "args": [
+        "a"
+      ],
+      "expr": "a < 0*sec ? 0 : exp(-k*a)",
+      "about": "What is left of a splash after a time."
+    },
     "conv": {
-      "args": [ "b" ],
+      "args": [
+        "b"
+      ],
       "expr": "integral(a, 0*sec, min(b, 3*sec), x(a)*h(b - a)) + (b > 3*sec ? integral(a, 3*sec, b, x(a)*h(b - a)) : 0*lit)",
       "about": "Everything poured, each part times what is left of it."
     }
@@ -46,56 +106,302 @@
       "unit": "L",
       "label": "Poured in each half second"
     },
-    "gone": { "init": "0*lit", "rate": "k*sum(j, 0, 11, m[j])", "unit": "L", "label": "Leaked" }
+    "gone": {
+      "init": "0*lit",
+      "rate": "k*sum(j, 0, 11, m[j])",
+      "unit": "L",
+      "label": "Leaked"
+    },
+    "high": {
+      "init": "0*lit",
+      "rate": "tap > leak && y > high - 0.002*lit ? tap - leak : 0*lit/sec",
+      "unit": "L",
+      "label": "Highest level so far"
+    },
+    "when": {
+      "init": "0*sec",
+      "rate": "tap > leak ? 1 : 0",
+      "unit": "s",
+      "label": "Time for which the level rose"
+    }
   },
   "vars": {
-    "y": { "expr": "sum(j, 0, 11, m[j])", "unit": "L", "label": "Water in the bucket", "tex": "y" },
-    "tap": { "expr": "x(t)", "unit": "L/s", "label": "Tap", "tex": "x" },
-    "leak": { "expr": "k*y", "unit": "L/s", "label": "Leak" },
-    "top": "-2 + 1.75*y/lit"
+    "y": {
+      "expr": "sum(j, 0, 11, m[j])",
+      "unit": "L",
+      "label": "Water in the bucket",
+      "tex": "y"
+    },
+    "tap": {
+      "expr": "x(t)",
+      "unit": "L/s",
+      "label": "Tap",
+      "tex": "x"
+    },
+    "leak": {
+      "expr": "k*y",
+      "unit": "L/s",
+      "label": "Leak"
+    },
+    "top": "-2 + 1.75*y/lit",
+    "fell": {
+      "expr": "shape == 1 && high > 0.05*lit && y < high - 0.004*lit ? 1 : 0",
+      "about": "1 once the level has gone down again"
+    },
+    "peak": {
+      "expr": "3*sec",
+      "unit": "s",
+      "label": "Tap widest open"
+    },
+    "late": {
+      "expr": "0.05*sec*sum(j, 0, 120, rises[j])",
+      "unit": "s",
+      "label": "When the bucket is fullest"
+    }
   },
   "nodes": {
     "bucket": {
       "type": "bucket",
-      "at": [ -3.6, 0.025, 0 ],
-      "size": [ 2.45, 4.15 ],
+      "at": [
+        -3.6,
+        0.025,
+        0
+      ],
+      "size": [
+        2.45,
+        4.15
+      ],
       "wall": 6,
       "spout": "right",
       "spoutAt": 0.045,
-      "layers": { "count": 12, "height": "m[i]/(2.3*lit)", "color": "i" },
+      "layers": {
+        "count": 12,
+        "height": "m[i]/(2.3*lit)",
+        "color": "i"
+      },
       "map": "when",
-      "range": [ 0, 11 ],
+      "range": [
+        0,
+        11
+      ],
       "about": "A leaky bucket. Each half second of pouring lies as its own coloured layer, oldest at the bottom."
     },
-    "jet": { "type": "jet", "r": "0.012 + 0.07*leak*sec/lit", "tone": "cold", "show": "y > 0.02*lit", "from": "bucket.spout", "floor": -3, "vx": "1.3*sqrt(min(2, y/lit))", "g": 5, "splash": false, "about": "The leak. It is as strong as the water stands high." },
-    "spout": { "type": "box", "at": [ -3.6, 2.95, 0.1 ], "size": [ 0.5, 0.35, 0.3 ], "round": 0.05, "material": "steel", "about": "The tap." },
-    "spoutArm": { "type": "box", "at": [ -4.2, 3.05, 0 ], "size": [ 1.1, 0.22, 0.2 ], "round": 0.04, "material": "steel" },
-    "stream": { "type": "jet", "color": "min(11, floor(t/(0.5*sec)))", "map": "when", "range": [0, 11], "show": "tap > 0.01*lit/sec", "from": [-3.6, 2.78, 0], "floor": "top", "vy": -3, "g": 6, "r": "0.17*sqrt(tap*sec/lit)", "about": "Water from the tap. Its colour changes every half second." },
-    "left": { "type": "bars", "at": [2.62, -2, 0], "size": [5.04, 4.375], "color": "i", "map": "when", "range": [0, 11], "values": "m[i]/lit", "ghost": "p[i]/lit", "count": 12, "max": 1, "gap": 0.1, "label": "What is left", "side": "bottom", "about": "What is left of each half second of pouring. The grey bar behind is what was poured in. The same colours lie in the bucket, stacked. Here they are drawn 2.5 times as high." },
+    "jet": {
+      "type": "jet",
+      "r": "0.012 + 0.07*leak*sec/lit",
+      "tone": "cold",
+      "show": "y > 0.02*lit",
+      "from": "bucket.spout",
+      "floor": -3,
+      "vx": "1.3*sqrt(min(2, y/lit))",
+      "g": 5,
+      "splash": false,
+      "about": "The leak. It is as strong as the water stands high."
+    },
+    "spout": {
+      "type": "box",
+      "at": [
+        -3.6,
+        2.95,
+        0.1
+      ],
+      "size": [
+        0.5,
+        0.35,
+        0.3
+      ],
+      "round": 0.05,
+      "material": "steel",
+      "about": "The tap."
+    },
+    "spoutArm": {
+      "type": "box",
+      "at": [
+        -4.2,
+        3.05,
+        0
+      ],
+      "size": [
+        1.1,
+        0.22,
+        0.2
+      ],
+      "round": 0.04,
+      "material": "steel"
+    },
+    "stream": {
+      "type": "jet",
+      "color": "min(11, floor(t/(0.5*sec)))",
+      "map": "when",
+      "range": [
+        0,
+        11
+      ],
+      "show": "tap > 0.01*lit/sec",
+      "from": [
+        -3.6,
+        2.78,
+        0
+      ],
+      "floor": "top",
+      "vy": -3,
+      "g": 6,
+      "r": "0.17*sqrt(tap*sec/lit)",
+      "about": "Water from the tap. Its colour changes every half second."
+    },
+    "left": {
+      "type": "bars",
+      "at": [
+        2.62,
+        -2,
+        0
+      ],
+      "size": [
+        5.04,
+        4.375
+      ],
+      "color": "i",
+      "map": "when",
+      "range": [
+        0,
+        11
+      ],
+      "values": "m[i]/lit",
+      "ghost": "p[i]/lit",
+      "count": 12,
+      "max": 1,
+      "gap": 0.1,
+      "label": "What is still there",
+      "side": "bottom",
+      "about": "Grey is what was poured in during each half second. The colour is what is still there. The same colours lie in the bucket, stacked. Here they are drawn 2.5 times as high."
+    },
     "curve": {
       "type": "line",
-      "curve": { "over": { "s": [ 0, 1, 60 ] }, "at": [ "0.1 + 0.42*2*s*min(6, t/sec)", "-2 + 2.5*1.75*0.5*h(t - s*min(6*sec, t))", 0.3 ] },
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "0.1 + 0.42*2*s*min(6, t/sec)",
+          "-2 + 2.5*1.75*0.5*h(t - s*min(6*sec, t))",
+          0.3
+        ]
+      },
       "width": 3,
       "tone": "ink",
       "dash": true,
       "show": "rule",
       "about": "What is left of a splash, read backwards from now: all of a new one, little of an old one."
     },
-    "level": { "type": "label", "at": [ -4.95, "top", 0.3 ], "side": "left", "text": "{y:2}", "tone": "y > 0.05*lit ? cold : muted" }
+    "level": {
+      "type": "label",
+      "at": [
+        -4.95,
+        "top",
+        0.3
+      ],
+      "side": "left",
+      "text": "{y:2}",
+      "tone": "y > 0.05*lit ? cold : muted"
+    },
+    "highest": {
+      "type": "line",
+      "points": [
+        [
+          -4.75,
+          "-2 + 1.75*high/lit",
+          0.35
+        ],
+        [
+          -2.45,
+          "-2 + 1.75*high/lit",
+          0.35
+        ]
+      ],
+      "width": 2,
+      "dash": true,
+      "tone": "accent",
+      "show": "fell",
+      "about": "The highest level so far."
+    },
+    "highestName": {
+      "type": "label",
+      "at": [
+        -3.6,
+        "-2 + 1.75*high/lit",
+        0.35
+      ],
+      "side": "top",
+      "text": "Fullest",
+      "tone": "accent",
+      "show": "fell"
+    },
+    "highestWhen": {
+      "type": "label",
+      "at": [
+        -3.6,
+        "-2 + 1.75*high/lit",
+        0.35
+      ],
+      "side": "bottom",
+      "text": "at {when:2}",
+      "tone": "accent",
+      "show": "fell"
+    },
+    "strongest": {
+      "type": "label",
+      "at": [
+        -3.2,
+        3.05,
+        0.2
+      ],
+      "side": "right",
+      "text": "Tap widest open at {peak:2}",
+      "tone": "ink",
+      "show": "shape == 1 && t >= peak"
+    }
   },
-  "maps": { "when": [ "#173f7a", "#2f86c8", "#59b8a8", "#e8b23a", "#d9572b" ] },
+  "maps": {
+    "when": [
+      "#173f7a",
+      "#2f86c8",
+      "#59b8a8",
+      "#e8b23a",
+      "#d9572b"
+    ]
+  },
   "plots": {
     "both": {
       "title": "Tap and level",
       "xLabel": "Time",
       "xUnit": "s",
       "y": [
-        { "expr": "y", "label": "In the bucket", "unit": "L", "tone": "cold", "fill": true },
-        { "expr": "tap", "label": "Tap", "unit": "L/s", "tone": "ink", "dash": true }
+        {
+          "expr": "y",
+          "label": "In the bucket",
+          "unit": "L",
+          "tone": "cold",
+          "fill": true
+        },
+        {
+          "expr": "tap",
+          "label": "Tap",
+          "unit": "L/s",
+          "tone": "ink",
+          "dash": true
+        }
       ]
     }
   },
-  "readouts": [ "y", "tap", "leak" ],
+  "readouts": [
+    "y",
+    "tap",
+    "leak"
+  ],
   "equations": {
     "conv": {
       "tex": "y(t) = \\int_0^t x(\\tau)\\,h(t - \\tau)\\,d\\tau",
@@ -104,48 +410,67 @@
   },
   "story": [
     {
-      "id": "pour",
-      "title": "Every splash fades",
-      "at": 0,
-      "until": 4,
-      "set": { "shape": 0, "k": 0.5, "rule": 0 },
-      "show": [],
-      "say": "The tap ran evenly for three seconds. Each colour is one half second of it. All of them leak away at the same share per second, so the first ones are the thinnest. The bucket holds the leftovers of everything before."
-    },
-    {
       "id": "late",
-      "title": "When is it fullest?",
+      "title": "Fullest when the tap is already closing",
       "at": 0,
-      "until": 5.5,
-      "set": { "shape": 1, "k": 0.5, "rule": 0 },
+      "until": 6,
+      "set": {
+        "shape": 1,
+        "k": 0.5,
+        "rule": 0
+      },
       "ask": {
-        "question": "Now the tap swells up, is strongest at 3 s, and fades until 6 s. When does the bucket hold the most water?",
+        "question": "Someone opens the tap slowly, has it widest open at 3 s, and closes it slowly until 6 s. All the time water runs out through the hole. When is the bucket fullest?",
         "options": [
-          { "text": "At 3 s, when the tap is strongest", "reply": "At that moment much more runs in than leaks out. So it still rises." },
-          { "text": "Later, while the tap is already closing", "right": true, "reply": "It rises as long as more comes in than leaks out." },
-          { "text": "At 6 s, when all the water has come", "reply": "By then the leak has long been stronger than the tap." }
+          {
+            "text": "At 3 s, when the tap is widest open",
+            "reply": "At that moment much more runs in than leaks out. So the water still rises."
+          },
+          {
+            "text": "Between 3 s and 6 s",
+            "right": true,
+            "reply": "The tap is closing by then, but it still gives more than the hole takes."
+          },
+          {
+            "text": "At 6 s, when all the water has come",
+            "reply": "By then the hole has long taken more than the tap gives."
+          }
         ]
       },
-      "show": [ "both" ],
-      "say": "The level peaks about one second after the tap. The bucket is late, because it still holds what came before. Everything with a memory answers late: a room that heats up, a hall that echoes."
+      "show": [
+        "both"
+      ],
+      "say": "The bucket is fullest at {late:2}, more than a second after the tap was widest open. At that moment the tap gives exactly what the hole takes. The bucket is late because it still holds water from before. A room that heats up is late in the same way."
     },
     {
-      "id": "flip",
-      "title": "Read the memory backwards",
+      "id": "share",
+      "title": "The oldest water is nearly gone",
       "at": 0,
-      "until": 3,
-      "set": { "shape": 0, "k": 0.8, "rule": 1 },
-      "show": [ "conv" ],
-      "say": "The dashed line tells what is left of a splash, seen from now: all of the newest, little of the oldest. It runs backwards in time and moves along with the present. Multiply what was poured by it and add up. That is all a convolution does."
+      "until": 4,
+      "set": {
+        "shape": 0,
+        "k": 0.5,
+        "rule": 1
+      },
+      "show": [],
+      "say": "Now the tap runs evenly for three seconds. Each colour is one half second, and all of them leak away at the same share per second. So little is left of the oldest and most of the newest. The [dashed line](curve) tells which part is left, and it moves along with the present."
     },
     {
-      "id": "try",
-      "title": "A better memory",
+      "id": "sum",
+      "title": "The level is the sum of what is left",
       "at": 0,
-      "until": 5.5,
-      "set": { "shape": 2, "k": 0.2, "rule": 0 },
-      "show": [ "shape", "k", "both" ],
-      "say": "With a slow leak the second splash lands on what is left of the first, and the level climbs higher. With a fast leak each splash is forgotten before the next one comes. Try both."
+      "until": 6,
+      "set": {
+        "shape": 1,
+        "k": 1.5,
+        "rule": 1
+      },
+      "show": [
+        "conv",
+        "k",
+        "shape"
+      ],
+      "say": "The bucket holds what was poured at each moment, times the part of it that is left, all added up. This sum is called a convolution. With a big hole old water is soon gone: the bucket is now fullest at {late:2}, close behind the tap. Make the hole small and it comes much later."
     }
   ],
   "checks": [
@@ -157,7 +482,14 @@
       "scale": "lit",
       "tol": 0.03
     },
-    { "about": "Also while the tap runs", "expr": "y", "equals": "conv(t)", "at": 2.4, "scale": "lit", "tol": 0.03 },
+    {
+      "about": "Also while the tap runs",
+      "expr": "y",
+      "equals": "conv(t)",
+      "at": 2.4,
+      "scale": "lit",
+      "tol": 0.03
+    },
     {
       "about": "All water is in the bucket or has leaked",
       "expr": "y + gone",
@@ -171,14 +503,56 @@
       "expr": "y",
       "equals": "lit/sec*(1 - exp(-k*3*sec))/k",
       "at": 3,
-      "with": { "shape": 0 },
+      "with": {
+        "shape": 0
+      },
       "tol": 0.01
     },
     {
       "about": "Fullest after the tap was strongest",
       "expr": "conv(4*sec) > conv(3*sec) && conv(4*sec) > conv(6*sec)",
       "equals": 1,
-      "with": { "shape": 1, "k": 0.5 }
+      "with": {
+        "shape": 1,
+        "k": 0.5
+      }
+    },
+    {
+      "about": "The moment in the text is the one of the run",
+      "expr": "when",
+      "equals": "late",
+      "at": 8,
+      "with": {
+        "shape": 1
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "The level is highest when the tap gives what the hole takes",
+      "expr": "x(when)",
+      "equals": "k*high",
+      "at": 8,
+      "with": {
+        "shape": 1
+      },
+      "scale": "lit/sec",
+      "tol": 0.01
+    },
+    {
+      "about": "The smaller the hole, the later the bucket is fullest",
+      "expr": "when > peak && when < 6*sec",
+      "equals": 1,
+      "at": 8,
+      "with": {
+        "shape": 1
+      }
     }
-  ]
+  ],
+  "lists": {
+    "rises": {
+      "count": 121,
+      "expr": "x((i + 0.5)*0.05*sec) > k*conv((i + 0.5)*0.05*sec) ? 1 : 0",
+      "about": "1 in each twentieth of a second in which the tap gives more than the hole takes"
+    }
+  }
 }

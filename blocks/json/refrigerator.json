@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "refrigerator",
-  "title": "Leaving the fridge door open warms the kitchen",
+  "title": "Can an open fridge cool the kitchen?",
   "about": "A fridge stands inside a closed kitchen, cut open from the side. R134a boils in the cold coil inside and condenses in the warm coil behind. Time runs 720 times faster than real life so two hours play in ten seconds. Open the door to see which way the kitchen temperature goes.",
   "topics": [
     "thermodynamics",
@@ -1212,25 +1212,29 @@
       ],
       "side": "center",
       "tone": "cold",
-      "text": "In {Qin:2}"
+      "text": "In {Qin:2}",
+      "show": "t > 0 ? 1 : 0"
     },
     "lblOut": {
       "type": "label",
       "at": [4.25, 0.95, 0.45],
       "side": "center",
       "tone": "hot",
-      "text": "Out {Qout:2}"
+      "text": "Out {Qout:2}",
+      "show": "t > 0 ? 1 : 0"
     },
     "lblWork": {
       "type": "label",
       "at": [3.75, -2.65, 0.45],
       "side": "center",
       "tone": "accent",
-      "text": "Work {W:2}"
+      "text": "Work {W:2}",
+      "show": "t > 0 ? 1 : 0"
     }
   },
   "plots": {
     "temps": {
+      "future": false,
       "title": "Fridge and kitchen temperatures",
       "xLabel": "Time",
       "xUnit": "min",
@@ -1296,7 +1300,7 @@
       "show": [
         "temps"
       ],
-      "say": "Cold R134a droplets boil to vapour inside the [cold coil](evapTube), pulling heat out of the [food](pot). The [compressor](compressor) squeezes the vapour so it condenses in the [warm coil](condTube) behind. Time runs 720 times faster than real life. With the door shut, the fridge cools to {TboxC:3}, and the kitchen warms to {TroomC:3}."
+      "say": "Cold R134a droplets boil to vapour inside the [cold coil](evapTube), pulling heat out of the [food](pot). The [compressor](compressor) squeezes the vapour so it condenses in the [warm coil](condTube) behind. Time runs 720 times faster than real life. With the door shut, the fridge cools and the kitchen warms. Now they are at {TboxC:3} and {TroomC:3}."
     },
     {
       "id": "predict",
@@ -1332,7 +1336,7 @@
           }
         ]
       },
-      "say": "Cold air spills out the open [door](doorPanel) while warm air rushes in. Because the fridge never reaches {TsetC:2}, the compressor runs flat out for the whole two hours. The kitchen climbs to {TroomC:3}, warmer than with the door shut."
+      "say": "Cold air spills out the open [door](doorPanel) while warm air rushes in. Because the fridge never reaches {TsetC:2}, the compressor runs flat out for the whole two hours. The kitchen gets warmer than with the door shut. It is now at {TroomC:3}."
     },
     {
       "id": "why",
@@ -1365,7 +1369,7 @@
         "Phigh",
         "temps"
       ],
-      "say": "At {Phigh} the compressor works harder, so the warm coil gets hotter and the kitchen climbs to {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
+      "say": "At {Phigh} the compressor works harder, so the warm coil gets hotter and so does the kitchen, now at {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
     }
   ],
   "checks": [

@@ -1,889 +1,119 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "euler-column-buckling",
-  "title": "Which steel column buckles first?",
-  "about": "Two square steel bars, one twice as long as the other, carry a load that slowly rises. No bar is perfectly straight. The model calculates how the small bend it starts with grows with the load.",
+  "title": "How many books can four drinking straws carry?",
+  "about": "Two trays stand on four drinking straws each. One set is cut to half the length. Books are laid on, one by one, until the straws fold.",
   "topics": [
     "mechanics of materials",
     "stability"
   ],
   "params": {
     "L": {
-      "value": 2,
+      "value": 0.2,
       "unit": "m",
-      "label": "Long column length",
-      "min": 2,
-      "max": 3,
-      "step": 0.1,
-      "about": "The bar on the left is always half as long."
+      "label": "Length of the long straws",
+      "tex": "L",
+      "min": 0.16,
+      "max": 0.24,
+      "step": 0.01,
+      "about": "The straws on the right are always half as long."
     },
-    "P": {
-      "value": 500,
-      "unit": "N",
-      "label": "Load at the end",
-      "min": 0,
-      "max": 2000,
-      "step": 10,
-      "about": "The load rises from zero to this value in 5 seconds and then stays."
+    "N": {
+      "value": 4,
+      "label": "Books to lay on",
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "about": "One book weighs half a kilogram."
     },
-    "K": {
-      "value": 1,
-      "label": "End supports",
+    "card": {
+      "value": 0,
+      "label": "Hold the long straws",
       "options": [
         {
+          "value": 0,
+          "label": "Only at the ends"
+        },
+        {
           "value": 1,
-          "label": "Both pinned"
-        },
-        {
-          "value": 0.5,
-          "label": "Both clamped"
-        },
-        {
-          "value": 2,
-          "label": "Clamped base, free top"
+          "label": "Also in the middle"
         }
       ]
     },
     "E": {
-      "value": 200000000000.0,
+      "value": 1445000000.0,
       "unit": "Pa",
+      "label": "Stiffness of the plastic",
+      "tex": "E",
       "hidden": true
     },
-    "a": {
-      "value": 0.01,
+    "r": {
+      "value": 0.003,
       "unit": "m",
+      "label": "Radius of a straw",
+      "hidden": true
+    },
+    "wall": {
+      "value": 0.00015,
+      "unit": "m",
+      "label": "Wall of a straw",
       "hidden": true
     },
     "Y": {
-      "value": 250000000.0,
+      "value": 30000000.0,
       "unit": "Pa",
+      "hidden": true,
+      "about": "Stress at which the plastic gives way for good"
+    },
+    "book": {
+      "value": 0.5,
+      "unit": "kg",
       "hidden": true
     },
-    "reveal": {
-      "value": 1,
+    "g": {
+      "value": 9.81,
+      "unit": "m/s^2",
       "hidden": true
     },
-    "crook": {
-      "value": 0.004,
-      "min": 0.0005,
-      "max": 0.01,
-      "step": 0.0005,
-      "label": "Bend at the start, share of the length",
-      "about": "0.004 is a bend of 4 mm for each metre of bar."
+    "a0": {
+      "value": 0.008,
+      "hidden": true,
+      "about": "Largest slope of a straw before it is loaded, in radians. In 20 cm that is a bend of half a millimetre"
     },
     "slow": {
-      "value": 60,
-      "unit": "N",
+      "value": 0.45,
+      "unit": "N*s",
       "hidden": true,
-      "about": "How strongly the motion is slowed, so that a reader can watch it. It does not change where a bar comes to rest"
+      "about": "How strongly the motion is slowed, so that a reader can watch it. It does not change where a straw comes to rest"
     },
     "drop": {
-      "value": 0.1,
+      "value": 0.16,
       "hidden": true,
-      "about": "A stop catches the load when the top has come down by this share of the length"
+      "about": "The stops catch the tray when it has come down by this share of the length"
     },
     "aS": {
-      "value": 0.6407,
+      "value": 0.8166,
       "hidden": true,
       "about": "Largest slope at the stop, where bessel_J0(aS) = 1 - drop"
     },
-    "rise": {
-      "value": 5,
+    "pace": {
+      "value": 0.62,
       "unit": "s",
       "hidden": true,
-      "about": "Time in which the load rises"
-    }
-  },
-  "vars": {
-    "I": {
-      "expr": "a^4/12",
-      "unit": "m^4"
+      "about": "Time between two books"
     },
-    "short": {
-      "expr": "L/2",
-      "unit": "m"
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
     },
-    "limit": {
-      "expr": "pi^2*E*I/(K*L)^2",
-      "unit": "N",
-      "label": "Long column limit"
-    },
-    "other": {
-      "expr": "pi^2*E*I/(K*short)^2",
-      "unit": "N",
-      "label": "Short column limit"
-    },
-    "stress": {
-      "expr": "P/a^2/1000000",
-      "unit": "MPa",
-      "label": "Average compressive stress"
-    },
-    "yieldLoad": {
-      "expr": "Y*a^2",
-      "unit": "N",
-      "label": "Load for uniform yielding"
-    },
-    "now": {
-      "expr": "P*min(t/rise, 1)",
-      "unit": "N",
-      "label": "Load now"
-    },
-    "w": {
-      "expr": "pi/K",
-      "about": "How far the wave of the bent shape runs along the bar"
-    },
-    "a0": {
-      "expr": "crook*w/(K == 0.5 ? 2 : 1)",
-      "about": "Largest slope of the bar before it is loaded, in radians"
-    },
-    "ayL": {
-      "expr": "2*(Y - P/a^2)/E*L/(w*a)",
-      "about": "Extra slope at which the steel of the long bar begins to yield"
-    },
-    "ayS": {
-      "expr": "2*(Y - P/a^2)/E*short/(w*a)"
-    },
-    "sideL": {
-      "expr": "sx(sL, K == 2 ? 1 : 0.5)*L",
+    "dm": {
+      "value": 0.1,
       "unit": "m",
-      "label": "Long bar, sideways"
-    },
-    "sideS": {
-      "expr": "sx(sS, K == 2 ? 1 : 0.5)*short",
-      "unit": "m",
-      "label": "Short bar, sideways"
-    },
-    "stressL": {
-      "expr": "(now/a^2 + E*a/2*w/L*(sL - a0))/1000000",
-      "unit": "MPa"
+      "hidden": true
     }
   },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.22
-  },
-  "nodes": {
-    "left": {
-      "type": "group",
-      "at": [
-        -1,
-        0,
-        0
-      ]
-    },
-    "leftaxis": {
-      "type": "line",
-      "points": [
-        [
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          "short",
-          0
-        ]
-      ],
-      "width": 1.5,
-      "tone": "muted",
-      "dash": true,
-      "in": "left"
-    },
-    "leftbar": {
-      "type": "line",
-      "curve": {
-        "over": {
-          "u": [
-            0,
-            1,
-            48
-          ]
-        },
-        "at": [
-          "short*sx(sS, u)",
-          "short*sy(sS, u)",
-          0.01
-        ]
-      },
-      "width": 9,
-      "tone": "ink",
-      "about": "Square steel bar, drawn to scale. The dashed line is a perfectly straight one.",
-      "in": "left"
-    },
-    "leftpin0": {
-      "type": "sphere",
-      "at": [
-        0,
-        0,
-        0.1
-      ],
-      "r": 0.085,
-      "material": "steel",
-      "show": "K == 1",
-      "in": "left"
-    },
-    "leftclamp0": {
-      "type": "box",
-      "at": [
-        0,
-        0,
-        0.1
-      ],
-      "size": [
-        0.54,
-        0.12,
-        0.1
-      ],
-      "material": "graphite",
-      "show": "K != 1",
-      "in": "left"
-    },
-    "leftpin1": {
-      "type": "sphere",
-      "at": [
-        "short*sx(sS, 1)",
-        "short*sy(sS, 1)",
-        0.1
-      ],
-      "r": 0.085,
-      "material": "steel",
-      "show": "K != 0.5",
-      "in": "left"
-    },
-    "leftclamp1": {
-      "type": "box",
-      "at": [
-        0,
-        "short*sy(sS, 1)",
-        0.1
-      ],
-      "size": [
-        0.54,
-        0.12,
-        0.1
-      ],
-      "material": "graphite",
-      "show": "K == 0.5",
-      "in": "left"
-    },
-    "leftload": {
-      "type": "arrow",
-      "at": [
-        "short*sx(sS, 1)",
-        "short*sy(sS, 1)+0.1",
-        0
-      ],
-      "head": true,
-      "vec": [
-        0,
-        "-now",
-        0
-      ],
-      "len": "0.00055 + 0.36/max(now,1)",
-      "r": 0.03,
-      "tone": "force",
-      "about": "The load on the bar. It rises for 5 seconds.",
-      "in": "left",
-      "show": "now > 1",
-      "legend": "none"
-    },
-    "leftlength": {
-      "type": "label",
-      "at": [
-        -0.45,
-        "short/2",
-        0.4
-      ],
-      "text": "{short}",
-      "tone": "ink",
-      "in": "left"
-    },
-    "leftvalue": {
-      "type": "label",
-      "at": [
-        0,
-        -0.28,
-        0.4
-      ],
-      "text": "buckles near {other:3}",
-      "tone": "ink",
-      "in": "left",
-      "show": "reveal"
-    },
-    "right": {
-      "type": "group",
-      "at": [
-        1,
-        0,
-        0
-      ]
-    },
-    "rightaxis": {
-      "type": "line",
-      "points": [
-        [
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          "L",
-          0
-        ]
-      ],
-      "width": 1.5,
-      "tone": "muted",
-      "dash": true,
-      "in": "right"
-    },
-    "rightbar": {
-      "type": "line",
-      "curve": {
-        "over": {
-          "u": [
-            0,
-            1,
-            48
-          ]
-        },
-        "at": [
-          "L*sx(sL, u)",
-          "L*sy(sL, u)",
-          0.01
-        ]
-      },
-      "width": 9,
-      "tone": "ink",
-      "about": "Square steel bar, drawn to scale. The dashed line is a perfectly straight one.",
-      "in": "right"
-    },
-    "rightpin0": {
-      "type": "sphere",
-      "at": [
-        0,
-        0,
-        0.1
-      ],
-      "r": 0.085,
-      "material": "steel",
-      "show": "K == 1",
-      "in": "right"
-    },
-    "rightclamp0": {
-      "type": "box",
-      "at": [
-        0,
-        0,
-        0.1
-      ],
-      "size": [
-        0.54,
-        0.12,
-        0.1
-      ],
-      "material": "graphite",
-      "show": "K != 1",
-      "in": "right"
-    },
-    "rightpin1": {
-      "type": "sphere",
-      "at": [
-        "L*sx(sL, 1)",
-        "L*sy(sL, 1)",
-        0.1
-      ],
-      "r": 0.085,
-      "material": "steel",
-      "show": "K != 0.5",
-      "in": "right"
-    },
-    "rightclamp1": {
-      "type": "box",
-      "at": [
-        0,
-        "L*sy(sL, 1)",
-        0.1
-      ],
-      "size": [
-        0.54,
-        0.12,
-        0.1
-      ],
-      "material": "graphite",
-      "show": "K == 0.5",
-      "in": "right"
-    },
-    "rightload": {
-      "type": "arrow",
-      "at": [
-        "L*sx(sL, 1)",
-        "L*sy(sL, 1)+0.1",
-        0
-      ],
-      "head": true,
-      "vec": [
-        0,
-        "-now",
-        0
-      ],
-      "len": "0.00055 + 0.36/max(now,1)",
-      "r": 0.03,
-      "tone": "force",
-      "about": "The load on the bar. It rises for 5 seconds.",
-      "in": "right",
-      "show": "now > 1",
-      "legend": "none"
-    },
-    "rightlength": {
-      "type": "label",
-      "at": [
-        -0.45,
-        "L/2",
-        0.4
-      ],
-      "text": "{L}",
-      "tone": "ink",
-      "in": "right"
-    },
-    "rightvalue": {
-      "type": "label",
-      "at": [
-        0,
-        -0.28,
-        0.4
-      ],
-      "text": "buckles near {limit:3}",
-      "tone": "ink",
-      "in": "right",
-      "show": "reveal"
-    },
-    "loadText": {
-      "type": "label",
-      "at": [
-        0,
-        "L+0.34",
-        0.4
-      ],
-      "text": "Load now {now:3}",
-      "tone": "force"
-    },
-    "leftplate": {
-      "type": "box",
-      "in": "left",
-      "at": [
-        "short*sx(sS, 1)",
-        "short*sy(sS, 1) + 0.085",
-        0.12
-      ],
-      "size": [
-        0.76,
-        0.05,
-        0.1
-      ],
-      "material": "aluminium",
-      "about": "Plate that carries the load."
-    },
-    "leftstop": {
-      "type": "box",
-      "in": "left",
-      "repeat": {
-        "i": 2
-      },
-      "at": [
-        "(K == 2 ? short*sx(aS, 1) : 0) + (i - 0.5)*0.64",
-        "short*(1 - drop) + 0.035",
-        0.05
-      ],
-      "size": [
-        0.1,
-        0.05,
-        0.1
-      ],
-      "material": "graphite",
-      "show": "reveal",
-      "about": "Stops. They catch the plate, so that the load does not fall to the ground."
-    },
-    "leftstate": {
-      "type": "label",
-      "in": "left",
-      "at": [
-        0,
-        -0.5,
-        0.4
-      ],
-      "text": "the steel stays bent",
-      "tone": "warn",
-      "show": "sS - a0 > ayS"
-    },
-    "rightplate": {
-      "type": "box",
-      "in": "right",
-      "at": [
-        "L*sx(sL, 1)",
-        "L*sy(sL, 1) + 0.085",
-        0.12
-      ],
-      "size": [
-        0.76,
-        0.05,
-        0.1
-      ],
-      "material": "aluminium",
-      "about": "Plate that carries the load."
-    },
-    "rightstop": {
-      "type": "box",
-      "in": "right",
-      "repeat": {
-        "i": 2
-      },
-      "at": [
-        "(K == 2 ? L*sx(aS, 1) : 0) + (i - 0.5)*0.64",
-        "L*(1 - drop) + 0.035",
-        0.05
-      ],
-      "size": [
-        0.1,
-        0.05,
-        0.1
-      ],
-      "material": "graphite",
-      "show": "reveal",
-      "about": "Stops. They catch the plate, so that the load does not fall to the ground."
-    },
-    "rightstate": {
-      "type": "label",
-      "in": "right",
-      "at": [
-        0,
-        -0.5,
-        0.4
-      ],
-      "text": "the steel stays bent",
-      "tone": "warn",
-      "show": "sL - a0 > ayL"
-    }
-  },
-  "plots": {
-    "path": {
-      "title": "What the long bar can hold",
-      "over": {
-        "A": [
-          "a0",
-          "aS"
-        ]
-      },
-      "x": "sx(A, K == 2 ? 1 : 0.5)*L*100",
-      "now": "sL",
-      "xLabel": "Moved sideways",
-      "xUnit": "cm",
-      "yUnit": "N",
-      "range": [
-        0,
-        "1.25*max(limit, P)"
-      ],
-      "y": [
-        {
-          "expr": "holds(A, limit, ayL)",
-          "label": "Holds",
-          "tone": "accent",
-          "unit": "N"
-        },
-        {
-          "expr": "limit",
-          "label": "Straight bar",
-          "tone": "ink",
-          "dash": true
-        },
-        {
-          "expr": "now",
-          "label": "Load now",
-          "tone": "force"
-        }
-      ]
-    },
-    "bend": {
-      "title": "Bend over time",
-      "y": [
-        {
-          "expr": "sideL",
-          "label": "Long bar",
-          "tone": "accent"
-        },
-        {
-          "expr": "sideS",
-          "label": "Short bar",
-          "tone": "cold"
-        }
-      ]
-    },
-    "span": {
-      "title": "Buckling load against length",
-      "over": {
-        "L": [
-          2,
-          3
-        ]
-      },
-      "xLabel": "Long column length",
-      "xUnit": "m",
-      "yUnit": "N",
-      "y": [
-        {
-          "expr": "limit",
-          "label": "Long",
-          "tone": "accent"
-        },
-        {
-          "expr": "other",
-          "label": "Short",
-          "tone": "ink"
-        }
-      ]
-    }
-  },
-  "readouts": [
-    "now",
-    "limit",
-    "other",
-    "sideL",
-    "sideS",
-    "yieldLoad"
-  ],
-  "log": [
-    "L",
-    "K",
-    { "expr": "limit", "label": "Buckling load", "unit": "N", "digits": 3 }
-  ],
-  "story": [
-    {
-      "id": "pair",
-      "title": "No bar is perfectly straight",
-      "say": "Two steel bars, 1 cm thick, stand between pins. The [right one](rightbar) is twice as long. Each has a small bend from the factory: {1000*crook*L:2|mm} in the long bar. A load of {P} hardly changes that.",
-      "set": {
-        "L": 2,
-        "crook": 0.004,
-        "K": 1,
-        "reveal": 0,
-        "P": 100
-      },
-      "at": 0,
-      "until": 6,
-      "show": []
-    },
-    {
-      "id": "bow",
-      "title": "The long bar gives way",
-      "ask": {
-        "question": "The load on both bars now rises slowly to 500 N. Which bar buckles first?",
-        "set": {
-          "L": 2,
-          "crook": 0.004,
-          "K": 1,
-          "reveal": 0,
-          "P": 500
-        },
-        "options": [
-          {
-            "text": "The longer bar",
-            "reply": "A longer bar bends more easily. Its buckling load is only {limit:3}.",
-            "right": true
-          },
-          {
-            "text": "Both together",
-            "reply": "The squeeze in the steel is the same in both. But the short bar is much stiffer against bending, and it stays up."
-          },
-          {
-            "text": "The shorter bar",
-            "reply": "The short bar is the stiffer one. It is the long bar that gives way."
-          }
-        ]
-      },
-      "say": "Up to about 300 N you see almost nothing. Near {limit:3} the bend grows quickly, because each bit of bend gives the load a longer arm to bend with. The plate lands on the [stops](rightstop). The short bar has moved {1000*sideS:1|mm}.",
-      "set": {
-        "L": 2,
-        "crook": 0.004,
-        "K": 1,
-        "reveal": 1,
-        "P": 500
-      },
-      "at": 0,
-      "until": 12,
-      "play": true,
-      "show": [
-        "bend"
-      ]
-    },
-    {
-      "id": "path",
-      "title": "What a bent bar can hold",
-      "say": "The copper curve gives the load that the long bar can hold at each bend. A perfectly straight bar would hold the dashed line, Euler's load $\\frac{\\pi^2 E I}{L^2}$ = {limit:3}. A bar with a bend stays below it. Where the steel starts to yield, the curve falls. So once the load is above the curve, nothing stops the bar. Start with a straighter bar and compare.",
-      "set": {
-        "L": 2,
-        "crook": 0.004,
-        "K": 1,
-        "reveal": 1,
-        "P": 500
-      },
-      "at": 0,
-      "until": 12,
-      "show": [
-        "path",
-        "crook"
-      ]
-    },
-    {
-      "id": "steel",
-      "title": "Squeezing alone would take far more",
-      "say": "To crush the steel of a straight bar you need {yieldLoad:3}. The long bar already folds near {limit:3}. Twice the length gives a quarter of the buckling load. Once it folds, the steel bends beyond its limit and stays bent.",
-      "set": {
-        "L": 2,
-        "crook": 0.004,
-        "K": 1,
-        "reveal": 1,
-        "P": 500
-      },
-      "at": 12,
-      "show": [
-        "span",
-        "L"
-      ]
-    },
-    {
-      "id": "grip",
-      "title": "Clamps hold the ends upright",
-      "say": "Now both ends are clamped and cannot turn. The long bar carries the same {P}, and its buckling load is four times as high. Raise the load and play again.",
-      "set": {
-        "L": 2,
-        "crook": 0.004,
-        "K": 0.5,
-        "reveal": 1,
-        "P": 500
-      },
-      "at": 0,
-      "until": 12,
-      "show": [
-        "P"
-      ]
-    },
-    {
-      "id": "free",
-      "title": "A free top gives way early",
-      "say": "The foot is clamped and the top is free, like a flagpole with a weight on it. {P} is enough to bring down the long bar. Its buckling load is only {limit:3}. Open Trials and save all three supports at the same length, then halve the length: look at the ratios between the buckling loads.",
-      "set": {
-        "L": 2,
-        "crook": 0.004,
-        "K": 2,
-        "reveal": 1,
-        "P": 150
-      },
-      "at": 0,
-      "until": 12,
-      "show": [
-        "K",
-        "L",
-        "P"
-      ]
-    }
-  ],
-  "checks": [
-    {
-      "about": "A pinned steel bar of the reference size buckles at about 1645 N over a metre.",
-      "expr": "other",
-      "equals": 1644.934,
-      "with": {
-        "L": 2,
-        "K": 1
-      }
-    },
-    {
-      "about": "First mode load for 1 effective lengths at two metres.",
-      "expr": "limit",
-      "equals": 411.234,
-      "with": {
-        "L": 2,
-        "K": 1
-      }
-    },
-    {
-      "about": "First mode load for 0.5 effective lengths at two metres.",
-      "expr": "limit",
-      "equals": 1644.934,
-      "with": {
-        "L": 2,
-        "K": 0.5
-      }
-    },
-    {
-      "about": "First mode load for 2 effective lengths at two metres.",
-      "expr": "limit",
-      "equals": 102.808,
-      "with": {
-        "L": 2,
-        "K": 2
-      }
-    },
-    {
-      "about": "Doubling the span quarters the load.",
-      "expr": "other/limit",
-      "equals": 4
-    },
-    {
-      "about": "Both bars buckle in the elastic range.",
-      "expr": "other < yieldLoad",
-      "equals": 1
-    },
-    {
-      "about": "Below the limit a bend settles at its first value divided by 1 - P/limit.",
-      "expr": "sL",
-      "at": 12,
-      "equals": "a0/(1 - P/limit)",
-      "with": {
-        "L": 2,
-        "K": 1,
-        "P": 200,
-        "crook": 0.002
-      },
-      "tol": 0.02
-    },
-    {
-      "about": "The same for the short bar with clamped ends.",
-      "expr": "sS",
-      "at": 12,
-      "equals": "a0/(1 - P/other)",
-      "with": {
-        "L": 2,
-        "K": 0.5,
-        "P": 1000,
-        "crook": 0.002
-      },
-      "tol": 0.02
-    },
-    {
-      "about": "The bar keeps its length while it bends.",
-      "expr": "sum(i, 0, 49, hypot(sx(sL, (i + 1)/50) - sx(sL, i/50), sy(sL, (i + 1)/50) - sy(sL, i/50)))",
-      "equals": 1,
-      "tol": 0.002
-    },
-    {
-      "about": "At rest above the limit the plate lies on the stop.",
-      "expr": "sy(sL, 1)",
-      "at": 12,
-      "equals": "1 - drop",
-      "with": {
-        "L": 2,
-        "K": 1,
-        "P": 600,
-        "crook": 0.004
-      },
-      "tol": 0.02
-    }
-  ],
   "fns": {
     "J2": {
       "args": [
@@ -900,27 +130,20 @@
     "sx": {
       "args": [
         "A",
-        "u"
+        "u",
+        "m"
       ],
-      "expr": "K == 1 ? 2*(bessel_J1(A)*sin(w*u) - J3(A)*sin(3*w*u)/3)/w : 2*(bessel_J1(A)*(1 - cos(w*u)) + J3(A)*(1 - cos(3*w*u))/3)/w",
-      "about": "Sideways place of a point of the bar, as a share of its length. u runs along the bar, A is its largest slope. The length of the bar stays the same"
+      "expr": "2*(bessel_J1(A)*sin(m*pi*u) - J3(A)*sin(3*m*pi*u)/3)/(m*pi)",
+      "about": "Sideways place of a point of the straw, as a share of its length. u runs along the straw, A is its largest slope, m counts the half waves. The length of the straw stays the same"
     },
     "sy": {
       "args": [
         "A",
-        "u"
+        "u",
+        "m"
       ],
-      "expr": "bessel_J0(A)*u + (K == 1 ? -1 : 1)*J2(A)*sin(2*w*u)/w",
+      "expr": "bessel_J0(A)*u - J2(A)*sin(2*m*pi*u)/(m*pi)",
       "about": "Height of the same point"
-    },
-    "grow": {
-      "args": [
-        "A",
-        "lim",
-        "ay"
-      ],
-      "expr": "(now - holds(A, lim, ay))*bessel_J1(A)/slow*smooth(aS, aS - 0.02, A)",
-      "about": "The load bends the bar further, its stiffness bends it back. Beyond 1.5 times the yield slope the steel gives no more resistance. The stop ends the motion"
     },
     "holds": {
       "args": [
@@ -928,23 +151,684 @@
         "lim",
         "ay"
       ],
-      "expr": "lim*min(A - a0, 1.5*ay)/(2*bessel_J1(A))",
-      "about": "The load at which a bar with this slope is in balance"
+      "expr": "lim*min(A - a0, 1.27*ay)/(2*bessel_J1(A))",
+      "about": "The load at which straws with this slope are in balance. Beyond 1.27 times the yield slope the plastic gives no more resistance"
+    },
+    "grow": {
+      "args": [
+        "A",
+        "load",
+        "lim",
+        "ay"
+      ],
+      "expr": "(load - holds(A, lim, ay))*bessel_J1(A)/slow*smooth(aS, aS - 0.02, A)",
+      "about": "The load bends the straws further, their stiffness bends them back. The stop ends the motion"
+    },
+    "land": {
+      "args": [
+        "i"
+      ],
+      "expr": "0.6*sec + i*pace",
+      "about": "When book i lies on the tray"
+    },
+    "laid": {
+      "args": [
+        "n"
+      ],
+      "expr": "W*sum(j, 0, 15, j < n ? smooth(land(j) - 0.02*sec, land(j) + 0.15*sec, t) : 0)",
+      "about": "Weight of the books that lie on the tray"
+    },
+    "fold": {
+      "args": [
+        "l"
+      ],
+      "expr": "4*pi^2*E*I/l^2",
+      "about": "Euler's load for four straws of this length"
     }
+  },
+  "vars": {
+    "I": {
+      "expr": "pi*r^3*wall",
+      "unit": "m^4",
+      "label": "How the plastic lies round the middle",
+      "tex": "I"
+    },
+    "W": {
+      "expr": "book*g",
+      "unit": "N",
+      "label": "Weight of a book"
+    },
+    "half": {
+      "expr": "L/2",
+      "unit": "m",
+      "label": "Length of the short straws"
+    },
+    "m": {
+      "expr": "card == 1 ? 2 : 1",
+      "about": "Half waves in a long straw"
+    },
+    "limL": {
+      "expr": "fold(L/m)",
+      "unit": "N",
+      "label": "Load that folds the long straws"
+    },
+    "limS": {
+      "expr": "fold(half)",
+      "unit": "N",
+      "label": "Load that folds the short straws"
+    },
+    "canL": {
+      "expr": "limL/W",
+      "label": "Long straws, in books"
+    },
+    "canS": {
+      "expr": "limS/W",
+      "label": "Short straws, in books"
+    },
+    "nL": {
+      "expr": "min(N, floor(canL) + 1)",
+      "about": "Books laid on the long straws"
+    },
+    "nS": {
+      "expr": "min(N, floor(canS) + 1)"
+    },
+    "loadL": {
+      "expr": "laid(nL)",
+      "unit": "N",
+      "label": "Load on the long straws"
+    },
+    "loadS": {
+      "expr": "laid(nS)",
+      "unit": "N",
+      "label": "Load on the short straws"
+    },
+    "onlong": {
+      "expr": "sum(j, 0, 15, j < nL && t >= land(j) ? 1 : 0)",
+      "label": "Books on the long straws"
+    },
+    "onshort": {
+      "expr": "sum(j, 0, 15, j < nS && t >= land(j) ? 1 : 0)",
+      "label": "Books on the short straws"
+    },
+    "ayL": {
+      "expr": "Y/E*(L/m)/(pi*r)",
+      "about": "Extra slope at which the plastic of the long straws begins to yield"
+    },
+    "ayS": {
+      "expr": "Y/E*half/(pi*r)"
+    },
+    "crush": {
+      "expr": "4*2*pi*r*wall*Y/W",
+      "label": "Books that would crush the plastic of a straight straw"
+    },
+    "ll": "L/dm",
+    "ls": "half/dm"
   },
   "states": {
     "sL": {
       "init": "a0",
-      "rate": "grow(sL, limit, ayL)",
-      "label": "Largest slope of the long bar"
+      "rate": "grow(sL, loadL, limL, ayL)",
+      "label": "Largest slope of the long straws"
     },
     "sS": {
       "init": "a0",
-      "rate": "grow(sS, other, ayS)",
-      "label": "Largest slope of the short bar"
+      "rate": "grow(sS, loadS, limS, ayS)",
+      "label": "Largest slope of the short straws"
     }
   },
   "time": {
     "duration": 12
-  }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "yaw": -24,
+    "pitch": 12
+  },
+  "tones": {
+    "blueBook": {
+      "light": "#4d7fae",
+      "dark": "#6f9fcb"
+    },
+    "greenBook": {
+      "light": "#5f9382",
+      "dark": "#7fb5a2"
+    },
+    "greyBook": {
+      "light": "#7d818b",
+      "dark": "#a5a9b3"
+    },
+    "sandBook": {
+      "light": "#9a8152",
+      "dark": "#cbb68f"
+    }
+  },
+  "nodes": {
+    "table": {
+      "type": "box",
+      "at": [
+        0,
+        -0.06,
+        0
+      ],
+      "size": [
+        6.1,
+        0.12,
+        1.2
+      ],
+      "material": "white"
+    },
+    "long": {
+      "type": "group",
+      "at": [
+        -1.55,
+        0,
+        0
+      ]
+    },
+    "longRods": {
+      "type": "cylinder",
+      "in": "long",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "(ll + 0.12)/2",
+        0
+      ],
+      "r": 0.022,
+      "h": "ll + 0.12",
+      "material": "steel",
+      "about": "Two smooth rods guide the tray, so that it can only go straight down."
+    },
+    "longStraws": {
+      "type": "sweep",
+      "in": "long",
+      "repeat": {
+        "i": 4
+      },
+      "path": {
+        "over": {
+          "u": [
+            0,
+            1,
+            32
+          ]
+        },
+        "at": [
+          "pick(i, -0.62, 0.38, -0.38, 0.62) + ll*sx(sL, u, m)",
+          "ll*sy(sL, u, m)",
+          "i < 2 ? 0.25 : -0.25"
+        ]
+      },
+      "disc": 0.036,
+      "tone": "accent",
+      "finish": "satin",
+      "about": "Four plastic drinking straws, 6 mm thick. No straw is perfectly straight."
+    },
+    "longCard": {
+      "type": "box",
+      "in": "long",
+      "at": [
+        0,
+        "ll*sy(sL, 0.5, m)",
+        0
+      ],
+      "size": [
+        2.6,
+        0.05,
+        0.8
+      ],
+      "material": "wood",
+      "show": "card == 1",
+      "about": "A strip with four holes. It slides on the rods and keeps the middle of each straw from going sideways. It carries no weight."
+    },
+    "longStops": {
+      "type": "box",
+      "in": "long",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "ll*(1 - drop) - 0.075",
+        0
+      ],
+      "size": [
+        0.16,
+        0.07,
+        0.2
+      ],
+      "material": "rubber",
+      "about": "Rubber stops. They catch the tray."
+    },
+    "longTray": {
+      "type": "box",
+      "in": "long",
+      "at": [
+        0,
+        "ll*sy(sL, 1, m) + 0.03",
+        0
+      ],
+      "size": [
+        2.7,
+        0.07,
+        0.8
+      ],
+      "material": "wood",
+      "about": "A light tray. The straws can turn a little at both ends."
+    },
+    "longBooks": {
+      "type": "box",
+      "in": "long",
+      "repeat": {
+        "i": 16
+      },
+      "let": {
+        "up": "1 - smooth(land(i) - 0.45*sec, land(i), t)"
+      },
+      "at": [
+        "0.05*(hash01(i, 3) - 0.5)*2",
+        "ll*sy(sL, 1, m) + 0.065 + 0.2*(i + 0.5) + 0.9*up",
+        0
+      ],
+      "size": [
+        "1.35 + 0.2*hash01(i, 1)",
+        0.185,
+        0.75
+      ],
+      "round": 0.02,
+      "tone": "pick(i - 4*floor(i/4), blueBook, greenBook, greyBook, sandBook)",
+      "show": "i < nL && t > land(i) - 0.45*sec",
+      "about": "Books of half a kilogram each. Nobody lays a further one on once the straws have folded."
+    },
+    "longCount": {
+      "type": "label",
+      "in": "long",
+      "at": [
+        0,
+        -0.62,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "Books: {onlong:1}",
+      "tone": "ink"
+    },
+    "short": {
+      "type": "group",
+      "at": [
+        1.55,
+        0,
+        0
+      ]
+    },
+    "shortRods": {
+      "type": "cylinder",
+      "in": "short",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "(ls + 0.12)/2",
+        0
+      ],
+      "r": 0.022,
+      "h": "ls + 0.12",
+      "material": "steel",
+      "about": "Two smooth rods guide the tray, so that it can only go straight down."
+    },
+    "shortStraws": {
+      "type": "sweep",
+      "in": "short",
+      "repeat": {
+        "i": 4
+      },
+      "path": {
+        "over": {
+          "u": [
+            0,
+            1,
+            32
+          ]
+        },
+        "at": [
+          "pick(i, -0.62, 0.38, -0.38, 0.62) + ls*sx(sS, u, 1)",
+          "ls*sy(sS, u, 1)",
+          "i < 2 ? 0.25 : -0.25"
+        ]
+      },
+      "disc": 0.036,
+      "tone": "accent",
+      "finish": "satin",
+      "about": "Four plastic drinking straws, 6 mm thick. No straw is perfectly straight."
+    },
+    "shortStops": {
+      "type": "box",
+      "in": "short",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "ls*(1 - drop) - 0.075",
+        0
+      ],
+      "size": [
+        0.16,
+        0.07,
+        0.2
+      ],
+      "material": "rubber",
+      "about": "Rubber stops. They catch the tray."
+    },
+    "shortTray": {
+      "type": "box",
+      "in": "short",
+      "at": [
+        0,
+        "ls*sy(sS, 1, 1) + 0.03",
+        0
+      ],
+      "size": [
+        2.7,
+        0.07,
+        0.8
+      ],
+      "material": "wood",
+      "about": "A light tray. The straws can turn a little at both ends."
+    },
+    "shortBooks": {
+      "type": "box",
+      "in": "short",
+      "repeat": {
+        "i": 16
+      },
+      "let": {
+        "up": "1 - smooth(land(i) - 0.45*sec, land(i), t)"
+      },
+      "at": [
+        "0.05*(hash01(i, 3) - 0.5)*2",
+        "ls*sy(sS, 1, 1) + 0.065 + 0.2*(i + 0.5) + 0.9*up",
+        0
+      ],
+      "size": [
+        "1.35 + 0.2*hash01(i, 1)",
+        0.185,
+        0.75
+      ],
+      "round": 0.02,
+      "tone": "pick(i - 4*floor(i/4), blueBook, greenBook, greyBook, sandBook)",
+      "show": "i < nS && t > land(i) - 0.45*sec",
+      "about": "Books of half a kilogram each. Nobody lays a further one on once the straws have folded."
+    },
+    "shortCount": {
+      "type": "label",
+      "in": "short",
+      "at": [
+        0,
+        -0.62,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "Books: {onshort:1}",
+      "tone": "ink"
+    },
+    "nameL": {
+      "type": "label",
+      "at": [
+        -1.55,
+        -0.16,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "{L*100:2} cm"
+    },
+    "nameS": {
+      "type": "label",
+      "at": [
+        1.55,
+        -0.16,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "{half*100:2} cm"
+    }
+  },
+  "plots": {
+    "span": {
+      "title": "Books that straws can carry",
+      "over": {
+        "l": [
+          0.07,
+          0.24
+        ]
+      },
+      "x": "l*100",
+      "xLabel": "Length of the straws",
+      "xUnit": "cm",
+      "range": [
+        0,
+        20
+      ],
+      "y": [
+        {
+          "expr": "fold(l)/W",
+          "label": "Books",
+          "tone": "accent"
+        }
+      ],
+      "points": {
+        "s": {
+          "x": "half*100",
+          "y": "canS",
+          "label": "Short"
+        },
+        "l": {
+          "x": "L*100",
+          "y": "fold(L)/W",
+          "label": "Long"
+        }
+      }
+    }
+  },
+  "readouts": [
+    "canL",
+    "canS",
+    "crush"
+  ],
+  "equations": {
+    "euler": {
+      "tex": "P = 4\\,\\frac{\\pi^2 \\sym{E} \\sym{I}}{\\sym{L}^2}",
+      "about": "Euler's load for four straws. Half the length gives four times the load."
+    }
+  },
+  "log": [
+    "L",
+    "card",
+    {
+      "expr": "canL",
+      "label": "Long, books",
+      "digits": 3
+    },
+    {
+      "expr": "canS",
+      "label": "Short, books",
+      "digits": 3
+    }
+  ],
+  "story": [
+    {
+      "id": "fold",
+      "title": "Three books stand, the fourth folds the straws",
+      "at": 0,
+      "until": 7,
+      "set": {
+        "L": 0.2,
+        "card": 0,
+        "N": 4
+      },
+      "show": [],
+      "say": "The [long straws](longStraws) carry {floor(canL):1} books. With one more they bow out, slowly at first. Each bit of bow gives the weight a longer arm to bend them further, and so they fold. The [short ones](shortStraws) carry the same four books and stay straight."
+    },
+    {
+      "id": "half",
+      "title": "Half the length, four times the books",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "L": 0.2,
+        "card": 0,
+        "N": 16
+      },
+      "ask": {
+        "question": "The [long straws](longStraws) fold under the fourth book. The [short ones](shortStraws) are the same straws, cut in half. How many books can they carry?",
+        "options": [
+          {
+            "text": "Also three, it is the same plastic",
+            "reply": "The plastic is the same and is squeezed just as hard. But squeezing is not what breaks it. The straws bend, and a short straw is much harder to bend."
+          },
+          {
+            "text": "Six or seven, twice as many",
+            "reply": "Half the length does more than that. The weight has half the arm to bend a short straw, and the straw also bends half as easily."
+          },
+          {
+            "text": "About fourteen",
+            "right": true,
+            "reply": "Half the length counts twice: a shorter arm for the weight, and a straw that is harder to bend."
+          }
+        ]
+      },
+      "show": [
+        "span"
+      ],
+      "say": "{floor(canS):1} books stand on the short straws, and one more folds them. The plastic itself is far from its limit: straws that could not bend would carry about {crush:2} books before they are crushed."
+    },
+    {
+      "id": "card",
+      "title": "A strip halfway saves the tray",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "L": 0.2,
+        "card": 1,
+        "N": 14
+      },
+      "show": [
+        "card",
+        "N"
+      ],
+      "say": "Now the long straws go through a [strip](longCard) at half height. It carries no weight. It only keeps the middle from going sideways, so each half acts like a short straw. The long straws now hold {nL:1} books too. That is why scaffolds and tall masts are tied halfway."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Euler's load for one pinned straw: pi^2 E I / L^2, times four",
+      "expr": "limL",
+      "equals": 18.156,
+      "with": {
+        "L": 0.2,
+        "card": 0
+      },
+      "tol": 0.002
+    },
+    {
+      "about": "Half the length carries four times the load",
+      "expr": "limS/limL",
+      "equals": 4,
+      "with": {
+        "card": 0
+      }
+    },
+    {
+      "about": "A strip in the middle does the same as cutting in half",
+      "expr": "limL/limS",
+      "equals": 1,
+      "with": {
+        "card": 1
+      }
+    },
+    {
+      "about": "Below the limit the bow settles at its first value divided by 1 - load/limit",
+      "expr": "sL",
+      "at": 12,
+      "equals": "a0/(1 - loadL/limL)",
+      "with": {
+        "L": 0.2,
+        "card": 0,
+        "N": 2
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "Three books stand on the long straws",
+      "expr": "sy(sL, 1, m) > 0.99",
+      "at": 12,
+      "equals": 1,
+      "with": {
+        "L": 0.2,
+        "card": 0,
+        "N": 3
+      }
+    },
+    {
+      "about": "Four books bring the tray down to the stops",
+      "expr": "sy(sL, 1, m)",
+      "at": 7,
+      "equals": "1 - drop",
+      "with": {
+        "L": 0.2,
+        "card": 0,
+        "N": 4
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "Fourteen books stand on the short straws",
+      "expr": "sy(sS, 1, 1) > 0.95",
+      "at": 12,
+      "equals": 1,
+      "with": {
+        "L": 0.2,
+        "N": 14
+      }
+    },
+    {
+      "about": "Fifteen fold them",
+      "expr": "sy(sS, 1, 1)",
+      "at": 12,
+      "equals": "1 - drop",
+      "with": {
+        "L": 0.2,
+        "N": 16
+      },
+      "tol": 0.03
+    },
+    {
+      "about": "With the strip the long straws carry fourteen",
+      "expr": "sy(sL, 1, m) > 0.95",
+      "at": 12,
+      "equals": 1,
+      "with": {
+        "L": 0.2,
+        "card": 1,
+        "N": 14
+      }
+    },
+    {
+      "about": "A straw keeps its length while it bends",
+      "expr": "sum(i, 0, 49, hypot(sx(sL, (i + 1)/50, m) - sx(sL, i/50, m), sy(sL, (i + 1)/50, m) - sy(sL, i/50, m)))",
+      "equals": 1,
+      "tol": 0.003
+    },
+    {
+      "about": "The plastic is far from being crushed when the straws fold",
+      "expr": "crush > 2.5*canS",
+      "equals": 1
+    }
+  ]
 }

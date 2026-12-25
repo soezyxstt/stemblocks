@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "total-internal-reflection-fibre",
-  "title": "Bend a glass fibre too tightly, and its light runs out through the wall",
+  "title": "How tightly can you bend a glass fibre?",
   "about": "Light runs through a glass fibre, half a millimetre thick, as 300 small packets. At the wall each packet stays in or goes out, with the chance that the laws of reflection give for its angle. The glass around the core reaches beyond the picture. Light is of course far faster than drawn.",
   "topics": [
     "optics",

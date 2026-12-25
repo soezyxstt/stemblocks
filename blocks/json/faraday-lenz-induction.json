@@ -2,215 +2,844 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "faraday-lenz-induction",
-  "title": "A strong magnet at rest drives no current",
-  "about": "Watch a magnet approach a closed coil, pause and move away. The side and end views show the same coil. The model neglects self-inductance.",
-  "topics": [ "electromagnetism", "induction" ],
+  "title": "A magnet does not stick to copper. How does it fall through a copper pipe?",
+  "about": "Two equal strong magnets are let go at the same moment above two pipes, {100*len/m1:0} cm long. One pipe is plastic, the other is copper. Nothing touches the walls, and there is no air drag. The pipes are cut open here, and drawn three times too wide. Everything runs in real time.",
+  "topics": [
+    "electromagnetism",
+    "induction"
+  ],
   "params": {
-    "N": { "value": 100, "unit": "1", "label": "Coil turns", "min": 50, "max": 200, "step": 10 },
-    "R": { "value": 4, "unit": "ohm", "label": "Circuit resistance", "min": 2, "max": 10, "step": 0.5 },
-    "Bmax": { "value": 0.4, "unit": "T", "label": "Peak mean field", "min": 0.1, "max": 0.6, "step": 0.05 },
-    "travel": { "value": 0.1, "unit": "m", "label": "Magnet travel", "min": 0.05, "max": 0.1, "step": 0.01 },
-    "span": { "value": 0.1, "unit": "m", "hidden": true },
-    "cycle": { "value": 6, "unit": "s", "hidden": true },
-    "Tmove": { "value": 2, "unit": "s", "label": "Time for each move", "min": 1.5, "max": 2.5, "step": 0.1 },
-    "A": { "value": 0.01, "unit": "m^2", "hidden": true }
+    "w": {
+      "label": "Wall of the copper pipe",
+      "value": 1.5,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.5,
+      "unit": "mm"
+    },
+    "B": {
+      "label": "Strength of the magnets",
+      "value": 1.2,
+      "min": 0.4,
+      "max": 1.4,
+      "step": 0.1,
+      "unit": "T"
+    },
+    "see": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the currents in the wall"
+    },
+    "near": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 for the close look at the copper pipe"
+    },
+    "sigma": {
+      "value": 59000000.0,
+      "hidden": true,
+      "unit": "S/m",
+      "about": "How well copper conducts"
+    },
+    "mu0": {
+      "value": 1.25663706e-06,
+      "hidden": true,
+      "unit": "T*m/A",
+      "about": "Magnetic constant"
+    },
+    "g": {
+      "value": 9.81,
+      "hidden": true,
+      "unit": "m/s^2",
+      "about": "Gravity"
+    },
+    "rho": {
+      "value": 7500,
+      "hidden": true,
+      "unit": "kg/m^3",
+      "about": "Density of the magnet"
+    },
+    "len": {
+      "value": 0.3,
+      "hidden": true,
+      "unit": "m",
+      "about": "Length of both pipes"
+    },
+    "bore": {
+      "value": 0.008,
+      "hidden": true,
+      "unit": "m",
+      "about": "Inner radius of both pipes"
+    },
+    "b": {
+      "value": 0.007,
+      "hidden": true,
+      "unit": "m",
+      "about": "Radius of the magnet"
+    },
+    "L": {
+      "value": 0.012,
+      "hidden": true,
+      "unit": "m",
+      "about": "Length of the magnet"
+    },
+    "sy": {
+      "value": 13,
+      "hidden": true,
+      "unit": "1/m",
+      "about": "Scale of the picture, up"
+    },
+    "sx": {
+      "value": 39,
+      "hidden": true,
+      "unit": "1/m",
+      "about": "Scale of the picture, sideways"
+    },
+    "step": {
+      "value": 0.0015,
+      "hidden": true,
+      "unit": "m",
+      "about": "The pipe is added up in rings of this height"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "A1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "A/m",
+      "about": "One ampere for each metre"
+    }
+  },
+  "maps": {
+    "way": [
+      "#2f6fd0",
+      "#9a4a1c",
+      "#e23b2e"
+    ],
+    "soft": [
+      "#6f7d8c",
+      "#6f7d8c"
+    ],
+    "clear": [
+      "#cfe3ee",
+      "#cfe3ee"
+    ]
   },
   "vars": {
-    "w": { "expr": "pi/Tmove", "unit": "1/s" },
-    "pause": { "expr": "t >= Tmove && t <= cycle-Tmove", "unit": "1" },
-    "x": { "expr": "travel*(1-cos(w*max(0,min(t,cycle-t,Tmove))))/2", "unit": "m" },
-    "speed": { "expr": "pause || t >= cycle ? 0 : (t < Tmove ? 1 : -1)*travel*w*sin(w*min(t,cycle-t))/2", "unit": "m/s", "label": "Magnet velocity" },
-    "B": { "expr": "Bmax*(1+(travel-x)/span)^(-2)", "unit": "T", "label": "Mean field through the coil" },
-    "flux": { "expr": "B*A", "unit": "Wb", "label": "Flux through one turn" },
-    "slope": { "expr": "2*flux/(span+travel-x)", "unit": "Wb/m" },
-    "emf": { "expr": "-N*slope*speed", "unit": "V", "label": "Induced voltage" },
-    "current": { "expr": "emf/R", "unit": "A", "label": "Current (clockwise positive)" },
-    "brake": { "expr": "N*current*slope", "unit": "N", "label": "Magnetic force on magnet" },
-    "charge": { "expr": "N*(Bmax*A/(1+travel/span)^2-flux)/R", "unit": "C" },
-    "mx": { "expr": "-2.5-2.02*(travel-x)/span", "unit": "1" }
+    "wall": {
+      "expr": "w/1000",
+      "unit": "m"
+    },
+    "a": {
+      "expr": "bore + wall/2",
+      "unit": "m",
+      "about": "Radius of the middle of the wall. All currents are taken to run here. In the thickest wall this brakes a tenth too little"
+    },
+    "mass": {
+      "expr": "rho*pi*b^2*L",
+      "unit": "kg",
+      "label": "Mass of a magnet"
+    },
+    "pole": {
+      "expr": "B*pi*b^2",
+      "unit": "Wb",
+      "about": "Field that comes out of one end of the magnet, all together"
+    },
+    "drag": {
+      "expr": "2*sum(k, 1, 40, dflux((k - 0.5)*step)^2)*step*sigma*wall/(2*pi*a)",
+      "unit": "N*s/m",
+      "label": "Braking force for each metre a second"
+    },
+    "vend": {
+      "expr": "mass*g/drag",
+      "unit": "m/s",
+      "label": "Speed that it settles at"
+    },
+    "top": {
+      "expr": "max(cur(0.5*L), 1e-9*A1)",
+      "unit": "A/m",
+      "about": "Largest current that it can reach at this moment, for the colours"
+    },
+    "tp": {
+      "expr": "sqrt(2*(len + L)/g)",
+      "unit": "s",
+      "label": "Way through the plastic pipe"
+    },
+    "tc": {
+      "expr": "(len + L)/vend + mass/drag",
+      "unit": "s",
+      "label": "Way through the copper pipe"
+    },
+    "outP": {
+      "expr": "t >= tp ? 1 : 0"
+    },
+    "outC": {
+      "expr": "t >= tc ? 1 : 0"
+    },
+    "yd": {
+      "expr": "min(y + (t > tc ? g*(t - tc)^2/2 : 0*m1), len + L + 0.5*L)",
+      "unit": "m",
+      "about": "How far the magnet in copper has fallen. Below the pipe it falls freely"
+    },
+    "p": {
+      "expr": "min(g*t^2/2, len + L + 0.5*L)",
+      "unit": "m",
+      "about": "How far the magnet in plastic has fallen"
+    }
   },
-  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.9 },
-  "tones": { "north": { "light": "#c8102e", "dark": "#ff5f6b", "about": "The north pole of a magnet. It is red by custom." } },
-  "nodes": {
-    "side": { "type": "label", "at": [ -2.7, 1.92, 0.4 ], "text": "Side view", "tone": "ink" },
-    "end": { "type": "label", "at": [ 2.45, 1.92, 0.4 ], "text": "From the magnet", "tone": "ink" },
-    "Spole": { "type": "box", "at": [ "mx-.57", 0, 0 ], "size": [ 1.14, 0.91, 0.25 ], "tone": "cold" },
-    "Slabel": { "type": "label", "at": [ "mx-.57", 0, 0.4 ], "text": "S", "tone": "ink" },
-    "Npole": { "type": "box", "at": [ "mx+.57", 0, 0 ], "size": [ 1.14, 0.91, 0.25 ], "tone": "north" },
-    "Nlabel": { "type": "label", "at": [ "mx+.57", 0, 0.4 ], "text": "N", "tone": "ink" },
-    "motion": {
-      "type": "arrow",
-      "at": [ "mx", 0.79, 0 ],
-      "vec": [ "speed", 0, 0 ],
-      "len": 14,
-      "r": 0.045,
-      "tone": "velocity",
-      "about": "Magnet velocity. The arrow follows the moving pole.",
-      "legend": "none"
+  "states": {
+    "y": {
+      "init": 0,
+      "rate": "v",
+      "unit": "m",
+      "label": "How far it has fallen in copper"
     },
-    "edgeCoil": {
-      "type": "tube",
-      "curve": { "over": { "u": [ 0, 1, 160 ] }, "at": [ "-1+.65*u", "1.14*cos(10*pi*u)", "1.14*sin(10*pi*u)" ] },
-      "r": 0.045,
-      "material": "copper",
-      "about": "A few turns stand for the whole coil. Its width and its distance from the magnet are drawn to the same scale."
+    "v": {
+      "init": 0,
+      "rate": "g - drag*v/mass",
+      "unit": "m/s",
+      "label": "Speed in the copper pipe"
+    }
+  },
+  "fns": {
+    "far": {
+      "args": [
+        "z"
+      ],
+      "expr": "sqrt((a + b)^2 + z^2)",
+      "about": "From a point of a ring to the opposite side of the edge of the magnet, z above or below"
     },
-    "field": {
-      "type": "arrow",
-      "repeat": { "i": 3 },
-      "at": [ -1.29, "(i-1)*.52", 1.4 ],
-      "vec": [ "B", 0, 0 ],
-      "len": 3.1,
-      "r": 0.044,
-      "tone": "field",
-      "about": "Magnetic field. The model uses an inverse square profile for the mean field. The field points away from the north pole through the coil.",
-      "legend": "none"
+    "close": {
+      "args": [
+        "z"
+      ],
+      "expr": "sqrt((a - b)^2 + z^2)",
+      "about": "From a point of a ring to the nearest point of the edge of the magnet, z above or below"
     },
     "ring": {
-      "type": "tube",
-      "curve": { "over": { "u": [ 0, "tau", 80 ] }, "at": [ "2.45+1.26*cos(u)", "-1.26*sin(u)", 0 ] },
-      "r": 0.074,
-      "material": "copper",
-      "about": "Look from the north pole towards the coil. A clockwise current counts as positive."
+      "args": [
+        "p",
+        "q"
+      ],
+      "expr": "((p - q)^2/4 + ((p + q)/2 - sqrt(p*q))^2/2 + ((p + q)/4 + sqrt(p*q)/2 - sqrt((p + q)/2*sqrt(p*q)))^2)/((p + q)/8 + sqrt(p*q)/4 + sqrt((p + q)/2*sqrt(p*q))/2)",
+      "about": "How strongly two rings share a field (Maxwell). Three steps of the arithmetic-geometric mean stand for his elliptic integrals"
     },
-    "beads": {
-      "type": "flow",
-      "curve": { "over": { "u": [ 0, "tau", 80 ] }, "at": [ "2.45+1.26*cos(u)", "-1.26*sin(u)", 0 ] },
-      "moved": "charge*32",
-      "gap": 0.52,
-      "r": 0.112,
-      "tone": "current",
-      "about": "Charge in the wire. Each bead follows conventional current."
+    "dflux": {
+      "args": [
+        "s"
+      ],
+      "expr": "B*pi/2*(ring(far(s - L/2), close(s - L/2)) - ring(far(s + L/2), close(s + L/2)))",
+      "about": "How much the field through a ring of the pipe changes when the magnet moves on by a metre. s is how far the ring lies above the magnet. The magnet has its full width: its field is that of a current around its side"
     },
-    "turn-1": {
-      "type": "arrow",
-      "at": [ "2.45-(-1)*sign(current)*.48", -0.78, 0.2 ],
-      "vec": [ "-1*sign(current)", 0, 0 ],
-      "len": 0.96,
-      "r": 0.048,
-      "tone": "current",
-      "legend": "none",
-      "show": "abs(current) > .000001",
-      "about": "Current direction around the coil."
-    },
-    "turn1": {
-      "type": "arrow",
-      "at": [ "2.45-(1)*sign(current)*.48", 0.78, 0.2 ],
-      "vec": [ "1*sign(current)", 0, 0 ],
-      "len": 0.96,
-      "r": 0.048,
-      "tone": "current",
-      "legend": "none",
-      "show": "abs(current) > .000001",
-      "about": "Current direction around the coil."
-    },
-    "meter": { "type": "label", "at": [ 2.45, -1.62, 0.4 ], "text": "{current:3}", "tone": "current" },
-    "zero": { "type": "label", "at": [ 2.45, 0, 0.4 ], "text": "No current", "tone": "ink", "show": "abs(current) <= .000001" }
+    "cur": {
+      "args": [
+        "s"
+      ],
+      "expr": "v*dflux(s)*sigma*wall/(2*pi*a)",
+      "about": "Current in the wall, for each metre of pipe"
+    }
   },
-  "plots": { "emfPlot": { "title": "Induced voltage", "y": [ { "expr": "emf", "label": "Induced voltage", "tone": "current" } ] } },
-  "readouts": [ "speed", "B", "flux", "emf", "current", "brake" ],
+  "time": {
+    "duration": "tc + 0.8*s1",
+    "unit": "s",
+    "rate": 1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 0.95,
+    "phone": 0.9,
+    "yaw": 0,
+    "pitch": 8
+  },
+  "nodes": {
+    "table": {
+      "type": "box",
+      "at": [
+        0,
+        -0.62,
+        0
+      ],
+      "size": [
+        4.3,
+        0.12,
+        1.5
+      ],
+      "material": "wood",
+      "round": 0.02,
+      "legend": "none",
+      "about": "The table."
+    },
+    "pad0": {
+      "type": "cylinder",
+      "from": [
+        -1.05,
+        -0.56,
+        0
+      ],
+      "to": [
+        -1.05,
+        -0.3,
+        0
+      ],
+      "r": 0.52,
+      "legend": "none",
+      "about": "A soft cushion.",
+      "map": "soft",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "pad1": {
+      "type": "cylinder",
+      "from": [
+        1.05,
+        -0.56,
+        0
+      ],
+      "to": [
+        1.05,
+        -0.3,
+        0
+      ],
+      "r": 0.52,
+      "legend": "none",
+      "about": "A soft cushion.",
+      "map": "soft",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "post": {
+      "type": "cylinder",
+      "from": [
+        0,
+        -0.56,
+        -0.35
+      ],
+      "to": [
+        0,
+        "sy*len + 0.1",
+        -0.35
+      ],
+      "r": 0.05,
+      "material": "steel",
+      "legend": "none",
+      "about": "The stand."
+    },
+    "arm0": {
+      "type": "cylinder",
+      "from": [
+        -0.7000000000000001,
+        "sy*len*0.25",
+        -0.35
+      ],
+      "to": [
+        0.7000000000000001,
+        "sy*len*0.25",
+        -0.35
+      ],
+      "r": 0.035,
+      "material": "steel",
+      "legend": "none",
+      "about": "The stand."
+    },
+    "arm1": {
+      "type": "cylinder",
+      "from": [
+        -0.7000000000000001,
+        "sy*len*0.8",
+        -0.35
+      ],
+      "to": [
+        0.7000000000000001,
+        "sy*len*0.8",
+        -0.35
+      ],
+      "r": 0.035,
+      "material": "steel",
+      "legend": "none",
+      "about": "The stand."
+    },
+    "plastic": {
+      "type": "cylinder",
+      "from": [
+        -1.05,
+        0,
+        0
+      ],
+      "to": [
+        -1.05,
+        "sy*len",
+        0
+      ],
+      "r": "sx*(bore + 0.0015*m1)",
+      "inner": "sx*bore",
+      "cut": {
+        "at": [
+          -1.05,
+          0,
+          0.02
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "face": "part"
+      },
+      "legend": "none",
+      "about": "A plastic pipe, cut open so that we see inside.",
+      "map": "clear",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "copper": {
+      "type": "cylinder",
+      "from": [
+        1.05,
+        0,
+        0
+      ],
+      "to": [
+        1.05,
+        "sy*len",
+        0
+      ],
+      "r": "sx*(bore + wall)",
+      "inner": "sx*bore",
+      "cut": {
+        "at": [
+          1.05,
+          0,
+          0.02
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "face": "plain"
+      },
+      "material": "copper",
+      "legend": "none",
+      "about": "A copper pipe, cut open so that we see inside. Its currents are those of the whole pipe."
+    },
+    "glow": {
+      "type": "surface",
+      "over": {
+        "q": [
+          "-pi/2",
+          "pi/2",
+          16
+        ],
+        "z": [
+          0,
+          1,
+          90
+        ]
+      },
+      "point": [
+        "1.05 + 0.985*sx*bore*sin(q)",
+        "sy*len*z",
+        "-0.985*sx*bore*cos(q)"
+      ],
+      "color": "see*cur(len*z - (len + 0.5*L - y))/top",
+      "map": "way",
+      "range": [
+        -1,
+        1
+      ],
+      "legend": "none",
+      "about": "How strong the current in the wall is, and which way it runs."
+    },
+    "magP": {
+      "type": "group",
+      "at": [
+        -1.05,
+        "sy*(len + 0.5*L - p)",
+        0
+      ]
+    },
+    "magPN": {
+      "type": "cylinder",
+      "in": "magP",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        "-0.5*sy*L",
+        0
+      ],
+      "r": "sx*b",
+      "tone": "hot",
+      "legend": "none",
+      "about": "North half of the magnet."
+    },
+    "magPS": {
+      "type": "cylinder",
+      "in": "magP",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        "0.5*sy*L",
+        0
+      ],
+      "r": "sx*b",
+      "material": "steel",
+      "legend": "none",
+      "about": "South half of the magnet."
+    },
+    "magC": {
+      "type": "group",
+      "at": [
+        1.05,
+        "sy*(len + 0.5*L - yd)",
+        0
+      ]
+    },
+    "magCN": {
+      "type": "cylinder",
+      "in": "magC",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        "-0.5*sy*L",
+        0
+      ],
+      "r": "sx*b",
+      "tone": "hot",
+      "legend": "none",
+      "about": "North half of the magnet."
+    },
+    "magCS": {
+      "type": "cylinder",
+      "in": "magC",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        "0.5*sy*L",
+        0
+      ],
+      "r": "sx*b",
+      "material": "steel",
+      "legend": "none",
+      "about": "South half of the magnet."
+    },
+    "flowA": {
+      "type": "arrow",
+      "repeat": {
+        "k": 2
+      },
+      "let": {
+        "s": "(2*k - 1)*0.009*m1"
+      },
+      "at": [
+        "1.05 - 0.9*sx*0.0087*m1*cur(s)/top",
+        "sy*(len + 0.5*L - y + s)",
+        "0.06"
+      ],
+      "vec": [
+        "1.8*sx*0.0087*m1*cur(s)/top",
+        0,
+        0
+      ],
+      "tone": "ink",
+      "show": "see > 0.5 && abs(cur(s)/top) > 0.1 && len + 0.5*L - y + s > 0*m1 && len + 0.5*L - y + s < len ? 1 : 0",
+      "legend": "none",
+      "about": "Current in the wall behind the magnet."
+    },
+    "nameP": {
+      "type": "label",
+      "at": [
+        -1.05,
+        "sy*(len + L) + 0.2",
+        0
+      ],
+      "side": "top",
+      "text": "Plastic pipe",
+      "show": "near < 0.5"
+    },
+    "nameC": {
+      "type": "label",
+      "at": [
+        1.05,
+        "sy*(len + L) + 0.2",
+        0
+      ],
+      "side": "top",
+      "text": "Copper pipe",
+      "show": "near < 0.5"
+    },
+    "nameNear": {
+      "type": "label",
+      "at": [
+        1.67,
+        0.7,
+        0.2
+      ],
+      "side": "right",
+      "text": "Copper pipe",
+      "show": "near > 0.5"
+    },
+    "timeP": {
+      "type": "label",
+      "at": [
+        -1.05,
+        -0.62,
+        0.8
+      ],
+      "side": "bottom",
+      "text": "Out after {tp/s1:2} s",
+      "show": "outP"
+    },
+    "timeC": {
+      "type": "label",
+      "at": [
+        1.05,
+        -0.62,
+        0.8
+      ],
+      "side": "bottom",
+      "text": "Out after {tc/s1:2} s",
+      "show": "outC"
+    },
+    "fast": {
+      "type": "label",
+      "at": [
+        1.67,
+        "sy*(len + 0.5*L - y)",
+        0.2
+      ],
+      "side": "right",
+      "text": "{v/(0.01*m1/s1):2} cm a second",
+      "show": "t > 0.1*s1 && !outC",
+      "tone": "accent"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "speed": {
+      "future": false,
+      "title": "Speed in the copper pipe",
+      "y": [
+        "v"
+      ]
+    }
+  },
+  "readouts": [
+    "vend",
+    "tc"
+  ],
+  "checks": [
+    {
+      "about": "The heat that the currents make in each second is the energy that the braking takes from the magnet.",
+      "expr": "2*integral(s, 0*m1, 0.07*m1, cur(s)^2*2*pi*a/(sigma*wall))",
+      "equals": "drag*v^2",
+      "tol": 0.002
+    },
+    {
+      "about": "The speed rises to its end value as an exponential.",
+      "expr": "v",
+      "equals": "vend*(1 - exp(-drag*t/mass))",
+      "tol": 0.002
+    },
+    {
+      "about": "The braking force is the push of the magnet's own field on all the currents.",
+      "expr": "2*integral(s, 0*m1, 0.07*m1, cur(s)*dflux(s))",
+      "equals": "drag*v",
+      "tol": 0.002
+    },
+    {
+      "about": "A very small magnet gives the known result for a small magnet in a thin pipe.",
+      "expr": "drag",
+      "equals": "45/1024*mu0^2*(pole*L/mu0)^2*sigma*wall/a^4*1",
+      "tol": 0.01,
+      "with": {
+        "L": 0.0008,
+        "b": 0.0004
+      }
+    },
+    {
+      "about": "The magnet has poles as wide as itself. Its two end faces, added up piece by piece with Coulomb's law, give the same field in the wall.",
+      "expr": "dflux(0.5*L)",
+      "equals": "B*a*integral(r, 0*m1, b, r*integral(f, 0, pi, (a - r*cos(f))*((a^2 + r^2 - 2*a*r*cos(f))^(-1.5) - (a^2 + r^2 + L^2 - 2*a*r*cos(f))^(-1.5))))",
+      "tol": 0.01
+    },
+    {
+      "about": "Once it has settled, the currents carry the whole weight.",
+      "expr": "t > 8*mass/drag ? drag*v/(mass*g) : 1",
+      "equals": 1,
+      "tol": 0.002
+    },
+    {
+      "about": "The field through a ring grows until the magnet is level with it, so the ring there has no current.",
+      "expr": "cur(0*m1)",
+      "equals": 0
+    },
+    {
+      "about": "The magnet in plastic falls freely.",
+      "expr": "g*tp^2/2",
+      "equals": "len + L"
+    }
+  ],
   "story": [
     {
-      "id": "near",
-      "title": "Watch the north pole approach",
-      "say": "The field arrows pass through the [coil](edgeCoil). On the right you look along those arrows. Follow the beads around the wire as the magnet comes closer.",
-      "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
-      "show": [],
+      "id": "drop",
+      "title": "It sinks as if the pipe were full of honey",
       "at": 0,
-      "until": 1
+      "until": 7.4,
+      "set": {
+        "w": 1.5,
+        "B": 1.2,
+        "see": 0,
+        "near": 0
+      },
+      "show": [
+        "tc"
+      ],
+      "ask": {
+        "question": "Copper is not magnetic: a magnet does not stick to it. We let two equal magnets go at the same moment, one above a [plastic pipe](plastic), one above a [copper pipe](copper). They do not touch the walls. What happens in the copper pipe?",
+        "options": [
+          {
+            "text": "The same as in the plastic pipe",
+            "reply": "That would be true if the magnet lay still beside the copper. But it moves, and that changes everything."
+          },
+          {
+            "text": "It comes out a little later, perhaps after twice the time",
+            "reply": "It is later, but not a little. Count the seconds."
+          },
+          {
+            "text": "It sinks slowly, and needs more than ten times as long",
+            "right": true,
+            "reply": "Something holds it back all the way down, and nothing touches it."
+          }
+        ]
+      },
+      "say": "The plastic pipe is done after {tp/s1:2} s, the copper pipe after {tc/s1:2} s. The magnet drives currents in the copper, and these currents are magnets themselves. They push back. A steel ball of the same size would fall through both pipes equally fast."
+    },
+    {
+      "id": "rings",
+      "title": "No current where the field is strongest",
+      "at": 1.85,
+      "until": 4.1,
+      "view": {
+        "at": "copper",
+        "zoom": 1.6
+      },
+      "set": {
+        "w": 1.5,
+        "B": 1.2,
+        "see": 1,
+        "near": 1
+      },
+      "show": [
+        "far"
+      ],
+      "ask": {
+        "set": {
+          "see": 0
+        },
+        "question": "Think of the [copper pipe](copper) as a pile of rings. The falling [magnet](magCN) drives a current in the rings near it. In which rings is the current the strongest?",
+        "options": [
+          {
+            "text": "In the ring right beside the middle of the magnet, where the field is strongest",
+            "reply": "Look there: this ring stays plain copper. The field in it is strong, but at this moment it neither grows nor shrinks."
+          },
+          {
+            "text": "In the rings just below and just above the magnet",
+            "right": true,
+            "reply": "Below, the field grows because the magnet comes. Above, it shrinks because the magnet goes."
+          },
+          {
+            "text": "In all rings the same, copper conducts everywhere",
+            "reply": "Copper conducts everywhere, but far from the magnet nothing changes. So nothing drives a current there."
+          }
+        ]
+      },
+      "say": "Red and blue are currents in opposite directions. The rings below push the magnet up, and the rings above pull it back. Only a field that changes drives a current. That is Faraday's law."
     },
     {
       "id": "hold",
-      "title": "A strong field can give zero current",
-      "say": "The [field](field) through the coil is now as strong as it gets, yet the [beads](beads) stand still. Only a change of the field drives them. A magnet at rest gives nothing, however strong it is.",
-      "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
-      "show": [ "emfPlot" ],
-      "at": 1,
-      "until": 3,
+      "title": "It can slow the magnet, but never stop it",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "w": 4,
+        "B": 1.4,
+        "see": 1,
+        "near": 0
+      },
+      "show": [
+        "speed",
+        "w",
+        "B"
+      ],
       "ask": {
-        "question": "As the magnet approaches the coil, current flows. What happens to that current when the magnet stops beside the coil?",
-        "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
+        "set": {
+          "w": 1.5,
+          "B": 1.4
+        },
+        "question": "We take a much thicker copper pipe and a stronger magnet. Can the pipe hold the magnet still?",
         "options": [
-          { "text": "It keeps flowing", "reply": "The field stays strong, but the flux stops changing. The beads come to rest." },
           {
-            "text": "It stops",
-            "reply": "The field stays in place. With no change in flux there is no voltage to drive the current.",
-            "right": true
+            "text": "Yes, with enough copper it stops and hangs there",
+            "reply": "Suppose it hangs still. Then no field changes, so there is no current, and nothing holds it."
           },
-          { "text": "It reverses", "reply": "Something would have to push the charges the other way. Stopping only holds the flux steady, and then nothing pushes them." }
+          {
+            "text": "No, it always goes on sinking",
+            "right": true,
+            "reply": "The current needs the motion. If the magnet stops, the current stops too, and the magnet falls again."
+          }
         ]
-      }
-    },
-    {
-      "id": "away",
-      "title": "The beads reverse",
-      "say": "As the magnet moves away, less field passes through the coil. The current runs clockwise as seen from the magnet. Its own field points into the page and helps keep the flux from falling.",
-      "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
-      "show": [ "emfPlot" ],
-      "at": 3,
-      "until": 5.75,
-      "ask": {
-        "question": "The coil gave a negative voltage while the magnet came closer. It rests until 4 s, and then goes back the way it came. Draw the voltage.",
-        "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
-        "sketch": { "plot": "emfPlot" },
-        "replies": [
-          { "when": "my_max - my_min < 0.2*true_max", "text": "A flat line fits a magnet that rests. But from 4 s it moves, so the field through the coil changes again, and a change of the field gives a voltage." },
-          { "when": "my_max < -my_min", "text": "The same magnet and the same speed suggest the same voltage. But now the field through the coil gets weaker instead of stronger, so the voltage turns around." },
-          { "when": "my_min < -0.35*my_max", "text": "The voltage does turn positive, but it does not swing to both sides. The field only gets weaker while the magnet leaves, so the voltage keeps one sign." },
-          { "when": "my_end > 0.7*my_max", "text": "The sign is right. But the voltage does not stay up: the magnet slows down again, and far away it hardly changes the field." },
-          { "right": true, "text": "The field through the coil now gets weaker instead of stronger, so the voltage has the other sign. It fades when the magnet slows down at the end." }
-        ]
-      }
-    },
-    {
-      "id": "oppose",
-      "title": "The coil resists the motion both ways",
-      "say": "On approach the current runs anticlockwise. The near face becomes a north pole and repels the magnet. On retreat the near face becomes a south pole and attracts it. Your hand supplies the energy that warms the wire. Try a shorter travel time.",
-      "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
-      "show": [ "brake", "Tmove" ],
-      "at": 0,
-      "until": 5.25
-    },
-    {
-      "id": "turns",
-      "title": "Each turn adds voltage",
-      "say": "Double the number of turns while keeping the total resistance fixed. Compare the voltage peaks. Then raise the resistance and watch the current reading.",
-      "set": { "N": 100, "R": 4, "Bmax": 0.4, "travel": 0.1, "Tmove": 2 },
-      "show": [ "N", "R", "emfPlot" ],
-      "at": 0,
-      "until": 5.25
+      },
+      "say": "It settles at about {vend/(0.01*m1/s1):1} cm a second. There the currents carry the whole weight. Make the wall thinner and it sinks faster. Trains and roller coasters brake in this way: strongly at high speed, and hardly at all when they are nearly still."
     }
   ],
-  "checks": [
-    { "about": "Work against magnetic drag becomes heat in the wire.", "expr": "-brake*speed", "equals": "current^2*R", "scale": 1 },
-    { "about": "The strongest steady field gives no voltage.", "expr": "emf", "equals": 0, "at": 3, "with": { "Bmax": 0.6 } },
-    {
-      "about": "At half travel the current reverses with motion.",
-      "expr": "current",
-      "equals": -0.0465421,
-      "at": 1,
-      "with": { "Tmove": 2, "N": 100, "Bmax": 0.4, "R": 4, "travel": 0.1 }
+  "equations": {
+    "far": {
+      "tex": "U = -\\dfrac{d\\Phi}{dt}",
+      "about": "Faraday's law. A ring of copper gets a voltage only while the magnetic field through it changes."
     },
-    {
-      "about": "At half travel the current reverses with motion.",
-      "expr": "current",
-      "equals": 0.0465421,
-      "at": 5,
-      "with": { "Tmove": 2, "N": 100, "Bmax": 0.4, "R": 4, "travel": 0.1 }
-    },
-    {
-      "about": "The voltage pulse accounts for the entire change in flux linkage.",
-      "expr": "integral(z,0,pi,-N*Bmax*A*travel/span*sin(z)/(1+travel*(1+cos(z))/(2*span))^3)",
-      "equals": "charge*R",
-      "at": 3
-    },
-    { "about": "No net charge goes round over a return trip.", "expr": "charge", "equals": 0, "at": 6 },
-    {
-      "about": "Whatever the travel, the magnet stops at the same place beside the coil, where the field has its peak",
-      "at": 3,
-      "expr": "mx + 2.5 + B/Bmax",
-      "equals": 1
+    "bal": {
+      "tex": "m\\,g = k\\,v",
+      "about": "The currents push back in proportion to the speed. At this speed they carry the whole weight, and it falls no faster."
     }
-  ],
-  "time": { "duration": 6, "rate": 0.8 }
+  }
 }

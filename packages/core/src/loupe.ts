@@ -8,7 +8,7 @@ import { cameraOf, project, type Camera } from "./camera.ts";
 import { rgb, type RGB, type Theme } from "./look.ts";
 import type { V3 } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
-import type { StemDoc } from "./types.ts";
+import type { SceneNode, StemDoc } from "./types.ts";
 import type { Painter } from "./webgl.ts";
 
 export type LoupeItem = {
@@ -26,15 +26,17 @@ export type LoupeItem = {
 export type Round = { x: number; y: number; r: number; on: { x: number; y: number; r: number }; /** The spot is before the eye */ ahead: boolean };
 
 /** Height of the band below the scene on a phone, in widths of the picture. */
-const BAND = 0.68;
+const BAND = 0.54;
 /** The least radius of a ring, so that it can still be seen */
 const LEAST = 0.012;
 
 const lenses = new WeakMap<StemDoc, number>();
+/** Whether a lens stands below the scene on a phone. */
+export const goesBelow = (q: SceneNode): boolean => (q.magnify as { below?: boolean } | undefined)?.below !== false;
 /** How much higher the picture is on a phone, in widths of it, to have room for the lenses. */
 export function bandOf(doc: StemDoc): number {
   let n = lenses.get(doc);
-  if (n === undefined) lenses.set(doc, (n = Object.values(doc.nodes ?? {}).some((q) => q?.type === "group" && q.magnify) ? BAND : 0));
+  if (n === undefined) lenses.set(doc, (n = Object.values(doc.nodes ?? {}).some((q) => q?.type === "group" && q.magnify && goesBelow(q)) ? BAND : 0));
   return n;
 }
 
@@ -56,7 +58,7 @@ export function roundOf(it: LoupeItem, cam: Camera): Round {
   const on = { x: p[0], y: p[1] / cam.aspect, r: Math.max(size(it.r, p[2]), it.below ? LEAST * 1.7 : LEAST) };
   if (it.below) {
     const [k, n] = it.below;
-    const r = Math.min(0.28, 0.46 / n);
+    const r = Math.min(0.215, 0.46 / n);
     return { x: (k + 0.5) / n, y: 1 / cam.aspect - BAND + 0.03 + r, r, on, ahead: p[2] > 0 };
   }
   const q = project(cam, ...it.at);

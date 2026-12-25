@@ -756,7 +756,7 @@
           }
         ]
       },
-      "say": "The strip changed from 120 Ω to only {R1:5}. So the scale does not measure its resistance. It compares the two sides of a [bridge](dial). Without a load they are equal and the meter shows 0. Now it shows {V:2}, and all of this comes from the sugar."
+      "say": "The strip had 120 Ω, and now it has only {R1:5}. So the scale does not measure its resistance. It compares the two sides of a [bridge](dial). Without a load they are equal and the meter shows 0. Now it shows {V:2}, and all of this comes from the sugar."
     },
     {
       "id": "soup",

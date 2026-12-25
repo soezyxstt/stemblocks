@@ -12,6 +12,8 @@ import { mountLoupes, type LoupeWords } from "./loupehands.ts";
 import { mountMeasure, type MeasureWords } from "./measurehands.ts";
 import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
+import { Pace } from "./pace.ts";
+import { overLight } from "./behind.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
@@ -86,6 +88,8 @@ export function settle(el: Pick<Element, "getAnimations">): void {
   for (const a of el.getAnimations?.({ subtree: true }) ?? []) if (/color|shadow/.test((a as CSSTransition).transitionProperty ?? "")) a.finish();
 }
 
+/** Milliseconds without a new picture before a scene is at rest */
+const REST = 250;
 const SIDE: Record<string, string> = { left: "translate(calc(-100% - 9px), -50%)", right: "translate(9px, -50%)", top: "translate(-50%, calc(-100% - 6px))", bottom: "translate(-50%, 7px)", center: "translate(-50%, -50%)" };
 
 /** The same as a property of its own, which can move without the place */
@@ -101,25 +105,35 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   layer.setAttribute("aria-hidden", "true");
   host.append(canvas, layer);
   const target = targetOn(stem, host, o.markLabel);
-  const gl = painter();
+  const card = painter();
   const ctx = canvas.getContext("2d");
+  /** The painter of now, or nothing while there is no graphics card */
+  let gl = card?.lost ? null : card;
   // Without WebGL the vector painter takes over. It is only loaded when it is needed
-  const still = gl ? null : host.appendChild(document.createElement("div"));
+  let still: HTMLElement | null = null;
   let svg: typeof import("./svg.ts") | null = null;
-  if (still) {
+  const vector = () => {
+    if (still) return;
+    still = document.createElement("div");
     still.dataset.slot = "stem-still";
+    canvas.after(still);
     void import("./svg.ts").then((m) => {
       svg = m;
       stem.touch();
     });
-  }
+  };
+  if (!gl) vector();
 
   let [w, h] = [host.clientWidth, host.clientHeight];
-  let quality = 1;
-  let slow = 0;
-  let fast = 0;
-  let retry = 0;
-  let last = 0;
+  const pace = new Pace();
+  /** Draws a picture that has come to rest once more with all its pixels */
+  let sharpen: ReturnType<typeof setTimeout> | undefined;
+  let painted = -REST;
+  /** Looks at the frames after a picture that a hand has made */
+  let watching = 0;
+  const watch = () => {
+    watching = !stem.snap.playing && pace.frame(performance.now()) ? requestAnimationFrame(watch) : 0;
+  };
   let items: Item[] = [];
   let cam: Camera = stem.camera();
   let theme = themeOf(host);
@@ -131,10 +145,24 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const rings = mountLoupes(stem, host, o.loupeWords);
   const measure = mountMeasure(stem, host, o.measureWords);
 
-  const paint = () => {
+  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] }; /** It has a way of its own to follow the hand: the node, and how far from its middle the hand took hold */ reach?: { node: string; x: number; y: number } } };
+  let grab: Grab | null = null;
+
+  const rested = () => {
+    if (watching) sharpen = setTimeout(rested, REST);
+    else paint(true);
+  };
+  const paint = (full = false) => {
+    clearTimeout(sharpen);
     if (!w || !h || !visible) return;
+    // A picture that comes alone is sharp at once. Those of a slider, or of a hand that turns the scene, follow each other,
+    // even if a slow device needs longer than REST for each. While a run is worked out nothing moves
+    const { solving } = stem;
+    const alone = !stem.snap.playing && (solving || (!watching && !stem.hurried && !grab?.moved && performance.now() - painted > REST));
+    const quality = full || alone ? 1 : pace.quality;
     stem.fit(w);
     stem.theme = theme;
+    stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
     stem.arrange(items, cam, w, h);
@@ -146,6 +174,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
     const focus = stem.focused;
     if (gl && ctx) {
+      if (canvas.style.display) {
+        canvas.style.display = "";
+        still?.replaceChildren();
+      }
       // Sharp when it stands still; nobody sees the difference while it moves
       const dpr = Math.min(window.devicePixelRatio || 1, stem.snap.playing ? 1.6 : 2) * quality;
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
@@ -153,8 +185,18 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       gl.dpr = dpr;
       gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
-      adapt();
-    } else if (still && svg) still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+      painted = performance.now();
+      if (stem.snap.playing) pace.drawn(painted, true);
+      else if (!full && !solving) {
+        pace.moved(painted);
+        if (!watching) watching = requestAnimationFrame(watch);
+      }
+      if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(rested, REST);
+    } else if (still && svg) {
+      // The last picture of a card that is lost stays until this one is there
+      canvas.style.display = "none";
+      still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
+    }
     else return; // Keep the waiting picture until the vector painter is ready.
     miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
     words();
@@ -165,28 +207,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     measure.draw(items, cam, [w, h]);
     host.dataset.live = "";
   };
-  /** A device that cannot keep up gets fewer pixels, not fewer frames. */
-  const adapt = () => {
-    const t = performance.now();
-    const gap = t - last;
-    last = t;
-    if (!stem.snap.playing || gap > 250) return;
-    fast = gap < 21 ? fast + 1 : Math.max(0, fast - 5);
-    if (fast > 180 && quality < 1 && t >= retry) {
-      quality = quality < 0.7 ? 0.7 : 1;
-      fast = slow = 0;
-    }
-    slow = Math.max(0, slow + (gap > 27 ? 1 : -0.35));
-    if (slow > 24 && quality > 0.5) {
-      quality = quality > 0.7 ? 0.7 : 0.5;
-      fast = slow = 0;
-      retry = t + 15000;
-    }
-  };
 
   // ---------------------------------------------------------------- words
 
-  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string };
+  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
   const pool = new Map<string, Word>();
   let round = 0;
   const put = (at: V3): [number, number] | null => {
@@ -216,8 +240,25 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     layer.append(el);
     return { el, src: l.text, live, seen: 0 };
   };
+  /** Over something light on a dark page a name takes the colours of a light page */
+  const ground = (l: LabelItem, q: Word) => {
+    q.asked = performance.now();
+    if (theme.dark && overLight(items, cam, l, w, h, (q.el.textContent?.length ?? 0) * 8 * (l.size ?? 1), !!q.el.dataset.ground)) q.el.dataset.ground = "light";
+    else delete q.el.dataset.ground;
+  };
+  /** A look behind a name takes time. So while the picture moves it is one name for each picture, and all of them when it rests */
+  let grounding: ReturnType<typeof setTimeout> | undefined;
+  const grounds = () => {
+    for (const l of items) if (l.t === "label") {
+      const q = pool.get(l.key);
+      if (q && q.el.style.opacity !== "0") ground(l, q);
+    }
+  };
   const words = () => {
     round++;
+    let looked = !theme.dark;
+    clearTimeout(grounding);
+    grounding = setTimeout(grounds, 120);
     for (const l of items) {
       if (l.t !== "label") continue;
       let q = pool.get(l.key);
@@ -246,6 +287,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       const p = put(l.at);
       const a = l.alpha * stem.fade(l.node);
+      if (p && a > 0.2 && theme.dark && (q.asked === undefined || (!looked && performance.now() - q.asked > 500))) {
+        looked = true;
+        ground(l, q);
+      }
       q.el.style.opacity = p && a > 0.2 ? String(Math.round(a * 100) / 100) : "0";
       if (p) {
         const side = SIDE[l.side] ?? SIDE.right;
@@ -295,8 +340,6 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- hands
 
-  type Grab = { panY: boolean; x: number; y: number; moved: boolean; node: string | null; at: V3 | null; drag: null | { param: string; value: number; along: string; gain: number; axis: [number, number]; mid: [number, number]; angle: number; hold: boolean; was: boolean; /** The second parameter of something that goes both ways */ also?: { param: string; value: number; axis: [number, number] }; /** It has a way of its own to follow the hand: the node, and how far from its middle the hand took hold */ reach?: { node: string; x: number; y: number } } };
-  let grab: Grab | null = null;
   let hoverAt = 0;
   let hoverNode: string | null = null;
   const spot = (e: PointerEvent): [number, number] => {
@@ -427,7 +470,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.zoom(Math.exp(e.deltaY * 0.012));
   };
   const key = (e: KeyboardEvent) => {
-    if (e.target !== host || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // From a ring, a tab or the end of an arrow back to the scene
+    if (e.key === "Escape" && e.target !== host) return void host.focus();
+    if (e.target !== host) return;
     const d = stem.duration;
     const side = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
     const rise = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
@@ -441,6 +487,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
     else if (e.key === "-") stem.zoom(1.18);
     else if (e.key === "Escape") {
+      // With nothing to let go of it belongs to what is around the scene, such as the small picture
+      if (!stem.snap.selected && !stem.heldLink && !stem.snap.measure) return;
       stem.select(null);
       stem.clearLink();
       stem.setMeasure(null);
@@ -463,7 +511,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // By way of the next frame, which a tab in the background does not have
   const again = () => stem.touch();
-  gl?.restored.add(again);
+  const swap = () => {
+    gl = card?.lost ? null : card;
+    if (!gl) vector();
+    again();
+  };
+  card?.changed.add(swap);
+  // A phone that is short of memory takes the picture itself away too
+  canvas.addEventListener("contextrestored", again);
   let pending = 0;
   let due = 0;
   const draw = (t: number) => {
@@ -510,12 +565,15 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   return () => {
     off();
-    gl?.restored.delete(again);
+    card?.changed.delete(swap);
     if (pending) cancelAnimationFrame(pending);
     size.disconnect();
     sight.disconnect();
     attrs.disconnect();
     media.removeEventListener("change", retheme);
+    clearTimeout(sharpen);
+    clearTimeout(grounding);
+    cancelAnimationFrame(watching);
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);
     for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);

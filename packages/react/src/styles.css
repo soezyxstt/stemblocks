@@ -82,6 +82,12 @@
     /* A crisp casing, as names have on a map: readable on metal and on the page */
     -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
+  /* On a dark page, over a light map or a white plate */
+  [data-slot="stem-label"][data-ground="light"] {
+    --stem-page: #fbfbf9; --stem-day: initial; --stem-night: ;
+    --ink: #22282a; --muted-tone: #5d676a; --accent-tone: #c4491b; --force: #c8102e; --reaction: #0b7d6e; --velocity: #1f63c9; --acceleration: #b3246b;
+    --moment: #8a6100; --field: #1f6fbb; --current: #9a5c00; --hot: #a84d00; --cold: #1f67b5; --ok: #26733f; --warn: #8f5a00;
+  }
   [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
   [data-slot="stem-handle"] {
     position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; pointer-events: auto; touch-action: none; cursor: ew-resize;
@@ -279,6 +285,8 @@
   [data-slot="stem-box"][data-part="mini"] { padding: 0 !important; background: var(--stem-page); overflow: hidden !important; }
   [data-slot="stem"] [data-slot="button"][data-kind="mini"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; background: none; }
   [data-slot="stem-mini-scene"], [data-slot="stem-mini-scene"] > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  [data-slot="stem-mini-labels"] { pointer-events: none; overflow: hidden; font-size: 0.6875rem; line-height: 1.2; font-weight: 600; }
+  [data-slot="stem-mini-labels"] > [data-slot="stem-label"] { --casing: 3px; }
   [data-slot="stem-mini-scene"] > svg { color: var(--stem-text); overflow: visible; }
   [data-slot="stem-mini-scene"] [data-part="cone"] { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.55; stroke-linejoin: round; }
   [data-slot="stem-mini-scene"] [data-part="ball"] { fill: var(--stem-page); stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
@@ -346,13 +354,14 @@
   [data-slot="stem-moment-steps"] { display: inline-flex; align-items: center; flex: none; }
   [data-slot="stem"] [data-slot="button"][data-kind="step"] { width: 1.875rem; min-height: 1.875rem; padding: 0; border-radius: 50%; color: var(--stem-soft); }
   [data-slot="stem"] [data-slot="button"][data-kind="step"]:hover:not(:disabled) { color: var(--stem-text); }
-  [data-slot="stem-moment-list"] { display: flex; align-items: center; gap: 0.25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  [data-slot="stem-moment-list"]::-webkit-scrollbar { display: none; }
+  [data-slot="stem-moment-list"] { display: flex; align-items: center; gap: 0.25rem; flex: 1 1 0; min-width: 0; overflow: clip; overflow-clip-margin: 4px; }
   [data-slot="stem-moment"] {
     flex: none; min-height: 1.75rem; padding: 0 0.5rem; border: 0; border-radius: var(--stem-corner); background: transparent; color: var(--stem-soft);
     font: inherit; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; cursor: pointer;
     transition: background var(--stem-quick), color var(--stem-quick); -webkit-tap-highlight-color: transparent;
   }
+  /* The line shows only names that fit. One that is longer than the line by itself goes over two */
+  [data-slot="stem-moment-list"][data-long] > [data-slot="stem-moment"] { flex: 0 1 auto; white-space: normal; text-align: left; }
   [data-slot="stem-moment"]:hover { background: var(--stem-fill); color: var(--stem-text); }
   [data-slot="stem-moment"][data-now] { background: var(--stem-fill); color: var(--stem-text); }
   [data-slot="stem-moment"]:focus-visible { outline: 2px solid var(--stem-ring, var(--ring, currentColor)); outline-offset: 2px; }
@@ -368,6 +377,13 @@
   [data-slot="stem-ask"] { display: grid; gap: 0.75rem; }
   [data-slot="stem-question"] { font-size: 1.0625rem; line-height: 1.45; }
   [data-slot="stem-question"] > small { display: block; font-size: 0.875rem; color: var(--stem-soft); margin-bottom: 0.125rem; }
+  /* Where the options and the reply do not fit together, the reply says itself what was chosen */
+  /* The signs around a pointer or maths stay on its line. Long words in it may still break */
+  [data-slot="stem-tied"] { white-space: nowrap; }
+  [data-slot="stem-tied"] > * { white-space: normal; }
+  [data-slot="stem-wait"]:not([hidden]) { display: block; margin-top: 0.375rem; font-size: inherit; color: var(--stem-soft); }
+  [data-slot="stem-chosen"] { display: none; margin-bottom: 0.25rem; font-size: 0.875rem; color: var(--stem-soft); }
+  [data-slot="stem-ask"][data-apart] [data-slot="stem-chosen"] { display: block; }
   [data-slot="stem-options"] { display: grid; gap: 0.375rem; }
   [data-slot="stem-option"] {
     display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--stem-corner);
@@ -379,6 +395,7 @@
   [data-slot="stem-option"] > small { flex: none; font-size: 0.8125rem; color: var(--stem-soft); transition: opacity var(--stem-quick) var(--stem-out), translate var(--stem-quick) var(--stem-out); }
   @starting-style { [data-slot="stem-option"] > small { opacity: 0; translate: 4px 0; } }
   [data-slot="stem-how"] { color: var(--stem-soft); font-size: 0.875rem; }
+  [data-slot="stem"] [data-slot="stem-panel"] > [data-of="on"] { display: none; }
   [data-slot="stem-hand"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 1.25rem; }
   [data-slot="stem"] [data-slot="stem-panel-title"] { font-size: 1rem; font-weight: 650; line-height: 1.35; margin-bottom: 0.25rem; }
   [data-slot="stem-steps"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
@@ -619,10 +636,12 @@
   }
   @container stem (width < 860px) {
     /* What gets the focus, or is brought into sight, must not hide under the scene */
-    [data-slot="stem-body"] :is([data-slot="stem-desk"], [data-slot="stem-dock"]) :is(button, input, [tabindex], [data-slot="stem-ask"], [data-slot="stem-reply"], [data-slot="stem-say"]) { scroll-margin-block: calc(75cqw + 6rem) 1rem; }
+    [data-slot="stem-body"] :is([data-slot="stem-desk"], [data-slot="stem-dock"]) :is(button, input, [tabindex], [data-slot="stem-story"], [data-slot="stem-ask"], [data-slot="stem-ask"] > [data-slot="stem-plots"], [data-slot="stem-reply"], [data-slot="stem-say"]) { scroll-margin-block: var(--stem-clear, calc(75cqw + 6rem)) 0.5rem; }
   }
   @container stem (width < 560px) {
     [data-slot="stem-scene"] { aspect-ratio: var(--stem-phone, min(var(--stem-aspect, 1.6), 1.5)); border-radius: 0; }
+    /* A tall scene must leave room for the words below it */
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-scene"] { max-height: max(15rem, 54svh); }
     [data-slot="stem-labels"] { font-size: 0.8125rem; }
     /* The scene stays in sight while a thumb moves the sliders below it. In the story the words come first */
     [data-slot="stem-body"] { display: flex; flex-direction: column; }
@@ -630,9 +649,9 @@
     [data-slot="stem-screen"] { position: sticky; top: var(--stem-top, 0px); z-index: 2; background: var(--stem-page); }
     [data-slot="stem-screen"] > [data-slot="stem-player"] { padding: 0 0 0.25rem; }
     /* On a phone the track keeps its full width; speed, slow note and restart sit beside the moments */
-    [data-slot="stem-player"]:has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > [data-slot="stem-time"] { flex: 1 0 calc(100% - 3.5rem); gap: 0.625rem; padding-left: 0.25rem; }
-    [data-slot="stem-player"]:has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > [data-slot="stem-moments"] { order: 1; flex: 1 1 8rem; padding: 0 0.375rem 0 0; border-right: 1px solid var(--stem-line); }
-    [data-slot="stem-player"]:has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > :is([data-slot="stem-slow"], [data-kind="quiet"], [data-kind="round"]:not(:first-child)) { order: 2; }
+    [data-slot="stem-player"]:not([data-low] > *):has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > [data-slot="stem-time"] { flex: 1 0 calc(100% - 3.5rem); gap: 0.625rem; padding-left: 0.25rem; }
+    [data-slot="stem-player"]:not([data-low] > *):has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > [data-slot="stem-moments"] { order: 1; flex: 1 1 8rem; padding: 0 0.375rem 0 0; border-right: 1px solid var(--stem-line); }
+    [data-slot="stem-player"]:not([data-low] > *):has([data-slot="stem-moments"]:not([hidden]), [data-slot="stem-slow"]) > :is([data-slot="stem-slow"], [data-kind="quiet"], [data-kind="round"]:not(:first-child)) { order: 2; }
     [data-slot="stem-slow"] { min-width: 0; margin: 0 -0.125rem 0 0.125rem; }
     [data-slot="stem-slow"]:not([data-on]) { display: none; }
     [data-slot="stem-screen"] > [data-slot="stem-keys"] { padding-inline: 0; }
@@ -673,7 +692,15 @@
     [data-slot="stem-over"]:has(> [data-of="mini"]:only-child) { justify-items: center; overflow: visible; }
     [data-slot="stem-box"][data-place="over"] { width: auto !important; translate: none !important; padding-inline: 0; box-shadow: none; }
     [data-slot="stem"] [data-kind="grip"] { display: none; }
-    [data-slot="stem-body"][data-story] [data-slot="stem-dock"] { order: 1; margin-top: 1rem; }
+    /* What a beginner needs first is what the picture shows and the way into the story, then the controls */
+    [data-slot="stem-body"] [data-slot="stem-dock"] { order: 1; margin-top: 1rem; }
+    [data-slot="stem-body"]:not([data-story]) [data-slot="stem-steps"] { order: -1; }
+    /* A question that does not fit below the scene gets the window. The scene stands still then and may go */
+    [data-slot="stem-screen"][data-free] { position: static; }
+    /* After a drawing the true curve runs. The scene stays above the chart then, lower and without its key */
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-screen"][data-low] [data-slot="stem-scene"] { aspect-ratio: auto; height: var(--stem-low); max-height: none; }
+    [data-slot="stem-screen"][data-low] > :is([data-slot="stem-keys"], [data-slot="stem-over"]), [data-slot="stem-screen"][data-low] [data-slot="stem-moments"] { display: none; }
+    [data-slot="stem"] [data-slot="stem-panel"] > [data-of="on"] { display: inline-flex; justify-self: start; }
   }
   /* A thumb needs more room than a mouse */
   @media (pointer: coarse) {

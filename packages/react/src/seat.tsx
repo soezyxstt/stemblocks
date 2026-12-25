@@ -29,7 +29,7 @@ export type Seat = {
   /** For the figure around the block */
   figure: { "data-seat"?: string; popover?: "manual" };
   /** For the element that holds the scene and its player */
-  box: { "data-float"?: string; "data-corner"?: Corner; popover?: "manual"; style?: CSSProperties };
+  box: { "data-float"?: string; "data-corner"?: Corner; popover?: "manual"; style?: CSSProperties; onKeyDown?: (e: KeyboardEvent) => void };
   /** The two buttons beside the views. Null when the block has neither */
   buttons: ReactNode;
   /** What stands in the page while the picture is away */
@@ -58,12 +58,18 @@ export function useSeat({ full, float }: { full: boolean; float: boolean }): Sea
   const fill = () => {
     const el = figureOf();
     scroll.current = scrollY;
+    let went = false;
     const go = (alone: boolean) => {
+      // It came after all, but the block fills the window by itself by now
+      if (went) return void (!alone && document.exitFullscreen());
+      went = true;
       setOwn(alone);
       setAt("full");
     };
-    if (document.fullscreenEnabled && el.requestFullscreen) el.requestFullscreen().then(() => go(false), () => go(true));
-    else go(true);
+    if (!document.fullscreenEnabled || !el.requestFullscreen) return go(true);
+    el.requestFullscreen().then(() => go(false), () => go(true));
+    // Firefox never answers where no window manager does
+    setTimeout(() => go(true), 1500);
   };
   const leave = () => {
     if (!own && document.fullscreenElement === figureOf()) void document.exitFullscreen();
@@ -165,7 +171,7 @@ export function useSeat({ full, float }: { full: boolean; float: boolean }): Sea
   return {
     at, screen,
     figure: at === "full" ? { "data-seat": "full", popover: own ? "manual" : undefined } : {},
-    box: at === "float" ? { "data-float": "", "data-corner": corner, popover: "manual", style: { "--stem-float": `${width}px` } as CSSProperties } : {},
+    box: at === "float" ? { "data-float": "", "data-corner": corner, popover: "manual", style: { "--stem-float": `${width}px` } as CSSProperties, onKeyDown: (e) => e.key === "Escape" && !e.defaultPrevented && back() } : {},
     buttons: !full && !float ? null : (
       <div data-slot="stem-seats" ref={buttons}>
         {float && at !== "full" && <Button data-kind="round" data-of="float" aria-label={at === "float" ? words.floatBack : words.float} title={at === "float" ? words.floatBack : words.float} onClick={at === "float" ? back : send}><Icon name={at === "float" ? "land" : "float"} /></Button>}

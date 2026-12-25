@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compile } from "../src/expr.ts";
+import { check } from "../src/check.ts";
 import { compileModel, Sim } from "../src/model.ts";
+import { markerOf, samplePlot } from "../src/plot.ts";
+import { Stem } from "../src/stem.ts";
 import type { Field, StemDoc } from "../src/types.ts";
 
 const sim = (fields: Record<string, Field>, duration: number, more: Partial<StemDoc> = {}) => {
@@ -112,4 +115,31 @@ test("a run that is too long is solved roughly, and one that is hopeless is refu
   never.at(0);
   assert.equal(never.fields[0].lost, true);
   assert.ok(performance.now() - from < 250);
+});
+
+test("a field over time and place can be read in a local plot over x and its marker", () => {
+  const doc: StemDoc = {
+    stem: 1, id: "fp", title: "Heat profile", about: "Temperature along a bar.",
+    time: { duration: 2 },
+    fields: { T: { kind: "heat", over: { x: [0, 1] }, c: 0.1, start: "sin(pi*x)", left: { value: 0 }, right: { value: 0 } } },
+    nodes: { bar: { type: "box", size: [1, 0.1, 0.1] } },
+    plots: { profile: { over: { x: [0, 1, 20] }, y: ["T(x)", "T_x(x)"], now: "0.5" } },
+  };
+  const s = new Stem(doc, { calm: true });
+  const plot = s.block.plots[0];
+  assert.ok(plot.lively && plot.deps.includes(s.block.program.t));
+  const scratch = new Float64Array(s.env.length);
+  for (const t of [0, 0.5]) {
+    s.seek(t);
+    s.sim.at(t);
+    const curves = samplePlot(plot, s.sim, scratch);
+    const decay = Math.exp(-0.1 * Math.PI ** 2 * t);
+    assert.ok([...curves.ys[0]].every(Number.isFinite), `T(x) at t=${t} has NaNs`);
+    near(curves.ys[0][10], decay, 5e-4, `T(0.5) at t=${t}`);
+    near(curves.ys[1][5], decay * Math.PI * Math.cos(Math.PI / 4), 2e-3, `T_x(0.25) at t=${t}`);
+    const mark = markerOf(plot, s.sim, scratch);
+    assert.ok(mark);
+    near(mark.y[0], decay, 5e-4, `marker T(0.5) at t=${t}`);
+  }
+  assert.deepEqual(check(doc).issues.filter((i) => i.level === "error"), []);
 });

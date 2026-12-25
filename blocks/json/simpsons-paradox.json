@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "simpsons-paradox",
-  "title": "Better in both wards, worse in total",
-  "about": "A fictional example with two clinics and patients split into mild and severe wards. Clinic A heals a higher share in the mild ward and also in the severe ward, yet has a lower total share when most severe cases go to Clinic A. Watch the same people walk into the combined totals below while pale copies remain in each ward.",
+  "title": "Better in both wards. Better in total?",
+  "about": "A fictional example with two clinics, whose patients lie in a mild and a severe ward. Clinic A heals the higher share in each ward. Watch the same people walk into the combined totals below while pale copies stay in each ward.",
   "topics": [
     "probability and statistics",
     "Simpson's paradox",

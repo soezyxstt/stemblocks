@@ -97,10 +97,14 @@ function Entry({ item, live }: { item: Item; live: boolean }) {
       {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : <StepLine key={i} step={p.step} />))}
       {waiting && <p className="st-wait">{item.pieces.length ? "Thinking about the next step" : "Thinking"}</p>}
       {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "")}{item.end.message ? "." : ""}</p>}
+      {item.cost && !live && <p className="st-cost">{sayCost(item.cost)}</p>}
       {changed && !live && <Total item={item} mine={mine} undo={() => desk.undo()} />}
     </div>
   );
 }
+const COUNT = new Intl.NumberFormat("en-GB", { notation: "compact", maximumSignificantDigits: 3 });
+const sayCost = ({ requests, in: read, cached, out }: NonNullable<Extract<Item, { who: "assistant" }>["cost"]>) =>
+  `${requests} ${requests === 1 ? "request" : "requests"}, ${COUNT.format(read)} tokens read${cached ? ` (${COUNT.format(cached)} from the cache)` : ""}, ${COUNT.format(out)} written`;
 function Total({ item, mine, undo }: { item: Extract<Item, { who: "assistant" }>; mine: boolean; undo: () => void }) {
   const { redo } = useDesk();
   const { desk } = useStudio();

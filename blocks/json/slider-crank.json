@@ -2,109 +2,1096 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "slider-crank",
-  "title": "Why the piston turns around faster at the top",
-  "about": "A crank turns at a steady speed and drives a piston through a rod. The piston does not move evenly: the tilt of the rod makes it turn around faster at the top than at the bottom. The picture turns slowly, so that you can follow it. The numbers are those of the real speed.",
-  "topics": ["kinematics", "machine dynamics", "slider-crank", "engines"],
-
-  "params": {
-    "g": { "value": 9.80665, "unit": "m/s^2", "hidden": true, "about": "constant/standard-acceleration-of-gravity.value (CODATA 2022). CODATA fundamental physical constants, NIST 2022" },
-    "rpm": { "value": 3000, "min": 600, "max": 6000, "step": 100, "label": "Crank speed", "about": "It changes the numbers. The picture always turns at the same slow speed, and its arrows are lengths compared with the crank pin.", "unit": "rpm", "tex": "n", "hidden": true },
-    "r": { "value": 0.045, "min": 0.025, "max": 0.055, "step": 0.001, "label": "Crank radius", "tex": "r", "unit": "m" },
-    "l": { "value": 0.15, "min": 0.12, "max": 0.22, "step": 0.002, "label": "Length of the rod", "tex": "l", "unit": "m" },
-    "open": { "value": 1, "min": 0, "max": 1, "step": 0.01, "label": "How far the cylinder is cut open" },
-    "bore": { "value": 0.043, "hidden": true, "unit": "m" },
-    "showMarks": { "value": 1, "hidden": true, "about": "0 hides the twelve piston marks during the question" }
-  },
-
-  "vars": {
-    "w": { "expr": "rpm*tau/60", "unit": "rad/s", "tex": "\\omega" },
-    "turns": { "expr": "t", "about": "The picture turns the crank once in every unit of t, whatever the real speed is" },
-    "th": { "expr": "tau*turns", "unit": "rad", "tex": "\\theta", "label": "Crank angle" },
-    "deg": { "expr": "360*fract(turns)", "unit": "deg", "label": "Crank angle", "tex": "\\theta" },
-    "s": { "expr": "sqrt(l^2 - (r*sin(th))^2)", "unit": "m", "about": "How far the rod reaches along the cylinder" },
-    "x": { "expr": "r*cos(th) + s", "unit": "m", "tex": "x", "label": "Piston height" },
-    "v": { "expr": "-w*(r*sin(th) + r^2*sin(th)*cos(th)/s)", "unit": "m/s", "tex": "v", "label": "Piston velocity" },
-    "acc": { "expr": "-w^2*(r*cos(th) + r^2*(cos(th)^2 - sin(th)^2)/s + r^4*(sin(th)*cos(th))^2/s^3)", "unit": "m/s^2", "tex": "a", "label": "Piston acceleration" },
-    "top": { "expr": "w^2*r*(1 + r/l)", "unit": "m/s^2", "tex": "a_{top}", "label": "Acceleration at the top" },
-    "low": { "expr": "w^2*r*(1 - r/l)", "unit": "m/s^2", "tex": "a_{bottom}", "label": "Acceleration at the bottom" },
-    "lean": { "expr": "asin(r*sin(th)/l)", "unit": "rad", "tex": "\\varphi", "label": "Tilt of the rod" },
-    "cx": { "expr": "r*sin(th)", "unit": "m" },
-    "cy": { "expr": "r*cos(th)", "unit": "m" },
-    "crown": { "expr": "r + l + 0.034", "unit": "m", "about": "Height of the piston top at its highest" }
-  },
-  "time": { "duration": 4, "rate": 0.4, "label": "Turns of the crank", "unit": "1" },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.35, "yaw": -34, "pitch": 14, "ground": -0.085 },
-
-  "nodes": {
-    "shaft": { "type": "group", "rot": [0, 0, "-th"] },
-    "journals": { "type": "cylinder", "in": "shaft", "repeat": { "k": 2 }, "axis": "z", "at": [0, 0, "(k - 0.5)*0.098"], "h": 0.05, "r": 0.017, "material": "steel", "explode": [0, 0, "(k - 0.5)*0.07"], "about": "Main journals. The crankshaft turns in its bearings here." },
-    "webs": { "type": "extrude", "in": "shaft", "repeat": { "k": 2 }, "at": [0, 0, "(k - 0.5)*0.05"], "curve": { "over": { "q": [0, 1, 72] }, "at": ["web(q)*sin(q*tau)", "web(q)*cos(q*tau)"] }, "depth": 0.014, "material": "graphite", "explode": [0, 0, "(k - 0.5)*0.07"], "about": "Crank webs. The heavy lower half balances the crank pin and part of the rod." },
-    "pin": { "type": "cylinder", "in": "shaft", "axis": "z", "at": [0, "r", 0], "h": 0.036, "r": 0.0145, "material": "copper", "about": "The crank pin. It runs around the shaft at a steady speed." },
-    "rod": { "type": "group", "at": ["cx", "cy", 0], "aim": ["-cx", "x - cy", 0], "explode": [0, 0.05, 0] },
-    "beam": { "type": "sweep", "in": "rod", "path": { "over": { "u": [0.021, "l - 0.013", 20] }, "at": ["u", 0, 0] }, "points": [[-0.0075, "-0.0125"], [0.0075, "-0.0125"], [0.0075, -0.009], [0.0022, -0.0075], [0.0022, 0.0075], [0.0075, 0.009], [0.0075, 0.0125], [-0.0075, 0.0125], [-0.0075, 0.009], [-0.0022, 0.0075], [-0.0022, -0.0075], [-0.0075, -0.009]], "size": "1.02 - 0.32*u/l", "material": "aluminium", "about": "The connecting rod. It has the shape of an I so that it is stiff and light." },
-    "bigEye": { "type": "extrude", "in": "rod", "disc": 0.0255, "holes": [{ "r": 0.0165 }], "depth": 0.021, "material": "aluminium" },
-    "shell": { "type": "cylinder", "in": "rod", "axis": "z", "h": 0.0215, "r": 0.0168, "inner": 0.0146, "material": "brass", "about": "Bearing shell between the rod and the crank pin." },
-    "smallEye": { "type": "extrude", "in": "rod", "at": ["l", 0, 0], "disc": 0.0165, "holes": [{ "r": 0.0092 }], "depth": 0.02, "material": "aluminium" },
-    "capBolts": { "type": "cylinder", "in": "rod", "repeat": { "k": 2 }, "axis": "x", "at": [-0.002, "(k - 0.5)*0.045", 0], "h": 0.044, "r": 0.0034, "material": "steel" },
-    "piston": { "type": "group", "at": [0, "x", 0], "explode": [0, 0.115, 0] },
-    "body": { "type": "lathe", "in": "piston", "profile": [[0, 0.034], [0.037, 0.034], [0.0422, 0.0322], [0.0422, 0.0285], [0.0385, 0.0285], [0.0385, 0.026], [0.0422, 0.026], [0.0422, 0.0225], [0.0385, 0.0225], [0.0385, 0.02], [0.0422, 0.02], [0.0422, 0.0165], [0.0385, 0.0165], [0.0385, 0.0135], [0.0422, 0.0135], [0.0422, -0.024], [0.037, -0.024], [0.037, 0.012], [0.03, 0.024], [0, 0.025]], "cut": { "at": [0, 0, 0.006], "normal": [0, 0, -1] }, "material": "aluminium", "about": "The piston, cut open. It can only slide up and down." },
-    "rings": { "type": "cylinder", "in": "piston", "repeat": { "k": 3 }, "at": [0, "0.0272 - 0.006*k", 0], "h": 0.0022, "r": 0.043, "inner": 0.0388, "cut": { "at": [0, 0, 0.006], "normal": [0, 0, -1] }, "material": "graphite", "about": "Piston rings. They keep the gas above the piston." },
-    "wrist": { "type": "cylinder", "in": "piston", "axis": "z", "h": 0.066, "r": 0.009, "inner": 0.005, "material": "steel", "explode": [0, 0, 0.09], "about": "The wrist pin joins the rod to the piston." },
-    "liner": { "type": "cylinder", "at": [0, "(crown + 0.02 + l - r - 0.03)/2", 0], "h": "2*r + 0.084", "r": 0.052, "inner": "bore", "cut": { "at": [0, 0, -0.002], "normal": [0, 0, -1], "amount": "open", "drag": true }, "material": "steel", "explode": [0, 0.21, 0], "about": "The cylinder guides the piston. The front half is cut away." },
-    "head": { "type": "cylinder", "at": [0, "crown + 0.028", 0], "h": 0.018, "r": 0.062, "cut": { "at": [0, 0, -0.002], "normal": [0, 0, -1], "amount": "open" }, "material": "aluminium", "explode": [0, 0.27, 0] },
-    "headBolts": { "type": "cylinder", "repeat": { "k": 4 }, "at": ["0.0565*cos(pi + (k + 0.5)*pi/4)", "crown + 0.022", "0.0565*sin(pi + (k + 0.5)*pi/4)"], "h": 0.05, "r": 0.0028, "material": "steel", "explode": [0, 0.36, 0] },
-    "circle": { "type": "line", "curve": { "over": { "q": [0, "tau", 90] }, "at": ["r*sin(q)", "r*cos(q)", 0.0335] }, "tone": "accent", "dash": true, "about": "Path of the crank pin: a circle." },
-    "even": { "type": "sphere", "repeat": { "k": 12 }, "at": ["r*sin(k*tau/12)", "r*cos(k*tau/12)", 0.0335], "r": 0.0022, "tone": "accent", "about": "Twelve places of the pin, evenly spread over one turn." },
-    "marks": { "type": "box", "repeat": { "k": 12 }, "let": { "q": "k*tau/12" }, "at": [0.074, "r*cos(q) + sqrt(l^2 - (r*sin(q))^2) + 0.034", 0], "size": [0.012, 0.0012, 0.004], "tone": "accent", "show": "showMarks", "about": "Where the top of the piston is at those twelve moments. They crowd at both ends, and more at the bottom." },
-    "scale": { "type": "line", "points": [[0.08, "l - r + 0.034", 0], [0.08, "l + r + 0.034", 0]], "tone": "muted" },
-    "middle": { "type": "line", "points": [[0.066, "l + 0.034", 0], [0.094, "l + 0.034", 0]], "tone": "ink", "about": "The middle of the stroke, halfway between the highest and the lowest place of the piston." },
-    "middleName": { "type": "label", "at": [0.097, "l + 0.034", 0], "text": "middle", "side": "right", "tone": "ink" },
-    "now": { "type": "cylinder", "axis": "x", "at": [0.076, "x + 0.034", 0], "h": 0.022, "r": 0.0018, "tone": "velocity" },
-    "vel": { "type": "arrow", "at": [0, "x + 0.034", 0.012], "vec": [0, "v"], "len": "0.055/(w*r)", "r": 0.0032, "tone": "velocity", "label": "$v$", "about": "Velocity of the piston." },
-    "force": { "type": "arrow", "at": [-0.068, "x + 0.01", 0], "vec": [0, "acc"], "len": "0.055/(w^2*r)", "r": 0.0032, "tone": "acceleration", "label": "$a$", "about": "Acceleration of the piston. It points away from the end where the piston turns around." }
-  },
-
-  "fns": {
-    "web": { "args": ["q"], "expr": "mix(0.026, max(0.05, r + 0.008), smooth(0.22, 0.36, abs(q - 0.5) < 0.5 ? 0.5 - abs(q - 0.5) : 0)) + (r - 0.004)*max(cos(q*tau), 0)^3*0.9" }
-  },
-
-  "plots": {
-    "motion": { "title": "One turn of the crank", "over": { "t": [0, 1] }, "xLabel": "Turns", "y": [{ "expr": "v/(w*r)", "label": "Velocity", "tex": "v/(\\omega r)", "tone": "velocity" }, { "expr": "acc/(w^2*r)", "label": "Acceleration", "tex": "a/(\\omega^2 r)", "tone": "acceleration" }], "about": "Velocity and acceleration, compared with those of the crank pin." }
-  },
-
-  "readouts": [
-    "deg",
-    "v",
-    { "expr": "top/g", "label": "Acceleration at the top, in g", "tex": "a_{top}/g" },
-    { "expr": "low/g", "label": "Acceleration at the bottom, in g", "tex": "a_{bottom}/g" }
+  "title": "A coin lies on a piston. Does it stay there?",
+  "about": "A motor turns the crank of an open engine at a steady speed. The rod pushes the piston up and pulls it down again. The coin lies on it loosely: the piston can push it, but not pull it. The picture is slower than the real thing.",
+  "topics": [
+    "kinematics",
+    "machine dynamics",
+    "slider-crank",
+    "engines"
   ],
-
+  "params": {
+    "g": {
+      "value": 9.80665,
+      "unit": "m/s^2",
+      "hidden": true,
+      "about": "constant/standard-acceleration-of-gravity.value (CODATA 2022). CODATA fundamental physical constants, NIST 2022"
+    },
+    "rpm": {
+      "value": 240,
+      "min": 60,
+      "max": 300,
+      "step": 10,
+      "label": "Speed of the crank",
+      "unit": "rpm",
+      "tex": "n"
+    },
+    "r": {
+      "value": 0.045,
+      "min": 0.025,
+      "max": 0.055,
+      "step": 0.001,
+      "label": "Crank radius",
+      "tex": "r",
+      "unit": "m"
+    },
+    "l": {
+      "value": 0.15,
+      "min": 0.12,
+      "max": 0.22,
+      "step": 0.002,
+      "label": "Length of the rod",
+      "tex": "l",
+      "unit": "m"
+    },
+    "open": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "label": "How far the cylinder is cut open"
+    },
+    "bore": {
+      "value": 0.043,
+      "hidden": true,
+      "unit": "m"
+    },
+    "coin": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 with the coin on the piston"
+    },
+    "ruler": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 with the ruler beside the cylinder"
+    },
+    "lid": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 with the head on the cylinder"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "sec": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "thick": {
+      "value": 0.004,
+      "hidden": true,
+      "unit": "m",
+      "about": "Thickness of the coin"
+    },
+    "mp": {
+      "value": 0.4,
+      "hidden": true,
+      "unit": "kg",
+      "about": "Mass of the piston of a car"
+    },
+    "car": {
+      "value": 3000,
+      "hidden": true,
+      "unit": "rpm",
+      "about": "Speed of the engine of a car on the road"
+    }
+  },
+  "vars": {
+    "w": {
+      "expr": "rpm*tau/60",
+      "unit": "rad/s",
+      "tex": "\\omega"
+    },
+    "turns": {
+      "expr": "t",
+      "about": "The picture turns the crank once in every unit of t, whatever the real speed is"
+    },
+    "th": {
+      "expr": "tau*turns",
+      "unit": "rad",
+      "tex": "\\theta",
+      "label": "Crank angle"
+    },
+    "deg": {
+      "expr": "360*fract(turns)",
+      "unit": "deg",
+      "label": "Crank angle",
+      "tex": "\\theta"
+    },
+    "s": {
+      "expr": "sqrt(l^2 - (r*sin(th))^2)",
+      "unit": "m",
+      "about": "How far the rod reaches along the cylinder"
+    },
+    "x": {
+      "expr": "r*cos(th) + s",
+      "unit": "m",
+      "tex": "x",
+      "label": "Piston height"
+    },
+    "v": {
+      "expr": "-w*(r*sin(th) + r^2*sin(th)*cos(th)/s)",
+      "unit": "m/s",
+      "tex": "v",
+      "label": "Piston velocity"
+    },
+    "acc": {
+      "expr": "-w^2*(r*cos(th) + r^2*(cos(th)^2 - sin(th)^2)/s + r^4*(sin(th)*cos(th))^2/s^3)",
+      "unit": "m/s^2",
+      "tex": "a",
+      "label": "Piston acceleration"
+    },
+    "top": {
+      "expr": "w^2*r*(1 + r/l)",
+      "unit": "m/s^2",
+      "tex": "a_{top}",
+      "label": "Acceleration at the top"
+    },
+    "low": {
+      "expr": "w^2*r*(1 - r/l)",
+      "unit": "m/s^2",
+      "tex": "a_{bottom}",
+      "label": "Acceleration at the bottom"
+    },
+    "lean": {
+      "expr": "asin(r*sin(th)/l)",
+      "unit": "rad",
+      "tex": "\\varphi",
+      "label": "Tilt of the rod"
+    },
+    "cx": {
+      "expr": "r*sin(th)",
+      "unit": "m"
+    },
+    "cy": {
+      "expr": "r*cos(th)",
+      "unit": "m"
+    },
+    "crown": {
+      "expr": "r + l + 0.034",
+      "unit": "m",
+      "about": "Height of the piston top at its highest"
+    },
+    "fs": {
+      "expr": "rpm/60",
+      "unit": "1/s",
+      "label": "Turns in a second"
+    },
+    "pt": {
+      "expr": "x + 0.034",
+      "unit": "m",
+      "about": "Height of the top of the piston"
+    },
+    "gap": {
+      "expr": "c - pt",
+      "unit": "m",
+      "label": "Air under the coin"
+    },
+    "jump": {
+      "expr": "60*sqrt(g/(r*(1 + r/l)))/tau",
+      "unit": "rpm",
+      "label": "The coin stays below this speed"
+    },
+    "hard": {
+      "expr": "(car*tau/60)^2*r*(1 + r/l)",
+      "unit": "m/s^2",
+      "about": "Acceleration of the piston of a car at the top"
+    },
+    "slow": {
+      "expr": "fs/0.4",
+      "about": "How much slower the picture is"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "rate": 0.4,
+    "label": "Turns of the crank",
+    "unit": "1",
+    "maxStep": 0.01
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.35,
+    "yaw": -34,
+    "pitch": 20,
+    "ground": -0.085
+  },
+  "nodes": {
+    "shaft": {
+      "type": "group",
+      "rot": [
+        0,
+        0,
+        "-th"
+      ]
+    },
+    "journals": {
+      "type": "cylinder",
+      "in": "shaft",
+      "repeat": {
+        "k": 2
+      },
+      "axis": "z",
+      "at": [
+        0,
+        0,
+        "(k - 0.5)*0.098"
+      ],
+      "h": 0.05,
+      "r": 0.017,
+      "material": "steel",
+      "explode": [
+        0,
+        0,
+        "(k - 0.5)*0.07"
+      ],
+      "about": "Main journals. The crankshaft turns in its bearings here."
+    },
+    "webs": {
+      "type": "extrude",
+      "in": "shaft",
+      "repeat": {
+        "k": 2
+      },
+      "at": [
+        0,
+        0,
+        "(k - 0.5)*0.05"
+      ],
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            72
+          ]
+        },
+        "at": [
+          "web(q)*sin(q*tau)",
+          "web(q)*cos(q*tau)"
+        ]
+      },
+      "depth": 0.014,
+      "material": "graphite",
+      "explode": [
+        0,
+        0,
+        "(k - 0.5)*0.07"
+      ],
+      "about": "Crank webs. The heavy lower half balances the crank pin and part of the rod."
+    },
+    "pin": {
+      "type": "cylinder",
+      "in": "shaft",
+      "axis": "z",
+      "at": [
+        0,
+        "r",
+        0
+      ],
+      "h": 0.036,
+      "r": 0.0145,
+      "material": "copper",
+      "about": "The crank pin. It runs around the shaft at a steady speed."
+    },
+    "rod": {
+      "type": "group",
+      "at": [
+        "cx",
+        "cy",
+        0
+      ],
+      "aim": [
+        "-cx",
+        "x - cy",
+        0
+      ],
+      "explode": [
+        0,
+        0.05,
+        0
+      ]
+    },
+    "beam": {
+      "type": "sweep",
+      "in": "rod",
+      "path": {
+        "over": {
+          "u": [
+            0.021,
+            "l - 0.013",
+            20
+          ]
+        },
+        "at": [
+          "u",
+          0,
+          0
+        ]
+      },
+      "points": [
+        [
+          -0.0075,
+          "-0.0125"
+        ],
+        [
+          0.0075,
+          "-0.0125"
+        ],
+        [
+          0.0075,
+          -0.009
+        ],
+        [
+          0.0022,
+          -0.0075
+        ],
+        [
+          0.0022,
+          0.0075
+        ],
+        [
+          0.0075,
+          0.009
+        ],
+        [
+          0.0075,
+          0.0125
+        ],
+        [
+          -0.0075,
+          0.0125
+        ],
+        [
+          -0.0075,
+          0.009
+        ],
+        [
+          -0.0022,
+          0.0075
+        ],
+        [
+          -0.0022,
+          -0.0075
+        ],
+        [
+          -0.0075,
+          -0.009
+        ]
+      ],
+      "size": "1.02 - 0.32*u/l",
+      "material": "aluminium",
+      "about": "The connecting rod. It has the shape of an I so that it is stiff and light."
+    },
+    "bigEye": {
+      "type": "extrude",
+      "in": "rod",
+      "disc": 0.0255,
+      "holes": [
+        {
+          "r": 0.0165
+        }
+      ],
+      "depth": 0.021,
+      "material": "aluminium"
+    },
+    "shell": {
+      "type": "cylinder",
+      "in": "rod",
+      "axis": "z",
+      "h": 0.0215,
+      "r": 0.0168,
+      "inner": 0.0146,
+      "material": "brass",
+      "about": "Bearing shell between the rod and the crank pin."
+    },
+    "smallEye": {
+      "type": "extrude",
+      "in": "rod",
+      "at": [
+        "l",
+        0,
+        0
+      ],
+      "disc": 0.0165,
+      "holes": [
+        {
+          "r": 0.0092
+        }
+      ],
+      "depth": 0.02,
+      "material": "aluminium"
+    },
+    "capBolts": {
+      "type": "cylinder",
+      "in": "rod",
+      "repeat": {
+        "k": 2
+      },
+      "axis": "x",
+      "at": [
+        -0.002,
+        "(k - 0.5)*0.045",
+        0
+      ],
+      "h": 0.044,
+      "r": 0.0034,
+      "material": "steel"
+    },
+    "piston": {
+      "type": "group",
+      "at": [
+        0,
+        "x",
+        0
+      ],
+      "explode": [
+        0,
+        0.115,
+        0
+      ]
+    },
+    "body": {
+      "type": "lathe",
+      "in": "piston",
+      "profile": [
+        [
+          0,
+          0.034
+        ],
+        [
+          0.037,
+          0.034
+        ],
+        [
+          0.0422,
+          0.0322
+        ],
+        [
+          0.0422,
+          0.0285
+        ],
+        [
+          0.0385,
+          0.0285
+        ],
+        [
+          0.0385,
+          0.026
+        ],
+        [
+          0.0422,
+          0.026
+        ],
+        [
+          0.0422,
+          0.0225
+        ],
+        [
+          0.0385,
+          0.0225
+        ],
+        [
+          0.0385,
+          0.02
+        ],
+        [
+          0.0422,
+          0.02
+        ],
+        [
+          0.0422,
+          0.0165
+        ],
+        [
+          0.0385,
+          0.0165
+        ],
+        [
+          0.0385,
+          0.0135
+        ],
+        [
+          0.0422,
+          0.0135
+        ],
+        [
+          0.0422,
+          -0.024
+        ],
+        [
+          0.037,
+          -0.024
+        ],
+        [
+          0.037,
+          0.012
+        ],
+        [
+          0.03,
+          0.024
+        ],
+        [
+          0,
+          0.025
+        ]
+      ],
+      "cut": {
+        "at": [
+          0,
+          0,
+          0.006
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "material": "aluminium",
+      "about": "The piston, cut open. It can only slide up and down."
+    },
+    "rings": {
+      "type": "cylinder",
+      "in": "piston",
+      "repeat": {
+        "k": 3
+      },
+      "at": [
+        0,
+        "0.0272 - 0.006*k",
+        0
+      ],
+      "h": 0.0022,
+      "r": 0.043,
+      "inner": 0.0388,
+      "cut": {
+        "at": [
+          0,
+          0,
+          0.006
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "material": "graphite",
+      "about": "Piston rings. They keep the gas above the piston."
+    },
+    "wrist": {
+      "type": "cylinder",
+      "in": "piston",
+      "axis": "z",
+      "h": 0.066,
+      "r": 0.009,
+      "inner": 0.005,
+      "material": "steel",
+      "explode": [
+        0,
+        0,
+        0.09
+      ],
+      "about": "The wrist pin joins the rod to the piston."
+    },
+    "liner": {
+      "type": "cylinder",
+      "at": [
+        0,
+        "(crown + 0.02 + l - r - 0.03)/2",
+        0
+      ],
+      "h": "2*r + 0.084",
+      "r": 0.052,
+      "inner": "bore",
+      "cut": {
+        "at": [
+          0,
+          0,
+          -0.002
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "amount": "open",
+        "drag": true
+      },
+      "material": "steel",
+      "explode": [
+        0,
+        0.21,
+        0
+      ],
+      "about": "The cylinder guides the piston. The front half is cut away."
+    },
+    "head": {
+      "type": "cylinder",
+      "at": [
+        0,
+        "crown + 0.028",
+        0
+      ],
+      "h": 0.018,
+      "r": 0.062,
+      "cut": {
+        "at": [
+          0,
+          0,
+          -0.002
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "amount": "open"
+      },
+      "material": "aluminium",
+      "explode": [
+        0,
+        0.27,
+        0
+      ],
+      "show": "lid"
+    },
+    "headBolts": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 4
+      },
+      "at": [
+        "0.0565*cos(pi + (k + 0.5)*pi/4)",
+        "crown + 0.022",
+        "0.0565*sin(pi + (k + 0.5)*pi/4)"
+      ],
+      "h": 0.05,
+      "r": 0.0028,
+      "material": "steel",
+      "explode": [
+        0,
+        0.36,
+        0
+      ],
+      "show": "lid"
+    },
+    "circle": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            "tau",
+            90
+          ]
+        },
+        "at": [
+          "r*sin(q)",
+          "r*cos(q)",
+          0.0335
+        ]
+      },
+      "tone": "accent",
+      "dash": true,
+      "about": "Path of the crank pin: a circle."
+    },
+    "even": {
+      "type": "sphere",
+      "repeat": {
+        "k": 12
+      },
+      "at": [
+        "r*sin(k*tau/12)",
+        "r*cos(k*tau/12)",
+        0.0335
+      ],
+      "r": 0.0022,
+      "tone": "accent",
+      "about": "Twelve places of the pin, evenly spread over one turn."
+    },
+    "scale": {
+      "type": "line",
+      "points": [
+        [
+          0.08,
+          "l - r + 0.034",
+          0
+        ],
+        [
+          0.08,
+          "l + r + 0.034",
+          0
+        ]
+      ],
+      "tone": "muted",
+      "show": "ruler"
+    },
+    "middle": {
+      "type": "line",
+      "points": [
+        [
+          0.066,
+          "l + 0.034",
+          0
+        ],
+        [
+          0.094,
+          "l + 0.034",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "about": "The middle of the stroke, halfway between the highest and the lowest place of the piston.",
+      "show": "ruler"
+    },
+    "middleName": {
+      "type": "label",
+      "at": [
+        0.097,
+        "l + 0.034",
+        0
+      ],
+      "text": "middle",
+      "side": "right",
+      "tone": "ink",
+      "show": "ruler"
+    },
+    "now": {
+      "type": "cylinder",
+      "axis": "x",
+      "at": [
+        0.076,
+        "x + 0.034",
+        0
+      ],
+      "h": 0.022,
+      "r": 0.0018,
+      "tone": "velocity",
+      "show": "ruler",
+      "about": "The mark shows the height of the top of the piston."
+    },
+    "coin": {
+      "type": "cylinder",
+      "at": [
+        0,
+        "c + thick/2",
+        0
+      ],
+      "h": "thick",
+      "r": 0.016,
+      "material": "copper",
+      "show": "coin",
+      "legend": "none",
+      "about": "A loose coin."
+    }
+  },
+  "fns": {
+    "web": {
+      "args": [
+        "q"
+      ],
+      "expr": "mix(0.026, max(0.05, r + 0.008), smooth(0.22, 0.36, abs(q - 0.5) < 0.5 ? 0.5 - abs(q - 0.5) : 0)) + (r - 0.004)*max(cos(q*tau), 0)^3*0.9"
+    }
+  },
+  "plots": {
+    "heights": {
+      "title": "Height above the crank",
+      "future": false,
+      "y": [
+        {
+          "expr": "pt",
+          "label": "Piston",
+          "tone": "muted"
+        },
+        {
+          "expr": "c",
+          "label": "Coin",
+          "tone": "accent"
+        }
+      ],
+      "range": [
+        0,
+        0.35
+      ]
+    }
+  },
+  "readouts": [
+    "jump",
+    "gap"
+  ],
   "equations": {
     "place": {
       "tex": "\\sym{x} = \\term{crank}{\\sym{r}\\cos\\sym{th}} + \\term{rod}{\\sqrt{\\sym{l}^2 - \\sym{r}^2\\sin^2\\sym{th}}}",
       "sum": "x",
       "terms": {
-        "crank": { "expr": "r*cos(th)", "label": "Crank height", "unit": "m", "nodes": ["shaft", "webs", "pin"] },
-        "rod": { "expr": "s", "label": "Rod reach", "unit": "m", "nodes": ["rod", "beam"] }
+        "crank": {
+          "expr": "r*cos(th)",
+          "label": "Crank height",
+          "unit": "m",
+          "nodes": [
+            "shaft",
+            "webs",
+            "pin"
+          ]
+        },
+        "rod": {
+          "expr": "s",
+          "label": "Rod reach",
+          "unit": "m",
+          "nodes": [
+            "rod",
+            "beam"
+          ]
+        }
       },
       "about": "The first term is the height of the crank pin. The square root is how far up the rod reaches, and it shrinks as the rod tilts."
     },
-    "ends": { "tex": "\\sym{top} = \\sym{w}^2\\sym{r}\\left(1 + \\frac{\\sym{r}}{\\sym{l}}\\right), \\quad \\sym{low} = \\sym{w}^2\\sym{r}\\left(1 - \\frac{\\sym{r}}{\\sym{l}}\\right)", "about": "A shorter rod makes the two ends more different." }
+    "ends": {
+      "tex": "\\sym{top} = \\sym{w}^2\\sym{r}\\left(1 + \\frac{\\sym{r}}{\\sym{l}}\\right), \\quad \\sym{low} = \\sym{w}^2\\sym{r}\\left(1 - \\frac{\\sym{r}}{\\sym{l}}\\right)",
+      "about": "At the top the piston speeds up downwards most. With a shorter rod the two ends differ more."
+    }
   },
-
   "story": [
-    { "id": "turn", "title": "Round becomes straight", "say": "The [crank pin](pin) runs around in a circle at a steady speed. The [rod](beam) passes its motion on, and the [cylinder](liner) lets the [piston](body) go up and down only.", "play": true, "set": { "r": 0.045, "l": 0.15, "showMarks": 1 } },
-    { "id": "marks", "title": "Even steps, uneven marks", "say": "The [dots](even) on the circle are evenly spread in time. The [marks](marks) show where the piston is at those moments. They crowd together at both ends, where the piston stops for a moment and turns around. At the bottom they are even closer together, so the piston spends more time there and turns around faster at the top.", "play": true, "set": { "r": 0.045, "l": 0.15, "showMarks": 1 }, "focus": ["even", "circle", "pin", "marks", "scale", "now", "piston", "rod"], "view": { "mode": "2d" } },
-    { "id": "lean", "title": "The tilt of the rod makes the difference", "ask": { "question": "The [piston](body) starts at the top. The crank makes a quarter of a turn, until it points sideways. Where is the [blue mark](now) of the piston then?", "options": [{ "text": "Above the middle of its stroke", "reply": "The piston starts slowly at the top, so this is a fair guess. But it gains speed quickly. After a quarter turn the blue mark is below the [middle line](middle)." }, { "text": "Exactly at the middle", "reply": "The [crank pin](pin) is then exactly halfway down, so this sounds right. But the [rod](beam) has tilted and reaches less far up. The blue mark ends below the [middle line](middle)." }, { "text": "Below the middle", "right": true, "reply": "The [crank pin](pin) has come down by exactly half of the stroke. The tilt of the [rod](beam) brings the piston down a little more." }], "set": { "r": 0.045, "l": 0.15, "showMarks": 0 } }, "say": "When the crank points sideways, the rod tilts by {asin(r/l)*180/pi:2|deg} and reaches less far up. So the piston has already covered {100*(r + l - sqrt(l^2 - r^2))/(2*r):2}% of its stroke.", "set": { "r": 0.045, "l": 0.15, "showMarks": 0 }, "at": 0, "until": 0.25, "focus": ["piston", "rod", "pin", "circle", "scale", "now", "middle", "middleName"], "show": ["place"] },
-    { "id": "force", "title": "The acceleration is higher at the top", "say": "At the top the piston turns around with {top/g:2} times gravity, at the bottom with {low/g:2} times. Because the piston speeds up and slows down, its mass shakes the engine. On top of the main shake once per turn, the rod tilts sideways twice in every turn (once right, once left), adding a second shake at twice the crank speed. The plot shows this: the acceleration peak is sharper at the top than at the bottom.", "set": { "r": 0.045, "l": 0.15, "showMarks": 1 }, "at": 0.6, "until": 1, "focus": ["force", "piston", "rod", "pin"], "show": ["motion"] },
-    { "id": "long", "title": "A longer rod evens out the motion", "say": "Make the rod longer and it tilts less. The two ends become more alike, {top/g:2} and {low/g:2} times gravity, so the twice-per-turn shake gets weaker. The price is a taller engine.", "set": { "l": 0.22, "showMarks": 1 }, "play": true, "focus": ["rod", "marks", "scale", "now", "piston", "pin", "circle", "even"] },
-    { "id": "parts", "title": "What is inside", "say": "Take it apart: [piston](body) with its [rings](rings), [wrist pin](wrist), [rod](beam), [bearing shell](shell) and crankshaft.", "set": { "l": 0.15, "showMarks": 1 }, "show": [], "at": 0, "play": false, "explode": 1, "view": { "mode": "3d" } }
+    {
+      "id": "turn",
+      "title": "The piston drops away from under the coin",
+      "at": 0,
+      "until": 3.3,
+      "set": {
+        "r": 0.045,
+        "l": 0.15,
+        "rpm": 240,
+        "coin": 1,
+        "ruler": 0,
+        "lid": 0
+      },
+      "show": [
+        "heights"
+      ],
+      "ask": {
+        "question": "The crank makes {fs*sec:0} turns a second, about a third of a car engine that stands at a traffic light. A [coin](coin) lies on the [piston](body). What does it do?",
+        "options": [
+          {
+            "text": "It rides up and down with the piston",
+            "reply": "For most of the way up it does. But nothing holds it when the piston slows down faster than a stone."
+          },
+          {
+            "text": "It lifts off near the top",
+            "right": true,
+            "reply": "There the piston turns round and goes down faster than a coin can fall."
+          },
+          {
+            "text": "It lifts off at the bottom",
+            "reply": "At the bottom the piston starts to go up, so it presses on the coin all the harder."
+          }
+        ]
+      },
+      "say": "Near the top the rod pulls the [piston](body) down faster than any stone can fall. The coin cannot keep up: it flies on by itself until the piston meets it again. Below {jump:2} the coin stays on."
+    },
+    {
+      "id": "lean",
+      "title": "The tilt of the rod makes the difference",
+      "ask": {
+        "question": "The [piston](body) starts at the top. The crank makes a quarter of a turn, until it points sideways. Where is the [blue mark](now) of the piston then?",
+        "options": [
+          {
+            "text": "Above the middle of its stroke",
+            "reply": "The piston starts slowly at the top, so this is a fair guess. But it gains speed quickly. After a quarter turn the blue mark is below the [middle line](middle)."
+          },
+          {
+            "text": "Exactly at the middle",
+            "reply": "The [crank pin](pin) is then exactly halfway down, so this sounds right. But the [rod](beam) has tilted and reaches less far up. The blue mark ends below the [middle line](middle)."
+          },
+          {
+            "text": "Below the middle",
+            "right": true,
+            "reply": "The [crank pin](pin) has come down by exactly half of the stroke. The tilt of the [rod](beam) brings the piston down a little more."
+          }
+        ],
+        "set": {
+          "r": 0.045,
+          "l": 0.15,
+          "rpm": 60,
+          "coin": 0,
+          "ruler": 1,
+          "lid": 0
+        }
+      },
+      "say": "When the crank points sideways, the rod tilts by {asin(r/l)*180/pi:2|deg} and reaches less far up. So the piston has already covered {100*(r + l - sqrt(l^2 - r^2))/(2*r):2}% of its stroke.",
+      "set": {
+        "r": 0.045,
+        "l": 0.15,
+        "rpm": 60,
+        "coin": 0,
+        "ruler": 1,
+        "lid": 0
+      },
+      "at": 0,
+      "until": 0.25,
+      "focus": [
+        "piston",
+        "rod",
+        "pin",
+        "circle",
+        "scale",
+        "now",
+        "middle",
+        "middleName"
+      ],
+      "show": [
+        "place"
+      ]
+    },
+    {
+      "id": "own",
+      "title": "Find the speed at which it lifts off",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "r": 0.045,
+        "l": 0.15,
+        "rpm": 110,
+        "coin": 1,
+        "ruler": 0,
+        "lid": 0
+      },
+      "show": [
+        "rpm",
+        "l",
+        "heights"
+      ],
+      "say": "At {rpm:0} the coin just stays on. Turn faster and it takes off. A shorter [rod](beam) makes it lift off earlier, because it tilts more and pulls the piston down faster at the top."
+    },
+    {
+      "id": "parts",
+      "title": "What holds a real piston",
+      "at": 0,
+      "play": false,
+      "explode": 1,
+      "set": {
+        "r": 0.045,
+        "l": 0.15,
+        "rpm": 240,
+        "coin": 0,
+        "ruler": 0,
+        "lid": 1
+      },
+      "show": [],
+      "say": "In a car on the road the crank turns at {car:0}. At the top the [piston](body) is then pulled down {hard/g:0} times as hard as it would fall. The [rod](beam) and the [wrist pin](wrist) have to do that: they hold as if {mp*hard/g:0|kg} hung on them."
+    }
   ],
-
   "checks": [
-    { "about": "The rod keeps its length", "expr": "hypot(cx, x - cy)", "equals": "l" },
-    { "about": "The velocity is the rate of the height", "expr": "x - (r + l)", "equals": "integral(q, 0, th, -(r*sin(q) + r^2*sin(q)*cos(q)/sqrt(l^2 - (r*sin(q))^2)))", "scale": "r", "tol": 0.004 },
-    { "about": "The acceleration at the top is the largest", "at": 1, "expr": "-acc", "equals": "top" },
-    { "about": "At the bottom it is smaller", "at": 0.5, "expr": "acc", "equals": "low" }
+    {
+      "about": "The rod keeps its length",
+      "expr": "hypot(cx, x - cy)",
+      "equals": "l"
+    },
+    {
+      "about": "The velocity is the rate of the height",
+      "expr": "x - (r + l)",
+      "equals": "integral(q, 0, th, -(r*sin(q) + r^2*sin(q)*cos(q)/sqrt(l^2 - (r*sin(q))^2)))",
+      "scale": "r",
+      "tol": 0.004
+    },
+    {
+      "about": "The acceleration at the top is the largest",
+      "at": 1,
+      "expr": "-acc",
+      "equals": "top"
+    },
+    {
+      "about": "At the bottom it is smaller",
+      "at": 0.5,
+      "expr": "acc",
+      "equals": "low"
+    },
+    {
+      "about": "The coin never sinks into the piston.",
+      "expr": "gap + m1",
+      "equals": "max(gap, 0*m1) + m1",
+      "tol": 1e-05
+    },
+    {
+      "about": "In the air only gravity acts on the coin: its energy stays the same.",
+      "expr": "on > 0.5 ? g*l : vc^2/2 + g*c - e0 + g*l",
+      "equals": "g*l",
+      "tol": 0.0001
+    },
+    {
+      "about": "The coin lies on the piston only while the piston goes down more slowly than a stone falls.",
+      "expr": "coin*on > 0.5 ? max(-acc - g, 0*g) + g : g",
+      "equals": "g",
+      "tol": 0.01
+    },
+    {
+      "about": "Just below the speed that the formula gives, the coin rides along.",
+      "expr": "rpm < jump ? gap + m1 : m1",
+      "equals": "m1",
+      "tol": 1e-05,
+      "with": {
+        "rpm": 120
+      }
+    }
+  ],
+  "states": {
+    "on": {
+      "init": "coin > 0 ? (top > g ? 0 : 1) : 1",
+      "rate": 0,
+      "about": "1 while the coin lies on the piston"
+    },
+    "c": {
+      "init": "r + l + 0.034",
+      "rate": "(on > 0.5 ? v : vc)/fs",
+      "unit": "m",
+      "label": "Height of the coin"
+    },
+    "vc": {
+      "init": "0*w*r",
+      "rate": "(on > 0.5 ? acc : -g)/fs",
+      "unit": "m/s",
+      "label": "Speed of the coin"
+    },
+    "e0": {
+      "init": "g*(r + l + 0.034)",
+      "rate": 0,
+      "unit": "m^2/s^2",
+      "about": "Energy of the coin for each kilogram when it took off"
+    }
+  },
+  "events": [
+    {
+      "about": "The coin takes off",
+      "when": "coin > 0 ? (on > 0.5 ? -acc - g : -g) : -g",
+      "dir": "up",
+      "set": {
+        "on": 0,
+        "c": "pt",
+        "vc": "v",
+        "e0": "v^2/2 + g*pt"
+      }
+    },
+    {
+      "about": "The coin lands",
+      "when": "on > 0.5 ? m1 : gap",
+      "dir": "down",
+      "set": {
+        "on": "-acc > g ? 0 : 1",
+        "c": "pt",
+        "vc": "v",
+        "e0": "v^2/2 + g*pt"
+      }
+    }
   ]
 }

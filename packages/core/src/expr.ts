@@ -378,8 +378,16 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
   let cost = 0;
   let nodes = 0;
   let loops = false;
+  /** The parts of a loop that get a row of values */
+  const rows = new Map<Ast, Row>();
 
   const go = (n: Ast, s: Scope, bound: ReadonlySet<number>): Fn => {
+    const row = rows.get(n);
+    if (!row) return plain(n, s, bound);
+    rows.delete(n);
+    return row.of(plain(n, s, bound));
+  };
+  const plain = (n: Ast, s: Scope, bound: ReadonlySet<number>): Fn => {
     cost++;
     nodes++;
     switch (n.k) {
@@ -481,6 +489,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       loops = true;
       const before = cost;
       const start = nodes;
+      const loop = five ? null : rowsOf(body, inner, v.name, rows);
       const f = go(body, inner, new Set([...bound, slot]));
       const weight = nodes - start;
       let count = five ? CELLS : 64;
@@ -498,8 +507,17 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
           const n = terms(from, to);
           spend(e, n * weight);
           let total = 0;
+          if (!loop) {
+            for (let i = 0; i < n; i++) {
+              e[slot] = from + i;
+              total += f(e);
+            }
+            return total;
+          }
+          loop.begin(e, n, from, to);
           for (let i = 0; i < n; i++) {
             e[slot] = from + i;
+            loop.at = i;
             total += f(e);
           }
           return total;
@@ -511,7 +529,9 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         spend(e, 64 * weight);
         const width = hi(e) - from;
         let total = 0;
+        loop?.begin(e, 64, from, width);
         for (let i = 0; i < 64; i++) {
+          if (loop) loop.at = i;
           e[slot] = from + width * GAUSS_AT[i];
           total += f(e) * GAUSS_WEIGHT[i];
         }
@@ -606,6 +626,97 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     return { f: () => v, deps, ast, cost: 1, constant: true };
   } finally {
     scope.size.left -= Math.max(cost, allowance - scratch.work);
+  }
+}
+
+/** Below this a term is as quick to work out as to look up, and more inputs than this are as slow to compare */
+const [WORTH, INPUTS, LONG] = [4, 12, 4096];
+/**
+ * A sum is often asked for again with only a part of it changed: `sum(j, 0, n, round(walk(j)) == i)` for
+ * each bar i has the same walks. Such a part has a row with a value for each turn of the loop, for as
+ * long as what it reads stays the same.
+ */
+class Loop {
+  at = 0;
+  readonly rows: Row[] = [];
+  private from = NaN;
+  private to = NaN;
+  begin(e: Env, n: number, from: number, to: number): void {
+    const same = from === this.from && to === this.to;
+    this.from = from;
+    this.to = to;
+    for (const r of this.rows) r.begin(e, n, same);
+  }
+}
+class Row {
+  private v = new Float64Array(0);
+  private on = false;
+  private readonly seen: Float64Array;
+  private readonly loop: Loop;
+  private readonly needs: readonly number[];
+  constructor(loop: Loop, needs: readonly number[]) {
+    this.loop = loop;
+    this.needs = needs;
+    this.seen = new Float64Array(needs.length).fill(NaN);
+  }
+  begin(e: Env, n: number, same: boolean): void {
+    const { needs, seen } = this;
+    for (let i = 0; i < needs.length; i++) if (seen[i] !== e[needs[i]]) {
+      seen[i] = e[needs[i]];
+      same = false;
+    }
+    this.on = n <= LONG;
+    if (!this.on) return;
+    if (this.v.length < n) this.v = new Float64Array(n).fill(NaN);
+    else if (!same) this.v.fill(NaN, 0, n);
+  }
+  of(f: Fn): Fn {
+    return (e) => {
+      if (!this.on) return f(e);
+      const { at } = this.loop;
+      const old = this.v[at];
+      return old === old ? old : (this.v[at] = f(e));
+    };
+  }
+}
+/** Finds the largest parts of the body of a loop that read less than all of it does. */
+function rowsOf(body: Ast, s: Scope, name: string, out: Map<Ast, Row>): Loop | null {
+  const loop = new Loop();
+  const all = reads([body], s).length;
+  const visit = (n: Ast) => {
+    const names = symbols(n);
+    if (!names.has(name) || weigh(n, s) < WORTH) return;
+    const slot = s.find(name);
+    const needs = reads([n], s).filter((q) => q !== slot);
+    if (needs.length + 1 < all && needs.length <= INPUTS && ![...names].some((q) => q.endsWith("()") && opaque(q.slice(0, -2), s))) {
+      const row = new Row(loop, needs);
+      loop.rows.push(row);
+      out.set(n, row);
+      return;
+    }
+    if (n.k === "un" || n.k === "keep") visit(n.a);
+    else if (n.k === "at") visit(n.i);
+    else if (n.k === "bin") [n.a, n.b].forEach(visit);
+    else if (n.k === "cond") [n.c, n.a, n.b].forEach(visit);
+    // The rows of a loop inside this one are its own
+    else if (n.k === "call" && !(n.fn in BINDERS)) n.args.forEach(visit);
+  };
+  visit(body);
+  return loop.rows.length ? loop : null;
+}
+/** Reads more than its slots say, such as a run that is still being solved. */
+const opaque = (fn: string, s: Scope): boolean => {
+  const u = s.fns.get(fn);
+  return !!u && (!!u.native || [...symbols(u.ast)].some((q) => q.endsWith("()") && opaque(q.slice(0, -2), s)));
+};
+function weigh(n: Ast, s: Scope): number {
+  switch (n.k) {
+    case "num": case "sym": return 0;
+    case "at": return 1 + weigh(n.i, s);
+    case "un": case "keep": return weigh(n.a, s);
+    case "bin": return (n.op === "^" ? 3 : 1) + weigh(n.a, s) + weigh(n.b, s);
+    case "cond": return 1 + weigh(n.c, s) + weigh(n.a, s) + weigh(n.b, s);
+    case "call": return (n.fn in BINDERS ? 100 : 3) + (s.fns.get(n.fn)?.cost ?? 0) + n.args.reduce((w, a) => w + weigh(a, s), 0);
   }
 }
 

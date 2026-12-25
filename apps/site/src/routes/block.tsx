@@ -8,6 +8,7 @@ import { Link, useParams, type MetaArgs } from "react-router";
 import { docOf, entries, entryOf, TRY } from "../blocks.ts";
 import { head, REPO } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
+import { startOf } from "../stills.ts";
 import { json } from "../ui/json.ts";
 import { Still } from "../ui/still.tsx";
 import { live, Wake } from "../ui/wake.tsx";
@@ -37,7 +38,7 @@ function Page({ id }: { id: string }) {
         <Link to="/blocks" viewTransition>Blocks</Link>
         <Link className="button" to={`/studio?block=${id}`}>Open in Studio</Link>
       </nav>
-      <Suspense fallback={<div className="block-wait"><h1>{e.title}</h1><Still name={id} aspect={e.aspect || 1.6} now /></div>}><LiveBlock id={id} /></Suspense>
+      <Suspense fallback={<div className="block-wait"><h1>{e.title}</h1><Still name={startOf(id)} aspect={e.aspect || 1.6} now /></div>}><LiveBlock id={id} /></Suspense>
       <div className="pair">
         <section aria-labelledby="use">
           <h2 id="use">Use it</h2>

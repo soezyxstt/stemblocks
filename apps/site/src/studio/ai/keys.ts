@@ -144,5 +144,5 @@ export async function providerFor(s: Setup): Promise<Provider> {
   const key = keyFor(s) || undefined;
   const sees = seesOf(s);
   if (spec?.protocol === "responses") return (await import("./responses.ts")).responses({ base: spec.base, model, key, sees });
-  return (await import("./openai.ts")).openai({ base: baseOf(s), model, key, sees, dialect: spec?.dialect ?? "standard" });
+  return (await import("./openai.ts")).openai({ base: baseOf(s), model, key, sees, dialect: spec?.dialect ?? "standard", counts: !!spec && spec.id !== "mistral" });
 }

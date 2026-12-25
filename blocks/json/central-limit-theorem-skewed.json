@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "central-limit-theorem-skewed",
-  "title": "What shape do averages of lopsided loads make?",
+  "title": "Average lopsided waits. What shape do the averages make?",
   "about": "Single loads come from a strongly lopsided supply bin (or a bin with two separate peaks and an empty middle). Each group of n loads drops onto a steel weighing beam, levels over its sliding brass fulcrum, and drops one copper ball from the balance point into the lower bin.",
   "topics": [
     "probability and statistics",
@@ -426,7 +426,7 @@
       },
       "set": { "n": 9, "shape": 0, "showBell": 0 },
       "show": ["sdPop", "sdMeanEmp"],
-      "say": "The top bin stays lopsided, yet the 200 averages of {n:0} loads build an even hill around {mu:2}. The spread (standard deviation) drops from {sdPop:2} to {sdMeanEmp:2}."
+      "say": "The top bin stays lopsided, yet the averages of {n:0} loads build an even hill around {mu:2}. One load has a spread of {sdPop:2}. The averages so far have only {sdMeanEmp:2}."
     },
     {
       "id": "balance",
@@ -444,7 +444,7 @@
       "until": 14,
       "set": { "n": 9, "shape": 1, "showBell": 1 },
       "show": ["shape", "showBell"],
-      "say": "Switch the top bin to two separate peaks with an empty valley in the middle: {midRawCount:0} of 200 single loads sit between 1.2 and 2.8 min. Yet {midAvgCount:0} of 200 group averages land right in that empty middle, hugging the theoretical normal bell curve."
+      "say": "Switch the top bin to two separate peaks with an empty valley in the middle: {midRawCount:0} of 200 single loads sit between 1.2 and 2.8 min. Yet {midAvgCount:0} of 200 group averages land right in that empty middle. The pile is lumpy, but it roughly follows the bell curve that the theory gives."
     },
     {
       "id": "narrow",

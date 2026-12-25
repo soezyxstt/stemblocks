@@ -4,7 +4,7 @@ import { compileBlock } from "../src/block.ts";
 import { cameraOf, DEEP, FLAT, project } from "../src/camera.ts";
 import { facePose } from "../src/facing.ts";
 import { framesOf, sidesOf } from "../src/frame.ts";
-import { eyeOf } from "../src/mini.ts";
+import { eyeOf, miniLabels } from "../src/mini.ts";
 import { applyPatch } from "../src/patch.ts";
 import { parseCite, Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
@@ -137,4 +137,21 @@ test("a link keeps the side", () => {
   assert.equal(parseCite("stem:bar?from=below")!.from, undefined);
   s.go("stem:bar?from=top");
   assert.equal(s.snap.face, "top");
+});
+
+test("the small picture places readable part names without covering its corner controls or each other", () => {
+  const s = made({
+    nodes: {
+      bar: { type: "box", at: [0, 0, 0], size: [4, 0.4, 2], label: "Bar" },
+      left: { type: "sphere", at: [-2, 0, 0], r: 0.2, label: "Left" },
+      right: { type: "sphere", at: [2, 0, 0], r: 0.2, label: "Right" },
+    },
+  });
+  const cam = s.miniCamera(1.5)!;
+  const placed = miniLabels(s.items(true), cam, 184, 122, { env: s.env, locale: "en", fade: s.fade });
+  const names = placed.map((p) => p.text);
+  assert.ok(names.includes("Left") && names.includes("Right"), `expected Left and Right in mini labels, got ${JSON.stringify(names)}`);
+  for (const p of placed) {
+    assert.ok(p.x >= 0 && p.x <= 184 && p.y >= 0 && p.y <= 122, `${p.text} stays inside mini bounds`);
+  }
 });

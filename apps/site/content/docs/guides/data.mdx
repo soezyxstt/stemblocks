@@ -5,18 +5,18 @@ order: 29
 group: Guides
 ---
 
-`@stemblocks/data` holds physical constants, conversion factors and properties of metals, alloys, woods, rocks, soils, gases, liquids and elements. Each value has a unit, a condition and a source. Install it next to `@stemblocks/core`. The [data package](/docs/reference/data) lists every kind of record and the functions.
+`@stemblocks/data` holds physical constants, conversion factors and properties of metals, alloys, woods, rocks, soils, gases, liquids and elements. Each value has a unit, a condition and a source. The command line already has all of it. Install the package only for your own code. The [data package](/docs/reference/data) lists every kind of record and the functions.
 
 ## Find a value
 
 <Properties />
 
-A fluid shows its values near 300 K. The command line has the same search:
+A fluid shows its values near 300 K. The command line has the same search. `npx stemblocks` works in a project that has `@stemblocks/core`. In the repository, write `pnpm stem` for it:
 
 ```sh
-stemblocks data copper conductivity
-stemblocks data solid/copper
-stemblocks data gas/air --kelvin 300
+npx stemblocks data copper conductivity
+npx stemblocks data solid/copper
+npx stemblocks data gas/air --kelvin 300
 ```
 
 `aluminium` and `aluminum` find the same record. A property is a good word too, such as `yield`. A generic metal and a grade have separate records, because an alloy can be ten times as strong as the pure metal.
@@ -26,32 +26,32 @@ stemblocks data gas/air --kelvin 300
 Ask for constants by their symbols, one or several at once:
 
 ```sh
-stemblocks data "g, R, k_B, c, epsilon_0"
-stemblocks data "g, R" --into block.json --write
+npx stemblocks data "g, R, k_B, c, epsilon_0"
+npx stemblocks data "g, R" --into block.json --write
 ```
 
 You get hidden parameters with all known digits, the unit and the source. Merge them into `params`, or let `--into` do it. A formula can then use `m*g` or `n*R*temp/V`. Case matters: `g` is the gravity of the Earth, and `G` is the constant of gravitation. `ε₀` and `\epsilon_0` work too.
 
-`stemblocks data constant` lists all of them: from `h`, `e`, `N_A` and `sigma` to the mass of the Sun. The values are those of CODATA 2022. The condition tells whether a value is exact, or how uncertain it is.
+`npx stemblocks data constant` lists all of them: from `h`, `e`, `N_A` and `sigma` to the mass of the Sun. The values are those of CODATA 2022. The condition tells whether a value is exact, or how uncertain it is.
 
-If a name is taken in your block, use `--as`: `stemblocks data c --as c_light`.
+If a name is taken in your block, use `--as`: `npx stemblocks data c --as c_light`.
 
 ## Conversions
 
 ```sh
-stemblocks data 100 psi in kPa
-stemblocks data 70 degF in degC
-stemblocks data "1 Btu/(h*ft^2*degF) in W/(m^2*K)"
+npx stemblocks data 100 psi in kPa
+npx stemblocks data 70 degF in degC
+npx stemblocks data "1 Btu/(h*ft^2*degF) in W/(m^2*K)"
 ```
 
 A temperature alone is a reading, so 0 °C is 273.15 K. Inside a compound unit it is a difference. Two units that measure different things give an error.
 
-`stemblocks data unit` lists the factors to SI, from the inch to the barrel. They follow from the exact definitions, and the tests compare them with NIST SP 811. Formulas know the same units, so a parameter can be in `psi`. The [list of units](/docs/concepts/formulas-and-units/) has them all.
+`npx stemblocks data unit` lists the factors to SI, from the inch to the barrel. They follow from the exact definitions, and the tests compare them with NIST SP 811. Formulas know the same units, so a parameter can be in `psi`. The [list of units](/docs/concepts/formulas-and-units/) has them all.
 
 ## Use one value
 
 ```sh
-stemblocks data gas/air --kelvin 300 --property mu --as air_mu
+npx stemblocks data gas/air --kelvin 300 --property mu --as air_mu
 ```
 
 This prints a hidden parameter with its source. Merge it into `params`. Or add `--into block.json --write`: the value goes into the file, if the block still passes the checker. A formula can then use `rho*speed*diameter/air_mu`.
@@ -61,7 +61,7 @@ This prints a hidden parameter with its source. Merge it into `params`. Or add `
 A fixed value does not follow a temperature slider. `--curve` writes a function of temperature instead. The word after it names the argument:
 
 ```sh
-stemblocks data gas/air --property mu --curve T --as air_mu --into block.json --write
+npx stemblocks data gas/air --property mu --curve T --as air_mu --into block.json --write
 ```
 
 Now `air_mu(temp)` works in every formula. The block holds the numbers, so it needs no data package. The checker reads both units. It reports an error if a slider asks for a temperature outside the table. A reader then never sees a guess.

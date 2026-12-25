@@ -298,7 +298,7 @@
           { "text": "Not even a third of the way up", "right": true, "reply": "The right sum forgets how long the way round is." }
         ]
       },
-      "say": "The right printer ran dry at a height of {high:2}. Its tube held {wrong:3}, but the bowl takes {need:3}, five times as much. Both nozzles push out clay equally fast. So why does a ring take so much more than a disc as wide as its wall?",
+      "say": "The right printer runs dry at a height of {(lay(wrong) + (part(wrong, lay(wrong)) > 0.5 ? 1 : 0))*dz:2|cm}. Its tube holds {wrong:3}, but the bowl takes {need:3}, five times as much. Both nozzles push out clay equally fast. So why does a ring take so much more than a disc as wide as its wall?",
       "set": { "c": 0, "n": 20, "open": 0, "roll": 0 },
       "at": 0,
       "until": 13.7,

@@ -194,5 +194,6 @@ export function slabGeo(seg: Segment, depth: number): G.Geo {
       else b.quad(v0, v1, v2, v3, true);
     }
   }
-  return b.done({ brief: true });
+  // A flat strip is only a front and a back
+  return b.done({ brief: true, solid: depth > 0.01 });
 }

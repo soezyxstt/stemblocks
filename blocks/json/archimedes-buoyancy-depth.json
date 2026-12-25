@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "archimedes-buoyancy-depth",
-  "title": "Deeper water does not push a sunken block up any harder",
+  "title": "Does deeper water push a sunken block up harder?",
   "about": "A block hangs from a spring scale into a full tank. What it pushes aside runs over into a beaker. The scale loses exactly what the spilled liquid weighs. The arrows show the pressure on the top and the bottom. The pressure on the sides cancels and is not drawn.",
   "topics": [ "fluid statics", "Archimedes' principle", "buoyancy", "hydrostatic pressure" ],
   "params": {
@@ -245,7 +245,7 @@
       "until": 0.12,
       "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 0 },
       "show": [],
-      "say": "Lower the [block](block) into the tank. Water runs over into the [beaker](catchWater), and the [scale](scaleRead) falls from {W:3} to {T:3}. The water pushes the block up."
+      "say": "Lower the [block](block) into the tank. Water runs over into the [beaker](catchWater), and the [scale](scaleRead) falls. It showed {W:3} in air, and now it shows {T:3}. The water pushes the block up."
     },
     {
       "id": "full",
@@ -282,7 +282,7 @@
       },
       "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 1 },
       "show": [ "press" ],
-      "say": "Both pressures grew, by the same amount: {pBot/1000:3|kPa} below, {pTop/1000:3|kPa} above. Only the difference lifts the block, and it stays {pDiff/1000:3|kPa}. No more water spills, and the [scale](scaleRead) still reads {T:3}."
+      "say": "Both pressures grow by the same amount. They are now {pBot/1000:3|kPa} below and {pTop/1000:3|kPa} above. Only the difference lifts the block, and it stays {pDiff/1000:3|kPa}. No more water spills, and the [scale](scaleRead) still reads {T:3}."
     },
     {
       "id": "float",
@@ -291,7 +291,7 @@
       "until": 0.5,
       "set": { "rhoO": 917, "rhoF": 1025, "L": 0.2, "showTarget": 0 },
       "show": [ "subPct" ],
-      "say": "This is ice in sea water. It weighs {W:3}. Before its top goes under, it has already pushed aside sea water of the same weight. The cable goes slack, and the ice floats with {subPct:3} under water."
+      "say": "This is ice in sea water. It weighs {W:3}. Before its top goes under, it has already pushed aside sea water of the same weight. The cable goes slack, and the ice floats. Now {subPct:3} of it is under water."
     },
     {
       "id": "volume",

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "binary-eutectic-lever-rule",
-  "title": "The nearer end of the bar has the larger share",
+  "title": "How much of a cooling solder is already solid?",
   "about": "Solder is a mixture of lead and tin. While it cools, grains form in the melt. A bar on the map of the alloy balances like a seesaw and tells how much of it is solid.",
   "topics": ["materials science", "phase diagram", "eutectic", "lever rule"],
   "params": {
@@ -408,7 +408,7 @@
     },
     "pcR0": {
       "type": "label",
-      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(1 - wl)", 0.2],
+      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) - 0.3", 0.2],
       "side": "center",
       "text": "Grains {100*(1 - wl):2|%}",
       "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE",
@@ -426,7 +426,7 @@
     },
     "pcR1": {
       "type": "label",
-      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(1 - wl)", 0.2],
+      "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) - 0.3", 0.2],
       "side": "center",
       "text": "Melt {100*(1 - wl):2|%}",
       "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE",
@@ -501,7 +501,7 @@
       "until": 0,
       "set": { "C0": 40, "real": 1, "quiz": 0 },
       "show": [],
-      "say": "Solder is the metal that joins the parts of a circuit. It melts easily, runs round the [leg of a chip](pin) and freezes there. The classic kind is lead mixed with tin. How it freezes decides how strong the joint is, so we look at a hot drop [under the microscope](melt). At {T:3} everything is melt."
+      "say": "Solder joins the parts of a circuit. It melts easily, runs round the [leg of a chip](pin) and freezes there. The classic kind is lead mixed with tin. We look at a hot drop [under the microscope](melt). At {T:3} everything is melt."
     },
     {
       "id": "map",
@@ -547,7 +547,7 @@
       "until": 4,
       "set": { "C0": 40, "real": 0, "quiz": 0 },
       "show": ["tin"],
-      "say": "Neither part has {C0:2} tin. The grains hold only {cl:2}, and the melt keeps the rest: {cr:2}. Together they must give {C0:2} again. While it cools, the melt end of the [bar](bar) moves away from the support. So the melt gets less, and the grains grow. At {T:3} they are {100*wl:2|%} of the weight."
+      "say": "The grains hold only {cl:2} tin, and the melt keeps the rest: {cr:2}. Together they must give {C0:2} again. While it cools, the melt end of the [bar](bar) moves away from the support, and the grains grow. At {T:3} they are {100*wl:2|%}."
     },
     {
       "id": "freeze",
@@ -556,7 +556,7 @@
       "until": 6,
       "set": { "C0": 40, "real": 0, "quiz": 0 },
       "show": ["shares"],
-      "say": "At {TE:3} the melt holds {CE:3} tin, whatever alloy you began with. It cannot go lower. It freezes at this one temperature into fine [stripes](stripes), lead-rich and tin-rich in turn. This is the eutectic. The first grains stay, with the stripes around them. Real stripes are far finer than these."
+      "say": "At {TE:3} the melt holds {CE:3} tin, whatever alloy you began with. It freezes at this one temperature into [stripes](stripes), lead-rich and tin-rich in turn. This is the eutectic. The first grains stay between them. Real stripes are far finer."
     },
     {
       "id": "best",

@@ -41,6 +41,8 @@ Node runs the TypeScript sources directly, so tests and the command line need no
 | `blocks/json` | The blocks, one JSON document each |
 | `packages/core` | The engine: format, formulas, units, solver, scene, painters, checker, command line |
 | `packages/react` | The React components |
+| `packages/mcp` | The MCP server for assistants |
+| `packages/data` | Constants, units and properties of materials, with their sources |
 | `apps/site` | The site |
 | `skills` | Instructions for coding agents |
 | `docs` | Pictures and logos |

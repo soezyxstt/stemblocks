@@ -4,6 +4,7 @@ import { outline } from "./outline.ts";
 import { readdirSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { docs, elements, blocks, paths } from "../build/content.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "../build/site.ts";
+import { today } from "../src/release.ts";
 
 const from = new URL(".react-router/build/client/", ROOT);
 const dist = new URL("dist/", ROOT);
@@ -77,7 +78,7 @@ const file = (p: string, data: string | Buffer) => {
 };
 const at = (p: string) => `${ORIGIN}${BASE}${p}`;
 const md = docs().map((d) => {
-  const src = readFileSync(new URL(`content/docs/${d.file}`, ROOT), "utf8").replace(/^---[\s\S]*?\n---\n*/, "");
+  const src = today(readFileSync(new URL(`content/docs/${d.file}`, ROOT), "utf8")).replace(/^---[\s\S]*?\n---\n*/, "");
   const text = `# ${d.title}\n\n${d.description ? `${d.description}\n\n` : ""}${src}`;
   file(`docs/${d.path || "index"}.md`, text);
   return { d, text };

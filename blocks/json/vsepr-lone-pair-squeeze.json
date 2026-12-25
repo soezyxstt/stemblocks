@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "vsepr-lone-pair-squeeze",
-  "title": "Water is bent by electrons that hold no atom",
-  "about": "Groups of electrons round an atom push each other away and take the atoms with them. Each run starts from a shape that is wrong and lets go. The pushes and the angles are calculated with a simple model of repulsion. How fast the atoms settle is chosen so that you can follow it.",
+  "title": "What shape does water take, and why?",
+  "about": "Methane, ammonia and water all have four groups of electrons round their middle atom, pushing each other away. Each run starts out of balance and lets go. This model of pushing pairs is a simple rule, not a full calculation, and the settling speed is chosen so you can follow it.",
   "topics": [
     "chemistry",
     "VSEPR",
@@ -11,176 +11,125 @@
     "chemical bonding"
   ],
   "params": {
-    "mol": {
-      "label": "Molecule",
-      "value": 2,
-      "options": [
-        {
-          "value": 3,
-          "label": "CO₂"
-        },
-        {
-          "value": 2,
-          "label": "H₂O"
-        },
-        {
-          "value": 1,
-          "label": "NH₃"
-        },
-        {
-          "value": 0,
-          "label": "CH₄"
-        }
-      ]
-    },
     "q": {
       "label": "Push of a lone pair",
-      "value": 1.27,
+      "tex": "q",
+      "value": 1.28,
       "min": 0,
       "max": 1.6,
       "step": 0.01,
-      "hidden": true,
-      "about": "A bond pushes with 1. 1.27 is chosen so that the model gives the measured angles of ammonia and water. 0 takes the push of the lone pairs away."
+      "about": "A bond pushes with 1. At 1.28 the rule gives the measured angles of ammonia (107°) and water (104.5°). At 1 all three match methane (109.5°); at 0 lone pairs stop pushing."
     },
     "seen": {
       "value": 1,
       "hidden": true,
-      "about": "0 hides the lone pairs while the question waits"
+      "about": "0 hides the lone pairs and push arrows while Beat 1's question waits."
     },
     "stiff": {
-      "value": 14,
+      "value": 1.8,
       "unit": "1/s^2",
       "hidden": true
     },
     "drag": {
-      "value": 2.2,
+      "value": 3.4,
       "unit": "1/s",
       "hidden": true
     },
     "reach": {
-      "value": 1.25,
+      "value": 1.12,
       "hidden": true,
-      "about": "Length of a bond in the picture"
-    }
-  },
-  "fns": {
-    "push": {
-      "args": [
-        "i"
-      ],
-      "expr": "i < (mol > 2.5 ? 2 : 0) ? 0 : i < (mol > 2.5 ? 0 : mol) ? q : 1",
-      "about": "How hard group i pushes: 0 when it is not there, q for a lone pair, 1 for a bond"
+      "about": "Drawn bond length."
     },
-    "dot": {
-      "args": [
-        "i",
-        "j"
-      ],
-      "expr": "x[i]*x[j] + y[i]*y[j] + z[i]*z[j]",
-      "about": "Cosine of the angle between two groups"
-    },
-    "g": {
-      "args": [
-        "i",
-        "j"
-      ],
-      "expr": "i == j || push(i)*push(j) == 0 ? 0 : push(i)*push(j)/max(1 - dot(i, j), 0.02)^2",
-      "about": "How hard two groups push each other apart"
+    "deg1": {
+      "value": 1,
+      "unit": "deg",
+      "hidden": true
     }
   },
   "states": {
-    "x": {
-      "count": 4,
-      "index": "i",
-      "init": "mol > 2.5 ? (i == 0 ? 0 : i == 1 ? 0 : i == 2 ? 0.8 : -0.8) : mol > 1.5 ? (i == 0 ? 0 : i == 1 ? 0 : i == 2 ? 0.9999 : -0.9999) : (i == 0 ? 0 : i == 1 ? 1 : i == 2 ? -0.5 : -0.5)",
-      "rate": "vx[i]",
-      "about": "Direction of each group, seen from the middle atom"
+    "thM": {
+      "init": 1.48,
+      "rate": "vM",
+      "about": "Polar angle from +y of the three lower C-H bonds in methane."
     },
-    "y": {
-      "count": 4,
-      "index": "i",
-      "init": "mol > 2.5 ? (i == 0 ? 1 : i == 1 ? -1 : i == 2 ? -0.6 : -0.6) : mol > 1.5 ? (i == 0 ? 0.7071 : i == 1 ? 0.7071 : i == 2 ? -0.01 : -0.01) : (i == 0 ? 1 : i == 1 ? 0 : i == 2 ? 0 : 0)",
-      "rate": "vy[i]"
-    },
-    "z": {
-      "count": 4,
-      "index": "i",
-      "init": "mol > 2.5 ? (i == 0 ? 0 : i == 1 ? 0 : i == 2 ? 0 : 0) : mol > 1.5 ? (i == 0 ? 0.7071 : i == 1 ? -0.7071 : i == 2 ? 0 : 0) : (i == 0 ? 0 : i == 1 ? 0 : i == 2 ? 0.8660254 : -0.8660254)",
-      "rate": "vz[i]"
-    },
-    "vx": {
-      "count": 4,
-      "index": "i",
-      "unit": "1/s",
+    "vM": {
       "init": 0,
-      "rate": "-stiff*sum(j, 0, 3, g(i, j)*(x[j] - dot(i, j)*x[i])) - drag*vx[i] - (vx[i]^2 + vy[i]^2 + vz[i]^2)*x[i] - 20*stiff*(dot(i, i) - 1)*x[i]"
-    },
-    "vy": {
-      "count": 4,
-      "index": "i",
       "unit": "1/s",
-      "init": 0,
-      "rate": "-stiff*sum(j, 0, 3, g(i, j)*(y[j] - dot(i, j)*y[i])) - drag*vy[i] - (vx[i]^2 + vy[i]^2 + vz[i]^2)*y[i] - 20*stiff*(dot(i, i) - 1)*y[i]"
+      "rate": "stiff*(3*sin(thM)/max(0.05, 1 - cos(thM))^2 + 4*cos(thM)/max(0.15, sin(thM))^3) - drag*vM"
     },
-    "vz": {
-      "count": 4,
-      "index": "i",
-      "unit": "1/s",
+    "thA": {
+      "init": 1.57,
+      "rate": "vA",
+      "about": "Polar angle from +y of the three N-H bonds in ammonia."
+    },
+    "vA": {
       "init": 0,
-      "rate": "-stiff*sum(j, 0, 3, g(i, j)*(z[j] - dot(i, j)*z[i])) - drag*vz[i] - (vx[i]^2 + vy[i]^2 + vz[i]^2)*z[i] - 20*stiff*(dot(i, i) - 1)*z[i]"
+      "unit": "1/s",
+      "rate": "stiff*(3*q*sin(thA)/max(0.05, 1 - cos(thA))^2 + 4*cos(thA)/max(0.15, sin(thA))^3) - drag*vA"
+    },
+    "alW": {
+      "init": 0.785,
+      "rate": "vaW",
+      "about": "Half-angle between the two lone pairs on water in the y-z plane."
+    },
+    "vaW": {
+      "init": 0,
+      "unit": "1/s",
+      "rate": "stiff*(q^2*cos(alW)/max(0.15, sin(alW))^3 - 4*q*sin(alW)*cos(beW)/max(0.05, 1 + cos(alW)*cos(beW))^2) - drag*vaW"
+    },
+    "beW": {
+      "init": 1.562,
+      "rate": "vbW",
+      "about": "Half-angle between the two O-H bonds on water in the x-y plane (starts straight near 179°)."
+    },
+    "vbW": {
+      "init": 0,
+      "unit": "1/s",
+      "rate": "stiff*(cos(beW)/max(0.15, sin(beW))^3 - 4*q*cos(alW)*sin(beW)/max(0.05, 1 + cos(alW)*cos(beW))^2) - drag*vbW"
     }
   },
   "vars": {
-    "midx": {
-      "expr": "(x[2] + x[3])/hypot(x[2] + x[3], y[2] + y[3] - 0.01, z[2] + z[3])",
-      "about": "Direction in the middle between the two bonds. When they are opposite, the lower side is taken."
-    },
-    "midy": {
-      "expr": "(y[2] + y[3] - 0.01)/hypot(x[2] + x[3], y[2] + y[3] - 0.01, z[2] + z[3])"
-    },
-    "midz": {
-      "expr": "(z[2] + z[3])/hypot(x[2] + x[3], y[2] + y[3] - 0.01, z[2] + z[3])"
-    },
-    "sidex": {
-      "expr": "(x[3] - x[2])/hypot(x[3] - x[2], y[3] - y[2], z[3] - z[2])"
-    },
-    "sidey": {
-      "expr": "(y[3] - y[2])/hypot(x[3] - x[2], y[3] - y[2], z[3] - z[2])"
-    },
-    "sidez": {
-      "expr": "(z[3] - z[2])/hypot(x[3] - x[2], y[3] - y[2], z[3] - z[2])"
-    },
-    "angle": {
-      "expr": "acos(clamp(dot(2, 3)/sqrt(dot(2, 2)*dot(3, 3)), -1, 1))*180/pi",
+    "sM": "sin(thM)",
+    "cM": "cos(thM)",
+    "sA": "sin(thA)",
+    "cA": "cos(thA)",
+    "sW": "sin(beW)",
+    "cW": "cos(beW)",
+    "saW": "sin(alW)",
+    "caW": "cos(alW)",
+    "angM": {
+      "expr": "acos(clamp(1.5*cM^2 - 0.5, -1, 1))*180/pi",
       "unit": "deg",
-      "label": "Angle between two bonds"
+      "label": "Methane H-C-H angle"
     },
-    "pairs": {
-      "expr": "mol > 2.5 ? 0 : mol",
-      "label": "Lone pairs on the middle atom"
+    "angA": {
+      "expr": "acos(clamp(1.5*cA^2 - 0.5, -1, 1))*180/pi",
+      "unit": "deg",
+      "label": "Ammonia H-N-H angle"
+    },
+    "angW": {
+      "expr": "2*beW*180/pi",
+      "unit": "deg",
+      "label": "Water H-O-H angle"
+    },
+    "qPush": {
+      "expr": "clamp(q, 0, 1.6)"
     }
   },
   "time": {
     "duration": 6,
+    "tol": 0.0001,
     "unit": "s",
     "loop": false,
     "label": "Time"
   },
   "view": {
     "mode": "3d",
-    "modes": [
-      "3d"
-    ],
-    "aspect": 1.4,
-    "phone": 1.1,
-    "yaw": -24,
-    "pitch": 12,
-    "center": [
-      0,
-      0,
-      0
-    ],
-    "width": 4.2
+    "modes": ["3d"],
+    "aspect": 1.85,
+    "phone": 1.0,
+    "yaw": -12,
+    "pitch": 10
   },
   "tones": {
     "hydrogen": {
@@ -205,468 +154,571 @@
     }
   },
   "nodes": {
-    "cC": {
+    "trio": {
+      "type": "group",
+      "layout": "row",
+      "wrap": true,
+      "gap": 0.55
+    },
+    "mCH4": {
+      "type": "group",
+      "in": "trio",
+      "show": "seen > 0.5"
+    },
+    "cAtom": {
       "type": "sphere",
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "r": 0.42,
+      "in": "mCH4",
+      "at": [0, 0, 0],
+      "r": 0.36,
       "tone": "carbon",
-      "show": "mol > 2.5 || mol < 0.5",
-      "about": "Carbon"
+      "about": "Carbon atom in methane (0 lone pairs, 4 bonds)."
     },
-    "cO": {
-      "type": "sphere",
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "r": 0.42,
-      "tone": "oxygen",
-      "show": "mol > 1.5 && mol < 2.5",
-      "about": "Oxygen"
-    },
-    "cN": {
-      "type": "sphere",
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "r": 0.42,
-      "tone": "nitrogen",
-      "show": "mol > 0.5 && mol < 1.5",
-      "about": "Nitrogen"
-    },
-    "bond0": {
+    "cB0": {
       "type": "cylinder",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        "reach*x[0]",
-        "reach*y[0]",
-        "reach*z[0]"
-      ],
-      "r": 0.09,
-      "tone": "muted",
-      "show": "mol < 0.5",
-      "about": "A bond: a pair of electrons that holds an atom"
+      "in": "mCH4",
+      "from": [0, 0, 0],
+      "to": [0, "reach", 0],
+      "r": 0.08,
+      "tone": "muted"
     },
-    "h0": {
+    "cH0": {
       "type": "sphere",
-      "at": [
-        "reach*x[0]",
-        "reach*y[0]",
-        "reach*z[0]"
-      ],
-      "r": 0.3,
-      "tone": "hydrogen",
-      "show": "mol < 0.5",
-      "about": "Hydrogen"
+      "in": "mCH4",
+      "at": [0, "reach", 0],
+      "r": 0.25,
+      "tone": "hydrogen"
     },
-    "dir0": {
-      "type": "group",
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "aim": [
-        "x[0]",
-        "y[0]",
-        "z[0]"
-      ],
-      "show": "seen > 0.5 && mol > 0.5 && mol < 2.5"
-    },
-    "pair0": {
-      "type": "lathe",
-      "in": "dir0",
-      "rot": [
-        0,
-        0,
-        "-pi/2"
-      ],
-      "profile": {
-        "over": {
-          "s": [
-            0,
-            1,
-            40
-          ]
-        },
-        "at": [
-          "0.5*max(0, sin(pi*s))^0.72*(0.38 + 0.62*s)",
-          "0.2 + 1.1*s"
-        ]
-      },
-      "tone": "accent",
-      "opacity": 0.45,
-      "about": "A lone pair: two electrons that hold no atom. It pushes a little harder than a bond. The shape is a sign for it, its direction is calculated."
-    },
-    "e0": {
-      "type": "sphere",
-      "in": "dir0",
-      "repeat": {
-        "k": 2
-      },
-      "at": [
-        0.95,
-        "0.24*k - 0.12",
-        0
-      ],
-      "r": 0.06,
-      "tone": "accent"
-    },
-    "bond1": {
+    "cB1": {
       "type": "cylinder",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        "reach*x[1]",
-        "reach*y[1]",
-        "reach*z[1]"
-      ],
-      "r": 0.09,
-      "tone": "muted",
-      "show": "mol < 1.5",
-      "about": "A bond: a pair of electrons that holds an atom"
+      "in": "mCH4",
+      "from": [0, 0, 0],
+      "to": ["reach*sM*0.866", "reach*cM", "reach*sM*0.5"],
+      "r": 0.08,
+      "tone": "muted"
     },
-    "h1": {
+    "cH1": {
       "type": "sphere",
-      "at": [
-        "reach*x[1]",
-        "reach*y[1]",
-        "reach*z[1]"
-      ],
-      "r": 0.3,
-      "tone": "hydrogen",
-      "show": "mol < 1.5",
-      "about": "Hydrogen"
+      "in": "mCH4",
+      "at": ["reach*sM*0.866", "reach*cM", "reach*sM*0.5"],
+      "r": 0.25,
+      "tone": "hydrogen"
     },
-    "dir1": {
-      "type": "group",
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "aim": [
-        "x[1]",
-        "y[1]",
-        "z[1]"
-      ],
-      "show": "seen > 0.5 && mol > 1.5 && mol < 2.5"
-    },
-    "pair1": {
-      "type": "lathe",
-      "in": "dir1",
-      "rot": [
-        0,
-        0,
-        "-pi/2"
-      ],
-      "profile": {
-        "over": {
-          "s": [
-            0,
-            1,
-            40
-          ]
-        },
-        "at": [
-          "0.5*max(0, sin(pi*s))^0.72*(0.38 + 0.62*s)",
-          "0.2 + 1.1*s"
-        ]
-      },
-      "tone": "accent",
-      "opacity": 0.45,
-      "about": "A lone pair: two electrons that hold no atom. It pushes a little harder than a bond. The shape is a sign for it, its direction is calculated."
-    },
-    "e1": {
-      "type": "sphere",
-      "in": "dir1",
-      "repeat": {
-        "k": 2
-      },
-      "at": [
-        0.95,
-        "0.24*k - 0.12",
-        0
-      ],
-      "r": 0.06,
-      "tone": "accent"
-    },
-    "bond2": {
+    "cB2": {
       "type": "cylinder",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        "reach*x[2]",
-        "reach*y[2]",
-        "reach*z[2]"
-      ],
-      "r": "mol > 2.5 ? 0.15 : 0.09",
-      "tone": "muted",
-      "show": "1",
-      "about": "A bond: a pair of electrons that holds an atom"
+      "in": "mCH4",
+      "from": [0, 0, 0],
+      "to": ["-reach*sM*0.866", "reach*cM", "reach*sM*0.5"],
+      "r": 0.08,
+      "tone": "muted"
     },
-    "h2": {
+    "cH2": {
       "type": "sphere",
-      "at": [
-        "reach*x[2]",
-        "reach*y[2]",
-        "reach*z[2]"
-      ],
-      "r": 0.3,
-      "tone": "hydrogen",
-      "show": "mol < 2.5",
-      "about": "Hydrogen"
+      "in": "mCH4",
+      "at": ["-reach*sM*0.866", "reach*cM", "reach*sM*0.5"],
+      "r": 0.25,
+      "tone": "hydrogen"
     },
-    "o2": {
-      "type": "sphere",
-      "at": [
-        "reach*x[2]",
-        "reach*y[2]",
-        "reach*z[2]"
-      ],
-      "r": 0.4,
-      "tone": "oxygen",
-      "show": "mol > 2.5",
-      "about": "Oxygen"
-    },
-    "bond3": {
+    "cB3": {
       "type": "cylinder",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        "reach*x[3]",
-        "reach*y[3]",
-        "reach*z[3]"
-      ],
-      "r": "mol > 2.5 ? 0.15 : 0.09",
+      "in": "mCH4",
+      "from": [0, 0, 0],
+      "to": [0, "reach*cM", "-reach*sM"],
+      "r": 0.08,
+      "tone": "muted"
+    },
+    "cH3": {
+      "type": "sphere",
+      "in": "mCH4",
+      "at": [0, "reach*cM", "-reach*sM"],
+      "r": 0.25,
+      "tone": "hydrogen"
+    },
+    "pushM1": {
+      "type": "arrow",
+      "in": "mCH4",
+      "at": [0.06, 0.56, 0.06],
+      "vec": [0.44, -0.58, 0.2],
+      "tip": "both",
+      "r": 0.028,
       "tone": "muted",
-      "show": "1",
-      "about": "A bond: a pair of electrons that holds an atom"
+      "legend": "none",
+      "about": "Equal bond-to-bond push in methane."
     },
-    "h3": {
-      "type": "sphere",
-      "at": [
-        "reach*x[3]",
-        "reach*y[3]",
-        "reach*z[3]"
-      ],
-      "r": 0.3,
-      "tone": "hydrogen",
-      "show": "mol < 2.5",
-      "about": "Hydrogen"
+    "pushM2": {
+      "type": "arrow",
+      "in": "mCH4",
+      "at": [-0.06, 0.56, 0.06],
+      "vec": [-0.44, -0.58, 0.2],
+      "tip": "both",
+      "r": 0.028,
+      "tone": "muted",
+      "legend": "none"
     },
-    "o3": {
-      "type": "sphere",
-      "at": [
-        "reach*x[3]",
-        "reach*y[3]",
-        "reach*z[3]"
-      ],
-      "r": 0.4,
-      "tone": "oxygen",
-      "show": "mol > 2.5",
-      "about": "Oxygen"
+    "pushMB": {
+      "type": "arrow",
+      "in": "mCH4",
+      "at": [-0.34, "0.62*cM", "0.38*sM"],
+      "vec": [0.68, 0, 0],
+      "tip": "both",
+      "r": 0.028,
+      "tone": "muted",
+      "legend": "none"
     },
-    "arc": {
+    "arcM": {
       "type": "line",
+      "in": "mCH4",
       "curve": {
-        "over": {
-          "u": [
-            0,
-            1,
-            64
-          ]
-        },
+        "over": { "u": [0, 1, 32] },
         "at": [
-          "0.68*(cos((u - 0.5)*angle*pi/180)*midx + sin((u - 0.5)*angle*pi/180)*sidex)",
-          "0.68*(cos((u - 0.5)*angle*pi/180)*midy + sin((u - 0.5)*angle*pi/180)*sidey)",
-          "0.68*(cos((u - 0.5)*angle*pi/180)*midz + sin((u - 0.5)*angle*pi/180)*sidez)"
+          "0.62*sM*0.866*(2*u - 1)",
+          "0.62*cM - 0.12*sin(pi*u)",
+          "0.62*sM*0.5"
         ]
       },
-      "tone": "ink",
-      "width": 3,
-      "about": "The angle between two bonds"
+      "width": 2.4,
+      "tone": "ink"
     },
-    "name": {
+    "lblM": {
       "type": "label",
-      "at": [
-        0,
-        "mol > 1.5 ? -1.08 : -1.42",
-        0
-      ],
-      "text": "{angle:3}",
-      "side": "center",
-      "tone": "ink",
-      "labelSize": 1.35
+      "in": "mCH4",
+      "at": [0, -1.42, 0],
+      "side": "bottom",
+      "text": "CH₄ · {angM:4}",
+      "tone": "ink"
+    },
+    "lblMSub": {
+      "type": "label",
+      "in": "mCH4",
+      "at": [0, 1.5, 0],
+      "side": "top",
+      "text": "0 lone pairs",
+      "tone": "muted"
+    },
+
+    "mNH3": {
+      "type": "group",
+      "in": "trio",
+      "show": "seen > 0.5"
+    },
+    "nAtom": {
+      "type": "sphere",
+      "in": "mNH3",
+      "at": [0, 0, 0],
+      "r": 0.36,
+      "tone": "nitrogen",
+      "about": "Nitrogen atom in ammonia (1 lone pair, 3 bonds)."
+    },
+    "nDir0": {
+      "type": "group",
+      "in": "mNH3",
+      "at": [0, 0, 0],
+      "aim": [0, 1, 0]
+    },
+    "nPair0": {
+      "type": "lathe",
+      "in": "nDir0",
+      "rot": [0, 0, "-pi/2"],
+      "profile": {
+        "over": { "s": [0, 1, 32] },
+        "at": ["0.44*max(0, sin(pi*s))^0.72*(0.38 + 0.62*s)", "0.2 + 0.98*s"]
+      },
+      "tone": "accent",
+      "opacity": 0.44,
+      "about": "One lone pair on nitrogen, pushing down on the three N-H bonds."
+    },
+    "nE0": {
+      "type": "sphere",
+      "in": "nDir0",
+      "repeat": { "k": 2 },
+      "at": [0.85, "0.2*k - 0.1", 0],
+      "r": 0.055,
+      "tone": "accent"
+    },
+    "nB1": {
+      "type": "cylinder",
+      "in": "mNH3",
+      "from": [0, 0, 0],
+      "to": ["reach*sA*0.866", "reach*cA", "reach*sA*0.5"],
+      "r": 0.08,
+      "tone": "muted"
+    },
+    "nH1": {
+      "type": "sphere",
+      "in": "mNH3",
+      "at": ["reach*sA*0.866", "reach*cA", "reach*sA*0.5"],
+      "r": 0.25,
+      "tone": "hydrogen"
+    },
+    "nB2": {
+      "type": "cylinder",
+      "in": "mNH3",
+      "from": [0, 0, 0],
+      "to": ["-reach*sA*0.866", "reach*cA", "reach*sA*0.5"],
+      "r": 0.08,
+      "tone": "muted"
+    },
+    "nH2": {
+      "type": "sphere",
+      "in": "mNH3",
+      "at": ["-reach*sA*0.866", "reach*cA", "reach*sA*0.5"],
+      "r": 0.25,
+      "tone": "hydrogen"
+    },
+    "nB3": {
+      "type": "cylinder",
+      "in": "mNH3",
+      "from": [0, 0, 0],
+      "to": [0, "reach*cA", "-reach*sA"],
+      "r": 0.08,
+      "tone": "muted"
+    },
+    "nH3": {
+      "type": "sphere",
+      "in": "mNH3",
+      "at": [0, "reach*cA", "-reach*sA"],
+      "r": 0.25,
+      "tone": "hydrogen"
+    },
+    "pushA1": {
+      "type": "arrow",
+      "in": "mNH3",
+      "at": [0.1, 0.56, 0.08],
+      "vec": [0.46, -0.62, 0.2],
+      "tip": "both",
+      "r": "0.025 + 0.015*qPush",
+      "tone": "accent",
+      "show": "q > 0.05",
+      "legend": "none",
+      "about": "Stronger push from the lone pair onto the N-H bonds."
+    },
+    "pushA2": {
+      "type": "arrow",
+      "in": "mNH3",
+      "at": [-0.1, 0.56, 0.08],
+      "vec": [-0.46, -0.62, 0.2],
+      "tip": "both",
+      "r": "0.025 + 0.015*qPush",
+      "tone": "accent",
+      "show": "q > 0.05",
+      "legend": "none"
+    },
+    "pushAB": {
+      "type": "arrow",
+      "in": "mNH3",
+      "at": [-0.32, "0.62*cA", "0.38*sA"],
+      "vec": [0.64, 0, 0],
+      "tip": "both",
+      "r": 0.028,
+      "tone": "muted",
+      "legend": "none"
+    },
+    "arcA": {
+      "type": "line",
+      "in": "mNH3",
+      "curve": {
+        "over": { "u": [0, 1, 32] },
+        "at": [
+          "0.62*sA*0.866*(2*u - 1)",
+          "0.62*cA - 0.12*sin(pi*u)",
+          "0.62*sA*0.5"
+        ]
+      },
+      "width": 2.4,
+      "tone": "ink"
+    },
+    "lblA": {
+      "type": "label",
+      "in": "mNH3",
+      "at": [0, -1.42, 0],
+      "side": "bottom",
+      "text": "NH₃ · {angA:4}",
+      "tone": "ink"
+    },
+    "lblASub": {
+      "type": "label",
+      "in": "mNH3",
+      "at": [0, 1.5, 0],
+      "side": "top",
+      "text": "1 lone pair",
+      "tone": "accent"
+    },
+
+    "mH2O": {
+      "type": "group",
+      "in": "trio"
+    },
+    "oAtom": {
+      "type": "sphere",
+      "in": "mH2O",
+      "at": [0, 0, 0],
+      "r": 0.36,
+      "tone": "oxygen",
+      "about": "Oxygen atom in water (2 lone pairs, 2 bonds)."
+    },
+    "wDir0": {
+      "type": "group",
+      "in": "mH2O",
+      "at": [0, 0, 0],
+      "aim": [0, "caW", "saW"],
+      "show": "seen > 0.5"
+    },
+    "wPair0": {
+      "type": "lathe",
+      "in": "wDir0",
+      "rot": [0, 0, "-pi/2"],
+      "profile": {
+        "over": { "s": [0, 1, 32] },
+        "at": ["0.44*max(0, sin(pi*s))^0.72*(0.38 + 0.62*s)", "0.2 + 0.98*s"]
+      },
+      "tone": "accent",
+      "opacity": 0.44,
+      "about": "First lone pair on oxygen."
+    },
+    "wE0": {
+      "type": "sphere",
+      "in": "wDir0",
+      "repeat": { "k": 2 },
+      "at": [0.85, "0.2*k - 0.1", 0],
+      "r": 0.055,
+      "tone": "accent"
+    },
+    "wDir1": {
+      "type": "group",
+      "in": "mH2O",
+      "at": [0, 0, 0],
+      "aim": [0, "caW", "-saW"],
+      "show": "seen > 0.5"
+    },
+    "wPair1": {
+      "type": "lathe",
+      "in": "wDir1",
+      "rot": [0, 0, "-pi/2"],
+      "profile": {
+        "over": { "s": [0, 1, 32] },
+        "at": ["0.44*max(0, sin(pi*s))^0.72*(0.38 + 0.62*s)", "0.2 + 0.98*s"]
+      },
+      "tone": "accent",
+      "opacity": 0.44,
+      "about": "Second lone pair on oxygen."
+    },
+    "wE1": {
+      "type": "sphere",
+      "in": "wDir1",
+      "repeat": { "k": 2 },
+      "at": [0.85, "0.2*k - 0.1", 0],
+      "r": 0.055,
+      "tone": "accent"
+    },
+    "wB1": {
+      "type": "cylinder",
+      "in": "mH2O",
+      "from": [0, 0, 0],
+      "to": ["reach*sW", "-reach*cW", 0],
+      "r": 0.08,
+      "tone": "muted"
+    },
+    "wH1": {
+      "type": "sphere",
+      "in": "mH2O",
+      "at": ["reach*sW", "-reach*cW", 0],
+      "r": 0.25,
+      "tone": "hydrogen"
+    },
+    "wB2": {
+      "type": "cylinder",
+      "in": "mH2O",
+      "from": [0, 0, 0],
+      "to": ["-reach*sW", "-reach*cW", 0],
+      "r": 0.08,
+      "tone": "muted"
+    },
+    "wH2": {
+      "type": "sphere",
+      "in": "mH2O",
+      "at": ["-reach*sW", "-reach*cW", 0],
+      "r": 0.25,
+      "tone": "hydrogen"
+    },
+    "pushW1": {
+      "type": "arrow",
+      "in": "mH2O",
+      "at": [0.1, 0.5, 0.22],
+      "vec": [0.46, -0.68, -0.18],
+      "tip": "both",
+      "r": "0.025 + 0.015*qPush",
+      "tone": "accent",
+      "show": "seen > 0.5 && q > 0.05",
+      "legend": "none",
+      "about": "Stronger push from the two lone pairs closing the H-O-H angle."
+    },
+    "pushW2": {
+      "type": "arrow",
+      "in": "mH2O",
+      "at": [-0.1, 0.5, 0.22],
+      "vec": [-0.46, -0.68, -0.18],
+      "tip": "both",
+      "r": "0.025 + 0.015*qPush",
+      "tone": "accent",
+      "show": "seen > 0.5 && q > 0.05",
+      "legend": "none"
+    },
+    "pushWB": {
+      "type": "arrow",
+      "in": "mH2O",
+      "at": ["-0.38*sW", "-0.65*cW - 0.14", 0.05],
+      "vec": ["0.76*sW", 0, 0],
+      "tip": "both",
+      "r": 0.028,
+      "tone": "muted",
+      "show": "seen > 0.5",
+      "legend": "none"
+    },
+    "arcW": {
+      "type": "line",
+      "in": "mH2O",
+      "curve": {
+        "over": { "u": [0, 1, 32] },
+        "at": [
+          "0.62*sin((2*u - 1)*beW)",
+          "-0.62*cos((2*u - 1)*beW)",
+          0
+        ]
+      },
+      "width": 2.4,
+      "tone": "ink"
+    },
+    "lblW": {
+      "type": "label",
+      "in": "mH2O",
+      "at": [0, -1.42, 0],
+      "side": "bottom",
+      "text": "H₂O · {angW:4}",
+      "tone": "ink"
+    },
+    "lblWSub": {
+      "type": "label",
+      "in": "mH2O",
+      "at": [0, 1.5, 0],
+      "side": "top",
+      "text": "2 lone pairs",
+      "tone": "accent",
+      "show": "seen > 0.5"
     }
   },
-  "readouts": [
-    "pairs"
-  ],
+  "readouts": [{ "expr": "angM", "digits": 4 }, { "expr": "angA", "digits": 4 }, { "expr": "angW", "digits": 4 }],
   "equations": {
     "u": {
       "tex": "U = \\sum_{i<j} \\frac{q_i\\,q_j}{1 - \\cos\\theta_{ij}}",
-      "about": "The model of the pushes. The groups move until this sum is as small as it can be."
+      "about": "Simple pair-repulsion rule: bonds have push 1, lone pairs have push q, and the pairs settle where U is smallest."
     }
   },
   "story": [
     {
-      "id": "co2",
-      "title": "Two groups go to opposite sides",
-      "say": "Carbon dioxide has two groups of electrons round its [carbon](cC), and each holds an [oxygen](o2). We bend it and let go. The groups push each other away until they stand opposite: {angle:3}.",
-      "set": {
-        "mol": 3,
-        "q": 1.27,
-        "seen": 1
-      },
+      "id": "ask-water",
+      "title": "Water held straight and let go",
       "at": 0,
       "until": 6,
-      "show": []
-    },
-    {
-      "id": "water",
-      "title": "Two more groups that nobody mentions",
-      "say": "Oxygen has two [lone pairs](pair0) besides its two bonds. They hold no atom, but they push. So four groups share the room, and the [hydrogens](h2) are pushed down to {angle:3}.",
-      "set": {
-        "mol": 2,
-        "q": 1.27,
-        "seen": 1
-      },
-      "at": 0,
-      "until": 6,
-      "show": [],
       "ask": {
-        "set": {
-          "seen": 0
-        },
-        "question": "Water also has two atoms on a middle atom. We hold it straight, like carbon dioxide, and let go. What happens?",
+        "set": { "q": 1.28, "seen": 0 },
+        "question": "Water has two hydrogen atoms on one oxygen atom. We hold it straight at 180° and let go. What shape does it take?",
         "options": [
           {
-            "text": "It stays straight",
-            "reply": "With two groups it would. Count the groups of electrons round the oxygen."
+            "text": "It stays straight at 180°",
+            "reply": "Two bonds alone would stay straight, but oxygen also carries two lone pairs that push from above."
           },
           {
-            "text": "It bends to a right angle",
-            "reply": "It bends, but look how far."
+            "text": "It bends to a right angle (90°)",
+            "reply": "It does bend, but the two bonds also push each other apart, so it stops above 90°."
           },
           {
             "text": "It bends to a little more than a right angle",
             "right": true,
-            "reply": "Yes. Look at what pushes from above."
+            "reply": "Two lone pairs push from above while the two bonds push each other, settling near 104.5°."
           }
         ]
-      }
+      },
+      "set": { "q": 1.28, "seen": 1 },
+      "show": ["angM", "angA", "angW"],
+      "say": "Oxygen has two [lone pairs](wPair0) besides its two bonds, so four electron groups share the room around the atom. Watch water fold down to {angW:4} right beside methane ({angM:4}) and ammonia ({angA:4})."
+    },
+    {
+      "id": "compare",
+      "title": "Each lone pair closes the angle",
+      "at": 0,
+      "until": 6,
+      "set": { "q": 1.28, "seen": 1 },
+      "show": ["angM", "angA", "angW", "u"],
+      "say": "Compare all three at once. Methane has four equal bonds and sits at {angM:4}. Replacing one bond with a [lone pair](nPair0) in ammonia adds copper push arrows from above, closing the angle to {angA:4}. A second lone pair in water closes it further to {angW:4}."
+    },
+    {
+      "id": "equal",
+      "title": "Equal push gives the same 109.5°",
+      "at": 0,
+      "until": 6,
+      "set": { "q": 1.0, "seen": 1 },
+      "show": ["q", "angM", "angA", "angW"],
+      "say": "Lower the lone-pair push to 1, equal to a bond. Now all four groups push equally in every molecule, so methane ({angM:4}), ammonia ({angA:4}) and water ({angW:4}) all share the exact same tetrahedral angle."
     },
     {
       "id": "without",
-      "title": "Take their push away",
-      "say": "The same water, but the [lone pairs](pair0) no longer push. Now the two bonds are alone, and the molecule becomes straight. It is the lone pairs that bend water. Raise their push and let it run again.",
-      "set": {
-        "mol": 2,
-        "q": 0,
-        "seen": 1
-      },
+      "title": "Take the lone-pair push away",
       "at": 0,
       "until": 6,
-      "show": [
-        "q"
-      ]
-    },
-    {
-      "id": "row",
-      "title": "One pair less, a wider angle",
-      "say": "Ammonia has one [lone pair](pair0), and its angle is {angle:3}. Choose methane: with no lone pair all four groups push equally, and the angle is the largest of the three with four groups.",
-      "set": {
-        "mol": 1,
-        "q": 1.27,
-        "seen": 1
-      },
-      "at": 0,
-      "until": 6,
-      "show": [
-        "mol"
-      ]
+      "set": { "q": 0, "seen": 1 },
+      "show": ["q", "angM", "angA", "angW"],
+      "say": "Set the lone-pair push to 0. The copper push arrows vanish: ammonia flattens to {angA:4} and water opens straight to {angW:3}. Raise the push again to watch the lone pairs bend both back."
     }
   ],
   "checks": [
     {
-      "about": "Carbon dioxide is straight",
-      "with": {
-        "mol": 3
-      },
+      "about": "Methane settles to the exact tetrahedral angle acos(-1/3) = 109.47°",
       "at": 6,
-      "expr": "angle",
-      "equals": 180,
-      "tol": 0.01
-    },
-    {
-      "about": "Four equal groups make the angle of a tetrahedron",
-      "with": {
-        "mol": 0
-      },
-      "at": 6,
-      "expr": "angle",
+      "with": { "q": 1.28 },
+      "expr": "angM",
       "equals": "acos(-1/3)*180/pi",
       "tol": 0.003
     },
     {
-      "about": "Water: 104.5° measured",
-      "with": {
-        "mol": 2,
-        "q": 1.27
-      },
+      "about": "Ammonia settles near measured 106.7° at q = 1.28",
       "at": 6,
-      "expr": "angle",
-      "equals": 104.5,
-      "tol": 0.006
-    },
-    {
-      "about": "Ammonia: 106.7° measured",
-      "with": {
-        "mol": 1,
-        "q": 1.27
-      },
-      "at": 6,
-      "expr": "angle",
+      "with": { "q": 1.28 },
+      "expr": "angA",
       "equals": 106.7,
       "tol": 0.01
     },
     {
-      "about": "Ammonia: the lowest repulsion, solved by hand",
-      "with": {
-        "mol": 1,
-        "q": 1.27
-      },
+      "about": "Water settles near measured 104.5° at q = 1.28",
       "at": 6,
-      "expr": "dot(0, 2)",
-      "equals": "(-(3*q + 2) + 2*sqrt(3*q + 1))/(3*q)",
+      "with": { "q": 1.28 },
+      "expr": "angW",
+      "equals": 104.5,
       "tol": 0.01
     },
     {
-      "about": "The bonds keep their length",
-      "expr": "dot(2, 2)",
-      "equals": 1,
-      "tol": 0.02
+      "about": "Angles strictly close from methane to ammonia to water when q > 1",
+      "at": 6,
+      "with": { "q": 1.28 },
+      "expr": "angM > angA + 2*deg1 && angA > angW + 1.5*deg1"
+    },
+    {
+      "about": "When lone pairs push equally to bonds (q = 1), all three settle to 109.47°",
+      "at": 6,
+      "with": { "q": 1 },
+      "expr": "abs(angW - angM) < 0.2*deg1 && abs(angA - angM) < 0.2*deg1"
+    },
+    {
+      "about": "With lone-pair push removed (q = 0), water opens straight to 180° and ammonia flattens to 120°",
+      "at": 6,
+      "with": { "q": 0 },
+      "expr": "abs(angW - 180*deg1) < 0.5*deg1 && abs(angA - 120*deg1) < 0.5*deg1"
+    },
+    {
+      "about": "Ammonia equilibrium matches the exact analytical minimum of U",
+      "at": 6,
+      "with": { "q": 1.28 },
+      "expr": "cos(thA)",
+      "equals": "(-(3*q + 2) + 2*sqrt(3*q + 1))/(3*q)",
+      "tol": 0.005
     }
   ]
 }

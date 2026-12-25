@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "pipe-flow-probe",
-  "title": "Why does the pressure drop when you open the tap?",
+  "title": "What happens along a pipe when you open the tap?",
   "about": "Water runs from a tank through a long level pipe to a tap. Glass tubes stand on the pipe. The water in each tube rises as high as the pressure below it can push. The water speeds up and the levels move as the tap opens.",
   "topics": ["fluid mechanics", "pipe friction", "continuity", "pressure loss"],
   "params": {

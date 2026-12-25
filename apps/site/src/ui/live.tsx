@@ -4,7 +4,7 @@ import "../styles/live.css";
 import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemUnits, StemViews, useStem, type StemBlockProps, type StemDoc } from "@stemblocks/react";
 import { use, useEffect } from "react";
 import { docOf } from "../blocks.ts";
-import { STILL } from "../stills.ts";
+import { startOf, STILL } from "../stills.ts";
 import { demoOf } from "../elements/demos.ts";
 import { behind } from "./still.tsx";
 
@@ -13,7 +13,7 @@ export function LiveBlock({ id, doc, still, ...props }: { id?: string; doc?: Ste
   return id ? <Named id={id} {...props} /> : <StemBlock doc={doc!} style={still ? behind(still) : undefined} {...props} />;
 }
 function Named({ id, style, ...props }: { id: string } & Omit<StemBlockProps, "doc" | "id">) {
-  return <StemBlock doc={use(docOf(id))} style={{ ...behind(STILL[id] ? `start-${id}` : id), ...style }} {...props} />;
+  return <StemBlock doc={use(docOf(id))} style={{ ...behind(startOf(id)), ...style }} {...props} />;
 }
 /** Only the scene, playing from the moment that its picture shows. */
 export function LiveScene({ id }: { id: string }) {

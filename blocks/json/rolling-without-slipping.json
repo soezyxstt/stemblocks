@@ -2,119 +2,771 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rolling-without-slipping",
-  "title": "The bottom of a rolling wheel stands still",
-  "about": "A wheel rolls to the right without slipping. Follow a mark on the tyre from the road back to the road, and then look at a photo with a slow shutter.",
-  "topics": [ "rotation", "velocity" ],
+  "title": "Does every part of a train go forwards?",
+  "about": "A wheel of a train with a piece of the coach, about a hundred times slower than it is. The rim beside the rail keeps the train on the track. It is 3 cm deep on a real train and drawn 14 cm deep here, so that you can follow the yellow spot of paint. The number at the spot is its speed along the track.",
+  "topics": [
+    "rotation",
+    "velocity",
+    "rolling",
+    "relative motion"
+  ],
   "params": {
-    "R": { "value": 1, "unit": "m", "hidden": true },
-    "period": { "value": 4, "unit": "s", "min": 4, "max": 8, "step": 0.5, "label": "Time per turn" },
-    "shut": { "value": 0.25, "unit": "s", "hidden": true, "label": "Time the shutter is open" },
-    "photo": { "value": 0, "hidden": true, "about": "1 draws the smears." }
+    "a": {
+      "label": "Distance of the spot from the axle",
+      "value": 0.6,
+      "min": 0,
+      "max": 0.6,
+      "step": 0.01,
+      "unit": "m"
+    },
+    "speed": {
+      "value": 100,
+      "hidden": true,
+      "about": "Speed of the train, in km/h"
+    },
+    "R": {
+      "value": 0.46,
+      "hidden": true,
+      "unit": "m",
+      "about": "Radius of the part that runs on the rail"
+    },
+    "F": {
+      "value": 0.6,
+      "hidden": true,
+      "unit": "m",
+      "about": "Radius of the rim"
+    },
+    "from": {
+      "value": -2.6,
+      "hidden": true,
+      "about": "Angle of the spot at the start. 0 is straight below the axle"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    }
+  },
+  "maps": {
+    "rail": [
+      "#7d8890",
+      "#7d8890"
+    ],
+    "tie": [
+      "#7a624c",
+      "#7a624c"
+    ],
+    "stone": [
+      "#a39c90",
+      "#a39c90"
+    ],
+    "steel": [
+      "#8d99a1",
+      "#8d99a1"
+    ],
+    "rim": [
+      "#6b7880",
+      "#6b7880"
+    ],
+    "hole": [
+      "#3a444b",
+      "#3a444b"
+    ],
+    "body": [
+      "#c8352b",
+      "#c8352b"
+    ],
+    "band": [
+      "#f0ece2",
+      "#f0ece2"
+    ],
+    "glass": [
+      "#2f4554",
+      "#2f4554"
+    ],
+    "frame": [
+      "#454f56",
+      "#454f56"
+    ],
+    "spot": [
+      "#ffd23c",
+      "#ffd23c"
+    ],
+    "way": [
+      "#2f7fd0",
+      "#ff7a1a"
+    ]
   },
   "vars": {
-    "omega": { "expr": "2*pi/period", "unit": "1/s" },
-    "hub": { "expr": "omega*R", "unit": "m/s", "label": "Hub speed" },
-    "theta": "omega*t",
-    "x": { "expr": "hub*t", "unit": "m" },
-    "mx": { "expr": "x-R*sin(theta)", "unit": "m" },
-    "my": { "expr": "R*(1-cos(theta))", "unit": "m" },
-    "vx": { "expr": "hub-omega*R*cos(theta)", "unit": "m/s" },
-    "vy": { "expr": "omega*R*sin(theta)", "unit": "m/s" },
-    "speed": { "expr": "hypot(vx,vy)", "unit": "m/s", "label": "Mark speed" }
+    "v": {
+      "expr": "speed/3.6*m1/s1",
+      "unit": "m/s",
+      "label": "Speed of the train"
+    },
+    "kmh": {
+      "expr": "3.6*s1/m1",
+      "unit": "s/m"
+    },
+    "sx": {
+      "expr": "X - a*sin(phi)",
+      "unit": "m",
+      "about": "The spot along the track"
+    },
+    "sy": {
+      "expr": "R - a*cos(phi)",
+      "unit": "m",
+      "about": "Its height above the rail"
+    },
+    "vx": {
+      "expr": "v - a*spin*cos(phi)",
+      "unit": "m/s",
+      "label": "Speed of the spot along the track"
+    },
+    "vy": {
+      "expr": "a*spin*sin(phi)",
+      "unit": "m/s",
+      "label": "Speed of the spot upwards"
+    },
+    "spin": {
+      "expr": "v/R",
+      "unit": "1/s",
+      "label": "Turning of the wheel",
+      "about": "Rolling: the part on the rail does not slide"
+    },
+    "low": {
+      "expr": "speed*(1 - a/R)",
+      "label": "Speed at the lowest point, in km/h"
+    },
+    "high": {
+      "expr": "speed*(1 + a/R)",
+      "label": "Speed at the highest point, in km/h"
+    },
+    "real": {
+      "expr": "speed*0.03*m1/R",
+      "about": "Speed back of a real rim, 3 cm deep, in km/h"
+    },
+    "back": {
+      "expr": "-low",
+      "about": "Speed back at the lowest point"
+    }
   },
-  "time": { "duration": "period", "rate": 0.45 },
-  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.95 },
+  "states": {
+    "X": {
+      "init": "R*from",
+      "rate": "v",
+      "unit": "m",
+      "label": "Place of the axle"
+    },
+    "phi": {
+      "init": "from",
+      "rate": "spin",
+      "label": "Angle of the spot"
+    },
+    "far": {
+      "init": "R*from - a*sin(from)",
+      "rate": "vx",
+      "unit": "m",
+      "about": "The way of the spot, added up from its speed"
+    }
+  },
+  "time": {
+    "duration": "-2*from*R/v",
+    "unit": "s",
+    "rate": 0.01,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.6,
+    "phone": 1.35,
+    "yaw": -12,
+    "pitch": 7
+  },
   "nodes": {
-    "road": { "type": "line", "points": [ [ -1.2, 0, 0 ], [ 7.65, 0, 0 ] ], "tone": "ink", "width": 4 },
-    "wheel": { "type": "cylinder", "at": [ "x", 1, 0 ], "axis": "z", "r": 1, "inner": 0.92, "h": 0.1, "material": "graphite" },
-    "spokes": { "type": "group", "at": [ "x", 1, 0 ], "rot": [ 0, 0, "-theta" ] },
-    "spoke": {
-      "type": "line",
-      "points": [ [ 0, 0, 0 ], [ 0, 0.94, 0 ] ],
-      "tone": "muted",
-      "repeat": { "i": 8 },
-      "rot": [ 0, 0, "i*pi/4" ],
-      "width": 3,
-      "in": "spokes"
+    "stones": {
+      "type": "box",
+      "at": [
+        0,
+        -0.42,
+        -0.35
+      ],
+      "size": [
+        4.3,
+        0.24,
+        1.5
+      ],
+      "round": 0,
+      "about": "The bed of stones.",
+      "legend": "none",
+      "map": "stone",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
     },
-    "trail": { "type": "trail", "at": [ "mx", "my", 0.15 ], "tone": "accent", "width": 2.5 },
-    "centre": { "type": "sphere", "at": [ "x", 1, 0.2 ], "r": 0.1, "material": "steel" },
-    "mark": { "type": "sphere", "at": [ "mx", "my", 0.22 ], "r": 0.1, "tone": "accent" },
-    "forward": { "type": "arrow", "at": [ "x", 1, 0.35 ], "vec": [ "hub", 0, 0 ], "len": 0.48, "tone": "velocity", "about": "Hub velocity.", "r": 0.035 },
-    "total": { "type": "arrow", "at": [ "mx", "my", 0.35 ], "vec": [ "vx", "vy", 0 ], "len": 0.48, "tone": "accent", "about": "Mark velocity.", "r": 0.035 },
-    "value": { "type": "label", "at": [ "x", 2.45, 0.6 ], "text": "{speed:2}", "tone": "accent" },
-    "smear": {
-      "type": "line",
-      "repeat": { "i": 16 },
-      "let": { "a": "i*pi/8" },
-      "curve": {
-        "over": { "s": [ 0, 1, 10 ] },
-        "at": [ "(hub*(t - s*shut) - 0.96*R*sin(omega*(t - s*shut) + a))/R", "1 - 0.96*cos(omega*(t - s*shut) + a)", 0.3 ]
+    "ties": {
+      "type": "box",
+      "repeat": {
+        "k": 7
       },
-      "width": 6,
-      "tone": "warn",
-      "show": "photo",
-      "about": "The path of a stud while the shutter is open."
+      "at": [
+        "0.6*(k - 3)",
+        -0.27,
+        -0.35
+      ],
+      "size": [
+        0.26,
+        0.14,
+        1.5
+      ],
+      "round": 0,
+      "about": "The sleepers.",
+      "legend": "none",
+      "map": "tie",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "rail": {
+      "type": "box",
+      "at": [
+        0,
+        -0.035,
+        -0.02
+      ],
+      "size": [
+        4.3,
+        0.07,
+        0.08
+      ],
+      "round": 0,
+      "about": "The head of the rail. The wheel runs on it.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "web": {
+      "type": "box",
+      "at": [
+        0,
+        -0.13,
+        -0.02
+      ],
+      "size": [
+        4.3,
+        0.13,
+        0.025
+      ],
+      "round": 0,
+      "about": "The rail.",
+      "legend": "none",
+      "map": "rail",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "coach": {
+      "type": "box",
+      "at": [
+        "X/m1",
+        1.47,
+        -0.5
+      ],
+      "size": [
+        1.75,
+        0.66,
+        1.2
+      ],
+      "round": 0,
+      "about": "A piece cut out of the coach.",
+      "legend": "none",
+      "map": "body",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "stripe": {
+      "type": "box",
+      "at": [
+        "X/m1",
+        1.2,
+        0.11
+      ],
+      "size": [
+        1.75,
+        0.07,
+        0.02
+      ],
+      "round": 0,
+      "about": "A stripe on the coach.",
+      "legend": "none",
+      "map": "band",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "panes": {
+      "type": "box",
+      "repeat": {
+        "k": 2
+      },
+      "at": [
+        "X/m1 + 0.83*(k - 0.5)",
+        1.6,
+        0.11
+      ],
+      "size": [
+        0.68,
+        0.3,
+        0.02
+      ],
+      "round": 0,
+      "about": "The windows.",
+      "legend": "none",
+      "map": "glass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "beam": {
+      "type": "box",
+      "at": [
+        "X/m1",
+        0.86,
+        0.14
+      ],
+      "size": [
+        1.5,
+        0.13,
+        0.1
+      ],
+      "round": 0,
+      "about": "The frame that holds the wheels.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "springs": {
+      "type": "spring",
+      "repeat": {
+        "k": 2
+      },
+      "from": [
+        "X/m1 + 1.1*(k - 0.5)",
+        0.92,
+        0.12
+      ],
+      "to": [
+        "X/m1 + 1.1*(k - 0.5)",
+        1.15,
+        0.02
+      ],
+      "r": 0.06,
+      "wire": 0.016,
+      "turns": 4,
+      "about": "Springs under the coach.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "set0": {
+      "type": "group",
+      "at": [
+        "X/m1 + 0",
+        "R/m1",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-phi"
+      ],
+      "about": "A wheel of the train.",
+      "legend": "none"
+    },
+    "tread0": {
+      "in": "set0",
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        -0.08
+      ],
+      "to": [
+        0,
+        0,
+        0.04
+      ],
+      "r": "R/m1",
+      "about": "The part of the wheel that runs on the rail.",
+      "legend": "none",
+      "map": "steel",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "rim0": {
+      "in": "set0",
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        0.04
+      ],
+      "to": [
+        0,
+        0,
+        0.07
+      ],
+      "r": "F/m1",
+      "about": "The rim. It hangs beside the rail and keeps the train on it.",
+      "legend": "none",
+      "map": "rim",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "disc0": {
+      "in": "set0",
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        0.07
+      ],
+      "to": [
+        0,
+        0,
+        0.078
+      ],
+      "r": 0.4,
+      "about": "The disc of the wheel.",
+      "legend": "none",
+      "map": "steel",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "holes0": {
+      "in": "set0",
+      "type": "cylinder",
+      "repeat": {
+        "i": 6
+      },
+      "from": [
+        ".25*cos(i*pi/3)",
+        ".25*sin(i*pi/3)",
+        0.078
+      ],
+      "to": [
+        ".25*cos(i*pi/3)",
+        ".25*sin(i*pi/3)",
+        0.084
+      ],
+      "r": 0.075,
+      "about": "Holes in the disc. They show how it turns.",
+      "legend": "none",
+      "map": "hole",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "box0": {
+      "type": "box",
+      "at": [
+        "X/m1 + 0",
+        "R/m1 + .02",
+        0.16
+      ],
+      "size": [
+        0.2,
+        0.2,
+        0.12
+      ],
+      "round": 0.02,
+      "about": "The bearing of the axle.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "arm0": {
+      "type": "box",
+      "at": [
+        "X/m1 + 0",
+        "R/m1 + .23",
+        0.14
+      ],
+      "size": [
+        0.1,
+        0.34,
+        0.06
+      ],
+      "round": 0,
+      "about": "It carries the coach.",
+      "legend": "none",
+      "map": "frame",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "path": {
+      "type": "trail",
+      "at": [
+        "sx/m1",
+        "sy/m1",
+        0.26
+      ],
+      "width": 4,
+      "color": "vx < 0*v ? 1 : 0",
+      "map": "way",
+      "range": [
+        0,
+        1
+      ],
+      "about": "The path of the painted spot. It is orange where the spot moves backwards.",
+      "legend": "none"
+    },
+    "spot": {
+      "type": "cylinder",
+      "from": [
+        "sx/m1",
+        "sy/m1",
+        0.08
+      ],
+      "to": [
+        "sx/m1",
+        "sy/m1",
+        0.28
+      ],
+      "r": 0.04,
+      "about": "A spot of paint on the wheel.",
+      "legend": "none",
+      "map": "spot",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "go": {
+      "type": "arrow",
+      "at": [
+        "sx/m1",
+        "sy/m1",
+        0.29
+      ],
+      "vec": [
+        "0.3*vx/v",
+        "0.3*vy/v",
+        0
+      ],
+      "r": 0.018,
+      "tone": "velocity",
+      "legend": "none",
+      "show": "hypot(vx, vy) > 0.02*v ? 1 : 0",
+      "about": "The speed of the spot. 30 cm of arrow are the speed of the train."
+    },
+    "spotName": {
+      "type": "label",
+      "at": [
+        "sx/m1",
+        "sy/m1 + (vy < 0*v ? 0.13 : 0.13)",
+        0.3
+      ],
+      "side": "sy < 0.3*m1 ? right : top",
+      "text": "{vx*kmh:0} km/h"
+    },
+    "train": {
+      "type": "label",
+      "at": [
+        "X/m1",
+        1.82,
+        0.1
+      ],
+      "side": "top",
+      "text": "Train {speed:0} km/h"
     }
   },
+  "legend": [],
+  "readouts": [
+    "low",
+    "high"
+  ],
   "plots": {
-    "speeds": {
-      "title": "Speed above the road",
-      "y": [ { "expr": "hub", "label": "Hub", "tone": "velocity" }, { "expr": "speed", "label": "Mark", "tone": "accent" } ]
+    "vx": {
+      "title": "Speed of the spot along the track",
+      "future": false,
+      "y": [
+        {
+          "expr": "vx*kmh",
+          "label": "Spot"
+        },
+        {
+          "expr": "speed",
+          "label": "Train",
+          "dash": true
+        }
+      ],
+      "yLabel": "km/h"
     }
   },
-  "readouts": [ "hub", "speed" ],
-  "story": [
+  "checks": [
     {
-      "id": "top",
-      "title": "At the top the speeds add",
-      "say": "The hub carries the mark right. The turn also carries it right. The long arrow shows their sum, {speed}.",
-      "at": 0,
-      "show": [ "speeds" ],
-      "set": { "period": 4, "photo": 0 },
-      "until": 2,
-      "ask": {
-        "question": "At the very top, how fast will the mark move?",
-        "options": [
-          { "text": "As fast as the hub", "reply": "All points share the forward motion. The turn adds another forward motion here." },
-          { "text": "Twice as fast", "reply": "At the top the rim moves forward relative to the hub at the full hub speed.", "right": true }
-        ],
-        "set": { "period": 4, "photo": 0 }
+      "about": "The wheel rolls: the way of the train is the length of rim that has touched the rail.",
+      "expr": "X - R*from + m1",
+      "equals": "R*(phi - from) + m1",
+      "tol": 1e-06
+    },
+    {
+      "about": "Added up over time, the speed of the spot gives its place.",
+      "expr": "far + 3*m1",
+      "equals": "sx + 3*m1",
+      "tol": 1e-05
+    },
+    {
+      "about": "At the lowest point the spot has the speed of the train, less the share of its distance from the axle.",
+      "expr": "abs(phi) < 0.02 ? vx*kmh + 300 : low + 300",
+      "equals": "low + 300",
+      "tol": 0.001
+    },
+    {
+      "about": "The part that runs on the rail stands still where it touches it.",
+      "expr": "abs(phi) < 0.02 ? vx/v + 1 : 1",
+      "equals": 1,
+      "with": {
+        "a": 0.46
       },
-      "view": { "center": [ 1.65, 0.96, 0 ], "width": 6.9 }
-    },
-    {
-      "id": "side",
-      "title": "The mark dives towards the road",
-      "say": "On the right the turn points down. The hub still moves right. Together these motions give the sloping arrow.",
-      "at": 2,
-      "show": [ "speed", "hub" ],
-      "set": { "period": 4, "photo": 0 },
-      "until": 3
-    },
-    {
-      "id": "return",
-      "title": "The mark stops at the road",
-      "say": "The mark slows to a stop again. The hub has travelled one circumference, {x}. The arch traced by the mark is called a cycloid.",
-      "at": 3,
-      "show": [ "period" ],
-      "set": { "period": 4, "photo": 0 },
-      "until": 4
-    },
-    {
-      "id": "road",
-      "title": "A photo with a slow shutter",
-      "say": "Sixteen studs sit on the tyre. Each [smear](smear) is the way of one stud while the shutter is open. On top the smears are long. At the road there is only a dot: down there the wheel stands still, although it rolls at {hub}.",
-      "at": 0,
-      "show": [],
-      "set": { "period": 4, "photo": 1 },
-      "until": 3
+      "tol": 0.001
     }
   ],
-  "checks": [
-    { "about": "Contact has no slip", "expr": "speed", "equals": 0, "at": 0, "scale": "hub" },
-    { "about": "Top moves twice as fast as the hub", "expr": "speed", "equals": "2*hub", "at": 2, "with": { "period": 4 } },
-    { "about": "Speed equals spin times distance from the contact", "expr": "speed", "equals": "omega*hypot(mx-x,my)", "scale": "hub" },
-    { "about": "One turn covers one circumference", "expr": "x", "equals": "2*pi*R", "at": 4, "with": { "period": 4 } }
+  "story": [
+    {
+      "id": "back",
+      "title": "The lowest part goes backwards",
+      "at": 0,
+      "until": 0.0861,
+      "set": {
+        "speed": 100,
+        "a": 0.6
+      },
+      "show": [
+        "vx"
+      ],
+      "ask": {
+        "question": "The train goes to the right at {speed:0} km/h. A yellow [spot](spot) is painted on the edge of the wheel. Does the spot ever move backwards?",
+        "options": [
+          {
+            "text": "No, it is part of the train, and the train goes forwards",
+            "reply": "The train goes forwards all the time. But the wheel also turns, and at the bottom it turns backwards."
+          },
+          {
+            "text": "Yes, when it goes over the top of the wheel",
+            "reply": "At the top the wheel turns forwards. There the spot is even faster than the train."
+          },
+          {
+            "text": "Yes, when it is below the rail",
+            "right": true,
+            "reply": "There the turning takes it back faster than the train takes it forwards."
+          }
+        ]
+      },
+      "say": "The wheel rolls on the [rail](rail), but its [rim](rim0) hangs down beside it. Down there the spot runs back at {back:2} km/h, and its path makes a loop. On a real train, with a rim of 3 cm, it is {real:2} km/h."
+    },
+    {
+      "id": "still",
+      "title": "On the rail, the wheel stands still",
+      "at": 0,
+      "until": 0.0861,
+      "set": {
+        "speed": 100,
+        "a": 0.46
+      },
+      "show": [
+        "vx"
+      ],
+      "ask": {
+        "question": "Now the [spot](spot) is just as far from the axle as the part that runs on the rail. The train still does {speed:0} km/h. How fast is the spot when it is level with the top of the rail?",
+        "options": [
+          {
+            "text": "{speed:0} km/h forwards, like the train",
+            "reply": "That is the speed of the axle. At the bottom the turning takes just as much away."
+          },
+          {
+            "text": "{speed:0} km/h backwards, because the wheel turns",
+            "reply": "Seen from the train, yes. But the train itself goes forwards just as fast."
+          },
+          {
+            "text": "0 km/h, it stands still",
+            "right": true,
+            "reply": "Forwards with the train and backwards with the turning: together nothing."
+          }
+        ]
+      },
+      "say": "For an instant the spot stands still. That is what rolling means: the wheel does not rub on the rail. At the top the two speeds add up, and the spot does {high:0} km/h, twice as much as the train."
+    },
+    {
+      "id": "own",
+      "title": "From a loop to a straight line",
+      "at": 0.0861,
+      "until": 0.0861,
+      "set": {
+        "speed": 100,
+        "a": 0.3
+      },
+      "show": [
+        "a",
+        "low",
+        "high"
+      ],
+      "say": "Move the spot. Outside of the rail its path has a loop, on the rail a sharp point, further in only a wave. At the axle it is a straight line."
+    }
   ]
 }

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "static-friction",
   "title": "Which crate slides first off a tipping truck?",
-  "about": "A truck tips its bed slowly with a small and a big crate on it. Friction gives each crate exactly what it needs to stay, up to a limit. Both limits are reached at the same angle.",
+  "about": "A truck tips its bed slowly with a small and a big crate on it. Friction gives each crate exactly what it needs to stay, up to a limit.",
   "topics": [ "statics", "friction", "mechanical engineering" ],
   "time": { "duration": "steep/w + sqrt(2*room1/acc) + 1.2", "rate": 1, "slow": { "factor": 0.2, "before": 0.25, "after": 0.75 } },
   "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.5, "yaw": -24, "pitch": 14 },
@@ -221,6 +221,7 @@
   },
   "plots": {
     "forces": {
+      "future": false,
       "title": "On the big crate",
       "xLabel": "Time",
       "xUnit": "s",
@@ -272,7 +273,7 @@
           }
         ]
       },
-      "say": "Both let go at {deg:2|deg}. Three times the mass means three times the pull, and also three times the grip. Only the surface decides the angle."
+      "say": "Both let go at {steep*180/pi:2|deg}. Three times the mass means three times the pull, and also three times the grip. Only the surface decides the angle."
     },
     {
       "id": "drop",

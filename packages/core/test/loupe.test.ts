@@ -67,6 +67,14 @@ test("the round picture lies in the frame from every side, and its words belong 
   }
 });
 
+test("with below false it stays beside the object on a phone, and the picture gets no band", () => {
+  const s = made({ nodes: { lens: { magnify: { below: false } } } } as Patch);
+  s.fit(360);
+  const q = roundOf(lens(s), s.camera());
+  assert.equal(bandOf(s.block.doc), 0);
+  assert.equal(lens(s).below, undefined);
+  assert.ok(q.y + q.r < q.on.y, "above the rod, where the document has it");
+});
 test("on a phone it stands below the scene, larger, and the scene keeps its frame", () => {
   const s = made();
   const wide = roundOf(lens(s), s.camera()).r;

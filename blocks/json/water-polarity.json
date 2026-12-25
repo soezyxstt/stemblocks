@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "water-polarity",
-  "title": "A bent molecule follows the field, a straight one does not",
-  "about": "Water and carbon dioxide between charged plates. Both have positive and negative atoms. In bent water the charges sit on different sides, so the field turns it. In straight carbon dioxide the pushes cancel. The plates change sign, and water turns again and again and gets hot. Molecules turn in the plane of the picture. Bumps from neighbours are a drag and a small random push, and the weak charges that the field itself makes in the molecules are left out.",
+  "title": "Which molecule turns between charged plates, water or CO₂?",
+  "about": "Water and carbon dioxide sit between charged plates. Both have positive and negative atoms, and the plates flip sign over time. Molecules turn in the plane of the picture. Bumps from neighbours are a drag and a small random push, and the weak charges that the field itself makes in the molecules are left out.",
   "topics": [ "chemistry", "molecular polarity", "dipole moment", "hydrogen bonding" ],
   "time": { "duration": 6, "rate": 0.6, "unit": "ps" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.9, "phone": 0.9 },
@@ -20,6 +20,7 @@
     "E0": { "value": 1, "min": 0.25, "max": 2, "step": 0.25, "unit": "V/nm", "label": "Field between the plates", "tex": "E" },
     "flip": { "value": 1, "hidden": true, "options": [ { "value": 0, "label": "Steady" }, { "value": 1, "label": "Changing" } ], "label": "Plates" },
     "arrows": { "value": 0, "hidden": true },
+    "showArm": { "value": 1, "hidden": true, "about": "1 marks the positive and negative charge centres and the lever arm between them." },
     "beat": { "value": 1.5, "unit": "ps", "hidden": true, "label": "Time between two changes" },
     "bond": { "value": 0.09572, "unit": "nm", "hidden": true, "label": "O-H bond" },
     "bondC": { "value": 0.1163, "unit": "nm", "hidden": true, "label": "C=O bond" },
@@ -36,6 +37,7 @@
     "slow": { "value": 9, "unit": "1/ps", "hidden": true, "label": "Drag of the neighbours" },
     "jolt": { "value": 14, "unit": "1/ps^2", "hidden": true, "label": "Random push of the neighbours" },
     "nm": { "value": 1, "unit": "nm", "hidden": true },
+    "pm1": { "value": 1, "unit": "pm", "hidden": true },
     "ps": { "value": 1, "unit": "ps", "hidden": true },
     "pushUnit": { "value": 0.5, "unit": "eV/nm", "hidden": true },
     "meV": { "value": 0.001, "unit": "eV", "hidden": true },
@@ -71,6 +73,8 @@
       "label": "Field upwards"
     },
     "comO": { "expr": "2*mH*bond*cos(half)/(2*mH + mO)", "unit": "nm" },
+    "gapW": { "expr": "bond*cos(half)", "unit": "nm", "label": "Lever arm between + and - centres" },
+    "gapPm": { "expr": "1000*(gapW/nm)*pm1", "unit": "pm", "label": "Gap between + and - centres" },
     "dip": { "expr": "2*qH*(bond*cos(half) - comO) + 2*qH*comO", "unit": "eV nm/V", "label": "Dipole moment of water" },
     "dipC": { "expr": "-qC/2*bondC + qC/2*bondC", "unit": "eV nm/V", "label": "Dipole moment of carbon dioxide" },
     "IW": { "expr": "mO*comO^2 + 2*mH*((bond*cos(half) - comO)^2 + (bond*sin(half))^2)", "unit": "eV ps^2" },
@@ -103,7 +107,8 @@
       "range": [ -1, 1 ],
       "about": "Lower plate, with the opposite charge."
     },
-    "nameW": { "type": "label", "in": "gW", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Water" },
+    "nameW": { "type": "label", "in": "gW", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Water", "show": "showArm < 0.5" },
+    "nameWArm": { "type": "label", "in": "gW", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Water · gap {gapPm:2}", "show": "showArm > 0.5" },
     "upC": {
       "type": "box",
       "in": "gC",
@@ -124,7 +129,8 @@
       "range": [ -1, 1 ],
       "about": "Lower plate, with the opposite charge."
     },
-    "nameC": { "type": "label", "in": "gC", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Carbon dioxide" },
+    "nameC": { "type": "label", "in": "gC", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Carbon dioxide", "show": "showArm < 0.5" },
+    "nameCArm": { "type": "label", "in": "gC", "at": [ 0, -4, 0.3 ], "side": "bottom", "text": "Carbon dioxide · gap 0 pm", "show": "showArm > 0.5" },
     "atW0": {
       "type": "sphere",
       "in": "gW",
@@ -281,6 +287,65 @@
       "legend": "none",
       "about": "Push of the field on this atom: its charge times the field."
     },
+    "hhTie": {
+      "type": "line",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "points": [
+        [
+          "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + bond*sin(half)*-sin(aW[i]))/nm",
+          "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + bond*sin(half)*cos(aW[i]))/nm",
+          0.35
+        ],
+        [
+          "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]) + -bond*sin(half)*-sin(aW[i]))/nm",
+          "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]) + -bond*sin(half)*cos(aW[i]))/nm",
+          0.35
+        ]
+      ],
+      "width": 1.6,
+      "dash": true,
+      "tone": "muted",
+      "show": "showArm > 0.5",
+      "about": "Line joining the two hydrogen atoms. Halfway along it sits the centre of positive charge."
+    },
+    "leverW": {
+      "type": "line",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "points": [
+        [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0.78 ],
+        [ "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]))/nm", "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]))/nm", 0.78 ]
+      ],
+      "width": 5.5,
+      "tone": "reaction",
+      "show": "showArm > 0.5 && gapW > 0.002*nm",
+      "about": "The lever arm between the negative oxygen and the centre of the two positive hydrogens. When the field pulls the two ends opposite ways, this gap turns the molecule."
+    },
+    "posPtW": {
+      "type": "sphere",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [
+        "spotX[i] + 11*((bond*cos(half) - comO)*cos(aW[i]))/nm",
+        "spotY[i] + 11*((bond*cos(half) - comO)*sin(aW[i]))/nm",
+        0.82
+      ],
+      "r": 0.18,
+      "tone": "reaction",
+      "show": "showArm > 0.5",
+      "about": "Centre of positive charge, halfway between the two hydrogens."
+    },
+    "negPtW": {
+      "type": "sphere",
+      "in": "gW",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i] + 11*(-comO*cos(aW[i]))/nm", "spotY[i] + 11*(-comO*sin(aW[i]))/nm", 0.82 ],
+      "r": 0.13,
+      "tone": "ink",
+      "show": "showArm > 0.5",
+      "about": "Centre of negative charge on the oxygen atom."
+    },
     "atC0": {
       "type": "sphere",
       "in": "gC",
@@ -404,6 +469,16 @@
       "show": "arrows",
       "legend": "none",
       "about": "Push of the field on this atom: its charge times the field."
+    },
+    "co2Overlap": {
+      "type": "sphere",
+      "in": "gC",
+      "repeat": { "i": 4 },
+      "at": [ "spotX[i]", "spotY[i]", 0.82 ],
+      "r": 0.16,
+      "tone": "reaction",
+      "show": "showArm > 0.5",
+      "about": "In carbon dioxide the centre of the two negative oxygens lands right on the positive carbon: zero gap, zero lever arm."
     }
   },
   "maps": { "sign": [ "#3f78cc", "#d2502a" ], "plate": [ "#2f6fd0", "#8a9a9e", "#d2400a" ] },
@@ -415,7 +490,7 @@
       "y": [ { "expr": "gotW", "label": "Water, in meV", "tone": "cold" }, { "expr": "gotC", "label": "Carbon dioxide, in meV", "tone": "ink" } ]
     }
   },
-  "readouts": [ "dip", "order", "gotW", "gotC" ],
+  "readouts": [ "gapPm", "dip", "order", "gotW", "gotC" ],
   "equations": {
     "turn": {
       "tex": "M = \\sym{dip}\\,E\\cos\\varphi",
@@ -428,8 +503,9 @@
       "title": "Charge the plates",
       "at": 0,
       "until": 1.45,
-      "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 0 },
+      "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 0, "showArm": 1 },
       "ask": {
+        "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 0, "showArm": 0 },
         "question": "Water and carbon dioxide each have positive and negative atoms. Now the plates get charged: plus above, minus below. Which molecules turn to line up?",
         "options": [
           {
@@ -448,19 +524,19 @@
     },
     {
       "id": "push",
-      "title": "Two sides, or one line",
-      "at": 0.1,
-      "until": 1,
-      "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 1 },
-      "show": [ "dip", "turn" ],
-      "say": "The arrows are the pushes on the atoms. In water, plus and minus sit on opposite sides, so the pushes turn it until it stands along the field. In carbon dioxide both outer atoms are pushed the same way, at equal distances from the middle. Nothing turns it."
+      "title": "Two centres, or one point",
+      "at": 0.08,
+      "until": 0.35,
+      "set": { "angle": 104.5, "E0": 1, "flip": 0, "arrows": 1, "showArm": 1 },
+      "show": [ "gapPm", "dip", "turn" ],
+      "say": "Look at the two marked points in water: the negative oxygen and the [green dot](posPtW) halfway between the two hydrogens. The {gapPm:2} [lever arm](leverW) between them lets opposite pushes turn the molecule. In carbon dioxide both centres fall on the [middle carbon](co2Overlap), leaving zero gap and nothing to turn."
     },
     {
       "id": "flip",
       "title": "Change sides again and again",
       "at": 0,
       "until": 5.7,
-      "set": { "angle": 104.5, "E0": 1, "flip": 1, "arrows": 0 },
+      "set": { "angle": 104.5, "E0": 1, "flip": 1, "arrows": 0, "showArm": 1 },
       "show": [ "heat" ],
       "say": "Each time the plates change sign, water swings around and bumps its neighbours. So it keeps taking energy: {gotW:2} meV for each molecule so far, against {gotC:1} for carbon dioxide. A microwave oven heats this way, with a far weaker and slower field."
     },
@@ -469,9 +545,9 @@
       "title": "Straighten water",
       "at": 0,
       "until": 5.7,
-      "set": { "angle": 180, "E0": 1, "flip": 1, "arrows": 0 },
-      "show": [ "angle", "E0", "flip", "dip", "heat" ],
-      "say": "Here water is straight, which it never is in nature. Its atoms have the same charges as before, but the field has lost its grip. Bend it back step by step and see it follow again. The shape decides."
+      "set": { "angle": 180, "E0": 1, "flip": 1, "arrows": 0, "showArm": 1 },
+      "show": [ "angle", "E0", "flip", "gapPm", "dip", "heat" ],
+      "say": "Here water is straight, which it never is in nature. The positive midpoint slides onto the oxygen, the lever arm shrinks to {gapPm:2}, and the field loses its grip. Bend it back step by step and watch the gap reopen."
     }
   ],
   "checks": [
@@ -481,6 +557,19 @@
       "equals": 0.03852,
       "tol": 0.01,
       "with": { "angle": 104.5 }
+    },
+    {
+      "about": "Dipole moment equals total positive charge times the lever arm gap between charge centres",
+      "expr": "dip",
+      "equals": "2*qH*gapW",
+      "tol": 0.0001
+    },
+    {
+      "about": "Straightening water to 180 degrees closes the lever arm gap to zero",
+      "expr": "gapW/nm",
+      "equals": 0,
+      "tol": 0.0001,
+      "with": { "angle": 180 }
     },
     {
       "about": "The turning effect added up atom by atom is dipole moment times field",

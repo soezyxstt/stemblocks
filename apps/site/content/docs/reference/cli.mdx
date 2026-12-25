@@ -11,6 +11,8 @@ In the repository, run `pnpm stem <command>`. It needs no build and no browser. 
 node /path/to/stemblocks/packages/core/src/cli.ts help
 ```
 
+In a project that has [`@stemblocks/core`](/docs/installation#add-it-to-your-project), it is `npx stemblocks <command>`. Without that package in the project, `npx` would fetch another package with the name `stemblocks`, so install it first.
+
 | Command | What it does |
 | --- | --- |
 | [`data`](#data) | Finds constants and properties, and converts units |
@@ -50,7 +52,7 @@ pnpm stem check blocks/json/slider-crank.json
 ```
 
 ```txt
-ok   blocks/json/slider-crank.json, 4 laws tested over 21 settings
+ok   blocks/json/slider-crank.json, 8 laws tested over 25 settings
 ```
 
 You can give several files. With a mistake, it says where and why, and ends with exit code 1:
@@ -105,7 +107,7 @@ pnpm stem describe blocks/json/rc-circuit.json
 ```
 
 ```txt
-# The current is largest at the first moment (rc-circuit)
+# How does a capacitor fill up? (rc-circuit)
 ...
 Parameters:
 - V = 9 V from 3 to 12. Battery voltage
@@ -126,7 +128,7 @@ vC [V]	I [mA]	V*q
 5.68909	0.331091	10.2404
 ```
 
-`--set` changes parameters. `--over name:from:to:steps` makes a table over a parameter, or over `t`. This one divides two forces of the slider-crank by the acceleration of gravity, for six lengths of the rod:
+`--set` changes parameters. `--over name:from:to:steps` makes a table over a parameter, or over `t`. This one compares the acceleration of the piston at both ends of its stroke with that of gravity, for six lengths of the rod:
 
 ```sh wrap
 pnpm stem compute blocks/json/slider-crank.json "top/9.81" "low/9.81" --over l:0.12:0.22:5
@@ -134,12 +136,12 @@ pnpm stem compute blocks/json/slider-crank.json "top/9.81" "low/9.81" --over l:0
 
 ```txt
 l [m]	top/9.81	low/9.81
-0.12	622.509	282.959
-0.14	598.256	307.212
-0.16	580.066	325.403
-0.18	565.918	339.551
-0.2	554.599	350.869
-0.22	545.339	360.129
+0.12	3.98406	1.81094
+0.14	3.82884	1.96616
+0.16	3.71242	2.08258
+0.18	3.62187	2.17312
+0.2	3.54944	2.24556
+0.22	3.49017	2.30483
 ```
 
 ## patch
@@ -172,9 +174,9 @@ echo '{ "params": { "m": { "value": 2 } } }' | pnpm stem patch spring-mass.json 
 pnpm stem format time
 ```
 
-```txt
+```txt wrap
   time: object
-    duration (needed): number. Length of the run, in the unit of t
+    duration (needed): number or formula. Length of the run, in the unit of t. It may be a formula of the parameters: "3*T"
     rate: number. Units of t for one real second, 1 by default
     ...
 ```

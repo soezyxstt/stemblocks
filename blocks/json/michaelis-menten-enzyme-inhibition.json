@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "michaelis-menten-enzyme-inhibition",
-  "title": "More substrate can beat one inhibitor, but not the other",
+  "title": "Can more substrate beat an inhibitor?",
   "about": "Twelve copies of an enzyme work on a substrate. One kind of inhibitor sits in the pocket of the substrate, another in a pocket of its own. Substrate is added as time runs.",
   "topics": [
     "biochemistry",
@@ -912,7 +912,7 @@
         "lb",
         "I"
       ],
-      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. On the lower chart, lines that meet on the left edge have the same top speed."
+      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. Flipping the speed formula upside down gives $1/\\text{speed} = (1/V_{\\max}) + (K_m/V_{\\max})(1/[S])$, a straight line in $1/[S]$ whose left-edge height is $1/V_{\\max}$, so lines meeting on the left share the same top speed."
     }
   ],
   "checks": [

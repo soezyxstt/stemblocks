@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "limiting-reagent-stoichiometry",
-  "title": "The smaller mass is not always used up first",
-  "about": "Hydrogen and oxygen react to water. Balances show the masses, and the boxes show the molecules. Each molecule in the picture stands for 0.125 mol.",
+  "title": "Which is used up first, the heavier or the lighter pile?",
+  "about": "Hydrogen and oxygen react in 2-to-1 kits to make water. Each block stands for an eighth of a mole of molecules. It is drawn with its area proportional to its mass on one common scale, sitting over live balances so you can compare grams and molecule pairs side by side until one tray runs empty.",
   "topics": [
     "chemistry",
     "stoichiometry",
@@ -13,476 +13,448 @@
   "params": {
     "mH": {
       "value": 4,
-      "min": 0.5,
+      "min": 1,
       "max": 6,
       "step": 0.5,
       "unit": "g",
-      "label": "Hydrogen at the start",
+      "label": "Hydrogen at start",
       "tex": "m_{H_2}"
     },
     "mO": {
       "value": 16,
       "min": 4,
-      "max": 48,
+      "max": 40,
       "step": 4,
       "unit": "g",
-      "label": "Oxygen at the start",
-      "tex": "m_{O_2}"
+      "label": "Oxygen at start",
+      "tex": "m_{O_2}",
+      "about": "Drag the copper handle below the oxygen balance (or move this slider) to add or remove O₂ blocks."
     },
     "peek": {
       "value": 1,
       "hidden": true,
-      "about": "0 closes the boxes, so that only the masses are known"
+      "about": "0 seals the tanks during Beat 1's question, showing only proportional grey mass blocks."
     },
     "MH": {
       "value": 2,
       "unit": "g/mol",
       "hidden": true,
-      "label": "Mass of a mole of hydrogen",
-      "about": "Rounded, as in school. The exact value is 2.016."
+      "label": "Molar mass of H₂"
     },
     "MO": {
       "value": 32,
       "unit": "g/mol",
       "hidden": true,
-      "label": "Mass of a mole of oxygen",
-      "about": "Rounded. The exact value is 31.998."
+      "label": "Molar mass of O₂"
     },
     "MW": {
       "value": 18,
       "unit": "g/mol",
       "hidden": true,
-      "label": "Mass of a mole of water",
-      "about": "Rounded. The exact value is 18.015."
+      "label": "Molar mass of H₂O"
     },
     "each": {
       "value": 0.125,
       "unit": "mol",
       "hidden": true,
-      "label": "One molecule in the picture stands for"
+      "label": "Moles per drawn block"
+    },
+    "g1": {
+      "value": 1,
+      "unit": "g",
+      "hidden": true
+    },
+    "u": {
+      "value": 0.145,
+      "hidden": true,
+      "about": "Side of one 1x1 H₂ mass square (area u^2 = 0.25 g). O₂ is 4u x 4u (4.00 g), H₂O is 3u x 3u (2.25 g)."
     }
   },
   "vars": {
+    "H": {
+      "expr": "2*round(mH/(2*each*MH))",
+      "label": "H₂ blocks at start"
+    },
+    "pairsH": {
+      "expr": "H/2",
+      "label": "2-H₂ pairs at start"
+    },
+    "O": {
+      "expr": "round(mO/(each*MO))",
+      "label": "O₂ blocks at start"
+    },
     "n0H": {
       "expr": "H*each",
       "unit": "mol",
-      "label": "Hydrogen at the start"
+      "label": "Hydrogen moles at start"
     },
     "n0O": {
       "expr": "O*each",
       "unit": "mol",
-      "label": "Oxygen at the start"
-    },
-    "H": {
-      "expr": "2*round(mH/(2*each*MH))",
-      "label": "Hydrogen molecules at the start"
-    },
-    "O": {
-      "expr": "round(mO/(each*MO))",
-      "label": "Oxygen molecules at the start"
+      "label": "Oxygen moles at start"
     },
     "runs": {
-      "expr": "min(floor(H/2), O)",
-      "label": "Reactions until one is used up"
+      "expr": "min(pairsH, O)",
+      "label": "Complete kits possible"
     },
     "done": {
       "expr": "min(runs, floor(t + 0.03))",
-      "label": "Reactions so far"
+      "label": "Kits reacted so far"
     },
     "leftH": {
       "expr": "H - 2*done",
-      "label": "Hydrogen molecules left"
+      "label": "H₂ blocks left"
+    },
+    "leftPairs": {
+      "expr": "pairsH - done",
+      "label": "2-H₂ pairs left"
     },
     "leftO": {
       "expr": "O - done",
-      "label": "Oxygen molecules left"
+      "label": "O₂ blocks left"
     },
     "made": {
       "expr": "2*done",
-      "label": "Water molecules"
+      "label": "H₂O blocks made"
     },
     "gH": {
       "expr": "leftH*each*MH",
       "unit": "g",
-      "label": "Hydrogen"
+      "label": "Hydrogen left"
     },
     "gO": {
       "expr": "leftO*each*MO",
       "unit": "g",
-      "label": "Oxygen"
+      "label": "Oxygen left"
     },
     "gW": {
       "expr": "made*each*MW",
       "unit": "g",
-      "label": "Water"
+      "label": "Water made"
     },
     "xi": {
       "expr": "min(n0H/2, n0O)",
       "unit": "mol",
-      "label": "How far the reaction can go",
+      "label": "Reaction extent",
       "tex": "\\xi"
     },
-    "over": {
-      "expr": "t > runs - 0.04 ? 1 : 0"
+    "areaStart": {
+      "expr": "H*u^2 + O*(4*u)^2",
+      "about": "Exact drawn geometric area of all starting reactant blocks (u^2 per 0.25 g)."
+    },
+    "areaEnd": {
+      "expr": "leftH*u^2 + leftO*(4*u)^2 + made*(3*u)^2",
+      "about": "Exact drawn geometric area of remaining reactants plus water blocks."
+    },
+    "sealH": {
+      "expr": "u*sqrt(H)",
+      "about": "Exact-area side of the sealed grey H₂ mass crate (area = H*u^2)."
+    },
+    "sealO": {
+      "expr": "u*sqrt(16*O)",
+      "about": "Exact-area side of the sealed grey O₂ mass crate (area = 16*O*u^2)."
+    },
+    "dragX": {
+      "expr": "-1.5 + ((mO - 4*g1)/(36*g1))*3.0"
     }
   },
   "time": {
     "duration": "runs",
     "rate": 1,
     "unit": "1",
-    "label": "Reactions"
+    "label": "Kits reacted"
   },
   "view": {
     "mode": "2d",
-    "modes": [
-      "2d",
-      "3d"
-    ],
-    "aspect": 1.7,
-    "phone": 1.45,
-    "yaw": -12,
-    "pitch": 10
+    "modes": ["2d"],
+    "aspect": 1.12,
+    "phone": 0.88
   },
   "nodes": {
-    "boxH": {
-      "type": "line",
-      "points": [
-        [
-          -5.35,
-          2.65,
-          0
-        ],
-        [
-          -5.35,
-          -1.55,
-          0
-        ],
-        [
-          -2.45,
-          -1.55,
-          0
-        ],
-        [
-          -2.45,
-          2.65,
-          0
-        ]
-      ],
-      "width": 2.5,
-      "tone": "ink"
+    "keyH1": {
+      "type": "box",
+      "at": [-1.72, 3.36, 0],
+      "size": ["u", "u", 0.04],
+      "tone": "velocity",
+      "show": "peek > 0.5",
+      "about": "One H₂ block: 1x1 unit area (2 g/mol)."
     },
-    "boxO": {
-      "type": "line",
-      "points": [
-        [
-          -1.45,
-          2.65,
-          0
-        ],
-        [
-          -1.45,
-          -1.55,
-          0
-        ],
-        [
-          1.45,
-          -1.55,
-          0
-        ],
-        [
-          1.45,
-          2.65,
-          0
-        ]
-      ],
-      "width": 2.5,
-      "tone": "ink"
+    "keyH2": {
+      "type": "box",
+      "at": [-1.48, 3.36, 0],
+      "size": ["u", "u", 0.04],
+      "tone": "velocity",
+      "show": "peek > 0.5"
     },
-    "boxW": {
-      "type": "line",
-      "points": [
-        [
-          2.45,
-          2.65,
-          0
-        ],
-        [
-          2.45,
-          -1.55,
-          0
-        ],
-        [
-          5.35,
-          -1.55,
-          0
-        ],
-        [
-          5.35,
-          2.65,
-          0
-        ]
-      ],
-      "width": 2.5,
-      "tone": "ink"
+    "keyPlus": {
+      "type": "label",
+      "at": [-1.05, 3.36, 0.05],
+      "text": "+",
+      "show": "peek > 0.5"
     },
-    "h2": {
-      "type": "molecule",
-      "formula": "H2",
-      "repeat": {
-        "i": 24
-      },
+    "keyO": {
+      "type": "box",
+      "at": [-0.35, 3.36, 0],
+      "size": ["4*u", "4*u", 0.04],
+      "tone": "accent",
+      "show": "peek > 0.5",
+      "about": "One O₂ block: 4x4 unit area (32 g/mol), 16 times as heavy as one H₂."
+    },
+    "keyArrow": {
+      "type": "label",
+      "at": [0.38, 3.36, 0.05],
+      "text": "→",
+      "show": "peek > 0.5"
+    },
+    "keyW1": {
+      "type": "box",
+      "at": [1.02, 3.36, 0],
+      "size": ["3*u", "3*u", 0.04],
+      "tone": "reaction",
+      "show": "peek > 0.5",
+      "about": "One H₂O block: 3x3 unit area (18 g/mol). Two 3x3 squares equal 1+1+16 = 18."
+    },
+    "keyW2": {
+      "type": "box",
+      "at": [1.54, 3.36, 0],
+      "size": ["3*u", "3*u", 0.04],
+      "tone": "reaction",
+      "show": "peek > 0.5"
+    },
+    "keyText": {
+      "type": "label",
+      "at": [0, 4.04, 0.05],
+      "side": "top",
+      "text": "Area = mass (1² + 1² + 4² = 3² + 3²)",
+      "tone": "muted",
+      "show": "peek > 0.5"
+    },
+    "trayH": {
+      "type": "line",
+      "points": [[-3.78, 1.98, 0], [-3.78, -1.65, 0], [-1.92, -1.65, 0], [-1.92, 1.98, 0]],
+      "width": 2.4,
+      "tone": "ink",
+      "about": "Hydrogen supply tray, holding H₂ grouped into 2-molecule pairs."
+    },
+    "trayO": {
+      "type": "line",
+      "points": [[-0.93, 1.98, 0], [-0.93, -1.65, 0], [0.93, -1.65, 0], [0.93, 1.98, 0]],
+      "width": 2.4,
+      "tone": "ink",
+      "about": "Oxygen supply tray, holding heavy 4x4 O₂ blocks."
+    },
+    "trayW": {
+      "type": "line",
+      "points": [[1.78, 1.98, 0], [1.78, -1.65, 0], [3.92, -1.65, 0], [3.92, 1.98, 0]],
+      "width": 2.4,
+      "tone": "ink",
+      "about": "Water product tray, collecting 3x3 H₂O blocks as kits react."
+    },
+    "pairFrame": {
+      "type": "box",
+      "repeat": { "p": 12 },
       "let": {
-        "r": "H - 1 - i",
-        "e": "floor(r/2)",
-        "s": "r < 2*runs ? smooth(0, 0.97, t - e) : 0",
-        "k": "2*e + r % 2"
+        "e": "pairsH - 1 - p",
+        "s": "e < runs ? smooth(0, 0.96, t - e) : 0",
+        "sx": "-3.32 + 0.94*(p % 2)",
+        "sy": "-1.36 + 0.55*floor(p/2)",
+        "tx": "2.13 + 0.48*((2*e) % 4) + 0.24",
+        "ty": "-1.34 + 0.50*floor((2*e)/4)"
       },
-      "at": [
-        "mix(-3.9 + 0.66*(i % 4 - 1.5), 3.9 + 0.66*(k % 4 - 1.5), s)",
-        "mix(-1.15 + 0.62*floor(i/4), -1.15 + 0.62*floor(k/4), s) + 0.7*(r % 2 - 0.3)*sin(pi*s)",
-        "0.4*sin(pi*s)"
-      ],
-      "scale": 0.36,
-      "symbols": false,
-      "show": "i < H && s < 0.999 && peek > 0.5",
-      "about": "Hydrogen molecule: two light atoms."
+      "at": ["mix(sx, tx, s)", "mix(sy, ty, s) + 0.45*sin(pi*s)", -0.02],
+      "size": [0.46, 0.24, 0.02],
+      "round": 0.03,
+      "tone": "velocity",
+      "opacity": 0.16,
+      "show": "peek > 0.5 && p < pairsH && s < 0.99",
+      "about": "One kit pair of 2 H₂ molecules."
     },
-    "o2": {
-      "type": "molecule",
-      "formula": "O2",
-      "repeat": {
-        "i": 12
+    "h2Blocks": {
+      "type": "box",
+      "repeat": { "i": 24 },
+      "let": {
+        "p": "floor(i/2)",
+        "side": "i % 2 == 0 ? -0.105 : 0.105",
+        "e": "pairsH - 1 - p",
+        "s": "e < runs ? smooth(0, 0.96, t - e) : 0",
+        "sx": "-3.32 + 0.94*(p % 2) + side",
+        "sy": "-1.36 + 0.55*floor(p/2)",
+        "tx": "2.13 + 0.48*((2*e + i % 2) % 4)",
+        "ty": "-1.34 + 0.50*floor((2*e + i % 2)/4)"
       },
+      "at": ["mix(sx, tx, s)", "mix(sy, ty, s) + 0.45*sin(pi*s)", 0.03],
+      "size": ["u", "u", 0.04],
+      "tone": "velocity",
+      "show": "peek > 0.5 && i < H && s < 0.99",
+      "about": "Light 1x1 hydrogen molecule block (0.25 g each)."
+    },
+    "o2Blocks": {
+      "type": "box",
+      "repeat": { "i": 10 },
       "let": {
         "e": "O - 1 - i",
-        "s": "e < runs ? smooth(0, 0.97, t - e) : 0",
-        "k": "2*e"
+        "s": "e < runs ? smooth(0, 0.96, t - e) : 0",
+        "sx": "-0.36 + 0.72*(i % 2)",
+        "sy": "-1.28 + 0.68*floor(i/2)",
+        "tx": "2.13 + 0.48*((2*e) % 4) + 0.24",
+        "ty": "-1.34 + 0.50*floor((2*e)/4)"
       },
-      "at": [
-        "mix(0 + 0.66*(i % 4 - 1.5), 3.9 + 0.66*(k % 4 - 1), s)",
-        "mix(-1.15 + 0.62*floor(i/4), -1.15 + 0.62*floor(k/4), s)",
-        "0.4*sin(pi*s)"
-      ],
-      "scale": 0.25,
-      "symbols": false,
-      "show": "i < O && s < 0.999 && peek > 0.5",
-      "about": "Oxygen molecule: 16 times as heavy as a hydrogen molecule."
-    },
-    "h2o": {
-      "type": "molecule",
-      "formula": "H2O",
-      "repeat": {
-        "i": 24
-      },
-      "at": [
-        "3.9 + 0.66*(i % 4 - 1.5)",
-        "-1.15 + 0.62*floor(i/4)",
-        0
-      ],
-      "scale": 0.27,
-      "symbols": false,
-      "show": "i < made && peek > 0.5",
-      "about": "Water molecule: two hydrogen atoms and one oxygen atom."
-    },
-    "lidH": {
-      "type": "box",
-      "at": [
-        -3.9,
-        0.5,
-        0.35
-      ],
-      "size": [
-        2.9,
-        4.1,
-        0.3
-      ],
-      "material": "steel",
-      "show": "1 - peek",
-      "about": "A closed box. Only the balance tells what is in it."
-    },
-    "lidO": {
-      "type": "box",
-      "at": [
-        0,
-        0.5,
-        0.35
-      ],
-      "size": [
-        2.9,
-        4.1,
-        0.3
-      ],
-      "material": "steel",
-      "show": "1 - peek",
-      "about": "A closed box. Only the balance tells what is in it."
-    },
-    "lidW": {
-      "type": "box",
-      "at": [
-        3.9,
-        0.5,
-        0.35
-      ],
-      "size": [
-        2.9,
-        4.1,
-        0.3
-      ],
-      "material": "steel",
-      "show": "1 - peek",
-      "about": "A closed box. Only the balance tells what is in it."
-    },
-    "nH": {
-      "type": "label",
-      "at": [
-        -3.9,
-        3.05,
-        0
-      ],
-      "text": "Hydrogen $H_2$"
-    },
-    "nO": {
-      "type": "label",
-      "at": [
-        0,
-        3.05,
-        0
-      ],
-      "text": "Oxygen $O_2$"
-    },
-    "nW": {
-      "type": "label",
-      "at": [
-        3.9,
-        3.05,
-        0
-      ],
-      "text": "Water $H_2O$"
-    },
-    "goneH": {
-      "type": "label",
-      "at": [
-        -3.9,
-        0.9,
-        0
-      ],
-      "text": "Used up",
+      "at": ["mix(sx, tx, s)", "mix(sy, ty, s) + 0.35*sin(pi*s)", 0.02],
+      "size": ["4*u", "4*u", 0.04],
       "tone": "accent",
-      "show": "over > 0.5 && leftH < 0.5"
+      "show": "peek > 0.5 && i < O && s < 0.99",
+      "about": "Heavy 4x4 oxygen molecule block (4.00 g each, 16 times as heavy as H₂)."
     },
-    "goneO": {
+    "h2oBlocks": {
+      "type": "box",
+      "repeat": { "i": 20 },
+      "at": ["2.13 + 0.48*(i % 4)", "-1.34 + 0.50*floor(i/4)", 0.02],
+      "size": ["3*u", "3*u", 0.04],
+      "tone": "reaction",
+      "show": "peek > 0.5 && i < made",
+      "about": "Water product block (3x3 area = 2.25 g each)."
+    },
+    "sealedH": {
+      "type": "box",
+      "at": [-2.85, "-1.62 + sealH/2", 0.04],
+      "size": ["sealH", "sealH", 0.06],
+      "tone": "muted",
+      "show": "peek < 0.5",
+      "about": "Sealed 4 g hydrogen crate, drawn to exact mass area."
+    },
+    "sealedO": {
+      "type": "box",
+      "at": [0, "-1.62 + sealO/2", 0.04],
+      "size": ["sealO", "sealO", 0.06],
+      "tone": "muted",
+      "show": "peek < 0.5",
+      "about": "Sealed 16 g oxygen crate, visibly 4 times larger in mass area."
+    },
+    "lblH": {
       "type": "label",
-      "at": [
-        0,
-        0.9,
-        0
-      ],
-      "text": "Used up",
+      "at": [-2.85, 2.22, 0.1],
+      "side": "top",
+      "text": "H₂: {leftPairs:0} pairs",
+      "tone": "velocity",
+      "show": "peek > 0.5"
+    },
+    "lblO": {
+      "type": "label",
+      "at": [0, 2.22, 0.1],
+      "side": "top",
+      "text": "O₂: {leftO:0} blocks",
       "tone": "accent",
-      "show": "over > 0.5 && leftO < 0.5"
+      "show": "peek > 0.5"
     },
-    "q1": {
+    "lblW": {
       "type": "label",
-      "at": [
-        -3.9,
-        0.5,
-        0.6
-      ],
-      "text": "?",
-      "labelSize": 2,
-      "show": "1 - peek"
+      "at": [2.85, 2.22, 0.1],
+      "side": "top",
+      "text": "H₂O: {made:0} blocks",
+      "tone": "reaction",
+      "show": "peek > 0.5"
     },
-    "q2": {
+    "lblSealH": {
       "type": "label",
-      "at": [
-        0,
-        0.5,
-        0.6
-      ],
-      "text": "?",
-      "labelSize": 2,
-      "show": "1 - peek"
+      "at": [-2.85, 2.22, 0.1],
+      "side": "top",
+      "text": "Hydrogen ({mH:2})",
+      "tone": "ink",
+      "show": "peek < 0.5"
     },
-    "plus": {
+    "lblSealO": {
       "type": "label",
-      "at": [
-        -1.95,
-        0.5,
-        0
-      ],
-      "text": "+",
-      "labelSize": 1.6
+      "at": [0, 2.22, 0.1],
+      "side": "top",
+      "text": "Oxygen ({mO:2})",
+      "tone": "ink",
+      "show": "peek < 0.5"
     },
-    "to": {
+    "lblSealW": {
       "type": "label",
-      "at": [
-        1.95,
-        0.5,
-        0
-      ],
-      "text": "→",
-      "labelSize": 1.6
+      "at": [2.85, 2.22, 0.1],
+      "side": "top",
+      "text": "Water",
+      "tone": "ink",
+      "show": "peek < 0.5"
     },
     "bH": {
       "type": "balance",
-      "at": [
-        -3.9,
-        -1.6,
-        0
-      ],
-      "size": 2.4,
+      "at": [-2.85, -1.7, 0],
+      "size": 1.85,
       "legend": "none",
       "value": "gH",
-      "about": "Mass of the hydrogen that is left. The empty box is not counted."
+      "about": "Live mass of hydrogen left in the tray."
     },
     "bO": {
       "type": "balance",
-      "at": [
-        0,
-        -1.6,
-        0
-      ],
-      "size": 2.4,
+      "at": [0, -1.7, 0],
+      "size": 1.85,
       "legend": "none",
       "value": "gO",
-      "about": "Mass of the oxygen that is left."
+      "about": "Live mass of oxygen left in the tray."
     },
     "bW": {
       "type": "balance",
-      "at": [
-        3.9,
-        -1.6,
-        0
-      ],
-      "size": 2.4,
+      "at": [2.85, -1.7, 0],
+      "size": 1.85,
       "legend": "none",
       "value": "gW",
-      "about": "Mass of the water."
+      "about": "Live mass of water formed in the tray."
+    },
+    "trackO": {
+      "type": "line",
+      "points": [[-1.5, -2.88, 0], [1.5, -2.88, 0]],
+      "width": 3,
+      "tone": "muted",
+      "show": "peek > 0.5"
+    },
+    "dragO": {
+      "type": "box",
+      "at": ["dragX", -2.88, 0.14],
+      "size": [0.36, 0.24, 0.1],
+      "round": 0.06,
+      "tone": "accent",
+      "show": "peek > 0.5",
+      "drag": {
+        "param": "mO",
+        "along": "x",
+        "gain": 12
+      },
+      "about": "Drag left or right to change the starting mass of oxygen and see which tray empties."
+    },
+    "dragOLbl": {
+      "type": "label",
+      "at": [0, -3.32, 0.1],
+      "side": "bottom",
+      "text": "Drag oxygen: {mO:2}",
+      "tone": "accent",
+      "show": "peek > 0.5"
     }
   },
   "plots": {
     "moles": {
-      "title": "Moles in the boxes",
-      "xLabel": "Reactions",
+      "title": "Moles in the trays",
+      "xLabel": "Kits reacted",
       "yLabel": "Moles",
       "y": [
         {
           "expr": "each*(H - 2*min(t, runs))",
           "label": "Hydrogen",
           "unit": "mol",
-          "tone": "muted"
+          "tone": "velocity"
         },
         {
           "expr": "each*(O - min(t, runs))",
           "label": "Oxygen",
           "unit": "mol",
-          "tone": "force"
+          "tone": "accent"
         },
         {
           "expr": "each*2*min(t, runs)",
           "label": "Water",
           "unit": "mol",
-          "tone": "cold"
+          "tone": "reaction"
         }
       ]
     }
@@ -498,7 +470,7 @@
     },
     {
       "expr": "gH + gO + gW",
-      "label": "All together",
+      "label": "Total mass",
       "unit": "g",
       "digits": 3
     }
@@ -506,40 +478,17 @@
   "equations": {
     "eq": {
       "tex": "2\\,H_2 + O_2 \\rightarrow 2\\,H_2O",
-      "about": "The recipe counts molecules, not grams."
+      "about": "One kit needs two H₂ blocks (2 x 2 g/mol) for every one O₂ block (32 g/mol)."
     }
   },
   "story": [
     {
-      "id": "recipe",
-      "title": "The recipe counts molecules",
-      "at": 0,
-      "until": 2,
-      "set": {
-        "mH": 1,
-        "mO": 8,
-        "peek": 1
-      },
-      "show": [
-        "eq"
-      ],
-      "say": "Two [hydrogen molecules](h2) and one [oxygen molecule](o2) make two of [water](h2o). Here the amounts fit: both boxes are empty at the end. The molecules are not equally heavy, so the grams were very different."
-    },
-    {
-      "id": "which",
-      "title": "The heavier pile is used up first",
+      "id": "ask-heavy",
+      "title": "4 g of hydrogen against 16 g of oxygen",
       "at": 0,
       "until": 4,
-      "set": {
-        "mH": 4,
-        "mO": 16,
-        "peek": 1
-      },
-      "show": [
-        "eq"
-      ],
       "ask": {
-        "question": "New boxes, both closed: 4 g of hydrogen and 16 g of oxygen. They react to water. Which of the two is used up first?",
+        "question": "Two sealed tanks hold 4 g of hydrogen and 16 g of oxygen. Their grey blocks are drawn to the same mass scale, so oxygen has four times the area. When they react to make water, which tank runs empty first?",
         "set": {
           "mH": 4,
           "mO": 16,
@@ -547,40 +496,44 @@
         },
         "options": [
           {
-            "text": "The hydrogen runs out, there is less of it",
-            "reply": "There are fewer grams of hydrogen, that is true. But the reaction takes molecules, not grams. Hydrogen molecules are so light that 4 g holds very many."
+            "text": "The hydrogen tank, since 4 g is much less mass",
+            "reply": "Hydrogen has fewer grams, yet the recipe counts molecule kits, not grams. Each H₂ is 16 times lighter than an O₂."
           },
           {
-            "text": "The oxygen runs out",
+            "text": "The oxygen tank",
             "right": true,
-            "reply": "Oxygen molecules are heavy, so 16 g holds only a few. They are gone while hydrogen is left."
+            "reply": "Each heavy O₂ block outweighs an H₂ block 16 to 1, so 16 g holds only 4 oxygen blocks against 8 pairs of hydrogen."
           },
           {
-            "text": "They run out together",
-            "reply": "That happens only when the amounts fit the recipe. Here hydrogen is left."
+            "text": "Both empty at the same moment",
+            "reply": "Both empty together only when the kit counts match, at 4 g of hydrogen to 32 g of oxygen."
           }
         ]
       },
-      "say": "The [oxygen](boxO) is used up, and {gH:2} of hydrogen has no partner. Oxygen is the limiting reagent: it decides how much water you get."
-    },
-    {
-      "id": "moles",
-      "title": "Turn grams into moles first",
-      "at": 0,
       "set": {
         "mH": 4,
         "mO": 16,
         "peek": 1
       },
-      "show": [
-        "n0H",
-        "n0O"
-      ],
-      "say": "A mole is a fixed number of molecules. A mole of hydrogen weighs {MH:1|g}, a mole of oxygen {MO:2|g}. So 4 g of hydrogen is {n0H:2}, and 16 g of oxygen is only {n0O:2}. Each molecule in the picture stands for {each:3}."
+      "show": ["eq"],
+      "say": "Open the tanks: 4 g of hydrogen is 16 tiny 1x1 blocks grouped into 8 pairs, while 16 g of oxygen is only 4 giant 4x4 blocks. Four kits react to make {gW:2} of water, leaving the oxygen tray empty and {leftPairs:0} hydrogen pairs ({gH:2}) stranded."
     },
     {
-      "id": "fewer",
-      "title": "Fewer moles is not the test either",
+      "id": "mass-scale",
+      "title": "Why 16 g holds fewer blocks than 4 g",
+      "at": 0,
+      "until": 0.55,
+      "set": {
+        "mH": 4,
+        "mO": 16,
+        "peek": 1
+      },
+      "show": ["n0H", "n0O"],
+      "say": "Look at the starting trays before the reaction finishes: 4 g of hydrogen is 8 tiny blue pairs ({n0H:2}), while 16 g of oxygen is only 4 giant 4x4 copper blocks ({n0O:2}). Watch one pair and one heavy oxygen block glide across together as 1² + 1² + 4² turns into 3² + 3²."
+    },
+    {
+      "id": "pair-rule",
+      "title": "Pairs matter, not just molecule count",
       "at": 0,
       "until": 8,
       "set": {
@@ -588,83 +541,70 @@
         "mO": 40,
         "peek": 1
       },
-      "show": [
-        "moles"
-      ],
-      "say": "Now there is {n0H:2} of hydrogen and only {n0O:3} of oxygen. Still the hydrogen is used up first, because the recipe takes two of it each time. So divide first: {n0H:2} by 2 is {n0H/2:2|mol}, and {n0O:3} by 1 is {n0O:3}. The smaller result is used up first."
+      "show": ["moles"],
+      "say": "Now start with 40 g of oxygen ({n0O:3}, 10 blocks) against 4 g of hydrogen ({n0H:2}, 16 blocks). Hydrogen has more molecules, yet because each kit needs a pair of 2 H₂, there are only 8 pairs for 10 oxygen blocks. Now hydrogen empties first, leaving {leftO:0} heavy oxygen blocks ({gO:2})."
     },
     {
-      "id": "mass",
-      "title": "No gram is lost",
+      "id": "balance-kit",
+      "title": "Find the exact 1-to-8 mass balance",
       "at": 4,
+      "until": 8,
       "set": {
         "mH": 4,
-        "mO": 16,
+        "mO": 32,
         "peek": 1
       },
-      "show": [
-        "gH + gO + gW",
-        "mH",
-        "mO"
-      ],
-      "say": "Back to 4 g and 16 g. At the end the balances show {gW:2} of water and {gH:2} of hydrogen: {gH + gO + gW:2|g} in all, as at the start. More hydrogen would not give more water. Try to find the oxygen that uses up all the hydrogen."
+      "show": ["mH", "mO", "gH + gO + gW"],
+      "say": "Drag the [copper oxygen handle](dragO) to 32 g: now 8 hydrogen pairs match 8 oxygen blocks and both trays empty cleanly into {gW:2} of water. Notice total mass stays {gH + gO + gW:2|g} at every step."
     }
   ],
   "checks": [
     {
-      "about": "No mass is lost at any moment",
+      "about": "Total mass is conserved at every moment",
       "expr": "gH + gO + gW",
       "equals": "n0H*MH + n0O*MO"
     },
     {
-      "about": "Oxygen atoms are kept",
+      "about": "Exact geometric area conservation: 1^2 + 1^2 + 4^2 == 3^2 + 3^2 at every step",
+      "expr": "areaEnd",
+      "equals": "areaStart",
+      "tol": 0.0001
+    },
+    {
+      "about": "Oxygen atoms are conserved",
       "expr": "2*leftO + made",
       "equals": "2*O"
     },
     {
-      "about": "Hydrogen atoms are kept",
+      "about": "Hydrogen atoms are conserved",
       "expr": "2*leftH + 2*made",
       "equals": "2*H"
     },
     {
-      "about": "The run stops when, and only when, one of the two is used up",
-      "expr": "over < 0.5 ? leftH > 1.5 && leftO > 0.5 : leftH < 0.5 || leftO < 0.5"
-    },
-    {
-      "about": "The count of molecules gives the same water as the moles",
-      "expr": "t < runs ? 2*xi*MW : gW",
-      "equals": "2*xi*MW"
-    },
-    {
-      "about": "Textbook case: 4 g of hydrogen and 16 g of oxygen give 18 g of water",
-      "expr": "gW",
-      "equals": 18,
+      "about": "Textbook case: 4 g H₂ + 16 g O₂ yields 18 g H₂O with 0 g O₂ and 2 g H₂ left",
       "at": 4,
-      "with": {
-        "mH": 4,
-        "mO": 16
-      }
+      "with": { "mH": 4, "mO": 16 },
+      "expr": "gW == 18*g1 && gO == 0*g1 && gH == 2*g1"
     },
     {
-      "about": "and 2 g of hydrogen is left",
-      "expr": "gH",
-      "equals": 2,
-      "at": 4,
-      "with": {
-        "mH": 4,
-        "mO": 16
-      }
+      "about": "4 g H₂ (2.0 mol) + 40 g O₂ (1.25 mol) runs out of H₂ first because 2 H₂ per kit gives 8 pairs < 10 O₂",
+      "at": 8,
+      "with": { "mH": 4, "mO": 40 },
+      "expr": "leftH == 0 && leftO == 2 && gO == 8*g1 && gW == 36*g1"
     },
     {
-      "about": "Masses of 1 to 8 fit the recipe exactly",
-      "expr": "gH + gO",
-      "equals": 0,
-      "scale": "mH",
-      "at": 2,
-      "with": {
-        "mH": 1,
-        "mO": 8
-      }
+      "about": "Exact 1:8 mass ratio (4 g H₂ + 32 g O₂) empties both trays cleanly into 36 g H₂O",
+      "at": 8,
+      "with": { "mH": 4, "mO": 32 },
+      "expr": "leftH == 0 && leftO == 0 && gW == 36*g1"
+    },
+    {
+      "about": "Sealed opening crates have exact 1:4 area ratio for 4 g vs 16 g",
+      "at": 0,
+      "with": { "mH": 4, "mO": 16, "peek": 0 },
+      "expr": "(sealO/sealH)^2",
+      "equals": 4,
+      "tol": 0.001
     }
   ]
 }
