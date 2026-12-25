@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "influence-line-moving-load",
   "title": "Where does a truck bend a bridge hardest at one spot?",
-  "about": "A two-axle truck drives across a plank bridge. The sag follows Euler-Bernoulli beam theory, exaggerated 10 times so you can see it. A gauge glued at the marked section reads the bending moment and traces it behind the front axle.",
+  "about": "A two-axle truck crosses a plank bridge. The sag follows beam theory, shown 10 times larger. A gauge at the marked spot reads the bending moment and draws its trace below the heavy rear axle.",
   "topics": [
     "structural analysis",
     "influence lines",
@@ -86,13 +86,13 @@
       "about": "One metre in scene units"
     },
     "kM": {
-      "value": 0.008,
+      "value": 0.0075,
       "unit": "1/(kN*m)",
       "hidden": true,
       "about": "Vertical scale of the moment trace, in scene units per kN*m"
     },
     "yBase": {
-      "value": -7.2,
+      "value": -8.4,
       "unit": "1",
       "hidden": true,
       "about": "Baseline of the moment trace below the bridge"
@@ -192,10 +192,10 @@
       "unit": "kN*m",
       "label": "Worst moment at gauge"
     },
-    "xPeak": {
-      "expr": "mRearAt >= mFrontAt ? a + d : a",
+    "xrPeak": {
+      "expr": "mRearAt >= mFrontAt ? a : a - d",
       "unit": "m",
-      "about": "Front axle position at the worst bending moment"
+      "about": "Rear axle position at the worst bending moment"
     },
     "Mmid": {
       "expr": "mAt(L/2 + d/2)",
@@ -269,7 +269,7 @@
       "rect": { "w": 0.36, "h": 0.36 },
       "tone": "plank",
       "legend": "none",
-      "about": "The plank bridge. Its sag comes from Euler-Bernoulli beam theory, exaggerated 10 times."
+      "about": "The plank bridge. Its sag comes from beam theory, shown 10 times larger."
     },
     "midLine": {
       "type": "line",
@@ -279,11 +279,11 @@
       "dash": true,
       "opacity": 0.45,
       "legend": "none",
-      "about": "Midspan of the bridge at 6 m."
+      "about": "Middle of the bridge at 6 m."
     },
     "midName": {
       "type": "label",
-      "at": [6, "yBase - 0.52", 0.1],
+      "at": [6, "yBase - 0.56", 0.1],
       "side": "center",
       "tone": "muted",
       "text": "Middle (6 m)",
@@ -295,7 +295,7 @@
       "size": [0.24, 0.56, 0.22],
       "tone": "accent",
       "legend": "none",
-      "about": "The marked section where the strain gauge is glued."
+      "about": "The marked spot where the gauge is glued."
     },
     "markGuide": {
       "type": "line",
@@ -318,8 +318,8 @@
       "label": "Moment",
       "tone": "accent",
       "secret": true,
-      "size": 0.88,
-      "about": "Bending moment gauge glued at the marked section. Drag it along the bridge."
+      "size": 0.85,
+      "about": "Bending moment gauge at the marked spot. Drag it along the bridge."
     },
     "truck": {
       "type": "group",
@@ -342,7 +342,7 @@
       "size": ["max(1.2, d/u1 - 0.55)", 1.2, 0.2],
       "tone": "cargo",
       "legend": "none",
-      "about": "Heavy cargo resting over the rear axle (80 kN)."
+      "about": "Heavy cargo over the rear axle (80 kN)."
     },
     "cab": {
       "type": "box",
@@ -351,7 +351,7 @@
       "size": [1.22, 0.88, 0.2],
       "tone": "muted",
       "legend": "none",
-      "about": "Truck cab over the lighter front axle (40 kN)."
+      "about": "Cab over the front axle (40 kN)."
     },
     "window": {
       "type": "box",
@@ -423,42 +423,24 @@
     },
     "traceBase": {
       "type": "line",
-      "points": [[0, "yBase", -0.1], [15.5, "yBase", -0.1]],
+      "points": [[-4.5, "yBase", -0.1], [12.5, "yBase", -0.1]],
       "tone": "ink",
       "width": 1.6,
       "opacity": 0.55,
       "legend": "none",
-      "about": "Zero line for the bending moment traced behind the front axle."
+      "about": "Zero line for the bending moment traced below the rear axle."
     },
     "traceName": {
       "type": "label",
-      "at": [-0.35, "yBase + 0.1", 0.1],
-      "side": "left",
-      "tone": "moment",
-      "text": "Gauge trace",
-      "labelSize": 0.92
-    },
-    "peakDot": {
-      "type": "sphere",
-      "at": ["xPeak/u1", "yBase + kM*Mpeak", 0.2],
-      "r": 0.16,
-      "tone": "accent",
-      "show": "xf >= xPeak && t > 0.1",
-      "legend": "none",
-      "about": "Peak bending moment recorded by the gauge during this crossing."
-    },
-    "peakName": {
-      "type": "label",
-      "at": ["xPeak/u1 + 0.32", "yBase + kM*Mpeak + 0.08", 0.2],
+      "at": [-4.5, "yBase - 0.56", 0.1],
       "side": "right",
-      "tone": "accent",
-      "text": "Peak {Mpeak:3}",
-      "show": "xf >= xPeak && t > 0.1",
+      "tone": "moment",
+      "text": "Trace",
       "labelSize": 0.9
     },
     "penDrop": {
       "type": "line",
-      "points": [["xf/u1", "yf", -0.05], ["xf/u1", "yBase + kM*M", -0.05]],
+      "points": [["xr/u1", "yr", -0.05], ["xr/u1", "yBase + kM*M", -0.05]],
       "tone": "moment",
       "width": 1.4,
       "dash": true,
@@ -467,20 +449,38 @@
     },
     "trace": {
       "type": "trail",
-      "at": ["xf/u1", "yBase + kM*M", 0.1],
+      "at": ["xr/u1", "yBase + kM*M", 0.1],
       "tone": "moment",
       "width": 3.5,
       "fade": false,
       "legend": "none",
-      "about": "The bending moment at the gauge, drawn live as the front axle crosses."
+      "about": "Bending moment at the gauge, drawn live below the heavy rear axle."
     },
     "pen": {
       "type": "sphere",
-      "at": ["xf/u1", "yBase + kM*M", 0.18],
+      "at": ["xr/u1", "yBase + kM*M", 0.18],
       "r": 0.16,
       "tone": "moment",
       "legend": "none",
-      "about": "Live pen marking the current bending moment below the front axle."
+      "about": "Live pen marking the moment below the rear axle."
+    },
+    "peakDot": {
+      "type": "sphere",
+      "at": ["xrPeak/u1", "yBase + kM*Mpeak", 0.2],
+      "r": 0.17,
+      "tone": "accent",
+      "show": "xr >= xrPeak - 0.02*u1 && t > 0.1",
+      "legend": "none",
+      "about": "Peak bending moment recorded by the gauge."
+    },
+    "peakName": {
+      "type": "label",
+      "at": ["xrPeak/u1", "yBase + kM*Mpeak - 0.52", 0.2],
+      "side": "bottom",
+      "tone": "accent",
+      "text": "Peak {Mpeak:3}",
+      "show": "xr >= xrPeak - 0.02*u1 && t > 0.1",
+      "labelSize": 0.9
     }
   },
   "plots": {
@@ -510,7 +510,7 @@
   "equations": {
     "eqM": {
       "tex": "\\sym{M} = \\sym{F}\\,I(x_f) + \\sym{P}\\,I(x_r)",
-      "about": "Each axle weight multiplied by the height of the influence triangle under that axle."
+      "about": "Each axle weight times the height of the influence triangle under that axle."
     }
   },
   "story": [
@@ -518,56 +518,56 @@
       "id": "cross",
       "title": "Worst when the heavy axle hits the mark",
       "at": 0,
-      "until": 15.5,
+      "until": 6.5,
       "ask": {
-        "question": "The [gauge](clamp) sits at {a:2} from the left support, well off the middle. The rear axle carries twice the weight of the front axle. When does the bending moment at the gauge reach its peak?",
+        "question": "The [gauge](clamp) sits at {a:2}, well left of the middle. The rear axle is twice as heavy as the front. When does the gauge reach its peak?",
         "set": { "a": 3.5, "d": 3 },
         "options": [
           {
             "text": "When the truck is centred on the middle of the bridge",
-            "reply": "The whole bridge sags most near the middle, so that is a common guess. Watch the trace: bending at the gauge peaks earlier, right as the rear axle passes the mark."
+            "reply": "The whole bridge sags most near the middle, so this sounds right. Watch the trace: bending at the gauge peaks earlier, right under the mark."
           },
           {
             "text": "When the heavy rear axle reaches the gauge",
             "right": true,
-            "reply": "A wheel bends a section most when it stands directly on top of it, and the rear axle is twice as heavy."
+            "reply": "A wheel bends a spot most when it stands right on it, and the rear axle is twice as heavy."
           },
           {
             "text": "When the front axle reaches the gauge",
-            "reply": "The front axle makes a smaller kink as it crosses the mark, because the heavier rear axle has barely entered the span."
+            "reply": "The front axle makes a small bump as it passes the mark, while the heavy rear axle is still entering."
           }
         ]
       },
       "set": { "a": 3.5, "d": 3 },
       "show": ["M", "Mpeak", "Mmid"],
-      "say": "The [trace](trace) peaks at {Mpeak:3} the instant the [rear axle](wheelR) rolls onto the [gauge](clamp) at {a:2}. When the truck is centred on the middle of the bridge, the moment at the gauge is only {Mmid:3}."
+      "say": "The [trace](trace) peaks at {Mpeak:3} right under the [gauge](clamp). The heavy [rear axle](wheelR) is standing on the mark at {a:2}. Centred on the middle, the truck gives only {Mmid:3}. Press play to see the rest of the crossing."
     },
     {
       "id": "triangle",
-      "title": "One triangle explains every axle",
+      "title": "One triangle explains both axles",
       "at": 0,
       "until": 9.5,
       "set": { "a": 3.5, "d": 3 },
       "show": ["influence", "eqM"],
-      "say": "A 1 kN wheel bends the mark in a triangle that peaks right at {a:2}. Each axle contributes its weight times its height on that triangle. Together they give {M:3}."
+      "say": "A 1 kN wheel bends the mark in a triangle that peaks at {a:2}. Multiply each axle load by its height on that triangle and add them. Past the peak, the moment drops to {M:3}."
     },
     {
       "id": "move",
-      "title": "Near the far end, the front axle wins",
+      "title": "Near the far end, the peak sits beside the gauge",
       "at": 0,
-      "until": 15.5,
+      "until": 9,
       "set": { "a": 9, "d": 3 },
       "show": ["a", "M", "Mpeak"],
-      "say": "Move the [gauge](clamp) to {a:2}. When the heavy rear axle reaches the mark, the front axle has already left the bridge. So the worst moment of {Mpeak:3} happens when the front axle hits the mark while the rear axle is still on the span. Drag the gauge to test other spots."
+      "say": "Move the [gauge](clamp) to {a:2}. Now the peak of {Mpeak:3} sits beside the gauge, at 6 m. If the rear axle rolled to the mark, the front axle would leave the bridge. So the front axle on the mark wins while the rear axle stays on the span."
     },
     {
       "id": "spacing",
       "title": "Wider axles soften the peak",
       "at": 0,
-      "until": 15.5,
+      "until": 10.5,
       "set": { "a": 6, "d": 4.5 },
       "show": ["d", "Mpeak", "sag"],
-      "say": "At midspan with the axles {d:2} apart, the second axle sits far down the triangle when the heavy axle hits the middle, keeping the worst moment to {Mpeak:3}. Slide axle spacing down to 1.5 m to see the peak jump."
+      "say": "With the gauge at midspan and the axles {d:2} apart, the front axle sits low on the triangle when the heavy axle hits the middle. That holds the peak to {Mpeak:3}. Slide axle spacing down to 1.5 m to see it jump."
     }
   ],
   "checks": [
