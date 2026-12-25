@@ -510,6 +510,46 @@ export const DEMOS: Record<string, Demo> = {
     main: "wave", pick: [{ field: "kind", label: "Kind", values: ["circular", "linear", "elliptical"] }], say: "A transverse electromagnetic wave with turning E-field arrows, optional B-field and live polarization ellipse.",
     doc: { view: both, time: { duration: 6 }, params: { d: p(90, 0, 180, 10, "Phase shift") }, nodes: { wave: { type: "polarization", at: [0, 0], kind: "circular", delta: "d*pi/180", length: 5.5, wavelength: 2.2, phase: "t*2.5", magnetic: true } } },
   },
+  bucket: {
+    main: "cup",
+    pick: [{ field: "shape", label: "Shape", values: ["rect", "round"] }],
+    say: "An open container that fills from the bottom, with a target mark, optional wavy surface, stacked layers and a side spout.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { h: p(0.65, 0, 1, 0.05, "Fill share") },
+      nodes: {
+        cup: { type: "bucket", size: [1.8, 2.2], shape: "rect", level: "h", mark: 0.8, markLabel: "Full", spout: "right", spoutAt: 0.85, wave: "0.025*sin(8*px - 4*t)", tone: "h > 0.8 ? warn : cold", label: "Tank" },
+      },
+    },
+  },
+  wheel: {
+    main: "flywheel",
+    pick: [{ field: "kind", label: "Kind", values: ["spokes", "blades", "gear", "disc", "tire"] }],
+    say: "A wheel, flywheel, impeller, gear or tire whose turn is easy to read from its spokes, blades, teeth or mark.",
+    doc: {
+      view: both, time: { duration: 6 },
+      params: { w: p(1.5, -4, 4, 0.25, "Spin speed"), n: p(6, 3, 16, 1, "Spokes / teeth") },
+      nodes: {
+        flywheel: { type: "wheel", r: 1.0, kind: "spokes", count: "n", angle: "w*t", mark: true, material: "graphite", label: "Wheel" },
+      },
+    },
+  },
+  particles: {
+    main: "flow",
+    pick: [{ field: "kind", label: "Kind", values: ["stream", "rise", "gas", "radial"] }],
+    say: "Fast flowing specks, rising bubbles, bouncing gas or radiating bursts in one node, with shear or space-varying speed.",
+    doc: {
+      view: flat, time: { duration: 6 },
+      params: { v: p(2.0, 0.2, 4.0, 0.2, "Speed"), n: p(160, 20, 400, 20, "Count") },
+      nodes: {
+        channel: { type: "box", at: [0, 0, -0.15], size: [4.8, 1.4, 0.05], tone: "cold", opacity: 0.14 },
+        topWall: { type: "box", at: [0, 0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
+        botWall: { type: "box", at: [0, -0.79, 0], size: [4.8, 0.18, 0.25], material: "steel" },
+        flow: { type: "particles", kind: "stream", from: [-2.35, 0, 0.05], to: [2.35, 0, 0.05], width: 1.24, size: [4.4, 1.24], count: "n", r: 0.048, speed: "v*(1 - 0.85*(2*py)^2)", fade: true, tone: "cold" },
+        title: { type: "label", at: [0, 1.02, 0.1], side: "top", text: "Laminar flow", tone: "cold" },
+      },
+    },
+  },
 };
 /** The demo as a whole document. */
 export function demoOf(type: string): StemDoc | null {

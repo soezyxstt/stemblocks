@@ -42,6 +42,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - `sum(i, 0, n - 1, f(i))` and `integral(s, a, b, f(s))` work anywhere. `quantile(x, a, b, density(x), rand(i))` draws at random from a density.
 - `ln`, `log10`, `exp`, `sinh`, `asin` and the functions below take a plain number. Divide by a reference in the same unit first: `ln(r/r0)`, `exp(-t/tau_c)`, `ln(p/p0)`.
 - Special functions: `expint(u)` is E1, the well function W(u) of Theis. `erf`, `erfc`, `gamma_fn`, `bessel_J0` and `bessel_J1` are there too. Do not write them as an integral.
+- Helpers for spacing, timing and choices: `pick(k, a, b, ...)` picks by rounded clamped 0-based index (avoid long nested `? :` chains); `even(i, n, a, b)` spaces `n` points from `a` to `b` inclusive; `slot(i, n, a, b)` gives the centre of cell `i` of `n` in `[a, b]`; `unmix(a, b, x)` gives clamped linear progress 0 to 1 (linear partner to `smooth(a, b, x)`); `remap(x, a, b, c, d)` maps `[a, b]` to `[c, d]`; `bounce(x)` is a triangle wave 0 to 1 to 0 over period 2; `pulse(a, b, c, d, x)` rises smoothly over `[a, b]`, holds 1, and falls over `[c, d]`.
 - A parameter can count things: `"repeat": { "i": "n" }`.
 - `hidden: true` keeps a constant out of the controls. A story can still set it, which is useful to switch a drawing on. A beat that names it in `show` brings its control out, if it has `min` and `max`: do this for a control that only matters in one beat, so that no slider in the open does nothing.
 
@@ -50,7 +51,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - x is right, y is up, z points at the reader.
 - Leave out `view.center` and `view.width`. The whole run is measured and framed.
 - Put moving parts in a `group` with `at` and `rot`, and place the rest `in` it.
-- `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else.
+- `material` says what a part is made of. `tone` says what an arrow or a mark means: `force`, `velocity`, `moment`, `field`, `hot` and so on. Copper and `accent` mark what matters, nothing else. `tone` also accepts a state formula such as `"bad[i] ? accent : cold"` or `"pick(k, cold, warn, accent)"` (using built-in or document `tones`), so do not create fake two-colour `maps` just to switch between states.
 - `color` with `map` and `range` shows a value on a part. Add `key` to say what the ends mean.
 - `cut` opens a part so that the inside shows (see "Probes and cutaways"), `explode` says how far it moves when the reader takes the model apart, `drag` lets a hand change a parameter.
 - `"drag": { "tip": true }` on an `arrow` lets the reader take it by its end, to turn and stretch it. The parameters behind `vec` and `len` are found and worked out backwards, one or two of them, each with `min` and `max`. More than two: name them, `"tip": ["F", "a"]`. Use it for the force or velocity that the block is about, where a slider would say less. If the arrow follows from a state, the run starts again from the new value.
@@ -176,6 +177,23 @@ When the same few nodes come back a second time, define them once in `parts` and
 - `maps` are colour maps of your own: `"ice": ["#ffffff", "#7fb4d8", "#123a63"]`, or with places from 0 to 1. For glowing bodies there is `"map": "incandescent"` with `"range": [800, 3000]` in kelvin.
 - `pnpm stem format cell file.json` explains a part of a file like one of the format.
 - `blocks/json/planetary-gear-ratios.json` is a whole example.
+
+### Everyday parts
+
+Open containers that fill, spinning wheels and fast particle streams cover many physical scenes in one node instead of hand-built boxes, lines and `repeat` loops.
+
+```json
+{
+  "cup": { "type": "bucket", "at": [4, 0, 0], "size": [1.8, 2.0], "level": "V/Vmax", "mark": 0.9, "spout": "right", "tone": "cold" },
+  "flywheel": { "type": "wheel", "at": [-3, 0, 0], "r": 1.2, "kind": "spokes", "count": 6, "angle": "theta", "mark": true },
+  "oil": { "type": "particles", "kind": "stream", "from": [-2, 0, 0], "to": [3, 0, 0], "width": 0.9, "count": 180, "r": 0.045, "speed": "v0*(1 - (2*py)^2)", "tone": "cold" }
+}
+```
+
+- `bucket`: an open `rect` or `round` container anchored cleanly at its floor, with `level` (0 to 1) or stacked `layers` (`{ "count": 12, "height": "m[i]/Vmax", "color": "i" }` using the node's `map` and `range`), optional `wave` in `px` (0 to 1), dashed `mark` + `markLabel`, and `spout` (`left` or `right` at `spoutAt`). Ports: `top`, `bottom`, `left`, `right`, `surface`, `mark`, `spout`. Use `glassware` for shaped laboratory flasks and `tank` for plant loop icons.
+- `wheel`: a turning `spokes`, `blades`, `gear`, `disc` or `tire` wheel with radius `r`, `inner`, `thick`, `count`, `angle`, `axis` (`z` by default), `hub`, and `mark: true` to highlight one spoke, blade or rim spot in `accent`. Ports: `center`, `top`, `bottom`, `left`, `right`, `rim` and `mark` (the last two turn with `angle`).
+- `particles`: up to 1,200 instanced dots in one node with reused buffers. `kind` is `stream` (channel from `from` to `to` of width `width`), `rise` (rising bubbles, smoke or falling drops with `spread`, `grow`, `fade`), `gas` (bouncing atoms inside `size`), or `radial` (expanding burst out to `width`). Formulas for `speed`, `r`, `color` and `tone` may read local `i`, `u` (0 to 1), `px` (0 to 1 along) and `py` (-0.5 to 0.5 across). Give `speed` in `py` for shear profiles (Poiseuille flow) or in `px` for variable-speed channels (Venturi nozzles), or pass `moved` for state-driven motion without jumps.
+- `blocks/json/otto-cycle.json`, `blocks/json/lti-convolution-overlap.json` and `blocks/json/laminar-pipe-velocity-shear-profile.json` are whole examples.
 
 ### Plants and cycles
 
