@@ -59,7 +59,7 @@
     "shaft": { "type": "cylinder", "in": "rotor", "axis": "z", "h": 2.3, "r": 0.15, "at": [0, 0, -0.55], "material": "steel", "about": "The shaft. It drives the load." },
     "mark": { "type": "box", "in": "rotor", "at": [0.42, 0, 0.185], "size": [0.5, 0.05, 0.02], "material": "white", "about": "A painted line on the rotor. Compare it with the arrow of the field." },
 
-    "field": { "type": "arrow", "at": ["-1.0*cos(be)", "-1.0*sin(be)", 0.72], "vec": ["2*cos(be)", "2*sin(be)"], "r": 0.04, "tone": "field", "label": "field", "about": "The field of the stator. It turns 50 times a second, whatever the rotor does." },
+    "field": { "type": "arrow", "at": ["-1.0*cos(be)", "-1.0*sin(be)", 0.72], "vec": ["2*cos(be)", "2*sin(be)"], "r": 0.04, "tone": "field", "label": "field", "about": "The field of the stator. It turns 50 times a second, whatever the rotor does.", "legend": "none" },
     "pushA": { "type": "arrow", "repeat": { "k": "N" }, "let": { "p": "place(k)", "F": "cur(k)*near(k)" }, "at": ["0.8*cos(p)", "0.8*sin(p)", 0.34], "vec": ["-F*sin(p)", "F*cos(p)"], "len": 0.62, "r": 0.026, "tone": "force", "show": "abs(F) > 0.05", "about": "The push on each bar: its current times the field that goes through it." },
     "nameR": { "type": "label", "in": "rotor", "at": [0.42, 0.16, 0.2], "text": "rotor", "tone": "ink" }
   },
