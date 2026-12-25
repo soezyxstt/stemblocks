@@ -59,7 +59,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "rankine-cycle": { say: "Raise the condenser to 100 kPa and watch the loop on the chart lose its lower part.", patch: { params: { low: { value: 100 } } } },
   dijkstra: { say: "Lower the bridge cost and follow the new route to F.", patch: { params: { bridge: { value: 2 } } } },
   "hypothesis-test-power-errors": { say: "Let the machine overfill by 6 mL and see how few days are missed with the same four bottles.", patch: { params: { d: { value: 6 } } } },
-  "mm1-queue-utilization-explosion": { say: "Let 54 people an hour come on another day, and see how much luck decides.", patch: { params: { come: { value: 54 }, day: { value: 8 } } } },
+  "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
   "sorting-work": { say: "Lengthen both rows and compare the work.", patch: { params: { n: { value: 12 } } } },
   refrigerator: { say: "Let the condenser work at a higher pressure and compare the two heat arrows with the work.", patch: { params: { high: { value: 1300 } } } },
   eigenvectors: { say: "Give the diagonal entries different values and track the copper arrows.", patch: { params: { a: { value: 1.2 }, d: { value: 0.9 } } } },
