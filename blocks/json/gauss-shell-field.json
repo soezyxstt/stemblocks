@@ -229,7 +229,7 @@
       "tone": "field",
       "r": 0.022,
       "legend": "none",
-      "about": "Push from the far cap (points right). Equal in strength to the push from the near cap."
+      "about": "Push from the far cap (points right). Equal in strength to the push from the near cap. Both are drawn much longer than on the scale of the net field."
     },
     "near": {
       "type": "line",
@@ -292,7 +292,7 @@
       "tone": "force",
       "r": 0.022,
       "legend": "none",
-      "about": "Push from the near cap (points left). Equal in strength to the push from the far cap."
+      "about": "Push from the near cap (points left). Equal in strength to the push from the far cap. Both are drawn much longer than on the scale of the net field."
     },
     "ratioLabel": {
       "type": "label",
@@ -372,7 +372,7 @@
     {
       "id": "side",
       "title": "The far side holds more charge",
-      "say": "Look through two opposite cones from the probe. The [far cap](far) is much wider than the [near cap](near). The two stacked arrows show equal pushes in opposite directions, so they cancel.",
+      "say": "Look through two opposite cones from the probe. The [far cap](far) is much wider than the [near cap](near). The two stacked arrows show equal pushes in opposite directions, so they cancel. They are drawn much enlarged.",
       "set": {
         "r": 0.6,
         "Q": 1e-09,
@@ -433,6 +433,8 @@
     }
   ],
   "checks": [
+    { "about": "Adding up the pushes of all charge on each cap gives equal strengths at 0.9 m", "with": { "r": 0.9 }, "expr": "integral(z, 0, 1, nearAngle*sin(z*nearAngle)*(R*cos(z*nearAngle) - r)*R^2/(R^2 + r^2 - 2*r*R*cos(z*nearAngle))^1.5)", "equals": "integral(z, 0, 1, farAngle*sin(z*farAngle)*(R*cos(z*farAngle) + r)*R^2/(R^2 + r^2 + 2*r*R*cos(z*farAngle))^1.5)", "tol": 0.0001 },
+    { "about": "Adding up the pushes of all charge on each cap gives equal strengths at 0.6 m", "with": { "r": 0.6 }, "expr": "integral(z, 0, 1, nearAngle*sin(z*nearAngle)*(R*cos(z*nearAngle) - r)*R^2/(R^2 + r^2 - 2*r*R*cos(z*nearAngle))^1.5)", "equals": "integral(z, 0, 1, farAngle*sin(z*farAngle)*(R*cos(z*farAngle) + r)*R^2/(R^2 + r^2 + 2*r*R*cos(z*farAngle))^1.5)", "tol": 0.0001 },
     {
       "about": "Flux just outside encloses all the shell charge (Gauss's law)",
       "expr": "4*pi*R^2*E",
