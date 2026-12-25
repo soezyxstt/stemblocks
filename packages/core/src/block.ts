@@ -10,14 +10,15 @@ import { compileModel, counts, Sim, tryCompile, type Program } from "./model.ts"
 import { compilePlots, type CPlot } from "./plot.ts";
 import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
+import { checkUnits, isGap, type Gap } from "./shown.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
-import { checkTex, richText, type Part } from "./text.ts";
+import { checkTex, richText, unitText, type Part } from "./text.ts";
 import { tidy } from "./tidy.ts";
 import { compileLog, type CLogCol } from "./trials.ts";
 import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 export type Words = Record<string, Part[]>;
-export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; digits: number };
+export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number };
 export type Block = {
   /** As the author wrote it */
   doc: StemDoc;
@@ -117,7 +118,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const q: Readout = typeof r === "string" ? { expr: r } : r;
     const about = known(String(q.expr));
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
-    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, digits: q.digits ?? about?.digits ?? 3 }] : [];
+    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), digits: q.digits ?? about?.digits ?? 3 }] : [];
   });
   const log = compileLog(doc, scope, known, issues);
   const equations = compileEquations(doc, flat, program, plots, known, words, issues);
@@ -129,6 +130,11 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   for (const k of ["params", "vars", "states", "lists", "fields", "equations", "readouts", "log", "legend"] as const) symbols(doc[k] as Record<string, unknown> | undefined, k);
   if (doc.time?.tex) checkTex(doc.time.tex, "time.tex", issues);
   for (const [id, q] of Object.entries(doc.plots ?? {})) symbols(q.y, `plots.${id}.y`);
+  if (doc.units) {
+    // Whatever has a unit in the document says it as `unit`, or behind a stroke in a text
+    const written = new Set([...JSON.stringify({ ...doc, units: undefined }).matchAll(/"[a-zA-Z]*[uU]nit":"([^"]+)"|\|([^|{}"]+)\}/g)].map((m) => unitText(m[1] ?? m[2])));
+    checkUnits(doc, issues, (u) => written.has(unitText(u)), () => Object.entries(doc.vars ?? {}).filter(([, v]) => typeof v === "object" && isGap(String(v.expr), v.unit, known) === true).map(([n]) => n));
+  }
   const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []))
     // Parts that share their colours and words share one key
     .filter((k, i, all) => all.findIndex((o) => o.paint === k.paint && String(nodes[o.id].key) === String(nodes[k.id].key)) === i);

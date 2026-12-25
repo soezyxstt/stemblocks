@@ -1,5 +1,5 @@
 "use client";
-import { fmt, formatTrialParam, MAX_TRIALS, spot, trialCellValue, trialColumns, withUnit, type Chart, type Stem, type Trial, type TrialColumn, type TrialDot } from "@stemblocks/core";
+import { formatTrialParam, told, MAX_TRIALS, spot, trialCellValue, trialColumns, type Chart, type Stem, type Trial, type TrialColumn, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { useMemo, type ComponentProps } from "react";
 import { said, useBlock, useSnap } from "./root.tsx";
@@ -12,9 +12,9 @@ function cellText(stem: Stem, trial: Trial, col: TrialColumn): string {
   const v = trialCellValue(trial, col);
   if (col.kind === "param" && col.param) {
     const p = stem.block.doc.params?.[col.param];
-    if (p) return formatTrialParam(p, v, stem.locale);
+    if (p) return formatTrialParam(p, v, stem.locale, stem.env);
   }
-  return withUnit(fmt(v, col.digits, stem.locale), col.unit);
+  return told(v, col.digits, col, stem.env, stem.locale);
 }
 
 /** Saved trials: one button to record a run, a table of rows to compare, and press a row to return. */
@@ -23,6 +23,8 @@ export function StemTrials(props: ComponentProps<"div">) {
   const trials = useSnap(stem, () => stem.trials);
   const params = useSnap(stem, (s) => s.params);
   const version = useSnap(stem, (s) => s.version);
+  // The rows keep the units of the document, and are written in those the reader chose
+  useSnap(stem, (s) => s.units);
   const cols = useMemo(() => trialColumns(stem.block, trials), [stem, version, trials]);
   const full = trials.length >= MAX_TRIALS;
   return (

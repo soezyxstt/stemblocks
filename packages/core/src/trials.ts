@@ -6,6 +6,7 @@ import type { Block, CReadout } from "./block.ts";
 import { Scope, type Env } from "./expr.ts";
 import { markerOf, type CPlot, type Curves } from "./plot.ts";
 import { Sim, tryCompile } from "./model.ts";
+import { isGap, told, toldStep, type Gap } from "./shown.ts";
 import { fmt, pick, withUnit } from "./text.ts";
 import { tidy } from "./tidy.ts";
 import type { Issue, Param, Readout, StemDoc, Text } from "./types.ts";
@@ -48,6 +49,7 @@ export type TrialColumn = {
   label?: Text;
   tex?: string;
   unit?: string;
+  gap?: Gap;
   digits: number;
 };
 
@@ -81,6 +83,7 @@ export function compileLog(
       label: q.label ?? about?.label,
       tex: q.tex ?? about?.tex,
       unit: q.unit ?? about?.unit,
+      gap: isGap(src, q.unit ?? about?.unit, known),
       digits: q.digits ?? about?.digits ?? 3,
     }];
   });
@@ -120,7 +123,7 @@ function defaultOutputs(block: Block): CLogCol[] {
   const out: CLogCol[] = [];
   for (const r of block.legend) {
     if (out.length >= 2) break;
-    out.push({ id: `legend:${out.length}`, f: r.f, src: `legend:${out.length}`, label: r.label, tex: r.tex, unit: r.unit, digits: r.digits });
+    out.push({ id: `legend:${out.length}`, f: r.f, src: `legend:${out.length}`, label: r.label, tex: r.tex, unit: r.unit, gap: r.gap, digits: r.digits });
   }
   if (out.length) return out;
   const { scope } = block.program;
@@ -182,6 +185,7 @@ export function trialColumns(block: Block, trials: readonly Trial[]): TrialColum
       label: c.label ?? (c.param ? doc.params?.[c.param]?.label : undefined),
       tex: c.tex,
       unit: c.unit,
+      gap: c.gap,
       digits: c.digits,
     }));
   }
@@ -213,7 +217,7 @@ export function trialColumns(block: Block, trials: readonly Trial[]): TrialColum
   for (const r of defaultOutputs(block)) {
     if (r.param && seen.has(r.param)) continue;
     if (r.time && cols.some((c) => c.kind === "time")) continue;
-    cols.push({ key: r.id, kind: r.param ? "param" : r.time ? "time" : "value", param: r.param, label: r.label ?? r.src, tex: r.tex, unit: r.unit, digits: r.digits });
+    cols.push({ key: r.id, kind: r.param ? "param" : r.time ? "time" : "value", param: r.param, label: r.label ?? r.src, tex: r.tex, unit: r.unit, gap: r.gap, digits: r.digits });
   }
   return cols;
 }
@@ -272,13 +276,12 @@ export function withTrialRange(curves: Sampled, plot: CPlot, dots: readonly Tria
   };
 }
 
-/** Formats one parameter value using its option label or step precision. */
-export function formatTrialParam(p: Param, v: number, locale: string): string {
+/** Formats one parameter value using its option label or step precision. With the values of a running block it is in the unit that the reader chose. */
+export function formatTrialParam(p: Param, v: number, locale: string, e?: Env): string {
   if (p.options) return pick(p.options.find((o) => o.value === v)?.label, locale) || String(v);
-  if (p.min === undefined || p.max === undefined) return withUnit(fmt(v, 3, locale), p.unit);
+  if (p.min === undefined || p.max === undefined) return told(v, 3, p, e, locale);
   const step = p.step ?? (p.max - p.min) / 100;
-  const digits = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
-  return withUnit(new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v), p.unit);
+  return toldStep(v, step, p, e, locale);
 }
 
 /** Reads the value of one column from a saved trial. */

@@ -18,6 +18,8 @@ export type Field = {
   here?: boolean;
   /** A colour, written as #rrggbb */
   hex?: boolean;
+  /** The keys of a map are units, such as "m/s", and no names */
+  units?: boolean;
   /** The name of a style of the document */
   style?: boolean;
 };

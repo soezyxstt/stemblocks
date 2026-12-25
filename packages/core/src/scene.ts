@@ -19,6 +19,7 @@ import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, isCommon, NODES } from "./spec.ts";
+import { showLike } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
@@ -526,7 +527,7 @@ export class SceneRunner {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
-      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? copyEnv(e) : null;
+      const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
       out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
     };

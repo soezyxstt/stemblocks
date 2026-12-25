@@ -109,7 +109,7 @@ export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; d
 /** A row of the legend. `value` is a name of the model or a formula; "none" leaves the row out. */
 export type LegendRow = { value: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: Tone; sign?: "arrow" | "line" | "dot" | "area" };
 /** The parts of the interface around the scene. */
-export type UiPart = "title" | "views" | "mini" | "keys" | "player" | "controls" | "legend" | "trials" | "story" | "readouts" | "plots" | "equations";
+export type UiPart = "title" | "views" | "mini" | "keys" | "player" | "controls" | "legend" | "trials" | "story" | "readouts" | "plots" | "equations" | "units";
 /** "box" is under the scene in its box, "over" floats on the scene, "more" is folded away at the end. */
 export type UiPlace = "above" | "box" | "over" | "beside" | "below" | "more" | "none";
 export type UiCorner = "auto" | "top-left" | "top" | "top-right" | "left" | "right" | "bottom-left" | "bottom" | "bottom-right";
@@ -242,6 +242,8 @@ export type StemDoc = {
   /** Columns of the Trials table: parameter names, "t", readouts or formulas. */
   log?: (string | Readout)[];
   legend?: (string | LegendRow)[];
+  /** Other units that a reader can have the values shown in */
+  units?: Record<string, string[]>;
   ui?: Ui;
   /** Parts of its own, used like types of nodes */
   parts?: Record<string, Part>;

@@ -21,7 +21,7 @@ const ROW = obj({
   digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
 });
 
-export const UI_PARTS = ["title", "views", "mini", "keys", "player", "controls", "legend", "trials", "story", "readouts", "plots", "equations"] as const;
+export const UI_PARTS = ["title", "views", "mini", "keys", "player", "controls", "legend", "trials", "story", "readouts", "plots", "equations", "units"] as const;
 const PLACES = one(["above", "box", "over", "beside", "below", "more", "none"], "box: under the scene, in its box. over: floats on the scene. more: folded away at the end. none: left out");
 const UI_BOX: Field = {
   ...obj({
@@ -357,6 +357,7 @@ export const DOC: Fields = {
   readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Values shown next to the scene: names or formulas"),
   log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Columns of the Trials table: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
   legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
+  units: { ...map(list(f("string"), "Other units of the same kind"), 'Other units that a reader can have the values shown in, for each unit of the document: { "kPa": ["bar", "psi"], "deg": [] }. An empty list offers none. Left out, common units have choices of their own, such as km/h for m/s. The model, the checks and the trials keep the units of the document. `"ui": { "units": "none" }` leaves the panel out'), units: true },
   ui: obj({
     ...Object.fromEntries(UI_PARTS.map((p) => [p, UI_BOX])),
     scene: obj({ share: f("number", "Its share of the width when something stands beside it, 0.3 to 0.85"), side: one(["left", "right"], "left by default"), height: f("number", "Pixels"), frame: f("bool", "false leaves out the line around the box"), full: f("bool", "false leaves out the button for the full screen"), float: f("bool", "false leaves out the button that keeps the picture in a corner of the window while the reader scrolls") }),
@@ -482,7 +483,7 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[], doc?:
     case "map":
       if (!isObj(v)) return bad();
       for (const k in v) {
-        if (!NAME.test(k)) err(`"${k}" is not a valid name`, "Use letters, digits, _ and -", `${path}.${k}`);
+        if (!x.units && !NAME.test(k)) err(`"${k}" is not a valid name`, "Use letters, digits, _ and -", `${path}.${k}`);
         validate(v[k], x.of!, `${path}.${k}`, out, doc);
       }
       const n = Object.keys(v).length;

@@ -1,5 +1,5 @@
 "use client";
-import { bend, fmt, knotsOf, lift, lineIn, STEPS, stroke, valueAt, valueOf, withUnit, type Asked, type Chart, type Drawn } from "@stemblocks/core";
+import { bend, knotsOf, lift, lineIn, STEPS, stroke, valueAt, valueOf, told, type Asked, type Chart, type Drawn } from "@stemblocks/core";
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { said, useBlock } from "./root.tsx";
 
@@ -18,7 +18,7 @@ export function SketchPad({ c, asked, curve, children }: { c: Chart; asked: Aske
   const time = c.plot.kind === "time";
   const along = time ? words.time : said(stem, c.plot.raw.xLabel) || c.plot.name;
   const top = Math.max(...c.curves.y.map(Math.abs));
-  const spell = (v: number, unit = s.unit) => withUnit(fmt(v, 3, stem.locale, top), unit);
+  const spell = (v: number) => told(v, 3, s, stem.env, stem.locale, top);
   /** The newest drawing, also between two renders */
   const now = () => stem.snap.draft as Drawn | null;
   const at = (e: { clientX: number; clientY: number }, el: Element): [number, number] => {
@@ -76,7 +76,7 @@ export function SketchPad({ c, asked, curve, children }: { c: Chart; asked: Aske
             const [[x, y]] = lineIn(c, curve, { sketch: [[t, v]] });
             return (
               <span key={n} ref={(el) => void (knots.current[k] = el)} data-slot="stem-sketch-point" role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${words.point} ${k + 1} ${words.of} ${spots.length}. ${words.drawKeys}`} aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={v}
-                aria-valuetext={`${spell(v)}, ${along} ${withUnit(fmt(t, 3, stem.locale), time ? (stem.block.doc.time?.unit ?? "s") : c.plot.xUnit)}`} style={{ left: x - x0, top: y - c.t }} onKeyDown={(e) => key(e, k)} />
+                aria-valuetext={`${spell(v)}, ${along} ${told(t, 3, { unit: time ? (stem.block.doc.time?.unit ?? "s") : c.plot.xUnit }, stem.env, stem.locale)}`} style={{ left: x - x0, top: y - c.t }} onKeyDown={(e) => key(e, k)} />
             );
           })}
         </div>

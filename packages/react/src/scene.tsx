@@ -1,5 +1,5 @@
 "use client";
-import { aspectOf, fmt, mountStage, phoneAspect, unitText, withUnit, type CLegend, type Mode } from "@stemblocks/core";
+import { aspectOf, changeOf, mountStage, phoneAspect, told, unitText, type CLegend, type Mode } from "@stemblocks/core";
 import { still } from "@stemblocks/core/still";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
@@ -73,7 +73,7 @@ function LegendRow({ row }: { row: CLegend }) {
     if (stem.asking) return "";
     const v = row.f(stem.env);
     top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return (row.most?.now ? "≤ " : "") + withUnit(fmt(v, top.current || !Number.isFinite(v) ? row.digits : 1, stem.locale, top.current), row.unit);
+    return (row.most?.now ? "≤ " : "") + told(v, top.current || !Number.isFinite(v) ? row.digits : 1, row, stem.env, stem.locale, top.current);
   };
   const rowEl = useRef<HTMLDivElement>(null);
   useLegendLink(stem, row.node, rowEl);
@@ -97,7 +97,7 @@ function LegendRow({ row }: { row: CLegend }) {
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
       <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
       <dd suppressHydrationWarning>{text()}</dd>
-      {!row.most && <Difference f={row.f} digits={row.digits} top={top} />}
+      {!row.most && <Difference f={row.f} digits={row.digits} unit={row.unit} top={top} />}
     </div>
   );
 }
@@ -154,11 +154,14 @@ function TimeSlider() {
   // A setting can make the run longer
   const d = useSnap(stem, () => stem.duration);
   const own = stem.block.doc.time?.unit ?? "s";
-  const unit = own === "1" ? "" : `\u202f${unitText(own)}`;
-  const digits = d < 2 ? 3 : d < 20 ? 2 : d < 200 ? 1 : 0;
+  useSnap(stem, (s) => s.units);
+  const c = changeOf({ unit: own }, stem.env);
+  const unit = own === "1" ? "" : `\u202f${unitText(c?.unit ?? own)}`;
+  const k = c?.k ?? 1;
+  const digits = d * k < 2 ? 3 : d * k < 20 ? 2 : d * k < 200 ? 1 : 0;
   const { locale } = stem;
   const num = useMemo(() => new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }), [locale, digits]);
-  const text = () => `${num.format(stem.t)}${unit}`;
+  const text = () => `${num.format(stem.t * k)}${unit}`;
   const slider = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
   const was = useRef({ step: -1, text: "" });
