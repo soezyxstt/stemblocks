@@ -2,14 +2,18 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "projectile-independence",
-  "title": "Does a thrown ball stop at the top of its arc?",
-  "about": "A copper ball launches into the air beside a steel ball that moves only straight up and down. Gravity pulls straight down on both. Follow their heights and velocity arrows from launch to landing. The balls are drawn large, and air drag is left out.",
-  "topics": ["kinematics", "projectile motion", "gravity", "independence of motion"],
-
+  "title": "One ball drops, one is thrown flat. Which lands first?",
+  "about": "From the edge of a high platform, a steel ball is let go from rest at the same instant a copper ball is thrown flat. Gravity pulls straight down on both. Follow their heights, strobe marks and velocity arrows from release to the ground. Air drag is left out.",
+  "topics": [
+    "kinematics",
+    "projectile motion",
+    "gravity",
+    "independence of motion"
+  ],
   "params": {
     "v0": {
-      "value": 16,
-      "min": 8,
+      "value": 12,
+      "min": 6,
       "max": 24,
       "step": 1,
       "label": "Launch speed",
@@ -18,24 +22,24 @@
       "about": "Initial speed of the copper ball."
     },
     "theta": {
-      "value": 45,
+      "value": 0,
       "min": 0,
-      "max": 75,
+      "max": 60,
       "step": 5,
       "label": "Launch angle",
       "tex": "\\theta",
       "unit": "deg",
-      "about": "Angle above the horizontal. Zero fires flat from the platform."
+      "about": "Angle above the horizontal. Zero throws the copper ball flat off the edge."
     },
     "h0": {
-      "value": 8,
-      "min": 0,
+      "value": 10,
+      "min": 2,
       "max": 16,
       "step": 1,
-      "label": "Start height",
+      "label": "Platform height",
       "tex": "h_0",
       "unit": "m",
-      "about": "Height of the launch platform above the ground."
+      "about": "Height of the platform above the ground."
     },
     "showComp": {
       "value": 1,
@@ -61,15 +65,14 @@
       "label": "Ball mass"
     },
     "dtStrobe": {
-      "value": 0.3,
+      "value": 0.25,
       "hidden": true,
       "unit": "s",
       "label": "Strobe interval"
     }
   },
-
   "vars": {
-    "tEnd": { "expr": "max(0*tFlight + 3.2, tFlight + 0.25)", "unit": "s", "about": "The run lasts until both balls have landed" },
+    "tEnd": { "expr": "tFlight + 0.28", "unit": "s", "about": "The run lasts until just after both balls land" },
     "rad": { "expr": "theta * pi / 180", "unit": "rad" },
     "vx0": { "expr": "v0 * cos(rad)", "unit": "m/s", "label": "Initial horizontal speed", "tex": "v_{0x}" },
     "vy0": { "expr": "v0 * sin(rad)", "unit": "m/s", "label": "Initial vertical speed", "tex": "v_{0y}" },
@@ -78,34 +81,34 @@
     "tFlight": { "expr": "(vy0 + sqrt(vy0^2 + 2 * g * h0)) / g", "unit": "s", "label": "Analytic flight time" },
     "xFlight": { "expr": "vx0 * tFlight", "unit": "m", "label": "Analytic range" },
     "speed": { "expr": "hypot(vx, vy)", "unit": "m/s", "label": "Total speed", "tex": "v" },
+    "speedDisp": { "expr": "flying > 0.5 ? speed : none", "unit": "m/s", "label": "Total speed", "tex": "v" },
     "vxPlot": { "expr": "flying > 0.5 ? vx : none", "unit": "m/s", "label": "Horizontal velocity", "tex": "v_x" },
     "vyPlot": { "expr": "flying > 0.5 ? vy : none", "unit": "m/s", "label": "Vertical velocity", "tex": "v_y" },
-    "vyDisp": { "expr": "abs(vy) < 0.01 ? 0 : vy", "unit": "m/s", "label": "Vertical velocity", "tex": "v_y" },
+    "vyDisp": { "expr": "flying < 0.5 ? none : abs(vy) < 0.01 ? 0 : vy", "unit": "m/s", "label": "Vertical velocity", "tex": "v_y" },
     "energy": { "expr": "0.5 * m * (vx^2 + vy^2) + m * g * y", "unit": "J", "label": "Mechanical energy", "tex": "E" },
     "energy0": { "expr": "0.5 * m * v0^2 + m * g * h0", "unit": "J" },
-    "groundEnd": { "expr": "max(28, xFlight + 3.5)", "unit": "m" },
-    "groundLen": { "expr": "groundEnd + 5.5", "unit": "m" },
-    "groundMid": { "expr": "(groundEnd - 5.5) / 2", "unit": "m" },
-    "stepX": { "expr": "dtStrobe * vx0", "unit": "m", "label": "Horizontal step per 0.3 s" }
+    "groundEnd": { "expr": "max(24, xFlight + 3.2)", "unit": "m" },
+    "groundLen": { "expr": "groundEnd + 6.2", "unit": "m" },
+    "groundMid": { "expr": "(groundEnd - 6.2) / 2", "unit": "m" },
+    "stepX": { "expr": "dtStrobe * vx0", "unit": "m", "label": "Horizontal step per 0.25 s" }
   },
-
   "states": {
     "x": { "init": 0, "rate": "flying * vx", "unit": "m", "label": "Horizontal distance", "tex": "x" },
     "y": { "init": "h0", "rate": "flying * vy", "unit": "m", "label": "Height of thrown ball", "tex": "y" },
     "vx": { "init": "vx0", "rate": 0, "unit": "m/s", "label": "Horizontal velocity", "tex": "v_x" },
     "vy": { "init": "vy0", "rate": "-flying * g", "unit": "m/s", "label": "Vertical velocity", "tex": "v_y" },
-    "yd": { "init": "h0", "rate": "flyingD * vyd", "unit": "m", "label": "Height of vertical ball", "tex": "y_d" },
+    "yd": { "init": "h0", "rate": "flyingD * vyd", "unit": "m", "label": "Height of dropped ball", "tex": "y_d" },
     "vyd": { "init": "vy0", "rate": "-flyingD * g", "unit": "m/s", "label": "Vertical speed of steel ball", "tex": "v_{yd}" },
-    "flying": { "init": "(h0 > 0 || theta > 0) ? 1 : 0", "rate": 0, "unit": "1" },
-    "flyingD": { "init": "(h0 > 0 || theta > 0) ? 1 : 0", "rate": 0, "unit": "1" },
-    "tLand": { "init": 0, "rate": "flying", "unit": "s", "label": "Flight time", "tex": "t_{\\text{land}}" },
-    "tLandD": { "init": 0, "rate": "flyingD", "unit": "s", "label": "Steel ball time", "tex": "t_d" },
+    "flying": { "init": 1, "rate": 0, "unit": "1" },
+    "flyingD": { "init": 1, "rate": 0, "unit": "1" },
+    "tLand": { "init": 0, "rate": "flying", "unit": "s", "label": "Thrown ball time", "tex": "t_{\\text{land}}" },
+    "tLandD": { "init": 0, "rate": "flyingD", "unit": "s", "label": "Dropped ball time", "tex": "t_d" },
     "xLand": { "init": 0, "rate": "flying * vx", "unit": "m", "label": "Landing distance", "tex": "R" }
   },
-
   "events": [
     {
-      "about": "Copper lands",
+      "label": "Thrown lands",
+      "about": "Copper ball lands",
       "when": "y",
       "dir": "down",
       "set": {
@@ -116,7 +119,8 @@
       }
     },
     {
-      "about": "Steel lands",
+      "label": "Dropped lands",
+      "about": "Steel ball lands",
       "when": "yd",
       "dir": "down",
       "set": {
@@ -126,82 +130,163 @@
       }
     }
   ],
-
-  "time": { "duration": "tEnd", "rate": 0.65 },
-
+  "time": { "duration": "tEnd", "rate": 0.55 },
   "view": {
     "mode": "2d",
     "modes": ["2d", "3d"],
-    "aspect": 1.8,
-    "yaw": -15,
-    "pitch": 20,
+    "aspect": 1.75,
+    "phone": 1.15,
+    "yaw": -14,
+    "pitch": 18,
     "ground": 0,
     "scale": { "unit": "m" }
   },
-
   "nodes": {
     "ground": {
       "type": "box",
-      "size": ["groundLen", 0.6, 5.0],
-      "at": ["groundMid", -0.3, 0],
+      "size": ["groundLen", 0.65, 5.2],
+      "at": ["groundMid", -0.325, 0],
       "material": "concrete",
-      "about": "Flat ground under the launch range."
+      "legend": "none",
+      "about": "Flat ground under the platform."
     },
-    "stand": {
+    "deck": {
       "type": "box",
-      "size": [4.2, "max(0.2, h0)", 2.2],
-      "at": [-1.4, "max(0.2, h0) / 2", 0],
+      "size": [3.7, 0.45, 2.4],
+      "at": [-3.45, "h0 - 0.225", 0],
+      "material": "wood",
+      "legend": "none",
+      "about": "Wooden platform deck at height h0."
+    },
+    "legL": {
+      "type": "box",
+      "size": [0.35, "h0 - 0.45", 0.35],
+      "at": [-4.95, "(h0 - 0.45) / 2", 0],
       "material": "steel",
-      "show": "h0 > 0.25",
-      "about": "Launch platform of height h0."
+      "legend": "none",
+      "about": "Rear support post of the platform."
+    },
+    "legR": {
+      "type": "box",
+      "size": [0.35, "h0 - 0.45", 0.35],
+      "at": [-1.95, "(h0 - 0.45) / 2", 0],
+      "material": "steel",
+      "legend": "none",
+      "about": "Front support post of the platform."
+    },
+    "brace": {
+      "type": "line",
+      "points": [[-4.95, 0.3, 0], [-1.95, "h0 - 0.55", 0]],
+      "width": 2.4,
+      "tone": "muted",
+      "legend": "none"
+    },
+    "thrower": {
+      "type": "person",
+      "at": [-2.75, "h0", 0],
+      "height": 1.75,
+      "dir": "right",
+      "tone": "muted",
+      "legend": "none",
+      "about": "A person on the platform for real scale (1.75 m tall)."
+    },
+    "heightDim": {
+      "type": "dimension",
+      "from": [-5.3, 0, 0],
+      "to": [-5.3, "h0", 0],
+      "offset": [-0.75, 0, 0],
+      "tone": "muted",
+      "label": "{h0:2}",
+      "about": "Height of the platform above the ground."
     },
     "guideTrack": {
       "type": "line",
-      "points": [[-2.6, 0, 0], [-2.6, "yPeak + 1.5", 0]],
+      "points": [[-0.95, 0, 0], [-0.95, "yPeak + 1.2", 0]],
       "dash": true,
-      "width": 1.5,
+      "width": 1.4,
       "tone": "muted",
       "legend": "none",
-      "about": "Vertical guide line for the steel companion ball."
+      "about": "Plumb line showing the vertical path of the steel ball."
     },
     "steelBall": {
       "type": "sphere",
-      "r": 0.62,
-      "at": [-2.6, "yd + 0.62", 0],
+      "r": 0.56,
+      "at": [-0.95, "yd + 0.56", 0],
       "material": "steel",
-      "about": "Steel companion ball with no horizontal speed."
+      "legend": "none",
+      "about": "Steel ball with zero sideways speed."
     },
-    "steelLabel": {
+    "steelStrobe": {
+      "type": "ghosts",
+      "of": "steelBall",
+      "from": "dtStrobe",
+      "step": "dtStrobe",
+      "until": "tFlight - 0.02",
+      "tone": "muted",
+      "opacity": 0.55,
+      "fade": 0.2,
+      "legend": "none",
+      "about": "Strobe copies of the steel ball every 0.25 seconds."
+    },
+    "strobeRungs": {
+      "type": "line",
+      "repeat": { "i": 8 },
+      "let": { "ti": "(i + 1) * dtStrobe" },
+      "points": [
+        [-0.95, "h0 + vy0*ti - 0.5*g*ti^2 + 0.56", -0.05],
+        ["vx0*ti", "h0 + vy0*ti - 0.5*g*ti^2 + 0.56", -0.05]
+      ],
+      "dash": true,
+      "width": 1.3,
+      "tone": "velocity",
+      "opacity": 0.45,
+      "show": "t >= ti && ti < tFlight - 0.02",
+      "legend": "none",
+      "about": "Horizontal level lines pairing the dropped and thrown strobe marks at each 0.25 s tick."
+    },
+    "steelLabelDrop": {
       "type": "label",
-      "at": [-2.6, "yPeak + 2.1", 0],
-      "text": "Vertical only",
+      "at": [-0.95, "h0 + 1.95", 0],
+      "text": "Dropped",
       "side": "top",
-      "tone": "muted"
+      "tone": "muted",
+      "show": "theta < 1"
+    },
+    "steelLabelUp": {
+      "type": "label",
+      "at": [-0.95, "yPeak + 1.6", 0],
+      "text": "Straight up",
+      "side": "top",
+      "tone": "muted",
+      "show": "theta >= 1"
     },
     "levelLine": {
       "type": "line",
-      "points": [[-2.6, "yd + 0.62", 0], ["x", "y + 0.62", 0]],
+      "points": [[-0.95, "yd + 0.56", 0], ["x", "y + 0.56", 0]],
       "dash": true,
-      "width": 1.6,
-      "tone": "muted",
-      "show": "x > 0.4",
+      "width": 1.8,
+      "tone": "velocity",
+      "opacity": 0.8,
+      "show": "x > 0.4 && flying > 0.5",
       "legend": "none",
-      "about": "Horizontal line joining both balls to show they share the same height."
+      "about": "Horizontal line joining both balls, staying flat throughout the fall."
     },
     "ball": {
       "type": "sphere",
-      "r": 0.62,
-      "at": ["x", "y + 0.62", 0],
+      "r": 0.56,
+      "at": ["x", "y + 0.56", 0],
       "material": "copper",
-      "about": "Copper ball launched at speed v0 and angle theta."
+      "legend": "none",
+      "about": "Copper ball thrown from the platform edge at speed v0 and angle theta."
     },
     "arc": {
       "type": "trail",
       "at": "ball",
-      "fade": 0.35,
+      "fade": 0.3,
       "future": true,
       "tone": "accent",
       "width": 2.4,
+      "legend": "none",
       "about": "Path traced by the copper ball, with its future arc dashed."
     },
     "strobe": {
@@ -213,35 +298,34 @@
       "ticks": "x",
       "tone": "accent",
       "opacity": 0.65,
-      "fade": 0.35,
-      "about": "Stroboscopic copies of the copper ball every 0.3 seconds with ground ticks showing equal horizontal steps."
+      "fade": 0.3,
+      "legend": "none",
+      "about": "Strobe copies of the copper ball every 0.25 seconds with ground ticks showing equal horizontal steps."
     },
     "dropGuide": {
       "type": "line",
-      "points": [["x", "y + 0.62", 0], ["x", 0.02, 0]],
+      "points": [["x", "y + 0.56", 0], ["x", 0.02, 0]],
       "dash": true,
-      "width": 1.4,
+      "width": 1.3,
       "tone": "accent",
-      "opacity": 0.5,
+      "opacity": 0.45,
       "show": "y > 0.6 && x > 0.4",
-      "legend": "none",
-      "about": "Vertical drop line to the ground shadow."
+      "legend": "none"
     },
     "shadow": {
       "type": "sphere",
-      "r": 0.28,
-      "at": ["x", 0.28, 0],
+      "r": 0.24,
+      "at": ["x", 0.24, 0],
       "tone": "accent",
       "show": "x > 0.2",
-      "legend": "none",
-      "about": "Ground shadow directly below the copper ball."
+      "legend": "none"
     },
     "vySteelArrow": {
       "type": "arrow",
-      "at": [-2.6, "yd + 0.62", 0],
+      "at": [-0.95, "yd + 0.56", 0],
       "vec": [0, "vyd", 0],
-      "len": 0.3,
-      "r": 0.13,
+      "len": 0.28,
+      "r": 0.12,
       "tone": "velocity",
       "show": "showComp > 0.5 && flyingD > 0.5 && abs(vyd) > 0.35",
       "legend": "none",
@@ -249,16 +333,16 @@
     },
     "vTotalArrow": {
       "type": "arrow",
-      "at": ["x", "y + 0.62", 0],
+      "at": ["x", "y + 0.56", 0],
       "vec": ["vx", "vy", 0],
-      "len": 0.3,
+      "len": 0.28,
       "r": 0.12,
       "tone": "ink",
       "opacity": "showComp > 0.5 ? 0.35 : 0.95",
       "show": "flying > 0.5 && speed > 0.2",
-      "about": "Total velocity tangent to the path.",
+      "about": "Total velocity tangent to the path. Drag its tip to change launch speed and angle.",
       "drag": { "tip": true },
-      "legend": { "value": "speed", "label": "Total speed", "tex": "v" }
+      "legend": { "value": "speedDisp", "label": "Total speed", "tex": "v" }
     },
     "velParts": {
       "type": "projection",
@@ -269,20 +353,19 @@
       "tones": ["accent", "velocity"],
       "show": "showComp > 0.5 && flying > 0.5",
       "legend": "none",
-      "about": "Horizontal and vertical velocity components of the copper ball."
+      "about": "Horizontal and vertical velocity parts of the copper ball."
     },
     "peakDot": {
       "type": "sphere",
-      "r": 0.25,
-      "at": ["vx0 * tPeak", "yPeak + 0.62", 0],
+      "r": 0.22,
+      "at": ["vx0 * tPeak", "yPeak + 0.56", 0],
       "tone": "ink",
       "show": "theta > 3 && t >= tPeak - 0.04",
-      "legend": "none",
-      "about": "Highest point of the arc."
+      "legend": "none"
     },
     "peakLabel": {
       "type": "label",
-      "at": ["vx0 * tPeak - 1.4", "yPeak + 2.15", 0],
+      "at": ["vx0 * tPeak - 0.8", "yPeak + 1.85", 0],
       "text": "Peak",
       "side": "left",
       "tone": "ink",
@@ -292,118 +375,144 @@
       "type": "dimension",
       "from": [0, 0, 0],
       "to": ["x", 0, 0],
-      "offset": [0, -1.7, 0],
+      "offset": [0, -1.65, 0],
       "tone": "ink",
       "show": "x > 2",
       "label": "{x:3|m}",
       "about": "Horizontal distance covered by the copper ball."
     }
   },
-
   "legend": [
-    { "value": "vx", "label": "Horizontal velocity", "tex": "v_x", "tone": "accent", "sign": "arrow" },
+    { "value": "vxPlot", "label": "Horizontal velocity", "tex": "v_x", "tone": "accent", "sign": "arrow" },
     { "value": "vyDisp", "label": "Vertical velocity", "tex": "v_y", "tone": "velocity", "sign": "arrow" }
   ],
-
   "plots": {
     "vel": {
-      "title": "Horizontal vs vertical velocity",
+      "title": "Horizontal and vertical velocity",
       "yLabel": "Velocity",
       "yUnit": "m/s",
       "y": [
         { "expr": "vxPlot", "label": "Horizontal velocity", "tex": "v_x", "tone": "accent" },
         { "expr": "vyPlot", "label": "Vertical velocity", "tex": "v_y", "tone": "velocity" }
       ],
-      "about": "Horizontal velocity stays flat while vertical velocity drops in a straight line."
+      "about": "Horizontal velocity stays flat while vertical velocity drops at a steady rate."
     }
   },
-
   "readouts": [
     { "expr": "vx", "label": "Horizontal velocity", "tex": "v_x", "unit": "m/s", "digits": 3 },
     { "expr": "vy", "label": "Vertical velocity", "tex": "v_y", "unit": "m/s", "digits": 3 },
     { "expr": "xLand", "label": "Horizontal distance", "tex": "x", "unit": "m", "digits": 4 },
-    { "expr": "tLand", "label": "Flight time", "tex": "t", "unit": "s", "digits": 3 }
+    { "expr": "tLand", "label": "Thrown ball time", "tex": "t", "unit": "s", "digits": 3 },
+    { "expr": "tLandD", "label": "Dropped ball time", "tex": "t_d", "unit": "s", "digits": 3 }
   ],
   "log": [
+    "v0",
     "theta",
+    "h0",
     { "expr": "xFlight", "label": "Range", "unit": "m", "digits": 3 },
     { "expr": "tFlight", "label": "Flight time", "unit": "s", "digits": 3 }
   ],
-
   "equations": {
     "horiz": {
       "tex": "\\sym{x} = \\sym{v0}\\cos(\\sym{theta})\\,t, \\quad \\sym{vx} = \\sym{v0}\\cos(\\sym{theta})",
-      "about": "Horizontal motion has zero acceleration, so horizontal speed stays constant."
+      "about": "No force acts sideways, so horizontal speed stays constant."
     },
     "vert": {
       "tex": "\\sym{y} = \\sym{h0} + \\sym{v0}\\sin(\\sym{theta})\\,t - \\tfrac{1}{2}\\sym{g}t^2, \\quad \\sym{vy} = \\sym{v0}\\sin(\\sym{theta}) - \\sym{g}t",
-      "about": "Vertical motion feels only gravity, exactly like a ball thrown straight up."
+      "about": "Vertical motion feels only gravity, matching a ball let go straight down."
     }
   },
-
   "story": [
     {
-      "id": "launch",
-      "title": "Two balls share one upward start",
-      "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
+      "id": "drop",
+      "title": "Both hit the ground together",
       "at": 0,
-      "until": 0.45,
-      "show": [],
-      "say": "The [copper ball](ball) launches at {v0:3|m/s} and {theta:2|deg}. The [steel ball](steelBall) starts at the same height with the same upward speed {vy0:3|m/s}, but zero sideways speed. The dashed line between them stays flat because gravity pulls both down at the same rate."
+      "until": 1.6,
+      "set": { "v0": 12, "theta": 0, "h0": 10, "showComp": 1 },
+      "ask": {
+        "set": { "v0": 12, "theta": 0, "h0": 10, "showComp": 0 },
+        "question": "Both balls leave the {h0:2} edge at the same instant. The [steel ball](steelBall) drops straight down from rest, and the [copper ball](ball) is thrown flat at {v0:2}. Which ball hits the ground first?",
+        "options": [
+          {
+            "text": "The dropped steel ball, because its path is shorter",
+            "reply": "Its path is shorter, yet both start with zero downward speed and feel the same pull of gravity. Sideways speed does not hold the copper ball up."
+          },
+          {
+            "text": "The thrown copper ball, because it starts faster",
+            "reply": "All of that speed is sideways. Neither ball has any downward speed at the start, so both fall at the exact same rate."
+          },
+          {
+            "text": "Both hit the ground at the same instant",
+            "right": true,
+            "reply": "Gravity pulls straight down and ignores sideways speed. The level line stays flat all the way down, and both land at {tFlight:3}."
+          }
+        ]
+      },
+      "show": ["tLand", "tLandD"],
+      "say": "The [dashed blue line](levelLine) stays flat from top to bottom, and every strobe mark sits at the same height on both paths. Sideways motion adds {stepX:3} every {dtStrobe:2}, yet both balls reach the ground together at {tFlight:3}."
     },
     {
       "id": "peak",
-      "title": "Only vertical speed hits zero",
+      "title": "At the top, only vertical speed is zero",
       "at": 0.25,
       "until": 1.1533,
       "ask": {
         "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 0 },
-        "question": "The [copper ball](ball) is climbing toward the top of its arc. Draw its horizontal speed from here to the very top.",
+        "question": "Now the [copper ball](ball) is thrown upward at {theta:2}. Draw its horizontal speed from here to the highest point of its arc.",
         "sketch": { "plot": "vel", "curve": "vxPlot" },
         "replies": [
-          { "when": "my_end < 0.25*my_start", "text": "The ball stops rising at the top, so it is tempting to picture a full stop. But only the vertical speed drops to zero there. At the top the ball still flies sideways at {true_end:3}." },
-          { "when": "my_end < 0.85*my_start", "text": "The ball does get slower on the way up, so a falling line makes sense. But all of that loss is in the vertical speed. Gravity pulls straight down and never slows the sideways motion." },
-          { "when": "my_end > 1.15*my_start", "text": "To gain horizontal speed the ball would need a push from behind. After the launch only gravity acts, and it pulls straight down." },
-          { "when": "my_max - my_min < 0.4*my_start", "right": true, "text": "Gravity pulls straight down, so nothing changes the sideways motion. The horizontal speed at the top is still {true_end:3}." },
-          { "text": "Your line ends at the right height, but it does not stay there on the way. No force acts sideways, so nothing can change the horizontal speed even for a moment." }
+          { "when": "my_end < 0.25*my_start", "text": "The ball stops rising at the peak, so it is tempting to picture a full stop. Only the vertical speed drops to zero there; the ball still moves sideways at {true_end:3}." },
+          { "when": "my_end < 0.85*my_start", "text": "The ball slows down on the way up, yet all of that loss is vertical. Gravity pulls straight down and never slows the sideways motion." },
+          { "when": "my_end > 1.15*my_start", "text": "To gain sideways speed the ball would need a push from behind. In flight only gravity acts, straight down." },
+          { "when": "my_max - my_min < 0.4*my_start", "right": true, "text": "Gravity pulls straight down, so nothing changes the sideways motion. At the top the horizontal speed is still {true_end:3}." },
+          { "text": "Your line ends at the right height, yet it bends along the way. No sideways force acts, so the horizontal speed stays constant at every moment." }
         ]
       },
       "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
       "show": ["vel"],
-      "say": "At the peak, the [steel ball](steelBall) stops completely. The [copper ball](ball) crosses zero vertical speed, yet its [horizontal arrow](velParts) still runs at {vx:3|m/s}. Look at the chart: the copper line stays flat while the blue line crosses zero."
+      "say": "At the peak, the [steel ball](steelBall) comes to a full stop. The [copper ball](ball) crosses zero vertical speed, yet its [horizontal arrow](velParts) still runs at {vx:3}. In the chart, the copper line stays flat while the blue line crosses zero."
     },
     {
-      "id": "fall",
-      "title": "Equal steps across, faster down",
-      "set": { "v0": 16, "theta": 45, "h0": 8, "showComp": 1 },
-      "at": 1.1533,
-      "until": 2.35,
-      "show": ["vel"],
-      "say": "The strobe dots mark every 0.3 seconds. Each step across is the same {stepX:3|m}, and each step down is larger than the last. The vertical speed is now {vy:3|m/s}, the horizontal one still {vx:3|m/s}. Take out the ruler and measure from ball to ball."
-    },
-    {
-      "id": "flat",
-      "title": "Fired flat and dropped fall alike",
-      "set": { "v0": 16, "theta": 0, "h0": 10, "showComp": 1 },
+      "id": "faster",
+      "title": "Twice as fast across, the exact same fall",
       "at": 0,
-      "until": 1.1,
-      "show": ["vel"],
-      "say": "Now the [copper ball](ball) is fired flat at {v0:3|m/s}, and the [steel ball](steelBall) drops from rest. The level line stays horizontal all the way down, and both reach the floor together at {tFlight:3|s}. Forward speed does not delay the fall."
-    },
-    {
-      "id": "range",
-      "title": "Best angle on flat ground",
-      "set": { "v0": 20, "theta": 45, "h0": 0, "showComp": 1 },
-      "at": 0,
-      "until": 2.95,
-      "show": ["theta", "v0", "h0"],
-      "say": "From flat ground at {v0:3|m/s} and {theta:2|deg}, the [copper ball](ball) lands at {xFlight:3|m}. Try 30 and then 60 degrees and compare where it lands. Then raise the launch height and open Trials: is 45 degrees still the best angle?"
+      "until": 1.6,
+      "set": { "v0": 22, "theta": 0, "h0": 10, "showComp": 1 },
+      "pin": {
+        "set": { "v0": 12 },
+        "label": "12 m/s throw"
+      },
+      "show": ["v0", "h0", "theta", "vel"],
+      "say": "Throw flat at {v0:2} beside the pale pinned throw. The faster ball reaches {xFlight:3}, nearly twice as far across, yet both stay level all the way down and land together at {tFlight:3}. Drag the arrow tip or take out the ruler to check the equal {dtStrobe:2} steps."
     }
   ],
-
   "checks": [
     { "about": "The run is long enough for every landing", "expr": "tEnd > tFlight" },
-    { "about": "The run ends after the fastest and steepest throw has landed", "with": { "v0": 24, "theta": 75, "h0": 16 }, "at": 5.4, "expr": "y", "equals": 0, "scale": 1 },
+    { "about": "The run ends after the fastest and steepest throw has landed", "with": { "v0": 24, "theta": 60, "h0": 16 }, "at": 5.05, "expr": "y", "equals": 0, "scale": 1 },
+    {
+      "about": "Fired flat from 10 m, the thrown ball lands at the free-fall time sqrt(2*h0/g)",
+      "with": { "v0": 12, "theta": 0, "h0": 10 },
+      "at": 1.6,
+      "expr": "tLand",
+      "equals": "sqrt(2 * h0 / g)",
+      "tol": 0.002
+    },
+    {
+      "about": "Changing flat launch speed from 12 m/s to 24 m/s does not change the fall time",
+      "with": { "v0": 24, "theta": 0, "h0": 10 },
+      "at": 1.6,
+      "expr": "tLand",
+      "equals": "tLandD",
+      "tol": 0.001
+    },
+    {
+      "about": "Doubling flat launch speed doubles the horizontal range",
+      "with": { "v0": 24, "theta": 0, "h0": 10 },
+      "at": 1.6,
+      "expr": "xLand",
+      "equals": "v0 * sqrt(2 * h0 / g)",
+      "tol": 0.002
+    },
     {
       "about": "Mechanical energy stays constant while the ball is in flight",
       "with": { "v0": 16, "theta": 45, "h0": 8 },
@@ -421,44 +530,12 @@
       "tol": 0.001
     },
     {
-      "about": "Peak height of the ODE matches energy conservation (E0 - 0.5*m*vx^2)/(m*g)",
+      "about": "Peak height of the ODE matches energy conservation",
       "with": { "v0": 16, "theta": 45, "h0": 8 },
       "at": 1.1533,
       "expr": "y",
       "equals": "(energy0 - 0.5 * m * vx^2) / (m * g)",
       "tol": 0.002
-    },
-    {
-      "about": "From flat ground with v0 = 20 m/s and 45 deg, range matches Halliday & Resnick 40.77 m",
-      "with": { "v0": 20, "theta": 45, "h0": 0 },
-      "at": 3.1,
-      "expr": "xLand",
-      "equals": 40.7747,
-      "tol": 0.002
-    },
-    {
-      "about": "From flat ground at 30 deg, range matches v0^2*sin(2*theta)/g",
-      "with": { "v0": 20, "theta": 30, "h0": 0 },
-      "at": 3.1,
-      "expr": "xLand",
-      "equals": "v0^2 * sin(2 * rad) / g",
-      "tol": 0.002
-    },
-    {
-      "about": "Fired flat from 10 m, launched ball hits at the free-fall time sqrt(2*h0/g)",
-      "with": { "v0": 16, "theta": 0, "h0": 10 },
-      "at": 2.0,
-      "expr": "tLand",
-      "equals": "sqrt(2 * h0 / g)",
-      "tol": 0.002
-    },
-    {
-      "about": "Changing horizontal launch speed does not change fall time when fired flat",
-      "with": { "v0": 24, "theta": 0, "h0": 10 },
-      "at": 2.0,
-      "expr": "tLand",
-      "equals": "tLandD",
-      "tol": 0.001
     }
   ]
 }

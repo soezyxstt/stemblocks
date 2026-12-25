@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- Two blocks are rebuilt under their old ids. A wave spreads over the streets of a town at the pace of a clock and shows when a search for the fastest way may stop (Dijkstra), and a dropped ball and a thrown one stay level all the way to the ground (projectile).
 - A truth check of 25 more blocks from heat, fluids, soil, structures and fields. Their models agree with separate calculations. Sentences in 12 of them were repaired: what holds the water in a confined layer, what a front axle does to a bridge, which end of the gyroscope is free.
 - Three blocks are rebuilt under their old ids: a magnet runs round a copper drum (induction motor), the drain of a shower warms the next shower (heat exchanger), and a battery and a light show why a transistor stops obeying (MOSFET). The nerve spike, the solder and the workshop plan now ask first and bring their maps later. A small person is drawn with fewer sides, so scenes with several people run up to three times as fast without a graphics card.
 - A lighter first visit to the site. A page loads only the fields of study that its model uses, its styles come with the page, and a slow network gets one picture for each block and not one for each theme. On a slow 4G network the first words stand there after about one second, where it was almost three. CI stops a page that gets a tenth heavier (`pnpm check:weight`). A few names, headings and one contrast were repaired after a check with axe.
