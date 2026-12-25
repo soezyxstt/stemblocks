@@ -81,7 +81,9 @@
     "rod": { "type": "line", "points": [[3.55, "-1.8 + 0.045*hm + 0.16", 0.25], [3.55, 3.45, 0.25], [-3.35, 3.45, 0.25], [-3.35, 2.6, 0.25]], "tone": "muted", "width": 2, "about": "The float reports the level to the controller." },
     "float": { "type": "sphere", "at": [3.55, "-1.8 + 0.045*hm + 0.1", 0.3], "r": 0.17, "tone": "accent", "about": "A float that measures the level. It follows a few seconds late." },
     "levelL": { "type": "label", "at": [2.72, -2.65, 0.2], "side": "bottom", "text": "Water {h:3}", "labelSize": 1.05 },
-    "asks": { "type": "bars", "at": [-3.35, -1.45, 0], "size": [3.45, 1.45], "values": ["clamp(PP, -55, 240)", "clamp(I, -55, 240)", "clamp(raw, -55, 240)"], "max": 100, "gap": 0.45, "tone": "pick(i, tP, tI, ink)", "legend": "none", "about": "What the controller asks for. P is the gap now, times the P gain. I is the gap added up over time, and grows as long as a gap is left. The sum is the opening that it wants." },
+    "pBar": { "type": "bars", "at": [-4.5, -1.45, 0], "size": [1.15, 1.45], "values": ["clamp(PP, -55, 240)"], "max": 100, "gap": 0.45, "tone": "tP", "legend": "none", "about": "The part from the gap now, times the P gain." },
+    "iBar": { "type": "bars", "at": [-3.35, -1.45, 0], "size": [1.15, 1.45], "values": ["clamp(I, -55, 240)"], "max": 100, "gap": 0.45, "tone": "tI", "legend": "none", "about": "The part from the gap added up over time. It grows as long as a gap is left." },
+    "sBar": { "type": "bars", "at": [-2.2, -1.45, 0], "size": [1.15, 1.45], "values": ["clamp(raw, -55, 240)"], "max": 100, "gap": 0.45, "tone": "ink", "legend": "none", "about": "The sum is the opening that the controller asks for." },
     "pName": { "type": "label", "at": [-4.5, -2.65, 0.2], "side": "bottom", "text": "P", "tone": "tP" },
     "iName": { "type": "label", "at": [-3.35, -2.65, 0.2], "side": "bottom", "text": "I", "tone": "tI" },
     "sName": { "type": "label", "at": [-2.2, -2.65, 0.2], "side": "bottom", "text": "Sum", "tone": "ink" }

@@ -9,9 +9,6 @@
     "fire": { "light": "#e2660f", "dark": "#ff9a3d" },
     "steam": { "light": "#5f7484", "dark": "#cfdde6" }
   },
-  "maps": {
-    "bulb": ["#8d8f8c", "#d9b23c", "#ffd21f"]
-  },
   "params": {
     "tap": { "value": 5, "min": 0, "max": 5, "step": 0.25, "unit": "L/min", "hidden": true, "label": "Cold tap" },
     "high": { "value": 500, "min": 200, "max": 3000, "step": 100, "unit": "kPa", "hidden": true, "label": "Pressure in the kettle", "tex": "p_{kettle}" },
@@ -227,26 +224,7 @@
       "about": "Wires from the generator behind the wheel."
     },
     "socket": { "type": "cylinder", "at": [0, 0.56, 0], "r": 0.11, "h": 0.16, "material": "brass" },
-    "halo": {
-      "type": "sphere",
-      "at": [0, 0.24, 0],
-      "r": "0.26 + 0.3*sqrt(max(0, lamp/(1.4*kW1)))",
-      "color": "1",
-      "map": "bulb",
-      "finish": "glow",
-      "opacity": "0.3*min(1, lamp/kW1)",
-      "show": "lamp > 0.02*kW1"
-    },
-    "bulb": {
-      "type": "sphere",
-      "at": [0, 0.24, 0],
-      "r": 0.26,
-      "color": "min(1, lamp/(1.4*kW1))",
-      "map": "bulb",
-      "finish": "glow",
-      "opacity": "0.45 + 0.5*min(1, lamp/(1.4*kW1))",
-      "about": "The lamp takes all the work of the wheel."
-    },
+    "bulb": { "type": "bulb", "at": [0, 0.24, 0], "r": 0.26, "socket": "up", "power": "lamp/(1.4*kW1)", "about": "The lamp takes all the work of the wheel." },
     "used": {
       "type": "tube",
       "points": [[0.92, 1.8, 0], [2.45, 1.8, 0], [2.78, 1.75, 0], [2.9, 1.6, 0], [2.9, 1.45, 0]],

@@ -119,12 +119,6 @@
     "loop": false,
     "label": "Time"
   },
-  "maps": {
-    "plain": [
-      "#c9ced0",
-      "#c9ced0"
-    ]
-  },
   "view": {
     "mode": "3d",
     "modes": [
@@ -208,22 +202,7 @@
       ],
       "about": "Cart that is pulled straight along the track"
     },
-    "otherBed": {
-      "type": "box",
-      "in": "other",
-      "at": [
-        0,
-        0.42,
-        0
-      ],
-      "size": [
-        1.3,
-        0.26,
-        0.9
-      ],
-      "round": 0.05,
-      "tone": "muted"
-    },
+    "otherBed": { "type": "vehicle", "in": "other", "tone": "muted", "kind": "cart", "moved": "X0" },
     "otherPost": {
       "type": "cylinder",
       "in": "other",
@@ -236,49 +215,6 @@
       "h": 0.34,
       "material": "steel"
     },
-    "otherWheels": {
-      "type": "cylinder",
-      "in": "other",
-      "repeat": {
-        "i": 2,
-        "j": 2
-      },
-      "at": [
-        "0.8*i - 0.4",
-        0.2,
-        "0.8*j - 0.4"
-      ],
-      "r": 0.19,
-      "h": 0.08,
-      "axis": "z",
-      "material": "iron"
-    },
-    "otherSpoke": {
-      "type": "line",
-      "in": "other",
-      "repeat": {
-        "i": 2
-      },
-      "points": [
-        [
-          "0.8*i - 0.4 - 0.17*cos(X0/0.19)",
-          "0.2 + 0.17*sin(X0/0.19)",
-          0.46
-        ],
-        [
-          "0.8*i - 0.4 + 0.17*cos(X0/0.19)",
-          "0.2 - 0.17*sin(X0/0.19)",
-          0.46
-        ]
-      ],
-      "color": "0.5",
-      "map": "plain",
-      "range": [
-        0,
-        1
-      ],
-      "width": 2
-    },
     "mine": {
       "type": "group",
       "at": [
@@ -288,22 +224,7 @@
       ],
       "about": "Your cart. It is pulled at an angle."
     },
-    "mineBed": {
-      "type": "box",
-      "in": "mine",
-      "at": [
-        0,
-        0.42,
-        0
-      ],
-      "size": [
-        1.3,
-        0.26,
-        0.9
-      ],
-      "round": 0.05,
-      "tone": "accent"
-    },
+    "mineBed": { "type": "vehicle", "in": "mine", "tone": "accent", "kind": "cart", "moved": "X" },
     "minePost": {
       "type": "cylinder",
       "in": "mine",
@@ -315,49 +236,6 @@
       "r": 0.06,
       "h": 0.34,
       "material": "steel"
-    },
-    "mineWheels": {
-      "type": "cylinder",
-      "in": "mine",
-      "repeat": {
-        "i": 2,
-        "j": 2
-      },
-      "at": [
-        "0.8*i - 0.4",
-        0.2,
-        "0.8*j - 0.4"
-      ],
-      "r": 0.19,
-      "h": 0.08,
-      "axis": "z",
-      "material": "iron"
-    },
-    "mineSpoke": {
-      "type": "line",
-      "in": "mine",
-      "repeat": {
-        "i": 2
-      },
-      "points": [
-        [
-          "0.8*i - 0.4 - 0.17*cos(X/0.19)",
-          "0.2 + 0.17*sin(X/0.19)",
-          0.46
-        ],
-        [
-          "0.8*i - 0.4 + 0.17*cos(X/0.19)",
-          "0.2 - 0.17*sin(X/0.19)",
-          0.46
-        ]
-      ],
-      "color": "0.5",
-      "map": "plain",
-      "range": [
-        0,
-        1
-      ],
-      "width": 2
     },
     "way0": {
       "type": "line",

@@ -176,6 +176,7 @@
       "about": "A floating boat riding the wave. It traces a closed loop with the surface water instead of travelling forward."
     },
     "boatBody": { "type": "extrude", "in": "boat", "at": [0, 0, 0.1], "points": [[-0.72, -0.42], [0.72, -0.42], [0.98, 0.4], [-0.98, 0.4]], "depth": 0.3, "material": "steel" },
+    "rower": { "type": "person", "in": "boat", "at": [-0.1, -0.36, -0.12], "height": 1.75, "pose": "sit", "tone": "ink", "about": "A person of 1.75 m, for scale." },
     "boatName": { "type": "label", "at": ["boatX", 1.25, 0.3], "text": "Boat", "side": "center", "tone": "ink" }
   },
   "checks": [
