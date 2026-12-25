@@ -105,7 +105,9 @@ for (const path of pages) {
   const files = [...hints].filter((f) => !html.includes(f)).map((f) => `${BASE}assets/${f}`);
   const page = path === "/" ? html.replace(/(<svg class="engine-lines"[^>]*>)/, `$1<use href="#engine-contours" opacity=".22"/><g id="engine-contours">${lines}</g>`) : html;
   const extra = path === "/" ? drawing : await underlay(html, ids[0]);
-  const whole = after(page, files).replace("</head>", () => `${extra}</head>`);
+  // The home page is about its engine, which would run almost a second later
+  const [staged, links] = path === "/" ? [page, files.map((f) => `<link rel="modulepreload" href="${f}"/>`).join("")] : [after(page, files), ""];
+  const whole = staged.replace("</head>", () => `${links}${extra}</head>`);
   writeFileSync(file, path === "/" || path.startsWith("/blocks/") ? styled(whole) : whole);
 }
 writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${full(p)}</loc></url>`).join("\n")}\n</urlset>\n`);
