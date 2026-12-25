@@ -431,6 +431,9 @@ function hermite(s: number, h: number, y0: Float64Array, d0: Float64Array, y1: F
   for (let k = 0; k < out.length; k++) out[k] = a * y0[k] + b * d0[k] + c * y1[k] + d * d1[k];
 }
 
+/** The accuracy a document asks for, inside of what the solver can do. */
+const looseness = (tol?: number): number | undefined => (tol && tol > 0 ? Math.min(0.01, Math.max(1e-12, tol)) : undefined);
+
 // Dormand-Prince 5(4)
 const A = [
   [1 / 5], [3 / 40, 9 / 40], [44 / 45, -56 / 15, 32 / 9], [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
@@ -466,7 +469,8 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
   rate(0, y, k[0]);
   run.push(0, y, k[0]);
   const g = p.events.map((ev) => ev.when(e));
-  const hmax = Math.min(duration / 240, p.doc.time?.maxStep ?? Infinity);
+  // With a looser accuracy the steps may also be longer: 60 smooth pieces still make a smooth path
+  const hmax = Math.min(duration / (tol > 1e-6 ? 60 : 240), p.doc.time?.maxStep ?? Infinity);
   let t = 0;
   let h = hmax / 8;
   const hits = p.events.map(() => -Infinity);
@@ -727,7 +731,7 @@ export class Sim {
     }
     e[p.t] = 0;
     e.fields = this.fields;
-    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration)) : null;
+    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
     e.reach = this.run?.reach(p.states.filter((s) => !s.live).map((s) => s.slot));
     this.dirty = false;
   }

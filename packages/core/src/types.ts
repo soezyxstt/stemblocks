@@ -46,7 +46,7 @@ export type Field = {
 export type StemEvent = { when: string; dir?: "up" | "down" | "any"; set: Record<string, Expr>; about?: Text };
 /** Numbers worked out once for each setting, such as 500 random draws. */
 export type List = { count: number; index?: string; expr: Expr; label?: Text; tex?: string; unit?: string; about?: Text };
-export type Time = { duration: Expr; rate?: number; maxStep?: number; loop?: boolean; autoplay?: boolean; label?: Text; tex?: string; unit?: string };
+export type Time = { duration: Expr; rate?: number; maxStep?: number; tol?: number; loop?: boolean; autoplay?: boolean; label?: Text; tex?: string; unit?: string };
 
 export type Mode = "2d" | "iso" | "3d";
 export type View = {
