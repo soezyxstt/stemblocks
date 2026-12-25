@@ -1,0 +1,649 @@
+{
+  "stem": 1,
+  "id": "rolling-vs-sliding-ramp",
+  "title": "Does the same drop mean the same finish time?",
+  "about": "A smooth slider and three rolling bodies start from rest on parallel slopes. Each stops at its own finish mark.",
+  "topics": [
+    "rotation",
+    "energy"
+  ],
+  "params": {
+    "mass": {
+      "value": 1,
+      "unit": "kg",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "label": "Mass of each body"
+    },
+    "R": {
+      "value": 0.36,
+      "unit": "m",
+      "min": 0.28,
+      "max": 0.42,
+      "step": 0.02,
+      "label": "Radius"
+    },
+    "g": {
+      "value": 9.81,
+      "unit": "m/s^2",
+      "hidden": true
+    },
+    "run": {
+      "value": 5,
+      "unit": "m",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "pull": {
+      "expr": "g*sin(pi/6)",
+      "unit": "m/s^2"
+    },
+    "kslide": "0",
+    "aslide": {
+      "expr": "pull/(1+kslide)",
+      "unit": "m/s^2"
+    },
+    "Tslide": {
+      "expr": "sqrt(2*run/aslide)",
+      "unit": "s",
+      "label": "Slide time"
+    },
+    "sslide": {
+      "expr": "min(run,aslide*t^2/2)",
+      "unit": "m"
+    },
+    "Eslide": {
+      "expr": "mass*(aslide*min(t,Tslide))^2/2",
+      "unit": "J"
+    },
+    "kball": "2/5",
+    "aball": {
+      "expr": "pull/(1+kball)",
+      "unit": "m/s^2"
+    },
+    "Tball": {
+      "expr": "sqrt(2*run/aball)",
+      "unit": "s",
+      "label": "Ball time"
+    },
+    "sball": {
+      "expr": "min(run,aball*t^2/2)",
+      "unit": "m"
+    },
+    "Eball": {
+      "expr": "mass*(aball*min(t,Tball))^2/2",
+      "unit": "J"
+    },
+    "kdrum": "1/2",
+    "adrum": {
+      "expr": "pull/(1+kdrum)",
+      "unit": "m/s^2"
+    },
+    "Tdrum": {
+      "expr": "sqrt(2*run/adrum)",
+      "unit": "s",
+      "label": "Drum time"
+    },
+    "sdrum": {
+      "expr": "min(run,adrum*t^2/2)",
+      "unit": "m"
+    },
+    "Edrum": {
+      "expr": "mass*(adrum*min(t,Tdrum))^2/2",
+      "unit": "J"
+    },
+    "kring": "1",
+    "aring": {
+      "expr": "pull/(1+kring)",
+      "unit": "m/s^2"
+    },
+    "Tring": {
+      "expr": "sqrt(2*run/aring)",
+      "unit": "s",
+      "label": "Ring time"
+    },
+    "sring": {
+      "expr": "min(run,aring*t^2/2)",
+      "unit": "m"
+    },
+    "Ering": {
+      "expr": "mass*(aring*min(t,Tring))^2/2",
+      "unit": "J"
+    }
+  },
+  "time": {
+    "duration": 2.1,
+    "rate": 0.45
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.22
+  },
+  "nodes": {
+    "laneslide": {
+      "type": "group",
+      "at": [
+        0,
+        2.1,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-pi/6"
+      ]
+    },
+    "railslide": {
+      "type": "line",
+      "points": [
+        [
+          -0.5,
+          0,
+          0
+        ],
+        [
+          5.5,
+          0,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "in": "laneslide"
+    },
+    "endslide": {
+      "type": "line",
+      "points": [
+        [
+          5,
+          -0.13,
+          0
+        ],
+        [
+          5,
+          0.94,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "dash": true,
+      "in": "laneslide"
+    },
+    "nameslide": {
+      "type": "label",
+      "at": [
+        -0.65,
+        0.32,
+        0.6
+      ],
+      "text": "Slide",
+      "side": "left",
+      "in": "laneslide"
+    },
+    "slide": {
+      "type": "group",
+      "at": [
+        "sslide",
+        "R",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "in": "laneslide"
+    },
+    "block": {
+      "type": "box",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        "2*R",
+        "2*R",
+        0.2
+      ],
+      "material": "steel",
+      "in": "slide"
+    },
+    "laneball": {
+      "type": "group",
+      "at": [
+        0,
+        0.7000000000000002,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-pi/6"
+      ]
+    },
+    "railball": {
+      "type": "line",
+      "points": [
+        [
+          -0.5,
+          0,
+          0
+        ],
+        [
+          5.5,
+          0,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "in": "laneball"
+    },
+    "endball": {
+      "type": "line",
+      "points": [
+        [
+          5,
+          -0.13,
+          0
+        ],
+        [
+          5,
+          0.94,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "dash": true,
+      "in": "laneball"
+    },
+    "nameball": {
+      "type": "label",
+      "at": [
+        -0.65,
+        0.32,
+        0.6
+      ],
+      "text": "Ball",
+      "side": "left",
+      "in": "laneball"
+    },
+    "ball": {
+      "type": "group",
+      "at": [
+        "sball",
+        "R",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-sball/R"
+      ],
+      "in": "laneball"
+    },
+    "bodyball": {
+      "type": "sphere",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "r": "R",
+      "material": "brass",
+      "in": "ball"
+    },
+    "spotball": {
+      "type": "sphere",
+      "at": [
+        0,
+        ".89*R",
+        0.45
+      ],
+      "r": 0.078,
+      "tone": "accent",
+      "in": "ball"
+    },
+    "lanedrum": {
+      "type": "group",
+      "at": [
+        0,
+        -0.6999999999999997,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-pi/6"
+      ]
+    },
+    "raildrum": {
+      "type": "line",
+      "points": [
+        [
+          -0.5,
+          0,
+          0
+        ],
+        [
+          5.5,
+          0,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "in": "lanedrum"
+    },
+    "enddrum": {
+      "type": "line",
+      "points": [
+        [
+          5,
+          -0.13,
+          0
+        ],
+        [
+          5,
+          0.94,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "dash": true,
+      "in": "lanedrum"
+    },
+    "namedrum": {
+      "type": "label",
+      "at": [
+        -0.65,
+        0.32,
+        0.6
+      ],
+      "text": "Drum",
+      "side": "left",
+      "in": "lanedrum"
+    },
+    "drum": {
+      "type": "group",
+      "at": [
+        "sdrum",
+        "R",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-sdrum/R"
+      ],
+      "in": "lanedrum"
+    },
+    "bodydrum": {
+      "type": "cylinder",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "r": "R",
+      "inner": 0,
+      "h": 0.15,
+      "axis": "z",
+      "material": "steel",
+      "in": "drum"
+    },
+    "spotdrum": {
+      "type": "sphere",
+      "at": [
+        0,
+        ".89*R",
+        0.45
+      ],
+      "r": 0.078,
+      "tone": "accent",
+      "in": "drum"
+    },
+    "lanering": {
+      "type": "group",
+      "at": [
+        0,
+        -2.099999999999999,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-pi/6"
+      ]
+    },
+    "railring": {
+      "type": "line",
+      "points": [
+        [
+          -0.5,
+          0,
+          0
+        ],
+        [
+          5.5,
+          0,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "in": "lanering"
+    },
+    "endring": {
+      "type": "line",
+      "points": [
+        [
+          5,
+          -0.13,
+          0
+        ],
+        [
+          5,
+          0.94,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "dash": true,
+      "in": "lanering"
+    },
+    "namering": {
+      "type": "label",
+      "at": [
+        -0.65,
+        0.32,
+        0.6
+      ],
+      "text": "Ring",
+      "side": "left",
+      "in": "lanering"
+    },
+    "ring": {
+      "type": "group",
+      "at": [
+        "sring",
+        "R",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-sring/R"
+      ],
+      "in": "lanering"
+    },
+    "bodyring": {
+      "type": "cylinder",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "r": "R",
+      "inner": "0.76*R",
+      "h": 0.15,
+      "axis": "z",
+      "material": "steel",
+      "in": "ring"
+    },
+    "spotring": {
+      "type": "sphere",
+      "at": [
+        0,
+        ".89*R",
+        0.45
+      ],
+      "r": 0.078,
+      "tone": "accent",
+      "in": "ring"
+    }
+  },
+  "plots": {
+    "split": {
+      "title": "Forward energy up to the finish",
+      "y": [
+        {
+          "expr": "Ering",
+          "label": "Ring",
+          "tone": "velocity"
+        },
+        {
+          "expr": "Eslide",
+          "label": "Slide",
+          "tone": "accent"
+        },
+        {
+          "expr": "Eball",
+          "label": "Ball",
+          "tone": "ink"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "Tslide",
+    "Tball",
+    "Tdrum",
+    "Tring"
+  ],
+  "story": [
+    {
+      "id": "start",
+      "title": "Line up the centres",
+      "say": "Each body has mass {mass}. The dashed marks are the same distance down each slope. The block slides freely. The drum is a solid cylinder. The others roll without slipping.",
+      "at": 0,
+      "show": [],
+      "set": {
+        "mass": 1,
+        "R": 0.36
+      }
+    },
+    {
+      "id": "race",
+      "title": "The ball beats the ring",
+      "say": "Watch the copper dots turn. When the [ball](ball) finishes, the ring has covered {sring} of {run}.",
+      "at": 0,
+      "show": [],
+      "set": {
+        "mass": 1,
+        "R": 0.36
+      },
+      "until": 1.195,
+      "ask": {
+        "question": "How do these two racers finish?",
+        "options": [
+          {
+            "text": "They tie",
+            "reply": "Both fall the same height. But the ring needs more energy to spin at the same forward speed."
+          },
+          {
+            "text": "The ball",
+            "reply": "The solid ball carries more of its mass near the centre. It takes less energy to spin up.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "energy",
+      "title": "Where the drop goes",
+      "say": "The slider puts all the lost height energy into forward motion. The ring splits it equally between forward motion and spin. Just before the stop each share is {Ering}.",
+      "at": 1.195,
+      "show": [
+        "split"
+      ],
+      "set": {
+        "mass": 1,
+        "R": 0.36
+      },
+      "until": 1.428
+    },
+    {
+      "id": "size",
+      "title": "More mass, same times",
+      "say": "Double every mass. Gravity pulls twice as hard, but twice as much mass must speed up and spin. The ball still takes {Tball}. Try changing the radius too.",
+      "at": 0,
+      "show": [
+        "R",
+        "Tball",
+        "Tring"
+      ],
+      "set": {
+        "mass": 2,
+        "R": 0.36
+      },
+      "until": 1.55
+    }
+  ],
+  "checks": [
+    {
+      "about": "Slide converts the drop into motion before the stop",
+      "expr": "Eslide*(1+(0))",
+      "equals": "mass*g*sslide/2",
+      "scale": "mass*g*run"
+    },
+    {
+      "about": "Ball converts the drop into motion before the stop",
+      "expr": "Eball*(1+(2/5))",
+      "equals": "mass*g*sball/2",
+      "scale": "mass*g*run"
+    },
+    {
+      "about": "Drum converts the drop into motion before the stop",
+      "expr": "Edrum*(1+(1/2))",
+      "equals": "mass*g*sdrum/2",
+      "scale": "mass*g*run"
+    },
+    {
+      "about": "Ring converts the drop into motion before the stop",
+      "expr": "Ering*(1+(1))",
+      "equals": "mass*g*sring/2",
+      "scale": "mass*g*run"
+    },
+    {
+      "about": "Time ratio for a hoop and a solid sphere",
+      "expr": "Tring/Tball",
+      "equals": "sqrt(10/7)",
+      "with": {
+        "mass": 5,
+        "R": 0.42
+      }
+    },
+    {
+      "about": "Solid cylinder acceleration",
+      "expr": "adrum",
+      "equals": "g/3"
+    }
+  ]
+}
