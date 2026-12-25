@@ -135,7 +135,7 @@
       "color": "w",
       "map": "light",
       "range": [400, 700],
-      "show": "(w > 400 && w < 700 && rand(i + 110*m, 3) < sent && (sun > 0.5 || abs(way*sin(dir)) < 2.7) && abs(way*sin(dir)) < 2.9) ? min(1, 5*(1 - s + m)) : 0",
+      "show": "(w > 400 && w < 700 && rand(i + 110*m, 3) < sent && abs(way*sin(dir)) < 2.7 && abs(way*cos(dir)) < 3.9) ? min(1, 5*(1 - s + m)) : 0",
       "about": "Visible light. Each ball is an equal portion of energy, in the colour of its wavelength."
     },
     "dark": {
@@ -151,7 +151,7 @@
       "at": ["way*cos(dir)", "way*sin(dir)", 0.05],
       "r": 0.07,
       "tone": "muted",
-      "show": "(w >= 700 && rand(i + 110*m, 3) < sent && (sun > 0.5 || abs(way*sin(dir)) < 2.7) && abs(way*sin(dir)) < 2.9) ? min(1, 5*(1 - s + m)) : 0",
+      "show": "(w >= 700 && rand(i + 110*m, 3) < sent && abs(way*sin(dir)) < 2.7 && abs(way*cos(dir)) < 3.9) ? min(1, 5*(1 - s + m)) : 0",
       "about": "Infrared. We cannot see it, but we feel it as heat. Each ball is an equal portion of energy."
     },
     "ultra": {
@@ -167,7 +167,7 @@
       "at": ["way*cos(dir)", "way*sin(dir)", 0.05],
       "r": 0.07,
       "tone": "uv",
-      "show": "(w <= 400 && rand(i + 110*m, 3) < sent && (sun > 0.5 || abs(way*sin(dir)) < 2.7) && abs(way*sin(dir)) < 2.9) ? min(1, 5*(1 - s + m)) : 0",
+      "show": "(w <= 400 && rand(i + 110*m, 3) < sent && abs(way*sin(dir)) < 2.7 && abs(way*cos(dir)) < 3.9) ? min(1, 5*(1 - s + m)) : 0",
       "about": "Ultraviolet. We cannot see it either."
     },
     "temp": { "type": "label", "at": [-3.85, 2.5, 0.3], "side": "right", "text": "{100*round(T/(100*K)):3|K}", "labelSize": 1.2, "tone": "ink" },
