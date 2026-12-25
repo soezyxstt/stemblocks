@@ -161,8 +161,8 @@
       "type": "extrude",
       "points": [
         ["x0", "y0"],
-        ["max(x0 + 0.05, xSplit)", "y0"],
-        ["max(x0 + 0.05, xSplit)", "yTp"],
+        ["xSplit", "y0"],
+        ["xSplit", "yTp"],
         ["x0", "yTp"]
       ],
       "depth": 0.02,
@@ -176,8 +176,8 @@
       "type": "line",
       "points": [
         ["x0", "y0", 0.04],
-        ["max(x0 + 0.05, xSplit)", "y0", 0.04],
-        ["max(x0 + 0.05, xSplit)", "yTp", 0.04],
+        ["xSplit", "y0", 0.04],
+        ["xSplit", "yTp", 0.04],
         ["x0", "yTp", 0.04]
       ],
       "closed": true,
@@ -189,8 +189,8 @@
       "type": "extrude",
       "points": [
         ["x0", "yTp"],
-        ["max(x0 + 0.05, xSplit)", "yTp"],
-        ["max(x0 + 0.05, xSplit)", "y0 + S"],
+        ["xSplit", "yTp"],
+        ["xSplit", "y0 + S"],
         ["x0", "y0 + S"]
       ],
       "depth": 0.02,
@@ -202,10 +202,10 @@
     "fpRect": {
       "type": "extrude",
       "points": [
-        ["max(x0 + 0.05, xSplit)", "y0"],
+        ["xSplit", "y0"],
         ["x0 + S", "y0"],
         ["x0 + S", "yFp"],
-        ["max(x0 + 0.05, xSplit)", "yFp"]
+        ["xSplit", "yFp"]
       ],
       "depth": 0.02,
       "at": [0, 0, 0.01],
@@ -217,10 +217,10 @@
     "tnRect": {
       "type": "extrude",
       "points": [
-        ["max(x0 + 0.05, xSplit)", "yFp"],
+        ["xSplit", "yFp"],
         ["x0 + S", "yFp"],
         ["x0 + S", "y0 + S"],
-        ["max(x0 + 0.05, xSplit)", "y0 + S"]
+        ["xSplit", "y0 + S"]
       ],
       "depth": 0.02,
       "at": [0, 0, -0.02],
@@ -232,8 +232,8 @@
     "splitLine": {
       "type": "line",
       "points": [
-        ["max(x0 + 0.05, xSplit)", "y0", 0.04],
-        ["max(x0 + 0.05, xSplit)", "y0 + S", 0.04]
+        ["xSplit", "y0", 0.04],
+        ["xSplit", "y0 + S", 0.04]
       ],
       "tone": "ink",
       "width": 1.8,
@@ -241,7 +241,7 @@
     },
     "tnTag": {
       "type": "label",
-      "at": ["(max(x0 + 0.05, xSplit) + x0 + S)/2", "(yFp + y0 + S)/2", 0],
+      "at": ["(xSplit + x0 + S)/2", "(yFp + y0 + S)/2", 0],
       "text": "Good, test -",
       "tone": "muted",
       "show": "pIn < 0.72 ? 1 : 0"
@@ -485,6 +485,7 @@
     }
   ],
   "checks": [
+    { "about": "The copper rectangle covers its share of the square, also when defects are rare", "expr": "(xSplit - x0)*(yTp - y0)/S^2", "equals": "tp" },
     {
       "about": "The four mosaic areas sum to 1 (law of total probability)",
       "expr": "tp + fn + fp + tn",

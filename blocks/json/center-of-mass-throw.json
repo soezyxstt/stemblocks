@@ -3,9 +3,11 @@
   "stem": 1,
   "id": "center-of-mass-throw",
   "title": "A spinning hammer still follows a parabola",
-  "about": "A lopsided hammer is thrown with spin through the air. While the handle end swings in wild loops, the centre of mass traces a clean parabola because gravity acts through it with zero torque.",
+  "about": "A lopsided hammer is thrown with spin through the air. While the handle end swings in wild loops, the centre of mass traces a clean parabola because gravity acts through it with zero torque. Air drag is left out, and the run ends just before the hammer can touch the ground.",
   "topics": ["mechanics", "dynamics", "centre of mass", "rotation", "projectile motion"],
   "params": {
+    "headH": { "value": 0.56, "hidden": true, "unit": "m", "label": "Head height" },
+    "headW": { "value": 0.34, "hidden": true, "unit": "m", "label": "Head thickness" },
     "v0": { "value": 9.5, "min": 6, "max": 13, "step": 0.5, "label": "Throw speed", "tex": "v_0", "unit": "m/s" },
     "theta": { "value": 55, "min": 30, "max": 75, "step": 5, "label": "Throw angle", "tex": "\\theta", "unit": "deg" },
     "omega": { "value": -10, "min": -16, "max": 16, "step": 2, "label": "Spin rate", "tex": "\\omega", "unit": "rad/s" },
@@ -20,6 +22,8 @@
     "g": { "value": 9.81, "hidden": true, "unit": "m/s^2", "label": "Gravity" }
   },
   "vars": {
+    "tEnd": { "expr": "(vy0 + sqrt(vy0^2 + 2*g*(h0 - reach)))/g", "unit": "s", "about": "From now on the hammer could touch the ground" },
+    "reach": { "expr": "max(hypot(rTip, 0.13*headH), hypot(xHead + headW/2, headH/2))", "unit": "m", "about": "The farthest point of the hammer from its centre of mass" },
     "rad": { "expr": "theta*pi/180", "unit": "rad" },
     "vx0": { "expr": "v0*cos(rad)", "unit": "m/s" },
     "vy0": { "expr": "v0*sin(rad)", "unit": "m/s" },
@@ -32,7 +36,7 @@
     "tipY": { "expr": "y + rTip * sin(phi)", "unit": "m", "label": "Handle tip height", "tex": "y_{\\text{tip}}" },
     "yAnalytic": { "expr": "h0 + vy0*t - 0.5*g*t^2", "unit": "m" },
     "xAnalytic": { "expr": "vx0*t", "unit": "m" },
-    "I": { "expr": "mHandle*(xHandle^2 + L^2/12) + mHead*xHead^2", "unit": "kg*m^2", "label": "Moment of inertia", "tex": "I" },
+    "I": { "expr": "mHandle*(xHandle^2 + L^2/12) + mHead*(xHead^2 + (headW^2 + headH^2)/12)", "unit": "kg*m^2", "label": "Moment of inertia", "tex": "I" },
     "keTrans": { "expr": "0.5*M*(vx^2 + vy^2)", "unit": "J", "label": "Translational kinetic energy" },
     "keRot": { "expr": "0.5*I*omega^2", "unit": "J", "label": "Rotational kinetic energy" },
     "energy": { "expr": "keTrans + keRot + M*g*y", "unit": "J", "label": "Total energy", "tex": "E" },
@@ -46,7 +50,7 @@
     "vy": { "init": "vy0", "rate": "-g", "unit": "m/s", "label": "Vertical velocity", "tex": "v_y" },
     "phi": { "init": 0.4, "rate": "omega", "unit": "rad", "label": "Spin angle", "tex": "\\phi" }
   },
-  "time": { "duration": 1.65, "rate": 0.65 },
+  "time": { "duration": "tEnd", "rate": 0.65 },
   "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.7, "yaw": -14, "pitch": 18, "ground": 0 },
   "nodes": {
     "ground": { "type": "box", "size": ["max(14, rangeX + 4)", 0.35, 3.2], "at": ["max(14, rangeX + 4)/2 - 2", -0.18, 0], "material": "concrete", "about": "Ground below the throw." },
@@ -144,6 +148,8 @@
     }
   ],
   "checks": [
+    { "about": "Turning energy of thin strips of the head and the handle, added up, is the one that is shown", "expr": "0.5*omega^2*(mHead*integral(q, -0.5, 0.5, (xHead + q*headW)^2 + headH^2/12) + mHandle*integral(q, -0.5, 0.5, (xHandle + q*L)^2))", "equals": "keRot" },
+    { "about": "The hammer is above the ground during the whole run", "expr": "y >= 0.999*reach" },
     { "about": "Total translational, rotational and potential energy stays constant in flight", "expr": "energy", "constant": true, "tol": 0.001 },
     { "about": "Centre of mass height follows the exact parabolic formula", "expr": "y", "equals": "yAnalytic", "tol": 0.001 },
     { "about": "Centre of mass horizontal position moves at constant speed", "expr": "x", "equals": "xAnalytic", "tol": 0.001 },

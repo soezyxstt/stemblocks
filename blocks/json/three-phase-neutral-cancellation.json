@@ -346,7 +346,7 @@
       "dash": true,
       "width": 1.4,
       "opacity": 0.65,
-      "about": "Circle of radius equal to Phase A peak current."
+      "about": "Circle of radius equal to Phase A peak current. Above a peak of 16 A the scale of this picture shrinks, so that the arrows fit. Read the sizes in the legend."
     },
     "originDot": {
       "type": "sphere",

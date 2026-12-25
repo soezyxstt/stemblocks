@@ -47,7 +47,7 @@
     "coil": { "type": "tube", "curve": { "over": { "q": [0, "max(t, 0.01)", 220] }, "at": ["X(q)", "Im(q)", "Re(q)"] }, "r": 0.028, "material": "copper", "about": "The path of the tip. It turns and moves on in time, and that makes a coil." },
     "cosine": { "type": "line", "curve": { "over": { "q": [0, "max(t, 0.01)", 300] }, "at": ["X(q)", -1.472, "Re(q)"] }, "tone": "force", "width": 3, "about": "Shadow on the floor: a cosine." },
     "sine": { "type": "line", "curve": { "over": { "q": [0, "max(t, 0.01)", 300] }, "at": ["X(q)", "Im(q)", -1.472] }, "tone": "velocity", "width": 3, "about": "Shadow on the wall: a sine." },
-    "turns": { "type": "line", "repeat": { "k": 8 }, "let": { "q": "(k*tau - p*pi/180)/w" }, "points": [["X(q)", -1.2, -1.474], ["X(q)", 1.2, -1.474]], "tone": "ink", "width": 1.5, "show": "ticks && q >= 0 && q <= 8", "about": "One line for each full turn of the arrow. They stand equally far apart." },
+    "turns": { "type": "line", "repeat": { "k": 9 }, "let": { "q": "(k*tau - p*pi/180)/w" }, "points": [["X(q)", -1.2, -1.474], ["X(q)", 1.2, -1.474]], "tone": "ink", "width": 1.5, "show": "ticks && q >= 0 && q <= 8", "about": "One line for each full turn of the arrow. They stand equally far apart." },
     "arrow": { "type": "arrow", "at": ["X(t)", 0, 0], "vec": [0, "im", "re"], "r": 0.035, "tone": "ink", "about": "The number at this moment. It has a length and an angle." },
     "tip": { "type": "sphere", "at": ["X(t)", "im", "re"], "r": 0.06, "material": "copper" },
     "down": { "type": "line", "points": [["X(t)", "im", "re"], ["X(t)", -1.47, "re"]], "tone": "force", "dash": true },
@@ -76,6 +76,7 @@
   ],
 
   "checks": [
+    { "about": "There is a line for every full turn of the run", "expr": "(9*tau - p*pi/180)/w > 8" },
     { "about": "The length only follows the growth", "expr": "hypot(re, im)", "equals": "exp(s*t)" },
     { "about": "The rate of the real part is what the formula says", "expr": "re - Re(0)", "equals": "integral(q, 0, t, s*Re(q) - w*Im(q))", "scale": 1, "tol": 0.002 },
     { "about": "The rate of the imaginary part is what the formula says", "expr": "im - Im(0)", "equals": "integral(q, 0, t, s*Im(q) + w*Re(q))", "scale": 1, "tol": 0.002 }
