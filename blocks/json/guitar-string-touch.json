@@ -1,0 +1,689 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "guitar-string-touch",
+  "title": "Touch a sounding string, and it goes on higher",
+  "about": "The lowest A string of a guitar, 100 times slower than it is. It swings {f/one:0} times a second. Its height is drawn much too large. Below it are the first six waves that it is made of. Each is drawn as many times too large as its number says. How strongly the finger brakes is an example.",
+  "topics": [
+    "Fourier series",
+    "waves",
+    "sound",
+    "music"
+  ],
+  "params": {
+    "pluck": {
+      "label": "Pluck, away from the bridge",
+      "value": 8,
+      "min": 4,
+      "max": 32.5,
+      "step": 0.5,
+      "unit": "cm"
+    },
+    "touch": {
+      "label": "Finger, away from the bridge",
+      "value": 32.5,
+      "min": 14,
+      "max": 32.5,
+      "step": 0.5,
+      "unit": "cm"
+    },
+    "L": {
+      "value": 65,
+      "hidden": true,
+      "unit": "cm",
+      "about": "Length of the string"
+    },
+    "f": {
+      "value": 0.11,
+      "hidden": true,
+      "unit": "kHz",
+      "about": "How often the whole string swings"
+    },
+    "from": {
+      "value": 40,
+      "hidden": true,
+      "unit": "ms",
+      "about": "The finger comes"
+    },
+    "to": {
+      "value": 110,
+      "hidden": true,
+      "unit": "ms",
+      "about": "The finger goes"
+    },
+    "brake": {
+      "value": 0.11,
+      "hidden": true,
+      "unit": "1/ms",
+      "about": "How fast the finger takes the motion of a wave that has its widest swing there. An example"
+    },
+    "loss": {
+      "value": 0.001,
+      "hidden": true,
+      "unit": "1/ms",
+      "about": "How fast the first wave loses its motion to the air and the wood. An example"
+    },
+    "h": {
+      "value": 0.75,
+      "hidden": true,
+      "about": "How far the string is pulled, in the picture"
+    },
+    "S": {
+      "value": 0.1323076923076923,
+      "hidden": true,
+      "unit": "1/cm",
+      "about": "Scale of the picture"
+    },
+    "one": {
+      "value": 0.001,
+      "hidden": true,
+      "unit": "kHz",
+      "about": "One swing a second"
+    },
+    "ms": {
+      "value": 1,
+      "hidden": true,
+      "unit": "ms",
+      "about": "One thousandth of a second"
+    }
+  },
+  "maps": {
+    "skin": [
+      "#e6b795",
+      "#e6b795"
+    ],
+    "wood": [
+      "#e8c48e",
+      "#b98a5c",
+      "#4a3226"
+    ]
+  },
+  "vars": {
+    "p": {
+      "expr": "pluck/L"
+    },
+    "xf": {
+      "expr": "4.1 - S*touch",
+      "about": "The finger in the picture"
+    },
+    "held": {
+      "expr": "clamp(t, from, to) - from",
+      "unit": "ms",
+      "about": "How long the finger has been there"
+    },
+    "on": {
+      "expr": "smooth(from - 6*ms, from, t)*(1 - smooth(to, to + 6*ms, t))",
+      "about": "1 while the finger is on the string"
+    },
+    "low": {
+      "expr": "loud(1) > 0.02 ? 1 : loud(2) > 0.02 ? 2 : loud(3) > 0.02 ? 3 : loud(4) > 0.02 ? 4 : loud(5) > 0.02 ? 5 : 0",
+      "about": "The lowest wave that is still there. It is the note that one hears"
+    },
+    "note": {
+      "expr": "f*low",
+      "unit": "kHz",
+      "label": "Note that you hear"
+    }
+  },
+  "lists": {
+    "a": {
+      "count": 24,
+      "expr": "2*sin((i + 1)*pi*p)/((i + 1)^2*pi^2*p*(1 - p))",
+      "about": "Size of each wave in a string that is pulled to a corner"
+    }
+  },
+  "fns": {
+    "loud": {
+      "args": [
+        "n"
+      ],
+      "expr": "abs(a[n - 1])*exp(-n*loss*t - brake*sin(n*pi*touch/L)^2*held)",
+      "about": "Size of wave n, as a share of the pull"
+    },
+    "amp": {
+      "args": [
+        "n"
+      ],
+      "expr": "a[n - 1]*exp(-n*loss*t - brake*sin(n*pi*touch/L)^2*held)*cos(2*pi*n*f*t)",
+      "about": "Wave n now"
+    },
+    "lane": {
+      "args": [
+        "n"
+      ],
+      "expr": "-1.65 - 0.62*n",
+      "about": "Where wave n is drawn"
+    }
+  },
+  "time": {
+    "duration": 160,
+    "rate": 10,
+    "unit": "ms",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.3
+  },
+  "nodes": {
+    "body": {
+      "type": "extrude",
+      "at": [
+        0,
+        0,
+        -1
+      ],
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            "2*pi",
+            120
+          ]
+        },
+        "at": [
+          "min(3.3 - 3.3*cos(u), 5.3)",
+          "sin(u)*(1.75 - 0.42*exp(-((3.3 - 3.3*cos(u) - 2.3)/0.75)^2))"
+        ]
+      },
+      "depth": 0.2,
+      "color": 0,
+      "map": "wood",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Body of the guitar. It passes the swinging on to the air."
+    },
+    "hole": {
+      "type": "cylinder",
+      "axis": "z",
+      "at": [
+        2.3,
+        0,
+        -0.75
+      ],
+      "r": 0.62,
+      "h": 0.1,
+      "color": 1,
+      "map": "wood",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Sound hole."
+    },
+    "board": {
+      "type": "box",
+      "at": [
+        -2.05,
+        0,
+        -0.6
+      ],
+      "size": [
+        6.5,
+        1.2,
+        0.2
+      ],
+      "color": 0.5,
+      "map": "wood",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Neck of the guitar."
+    },
+    "frets": {
+      "type": "box",
+      "repeat": {
+        "k": 17
+      },
+      "at": [
+        "4.1 - S*L*2^(-(k + 1)/12)",
+        0,
+        -0.48
+      ],
+      "size": [
+        0.035,
+        1.2,
+        0.05
+      ],
+      "material": "steel",
+      "legend": "none",
+      "about": "Frets. The finger does not press the string down on them. It only touches."
+    },
+    "nut": {
+      "type": "box",
+      "at": [
+        -4.55,
+        0,
+        -0.4
+      ],
+      "size": [
+        0.12,
+        1.2,
+        0.4
+      ],
+      "material": "white",
+      "about": "One fixed end of the string."
+    },
+    "bridge": {
+      "type": "box",
+      "at": [
+        4.18,
+        0,
+        -0.5
+      ],
+      "size": [
+        0.24,
+        1.5,
+        0.4
+      ],
+      "color": 1,
+      "map": "wood",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "The other fixed end. Here the string shakes the body."
+    },
+    "string": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            130
+          ]
+        },
+        "at": [
+          "4.1 - S*s",
+          "h*sum(n, 1, 24, amp(n)*sin(n*pi*s/L))",
+          0
+        ]
+      },
+      "width": 4.5,
+      "tone": "velocity",
+      "about": "The string: all its waves together."
+    },
+    "pick": {
+      "type": "extrude",
+      "at": [
+        "4.1 - S*pluck",
+        "h + 0.02 + 0.06*t/ms",
+        0.1
+      ],
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0.17,
+          0.4
+        ],
+        [
+          -0.17,
+          0.4
+        ]
+      ],
+      "depth": 0.06,
+      "tone": "accent",
+      "show": "1 - smooth(4*ms, 8*ms, t)",
+      "about": "The pick lets the string go here."
+    },
+    "hand": {
+      "type": "group",
+      "at": [
+        "xf",
+        "0.12 + 1.35*(1 - on)",
+        0.4
+      ]
+    },
+    "tip": {
+      "type": "sphere",
+      "in": "hand",
+      "r": 0.2,
+      "color": 1,
+      "map": "skin",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A finger. It touches the string lightly and does not press."
+    },
+    "bone": {
+      "type": "cylinder",
+      "in": "hand",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        1.3,
+        0
+      ],
+      "r": 0.2,
+      "color": 1,
+      "map": "skin",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A finger. It touches the string lightly and does not press."
+    },
+    "palm": {
+      "type": "box",
+      "in": "hand",
+      "at": [
+        -0.47,
+        1.68,
+        0
+      ],
+      "size": [
+        1.34,
+        0.95,
+        0.38
+      ],
+      "round": 0.18,
+      "color": 1,
+      "map": "skin",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A finger. It touches the string lightly and does not press."
+    },
+    "curled": {
+      "type": "sphere",
+      "in": "hand",
+      "repeat": {
+        "k": 3
+      },
+      "at": [
+        "-0.4 - 0.37*k",
+        "1.2 + 0.05*k",
+        0.05
+      ],
+      "r": 0.2,
+      "color": 1,
+      "map": "skin",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "A finger. It touches the string lightly and does not press."
+    },
+    "plumb": {
+      "type": "line",
+      "points": [
+        [
+          "xf",
+          -0.75,
+          -0.05
+        ],
+        [
+          "xf",
+          -5.6,
+          -0.05
+        ]
+      ],
+      "width": 2,
+      "dash": true,
+      "tone": "hot",
+      "about": "The place of the finger in each of the waves."
+    },
+    "rest": {
+      "type": "line",
+      "repeat": {
+        "k": 6
+      },
+      "points": [
+        [
+          -4.5,
+          "lane(k + 1)",
+          -0.1
+        ],
+        [
+          4.1,
+          "lane(k + 1)",
+          -0.1
+        ]
+      ],
+      "width": 1,
+      "tone": "muted",
+      "legend": "none",
+      "about": "The wave at rest."
+    },
+    "waves": {
+      "type": "line",
+      "repeat": {
+        "k": 6
+      },
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            72
+          ]
+        },
+        "at": [
+          "4.1 - S*s",
+          "lane(k + 1) + 0.42*(k + 1)*amp(k + 1)*sin((k + 1)*pi*s/L)",
+          0
+        ]
+      },
+      "width": 3,
+      "tone": "velocity",
+      "opacity": "clamp(0.2 + 10*(k + 1)*loud(k + 1), 0, 1)",
+      "about": "One of the waves in the string. The second one swings twice as often as the first, the third one three times."
+    },
+    "dots": {
+      "type": "sphere",
+      "repeat": {
+        "k": 6
+      },
+      "at": [
+        "xf",
+        "lane(k + 1) + 0.42*(k + 1)*amp(k + 1)*sin((k + 1)*pi*touch/L)",
+        0.1
+      ],
+      "r": 0.085,
+      "tone": "hot",
+      "about": "The point of each wave under the finger. The finger stops a wave that moves here. A wave that stands still here goes on."
+    },
+    "often": {
+      "type": "label",
+      "repeat": {
+        "k": 6
+      },
+      "at": [
+        4.25,
+        "lane(k + 1)",
+        0
+      ],
+      "text": "{(k + 1)*f/one:0}",
+      "side": "right",
+      "tone": "muted"
+    },
+    "noteT": {
+      "type": "label",
+      "at": [
+        -2.7,
+        -1.35,
+        0
+      ],
+      "side": "center",
+      "text": "{low*f/one:0} swings a second",
+      "labelSize": 1.25,
+      "tone": "velocity",
+      "show": "low > 0"
+    },
+    "quietT": {
+      "type": "label",
+      "at": [
+        -2.7,
+        -1.35,
+        0
+      ],
+      "side": "center",
+      "text": "Silent",
+      "labelSize": 1.25,
+      "tone": "velocity",
+      "show": "low == 0"
+    }
+  },
+  "legend": [],
+  "readouts": [
+    "note"
+  ],
+  "story": [
+    {
+      "id": "touch",
+      "title": "The finger takes only the waves that move under it",
+      "at": 0,
+      "until": 160,
+      "set": {
+        "pluck": 8,
+        "touch": 32.5
+      },
+      "ask": {
+        "question": "The pick lets the lowest A string go. Then a [finger](tip) touches the middle of the sounding [string](string), only lightly and for a moment. What do you hear after that?",
+        "options": [
+          {
+            "text": "Nothing, the finger stops the string",
+            "reply": "A flat hand on the string would do that. One finger can only take the motion that is under it. In the middle, some of the motion of this string is always zero."
+          },
+          {
+            "text": "The same note, but softer",
+            "reply": "It is softer, that is right. But the finger does not take the same share of everything. The slow swing of the whole string has its widest place in the middle, so it goes first."
+          },
+          {
+            "text": "A higher note",
+            "right": true,
+            "reply": "The string now swings in two halves, twice as often. Guitar players call this a harmonic."
+          }
+        ]
+      },
+      "say": "A plucked string is not one swing. It is a [sum of waves](waves), all at the same time. The [red dots](dots) show the point under the finger. The first, third and fifth wave move there, and the finger stops them. The second and fourth stand still there and feel nothing. They were in the sound from the start."
+    },
+    {
+      "id": "middle",
+      "title": "Now pluck in the middle: the same touch leaves nothing",
+      "at": 0,
+      "until": 160,
+      "set": {
+        "pluck": 32.5,
+        "touch": 32.5
+      },
+      "ask": {
+        "question": "This time the pick pulls the string exactly in the middle. The finger touches the middle again. What do you hear after that?",
+        "options": [
+          {
+            "text": "The higher note again",
+            "reply": "The finger would let the second wave pass, just as before. But look at its line: a string that is pulled in the middle does not hold this wave at all."
+          },
+          {
+            "text": "Nothing",
+            "right": true,
+            "reply": "A pull in the middle makes only the waves that move in the middle. These are the ones that the finger stops."
+          }
+        ]
+      },
+      "say": "The [lines](waves) of the second, fourth and sixth wave are flat from the start. So the place where you pluck decides which waves a note is made of. This is why the same note sounds sharp near the bridge and soft near the middle."
+    },
+    {
+      "id": "third",
+      "title": "Find the other places",
+      "at": 0,
+      "until": 160,
+      "set": {
+        "pluck": 8,
+        "touch": 21.5
+      },
+      "show": [
+        "pluck",
+        "touch"
+      ],
+      "say": "Here the finger is at one third of the string. Only the third and the sixth wave pass, so the string swings three times as often. Now move the finger. At one fourth you get four times. Between these places much less is left."
+    }
+  ],
+  "checks": [
+    {
+      "about": "All waves together make the corner that the pick pulls. Half the way to the pick, the string is pulled half as far.",
+      "expr": "sum(n, 1, 24, a[n - 1]*sin(n*pi*p/2))",
+      "at": 0,
+      "equals": 0.5,
+      "tol": 0.04
+    },
+    {
+      "about": "The waves share the work of the pick: their energies add up to that of the pulled string.",
+      "expr": "sum(n, 1, 24, (n*pi*a[n - 1])^2)/2*p*(1 - p)",
+      "at": 0,
+      "equals": 1,
+      "tol": 0.12
+    },
+    {
+      "about": "A finger in the middle takes the first wave.",
+      "expr": "loud(1)/loud(2) < 0.02 ? 1 : 0",
+      "at": 160,
+      "equals": 1,
+      "with": {
+        "pluck": 8,
+        "touch": 32.5
+      }
+    },
+    {
+      "about": "It takes nothing from the second wave, which only loses what the air and the wood take.",
+      "expr": "loud(2)/abs(a[1])",
+      "at": 160,
+      "equals": "exp(-2*loss*160*ms)",
+      "with": {
+        "pluck": 8,
+        "touch": 32.5
+      }
+    },
+    {
+      "about": "A string that is pulled in the middle holds no second wave.",
+      "expr": "abs(a[1]) < 1e-9 ? 1 : 0",
+      "at": 0,
+      "equals": 1,
+      "with": {
+        "pluck": 32.5
+      }
+    },
+    {
+      "about": "With the finger at one third the string swings three times as often.",
+      "expr": "low",
+      "at": 160,
+      "equals": 3,
+      "with": {
+        "pluck": 8,
+        "touch": 21.5
+      }
+    },
+    {
+      "about": "With the finger at one fourth it swings four times as often.",
+      "expr": "low",
+      "at": 160,
+      "equals": 4,
+      "with": {
+        "pluck": 8,
+        "touch": 16.5
+      }
+    }
+  ]
+}

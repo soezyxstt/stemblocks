@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compileBlock } from "../src/block.ts";
+import { compileBlock, compiled } from "../src/block.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
 import { SceneRunner, type MeshItem } from "../src/scene.ts";
@@ -16,6 +16,7 @@ test("copies of boxes and balls keep their own places, in groups too, and a late
       boxes: { type: "box", repeat: { k: 3 }, at: ["k", 0, 0], size: [1, 2, 3] },
     },
   } as unknown as StemDoc);
+  assert.ok(compiled(b));
   const sim = new Sim(b.program);
   const run = new SceneRunner(b.scene, sim);
   const places = (node: string) => run.items({ theme: light, width: 20, coarse: true }).filter((i): i is MeshItem => i.t === "mesh" && i.node === node);

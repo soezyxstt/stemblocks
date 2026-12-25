@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are one hundred and two. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+There are one hundred and three. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -189,6 +189,7 @@ There are one hundred and two. They use ready-made parts for structures, circuit
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [A swing takes the same time whether pulled far or little](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
 | [Two opposite waves meet on a fixed string](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
+| [Touch a sounding string, and it goes on higher](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [How far behind the push does the mass move?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [This motor only pulls because it runs a little slow](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [A double integral adds columns, one row at a time](blocks/json/double-integral.json) | multivariable calculus, double integrals |

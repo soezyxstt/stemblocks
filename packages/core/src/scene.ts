@@ -464,7 +464,7 @@ export class SceneRunner {
         b = batches.get(key);
         if (!b) {
           const was = before?.find((i) => i.t === "mesh" && i.geo === geo) as MeshItem | undefined;
-          b = Object.assign(new Batch(geo, was?.n || 4), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
+          b = Object.assign(new Batch(geo, was?.b.length || 4), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
           batches.set(key, b);
         }
         last = { geo, s, see, b };
