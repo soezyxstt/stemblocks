@@ -459,7 +459,7 @@
       "id": "sum",
       "title": "The level is the sum of what is left",
       "at": 0,
-      "until": 5.2,
+      "until": 6,
       "set": {
         "shape": 1,
         "k": 1.5,
