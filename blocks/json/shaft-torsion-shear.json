@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "shaft-torsion-shear",
   "title": "How much torque can a drilled shaft carry?",
-  "about": "Twist a steel shaft fixed at one end and inspect its cut end face. Compare solid and hollow shafts under the same torque for rim stress, mass, torque limit and twist angle.",
+  "about": "Twist a steel shaft fixed at one end and inspect its cut end face. Compare solid and hollow shafts under the same torque for rim stress, mass, torque limit and twist angle. In the turned view the shaft is drawn about 13 times shorter than its width asks for.",
   "topics": [
     "mechanics of materials",
     "torsion"
@@ -140,7 +140,7 @@
       "r": 0.5,
       "inner": "0.5*hole",
       "material": "aluminium",
-      "about": "The twisted steel shaft. Its hollow bore is open at the free end on the right."
+      "about": "The twisted steel shaft, 5 cm wide and drawn much shorter than it is. Its hollow bore is open at the free end on the right."
     },
     "refLine3d": {
       "type": "line",
