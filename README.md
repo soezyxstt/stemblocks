@@ -238,7 +238,7 @@ There are one hundred and nine. They use ready-made parts for structures, circui
 | [How does dye spread in still water?](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Deeper water does not push a sunken block up any harder](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [A good test, a box of alarms, and most of them false](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
-| [Why does a little heat speed up a reaction so much?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [How much faster does a warmer gas react?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Stirring lets dirt slip through](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [Less reflux saves heat, but below a limit no number of trays is enough](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
