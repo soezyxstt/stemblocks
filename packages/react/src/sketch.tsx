@@ -1,7 +1,7 @@
 "use client";
-import { bend, fmt, KNOTS, lift, lineIn, STEPS, stroke, valueAt, valueOf, withUnit, type Asked, type Chart, type Drawn } from "@stemblocks/core";
+import { bend, fmt, knotsOf, lift, lineIn, STEPS, stroke, valueAt, valueOf, withUnit, type Asked, type Chart, type Drawn } from "@stemblocks/core";
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { useBlock } from "./root.tsx";
+import { said, useBlock } from "./root.tsx";
 
 const path = (p: readonly (readonly [number, number])[]) => (p.length ? `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}` : "");
 
@@ -14,6 +14,9 @@ export function SketchPad({ c, asked, curve, children }: { c: Chart; asked: Aske
   const last = useRef<[number, number] | null>(null);
   const knots = useRef<(HTMLSpanElement | null)[]>([]);
   const s = c.plot.y[curve];
+  const spots = knotsOf(span);
+  const time = c.plot.kind === "time";
+  const along = time ? words.time : said(stem, c.plot.raw.xLabel) || c.plot.name;
   const top = Math.max(...c.curves.y.map(Math.abs));
   const spell = (v: number, unit = s.unit) => withUnit(fmt(v, 3, stem.locale, top), unit);
   /** The newest drawing, also between two renders */
@@ -43,7 +46,7 @@ export function SketchPad({ c, asked, curve, children }: { c: Chart; asked: Aske
   const [lo, hi] = [valueAt(c, curve, c.b), valueAt(c, curve, c.t)];
   /** Where a point stands. One that is not drawn yet waits at the height of the last that is */
   const height = (k: number) => {
-    const t = span.from + ((span.to - span.from) * KNOTS[k]) / STEPS;
+    const t = span.from + ((span.to - span.from) * spots[k]) / STEPS;
     const v = drawn ? valueOf(drawn, t) : end[1];
     return { t, v: Number.isFinite(v) ? v : valueAt(c, curve, (c.t + c.b) / 2) };
   };
@@ -59,21 +62,21 @@ export function SketchPad({ c, asked, curve, children }: { c: Chart; asked: Aske
     stem.draw(bend(now(), span, k, rise ? valueAt(c, curve, y) : height(k).v));
   };
   return (
-    <div data-slot="stem-sketch" data-waits={waits || undefined}>
+    <div data-slot="stem-sketch" data-waits={waits || undefined} data-whole={(!time && !waits) || undefined}>
       <svg width={c.w} height={c.h} viewBox={`0 0 ${c.w} ${c.h}`} aria-hidden="true">
         {waits && <rect x={x0} y={c.t} width={x1 - x0} height={c.b - c.t} data-blank="" />}
         {drawn && <path d={path(lineIn(c, curve, drawn))} data-drawn="" />}
       </svg>
       {children}
       {waits && (
-        <div data-slot="stem-sketch-zone" role="group" aria-label={`${words.drawHere}. ${words.drawHow}`} style={{ left: x0, top: c.t, width: x1 - x0, height: c.b - c.t }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div data-slot="stem-sketch-zone" data-all={!time || undefined} role="group" aria-label={`${words.drawHere}. ${words.drawHow}`} style={{ left: x0, top: c.t, width: x1 - x0, height: c.b - c.t }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           {!drawn && <span aria-hidden="true">{words.drawHere}</span>}
-          {KNOTS.map((n, k) => {
+          {spots.map((n, k) => {
             const { t, v } = height(k);
             const [[x, y]] = lineIn(c, curve, { sketch: [[t, v]] });
             return (
-              <span key={n} ref={(el) => void (knots.current[k] = el)} data-slot="stem-sketch-point" role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${words.point} ${k + 1} ${words.of} ${KNOTS.length}. ${words.drawKeys}`} aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={v}
-                aria-valuetext={`${spell(v)}, ${words.time} ${withUnit(fmt(t, 3, stem.locale), stem.block.doc.time?.unit ?? "s")}`} style={{ left: x - x0, top: y - c.t }} onKeyDown={(e) => key(e, k)} />
+              <span key={n} ref={(el) => void (knots.current[k] = el)} data-slot="stem-sketch-point" role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${words.point} ${k + 1} ${words.of} ${spots.length}. ${words.drawKeys}`} aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={v}
+                aria-valuetext={`${spell(v)}, ${along} ${withUnit(fmt(t, 3, stem.locale), time ? (stem.block.doc.time?.unit ?? "s") : c.plot.xUnit)}`} style={{ left: x - x0, top: y - c.t }} onKeyDown={(e) => key(e, k)} />
             );
           })}
         </div>

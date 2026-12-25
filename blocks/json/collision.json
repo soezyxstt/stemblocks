@@ -61,7 +61,7 @@
 
   "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.7, "yaw": -14, "pitch": 56, "flat": { "yaw": 0, "pitch": 90 }, "ground": -0.16 },
   "nodes": {
-    "table": { "type": "extrude", "rect": { "w": 3.4, "h": 1.9, "round": 0.05 }, "depth": 0.06, "rot": ["pi/2", 0, 0], "at": [0, -0.03, 0], "material": "white", "about": "An air table. Air from the holes carries the pucks, so there is almost no friction." },
+    "table": { "type": "extrude", "rect": { "w": 3.4, "h": 1.9, "round": 0.05 }, "depth": 0.06, "rot": ["pi/2", 0, 0], "at": [0, -0.03, 0], "tone": "muted", "opacity": 0.16, "about": "An air table. Air from the holes carries the pucks, so there is almost no friction." },
     "frame": { "type": "tube", "points": [[-1.7, 0.015, -0.95], [1.7, 0.015, -0.95], [1.7, 0.015, 0.95], [-1.7, 0.015, 0.95]], "closed": true, "r": 0.026, "material": "aluminium" },
     "holes": { "type": "cylinder", "repeat": { "i": 17, "j": 9 }, "at": ["(i - 8)*0.2", 0.0005, "(j - 4)*0.2"], "r": 0.006, "h": 0.002, "material": "graphite" },
 
@@ -70,8 +70,8 @@
     "pathC": { "type": "trail", "at": ["xc", 0.004, "-yc"], "width": 1.5, "tone": "muted", "dash": true, "about": "Path of the centre of mass. It does not notice the collision." },
     "would": { "type": "line", "points": [["x1", 0.003, "-y1"], [1.6, 0.003, "-y1"]], "dash": true, "tone": "muted", "show": "1 - met", "opacity": 0.6 },
 
-    "straight": { "type": "line", "points": [["xr", 0.004, 0], [0.75, 0.004, 0]], "dash": true, "tone": "ink", "width": 2, "show": "ahead", "about": "Straight ahead: the direction in which the copper puck came." },
-    "straightT": { "type": "label", "at": [0.79, 0.004, 0], "text": "straight ahead", "side": "right", "tone": "ink", "show": "ahead" },
+    "straight": { "type": "line", "points": [["xr", 0.004, 0], [0.6, 0.004, 0]], "dash": true, "tone": "ink", "width": 2, "show": "ahead", "about": "Straight ahead: the direction in which the copper puck came." },
+    "straightT": { "type": "label", "at": [0.64, 0.004, 0.13], "text": "straight ahead", "side": "right", "tone": "ink", "show": "ahead" },
     "corner": { "type": "line", "points": [["xr - 2*R*ax + 0.13*ax", 0.007, "2*R*ay - 0.13*ay"], ["xr - 2*R*ax + 0.13*ax - 0.13*ay*side", 0.007, "2*R*ay - 0.13*ay - 0.13*ax*side"], ["xr - 2*R*ax - 0.13*ay*side", 0.007, "2*R*ay - 0.13*ax*side"]], "tone": "ink", "width": 2.5, "show": "square", "about": "A right angle between the two paths." },
 
     "puck1": { "type": "group", "at": ["x1", 0.012, "-y1"], "drag": { "param": "b", "along": "z", "gain": -1, "handle": [-0.32, 0.02, 0] } },

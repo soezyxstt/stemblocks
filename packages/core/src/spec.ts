@@ -386,9 +386,9 @@ export const DOC: Fields = {
         right: f("bool", "True for exactly one option"),
       }), 'The choices, as { "text", "reply" }. The right one also has "right": true. Or let the reader draw or point: `sketch`, `place`', { min: 2, max: 4 }),
       sketch: obj({
-        plot: req(f("string", "A plot over time. It stands under the question, blank from `at` to `until`")),
+        plot: req(f("string", "A plot over time: it stands under the question, blank from `at` to `until`. Or one over a place or a parameter with a fixed `range`: it is all blank")),
         curve: expr("Which of its curves, by its formula. The first one by default"),
-      }, 'Instead of options: the reader draws how a curve goes on, and then the real run draws over it. { "plot": "vel", "curve": "vx" }'),
+      }, 'Instead of options: the reader draws a curve, or how it goes on, and then the real one comes over it. { "plot": "vel", "curve": "vx" }'),
       place: obj({
         of: req(place("What will be somewhere at the end of the beat: a node, or [x, y, z] as formulas")),
         start: req(f("vec", "Where the mark waits. Not at the answer")),

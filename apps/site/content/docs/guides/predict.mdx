@@ -1,0 +1,78 @@
+---
+title: Let readers predict
+description: When a drawing is better than a choice, how to write the replies, and how to check them.
+order: 28
+group: Guides
+---
+
+A reader who has said what they expect looks at the answer with other eyes. A block can take their prediction in three ways: a choice, a drawing in a chart, or a mark in the scene.
+
+Here the reader draws. Go to the last step:
+
+<Block id="rc-circuit" />
+
+## Which kind to use
+
+| The wrong idea is about | Use | Example |
+| --- | --- | --- |
+| a reason, or what happens | `options` | "The bridge lets the electrons through" |
+| a shape: it stays, levels off, turns around | `sketch` over time | The voltage of a capacitor that fills |
+| where something is large or small | `sketch` over a place | The bending along a plank |
+| a direction or a distance | `place` | Where a puck goes after a push |
+
+Options name the ideas for the reader. In a drawing they have to find their own, and it stands beside the true curve afterwards. That is worth more, but it also takes longer. Use one drawing in a story, or two.
+
+Take options if you need more than two sentences to say what to draw.
+
+## Write the question
+
+- Say what to draw, from where to where, and what stays the same.
+- Say what a dashed line in the chart means.
+- Do not name the shape. "Draw how it levels off" is the answer.
+
+The question must be fair. A reader needs enough to think with, from the scene or from an earlier step.
+
+## Write the replies
+
+Start with the wrong ideas, not with the numbers. Write down three or four drawings that students would really make. Then find one number that tells each of them from the others:
+
+| Drawing | `when` |
+| --- | --- |
+| It falls to zero | `my_end < 0.25*my_start` |
+| It never changes | `my_max - my_min < 0.1*my_max` |
+| It goes too high in between | `my_max > 1.2*true_end` |
+| It climbs evenly, but should be fast at first | `my_mean < 0.55*my_end` |
+| The peak is at the wrong place | `abs(my_max_at - true_max_at) > 0.2*L` |
+
+The first reply that is true is shown. So put the clearest mistake first, and the reply without `when` last. [Replies](/docs/concepts/stories#replies) lists all the numbers.
+
+A good reply has two parts. It says why the idea makes sense, and what the scene shows instead:
+
+```json wrap
+{
+  "when": "my_end < 0.85*V",
+  "text": "It seems that a larger resistor must keep a part of the voltage. But it has a voltage only while current flows. As the current dies away, the capacitor gets it all."
+}
+```
+
+- Never scold, and never write "wrong". The block writes "Right." itself, and nothing for the others.
+- Be generous. Nobody draws exactly, so leave room around every limit.
+- A reply fits many drawings. Say only what is true for all of them.
+- Take numbers from the model, as in `{true_end:2}`.
+
+## Check them
+
+```sh
+pnpm stem check block.json
+pnpm stem render block.json --beats -o story.png
+```
+
+The checker gives the exact answer to your replies. It is an error if the one that fits is not marked as `right`. It also finds a chart that an earlier step has shown already, and a mark that cannot reach its goal.
+
+It cannot know which mistakes people make. So draw each of them yourself, and read the reply as somebody who really believes it. Then draw the right shape badly, and see if it still counts.
+
+An assistant can do the same with `stem_control`:
+
+```json wrap
+{ "beat": "slower", "answer": { "sketch": [[0, 0], [1, 0], [12, 6]] } }
+```

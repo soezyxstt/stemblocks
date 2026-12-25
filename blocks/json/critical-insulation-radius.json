@@ -272,12 +272,22 @@
     {
       "id": "limit",
       "title": "Where the jacket stops helping",
-      "say": "The curve shows where the metal settles for each thickness. It is lowest where the outer radius is {1000*k/h:2|mm}, the critical radius. The cable starts far below it, so a jacket cools it. The pipe starts above it, so a jacket keeps it warm. Try both. The model keeps the air the same for every size.",
-      "set": { "a": 0.002, "d": 14 },
       "at": 0,
       "until": 16,
+      "ask": {
+        "question": "A thin cable gets a steady heat from its current. Bare, its metal settles {settles(0*m1):2|K} above the room: the dashed line. Now we give it a plastic jacket, from none up to 30 mm thick. How warm does the metal get with each thickness? Draw it.",
+        "sketch": { "plot": "thick", "curve": "settles(x*0.001*m1)" },
+        "replies": [
+          { "when": "my_mean > settles(0*m1) + 2", "text": "Plastic keeps heat in, so more plastic should mean a hotter cable. For a thick pipe that is true. But on this thin cable the jacket mainly adds surface, and there the heat leaves." },
+          { "when": "my_max - my_min < 6", "text": "The heat put in stays the same. But the jacket has a much larger surface than the thin cable, so the heat gets out more easily." },
+          { "when": "my_min < 0.2*settles(0*m1)", "text": "Cooler is right. But the heat still has to get into the air, so the metal always stays well above the room." },
+          { "right": true, "text": "Cooler, although it is wrapped up. The first millimetres help most. Beyond about {1000*(k/h - a)/m1:2|mm} the curve turns and climbs again, very slowly." }
+        ]
+      },
+      "say": "The curve shows where the metal settles for each thickness. It is lowest where the outer radius is {1000*k/h:2|mm}, the critical radius. The cable starts far below it, so a jacket cools it. The pipe starts above it, so a jacket keeps it warm. Try both. The model keeps the air the same for every size.",
+      "set": { "a": 0.002, "d": 14 },
       "play": true,
-      "show": ["thick", "d", "a"]
+      "show": ["d", "a"]
     }
   ],
   "checks": [

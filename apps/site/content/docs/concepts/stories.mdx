@@ -84,6 +84,8 @@ In place of `options`, a question can hand over the pen. With `sketch`, the rest
 }
 ```
 
+The plot can also run over a place or a parameter, such as `"over": { "x": [0, "L"] }`. Then the whole curve is blank. Such a plot needs a fixed `range`, because a scale that fits the curve would tell its height.
+
 With `place`, the reader drags a mark to where something will end:
 
 ```json wrap
@@ -99,7 +101,7 @@ The first reply whose `when` is true is shown. The last one has no `when`. These
 | Name | What it is |
 | --- | --- |
 | `my_start`, `my_end` | The first and the last value of the drawing |
-| `my_max`, `my_max_at`, `my_min`, `my_min_at` | Its highest and lowest value, and when |
+| `my_max`, `my_max_at`, `my_min`, `my_min_at` | Its highest and lowest value, and when or where |
 | `my_mean`, `my_slope` | Its average, and its change per time from start to end |
 | `my_x`, `my_y`, `my_z` | The place of the mark |
 | `true_end`, `true_x` and so on | The same for what really happens |
@@ -123,4 +125,4 @@ Look at the question and the answer next to each other:
 pnpm stem render block.json --beats -o story.png
 ```
 
-[Write a block that teaches](/docs/guides/teach) is about choosing the question.
+[Let readers predict](/docs/guides/predict) says when to use which kind, and how to write the replies. [Write a block that teaches](/docs/guides/teach) is about choosing the question.

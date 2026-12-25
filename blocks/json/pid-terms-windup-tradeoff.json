@@ -88,6 +88,7 @@
   },
 
   "plots": {
+    "fill": { "title": "Level of the water", "y": [{ "expr": "h", "label": "Water", "tone": "velocity" }, { "expr": "want", "label": "Wanted", "tone": "ink", "dash": true, "mark": false }], "range": [0, 100], "high": 170 },
     "level": { "title": "Level of the water", "y": [{ "expr": "h", "label": "Water", "tone": "velocity" }, { "expr": "want", "label": "Wanted", "tone": "ink", "dash": true, "mark": false }, { "expr": "other > 0.5 ? h2 : none", "label": "Without the guard", "tone": "warn" }], "range": [0, 100], "high": 170 }
   },
 
@@ -110,7 +111,26 @@
 
   "story": [
     { "id": "what", "title": "A controller holds the water at 60 cm", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 1, "other": 0, "start": 0 }, "show": [], "say": "Water runs out of this tank all the time, and a controller has to hold the level at 60 cm. Water towers and toilets have the same task. The [float](float) reports the level. The [controller](panel) looks at the gap to 60 cm and moves the [valve](gate). Two parts decide, P and I. Their bars show how far each wants to open the valve. The green band ends at 100 %, where the valve is fully open." },
-    { "id": "p", "title": "P alone stops too low", "at": 0.4, "until": 8, "set": { "Kp": 5, "Ki": 0, "guard": 0, "other": 0, "start": 0 }, "show": ["level"], "ask": { "question": "Only the P part works now: it opens the valve by 5 % for each centimetre of gap. The tank is nearly empty. Where does the water come to rest?", "set": { "Kp": 5, "Ki": 0, "guard": 0, "other": 0, "start": 0 }, "options": [{ "text": "At 60 cm, because the controller works until the gap is gone", "reply": "That is what we want from it. But without a gap P asks for 0 %, so the valve would be shut while water still runs out." }, { "text": "Below 60 cm", "right": true, "reply": "Water runs out all the time, so the valve must stay open. P opens it only while a gap is left." }, { "text": "Above 60 cm, because the water comes in fast", "reply": "P closes the valve step by step as the gap gets smaller, so the water slows down before it gets there." }] }, "say": "The water rests at {h:3}. The gap of {e:3} opens the valve by {PP:2|%}, and just as much comes in as runs out." },
+    {
+      "id": "p",
+      "title": "P alone stops too low",
+      "at": 0.4,
+      "until": 8,
+      "ask": {
+        "question": "Only the P part works now: it opens the valve by {Kp:2|%} for each centimetre of gap to 60 cm. Water runs out below all the time. The tank is nearly empty. Draw how the level goes on.",
+        "sketch": { "plot": "fill", "curve": "h" },
+        "replies": [
+          { "when": "my_max > want + 6", "text": "P closes the valve step by step as the gap gets smaller. So the water slows down long before 60 cm and does not shoot past it." },
+          { "when": "my_end > want - 5", "text": "That is what we want from it. But at 60 cm there is no gap, so P would shut the valve, while water still runs out." },
+          { "when": "my_end < 0.55*want", "text": "Water runs out all the time, so it cannot fill as far as we want. But a large gap opens the valve wide, and more comes in than runs out." },
+          { "right": true, "text": "It rests below 60 cm. The valve must stay open, and P opens it only while a gap is left." }
+        ],
+        "set": { "Kp": 5, "Ki": 0, "guard": 0, "other": 0, "start": 0 }
+      },
+      "set": { "Kp": 5, "Ki": 0, "guard": 0, "other": 0, "start": 0 },
+      "show": [],
+      "say": "The water rests at {h:3}. The gap of {e:3} opens the valve by {PP:2|%}, and just as much comes in as runs out."
+    },
     { "id": "gain", "title": "A stronger P leaves a smaller gap, but still a gap", "at": 0, "until": 8, "set": { "Kp": 25, "Ki": 0, "guard": 0, "other": 0, "start": 0 }, "show": ["Kp"], "say": "P is now five times as strong. The water rests at {h:3}, so the gap is small but not gone. On the way the valve jerks up and down, because the float and the valve are a few seconds late." },
     { "id": "i", "title": "The I part closes the gap", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 0, "other": 0, "start": 49.1 }, "show": ["Ki"], "say": "The water stands at 49 cm, where P alone left it. Now the I part joins. It adds up the gap as time goes on, so it grows while the water is too low. When the gap is gone it keeps its value and holds the valve open by itself: I is now {round(I):2|%} and P {round(PP):1|%}. The water stands at {h:3}." },
     { "id": "flood", "title": "A sum that grows too long floods the tank", "at": 0, "until": 7.5, "set": { "Kp": 5, "Ki": 3, "guard": 0, "other": 0, "start": 0 }, "show": ["wasted"], "say": "The controller is the same, but this time the tank starts empty. The valve is soon fully open and can do no more. The tank needs minutes to fill, and all this time I goes on adding, far above 100 %. When the water passes 60 cm, the sum is still so large that the valve stays open. So far {wasted:2} have run over the rim. Engineers call this windup." },

@@ -11,6 +11,8 @@
     "projection"
   ],
   "params": {
+    "goal": { "value": 0, "hidden": true, "about": "1 marks where the straight cart will be at the end" },
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second" },
     "side": {
       "label": "Pull turned to the side",
       "unit": "deg",
@@ -144,6 +146,7 @@
     "width": 17.3
   },
   "nodes": {
+    "goalL": { "type": "line", "points": [["0.5*F/m*(2.4*sec)^2/m1", 0.04, -3.4], ["0.5*F/m*(2.4*sec)^2/m1", 0.04, 1.6]], "tone": "ink", "dash": true, "width": 3, "show": "goal", "about": "Here the straight cart is after the same time." },
     "rails": {
       "type": "box",
       "repeat": {
@@ -674,38 +677,23 @@
     {
       "id": "half",
       "title": "At 60° just half is left",
-      "say": "The [copper arrow](shadow) is half as long as the rope, so the cart gets half as far in the same time: {x:3} against {x0:3}. The [rest of the pull](drop) only presses the wheels against the rail.",
-      "set": {
-        "side": 60,
-        "up": 0,
-        "F": 200
-      },
       "at": 0,
       "until": 2.4,
-      "show": [],
       "ask": {
-        "question": "Now the pull is turned 60° to the side. How far does this cart get while the other one goes its full way?",
-        "set": {
-          "side": 60,
-          "up": 0,
-          "F": 200
-        },
-        "options": [
-          {
-            "text": "Two thirds as far",
-            "reply": "The share does not fall in step with the angle. Compare the copper arrow with the rope."
-          },
-          {
-            "text": "Half as far",
-            "right": true,
-            "reply": "Yes. Compare the copper arrow with the rope."
-          },
-          {
-            "text": "Just as far. The pull is equally strong",
-            "reply": "The rails take up a part of it. Compare the copper arrow with the rope."
-          }
-        ]
-      }
+        "question": "Now the pull is turned 60° to the side, and it is as strong as before. In the same time the straight cart will come as far as the [dashed line](goalL). How far will your cart come?",
+        "place": { "of": ["X", 0.05, 0.8], "start": [0, 0.05, 0.8], "over": "x" },
+        "replies": [
+          { "when": "my_x > 0.85*X0", "text": "The drone pulls just as hard, that is true. But the rails take up a part of the pull. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.58*X0", "text": "60° is two thirds of the way to a right angle, or one third is left. But the share does not fall in step with the angle. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.42*X0", "right": true, "text": "Half as far. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.15*X0", "text": "Less than the other cart, yes. But more is left than it looks. Compare the [copper arrow](shadow) with the rope: it is half as long." },
+          { "text": "Much of the pull goes to the side, but not all. A part still points along the track, and it moves the cart. It is the [copper arrow](shadow)." }
+        ],
+        "set": { "side": 60, "up": 0, "F": 200, "goal": 1 }
+      },
+      "say": "The [copper arrow](shadow) is half as long as the rope, so the cart gets half as far in the same time: {x:3} against {x0:3}. The [rest of the pull](drop) only presses the wheels against the rail.",
+      "set": { "side": 60, "up": 0, "F": 200, "goal": 1 },
+      "show": []
     },
     {
       "id": "right",
