@@ -141,7 +141,7 @@ export function Diff({ lines }: { lines: ReturnType<typeof compare>["lines"] }) 
   const cut = all ? lines : lines.slice(0, 8);
   return (
     <div className="st-diff">
-      <pre tabIndex={0} aria-label="Changed lines">
+      <pre tabIndex={0} role="group" aria-label="Changed lines">
         {cut.map((l, i) => <span key={i} data-t={l.t}><span className="said">{l.t === "in" ? "Added: " : "Removed: "}</span>{l.bits.map((b, k) => { const s = k ? b.s : b.s.trimStart(); return b.on ? <mark key={k}>{s}</mark> : <span key={k}>{s}</span>; })}{"\n"}</span>)}
       </pre>
       {lines.length > cut.length && <button type="button" className="st-swap" onClick={() => setAll(true)}>Show all {lines.length} lines</button>}
@@ -340,7 +340,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
 
   return (
     <form className="st-panel st-setup" onSubmit={(e) => (e.preventDefault(), save())}>
-      <div className="st-title"><h3>Assistant setup</h3>{back && <button type="button" className="st-tool" aria-label="Back to the conversation" onClick={back}><Icon name="cross" /></button>}</div>
+      <div className="st-title"><h2>Assistant setup</h2>{back && <button type="button" className="st-tool" aria-label="Back to the conversation" onClick={back}><Icon name="cross" /></button>}</div>
       <ul className="st-intro">
         <li>Pick a provider and enter its API key. ChatGPT and Google AI subscriptions cannot be used on a web page.</li>
         <li>Your key stays in memory or this tab only, and goes straight to <b>{where}</b>.</li>

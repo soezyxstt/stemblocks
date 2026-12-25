@@ -113,7 +113,7 @@ function Talk() {
         <div className="agent-player" ref={playerBox}>
           <StemPlayer />
           {markX !== null && (
-            <button type="button" className="timeline-mark" data-on={marked || undefined} style={{ transform: `translateX(${markX}px)` }} onClick={() => stem.seek(MARK_T)} aria-label={`Jump to ${MARK_T} seconds`}>
+            <button type="button" className="timeline-mark" data-on={marked || undefined} style={{ transform: `translateX(${markX}px)` }} onClick={() => stem.seek(MARK_T)} aria-label={`Jump to ${MARK_T} s`}>
               <i aria-hidden="true" />
               <span>{MARK_T} s</span>
             </button>

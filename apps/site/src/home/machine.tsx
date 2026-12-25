@@ -72,7 +72,7 @@ function Lead() {
         </div>
       </div>
       <div className="lead-extra">
-        <div className="command"><code tabIndex={0} aria-label="Clone command">{COMMAND}</code><Copy text={COMMAND} label="Copy the command" /></div>
+        <div className="command"><code tabIndex={0} role="group" aria-label="Clone command">{COMMAND}</code><Copy text={COMMAND} label="Copy the command" /></div>
       </div>
     </section>
   );
@@ -267,7 +267,7 @@ function Change() {
       </div>
       <div className="try">
       <div className="code patch" data-typing={typed !== Infinity || undefined}>
-        <pre tabIndex={0} aria-label="The edit"><code>
+        <pre tabIndex={0} role="group" aria-label="The edit"><code>
           {text.split("\n").map((l, i) => {
             const n = Math.max(0, Math.min(l.length, left));
             left -= l.length + 1;

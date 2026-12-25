@@ -2,6 +2,7 @@ import type { StemDoc } from "@stemblocks/core";
 import list from "virtual:blocks";
 import { heroDoc } from "./home/engine.ts";
 import { keep } from "./ui/keep.ts";
+import { needs } from "./needs.ts";
 
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
@@ -37,12 +38,12 @@ export const fields = [...FIELDS.map(([n]) => n), "Other"].filter((n) => entries
 const got = new Map<string, Promise<StemDoc>>();
 /** The same promise each time, so that React can wait for it. */
 export function docOf(id: string): Promise<StemDoc> {
-  const p = got.get(id) ?? files[`../../../blocks/json/${id}.json`]?.() ?? Promise.reject(new Error(`There is no block "${id}"`));
+  const p = got.get(id) ?? files[`../../../blocks/json/${id}.json`]?.().then((doc) => needs(doc).then(() => doc)) ?? Promise.reject(new Error(`There is no block "${id}"`));
   got.set(id, p);
   return keep(p);
 }
 let engine: Promise<StemDoc> | undefined;
-export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
+export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc).then((doc) => needs(doc).then(() => doc)));
 
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {

@@ -31,7 +31,7 @@ export function Problems() {
         );
       })}
       {!sorted.length && <p className="st-quiet">{v.state === "checking" ? "The checker is at work." : "No errors and no warnings."}</p>}
-      {v.laws.length > 0 && <section><h4>Laws that were tested</h4><ul>{v.laws.map((l, i) => <li key={i}>{l.about}. <small>{l.settings} settings, largest error {(l.worst * 100).toPrecision(2)} %</small></li>)}</ul></section>}
+      {v.laws.length > 0 && <section><h3>Laws that were tested</h3><ul>{v.laws.map((l, i) => <li key={i}>{l.about}. <small>{l.settings} settings, largest error {(l.worst * 100).toPrecision(2)} %</small></li>)}</ul></section>}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from "vite";
 import { rehypeCode, snippets } from "./build/code.ts";
 import { content, rehypeIds } from "./build/content.ts";
 import { BASE } from "./build/site.ts";
+import { vocabularies } from "./build/vocabularies.ts";
 
 const core = (f: string) => fileURLToPath(new URL(`../../packages/core/src/${f}`, import.meta.url));
 
@@ -21,6 +22,7 @@ export default defineConfig({
   ...(process.env.VITE_CACHE_DIR ? { cacheDir: process.env.VITE_CACHE_DIR } : {}),
   plugins: [
     content(),
+    vocabularies(),
     snippets(),
     pages(),
     reactRouter(),

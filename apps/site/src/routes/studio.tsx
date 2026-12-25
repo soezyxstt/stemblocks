@@ -1,10 +1,11 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { head } from "../site.ts";
+import { all } from "../needs.ts";
 import { useHydrated } from "../ui/hooks.ts";
 
 /** src/studio/index.tsx has the studio as its default export. It runs only in the browser. */
 const found = Object.values(import.meta.glob<{ default: ComponentType }>("../studio/index.tsx")).at(0);
-const Studio = found && lazy(found);
+const Studio = found && lazy(() => all().then(found));
 
 export const meta = () => head("/studio", "Studio", "Build and edit a StemBlocks model in the browser, by hand or by writing what you want.");
 export default function StudioPage() {

@@ -5,7 +5,7 @@
 @layer site {
   main.st { position: relative; --line: color-mix(in oklab, var(--muted-foreground) 62%, var(--background)); display: flex; flex-direction: column; height: calc(100dvh - var(--bar)); min-height: 24rem; font-size: 0.875rem; line-height: 1.45; overflow: clip; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .st *, .st-window { scrollbar-width: inherit; scrollbar-color: var(--line) transparent; }
-  :is(.st, .st-window) :is(h3, h4) { font-size: 0.875rem; font-weight: 700; letter-spacing: 0; line-height: 1.4; }
+  :is(.st, .st-window) :is(.st-panel h2, .st-title h2, h3, h4) { font-size: 0.875rem; font-weight: 700; letter-spacing: 0; line-height: 1.4; }
   :is(.st, .st-window) :is(input:not([type="range"], [data-slot="stem"] *), textarea, select) { font: inherit; color: inherit; }
   .st-icon { width: 1rem; height: 1rem; flex: none; }
   .st-quiet { padding: 0.75rem; color: var(--muted-foreground); max-width: 46ch; }
@@ -142,15 +142,15 @@
   .st textarea { resize: none; overflow: hidden; }
   .st-form { display: flex; flex-direction: column; min-height: 100%; }
   .st-title { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 0.5rem 0.375rem 0.75rem; }
-  .st-title h3 { min-width: 0; overflow-wrap: anywhere; font-size: 0.9375rem; }
-  .st-title h3[data-mono] { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.875rem; }
+  .st-title h2 { min-width: 0; overflow-wrap: anywhere; font-size: 0.9375rem; }
+  .st-title h2[data-mono] { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.875rem; }
   .st-kind { display: grid; gap: 0.375rem; padding: 0 0.75rem 0.5rem; color: var(--muted-foreground); font-size: 0.8125rem; }
   .st-kind .st-select { color: var(--foreground); }
   .st-form > .st-note { padding: 0 0.75rem 0.5rem; }
   .st-loose { list-style: none; padding: 0 0.75rem 0.5rem; font-size: 0.8125rem; }
   .st-body { flex: 1; padding: 0 0.5rem 1.5rem 0.75rem; animation: st-in var(--quick) var(--out); }
   .st-group + .st-group { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
-  .st-group > h4 { font-weight: 400; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-group > h3 { font-weight: 400; color: var(--muted-foreground); font-size: 0.8125rem; }
   .st-field { padding: 0.25rem 0; }
   .st-label { display: flex; align-items: center; min-height: 1.75rem; }
   .st-label > span:first-child { font-size: 0.8125rem; }
