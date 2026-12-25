@@ -257,29 +257,28 @@ function drawBucket(n: CNode, kit: Draw): void {
     }
   }
 
-  // Crisp U-profile outline (full opacity in 2D, subtle rim framing in 3D)
-  const edgeAlpha = drawn + solid * 0.35;
+  // Crisp U-profile outline in 2D flat mode
   const edgeW = num(n.p.wall, e, 3.2);
   const zLine = flat > 0.5 ? 0.06 : d * 0.5 + 0.01;
-  if (edgeAlpha > 0.01) {
+  if (drawn > 0.01) {
     if (!spout) {
       PTS_SCRATCH.length = 0;
       PTS_SCRATCH.push(-hw, hh, zLine, -hw, -hh, zLine, hw, -hh, zLine, hw, hh, zLine);
-      stroke(PTS_SCRATCH, edgeAlpha, edgeW, "ink");
+      stroke(PTS_SCRATCH, drawn, edgeW, "ink");
     } else if (spout === "right") {
       PTS_SCRATCH.length = 0;
       PTS_SCRATCH.push(-hw, hh, zLine, -hw, -hh, zLine, hw, -hh, zLine, hw, spY - spGap * 0.5, zLine, hw + spLen, spY - spGap * 0.5, zLine);
-      stroke(PTS_SCRATCH, edgeAlpha, edgeW, "ink");
+      stroke(PTS_SCRATCH, drawn, edgeW, "ink");
       PTS_SCRATCH.length = 0;
       PTS_SCRATCH.push(hw, hh, zLine, hw, spY + spGap * 0.5, zLine, hw + spLen, spY + spGap * 0.5, zLine);
-      stroke(PTS_SCRATCH, edgeAlpha, edgeW, "ink");
+      stroke(PTS_SCRATCH, drawn, edgeW, "ink");
     } else {
       PTS_SCRATCH.length = 0;
       PTS_SCRATCH.push(-hw - spLen, spY - spGap * 0.5, zLine, -hw, spY - spGap * 0.5, zLine, -hw, -hh, zLine, hw, -hh, zLine, hw, hh, zLine);
-      stroke(PTS_SCRATCH, edgeAlpha, edgeW, "ink");
+      stroke(PTS_SCRATCH, drawn, edgeW, "ink");
       PTS_SCRATCH.length = 0;
       PTS_SCRATCH.push(-hw, hh, zLine, -hw, spY + spGap * 0.5, zLine, -hw - spLen, spY + spGap * 0.5, zLine);
-      stroke(PTS_SCRATCH, edgeAlpha, edgeW, "ink");
+      stroke(PTS_SCRATCH, drawn, edgeW, "ink");
     }
   }
 
@@ -290,7 +289,10 @@ function drawBucket(n: CNode, kit: Draw): void {
     PTS_SCRATCH.length = 0;
     PTS_SCRATCH.push(-hw * 0.96, my, zLine + 0.01, hw * 0.96, my, zLine + 0.01);
     stroke(PTS_SCRATCH, alpha * 0.8, 1.8, "ink", true);
-    if (n.p.markLabel) kit.say([hw + 0.08, my, zLine], "right", n.p.markLabel, { key: ":mark", tone: "muted", size: 0.85 });
+    if (n.p.markLabel) {
+      const onLeft = spout === "right";
+      kit.say([onLeft ? -hw - 0.1 : hw + 0.1, my, zLine], onLeft ? "left" : "right", n.p.markLabel, { key: ":mark", tone: "muted", size: 0.85 });
+    }
   }
 
   kit.words([0, -hh - 0.14 * Math.max(0.8, h * 0.5), zLine], "bottom");
@@ -775,8 +777,13 @@ function drawParticles(n: CNode, kit: Draw): void {
     out.push({ t: "mesh", node: n.id, geo: G.ball(seg), n: drawn, m: mOut, c: cOut, b: bOut, look, glass: alpha < 0.99 || fade });
   }
   if (n.label) {
-    const mid: V3 = kind === "stream" || kind === "rise" ? [(fx + tx) * 0.5, (fy + ty) * 0.5, (fz + tz) * 0.5] : [fx, fy, fz];
-    kit.words(mid, "top");
+    const topOff = kind === "stream" ? (width + spread * 0.5) * 0.5 + 0.2 : kind === "rise" ? 0.2 : kind === "gas" ? boxH * 0.5 + 0.2 : width + 0.2;
+    const lbl: V3 = kind === "stream"
+      ? [(fx + tx) * 0.5, Math.max(fy, ty) + topOff, (fz + tz) * 0.5]
+      : kind === "rise"
+      ? [tx, Math.max(fy, ty) + topOff, tz]
+      : [fx, fy + topOff, fz];
+    kit.words(lbl, "top");
   }
 }
 
