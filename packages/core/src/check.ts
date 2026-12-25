@@ -481,7 +481,8 @@ function idle(doc: StemDoc, out: Issue[]) {
   const say = (section: string, name: string, hint: string) => out.push({ level: "warning", path: `${section}.${name}`, message: `"${name}" is not used`, hint });
   for (const k in doc.parts) if (!types.has(k)) say("parts", k, `Add a node { "type": "${k}" }, or take the part out`);
   for (const k in doc.styles) if (k !== "all" && !types.has(k) && !nodes.some((n) => [n.style].flat().includes(k))) say("styles", k, 'Nodes ask for it with "style". A style with the name of a type is for all of that type, and `all` is for everything');
-  for (const [section, own, base] of [["tones", doc.tones, TONES], ["maps", doc.maps, MAPS]] as const) for (const k in own) if (!(base as readonly string[]).includes(k) && !text.includes(`:"${k}"`)) say(section, k, section === "tones" ? 'Use it as "tone"' : 'Use it as "map"');
+  const usedTone = (k: string) => text.includes(`:"${k}"`) || nodes.some((n) => typeof n.tone === "string" && new RegExp(`\\b${k}\\b`).test(n.tone));
+  for (const [section, own, base] of [["tones", doc.tones, TONES], ["maps", doc.maps, MAPS]] as const) for (const k in own) if (!(base as readonly string[]).includes(k) && !(section === "tones" ? usedTone(k) : text.includes(`:"${k}"`))) say(section, k, section === "tones" ? 'Use it as "tone"' : 'Use it as "map"');
 }
 
 // ------------------------------------------------------------------ composition

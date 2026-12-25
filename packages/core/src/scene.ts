@@ -18,7 +18,7 @@ import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, isCommon, NODES } from "./spec.ts";
-import { compileSide } from "./side.ts";
+import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
 import type { Issue, SceneNode, Text } from "./types.ts";
@@ -162,8 +162,8 @@ export function compileScene(p: Program): SceneProgram {
     const fields = (xs: Fields, v: Record<string, unknown>, at: string): Props => {
       const out: Props = {};
       for (const k in v) {
-        // A side is a word or a formula, and has a reader of its own
-        if (!Object.hasOwn(xs, k) || (k === "side" && xs[k].or)) continue;
+        // A side or tone may be a word or a formula, and has a reader of its own
+        if (!Object.hasOwn(xs, k) || ((k === "side" || k === "tone") && xs[k].or)) continue;
         if (k === "over") {
           out.over = Object.entries(v.over as Record<string, unknown[]>).map(([name, r]): Range => ({
             slot: own.slots.get(name)!, from: c(r[0], `${at}.over.${name}.0`), to: c(r[1], `${at}.over.${name}.1`), n: r[2] === undefined ? undefined : c(r[2], `${at}.over.${name}.2`),
@@ -280,6 +280,7 @@ export function compileScene(p: Program): SceneProgram {
     if ((type === "tube" || type === "line") && !raw.points && !raw.curve) err(path, `A ${type} needs points or a curve`);
     const node: CNode = { id, type, raw, vocab, parent, chain: [], all: byId, scope: own, loops, lets, p: props, deps: [], keep, fixed, firm, label: parts, moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
     if (kind.fields.side?.or) node.side = compileSide(raw.side as string | undefined, own, `${path}.side`, issues, deps);
+    if (kind.fields.tone?.or) node.tone = compileTone(raw.tone as string | undefined, Object.keys(doc.tones ?? {}), own, `${path}.tone`, issues, deps);
     vocab?.compile?.(node, maker());
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
@@ -413,15 +414,16 @@ export class SceneRunner {
     const u = o.width / 100;
     const batches = new Map<string, Batch & { look: Surface; glass: boolean }>();
     const matName = raw.material as MaterialName | undefined;
-    const toneName = raw.tone as Tone | undefined;
+    const staticTone = node.tone ? undefined : (raw.tone as Tone | undefined);
+    const toneNow = (): Tone | undefined => (node.tone ? node.tone(e) : staticTone);
     const map = (raw.map as MapName | undefined) ?? "thermal";
     const vector = type === "arrow" || type === "angle";
-    const own = !matName && (toneName || p.color || vector);
+    const own = !matName && (staticTone || node.tone || p.color || vector);
     const mat = materials[matName ?? (type === "spring" ? "steel" : "aluminium")];
     const finish = raw.finish === undefined ? undefined : finishOf(raw.finish);
     const look: Surface = finish ?? (own ? painted : mat);
-    const plainTone = toneName ?? (vector ? "force" : "ink");
-    const base: RGB = own ? theme.tones[plainTone] : theme.dark ? onDark(mat.color) : mat.color;
+    const plainTone = staticTone ?? (vector ? "force" : "ink");
+    const base: RGB = own && !node.tone ? theme.tones[plainTone] : theme.dark ? onDark(mat.color) : mat.color;
     const baseAlpha = own ? 1 : mat.alpha;
     let [lo, hi] = [0, 1];
     const shade = (v: number, c: Float32Array | number[], at = 0) => colorAt(map, (v - lo) / (hi - lo || 1), c, at);
@@ -451,7 +453,7 @@ export class SceneRunner {
         b = Object.assign(new Batch(geo), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
         batches.set(key + geoId(geo), b);
       }
-      let c: RGB = color ?? base;
+      let c: RGB = color ?? (own && node.tone ? theme.tones[toneNow() ?? (vector ? "force" : "ink")] : base);
       if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
       b.add(m, c[0], c[1], c[2], alpha, edge);
     };
@@ -471,7 +473,7 @@ export class SceneRunner {
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? copyEnv(e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
-      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneName ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
+      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -714,7 +716,7 @@ export class SceneRunner {
             keep.at = copy;
           }
           if (raw.closed) pts.push(pts[0]);
-          line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneName ?? "ink", col);
+          line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneNow() ?? "ink", col);
           return words(m, pts[pts.length >> 1], a);
         }
         case "angle": {
@@ -724,10 +726,11 @@ export class SceneRunner {
           spend(e, n * 32);
           const at = (t: number): V3 => [Math.cos(t) * r, Math.sin(t) * r, 0];
           const back = raw.arrow ? Math.sign(f - s) * Math.min(Math.abs(f - s) * 0.5, (u * 3) / r) : 0;
-          measure(Array.from({ length: n + 1 }, (_, k) => apply(m, ...at(s + ((f - back - s) * k) / n))).flat(), a, (raw.width as number) ?? 2.5, toneName ?? "ink");
+          const arcTone = toneNow() ?? "ink";
+          measure(Array.from({ length: n + 1 }, (_, k) => apply(m, ...at(s + ((f - back - s) * k) / n))).flat(), a, (raw.width as number) ?? 2.5, arcTone);
           if (raw.arrow) {
             const [q, tip] = [at(f - back), at(f)];
-            put(G.cone(sides(10, 24)), mul(m, along(q, sub(tip, q), 1, [u * 2.2, len(sub(tip, q)), u * 2.2])), a, 0, painted, theme.tones[toneName ?? "ink"]);
+            put(G.cone(sides(10, 24)), mul(m, along(q, sub(tip, q), 1, [u * 2.2, len(sub(tip, q)), u * 2.2])), a, 0, painted, theme.tones[arcTone]);
           }
           const mid = (s + f) / 2;
           return words(m, [Math.cos(mid) * r * 1.12, Math.sin(mid) * r * 1.12, 0], a, Math.cos(mid) < -0.3 ? "left" : "right");
@@ -739,7 +742,7 @@ export class SceneRunner {
           const d = unit(sub(y, x));
           const aside = unit(len(off) > 1e-6 ? off : cross(Math.abs(d[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], d));
           const tick = aside.map((v) => v * u * 1.3) as V3;
-          const tone = toneName ?? "muted";
+          const tone = toneNow() ?? "muted";
           for (const q of [x, y]) measure([...apply(m, q[0] - tick[0], q[1] - tick[1], q[2] - tick[2]), ...apply(m, q[0] + tick[0], q[1] + tick[1], q[2] + tick[2])], a, 1.25, tone);
           const mid = x.map((v, i) => (v + y[i]) / 2) as V3;
           const [from, to, half] = [x, y, mid].map((q) => apply(m, ...q));
@@ -765,7 +768,7 @@ export class SceneRunner {
         default: {
           const kit: Draw = {
             e, m, theme, u, sides, scene: this.s, sim: this.sim, out, fade: alpha, alpha: alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1), flat: o.flat ?? 0,
-            width: o.width, small: !!o.small, asking: !!o.asking, coarse: !!coarse, locale: o.locale ?? "en", copy: copies, shade: p.color && !node.vocab!.frozen ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
+            width: o.width, small: !!o.small, asking: !!o.asking, coarse: !!coarse, locale: o.locale ?? "en", copy: copies, tone: toneNow(), shade: p.color && !node.vocab!.frozen ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : undefined,
             put: (geo, w, alpha_, edge, s, color, see) => put(geo, w, alpha_, edge, s, color, see),
             stroke: (pts, alpha_, w, tone, dash = false, color) => {
               const q: number[] = [];
@@ -854,7 +857,7 @@ export class SceneRunner {
           [e[sx], e[sy], e[sz]] = q;
           size *= clamp((p.size as Fn)(e), 0, 10);
         }
-        if (size > r * 0.05) put(G.ball(sides(10, 18)), mul(m, compose(q, [0, 0, 0], [size, size, size])), a, 0, painted, theme.tones[toneName ?? "current"]);
+        if (size > r * 0.05) put(G.ball(sides(10, 18)), mul(m, compose(q, [0, 0, 0], [size, size, size])), a, 0, painted, theme.tones[toneNow() ?? "current"]);
       }
       words(m, way[way.length >> 1], a);
     };
@@ -888,7 +891,8 @@ export class SceneRunner {
       };
       const col = p.color ? new Float32Array(pts.length * 3) : undefined;
       if (col) pts.forEach((q, k) => tint(q, col, k * 3));
-      line(pts.flat(), a * (raw.beads ? 0.45 : 1), (raw.width as number) ?? 1.5, false, toneName ?? "field", col);
+      const stTone = toneNow() ?? "field";
+      line(pts.flat(), a * (raw.beads ? 0.45 : 1), (raw.width as number) ?? 1.5, false, stTone, col);
       const beads = (raw.beads as number) ?? 0;
       if (!beads || pts.length < 3) return;
       spend(e, Math.max(0, beads) * 64);
@@ -903,7 +907,7 @@ export class SceneRunner {
         const w = s / h - i;
         const q = pts[i].map((v, c) => v + (pts[i + 1][c] - v) * w) as V3;
         const size = 2 * r * Math.min(1, (s / L) * 14, ((whole - s) / L) * 14);
-        put(G.ball(sides(10, 14)), compose(q, [0, 0, 0], [size, size, size]), alpha, 0, painted, p.color ? ([...tint(q, [0, 0, 0])] as RGB) : theme.tones[toneName ?? "field"]);
+        put(G.ball(sides(10, 14)), compose(q, [0, 0, 0], [size, size, size]), alpha, 0, painted, p.color ? ([...tint(q, [0, 0, 0])] as RGB) : theme.tones[stTone]);
       }
     };
 
@@ -960,7 +964,7 @@ export class SceneRunner {
     const futureVal = raw.future === true ? Infinity : raw.future === false || p.future === undefined ? 0 : Math.max(0, (p.future as Fn)(e));
     const to = futureVal > 0 ? Math.min(sim.duration, now + futureVal) : now;
     const fadeAmt = raw.fade === true ? 1 : raw.fade === false || p.fade === undefined ? 0 : clamp((p.fade as Fn)(e), 0, 1);
-    const tone = (raw.tone as Tone) ?? "velocity";
+    const tone = (node.tone ? node.tone(e) : (raw.tone as Tone | undefined)) ?? "velocity";
     const width = (raw.width as number) ?? 2;
     const show = p.show ? clamp((p.show as Fn)(e), 0, 1) : 1;
     const alpha = (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * show;

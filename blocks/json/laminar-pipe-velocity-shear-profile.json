@@ -226,30 +226,23 @@
       "about": "Pipe wall. The oil that touches it stands still."
     },
     "drops1": {
-      "type": "sphere",
-      "repeat": {
-        "i": "round(230*R1/R1)"
-      },
-      "let": {
-        "q": "2*rand(i, 1) - 1"
-      },
-      "at": [
-        "(9*rand(i, 2) + v1*(1 - q^2)*t/u5) % 9",
-        "2.2 + q*(R1/u5 - 0.05)",
-        0
-      ],
+      "type": "particles",
+      "kind": "stream",
+      "from": [ 0, 2.2, 0 ],
+      "to": [ 9, 2.2, 0 ],
+      "width": "2*R1/u5 - 0.1",
+      "count": 230,
       "r": 0.05,
+      "speed": "v1*(1 - (2*py)^2)/u5",
       "tone": "oil",
       "legend": "none",
       "about": "Specks in the oil. Each one moves at the speed of its own layer."
     },
     "dye1": {
       "type": "sphere",
-      "repeat": {
-        "i": 101
-      },
+      "repeat": { "i": 101 },
       "let": {
-        "q": "(i - 50)/50",
+        "q": "even(i, 101, -1, 1)",
         "x": "0.25 + v1*(1 - q^2)*(t % again)/u5"
       },
       "at": [
@@ -293,95 +286,23 @@
       "text": "{v1:3}",
       "show": "arrows > 0.5"
     },
-    "stream1": {
-      "type": "tube",
-      "curve": {
-        "over": {
-          "s": [
-            0,
-            1,
-            24
-          ]
-        },
-        "at": [
-          "9 + 1.25*s",
-          "2.2 - R1/u5 + 0.12 - (1.95 + 0.12 - R1/u5 + 0.55 - V1/room*1.7)*s^2",
-          0
-        ]
-      },
-      "r": "0.02 + 0.09*Q1/max(Q1, Q2)",
-      "tone": "oil",
-      "legend": "none",
-      "about": "Oil that leaves the pipe. A wider stream carries more."
-    },
-    "filled1": {
-      "type": "box",
-      "at": [
-        10.5,
-        "2.2 - 2.5 + 0.85*V1/room",
-        -0.05
-      ],
-      "size": [
-        1.9,
-        "max(0.002, 1.7*V1/room)",
-        0.2
-      ],
-      "tone": "oil",
-      "opacity": 0.85,
-      "about": "Oil collected since the start"
-    },
+    "stream1": { "type": "jet", "r": "0.02 + 0.09*Q1/max(Q1, Q2)", "tone": "oil", "legend": "none", "from": [9, "2.2 - R1/u5 + 0.12", 0], "to": "cup1.surface", "vx": 1.9, "g": 4, "splash": false, "about": "Oil that leaves the pipe. A wider stream carries more." },
     "cup1": {
-      "type": "line",
-      "points": [
-        [
-          9.55,
-          1.5500000000000003,
-          0.05
-        ],
-        [
-          9.55,
-          -0.2999999999999998,
-          0.05
-        ],
-        [
-          11.45,
-          -0.2999999999999998,
-          0.05
-        ],
-        [
-          11.45,
-          1.5500000000000003,
-          0.05
-        ]
-      ],
-      "width": 3,
-      "tone": "ink",
+      "type": "bucket",
+      "at": [ 10.5, 0.025, 0 ],
+      "size": [ 1.9, 1.85 ],
+      "level": "0.94*V1/room",
+      "mark": 0.94,
+      "wall": 3,
+      "tone": "oil",
       "legend": "none",
-      "about": "Measuring cup. It holds 10 ml at the mark."
-    },
-    "mark1": {
-      "type": "line",
-      "points": [
-        [
-          11.1,
-          1.4000000000000001,
-          0.06
-        ],
-        [
-          11.45,
-          1.4000000000000001,
-          0.06
-        ]
-      ],
-      "width": 2,
-      "tone": "ink",
-      "legend": "none"
+      "about": "Measuring cup holding oil collected since the start, 10 ml at the mark."
     },
     "amount1": {
       "type": "label",
       "at": [
         11.6,
-        "2.2 - 2.5 + 1.7*V1/room",
+        "2.2 - 3.1 + 1.7*V1/room",
         0.1
       ],
       "side": "right",
@@ -437,30 +358,24 @@
       "about": "Pipe wall. The oil that touches it stands still."
     },
     "drops2": {
-      "type": "sphere",
-      "repeat": {
-        "i": "round(230*R2/R1)"
-      },
-      "let": {
-        "q": "2*rand(i, 5) - 1"
-      },
-      "at": [
-        "(9*rand(i, 6) + v2*(1 - q^2)*t/u5) % 9",
-        "-2 + q*(R2/u5 - 0.05)",
-        0
-      ],
+      "type": "particles",
+      "kind": "stream",
+      "from": [ 0, -2, 0 ],
+      "to": [ 9, -2, 0 ],
+      "width": "2*R2/u5 - 0.1",
+      "count": "round(230*R2/R1)",
       "r": 0.05,
+      "speed": "v2*(1 - (2*py)^2)/u5",
+      "seed": 5,
       "tone": "oil",
       "legend": "none",
       "about": "Specks in the oil. Each one moves at the speed of its own layer."
     },
     "dye2": {
       "type": "sphere",
-      "repeat": {
-        "i": 101
-      },
+      "repeat": { "i": 101 },
       "let": {
-        "q": "(i - 50)/50",
+        "q": "even(i, 101, -1, 1)",
         "x": "0.25 + v2*(1 - q^2)*(t % again)/u5"
       },
       "at": [
@@ -504,95 +419,23 @@
       "text": "{v2:3}",
       "show": "arrows > 0.5"
     },
-    "stream2": {
-      "type": "tube",
-      "curve": {
-        "over": {
-          "s": [
-            0,
-            1,
-            24
-          ]
-        },
-        "at": [
-          "9 + 1.25*s",
-          "-2 - R2/u5 + 0.12 - (1.95 + 0.12 - R2/u5 + 0.55 - V2/room*1.7)*s^2",
-          0
-        ]
-      },
-      "r": "0.02 + 0.09*Q2/max(Q1, Q2)",
-      "tone": "oil",
-      "legend": "none",
-      "about": "Oil that leaves the pipe. A wider stream carries more."
-    },
-    "filled2": {
-      "type": "box",
-      "at": [
-        10.5,
-        "-2 - 2.5 + 0.85*V2/room",
-        -0.05
-      ],
-      "size": [
-        1.9,
-        "max(0.002, 1.7*V2/room)",
-        0.2
-      ],
-      "tone": "oil",
-      "opacity": 0.85,
-      "about": "Oil collected since the start"
-    },
+    "stream2": { "type": "jet", "r": "0.02 + 0.09*Q2/max(Q1, Q2)", "tone": "oil", "legend": "none", "from": [9, "-2 - R2/u5 + 0.12", 0], "to": "cup2.surface", "vx": 1.9, "g": 4, "splash": false, "about": "Oil that leaves the pipe. A wider stream carries more." },
     "cup2": {
-      "type": "line",
-      "points": [
-        [
-          9.55,
-          -2.65,
-          0.05
-        ],
-        [
-          9.55,
-          -4.5,
-          0.05
-        ],
-        [
-          11.45,
-          -4.5,
-          0.05
-        ],
-        [
-          11.45,
-          -2.65,
-          0.05
-        ]
-      ],
-      "width": 3,
-      "tone": "ink",
+      "type": "bucket",
+      "at": [ 10.5, -4.175, 0 ],
+      "size": [ 1.9, 1.85 ],
+      "level": "0.94*V2/room",
+      "mark": 0.94,
+      "wall": 3,
+      "tone": "oil",
       "legend": "none",
-      "about": "Measuring cup. It holds 10 ml at the mark."
-    },
-    "mark2": {
-      "type": "line",
-      "points": [
-        [
-          11.1,
-          -2.8,
-          0.06
-        ],
-        [
-          11.45,
-          -2.8,
-          0.06
-        ]
-      ],
-      "width": 2,
-      "tone": "ink",
-      "legend": "none"
+      "about": "Measuring cup holding oil collected since the start, 10 ml at the mark."
     },
     "amount2": {
       "type": "label",
       "at": [
         11.6,
-        "-2 - 2.5 + 1.7*V2/room",
+        "-2 - 3.1 + 1.7*V2/room",
         0.1
       ],
       "side": "right",

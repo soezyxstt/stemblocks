@@ -91,15 +91,19 @@
       "opacity": 0.4,
       "about": "Water at 27 °C. There is so much of it that its temperature stays the same."
     },
-    "gasb": {
-      "type": "box",
-      "at": [ -1.85, "hb/2", -0.1 ],
-      "size": [ 1.6, "hb", 0.02 ],
+    "cylb": {
+      "type": "piston",
+      "at": [ -1.85, 1.612, 0 ],
+      "size": [ 1.6, 3.224, 0.3 ],
+      "dir": "up",
+      "wall": 0.12,
+      "volume": "Vb/V0",
+      "rod": 2.08,
       "color": "Tb",
       "map": "thermal",
       "range": [ 230, 430 ],
-      "opacity": 0.35,
-      "about": "The gas. Its colour is its temperature."
+      "gasOpacity": 0.35,
+      "about": "Bare metal cylinder, moving piston and gas. Heat passes through its steel wall easily."
     },
     "beadsb": {
       "type": "sphere",
@@ -107,7 +111,7 @@
       "at": [
         "-1.85 + 0.7*(2*abs(2*fract(rand(i, 1) + sideb*(0.7 + 0.6*rand(i, 2))) - 1) - 1)",
         "0.09 + (hb - 0.18)*abs(2*fract(rand(i, 3) + upb*(0.7 + 0.6*rand(i, 4))) - 1)",
-        0
+        0.04
       ],
       "r": 0.06,
       "color": "Tb",
@@ -115,23 +119,6 @@
       "range": [ 230, 430 ],
       "about": "Gas atoms, a few of very many. Their speed follows the temperature."
     },
-    "tubeb": {
-      "type": "box",
-      "repeat": { "i": 2 },
-      "at": [ "-1.85 + (2*i - 1)*0.86", 1.6, 0.05 ],
-      "size": [ 0.12, 3.4, 0.3 ],
-      "material": "steel",
-      "about": "Metal wall. Heat passes through it easily."
-    },
-    "baseb": { "type": "box", "at": [ -1.85, -0.12, 0.05 ], "size": [ 1.84, 0.14, 0.3 ], "material": "steel" },
-    "pistonb": {
-      "type": "box",
-      "at": [ -1.85, "hb + 0.1", 0 ],
-      "size": [ 1.56, 0.2, 0.3 ],
-      "material": "steel",
-      "about": "The piston. It moves without friction and seals the gas."
-    },
-    "rodb": { "type": "box", "at": [ -1.85, "hb + 1.25", 0 ], "size": [ 0.16, 2.1, 0.2 ], "material": "steel" },
     "shotb": {
       "type": "box",
       "at": [ -1.85, "hb + 2.35 + 0.1*m/kilo", 0 ],
@@ -175,16 +162,20 @@
       "about": "Heat that flows out into the water. Twice the length is twice the flow."
     },
     "nameb": { "type": "label", "at": [ -1.85, -0.35, 0.3 ], "side": "bottom", "text": "Bare metal, {Cb:2}", "tone": "cold" },
-    "gasf": {
-      "type": "box",
-      "at": [ 1.85, "hf/2", -0.1 ],
-      "size": [ 1.6, "hf", 0.02 ],
+    "cylf": {
+      "type": "piston",
+      "at": [ 1.85, 1.612, 0 ],
+      "size": [ 1.6, 3.224, 0.3 ],
+      "dir": "up",
+      "wall": 0.12,
+      "volume": "Vf/V0",
+      "rod": 2.08,
       "color": "Tf",
       "map": "thermal",
       "range": [ 230, 430 ],
-      "opacity": 0.35,
+      "gasOpacity": 0.35,
       "key": [ "Cool gas", "Hot gas" ],
-      "about": "The gas. Its colour is its temperature."
+      "about": "Jacketed cylinder, moving piston and gas. The gas colour is its temperature."
     },
     "beadsf": {
       "type": "sphere",
@@ -192,7 +183,7 @@
       "at": [
         "1.85 + 0.7*(2*abs(2*fract(rand(i, 1) + sidef*(0.7 + 0.6*rand(i, 2))) - 1) - 1)",
         "0.09 + (hf - 0.18)*abs(2*fract(rand(i, 3) + upf*(0.7 + 0.6*rand(i, 4))) - 1)",
-        0
+        0.04
       ],
       "r": 0.06,
       "color": "Tf",
@@ -200,23 +191,6 @@
       "range": [ 230, 430 ],
       "about": "Gas atoms, a few of very many. Their speed follows the temperature."
     },
-    "tubef": {
-      "type": "box",
-      "repeat": { "i": 2 },
-      "at": [ "1.85 + (2*i - 1)*0.86", 1.6, 0.05 ],
-      "size": [ 0.12, 3.4, 0.3 ],
-      "material": "steel",
-      "about": "Metal wall. Heat passes through it easily."
-    },
-    "basef": { "type": "box", "at": [ 1.85, -0.12, 0.05 ], "size": [ 1.84, 0.14, 0.3 ], "material": "steel" },
-    "pistonf": {
-      "type": "box",
-      "at": [ 1.85, "hf + 0.1", 0 ],
-      "size": [ 1.56, 0.2, 0.3 ],
-      "material": "steel",
-      "about": "The piston. It moves without friction and seals the gas."
-    },
-    "rodf": { "type": "box", "at": [ 1.85, "hf + 1.25", 0 ], "size": [ 0.16, 2.1, 0.2 ], "material": "steel" },
     "shotf": {
       "type": "box",
       "at": [ 1.85, "hf + 2.35 + 0.1*m/kilo", 0 ],

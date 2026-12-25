@@ -169,14 +169,7 @@
       "material": "graphite",
       "about": "Slide of the tap. It moves up to let the water out."
     },
-    "jet": {
-      "type": "tube",
-      "curve": { "over": { "d": [0, 1, 20] }, "at": ["X(L) + 0.2 + wide*v/max(open, 0.05)*fall*d", "-bore*(1 - sqrt(open)) - wide*g*(fall*d)^2/2", 0] },
-      "r": "max(0.001, bore*sqrt(open))",
-      "tone": "cold",
-      "show": "open > 0.03",
-      "about": "The water leaves the tap and falls."
-    },
+    "jet": { "type": "jet", "r": "max(0.001, bore*sqrt(open))", "tone": "cold", "show": "open > 0.03", "from": ["X(L) + 0.2", "-bore*(1 - sqrt(open))", 0], "floor": "-bore*(1 - sqrt(open)) - 0.9", "vx": "wide*v*sec/max(open, 0.05)", "g": "wide*g*sec^2", "splash": false, "about": "The water leaves the tap and falls." },
     "lost": {
       "type": "dimension",
       "from": ["X(18) + 0.32", "tall*level(18*m1)", 0.2],

@@ -61,6 +61,8 @@ export type CNode = {
   label?: Words; moves: boolean;
   /** Where its words stand, when the author says so */
   side?: (e: Env) => string | undefined;
+  /** Which tone it takes, when `tone` is a formula */
+  tone?: (e: Env) => Tone;
   /** Looks different in the flat view: a part with a symbol, or something that only one view shows */
   twofold: boolean; only?: "2d" | "3d";
 };
@@ -105,6 +107,8 @@ export type Draw = Kit & {
   width: number; small: boolean; coarse: boolean; locale: string;
   /** Which copy of the node this is, from 1 */
   copy: number;
+  /** Resolved tone for this copy, when `tone` is a formula or set */
+  tone?: Tone;
   /** Words at a place, its label by default. A key keeps the words of one node apart */
   say: (at: V3, side: string, words?: string | Words, more?: { tone?: Tone; key?: string; alpha?: number; size?: number }) => void;
   stroke: (pts: number[], alpha: number, w: number, tone: Tone, dash?: boolean, color?: RGB) => void;
