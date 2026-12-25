@@ -208,6 +208,7 @@ export function addEntry(doc: StemDoc, section: string): Made {
       checks: { about: "A law that must hold", expr: `${any} == ${any}` },
       events: { when: states[0] ?? "t - 1", dir: "down", set: states[0] ? { [states[0]]: 0 } : {} },
       readouts: any,
+      log: any,
     };
     const next = { ...doc, [section]: [...list, made[section] ?? blank(f.of!)] };
     return { doc: Object.hasOwn(doc, section) ? next : ordered(next), at: `${section}.${list.length}` };
