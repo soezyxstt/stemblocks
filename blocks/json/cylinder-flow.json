@@ -37,7 +37,7 @@
       "about": "The pressure of the air, compared with the air far away. Red is above it, blue is below it. In 3D a high place means a high pressure."
     },
     "air": {
-      "type": "streamlines", "on": "map", "field": ["u(px, py)", "v(px, py)"], "from": "left", "gap": 0.5, "run": "t", "opacity": "1 - quiver",
+      "type": "streamlines", "on": "map", "field": ["u(px, py)", "v(px, py)"], "from": "left", "gap": 0.5, "run": "t", "opacity": "1 - 0.35*quiver",
       "about": "The paths of the air. The same amount of air flows between each two lines, and dots in one row came in together."
     },
     "speed": {
