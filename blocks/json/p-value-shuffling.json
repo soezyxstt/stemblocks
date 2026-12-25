@@ -1,0 +1,613 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "p-value-shuffling",
+  "title": "Shuffle the pot labels to see how rare a gap really is",
+  "about": "Twelve potted seedlings on a greenhouse bench: six grown in compost (copper pots) and six in plain soil (slate pots). Keep every plant's height fixed and shuffle only which tray each pot sits in 400 times. Each shuffle drops a ball onto the pile below; the p-value is the share of pure shuffles that reach or pass the real gap, not the chance that the compost does nothing.",
+  "topics": [
+    "probability and statistics",
+    "p-value",
+    "permutation test",
+    "randomisation"
+  ],
+  "params": {
+    "boost": {
+      "label": "True extra growth from compost",
+      "tex": "\\Delta_{\\text{true}}",
+      "value": 4.5,
+      "min": 0,
+      "max": 6,
+      "step": 0.5,
+      "unit": "cm",
+      "about": "How much taller compost truly makes a plant in this model. Set to 0 cm to kill the effect."
+    },
+    "scatter": {
+      "label": "Plant-to-plant scatter",
+      "tex": "\\sigma",
+      "value": 3.2,
+      "min": 1.5,
+      "max": 5,
+      "step": 0.5,
+      "unit": "cm",
+      "about": "Natural height variation between individual seedlings."
+    },
+    "batch": {
+      "label": "Greenhouse batch",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Batch A" },
+        { "value": 1, "label": "Batch B" }
+      ],
+      "about": "Two different seeded groups of twelve seedlings."
+    },
+    "hBase": {
+      "value": 20,
+      "unit": "cm",
+      "hidden": true,
+      "about": "Baseline seedling height in plain soil."
+    },
+    "cm1": {
+      "value": 1,
+      "unit": "cm",
+      "hidden": true
+    },
+    "s1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "bit": {
+      "args": ["m", "j"],
+      "expr": "floor(m/2^j) - 2*floor(m/2^(j + 1))",
+      "about": "1 if plant j is assigned to the left tray in bitmask m, else 0."
+    },
+    "slotX": {
+      "args": ["m", "j"],
+      "expr": "bit(m, j) > 0.5 ? (-3.05 + 0.52*sum(q, 0, j - 1, bit(m, q))) : (0.45 + 0.52*sum(q, 0, j - 1, 1 - bit(m, q)))",
+      "about": "Horizontal bench coordinate of plant j under tray assignment bitmask m."
+    },
+    "pAt": {
+      "args": ["b"],
+      "expr": "pct*sum(i, 0, 399, (diff0[i] + (kA[i]/3 - 1)*(b/cm1)) >= (obs0 + b/cm1 - 1e-5) ? 1 : 0)/400",
+      "about": "Exact 400-shuffle p-value (in %) when true extra growth is b."
+    }
+  },
+  "lists": {
+    "mask": {
+      "count": 400,
+      "expr": "sum(j, 0, 11, (sum(q, 0, 11, (hash01(i*12 + q, 71) + q*1e-12) < (hash01(i*12 + j, 71) + j*1e-12) ? 1 : 0) < 6 ? 1 : 0)*2^j)",
+      "about": "400 unbiased seeded 6-of-12 tray-assignment bitmasks."
+    },
+    "kA": {
+      "count": 400,
+      "expr": "sum(j, 0, 5, bit(mask[i], j))",
+      "about": "How many of the six original compost plants land in the left tray in shuffle i."
+    },
+    "h0": {
+      "count": 12,
+      "expr": "hBase/cm1 + (scatter/cm1)*rnorm(i, batch < 0.5 ? 66 : 83)",
+      "about": "Measured base height (in cm) of each of the 12 seedlings with zero compost boost."
+    },
+    "h": {
+      "count": 12,
+      "expr": "h0[i] + (i < 6 ? boost/cm1 : 0)",
+      "about": "Measured height (in cm) of each seedling in the greenhouse test."
+    },
+    "diff0": {
+      "count": 400,
+      "expr": "(2*sum(j, 0, 11, bit(mask[i], j)*h0[j]) - sum(j, 0, 11, h0[j]))/6",
+      "about": "Shuffled left-minus-right mean gap (in cm) when boost is zero."
+    },
+    "diff": {
+      "count": 400,
+      "expr": "diff0[i] + (kA[i]/3 - 1)*(boost/cm1)",
+      "about": "Shuffled left-minus-right mean gap (in cm) for each of the 400 shuffles."
+    }
+  },
+  "vars": {
+    "obs0": {
+      "expr": "(sum(j, 0, 5, h0[j]) - sum(j, 6, 11, h0[j]))/6",
+      "about": "Observed gap (in cm) at zero boost."
+    },
+    "meanRealA": {
+      "expr": "cm1*sum(j, 0, 5, h[j])/6",
+      "unit": "cm",
+      "label": "Compost average"
+    },
+    "meanRealB": {
+      "expr": "cm1*sum(j, 6, 11, h[j])/6",
+      "unit": "cm",
+      "label": "Plain soil average"
+    },
+    "grandMean": {
+      "expr": "cm1*sum(j, 0, 11, h[j])/12",
+      "unit": "cm"
+    },
+    "obsDiff": {
+      "expr": "meanRealA - meanRealB",
+      "unit": "cm",
+      "label": "Real gap (compost minus plain)"
+    },
+    "permSd": {
+      "expr": "cm1*sqrt(sum(j, 0, 11, (h[j] - grandMean/cm1)^2)/33)",
+      "unit": "cm",
+      "about": "Exact theoretical SD of all 924 6-of-12 permutation gaps: sqrt(s^2 / 3)."
+    },
+    "tc": {
+      "expr": "t/s1",
+      "about": "Dimensionless time in seconds."
+    },
+    "isReal": {
+      "expr": "tc < 1.2 || tc >= 11.4 ? 1 : 0",
+      "about": "1 when the bench displays the real greenhouse trays."
+    },
+    "slowStep": {
+      "expr": "clamp(floor(tc - 1.2), 0, 3)"
+    },
+    "slowFrac": {
+      "expr": "tc >= 1.2 && tc < 5.2 ? fract(tc - 1.2) : 1"
+    },
+    "curIdx": {
+      "expr": "tc < 1.2 ? 79 : tc < 5.2 ? (80 + slowStep) : tc < 11.4 ? clamp(84 + floor((tc - 5.2)/6.0*316), 84, 399) : 399",
+      "about": "Index of the current shuffle (0..399)."
+    },
+    "prevMask": {
+      "expr": "tc < 1.2 ? 63 : tc < 2.2 ? 63 : tc < 5.2 ? mask[79 + slowStep] : tc < 11.4 ? mask[max(0, curIdx - 1)] : mask[399]"
+    },
+    "curMask": {
+      "expr": "tc < 1.2 ? 63 : tc < 11.4 ? mask[curIdx] : 63"
+    },
+    "glide": {
+      "expr": "tc < 1.2 ? 1 : tc < 5.2 ? smooth(0, 0.48, slowFrac) : tc < 11.4 ? 1 : smooth(11.4, 11.85, tc)",
+      "about": "Smooth glide from previous tray to new tray during slow shuffles and final return."
+    },
+    "shown": {
+      "expr": "tc < 1.2 ? 80 : tc < 5.2 ? (80 + slowStep + (slowFrac >= 0.48 ? 1 : 0)) : clamp(84 + floor((tc - 5.2)/6.0*317), 84, 400)",
+      "label": "Shuffles collected"
+    },
+    "curShow": {
+      "expr": "curIdx + 1"
+    },
+    "avgLeft": {
+      "expr": "cm1*sum(j, 0, 11, bit(curMask, j)*h[j])/6",
+      "unit": "cm",
+      "label": "Left tray average"
+    },
+    "avgRight": {
+      "expr": "cm1*sum(j, 0, 11, (1 - bit(curMask, j))*h[j])/6",
+      "unit": "cm",
+      "label": "Right tray average"
+    },
+    "curDiff": {
+      "expr": "avgLeft - avgRight",
+      "unit": "cm",
+      "label": "Current shuffle gap"
+    },
+    "nExt": {
+      "expr": "shuffles_above()",
+      "label": "Shuffles at least as large as real gap"
+    },
+    "pVal": {
+      "expr": "nExt/max(1, shuffles_count())",
+      "label": "p-value (share of shuffles)"
+    },
+    "pPct": {
+      "expr": "pct*pVal",
+      "unit": "%",
+      "label": "Shuffles reaching real gap"
+    },
+    "nExt400": {
+      "expr": "sum(i, 0, 399, diff[i] >= (obsDiff/cm1 - 1e-5) ? 1 : 0)",
+      "about": "Count out of all 400 shuffles reaching the real gap."
+    },
+    "pFull": {
+      "expr": "nExt400/400"
+    },
+    "pFullPct": {
+      "expr": "pct*pFull",
+      "unit": "%"
+    }
+  },
+  "time": {
+    "duration": 12,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 0.94,
+    "phone": 0.76
+  },
+  "nodes": {
+    "bench": {
+      "type": "box",
+      "at": [0, 0.76, -0.08],
+      "size": [7.2, 0.16, 0.2],
+      "round": 0.03,
+      "tone": "muted",
+      "opacity": 0.65,
+      "about": "Greenhouse bench holding all twelve potted seedlings."
+    },
+    "trayL": {
+      "type": "box",
+      "at": [-1.75, 0.87, -0.05],
+      "size": [3.22, 0.08, 0.18],
+      "tone": "velocity",
+      "opacity": 0.45,
+      "about": "Left tray."
+    },
+    "trayR": {
+      "type": "box",
+      "at": [1.75, 0.87, -0.05],
+      "size": [3.22, 0.08, 0.18],
+      "tone": "muted",
+      "opacity": 0.55,
+      "about": "Right tray."
+    },
+    "potC": {
+      "type": "box",
+      "repeat": { "j": 6 },
+      "let": {
+        "xp": "mix(slotX(prevMask, j), slotX(curMask, j), glide)",
+        "hop": "0.24*sin(pi*glide)*(abs(slotX(curMask, j) - slotX(prevMask, j)) > 0.01 ? 1 : 0)"
+      },
+      "at": ["xp", "1.06 + hop", 0.05],
+      "size": [0.32, 0.3, 0.14],
+      "round": 0.04,
+      "tone": "accent",
+      "about": "Six copper pots grown in compost."
+    },
+    "potP": {
+      "type": "box",
+      "repeat": { "j": 6 },
+      "let": {
+        "idx": "j + 6",
+        "xp": "mix(slotX(prevMask, idx), slotX(curMask, idx), glide)",
+        "hop": "0.24*sin(pi*glide)*(abs(slotX(curMask, idx) - slotX(prevMask, idx)) > 0.01 ? 1 : 0)"
+      },
+      "at": ["xp", "1.06 + hop", 0.05],
+      "size": [0.32, 0.3, 0.14],
+      "round": 0.04,
+      "tone": "muted",
+      "about": "Six slate pots grown in plain soil."
+    },
+    "stems": {
+      "type": "line",
+      "repeat": { "j": 12 },
+      "let": {
+        "xp": "mix(slotX(prevMask, j), slotX(curMask, j), glide)",
+        "hop": "0.24*sin(pi*glide)*(abs(slotX(curMask, j) - slotX(prevMask, j)) > 0.01 ? 1 : 0)",
+        "sh": "0.082*h[j]"
+      },
+      "points": [["xp", "1.20 + hop", 0.04], ["xp", "1.20 + sh + hop", 0.04]],
+      "width": 3.2,
+      "tone": "reaction",
+      "about": "Plant stems rising to each seedling's exact measured height."
+    },
+    "leafL": {
+      "type": "box",
+      "repeat": { "j": 12 },
+      "let": {
+        "xp": "mix(slotX(prevMask, j), slotX(curMask, j), glide)",
+        "hop": "0.24*sin(pi*glide)*(abs(slotX(curMask, j) - slotX(prevMask, j)) > 0.01 ? 1 : 0)",
+        "sh": "0.082*h[j]"
+      },
+      "at": ["xp - 0.09", "1.20 + 0.62*sh + hop", 0.06],
+      "rot": [0, 0, 0.58],
+      "size": [0.18, 0.075, 0.04],
+      "round": 0.03,
+      "tone": "reaction"
+    },
+    "leafR": {
+      "type": "box",
+      "repeat": { "j": 12 },
+      "let": {
+        "xp": "mix(slotX(prevMask, j), slotX(curMask, j), glide)",
+        "hop": "0.24*sin(pi*glide)*(abs(slotX(curMask, j) - slotX(prevMask, j)) > 0.01 ? 1 : 0)",
+        "sh": "0.082*h[j]"
+      },
+      "at": ["xp + 0.09", "1.20 + 0.72*sh + hop", 0.06],
+      "rot": [0, 0, -0.58],
+      "size": [0.18, 0.075, 0.04],
+      "round": 0.03,
+      "tone": "reaction"
+    },
+    "crowns": {
+      "type": "sphere",
+      "repeat": { "j": 12 },
+      "let": {
+        "xp": "mix(slotX(prevMask, j), slotX(curMask, j), glide)",
+        "hop": "0.24*sin(pi*glide)*(abs(slotX(curMask, j) - slotX(prevMask, j)) > 0.01 ? 1 : 0)",
+        "sh": "0.082*h[j]"
+      },
+      "at": ["xp", "1.22 + sh + hop", 0.07],
+      "r": 0.105,
+      "tone": "reaction",
+      "about": "Leaf crown marking the exact top of each seedling."
+    },
+    "avgBarL": {
+      "type": "line",
+      "points": [[-3.32, "1.22 + 0.082*(avgLeft/cm1)", 0.1], [-0.22, "1.22 + 0.082*(avgLeft/cm1)", 0.1]],
+      "width": 2.4,
+      "dash": true,
+      "tone": "velocity",
+      "about": "Average height of the six plants in the left tray."
+    },
+    "avgBarR": {
+      "type": "line",
+      "points": [[0.22, "1.22 + 0.082*(avgRight/cm1)", 0.1], [3.32, "1.22 + 0.082*(avgRight/cm1)", 0.1]],
+      "width": 2.4,
+      "dash": true,
+      "tone": "ink",
+      "about": "Average height of the six plants in the right tray."
+    },
+    "gapBar": {
+      "type": "line",
+      "points": [[0, "1.22 + 0.082*(avgRight/cm1)", 0.12], [0, "1.22 + 0.082*(avgLeft/cm1)", 0.12]],
+      "width": 4.2,
+      "tone": "accent",
+      "about": "Vertical difference between the left and right tray averages."
+    },
+    "titleReal": {
+      "type": "label",
+      "at": [0, 4.18, 0.1],
+      "side": "top",
+      "text": "Real bench: gap {obsDiff:2}",
+      "tone": "accent",
+      "show": "tc < 1.2 ? 1 : 0"
+    },
+    "titleShuf": {
+      "type": "label",
+      "at": [0, 4.18, 0.1],
+      "side": "top",
+      "text": "Shuffle {curShow:0}: gap {curDiff:2}",
+      "tone": "ink",
+      "show": "tc >= 1.2 && tc < 11.4 ? 1 : 0"
+    },
+    "titleDone": {
+      "type": "label",
+      "at": [0, 4.18, 0.1],
+      "side": "top",
+      "text": "{nExt:0} of 400 shuffles reach {obsDiff:2} (p = {pVal:2})",
+      "tone": "accent",
+      "show": "tc >= 11.4 ? 1 : 0"
+    },
+    "lblLeftReal": {
+      "type": "label",
+      "at": [-1.75, 0.42, 0.1],
+      "side": "bottom",
+      "text": "Compost: {meanRealA:1}",
+      "tone": "accent",
+      "show": "isReal"
+    },
+    "lblRightReal": {
+      "type": "label",
+      "at": [1.75, 0.42, 0.1],
+      "side": "bottom",
+      "text": "Plain soil: {meanRealB:1}",
+      "tone": "muted",
+      "show": "isReal"
+    },
+    "lblLeftMix": {
+      "type": "label",
+      "at": [-1.75, 0.42, 0.1],
+      "side": "bottom",
+      "text": "Left mix: {avgLeft:1}",
+      "tone": "velocity",
+      "show": "1 - isReal"
+    },
+    "lblRightMix": {
+      "type": "label",
+      "at": [1.75, 0.42, 0.1],
+      "side": "bottom",
+      "text": "Right mix: {avgRight:1}",
+      "tone": "ink",
+      "show": "1 - isReal"
+    },
+    "shuffles": {
+      "type": "pile",
+      "at": [0, -2.05, 0],
+      "size": [6.9, 2.05],
+      "values": "diff[i]",
+      "count": 400,
+      "shown": "shown",
+      "range": [-9, 9],
+      "step": 0.6,
+      "r": 0.035,
+      "cap": 64,
+      "clip": true,
+      "fulcrum": true,
+      "mark": 0,
+      "markTone": "muted",
+      "cut": "obsDiff/cm1 - 1e-5",
+      "cutTone": "accent",
+      "tone": "velocity",
+      "aboveTone": "force",
+      "label": "Shuffled gaps ({shown:0} of 400)",
+      "about": "Each ball is one random 6-against-6 shuffle of the exact same twelve plant heights. Balls at or past the copper gate turn crimson."
+    },
+    "gateTag": {
+      "type": "label",
+      "at": ["clamp((obsDiff/cm1)/9*3.45, -2.6, 2.6)", -3.45, 0.1],
+      "side": "bottom",
+      "text": "Real gap {obsDiff:2}",
+      "tone": "accent"
+    }
+  },
+  "plots": {
+    "pCurve": {
+      "title": "Shuffles reaching the real gap as extra growth changes",
+      "over": { "b": [0, 6, 12] },
+      "now": "boost",
+      "xLabel": "True extra growth from compost",
+      "xUnit": "cm",
+      "yUnit": "%",
+      "range": [0, 60],
+      "y": [
+        {
+          "expr": "pAt(b)",
+          "label": "p-value (shuffles >= real gap)",
+          "tone": "force",
+          "unit": "%"
+        },
+        {
+          "expr": "5",
+          "label": "5 % line",
+          "tone": "muted",
+          "dash": true,
+          "unit": "%"
+        }
+      ]
+    }
+  },
+  "readouts": ["obsDiff", "nExt", "pVal", "pPct"],
+  "equations": {
+    "pval": {
+      "tex": "p = \\frac{\\text{shuffles with } \\Delta_{\\text{shuf}} \\ge \\sym{obsDiff}}{400}",
+      "about": "The p-value assumes compost does nothing, mixes the pot labels at random, and counts how often pure shuffling gives a gap at least as large as the real one."
+    }
+  },
+  "story": [
+    {
+      "id": "shuffle",
+      "title": "Mix the labels 400 times",
+      "at": 0,
+      "until": 11.2,
+      "set": {
+        "boost": 4.5,
+        "scatter": 3.2,
+        "batch": 0
+      },
+      "show": ["pval", "pVal"],
+      "say": "All twelve seedlings keep their exact measured heights while their copper and slate pots trade trays 400 times. Each shuffle drops one ball onto the pile below. Only {nExt:0} of 400 pure shuffles ({pPct:2}) reach or pass the real gap of {obsDiff:2}."
+    },
+    {
+      "id": "meaning",
+      "title": "Plain water can give the same p-value",
+      "at": 0,
+      "until": 12,
+      "ask": {
+        "question": "In the batch you just shuffled, only {nExt400:0} of 400 pure shuffles gave a gap at least as large as the real {obsDiff:2}, so p is {pFull:2}. What does that number mean?",
+        "set": {
+          "boost": 4.5,
+          "scatter": 3.2,
+          "batch": 0
+        },
+        "options": [
+          {
+            "text": "There is a {pFullPct:2} chance that the compost did nothing",
+            "reply": "That is the classic mistake. Shuffling never knows how likely the compost is to work; it assumes compost does nothing and counts how often random labels match the gap."
+          },
+          {
+            "text": "Pure shuffling of these labels gives a gap at least this large {pFullPct:2} of the time",
+            "right": true,
+            "reply": "Exactly. The p-value counts how often pure shuffling reaches the copper gate when the labels mean nothing."
+          },
+          {
+            "text": "The compost helped {pFullPct:2} of the plants",
+            "reply": "The p-value is not a share of plants. It is the share of shuffled mixes on the pile that reach or pass the real gap."
+          }
+        ]
+      },
+      "set": {
+        "boost": 0,
+        "scatter": 3.2,
+        "batch": 1
+      },
+      "show": ["boost", "pVal"],
+      "say": "Here the compost is plain water (adds {boost:1}), so the true effect is zero. Yet by luck on twelve seedlings, the real gap is {obsDiff:2} and pure shuffling still hits it only {nExt:0} times in 400 ({pPct:2}). A small p-value is how rare a gap is under shuffling, not the chance that the effect is false."
+    },
+    {
+      "id": "kill-effect",
+      "title": "Kill the effect and the gate moves in",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "boost": 0,
+        "scatter": 3.2,
+        "batch": 0
+      },
+      "show": ["obsDiff", "pPct"],
+      "say": "Back on the first twelve plants with the extra growth removed, the copper-pot plants shrink down to match the slate ones. The real gap falls to {obsDiff:2}, the copper gate moves near zero, and {nExt:0} of 400 shuffles ({pPct:2}) beat it."
+    },
+    {
+      "id": "explore",
+      "title": "Change the growth and scatter yourself",
+      "at": 12,
+      "until": 12,
+      "set": {
+        "boost": 4.5,
+        "scatter": 3.2,
+        "batch": 0
+      },
+      "show": ["boost", "scatter", "batch", "pCurve"],
+      "say": "Slide True extra growth down to 0 cm to kill the effect, or raise Plant-to-plant scatter to widen the pile of shuffles until it swallows the copper gate."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Every single one of the 400 seeded bitmasks assigns exactly 6 plants to the left tray",
+      "expr": "sum(i, 0, 399, abs(sum(j, 0, 11, bit(mask[i], j)) - 6))",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "Shuffling preserves the grand mean of all 12 plant heights",
+      "at": 2.8,
+      "expr": "(avgLeft + avgRight)/2",
+      "equals": "grandMean",
+      "tol": 0.0001
+    },
+    {
+      "about": "Mean of the 400 shuffled gaps centres near zero",
+      "at": 12,
+      "expr": "abs(shuffles_mean()) < 0.35"
+    },
+    {
+      "about": "SD of the 400 shuffled gaps matches exact finite-population permutation SD sqrt(s^2 / 3)",
+      "at": 12,
+      "expr": "abs(shuffles_sd() - permSd/cm1) < 0.25"
+    },
+    {
+      "about": "Default real-effect run (Batch A, boost = 4.5 cm) gives exact empirical p-value 13/400",
+      "with": { "boost": 4.5, "scatter": 3.2, "batch": 0 },
+      "at": 12,
+      "expr": "pVal",
+      "equals": "13/400",
+      "tol": 0.0001
+    },
+    {
+      "about": "Lucky zero-effect batch (Batch B, boost = 0 cm) produces the exact same p-value 13/400 with zero true effect",
+      "with": { "boost": 0, "scatter": 3.2, "batch": 1 },
+      "at": 12,
+      "expr": "pVal",
+      "equals": "13/400",
+      "tol": 0.0001
+    },
+    {
+      "about": "Killing the effect on Batch A (boost = 0 cm) raises the p-value to exact 184/400",
+      "with": { "boost": 0, "scatter": 3.2, "batch": 0 },
+      "at": 12,
+      "expr": "pVal",
+      "equals": "184/400",
+      "tol": 0.0001
+    },
+    {
+      "about": "Raising plant-to-plant scatter to 5 cm pushes p-value above 0.08 at the same 4.5 cm boost",
+      "with": { "boost": 4.5, "scatter": 5, "batch": 0 },
+      "at": 12,
+      "expr": "pVal > 0.08"
+    }
+  ]
+}
