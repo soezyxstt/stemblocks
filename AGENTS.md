@@ -31,6 +31,9 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `form.ts`, `place.ts` | Builders for fields of a node, and places of nodes and ports. Vocabularies use both |
 | `circuit.ts`, `signal.ts` | Circuits; electronics, logic, control and wires |
 | `structure.ts`, `graph.ts` | Joints, supports and loads; graphs, arrays and their algorithms |
+| `living.ts`, `nerve.ts` | Whole cells with organelles, ions on both sides of a membrane, blood in a vessel; a neuron and its travelling spike |
+| `events.ts`, `queue.ts` | Runs of queues from event to event; the line, its servers and the schedule |
+| `marking.ts`, `polar.ts` | Shaded regions, error bars and box plots; round charts |
 | `compartment.ts`, `ground.ts`, `matter.ts` | Pools, body and reactors; earth and sea; atoms, molecules and crystals |
 | `optics.ts` | Lenses, mirrors, prisms, slabs, fibres, apertures, polarizers, eye, camera, traced rays, wavefronts and polarization |
 | `plant.ts` | Pumps, turbines, boilers and pipes: ports, loops and looks |

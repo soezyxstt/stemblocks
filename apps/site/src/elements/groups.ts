@@ -16,6 +16,7 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Probes and sensors", about: "Instruments that a reader puts somewhere to see what is there: gauges, meters and a scope.", types: ["probe"] },
   { name: "Structure", about: "Holds other elements together.", types: ["group"] },
   { name: "Compartments and body", about: "Well-mixed pools, rate arrows, cell membranes, pulsing vessels, a heart and a stirred reactor.", types: ["compartment", "exchange", "membrane", "vessel", "heart", "reactor"] },
+  { name: "Living cells", about: "A cell that is cut open, ions at a membrane, a nerve with its spike, and blood in a vessel.", types: ["livingCell", "ions", "neuron", "blood"] },
   { name: "Earth and sea", about: "Geological strata, wells, waves, hulls, wave orbits and seepage flow.", types: ["stratum", "water", "well", "hull", "orbit", "seepage"] },
   { name: "Matter", about: "Atoms, bonds, molecules, electron shells and crystal lattices.", types: ["atom", "bond", "molecule", "shells", "crystal"] },
   { name: "Optics", about: "Lenses, mirrors, prisms, slabs, fibres, apertures, polarizers, eye, camera, traced rays, wavefronts and polarization waves.", types: ["object", "lens", "mirror", "prism", "slab", "aperture", "screen", "splitter", "polarizer", "fibre", "eye", "camera", "ray", "wavefront", "polarization"] },

@@ -270,6 +270,24 @@ export const DEMOS: Record<string, Demo> = {
     main: "fwd", say: "A transfer arrow whose shaft width follows a rate formula. Two opposite arrows between the same pair shift into separate lanes by themselves.",
     doc: { view: both, params: { f: p(35, 0, 60, 1, "Forward rate"), r: p(12, 0, 60, 1, "Return rate") }, nodes: { a: { type: "compartment", at: [-2.2, 0, 0], size: [1.7, 1.5], level: 0.7, count: 16, tone: "cold", label: "Blood" }, b: { type: "compartment", at: [2.2, 0, 0], size: [1.7, 1.5], level: 0.3, count: 6, tone: "reaction", label: "Tissue" }, fwd: { type: "exchange", from: "a.right", to: "b.left", rate: "f", max: 60, tone: "accent", label: "In {f}" }, rev: { type: "exchange", from: "b.left", to: "a.right", rate: "r", max: 60, tone: "reaction", label: "Back {r}" } } },
   },
+  livingCell: {
+    main: "cell", say: "Take water out: an animal cell shrivels, and a plant cell comes off its wall.",
+    doc: { view: { ...flat, aspect: 1.9 }, params: { v: p(1, 0.4, 1.6, 0.05, "Volume") }, nodes: { cell: { type: "livingCell", volume: "v", names: true } } },
+    pick: [{ field: "kind", label: "Kind", values: ["animal", "plant", "bacterium"] }],
+  },
+  ions: {
+    main: "salts", say: "Potassium is crowded inside, sodium outside. One dot stands for a fixed amount, so you can count.",
+    doc: { view: flat, time: { duration: 60 }, params: { k: p(4, 2, 60, 1, "Potassium outside") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0] }, salts: { type: "ions", from: "wall.from", to: "wall.to", unit: "mM", per: 5, kinds: [{ name: "K+", up: "k", down: 140 }, { name: "Na+", up: 145, down: 12 }] } } },
+  },
+  neuron: {
+    main: "nerve", say: "Below 15 mV the push fades near the body. Above it the spike is always the same.",
+    doc: { view: flat, time: { duration: 6 }, params: { q: p(20, 5, 40, 1, "Push in mV"), m: p(4, 0, 8, 1, "Sleeves of myelin") }, nodes: { nerve: { type: "neuron", from: [-2.4, 0, 0], to: [2.4, 0, 0], fire: [0.3, 3.2], push: "q", myelin: "m", ions: true } } },
+  },
+  blood: {
+    main: "vessel", say: "Narrow the middle. The same blood has to pass each second, so the cells hurry there.",
+    doc: { view: flat, time: { duration: 60 }, params: { n: p(0.3, 0, 0.42, 0.01, "Narrowing") }, nodes: { vessel: { type: "blood", from: [-2.6, 0, 0], to: [2.6, 0, 0], r: "0.65 - n*exp(-((px - 0.5)/0.1)^2)", moved: "0.4*t" } } },
+    pick: [{ field: "profile", label: "Profile", values: ["parabolic", "plug"] }],
+  },
   membrane: {
     main: "wall", say: "A phospholipid bilayer with gated passive channels and active pumps. Particles cross according to your formulas.",
     doc: { view: both, time: { duration: 60 }, params: { g: p(1, 0, 1, 0.05, "Channel gate"), r: p(1, 0, 2, 0.1, "Pump rate") }, nodes: { wall: { type: "membrane", from: [-2.4, 0, 0], to: [2.4, 0, 0], channels: [{ at: 0.25, open: "g", flux: 1, tone: "cold", label: "K+" }, { at: 0.52, open: "1 - g", flux: -1, tone: "hot", label: "Na+" }], pumps: [{ at: 0.8, rate: "r", outTone: "hot", inTone: "cold", label: "Pump" }] } } },

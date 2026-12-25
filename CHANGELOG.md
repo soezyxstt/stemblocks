@@ -22,6 +22,7 @@ The first version. Not on npm yet.
 - Queues and schedules: a `queue` with random arrivals, servers, priorities, turns and a full waiting room, worked out from event to event with the same luck each time and read by formulas, and a `schedule` of bars along time.
 - Blocks on a hypothesis test with its two kinds of mistake, and on a service desk whose wait explodes near full use.
 - Compartments and body: pools, exchange rates, membranes, vessels, a heart and a stirred reactor.
+- Living cells: a `livingCell` (animal, plant or bacterium) cut open with named organelles and a volume that water changes, `ions` that can be counted on both sides of a membrane, a `neuron` whose spike travels, jumps along myelin and is read by formulas, and a `blood` vessel in which cells hurry through a narrow place.
 - Electronics, logic and signals: diodes, transistors, op-amps, meters, transformers, gates and control blocks, wires that find their way, and `layout: "flow"`.
 - Earth and sea: strata, wells, waves, hulls, wave orbits and seepage.
 - Matter: atoms, bonds, molecules, electron shells and crystals.
