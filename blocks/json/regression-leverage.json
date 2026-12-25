@@ -1,0 +1,377 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "regression-leverage",
+  "title": "One point at the edge turns the whole rod",
+  "about": "Ten clustered points and one copper point pull on a stiff rod with vertical coil springs. Vertical Hooke springs settle on the exact least-squares line. Move the copper point from the middle to the far edge and watch its lever arm twist the whole rod.",
+  "topics": [
+    "probability and statistics",
+    "regression",
+    "leverage",
+    "least squares"
+  ],
+  "params": {
+    "xOut": {
+      "label": "Copper point across",
+      "tex": "x_{\\text{out}}",
+      "value": 9.5,
+      "min": 0.5,
+      "max": 10,
+      "step": 0.5
+    },
+    "yOut": {
+      "label": "Copper point height",
+      "tex": "y_{\\text{out}}",
+      "value": 0,
+      "min": -0.5,
+      "max": 7.5,
+      "step": 0.5
+    },
+    "askMode": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows two candidate pins A and B before the question is answered."
+    }
+  },
+  "lists": {
+    "xc": {
+      "count": 11,
+      "expr": "i == 0 ? 0.5 : i == 1 ? 1.0 : i == 2 ? 1.4 : i == 3 ? 1.8 : i == 4 ? 2.2 : i == 5 ? 2.6 : i == 6 ? 3.0 : i == 7 ? 3.5 : i == 8 ? 4.0 : i == 9 ? 4.5 : xOut",
+      "about": "Horizontal positions of the ten clustered points and the copper point."
+    },
+    "yc": {
+      "count": 11,
+      "expr": "i == 0 ? 1.1 : i == 1 ? 2.4 : i == 2 ? 1.6 : i == 3 ? 3.1 : i == 4 ? 2.2 : i == 5 ? 3.8 : i == 6 ? 2.9 : i == 7 ? 4.4 : i == 8 ? 3.6 : i == 9 ? 5.1 : yOut",
+      "about": "Vertical heights of the ten clustered points and the copper point."
+    }
+  },
+  "fns": {
+    "levAt": {
+      "args": ["x"],
+      "expr": "1/11 + (x - xMean)^2/max(1e-9, sxx)",
+      "about": "Leverage h_ii at horizontal position x."
+    },
+    "sx": {
+      "args": ["x"],
+      "expr": "-3.8 + (x + 0.5)/11*7.6",
+      "about": "Scene x coordinate inside the springFit frame."
+    },
+    "sy": {
+      "args": ["y"],
+      "expr": "-2.2 + (y + 1.5)/10*4.4",
+      "about": "Scene y coordinate inside the springFit frame."
+    }
+  },
+  "vars": {
+    "nPts": {
+      "expr": "askMode > 0.5 ? 10 : 11",
+      "about": "Ten points while the question waits, eleven once the copper point is attached."
+    },
+    "xMean": {
+      "expr": "sum(i, 0, nPts - 1, xc[i])/nPts",
+      "label": "Mean x",
+      "tex": "\\bar{x}"
+    },
+    "yMean": {
+      "expr": "sum(i, 0, nPts - 1, yc[i])/nPts",
+      "label": "Mean y",
+      "tex": "\\bar{y}"
+    },
+    "sxx": {
+      "expr": "sum(i, 0, nPts - 1, (xc[i] - xMean)^2)",
+      "about": "Sum of squared horizontal distances from the fulcrum."
+    },
+    "sxy": {
+      "expr": "sum(i, 0, nPts - 1, (xc[i] - xMean)*(yc[i] - yMean))"
+    },
+    "slopeExact": {
+      "expr": "sxy/sxx",
+      "label": "Exact least-squares slope"
+    },
+    "slopeNow": {
+      "expr": "rig_slope()",
+      "label": "Rod slope",
+      "tex": "b"
+    },
+    "slopeBase": {
+      "expr": "askMode > 0.5 ? rig_slope() : rig_ghostSlope()",
+      "label": "Slope without copper point",
+      "tex": "b_0"
+    },
+    "slopeShift": {
+      "expr": "slopeNow - slopeBase",
+      "label": "Slope change from copper point",
+      "tex": "\\Delta b"
+    },
+    "levOut": {
+      "expr": "askMode > 0.5 ? 0 : rig_leverage(10)",
+      "label": "Leverage of copper point",
+      "tex": "h_{\\text{out}}"
+    },
+    "energyNow": {
+      "expr": "rig_energy()",
+      "label": "Spring energy",
+      "tex": "E"
+    },
+    "forceSum": {
+      "expr": "sum(i, 0, nPts - 1, rig_resid(i))",
+      "about": "Total vertical spring force at equilibrium."
+    },
+    "torqueSum": {
+      "expr": "sum(i, 0, nPts - 1, (xc[i] - xMean)*rig_resid(i))",
+      "about": "Total spring torque about the fulcrum at equilibrium."
+    }
+  },
+  "time": {
+    "duration": 4,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.55,
+    "phone": 1.2
+  },
+  "nodes": {
+    "rig": {
+      "type": "springFit",
+      "x": "xc[i]",
+      "y": "yc[i]",
+      "count": "nPts",
+      "size": [7.6, 4.4],
+      "xRange": [-0.5, 10.5],
+      "yRange": [-1.5, 8.5],
+      "mark": 10,
+      "ghost": true,
+      "fulcrum": true,
+      "settle": "t",
+      "start": [0.976, 0.834],
+      "label": "Rod slope {slopeNow:2}",
+      "about": "Ten clustered studs and one copper stud pulling on a stiff rod with vertical coil springs."
+    },
+    "gripY": {
+      "type": "sphere",
+      "at": ["sx(xOut)", "sy(yOut)", 0.14],
+      "r": 0.2,
+      "tone": "accent",
+      "opacity": 0.28,
+      "show": "askMode < 0.5",
+      "drag": {
+        "param": "yOut",
+        "along": "y",
+        "gain": 2.272727
+      },
+      "about": "Drag the copper point up or down to pull its spring."
+    },
+    "railX": {
+      "type": "line",
+      "points": [["sx(0.5)", -2.6, 0.06], ["sx(10)", -2.6, 0.06]],
+      "width": 2,
+      "tone": "muted",
+      "show": "askMode < 0.5"
+    },
+    "gripX": {
+      "type": "box",
+      "at": ["sx(xOut)", -2.6, 0.1],
+      "size": [0.36, 0.22, 0.1],
+      "round": 0.04,
+      "tone": "accent",
+      "show": "askMode < 0.5",
+      "drag": {
+        "param": "xOut",
+        "along": "x",
+        "gain": 1.447368
+      },
+      "about": "Drag sideways to move the copper point from the middle to the far edge."
+    },
+    "slideTag": {
+      "type": "label",
+      "at": ["sx(5.25)", -3.02, 0.1],
+      "side": "center",
+      "text": "Slide across",
+      "tone": "muted",
+      "show": "askMode < 0.5"
+    },
+    "pinA": {
+      "type": "sphere",
+      "at": ["sx(2.5)", "sy(7.0)", 0.12],
+      "r": 0.15,
+      "tone": "accent",
+      "show": "askMode > 0.5",
+      "label": "Point A"
+    },
+    "pinB": {
+      "type": "sphere",
+      "at": ["sx(9.5)", "sy(4.5)", 0.12],
+      "r": 0.15,
+      "tone": "accent",
+      "show": "askMode > 0.5"
+    },
+    "pinBTag": {
+      "type": "label",
+      "at": ["sx(9.5) - 0.25", "sy(4.5)", 0.14],
+      "side": "left",
+      "text": "Point B",
+      "tone": "accent",
+      "show": "askMode > 0.5"
+    }
+  },
+  "plots": {
+    "lev": {
+      "title": "Leverage rises steeply away from the middle",
+      "over": {
+        "x": [0.5, 10]
+      },
+      "now": "xOut",
+      "xLabel": "Horizontal position",
+      "yLabel": "Leverage h",
+      "range": [0, 1],
+      "y": [
+        {
+          "expr": "levAt(x)",
+          "label": "Leverage",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "readouts": ["slopeNow", "slopeBase", "levOut", "energyNow"],
+  "equations": {
+    "ols": {
+      "tex": "\\sum_i (y_i - \\hat{y}_i) = 0, \\qquad \\sum_i (x_i - \\bar{x})(y_i - \\hat{y}_i) = 0",
+      "about": "Vertical Hooke springs stop moving when total vertical force and total torque about the fulcrum both equal zero. Those two balances are the exact least-squares normal equations."
+    }
+  },
+  "story": [
+    {
+      "id": "ask-turn",
+      "title": "The far point has the long lever arm",
+      "at": 0,
+      "until": 4,
+      "ask": {
+        "question": "Which of these two points can turn the line more? Both sit the same vertical distance from the dashed line of the ten clustered points.",
+        "set": {
+          "xOut": 9.5,
+          "yOut": 4.5,
+          "askMode": 1
+        },
+        "options": [
+          {
+            "text": "Point A, right above the middle",
+            "reply": "Point A pulls almost straight through the fulcrum, so it lifts the rod up slightly without turning it."
+          },
+          {
+            "text": "Both turn the rod equally",
+            "reply": "Equal vertical stretch gives equal force, not equal torque. Distance from the fulcrum multiplies the turning pull."
+          },
+          {
+            "text": "Point B, far out on the right",
+            "right": true,
+            "reply": "Point B sits far from the fulcrum, so the same spring pull acts through a long lever arm and twists the whole rod."
+          }
+        ]
+      },
+      "set": {
+        "xOut": 9.5,
+        "yOut": 4.5,
+        "askMode": 0
+      },
+      "show": ["slopeNow", "slopeBase", "levOut"],
+      "say": "With Point B attached, the rod tilts from slope {slopeBase:2} down to {slopeNow:2}. Its leverage is {levOut:2}, far larger than any point inside the cluster."
+    },
+    {
+      "id": "middle",
+      "title": "The same miss near the middle barely turns the rod",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "xOut": 2.5,
+        "yOut": 7,
+        "askMode": 0
+      },
+      "show": ["slopeNow", "slopeBase", "levOut"],
+      "say": "Now the copper point sits near the fulcrum with the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope stays at {slopeNow:2}, almost glued to the dashed ghost line at {slopeBase:2}."
+    },
+    {
+      "id": "edge",
+      "title": "Pull a far point down and the whole trend tips over",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "xOut": 9.5,
+        "yOut": 0,
+        "askMode": 0
+      },
+      "show": ["ols", "lev"],
+      "say": "Back at the right edge and pulled low, one copper spring tilts a rising cloud of ten points the other way. The slope drops from {slopeBase:2} to {slopeNow:2}. Vertical springs settle where total force and total torque both vanish, which is the exact least-squares line."
+    },
+    {
+      "id": "drag",
+      "title": "Drag the copper point yourself",
+      "at": 4,
+      "until": 4,
+      "set": {
+        "xOut": 9.5,
+        "yOut": 0,
+        "askMode": 0
+      },
+      "show": ["xOut", "yOut", "lev"],
+      "say": "Drag the [copper point](gripY) up and down, or drag the [bottom handle](gripX) sideways. Notice how the rod chases the point aggressively at the edges and ignores it near the brass fulcrum."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Ghost line without the copper point matches exact OLS on the ten cluster points (12.95 / 15.525)",
+      "with": { "askMode": 0 },
+      "expr": "rig_ghostSlope()",
+      "equals": "12.95/15.525",
+      "tol": 0.0001
+    },
+    {
+      "about": "At equilibrium the spring-held rod matches the exact least-squares slope",
+      "at": 4,
+      "expr": "rig_slope()",
+      "equals": "slopeExact",
+      "scale": 1,
+      "tol": 0.001
+    },
+    {
+      "about": "Vertical spring forces sum to zero at equilibrium",
+      "at": 4,
+      "expr": "forceSum",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.005
+    },
+    {
+      "about": "Spring torques about the fulcrum sum to zero at equilibrium",
+      "at": 4,
+      "expr": "torqueSum",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.02
+    },
+    {
+      "about": "Sum of all leverages equals 2 (trace of the hat matrix)",
+      "expr": "sum(i, 0, nPts - 1, rig_leverage(i))",
+      "equals": 2,
+      "tol": 0.0001
+    },
+    {
+      "about": "Copper point at the right edge has exact leverage 0.7675",
+      "with": { "xOut": 9.5, "yOut": 0, "askMode": 0 },
+      "expr": "rig_leverage(10)",
+      "equals": "1/11 + (9.5 - 34/11)^2/60.70909090909091",
+      "tol": 0.0005
+    },
+    {
+      "about": "Copper point near the middle has low leverage and barely changes slope",
+      "with": { "xOut": 2.5, "yOut": 7, "askMode": 0 },
+      "at": 4,
+      "expr": "rig_leverage(10) < 0.12 && abs(rig_slope() - rig_ghostSlope()) < 0.03"
+    }
+  ]
+}
