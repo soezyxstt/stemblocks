@@ -186,7 +186,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
-| [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
+| [You pull only one cart. Which one swings two seconds later?](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [How do you weigh an astronaut who floats?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
 | [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |
@@ -194,9 +194,9 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why can this motor never catch up with its field?](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [An engine rolls out and comes back. Where does it end?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
-| [Zoom in far enough and a hill is a straight line](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
-| [One short push decides where both pucks go](blocks/json/collision.json) | dynamics, impact |
+| [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
 | [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
@@ -223,7 +223,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [Electrons arrive one by one, and still make stripes](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [How can a needle feel atoms without touching them?](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
-| [Where is the piston after a quarter turn?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
+| [A coin lies on a piston. Does it stay there?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
 | [The gear you hold decides how the others turn](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
 | [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
 | [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
@@ -272,7 +272,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [Can more substrate beat an inhibitor?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
-| [When does the diode of a power supply carry current?](blocks/json/rectifier.json) | electronics, rectifier |
+| [Why does a charger still glow after you unplug it?](blocks/json/rectifier.json) | electronics, rectifier |
 | [What does a pinched channel do to the current?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [Which molecule turns between charged plates, water or CO₂?](blocks/json/water-polarity.json) | chemistry, molecular polarity |

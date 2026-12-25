@@ -2,85 +2,804 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "coupled-carts",
-  "title": "Every motion of two joined carts is a mix of two",
-  "about": "Two sliding carts sit between springs, joined by a third spring in the middle. Any motion they make is a mix of two simple ones: moving together, and moving against each other.",
-  "topics": ["mechanical vibration", "two degrees of freedom", "modes", "beats"],
-
+  "title": "You pull only one cart. Which one swings two seconds later?",
+  "about": "Two carts slide on rods. Each hangs on its own spring, and a soft spring joins them. Pens on the carts draw on moving paper, so you can see how far each one has swung.",
+  "topics": [
+    "mechanical vibration",
+    "two degrees of freedom",
+    "modes",
+    "beats"
+  ],
   "params": {
-    "m": { "value": 2, "min": 1, "max": 4, "step": 0.1, "label": "Mass of each cart", "tex": "m", "unit": "kg" },
-    "k": { "value": 200, "min": 80, "max": 400, "step": 10, "label": "Outer springs", "tex": "k", "unit": "N/m" },
-    "kc": { "value": 30, "min": 5, "max": 200, "step": 5, "label": "Middle spring", "tex": "k_c", "unit": "N/m", "about": "The only link between the two carts. Without it they would never notice each other." },
-    "c": { "value": 0, "min": 0, "max": 2, "step": 0.1, "label": "Friction in the bearings", "tex": "c", "unit": "N*s/m" },
-    "start": { "value": 0, "label": "Start with", "options": [{ "value": 0, "label": "Left cart pulled" }, { "value": 1, "label": "Both pulled right" }, { "value": 2, "label": "Pulled apart" }] },
-    "A": { "value": 0.06, "min": 0.02, "max": 0.07, "step": 0.005, "label": "How far it is pulled", "tex": "A", "unit": "m" }
+    "m": {
+      "value": 2,
+      "min": 1,
+      "max": 4,
+      "step": 0.1,
+      "label": "Mass of each cart",
+      "tex": "m",
+      "unit": "kg"
+    },
+    "k": {
+      "value": 200,
+      "min": 80,
+      "max": 400,
+      "step": 10,
+      "label": "Outer springs",
+      "tex": "k",
+      "unit": "N/m"
+    },
+    "kc": {
+      "value": 30,
+      "min": 5,
+      "max": 200,
+      "step": 5,
+      "label": "Middle spring",
+      "tex": "k_c",
+      "unit": "N/m",
+      "about": "The only link between the two carts. Without it they would never notice each other."
+    },
+    "c": {
+      "value": 0,
+      "min": 0,
+      "max": 2,
+      "step": 0.1,
+      "label": "Friction in the bearings",
+      "tex": "c",
+      "unit": "N*s/m"
+    },
+    "start": {
+      "value": 0,
+      "label": "Pull",
+      "options": [
+        {
+          "value": 0,
+          "label": "Only cart 1"
+        },
+        {
+          "value": 1,
+          "label": "Both to the same side"
+        },
+        {
+          "value": 2,
+          "label": "Away from each other"
+        }
+      ]
+    },
+    "A": {
+      "value": 0.06,
+      "min": 0.02,
+      "max": 0.07,
+      "step": 0.005,
+      "label": "How far it is pulled",
+      "tex": "A",
+      "unit": "m"
+    },
+    "u": {
+      "value": 0.07,
+      "hidden": true,
+      "unit": "m/s",
+      "about": "How fast the paper runs"
+    },
+    "far": {
+      "value": 0.36,
+      "hidden": true,
+      "unit": "m",
+      "about": "How much paper you see"
+    }
   },
   "vars": {
-    "w1": { "expr": "sqrt(k/m)", "label": "Together", "tex": "\\omega_1", "unit": "rad/s", "about": "In this mode the middle spring keeps its length, so it does not matter how stiff it is." },
-    "w2": { "expr": "sqrt((k + 2*kc)/m)", "label": "Against each other", "tex": "\\omega_2", "unit": "rad/s", "about": "In this mode the middle spring is stretched and squeezed from both sides, so it counts twice." },
-    "a1": { "expr": "(-k*x1 + kc*(x2 - x1) - c*v1)/m", "tex": "a_1", "unit": "m/s^2" },
-    "a2": { "expr": "(-k*x2 - kc*(x2 - x1) - c*v2)/m", "tex": "a_2", "unit": "m/s^2" },
-    "E1": { "expr": "m*v1^2/2 + k*x1^2/2", "label": "Energy on the left", "tex": "E_1", "unit": "J" },
-    "E2": { "expr": "m*v2^2/2 + k*x2^2/2", "label": "Energy on the right", "tex": "E_2", "unit": "J" },
-    "Ec": { "expr": "kc*(x2 - x1)^2/2", "label": "Energy in the middle spring", "tex": "E_c", "unit": "J" },
-    "Tb": { "expr": "tau/(w2 - w1)", "label": "Time for the energy to cross over and return", "tex": "T_b", "unit": "s" },
-    "q1": { "expr": "(x1 + x2)/2", "label": "Together", "tex": "q_1", "unit": "m" },
-    "q2": { "expr": "(x2 - x1)/2", "label": "Against each other", "tex": "q_2", "unit": "m" }
+    "w1": {
+      "expr": "sqrt(k/m)",
+      "label": "Swings together",
+      "tex": "\\omega_1",
+      "unit": "rad/s",
+      "about": "In this mode the middle spring keeps its length, so it does not matter how stiff it is."
+    },
+    "w2": {
+      "expr": "sqrt((k + 2*kc)/m)",
+      "label": "Swings against each other",
+      "tex": "\\omega_2",
+      "unit": "rad/s",
+      "about": "In this mode the middle spring is stretched and squeezed from both sides, so it counts twice."
+    },
+    "a1": {
+      "expr": "(-k*x1 + kc*(x2 - x1) - c*v1)/m",
+      "tex": "a_1",
+      "unit": "m/s^2"
+    },
+    "a2": {
+      "expr": "(-k*x2 - kc*(x2 - x1) - c*v2)/m",
+      "tex": "a_2",
+      "unit": "m/s^2"
+    },
+    "E1": {
+      "expr": "m*v1^2/2 + k*x1^2/2",
+      "label": "Energy on the left",
+      "tex": "E_1",
+      "unit": "J"
+    },
+    "E2": {
+      "expr": "m*v2^2/2 + k*x2^2/2",
+      "label": "Energy on the right",
+      "tex": "E_2",
+      "unit": "J"
+    },
+    "Ec": {
+      "expr": "kc*(x2 - x1)^2/2",
+      "label": "Energy in the middle spring",
+      "tex": "E_c",
+      "unit": "J"
+    },
+    "Tb": {
+      "expr": "tau/(w2 - w1)",
+      "label": "Time for the energy to cross over and return",
+      "tex": "T_b",
+      "unit": "s"
+    },
+    "q1": {
+      "expr": "(x1 + x2)/2",
+      "label": "Together",
+      "tex": "q_1",
+      "unit": "m"
+    },
+    "q2": {
+      "expr": "(x2 - x1)/2",
+      "label": "Against each other",
+      "tex": "q_2",
+      "unit": "m"
+    },
+    "p1": {
+      "expr": "start == 2 ? 0*A : start == 1 ? A : A/2",
+      "unit": "m",
+      "about": "How much of 'together' the pull starts"
+    },
+    "p2": {
+      "expr": "start == 2 ? A : start == 1 ? 0*A : -A/2",
+      "unit": "m",
+      "about": "How much of 'against each other' the pull starts"
+    }
   },
   "states": {
-    "x1": { "init": "start == 2 ? -A : A", "rate": "v1", "label": "Left cart", "tex": "x_1", "unit": "m" },
-    "v1": { "init": 0, "rate": "a1", "label": "Speed of the left cart", "tex": "v_1", "unit": "m/s" },
-    "x2": { "init": "start == 0 ? 0 : A", "rate": "v2", "label": "Right cart", "tex": "x_2", "unit": "m" },
-    "v2": { "init": 0, "rate": "a2", "label": "Speed of the right cart", "tex": "v_2", "unit": "m/s" },
-    "lost": { "init": 0, "rate": "c*(v1^2 + v2^2)", "label": "Turned into heat", "unit": "J" }
+    "x1": {
+      "init": "start == 2 ? -A : A",
+      "rate": "v1",
+      "label": "Left cart",
+      "tex": "x_1",
+      "unit": "m"
+    },
+    "v1": {
+      "init": 0,
+      "rate": "a1",
+      "label": "Speed of the left cart",
+      "tex": "v_1",
+      "unit": "m/s"
+    },
+    "x2": {
+      "init": "start == 0 ? 0 : A",
+      "rate": "v2",
+      "label": "Right cart",
+      "tex": "x_2",
+      "unit": "m"
+    },
+    "v2": {
+      "init": 0,
+      "rate": "a2",
+      "label": "Speed of the right cart",
+      "tex": "v_2",
+      "unit": "m/s"
+    },
+    "lost": {
+      "init": 0,
+      "rate": "c*(v1^2 + v2^2)",
+      "label": "Turned into heat",
+      "unit": "J"
+    }
   },
-  "time": { "duration": 12, "rate": 0.8 },
-
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.15, "yaw": -22, "pitch": 22, "ground": -0.03 },
+  "time": {
+    "duration": 12,
+    "rate": 0.8
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.75,
+    "yaw": -16,
+    "pitch": 36,
+    "ground": -0.034
+  },
   "nodes": {
-    "base": { "type": "extrude", "rect": { "w": 1, "h": 0.2, "round": 0.012 }, "depth": 0.024, "rot": ["pi/2", 0, 0], "at": [0, -0.018, 0], "material": "graphite", "holes": [{ "at": [-0.475, 0.075], "r": 0.006 }, { "at": [0.475, 0.075], "r": 0.006 }, { "at": [-0.475, -0.075], "r": 0.006 }, { "at": [0.475, -0.075], "r": 0.006 }], "about": "The base plate. It holds both ends still." },
-    "bracket": { "type": "extrude", "repeat": { "i": 2 }, "at": ["i == 0 ? -0.45 : 0.45", 0.057, 0], "rot": [0, "pi/2", 0], "rect": { "w": 0.15, "h": 0.126, "round": 0.012 }, "depth": 0.022, "material": "aluminium", "about": "An end bracket. The outer springs push against it." },
-    "bolt": { "type": "cylinder", "repeat": { "i": 2, "j": 2 }, "axis": "x", "r": 0.0075, "h": 0.01, "at": ["(i == 0 ? -1 : 1)*0.465", 0.1, "(j - 0.5)*0.11"], "material": "steel" },
-    "rods": { "type": "cylinder", "repeat": { "i": 2 }, "r": 0.0065, "from": [-0.45, 0.03, "(i - 0.5)*0.09"], "to": [0.45, 0.03, "(i - 0.5)*0.09"], "material": "steel", "about": "Ground steel rods. The carts slide along them and can move in no other way." },
-
-    "left": { "type": "group", "at": ["-0.15 + x1", 0, 0], "drag": { "param": "A", "along": "x", "handle": [0, 0.096, 0.03] } },
-    "leftCart": { "type": "box", "in": "left", "size": [0.11, 0.08, 0.13], "at": [0, 0.052, 0], "round": 0.007, "material": "aluminium", "about": "Block 1. Its position is measured from the mark on the base, where it rests." },
-    "leftBearing": { "type": "cylinder", "in": "left", "repeat": { "i": 2, "j": 2 }, "axis": "x", "r": 0.0135, "inner": 0.0068, "h": 0.012, "at": ["(i - 0.5)*0.114", 0.03, "(j - 0.5)*0.09"], "material": "brass" },
-    "leftName": { "type": "label", "in": "left", "at": [0, 0.055, 0.068], "text": "1", "tone": "force" },
-    "leftStripe": { "type": "box", "in": "left", "at": [0, 0.0925, -0.045], "size": [0.108, 0.002, 0.022], "tone": "force" },
-    "right": { "type": "group", "at": ["0.15 + x2", 0, 0] },
-    "rightCart": { "type": "box", "in": "right", "size": [0.11, 0.08, 0.13], "at": [0, 0.052, 0], "round": 0.007, "material": "aluminium", "about": "Block 2." },
-    "rightBearing": { "type": "cylinder", "in": "right", "repeat": { "i": 2, "j": 2 }, "axis": "x", "r": 0.0135, "inner": 0.0068, "h": 0.012, "at": ["(i - 0.5)*0.114", 0.03, "(j - 0.5)*0.09"], "material": "brass" },
-
-    "rightName": { "type": "label", "in": "right", "at": [0, 0.055, 0.068], "text": "2", "tone": "velocity" },
-    "rightStripe": { "type": "box", "in": "right", "at": [0, 0.0925, -0.045], "size": [0.108, 0.002, 0.022], "tone": "velocity" },
-    "rest": { "type": "box", "repeat": { "i": 2 }, "at": ["(i - 0.5)*0.3", -0.005, 0.0885], "size": [0.004, 0.004, 0.022], "tone": "current", "about": "Marks on the base: here the carts rest when nobody pulls them." },
-    "place": { "type": "box", "repeat": { "i": 2 }, "at": ["(i - 0.5)*0.3 + (i == 0 ? x1 : x2)", 0.009, 0.0655], "size": [0.004, 0.02, 0.003], "material": "white" },
-
-    "springL": { "type": "spring", "from": [-0.439, 0.06, 0], "to": ["-0.205 + x1", 0.06, 0], "r": 0.026, "wire": 0.0034, "turns": 9, "material": "steel", "about": "Left spring. It pulls the left cart back to its place." },
-    "springC": { "type": "spring", "from": ["-0.095 + x1", 0.06, 0], "to": ["0.095 + x2", 0.06, 0], "r": 0.026, "wire": "0.0022 + 0.0022*kc/200", "turns": 8, "material": "copper", "label": "$k_c$", "about": "The coupling. Energy can only cross from one cart to the other through this spring." },
-    "springR": { "type": "spring", "from": ["0.205 + x2", 0.06, 0], "to": [0.439, 0.06, 0], "r": 0.026, "wire": 0.0034, "turns": 9, "material": "steel", "about": "Right spring." },
-
-    "centre": { "type": "cylinder", "axis": "x", "at": ["(x1 + x2)/2", 0.06, 0], "h": 0.006, "r": 0.034, "inner": 0.029, "tone": "ink", "show": "start == 2", "about": "The centre of the middle spring." },
-    "centreRest": { "type": "box", "at": [0, -0.005, 0.0885], "size": [0.004, 0.004, 0.022], "tone": "ink", "show": "start == 2", "about": "A mark on the base, halfway between the two resting places." },
-
-    "vel1": { "type": "arrow", "at": ["-0.15 + x1", 0.125, 0], "vec": ["v1", 0], "len": 0.18, "tone": "ink", "about": "Velocity of the left cart." },
-    "vel2": { "type": "arrow", "at": ["0.15 + x2", 0.125, 0], "vec": ["v2", 0], "len": 0.18, "tone": "ink", "about": "Velocity of the right cart." }
+    "base": {
+      "type": "extrude",
+      "rect": {
+        "w": 1,
+        "h": 0.2,
+        "round": 0.012
+      },
+      "depth": 0.024,
+      "rot": [
+        "pi/2",
+        0,
+        0
+      ],
+      "at": [
+        0,
+        -0.018,
+        0
+      ],
+      "material": "graphite",
+      "holes": [
+        {
+          "at": [
+            -0.475,
+            0.075
+          ],
+          "r": 0.006
+        },
+        {
+          "at": [
+            0.475,
+            0.075
+          ],
+          "r": 0.006
+        },
+        {
+          "at": [
+            -0.475,
+            -0.075
+          ],
+          "r": 0.006
+        },
+        {
+          "at": [
+            0.475,
+            -0.075
+          ],
+          "r": 0.006
+        }
+      ],
+      "about": "The base plate. It holds both ends still."
+    },
+    "bracket": {
+      "type": "extrude",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i == 0 ? -0.45 : 0.45",
+        0.057,
+        0
+      ],
+      "rot": [
+        0,
+        "pi/2",
+        0
+      ],
+      "rect": {
+        "w": 0.15,
+        "h": 0.126,
+        "round": 0.012
+      },
+      "depth": 0.022,
+      "material": "aluminium",
+      "about": "An end bracket. The outer springs push against it."
+    },
+    "bolt": {
+      "type": "cylinder",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "axis": "x",
+      "r": 0.0075,
+      "h": 0.01,
+      "at": [
+        "(i == 0 ? -1 : 1)*0.465",
+        0.1,
+        "(j - 0.5)*0.11"
+      ],
+      "material": "steel"
+    },
+    "rods": {
+      "type": "cylinder",
+      "repeat": {
+        "i": 2
+      },
+      "r": 0.0065,
+      "from": [
+        -0.45,
+        0.03,
+        "(i - 0.5)*0.09"
+      ],
+      "to": [
+        0.45,
+        0.03,
+        "(i - 0.5)*0.09"
+      ],
+      "material": "steel",
+      "about": "Ground steel rods. The carts slide along them and can move in no other way."
+    },
+    "left": {
+      "type": "group",
+      "at": [
+        "-0.15 + x1",
+        0,
+        0
+      ],
+      "drag": {
+        "param": "A",
+        "along": "x",
+        "handle": [
+          0,
+          0.096,
+          0.03
+        ]
+      }
+    },
+    "leftCart": {
+      "type": "box",
+      "in": "left",
+      "size": [
+        0.11,
+        0.08,
+        0.13
+      ],
+      "at": [
+        0,
+        0.052,
+        0
+      ],
+      "round": 0.007,
+      "material": "aluminium",
+      "about": "Block 1. Its position is measured from the mark on the base, where it rests."
+    },
+    "leftBearing": {
+      "type": "cylinder",
+      "in": "left",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "axis": "x",
+      "r": 0.0135,
+      "inner": 0.0068,
+      "h": 0.012,
+      "at": [
+        "(i - 0.5)*0.114",
+        0.03,
+        "(j - 0.5)*0.09"
+      ],
+      "material": "brass"
+    },
+    "leftName": {
+      "type": "label",
+      "in": "left",
+      "at": [
+        0,
+        0.055,
+        0.068
+      ],
+      "text": "1",
+      "tone": "force"
+    },
+    "leftStripe": {
+      "type": "box",
+      "in": "left",
+      "at": [
+        0,
+        0.0925,
+        -0.045
+      ],
+      "size": [
+        0.108,
+        0.002,
+        0.022
+      ],
+      "tone": "force"
+    },
+    "right": {
+      "type": "group",
+      "at": [
+        "0.15 + x2",
+        0,
+        0
+      ]
+    },
+    "rightCart": {
+      "type": "box",
+      "in": "right",
+      "size": [
+        0.11,
+        0.08,
+        0.13
+      ],
+      "at": [
+        0,
+        0.052,
+        0
+      ],
+      "round": 0.007,
+      "material": "aluminium",
+      "about": "Block 2."
+    },
+    "rightBearing": {
+      "type": "cylinder",
+      "in": "right",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "axis": "x",
+      "r": 0.0135,
+      "inner": 0.0068,
+      "h": 0.012,
+      "at": [
+        "(i - 0.5)*0.114",
+        0.03,
+        "(j - 0.5)*0.09"
+      ],
+      "material": "brass"
+    },
+    "rightName": {
+      "type": "label",
+      "in": "right",
+      "at": [
+        0,
+        0.055,
+        0.068
+      ],
+      "text": "2",
+      "tone": "velocity"
+    },
+    "rightStripe": {
+      "type": "box",
+      "in": "right",
+      "at": [
+        0,
+        0.0925,
+        -0.045
+      ],
+      "size": [
+        0.108,
+        0.002,
+        0.022
+      ],
+      "tone": "velocity"
+    },
+    "springL": {
+      "type": "spring",
+      "from": [
+        -0.439,
+        0.06,
+        0
+      ],
+      "to": [
+        "-0.205 + x1",
+        0.06,
+        0
+      ],
+      "r": 0.026,
+      "wire": 0.0034,
+      "turns": 9,
+      "material": "steel",
+      "about": "Left spring. It pulls the left cart back to its place."
+    },
+    "springC": {
+      "type": "spring",
+      "from": [
+        "-0.095 + x1",
+        0.06,
+        0
+      ],
+      "to": [
+        "0.095 + x2",
+        0.06,
+        0
+      ],
+      "r": 0.026,
+      "wire": "0.0022 + 0.0022*kc/200",
+      "turns": 8,
+      "material": "copper",
+      "label": "$k_c$",
+      "about": "The coupling. Energy can only cross from one cart to the other through this spring."
+    },
+    "springR": {
+      "type": "spring",
+      "from": [
+        "0.205 + x2",
+        0.06,
+        0
+      ],
+      "to": [
+        0.439,
+        0.06,
+        0
+      ],
+      "r": 0.026,
+      "wire": 0.0034,
+      "turns": 9,
+      "material": "steel",
+      "about": "Right spring."
+    },
+    "centre": {
+      "type": "cylinder",
+      "axis": "x",
+      "at": [
+        "(x1 + x2)/2",
+        0.06,
+        0
+      ],
+      "h": 0.006,
+      "r": 0.034,
+      "inner": 0.029,
+      "tone": "ink",
+      "show": "start == 2",
+      "about": "The centre of the middle spring."
+    },
+    "centreRest": {
+      "type": "box",
+      "at": [
+        0,
+        -0.005,
+        0.0885
+      ],
+      "size": [
+        0.004,
+        0.004,
+        0.022
+      ],
+      "tone": "ink",
+      "show": "start == 2",
+      "about": "A mark on the base, halfway between the two resting places."
+    },
+    "paper": {
+      "type": "box",
+      "at": [
+        0,
+        -0.03,
+        "0.1 + far/2"
+      ],
+      "size": [
+        0.66,
+        0.004,
+        "far"
+      ],
+      "material": "white",
+      "round": 0,
+      "about": "Paper. It runs out from under the carts at a steady speed, so older lines are further away from them."
+    },
+    "seconds": {
+      "type": "line",
+      "repeat": {
+        "j": 14
+      },
+      "points": [
+        [
+          -0.33,
+          -0.0265,
+          "0.1 + u*(t - j*1.0)"
+        ],
+        [
+          0.33,
+          -0.0265,
+          "0.1 + u*(t - j*1.0)"
+        ]
+      ],
+      "width": 1,
+      "tone": "muted",
+      "opacity": 0.55,
+      "show": "t >= j && u*(t - j) < far ? 1 : 0",
+      "about": "One line for every second."
+    },
+    "arm1": {
+      "type": "box",
+      "in": "left",
+      "at": [
+        0,
+        0.012,
+        0.085
+      ],
+      "size": [
+        0.012,
+        0.012,
+        0.05
+      ],
+      "material": "steel",
+      "round": 0,
+      "about": "It holds the pen of cart 1."
+    },
+    "pen1": {
+      "type": "cylinder",
+      "in": "left",
+      "from": [
+        0,
+        -0.026,
+        0.106
+      ],
+      "to": [
+        0,
+        0.03,
+        0.106
+      ],
+      "r": 0.006,
+      "tone": "force",
+      "about": "The pen of cart 1. It draws where the cart is."
+    },
+    "trace1": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            260
+          ]
+        },
+        "at": [
+          "-0.15 + p1*swing((t - q*min(t, far/u)), w1) - p2*swing((t - q*min(t, far/u)), w2)",
+          -0.0255,
+          "0.106 + (far - 0.006)/far*u*q*min(t, far/u)"
+        ]
+      },
+      "width": 3,
+      "tone": "force",
+      "about": "What the pen of cart 1 has drawn. Wide waves mean that the cart swung far."
+    },
+    "arm2": {
+      "type": "box",
+      "in": "right",
+      "at": [
+        0,
+        0.012,
+        0.085
+      ],
+      "size": [
+        0.012,
+        0.012,
+        0.05
+      ],
+      "material": "steel",
+      "round": 0,
+      "about": "It holds the pen of cart 2."
+    },
+    "pen2": {
+      "type": "cylinder",
+      "in": "right",
+      "from": [
+        0,
+        -0.026,
+        0.106
+      ],
+      "to": [
+        0,
+        0.03,
+        0.106
+      ],
+      "r": 0.006,
+      "tone": "velocity",
+      "about": "The pen of cart 2. It draws where the cart is."
+    },
+    "trace2": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            260
+          ]
+        },
+        "at": [
+          "0.15 + p1*swing((t - q*min(t, far/u)), w1) + p2*swing((t - q*min(t, far/u)), w2)",
+          -0.0255,
+          "0.106 + (far - 0.006)/far*u*q*min(t, far/u)"
+        ]
+      },
+      "width": 3,
+      "tone": "velocity",
+      "about": "What the pen of cart 2 has drawn. Wide waves mean that the cart swung far."
+    }
   },
-
   "plots": {
-    "motion": { "future": false, "title": "Position of each cart", "y": [{ "expr": "x1", "tone": "force" }, { "expr": "x2", "tone": "velocity" }] },
-    "energy": { "future": false, "title": "Who has the energy", "y": [{ "expr": "E1", "tone": "force", "fill": true }, { "expr": "E2", "tone": "velocity", "fill": true }, { "expr": "Ec", "tone": "current" }, { "expr": "E1 + E2 + Ec", "label": "All", "tone": "ink", "dash": true, "unit": "J" }] },
-    "parts": { "title": "Cart 1 is the sum of two simple motions", "over": { "t": [0, 6] }, "xLabel": "Time", "xUnit": "s", "y": [{ "expr": "q1", "label": "Together", "tex": "", "tone": "moment" }, { "expr": "-q2", "label": "Against", "tex": "", "tone": "reaction", "unit": "m" }, { "expr": "x1", "label": "Cart 1", "tex": "", "tone": "force" }], "about": "The two simple motions add up to the motion of cart 1. When they are in step it swings far. When they are opposite it almost rests." }
+    "energy": {
+      "future": false,
+      "title": "Who has the energy",
+      "y": [
+        {
+          "expr": "E1",
+          "tone": "force",
+          "fill": true
+        },
+        {
+          "expr": "E2",
+          "tone": "velocity",
+          "fill": true
+        },
+        {
+          "expr": "Ec",
+          "tone": "current"
+        },
+        {
+          "expr": "E1 + E2 + Ec",
+          "label": "All",
+          "tone": "ink",
+          "dash": true,
+          "unit": "J"
+        }
+      ],
+      "range": [
+        0,
+        "1.15*(E1 + E2 + Ec + lost)"
+      ]
+    },
+    "parts": {
+      "title": "Cart 1 is the sum of two simple motions",
+      "over": {
+        "t": [
+          0,
+          6
+        ]
+      },
+      "xLabel": "Time",
+      "xUnit": "s",
+      "y": [
+        {
+          "expr": "q1",
+          "label": "Together",
+          "tex": "",
+          "tone": "moment"
+        },
+        {
+          "expr": "-q2",
+          "label": "Against",
+          "tex": "",
+          "tone": "reaction",
+          "unit": "m"
+        },
+        {
+          "expr": "x1",
+          "label": "Cart 1",
+          "tex": "",
+          "tone": "force"
+        }
+      ],
+      "about": "The two simple motions add up to the motion of cart 1. When they are in step it swings far. When they are opposite it almost rests."
+    }
   },
-  "readouts": ["w1", "w2", "Tb"],
+  "readouts": [
+    "w1",
+    "w2",
+    "Tb"
+  ],
   "equations": {
     "left": {
       "tex": "\\sym{m}\\,\\ddot{x}_1 = \\term{outer}{-\\sym{k}\\,\\sym{x1}} \\term{link}{+\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v1}}",
       "sum": "m*a1",
       "terms": {
-        "outer": { "expr": "-k*x1", "label": "Left spring", "unit": "N", "nodes": ["springL"] },
-        "link": { "expr": "kc*(x2 - x1)", "label": "Middle spring", "unit": "N" },
-        "drag": { "expr": "-c*v1", "label": "Bearing friction", "unit": "N", "nodes": ["leftBearing", "vel1"] }
+        "outer": {
+          "expr": "-k*x1",
+          "label": "Left spring",
+          "unit": "N",
+          "nodes": [
+            "springL"
+          ]
+        },
+        "link": {
+          "expr": "kc*(x2 - x1)",
+          "label": "Middle spring",
+          "unit": "N"
+        },
+        "drag": {
+          "expr": "-c*v1",
+          "label": "Bearing friction",
+          "unit": "N",
+          "nodes": [
+            "leftBearing"
+          ]
+        }
       },
       "about": "Newton for cart 1. The middle term is there only because the carts are joined. The last one is friction."
     },
@@ -88,26 +807,221 @@
       "tex": "\\sym{m}\\,\\ddot{x}_2 = \\term{outer}{-\\sym{k}\\,\\sym{x2}} \\term{link}{-\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v2}}",
       "sum": "m*a2",
       "terms": {
-        "outer": { "expr": "-k*x2", "label": "Right spring", "unit": "N", "nodes": ["springR"] },
-        "link": { "expr": "-kc*(x2 - x1)", "label": "Middle spring", "unit": "N" },
-        "drag": { "expr": "-c*v2", "label": "Bearing friction", "unit": "N", "nodes": ["rightBearing", "vel2"] }
+        "outer": {
+          "expr": "-k*x2",
+          "label": "Right spring",
+          "unit": "N",
+          "nodes": [
+            "springR"
+          ]
+        },
+        "link": {
+          "expr": "-kc*(x2 - x1)",
+          "label": "Middle spring",
+          "unit": "N"
+        },
+        "drag": {
+          "expr": "-c*v2",
+          "label": "Bearing friction",
+          "unit": "N",
+          "nodes": [
+            "rightBearing"
+          ]
+        }
       },
       "about": "The same for cart 2, with the middle spring pulling the other way."
     },
-    "modes": { "tex": "\\sym{w1}=\\sqrt{\\frac{\\sym{k}}{\\sym{m}}},\\quad \\sym{w2}=\\sqrt{\\frac{\\sym{k}+2\\,\\sym{kc}}{\\sym{m}}}", "about": "The two simple motions, without friction." }
+    "modes": {
+      "tex": "\\sym{w1}=\\sqrt{\\frac{\\sym{k}}{\\sym{m}}},\\quad \\sym{w2}=\\sqrt{\\frac{\\sym{k}+2\\,\\sym{kc}}{\\sym{m}}}",
+      "about": "The two simple motions, without friction."
+    }
   },
   "story": [
-    { "id": "pull", "title": "Pull one cart and let go", "say": "Three springs hold two carts. Only [cart 1](leftCart) is pulled out of its place. That squeezes the [middle spring](springC), marked $k_c$, so [cart 2](rightCart) feels a push of {kc*A:2|N} when you let go. It is small, but it starts cart 2.", "set": { "start": 0, "kc": 30, "c": 0}, "at": 0, "until": 0.9, "view": { "mode": "3d"}, "show": []},
-    { "id": "trade", "title": "The motion moves over", "ask": { "question": "We pull [cart 1](leftCart) aside and let go, while [cart 2](rightCart) starts at rest. What are the two carts doing after about two seconds?", "options": [{ "text": "Both swing equally far, and it stays like that", "reply": "It seems fair to share the energy equally, and for a short moment they do. But the middle spring goes on pushing cart 2. In the end cart 1 has almost no motion left."}, { "text": "Cart 1 almost rests, and cart 2 swings", "right": true, "reply": "The small pushes of the middle spring come at the right moments, so cart 2 swings further each time. All that energy comes from cart 1."}, { "text": "Cart 1 still swings far, and cart 2 only a little", "reply": "One push of the middle spring is weak, so this is a fair guess. But the pushes add up, swing after swing. In the end cart 2 has nearly all the motion."}], "set": { "start": 0, "kc": 30, "c": 0}}, "say": "Each time cart 1 swings, the [middle spring](springC) pushes and pulls cart 2 at just the right moment, like a hand at a playground swing. Cart 2 gains energy and cart 1 loses the same. After {Tb/2:2|s} cart 2 has nearly all of it. In the plot the red area has moved over to blue. Then the way back begins.", "at": 0, "until": 2.35, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springL", "springC", "springR", "rods", "rest", "place", "vel1", "vel2"], "show": ["energy"], "set": { "start": 0, "kc": 30, "c": 0}},
-    { "id": "together", "title": "First simple motion: both together", "say": "Pull both carts to the same side and let go. They stay side by side, and the [middle spring](springC) never changes its length. It could be missing. Each cart swings {w1/tau:3} times in a second, exactly like one cart alone. No energy moves over.", "set": { "start": 1, "kc": 30, "c": 0}, "at": 0, "until": 4, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springC", "rest", "place"], "show": []},
-    { "id": "against", "title": "Second simple motion: against each other", "say": "Now pull them apart and let go. They move like mirror images. The [centre of the middle spring](centre) stands still above its [mark](centreRest). This time the middle spring works too, and it helps to pull the carts back. So they swing faster: {w2/tau:3} times in a second instead of {w1/tau:3}. No energy moves over here either.", "set": { "start": 2, "kc": 30, "c": 0}, "at": 0, "until": 4, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springC", "centre", "centreRest", "rest", "place"], "show": []},
-    { "id": "mix", "title": "Pulling one cart starts both", "say": "Start with [cart 1](leftCart) pulled by {A*100:2|cm} and [cart 2](rightCart) at zero. That is half of 'together' (both at {A*50:2|cm}) plus half of 'against' (cart 1 at {A*50:2|cm}, cart 2 at {-A*50:2|cm}). On cart 1 the two halves add up; on cart 2 they cancel at the start. So pulling one cart starts both simple motions at once.", "set": { "start": 0, "kc": 30, "c": 0}, "at": 0, "until": 0.4, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springL", "springC", "springR", "rods", "rest", "place"], "show": ["parts"]},
-    { "id": "cancel", "title": "Out of step, then back in step", "say": "In the plot, the two simple motions add up to cart 1. At first they swing in step, so cart 1 swings far. Because 'against' is a little faster, after {Tb/2:2|s} the two motions point opposite ways and cancel on cart 1, while adding up on cart 2. That is why the energy moves over.", "set": { "start": 0, "kc": 30, "c": 0}, "at": 0, "until": 4.5, "view": { "mode": "3d"}, "focus": ["leftCart", "rightCart", "leftName", "rightName", "leftStripe", "rightStripe", "springL", "springC", "springR", "rods", "rest", "place"], "show": ["parts"]},
-    { "id": "stiff", "title": "A stiffer middle spring trades faster", "say": "The middle spring is now twice as stiff. Only the motion against each other uses it, so only that one gets faster. The two get out of step sooner, and the energy needs only {Tb/2:2|s} to move over. Try other springs.", "set": { "start": 0, "kc": 60, "c": 0}, "at": 0, "until": 3.2, "view": { "mode": "3d"}, "look": "left.link", "show": ["energy", "left", "kc"]}
+    {
+      "id": "trade",
+      "title": "All the motion has moved over",
+      "at": 0,
+      "until": 2.35,
+      "set": {
+        "start": 0,
+        "kc": 30,
+        "c": 0
+      },
+      "show": [],
+      "view": {
+        "mode": "3d"
+      },
+      "ask": {
+        "question": "You pull only [cart 1](leftCart) aside and let go. [Cart 2](rightCart) waits at rest. What do the carts do about two seconds later?",
+        "options": [
+          {
+            "text": "Both swing, each about half as far",
+            "reply": "That looks fair, and for a short moment they do share. But the middle spring goes on pushing cart 2."
+          },
+          {
+            "text": "Cart 1 still swings far, cart 2 only a little",
+            "reply": "One push of the soft spring is weak. But the pushes come swing after swing, and they add up."
+          },
+          {
+            "text": "Cart 1 almost rests, cart 2 swings far",
+            "right": true,
+            "reply": "The soft spring pushes cart 2 at the right moment, again and again. Cart 1 pays for all of it."
+          }
+        ]
+      },
+      "say": "Look at the paper. The [red waves](trace1) shrink to almost nothing, while the [blue waves](trace2) grow. The [soft spring](springC), marked $k_c$, pushes cart 2 a little on every swing, like a hand at a playground swing. After {Tb/2:2|s} nearly all the motion is with cart 2. Let it run on: it comes back."
+    },
+    {
+      "id": "together",
+      "title": "Pull both, and nobody gives anything away",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "start": 1,
+        "kc": 30,
+        "c": 0
+      },
+      "show": [],
+      "view": {
+        "mode": "3d"
+      },
+      "ask": {
+        "question": "This time no cart may lose its motion to the other. How must you start them?",
+        "set": {
+          "start": 0,
+          "kc": 30,
+          "c": 0
+        },
+        "options": [
+          {
+            "text": "Pull cart 1 less far",
+            "reply": "Then the waves are smaller, but they still move over. It even takes just as long."
+          },
+          {
+            "text": "Pull both to the same side, equally far",
+            "right": true,
+            "reply": "Then the middle spring never changes its length, so it has nothing to pass on."
+          },
+          {
+            "text": "Push cart 1 instead of pulling it",
+            "reply": "That only turns the picture around. Cart 2 still starts at rest and still takes the motion over."
+          }
+        ]
+      },
+      "say": "Both waves stay equally wide. The [middle spring](springC) keeps its length. It could as well be missing. Each cart swings {w1/tau:3} times in a second, just like one cart alone."
+    },
+    {
+      "id": "against",
+      "title": "There is a second way",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "start": 2,
+        "kc": 30,
+        "c": 0
+      },
+      "show": [],
+      "view": {
+        "mode": "3d"
+      },
+      "say": "Pull them away from each other, equally far. Again nothing moves over. But now the middle spring is stretched and squeezed too, and it helps to pull the carts back. So they swing a little faster: {w2/tau:3} times in a second instead of {w1/tau:3}."
+    },
+    {
+      "id": "mix",
+      "title": "One pulled cart is half of each",
+      "at": 0,
+      "until": 4.5,
+      "set": {
+        "start": 0,
+        "kc": 30,
+        "c": 0
+      },
+      "show": [
+        "parts"
+      ],
+      "view": {
+        "mode": "3d"
+      },
+      "say": "Pull only cart 1, and you start both ways at once, half and half. At first they add up on cart 1. But one is a little faster. After {Tb/2:2|s} they are exactly out of step: on cart 1 they cancel, on cart 2 they add up. That is why the motion moves over."
+    },
+    {
+      "id": "stiff",
+      "title": "Change the spring between them",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "start": 0,
+        "kc": 60,
+        "c": 0
+      },
+      "show": [
+        "kc",
+        "energy"
+      ],
+      "view": {
+        "mode": "3d"
+      },
+      "say": "With a middle spring of {kc:0} the motion moves over in {Tb/2:2|s}. Make it softer or stiffer and watch how close together the thin places on the paper come."
+    }
   ],
   "checks": [
-    { "about": "Energy is only traded or turned into heat", "expr": "E1 + E2 + Ec + lost", "constant": true, "tol": 0.0001 },
-    { "about": "Without friction the first mode is a pure cosine", "with": { "c": 0 }, "expr": "q1", "equals": "(start == 2 ? 0 : start == 1 ? A : A/2)*cos(w1*t)", "scale": "A" },
-    { "about": "Without friction the second mode is a pure cosine", "with": { "c": 0 }, "expr": "q2", "equals": "(start == 2 ? A : start == 1 ? 0 : -A/2)*cos(w2*t)", "scale": "A" }
-  ]
+    {
+      "about": "Energy is only traded or turned into heat",
+      "expr": "E1 + E2 + Ec + lost",
+      "constant": true,
+      "tol": 0.0001
+    },
+    {
+      "about": "Without friction the first mode is a pure cosine",
+      "with": {
+        "c": 0
+      },
+      "expr": "q1",
+      "equals": "(start == 2 ? 0 : start == 1 ? A : A/2)*cos(w1*t)",
+      "scale": "A"
+    },
+    {
+      "about": "Without friction the second mode is a pure cosine",
+      "with": {
+        "c": 0
+      },
+      "expr": "q2",
+      "equals": "(start == 2 ? A : start == 1 ? 0 : -A/2)*cos(w2*t)",
+      "scale": "A"
+    },
+    {
+      "about": "The pens draw what the carts do: the red line starts at cart 1.",
+      "expr": "p1*swing(t, w1) - p2*swing(t, w2) + A",
+      "equals": "x1 + A",
+      "tol": 0.0001,
+      "scale": "A"
+    },
+    {
+      "about": "The blue line starts at cart 2.",
+      "expr": "p1*swing(t, w1) + p2*swing(t, w2) + A",
+      "equals": "x2 + A",
+      "tol": 0.0001,
+      "scale": "A"
+    },
+    {
+      "about": "Pulled to the same side, no energy crosses the middle.",
+      "with": {
+        "start": 1
+      },
+      "expr": "E1 + 1*Ec",
+      "equals": "E2",
+      "scale": "k*A^2"
+    }
+  ],
+  "fns": {
+    "swing": {
+      "args": [
+        "T",
+        "w"
+      ],
+      "expr": "exp(-c*T/(2*m))*(cos(sqrt(w^2 - (c/(2*m))^2)*T) + c/(2*m)/sqrt(w^2 - (c/(2*m))^2)*sin(sqrt(w^2 - (c/(2*m))^2)*T))",
+      "about": "A free swing of one simple motion, from 1 at the start"
+    }
+  },
+  "legend": []
 }
