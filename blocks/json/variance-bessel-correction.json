@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "variance-bessel-correction",
   "title": "Why divide by n - 1?",
-  "about": "Steel bearings come off a machine centred on the dashed true middle. Blue squares above the ruler show the squared distance of each bearing to the true middle, while green squares below show the squared distance to a movable green pin. Slide the pin along the ruler to compare the two total areas, then collect 500 samples in the pile below to compare dividing by n against n - 1.",
+  "about": "Darts land on a horizontal target strip around a bullseye at 0 cm. We can see the bullseye, but the thrower cannot, so the thrower measures spread from the sample middle of the darts. Watch how much squared distance stays around the sample middle across 500 rounds.",
   "topics": [
     "probability and statistics",
     "variance",
@@ -12,7 +12,7 @@
   ],
   "params": {
     "n": {
-      "label": "Bearings in each sample",
+      "label": "Darts in each round",
       "tex": "n",
       "value": 3,
       "min": 2,
@@ -20,35 +20,25 @@
       "step": 1
     },
     "divMode": {
-      "label": "Divide sum of squares by",
+      "label": "Divide sum of squared distances by",
       "value": 0,
       "options": [
         { "value": 0, "label": "n" },
         { "value": 1, "label": "n - 1" }
       ]
     },
-    "pinShift": {
-      "label": "Move green pin from sample middle",
-      "tex": "\\delta_{\\text{pin}}",
-      "value": 0,
-      "min": -3.5,
-      "max": 3.5,
-      "step": 0.1,
-      "unit": "mm",
-      "about": "Drag the green pin on the ruler (or move this slider) to test measuring spread from any other point."
-    },
     "sigma": {
-      "label": "True spread (SD)",
+      "label": "True scatter (SD)",
       "tex": "\\sigma",
       "value": 2,
       "min": 1,
       "max": 2.5,
       "step": 0.5,
-      "unit": "mm"
+      "unit": "cm"
     },
-    "mm1": {
+    "cm1": {
       "value": 1,
-      "unit": "mm",
+      "unit": "cm",
       "hidden": true
     },
     "s1": {
@@ -62,108 +52,142 @@
       "hidden": true
     }
   },
+  "tones": {
+    "kept": {
+      "light": "#0f7a72",
+      "dark": "#3cc9bc"
+    },
+    "lost": {
+      "light": "#c4491b",
+      "dark": "#ff8c5a"
+    },
+    "gold": {
+      "light": "#9a6b00",
+      "dark": "#f2c14e"
+    }
+  },
   "fns": {
     "drawX": {
       "args": ["sIdx", "j"],
-      "expr": "(sigma/mm1)*rnorm(((sIdx + 23) % 500)*10 + j, 41)",
-      "about": "Seeded position (in mm from true middle 0) of bearing j in sample sIdx."
+      "expr": "(sigma/cm1)*rnorm(sIdx*10 + j, 134)",
+      "about": "Seeded landing position (cm from bullseye 0) of dart j in round sIdx."
     },
     "rx": {
       "args": ["v"],
-      "expr": "clamp(v, -7.2, 7.2)*0.46",
-      "about": "Scene x coordinate on the horizontal gauge ruler (1 mm = 0.46 scene units)."
+      "expr": "clamp(v, -6.5, 6.5)*0.50",
+      "about": "Horizontal scene coordinate along the corkboard strip (1 cm = 0.50 scene units)."
     }
   },
   "lists": {
     "xbar": {
       "count": 500,
       "expr": "sum(j, 0, n - 1, drawX(i, j))/n",
-      "about": "Sample mean (in mm) of each of the 500 independent normal samples."
+      "about": "Sample middle (cm) of each of the 500 independent dart rounds."
     },
     "ssTrue": {
       "count": 500,
       "expr": "sum(j, 0, n - 1, drawX(i, j)^2)",
-      "about": "Total area of blue squares from the true middle 0 (in mm^2)."
+      "about": "Sum of squared distances from the true bullseye 0 (cm^2)."
     },
     "ssFree": {
       "count": 500,
       "expr": "sum(j, 0, n - 1, (drawX(i, j) - xbar[i])^2)",
-      "about": "Total area of green squares from the sample's own middle (in mm^2)."
+      "about": "Sum of squared distances from the sample middle (cm^2)."
     },
     "varN": {
       "count": 500,
       "expr": "ssFree[i]/n",
-      "about": "Variance estimate dividing by n (in mm^2)."
+      "about": "Variance estimate dividing by n (cm^2)."
     },
     "varN1": {
       "count": 500,
       "expr": "ssFree[i]/(n - 1)",
-      "about": "Variance estimate dividing by n - 1 (in mm^2)."
+      "about": "Variance estimate dividing by n - 1 (cm^2)."
+    },
+    "cumFree": {
+      "count": 500,
+      "expr": "(i > 0 ? cumFree[i - 1] : 0) + ssFree[i]",
+      "about": "Running total of squared distances from the sample middle across rounds."
+    },
+    "cumLost": {
+      "count": 500,
+      "expr": "(i > 0 ? cumLost[i - 1] : 0) + n*xbar[i]^2",
+      "about": "Running total of n*(sample middle - bullseye)^2 missing from the sample-middle sum."
     }
   },
   "vars": {
     "tc": {
-      "expr": "t/s1",
-      "about": "Dimensionless time in seconds."
+      "expr": "t/s1"
     },
     "vTrue": {
       "expr": "sigma^2",
-      "unit": "mm^2",
+      "unit": "cm^2",
       "label": "True variance",
       "tex": "\\sigma^2"
     },
     "cur": {
-      "expr": "tc < 2.8 ? 0 : tc < 11.0 ? clamp(floor((tc - 2.8)/8.2*499), 0, 499) : 499",
-      "about": "Sample currently sitting on the ruler. Holds on sample 0 before the pile grows, then collects all 500."
+      "expr": "tc < 2.8 ? 0 : tc < 11.0 ? clamp(floor((tc - 2.8)/8.2*499), 0, 499) : 499"
     },
     "pinFrac": {
-      "expr": "tc < 2.8 ? smooth(0.35, 1.95, tc) : 1",
-      "about": "Slides the green pin smoothly from 0 to the sample's own middle on the opening sample."
+      "expr": "tc < 2.8 ? smooth(0.35, 1.95, tc) : 1"
     },
-    "pinMm": {
-      "expr": "xbar[cur]*pinFrac + pinShift/mm1",
-      "about": "Current position (in mm) of the green measuring pin."
+    "pinCm": {
+      "expr": "xbar[cur]*pinFrac"
     },
     "shown": {
       "expr": "tc < 2.8 ? 0 : tc < 11.0 ? clamp(1 + floor((tc - 2.8)/8.2*499), 1, 500) : 500",
-      "label": "Samples in pile"
+      "label": "Rounds in pile"
     },
     "pileOpen": {
       "expr": "shown > 0.5 ? 1 : 0"
     },
-    "sseTrue": {
-      "expr": "mm1^2*ssTrue[cur]",
-      "unit": "mm^2",
-      "label": "Squares from true middle"
+    "uFreeNow": {
+      "expr": "shown > 0.5 ? (cumFree[max(0, shown - 1)]/shown)/(vTrue/cm1^2) : (ssFree[0] + n*(xbar[0] - pinCm)^2)/(vTrue/cm1^2)",
+      "about": "Average squared distance around the sample middle, in units of one true variance."
     },
-    "sseSamp": {
-      "expr": "mm1^2*(ssFree[cur] + n*(xbar[cur] - pinMm)^2)",
-      "unit": "mm^2",
-      "label": "Squares from green pin"
+    "uLostNow": {
+      "expr": "shown > 0.5 ? (cumLost[max(0, shown - 1)]/shown)/(vTrue/cm1^2) : max(0, ssTrue[0] - (ssFree[0] + n*(xbar[0] - pinCm)^2))/(vTrue/cm1^2)",
+      "about": "Average missing squared distance from shifting to the sample middle, in units of one true variance."
     },
-    "diffArea": {
-      "expr": "max(0*mm1^2, sseTrue - sseSamp)",
-      "unit": "mm^2",
-      "label": "Missing area",
-      "tex": "n(\\bar{x} - \\mu)^2"
+    "uFreeEnd": {
+      "expr": "(cumFree[499]/500)/(vTrue/cm1^2)",
+      "label": "Blocks around sample middle (out of n)"
     },
-    "cSide": {
-      "expr": "0.46*sqrt(diffArea/mm1^2)",
-      "about": "Exact side length (in scene units) of the copper square whose area equals the missing spread."
+    "uLostEnd": {
+      "expr": "(cumLost[499]/500)/(vTrue/cm1^2)",
+      "label": "Missing blocks (sample-middle shift)"
+    },
+    "ssFreeAvgEnd": {
+      "expr": "(cumFree[499]/500)*cm1^2",
+      "unit": "cm^2",
+      "label": "Average sum around sample middle"
+    },
+    "meanNEnd": {
+      "expr": "(cumFree[499]/(500*n))*cm1^2",
+      "unit": "cm^2",
+      "label": "500-round average dividing by n"
+    },
+    "meanN1End": {
+      "expr": "(cumFree[499]/(500*(n - 1)))*cm1^2",
+      "unit": "cm^2",
+      "label": "500-round average dividing by n - 1"
     },
     "meanN": {
-      "expr": "mm1^2*pileN_mean()",
-      "unit": "mm^2",
-      "label": "Mean when dividing by n"
+      "expr": "cm1^2*pileN_mean()",
+      "unit": "cm^2",
+      "label": "Average dividing by n"
     },
     "meanN1": {
-      "expr": "mm1^2*pileN1_mean()",
-      "unit": "mm^2",
-      "label": "Mean when dividing by n - 1"
+      "expr": "cm1^2*pileN1_mean()",
+      "unit": "cm^2",
+      "label": "Average dividing by n - 1"
     },
-    "ratioEmp": {
-      "expr": "sum(i, 0, 499, ssFree[i]/n)/sum(i, 0, 499, ssTrue[i]/n)",
-      "label": "Share of true spread left around the sample middle"
+    "meanNow": {
+      "expr": "divMode < 0.5 ? meanN : meanN1",
+      "unit": "cm^2"
+    },
+    "fulcrumX": {
+      "expr": "-3.3 + clamp((meanNow/cm1^2)/16, 0, 1)*6.6"
     },
     "overNow": {
       "expr": "divMode < 0.5 ? pileN_over() : pileN1_over()"
@@ -172,6 +196,15 @@
       "expr": "pct/n",
       "unit": "%",
       "label": "Expected shortfall of dividing by n"
+    },
+    "barSpan": {
+      "expr": "max(n, uFreeNow + uLostNow)"
+    },
+    "wFree": {
+      "expr": "clamp(uFreeNow/barSpan, 0, 1)*6.6"
+    },
+    "wLost": {
+      "expr": "clamp(uLostNow/barSpan, 0, 1)*6.6"
     }
   },
   "time": {
@@ -188,190 +221,215 @@
     "phone": 0.78
   },
   "nodes": {
-    "ruler": {
+    "board": {
       "type": "box",
-      "at": [0, 2.15, -0.06],
-      "size": [7.0, 0.12, 0.14],
-      "round": 0.03,
-      "material": "steel",
-      "about": "Horizontal factory gauge ruler centred on the true middle 0."
+      "at": [0, 2.72, -0.18],
+      "size": [6.9, 1.12, 0.04],
+      "round": 0,
+      "tone": "muted",
+      "opacity": 0.18,
+      "about": "Target strip from -6 cm to +6 cm around the bullseye."
     },
-    "ticks": {
+    "boardRim": {
+      "type": "line",
+      "points": [[-3.45, 2.16, -0.12], [3.45, 2.16, -0.12], [3.45, 3.28, -0.12], [-3.45, 3.28, -0.12], [-3.45, 2.16, -0.12]],
+      "width": 1.6,
+      "tone": "ink",
+      "opacity": 0.48
+    },
+    "cmTicks": {
       "type": "line",
       "repeat": { "k": 7 },
-      "at": [0, 0, 0],
-      "points": [["rx(-6 + 2*k)", 2.04, -0.02], ["rx(-6 + 2*k)", 2.26, -0.02]],
-      "width": 1.6,
-      "tone": "muted"
+      "points": [["rx(-6 + 2*k)", 2.16, -0.08], ["rx(-6 + 2*k)", 2.30, -0.08]],
+      "width": 1.4,
+      "tone": "ink",
+      "opacity": 0.4
     },
-    "truePost": {
+    "bullLine": {
       "type": "line",
-      "points": [[0, 0.52, 0.02], [0, 4.12, 0.02]],
-      "width": 2.2,
+      "points": [[0, 1.56, -0.04], [0, 3.85, -0.04]],
+      "width": 1.8,
       "dash": true,
-      "tone": "velocity",
-      "about": "Fixed vertical line at the true middle of the machine."
+      "tone": "gold",
+      "about": "True bullseye at 0 cm."
     },
-    "trueBolt": {
-      "type": "box",
-      "at": [0, 2.15, 0.05],
-      "size": [0.14, 0.22, 0.12],
-      "round": 0.02,
-      "tone": "velocity"
+    "bullRing": {
+      "type": "sphere",
+      "at": [0, 2.72, -0.02],
+      "r": 0.16,
+      "tone": "gold",
+      "opacity": 0.35
     },
-    "blueSqFill": {
-      "type": "box",
-      "repeat": { "j": "n" },
-      "let": {
-        "bx": "rx(drawX(cur, j))",
-        "sd": "max(0.01, abs(bx))"
-      },
-      "at": ["bx/2", "2.15 + sd/2", "-0.02 + 0.002*j"],
-      "size": ["sd", "sd", 0.02],
-      "tone": "velocity",
-      "opacity": 0.15,
-      "show": "abs(bx) > 0.03 ? 1 : 0",
-      "about": "Blue squares built on each bearing's distance from the true middle. Their combined area is the true sum of squares."
+    "bullDot": {
+      "type": "sphere",
+      "at": [0, 2.72, 0],
+      "r": 0.07,
+      "tone": "gold"
     },
-    "blueSqRim": {
+    "trueCords": {
       "type": "line",
       "repeat": { "j": "n" },
       "let": {
-        "bx": "rx(drawX(cur, j))",
-        "sd": "abs(bx)"
+        "dx": "rx(drawX(cur, j))",
+        "cy": "2.96 + 0.055*(j % 4)"
       },
-      "points": [[0, 2.15, 0.04], ["bx", 2.15, 0.04], ["bx", "2.15 + sd", 0.04], [0, "2.15 + sd", 0.04], [0, 2.15, 0.04]],
-      "width": 2,
+      "points": [[0, "cy", 0.02], ["dx", "cy", 0.02]],
+      "width": 2.0,
       "tone": "velocity",
-      "show": "abs(bx) > 0.03 ? 1 : 0"
+      "opacity": 0.78,
+      "about": "Distances from the true bullseye to each dart."
     },
-    "greenSqFill": {
-      "type": "box",
-      "repeat": { "j": "n" },
-      "let": {
-        "bx": "rx(drawX(cur, j))",
-        "gx": "rx(pinMm)",
-        "sd": "max(0.01, abs(bx - gx))"
-      },
-      "at": ["(gx + bx)/2", "2.15 - sd/2", "-0.02 + 0.002*j"],
-      "size": ["sd", "sd", 0.02],
-      "tone": "reaction",
-      "opacity": 0.18,
-      "show": "abs(bx - gx) > 0.03 ? 1 : 0",
-      "about": "Green squares built on each bearing's distance from the movable green pin. Their combined area is smallest when the pin sits at the sample's own average."
-    },
-    "greenSqRim": {
+    "sampCords": {
       "type": "line",
       "repeat": { "j": "n" },
       "let": {
-        "bx": "rx(drawX(cur, j))",
-        "gx": "rx(pinMm)",
-        "sd": "abs(bx - gx)"
+        "dx": "rx(drawX(cur, j))",
+        "cy": "2.48 - 0.055*(j % 4)"
       },
-      "points": [["gx", 2.15, 0.04], ["bx", 2.15, 0.04], ["bx", "2.15 - sd", 0.04], ["gx", "2.15 - sd", 0.04], ["gx", 2.15, 0.04]],
-      "width": 2,
-      "tone": "reaction",
-      "show": "abs(bx - gx) > 0.03 ? 1 : 0"
-    },
-    "copperSqFill": {
-      "type": "box",
-      "at": ["-3.32 + cSide/2", "1.95 - cSide/2", -0.01],
-      "size": ["max(0.01, cSide)", "max(0.01, cSide)", 0.02],
-      "tone": "accent",
-      "opacity": 0.22,
-      "show": "cSide > 0.04 ? 1 : 0",
-      "about": "Copper square with the exact missing area n(xbar - mu)^2 between the blue and green squares."
-    },
-    "copperSqRim": {
-      "type": "line",
-      "points": [
-        [-3.32, 1.95, 0.05],
-        ["-3.32 + cSide", 1.95, 0.05],
-        ["-3.32 + cSide", "1.95 - cSide", 0.05],
-        [-3.32, "1.95 - cSide", 0.05],
-        [-3.32, 1.95, 0.05]
-      ],
+      "points": [["rx(pinCm)", "cy", 0.03], ["dx", "cy", 0.03]],
       "width": 2.2,
-      "tone": "accent",
-      "show": "cSide > 0.04 ? 1 : 0"
+      "tone": "kept",
+      "opacity": 0.9,
+      "about": "Shorter distances from the round's own middle to each dart."
     },
     "shiftBar": {
       "type": "line",
-      "points": [[0, 2.15, 0.11], ["rx(pinMm)", 2.15, 0.11]],
-      "width": 4.5,
-      "tone": "accent",
-      "show": "abs(pinMm) > 0.05 ? 1 : 0",
-      "about": "Distance between the true middle and the green pin."
+      "points": [[0, 2.02, 0.08], ["rx(pinCm)", 2.02, 0.08]],
+      "width": 4.2,
+      "tone": "lost",
+      "show": "abs(pinCm) > 0.06 ? 1 : 0",
+      "about": "How far the sample middle wandered from the true bullseye."
     },
-    "samplePin": {
+    "pinStem": {
       "type": "line",
-      "points": [["rx(pinMm)", 0.42, 0.06], ["rx(pinMm)", 2.15, 0.06]],
-      "width": 2.6,
-      "tone": "reaction",
-      "about": "Vertical stem of the green measuring pin."
+      "points": [["rx(pinCm)", 1.72, 0.06], ["rx(pinCm)", 2.72, 0.06]],
+      "width": 2.4,
+      "tone": "kept"
     },
-    "samplePointer": {
+    "pinHead": {
       "type": "extrude",
-      "at": ["rx(pinMm)", 2.06, 0.12],
-      "points": [[-0.14, -0.22], [0.14, -0.22], [0, 0]],
-      "depth": 0.08,
-      "tone": "reaction",
-      "about": "Green pointer showing the measuring pin's spot on the ruler."
+      "at": ["rx(pinCm)", 1.98, 0.10],
+      "points": [[-0.14, -0.24], [0.14, -0.24], [0, 0]],
+      "depth": 0.06,
+      "tone": "kept",
+      "about": "Sample middle pin: sits right in the middle of the darts."
     },
-    "sampleCollar": {
-      "type": "box",
-      "at": ["rx(pinMm)", 0.42, 0.16],
-      "size": [0.34, 0.22, 0.1],
-      "round": 0.06,
-      "tone": "reaction",
-      "drag": {
-        "param": "pinShift",
-        "along": "x",
-        "gain": 2.173913
-      },
-      "about": "Drag the green pin handle left or right along the ruler to compare the green squares' area at any spot."
+    "darts": {
+      "type": "extrude",
+      "repeat": { "j": "n" },
+      "at": ["rx(drawX(cur, j))", 2.72, 0.12],
+      "points": [
+        [0, 0],
+        [-0.035, 0.24],
+        [-0.04, 0.64],
+        [-0.13, 0.86],
+        [-0.025, 0.80],
+        [0, 0.92],
+        [0.025, 0.80],
+        [0.13, 0.86],
+        [0.04, 0.64],
+        [0.035, 0.24]
+      ],
+      "depth": 0.05,
+      "tone": "ink",
+      "about": "Feathered darts stuck in the corkboard for the current round."
     },
-    "bearings": {
+    "dartPins": {
       "type": "sphere",
       "repeat": { "j": "n" },
-      "at": ["rx(drawX(cur, j))", 2.15, 0.14],
-      "r": "min(0.15, 0.06 + 0.32/n)",
-      "tone": "ink",
-      "about": "The steel bearings of the current sample sitting on the gauge ruler."
+      "at": ["rx(drawX(cur, j))", 2.72, 0.16],
+      "r": 0.065,
+      "tone": "ink"
     },
-    "lblTrueMid": {
+    "lblBull": {
       "type": "label",
-      "at": [-0.14, 3.92, 0.1],
-      "side": "left",
-      "text": "True middle",
-      "tone": "velocity"
-    },
-    "lblSumTrue": {
-      "type": "label",
-      "at": [0, 4.38, 0.1],
+      "at": [0, 3.92, 0.12],
       "side": "top",
-      "text": "Squares from the true middle: {sseTrue:3}",
-      "tone": "velocity"
+      "text": "Bullseye (0 cm)",
+      "tone": "gold",
+      "labelSize": 0.92
     },
-    "lblSumSamp": {
+    "lblPin": {
       "type": "label",
-      "at": [3.38, -0.10, 0.1],
-      "side": "left",
-      "text": "Squares from the green pin: {sseSamp:3}",
-      "tone": "reaction"
+      "at": ["rx(pinCm)", 1.62, 0.12],
+      "side": "bottom",
+      "text": "Sample middle",
+      "tone": "kept",
+      "labelSize": 0.86,
+      "show": "pinFrac > 0.4 ? 1 : 0"
     },
-    "lblMissing": {
+
+    "slotBg": {
+      "type": "box",
+      "at": [0, 0.44, -0.10],
+      "size": [6.6, 0.54, 0.03],
+      "round": 0,
+      "tone": "muted",
+      "opacity": 0.14,
+      "show": "pileOpen",
+      "about": "Countable bar of n equal units of true variance sigma^2."
+    },
+    "freeBar": {
+      "type": "box",
+      "at": ["-3.3 + wFree/2", 0.44, -0.02],
+      "size": ["max(0.01, wFree)", 0.50, 0.04],
+      "round": 0,
+      "tone": "kept",
+      "opacity": 0.85,
+      "show": "pileOpen && wFree > 0.02 ? 1 : 0",
+      "about": "Units of true variance kept around the sample middle (averages n - 1 units)."
+    },
+    "lostBar": {
+      "type": "box",
+      "at": ["-3.3 + wFree + wLost/2", 0.44, -0.02],
+      "size": ["max(0.01, wLost)", 0.50, 0.04],
+      "round": 0,
+      "tone": "lost",
+      "opacity": 0.85,
+      "show": "pileOpen && wLost > 0.02 ? 1 : 0",
+      "about": "Units of true variance lost because the sample middle wanders (always averages 1 unit)."
+    },
+    "slotRim": {
+      "type": "line",
+      "points": [[-3.3, 0.17, 0.04], [3.3, 0.17, 0.04], [3.3, 0.71, 0.04], [-3.3, 0.71, 0.04], [-3.3, 0.17, 0.04]],
+      "width": 1.6,
+      "tone": "ink",
+      "opacity": 0.6,
+      "show": "pileOpen"
+    },
+    "slotDivs": {
+      "type": "line",
+      "repeat": { "k": "n" },
+      "let": { "sx": "-3.3 + (k/barSpan)*6.6" },
+      "points": [["sx", 0.17, 0.06], ["sx", 0.71, 0.06]],
+      "width": 1.8,
+      "tone": "ink",
+      "opacity": 0.55,
+      "show": "pileOpen && k > 0 && k < barSpan ? 1 : 0"
+    },
+    "lblUnitsHdr": {
       "type": "label",
-      "at": [-3.32, "1.95 - cSide - 0.20", 0.1],
+      "at": [-3.3, 0.84, 0.12],
       "side": "right",
-      "text": "Missing: {diffArea:3}",
-      "tone": "accent",
-      "show": "cSide > 0.06 ? 1 : 0"
+      "text": "1 block = {vTrue:2}",
+      "tone": "ink",
+      "labelSize": 0.88,
+      "show": "pileOpen"
     },
+    "lblUnitsVal": {
+      "type": "label",
+      "at": [3.3, 0.84, 0.12],
+      "side": "left",
+      "text": "{uFreeNow:2} measured + {uLostNow:2} missing",
+      "tone": "lost",
+      "labelSize": 0.86,
+      "show": "pileOpen"
+    },
+
     "pileN": {
       "type": "pile",
-      "at": [0, -2.06, 0],
-      "size": [6.8, 1.9],
+      "at": [0, -1.96, 0],
+      "size": [6.6, 1.92],
       "values": "varN[i]",
       "count": 500,
       "shown": "shown",
@@ -381,17 +439,17 @@
       "cap": "n == 2 ? 196 : 84",
       "clip": true,
       "fulcrum": true,
-      "mark": "vTrue/mm1^2",
-      "markTone": "accent",
+      "mark": "vTrue/cm1^2",
+      "markTone": "lost",
       "tone": "velocity",
       "show": "pileOpen && divMode < 0.5 ? 1 : 0",
-      "label": "Divided by n: mean {meanN:2} ({shown:0} samples)",
-      "about": "500 sample variance estimates dividing by n. The blue fulcrum stops left of the dashed true variance line."
+      "label": "Divided by n: {meanN:3} ({shown:0} rounds)",
+      "about": "500 rounds dividing by n. The blue fulcrum stops left of the dashed true variance."
     },
     "pileN1": {
       "type": "pile",
-      "at": [0, -2.06, 0],
-      "size": [6.8, 1.9],
+      "at": [0, -1.96, 0],
+      "size": [6.6, 1.92],
       "values": "varN1[i]",
       "count": 500,
       "shown": "shown",
@@ -401,24 +459,34 @@
       "cap": "n == 2 ? 196 : 84",
       "clip": true,
       "fulcrum": true,
-      "mark": "vTrue/mm1^2",
-      "markTone": "accent",
-      "tone": "reaction",
+      "mark": "vTrue/cm1^2",
+      "markTone": "lost",
+      "tone": "kept",
       "show": "pileOpen && divMode > 0.5 ? 1 : 0",
-      "label": "Divided by n - 1: mean {meanN1:2} ({shown:0} samples)",
-      "about": "The same 500 samples dividing by n - 1. The green fulcrum centres on the dashed true variance line."
+      "label": "Divided by n - 1: {meanN1:3} ({shown:0} rounds)",
+      "about": "The exact same 500 rounds dividing by n - 1. The teal fulcrum centres on the true variance."
     },
     "vLineTag": {
       "type": "label",
-      "at": ["-3.4 + (vTrue/(16*mm1^2))*6.8", -3.46, 0.1],
-      "side": "bottom",
+      "at": ["-3.3 + (vTrue/(16*cm1^2))*6.6 + 0.14", -1.06, 0.12],
+      "side": "right",
       "text": "True variance {vTrue:2}",
-      "tone": "accent",
+      "tone": "lost",
+      "labelSize": 0.86,
+      "show": "pileOpen"
+    },
+    "fulcrumTag": {
+      "type": "label",
+      "at": ["max(-2.75, fulcrumX)", -3.32, 0.12],
+      "side": "bottom",
+      "text": "Average",
+      "tone": "divMode < 0.5 ? 'velocity' : 'kept'",
+      "labelSize": 0.88,
       "show": "pileOpen"
     },
     "overTag": {
       "type": "label",
-      "at": [3.35, -1.39, 0.1],
+      "at": [3.3, -1.55, 0.1],
       "side": "left",
       "text": "+{overNow:0} past 16",
       "tone": "muted",
@@ -427,185 +495,169 @@
   },
   "plots": {
     "bias": {
-      "title": "Expected estimate against sample size n",
+      "title": "Expected variance estimate against darts per round",
       "over": {
         "ns": [2, 10, 8]
       },
       "now": "n",
-      "xLabel": "Sample size n",
+      "xLabel": "Darts per round n",
       "yLabel": "Expected variance",
-      "yUnit": "mm^2",
+      "yUnit": "cm^2",
       "range": [0, 7],
       "y": [
         {
           "expr": "vTrue*(ns - 1)/ns",
           "label": "Divided by n",
           "tone": "velocity",
-          "unit": "mm^2"
+          "unit": "cm^2"
         },
         {
           "expr": "vTrue",
           "label": "Divided by n - 1 (true)",
           "tone": "accent",
           "dash": true,
-          "unit": "mm^2"
+          "unit": "cm^2"
         }
       ]
     }
   },
-  "readouts": ["vTrue", "meanN", "meanN1", "shortfall"],
+  "readouts": ["vTrue", "meanNEnd", "meanN1End", "uFreeEnd", "uLostEnd", "shortfall"],
   "equations": {
     "steiner": {
       "tex": "\\sum_{i=1}^{\\sym{n}} (x_i - \\mu)^2 = \\sum_{i=1}^{\\sym{n}} (x_i - \\bar{x})^2 + \\sym{n}\\,(\\bar{x} - \\mu)^2",
-      "about": "The blue squares' total area equals the green squares' area plus the copper square of area n(xbar - mu)^2. On average that copper square takes one part in n of the true variance, leaving (n - 1)/n behind."
+      "about": "Total squared distance from the bullseye splits into two parts: squared distance from the sample middle, plus n times the squared shift of the sample middle. On average the left side holds n blocks of true variance and the shift takes 1 block, leaving n - 1 blocks behind."
     }
   },
   "story": [
     {
-      "id": "ask-shorter",
-      "title": "Two sets of squares",
+      "id": "ask-two",
+      "title": "Two darts, divided by 2",
       "at": 0,
-      "until": 2.6,
+      "until": 12,
       "ask": {
-        "question": "These {n:1} steel bearings came off a machine centred on the dashed true middle. Blue squares above show their squared distances to the true middle. Now the green pin slides to the sample's own average. How will the green squares' total area compare with the blue squares above?",
+        "question": "A thrower tosses 2 darts at a bullseye they cannot see (we see it in gold), so they measure spread from the darts' own sample middle instead. Over 500 pairs, if they average the squared distances to the sample middle (dividing by 2), how will that average compare with the true variance around the bullseye?",
         "set": {
-          "n": 3,
+          "n": 2,
           "divMode": 0,
-          "pinShift": 0,
           "sigma": 2
         },
         "options": [
           {
-            "text": "Smaller half the time and larger half the time",
-            "reply": "Random errors do not cancel here. Moving the pin into the middle of the three bearings shrinks the green squares for every single sample."
+            "text": "About the same, because misses left and right cancel out",
+            "reply": "Misses left and right do not cancel in squared distance. Measuring from the sample middle instead of the bullseye always makes the sum of squared distances smaller."
           },
           {
-            "text": "Always smaller (or equal), never larger",
+            "text": "Too small, about half of the true variance",
             "right": true,
-            "reply": "The sample's own average sits right among the bearings, where total squared area is as small as possible."
+            "reply": "With 2 darts, the sample middle sits halfway between them, so half of the true squared distance is missing on average."
           },
           {
-            "text": "Usually larger, because the sample average wobbles",
-            "reply": "The sample average does wobble away from the true middle, yet it always wobbles toward its own bearings, shrinking their green squares."
+            "text": "Too large, because the sample middle jumps from pair to pair",
+            "reply": "The sample middle does jump from pair to pair, yet it always jumps toward its own 2 darts, shortening their distances."
           }
         ]
       },
       "set": {
-        "n": 3,
+        "n": 2,
         "divMode": 0,
-        "pinShift": 0,
         "sigma": 2
       },
-      "show": ["pinShift", "steiner"],
-      "say": "The blue squares add up to {sseTrue:3}, while the green squares drop, now to {sseSamp:3}. The copper square on the left holds the exact missing {diffArea:3}. Drag the [green pin](sampleCollar) left or right to see that moving off the sample average only makes the green squares grow."
+      "show": ["vTrue", "meanNEnd", "uFreeEnd", "uLostEnd"],
+      "say": "Each block in the bar is one unit of true variance: the average squared distance of one dart to the bullseye, here {vTrue:3}. Across 500 pairs, measuring from the sample middle leaves {uFreeEnd:2} blocks ({ssFreeAvgEnd:3}) in teal, while {uLostEnd:2} blocks are missing in copper. Dividing {ssFreeAvgEnd:3} by {n:0} puts the blue average at {meanNEnd:3}, near half of {vTrue:3}."
     },
     {
-      "id": "pile-n",
-      "title": "Dividing by n falls short",
-      "at": 2.6,
-      "until": 12,
-      "set": {
-        "n": 3,
-        "divMode": 0,
-        "pinShift": 0,
-        "sigma": 2
-      },
-      "show": ["vTrue", "meanN", "shortfall"],
-      "say": "Now 500 samples drop onto the pile, dividing each green area by $n$. Because the green squares always lose the copper square, dividing by $n$ misses one part in {n:1} ({shortfall:2}) and leaves the blue fulcrum, now at {meanN:2}, well left of {vTrue:2}."
-    },
-    {
-      "id": "repair-n1",
-      "title": "Dividing by n - 1 repairs it",
-      "at": 11.4,
-      "until": 12,
-      "set": {
-        "n": 3,
-        "divMode": 1,
-        "pinShift": 0,
-        "sigma": 2
-      },
-      "show": ["vTrue", "meanN1"],
-      "say": "Switch the divisor to $n - 1$ on the exact same 500 samples. The whole pile stretches right by $n/(n - 1)$, putting the green fulcrum right under {vTrue:2} (at {meanN1:3}). Rare samples past 16 stay in the mean and fulcrum."
-    },
-    {
-      "id": "sample-size",
-      "title": "Small n shows it; large n shrinks it",
-      "at": 11.4,
+      "id": "repair",
+      "title": "Same pairs, divided by 1",
+      "at": 12,
       "until": 12,
       "set": {
         "n": 2,
+        "divMode": 1,
+        "sigma": 2
+      },
+      "show": ["vTrue", "meanN1End"],
+      "say": "Now divide the exact same 500 pairs by n - 1 (which is 1 for pairs). Because only {uFreeEnd:2} of the 2 blocks ({ssFreeAvgEnd:3}, averaging 1 block) stayed around the sample middle, dividing {ssFreeAvgEnd:3} by 1 stretches the pile right and puts the teal average at {meanN1End:3}, close to {vTrue:3}."
+    },
+    {
+      "id": "count-n",
+      "title": "Four darts per round",
+      "at": 12,
+      "until": 12,
+      "set": {
+        "n": 4,
         "divMode": 0,
-        "pinShift": 0,
+        "sigma": 2
+      },
+      "show": ["uFreeEnd", "uLostEnd", "steiner"],
+      "say": "Throw {n:0} darts per round and count the {n:0} blocks in the bar. Across 500 rounds, shifting to the sample middle still loses {uLostEnd:2} blocks (copper), leaving {uFreeEnd:2} blocks ({ssFreeAvgEnd:3}) in teal. Dividing {ssFreeAvgEnd:3} by {n:0} puts the blue average at {meanNEnd:3} (missing {shortfall:2} on average); dividing by n - 1 puts the average back near {vTrue:3} (here {meanN1End:3})."
+    },
+    {
+      "id": "explore",
+      "title": "From 2 to 10 darts",
+      "at": 12,
+      "until": 12,
+      "set": {
+        "n": 3,
+        "divMode": 0,
         "sigma": 2
       },
       "show": ["n", "divMode", "sigma", "bias"],
-      "say": "With only {n:1} bearings, the green pin sits straight halfway between them and the copper square takes {shortfall:2} of the true variance, leaving the blue fulcrum at {meanN:2}. Raise $n$ toward 10 and the shortfall nearly vanishes."
+      "say": "Slide the number of darts from 2 up to 10 and switch the divisor. In the long run, the sample middle always loses 1 block out of n, so the missing share shrinks from half at 2 darts to a tenth at 10 darts. Rare rounds past $16\\,\\text{cm}^2$ stay included in the average."
     }
   ],
   "checks": [
     {
-      "about": "Blue squares' total area equals green squares' area plus copper square area (Steiner identity)",
-      "at": 2.6,
-      "with": { "n": 3, "pinShift": 0, "sigma": 2 },
-      "expr": "sseTrue",
-      "equals": "sseSamp + diffArea",
-      "tol": 0.001
-    },
-    {
-      "about": "Copper square drawn area (cSide / 0.46)^2 equals exact n*(xbar - mu)^2 on the opening sample",
-      "at": 2.6,
-      "with": { "n": 3, "pinShift": 0, "sigma": 2 },
-      "expr": "(cSide/0.46)^2",
-      "equals": "n*xbar[0]^2",
-      "tol": 0.001
-    },
-    {
-      "about": "Moving the green pin away from the sample middle in either direction strictly increases green squares' area",
-      "at": 2.6,
-      "with": { "n": 3, "pinShift": 1.0, "sigma": 2 },
-      "expr": "sseSamp - mm1^2*ssFree[0]",
-      "equals": "3*mm1^2",
-      "tol": 0.001
-    },
-    {
-      "about": "At the sample middle, green squares' area never exceeds blue squares' area",
-      "at": 2.6,
-      "with": { "pinShift": 0 },
-      "expr": "sseSamp <= sseTrue + 0.001*mm1^2"
-    },
-    {
-      "about": "Across all 500 samples, dividing by n equals exactly (n - 1)/n times dividing by n - 1",
+      "about": "Steiner identity holds exactly on every round: kept units plus lost units equals true-bullseye units",
+      "with": { "n": 3, "sigma": 2 },
       "at": 12,
-      "with": { "pinShift": 0 },
+      "expr": "cumFree[499] + cumLost[499]",
+      "equals": "sum(i, 0, 499, ssTrue[i])",
+      "tol": 0.0001
+    },
+    {
+      "about": "At n = 2 across 500 rounds, kept units average ~1 and lost units average ~1",
+      "with": { "n": 2, "sigma": 2 },
+      "at": 12,
+      "expr": "abs(uFreeEnd - 1) < 0.08 && abs(uLostEnd - 1) < 0.08"
+    },
+    {
+      "about": "At n = 4 across 500 rounds, kept units average ~3 and lost units still average ~1",
+      "with": { "n": 4, "sigma": 2 },
+      "at": 12,
+      "expr": "abs(uFreeEnd - 3) < 0.15 && abs(uLostEnd - 1) < 0.08"
+    },
+    {
+      "about": "Dividing by n equals exactly (n - 1)/n times dividing by n - 1 on the exact same 500 rounds",
+      "at": 12,
       "expr": "pileN_mean()/pileN1_mean()",
       "equals": "(n - 1)/n",
       "tol": 0.0001
     },
     {
-      "about": "At n = 2, dividing by n is exactly half of dividing by n - 1",
-      "with": { "n": 2, "pinShift": 0, "sigma": 2 },
+      "about": "At n = 2, dividing by n gives exactly half of dividing by n - 1",
+      "with": { "n": 2, "sigma": 2 },
       "at": 12,
       "expr": "pileN_mean()/pileN1_mean()",
       "equals": 0.5,
       "tol": 0.0001
     },
     {
-      "about": "Across 500 samples at n = 3, the ratio of sample-middle area to true-middle area matches exact expectation (n - 1)/n = 2/3",
-      "with": { "n": 3, "pinShift": 0, "sigma": 2 },
-      "at": 12,
-      "expr": "abs(ratioEmp - 2/3) < 0.04"
-    },
-    {
-      "about": "Across 500 samples at n = 3, dividing by n - 1 centres near true variance 4 and dividing by n centres near 4*(2/3)",
-      "with": { "n": 3, "pinShift": 0, "sigma": 2 },
+      "about": "At n = 3 and n = 8, dividing by n - 1 centres near true variance 4 cm^2",
+      "with": { "n": 3, "sigma": 2 },
       "at": 12,
       "expr": "abs(pileN1_mean() - 4) < 0.25 && abs(pileN_mean() - 8/3) < 0.2"
     },
     {
-      "about": "Across 500 samples at n = 10, dividing by n - 1 centres near 4 and dividing by n centres near 4*(9/10) = 3.6",
-      "with": { "n": 10, "pinShift": 0, "sigma": 2 },
+      "about": "At n = 8, kept units average ~7 and dividing by n - 1 centres near true variance 4 cm^2",
+      "with": { "n": 8, "sigma": 2 },
       "at": 12,
-      "expr": "abs(pileN1_mean() - 4) < 0.15 && abs(pileN_mean() - 3.6) < 0.15"
+      "expr": "abs(uFreeEnd - 7) < 0.25 && abs(pileN1_mean() - 4) < 0.2"
+    },
+    {
+      "about": "The blocks on the screen fit the averages: the kept blocks over n, times the true variance, are the average of the pile.",
+      "at": 12,
+      "expr": "uFreeEnd*vTrue/n",
+      "equals": "meanN"
     }
   ]
 }

@@ -672,7 +672,7 @@
     {
       "id": "slow",
       "title": "Pushed too slowly, little happens",
-      "say": "The [source](src) pushes the charge to and fro, {f/Hz:1} times a second. The [plates](plateT) fill a little and empty again. They reach hardly more than the {Vs:2} of the source, and the [lamp](bulb) stays dark.",
+      "say": "The [source](src) pushes the charge to and fro, {f/Hz:1} times a second. The [plates](plateT) fill a little and empty again. They never even reach twice the {Vs:2} of the source, and the [lamp](bulb) stays dark.",
       "set": {
         "f": 80,
         "R": 8

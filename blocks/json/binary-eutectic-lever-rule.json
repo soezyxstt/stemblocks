@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "binary-eutectic-lever-rule",
   "title": "Does a drop of solder freeze all at once?",
-  "about": "Solder is a mixture of two metals, lead and tin. A hot drop cools on a circuit board, and you look at it through a microscope. Real grains are branched like snowflakes. Here they are plain, so that you can compare areas.",
+  "about": "Solder is a mixture of two metals, lead and tin. A hot drop cools on a circuit board, and you look at it through a microscope. Real grains are branched like snowflakes. Here they are plain, so that you can compare areas. Lead is heavier than tin, but here an area stands for a share of the weight.",
   "topics": ["materials science", "phase diagram", "eutectic", "lever rule"],
   "params": {
     "C0": { "value": 40, "min": 22, "max": 84, "step": 1, "unit": "%", "label": "Tin in the alloy", "tex": "C_0", "about": "The rest is lead." },
@@ -212,7 +212,7 @@
       "until": 6,
       "set": { "C0": 40, "real": 0, "quiz": 0, "full": 1 },
       "show": [],
-      "say": "At {TE:3} the grains are {100*grown:2|%}. The melt between them now holds {CE:3} tin, whatever drop you began with. It freezes at this one temperature into [stripes](stripes) of both metals. This is called the eutectic. Real stripes are far finer."
+      "say": "At {TE:3} the grains are {100*grown:2|%}. The melt between them now holds {CE:3} tin, with every mixture that you can set here. It freezes at this one temperature into [stripes](stripes) of both metals. This is called the eutectic. Real stripes are far finer."
     },
     {
       "id": "best",
@@ -221,7 +221,7 @@
       "until": 6,
       "set": { "C0": 62, "real": 0, "quiz": 0, "full": 1 },
       "show": ["C0", "real", "shares"],
-      "say": "With {C0:2} tin hardly any grains form. This alloy stays melt down to {TE:3} and then freezes at once, all in stripes. That is why solder for electronics has about this mixture: nothing is half frozen for long. Now try 30% and 80%."
+      "say": "With {C0:2} tin hardly any grains form. This alloy stays melt down to {TE:3} and then freezes at once, all in stripes. That is why the classic solder for electronics has about this mixture: nothing is half frozen for long. Now try 30% and 80%."
     }
   ],
   "checks": [

@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "refrigerator",
   "title": "Can an open fridge cool the kitchen?",
-  "about": "A fridge stands inside a closed kitchen, cut open from the side. R134a boils in the cold coil inside and condenses in the warm coil behind. Time runs 720 times faster than real life so two hours play in ten seconds. Open the door to see which way the kitchen temperature goes.",
+  "about": "A fridge stands inside a closed kitchen, cut open from the side. No heat leaves through the walls of the kitchen. R134a boils in the cold coil inside and condenses in the warm coil behind. Time runs 720 times faster than real life so two hours play in ten seconds. Open the door to see which way the kitchen temperature goes.",
   "topics": [
     "thermodynamics",
     "refrigeration",

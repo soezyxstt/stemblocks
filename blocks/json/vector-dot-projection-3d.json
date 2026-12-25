@@ -553,7 +553,7 @@
         "place": { "of": ["X", 0.05, 0.8], "start": [0, 0.05, 0.8], "over": "x" },
         "replies": [
           { "when": "my_x > 0.85*X0", "text": "The drone pulls just as hard, that is true. But the rails take up a part of the pull. Compare the [copper arrow](shadow) with the rope." },
-          { "when": "my_x > 0.58*X0", "text": "60° is two thirds of the way to a right angle, or one third is left. But the share does not fall in step with the angle. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.58*X0", "text": "60° is two thirds of the way to a right angle, so one third seems to be left. But the share does not fall in step with the angle. Compare the [copper arrow](shadow) with the rope." },
           { "when": "my_x > 0.42*X0", "right": true, "text": "Half as far. Compare the [copper arrow](shadow) with the rope." },
           { "when": "my_x > 0.15*X0", "text": "Less than the other cart, yes. But more is left than it looks. Compare the [copper arrow](shadow) with the rope: it is half as long." },
           { "text": "Much of the pull goes to the side, but not all. A part still points along the track, and it moves the cart. It is the [copper arrow](shadow)." }

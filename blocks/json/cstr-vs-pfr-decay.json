@@ -214,7 +214,7 @@
       "until": 9,
       "set": { "k": 0.2, "Q": 25 },
       "show": [ "k", "Q" ],
-      "say": "Now the pollutant decays five times slower. Most bits outlast both reactors, and the two jars look much more alike. Change the decay and the flow. The paths in the tank are drawn, but how long each bit stays and lives is calculated."
+      "say": "Now the pollutant decays five times slower. About half of the bits now outlast their time inside, and the two jars look much more alike. Change the decay and the flow. The paths in the tank are drawn, but how long each bit stays and lives is calculated."
     }
   ],
   "checks": [

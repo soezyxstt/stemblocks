@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "heat-exchanger",
-  "title": "Can used shower water warm up the next shower?",
+  "title": "Can used shower water warm up the fresh water?",
   "about": "The water that runs down the drain of a shower is still warm. In some houses it runs through a pipe inside another pipe, with the fresh cold water around it. The wall keeps them apart, but heat crosses it. The pipe has been running for a while, both streams carry the same amount of water, and no heat is lost to the room.",
   "topics": [
     "heat transfer",
@@ -1786,6 +1786,12 @@
       },
       "expr": "Tco > Tho ? 1 : 0",
       "equals": 1
+    },
+    {
+      "about": "What the heater still adds and what crossed the wall are together the heat that cold water needs.",
+      "at": 8,
+      "expr": "heater + Q",
+      "equals": "mc*cp*(Thi - Tci)"
     }
   ],
   "tones": {

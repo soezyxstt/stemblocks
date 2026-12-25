@@ -733,7 +733,7 @@
   ],
   "equations": {
     "varEq": {
-      "tex": "\\text{Var}(e_k - e_{k-1}) = \\frac{2}{2 - \\sym{gain}/100\\,\\%}\\,\\sigma^2",
+      "tex": "\\text{Var}(\\text{fill}) = \\frac{2}{2 - \\sym{gain}/100\\,\\%}\\,\\sigma^2",
       "about": "Turning the screw by share g of the last miss adds past random noise onto fresh noise. At 100 % correction the variance is exactly 2 sigma squared (spread times 1.41). Only 0 % leaves the machine at 1 sigma squared."
     }
   },
@@ -763,7 +763,7 @@
           {
             "text": "The top line; turning the screw every time makes the spread wider",
             "right": true,
-            "reply": "Chasing plain luck adds the last bottle's noise onto the next bottle's noise. Leaving the healthy screw alone keeps every bottle inside the band."
+            "reply": "Chasing plain luck adds the last bottle's noise onto the next bottle's noise. Leaving the healthy screw alone keeps nearly every bottle inside the band."
           }
         ]
       },
@@ -825,7 +825,7 @@
         "seed": 1
       },
       "show": ["memory", "firstAlarm", "drift", "gain", "kLim", "seed"],
-      "say": "Now a worn valve drops the fill by {drift:2} after every bottle from Bottle 9 onward. The [hands-off line](lampTop) stays quiet until Bottle {firstAlarm:0} sinks past the lower 3 sigma wire and lights the alarm lamp so you can repair the valve once. Meanwhile the [bottom worker](worker) keeps winding the screw up to hide the leak, with about twice the variance."
+      "say": "Now a worn valve drops the fill by {drift:2} after every bottle from Bottle 9 onward. The [hands-off line](lampTop) stays quiet until Bottle {firstAlarm:0} sinks past the lower 3 sigma wire and lights the alarm lamp so you can repair the valve once. Meanwhile the [bottom worker](worker) keeps winding the screw up to hide the leak, and those bottles scatter with about twice the variance of a healthy machine."
     }
   ],
   "checks": [

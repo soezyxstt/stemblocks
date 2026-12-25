@@ -785,7 +785,7 @@
         "seed": 1
       },
       "show": ["showSkill", "avgLuckLow", "avgLuckHigh"],
-      "say": "Reveal each chosen pilot's hidden [steady skill](skillDots) in the middle. The vertical [luck bars](luckBars) show Landing 1 luck: all 5 worst pilots caught bad luck (average {avgLuckLow:3}) below their skill, and all 5 best caught good luck (average +{avgLuckHigh:3}) above it. On Landing 2 luck is drawn fresh and averages zero, so both groups return toward their skill."
+      "say": "Reveal each chosen pilot's hidden [steady skill](skillDots) in the middle. The vertical [luck bars](luckBars) show Landing 1 luck: all 5 worst pilots caught bad luck (average {avgLuckLow:3}) below their skill, and all 5 best caught good luck (average +{avgLuckHigh:3}) above it. On Landing 2 luck is drawn fresh and averages about zero, so both groups return toward their skill."
     },
     {
       "id": "zero-luck",
@@ -826,7 +826,7 @@
     },
     {
       "id": "spread",
-      "title": "The class never shrinks toward the middle",
+      "title": "The class does not crowd into the middle",
       "at": 10,
       "until": 10,
       "set": {
@@ -836,7 +836,7 @@
         "seed": 1
       },
       "show": ["sd1", "sd2", "luck", "talk", "seed"],
-      "say": "If the worst climb and the best fall, why does the squadron not crowd into the middle? Compare the spread of Landing 1 ({sd1:3}) with Landing 2 ({sd2:3}). While the Landing 1 extremes bounced back, quiet middle pilots caught fresh luck on Landing 2 and filled the edges. Try another squadron."
+      "say": "If the worst climb and the best fall, why does the squadron not crowd into the middle? Compare the spread of Landing 1 ({sd1:3}) with Landing 2 ({sd2:3}). The difference is chance, and in other squadrons it goes the other way. While the Landing 1 extremes bounced back, quiet middle pilots caught fresh luck on Landing 2 and filled the edges. Try another squadron."
     }
   ],
   "checks": [

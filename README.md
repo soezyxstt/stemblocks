@@ -184,7 +184,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 
 | Block | Topic |
 | --- | --- |
-| [Can used shower water warm up the next shower?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
+| [Can used shower water warm up the fresh water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
 | [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
@@ -205,7 +205,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
-| [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
+| [One ball drops, one is thrown flat. Which lands first?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Ball, drum or ring: which one rolls down first?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
@@ -269,7 +269,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
 | [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
-| [Does the shortest first road lead to the shortest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [A short road reaches home first. Can the search stop?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [Two helpers sort a line of children. Who is done first?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
 | [Only tables, only chairs, or a mix: what earns the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |

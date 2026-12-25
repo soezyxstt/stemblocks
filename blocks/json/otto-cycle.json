@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "otto-cycle",
   "title": "Two engines, the same fuel. Which one gets stuck?",
-  "about": "Two engines burn the same fuel in every turn and wind up equal weights. One squeezes its gas four times before it burns, the other ten times. This is the ideal Otto cycle: the fuel burns at once at the top, the gas is changed at the bottom, and no heat goes into the walls. Bearings turn without friction. A catch holds an engine that gets stuck.",
+  "about": "Two engines burn the same fuel in every turn and wind up equal weights. One squeezes its gas to a quarter of its room before it burns, the other to a tenth. This is the ideal Otto cycle: the fuel burns at once at the top, the gas is changed at the bottom, and no heat goes into the walls. Bearings turn without friction. A catch holds an engine that gets stuck.",
   "topics": [ "heat engines", "thermodynamics", "Otto cycle" ],
   "time": { "duration": "2.4*sec", "rate": 0.2, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.55, "phone": 1.2 },
@@ -93,7 +93,7 @@
       "map": "heat",
       "range": [ "300*kel", "2400*kel" ],
       "key": [ "Gas at 300 K", "2400 K" ],
-      "label": "Squeezes {rA:1} times",
+      "label": "Squeezes to 1/{rA:1}",
       "about": "The left cylinder, piston, connecting rod and crank. The gas colour is its temperature."
     },
     "wheelA": {
@@ -146,7 +146,7 @@
       "color": "TB",
       "map": "heat",
       "range": [ "300*kel", "2400*kel" ],
-      "label": "Squeezes {rB:1} times",
+      "label": "Squeezes to 1/{rB:1}",
       "about": "The right cylinder, piston, connecting rod and crank. The gas colour is its temperature."
     },
     "wheelB": {
@@ -186,7 +186,7 @@
       "title": "Work from the heat of one turn",
       "over": { "r": [ 2, 12 ] },
       "now": "rA",
-      "xLabel": "How many times the gas is squeezed",
+      "xLabel": "How many times smaller the gas is squeezed",
       "yUnit": "J",
       "range": [ 0, "Q" ],
       "y": [

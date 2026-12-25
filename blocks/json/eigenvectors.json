@@ -373,7 +373,7 @@
     {
       "id": "stay",
       "title": "The split that a year does not change",
-      "say": "We start with {100*keep:2} % in the city. Now {away:2} of few people is as much as {back:2} of many, so as many leave as come. This split is an eigenvector of the yearly move: a year gives it back unchanged.",
+      "say": "We start with {100*keep:2} % in the city. Now {away:2} of few people is as much as {back:2} of many, so on average as many leave as come. This split is an eigenvector of the yearly move: a year gives it back unchanged.",
       "set": {
         "start": 2,
         "away": 20,

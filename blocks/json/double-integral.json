@@ -822,7 +822,7 @@
           {
             "text": "Only a sixth",
             "right": true,
-            "reply": "Six of these pieces fill the block, although each is as long, as deep and as high as the block."
+            "reply": "Six of these pieces make as much cheese as the whole block, although each is as long, as deep and as high as the block."
           }
         ]
       },
@@ -830,7 +830,7 @@
     },
     {
       "id": "thin",
-      "title": "The thin half holds nearly nothing",
+      "title": "The thin half holds only an eighth",
       "at": 3.55,
       "until": 6.24,
       "set": {
@@ -856,7 +856,7 @@
           }
         ]
       },
-      "say": "The thin half gives only {100*thinS:0} % of all the sticks. The inner sum adds one row, and the rows get much larger towards the tall side. So the outer sum gets nearly everything from there."
+      "say": "The thin half gives only {100*thinS:0} % of all the sticks. The inner sum adds one row, and the rows get much larger towards the tall side. So the outer sum gets most of it from there."
     },
     {
       "id": "fine",

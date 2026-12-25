@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "curl",
   "title": "Water carries a wheel round in a circle. Does the wheel turn?",
-  "about": "A small wheel floats in water and shows how the water turns at its place. The specks and the dye go where the water carries them.",
+  "about": "A small wheel floats in water and shows how the water turns at its place. The specks and the dye go where the water carries them. The water round the rod is taken as if the wall of the dish were far away.",
   "topics": [
     "vector calculus",
     "curl",
@@ -523,7 +523,7 @@
     {
       "id": "belts",
       "title": "Straight water can turn a wheel",
-      "say": "Two belts pull the water in opposite directions. No speck goes round anything, yet the wheel turns, because the water is faster on one side of it than on the other. Curl is this turning at one place, not the shape of the path.",
+      "say": "Two belts pull the water in opposite directions. No speck goes round anything, yet the wheel turns, because the water on its two sides runs in opposite directions. Curl is this turning at one place, not the shape of the path.",
       "set": {
         "n": 1,
         "straight": 1,

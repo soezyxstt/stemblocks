@@ -46,10 +46,11 @@
     }
   },
   "fns": {
+    "yLine": { "args": ["x"], "expr": "sum(i, 0, 9, yc[i])/10 + 12.95/15.525*(x - xMeanC)", "about": "Line of the ten clustered points alone." },
     "levAt": {
       "args": ["x"],
-      "expr": "1/11 + (x - xMean)^2/max(1e-9, sxx)",
-      "about": "Leverage h_ii at horizontal position x."
+      "expr": "1 - 1/(1.1 + (x - xMeanC)^2/sxxC)",
+      "about": "Leverage of the copper point when it stands at x, with the ten clustered points as they are. It never reaches 1."
     },
     "sx": {
       "args": ["x"],
@@ -81,6 +82,8 @@
       "expr": "sum(i, 0, nPts - 1, (xc[i] - xMean)^2)",
       "about": "Sum of squared horizontal distances from the fulcrum."
     },
+    "xMeanC": { "expr": "sum(i, 0, 9, xc[i])/10", "about": "Mean x of the ten clustered points alone." },
+    "sxxC": { "expr": "sum(i, 0, 9, (xc[i] - xMeanC)^2)", "about": "Sum of their squared distances from it." },
     "sxy": {
       "expr": "sum(i, 0, nPts - 1, (xc[i] - xMean)*(yc[i] - yMean))"
     },
@@ -205,14 +208,14 @@
     },
     "pinB": {
       "type": "sphere",
-      "at": ["sx(9.5)", "sy(4.5)", 0.12],
+      "at": ["sx(9.5)", "sy(5)", 0.12],
       "r": 0.15,
       "tone": "accent",
       "show": "askMode > 0.5"
     },
     "pinBTag": {
       "type": "label",
-      "at": ["sx(9.5) - 0.25", "sy(4.5)", 0.14],
+      "at": ["sx(9.5) - 0.25", "sy(5)", 0.14],
       "side": "left",
       "text": "Point B",
       "tone": "accent",
@@ -252,10 +255,10 @@
       "at": 0,
       "until": 4,
       "ask": {
-        "question": "Which of these two points can turn the line more? Both sit the same vertical distance from the dashed line of the ten clustered points.",
+        "question": "Which of these two points can turn the line more? Both sit about equally far, up or down, from the dashed line of the ten clustered points.",
         "set": {
           "xOut": 9.5,
-          "yOut": 4.5,
+          "yOut": 5,
           "askMode": 1
         },
         "options": [
@@ -276,7 +279,7 @@
       },
       "set": {
         "xOut": 9.5,
-        "yOut": 4.5,
+        "yOut": 5,
         "askMode": 0
       },
       "show": ["slopeNow", "slopeBase", "levOut"],
@@ -293,7 +296,7 @@
         "askMode": 0
       },
       "show": ["slopeNow", "slopeBase", "levOut"],
-      "say": "Now the copper point sits near the fulcrum with the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope stays at {slopeExact:2}, almost on top of the dashed ghost line at {slopeBase:2}."
+      "say": "Now the copper point sits near the fulcrum with about the same vertical miss. Its leverage drops to {levOut:2}. The rod rises slightly, yet its slope is {slopeExact:2}, almost the {slopeBase:2} of the dashed ghost line."
     },
     {
       "id": "edge",
@@ -366,6 +369,26 @@
       "expr": "rig_leverage(10)",
       "equals": "1/11 + (9.5 - 34/11)^2/60.70909090909091",
       "tol": 0.0005
+    },
+    {
+      "about": "The leverage curve gives the leverage of the copper point, wherever it stands",
+      "with": { "askMode": 0 },
+      "expr": "levAt(xOut)",
+      "equals": "rig_leverage(10)",
+      "tol": 0.0001
+    },
+    {
+      "about": "The leverage curve stays below 1 and does not move with the copper point",
+      "with": { "xOut": 2.5, "askMode": 0 },
+      "expr": "levAt(9.5)",
+      "equals": "1/11 + (9.5 - 34/11)^2/60.70909090909091",
+      "tol": 0.0005
+    },
+    {
+      "about": "Points A and B in the question miss the line of the cluster by about the same",
+      "expr": "7 - yLine(2.5)",
+      "equals": "yLine(9.5) - 5",
+      "tol": 0.02
     },
     {
       "about": "Copper point near the middle has low leverage and barely changes slope",

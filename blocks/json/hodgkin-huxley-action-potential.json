@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "hodgkin-huxley-action-potential",
   "title": "Does a stronger push make a taller nerve spike?",
-  "about": "A nerve fibre gets a short electric push. Gates in its skin open and close by themselves, and the voltage follows. Here the whole fibre gets the push at once; in a body the spike travels along it. Solved with the equations that Hodgkin and Huxley measured on a squid.",
+  "about": "A nerve fibre gets a short electric push. Gates in its skin open and close by themselves, and the voltage follows. Here the whole fibre gets the push at once; in a body the spike travels along it. The plug in the picture stands for the plugs of all channels: half way out means that half of them are out, against rest. Solved with the equations that Hodgkin and Huxley measured on a squid.",
   "topics": ["biomedical engineering", "neuroscience", "action potential", "Hodgkin-Huxley model"],
   "params": {
     "I": { "value": 40, "min": 0, "max": 60, "step": 2, "unit": "uA/cm^2", "label": "Strength of the push", "tex": "I", "about": "Current into the fibre, for half a millisecond." },

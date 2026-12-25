@@ -461,7 +461,7 @@
           {
             "when": "hypot(my_x - true_x, my_y - true_y) < 0.82",
             "right": true,
-            "text": "The engine looks clean on the returning planes because almost every plane hit there never came back."
+            "text": "The engine looks clean on the returning planes because most planes hit there never came back."
           },
           {
             "text": "Look for the part of the aircraft that came home almost untouched. In this model shots fall evenly everywhere, so an empty zone is where hits brought planes down."
