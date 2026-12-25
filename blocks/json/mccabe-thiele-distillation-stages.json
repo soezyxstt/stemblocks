@@ -651,7 +651,7 @@
         "lower"
       ],
       "show": [],
-      "say": "On a [tray](column) vapour and liquid meet. The [upper curve](curve) says how much more benzene the vapour then holds. The [blue line](upper) links one tray to the next. So go across to the curve, then down to the line: that is one tray."
+      "say": "This column splits benzene from toluene. Benzene boils more easily, so it gathers at the top. On each [tray](column) rising vapour meets falling liquid. The [curve](curve) gives the benzene in that vapour, and the [blue line](upper) leads to the next tray. Across and down: one tray."
     },
     {
       "id": "count",

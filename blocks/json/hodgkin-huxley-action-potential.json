@@ -762,7 +762,7 @@
       "show": [
         "I"
       ],
-      "say": "Now the push is {I:2|}. The voltage shoots up to about 40 mV and comes back by itself. This is a nerve spike."
+      "say": "Now the push is {I:2|}. The voltage shoots up to about 40 mV and comes back by itself. This is a nerve spike. Here the whole fibre fires at once, as in the first experiments. In a body the spike travels along it."
     },
     {
       "id": "double",
