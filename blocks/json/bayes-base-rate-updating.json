@@ -2,521 +2,496 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "bayes-base-rate-updating",
-  "title": "If a 95% accurate test says positive, how likely is a defect?",
-  "about": "A unit-square mosaic splits 1,000 parts into defective and good items, then into positive and negative test results. Compare true positives against false alarms as the base rate, test accuracy and number of positive tests change.",
+  "title": "A good test, a box of alarms, and most of them false",
+  "about": "A thousand parts run through a scanner. It finds 95 % of the bad parts and also gives an alarm for a few good ones. Parts with an alarm fall into the box. Chance decides for each part, so a batch can differ a little from the calculated mean.",
   "topics": [
     "probability and statistics",
     "Bayes theorem",
     "base rate",
-    "conditional probability",
     "quality control"
   ],
   "params": {
     "prior": {
-      "label": "Base rate (defective)",
+      "label": "Bad parts in the batch",
       "tex": "P(D)",
       "unit": "%",
       "value": 1,
       "min": 1,
-      "max": 50,
-      "step": 1,
-      "about": "Share of parts in the batch that truly have a defect before testing."
-    },
-    "sens": {
-      "label": "Sensitivity",
-      "tex": "P(+|D)",
-      "unit": "%",
-      "value": 95,
-      "min": 50,
-      "max": 99,
-      "step": 1,
-      "about": "Chance that a truly defective part tests positive."
+      "max": 20,
+      "step": 1
     },
     "fpr": {
-      "label": "False-alarm rate",
+      "label": "False alarms among good parts",
       "tex": "P(+|\\text{good})",
       "unit": "%",
       "value": 5,
       "min": 1,
-      "max": 30,
-      "step": 1,
-      "about": "Chance that a good part wrongly tests positive."
+      "max": 10,
+      "step": 1
     },
     "tests": {
-      "label": "Positive tests in a row",
-      "tex": "k",
-      "unit": "1",
+      "label": "Scanners",
       "value": 1,
       "options": [
-        { "value": 1, "label": "1 test" },
-        { "value": 2, "label": "2 tests" },
-        { "value": 3, "label": "3 tests" }
-      ],
-      "about": "Number of independent positive test results on the same part."
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": 2,
+          "label": "Two in a row"
+        }
+      ]
     },
-    "showPost": {
-      "value": 1,
+    "sens": {
+      "unit": "%",
+      "value": 95,
       "hidden": true,
-      "about": "1 reveals the conditioned positive-only bar on the right."
+      "label": "Bad parts that are found",
+      "tex": "P(+|D)"
     },
     "pct": {
       "value": 100,
-      "hidden": true,
-      "unit": "%"
+      "unit": "%",
+      "hidden": true
+    },
+    "s1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
     },
     "N": {
       "value": 1000,
-      "hidden": true,
-      "unit": "1"
+      "hidden": true
+    }
+  },
+  "lists": {
+    "bad": {
+      "count": 1000,
+      "expr": "rand(i, 1329) < prior/pct",
+      "about": "1 for a bad part"
+    },
+    "code": {
+      "count": 1000,
+      "expr": "rand(i, 8329) >= (bad[i] ? sens : fpr)/pct ? 0 : tests < 1.5 || rand(i, 15329) < (bad[i] ? sens : fpr)/pct ? 2 : 1",
+      "about": "0: no alarm. 1: cleared by the second scanner. 2: ends in the box"
+    },
+    "cb": {
+      "count": 1000,
+      "expr": "(i > 0 ? cb[i - 1] : 0) + (code[i] == 2 && bad[i])",
+      "about": "Bad parts in the box up to this one"
+    },
+    "cg": {
+      "count": 1000,
+      "expr": "(i > 0 ? cg[i - 1] : 0) + (code[i] == 2 && !bad[i])",
+      "about": "Good parts in the box up to this one"
     }
   },
   "fns": {
-    "postForPrior": {
-      "args": ["pr"],
-      "expr": "((pr/pct)*s^tests) / ((pr/pct)*s^tests + (1 - pr/pct)*f^tests) * pct",
-      "about": "Posterior defect probability in percent as a function of base rate pr."
-    },
-    "postAfterK": {
-      "args": ["k"],
-      "expr": "(p0*s^k) / (p0*s^k + (1 - p0)*f^k) * pct",
-      "about": "Posterior defect probability in percent after k independent positive tests."
+    "chance": {
+      "args": [
+        "p"
+      ],
+      "expr": "pct*p*(sens/pct)^tests/(p*(sens/pct)^tests + (pct - p)*(fpr/pct)^tests)",
+      "about": "Bayes: bad parts with an alarm over all parts with an alarm"
     }
   },
   "vars": {
-    "p0": { "expr": "prior/pct", "unit": "1", "about": "Base rate as a fraction between 0 and 1." },
-    "s": { "expr": "sens/pct", "unit": "1", "about": "Sensitivity as a fraction." },
-    "f": { "expr": "fpr/pct", "unit": "1", "about": "False-alarm rate as a fraction." },
-    "lr": { "expr": "s/f", "unit": "1", "label": "Likelihood ratio", "tex": "LR_+" },
-    "pIn": {
-      "expr": "(p0*s^(tests - 1)) / (p0*s^(tests - 1) + (1 - p0)*f^(tests - 1))",
-      "unit": "1",
-      "about": "Effective prior entering the current test (the posterior from earlier positive tests)."
+    "seen": {
+      "expr": "clamp(10*floor((t/s1 - 0.8)/0.1 + 1), 0, 1000)",
+      "about": "Parts that have had time to fall into the box"
     },
-    "priorInPct": { "expr": "pIn*pct", "unit": "%", "label": "Prior entering test", "tex": "P_{in}(D)" },
-    "tp": { "expr": "pIn*s", "unit": "1", "about": "Share of all items that are defective and test positive." },
-    "fn": { "expr": "pIn*(1 - s)", "unit": "1", "about": "Share of all items that are defective and test negative." },
-    "fp": { "expr": "(1 - pIn)*f", "unit": "1", "about": "Share of all items that are good and wrongly test positive." },
-    "tn": { "expr": "(1 - pIn)*(1 - f)", "unit": "1", "about": "Share of all items that are good and test negative." },
-    "pPos": { "expr": "tp + fp", "unit": "1", "about": "Total share testing positive." },
-    "post": { "expr": "tp/pPos", "unit": "1", "about": "Posterior probability P(D | +) as a fraction." },
-    "postPct": { "expr": "post*pct", "unit": "%", "label": "Chance of defect given +", "tex": "P(D|+)" },
-    "postLegend": { "expr": "rev > 0.5 ? postPct : none", "unit": "%", "label": "True share", "tex": "P(D|+)" },
-    "falseSharePct": { "expr": "(1 - post)*pct", "unit": "%", "label": "False-alarm share of +", "tex": "P(\\text{good}|+)" },
-    "priorOdds": { "expr": "p0/(1 - p0)", "unit": "1" },
-    "postOdds": { "expr": "priorOdds*lr^tests", "unit": "1", "label": "Posterior odds", "tex": "O_{post}" },
-    "postFromOdds": { "expr": "postOdds/(1 + postOdds)", "unit": "1" },
-    "tpN": { "expr": "N*tp", "unit": "1", "label": "True positives (per 1000)" },
-    "fpN": { "expr": "N*fp", "unit": "1", "label": "False alarms (per 1000)" },
-    "posN": { "expr": "N*pPos", "unit": "1", "label": "All positives (per 1000)" },
-
-    "S": { "expr": "3.7", "unit": "1", "about": "Side length of the unit square in scene units." },
-    "x0": { "expr": "-4.15", "unit": "1" },
-    "y0": { "expr": "-1.85", "unit": "1" },
-    "xSplit": { "expr": "x0 + S*pIn", "unit": "1" },
-    "yTp": { "expr": "y0 + S*s", "unit": "1" },
-    "yFp": { "expr": "y0 + S*f", "unit": "1" },
-    "bx0": { "expr": "1.65", "unit": "1" },
-    "bw": { "expr": "1.95", "unit": "1" },
-    "rev": { "expr": "showPost > 0.5 ? 1 : 0", "unit": "1" },
-    "negFade": { "expr": "1 - 0.72*t*rev", "unit": "1" },
-    "barGrow": { "expr": "rev*(0.2 + 0.8*smooth(0, 0.85, t))", "unit": "1" },
-    "barH": { "expr": "S*barGrow", "unit": "1" },
-    "yPostSplit": { "expr": "y0 + max(0.03, barH*post)", "unit": "1" },
-    "yBarTop": { "expr": "y0 + max(0.06, barH)", "unit": "1" }
+    "badNow": {
+      "expr": "seen < 1 ? 0 : cb[max(seen, 1) - 1]",
+      "label": "Bad parts in the box"
+    },
+    "goodNow": {
+      "expr": "seen < 1 ? 0 : cg[max(seen, 1) - 1]",
+      "label": "Good parts in the box"
+    },
+    "post": {
+      "expr": "chance(prior)",
+      "unit": "%",
+      "label": "Chance that a part in the box is bad",
+      "tex": "P(D|+)"
+    },
+    "sorted": {
+      "expr": "smooth(11, 12.2, t/s1)",
+      "about": "At the end the box is sorted"
+    }
   },
   "time": {
-    "duration": 1,
-    "rate": 0.6,
-    "unit": "1",
-    "label": "Conditioning"
+    "duration": 13,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": ["2d"],
-    "aspect": 1.85
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.25,
+    "phone": 1.15,
+    "center": [
+      0,
+      -0.2,
+      0
+    ],
+    "width": 10.2
+  },
+  "maps": {
+    "kind": [
+      "#7f9db8",
+      "#c4491b"
+    ]
   },
   "nodes": {
-    "sqTitle": {
+    "belt": {
+      "type": "box",
+      "at": [
+        0,
+        2,
+        -0.4
+      ],
+      "size": [
+        9.2,
+        2.2,
+        0.05
+      ],
+      "tone": "muted",
+      "opacity": 0.18,
+      "about": "Belt that carries the parts to the right"
+    },
+    "slats": {
+      "type": "line",
+      "repeat": {
+        "k": 10
+      },
+      "let": {
+        "x": "wrap(k*0.92 + 2*t/s1, 9.2) - 4.6"
+      },
+      "points": [
+        [
+          "x",
+          0.9,
+          -0.35
+        ],
+        [
+          "x",
+          3.1,
+          -0.35
+        ]
+      ],
+      "tone": "muted",
+      "width": 1,
+      "opacity": 0.6
+    },
+    "belt2": {
+      "type": "box",
+      "at": [
+        2.8,
+        0.5,
+        -0.4
+      ],
+      "size": [
+        3.6,
+        0.24,
+        0.05
+      ],
+      "tone": "muted",
+      "opacity": 0.3,
+      "show": "tests > 1.5",
+      "about": "Parts that the second scanner clears leave here"
+    },
+    "box": {
+      "type": "line",
+      "points": [
+        [
+          -2.75,
+          -0.1,
+          0
+        ],
+        [
+          -2.75,
+          -3.5,
+          0
+        ],
+        [
+          2.75,
+          -3.5,
+          0
+        ],
+        [
+          2.75,
+          -0.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 4,
+      "about": "The box for parts with an alarm"
+    },
+    "parts": {
+      "type": "sphere",
+      "repeat": {
+        "i": 1000
+      },
+      "let": {
+        "x": "(t - 0.1*floor(i/10)*s1 - 0.3*s1)/s1*2",
+        "late": "x/2",
+        "go": "clamp(late/0.5, 0, 1)",
+        "m": "cb[i] + cg[i] - 1",
+        "mx": "(m % 24 - 11.5)*0.2",
+        "my": "-3.36 + 0.2*floor(m/24)",
+        "own": "bad[i] ? cb[i] - 1 : cg[i] - 1",
+        "sx": "(bad[i] ? -1.35 : 1.35) + (own % 12 - 5.5)*0.2",
+        "sy": "-3.36 + 0.2*floor(own/12)",
+        "row": "1.1 + 0.2*(i % 10)",
+        "out": "code[i] == 1"
+      },
+      "at": [
+        "late < 0 || code[i] == 0 ? x : out ? 2*max(0, late - 0.35) : mix(mx*go, sx, sorted)",
+        "late < 0 || code[i] == 0 ? row : out ? mix(row, 0.5, clamp(late/0.35, 0, 1)^2) : mix(mix(row, my, go^2), sy, sorted)",
+        "bad[i] ? 0.1 : 0"
+      ],
+      "r": "bad[i] ? 0.098 : 0.082",
+      "color": "bad[i]",
+      "map": "kind",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "matt",
+      "show": "abs(x) < 4.5 || code[i] == 2 && late > 0",
+      "about": "Parts. Copper ones are bad. The scanner cannot see that; it only gives an alarm or not."
+    },
+    "scanner": {
+      "type": "box",
+      "at": [
+        0,
+        2,
+        0.4
+      ],
+      "size": [
+        0.34,
+        2.6,
+        0.1
+      ],
+      "tone": "ink",
+      "opacity": 0.35,
+      "about": "The scanner. A part with an alarm falls down."
+    },
+    "scanner2": {
+      "type": "box",
+      "at": [
+        0,
+        0.5,
+        0.4
+      ],
+      "size": [
+        2,
+        0.24,
+        0.1
+      ],
+      "tone": "ink",
+      "opacity": 0.35,
+      "show": "tests > 1.5",
+      "about": "A second scanner looks at the parts with an alarm once more."
+    },
+    "name": {
       "type": "label",
-      "at": ["x0 + S/2", "y0 + S + 0.45", 0],
-      "side": "top",
-      "text": "1,000 parts (prior {priorInPct:3})",
+      "at": [
+        0,
+        3.5,
+        0.5
+      ],
+      "text": "Scanner",
+      "side": "center",
       "tone": "ink"
     },
-    "sqBorder": {
-      "type": "line",
-      "points": [
-        ["x0", "y0", 0.03],
-        ["x0 + S", "y0", 0.03],
-        ["x0 + S", "y0 + S", 0.03],
-        ["x0", "y0 + S", 0.03]
+    "nBad": {
+      "type": "label",
+      "at": [
+        -1.35,
+        -3.85,
+        0.5
       ],
-      "closed": true,
-      "tone": "ink",
-      "width": 2.0,
-      "legend": "none"
-    },
-
-    "tpRect": {
-      "type": "extrude",
-      "points": [
-        ["x0", "y0"],
-        ["xSplit", "y0"],
-        ["xSplit", "yTp"],
-        ["x0", "yTp"]
-      ],
-      "depth": 0.02,
-      "at": [0, 0, 0.01],
+      "text": "Bad: {badNow:1}",
+      "side": "center",
       "tone": "accent",
-      "opacity": 0.92,
-      "legend": { "value": "tpN", "label": "True positives (of 1000)", "sign": "area" },
-      "about": "Defective parts that test positive (true positives)."
+      "labelSize": 1.25
     },
-    "tpEdge": {
-      "type": "line",
-      "points": [
-        ["x0", "y0", 0.04],
-        ["xSplit", "y0", 0.04],
-        ["xSplit", "yTp", 0.04],
-        ["x0", "yTp", 0.04]
+    "nGood": {
+      "type": "label",
+      "at": [
+        1.35,
+        -3.85,
+        0.5
       ],
-      "closed": true,
-      "tone": "accent",
-      "width": 2.6,
-      "legend": "none"
-    },
-    "fnRect": {
-      "type": "extrude",
-      "points": [
-        ["x0", "yTp"],
-        ["xSplit", "yTp"],
-        ["xSplit", "y0 + S"],
-        ["x0", "y0 + S"]
-      ],
-      "depth": 0.02,
-      "at": [0, 0, -0.01],
-      "tone": "muted",
-      "opacity": "0.38*negFade",
-      "about": "Defective parts missed by the test (false negatives)."
-    },
-    "fpRect": {
-      "type": "extrude",
-      "points": [
-        ["xSplit", "y0"],
-        ["x0 + S", "y0"],
-        ["x0 + S", "yFp"],
-        ["xSplit", "yFp"]
-      ],
-      "depth": 0.02,
-      "at": [0, 0, 0.01],
-      "tone": "velocity",
-      "opacity": 0.85,
-      "legend": { "value": "fpN", "label": "False alarms (of 1000)", "sign": "area" },
-      "about": "Good parts that wrongly test positive (false alarms)."
-    },
-    "tnRect": {
-      "type": "extrude",
-      "points": [
-        ["xSplit", "yFp"],
-        ["x0 + S", "yFp"],
-        ["x0 + S", "y0 + S"],
-        ["xSplit", "y0 + S"]
-      ],
-      "depth": 0.02,
-      "at": [0, 0, -0.02],
-      "tone": "muted",
-      "opacity": "0.14*negFade",
-      "about": "Good parts that test negative (true negatives)."
-    },
-
-    "splitLine": {
-      "type": "line",
-      "points": [
-        ["xSplit", "y0", 0.04],
-        ["xSplit", "y0 + S", 0.04]
-      ],
+      "text": "Good: {goodNow:1}",
+      "side": "center",
       "tone": "ink",
-      "width": 1.8,
-      "legend": "none"
-    },
-    "tnTag": {
-      "type": "label",
-      "at": ["(xSplit + x0 + S)/2", "(yFp + y0 + S)/2", 0],
-      "text": "Good, test -",
-      "tone": "muted",
-      "show": "pIn < 0.72 ? 1 : 0"
-    },
-    "defLabel": {
-      "type": "label",
-      "at": ["x0", "y0 - 0.22", 0],
-      "side": "bottom",
-      "text": "Defect",
-      "tone": "accent"
-    },
-    "goodLabel": {
-      "type": "label",
-      "at": ["x0 + S*0.65", "y0 - 0.22", 0],
-      "side": "bottom",
-      "text": "Good",
-      "tone": "velocity"
-    },
-
-    "filterArrow": {
-      "type": "arrow",
-      "at": [0.0, "y0 + S*0.5", 0.02],
-      "vec": [1.2, 0, 0],
-      "r": 0.05,
-      "tone": "ink",
-      "legend": "none",
-      "about": "Keep only the parts that tested positive."
-    },
-    "filterTag": {
-      "type": "label",
-      "at": [0.6, "y0 + S*0.5 + 0.24", 0],
-      "side": "top",
-      "text": "Keep +",
-      "tone": "ink"
-    },
-
-    "barTitle": {
-      "type": "label",
-      "at": ["bx0 + bw/2", "y0 + S + 0.45", 0],
-      "side": "top",
-      "text": "Positive only",
-      "tone": "ink"
-    },
-    "barOutline": {
-      "type": "line",
-      "points": [
-        ["bx0", "y0", 0.03],
-        ["bx0 + bw", "y0", 0.03],
-        ["bx0 + bw", "y0 + S", 0.03],
-        ["bx0", "y0 + S", 0.03]
-      ],
-      "closed": true,
-      "tone": "ink",
-      "width": 2.0,
-      "legend": "none"
-    },
-    "askBox": {
-      "type": "extrude",
-      "points": [
-        ["bx0", "y0"],
-        ["bx0 + bw", "y0"],
-        ["bx0 + bw", "y0 + S"],
-        ["bx0", "y0 + S"]
-      ],
-      "depth": 0.01,
-      "at": [0, 0, -0.01],
-      "tone": "muted",
-      "opacity": 0.16,
-      "show": "1 - rev",
-      "about": "Placeholder for the positive-only share before you choose."
-    },
-    "askLabel": {
-      "type": "label",
-      "at": ["bx0 + bw/2", "y0 + S/2", 0],
-      "text": "?",
-      "tone": "ink",
-      "show": "1 - rev"
-    },
-
-    "barTp": {
-      "type": "extrude",
-      "points": [
-        ["bx0", "y0"],
-        ["bx0 + bw", "y0"],
-        ["bx0 + bw", "yPostSplit"],
-        ["bx0", "yPostSplit"]
-      ],
-      "depth": 0.02,
-      "at": [0, 0, 0.01],
-      "tone": "accent",
-      "opacity": 0.92,
-      "show": "rev",
-      "legend": { "value": "postLegend", "label": "True share", "tex": "P(D|+)", "sign": "area" },
-      "about": "Share of positive tests that are truly defective: P(D | +)."
-    },
-    "barFp": {
-      "type": "extrude",
-      "points": [
-        ["bx0", "yPostSplit"],
-        ["bx0 + bw", "yPostSplit"],
-        ["bx0 + bw", "yBarTop"],
-        ["bx0", "yBarTop"]
-      ],
-      "depth": 0.02,
-      "at": [0, 0, 0.01],
-      "tone": "velocity",
-      "opacity": 0.85,
-      "show": "rev",
-      "about": "Share of positive tests that are false alarms."
-    },
-    "barTpTag": {
-      "type": "label",
-      "at": ["bx0 + bw/2", "(y0 + yPostSplit)/2", 0.05],
-      "text": "True +",
-      "tone": "ink",
-      "show": "rev > 0.5 && t > 0.15 && post > 0.14 ? 1 : 0"
-    },
-    "barFpTag": {
-      "type": "label",
-      "at": ["bx0 + bw/2", "(yPostSplit + yBarTop)/2", 0.05],
-      "text": "False +",
-      "tone": "ink",
-      "show": "rev > 0.5 && t > 0.15 && (1 - post) > 0.16 ? 1 : 0"
-    },
-    "postLabel": {
-      "type": "label",
-      "at": ["bx0 + bw/2", "y0 - 0.22", 0],
-      "side": "bottom",
-      "tone": "accent",
-      "text": "$P(D|+)$ = {postPct:3}",
-      "show": "rev"
+      "labelSize": 1.25
     }
   },
   "plots": {
-    "baseRate": {
-      "title": "Chance of defect vs base rate",
-      "over": { "pr": [1, 50] },
+    "base": {
+      "title": "Chance that an alarm is right",
+      "over": {
+        "p": [
+          0.1,
+          20
+        ]
+      },
       "now": "prior",
-      "xLabel": "Base rate",
+      "xLabel": "Bad parts in the batch",
       "xUnit": "%",
       "yUnit": "%",
-      "range": [0, 100],
-      "y": [
-        { "expr": "postForPrior(pr)", "label": "True chance", "tex": "P(D|+)", "tone": "accent", "fill": true },
-        { "expr": "sens", "label": "Sensitivity", "tex": "P(+|D)", "tone": "muted", "dash": true, "mark": false }
+      "range": [
+        0,
+        100
       ],
-      "about": "How the true posterior P(D | +) depends strongly on the base rate, staying far below sensitivity when defects are rare."
-    },
-    "repeat": {
-      "title": "Updating across repeated positive tests",
-      "over": { "k": [0, 3] },
-      "now": "tests",
-      "xLabel": "Positive tests",
-      "yUnit": "%",
-      "range": [0, 100],
       "y": [
-        { "expr": "postAfterK(k)", "label": "Updated belief", "tex": "P(D|+^k)", "tone": "accent", "fill": true }
-      ],
-      "about": "Each independent positive test multiplies the odds by the likelihood ratio LR+ = P(+|D) / P(+|good)."
+        {
+          "expr": "chance(p)",
+          "label": "Alarm is right",
+          "tone": "accent",
+          "unit": "%"
+        }
+      ]
     }
   },
   "readouts": [
-    "postPct",
-    "tpN",
-    "fpN",
-    "lr"
+    "post"
   ],
   "equations": {
     "bayes": {
-      "tex": "\\sym{postPct} = \\frac{P(+|D)\\,P(D)}{P(+|D)\\,P(D) + P(+|\\text{good})\\,(1 - P(D))}",
-      "about": "Bayes' theorem: true positives divided by all positive results."
-    },
-    "odds": {
-      "tex": "\\text{Posterior odds} = \\text{Prior odds} \\times \\left(\\frac{P(+|D)}{P(+|\\text{good})}\\right)^k",
-      "about": "Each independent positive test multiplies the odds by the likelihood ratio."
+      "tex": "\\sym{post} = \\frac{P(+|D)\\,P(D)}{P(+|D)\\,P(D) + P(+|\\text{good})\\,(1 - P(D))}",
+      "about": "Bad parts with an alarm, divided by all parts with an alarm."
     }
   },
   "story": [
     {
-      "id": "mosaic",
-      "title": "Split 1,000 parts by defect and by test result",
-      "say": "Look at the square of 1,000 parts on the left. Only {prior:2} are defective (the thin left strip), while the rest are good. The scanner catches {sens:2} of defective parts ([copper](tpRect): {tpN:2} parts) and wrongly flags {fpr:2} of good parts ([blue](fpRect): {fpN:3} parts).",
-      "set": { "prior": 1, "sens": 95, "fpr": 5, "tests": 1, "showPost": 0 },
+      "id": "many",
+      "title": "A box you can trust",
+      "say": "One part in five is bad. The [scanner](scanner) finds {sens:2} of the bad parts and gives a false alarm for {fpr:1} of the good ones. Parts with an alarm fall into the [box](box). In the end the box is sorted: most alarms are right.",
+      "set": {
+        "prior": 20,
+        "fpr": 5,
+        "tests": 1
+      },
       "at": 0,
+      "until": 13,
       "show": []
     },
     {
-      "id": "predict",
-      "title": "Most positive alarms are false when defects are rare",
+      "id": "few",
+      "title": "The same scanner, and most alarms are false",
+      "say": "There are so many good parts that a few false alarms among them outnumber the bad parts. The scanner is as good as before. But of a hundred alarms only about {post/pct*100:2} are right.",
+      "set": {
+        "prior": 1,
+        "fpr": 5,
+        "tests": 1
+      },
+      "at": 0,
+      "until": 13,
+      "show": [
+        "post"
+      ],
       "ask": {
-        "question": "In this batch of 1,000 parts, 1% are defective. The scanner catches 95% of defects (copper) and flags 5% of good parts by mistake (blue). One part tests positive. What is the chance that this part is truly defective?",
-        "set": { "prior": 1, "sens": 95, "fpr": 5, "tests": 1, "showPost": 0 },
+        "question": "The next batch is better: only 1 part in 100 is bad. The scanner is the same. What will the box hold?",
         "options": [
           {
-            "text": "95%, matching the scanner's detection rate",
-            "reply": "95% is the chance a defective part tests positive, not the chance a positive part is defective. Because 990 parts are good, a 5% false-alarm rate produces 49.5 false alarms against only 9.5 true catches."
+            "text": "Mostly bad parts, as before",
+            "reply": "The scanner has not changed, but the batch has. Watch which parts fall."
           },
           {
-            "text": "About 50%, halfway between rare and detected",
-            "reply": "Even 50% requires true positives and false alarms to be equal. Compare the narrow copper sliver (9.5 parts) with the wide blue band (49.5 parts) across the bottom of the square."
+            "text": "About as many bad as good parts",
+            "reply": "Watch which parts fall, and compare the two piles."
           },
           {
-            "text": "About 16%, because false alarms outnumber true catches",
+            "text": "Mostly good parts",
             "right": true,
-            "reply": "Out of 59 positive alarms (9.5 copper plus 49.5 blue), only 9.5 are truly defective: 16.1%."
+            "reply": "Yes. Watch which parts fall."
           }
         ]
+      }
+    },
+    {
+      "id": "again",
+      "title": "Scan the alarms once more",
+      "say": "Each part with an alarm now meets a [second scanner](scanner2). A bad part gets a second alarm nearly always, a good part seldom. So the box holds mostly bad parts again, and an alarm is right in {post:2} of cases.",
+      "set": {
+        "prior": 1,
+        "fpr": 5,
+        "tests": 2
       },
-      "say": "Keep only the positive results and discard the negatives. Out of {posN:3} alarms per 1,000 parts, {fpN:3} are [false alarms](barFp) and only {tpN:2} are [true defects](barTp). So $P(D|+)$ is just {postPct:3}, nowhere near {sens:2}.",
-      "set": { "prior": 1, "sens": 95, "fpr": 5, "tests": 1, "showPost": 1 },
       "at": 0,
-      "until": 1,
-      "show": ["bayes"]
+      "until": 13,
+      "show": [
+        "post"
+      ]
     },
     {
-      "id": "baserate",
-      "title": "Raise the base rate and the same test looks far stronger",
-      "say": "Keep the exact same scanner ({sens:2} sensitivity, {fpr:2} false alarms), but raise the base rate to {prior:2}. Now the [copper rectangle](tpRect) is wider than the [blue strip](fpRect), and $P(D|+)$ jumps to {postPct:3}. A test's meaning always depends on how common the defect is.",
-      "set": { "prior": 20, "sens": 95, "fpr": 5, "tests": 1, "showPost": 1 },
+      "id": "try",
+      "title": "What helps more?",
+      "say": "Change the share of bad parts and the false alarms. When bad parts are rare, fewer false alarms help most.",
+      "set": {
+        "prior": 3,
+        "fpr": 5,
+        "tests": 1
+      },
       "at": 0,
-      "until": 1,
-      "show": ["prior", "baseRate"]
-    },
-    {
-      "id": "falsealarm",
-      "title": "Cutting false alarms matters more than chasing 99% sensitivity",
-      "say": "Return to a rare {prior:2} base rate, but cut the false-alarm rate from 5% down to {fpr:2}. The [blue band](fpRect) shrinks fivefold to {fpN:2} parts, so $P(D|+)$ leaps to {postPct:3}. For rare events, false alarms dominate the denominator.",
-      "set": { "prior": 1, "sens": 95, "fpr": 1, "tests": 1, "showPost": 1 },
-      "at": 0,
-      "until": 1,
-      "show": ["fpr", "sens", "baseRate"]
-    },
-    {
-      "id": "second",
-      "title": "A second independent positive test updates the prior",
-      "say": "Back to 5% false alarms and a 1% batch, run a second independent test on a part that already tested positive once. Yesterday's posterior ({priorInPct:3}) becomes today's prior! The likelihood ratio {lr:2} multiplies the odds again, lifting $P(D|++)$ to {postPct:3}.",
-      "set": { "prior": 1, "sens": 95, "fpr": 5, "tests": 2, "showPost": 1 },
-      "at": 0,
-      "until": 1,
-      "show": ["tests", "repeat", "odds"]
+      "until": 13,
+      "show": [
+        "prior",
+        "fpr",
+        "tests",
+        "base"
+      ]
     }
   ],
   "checks": [
-    { "about": "The copper rectangle covers its share of the square, also when defects are rare", "expr": "(xSplit - x0)*(yTp - y0)/S^2", "equals": "tp" },
     {
-      "about": "The four mosaic areas sum to 1 (law of total probability)",
-      "expr": "tp + fn + fp + tn",
-      "equals": 1
+      "about": "1 % bad, 95 % found, 5 % false alarms: an alarm is right in 19 of 118 cases",
+      "with": {
+        "prior": 1,
+        "fpr": 5,
+        "tests": 1
+      },
+      "expr": "post/pct",
+      "equals": "19/118"
     },
     {
-      "about": "Area ratio P(D | +) matches Bayes' odds form across every setting and test count",
-      "expr": "post",
-      "equals": "postFromOdds",
-      "tol": 0.0001
+      "about": "With two scanners: 361 of 460",
+      "with": {
+        "prior": 1,
+        "fpr": 5,
+        "tests": 2
+      },
+      "expr": "post/pct",
+      "equals": "361/460"
     },
     {
-      "about": "Montgomery & Runger: 1% prior, 95% sensitivity, 5% FPR gives 16.10% after 1 positive test",
-      "with": { "prior": 1, "sens": 95, "fpr": 5, "tests": 1 },
-      "expr": "post",
-      "equals": "19/118",
-      "tol": 0.0005
+      "about": "The bad parts in the box are as many as chance allows",
+      "at": 13,
+      "expr": "abs(badNow - N*prior/pct*(sens/pct)^tests) < 4*sqrt(N*prior/pct + 1)"
     },
     {
-      "about": "Second independent positive test multiplies odds by 19x to 361/460 (78.48%)",
-      "with": { "prior": 1, "sens": 95, "fpr": 5, "tests": 2 },
-      "expr": "post",
-      "equals": "361/460",
-      "tol": 0.0005
+      "about": "The good parts in the box are as many as chance allows",
+      "at": 13,
+      "expr": "abs(goodNow - N*(1 - prior/pct)*(fpr/pct)^tests) < 4*sqrt(N*(fpr/pct)^tests + 1)"
     },
     {
-      "about": "At 50% base rate with symmetric errors (sens = 90%, fpr = 10%), posterior equals sensitivity",
-      "with": { "prior": 50, "sens": 90, "fpr": 10, "tests": 1 },
-      "expr": "post",
-      "equals": 0.9,
-      "tol": 0.0001
+      "about": "The box counts every part that both scanners flag",
+      "at": 13,
+      "expr": "sum(i, 0, 999, code[i] == 2)",
+      "equals": "badNow + goodNow"
+    },
+    {
+      "about": "The piles stay inside the box",
+      "expr": "max(cb[999], cg[999]) <= 17*12"
     }
   ]
 }
