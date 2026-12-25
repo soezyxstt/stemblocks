@@ -1,0 +1,773 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "groundwater-sinking-house",
+  "title": "The house sinks, though nobody added a load",
+  "about": "A house stands on soft wet clay. Next door a pump takes water from the sand below the clay. Rain keeps the top wet, so all the weight stays. The sinking is to scale. The grains are drawn very large. Clay and pump are examples, not one real place.",
+  "topics": [
+    "soil mechanics",
+    "effective stress",
+    "land subsidence"
+  ],
+  "params": {
+    "drop": {
+      "label": "How far the pump lowers the water",
+      "value": 15,
+      "min": 3,
+      "max": 15,
+      "step": 1,
+      "unit": "m"
+    },
+    "stop": {
+      "label": "Pump stops after",
+      "value": 20,
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "unit": "yr"
+    },
+    "Cc": {
+      "value": 0.25,
+      "hidden": true,
+      "about": "How much soft clay gets thinner when its grains carry ten times the load for the first time, as a share"
+    },
+    "back": {
+      "value": 0.1,
+      "hidden": true,
+      "about": "Share of this that comes back when the load goes. About a tenth for many clays"
+    },
+    "kv": {
+      "value": 0.03,
+      "hidden": true,
+      "unit": "m/yr",
+      "about": "How fast water seeps through the clay when the level falls by one metre on each metre. About 1e-9 m/s"
+    },
+    "gw": {
+      "value": 9.81,
+      "hidden": true,
+      "unit": "kPa/m",
+      "about": "Weight of water"
+    },
+    "gs": {
+      "value": 19,
+      "hidden": true,
+      "unit": "kPa/m",
+      "about": "Weight of wet sand"
+    },
+    "gc": {
+      "value": 17,
+      "hidden": true,
+      "unit": "kPa/m",
+      "about": "Weight of wet clay"
+    },
+    "q": {
+      "value": 15,
+      "hidden": true,
+      "unit": "kPa",
+      "about": "Weight of the house on the ground"
+    },
+    "Hc": {
+      "value": 14,
+      "hidden": true,
+      "unit": "m",
+      "about": "Thickness of the clay at the start"
+    },
+    "Hs": {
+      "value": 2,
+      "hidden": true,
+      "unit": "m",
+      "about": "Sand on top"
+    },
+    "slow": {
+      "value": 0.5,
+      "hidden": true,
+      "unit": "yr",
+      "about": "Time in which the level in the sand follows the pump"
+    },
+    "S": {
+      "value": 0.32,
+      "hidden": true,
+      "unit": "1/m",
+      "about": "Scale of the picture"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "y1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "yr",
+      "about": "One year"
+    },
+    "kPa": {
+      "value": 1,
+      "hidden": true,
+      "unit": "kPa",
+      "about": "One kilopascal"
+    }
+  },
+  "vars": {
+    "dz": {
+      "expr": "Hc/10",
+      "unit": "m"
+    },
+    "sunk": {
+      "expr": "sum(j, 0, 9, e(j))*dz",
+      "unit": "m",
+      "label": "Sunk"
+    },
+    "gy": {
+      "expr": "-S*sunk",
+      "about": "Ground in the picture"
+    },
+    "deep": {
+      "expr": "-S*(Hs + Hc)",
+      "about": "Top of the deep sand in the picture"
+    },
+    "total": {
+      "expr": "all(5)",
+      "unit": "kPa",
+      "label": "Weight above the middle of the clay"
+    },
+    "wet": {
+      "expr": "gw*(Hs + 5.5*dz - d[5])",
+      "unit": "kPa",
+      "label": "Pressure of the water there"
+    },
+    "dry": {
+      "expr": "total - wet",
+      "unit": "kPa",
+      "label": "Load on the grains there"
+    },
+    "pump": {
+      "expr": "t < stop ? 1 : 0"
+    },
+    "rows": {
+      "expr": "4.2/total",
+      "unit": "1/kPa"
+    },
+    "held": {
+      "expr": "t <= stop ? sunk : was",
+      "unit": "m",
+      "about": "How far the house had sunk when the pump stopped, also after that"
+    }
+  },
+  "lists": {
+    "first": {
+      "count": 10,
+      "unit": "kPa",
+      "expr": "q + (gs - gw)*Hs + (gc - gw)*(i + 0.5)*dz",
+      "about": "Load on the grains of each row before the pump"
+    }
+  },
+  "fns": {
+    "all": {
+      "args": [
+        "j"
+      ],
+      "expr": "q + gs*Hs + gc*(j + 0.5)*dz",
+      "about": "Weight above row j. It never changes"
+    },
+    "e": {
+      "args": [
+        "j"
+      ],
+      "expr": "Cc*(log10(most[j]/first[j]) + back*log10((first[j] + gw*d[j])/most[j]))",
+      "about": "Share by which row j got thinner"
+    },
+    "bend": {
+      "args": [
+        "j"
+      ],
+      "expr": "((j == 0 ? -2*d[0] : d[max(j - 1, 0)] - d[j]) + (j == 9 ? 2*(low - d[9]) : d[min(j + 1, 9)] - d[j]))/dz^2",
+      "about": "Water that leaves row j, from the differences to its neighbours"
+    },
+    "new": {
+      "args": [
+        "j"
+      ],
+      "expr": "bend(j) > 0/m1 ? clamp(1 + (first[j] + gw*d[j] - most[j])/(0.2*kPa), 0, 1) : 0",
+      "about": "1 while row j carries more than ever before, 0 once its load has fallen"
+    },
+    "soft": {
+      "args": [
+        "j"
+      ],
+      "expr": "Cc/ln(10)*(back/(first[j] + gw*d[j]) + (1 - back)*new(j)/most[j])",
+      "about": "Share by which row j gets thinner for each kPa on its grains. A load it has carried before does little"
+    },
+    "yr_": {
+      "args": [
+        "j"
+      ],
+      "expr": "deep + S*dz*(9.5 - j - sum(k, j, 9, e(k)) + e(j)/2)",
+      "about": "Height of row j in the picture"
+    }
+  },
+  "states": {
+    "low": {
+      "init": 0,
+      "unit": "m",
+      "rate": "(pump*drop - low)/slow",
+      "label": "Water level in the deep sand, below the start"
+    },
+    "d": {
+      "count": 10,
+      "init": 0,
+      "unit": "m",
+      "rate": "kv*bend(i)/(gw*soft(i))",
+      "label": "Water level in the rows of clay, below the start"
+    },
+    "most": {
+      "count": 10,
+      "init": "first[i]",
+      "unit": "kPa",
+      "rate": "new(i)*bend(i)*kv/soft(i)",
+      "label": "Largest load that the grains of each row have carried"
+    },
+    "out": {
+      "init": 0,
+      "unit": "m",
+      "rate": "kv*2*(d[0] + d[9] - low)/dz",
+      "label": "Water that has gone back into the clay"
+    },
+    "ran": {
+      "init": 0,
+      "rate": "0.5*pump/slow"
+    },
+    "was": {
+      "init": 0,
+      "unit": "m",
+      "rate": 0,
+      "label": "Sunk when the pump stopped"
+    }
+  },
+  "events": [
+    {
+      "when": "t - stop",
+      "dir": "up",
+      "label": "Pump stops",
+      "set": {
+        "was": "sunk"
+      },
+      "about": "From here on the water comes back."
+    }
+  ],
+  "time": {
+    "duration": 40,
+    "rate": 3.5,
+    "tol": 1e-05,
+    "unit": "yr",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "aspect": 1.35
+  },
+  "nodes": {
+    "deepsand": {
+      "type": "stratum",
+      "kind": "sand",
+      "top": "deep",
+      "bottom": "deep - 0.75",
+      "width": 10,
+      "side": "left",
+      "label": "Sand full of water",
+      "about": "Sand below the clay. The pump takes its water from here."
+    },
+    "water": {
+      "type": "box",
+      "at": [
+        0,
+        "(gy - S*Hs + deep)/2",
+        -0.4
+      ],
+      "size": [
+        10,
+        "gy - S*Hs - deep",
+        0.2
+      ],
+      "tone": "cold",
+      "opacity": 0.3,
+      "about": "Water between the grains of the clay. It is under pressure and helps to carry the weight."
+    },
+    "grains": {
+      "type": "sphere",
+      "repeat": {
+        "i": 10,
+        "j": 22
+      },
+      "at": [
+        "-4.66 + 0.4438*j + 0.11*(i%2 == 0 ? 1 : -1)",
+        "yr_(i)",
+        0
+      ],
+      "r": 0.195,
+      "color": "gw*d[i]",
+      "map": "load",
+      "range": [
+        "0*kPa",
+        "150*kPa"
+      ],
+      "key": [
+        "Load as before",
+        "Much more load"
+      ],
+      "about": "Grains of clay, drawn far too large. The colour shows how much load they took over from the water."
+    },
+    "topsand": {
+      "type": "stratum",
+      "kind": "sand",
+      "top": "gy",
+      "bottom": "gy - S*Hs",
+      "width": 10,
+      "about": "Sand on top. Rain keeps it wet."
+    },
+    "house": {
+      "type": "group",
+      "at": [
+        -2.3,
+        "gy",
+        0
+      ]
+    },
+    "walls": {
+      "type": "box",
+      "in": "house",
+      "at": [
+        0,
+        0.65,
+        0
+      ],
+      "size": [
+        2.7,
+        1.3,
+        0.8
+      ],
+      "tone": "muted",
+      "opacity": 0.75,
+      "about": "The house. Its weight stays the same."
+    },
+    "roof": {
+      "type": "extrude",
+      "in": "house",
+      "at": [
+        0,
+        1.3,
+        -0.4
+      ],
+      "points": [
+        [
+          -1.6,
+          0
+        ],
+        [
+          1.6,
+          0
+        ],
+        [
+          0,
+          1.05
+        ]
+      ],
+      "depth": 0.8,
+      "tone": "hot",
+      "about": "The house."
+    },
+    "panes": {
+      "type": "box",
+      "in": "house",
+      "repeat": {
+        "w": 3
+      },
+      "at": [
+        "-0.85 + 0.85*w",
+        0.72,
+        0.45
+      ],
+      "size": [
+        0.42,
+        0.5,
+        0.05
+      ],
+      "tone": "cold",
+      "legend": "none",
+      "about": "Windows."
+    },
+    "before": {
+      "type": "line",
+      "points": [
+        [
+          -5,
+          0,
+          0.6
+        ],
+        [
+          5,
+          0,
+          0.6
+        ]
+      ],
+      "dash": true,
+      "width": 2,
+      "tone": "ink",
+      "about": "Where the ground was at the start."
+    },
+    "sunkT": {
+      "type": "label",
+      "at": [
+        0.75,
+        0.32,
+        0.6
+      ],
+      "text": "Sunk {100*sunk:2|cm}",
+      "labelSize": 1.2,
+      "show": "sunk > 0.005*m1"
+    },
+    "hole": {
+      "type": "box",
+      "at": [
+        3.6,
+        "(0.55 + deep - 0.5)/2",
+        0.3
+      ],
+      "size": [
+        0.42,
+        "0.55 - deep + 0.5",
+        0.1
+      ],
+      "material": "white",
+      "about": "Pipe of the well. It stands in the deep sand, so it does not sink with the ground."
+    },
+    "level": {
+      "type": "box",
+      "at": [
+        3.6,
+        "(-S*low - 0.02 + deep - 0.5)/2",
+        0.4
+      ],
+      "size": [
+        0.3,
+        "-S*low - 0.02 - deep + 0.5",
+        0.1
+      ],
+      "tone": "cold",
+      "about": "Water in the well. It stands as high as the pressure in the deep sand lifts it."
+    },
+    "sides": {
+      "type": "line",
+      "repeat": {
+        "w": 2
+      },
+      "points": [
+        [
+          "3.39 + 0.42*w",
+          0.55,
+          0.5
+        ],
+        [
+          "3.39 + 0.42*w",
+          "deep - 0.5",
+          0.5
+        ]
+      ],
+      "width": 3,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Pipe of the well."
+    },
+    "motor": {
+      "type": "box",
+      "at": [
+        3.6,
+        0.78,
+        0.3
+      ],
+      "size": [
+        0.8,
+        0.46,
+        0.6
+      ],
+      "material": "steel",
+      "about": "The pump."
+    },
+    "pipe": {
+      "type": "line",
+      "points": [
+        [
+          4,
+          0.8,
+          0.3
+        ],
+        [
+          5,
+          0.8,
+          0.3
+        ]
+      ],
+      "width": 8,
+      "tone": "muted",
+      "about": "To the factory."
+    },
+    "stream": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [
+        4,
+        0.8,
+        0.5
+      ],
+      "to": [
+        5,
+        0.8,
+        0.5
+      ],
+      "width": 0.06,
+      "count": 7,
+      "r": 0.055,
+      "moved": "3*ran",
+      "tone": "cold",
+      "show": "pump",
+      "about": "Water on its way to the factory."
+    },
+    "motorT": {
+      "type": "label",
+      "at": [
+        3.6,
+        1.3,
+        0.4
+      ],
+      "text": "Pump"
+    },
+    "bw": {
+      "type": "box",
+      "at": [
+        6.35,
+        "-0.75 - rows*wet/2",
+        0
+      ],
+      "size": [
+        0.62,
+        "rows*wet",
+        0.3
+      ],
+      "tone": "cold",
+      "about": "What the water carries in the middle of the clay."
+    },
+    "bg": {
+      "type": "box",
+      "at": [
+        6.35,
+        "-0.75 - rows*wet - rows*dry/2",
+        0
+      ],
+      "size": [
+        0.62,
+        "rows*dry",
+        0.3
+      ],
+      "material": "copper",
+      "about": "What the grains carry in the middle of the clay. Together with the water it is all the weight above, and this does not change."
+    },
+    "bwT": {
+      "type": "label",
+      "at": [
+        6.35,
+        -0.42,
+        0
+      ],
+      "text": "Water {100*wet/total:0} %",
+      "tone": "cold"
+    },
+    "bgT": {
+      "type": "label",
+      "at": [
+        6.35,
+        -5.28,
+        0
+      ],
+      "text": "Grains {100*dry/total:0} %",
+      "tone": "accent"
+    }
+  },
+  "legend": [],
+  "readouts": [
+    "sunk",
+    "total",
+    "dry"
+  ],
+  "plots": {
+    "level": {
+      "title": "Ground under the house",
+      "range": [
+        -120,
+        20
+      ],
+      "xLabel": "Time",
+      "y": [
+        {
+          "expr": "-100*sunk",
+          "label": "Height",
+          "unit": "cm",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "equations": {
+    "share": {
+      "tex": "\\text{grains carry} = \\text{weight above} - \\text{water carries}",
+      "about": "The effective stress. Only the load on the grains presses them together. It can grow although the weight stays the same."
+    }
+  },
+  "story": [
+    {
+      "id": "sink",
+      "title": "The water had carried a part of the house",
+      "at": 0,
+      "until": 20,
+      "set": {
+        "drop": 15,
+        "stop": 20
+      },
+      "show": [
+        "share"
+      ],
+      "ask": {
+        "question": "A factory pumps water out of the [sand](deepsand) deep under a [house](house). The house does not get heavier, and rain keeps the ground wet. What does the house do?",
+        "options": [
+          {
+            "text": "Nothing, because the weight is the same",
+            "reply": "The weight is the same, that is right. But there are two that carry it, the water and the grains. When the water carries less, the grains must carry more."
+          },
+          {
+            "text": "It rises a little, because water is taken away",
+            "reply": "Less water sounds lighter. But the clay stays wet, so the weight above stays. Only the pressure of the water falls, and with it the help that the grains had."
+          },
+          {
+            "text": "It sinks",
+            "right": true,
+            "reply": "The water under pressure had helped to carry the ground and the house. Now the grains have to do it."
+          }
+        ]
+      },
+      "say": "After {t/y1:0} years the house is {100*sunk:2|cm} lower. In the middle of the clay the [water](bw) now carries less and the [grains](bg) more. The grains moved closer. The [pipe](hole) of the well stands in the deep sand, so it now sticks out of the ground."
+    },
+    {
+      "id": "rise",
+      "title": "The water comes back, the house does not",
+      "at": 20,
+      "until": 40,
+      "set": {
+        "drop": 15,
+        "stop": 20
+      },
+      "show": [
+        "level"
+      ],
+      "ask": {
+        "question": "The house is {100*held:2|cm} lower. Now the factory closes. In two years the water in the [well](level) is back at its old height. Draw the ground under the house.",
+        "sketch": {
+          "plot": "level"
+        },
+        "replies": [
+          {
+            "when": "my_end > my_start + 40",
+            "text": "A spring would come back like this. Clay is no spring. Its grains have slid into a closer packing, and the water that returns cannot push them apart again."
+          },
+          {
+            "when": "my_end > my_start + 16",
+            "text": "Right, it rises, but much less than you drew. Most of the grains stay in their closer packing."
+          },
+          {
+            "when": "my_end < my_start - 8",
+            "text": "It would go on like this with the pump running. When the pressure returns, the water carries its share again, and the grains get relief."
+          },
+          {
+            "right": true,
+            "text": "Only about a tenth comes back. The rest is lost for good."
+          }
+        ]
+      },
+      "say": "The water carries its old share again, but the ground rose by only {100*(was - sunk):1|cm}. The grains stay close together. Cities that pumped too much for years cannot undo it."
+    },
+    {
+      "id": "save",
+      "title": "Only pumping less helps, and early",
+      "at": 0,
+      "until": 40,
+      "set": {
+        "drop": 5,
+        "stop": 20
+      },
+      "show": [
+        "level",
+        "drop",
+        "stop"
+      ],
+      "say": "Here the pump lowers the water by {drop:0}. After {t/y1:0} years the house is {100*sunk:2|cm} lower. Now lower the water by 15 m again, but stop the pump sooner. Clay lets its water out slowly, so each year less saves some of the height."
+    }
+  ],
+  "checks": [
+    {
+      "about": "What the clay lost in height is the water that left it.",
+      "expr": "abs(sunk + out) < 0.0005*m1 ? 1 : 0",
+      "at": 30,
+      "equals": 1
+    },
+    {
+      "about": "The weight above does not change: water and grains share it.",
+      "expr": "(wet + dry)/total",
+      "at": 15,
+      "equals": 1
+    },
+    {
+      "about": "After a long time the level in the clay falls evenly from the top to the deep sand.",
+      "expr": "abs(d[5]/drop - 0.55) < 0.03 ? 1 : 0",
+      "at": 20,
+      "equals": 1,
+      "with": {
+        "drop": 15,
+        "stop": 20
+      }
+    },
+    {
+      "about": "In the end each row is thinner by the logarithm law of clay under its first load.",
+      "expr": "e(9)",
+      "at": 20,
+      "equals": "Cc*log10((first[9] + gw*d[9])/first[9])",
+      "tol": 0.01,
+      "with": {
+        "drop": 15,
+        "stop": 20
+      }
+    },
+    {
+      "about": "When the water is back, most of the sinking stays.",
+      "expr": "sunk/was > 0.85 && sunk/was < 0.95 ? 1 : 0",
+      "at": 40,
+      "equals": 1,
+      "with": {
+        "drop": 15,
+        "stop": 20
+      }
+    },
+    {
+      "about": "The water in the clay is then back at its old level.",
+      "expr": "abs(d[5]) < 0.01*m1 ? 1 : 0",
+      "at": 40,
+      "equals": 1
+    }
+  ],
+  "maps": {
+    "load": [
+      "#d8d0c2",
+      "#d39a6a",
+      "#a8481c"
+    ]
+  }
+}
