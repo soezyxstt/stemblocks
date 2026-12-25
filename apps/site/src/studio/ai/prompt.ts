@@ -41,13 +41,14 @@ const LARGEST = 60_000;
 const safe = (s: string) => s.replace(/<(\/?studio)/gi, "\\u003c$1");
 
 /** The question, with what the page knows and the person does not say. */
-export function question(text: string, page: { selected?: string | null; changed?: boolean; /** The refused document is not kept any more */ dropped?: boolean; slip?: string; past?: readonly Past[]; document?: string }): string {
+export function question(text: string, page: { selected?: string | null; changed?: boolean; /** What became of the refused document */ draft?: "kept" | "gone"; slip?: string; past?: readonly Past[]; document?: string }): string {
   const past = (page.past ?? []).slice(-8).map((p) => safe(`Person: ${short(p.asked, 600)}${p.did.length ? `\nYou did: ${short(p.did.join("; "), 600)}` : ""}${p.said ? `\nYou said: ${short(p.said, 600)}` : ""}`));
   const facts = [
     past.length && `Earlier in this conversation, in short:\n${past.join("\n")}\n`,
     page.selected && `Selected: ${page.selected}`,
     page.changed && "The person has changed the document since you last saw it",
-    page.dropped && "Your refused document is gone. Patches go on top of the document of the person again",
+    page.draft === "gone" && "Your refused document is gone. Patches go on top of the document of the person again",
+    page.draft === "kept" && "Your refused document is still kept aside, and patches go on top of it. The person sees the document below",
     page.slip && `The JSON has a mistake at the moment: ${page.slip}`,
     page.document && (page.document.length > LARGEST ? "The document is long. Read what you need with read_block and only" : `The document now:\n${safe(page.document)}`),
   ].filter(Boolean);

@@ -387,6 +387,24 @@ test("the document is sent again when an old version comes back after a change o
   await talk.ask("Go on", setup);
   assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /The document now/);
 });
+test("a refused document stays when nobody has changed the block since", async () => {
+  const { desk, talk, setup } = talking();
+  await desk.rest();
+  // The person edits first, then a patch goes on top of that, and only then a document is refused
+  answers = [{ calls: [["format_guide", { topics: ["spring"] }]] }, { calls: [["patch_block", { patch: second, why: "x" }]] }, { calls: [["write_block", { document: broken, why: "A pendulum" }]] }, { text: "", why: "length" }];
+  let edited = false;
+  talk.subscribe(() => {
+    if (edited || !asked.length) return;
+    edited = true;
+    desk.edit({ ...desk.view.doc, title: "Mine" }, "Rename");
+  });
+  await talk.ask("A pendulum", setup);
+  assert.deepEqual([desk.view.doc.title, !!desk.view.doc.nodes.spring2], ["Mine", true]);
+  answers = [fix, { text: "Ready." }];
+  await talk.ask("Go on", setup);
+  assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /still kept aside[\s\S]*The document now/);
+  assert.equal(desk.view.doc.id, "pendulum");
+});
 test("an edit of the person during an answer reaches the model with the next question", async () => {
   const { desk, talk, setup } = talking();
   await desk.rest();

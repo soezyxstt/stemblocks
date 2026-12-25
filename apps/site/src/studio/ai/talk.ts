@@ -82,11 +82,12 @@ export class Talk {
     const changed = (goesOn || !!past.length) && view.text !== this.known;
     const document = !view.slip && (!goesOn || changed) ? view.text : undefined;
     // A draft that was kept aside does not hold what the person has changed since
-    const dropped = changed && !!this.open.refused;
-    if (changed) this.open.refused = this.open.over = null;
+    const kept = !!this.open.refused && !view.slip && view.doc === this.open.over;
+    const dropped = !!this.open.refused && !kept;
+    if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
-    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, dropped, past: goesOn ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
+    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
     this.voice = now;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
