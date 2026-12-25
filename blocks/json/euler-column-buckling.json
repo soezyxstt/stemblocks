@@ -1,8 +1,8 @@
 {
   "stem": 1,
   "id": "euler-column-buckling",
-  "title": "Which steel column bends first?",
-  "about": "Compare two slender steel bars under the same load. The curves show the shape at buckling, with the bend enlarged.",
+  "title": "Which steel column buckles first?",
+  "about": "Two square steel bars, one twice as long as the other, carry a load that slowly rises. No bar is perfectly straight. The model calculates how the small bend it starts with grows with the load.",
   "topics": [
     "mechanics of materials",
     "stability"
@@ -14,15 +14,17 @@
       "label": "Long column length",
       "min": 2,
       "max": 3,
-      "step": 0.1
+      "step": 0.1,
+      "about": "The bar on the left is always half as long."
     },
     "P": {
       "value": 500,
       "unit": "N",
-      "label": "Load on each column",
+      "label": "Load at the end",
       "min": 0,
       "max": 2000,
-      "step": 25
+      "step": 10,
+      "about": "The load rises from zero to this value in 5 seconds and then stays."
     },
     "K": {
       "value": 1,
@@ -60,6 +62,36 @@
     "reveal": {
       "value": 1,
       "hidden": true
+    },
+    "crook": {
+      "value": 0.004,
+      "min": 0.0005,
+      "max": 0.01,
+      "step": 0.0005,
+      "label": "Bend at the start, share of the length",
+      "about": "0.004 is a bend of 4 mm for each metre of bar."
+    },
+    "slow": {
+      "value": 60,
+      "unit": "N",
+      "hidden": true,
+      "about": "How strongly the motion is slowed, so that a reader can watch it. It does not change where a bar comes to rest"
+    },
+    "drop": {
+      "value": 0.1,
+      "hidden": true,
+      "about": "A stop catches the load when the top has come down by this share of the length"
+    },
+    "aS": {
+      "value": 0.6407,
+      "hidden": true,
+      "about": "Largest slope at the stop, where bessel_J0(aS) = 1 - drop"
+    },
+    "rise": {
+      "value": 5,
+      "unit": "s",
+      "hidden": true,
+      "about": "Time in which the load rises"
     }
   },
   "vars": {
@@ -90,6 +122,40 @@
       "expr": "Y*a^2",
       "unit": "N",
       "label": "Load for uniform yielding"
+    },
+    "now": {
+      "expr": "P*min(t/rise, 1)",
+      "unit": "N",
+      "label": "Load now"
+    },
+    "w": {
+      "expr": "pi/K",
+      "about": "How far the wave of the bent shape runs along the bar"
+    },
+    "a0": {
+      "expr": "crook*w/(K == 0.5 ? 2 : 1)",
+      "about": "Largest slope of the bar before it is loaded, in radians"
+    },
+    "ayL": {
+      "expr": "2*(Y - P/a^2)/E*L/(w*a)",
+      "about": "Extra slope at which the steel of the long bar begins to yield"
+    },
+    "ayS": {
+      "expr": "2*(Y - P/a^2)/E*short/(w*a)"
+    },
+    "sideL": {
+      "expr": "sx(sL, K == 2 ? 1 : 0.5)*L",
+      "unit": "m",
+      "label": "Long bar, sideways"
+    },
+    "sideS": {
+      "expr": "sx(sS, K == 2 ? 1 : 0.5)*short",
+      "unit": "m",
+      "label": "Short bar, sideways"
+    },
+    "stressL": {
+      "expr": "(now/a^2 + E*a/2*w/L*(sL - a0))/1000000",
+      "unit": "MPa"
     }
   },
   "view": {
@@ -138,14 +204,14 @@
           ]
         },
         "at": [
-          "P >= other ? 0.41*(K == 1 ? sin(pi*u) : K == 2 ? 1-cos(pi*u/2) : (1-cos(2*pi*u))/2) : 0",
-          "short*u",
+          "short*sx(sS, u)",
+          "short*sy(sS, u)",
           0.01
         ]
       },
       "width": 9,
-      "tone": "accent",
-      "about": "Square steel bar. The dashed line marks its straight position.",
+      "tone": "ink",
+      "about": "Square steel bar, drawn to scale. The dashed line is a perfectly straight one.",
       "in": "left"
     },
     "leftpin0": {
@@ -179,20 +245,20 @@
     "leftpin1": {
       "type": "sphere",
       "at": [
-        0,
-        "short",
+        "short*sx(sS, 1)",
+        "short*sy(sS, 1)",
         0.1
       ],
       "r": 0.085,
       "material": "steel",
-      "show": "K == 1",
+      "show": "K != 0.5",
       "in": "left"
     },
     "leftclamp1": {
       "type": "box",
       "at": [
         0,
-        "short",
+        "short*sy(sS, 1)",
         0.1
       ],
       "size": [
@@ -207,21 +273,23 @@
     "leftload": {
       "type": "arrow",
       "at": [
-        "K == 2 && P >= other ? 0.41 : 0",
-        "short+0.1",
+        "short*sx(sS, 1)",
+        "short*sy(sS, 1)+0.1",
         0
       ],
       "head": true,
       "vec": [
         0,
-        "-P",
+        "-now",
         0
       ],
-      "len": "0.00055 + 0.36/max(P,1)",
+      "len": "0.00055 + 0.36/max(now,1)",
       "r": 0.03,
       "tone": "force",
-      "about": "Axial load. The arrow shows direction. Read the load above the bars.",
-      "in": "left"
+      "about": "The load on the bar. It rises for 5 seconds.",
+      "in": "left",
+      "show": "now > 1",
+      "legend": "none"
     },
     "leftlength": {
       "type": "label",
@@ -241,8 +309,8 @@
         -0.28,
         0.4
       ],
-      "text": "{other:3}",
-      "tone": "accent",
+      "text": "buckles near {other:3}",
+      "tone": "ink",
       "in": "left",
       "show": "reveal"
     },
@@ -284,14 +352,14 @@
           ]
         },
         "at": [
-          "P >= limit ? 0.41*(K == 1 ? sin(pi*u) : K == 2 ? 1-cos(pi*u/2) : (1-cos(2*pi*u))/2) : 0",
-          "L*u",
+          "L*sx(sL, u)",
+          "L*sy(sL, u)",
           0.01
         ]
       },
       "width": 9,
-      "tone": "accent",
-      "about": "Square steel bar. The dashed line marks its straight position.",
+      "tone": "ink",
+      "about": "Square steel bar, drawn to scale. The dashed line is a perfectly straight one.",
       "in": "right"
     },
     "rightpin0": {
@@ -325,20 +393,20 @@
     "rightpin1": {
       "type": "sphere",
       "at": [
-        0,
-        "L",
+        "L*sx(sL, 1)",
+        "L*sy(sL, 1)",
         0.1
       ],
       "r": 0.085,
       "material": "steel",
-      "show": "K == 1",
+      "show": "K != 0.5",
       "in": "right"
     },
     "rightclamp1": {
       "type": "box",
       "at": [
         0,
-        "L",
+        "L*sy(sL, 1)",
         0.1
       ],
       "size": [
@@ -353,21 +421,23 @@
     "rightload": {
       "type": "arrow",
       "at": [
-        "K == 2 && P >= limit ? 0.41 : 0",
-        "L+0.1",
+        "L*sx(sL, 1)",
+        "L*sy(sL, 1)+0.1",
         0
       ],
       "head": true,
       "vec": [
         0,
-        "-P",
+        "-now",
         0
       ],
-      "len": "0.00055 + 0.36/max(P,1)",
+      "len": "0.00055 + 0.36/max(now,1)",
       "r": 0.03,
       "tone": "force",
-      "about": "Axial load. The arrow shows direction. Read the load above the bars.",
-      "in": "right"
+      "about": "The load on the bar. It rises for 5 seconds.",
+      "in": "right",
+      "show": "now > 1",
+      "legend": "none"
     },
     "rightlength": {
       "type": "label",
@@ -387,20 +457,9 @@
         -0.28,
         0.4
       ],
-      "text": "{limit:3}",
-      "tone": "accent",
-      "in": "right",
-      "show": "reveal"
-    },
-    "key": {
-      "type": "label",
-      "at": [
-        0,
-        -0.62,
-        0.4
-      ],
-      "text": "Buckling load",
+      "text": "buckles near {limit:3}",
       "tone": "ink",
+      "in": "right",
       "show": "reveal"
     },
     "loadText": {
@@ -410,13 +469,161 @@
         "L+0.34",
         0.4
       ],
-      "text": "{P}",
+      "text": "Load now {now:3}",
       "tone": "force"
+    },
+    "leftplate": {
+      "type": "box",
+      "in": "left",
+      "at": [
+        "short*sx(sS, 1)",
+        "short*sy(sS, 1) + 0.085",
+        0.12
+      ],
+      "size": [
+        0.76,
+        0.05,
+        0.1
+      ],
+      "material": "aluminium",
+      "about": "Plate that carries the load."
+    },
+    "leftstop": {
+      "type": "box",
+      "in": "left",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "(K == 2 ? short*sx(aS, 1) : 0) + (i - 0.5)*0.64",
+        "short*(1 - drop) + 0.035",
+        0.05
+      ],
+      "size": [
+        0.1,
+        0.05,
+        0.1
+      ],
+      "material": "graphite",
+      "show": "reveal",
+      "about": "Stops. They catch the plate, so that the load does not fall to the ground."
+    },
+    "leftstate": {
+      "type": "label",
+      "in": "left",
+      "at": [
+        0,
+        -0.5,
+        0.4
+      ],
+      "text": "the steel stays bent",
+      "tone": "warn",
+      "show": "sS - a0 > ayS"
+    },
+    "rightplate": {
+      "type": "box",
+      "in": "right",
+      "at": [
+        "L*sx(sL, 1)",
+        "L*sy(sL, 1) + 0.085",
+        0.12
+      ],
+      "size": [
+        0.76,
+        0.05,
+        0.1
+      ],
+      "material": "aluminium",
+      "about": "Plate that carries the load."
+    },
+    "rightstop": {
+      "type": "box",
+      "in": "right",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "(K == 2 ? L*sx(aS, 1) : 0) + (i - 0.5)*0.64",
+        "L*(1 - drop) + 0.035",
+        0.05
+      ],
+      "size": [
+        0.1,
+        0.05,
+        0.1
+      ],
+      "material": "graphite",
+      "show": "reveal",
+      "about": "Stops. They catch the plate, so that the load does not fall to the ground."
+    },
+    "rightstate": {
+      "type": "label",
+      "in": "right",
+      "at": [
+        0,
+        -0.5,
+        0.4
+      ],
+      "text": "the steel stays bent",
+      "tone": "warn",
+      "show": "sL - a0 > ayL"
     }
   },
   "plots": {
+    "path": {
+      "title": "What the long bar can hold",
+      "over": {
+        "A": [
+          "a0",
+          "aS"
+        ]
+      },
+      "x": "sx(A, K == 2 ? 1 : 0.5)*L*100",
+      "now": "sL",
+      "xLabel": "Moved sideways",
+      "xUnit": "cm",
+      "yUnit": "N",
+      "range": [
+        0,
+        "1.25*max(limit, P)"
+      ],
+      "y": [
+        {
+          "expr": "holds(A, limit, ayL)",
+          "label": "Holds",
+          "tone": "accent",
+          "unit": "N"
+        },
+        {
+          "expr": "limit",
+          "label": "Straight bar",
+          "tone": "ink",
+          "dash": true
+        },
+        {
+          "expr": "now",
+          "label": "Load now",
+          "tone": "force"
+        }
+      ]
+    },
+    "bend": {
+      "title": "Bend over time",
+      "y": [
+        {
+          "expr": "sideL",
+          "label": "Long bar",
+          "tone": "accent"
+        },
+        {
+          "expr": "sideS",
+          "label": "Short bar",
+          "tone": "cold"
+        }
+      ]
+    },
     "span": {
-      "title": "Buckling load",
+      "title": "Buckling load against length",
       "over": {
         "L": [
           2,
@@ -441,70 +648,102 @@
     }
   },
   "readouts": [
+    "now",
     "limit",
     "other",
-    "stress",
+    "sideL",
+    "sideS",
     "yieldLoad"
   ],
   "story": [
     {
       "id": "pair",
-      "title": "The same load on the same steel",
-      "say": "Both steel bars have the same square cross section. Each pin lets the end turn. The bar on the right is twice as long. Both carry {P}.",
+      "title": "No bar is perfectly straight",
+      "say": "Two steel bars, 1 cm thick, stand between pins. The [right one](rightbar) is twice as long. Each has a small bend from the factory: {1000*crook*L:2|mm} in the long bar. A load of {P} hardly changes that.",
       "set": {
         "L": 2,
-        "P": 100,
+        "crook": 0.004,
         "K": 1,
-        "reveal": 0
+        "reveal": 0,
+        "P": 100
       },
+      "at": 0,
+      "until": 6,
       "show": []
     },
     {
       "id": "bow",
-      "title": "The long bar loses stability",
-      "say": "The [long bar](rightbar) bows away from the dashed line. A small bend gives the load a lever arm. That makes the bend grow. The curve shows the shape only. The numbers below the bars give their buckling loads.",
-      "set": {
-        "L": 2,
-        "P": 500,
-        "K": 1,
-        "reveal": 1
-      },
-      "show": [],
+      "title": "The long bar gives way",
       "ask": {
-        "question": "The same load rises on both pinned bars. Which bar buckles first?",
+        "question": "The load on both bars now rises slowly to 500 N. Which bar buckles first?",
         "set": {
           "L": 2,
-          "P": 100,
+          "crook": 0.004,
           "K": 1,
-          "reveal": 0
+          "reveal": 0,
+          "P": 500
         },
         "options": [
           {
             "text": "The longer bar",
-            "reply": "A longer bar bends more easily. Its limit is only {limit:3}.",
+            "reply": "A longer bar bends more easily. Its buckling load is only {limit:3}.",
             "right": true
           },
           {
             "text": "Both together",
-            "reply": "Equal loads give equal average stress. The shorter bar still stands straight when the longer one bows."
+            "reply": "The squeeze in the steel is the same in both. But the short bar is much stiffer against bending, and it stays up."
           },
           {
             "text": "The shorter bar",
-            "reply": "The shorter span resists bending better. Look at the gap beside the long bar."
+            "reply": "The short bar is the stiffer one. It is the long bar that gives way."
           }
         ]
-      }
+      },
+      "say": "Up to about 300 N you see almost nothing. Near {limit:3} the bend grows quickly, because each bit of bend gives the load a longer arm to bend with. The plate lands on the [stops](rightstop). The short bar has moved {1000*sideS:1|mm}.",
+      "set": {
+        "L": 2,
+        "crook": 0.004,
+        "K": 1,
+        "reveal": 1,
+        "P": 500
+      },
+      "at": 0,
+      "until": 12,
+      "play": true,
+      "show": [
+        "bend"
+      ]
+    },
+    {
+      "id": "path",
+      "title": "What a bent bar can hold",
+      "say": "The copper curve gives the load that the long bar can hold at each bend. A perfectly straight bar would hold the dashed line, Euler's load $\\frac{\\pi^2 E I}{L^2}$ = {limit:3}. A bar with a bend stays below it. Where the steel starts to yield, the curve falls. So once the load is above the curve, nothing stops the bar. Start with a straighter bar and compare.",
+      "set": {
+        "L": 2,
+        "crook": 0.004,
+        "K": 1,
+        "reveal": 1,
+        "P": 500
+      },
+      "at": 0,
+      "until": 12,
+      "show": [
+        "path",
+        "crook"
+      ]
     },
     {
       "id": "steel",
-      "title": "The steel is still elastic at the limit",
-      "say": "Uniform compression would take {yieldLoad:3} to make the steel yield. The long bar can buckle at {limit:3}. Double the length and the buckling load falls to a quarter.",
+      "title": "Squeezing alone would take far more",
+      "say": "To crush the steel of a straight bar you need {yieldLoad:3}. The long bar already folds near {limit:3}. Twice the length gives a quarter of the buckling load. Once it folds, the steel bends beyond its limit and stays bent.",
       "set": {
         "L": 2,
-        "P": 500,
+        "crook": 0.004,
         "K": 1,
-        "reveal": 1
+        "reveal": 1,
+        "P": 500
       },
+      "at": 12,
       "show": [
         "span",
         "L"
@@ -512,28 +751,34 @@
     },
     {
       "id": "grip",
-      "title": "Clamps stop the ends turning",
-      "say": "Look at the flat grips. Both ends must stay vertical. The long bar now carries {P} without buckling. Raise the load until the middle bows.",
+      "title": "Clamps hold the ends upright",
+      "say": "Now both ends are clamped and cannot turn. The long bar carries the same {P}, and its buckling load is four times as high. Raise the load and play again.",
       "set": {
         "L": 2,
-        "P": 500,
+        "crook": 0.004,
         "K": 0.5,
-        "reveal": 1
+        "reveal": 1,
+        "P": 500
       },
+      "at": 0,
+      "until": 12,
       "show": [
         "P"
       ]
     },
     {
       "id": "free",
-      "title": "A free end can swing out",
-      "say": "Keep the bottom clamp and release the top. The top now moves sideways too. Compare the limits as you switch supports.",
+      "title": "A free top gives way early",
+      "say": "The foot is clamped and the top is free, like a flagpole with a weight on it. {P} is enough to bring down the long bar. Its buckling load is only {limit:3}. Compare the three kinds of support.",
       "set": {
         "L": 2,
-        "P": 150,
+        "crook": 0.004,
         "K": 2,
-        "reveal": 1
+        "reveal": 1,
+        "P": 150
       },
+      "at": 0,
+      "until": 12,
       "show": [
         "K",
         "P"
@@ -586,6 +831,114 @@
       "about": "Both bars buckle in the elastic range.",
       "expr": "other < yieldLoad",
       "equals": 1
+    },
+    {
+      "about": "Below the limit a bend settles at its first value divided by 1 - P/limit.",
+      "expr": "sL",
+      "at": 12,
+      "equals": "a0/(1 - P/limit)",
+      "with": {
+        "L": 2,
+        "K": 1,
+        "P": 200,
+        "crook": 0.002
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "The same for the short bar with clamped ends.",
+      "expr": "sS",
+      "at": 12,
+      "equals": "a0/(1 - P/other)",
+      "with": {
+        "L": 2,
+        "K": 0.5,
+        "P": 1000,
+        "crook": 0.002
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "The bar keeps its length while it bends.",
+      "expr": "sum(i, 0, 49, hypot(sx(sL, (i + 1)/50) - sx(sL, i/50), sy(sL, (i + 1)/50) - sy(sL, i/50)))",
+      "equals": 1,
+      "tol": 0.002
+    },
+    {
+      "about": "At rest above the limit the plate lies on the stop.",
+      "expr": "sy(sL, 1)",
+      "at": 12,
+      "equals": "1 - drop",
+      "with": {
+        "L": 2,
+        "K": 1,
+        "P": 600,
+        "crook": 0.004
+      },
+      "tol": 0.02
     }
-  ]
+  ],
+  "fns": {
+    "J2": {
+      "args": [
+        "A"
+      ],
+      "expr": "2*bessel_J1(A)/A - bessel_J0(A)"
+    },
+    "J3": {
+      "args": [
+        "A"
+      ],
+      "expr": "4*J2(A)/A - bessel_J1(A)"
+    },
+    "sx": {
+      "args": [
+        "A",
+        "u"
+      ],
+      "expr": "K == 1 ? 2*(bessel_J1(A)*sin(w*u) - J3(A)*sin(3*w*u)/3)/w : 2*(bessel_J1(A)*(1 - cos(w*u)) + J3(A)*(1 - cos(3*w*u))/3)/w",
+      "about": "Sideways place of a point of the bar, as a share of its length. u runs along the bar, A is its largest slope. The length of the bar stays the same"
+    },
+    "sy": {
+      "args": [
+        "A",
+        "u"
+      ],
+      "expr": "bessel_J0(A)*u + (K == 1 ? -1 : 1)*J2(A)*sin(2*w*u)/w",
+      "about": "Height of the same point"
+    },
+    "grow": {
+      "args": [
+        "A",
+        "lim",
+        "ay"
+      ],
+      "expr": "(now - holds(A, lim, ay))*bessel_J1(A)/slow*smooth(aS, aS - 0.02, A)",
+      "about": "The load bends the bar further, its stiffness bends it back. Beyond 1.5 times the yield slope the steel gives no more resistance. The stop ends the motion"
+    },
+    "holds": {
+      "args": [
+        "A",
+        "lim",
+        "ay"
+      ],
+      "expr": "lim*min(A - a0, 1.5*ay)/(2*bessel_J1(A))",
+      "about": "The load at which a bar with this slope is in balance"
+    }
+  },
+  "states": {
+    "sL": {
+      "init": "a0",
+      "rate": "grow(sL, limit, ayL)",
+      "label": "Largest slope of the long bar"
+    },
+    "sS": {
+      "init": "a0",
+      "rate": "grow(sS, other, ayS)",
+      "label": "Largest slope of the short bar"
+    }
+  },
+  "time": {
+    "duration": 12
+  }
 }

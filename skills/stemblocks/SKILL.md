@@ -28,6 +28,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 
 ## The model
 
+- Calculate what the picture shows. A shape that is switched on when a limit is passed, such as `"P > limit ? 0.4*sin(pi*u) : 0"`, is a drawing and teaches a wrong idea. Make it a state or a solution of the balance, so that it grows for the right reason (see `blocks/json/euler-column-buckling.json`).
 - `states` follow a differential equation: `init` and `rate`. `events` change them at a crossing of zero, for impacts and switches.
 - `vars` are formulas. Order does not matter. `fns` are functions, for shapes and curves, by formula or by a table of points.
 - `fields` are values along a line that change with time: `heat`, `wave` or `quantum`. A field `T` is read as `T(x)`.

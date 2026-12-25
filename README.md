@@ -183,7 +183,7 @@ There are ninety-four. They use ready-made parts for structures, circuits, elect
 | [Two forward burns lift a craft to a higher orbit](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
 | [Where a beam sags, and where its stress peaks](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [What changes as a truck crosses a marked section?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
-| [Which steel column bends first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
+| [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [Is acceleration zero when a mass stops to turn around?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion |
 | [Two opposite waves meet on a fixed string](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
