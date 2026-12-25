@@ -212,7 +212,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Where does pure lithium land?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [Twist a stick of chalk. How does it break?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Which turns further, a solid bar or a tube?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
-| [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
+| [Three coils stand still. Can they turn a magnet?](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Three houses share one return wire. What flows in it?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Keep the lighthouse at your side. Where does your ship go?](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |

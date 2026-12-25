@@ -74,7 +74,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "coupled-carts": { say: "Make the middle spring four times as stiff and watch how the rhythm of the two carts changes.", patch: { params: { kc: { value: 120 } } } },
   collision: { say: "Make the copper puck twice as heavy and watch how much speed it keeps after the hit.", patch: { params: { m1: { value: 2 } } } },
   "double-integral": { say: "Make the block only 3 cm high. The pan gets lower too, and it is still one sixth full.", patch: { params: { c: { value: 3 } } } },
-  "rotating-field": { say: "Swap two of the three wires and watch how the turning field responds.", patch: { params: { swap: { value: 1 } } } },
+  "rotating-field": { say: "Leave only one coil on. Which way does the magnet turn now?", patch: { params: { coils: { value: 1 } } } },
   "complex-exponential": { say: "Keep the lighthouse at 85 degrees, only 5 less than a right angle. The ship still ends on the rocks.", patch: { params: { hold: { value: 85 } } } },
   "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },
   tunnelling: { say: "Give the electron more energy than the wall needs and watch what happens at the barrier.", patch: { params: { E: { value: 0.8 }, V: { value: 0.6 } } } },

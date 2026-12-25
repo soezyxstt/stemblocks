@@ -1,6 +1,6 @@
 /** The moment that shows a block best, for its card in the gallery. A card that is pointed at plays from there. The page of the block opens at 0. */
 export const STILL: Record<string, number> = {
-  "heat-exchanger": 2, gyroscope: 1.2, "coupled-carts": 1.1, "induction-motor": 0.4, collision: 0.9, "rc-circuit": 1.5, "rotating-field": 0.12, "complex-exponential": 0.5, "double-slit": 4, tunnelling: 2.2, "slider-crank": 0.17,
+  "heat-exchanger": 2, gyroscope: 1.2, "coupled-carts": 1.1, "induction-motor": 0.4, collision: 0.9, "rc-circuit": 1.5, "rotating-field": 1.3, "complex-exponential": 0.5, "double-slit": 4, tunnelling: 2.2, "slider-crank": 0.17,
   "ac-reactive-power-slosh": 18, "acid-base-buffer-curve": 7, "angle-of-repose": 1.2, "archimedes-buoyancy-depth": 0.6, "bayes-base-rate-updating": 7.8,
   "beam-deflection": 5.4, "binary-eutectic-lever-rule": 7.6, "blackbody-radiation-wien-stefan": 9.6, "center-of-mass-throw": 0.4, "central-limit-theorem-skewed": 10.8,
   "critical-insulation-radius": 9.6, "cstr-vs-pfr-decay": 1.7, diffusion: 20, dijkstra: 8.1, "double-integral": 6.5,

@@ -138,7 +138,7 @@ test("the checker says why an arrow cannot be dragged", () => {
 });
 
 test("in the blocks that use it, the arrow comes back to where it was held", () => {
-  for (const id of ["projectile-independence", "vector-dot-projection-3d", "rotating-field", "least-squares-orthogonal-projection"]) {
+  for (const id of ["projectile-independence", "vector-dot-projection-3d", "least-squares-orthogonal-projection"]) {
     const b = compileBlock(JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")));
     const s = new Stem(b.doc, { calm: true });
     s.seek(0);
