@@ -472,7 +472,7 @@
       "round": 0,
       "about": "The sign shows what the camera has measured.",
       "legend": "none",
-      "map": "paint",
+      "map": "cam",
       "color": 0,
       "range": [
         0,
@@ -508,13 +508,13 @@
       "type": "dimension",
       "from": [
         "s1/m1",
-        0.02,
-        1.9
+        -0.5,
+        1.95
       ],
       "to": [
         "s2/m1",
-        0.02,
-        1.9
+        -0.5,
+        1.95
       ],
       "label": "{far:2}",
       "show": "T >= h ? 1 : 0",
@@ -530,7 +530,7 @@
       ],
       "text": "{kmh:0} km/h",
       "side": "center",
-      "tone": "ink",
+      "tone": "led",
       "labelSize": 1.6,
       "show": "T >= h ? 1 : 0"
     }
@@ -700,5 +700,12 @@
       ],
       "say": "Bring the second photo closer to the first. In the chart the dashed line through both photos turns, until it only touches the curve. Its slope is the speed at the first photo."
     }
-  ]
+  ],
+  "tones": {
+    "led": {
+      "light": "#a35400",
+      "dark": "#ffb52e",
+      "about": "The figures on the sign"
+    }
+  }
 }

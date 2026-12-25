@@ -467,7 +467,7 @@
         0,
         1
       ],
-      "about": "The way of the white ball."
+      "about": "The path of the white ball."
     },
     "path2": {
       "type": "trail",
@@ -483,7 +483,7 @@
         0,
         1
       ],
-      "about": "The way of the red ball."
+      "about": "The path of the red ball."
     },
     "arc": {
       "type": "line",
@@ -504,7 +504,7 @@
       "width": 3,
       "tone": "accent",
       "show": "met && sa > 0.001*v0 ? 1 : 0",
-      "about": "The angle between the two ways."
+      "about": "The angle between the two paths."
     },
     "angle": {
       "type": "label",
@@ -720,7 +720,7 @@
           }
         ]
       },
-      "say": "Both balls drop, and the good shot is a foul. Look at the angle between [the white way](path1) and [the red way](path2): it is {will:0}°."
+      "say": "Both balls drop, and the good shot is a foul. Look at the angle between [the white path](path1) and [the red path](path2): it is {will:0}°."
     },
     {
       "id": "aim",
@@ -740,7 +740,7 @@
         "mode": "3d"
       },
       "ask": {
-        "question": "Now the red ball lies elsewhere, and the white ball hits it much closer to its middle. What happens to the angle between the two ways?",
+        "question": "Now the red ball lies elsewhere, and the white ball hits it much closer to its middle. What happens to the angle between the two paths?",
         "set": {
           "b": 0.03,
           "e": 0.98,
@@ -761,7 +761,7 @@
           {
             "text": "It stays about the same",
             "right": true,
-            "reply": "Both ways turn together, like the two sides of a square corner."
+            "reply": "Both paths turn together, like the two sides of a square corner."
           }
         ]
       },
