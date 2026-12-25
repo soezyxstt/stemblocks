@@ -42,7 +42,7 @@ function Page({ d }: { d: DocMeta }) {
   };
   return (
     <div className="docs">
-      <aside className="docs-side"><Side now={d} /></aside>
+      <div className="docs-side"><Side now={d} /></div>
       <main id="main" className="docs-main" tabIndex={-1}>
         <Small now={d} />
         <header>
@@ -63,7 +63,7 @@ function Page({ d }: { d: DocMeta }) {
           </nav>
         </footer>
       </main>
-      <aside className="docs-toc">{d.toc.length > 1 && <Toc toc={d.toc} />}</aside>
+      <div className="docs-toc">{d.toc.length > 1 && <Toc toc={d.toc} />}</div>
     </div>
   );
 }

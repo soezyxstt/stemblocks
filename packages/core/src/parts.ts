@@ -123,7 +123,7 @@ function build(doc: StemDoc): Flat {
   issues.push(...found.map(trace));
   return { doc: flat, issues: once(issues), trace, given: work.given };
 }
-const RUNS = VOCABS.flatMap((v) => v.gives ?? []);
+const endings = () => VOCABS.flatMap((v) => v.gives ?? []);
 const SAMPLE: Record<string, unknown> = { number: 1, place: [0, 0, 0], text: "A", tone: "ink", material: "steel", word: "left" };
 /** Many copies of a part say the same thing about the same place. */
 export function once(issues: readonly Issue[]): Issue[] {
@@ -405,7 +405,7 @@ class Work {
   private readonly calls = new Map<string, Set<string>>();
   private gives(body: Body): Set<string> {
     let s = this.calls.get(body.part!);
-    if (!s) this.calls.set(body.part!, (s = new Set(Object.entries(body.nodes).flatMap(([k, n]) => (n.run !== undefined ? RUNS : (vocabOf(n.type)?.gives ?? [])).map((end) => `${k.replace(/\W/g, "_")}_${end}`)))));
+    if (!s) this.calls.set(body.part!, (s = new Set(Object.entries(body.nodes).flatMap(([k, n]) => (n.run !== undefined ? endings() : (vocabOf(n.type)?.gives ?? [])).map((end) => `${k.replace(/\W/g, "_")}_${end}`)))));
     return s;
   }
   /** A formula of a part, in the names of the document. */

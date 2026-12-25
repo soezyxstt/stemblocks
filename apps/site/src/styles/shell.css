@@ -103,7 +103,8 @@
   }
   @media (width < 40rem) {
     .find { width: 2.5rem; height: 2.5rem; padding: 0; margin: 0; justify-content: center; background: transparent; color: var(--foreground); }
-    .find :is(span, kbd) { display: none; }
+    .find kbd { display: none; }
+    .find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .find .icon { width: 1.125rem; height: 1.125rem; }
     .stars { display: none; }
     .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }

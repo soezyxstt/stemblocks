@@ -4,6 +4,7 @@ import { outline } from "./outline.ts";
 import { readdirSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { docs, elements, blocks, paths } from "../build/content.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "../build/site.ts";
+import { vocabulariesIn } from "../build/vocabularies.ts";
 
 const from = new URL(".react-router/build/client/", ROOT);
 const dist = new URL("dist/", ROOT);
@@ -35,6 +36,36 @@ const renderer = (entry: string) => {
 const home = renderer("home");
 const live = renderer("wake");
 
+/** The scripts and all that they import at once. Found only when the first one has come, each would cost a journey more. */
+const text = new Map<string, string>();
+const read = (f: string) => {
+  let t = text.get(f);
+  if (t === undefined) text.set(f, (t = readFileSync(new URL("assets/" + f, dist), "utf8")));
+  return t;
+};
+const closure = (first: (string | undefined)[]) => {
+  const all = new Set<string>();
+  const add = (f?: string) => {
+    if (!f || all.has(f)) return;
+    all.add(f);
+    for (const m of read(f).matchAll(/(?:\bfrom|\bimport)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)) add(m[1]);
+  };
+  first.forEach(add);
+  return all;
+};
+const blockIds = new Set(blocks().map((b) => b.id));
+/** The vocabularies that this document needs, which its page would otherwise find last. */
+const fieldsOf = (id: string) => vocabulariesIn(JSON.parse(readFileSync(new URL(`blocks/json/${id}.json`, REPO), "utf8"))).flatMap((name) => scripts.filter((f) => f.replace(/-[\w-]{8}\.js$/, "") === name));
+/** The style of the page in the page itself, so that its words do not wait for one more journey. The files come later, for the next pages. */
+const styled = (html: string) => {
+  let css = "";
+  const page = html.replace(/<link rel="stylesheet" href="([^"#]*\/assets\/([\w.-]+\.css))(#?)"\/>/g, (_, href: string, f: string, end: string) => {
+    css += read(f);
+    return `<link rel="stylesheet" href="${href}${end}" media="print" onload="this.media='all'"/>`;
+  });
+  return page.replace("</head>", () => `<style>${css}</style></head>`);
+};
+
 const lines = await outline(new URL("stills/hero-light.webp", dist));
 // No script means a complete drawing. Subsequent visits skip the pen stroke.
 const drawing = `<script>(function(d){try{if(localStorage.engineDrawn)return;localStorage.engineDrawn="1"}catch{}d.dataset.trace="";d.toggleAttribute("data-hidden",document.hidden);document.addEventListener("visibilitychange",function(){d.toggleAttribute("data-hidden",document.hidden)})})(document.documentElement)</script>`;
@@ -59,11 +90,17 @@ for (const path of pages) {
   if (!existsSync(file)) continue;
   const html = readFileSync(file, "utf8");
   const ids = [...html.matchAll(/data-stem="([\w-]+)"/g)].map((m) => m[1]);
-  if (!ids.length) continue;
-  const hints = new Set([path === "/" ? home : live, scripts.find((f) => f.startsWith("scene-")), ...ids.map((id) => scripts.find((f) => f.startsWith(id + "-")))]);
-  const links = [...hints].filter(Boolean).map((f) => `<link rel="modulepreload" href="${BASE}assets/${f}"/>`).join("");
+  if (!ids.length) {
+    if (path === "/blocks") writeFileSync(file, styled(html));
+    continue;
+  }
+  const docs = ids.flatMap((id) => scripts.filter((f) => f.startsWith(id + "-") && blockIds.has(id)));
+  const hints = closure([path === "/" ? home : live, ...docs, ...ids.filter((id) => blockIds.has(id)).flatMap(fieldsOf)]);
+  const links = [...hints].filter((f) => !html.includes(f)).map((f) => `<link rel="modulepreload" href="${BASE}assets/${f}"/>`).join("");
   const page = path === "/" ? html.replace(/(<svg class="engine-lines"[^>]*>)/, `$1<use href="#engine-contours" opacity=".22"/><g id="engine-contours">${lines}</g>`) : html;
-  writeFileSync(file, page.replace("</head>", links + (path === "/" ? drawing : await underlay(html, ids[0])) + "</head>"));
+  const extra = path === "/" ? drawing : await underlay(html, ids[0]);
+  const whole = page.replace("</head>", () => `${links}${extra}</head>`);
+  writeFileSync(file, path === "/" || path.startsWith("/blocks/") ? styled(whole) : whole);
 }
 writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${full(p)}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${BASE}sitemap.xml\n`);

@@ -1,7 +1,8 @@
 import { compileBlock, compiled, type StemDoc } from "@stemblocks/core";
 import { StemControls, StemPlayer, StemRoot, StemStage } from "@stemblocks/react";
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { needs } from "../needs.ts";
 import { ON_NPM } from "../site.ts";
 import { Copy } from "../ui/code.tsx";
 
@@ -61,6 +62,7 @@ async function packForStudio(doc: StemDoc): Promise<string> {
 
 /** A short complete JSON document beside its live block, editable right on the home page. */
 export function Starter() {
+  use(needs(STARTER_DOC));
   const navigate = useNavigate();
   const [text, setText] = useState(INITIAL);
   const [doc, setDoc] = useState<StemDoc>(STARTER_DOC);
@@ -73,9 +75,10 @@ export function Starter() {
   const update = (next: string) => {
     setText(next);
     clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
+    timer.current = window.setTimeout(async () => {
       try {
         const parsed = JSON.parse(next) as StemDoc;
+        await needs(parsed);
         const built = compileBlock(parsed);
         if (!compiled(built)) {
           const first = built.issues[0];

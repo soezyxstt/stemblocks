@@ -8,7 +8,7 @@ let got: Promise<typeof import("./live.tsx")> | undefined;
 /** The part of the site that runs models. One promise for all, so what is loaded is there at once. */
 export const live = () => (got ??= keep(import("./live.tsx")));
 const LiveScene = lazy(() => live().then((m) => ({ default: m.LiveScene })));
-const LiveElement = lazy(() => live().then((m) => ({ default: m.LiveElement })));
+const LiveElement = lazy(() => import("./live-element.tsx").then((m) => ({ default: m.LiveElement })));
 /** Loads what a page with a live block needs, so that it is there when the page opens. */
 export const ready = (id?: string) => void Promise.all([live(), import("./try.tsx"), id && docOf(id)]).catch(() => {});
 
@@ -23,6 +23,11 @@ const wake = (id: string | null, wait: number) => {
     all.forEach((f) => f());
   }, wait);
 };
+/** On a slow network, or where the reader saves data, a picture stays a picture until it is opened. */
+const slow = () => {
+  const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!net?.saveData || /[23]g/.test(net?.effectiveType ?? "");
+};
 const useAwake = (id: string) => useSyncExternalStore((f) => (all.add(f), () => all.delete(f)), () => awake === id, () => false);
 
 /** A link with a picture that starts to move when it is pointed at. Without a mouse it is the one in the middle of the screen. */
@@ -35,6 +40,7 @@ export function Wake({ to, name, block, element, aspect, className, head, childr
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setCalm(false);
     if (matchMedia("(hover: hover)").matches) return () => wake(null, 0);
+    if (slow()) return;
     const sight = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) wake(name, 350);
     }, { rootMargin: "-45% 0px -45% 0px" });

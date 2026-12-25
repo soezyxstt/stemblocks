@@ -4,6 +4,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { docOf } from "../blocks.ts";
+import { needs } from "../needs.ts";
 import { json } from "../ui/json.ts";
 import { KITS, type Kit as Model } from "./kit.ts";
 
@@ -54,6 +55,7 @@ export function Kit() {
 const STAYS = { scene: { full: false, float: false } };
 function Shown({ kit, active }: { kit: Model; active: string[] }) {
   const own = use(docOf(kit.block));
+  use(needs(kit));
   const doc = useMemo(() => {
     const id = `kit-${kit.block}`;
     return kit.extras.filter((e) => active.includes(e.id)).reduce((d, e) => merge(d, e.patch), merge({ ...own, id }, kit.base)) as StemDoc;

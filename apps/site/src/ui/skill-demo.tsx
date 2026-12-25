@@ -3,7 +3,8 @@ import "../styles/live.css";
 import type { StemDoc } from "@stemblocks/core";
 import { StemPlayer, StemRoot, StemStage, useStem } from "@stemblocks/react";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
+import { needs } from "../needs.ts";
 
 /** Example of a block written without reading SKILL.md: floating spring, inverted force arrow, clipping block, no checks. */
 const BEFORE_DOC: StemDoc = {
@@ -69,6 +70,7 @@ function AutoPlay() {
 }
 
 export function SkillDemo() {
+  use(needs([BEFORE_DOC, AFTER_DOC]));
   const [after, setAfter] = useState(true);
   return (
     <div className="skill-demo">

@@ -168,6 +168,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build:site
+      - run: pnpm check:weight
       - name: Firefox and WebKit
         run: |
           pnpm exec playwright install --with-deps firefox webkit
