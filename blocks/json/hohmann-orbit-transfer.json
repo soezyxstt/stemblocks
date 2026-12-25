@@ -4079,7 +4079,7 @@
   "time": {
     "duration": "rounds*T1 + tb",
     "unit": "min",
-    "rate": 9,
+    "rate": 12,
     "maxStep": 0.5,
     "loop": false,
     "label": "Time"
