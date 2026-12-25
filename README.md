@@ -172,7 +172,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are seventy. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
+There are seventy-one. They use ready-made parts for structures, circuits, electronics and logic, plants, graphs, body and reactors, earth and sea, molecules, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -207,6 +207,7 @@ There are seventy. They use ready-made parts for structures, circuits, electroni
 | [Three still coils make a field that turns](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [Does three-phase power need a neutral wire three times as thick?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
 | [Cosine and sine are two shadows of one turning arrow](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [Near the pole, the same turn is a shorter way](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
 | [Which way does a phase shift move a sine wave?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [Convolution slides a flipped response across the input](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [Sampling too slowly makes a fast wave look like a slow one](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |

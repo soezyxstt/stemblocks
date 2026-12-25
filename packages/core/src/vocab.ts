@@ -155,4 +155,6 @@ export type Vocab = {
   /** Where a hand takes hold of it, when that is not its own place */
   hold?: (n: CNode, stay: (key: string) => object | undefined) => V3;
   pulls?: (doc: StemDoc, id: string) => Pull[];
+  /** New values for its parameters when a hand holds it on a line of sight, given in its own space. In place of the straight way of `pulls` */
+  reach?: (doc: StemDoc, n: CNode, from: V3, dir: V3, e: Env) => Record<string, number> | null;
 };

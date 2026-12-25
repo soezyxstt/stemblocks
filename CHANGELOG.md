@@ -21,6 +21,7 @@ The first version. Not on npm yet.
 - Earth and sea: strata, wells, waves, hulls, wave orbits and seepage.
 - Matter: atoms, bonds, molecules, electron shells and crystals.
 - Maps of fields: colours and contour lines over a region, arrows, streamlines, a probe that reads one place, and `layout: "table"`.
+- Axes and phasors: cartesian, polar, cylindrical and spherical axes, points with projections, angles and unit vectors, the plane of complex numbers, and phasors that turn and draw their waves.
 - One interface for all of these vocabularies. A new field of study is one file and one line.
 - A frame of its own for phones, so that words fit in the picture. `stemblocks render --phone` draws it.
 - A legend under the picture with the name and the value of each force, load, velocity, heat and exchange rate. It makes itself, with six rows at most.
@@ -32,6 +33,6 @@ The first version. Not on npm yet.
 - Charts with a closed loop, an own `x` for each curve, and named points.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: seventy blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: seventy-one blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.
