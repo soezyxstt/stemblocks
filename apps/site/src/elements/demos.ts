@@ -199,8 +199,8 @@ export const DEMOS: Record<string, Demo> = {
     doc: { params: { A: p(0.45, 0.05, 0.8, 0.01, "Height"), n: p(2, 0.5, 5, 0.1, "Waves") }, nodes: { wave: { type: "line", curve: { over: { s: [0, 1, 200] }, at: ["2.8*s - 1.4", "A*sin(tau*n*s)", 0] }, width: 3, dash: false, tone: "accent" }, axis: { type: "line", points: [[-1.5, 0, 0], [1.5, 0, 0]], tone: "muted" } } },
   },
   trail: {
-    main: "path", say: "Draws where a point has been. A short trail shows speed, a long one shows the whole path.",
-    doc: { time: { duration: 12.566 }, params: { s: p(2.5, 0.3, 6, 0.1, "Seconds it lasts"), k: { value: 3, label: "Pattern", options: [{ value: 2, label: "2 to 1" }, { value: 3, label: "3 to 1" }, { value: 1.5, label: "3 to 2" }] } }, view: { center: [0, 0, 0], width: 3.2 }, nodes: { path: { type: "trail", at: ["1.2*cos(t)", "0.7*sin(k*t)", 0], last: "s", width: 3, tone: "accent" }, ball: { type: "sphere", at: ["1.2*cos(t)", "0.7*sin(k*t)", 0], r: 0.1, material: "copper" } } },
+    main: "path", pick: [{ field: "fade", label: "Fade tail", values: [true, false] }, { field: "future", label: "Dashed future", values: [true, false] }], say: "Draws where a point has been and where it will go. Fade older parts with `fade` and show the future as a dashed line with `future`.",
+    doc: { time: { duration: 12.566 }, params: { s: p(2.5, 0.3, 6, 0.1, "Seconds it lasts"), k: { value: 3, label: "Pattern", options: [{ value: 2, label: "2 to 1" }, { value: 3, label: "3 to 1" }, { value: 1.5, label: "3 to 2" }] } }, view: { center: [0, 0, 0], width: 3.2 }, nodes: { path: { type: "trail", at: ["1.2*cos(t)", "0.7*sin(k*t)", 0], last: "s", fade: true, future: true, width: 3, tone: "accent" }, ball: { type: "sphere", at: ["1.2*cos(t)", "0.7*sin(k*t)", 0], r: 0.1, material: "copper" } } },
   },
   stream: {
     main: "lines", say: "Follows a field from a starting point, here water around a pillar. The beads travel along the line.",
@@ -309,6 +309,22 @@ export const DEMOS: Record<string, Demo> = {
   crystal: {
     main: "lat", pick: [{ field: "kind", label: "Lattice", values: ["sc", "bcc", "fcc", "hcp", "NaCl", "diamond"] }], say: "A crystal lattice with its unit cell, a chosen Miller plane, and shift of the upper half for slip or a gliding edge dislocation.",
     doc: { view: { modes: ["3d", "2d"], mode: "3d", yaw: -32, pitch: 22 }, params: { s: p(0, 0, 1, 0.05, "Slip"), pack: p(0.55, 0.35, 0.95, 0.05, "Packing") }, nodes: { lat: { type: "crystal", kind: "fcc", plane: [1, 1, 1], slip: "s", packing: "pack" } } },
+  },
+  ghosts: {
+    main: "strobe", pick: [{ field: "ticks", label: "Ticks", values: ["x", "path", false] }, { field: "velocity", label: "Velocity", values: [true, false] }], say: "Stroboscopic copies of any node or group from the solved run, with optional tick marks and velocity arrows.",
+    doc: { view: both, time: { duration: 2.2 }, params: { dt: p(0.35, 0.2, 0.6, 0.05, "Time step") }, nodes: { ball: { type: "sphere", r: 0.18, at: ["2.2*t - 2.4", "2.6*t - 1.1*t^2", 0], material: "copper" }, strobe: { type: "ghosts", of: "ball", step: "dt", all: true, ticks: "x", velocity: true } } },
+  },
+  mark: {
+    main: "sym", pick: [{ field: "kind", label: "Mark", values: ["com", "pivot", "hinge", "node", "antinode", "fixed", "right-angle", "equal", "instant"] }], say: "Standard diagram marks drawn on top of a scene. With `of`, a `com` mark finds the centre of mass of weighted bodies itself.",
+    doc: { view: both, params: { m2: p(2, 0.5, 4, 0.25, "Right mass") }, nodes: { a: { type: "sphere", r: 0.16, at: [-1.1, 0, 0], material: "steel" }, b: { type: "sphere", r: "0.14 + 0.05*m2", at: [1.1, 0, 0], material: "copper" }, rod: { type: "line", points: ["a", "b"], tone: "muted", width: 2 }, sym: { type: "mark", kind: "com", of: [{ at: "a", mass: 1 }, { at: "b", mass: "m2" }], from: "a", to: [0, 1.1, 0], rays: ["a", "b"], tone: "accent" } } },
+  },
+  projection: {
+    main: "parts", pick: [{ field: "values", label: "Values", values: [true, false] }], say: "Resolves any arrow into components along scene axes, turned axes (`angle`), or along and normal to a slope or path (`along`).",
+    doc: { view: both, params: { a: { ...p(25, 0, 60, 5, "Axis angle"), unit: "deg" } }, nodes: { vec: { type: "arrow", at: [-0.8, -0.6, 0], vec: [1.8, 1.3, 0], tone: "force", label: "$F$" }, parts: { type: "projection", of: "vec", angle: "a*pi/180", values: true } } },
+  },
+  fbd: {
+    main: "diagram", pick: [{ field: "sum", label: "Net force", values: [true, false] }], say: "Free-body diagram mode: isolates a body in place (fading the rest) or moves a copy aside, placing all force tails on the body with an optional net force arrow.",
+    doc: { view: both, params: { on: { value: 1, label: "Mode", options: [{ value: 0, label: "Full scene" }, { value: 1, label: "FBD" }] } }, nodes: { floor: { type: "box", size: [4.2, 0.2, 1.4], at: [0, -0.5, 0], material: "concrete" }, crate: { type: "box", size: [0.9, 0.8, 0.8], at: [0, 0, 0], material: "copper" }, W: { type: "arrow", at: "crate", vec: [0, -1.2, 0], tone: "force", label: "$W$" }, N: { type: "arrow", at: [0, -0.4, 0], body: "crate", vec: [0, 1.2, 0], tone: "reaction", label: "$N$" }, P: { type: "arrow", at: [-0.45, 0, 0], body: "crate", vec: [1.1, 0, 0], tone: "moment", label: "$P$" }, diagram: { type: "fbd", of: "crate", show: "on", sum: true } } },
   },
 };
 /** The demo as a whole document. */

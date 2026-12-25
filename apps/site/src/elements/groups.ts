@@ -16,4 +16,5 @@ export const GROUPS: { name: string; about: string; types: string[] }[] = [
   { name: "Compartments and body", about: "Well-mixed pools, rate arrows, cell membranes, pulsing vessels, a heart and a stirred reactor.", types: ["compartment", "exchange", "membrane", "vessel", "heart", "reactor"] },
   { name: "Earth and sea", about: "Geological strata, wells, waves, hulls, wave orbits and seepage flow.", types: ["stratum", "water", "well", "hull", "orbit", "seepage"] },
   { name: "Matter", about: "Atoms, bonds, molecules, electron shells and crystal lattices.", types: ["atom", "bond", "molecule", "shells", "crystal"] },
+  { name: "Marks of motion and forces", about: "Stroboscopic ghosts, diagram marks, vector projections and free-body diagram mode.", types: ["ghosts", "mark", "projection", "fbd"] },
 ];
