@@ -5,7 +5,7 @@
   "title": "Why bridge panels carry two crossed cables",
   "about": "A truck crosses a bridge of steel bars. The brace in the middle panel is pulled while the truck is on one side and pushed when it is on the other. A cable cannot push, so with a single cable the panel folds. With two crossed cables one of them always pulls. The bars are over a hundred times softer than steel, the bridge has no weight of its own, and its mass sits in the joints.",
   "topics": [ "civil engineering", "trusses", "statics" ],
-  "time": { "duration": "kind > 0.5 && kind < 1.5 ? 8.6*sec : 12*sec", "rate": 1.2, "unit": "s" },
+  "time": { "duration": "kind > 0.5 && kind < 1.5 ? 8.2*sec : 12*sec", "rate": 1.2, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.7 },
   "params": {
     "kind": {
@@ -109,8 +109,8 @@
     "tilt": "s < 4*met ? atan2(yB, xB) : s < 8*met ? atan2(yC - yB, xC - xB) : atan2(-yC, xD - xC)"
   },
   "nodes": {
-    "bank1": { "type": "box", "at": [ -1, -1.6, -0.3 ], "size": [ 2.4, 2.6, 0.5 ], "material": "concrete", "about": "The bank." },
-    "bank2": { "type": "box", "at": [ 13.2, -1.6, -0.3 ], "size": [ 2.4, 2.6, 0.5 ], "material": "concrete" },
+    "bank1": { "type": "box", "at": [ 0.1, -1.6, -0.3 ], "size": [ 4.6, 2.6, 0.5 ], "material": "concrete", "about": "The bank." },
+    "bank2": { "type": "box", "at": [ 12, -1.6, -0.3 ], "size": [ 4.8, 2.6, 0.5 ], "material": "concrete" },
     "barAE": {
       "type": "tube",
       "points": [ [ "0*met/met", "0*met/met", 0 ], [ "xE/met", "yE/met", 0 ] ],
@@ -273,7 +273,7 @@
       "id": "one",
       "title": "A cable instead?",
       "at": 0,
-      "until": 8.6,
+      "until": 8.2,
       "set": { "kind": 1, "load": 60 },
       "ask": {
         "question": "The brace was pulled hard at first. A steel cable is great at pulling and much lighter. You put one in its place. How far does the truck get?",
@@ -332,7 +332,7 @@
       "tol": 0.03,
       "with": { "kind": 0 }
     },
-    { "about": "One cable: the panel folds", "expr": "yB < -1*met", "equals": 1, "at": 8.6, "with": { "kind": 1 } },
+    { "about": "One cable: the panel folds", "expr": "yB < -1*met", "equals": 1, "at": 8.2, "with": { "kind": 1 } },
     { "about": "Two cables: it stands", "expr": "yB > -0.3*met && nEC >= 0*load && nBF >= 0*load", "equals": 1, "at": 8.6, "with": { "kind": 2 } },
     {
       "about": "Two cables together do what the bar did",
