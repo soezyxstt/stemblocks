@@ -68,9 +68,7 @@
     "VO": { "init": "0*ml", "rate": 0, "unit": "mL" },
     "came": { "init": "0*ml", "rate": "(Pv - PAT)/Rv", "unit": "mL" },
     "went": { "init": "0*ml", "rate": "PW/R", "unit": "mL" },
-    "sumP": { "init": "0*one*minute", "rate": "t > T ? PW : 0*one", "unit": "mmHg*s", "about": "Adds up the pressure during the second beat" },
-    "inM": { "init": 0, "rate": "qm/ml/25", "live": true },
-    "outA": { "init": 0, "rate": "qa/ml/25", "live": true }
+    "sumP": { "init": "0*one*minute", "rate": "t > T ? PW : 0*one", "unit": "mmHg*s", "about": "Adds up the pressure during the second beat" }
   },
 
   "events": [
@@ -87,6 +85,7 @@
   },
 
   "maps": {
+    "cells": ["#4a0a12", "#4a0a12"],
     "blood": ["#f3cfc8", "#e58a80", "#b3202c"]
   },
 
@@ -112,17 +111,12 @@
     "a1F": { "type": "cylinder", "in": "a1", "from": [0, 0, 0], "to": [0.36, 0, 0], "r": 0.055, "tone": "flap", "about": "A flap of the aortic valve. It has no muscle. Blood pushes it." },
     "a2": { "type": "group", "at": [0.85, 0.03, 0.12], "rot": [0, 0, "-0.42 - 0.95*openA"] },
     "a2F": { "type": "cylinder", "in": "a2", "from": [0, 0, 0], "to": [-0.36, 0, 0], "r": 0.055, "tone": "flap", "about": "A flap of the aortic valve. It has no muscle. Blood pushes it." },
-    "beadM": { "type": "sphere", "repeat": { "i": 9 }, "let": { "q": "(i + fract(inM/0.34))*0.34" }, "at": ["mix(-1.05, -0.35, smooth(0, 3, q))", "1.35 - q", 0.25], "r": "0.055*smooth(0, 0.2, q)*smooth(3.06, 2.8, q)", "material": "graphite", "about": "Blood on its way from the atrium into the ventricle." },
-    "beadA": { "type": "sphere", "repeat": { "i": 17 }, "let": { "q": "(i + fract(outA/0.34))*0.34" }, "at": ["q < 1.45 ? 0.3 + 0.22*smooth(0, 1.45, q) : q < 3.2 ? 0.52 : q < 4.3 ? arcX(0.35 + 0.3*(q - 3.2)/1.1, 0) : 1.22 + q - 4.3", "q < 3.2 ? -1.45 + q : q < 4.3 ? arcY(0.35 + 0.3*(q - 3.2)/1.1, 0) : 2.45", 0.25], "r": "0.055*smooth(0, 0.2, q)*smooth(5.78, 5.6, q)", "material": "graphite", "about": "Blood on its way from the ventricle into the aorta." },
+    "drop": { "type": "sphere", "repeat": { "i": 110 }, "let": { "k": "i + 110*floor(((came/ml + 20)/3 - i)/110)", "u": "came/ml - k*3", "r1": "rand(k, 1)", "r2": "rand(k, 2)", "a": "VA/ml", "v": "V/ml", "f": "clamp(u/a, 0, 1)", "w": "clamp((u - a)/v, 0, 1)", "d": "0.93*(1 - abs(2*w - 1))", "y": "max(0, (u - a - v)*0.043)", "q": "y < 1.75 ? 0.2*y : y < 2.85 ? 0.35 + 0.3*(y - 1.75)/1.1 : min(1, 0.65 + 0.35*(y - 2.85)/1.9)", "mx": "-0.95 + (r1 - 0.5)*1.25*ga", "my": "0.2 + 0.9*ga + (r2 - 0.45)*1.1*ga", "ax": "-0.95 - 0.88*ga", "nx": "-0.55 + (r1 - 0.5)*0.5" }, "at": ["u < 0 ? ax + 0.045*u : u < a ? (1 - f)*(1 - 2*f)*ax + 4*f*(1 - f)*mx + f*(2*f - 1)*nx : u < a + v ? mix(w < 0.5 ? nx : 0.52 + (r1 - 0.5)*0.44, clamp((w - 0.5)/0.13, -1, 1)*wide(d)*(0.08 + 0.84*(w < 0.5 ? 1 - r1 : r1)), smooth(0, 0.3, d)) : arcX(q, -(r1 - 0.5)*0.44)", "u < 0 ? 1.25 + (r2 - 0.5)*0.18 : u < a ? (1 - f)*(1 - 2*f)*(1.25 + (r2 - 0.5)*0.18) + 4*f*(1 - f)*my : u < a + v ? -3.1*g*d*(0.93 + 0.1*r2) : arcY(q, -(r1 - 0.5)*0.44)", 0.05], "r": "0.062*smooth(-20, -16, u)*(1 - smooth(0.96, 1, q))", "color": "1", "map": "cells", "range": [0, 1], "legend": "none", "about": "Blood. Each drop stands for 3 mL. It moves on only when the model lets that much blood through." },
     "laT": { "type": "label", "at": [-1.35, 2.42, 0.3], "side": "top", "text": "Atrium {PAT:1}" },
     "lvT": { "type": "label", "at": [0, -4.05, 0.3], "side": "bottom", "text": "Ventricle {PLV:1}" },
     "aoT": { "type": "label", "at": [1.75, 3, 0.3], "side": "top", "text": "Aorta {PAO:1}" },
     "mT": { "type": "label", "at": [-1.95, 0.03, 0.3], "side": "left", "text": "Mitral valve" },
-    "mTo": { "type": "label", "at": [-1.95, -0.5, 0.3], "side": "left", "text": "open", "tone": "accent", "show": "openM > 0.02" },
-    "mTs": { "type": "label", "at": [-1.95, -0.5, 0.3], "side": "left", "text": "shut", "show": "openM <= 0.02" },
     "aT": { "type": "label", "at": [1.95, 0.03, 0.3], "side": "right", "text": "Aortic valve" },
-    "aTo": { "type": "label", "at": [1.95, -0.5, 0.3], "side": "right", "text": "open", "tone": "accent", "show": "openA > 0.02" },
-    "aTs": { "type": "label", "at": [1.95, -0.5, 0.3], "side": "right", "text": "shut", "show": "openA <= 0.02" },
     "mL": { "type": "line", "points": [[-1.9, 0.03, 0.3], [-1, 0.03, 0.3]], "width": 1, "tone": "muted" },
     "aL": { "type": "line", "points": [[1.9, 0.03, 0.3], [0.9, 0.03, 0.3]], "width": 1, "tone": "muted" }
   },
@@ -146,7 +140,7 @@
   },
 
   "story": [
-    { "id": "what", "title": "The left side of the heart is a pump", "at": 0, "until": 0.833, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": [], "say": "The heart pushes blood through the body. This is its left half, cut open and in slow motion. The [atrium](la) collects blood from the lungs. The strong [ventricle](lv) pumps it into the [aorta](ao), which leads to the whole body. The numbers are pressures in mmHg, the unit of a blood pressure meter. A darker red means a higher pressure." },
+    { "id": "what", "title": "The left side of the heart is a pump", "at": 0, "until": 0.833, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": [], "say": "The heart pushes blood through the body. This is its left half, cut open and in slow motion. The [atrium](la) collects blood from the lungs. The strong [ventricle](lv) pumps it into the [aorta](ao), which leads to the whole body. The numbers are pressures in mmHg, the unit of a blood pressure meter. A darker red means a higher pressure. Each drop stands for 3 mL of blood. In the model the drops keep their order, but real blood swirls and mixes." },
     { "id": "fill", "title": "The ventricle fills while it is relaxed", "at": 0.5, "until": 0.7, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["volume"], "say": "The ventricle rests, and its pressure drops to {PLV:1}. The atrium has {PAT:1}, a little more. This small difference pushes the flaps of the [mitral valve](m1F) down, and blood runs in. Above the [aortic valve](a1F) the aorta still has {PAO:1}. That holds the flaps shut, so no blood falls back." },
     { "id": "open", "title": "The aortic valve opens when the ventricle passes the aorta", "at": 0.07, "until": 0.2, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["pressure"], "ask": { "question": "The ventricle squeezes, and its pressure climbs. Both valves are shut. The aorta has about 82 mmHg. When does the [aortic valve](a1F) open?", "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "options": [{ "text": "As soon as the squeeze starts, because the heart muscle pulls it open", "reply": "The heart is a muscle, so this sounds natural. But the flaps of the aortic valve have no muscle at all. The squeeze has started, and the valve is still shut." }, { "text": "When the ventricle has more than about 80 mmHg", "right": true, "reply": "The flaps are pushed from both sides. They open when the push from below is the stronger one." }, { "text": "When the ventricle has its highest pressure, about 120 mmHg", "reply": "Then blood would wait behind a shut door although it is pushed harder from below than from above. The flaps are thin and give way much earlier." }] }, "say": "The valve opened when the ventricle passed {PO:2}, the pressure of the aorta at that moment. From then on blood streams out. The shut [mitral valve](m1F) keeps it from going back into the atrium. Thin cords hold its flaps from below. They are left out here." },
     { "id": "shut", "title": "Falling pressure shuts it again", "at": 0.3, "until": 0.46, "set": { "hr": 72, "Emax": 2.62, "R": 1.1 }, "show": ["pressure"], "say": "The muscle relaxes, and the pressure in the ventricle falls. At {PC:3} it drops below the aorta. Blood starts to turn back, catches the flaps, and they shut. You can hear this as the second sound of the heart. The stretched aorta keeps pushing blood to the body, so its pressure falls only slowly." },
