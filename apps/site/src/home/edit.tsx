@@ -1,10 +1,14 @@
 import type { Stem } from "@stemblocks/core";
-import { stemTools } from "@stemblocks/core/agent";
 import { useState } from "react";
+import { needs } from "../needs.ts";
 import { Fold } from "../ui/fold.tsx";
 
 export type Answer = { ok: boolean; text: string };
-export const toolOf = (stem: Stem, name: string) => stemTools(() => [stem]).find((t) => t.name === name)!.execute;
+/** An edit may bring in elements of a field that is not loaded yet. */
+export const toolOf = (stem: Stem, name: string) => async (args: Record<string, unknown>) => {
+  const [{ stemTools }] = await Promise.all([import("@stemblocks/core/agent"), needs(args)]);
+  return stemTools(() => [stem]).find((t) => t.name === name)!.execute(args);
+};
 export const accepted = (text: string) => !/^(Nothing changed|Failed)/.test(text);
 
 /** Edits go through the same tool an agent has, so the answers here are the ones an agent gets. */

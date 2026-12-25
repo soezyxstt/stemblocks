@@ -2,94 +2,803 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "induction-motor",
-  "title": "Why can this motor never catch up with its field?",
-  "about": "No wire leads to the rotor of an induction motor. A turning field sweeps past its copper bars and drives currents in them, and the field pushes on those currents. One turn of the field takes 20 ms. Here it takes about a second. The torque is the one of steady running at each speed. The short surges after switching on are left out.",
-  "topics": ["electric machines", "induction motor", "slip", "torque-speed curve"],
-
+  "title": "A magnet runs round a copper drum. Does the drum follow?",
+  "about": "Copper is not magnetic, and no wire leads to the drum. The iron between the bars is round, so the magnet cannot drag it along either. The most common motor in the world still works like this, in washing machines, pumps and lifts. The magnet makes 50 turns a second here, and you see it in slow motion. The torque is the one of steady running at each speed.",
+  "topics": [
+    "electric machines",
+    "induction motor",
+    "slip",
+    "torque-speed curve"
+  ],
   "params": {
-    "load": { "value": 15, "min": 1, "max": 36, "step": 1, "label": "Load from 0.3 s on", "tex": "T_L", "unit": "N*m", "about": "The torque that the machine behind the motor needs. Until 0.3 s the motor runs almost free." },
-    "Rr": { "value": 0.4, "min": 0.1, "max": 2, "step": 0.1, "label": "Resistance of the bars", "tex": "R_r", "unit": "Ω" },
-    "lock": { "value": 0, "label": "Rotor", "options": [{ "value": 0, "label": "Free" }, { "value": 1, "label": "Held still" }] },
-    "Xr": { "value": 2, "hidden": true, "unit": "Ω", "about": "Reactance of the bars when the rotor stands still" },
-    "Tm": { "value": 30, "hidden": true, "unit": "N*m", "about": "The largest torque" },
-    "f": { "value": 50, "hidden": true, "unit": "Hz" },
-    "J": { "value": 0.01, "hidden": true, "unit": "kg*m^2" },
-    "N": { "value": 12, "hidden": true, "about": "Bars in the rotor" }
+    "load": {
+      "value": 8,
+      "min": 0,
+      "max": 36,
+      "step": 1,
+      "label": "Load on the shaft",
+      "tex": "T_L",
+      "unit": "N*m",
+      "about": "The torque that the machine behind the motor needs. Until 0.3 s the motor runs almost free."
+    },
+    "Rr": {
+      "value": 0.8,
+      "min": 0.2,
+      "max": 2,
+      "step": 0.1,
+      "label": "Resistance of the copper bars",
+      "tex": "R_r",
+      "unit": "Ω"
+    },
+    "Xr": {
+      "value": 2,
+      "hidden": true,
+      "unit": "Ω",
+      "about": "Reactance of the bars when the rotor stands still"
+    },
+    "Tm": {
+      "value": 30,
+      "hidden": true,
+      "unit": "N*m",
+      "about": "The largest torque"
+    },
+    "f": {
+      "value": 50,
+      "hidden": true,
+      "unit": "Hz"
+    },
+    "J": {
+      "value": 0.004,
+      "hidden": true,
+      "unit": "kg*m^2",
+      "about": "Inertia of the drum"
+    },
+    "N": {
+      "value": 12,
+      "hidden": true,
+      "about": "Bars in the rotor"
+    },
+    "light": {
+      "value": 4,
+      "hidden": true,
+      "unit": "N*m",
+      "about": "Load before the saw bites"
+    },
+    "warm": {
+      "value": 0,
+      "hidden": true,
+      "about": "1: the drum runs already at the start"
+    },
+    "pushes": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the pushes on the bars"
+    },
+    "real": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows coils in place of the magnet"
+    }
   },
-
   "vars": {
-    "ws": { "expr": "tau*f", "unit": "rad/s", "about": "Speed of the field" },
-    "ns": { "expr": "60*f", "unit": "rpm", "tex": "n_s", "label": "Speed of the field" },
-    "nr": { "expr": "w*30/pi", "unit": "rpm", "tex": "n_r", "label": "Speed of the rotor" },
-    "s": { "expr": "(ws - w)/ws", "tex": "s", "label": "Slip" },
-    "sk": { "expr": "Rr/Xr", "about": "Slip at which the torque is largest" },
-    "fr": { "expr": "abs(s)*f", "unit": "Hz", "tex": "f_r", "label": "Frequency of the currents in the bars" },
-    "T": { "expr": "torque(s)", "unit": "N*m", "tex": "T", "label": "Torque of the motor" },
-    "TL": { "expr": "(t < 0.3 ? 0.5 : load)*clamp(100*w/ws, 0, 1)", "unit": "N*m", "label": "Torque the load takes" },
-    "be": { "expr": "ws*t", "unit": "rad", "about": "Direction of the field" },
-    "lagI": { "expr": "atan(s/sk)", "unit": "rad", "about": "How far the currents stay behind the voltage" },
-    "size": { "expr": "(s/sk)/sqrt(1 + (s/sk)^2)", "about": "Strength of the currents, as a share of the largest possible" },
-    "Pg": { "expr": "T*ws", "unit": "W", "label": "Power that crosses the gap" },
-    "Pc": { "expr": "s*Pg", "unit": "W", "label": "Lost as heat in the bars" },
-    "Pm": { "expr": "T*w", "unit": "W", "label": "Mechanical power" },
-    "pushes": { "expr": "sum(k, 0, N - 1, cur(k)*near(k))*4*Tm/N", "unit": "N*m", "about": "The pushes on all bars together" }
+    "ws": {
+      "expr": "tau*f",
+      "unit": "rad/s",
+      "about": "Speed of the magnet"
+    },
+    "ns": {
+      "expr": "60*f",
+      "unit": "rpm",
+      "tex": "n_s",
+      "label": "Speed of the magnet"
+    },
+    "nr": {
+      "expr": "w*30/pi",
+      "unit": "rpm",
+      "tex": "n_r",
+      "label": "Speed of the drum"
+    },
+    "s": {
+      "expr": "(ws - w)/ws",
+      "tex": "s",
+      "label": "Slip"
+    },
+    "sk": {
+      "expr": "Rr/Xr",
+      "about": "Slip at which the torque is largest"
+    },
+    "fr": {
+      "expr": "abs(s)*f",
+      "unit": "Hz",
+      "tex": "f_r",
+      "label": "Frequency of the currents in the bars"
+    },
+    "T": {
+      "expr": "torque(s)",
+      "unit": "N*m",
+      "tex": "T",
+      "label": "Torque of the motor"
+    },
+    "TL": {
+      "expr": "(warm > 0.5 && t < 0.08 ? light : load)*clamp(100*w/ws, 0, 1)",
+      "unit": "N*m",
+      "label": "Torque the load takes"
+    },
+    "be": {
+      "expr": "ws*t",
+      "unit": "rad",
+      "about": "Direction of the field, from the north pole to the south pole"
+    },
+    "lagI": {
+      "expr": "atan(s/sk)",
+      "unit": "rad",
+      "about": "How far the currents stay behind the voltage"
+    },
+    "size": {
+      "expr": "(s/sk)/sqrt(1 + (s/sk)^2)",
+      "about": "Strength of the currents, as a share of the largest possible"
+    },
+    "Pg": {
+      "expr": "T*ws",
+      "unit": "W",
+      "label": "Power that crosses the gap"
+    },
+    "Pc": {
+      "expr": "s*Pg",
+      "unit": "W",
+      "label": "Lost as heat in the bars"
+    },
+    "Pm": {
+      "expr": "T*w",
+      "unit": "W",
+      "label": "Mechanical power"
+    },
+    "s0": {
+      "expr": "sk*(Tm - sqrt(Tm^2 - light^2))/light",
+      "about": "Slip with the light load"
+    },
+    "Nm": {
+      "expr": "be/tau",
+      "label": "Turns of the magnet"
+    },
+    "Nd": {
+      "expr": "an/tau",
+      "label": "Turns of the drum"
+    },
+    "torq": {
+      "expr": "sum(k, 0, N - 1, cur(k)*near(k))*4*Tm/N",
+      "unit": "N*m",
+      "about": "The pushes on all bars together"
+    }
   },
   "fns": {
-    "torque": { "args": ["z"], "expr": "2*Tm*(z/sk)/(1 + (z/sk)^2)", "about": "Torque at the slip z" },
-    "place": { "args": ["k"], "expr": "an + (k + 0.5)*tau/N", "about": "Angle of bar k" },
-    "near": { "args": ["k"], "expr": "cos(be - place(k))", "about": "Field that goes through bar k, as a share of the whole field" },
-    "cur": { "args": ["k"], "expr": "size*cos(be - place(k) - lagI)", "about": "Current in bar k. Plus comes towards you" }
+    "torque": {
+      "args": [
+        "z"
+      ],
+      "expr": "2*Tm*(z/sk)/(1 + (z/sk)^2)",
+      "about": "Torque at the slip z"
+    },
+    "place": {
+      "args": [
+        "k"
+      ],
+      "expr": "an + (k + 0.5)*tau/N",
+      "about": "Angle of bar k"
+    },
+    "near": {
+      "args": [
+        "k"
+      ],
+      "expr": "cos(be - place(k))",
+      "about": "Field that goes through bar k, as a share of the whole field"
+    },
+    "cur": {
+      "args": [
+        "k"
+      ],
+      "expr": "size*cos(be - place(k) - lagI)",
+      "about": "Current in bar k. Plus comes towards you"
+    }
   },
   "states": {
-    "w": { "init": 0, "rate": "lock ? 0 : (T - TL)/J", "unit": "rad/s", "about": "Speed of the rotor" },
-    "an": { "init": 0, "rate": "w", "unit": "rad", "about": "Angle of the rotor" }
+    "w": {
+      "init": "warm > 0.5 ? ws*(1 - s0) : 0*ws",
+      "rate": "(T - TL)/J",
+      "unit": "rad/s",
+      "about": "Speed of the drum"
+    },
+    "an": {
+      "init": 0,
+      "rate": "w",
+      "unit": "rad",
+      "about": "Angle of the drum"
+    }
   },
-  "time": { "duration": 0.6, "rate": 0.018 },
-  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.4, "yaw": -26, "pitch": 16, "ground": -1.75 },
-
+  "time": {
+    "duration": 0.3,
+    "rate": 0.018
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.15,
+    "phone": 0.95,
+    "yaw": -26,
+    "pitch": 16
+  },
   "nodes": {
-    "stator": { "type": "extrude", "disc": 1.6, "holes": [{ "r": 1.06 }, { "r": 0.075, "count": 24, "ring": 1.18 }], "depth": 1.1, "at": [0, 0, -0.35], "material": "iron", "explode": [0, 0, -1.9], "about": "The stator. It stands still. Its coils make the field that turns." },
-    "wires": { "type": "cylinder", "repeat": { "i": 24 }, "axis": "z", "h": 1.26, "r": 0.066, "at": ["1.18*cos(i*tau/24)", "1.18*sin(i*tau/24)", -0.35], "material": "copper", "explode": [0, 0, -1.9], "about": "Wires of the three coils. The currents in them take turns, and so their field rotates." },
-    "gapRing": { "type": "line", "curve": { "over": { "q": [0, "tau", 90] }, "at": ["1.06*cos(q)", "1.06*sin(q)", 0.21] }, "tone": "muted", "explode": [0, 0, -1.9] },
-
-    "rotor": { "type": "group", "rot": [0, 0, "an"], "explode": [0, 0, 0.9] },
-    "core": { "type": "extrude", "in": "rotor", "disc": 0.94, "holes": [{ "r": 0.095, "count": 12, "ring": 0.8, "at": [0, 0] }], "rot": [0, 0, "pi/12"], "depth": 1.0, "at": [0, 0, -0.32], "material": "graphite", "about": "The iron core of the rotor. It leads the field through the bars." },
-    "bars": { "type": "cylinder", "in": "rotor", "repeat": { "k": "N" }, "axis": "z", "h": 1.24, "r": 0.09, "at": ["0.8*cos((k + 0.5)*tau/N)", "0.8*sin((k + 0.5)*tau/N)", -0.32], "color": "cur(k)", "map": "signed", "range": [-1, 1], "key": ["Away from you", "Towards you"], "explode": [0, 0, 1.3], "about": "The copper bars. The colour shows the current that the field drives in each one." },
-    "endRing": { "type": "extrude", "in": "rotor", "disc": 0.92, "holes": [{ "r": 0.68 }], "depth": 0.07, "at": [0, 0, -0.97], "material": "copper", "explode": [0, 0, 0.5], "about": "One of the two rings that join the ends of the bars. The front one is left out here, so that you can see the bars." },
-    "shaft": { "type": "cylinder", "in": "rotor", "axis": "z", "h": 2.3, "r": 0.15, "at": [0, 0, -0.55], "material": "steel", "about": "The shaft. It drives the load." },
-    "mark": { "type": "box", "in": "rotor", "at": [0.42, 0, 0.185], "size": [0.5, 0.05, 0.02], "material": "white", "about": "A painted line on the rotor. Compare it with the arrow of the field." },
-
-    "field": { "type": "arrow", "at": ["-1.0*cos(be)", "-1.0*sin(be)", 0.72], "vec": ["2*cos(be)", "2*sin(be)"], "r": 0.04, "tone": "field", "label": "field", "about": "The field of the stator. It turns 50 times a second, whatever the rotor does.", "legend": "none" },
-    "pushA": { "type": "arrow", "repeat": { "k": "N" }, "let": { "p": "place(k)", "F": "cur(k)*near(k)" }, "at": ["0.8*cos(p)", "0.8*sin(p)", 0.34], "vec": ["-F*sin(p)", "F*cos(p)"], "len": 0.62, "r": 0.026, "tone": "force", "show": "abs(F) > 0.05", "about": "The push on each bar: its current times the field that goes through it." },
-    "nameR": { "type": "label", "in": "rotor", "at": [0.42, 0.16, 0.2], "text": "rotor", "tone": "ink" }
+    "stator": {
+      "type": "extrude",
+      "disc": 1.6,
+      "holes": [
+        {
+          "r": 1.06
+        },
+        {
+          "r": 0.075,
+          "count": 24,
+          "ring": 1.18
+        }
+      ],
+      "depth": 1.1,
+      "at": [
+        0,
+        0,
+        -0.35
+      ],
+      "material": "iron",
+      "explode": [
+        0,
+        0,
+        -1.9
+      ],
+      "about": "The fixed iron ring of a real motor.",
+      "show": "real"
+    },
+    "wires": {
+      "type": "cylinder",
+      "repeat": {
+        "i": 24
+      },
+      "axis": "z",
+      "h": 1.26,
+      "r": 0.066,
+      "at": [
+        "1.18*cos(i*tau/24)",
+        "1.18*sin(i*tau/24)",
+        -0.35
+      ],
+      "material": "copper",
+      "explode": [
+        0,
+        0,
+        -1.9
+      ],
+      "about": "Wires of three coils. The currents in them take turns, and so their field goes round like the magnet, but nothing there moves.",
+      "show": "real"
+    },
+    "gapRing": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            "tau",
+            90
+          ]
+        },
+        "at": [
+          "1.06*cos(q)",
+          "1.06*sin(q)",
+          0.21
+        ]
+      },
+      "tone": "muted",
+      "explode": [
+        0,
+        0,
+        -1.9
+      ],
+      "show": "real"
+    },
+    "rotor": {
+      "type": "group",
+      "rot": [
+        0,
+        0,
+        "an"
+      ],
+      "explode": [
+        0,
+        0,
+        0.9
+      ]
+    },
+    "core": {
+      "type": "extrude",
+      "in": "rotor",
+      "disc": 0.94,
+      "holes": [
+        {
+          "r": 0.095,
+          "count": 12,
+          "ring": 0.8,
+          "at": [
+            0,
+            0
+          ]
+        }
+      ],
+      "rot": [
+        0,
+        0,
+        "pi/12"
+      ],
+      "depth": 1.0,
+      "at": [
+        0,
+        0,
+        -0.32
+      ],
+      "material": "graphite",
+      "about": "Iron in the drum. It leads the field through the bars."
+    },
+    "bars": {
+      "type": "cylinder",
+      "in": "rotor",
+      "repeat": {
+        "k": "N"
+      },
+      "axis": "z",
+      "h": 1.24,
+      "r": 0.09,
+      "at": [
+        "0.8*cos((k + 0.5)*tau/N)",
+        "0.8*sin((k + 0.5)*tau/N)",
+        -0.32
+      ],
+      "color": "cur(k)",
+      "map": "copper",
+      "range": [
+        -1,
+        1
+      ],
+      "key": [
+        "Away from you",
+        "Towards you"
+      ],
+      "explode": [
+        0,
+        0,
+        1.3
+      ],
+      "about": "Copper bars. The colour shows the current that the passing magnet drives in each one."
+    },
+    "endRing": {
+      "type": "extrude",
+      "in": "rotor",
+      "disc": 0.92,
+      "holes": [
+        {
+          "r": 0.68
+        }
+      ],
+      "depth": 0.07,
+      "at": [
+        0,
+        0,
+        -0.97
+      ],
+      "material": "copper",
+      "explode": [
+        0,
+        0,
+        0.5
+      ],
+      "about": "One of the two rings that join the ends of the bars, so that a current can run round."
+    },
+    "shaft": {
+      "type": "cylinder",
+      "in": "rotor",
+      "axis": "z",
+      "h": 2.3,
+      "r": 0.15,
+      "at": [
+        0,
+        0,
+        -0.55
+      ],
+      "material": "steel",
+      "about": "The shaft. It drives the load."
+    },
+    "mark": {
+      "type": "box",
+      "in": "rotor",
+      "at": [
+        0.42,
+        0,
+        0.185
+      ],
+      "size": [
+        0.5,
+        0.07,
+        0.02
+      ],
+      "material": "white",
+      "about": "A white line on the drum. It shows how far the drum has turned."
+    },
+    "pushA": {
+      "type": "arrow",
+      "repeat": {
+        "k": "N"
+      },
+      "let": {
+        "p": "place(k)",
+        "F": "cur(k)*near(k)"
+      },
+      "at": [
+        "0.8*cos(p)",
+        "0.8*sin(p)",
+        0.34
+      ],
+      "vec": [
+        "-F*sin(p)",
+        "F*cos(p)"
+      ],
+      "len": 0.8,
+      "r": 0.03,
+      "tone": "force",
+      "show": "pushes > 0.5 && abs(F) > 0.02",
+      "about": "The push of the magnet on each bar that carries a current."
+    },
+    "magnet": {
+      "type": "group",
+      "rot": [
+        0,
+        0,
+        "be"
+      ],
+      "show": "1 - real"
+    },
+    "poleN": {
+      "type": "extrude",
+      "in": "magnet",
+      "at": [
+        0,
+        0,
+        -0.32
+      ],
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "(q < 0.5 ? 1.62 : 1.06)*cos(pi + (q < 0.5 ? 4*q - 1 : 3 - 4*q)*0.95)",
+          "(q < 0.5 ? 1.62 : 1.06)*sin(pi + (q < 0.5 ? 4*q - 1 : 3 - 4*q)*0.95)"
+        ]
+      },
+      "depth": 1,
+      "tone": "north",
+      "about": "North pole of the magnet."
+    },
+    "poleS": {
+      "type": "extrude",
+      "in": "magnet",
+      "at": [
+        0,
+        0,
+        -0.32
+      ],
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "(q < 0.5 ? 1.62 : 1.06)*cos(0 + (q < 0.5 ? 4*q - 1 : 3 - 4*q)*0.95)",
+          "(q < 0.5 ? 1.62 : 1.06)*sin(0 + (q < 0.5 ? 4*q - 1 : 3 - 4*q)*0.95)"
+        ]
+      },
+      "depth": 1,
+      "tone": "south",
+      "about": "South pole of the magnet."
+    },
+    "letN": {
+      "type": "label",
+      "at": [
+        "-1.34*cos(be)",
+        "-1.34*sin(be)",
+        0.4
+      ],
+      "text": "N",
+      "side": "center",
+      "labelSize": 1.3,
+      "show": "1 - real"
+    },
+    "letS": {
+      "type": "label",
+      "at": [
+        "1.34*cos(be)",
+        "1.34*sin(be)",
+        0.4
+      ],
+      "text": "S",
+      "side": "center",
+      "labelSize": 1.3,
+      "show": "1 - real"
+    },
+    "turnsM": {
+      "type": "label",
+      "at": [
+        -1.62,
+        -1.95,
+        0
+      ],
+      "side": "right",
+      "text": "Magnet: {Nm:3} turns",
+      "show": "1 - real"
+    },
+    "turnsF": {
+      "type": "label",
+      "at": [
+        -1.62,
+        -1.95,
+        0
+      ],
+      "side": "right",
+      "text": "Field: {Nm:3} turns",
+      "show": "real"
+    },
+    "turnsD": {
+      "type": "label",
+      "at": [
+        1.62,
+        -1.95,
+        0
+      ],
+      "side": "left",
+      "text": "Drum: {Nd:3} turns",
+      "tone": "accent"
+    }
   },
-
   "plots": {
-    "speeds": { "title": "The rotor runs up and stays behind", "y": [{ "expr": "nr", "tone": "accent" }, { "expr": "ns", "tone": "field", "dash": true }] },
-    "curve": { "title": "Torque at each speed", "over": { "z": [1, 0] }, "x": "ns*(1 - z)", "xLabel": "Speed of the rotor", "xUnit": "rpm", "y": [{ "expr": "torque(z)", "tone": "accent", "tex": "T" }], "now": "s", "about": "The torque is zero when the rotor is as fast as the field." }
+    "curve": {
+      "title": "Pull of the motor at each speed",
+      "over": {
+        "z": [
+          1,
+          0
+        ]
+      },
+      "x": "ns*(1 - z)",
+      "xLabel": "Speed of the drum",
+      "xUnit": "rpm",
+      "y": [
+        {
+          "expr": "torque(z)",
+          "label": "Pull",
+          "tone": "accent",
+          "unit": "N*m"
+        }
+      ],
+      "now": "s",
+      "about": "The pull is zero when the drum is as fast as the magnet."
+    }
   },
-  "readouts": ["ns", "nr", { "expr": "100*s", "label": "Slip", "tex": "s", "unit": "%" }, "fr", "T", "Pm", "Pc"],
-
-  "equations": {
-    "slip": { "tex": "\\sym{s} = \\frac{\\sym{ns} - \\sym{nr}}{\\sym{ns}}", "about": "The slip tells how much slower the rotor is than the field. It is the difference in speed divided by the speed of the field, not an angle." },
-    "rotorf": { "tex": "\\sym{fr} = s f", "about": "The bars only feel how fast the field passes them." },
-    "power": { "tex": "P_{\\text{mech}} = (1 - s)\\,P_{\\text{gap}}", "about": "The share $s$ of the power that crosses the gap is lost as heat in the bars." }
-  },
-
-  "story": [
-    { "id": "held", "title": "The field sweeps past the bars", "say": "We hold the rotor still. The [field](field) of the outer coils turns and passes the [copper bars](bars) {f*s:2} times a second. A field that moves past a bar makes a voltage in it. [Rings](endRing) join the ends of the bars, so a current can flow. Blue bars carry it away from you, orange bars towards you. The colours follow the field around.", "set": { "lock": 1, "Rr": 0.4, "load": 15}, "at": 0, "until": 0.08, "view": { "mode": "3d"}, "focus": ["field", "bars", "shaft", "core", "mark", "nameR", "wires", "gapRing", "endRing"], "show": []},
-    { "id": "push", "title": "A current in a field is pushed", "say": "Now each bar carries a current and stands in a field. So it feels a [push](pushA). On the left the current is reversed, and so is the field that goes through the bars. That is why the pushes on both sides turn the rotor the same way. Together they give a torque of {T:2}. For this picture the bars have more resistance, because the pushes are then easier to see.", "set": { "lock": 1, "Rr": 2, "load": 15}, "at": 0.004, "play": false, "view": { "mode": "2d"}, "focus": ["field", "bars", "pushA", "shaft", "core"], "show": []},
-    { "id": "run", "title": "Let go", "say": "The rotor speeds up and runs after the field. The faster it turns, the more slowly the field passes the bars. So the currents get weaker, and the bars lose their colour. In the end the rotor is almost as fast as the field.", "set": { "lock": 0, "Rr": 0.4, "load": 15}, "at": 0, "until": 0.24, "view": { "mode": "2d"}, "show": ["speeds"]},
-    { "id": "never", "title": "It never catches up", "say": "Think of a rotor that is exactly as fast as the field. Then no field passes the bars. There is no current and no push, and friction slows the rotor down. So the rotor always stays a little behind: it turns at {nr:4}, the field at {ns:4}. This difference, divided by the speed of the field, is called the slip: {100*s:2|%}.", "set": { "lock": 0, "Rr": 0.4, "load": 15}, "at": 0.24, "until": 0.298, "view": { "mode": "2d"}, "show": ["slip"]},
-    { "id": "loaded", "title": "A slower rotor gets a stronger push", "ask": { "question": "The motor runs almost free. Its bars have hardly any colour. Now a machine is joined to the shaft and slows the rotor down a little. What happens to the pushes on the [bars](bars)?", "options": [{ "text": "They get weaker, because the rotor is slower", "reply": "Many machines pull less when they slow down. Here it is the other way round. A slower rotor lets the field pass its bars faster, and that makes the currents stronger."}, { "text": "They stay the same, because the field is the same", "reply": "The field does turn as before. But the bars only feel how fast it passes them. The rotor is slower now, so it passes them faster."}, { "text": "They get stronger", "right": true, "reply": "The field now passes the bars faster. That makes stronger currents, and a stronger current is pushed harder."}], "set": { "lock": 0, "Rr": 0.4, "load": 20}}, "say": "The load slows the rotor down a little. Now the field passes the bars faster, so the currents and the [pushes](pushA) grow. They grow until the motor pulls as hard as the load, and then the speed is steady again. It now pulls with {T:3}, at a slip of {100*s:2|%}.", "set": { "lock": 0, "Rr": 0.4, "load": 20}, "at": 0.28, "until": 0.42, "view": { "mode": "2d"}, "focus": ["field", "bars", "shaft", "core", "mark", "nameR", "wires", "gapRing", "stator", "pushA"], "show": ["speeds"]},
-    { "id": "stall", "title": "Too much load", "ask": { "question": "This motor can pull with {Tm:2} at most. Now the load needs {load:2}. What does the rotor do?", "options": [{ "text": "It slows down a little and then runs steadily", "reply": "That is what it did with the smaller load. But there the push could grow until it was as strong as the load. Here it cannot, so nothing stops the rotor from slowing down."}, { "text": "It slows down until it almost stops", "right": true, "reply": "The load is always stronger than the motor. So the rotor loses speed all the time."}, { "text": "It keeps its speed and just takes more current", "reply": "More current needs more slip, so the rotor has to slow down first. And even the strongest push is too weak for this load."}], "set": { "lock": 0, "Rr": 0.4, "load": 34}}, "say": "The torque grows as the rotor slows down, but only up to {Tm:2} at the top of the curve. Because the load is heavier, the rotor slows down past the top, where the motor pulls less and less. The rotor almost stops while the currents stay large and heat the bars.", "set": { "lock": 0, "Rr": 0.4, "load": 34}, "at": 0.28, "until": 0.6, "view": { "mode": "2d"}, "focus": ["field", "bars", "shaft", "core", "mark", "nameR", "wires", "gapRing", "stator", "pushA"], "show": ["curve"]},
-    { "id": "late", "title": "Why the torque falls at large slip", "say": "With large slip, the field sweeps past the [bars](bars) fast ({fr:2}), so the current in each bar must reverse rapidly. The inductance of the bars makes the current lag behind by {lagI*180/pi:2|deg}. Now the strongest orange and blue bars no longer sit where the [field](field) is strongest. Some [pushes](pushA) even point backwards, so they work less well together and the torque falls to {T:2}.", "set": { "lock": 1, "Rr": 0.4, "load": 34}, "at": 0.004, "play": false, "view": { "mode": "2d"}, "focus": ["field", "bars", "pushA", "shaft", "core"], "show": ["curve"]}
+  "readouts": [
+    "nr",
+    {
+      "expr": "100*s",
+      "label": "Behind the magnet by",
+      "tex": "s",
+      "unit": "%"
+    },
+    "T"
   ],
-
+  "equations": {
+    "slip": {
+      "tex": "\\sym{s} = \\frac{\\sym{ns} - \\sym{nr}}{\\sym{ns}}",
+      "about": "The slip: how much slower the drum is than the field, as a share of the speed of the field."
+    }
+  },
+  "story": [
+    {
+      "id": "follow",
+      "title": "It follows, and never quite catches up",
+      "at": 0,
+      "until": 0.2,
+      "set": {
+        "load": 8,
+        "Rr": 0.8,
+        "warm": 0,
+        "light": 4,
+        "pushes": 0,
+        "real": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "A [magnet](poleN) runs round a [drum](core) with [copper bars](bars). No magnet pulls at copper, and nothing touches the drum. What will the drum do?",
+        "options": [
+          {
+            "text": "It stays where it is",
+            "reply": "True for a magnet at rest. But this one moves, and a moving magnet drives currents in copper."
+          },
+          {
+            "text": "It turns with the magnet, just as fast",
+            "reply": "Nearly. Count the turns of both."
+          },
+          {
+            "text": "It turns with the magnet, but a little slower",
+            "right": true,
+            "reply": "It is always a little behind. The next step shows why it must be."
+          }
+        ]
+      },
+      "say": "The magnet has made {Nm:3} turns, the drum {Nd:3}. The drum was slow at first, but it goes on losing ground: it is now {100*s:2|%} slower than the magnet, and it stays so."
+    },
+    {
+      "id": "why",
+      "title": "No lead, no push",
+      "at": 0,
+      "until": 0.11,
+      "set": {
+        "load": 8,
+        "Rr": 0.8,
+        "warm": 0,
+        "light": 4,
+        "pushes": 1,
+        "real": 0
+      },
+      "show": [],
+      "say": "A magnet that sweeps past a bar drives a [current](bars) in it: yellow towards you, blue away from you. The magnet [pushes](pushA) a bar with a current. At the start all this is strong. As the drum catches up, the magnet passes the bars more slowly, and the pushes shrink. At the same speed there would be none at all."
+    },
+    {
+      "id": "load",
+      "title": "It falls back and pulls harder",
+      "at": 0,
+      "until": 0.2,
+      "set": {
+        "load": 22,
+        "Rr": 0.8,
+        "warm": 1,
+        "light": 4,
+        "pushes": 1,
+        "real": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "The drum runs almost free and drives a saw. Then the saw bites into wood and holds the drum back. Nobody touches a switch. What happens to the pushes on the [bars](bars)?",
+        "set": {
+          "load": 22,
+          "Rr": 0.8,
+          "warm": 1,
+          "light": 4,
+          "pushes": 1,
+          "real": 0
+        },
+        "options": [
+          {
+            "text": "They get weaker, because the drum is slower",
+            "reply": "The drum is slower, but the magnet is not. So it now passes the bars faster."
+          },
+          {
+            "text": "They stay the same",
+            "reply": "Then the saw would win, and the drum would stop."
+          },
+          {
+            "text": "They get stronger",
+            "right": true,
+            "reply": "A slower drum lets the magnet pass faster. That means more current and more push."
+          }
+        ]
+      },
+      "say": "The drum falls back from {100*s0:2|%} to {100*s:2|%} behind the magnet. The magnet passes the bars faster, so the pushes grow until they hold the saw: {T:2}. The motor helps itself, without any control."
+    },
+    {
+      "id": "try",
+      "title": "A real motor has no magnet that turns",
+      "at": 0,
+      "until": 0.3,
+      "set": {
+        "load": 20,
+        "Rr": 0.8,
+        "warm": 0,
+        "light": 4,
+        "pushes": 1,
+        "real": 1
+      },
+      "show": [
+        "load",
+        "Rr",
+        "curve"
+      ],
+      "say": "In a real motor [coils](wires) take the place of the magnet. Their currents take turns, so the field goes round while the coils stand still. Raise the load above {Tm:2} and play again: the drum falls back too far, and the motor stalls."
+    }
+  ],
   "checks": [
-    { "about": "The pushes on the bars add up to the torque", "expr": "pushes", "equals": "T", "scale": "Tm" },
-    { "about": "There is no torque at the speed of the field", "expr": "torque(0)", "equals": "0*Tm", "scale": "Tm" },
-    { "about": "The power that crosses the gap is heat in the bars and mechanical power", "expr": "Pc + Pm", "equals": "Pg", "scale": "Tm*ws" },
-    { "about": "The rotor never runs faster than the field", "expr": "s > -0.001" }
-  ]
+    {
+      "about": "The pushes on the bars add up to the torque.",
+      "expr": "torq",
+      "equals": "T",
+      "scale": "Tm"
+    },
+    {
+      "about": "There is no torque at the speed of the field",
+      "expr": "torque(0)",
+      "equals": "0*Tm",
+      "scale": "Tm"
+    },
+    {
+      "about": "The power that crosses the gap is heat in the bars and mechanical power",
+      "expr": "Pc + Pm",
+      "equals": "Pg",
+      "scale": "Tm*ws"
+    },
+    {
+      "about": "The drum never runs faster than the magnet.",
+      "expr": "s > -0.001"
+    },
+    {
+      "about": "In the end the pull of the motor is as large as the load.",
+      "at": 0.3,
+      "with": {
+        "load": 8,
+        "Rr": 0.8,
+        "warm": 0
+      },
+      "expr": "T",
+      "equals": "load",
+      "tol": 0.01
+    },
+    {
+      "about": "A heavier load makes the drum fall back further.",
+      "at": 0.3,
+      "with": {
+        "load": 22,
+        "warm": 1
+      },
+      "expr": "s > 2*s0 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "A load above the largest pull stops the drum.",
+      "at": 0.3,
+      "with": {
+        "load": 36,
+        "warm": 1
+      },
+      "expr": "s > 0.5 ? 1 : 0",
+      "equals": 1
+    }
+  ],
+  "tones": {
+    "north": {
+      "light": "#b3262e",
+      "dark": "#e0555c",
+      "about": "North pole"
+    },
+    "south": {
+      "light": "#7c8794",
+      "dark": "#9aa6b4",
+      "about": "South pole"
+    }
+  },
+  "maps": {
+    "copper": [
+      "#2a6fd6",
+      "#b8703f",
+      "#ffc93c"
+    ]
+  }
 }

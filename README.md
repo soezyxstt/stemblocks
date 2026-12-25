@@ -27,7 +27,7 @@ The checker reports unknown names, inconsistent units and overlapping labels. It
 | | |
 | --- | --- |
 | ![A circuit on a wooden board: a battery, a switch, a resistor and a capacitor that charges](docs/rc-circuit.png) | ![A piston engine, cut open, with a coin that has lifted off the piston](docs/slider-crank.png) |
-| ![The cage rotor of an induction motor, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that hangs on one end of its axle and moves around a post](docs/gyroscope.png) |
+| ![A magnet that turns round a drum with copper bars, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that hangs on one end of its axle and moves around a post](docs/gyroscope.png) |
 
 ## Quick start
 
@@ -184,7 +184,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 
 | Block | Topic |
 | --- | --- |
-| [How far can hot water warm cold water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
+| [Can used shower water warm up the next shower?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
 | [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
 | [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
 | [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
@@ -199,13 +199,13 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [Why does a skyscraper carry a 660-tonne ball in its top?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
-| [Why can this motor never catch up with its field?](blocks/json/induction-motor.json) | electric machines, induction motor |
+| [A magnet runs round a copper drum. Does the drum follow?](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [Why does the robot stop short of its dock?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
-| [Does a thrown ball stop at the top of its arc?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
+| [One ball drops, one is thrown flat. Which lands first?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
 | [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
@@ -250,7 +250,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Which cleans water better, a stirred tank or a tube?](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
-| [How much of a cooling solder is already solid?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
+| [Does a drop of solder freeze all at once?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
 | [The same lye drips into water and into a buffer. What happens?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [Why does a building on clay go on sinking for years?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
@@ -269,10 +269,10 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
 | [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
 | [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
-| [Does the shortest first road lead to the shortest route?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [A short road reaches home first. Can the search stop?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
 | [Two helpers sort a line of children. Who is done first?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
-| [Which plan earns a workshop the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
+| [Only tables, only chairs, or a mix: what earns the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [Does a storm press a round roof down?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
 | [Can an open fridge cool the kitchen?](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
 | [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
@@ -281,7 +281,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
 | [Can more substrate beat an inhibitor?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [Why does a charger still glow after you unplug it?](blocks/json/rectifier.json) | electronics, rectifier |
-| [What does a pinched channel do to the current?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
+| [A battery twice as strong. Does the light get twice as bright?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [Which molecule turns between charged plates, water or CO₂?](blocks/json/water-polarity.json) | chemistry, molecular polarity |
 | [What shape does water take, and why?](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |

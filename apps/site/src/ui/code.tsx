@@ -59,7 +59,7 @@ function Lines({ s, file, wrap, lines, lit, onLine, tools, tabs, className = "",
   const body = (
     <>
       {head ? <figcaption>{tabs ?? <span className="file">{file}</span>}<span className="tools">{tools}<Copy text={s.code} /></span></figcaption> : <Copy text={s.code} />}
-      <pre tabIndex={0} aria-label={typeof file === "string" ? file : "Code"} onPointerLeave={onLine && (() => onLine(null))}>
+      <pre tabIndex={0} role="group" aria-label={typeof file === "string" ? file : "Code"} onPointerLeave={onLine && (() => onLine(null))}>
         <code>
           {shown.map((h, i) => line(h, i))}
           {fold && (

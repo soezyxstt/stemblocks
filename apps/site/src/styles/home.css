@@ -75,7 +75,7 @@
   .agent-player { position: relative; padding-bottom: 1.75rem; }
   .timeline-mark { position: absolute; left: 0; top: 0.75rem; display: inline-flex; flex-direction: column; align-items: center; gap: 0.125rem; padding: 0; border: 0; background: none; color: var(--muted-foreground); font-size: 0.75rem; font-variant-numeric: tabular-nums; cursor: pointer; opacity: 0.45; transition: opacity var(--step), color var(--quick); margin-left: -1.5rem; width: 3rem; }
   .timeline-mark i { width: 2px; height: 0.75rem; border-radius: 1px; background: currentColor; }
-  .timeline-mark[data-on] { opacity: 1; color: var(--stem-touch); }
+  .timeline-mark[data-on] { opacity: 1; color: light-dark(#c4491b, #ff9361); }
   .timeline-mark:hover { opacity: 1; }
   .talk ol { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; margin-bottom: 1.25rem; }
   .talk li { opacity: 0; translate: 0 6px; transition: opacity var(--step), translate var(--step) var(--out); }

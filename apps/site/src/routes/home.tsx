@@ -1,7 +1,7 @@
 import "@stemblocks/react/styles.css";
 import "../styles/live.css";
 import "../styles/home.css";
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { docOf, engineDoc } from "../blocks.ts";
 import { head } from "../site.ts";
 
@@ -20,14 +20,15 @@ const Starter = lazy(() => live().then((m) => ({ default: m.Starter })));
 
 export const meta = () => head("/", "StemBlocks: interactive physics models for React", "StemBlocks is an open source React 19 library for physics models. Edit the JSON for a spring or see how an AI tutor changes a model of two carts.");
 
+/** Each chapter wakes up by itself, so that the header and the first scene do not wait for the others. */
 export default function Home() {
   return (
     <main id="main" className="home" tabIndex={-1}>
-      <Machine />
-      <Agent />
-      <Kit />
-      <List />
-      <Starter />
+      <Suspense><Machine /></Suspense>
+      <Suspense><Agent /></Suspense>
+      <Suspense><Kit /></Suspense>
+      <Suspense><List /></Suspense>
+      <Suspense><Starter /></Suspense>
     </main>
   );
 }

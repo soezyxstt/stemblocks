@@ -171,7 +171,7 @@ export function Model() {
         return (
           <section key={section} aria-label={title}>
             <header>
-              <h3>{title}</h3>
+              <h2>{title}</h2>
               <button type="button" className="st-tool" disabled={!!v.slip} aria-label={`Add a ${ONE[section]}`} title={DOC[section].doc} onClick={() => {
                 const r = addEntry(v.doc, section);
                 desk.edit(r.doc, `Add a ${ONE[section]}`);

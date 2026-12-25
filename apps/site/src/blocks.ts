@@ -2,6 +2,7 @@ import type { StemDoc } from "@stemblocks/core";
 import list from "virtual:blocks";
 import { heroDoc } from "./home/engine.ts";
 import { keep } from "./ui/keep.ts";
+import { needs } from "./needs.ts";
 
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
@@ -37,12 +38,12 @@ export const fields = [...FIELDS.map(([n]) => n), "Other"].filter((n) => entries
 const got = new Map<string, Promise<StemDoc>>();
 /** The same promise each time, so that React can wait for it. */
 export function docOf(id: string): Promise<StemDoc> {
-  const p = got.get(id) ?? files[`../../../blocks/json/${id}.json`]?.() ?? Promise.reject(new Error(`There is no block "${id}"`));
+  const p = got.get(id) ?? files[`../../../blocks/json/${id}.json`]?.().then((doc) => needs(doc).then(() => doc)) ?? Promise.reject(new Error(`There is no block "${id}"`));
   got.set(id, p);
   return keep(p);
 }
 let engine: Promise<StemDoc> | undefined;
-export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc));
+export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc).then((doc) => needs(doc).then(() => doc)));
 
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
@@ -62,14 +63,14 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   diffusion: { say: "Fill the glass only 2 cm deep. It is a quarter of the depth, so it takes a sixteenth of the time.", patch: { params: { depth: { value: 2 } } } },
   "otto-cycle": { say: "Let the left engine squeeze as hard as the right one and watch both weights rise.", patch: { params: { rA: { value: 10 } } } },
   "rankine-cycle": { say: "Raise the pressure in the kettle to 3000 kPa. The fire stays the same, but the lamp gets brighter.", patch: { params: { high: { value: 3000 } } } },
-  dijkstra: { say: "Open the road from B to E and watch who settles E and F first.", patch: { params: { shortcut: { value: 1 } } } },
+  dijkstra: { say: "Clear High St down to 3 min and watch the search stop before the wave even reaches Hill.", patch: { params: { jam: { value: 3 } } } },
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 505.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
   "sorting-work": { say: "Put the tallest child at the short end instead. Who is done first now?", patch: { params: { order: { value: 3 } } } },
   refrigerator: { say: "Open the fridge door wide and see which way the kitchen temperature goes.", patch: { params: { door: { value: 100 } } } },
   "svd-photo-few-numbers": { say: "Turn the cat by 45 degrees. The same six patterns now lose more of it.", patch: { params: { tilt: { value: 45 } } } },
   eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },
-  "heat-exchanger": { say: "Make it twice as easy for heat to cross the wall and compare the two outlet temperatures.", patch: { params: { UA: { value: 4800 } } } },
+  "heat-exchanger": { say: "Let the two streams run against each other, and compare the two temperatures at the end.", patch: { params: { flow: { value: 1 } } } },
   "beam-deflection": { say: "Put the pile 1 m from the support and count the bags until the plank breaks.", patch: { params: { a: { value: 1 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and see how much sooner the motion comes back to cart 1.", patch: { params: { kc: { value: 120 } } } },
   collision: { say: "Make the white ball twice as heavy as the red one. What happens to the angle between their paths?", patch: { params: { m1: { value: 0.34 } } } },
@@ -80,7 +81,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   tunnelling: { say: "Lower the needle by a tenth of a nanometre and watch the electrons stream across.", patch: { params: { d: { value: 0.4 } } } },
   "mohr-circle": { say: "Twist clay instead of chalk. It slips straight across, because the largest shear is there.", patch: { params: { mat: { value: 1 } } } },
   gyroscope: { say: "Let the wheel spin the other way and watch how the axle responds.", patch: { params: { spin: { value: -9 } } } },
-  "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },
+  "induction-motor": { say: "Load the shaft with 34 N·m. That is more than the motor can pull, and the drum stops.", patch: { params: { load: { value: 34 } } } },
   "rc-circuit": { say: "Halve the capacitance and see how quickly the capacitor fills.", patch: { params: { C: { value: 0.1 } } } },
   rectifier: { say: "Put in a capacitor twice as large. How long does the lamp glow after the plug is out?", patch: { params: { C: { value: 2 } } } },
   "slider-crank": { say: "Turn the crank at 300 rpm and see how high the coin flies.", patch: { params: { rpm: { value: 300 } } } },
@@ -107,7 +108,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "standing-wave-harmonics": { say: "Let only three half waves fit between the walls, and let the plate turn. Now the middle melts first.", patch: { params: { n: { value: 3 }, turn: { value: 1 } } } },
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Take the second photo half a second after the first. Does the driver get a fine?", patch: { params: { h: { value: 0.5 } } } },
-  "projectile-independence": { say: "Fire the ball flat from 10 m and watch both balls reach the floor together.", patch: { params: { theta: { value: 0 }, h0: { value: 10 } } } },
+  "projectile-independence": { say: "Double the flat launch speed to 24 m/s and watch both balls still reach the ground together.", patch: { params: { v0: { value: 24 }, theta: { value: 0 }, h0: { value: 10 } } } },
   "center-of-mass-throw": { say: "Keep the body stiff and put the bar at 1.80 m. That is all the same jump can clear.", patch: { params: { arc: { value: 0 }, bar: { value: 1.8 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
   "gauss-shell-field": { say: "Carry the strip far away from the ball. How much of the push is left?", patch: { params: { at: { value: 1.9 } } } },
@@ -142,7 +143,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "michaelis-menten-enzyme-inhibition": { say: "Choose the inhibitor with the side pocket and play again. The same flood of substrate no longer helps.", patch: { params: { side: { value: 1 } } } },
   "binary-eutectic-lever-rule": { say: "Take the mixture that electronics uses. It stays melt down to 183 °C and then freezes all in stripes.", patch: { params: { C0: { value: 62 } } } },
   "linear-programming-feasible-corner": { say: "Raise a table to 50 coins and lower a chair to 10. The workshop now stops as soon as wood runs dry, leaving paint on the shelf.", patch: { params: { c1: { value: 50 }, c2: { value: 10 } } } },
-  "mosfet-pinch-off-saturation": { say: "Raise the drain to 6 V. The channel ends early, and the current still hardly rises above its value at pinch-off.", patch: { params: { VD: { value: 6 } } } },
+  "mosfet-pinch-off-saturation": { say: "Use a battery of 8 V in place of 4 V. The current hardly rises.", patch: { params: { VB: { value: 8 } } } },
   "pharmacokinetics-two-compartment-dosing": { say: "A sick liver makes the half-life 12 hours. The same pills now push the peaks above the green band.", patch: { params: { th: { value: 12 } } } },
   "cardiac-cycle-pressure-valves": { say: "Weaken the heart muscle and see how much blood stays behind in the ventricle.", patch: { params: { Emax: { value: 1.3 } } } },
   "earth-tilt-seasons-insolation": { say: "Lean the axis by 40 degrees and compare the sunlight of June and December.", patch: { params: { tilt: { value: 40 } } } },

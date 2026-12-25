@@ -66,16 +66,18 @@ export function drawPerson(n: CNode, kit: Draw): void {
   const [stuff, color] = paintOf(n, kit, "muted");
   // Drawn flat it is one silhouette, so nothing shades where two limbs meet
   const look = kit.flat > 0.5 ? SHADOW : stuff;
-  const seg = kit.sides(10, 18), ball = G.ball(kit.sides(12, 20));
-  const thin = G.lathe(LIMB, 0, Math.PI * 2, seg);
-  const joint = (x: number, y: number, z: number, w: number) => piece(kit, ball, m, x * H, y * H, z * H, w * H, w * H, w * H, look, color);
+  // No more sides than its size on the page can show: a line of twenty people has hundreds of limbs
+  const seg = Math.min(kit.sides(10, 18), kit.beads(0.05 * H)), thin = G.lathe(LIMB, 0, Math.PI * 2, seg);
+  const joint = (x: number, y: number, z: number, w: number) => piece(kit, G.ball(Math.min(20, kit.beads((w * H) / 2))), m, x * H, y * H, z * H, w * H, w * H, w * H, look, color);
   const limb = (a: P2, b: P2, z: number, w: number) => {
     bar(kit, m, a[0] * H, a[1] * H, b[0] * H, b[1] * H, z * H, w * H, look, color, seg, thin);
     joint(b[0], b[1], z, w * THIN);
   };
   // In the drawing both sides of the body lie in one plane, and the far limbs only show when they stand apart
   const wide = kit.flat > 0.5 ? 0.02 : 1;
-  for (let k = 0; k < 2; k++) {
+  const apart = (q: Pose["legs"]) => q.some((v, i) => v[0] !== q[(i + 2) % 4][0] || v[1] !== q[(i + 2) % 4][1]);
+  const both = kit.flat <= 0.5 || apart(p.legs) || apart(p.arms) ? 2 : 1;
+  for (let k = 0; k < both; k++) {
     const z = (k ? -1 : 1) * wide, [knee, foot] = [p.legs[k * 2], p.legs[k * 2 + 1]], [elbow, hand] = [p.arms[k * 2], p.arms[k * 2 + 1]];
     joint(p.hip[0], p.hip[1], z * 0.048, 0.11);
     limb(p.hip, knee, z * 0.048, 0.108);
@@ -91,9 +93,9 @@ export function drawPerson(n: CNode, kit: Draw): void {
     limb(elbow, hand, z * 0.112, 0.056);
   }
   const [dx, dy] = [p.neck[0] - p.hip[0], p.neck[1] - p.hip[1]];
-  piece(kit, G.lathe(TRUNK, 0, Math.PI * 2, kit.sides(14, 24)), m, (p.hip[0] + dx / 2) * H, (p.hip[1] + dy / 2) * H, 0, 0.175 * H, Math.hypot(dx, dy) * H, 0.255 * H, look, color, kit.alpha, Math.atan2(-dx, dy));
+  piece(kit, G.lathe(TRUNK, 0, Math.PI * 2, Math.min(kit.sides(14, 24), kit.beads(0.0875 * H))), m, (p.hip[0] + dx / 2) * H, (p.hip[1] + dy / 2) * H, 0, 0.175 * H, Math.hypot(dx, dy) * H, 0.255 * H, look, color, kit.alpha, Math.atan2(-dx, dy));
   bar(kit, m, p.neck[0] * H, p.neck[1] * H, p.head[0] * H, p.head[1] * H, 0, 0.075 * H, look, color, seg);
-  piece(kit, ball, m, p.head[0] * H, p.head[1] * H, 0, 0.116 * H, 0.15 * H, 0.108 * H, look, color);
+  piece(kit, G.ball(Math.min(20, kit.beads(0.075 * H))), m, p.head[0] * H, p.head[1] * H, 0, 0.116 * H, 0.15 * H, 0.108 * H, look, color);
   words(n, kit, 0.2 * H, personTop(p) * H);
 }
 const personTop = (p: Pose) => p.head[1] + 0.076;

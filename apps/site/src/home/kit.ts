@@ -9,7 +9,8 @@ export const KITS: Kit[] = [
     // The machine from the outside, with the few settings that matter here
     base: {
       title: "Heat exchanger", story: null, equations: null, readouts: ["Tho", "Tco", "Q"], plots: { size: null },
-      params: { real: { value: 1 }, open: { value: 0, hidden: true }, flow: { value: 1, hidden: true }, z0: { hidden: true, value: 0.4 }, UA: { hidden: true } },
+      params: { real: { value: 1 }, open: { value: 0, hidden: true }, flow: { value: 1, hidden: true }, z0: { value: 0.4 }, UA: { value: 2400, hidden: true }, seen: { value: 1 },
+        mh: { value: 0.3, label: "Hot water" }, mc: { value: 0.34, label: "Cold water" }, Thi: { value: 90 }, Tci: { value: 15 } },
       view: { mode: "3d", modes: null, aspect: 1.45, center: [0.5, 0.75, 0], width: 14 },
       ui: { title: "none", story: "none", views: "none", keys: "none", controls: "none", legend: "none", readouts: "none", plots: "none" },
     },

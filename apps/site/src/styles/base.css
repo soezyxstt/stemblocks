@@ -116,7 +116,6 @@
 @layer site {
   .still { position: relative; display: block; overflow: hidden; }
   .still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-  :root:not([data-theme="dark"]) .still [data-on="dark"], [data-theme="dark"] .still [data-on="light"] { display: none; }
 }
 @layer site {
   .ways { list-style: none; padding: 0; }
