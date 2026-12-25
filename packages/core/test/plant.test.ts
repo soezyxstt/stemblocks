@@ -8,6 +8,7 @@ import { loopPlaces } from "../src/place.ts";
 import { pipeWay } from "../src/plant.ts";
 import { samplePlot } from "../src/plot.ts";
 import { SceneRunner } from "../src/scene.ts";
+import { plain } from "../src/text.ts";
 import type { StemDoc } from "../src/types.ts";
 
 const base = { stem: 1 as const, id: "x", title: "Water goes round", about: "A small plant that is only here for a test." };
@@ -106,7 +107,9 @@ test("a curve with its own x closes a loop, and marked points come along", () =>
   const c = samplePlot(b.plots[0], sim, new Float64Array(sim.e.length));
   assert.ok(Math.abs(c.x[0] + 2) < 1e-6 && Math.abs(c.x[1] - 4) < 1e-6);
   assert.ok(Math.abs(c.xss[0][0] - c.xss[0].at(-1)!) < 1e-6);
-  assert.deepEqual(c.points, [{ id: "top", x: 0, y: 2, label: "top", side: undefined }]);
+  const { label, ...top } = c.points[0];
+  assert.deepEqual(top, { id: "top", x: 0, y: 2, side: undefined });
+  assert.equal(plain(label[""], sim.e), "top");
 });
 
 test("property functions check their units", () => {

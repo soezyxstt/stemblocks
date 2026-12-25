@@ -89,11 +89,11 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   const { doc: flat, trace, given } = expand(doc);
   const program = compileModel(flat);
   const scene = compileScene(program);
-  const { plots, issues: plotIssues } = compilePlots(program);
+  const known = (n: string) => infoOf(doc, n);
+  const { plots, issues: plotIssues } = compilePlots(program, known);
   const issues = [...program.issues, ...scene.issues, ...plotIssues];
   const { scope } = program;
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
-  const known = (n: string) => infoOf(doc, n);
   const { nodes } = flat;
   const nodeIds = Object.keys(nodes).filter((n) => !n.includes("/@"));
   const refs = (ps: Part[], path: string) => {
