@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "eigenvectors",
   "title": "People keep moving, and the two towns still settle on one split",
-  "about": "Each year some people of the city move to the village and some of the village move to the city. Chance decides for each person, so the numbers swing a little around the calculated ones. Nobody is born and nobody dies here.",
+  "about": "Each year some people of the city move to the village and some of the village move to the city. Chance decides for each person, so the numbers swing a little around the calculated ones. Nobody is born and nobody dies here. The draw shown is a typical one, not a rare one.",
   "topics": [
     "linear algebra",
     "eigenvectors",
@@ -60,7 +60,7 @@
   "lists": {
     "home": {
       "count": 1950,
-      "expr": "i < 150 ? (start < 0.5 ? 1 : start < 1.5 ? 0 : i < 150*back/(away + back)) : home[i - 150] ? rand(i, 11) >= away/pct : rand(i, 11) < back/pct",
+      "expr": "i < 150 ? (start < 0.5 ? 1 : start < 1.5 ? 0 : i < 150*back/(away + back)) : home[i - 150] ? rand(i, 2489) >= away/pct : rand(i, 2489) < back/pct",
       "about": "1 when the person lives in the city. A row of all people for each year"
     },
     "city": {
