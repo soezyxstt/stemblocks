@@ -136,8 +136,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.arrange(items, cam, w, h);
     // Behind the scene of now, and out of reach of hands and names
     const pale = stem.pale(items, !gl);
+    const runs = stem.runs(!gl);
     const ways = tips.items(theme);
-    const all = pale.length || ways.length ? [...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items] : items;
+    const all = pale.length || ways.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items] : items;
     const focus = stem.focused;
     if (gl && ctx) {
       // Sharp when it stands still; nobody sees the difference while it moves

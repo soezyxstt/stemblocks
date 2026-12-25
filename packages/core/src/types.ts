@@ -186,6 +186,8 @@ export type PinSpec = {
   /** false keeps it out of the scene, true shows it there also when it is crowded */
   scene?: boolean;
 };
+/** The same model run many times, with other values of a few parameters. `k` is the number of the run. */
+export type EnsembleSpec = { runs: number; vary: Record<string, Expr>; nodes?: string[]; label?: Text };
 export type Beat = {
   id: string;
   title: Text;
@@ -204,6 +206,7 @@ export type Beat = {
   explode?: number;
   hold?: number;
   pin?: PinSpec;
+  ensemble?: EnsembleSpec;
 };
 export type Check = {
   about: string;
@@ -236,6 +239,7 @@ export type StemDoc = {
   time?: Time;
   view?: View;
   pin?: PinSpec;
+  ensemble?: EnsembleSpec;
   nodes: Record<string, SceneNode>;
   plots?: Record<string, Plot>;
   readouts?: (string | Readout)[];

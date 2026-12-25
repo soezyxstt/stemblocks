@@ -1,5 +1,6 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { nearest, Scope, type Fn } from "./expr.ts";
+import { compileEnsemble, type CEnsemble } from "./ensemble.ts";
 import { compileGuess } from "./guess.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
 import { buildLinks, checkBeatLook, compileEquations, type CEquation, type LinkGraph } from "./links.ts";
@@ -38,6 +39,8 @@ export type Block = {
   /** What the colours in the scene mean */
   legend: CLegend[];
   keys: { id: string; paint: string; ends: Words[] }[];
+  /** Many runs of the model: those of the document, and those of each beat by its number */
+  ensembles?: { doc?: CEnsemble; beats: (CEnsemble | undefined)[] };
   issues: Issue[];
 };
 export type Info = { name: string; kind: "param" | "var" | "state" | "list" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text; /** What only comes whole needs no decimals */ digits?: number };
@@ -179,6 +182,8 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
+  const many = (spec: Beat["ensemble"], path: string) => compileEnsemble(spec, path, doc, program, scene, issues);
+  const ensembles = doc.ensemble || doc.story?.some((b) => b.ensemble) ? { doc: many(doc.ensemble, "ensemble"), beats: (doc.story ?? []).map((b, i) => many(b.ensemble, `story.${i}.ensemble`)) } : undefined;
   // What a part is given is tested where it is given, also when nothing in the part reads it
   for (const g of given) {
     const own = scene.byId.get(g.node);
@@ -192,7 +197,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     for (let k = issues.length - 1; k >= 0; k--) if (issues[k].path.startsWith(`nodes.${g.node}`) && bad.some((i) => i.message === issues[k].message)) issues.splice(k, 1);
     issues.push(...bad);
   }
-  return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

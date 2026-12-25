@@ -19,6 +19,7 @@ import { hasAutoSlow, momentsOf, slowAt, stepMoment as nextMomentOf, visibleMome
 import { blend, left } from "./morph.ts";
 import { ownerOf } from "./parts.ts";
 import { applyPatch, type Patch } from "./patch.ts";
+import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
 import { framesOf, holds, sidesOf, type Frame } from "./frame.ts";
@@ -500,6 +501,34 @@ export class Stem {
     if (!spec) return null;
     return { params: { ...this.settingsAt(beat ? this.beats.indexOf(beat) : -1), ...spec.set }, by: "document", label: spec.label, scene: spec.scene };
   }
+  // ---------------------------------------------------------------- many runs
+
+  private many: Ensemble | null = null;
+  /** For which settings and beat `many` was made */
+  private manyOf: unknown[] = [];
+  /** The runs beside this one. None while a question waits, or while a setting is on its way. */
+  get ensemble(): Ensemble | null {
+    const { ensembles } = this.block;
+    if (!ensembles || this.asking || this.hasty) return null;
+    const { beat, params } = this.snap;
+    const of = beat === null ? ensembles.doc : ensembles.beats[this.beats.findIndex((b) => b.id === beat)];
+    if (!of) return null;
+    for (const k of this.tweens.keys()) if (k.startsWith("p:")) return null;
+    if (this.manyOf[0] !== of || this.manyOf[1] !== params) {
+      void this.sim.duration; // Works out the formulas of the settings
+      const values = valuesOf(of, this.block.doc, this.env, params);
+      if (this.many?.of !== of || this.many.key !== JSON.stringify(values)) this.many = new Ensemble(this.block, of, values);
+      this.manyOf = [of, params];
+    }
+    // A picture that nobody plays has all of them at once
+    return this.shown ? this.many : this.many!.all();
+  }
+  /** What to draw of the other runs, behind everything else. */
+  runs(coarse = false): Item[] {
+    const e = this.ensemble;
+    return e?.of.nodes.length ? e.items(this.t, this.env, this.options(coarse)) : [];
+  }
+
   /** What to draw of the pinned setting, behind the items of now. */
   pale(items: readonly Item[], coarse = false): Item[] {
     const { pinned } = this;
@@ -1048,6 +1077,14 @@ export class Stem {
     const pin = this.pinned;
     if (seen && this.sim.ahead(Math.max(2, Math.min(40, Math.max(SLICE, dt * 400)) / Math.max(1, awake.size)))) busy = true;
     else if (seen && pin?.sim.ahead(SLICE / 2)) busy = true;
+    // The runs of an ensemble come one after the other. The charts take them when all are there
+    const many = seen ? this.ensemble : null;
+    if (many && !many.whole) {
+      const from = now();
+      while (many.next() && now() - from < SLICE / 2);
+      if (many.whole) this.emit({});
+      busy = true;
+    }
     if (playing && time && seen) {
       const ms = momentsOf(this.sim);
       const warp = this.calm ? 1 : slowAt(ms, this.t, this.slowed).factor;

@@ -4,6 +4,6 @@ import { toSvg } from "./svg.ts";
 
 const shown = (stem: Stem) => {
   const items = stem.items(true);
-  return [...stem.pale(items, true), ...items];
+  return [...stem.runs(true), ...stem.pale(items, true), ...items];
 };
 export const still = (stem: Stem): string => toSvg(shown(stem), stem.camera(), { env: stem.env, theme: stem.theme, locale: stem.locale });

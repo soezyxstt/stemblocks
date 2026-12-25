@@ -18,6 +18,7 @@ import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem 
 import { unseen } from "./sight.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
 import { cutIssues } from "./cuttab.ts";
+import { ensembleIssues } from "./ensemblecheck.ts";
 import { lensIssues } from "./loupecheck.ts";
 import { tipIssues } from "./tip.ts";
 import { pick, undrawn } from "./text.ts";
@@ -76,6 +77,7 @@ function* inspect(input: unknown, full: boolean, block?: Block): Generator<void,
   // What does not hold is mended first
   if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
   yield* lensIssues(b, issues);
+  yield* ensembleIssues(b, issues);
   issues.push(...tipIssues(b), ...cutIssues(b));
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);

@@ -113,7 +113,7 @@ export function StemDock({ parts, only, page, ...props }: { parts: readonly Fold
   const waits = useSnap(stem, () => !!stem.asking);
   const all = parts.filter((p) => (!waits || p === "legend") && filled(stem, p, only?.[p]));
   // A pin of the document has its name here, also in a beat without controls
-  const pinned = useSnap(stem, () => !!stem.pinned);
+  const pinned = useSnap(stem, () => !!stem.pinned || !!stem.ensemble);
   if (!all.length && !pinned) return null;
   return (
     <div data-slot="stem-dock" {...props}>

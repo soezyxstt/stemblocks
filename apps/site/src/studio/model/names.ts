@@ -220,6 +220,9 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const set = <T,>(o: Record<string, T> | undefined) => (o && Object.hasOwn(o, from) ? (rekey(o, from, to) as Record<string, T>) : o);
   if (d.events) d = { ...d, events: d.events.map((e) => ({ ...e, set: set(e.set)! })) };
   if (d.checks) d = { ...d, checks: d.checks.map((c) => (c.with ? { ...c, with: set(c.with) } : c)) };
+  const varied = <T extends { ensemble?: StemDoc["ensemble"] }>(x: T): T => (x.ensemble && Object.hasOwn(x.ensemble.vary, from) ? { ...x, ensemble: { ...x.ensemble, vary: set(x.ensemble.vary)! } } : x);
+  d = varied(d);
+  if (d.story) d = { ...d, story: d.story.map(varied) };
   if (d.pin?.set) d = { ...d, pin: { ...d.pin, set: set(d.pin.set) } };
   if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.look === from && { look: to }), ...(b.pin?.set && { pin: { ...b.pin, set: set(b.pin.set) } }), ...(b.set && { set: set(b.set) }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
   if (d.equations) {

@@ -3,7 +3,7 @@
  * for agents all come from here, so they cannot disagree.
  */
 import { nearest } from "./expr.ts";
-import { DASH, ENDS, expr, f, FINISH, freeSide, freeTone, LABEL_SIZE, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TIP, TIP_SIZE, TONES, vec, type Field, type Fields } from "./form.ts";
+import { DASH, DRAWN, ENDS, expr, f, FINISH, freeSide, freeTone, LABEL_SIZE, list, map, MAPS, MATERIALS, node, obj, one, PAINT, place, req, side, text, TIP, TIP_SIZE, TONES, vec, type Field, type Fields } from "./form.ts";
 import { BESIDE, LAYOUT_DOCS, LAYOUT_FIELDS } from "./layout.ts";
 import type { Issue } from "./types.ts";
 import type { NodeType } from "./vocab.ts";
@@ -254,6 +254,15 @@ const PIN = (doc: string) => obj({
   scene: f("bool", "false: only in the charts and beside the values. true: in the scene even when many parts change. By default a crowded scene leaves it out"),
 }, doc);
 
+/** Its formulas know k, the number of the run: see walk.ts */
+export const VARY = map(expr(), 'The parameters that differ, each with a formula in k, the number of the run from 0: { "seed": "seed + 1 + k" }, { "m": "m*(1 + 0.1*randn(k))" }. It may read the parameters of now');
+const ENSEMBLE = (doc: string) => obj({
+  runs: req(f("number", "How many, 2 to 24. About ten show a spread")),
+  vary: req(VARY),
+  nodes: list(node(DRAWN, "A node"), "What of the scene is drawn for every run, pale: usually one trail and the thing that leaves it. Without it only the charts show the runs"),
+  label: text("What the runs are, such as \"12 patients\""),
+}, doc);
+
 export const DOC: Fields = {
   $schema: f("string"),
   stem: req(f("number", "Version of the format: 1")),
@@ -324,6 +333,7 @@ export const DOC: Fields = {
     mini: one(["front", "top", "side"], "A second, small picture of the same moment from there, in a free corner, with a mark that shows from where the large one looks. For a scene where two angles or depths are easily mixed up. Not in the 2d view, and on a phone only when the reader asks for it"),
   }),
   pin: PIN("A second setting to compare with, there from the start: pale in the scene, dashed in the charts, and as a difference beside each value, all at the same time t. Readers can pin a setting themselves in every block, so use it only where the comparison is the point"),
+  ensemble: ENSEMBLE("The same model run many times with slightly different settings, all at the same time t: thin and pale in the charts over time, and in the scene for the nodes that are named. For a spread where one path would mislead"),
   nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),
   plots: map(obj({
     title: text(),
@@ -422,6 +432,7 @@ export const DOC: Fields = {
     look: f("string", 'Term or symbol to highlight across equations, scene and plots, such as "left.link" or "kc"'),
     explode: f("number", "0 assembled, 1 apart"), hold: f("number", "Seconds before the next beat"),
     pin: PIN("A second setting to compare this beat with, as { \"set\": { \"w\": 0.4 } }. It belongs to this beat alone, and waits until a question is answered"),
+    ensemble: ENSEMBLE("Many runs of the model beside the one of this beat. They belong to this beat alone, and wait until a question is answered"),
   }), "A guided run, like the chapters of a video"),
   checks: list(obj({
     about: req(f("string", "The law, in words")), expr: req(expr("Must be true, or equal `equals`, or stay `constant`")),
