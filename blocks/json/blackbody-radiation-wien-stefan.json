@@ -169,11 +169,13 @@
       "args": ["temp"],
       "expr": "eps*sigma*temp^4/1e6",
       "about": "Stefan-Boltzmann total heat flux of the test surface in MW/m^2"
-    }
+    },
+    "waveRef": { "args": ["s", "q"], "expr": "sin(2*pi*(s/0.8 - q))", "about": "Wave of the reference surface at the height s and the moment q" },
+    "waveHot": { "args": ["s", "q"], "expr": "sin(2*pi*kWave*(s/0.8 - q))", "about": "Wave of the test surface. It is shorter and swings faster, so both move on at the same speed" }
   },
   "time": {
-    "duration": 2,
-    "rate": 1,
+    "duration": 15,
+    "rate": 0.5,
     "unit": "s",
     "loop": true,
     "label": "Wave phase"
@@ -227,23 +229,23 @@
       "type": "line",
       "curve": {
         "over": { "s": [0, 1.55, 60] },
-        "at": ["-2.68 + 0.17*sin(2*pi*(s/0.8 - t))", "-1.08 + s", 0.02]
+        "at": ["-2.68 + 0.17*waveRef(s, t)", "-1.08 + s", 0.02]
       },
       "width": 2.5,
       "tone": "muted",
       "legend": "none",
-      "about": "Emitted infrared wave from the reference surface"
+      "about": "Infrared wave from the reference surface, at its peak wavelength. Hugely enlarged and slowed."
     },
     "hot_wave": {
       "type": "line",
       "curve": {
         "over": { "s": [0, 1.55, 90] },
-        "at": ["1.38 + 0.17*sin(2*pi*(kWave*s/0.8 - t))", "-1.08 + s", 0.02]
+        "at": ["1.38 + 0.17*waveHot(s, t)", "-1.08 + s", 0.02]
       },
       "width": 2.5,
       "tone": "accent",
       "legend": "none",
-      "about": "Emitted wave from the test surface. Higher temperature packs the wave crests closer together."
+      "about": "Wave from the test surface at its peak wavelength, enlarged and slowed like the other one. Hotter means shorter waves that swing faster. Both move at the speed of light. The real surface sends out a mix of many wavelengths."
     },
     "ref_wave_lbl": {
       "type": "label",
@@ -343,7 +345,8 @@
       "side": "bottom",
       "tone": "ink",
       "text": "Test: {T:4}"
-    }
+    },
+    "scaleNote": { "type": "label", "at": [0, 1.5, 0], "side": "top", "tone": "muted", "text": "both arrows {scaleRatio:3}x shorter", "show": "reveal > 0.5 && scaleRatio > 1.001" }
   },
   "plots": {
     "stefan": {
@@ -433,7 +436,7 @@
         "reveal": 0
       },
       "show": [],
-      "say": "Two ideal radiating surfaces sit in vacuum. The [reference surface](ref_plate) stays at {T0:4} and emits long infrared waves peaking at {lam0:4}. The [test surface](hot_plate) is twice as hot in kelvin at {T:4}, and its peak wavelength is half as long at {lam_max:3}."
+      "say": "Two ideal radiating surfaces sit in vacuum. Their waves are drawn hugely enlarged and slowed. The [reference surface](ref_plate) stays at {T0:4} and emits long infrared waves peaking at {lam0:4}. The [test surface](hot_plate) is twice as hot in kelvin at {T:4}, and its peak wavelength is half as long at {lam_max:3}."
     },
     {
       "id": "ask-t4",
@@ -559,6 +562,7 @@
       "with": { "T": 6000, "eps": 1 },
       "expr": "j/j0",
       "equals": 256
-    }
+    },
+    { "about": "Both waves move at the same speed, the speed of light: a moment later each has the same shape a little further up", "expr": "abs(waveHot(0.63, 0.1) - waveHot(0.63 - 0.08, 0)) + abs(waveRef(0.63, 0.1) - waveRef(0.63 - 0.08, 0))", "equals": 0, "scale": 1, "with": { "T": 4700 } }
   ]
 }
