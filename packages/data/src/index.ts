@@ -4,7 +4,10 @@ export type Property = Estimate & { value: number | number[]; unit: string; sour
 export type Entry = {
   id: string;
   name: string;
-  /** Other words to find it by */
+  /** Its letter in a formula, or the name of a unit. Case matters: g is not G */
+  symbol?: string;
+  tex?: string;
+  /** Other words to find it by. One with "_" also counts as a symbol */
   also?: string;
   source: string;
   condition: string;
@@ -15,6 +18,8 @@ export type Value = Estimate & { label: string; value: number; unit: string; con
 
 export const sources: Record<string, { title: string; publisher: string; year: number; url: string; licence: string }> = {
   codata: { title: "CODATA fundamental physical constants", publisher: "NIST", year: 2022, url: "https://physics.nist.gov/cuu/Constants/Table/allascii.txt", licence: "Public domain" },
+  sp811: { title: "Guide for the Use of the International System of Units, SP 811, Appendix B.8", publisher: "NIST", year: 2008, url: "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8", licence: "Public domain" },
+  jplastro: { title: "Astrodynamic Parameters", publisher: "NASA JPL", year: 2026, url: "https://ssd.jpl.nasa.gov/astro_par.html", licence: "Individual published facts" },
   ptable: { title: "Periodictable 2.1.0, mass and covalent_radius", publisher: "Paul Kienzle et al.", year: 2026, url: "https://pypi.org/project/periodictable/2.1.0/", licence: "Public domain" },
   coolprop: { title: "CoolProp 8.1.0, PropsSI", publisher: "CoolProp developers", year: 2026, url: "https://pypi.org/project/CoolProp/8.1.0/", licence: "MIT" },
   nistmat: { title: "X-Ray Mass Attenuation Coefficients, Table 1", publisher: "NIST", year: 1995, url: "https://physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html", licence: "Public domain" },
@@ -69,6 +74,7 @@ export const labels: Record<string, string> = {
 // In the order of the hits: the material as it is used comes before its atom
 const loaders = {
   constant: () => import("./constant.ts"),
+  unit: () => import("./unit.ts"),
   gas: () => import("./gas.ts"),
   liquid: () => import("./liquid.ts"),
   solid: () => import("./solid.ts"),
@@ -88,7 +94,7 @@ const loaders = {
   planet: () => import("./planet.ts"),
 };
 
-const SAME: Record<string, string> = { aluminium: "aluminum", sulphur: "sulfur", caesium: "cesium", vapour: "vapor", mould: "mold", grey: "gray", fibre: "fiber", petrol: "gasoline", glycerin: "glycerol", glycerine: "glycerol", youngs: "young", poissons: "poisson", elasticity: "elastic", ionisation: "ionization" };
+const SAME: Record<string, string> = { aluminium: "aluminum", sulphur: "sulfur", caesium: "cesium", vapour: "vapor", mould: "mold", grey: "gray", fibre: "fiber", petrol: "gasoline", glycerin: "glycerol", glycerine: "glycerol", youngs: "young", poissons: "poisson", elasticity: "elastic", ionisation: "ionization", conversion: "unit", conversions: "unit", constants: "constant", metre: "meter", litre: "liter" };
 const SKIP = new Set(["of", "the", "a", "for", "in", "at", "and", "to"]);
 const words = (s: string) => s.replace(/['’]s\b/g, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9.+]+/).filter(Boolean).map((w) => SAME[w] ?? w);
 
@@ -115,14 +121,20 @@ const keysOf = (r: Entry) => {
 };
 const all = async (kind?: string) => (await Promise.all((kind && Object.hasOwn(loaders, kind) ? [loaders[kind as keyof typeof loaders]] : Object.values(loaders)).map((f) => f()))).flatMap((m) => m.default);
 
+const GREEK: Record<string, string> = { ε: "epsilon", ϵ: "epsilon", μ: "mu", µ: "mu", σ: "sigma", λ: "lambda", α: "alpha", Φ: "Phi", ν: "nu", ħ: "hbar", ℏ: "hbar", "∞": "inf" };
+/** One spelling for k_B, kB, $k_{B}$, \\epsilon_0, ε₀ and eps0. Case stays */
+const letter = (s: string) => s.replace(/[εϵμµσλαΦνħℏ∞]/g, (c) => GREEK[c]).replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080)).replace(/[$\\{}_\s]/g, "").replace(/^(var)?eps(ilon)?(?=0$|$)/, "epsilon").replace("infty", "inf");
+const isSymbol = (r: Entry, text: string) => r.symbol !== undefined && [r.symbol, ...(r.also ?? "").split(" ").filter((w) => w.includes("_"))].some((s) => letter(s) === letter(text));
+
 /** All records in which every word is found: in the name, in another name or in a property. The best names come first. */
 export async function search(query = ""): Promise<Entry[]> {
   const text = query.trim();
   const rows = await all(text.split("/")[0].toLowerCase());
   const exact = rows.find((r) => r.id.toLowerCase() === text.toLowerCase());
   if (exact) return [exact];
+  const named = text ? rows.filter((r) => isSymbol(r, text)) : [];
   const ask = words(text).filter((w) => !SKIP.has(w));
-  if (!ask.length) return rows;
+  if (!ask.length) return named.length ? named : rows;
   const index = rows.map((r) => ({ r, name: words(`${r.id} ${r.name}`), also: words(r.also ?? ""), about: words(keysOf(r).map((k) => `${k} ${labels[k] ?? ""}`).join(" ")) }));
   const find = (fits: (word: string, w: string) => boolean) => index.flatMap(({ r, name, also, about }) => {
     let score = 0;
@@ -134,9 +146,9 @@ export async function search(query = ""): Promise<Entry[]> {
     return [{ r, score: score - name.length / 100 }];
   });
   let hits = find((x, w) => w.length > 2 ? x.startsWith(w) || (w.endsWith("s") && x === w.slice(0, -1)) : x === w);
-  if (!hits.length) hits = find((x, w) => w.length > 4 && distance(x, w) <= (w.length > 7 ? 2 : 1));
-  if (!hits.length) unknown(text, rows.map((r) => r.id));
-  return hits.sort((a, b) => b.score - a.score).map((h) => h.r);
+  if (!hits.length && !named.length) hits = find((x, w) => w.length > 4 && distance(x, w) <= (w.length > 7 ? 2 : 1));
+  if (!hits.length && !named.length) unknown(text, rows.map((r) => r.id));
+  return [...new Set([...named, ...hits.sort((a, b) => b.score - a.score).map((h) => h.r)])];
 }
 
 async function record(id: string) {
@@ -168,11 +180,14 @@ export async function lookup(id: string, kelvin?: number) {
     const moves = grid && typeof p?.value !== "number";
     values[key] = { label: labels[key] ?? key, value: p ? at(key) : derived(at)[key], unit, ...estimate as Estimate, condition: condition.replace(/\.$/, "") + (moves ? `, ${kelvin} K` : ""), source };
   }
-  return { id: row.id, name: row.name, condition: row.condition, values, sources: Object.fromEntries([...new Set(Object.values(values).map((v) => v.source))].map((s) => [s, sources[s]])) };
+  return { id: row.id, name: row.name, ...(row.symbol && { symbol: row.symbol }), condition: row.condition, values, sources: Object.fromEntries([...new Set(Object.values(values).map((v) => v.source))].map((s) => [s, sources[s]])) };
 }
 
 /** Where a number in a document comes from, for its `about`. */
 const cite = (what: string, condition: string, source: string) => `${what} (${condition.replace(/\.$/, "")}). ${sources[source].title}, ${sources[source].publisher} ${sources[source].year}`;
+
+/** A constant as a hidden parameter, with all of its digits */
+const constant = (r: Entry, as = r.symbol!) => ({ [as]: { value: Number(r.properties.value.value), unit: r.properties.value.unit, tex: r.tex, hidden: true, about: cite(`${r.name[0].toUpperCase()}${r.name.slice(1)}`, r.condition, r.source) } });
 
 export type Ask = {
   /** Temperature in K, for a fluid */
@@ -184,17 +199,27 @@ export type Ask = {
   curve?: string;
 };
 
-/** Search by words, read a record by its id, or get a piece of a document: a hidden parameter, or a function of temperature. The piece holds plain numbers with their units and source, so the document works without this package. */
+/** Search by words, read a record by its id, get constants by their symbols as in "g, R, k_B", or get a piece of a document: a hidden parameter, or a function of temperature. The piece holds plain numbers with their units and source, so the document works without this package. */
 export async function data(query: string, { kelvin, property, as, curve }: Ask = {}) {
+  if (as !== undefined && (!/^[A-Za-z_]\w*$/.test(as) || as in Object.prototype)) throw new Error("Give the parameter or function a name with as, such as air_mu");
+  if (kelvin === undefined && curve === undefined && (property === undefined || property === "value")) {
+    const parts = query.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+    const rows = await all("constant");
+    const found = parts.map((s) => rows.find((r) => isSymbol(r, s) || (as !== undefined || parts.length > 1) && r.id === s.toLowerCase()));
+    if (parts.length > 1 && as !== undefined) throw new Error("Several constants keep their own symbols. Leave out as");
+    if (parts.length && found.every((r) => r)) return { params: Object.assign({}, ...found.map((r) => constant(r!, as))) };
+    const missing = parts.filter((_, i) => !found[i]);
+    if (missing.length && missing.length < parts.length) throw new Error(`No constant has the symbol ${missing.join(", ")}. Case matters. Search by a word, or list them all with constant`);
+  }
   if (property === undefined && as === undefined && curve === undefined) {
     if (kelvin !== undefined) return lookup(query, kelvin);
     const rows = await search(query);
-    if (rows.length === 1 && rows[0].id.toLowerCase() === query.trim().toLowerCase() && !rows[0].kelvin) return lookup(query);
-    return rows.map((r) => ({ id: r.id, name: r.name, properties: keysOf(r), ...(r.kelvin && { kelvin: [r.kelvin[0], r.kelvin.at(-1)!] }) }));
+    if (rows.length === 1 && !rows[0].kelvin && (rows[0].id.toLowerCase() === query.trim().toLowerCase() || isSymbol(rows[0], query))) return lookup(rows[0].id);
+    return rows.map((r) => ({ id: r.id, name: r.name, ...(r.symbol && { symbol: r.symbol }), properties: keysOf(r), ...(r.kelvin && { kelvin: [r.kelvin[0], r.kelvin.at(-1)!] }) }));
   }
   const row = await record(query);
   if (!property || !keysOf(row).includes(property)) throw new Error(`${row.id} has no property "${property ?? ""}". It has ${keysOf(row).join(", ")}`);
-  if (!as || !/^[A-Za-z_]\w*$/.test(as) || as in Object.prototype) throw new Error("Give the parameter or function a name with as, such as air_mu");
+  if (!as) throw new Error("Give the parameter or function a name with as, such as air_mu");
   if (curve !== undefined) {
     if (!/^[A-Za-z_]\w*$/.test(curve)) throw new Error("curve names the argument of the function, such as T");
     if (kelvin !== undefined) throw new Error("Give kelvin for one value, or curve for a function of temperature");
@@ -206,5 +231,5 @@ export async function data(query: string, { kelvin, property, as, curve }: Ask =
   }
   const { value, unit, range, condition, source } = (await lookup(row.id, kelvin)).values[property];
   const note = range ? `. Typical range ${range[0]} to ${range[1]}${unit === "1" ? "" : ` ${unit}`}` : "";
-  return { params: { [as]: { value: round(value), unit, hidden: true, about: cite(`${row.id}.${property}`, condition, source) + note } } };
+  return { params: { [as]: { value: row.kelvin ? round(value) : value, unit, hidden: true, about: cite(`${row.id}.${property}`, condition, source) + note } } };
 }

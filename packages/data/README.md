@@ -1,8 +1,10 @@
 # @stemblocks/data
 
-Physical properties for StemBlocks: fluids, solids, soils, elements, planets, constants and more. Each value names its source and the condition it holds for. See [SOURCES.md](SOURCES.md).
+Physical constants, conversion factors and properties for StemBlocks: fluids, solids, soils, elements, planets and more. Each value names its source and the condition it holds for. See [SOURCES.md](SOURCES.md).
 
 ```sh
+npx stemblocks data "g, R, k_B, c, epsilon_0"
+npx stemblocks data 100 psi in kPa
 npx stemblocks data "aluminum yield"
 npx stemblocks data gas/air --kelvin 300
 npx stemblocks data gas/air --property mu --curve T --as air_mu --into block.json --write

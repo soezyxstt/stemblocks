@@ -10,3 +10,4 @@ export { esc, fmt, math, partText, pick, plain, texText, unitText, withUnit, typ
 export type { CAsk, Shown } from "./story.ts";
 export type * from "./types.ts";
 export { UI, uiOf } from "./ui.ts";
+export { conversion, convert } from "./units.ts";

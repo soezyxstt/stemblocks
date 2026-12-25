@@ -14,11 +14,13 @@ import { docSchema } from "./spec.ts";
 import { Stem } from "./stem.ts";
 import { toSvg } from "./svg.ts";
 import { pick } from "./text.ts";
+import { conversion } from "./units.ts";
 import type { Issue, Mode, StemDoc } from "./types.ts";
 
 const HELP = `stemblocks <command>
 
-  data <words>                     Physical properties: search, or read an id. A fluid needs --kelvin 300
+  data <words>                     Physical properties: search, or read an id. A fluid needs --kelvin 300.
+                                   Constants by symbol: data g, R, k_B. Conversions: data 100 psi in kPa
                                    --property mu --as air_mu gives a hidden parameter with its source,
                                    and with --curve T a function air_mu(T). --into file.json adds it, and --write saves
   check <files...>                 Names, units, numbers, physics and layout. Exits with 1 on an error
@@ -86,11 +88,19 @@ switch (o.help ? "help" : cmd) {
         if (error.code === "ERR_MODULE_NOT_FOUND") fail("Install @stemblocks/data alongside @stemblocks/core");
         throw error;
       });
-      const result = await data(positionals.slice(1).join(" "), { kelvin: o.kelvin === undefined ? undefined : Number(o.kelvin), property: o.property, as: o.as, curve: o.curve });
+      const words = positionals.slice(1).join(" ");
+      const turned = conversion(words);
+      if (turned) {
+        if (o.into || o.as) fail("A conversion prints a number. Type it into the document with its unit");
+        say(`${turned.from} = ${turned.value} ${turned.unit}`);
+        break;
+      }
+      const result = await data(words, { kelvin: o.kelvin === undefined ? undefined : Number(o.kelvin), property: o.property, as: o.as, curve: o.curve });
       if (o.into) {
-        if (!result.params && !result.fns) fail("--into needs --property and --as");
+        if (!result.params && !result.fns) fail("--into needs --property and --as, or symbols of constants such as g, R");
         const doc = read(o.into);
-        if ([doc.params, doc.vars, doc.fns, doc.states, doc.fields].some((g) => Object.hasOwn(g ?? {}, o.as!))) fail(`The document already has "${o.as}". Choose another name`);
+        for (const name of Object.keys(result.params ?? result.fns))
+          if ([doc.params, doc.vars, doc.fns, doc.states, doc.fields].some((g) => Object.hasOwn(g ?? {}, name))) fail(`The document already has "${name}". Choose another name with --as`);
         if (result.params) doc.params = { ...doc.params, ...result.params };
         if (result.fns) doc.fns = { ...doc.fns, ...result.fns };
         const report = check(doc);
@@ -99,7 +109,7 @@ switch (o.help ? "help" : cmd) {
         else process.stdout.write(print(doc));
       } else {
         if (o.write) fail("--write needs --into <file>");
-        if (Array.isArray(result)) say(result.map((r) => `${r.id}  ${r.name}: ${r.properties.join(", ")}${r.kelvin ? `, ${r.kelvin[0]} to ${r.kelvin[1]} K` : ""}`).join("\n"));
+        if (Array.isArray(result)) say(result.map((r) => `${r.id}  ${r.name}${r.symbol ? ` (${r.symbol})` : ""}: ${r.properties.join(", ")}${r.kelvin ? `, ${r.kelvin[0]} to ${r.kelvin[1]} K` : ""}`).join("\n"));
         else say(JSON.stringify(result, null, 2));
       }
     } catch (e) {

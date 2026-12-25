@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compile, ExprError, parse, Scope } from "../src/expr.ts";
-import { infer, parseUnit, sameDim, UnitError, type Known } from "../src/units.ts";
+import { conversion, convert, infer, parseUnit, sameDim, UnitError, type Known } from "../src/units.ts";
 
 const run = (src: string, vals: Record<string, number> = {}) => {
   const s = new Scope();
@@ -68,6 +68,9 @@ test("units parse, including prefixes and powers", () => {
   assert.equal(u("min").f, 60);
   assert.ok(Math.abs(u("cm²").f - 1e-4) < 1e-18);
   assert.equal(parseUnit("blorp"), null);
+  // The bracket after a power closes the group
+  assert.ok(sameDim(u("m^3/(kg*s^2)").d, u("N*m^2/kg^2").d));
+  assert.equal(u("m^(-2)").f, u("1/m^2").f);
 });
 
 test("wrong physics is caught by units", () => {
@@ -94,4 +97,21 @@ test("quantile inverts a density, and follows a limit that has the name of its v
   }
   const g = compile("quantile(q, 0, 3, 2*q, 0.25)", new Scope()).f(new Float64Array(16));
   assert.ok(Math.abs(g - 1.5) < 1e-3, `${g}`);
+});
+
+test("converts between units", () => {
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
+  near(convert(1, "hp", "W"), 745.6998715823);
+  near(convert(100, "°C", "°F"), 212);
+  near(convert(-40, "degF", "degC"), -40);
+  near(convert(0, "K", "degC"), -273.15);
+  // A difference has no offset
+  near(convert(1, "Btu/(h*ft^2*degF)", "W/(m^2*K)"), 5.6782633411);
+  near(conversion("72 km/h in m/s")!.value, 20);
+  near(conversion("1.5e3 lbf*ft to N*m")!.value, 2033.7269224970);
+  assert.equal(conversion("water in steel"), null);
+  assert.throws(() => convert(1, "psi", "m"), /measure different things/);
+  assert.throws(() => convert(1, "psi", "blorp"), /"blorp" is not a unit/);
+  // New names do not change old ones
+  for (const [name, f] of [["min", 60], ["cd", 1], ["Pa", 1], ["mPa", 1e-3], ["kN", 1e3], ["mol", 1], ["nm", 1e-9], ["GPa", 1e9], ["mT", 1e-3], ["dm", 0.1], ["hPa", 100], ["kpc", 3.08567758149e19]] as const) near(parseUnit(name)!.f / f, 1);
 });

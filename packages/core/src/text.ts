@@ -31,7 +31,7 @@ export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
 }
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
-  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bdegC\b/g, "°C").replace(/\bdeg\b/g, "°");
+  (u ?? "").replace(/\^\(?(-?\d+)\)?/g, (_, p: string) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
 export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
 
 // ------------------------------------------------------------------ rich text
