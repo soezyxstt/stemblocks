@@ -4,7 +4,7 @@ import { project, type Camera } from "./camera.ts";
 import { copyEnv, type Fn } from "./expr.ts";
 import { roundOf } from "./loupe.ts";
 import type { V3 } from "./math.ts";
-import type { Program, Sim } from "./model.ts";
+import { snapped, type Program, type Sim } from "./model.ts";
 import type { Item } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { fmt, pick, plain, withUnit } from "./text.ts";
@@ -24,10 +24,12 @@ export function ringsOf(b: Block): readonly Ring[] {
   for (const node of b.scene.loupes.keys()) {
     const { drag } = node.raw.magnify as { drag?: string };
     const [q, p] = [b.program.params.find((x) => x.name === drag), b.doc.params?.[drag ?? ""]];
-    if (!q || !p || p.min === undefined || p.max === undefined) continue;
+    const few = p?.options?.map((o) => o.value);
+    const [lo, hi] = few ? [Math.min(...few), Math.max(...few)] : [p?.min, p?.max];
+    if (!q || !p || lo === undefined || hi === undefined) continue;
     const hot = new Set([q.slot]);
     for (const v of b.program.vars) if ([...v.deps].some((d) => hot.has(d))) hot.add(v.slot);
-    out.push({ node, on: (node.p.magnify as { on: Fn[] }).on, grip: { name: q.name, slot: q.slot, p, lo: p.min, hi: p.max }, vars: b.program.vars.filter((v) => hot.has(v.slot)) });
+    out.push({ node, on: (node.p.magnify as { on: Fn[] }).on, grip: { name: q.name, slot: q.slot, p, lo, hi }, vars: b.program.vars.filter((v) => hot.has(v.slot)) });
   }
   return out;
 }
@@ -56,10 +58,19 @@ export function nearestTo(ring: Ring, spot: (v: number) => V3, cam: Camera, x: n
     if (d < low - 1e-9) [low, best] = [d, lo + ((hi - lo) * (k - 1 + s)) / N];
     a = b;
   }
-  return stepped(ring.grip, best);
+  return rested(ring.grip, best);
 }
 
-type Hand = { el: HTMLElement; ring: Ring; at: [number, number]; said: string };
+/** A value that the parameter can take: a step of its slider, or the closest of its options. */
+const rested = (g: Grip, v: number): number => (g.p.options ? snapped(g.p, v) : stepped(g, v));
+/** What the arrow keys make of a value: some steps on, or the next option. */
+export function onward(g: Grip, v: number, by: number, far: boolean): number {
+  if (!g.p.options) return stepped(g, v + by * Math.max(g.p.step ?? 0, (g.hi - g.lo) / 50) * (far ? 5 : 1));
+  const all = g.p.options.map((o) => o.value).sort((a, b) => a - b);
+  return all[Math.min(all.length - 1, Math.max(0, all.indexOf(v) + by))];
+}
+
+type Hand = { el: HTMLElement; ring: Ring; at: [number, number]; said: string; /** The value that was said */ v?: number };
 export function mountLoupes(stem: Stem, host: HTMLElement, own?: Partial<LoupeWords>) {
   const words = { ...LOUPE_WORDS, ...own };
   const hands = new Map<string, Hand>();
@@ -76,9 +87,10 @@ export function mountLoupes(stem: Stem, host: HTMLElement, own?: Partial<LoupeWo
   };
   const say = (hand: Hand) => {
     const { grip, node } = hand.ring;
-    const v = now(hand.ring);
+    const v = (hand.v = now(hand.ring));
     const name = node.label && (node.label[""] ?? node.label[stem.locale] ?? node.label.en);
-    const text = [`${withUnit(fmt(v, 3, stem.locale), grip.p.unit)}${v <= grip.lo || v >= grip.hi ? `, ${words.limit}` : ""}`, name && plain(name, stem.env, stem.locale)].filter(Boolean).join(". ");
+    const choice = grip.p.options?.find((o) => o.value === v);
+    const text = [choice ? pick(choice.label, stem.locale) : `${withUnit(fmt(v, 3, stem.locale), grip.p.unit)}${v <= grip.lo || v >= grip.hi ? `, ${words.limit}` : ""}`, name && plain(name, stem.env, stem.locale)].filter(Boolean).join(". ");
     if (text === hand.said) return;
     hand.said = text;
     hand.el.setAttribute("aria-valuetext", text);
@@ -111,12 +123,12 @@ export function mountLoupes(stem: Stem, host: HTMLElement, own?: Partial<LoupeWo
   };
   const key = (ring: Ring) => (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const { lo, hi, p } = ring.grip;
+    const { lo, hi } = ring.grip;
     const by = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
     if (!by && e.key !== "Home" && e.key !== "End") return;
     e.preventDefault();
     e.stopPropagation();
-    give(ring, e.key === "Home" ? lo : e.key === "End" ? hi : stepped(ring.grip, now(ring) + by * Math.max(p.step ?? 0, (hi - lo) / 50) * (e.shiftKey ? 5 : 1)));
+    give(ring, e.key === "Home" ? lo : e.key === "End" ? hi : onward(ring.grip, now(ring), by, e.shiftKey));
   };
   const handOf = (ring: Ring): Hand => {
     const { id } = ring.node;
@@ -163,7 +175,8 @@ export function mountLoupes(stem: Stem, host: HTMLElement, own?: Partial<LoupeWo
           hand.at = [q.on.x, (q.on.y * w) / h];
           hand.el.style.transform = `translate(${(q.on.x * w).toFixed(1)}px, ${(q.on.y * w).toFixed(1)}px) translate(-50%, -50%)`;
           hand.el.style.setProperty("--wide", `${(q.on.r * w * 2).toFixed(1)}px`);
-          if (!stem.snap.playing || !hand.said) say(hand);
+          // While time runs the words of the label may change all the time. Only a move of the ring is worth saying then
+          if (!stem.snap.playing || now(ring) !== hand.v) say(hand);
         }
         hand.el.hidden = !on && held?.hand !== hand;
       }

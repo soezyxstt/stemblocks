@@ -592,7 +592,7 @@ A `group` with `magnify` is a small world. Its parts are drawn only in a round p
 - The lens looks from the same side as the reader, so what points right in the object points right in it. It always faces the reader. Make the parts solid when there is a 3d view.
 - Every part in it follows from the value of the model at the spot: `strain(x)`, not a motion that you made up. When nothing happens there, nothing moves.
 - Say in the `label` or the story by how much something is enlarged or exaggerated, and how many real things one drawn thing stands for.
-- `drag` names the parameter behind `on`. It needs `min` and `max`, and it may be hidden. Then the reader moves the ring, also with the arrow keys. Use it when another spot looks different.
+- `drag` names the parameter behind `on`. It needs `min` and `max`, or `options` for a few spots, and it may be hidden. Then the reader moves the ring, also with the arrow keys. Use it when another spot looks different.
 - Put `at` where the scene is empty at every setting. A formula can move it: `"a < 1 ? 1.4 : -1.4"`. On a phone the round picture stands below the scene by itself.
 - One lens for a block, two at most. A lens cannot be repeated or be in a group. Use it only when the small world explains something that the large one cannot show.
 - `blocks/json/beam-deflection.json` and `blocks/json/galvanic-cell.json` are whole examples.

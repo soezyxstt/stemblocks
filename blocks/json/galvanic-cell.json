@@ -44,11 +44,18 @@
     },
     "where": {
       "value": 0,
-      "min": 0,
-      "max": 1,
-      "step": 1,
-      "label": "Lens at the copper",
-      "about": "0: the zoom lens looks at the zinc plate. 1: it looks at the copper plate."
+      "label": "Lens at",
+      "options": [
+        {
+          "value": 0,
+          "label": "Zinc"
+        },
+        {
+          "value": 1,
+          "label": "Copper"
+        }
+      ],
+      "about": "The plate that the zoom lens looks at."
     },
     "R": {
       "value": 10,

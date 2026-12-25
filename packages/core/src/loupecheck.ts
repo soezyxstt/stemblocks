@@ -29,7 +29,7 @@ export function* lensIssues(b: Block, out: Issue[]): Generator<void, void> {
   for (const [n, parts] of loupes) {
     const { drag } = n.raw.magnify as { drag?: string };
     if (!parts.length) say(n.id, "", "This zoom lens shows nothing", `Give the parts of the small world "in": "${n.id}"`, "error");
-    if (drag && doc.params?.[drag] && !rings.some((r) => r.node === n)) say(n.id, ".drag", `This ring cannot be moved: "${drag}" has no \`min\` and \`max\``, "Give the parameter both", "error");
+    if (drag && doc.params?.[drag] && !rings.some((r) => r.node === n)) say(n.id, ".drag", `This ring cannot be moved: "${drag}" has no \`min\` and \`max\``, "Give the parameter both, or `options`", "error");
   }
   if (loupes.size > 2) say([...loupes.keys()][2].id, "", `${loupes.size} zoom lenses are too many`, "One lens explains one thing. Let the reader move it, or show another one in another beat");
 

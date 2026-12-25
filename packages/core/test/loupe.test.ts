@@ -5,7 +5,7 @@ import { project } from "../src/camera.ts";
 import { check } from "../src/check.ts";
 import { framesOf } from "../src/frame.ts";
 import { bandOf, leadsOf, roundOf, wordAt, type LoupeItem } from "../src/loupe.ts";
-import { nearestTo, ringsOf, spotOf } from "../src/loupehands.ts";
+import { nearestTo, onward, ringsOf, spotOf } from "../src/loupehands.ts";
 import { applyPatch, type Patch } from "../src/patch.ts";
 import { toPixels } from "../src/raster.ts";
 import type { LabelItem } from "../src/scene.ts";
@@ -88,6 +88,15 @@ test("the ring follows a hand along the object, in steps and inside the limits",
   const at = (x: number, y = 0) => project(cam, x, y, 0);
   for (const [x, want] of [[0.52, 0.5], [-1.29, -1.3], [9, 2], [-9, -2]]) near(nearestTo(ring, spot, cam, at(x, 0.7)[0], at(x, 0.7)[1]), want, 1e-9);
   assert.equal(s.snap.params.x, 1, "nothing moves by asking");
+});
+
+test("with options the ring goes from one spot to the next", () => {
+  const s = made({ params: { x: { min: null, max: null, step: null, options: [{ value: 1, label: "Right" }, { value: -2, label: "Left" }, { value: 0, label: "Middle" }] } } } as Patch);
+  const [ring] = ringsOf(s.block);
+  const [cam, spot] = [s.camera(), spotOf(ring, s.sim)];
+  for (const [x, want] of [[-1.9, -2], [-0.8, 0], [0.7, 1], [9, 1]]) assert.equal(nearestTo(ring, spot, cam, ...(project(cam, x, 0, 0).slice(0, 2) as [number, number])), want);
+  assert.deepEqual([[0, 1], [0, -1], [1, 1], [-2, -1]].map(([v, by]) => onward(ring.grip, v, by, false)), [1, -2, 1, -2]);
+  assert.deepEqual(check(s.snap.doc).issues.filter((i) => i.level === "error"), []);
 });
 
 test("every painter draws it", () => {
