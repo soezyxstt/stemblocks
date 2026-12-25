@@ -1,0 +1,621 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "archimedes-buoyancy-depth",
+  "title": "What sets the buoyant push on a sunken block?",
+  "about": "A block hangs from a spring scale into an overflow tank. Water pressure arrows act on every wet face, while displaced liquid spills into a catch beaker beside the tank.",
+  "topics": [
+    "fluid statics",
+    "Archimedes' principle",
+    "buoyancy",
+    "hydrostatic pressure"
+  ],
+  "params": {
+    "rhoO": {
+      "label": "Block density",
+      "tex": "\\rho_o",
+      "unit": "kg/m^3",
+      "value": 2400,
+      "min": 500,
+      "max": 3000,
+      "step": 25,
+      "about": "Mass per unit volume of the solid block. Ice is about 917 kg/m^3."
+    },
+    "rhoF": {
+      "label": "Fluid density",
+      "tex": "\\rho_f",
+      "unit": "kg/m^3",
+      "value": 1000,
+      "min": 800,
+      "max": 1300,
+      "step": 25,
+      "about": "Mass per unit volume of the liquid. Fresh water is 1000 kg/m^3 and seawater is about 1025 kg/m^3."
+    },
+    "L": {
+      "label": "Block side length",
+      "tex": "L",
+      "unit": "m",
+      "value": 0.2,
+      "min": 0.14,
+      "max": 0.26,
+      "step": 0.02,
+      "about": "Width, height and depth of the cube."
+    },
+    "g": {
+      "value": 9.81,
+      "hidden": true,
+      "unit": "m/s^2"
+    },
+    "Acatch": {
+      "value": 0.036,
+      "hidden": true,
+      "unit": "m^2"
+    },
+    "kScale": {
+      "value": 4200,
+      "hidden": true,
+      "unit": "N/m"
+    },
+    "dropMax": {
+      "value": 0.14,
+      "hidden": true,
+      "unit": "m"
+    },
+    "showTarget": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 marks the deeper target position for the block bottom."
+    }
+  },
+  "fns": {
+    "yBotAt": {
+      "args": ["d"],
+      "expr": "rhoO <= rhoF ? min(d, L*rhoO/rhoF) : d",
+      "about": "Actual depth of the block bottom when the winch lowers by d."
+    },
+    "hSubAt": {
+      "args": ["d"],
+      "expr": "clamp(yBotAt(d), 0*L, L)",
+      "about": "Submerged height of the block at winch depth d."
+    },
+    "fbAt": {
+      "args": ["d"],
+      "expr": "rhoF*g*L*L*hSubAt(d)",
+      "about": "Upward buoyant force at winch depth d."
+    },
+    "tAt": {
+      "args": ["d"],
+      "expr": "max(0*rhoO*g*L^3, rhoO*g*L^3 - fbAt(d))",
+      "about": "Spring scale reading at winch depth d."
+    }
+  },
+  "vars": {
+    "A": {
+      "expr": "L^2",
+      "unit": "m^2",
+      "label": "Face area"
+    },
+    "V": {
+      "expr": "L^3",
+      "unit": "m^3",
+      "label": "Block volume",
+      "tex": "V"
+    },
+    "yBot": {
+      "expr": "yBotAt(t)",
+      "unit": "m",
+      "label": "Depth of bottom face",
+      "tex": "y_{\\text{bot}}"
+    },
+    "yTop": {
+      "expr": "yBot - L",
+      "unit": "m",
+      "label": "Depth of top face",
+      "tex": "y_{\\text{top}}"
+    },
+    "yTopWet": {
+      "expr": "max(0*L, yTop)",
+      "unit": "m",
+      "about": "Submerged depth of the top face, zero while the top stays in air."
+    },
+    "hSub": {
+      "expr": "hSubAt(t)",
+      "unit": "m",
+      "label": "Submerged height"
+    },
+    "Vsub": {
+      "expr": "A*hSub",
+      "unit": "m^3",
+      "label": "Displaced volume",
+      "tex": "V_{\\text{sub}}"
+    },
+    "subPct": {
+      "expr": "100*hSub/L",
+      "unit": "%",
+      "label": "Submerged share"
+    },
+    "pTop": {
+      "expr": "rhoF*g*yTopWet",
+      "unit": "Pa",
+      "label": "Top gauge pressure",
+      "tex": "p_{\\text{top}}"
+    },
+    "pBot": {
+      "expr": "rhoF*g*yBot",
+      "unit": "Pa",
+      "label": "Bottom gauge pressure",
+      "tex": "p_{\\text{bot}}"
+    },
+    "pDiff": {
+      "expr": "pBot - pTop",
+      "unit": "Pa",
+      "label": "Pressure difference",
+      "tex": "\\Delta p"
+    },
+    "Fb": {
+      "expr": "pDiff*A",
+      "unit": "N",
+      "label": "Buoyant force",
+      "tex": "F_b"
+    },
+    "FbArch": {
+      "expr": "rhoF*g*Vsub",
+      "unit": "N",
+      "label": "Weight of displaced liquid"
+    },
+    "W": {
+      "expr": "rhoO*g*V",
+      "unit": "N",
+      "label": "Block weight",
+      "tex": "W"
+    },
+    "T": {
+      "expr": "max(0*W, W - Fb)",
+      "unit": "N",
+      "label": "Scale reading",
+      "tex": "T"
+    },
+    "topY": {
+      "expr": "L - yBot",
+      "unit": "m",
+      "about": "Scene y of the top face of the block, with water surface at 0."
+    },
+    "botY": {
+      "expr": "-yBot",
+      "unit": "m",
+      "about": "Scene y of the bottom face of the block."
+    },
+    "midY": {
+      "expr": "0.5*(topY + botY)",
+      "unit": "m"
+    },
+    "hCatch": {
+      "expr": "Vsub/Acatch",
+      "unit": "m",
+      "about": "Height of displaced liquid in the catch beaker."
+    },
+    "scaleDrop": {
+      "expr": "min(dropMax, T/kScale)",
+      "unit": "m",
+      "about": "Extension of the coil spring inside the scale."
+    },
+    "spilling": {
+      "expr": "t > 0.008*L/0.2 && t < L - 0.008*L/0.2 && (rhoO > rhoF || t < L*rhoO/rhoF - 0.005*L/0.2) ? 1 : 0",
+      "unit": "1",
+      "about": "1 while the descending block is still pushing new liquid out of the spout."
+    }
+  },
+  "time": {
+    "duration": 0.66,
+    "rate": 0.14,
+    "loop": false,
+    "unit": "m",
+    "label": "Winch lowering"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.55
+  },
+  "nodes": {
+    "bench": {
+      "type": "box",
+      "at": [0.22, -1.03, 0],
+      "size": [2.04, 0.06, 0.3],
+      "round": 0.008,
+      "material": "wood",
+      "about": "Workbench carrying the overflow tank and catch beaker."
+    },
+    "water": {
+      "type": "box",
+      "at": [-0.15, -0.49, -0.02],
+      "size": [1.06, 0.98, 0.24],
+      "material": "water",
+      "opacity": 0.52,
+      "about": "Liquid filling the main tank up to the overflow spout."
+    },
+    "surface": {
+      "type": "line",
+      "points": [[-0.68, 0, 0.04], [0.38, 0, 0.04]],
+      "tone": "cold",
+      "width": 2.5,
+      "about": "Free surface of the liquid, held steady at y = 0 by the overflow spout."
+    },
+    "tankWall": {
+      "type": "line",
+      "points": [[-0.68, 0.16, 0.05], [-0.68, -0.99, 0.05], [0.38, -0.99, 0.05], [0.38, -0.03, 0.05]],
+      "tone": "ink",
+      "width": 3,
+      "about": "Walls of the overflow tank."
+    },
+    "tankRightTop": {
+      "type": "line",
+      "points": [[0.38, 0.02, 0.05], [0.38, 0.16, 0.05]],
+      "tone": "ink",
+      "width": 3
+    },
+    "spoutTop": {
+      "type": "line",
+      "points": [[0.38, 0.01, 0.05], [0.68, -0.14, 0.05]],
+      "tone": "ink",
+      "width": 2.5
+    },
+    "spoutBot": {
+      "type": "line",
+      "points": [[0.38, -0.03, 0.05], [0.68, -0.18, 0.05]],
+      "tone": "ink",
+      "width": 2.5,
+      "about": "Overflow spout that drains every drop displaced by the block."
+    },
+    "spill": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, 1, 24] },
+        "at": ["0.68 + 0.16*s", "-0.16 - (0.83 - hCatch)*s^2", 0.02]
+      },
+      "tone": "cold",
+      "width": 3,
+      "show": "spilling",
+      "about": "Spilled liquid pouring into the catch beaker while the submerged volume grows."
+    },
+    "catchWater": {
+      "type": "box",
+      "at": [0.92, "-0.98 + hCatch/2", -0.01],
+      "size": [0.42, "max(0.004, hCatch)", 0.2],
+      "material": "water",
+      "opacity": 0.65,
+      "show": "Vsub > 0.0001",
+      "about": "Displaced liquid collected in the catch beaker. Its weight equals the buoyant force."
+    },
+    "catchWall": {
+      "type": "line",
+      "points": [[0.7, -0.34, 0.05], [0.7, -0.99, 0.05], [1.14, -0.99, 0.05], [1.14, -0.34, 0.05]],
+      "tone": "ink",
+      "width": 3,
+      "about": "Catch beaker collecting the liquid pushed out of the tank."
+    },
+    "catchLbl": {
+      "type": "label",
+      "at": [0.92, -0.02, 0.06],
+      "side": "top",
+      "text": "Displaced {Vsub*1000:2|L}",
+      "tone": "cold",
+      "about": "Volume of liquid caught in the beaker."
+    },
+    "surfaceLbl": {
+      "type": "label",
+      "at": [-0.72, 0, 0.06],
+      "side": "left",
+      "text": "Surface",
+      "tone": "cold"
+    },
+    "targetLine": {
+      "type": "line",
+      "points": [[-0.64, -0.64, 0.06], [0.34, -0.64, 0.06]],
+      "tone": "ink",
+      "dash": true,
+      "width": 2,
+      "show": "showTarget",
+      "about": "Target depth for the bottom of the block."
+    },
+    "targetLbl": {
+      "type": "label",
+      "at": [-0.72, -0.64, 0.07],
+      "side": "left",
+      "text": "Target",
+      "tone": "ink",
+      "show": "showTarget"
+    },
+    "gantryTop": {
+      "type": "box",
+      "at": [-0.15, 0.68, 0],
+      "size": [0.42, 0.04, 0.16],
+      "round": 0.005,
+      "material": "steel"
+    },
+    "scaleCase": {
+      "type": "box",
+      "at": [-0.15, 0.49, -0.02],
+      "size": [0.16, 0.32, 0.1],
+      "round": 0.01,
+      "material": "aluminium",
+      "about": "Spring scale measuring the upward pull needed to hold the block."
+    },
+    "scaleSpring": {
+      "type": "spring",
+      "from": [-0.15, 0.63, 0.04],
+      "to": [-0.15, "0.49 - scaleDrop", 0.04],
+      "r": 0.024,
+      "wire": 0.005,
+      "turns": 7,
+      "material": "steel",
+      "about": "Coil spring inside the scale. It stretches in proportion to the apparent weight."
+    },
+    "scaleBar": {
+      "type": "line",
+      "points": [[-0.22, "0.49 - scaleDrop", 0.05], [-0.08, "0.49 - scaleDrop", 0.05]],
+      "tone": "accent",
+      "width": 3,
+      "about": "Pointer showing the current scale tension."
+    },
+    "scaleRead": {
+      "type": "label",
+      "at": [-0.04, "0.49 - scaleDrop", 0.06],
+      "side": "right",
+      "text": "Scale {T:3}",
+      "tone": "ink"
+    },
+    "cable": {
+      "type": "line",
+      "points": [[-0.15, "0.49 - scaleDrop", 0.03], [-0.15, "topY", 0.03]],
+      "tone": "ink",
+      "width": 2,
+      "opacity": "T > 0.5 ? 1 : 0.35",
+      "about": "Cable connecting the spring scale to the block."
+    },
+    "block": {
+      "type": "box",
+      "at": [-0.15, "midY", 0.01],
+      "size": ["L", "L", "L"],
+      "round": 0.008,
+      "material": "copper",
+      "about": "The submerged solid block. Its faces feel hydrostatic pressure from every side."
+    },
+    "pTopArrows": {
+      "type": "arrow",
+      "repeat": { "i": 3 },
+      "at": ["-0.15 + (i - 1)*L*0.33", "topY + 0.01", 0.06],
+      "vec": [0, "-pTop/1000", 0],
+      "len": 0.034,
+      "head": true,
+      "r": 0.01,
+      "tone": "hot",
+      "legend": "none",
+      "show": "yTop > 0.005",
+      "about": "Downward water pressure pushing on the top face."
+    },
+    "pBotArrows": {
+      "type": "arrow",
+      "repeat": { "i": 3 },
+      "at": ["-0.15 + (i - 1)*L*0.33", "botY - 0.01", 0.06],
+      "vec": [0, "pBot/1000", 0],
+      "len": 0.034,
+      "head": true,
+      "r": 0.01,
+      "tone": "cold",
+      "legend": "none",
+      "show": "yBot > 0.005",
+      "about": "Upward water pressure pushing on the bottom face."
+    },
+    "pLeftArrows": {
+      "type": "arrow",
+      "repeat": { "j": 3 },
+      "let": { "yy": "yTopWet + (j + 0.5)/3*hSub" },
+      "at": ["-0.15 - L/2 - 0.01", "-yy", 0.06],
+      "vec": ["rhoF*g*yy/1000", 0, 0],
+      "len": 0.024,
+      "head": true,
+      "r": 0.006,
+      "tone": "muted",
+      "legend": "none",
+      "show": "hSub > 0.015",
+      "about": "Side pressure from the left. Balanced by equal pressure from the right."
+    },
+    "pRightArrows": {
+      "type": "arrow",
+      "repeat": { "j": 3 },
+      "let": { "yy": "yTopWet + (j + 0.5)/3*hSub" },
+      "at": ["-0.15 + L/2 + 0.01", "-yy", 0.06],
+      "vec": ["-rhoF*g*yy/1000", 0, 0],
+      "len": 0.024,
+      "head": true,
+      "r": 0.006,
+      "tone": "muted",
+      "legend": "none",
+      "show": "hSub > 0.015",
+      "about": "Side pressure from the right. Cancels the left side at every depth."
+    },
+    "arrowFb": {
+      "type": "arrow",
+      "at": [-0.54, "botY", 0.08],
+      "vec": [0, "Fb", 0],
+      "len": 0.00095,
+      "r": 0.014,
+      "tone": "reaction",
+      "show": "Fb > 0.5",
+      "label": "$F_b$",
+      "about": "Buoyant force. Net upward push from water pressure on the block."
+    },
+    "arrowW": {
+      "type": "arrow",
+      "at": [0.24, "midY", 0.08],
+      "vec": [0, "-W", 0],
+      "len": 0.00095,
+      "r": 0.014,
+      "tone": "force",
+      "label": "$W$",
+      "about": "Weight. Downward pull of gravity on the block."
+    },
+    "arrowT": {
+      "type": "arrow",
+      "at": [-0.38, "topY + 0.04", 0.08],
+      "vec": [0, "T", 0],
+      "len": 0.00095,
+      "r": 0.012,
+      "tone": "ink",
+      "show": "T > 0.5",
+      "label": "$T$",
+      "about": "Scale pull. Upward tension from the spring scale."
+    }
+  },
+  "legend": [
+    {
+      "value": "pBot/1000",
+      "label": "Bottom pressure",
+      "unit": "kPa",
+      "tone": "cold",
+      "sign": "arrow"
+    },
+    {
+      "value": "pTop/1000",
+      "label": "Top pressure",
+      "unit": "kPa",
+      "tone": "hot",
+      "sign": "arrow"
+    }
+  ],
+  "plots": {
+    "forces": {
+      "title": "Forces against lowering depth",
+      "over": { "d": [0, 0.66] },
+      "now": "t",
+      "xLabel": "Winch lowering",
+      "xUnit": "m",
+      "yUnit": "N",
+      "y": [
+        { "expr": "fbAt(d)", "label": "Buoyant force", "tone": "reaction" },
+        { "expr": "tAt(d)", "label": "Scale reading", "tone": "ink" }
+      ]
+    }
+  },
+  "readouts": [
+    "Fb",
+    "W",
+    "T",
+    "subPct",
+    { "expr": "pDiff/1000", "label": "Pressure difference", "unit": "kPa" }
+  ],
+  "equations": {
+    "press": {
+      "tex": "\\sym{Fb} = (p_{\\text{bot}} - p_{\\text{top}})A = \\sym{rhoF}\\,g\\,(y_{\\text{bot}} - y_{\\text{top}})A",
+      "about": "Upward bottom pressure minus downward top pressure leaves only the height difference across the block."
+    },
+    "arch": {
+      "tex": "\\sym{Fb} = \\sym{rhoF}\\,g\\,V_{\\text{sub}}",
+      "about": "Archimedes' principle: buoyant force equals the weight of the displaced liquid."
+    }
+  },
+  "story": [
+    {
+      "id": "dip",
+      "title": "Entering water raises the push",
+      "at": 0,
+      "until": 0.12,
+      "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 0 },
+      "show": [],
+      "say": "Lower the [block](block) into the tank. Water pushes up on the bottom face, and displaced liquid spills into the [catch beaker](catchWater). The [buoyant force](arrowFb) climbs to {Fb:3} while the [scale reading](scaleRead) falls to {T:3}."
+    },
+    {
+      "id": "full",
+      "title": "Covered, the top feels pressure too",
+      "at": 0.12,
+      "until": 0.28,
+      "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 0 },
+      "show": [],
+      "say": "Now the whole [block](block) sits under the surface. The catch beaker holds {Vsub*1000:2|L}, the full volume of the cube. Red arrows now press down on the top face as well."
+    },
+    {
+      "id": "deeper",
+      "title": "Depth adds equal pressure top and bottom",
+      "at": 0.28,
+      "until": 0.64,
+      "ask": {
+        "question": "The [block](block) is already fully under water. We lower it down to the [target depth](targetLine). Compared with its value now, what happens to the upward buoyant force?",
+        "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 1 },
+        "options": [
+          {
+            "text": "It gets larger, because deeper water pushes harder",
+            "reply": "Water pressure on the bottom face really does grow deeper down. Look at the red arrows on top: they grow by the exact same amount, so the extra downward push cancels the extra upward push."
+          },
+          {
+            "text": "It stays the same",
+            "right": true,
+            "reply": "Bottom pressure and top pressure both rise by the same amount with depth, so their difference stays fixed. Notice that no more water spills into the catch beaker."
+          },
+          {
+            "text": "It gets smaller, because more water sits above the block",
+            "reply": "More water does press down on the top face. At the same time, the upward pressure on the bottom face grows just as much, so the net upward push does not drop."
+          }
+        ]
+      },
+      "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 1 },
+      "show": ["forces", "press"],
+      "say": "At the deeper mark, bottom pressure reaches {pBot/1000:3|kPa} and top pressure reaches {pTop/1000:3|kPa}. Their difference stays {pDiff/1000:3|kPa}, so the [buoyant force](arrowFb) stays flat at {Fb:3} and the [scale](scaleRead) still reads {T:3}."
+    },
+    {
+      "id": "float",
+      "title": "A lighter block stops and floats",
+      "at": 0,
+      "until": 0.5,
+      "set": { "rhoO": 917, "rhoF": 1025, "L": 0.2, "showTarget": 0 },
+      "show": ["subPct", "Fb", "W"],
+      "say": "Switch to ice ({rhoO:3}) in seawater ({rhoF:4}). Before the top goes under, the [buoyant force](arrowFb) already matches the [weight](arrowW) of {W:3}. The scale drops to zero and the block floats with {subPct:3} under water."
+    },
+    {
+      "id": "volume",
+      "title": "Volume and fluid density set the push",
+      "at": 0.45,
+      "play": false,
+      "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.26, "showTarget": 0 },
+      "show": ["L", "rhoF", "arch"],
+      "say": "A wider cube displaces {Vsub*1000:3|L} of water, lifting the [buoyant force](arrowFb) to {Fb:3}. Change the block size or the fluid density to see what shifts the push."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Pressure difference times area equals the weight of displaced liquid",
+      "expr": "Fb",
+      "equals": "FbArch",
+      "scale": "W"
+    },
+    {
+      "about": "Integrating fluid weight over vertical slices gives the same buoyant force as pressure difference",
+      "expr": "Fb",
+      "equals": "integral(z, yTopWet, yBot, rhoF*g*A)",
+      "scale": "W",
+      "tol": 0.001
+    },
+    {
+      "about": "Force balance holds at every depth: scale reading plus buoyant force equals weight",
+      "expr": "T + Fb",
+      "equals": "W"
+    },
+    {
+      "about": "Once fully submerged, buoyant force does not change with depth",
+      "with": { "rhoO": 2400, "rhoF": 1000, "L": 0.2 },
+      "at": 0.64,
+      "expr": "Fb",
+      "equals": "fbAt(0.28)"
+    },
+    {
+      "about": "Giancoli benchmark: ice (917 kg/m^3) in seawater (1025 kg/m^3) floats 89.46% submerged",
+      "with": { "rhoO": 917, "rhoF": 1025, "L": 0.2 },
+      "at": 0.5,
+      "expr": "subPct",
+      "equals": "100*917/1025",
+      "tol": 0.001
+    }
+  ]
+}

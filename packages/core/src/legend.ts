@@ -106,7 +106,7 @@ function unitsOf(doc: StemDoc, scope: Scope): (src: string) => string | undefine
   };
   const fn = (name: string) => {
     const f = ++calls < 5000 ? scope.fns.get(name) : undefined;
-    return f && doc.fns?.[name] ? { args: f.args, ast: f.ast } : undefined;
+    return f && doc.fns?.[name] ? { args: f.args, ast: f.ast, table: doc.fns[name].table } : undefined;
   };
   const look = (n: Ast): Known => {
     try {

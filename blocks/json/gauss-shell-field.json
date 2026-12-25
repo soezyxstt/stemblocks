@@ -1,0 +1,484 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "gauss-shell-field",
+  "title": "What does a charge feel near the inside wall?",
+  "about": "Move a positive test charge through a uniformly charged spherical shell, shown as a slice through its centre. Compare the opposing cones inside and watch the field jump outside.",
+  "topics": [
+    "electrostatics",
+    "electric field",
+    "Gauss's law"
+  ],
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5
+  },
+  "params": {
+    "r": {
+      "value": 0.6,
+      "unit": "m",
+      "label": "Distance from centre",
+      "tex": "r",
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    "Q": {
+      "value": 1e-09,
+      "unit": "C",
+      "label": "Shell charge",
+      "tex": "Q",
+      "min": 5e-10,
+      "max": 1.5e-09,
+      "step": 1e-10
+    },
+    "Q0": {
+      "value": 1e-09,
+      "unit": "C",
+      "hidden": true
+    },
+    "R": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true
+    },
+    "eps": {
+      "value": 8.8541878128e-12,
+      "unit": "C^2/N/m^2",
+      "hidden": true
+    },
+    "pair": {
+      "value": 1,
+      "unit": "1",
+      "hidden": true
+    },
+    "angle": {
+      "value": 0.1,
+      "unit": "rad",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "E": {
+      "expr": "r < R ? 0 : Q/(4*pi*eps*r^2)",
+      "unit": "N/C",
+      "label": "Electric field",
+      "tex": "E"
+    },
+    "nearAngle": {
+      "expr": "angle - asin(min(1, r/R)*sin(angle))",
+      "unit": "rad"
+    },
+    "farAngle": {
+      "expr": "angle + asin(min(1, r/R)*sin(angle))",
+      "unit": "rad"
+    },
+    "ratio": {
+      "expr": "r < R ? (1 - cos(farAngle))/(1 - cos(nearAngle)) : 0",
+      "unit": "1",
+      "label": "Far / near cap area"
+    },
+    "pushLen": {
+      "expr": "0.28*(Q/Q0)",
+      "unit": "1"
+    }
+  },
+  "nodes": {
+    "shell": {
+      "type": "cylinder",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "r": 1,
+      "inner": 0.96,
+      "h": 0.04,
+      "axis": "z",
+      "material": "steel",
+      "about": "Slice through a thin hollow sphere covered evenly with positive charge."
+    },
+    "charges": {
+      "type": "sphere",
+      "at": [
+        "cos(i*pi/10)",
+        "sin(i*pi/10)",
+        0.02
+      ],
+      "repeat": {
+        "i": 20
+      },
+      "r": 0.036,
+      "material": "copper",
+      "about": "Uniform positive charge spread evenly over the spherical shell."
+    },
+    "probe": {
+      "type": "sphere",
+      "at": [
+        "r",
+        0,
+        0.06
+      ],
+      "r": 0.055,
+      "tone": "ink",
+      "drag": {
+        "param": "r",
+        "along": "x"
+      },
+      "about": "Positive test charge. Drag it along the radius to sample the electric field."
+    },
+    "heading": {
+      "type": "label",
+      "at": [
+        0,
+        1.25,
+        0
+      ],
+      "text": "Uniform positive shell"
+    },
+    "result": {
+      "type": "label",
+      "at": [
+        0,
+        -1.25,
+        0
+      ],
+      "text": "Net field {E:3}",
+      "show": "pair"
+    },
+    "outside": {
+      "type": "arrow",
+      "at": [
+        "r",
+        0,
+        0.07
+      ],
+      "vec": [
+        "E",
+        0,
+        0
+      ],
+      "len": 0.065,
+      "r": 0.024,
+      "tone": "field",
+      "show": "r >= R",
+      "legend": "none",
+      "about": "Electric field outside the shell. A positive charge is pushed straight outwards."
+    },
+    "far": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "-farAngle",
+            "farAngle",
+            40
+          ]
+        },
+        "at": [
+          "-cos(u)",
+          "sin(u)",
+          0.07
+        ]
+      },
+      "width": 7,
+      "tone": "field",
+      "show": "pair && r < R",
+      "about": "Far spherical cap cut out by the double cone. It is wider and carries more charge."
+    },
+    "farRay": {
+      "type": "line",
+      "points": [
+        [
+          "-cos(farAngle)",
+          "sin(farAngle)",
+          0.04
+        ],
+        [
+          "r",
+          0,
+          0.04
+        ],
+        [
+          "-cos(farAngle)",
+          "-sin(farAngle)",
+          0.04
+        ]
+      ],
+      "show": "pair && r < R",
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5
+    },
+    "farPush": {
+      "type": "arrow",
+      "at": [
+        "r - 0.08 - pushLen",
+        0.065,
+        0.09
+      ],
+      "vec": [
+        "pushLen",
+        0,
+        0
+      ],
+      "show": "pair && r < R",
+      "tone": "field",
+      "r": 0.022,
+      "legend": "none",
+      "about": "Push from the far cap (points right). Equal in strength to the push from the near cap."
+    },
+    "near": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "-nearAngle",
+            "nearAngle",
+            40
+          ]
+        },
+        "at": [
+          "cos(u)",
+          "sin(u)",
+          0.07
+        ]
+      },
+      "width": 7,
+      "tone": "force",
+      "show": "pair && r < R",
+      "about": "Near spherical cap cut out by the double cone. It is closer, so each charge pushes harder, but it holds less charge."
+    },
+    "nearRay": {
+      "type": "line",
+      "points": [
+        [
+          "cos(nearAngle)",
+          "sin(nearAngle)",
+          0.04
+        ],
+        [
+          "r",
+          0,
+          0.04
+        ],
+        [
+          "cos(nearAngle)",
+          "-sin(nearAngle)",
+          0.04
+        ]
+      ],
+      "show": "pair && r < R",
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5
+    },
+    "nearPush": {
+      "type": "arrow",
+      "at": [
+        "r - 0.08",
+        -0.065,
+        0.09
+      ],
+      "vec": [
+        "-pushLen",
+        0,
+        0
+      ],
+      "show": "pair && r < R",
+      "tone": "force",
+      "r": 0.022,
+      "legend": "none",
+      "about": "Push from the near cap (points left). Equal in strength to the push from the far cap."
+    },
+    "ratioLabel": {
+      "type": "label",
+      "at": [
+        0,
+        0.5,
+        0
+      ],
+      "text": "Far area ×{ratio:2}",
+      "tone": "field",
+      "show": "pair && r < R"
+    },
+    "balanceLabel": {
+      "type": "label",
+      "at": [
+        0,
+        -0.5,
+        0
+      ],
+      "text": "Pushes cancel",
+      "tone": "muted",
+      "show": "pair && r < R"
+    }
+  },
+  "legend": [
+    {
+      "value": "E",
+      "label": "Net electric field",
+      "tone": "field",
+      "sign": "arrow"
+    }
+  ],
+  "readouts": [
+    "E"
+  ],
+  "equations": {
+    "gauss": {
+      "tex": "\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{Q_{\\text{inside}}}{\\varepsilon_0}",
+      "about": "Gauss's law: any sphere inside the shell encloses zero charge, so the field inside is zero."
+    }
+  },
+  "plots": {
+    "field": {
+      "title": "Field along a radius",
+      "over": {
+        "w": [
+          0,
+          2
+        ]
+      },
+      "now": "r",
+      "xLabel": "Distance from centre",
+      "xUnit": "m",
+      "yUnit": "N/C",
+      "y": [
+        {
+          "expr": "w < R ? 0 : Q/(4*pi*eps*w^2)",
+          "label": "Electric field",
+          "tone": "field",
+          "unit": "N/C"
+        }
+      ]
+    }
+  },
+  "story": [
+    {
+      "id": "centre",
+      "title": "Start at the centre",
+      "say": "Every small patch of charge has an equal patch straight across the sphere. Their pushes on the [positive test charge](probe) cancel by symmetry.",
+      "set": {
+        "r": 0,
+        "Q": 1e-09,
+        "pair": 0
+      },
+      "show": []
+    },
+    {
+      "id": "side",
+      "title": "The far side holds more charge",
+      "say": "Look through two opposite cones from the probe. The [far cap](far) is much wider than the [near cap](near). The two stacked arrows show equal pushes in opposite directions, so they cancel.",
+      "set": {
+        "r": 0.6,
+        "Q": 1e-09,
+        "pair": 1
+      },
+      "show": [],
+      "ask": {
+        "question": "Move a positive test charge from the centre of a uniformly positive spherical shell towards the inner wall. How does the net force on it change?",
+        "set": {
+          "r": 0.6,
+          "Q": 1e-09,
+          "pair": 0
+        },
+        "options": [
+          {
+            "text": "It pushes towards the centre",
+            "reply": "Each charge on the nearby wall pushes harder, so this feels natural. Yet the near cone catches far fewer charges than the far cone."
+          },
+          {
+            "text": "It pushes towards the near wall",
+            "reply": "Both the shell and the test charge are positive, so the nearby wall repels the test charge rather than pulling it in. Even then, the wider far cap balances that push."
+          },
+          {
+            "text": "It stays zero",
+            "reply": "The extra charge on the far cap balances the stronger push from each nearby charge.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cone",
+      "title": "Distance cancels out",
+      "say": "Move closer to the wall at {r}. The far wall is {(R+r)/(R-r):2} times further away than the near wall, so the far cap carries {((R+r)/(R-r))^2:2} times the charge. Because Coulomb's force falls with distance squared, the [blue](farPush) and [red](nearPush) pushes still balance.",
+      "set": {
+        "r": 0.75,
+        "Q": 1e-09,
+        "pair": 1
+      },
+      "show": [
+        "r",
+        "gauss"
+      ]
+    },
+    {
+      "id": "surface",
+      "title": "Cross the surface",
+      "say": "Outside the shell, all the charge acts like a point charge at the centre. The plot marks the outside value at the surface. Drag the [test charge](probe) out to twice the shell radius and watch the field fall to a quarter.",
+      "set": {
+        "r": 1,
+        "Q": 1e-09,
+        "pair": 1
+      },
+      "show": [
+        "field",
+        "r"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Flux just outside encloses all the shell charge (Gauss's law)",
+      "expr": "4*pi*R^2*E",
+      "equals": "Q/eps",
+      "with": {
+        "r": 1
+      },
+      "tol": 1e-05
+    },
+    {
+      "about": "Summing Coulomb field from rings of latitude cancels inside the shell",
+      "expr": "integral(z, -1, 1, Q*(r - R*z)/(8*pi*eps*(r^2 + R^2 - 2*r*R*z)^1.5))",
+      "equals": "E",
+      "scale": "Q/(4*pi*eps*R^2)",
+      "with": {
+        "r": 0.6
+      },
+      "tol": 0.0001
+    },
+    {
+      "about": "Summing Coulomb field from rings of latitude matches point-charge field outside",
+      "expr": "E",
+      "equals": "integral(z, -1, 1, Q*(r - R*z)/(8*pi*eps*(r^2 + R^2 - 2*r*R*z)^1.5))",
+      "with": {
+        "r": 1.5
+      },
+      "tol": 1e-05
+    },
+    {
+      "about": "Field falls to one quarter at twice the shell radius",
+      "expr": "E",
+      "equals": "Q/(16*pi*eps*R^2)",
+      "with": {
+        "r": 2
+      },
+      "tol": 1e-05
+    },
+    {
+      "about": "Narrow caps approach the squared distance ratio",
+      "expr": "ratio",
+      "equals": 16,
+      "with": {
+        "r": 0.6,
+        "angle": 0.001
+      },
+      "tol": 0.0001
+    }
+  ]
+}

@@ -11,7 +11,7 @@
     "push": {"value": 0, "hidden": true, "about": "1 gives the wheel a small push sideways at the start, so that it does not wobble"},
     "m": {"value": 2, "hidden": true, "unit": "kg"},
     "a": {"value": 0.17, "hidden": true, "unit": "m", "about": "Radius of the rim"},
-    "g": {"value": 9.81, "hidden": true, "unit": "m/s^2"},
+    "g": {"value": 9.80665, "about": "constant/standard-acceleration-of-gravity.value (CODATA 2022). CODATA fundamental physical constants, NIST 2022", "hidden": true, "unit": "m/s^2"},
     "damp": {"value": 1.6, "hidden": true, "unit": "1/s", "about": "Friction in the joint. It lets the wobble die away"},
     "ph0": {"value": -2.65, "hidden": true, "unit": "rad", "about": "Where the axle points at the start"},
     "dt": {"value": 0.25, "hidden": true, "unit": "s", "about": "Length of one step in the picture of the sum"},

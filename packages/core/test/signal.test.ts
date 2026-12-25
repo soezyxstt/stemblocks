@@ -91,7 +91,7 @@ test("wires from one port are one net with a dot, and show their bit once", () =
   const items = draw();
   const words = (all: Item[]) => all.flatMap((i) => (i.t === "label" ? [plain(i.text, i.values ?? sim.e)] : []));
   assert.deepEqual(words(items), ["1"]);
-  assert.equal(items.filter((i) => i.t === "mesh" && /^w/.test(i.node)).length, 1);
+  assert.equal(items.filter((i) => i.t === "mesh" && i.node.startsWith("w")).length, 1);
   const wide = (all: Item[]) => all.flatMap((i) => (i.t === "line" && i.node === "w1" ? [i.width] : []))[0];
   sim.set("A", 0);
   sim.at(0);

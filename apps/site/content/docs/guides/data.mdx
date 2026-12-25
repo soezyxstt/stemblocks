@@ -1,0 +1,60 @@
+---
+title: Physical properties
+description: Find a property, check its source and use it in a formula.
+order: 29
+group: Guides
+---
+
+`@stemblocks/data` holds properties of metals, alloys, woods, rocks, soils, gases, liquids and elements. Each value has a unit, a condition and a source. Install it next to `@stemblocks/core`.
+
+## Find a value
+
+<Properties />
+
+A fluid shows its values near 300 K. The command line has the same search:
+
+```sh
+stemblocks data copper conductivity
+stemblocks data solid/copper
+stemblocks data gas/air --kelvin 300
+```
+
+`aluminium` and `aluminum` find the same record. A property is a good word too, such as `yield`. A generic metal and a grade have separate records, because an alloy can be ten times as strong as the pure metal.
+
+## Use one value
+
+```sh
+stemblocks data gas/air --kelvin 300 --property mu --as air_mu
+```
+
+This prints a hidden parameter with its source. Merge it into `params`. Or add `--into block.json --write`: the value goes into the file, if the block still passes the checker. A formula can then use `rho*speed*diameter/air_mu`.
+
+## Use a curve
+
+A fixed value does not follow a temperature slider. `--curve` writes a function of temperature instead. The word after it names the argument:
+
+```sh
+stemblocks data gas/air --property mu --curve T --as air_mu --into block.json --write
+```
+
+Now `air_mu(temp)` works in every formula. The block holds the numbers, so it needs no data package. The checker reads both units. It reports an error if a slider asks for a temperature outside the table. A reader then never sees a guess.
+
+The curves are at one atmosphere. Most gases go from 200 to 1000 K, and liquids from near freezing to near boiling. Values between two points lie on a straight line, within 0.5 % of the source.
+
+## In JavaScript and MCP
+
+```js
+import { data, lookup, search } from "@stemblocks/data";
+
+await search("engine oil");
+await lookup("gas/air", 300);
+await data("gas/air", { property: "mu", curve: "T", as: "air_mu" });
+```
+
+The MCP tool `stem_data` takes the same names: `query`, `kelvin`, `property`, `as` and `curve`.
+
+## Before you trust a number
+
+- Strengths of alloys are design minimums for one form, thickness and temper. Read the condition.
+- A value of a generic metal, wood or soil is typical. Another sample can differ by a tenth, and soils by far more.
+- These numbers are for teaching. For a real design, use the certificate of the material and the code that applies.

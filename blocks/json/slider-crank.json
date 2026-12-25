@@ -7,6 +7,7 @@
   "topics": ["kinematics", "machine dynamics", "slider-crank", "engines"],
 
   "params": {
+    "g": { "value": 9.80665, "unit": "m/s^2", "hidden": true, "about": "constant/standard-acceleration-of-gravity.value (CODATA 2022). CODATA fundamental physical constants, NIST 2022" },
     "rpm": { "value": 3000, "min": 600, "max": 6000, "step": 100, "label": "Crank speed", "unit": "rpm", "tex": "n" },
     "r": { "value": 0.045, "min": 0.025, "max": 0.055, "step": 0.001, "label": "Crank radius", "tex": "r", "unit": "m" },
     "l": { "value": 0.15, "min": 0.12, "max": 0.22, "step": 0.002, "label": "Length of the rod", "tex": "l", "unit": "m" },
@@ -73,8 +74,8 @@
   "readouts": [
     "deg",
     "v",
-    { "expr": "top/9.81", "label": "Acceleration at the top, in g", "tex": "a_{top}/g" },
-    { "expr": "low/9.81", "label": "Acceleration at the bottom, in g", "tex": "a_{bottom}/g" }
+    { "expr": "top/g", "label": "Acceleration at the top, in g", "tex": "a_{top}/g" },
+    { "expr": "low/g", "label": "Acceleration at the bottom, in g", "tex": "a_{bottom}/g" }
   ],
 
   "equations": {
@@ -86,8 +87,8 @@
     { "id": "turn", "title": "Round becomes straight", "say": "The [crank pin](pin) runs around in a circle at a steady speed. The [rod](beam) passes its motion on, and the [cylinder](liner) lets the [piston](body) go up and down only.", "play": true, "set": { "r": 0.045, "l": 0.15, "showMarks": 1 } },
     { "id": "marks", "title": "Even steps, uneven marks", "say": "The [dots](even) on the circle are evenly spread in time. The [marks](marks) show where the piston is at those moments. They crowd together at both ends, where the piston stops for a moment and turns around. At the bottom they are even closer together, so the piston spends more time there and turns around faster at the top.", "play": true, "set": { "r": 0.045, "l": 0.15, "showMarks": 1 }, "focus": ["even", "circle", "pin", "marks", "scale", "now", "piston", "rod"], "view": { "mode": "2d" } },
     { "id": "lean", "title": "The tilt of the rod makes the difference", "ask": { "question": "The [piston](body) starts at the top. The crank makes a quarter of a turn, until it points sideways. Where is the [blue mark](now) of the piston then?", "options": [{ "text": "Above the middle of its stroke", "reply": "The piston starts slowly at the top, so this is a fair guess. But it gains speed quickly. After a quarter turn the blue mark is below the [middle line](middle)." }, { "text": "Exactly at the middle", "reply": "The [crank pin](pin) is then exactly halfway down, so this sounds right. But the [rod](beam) has tilted and reaches less far up. The blue mark ends below the [middle line](middle)." }, { "text": "Below the middle", "right": true, "reply": "The [crank pin](pin) has come down by exactly half of the stroke. The tilt of the [rod](beam) brings the piston down a little more." }], "set": { "r": 0.045, "l": 0.15, "showMarks": 0 } }, "say": "When the crank points sideways, the rod tilts by {asin(r/l)*180/pi:2|deg} and reaches less far up. So the piston has already covered {100*(r + l - sqrt(l^2 - r^2))/(2*r):2}% of its stroke.", "set": { "r": 0.045, "l": 0.15, "showMarks": 0 }, "at": 0, "until": 0.25, "focus": ["piston", "rod", "pin", "circle", "scale", "now", "middle", "middleName"], "show": ["place"] },
-    { "id": "force", "title": "The acceleration is higher at the top", "say": "At the top the piston turns around with {top/9.81:2} times gravity, at the bottom with {low/9.81:2} times. Because the piston speeds up and slows down, its mass shakes the engine. On top of the main shake once per turn, the rod tilts sideways twice in every turn (once right, once left), adding a second shake at twice the crank speed. The plot shows this: the acceleration peak is sharper at the top than at the bottom.", "set": { "r": 0.045, "l": 0.15, "showMarks": 1 }, "at": 0.6, "until": 1, "focus": ["force", "piston", "rod", "pin"], "show": ["motion"] },
-    { "id": "long", "title": "A longer rod evens out the motion", "say": "Make the rod longer and it tilts less. The two ends become more alike, {top/9.81:2} and {low/9.81:2} times gravity, so the twice-per-turn shake gets weaker. The price is a taller engine.", "set": { "l": 0.22, "showMarks": 1 }, "play": true, "focus": ["rod", "marks", "scale", "now", "piston", "pin", "circle", "even"] },
+    { "id": "force", "title": "The acceleration is higher at the top", "say": "At the top the piston turns around with {top/g:2} times gravity, at the bottom with {low/g:2} times. Because the piston speeds up and slows down, its mass shakes the engine. On top of the main shake once per turn, the rod tilts sideways twice in every turn (once right, once left), adding a second shake at twice the crank speed. The plot shows this: the acceleration peak is sharper at the top than at the bottom.", "set": { "r": 0.045, "l": 0.15, "showMarks": 1 }, "at": 0.6, "until": 1, "focus": ["force", "piston", "rod", "pin"], "show": ["motion"] },
+    { "id": "long", "title": "A longer rod evens out the motion", "say": "Make the rod longer and it tilts less. The two ends become more alike, {top/g:2} and {low/g:2} times gravity, so the twice-per-turn shake gets weaker. The price is a taller engine.", "set": { "l": 0.22, "showMarks": 1 }, "play": true, "focus": ["rod", "marks", "scale", "now", "piston", "pin", "circle", "even"] },
     { "id": "parts", "title": "What is inside", "say": "Take it apart: [piston](body) with its [rings](rings), [wrist pin](wrist), [rod](beam), [bearing shell](shell) and crankshaft.", "set": { "l": 0.15, "showMarks": 1 }, "show": [], "at": 0, "play": false, "explode": 1, "view": { "mode": "3d" } }
   ],
 

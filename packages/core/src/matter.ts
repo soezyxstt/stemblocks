@@ -948,7 +948,7 @@ function unitRing(seg: number): P2[] {
 
 function ringPts(c: V3, r: number, seg: number, zOff = 0): number[] {
   const ring = unitRing(seg);
-  const pts = new Array<number>(ring.length * 3);
+  const pts: number[] = [];
   for (let k = 0; k < ring.length; k++) {
     pts[k * 3] = c[0] + ring[k][0] * r;
     pts[k * 3 + 1] = c[1] + ring[k][1] * r;

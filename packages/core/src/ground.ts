@@ -42,8 +42,6 @@ type LayerInfo = {
   isSea: boolean;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Props = Record<string, any>;
 const num = (f: Fn | undefined, e: Env, d: number) => (f ? f(e) : d);
 const atM = (q: V3): M4 => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...q, 1);
 const flatly = (color: RGB): Surface => ({ ...painted, glow: 1, color } as Surface);
