@@ -2,734 +2,1016 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "ac-reactive-power-slosh",
-  "title": "Does a coil waste energy like a resistor?",
-  "about": "An AC supply feeds a resistor and an iron-core coil in series. Watch how energy enters each part over one cycle of the supply.",
+  "title": "A coil draws as much current as a heater, and its meter runs back again",
+  "about": "A heating wire and a coil hang on the same mains and draw the same current. Each has a meter whose disc turns with the energy that goes in. Everything is slowed down 200 times. A real meter is too sluggish for such short swings and would simply stand still.",
   "topics": [
     "electric circuits",
     "AC power",
     "reactive power",
-    "inductor"
+    "energy"
   ],
   "params": {
-    "Vrms": {
-      "value": 120,
-      "min": 60,
-      "max": 240,
-      "step": 10,
-      "label": "Supply voltage (RMS)",
-      "tex": "V_{\\text{rms}}",
-      "unit": "V"
+    "fit": {
+      "label": "Capacitor beside the coil",
+      "unit": "%",
+      "value": 0,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "hidden": true,
+      "about": "100 % is the size that takes exactly what the coil gives back."
+    },
+    "coil": {
+      "value": 1,
+      "hidden": true,
+      "about": "0 shows the heating wire alone"
+    },
+    "Vp": {
+      "value": 325,
+      "unit": "V",
+      "hidden": true,
+      "label": "Highest voltage of 230 V mains"
     },
     "R": {
-      "value": 30,
-      "min": 0,
-      "max": 80,
-      "step": 5,
-      "label": "Resistance",
-      "tex": "R",
-      "unit": "ohm"
-    },
-    "L": {
-      "value": 120,
-      "min": 40,
-      "max": 240,
-      "step": 20,
-      "label": "Coil inductance",
-      "tex": "L",
-      "unit": "mH"
+      "value": 100,
+      "unit": "ohm",
+      "hidden": true,
+      "label": "Resistance of the heating wire"
     },
     "T": {
       "value": 20,
+      "unit": "ms",
       "hidden": true,
-      "label": "Period of the supply, 50 Hz",
-      "tex": "T",
-      "unit": "ms"
+      "label": "One swing of the mains"
     },
-    "reveal": {
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "kJ": {
+      "value": 1000,
+      "unit": "mJ",
+      "hidden": true
+    },
+    "per": {
       "value": 1,
-      "hidden": true,
-      "about": "1 shows power arrows and energy bars; 0 hides them before the question"
-    }
-  },
-  "states": {
-    "q": {
-      "init": 0,
-      "rate": "i",
-      "label": "Charge moved",
-      "tex": "q",
-      "unit": "mC"
-    },
-    "ER": {
-      "init": 0,
-      "rate": "pR",
-      "label": "Heat made in the resistor",
-      "tex": "E_R",
-      "unit": "mJ"
-    },
-    "EL_net": {
-      "init": 0,
-      "rate": "pL",
-      "label": "Net energy kept by the coil",
-      "tex": "\\Delta E_L",
-      "unit": "mJ"
+      "unit": "1/(A*ms)",
+      "hidden": true
     }
   },
   "vars": {
     "w": {
-      "expr": "2*pi/T",
-      "unit": "1/ms",
-      "tex": "\\omega",
-      "label": "Angular frequency"
-    },
-    "XL": {
-      "expr": "w*L",
-      "unit": "ohm",
-      "tex": "X_L",
-      "label": "Coil reactance"
-    },
-    "Z": {
-      "expr": "hypot(R, XL)",
-      "unit": "ohm",
-      "tex": "Z",
-      "label": "Impedance"
-    },
-    "phi": {
-      "expr": "atan2(XL, R)",
-      "unit": "1",
-      "tex": "\\varphi",
-      "label": "Phase lag"
-    },
-    "phi_deg": {
-      "expr": "phi*180/pi",
-      "unit": "deg",
-      "tex": "\\varphi",
-      "label": "Phase lag"
-    },
-    "Vm": {
-      "expr": "sqrt(2)*Vrms",
-      "unit": "V",
-      "tex": "V_m",
-      "label": "Peak voltage"
-    },
-    "Irms": {
-      "expr": "Vrms/Z",
-      "unit": "A",
-      "tex": "I_{\\text{rms}}",
-      "label": "Current (RMS)"
-    },
-    "Im": {
-      "expr": "Vm/Z",
-      "unit": "A",
-      "tex": "I_m",
-      "label": "Peak current"
+      "expr": "tau/T",
+      "unit": "1/ms"
     },
     "v": {
-      "expr": "Vm*cos(w*t)",
+      "expr": "Vp*cos(w*t)",
       "unit": "V",
-      "tex": "v(t)",
-      "label": "Supply voltage"
+      "label": "Voltage of the mains"
     },
-    "i": {
-      "expr": "Im*cos(w*t - phi)",
+    "L": {
+      "expr": "R/w",
+      "unit": "mH",
+      "label": "Coil",
+      "about": "Chosen so that the coil draws as much current as the heating wire"
+    },
+    "C": {
+      "expr": "fit/pct/(w^2*L)",
+      "unit": "mF",
+      "label": "Capacitor"
+    },
+    "Ip": {
+      "expr": "Vp/R",
       "unit": "A",
-      "tex": "i(t)",
-      "label": "Current"
+      "label": "Highest current of each part"
     },
-    "i0": {
-      "expr": "Im*cos(-phi)",
-      "unit": "A"
+    "iR": {
+      "expr": "v/R",
+      "unit": "A",
+      "label": "Current of the heating wire"
     },
-    "vR": {
-      "expr": "R*i",
-      "unit": "V",
-      "tex": "v_R(t)",
-      "label": "Resistor voltage"
+    "iC": {
+      "expr": "-C*w*Vp*sin(w*t)",
+      "unit": "A",
+      "label": "Current of the capacitor"
     },
-    "vL": {
-      "expr": "-XL*Im*sin(w*t - phi)",
-      "unit": "V",
-      "tex": "v_L(t)",
-      "label": "Coil voltage"
-    },
-    "pR": {
-      "expr": "vR*i",
-      "unit": "W",
-      "tex": "p_R(t)",
-      "label": "Resistor power"
-    },
-    "pL": {
-      "expr": "vL*i",
-      "unit": "W",
-      "tex": "p_L(t)",
-      "label": "Coil power"
-    },
-    "p": {
-      "expr": "v*i",
-      "unit": "W",
-      "tex": "p(t)",
-      "label": "Supply power"
-    },
-    "P": {
-      "expr": "Vrms*Irms*cos(phi)",
-      "unit": "W",
-      "tex": "P",
-      "label": "Active power"
-    },
-    "Q": {
-      "expr": "Vrms*Irms*sin(phi)",
-      "unit": "V*A",
-      "tex": "Q",
-      "label": "Reactive power"
-    },
-    "S": {
-      "expr": "Vrms*Irms",
-      "unit": "V*A",
-      "tex": "S",
-      "label": "Apparent power"
+    "iS": {
+      "expr": "iL + iC",
+      "unit": "A",
+      "label": "Current from the mains to the coil"
     },
     "EL": {
-      "expr": "0.5*L*i^2",
+      "expr": "L*iL^2/2",
       "unit": "mJ",
-      "tex": "E_L(t)",
-      "label": "Stored magnetic energy"
+      "label": "Energy in the field of the coil"
     },
-    "EL0": {
-      "expr": "0.5*L*i0^2",
-      "unit": "mJ"
-    },
-    "EL_max": {
-      "expr": "0.5*L*Im^2",
+    "EC": {
+      "expr": "C*v^2/2",
       "unit": "mJ",
-      "label": "Peak magnetic energy"
+      "label": "Energy in the capacitor"
     },
-    "E_cycle": {
-      "expr": "P*T",
-      "unit": "mJ",
-      "label": "Heat made in one cycle"
-    },
-    "pScale": {
-      "expr": "max(2*P, Q, S)",
-      "unit": "W"
-    },
-    "eScale": {
-      "expr": "max(E_cycle, EL_max)",
-      "unit": "mJ"
-    },
-    "heatFrac": {
-      "expr": "clamp(ER/eScale, 0, 1)",
-      "unit": "1"
-    },
-    "coilFrac": {
-      "expr": "clamp(EL/eScale, 0, 1)",
-      "unit": "1"
-    },
-    "iNorm": {
-      "expr": "i/Im",
-      "unit": "1"
-    },
-    "vNorm": {
-      "expr": "v/Vm",
-      "unit": "1"
-    },
-    "pRFrac": {
-      "expr": "pR/pScale",
-      "unit": "1"
-    },
-    "pLFrac": {
-      "expr": "pL/pScale",
-      "unit": "1"
+    "Is": {
+      "expr": "Ip*(1 - fit/pct)",
+      "unit": "A",
+      "label": "Highest current from the mains"
     }
   },
-  "fns": {
-    "p_at": {
-      "args": ["s"],
-      "expr": "Vm*cos(w*s)*Im*cos(w*s - phi)",
-      "about": "Instantaneous supply power at time s"
+  "states": {
+    "iL": {
+      "init": 0,
+      "rate": "v/L",
+      "unit": "A",
+      "label": "Current of the coil"
     },
-    "pL_at": {
-      "args": ["s"],
-      "expr": "-XL*Im^2*sin(w*s - phi)*cos(w*s - phi)",
-      "about": "Instantaneous power entering the coil at time s"
+    "qR": {
+      "init": 0,
+      "rate": "iR",
+      "unit": "A*ms"
     },
-    "pR_at": {
-      "args": ["s"],
-      "expr": "R*Im^2*cos(w*s - phi)^2",
-      "about": "Instantaneous power entering the resistor at time s"
+    "qL": {
+      "init": 0,
+      "rate": "iL",
+      "unit": "A*ms"
+    },
+    "qS": {
+      "init": 0,
+      "rate": "iS",
+      "unit": "A*ms"
+    },
+    "ER": {
+      "init": 0,
+      "rate": "v*iR",
+      "unit": "mJ",
+      "label": "Energy into the heating wire"
+    },
+    "ES": {
+      "init": 0,
+      "rate": "v*iS",
+      "unit": "mJ",
+      "label": "Energy into the coil"
     }
   },
   "time": {
-    "duration": 20,
-    "rate": 4,
+    "duration": 60,
+    "rate": 5,
     "unit": "ms",
-    "loop": true,
-    "label": "Time in one 50 Hz cycle"
+    "loop": false,
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.45,
-    "yaw": -16,
-    "pitch": 22
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.7,
+    "phone": 1.35,
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "width": 11
   },
   "nodes": {
-    "circuit": {
+    "lowR": {
+      "type": "line",
+      "points": [
+        [
+          -2.65,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "lowLR": {
+      "type": "line",
+      "points": [
+        [
+          -3.5500000000000003,
+          -2.1,
+          0.05
+        ],
+        [
+          -5,
+          -2.1,
+          0.05
+        ],
+        [
+          -5,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "topR": {
+      "type": "line",
+      "points": [
+        [
+          -1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          -2.3,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "topLR": {
+      "type": "line",
+      "points": [
+        [
+          -5,
+          0.5,
+          0.05
+        ],
+        [
+          -5,
+          1.7,
+          0.05
+        ],
+        [
+          -3.9000000000000004,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "srcR": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "-3.1 + 0.45*cos(tau*u)",
+          "-2.1 + 0.45*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "about": "Mains socket, 230 V. Its voltage changes direction 100 times a second."
+    },
+    "wavR": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "-3.1 - 0.26 + 0.52*u",
+          "-2.1 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3
+    },
+    "discR": {
+      "type": "cylinder",
+      "from": [
+        -3.1,
+        -0.75,
+        0.1
+      ],
+      "to": [
+        -3.1,
+        -0.75,
+        0.2
+      ],
+      "r": 0.62,
+      "material": "steel",
+      "about": "Disc of the electricity meter. It turns forwards while energy goes into the part above, and backwards while energy comes back."
+    },
+    "markR": {
       "type": "group",
-      "about": "Series AC circuit with a resistor and a coil"
+      "at": [
+        -3.1,
+        -0.75,
+        0.3
+      ],
+      "rot": [
+        0,
+        0,
+        "-tau*ER/(4*kJ)"
+      ]
     },
-    "board": {
+    "spotR": {
       "type": "box",
-      "in": "circuit",
-      "only": "3d",
-      "at": [0.1, 0, -0.52],
-      "size": [9.6, 8.2, 0.2],
-      "round": 0.06,
-      "material": "wood",
-      "about": "Workbench board holding the circuit"
+      "in": "markR",
+      "at": [
+        0,
+        0.36,
+        0
+      ],
+      "size": [
+        0.16,
+        0.48,
+        0.05
+      ],
+      "tone": "accent"
     },
-    "ac": {
-      "type": "source",
-      "in": "circuit",
-      "kind": "ac",
-      "from": [-3.5, -0.8, 0],
-      "to": [-3.5, 0.8, 0],
-      "size": 0.9,
-      "side": "left",
-      "label": "AC {Vrms:3}",
-      "about": "AC supply. Its voltage reverses direction 50 times per second."
+    "countR": {
+      "type": "label",
+      "at": [
+        -3.1,
+        -2.95,
+        0.5
+      ],
+      "text": "Meter: {round(10*ER/kJ)/10:2|J}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.3
     },
-    "res": {
-      "type": "resistor",
-      "in": "circuit",
-      "from": [-0.95, 1.85, 0],
-      "to": [0.95, 1.85, 0],
-      "size": 0.5,
-      "value": "max(1, R)",
-      "side": "top",
-      "label": "Resistor {R:2}",
-      "about": "The resistor. Current through it warms the material."
+    "lowC": {
+      "type": "line",
+      "points": [
+        [
+          3.5500000000000003,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
     },
-    "coil": {
-      "type": "inductor",
-      "in": "circuit",
-      "from": [0.95, -1.85, 0],
-      "to": [-0.95, -1.85, 0],
-      "size": 0.56,
-      "turns": 8,
-      "side": "bottom",
-      "label": "Coil {L:3}",
-      "about": "The iron-core coil. Current builds a magnetic field around its turns."
+    "lowLC": {
+      "type": "line",
+      "points": [
+        [
+          2.65,
+          -2.1,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
     },
-    "w_top_l": {
-      "type": "wire",
-      "in": "circuit",
-      "points": [[-3.5, 0.8, 0], [-3.5, 1.85, 0], [-0.95, 1.85, 0]],
-      "about": "Wire from the AC supply to the resistor"
+    "topC": {
+      "type": "line",
+      "points": [
+        [
+          5,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          1.7,
+          0.05
+        ],
+        [
+          3.9000000000000004,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
     },
-    "w_right": {
-      "type": "wire",
-      "in": "circuit",
-      "points": [[0.95, 1.85, 0], [2.75, 1.85, 0], [2.75, -1.85, 0], [0.95, -1.85, 0]],
-      "about": "Wire joining the resistor and the coil in series"
+    "topLC": {
+      "type": "line",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          2.3,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
     },
-    "w_bot_l": {
-      "type": "wire",
-      "in": "circuit",
-      "points": [[-0.95, -1.85, 0], [-3.5, -1.85, 0], [-3.5, -0.8, 0]],
-      "about": "Return wire from the coil back to the AC supply"
+    "srcC": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "3.1 + 0.45*cos(tau*u)",
+          "-2.1 + 0.45*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "show": "coil",
+      "about": "Mains socket, 230 V. Its voltage changes direction 100 times a second."
     },
-    "charge": {
+    "wavC": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "3.1 - 0.26 + 0.52*u",
+          "-2.1 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "show": "coil"
+    },
+    "discC": {
+      "type": "cylinder",
+      "from": [
+        3.1,
+        -0.75,
+        0.1
+      ],
+      "to": [
+        3.1,
+        -0.75,
+        0.2
+      ],
+      "r": 0.62,
+      "material": "steel",
+      "show": "coil",
+      "about": "Disc of the electricity meter. It turns forwards while energy goes into the part above, and backwards while energy comes back."
+    },
+    "markC": {
+      "type": "group",
+      "at": [
+        3.1,
+        -0.75,
+        0.3
+      ],
+      "rot": [
+        0,
+        0,
+        "-tau*ES/(4*kJ)"
+      ],
+      "show": "coil"
+    },
+    "spotC": {
+      "type": "box",
+      "in": "markC",
+      "at": [
+        0,
+        0.36,
+        0
+      ],
+      "size": [
+        0.16,
+        0.48,
+        0.05
+      ],
+      "tone": "accent"
+    },
+    "countC": {
+      "type": "label",
+      "at": [
+        3.1,
+        -2.95,
+        0.5
+      ],
+      "text": "Meter: {round(10*ES/kJ)/10:2|J}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.3,
+      "show": "coil"
+    },
+    "beadsR": {
       "type": "flow",
-      "in": "circuit",
-      "points": [[-3.5, 0.8, 0], [-3.5, 1.85, 0], [2.75, 1.85, 0], [2.75, -1.85, 0], [-3.5, -1.85, 0], [-3.5, -0.8, 0]],
-      "closed": true,
-      "moved": "0.15*q",
-      "gap": 0.64,
-      "r": 0.068,
-      "tone": "current",
-      "about": "Moving charge. Both the resistor and the coil carry the exact same current at every instant."
+      "points": [
+        [
+          -5,
+          0.5,
+          0.05
+        ],
+        [
+          -5,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          -5,
+          1.7,
+          0.05
+        ],
+        [
+          -5,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "qR*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
     },
-    "i_arrow": {
-      "type": "arrow",
-      "in": "circuit",
-      "at": [3.2, 0, 0],
-      "vec": [0, "-i/Im", 0],
-      "len": 0.72,
-      "r": 0.036,
-      "tone": "current",
-      "about": "Current in the loop. It reverses twice every cycle. Its longest length is always the peak current, whatever the settings are."
+    "beadsS": {
+      "type": "flow",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "qS*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "show": "coil",
+      "about": "Charge. It swings to and fro with the mains."
     },
-    "i_lbl": {
-      "type": "label",
-      "in": "circuit",
-      "at": [2.62, 0, 0],
-      "side": "left",
-      "tone": "current",
-      "text": "Current {i:2}"
+    "beadsL": {
+      "type": "flow",
+      "points": [
+        [
+          5,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          1.7,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "qL*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "show": "coil",
+      "about": "Charge. It swings to and fro with the mains."
     },
-    "pR_arrow": {
-      "type": "arrow",
-      "in": "circuit",
-      "at": [0, 1.56, 0],
-      "head": true,
-      "vec": [0, "pRFrac", 0],
-      "len": 1.46,
-      "r": 0.085,
-      "tone": "hot",
-      "show": "reveal > 0.5",
-      "about": "Resistor power. Always enters the resistor as heat and never turns around. Both power arrows share one scale, which follows the settings."
+    "beadsK": {
+      "type": "flow",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "(qL - qS)*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "show": "coil && fit > 0*pct",
+      "about": "Charge. It swings to and fro with the mains."
     },
-    "pR_lbl": {
-      "type": "label",
-      "in": "circuit",
-      "at": [-0.34, 0.92, 0],
-      "side": "left",
-      "tone": "hot",
-      "text": "Heat {pR:3}",
-      "show": "reveal > 0.5"
-    },
-    "pL_arrow": {
-      "type": "arrow",
-      "in": "circuit",
-      "at": [0, "-1.52 + max(0, pLFrac)*1.46", 0],
-      "vec": [0, "-pLFrac", 0],
-      "len": 1.46,
-      "r": 0.085,
-      "tone": "field",
-      "show": "reveal > 0.5",
-      "about": "Coil power. Points into the coil when storing magnetic energy and turns upward when returning it."
-    },
-    "pL_lbl": {
-      "type": "label",
-      "in": "circuit",
-      "at": [-0.34, -0.92, 0],
-      "side": "left",
-      "tone": "field",
-      "text": "Coil {pL:3}",
-      "show": "reveal > 0.5"
-    },
-    "heat_frame": {
+    "hot": {
       "type": "line",
-      "in": "circuit",
-      "points": [[-1.1, 3.25, 0], [1.1, 3.25, 0], [1.1, 3.45, 0], [-1.1, 3.45, 0], [-1.1, 3.25, 0]],
-      "width": 1.5,
-      "tone": "muted",
-      "show": "reveal > 0.5",
-      "legend": "none"
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            120
+          ]
+        },
+        "at": [
+          "-3.1 - 0.8 + 1.6*u",
+          "1.7 + 0.2*sin(8*tau*u)",
+          0.1
+        ]
+      },
+      "width": 5,
+      "tone": "accent",
+      "opacity": "0.25 + 0.75*(iR/Ip)^2",
+      "about": "Heating wire. It glows with the power that it turns into heat."
     },
-    "heat_fill": {
-      "type": "box",
-      "in": "circuit",
-      "at": ["-1.1 + 1.1*heatFrac", 3.35, -0.02],
-      "size": ["max(0.02, 2.2*heatFrac)", 0.18, 0.04],
-      "tone": "hot",
-      "show": "reveal > 0.5",
-      "legend": "none",
-      "about": "Total heat made in the resistor since the start of the cycle. It only grows."
+    "glowR": {
+      "type": "sphere",
+      "at": [
+        -3.1,
+        1.7,
+        -0.3
+      ],
+      "scale": [
+        1.7,
+        0.8,
+        0.2
+      ],
+      "r": 0.75,
+      "tone": "accent",
+      "finish": "glow",
+      "opacity": "0.35*(iR/Ip)^2",
+      "about": "Heat"
     },
-    "heat_lbl": {
-      "type": "label",
-      "in": "circuit",
-      "at": [0, 3.6, 0],
-      "side": "top",
-      "tone": "hot",
-      "text": "Heat so far: {ER:3}",
-      "show": "reveal > 0.5"
-    },
-    "coil_frame": {
+    "wind": {
       "type": "line",
-      "in": "circuit",
-      "points": [[-1.1, -3.45, 0], [1.1, -3.45, 0], [1.1, -3.25, 0], [-1.1, -3.25, 0], [-1.1, -3.45, 0]],
-      "width": 1.5,
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "3.1 - 0.8 + 1.6*u + 0.1*sin(7*tau*u)",
+          "1.7 + 0.3*sin(7*tau*u + pi/2) - 0.3*(1 - smooth(0, 0.04, u) + smooth(0.96, 1, u))",
+          0.1
+        ]
+      },
+      "tone": "ink",
+      "width": 4,
+      "show": "coil",
+      "about": "Coil of thick copper wire. It hardly gets warm."
+    },
+    "field": {
+      "type": "line",
+      "repeat": {
+        "j": 4
+      },
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "3.1 + (0.95 + 0.16*(j % 2))*cos(tau*u)",
+          "1.7 + (j < 2 ? 1 : -1)*(0.36 + 0.2*(j % 2)) + (0.24 + 0.2*(j % 2))*sin(tau*u)",
+          0
+        ]
+      },
+      "tone": "field",
+      "width": 3,
+      "opacity": "(iL/Ip)^2",
+      "show": "coil",
+      "about": "Magnetic field of the coil. It holds the energy that the coil has taken in."
+    },
+    "p1": {
+      "type": "line",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          3,
+          0.5,
+          0.05
+        ]
+      ],
       "tone": "muted",
-      "show": "reveal > 0.5",
-      "legend": "none"
+      "width": 4,
+      "show": "coil && fit > 0*pct"
     },
-    "coil_fill": {
+    "p2": {
+      "type": "line",
+      "points": [
+        [
+          3.2,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil && fit > 0*pct"
+    },
+    "plate0": {
       "type": "box",
-      "in": "circuit",
-      "at": ["-1.1 + 1.1*coilFrac", -3.35, -0.02],
-      "size": ["max(0.02, 2.2*coilFrac)", 0.18, 0.04],
-      "tone": "field",
-      "show": "reveal > 0.5",
-      "legend": "none",
-      "about": "Energy stored in the magnetic field right now. It fills up and empties back to zero twice each cycle."
+      "at": [
+        2.98,
+        0.5,
+        0.1
+      ],
+      "size": [
+        0.07,
+        "0.1 + 0.5*fit/pct",
+        0.1
+      ],
+      "tone": "ink",
+      "show": "coil && fit > 0*pct",
+      "about": "Capacitor. It takes the energy that the coil gives back, and returns it a moment later."
     },
-    "coil_lbl": {
+    "plate2": {
+      "type": "box",
+      "at": [
+        3.22,
+        0.5,
+        0.1
+      ],
+      "size": [
+        0.07,
+        "0.1 + 0.5*fit/pct",
+        0.1
+      ],
+      "tone": "ink",
+      "show": "coil && fit > 0*pct",
+      "about": "Capacitor. It takes the energy that the coil gives back, and returns it a moment later."
+    },
+    "nR": {
       "type": "label",
-      "in": "circuit",
-      "at": [0, -3.6, 0],
-      "side": "bottom",
-      "tone": "field",
-      "text": "Stored in coil: {EL:3}",
-      "show": "reveal > 0.5"
+      "at": [
+        -3.1,
+        2.95,
+        0.5
+      ],
+      "text": "Heating wire",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "nL": {
+      "type": "label",
+      "at": [
+        3.1,
+        2.95,
+        0.5
+      ],
+      "text": "Coil",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1,
+      "show": "coil"
     }
   },
   "plots": {
-    "vi": {
-      "title": "Voltage and current (normalised)",
-      "yLabel": "Fraction of peak",
-      "yUnit": "1",
-      "range": [-1.15, 1.15],
-      "y": [
-        {
-          "expr": "vNorm",
-          "label": "Supply voltage",
-          "tone": "ink"
-        },
-        {
-          "expr": "iNorm",
-          "label": "Current",
-          "tone": "current"
-        }
-      ]
-    },
-    "power": {
-      "title": "Power into each part on one scale", "under": "vi",
-      "yLabel": "Power",
-      "yUnit": "W",
-      "range": ["-1.15*pScale", "1.15*pScale"],
-      "y": [
-        {
-          "expr": "pR",
-          "label": "Resistor (heat)",
-          "unit": "W",
-          "tone": "hot",
-          "fill": true
-        },
-        {
-          "expr": "pL",
-          "label": "Coil (magnetic)",
-          "unit": "W",
-          "tone": "field"
-        },
-        {
-          "expr": "P",
-          "label": "Average power",
-          "unit": "W",
-          "tone": "ink",
-          "dash": true,
-          "mark": false
-        }
-      ]
-    },
     "energy": {
-      "title": "Energy over one cycle", "under": "power",
-      "yLabel": "Energy",
-      "yUnit": "mJ",
-      "range": [0, "1.15*eScale"],
+      "title": "Energy that went in",
+      "xLabel": "Time",
+      "yUnit": "J",
       "y": [
         {
-          "expr": "ER",
-          "label": "Resistor heat so far",
-          "unit": "mJ",
-          "tone": "hot"
+          "expr": "ER/kJ",
+          "label": "Heating wire",
+          "tone": "accent",
+          "unit": "J"
         },
         {
-          "expr": "EL",
-          "label": "Stored in coil",
-          "unit": "mJ",
-          "tone": "field"
+          "expr": "ES/kJ",
+          "label": "Coil",
+          "tone": "field",
+          "unit": "J"
         }
       ]
     }
   },
   "readouts": [
-    "P",
-    "Q",
-    "Irms",
-    "phi_deg"
+    {
+      "expr": "Is",
+      "label": "Highest current from the mains to the coil",
+      "digits": 3
+    }
   ],
   "equations": {
-    "power_split": {
-      "tex": "p(t) = \\sym{pR} + \\sym{pL} = \\sym{P}(1 + \\cos 2\\omega t) + \\sym{Q}\\sin 2\\omega t",
-      "about": "Total supply power splits into a positive-average active part and a zero-average reactive swing."
-    },
-    "active_reactive": {
-      "tex": "\\sym{P} = \\sym{Vrms}\\,\\sym{Irms}\\cos\\sym{phi}, \\qquad \\sym{Q} = \\sym{Vrms}\\,\\sym{Irms}\\sin\\sym{phi}",
-      "about": "Active power P does net work as heat. Reactive power Q measures the peak rate at which energy sloshes into and out of the magnetic field."
+    "field": {
+      "tex": "E = \\frac{1}{2} L\\, \\sym{iL}^2",
+      "about": "Energy in the field of the coil. When the current is zero, all of it has been given back."
     }
   },
   "story": [
     {
-      "id": "circuit",
-      "title": "One AC current drives both parts",
-      "at": 0,
-      "until": 10,
+      "id": "heat",
+      "title": "The meter of a heater runs only forwards",
+      "say": "The current through the [heating wire](hot) swings to and fro. It heats in both directions, so the wire glows twice in each swing. The [disc](discR) of the meter turns only forwards.",
       "set": {
-        "Vrms": 120,
-        "R": 30,
-        "L": 120,
-        "reveal": 0
+        "coil": 0,
+        "fit": 0
       },
-      "show": [
-        "vi"
-      ],
-      "say": "The [AC supply](ac) pushes charge back and forth through the [resistor](res) and the [coil](coil) in series. Both parts carry the same current, which lags behind the supply voltage by {phi_deg:3}."
-    },
-    {
-      "id": "ask-coil",
-      "title": "The coil hands every joule back",
-      "at": 3,
-      "until": 15.4,
-      "ask": {
-        "question": "Over one full AC cycle, the [resistor](res) and the [coil](coil) carry the exact same current. Compared with the resistor, what does the coil do with the energy that enters it?",
-        "set": {
-          "Vrms": 120,
-          "R": 30,
-          "L": 120,
-          "reveal": 0
-        },
-        "options": [
-          {
-            "text": "It turns energy into heat, just like the resistor",
-            "reply": "Reactive power is often mistaken for wasted heat. Watch the large blue arrow turn upward out of the coil twice each cycle: the coil returns every bit of energy to the supply."
-          },
-          {
-            "text": "It stores energy in its magnetic field and sends it all back",
-            "right": true,
-            "reply": "Energy enters the coil while current builds its magnetic field, then shoots straight back out as the field collapses. Net energy kept over a full cycle is zero."
-          },
-          {
-            "text": "It blocks energy from entering the coil at all",
-            "reply": "Energy does pour into the coil during two quarters of each cycle, just as fast as the reactive power shows. It simply turns around and leaves again in the next quarter."
-          }
+      "at": 0,
+      "until": 60,
+      "view": {
+        "center": [
+          -3.1,
+          0,
+          0
         ]
       },
-      "set": {
-        "Vrms": 120,
-        "R": 30,
-        "L": 120,
-        "reveal": 1
-      },
-      "show": [
-        "power"
-      ],
-      "say": "Here the big [coil arrow](pL_arrow) has turned upward out of the coil ({pL:3}), giving energy back to the supply. Meanwhile the [heat arrow](pR_arrow) only ever pushes into the resistor."
+      "show": []
     },
     {
-      "id": "resistor-heat",
-      "title": "The resistor only takes energy in",
-      "at": 0,
-      "until": 12.9,
+      "id": "coil",
+      "title": "The coil gives everything back",
+      "say": "While its current grows, the [coil](wind) builds up a [magnetic field](field) and the [disc](discC) turns forwards. When the current falls, the field vanishes, its energy goes back to the mains and the disc turns back. In the end nothing is used.",
       "set": {
-        "Vrms": 120,
-        "R": 30,
-        "L": 120,
-        "reveal": 1
+        "coil": 1,
+        "fit": 0
       },
-      "focus": [
-        "ac",
-        "res",
-        "pR_arrow",
-        "pR_lbl",
-        "heat_frame",
-        "heat_fill",
-        "heat_lbl",
-        "charge"
-      ],
+      "at": 0,
+      "until": 60,
       "show": [
-        "power",
         "energy"
       ],
-      "say": "At peak current the [heat arrow](pR_arrow) pushes {pR:3} straight into the resistor. Because $i^2 R$ is never negative, the [heat bar](heat_fill) climbs steadily all cycle to {E_cycle:3}, an average power of {P:3}."
+      "ask": {
+        "question": "Beside it we join a coil to the mains. It draws just as much current. What will its meter do?",
+        "options": [
+          {
+            "text": "Run just as fast. The current is the same",
+            "reply": "The current is, but watch which way the energy goes."
+          },
+          {
+            "text": "Turn forwards and back again",
+            "right": true,
+            "reply": "Yes. Watch the field of the coil as well."
+          },
+          {
+            "text": "Stand still. No energy goes into a coil",
+            "reply": "In the end none is used. But watch the disc in between."
+          }
+        ]
+      }
     },
     {
-      "id": "coil-slosh",
-      "title": "Reactive power is slosh, not heat",
-      "at": 15.4,
-      "until": 20,
+      "id": "near",
+      "title": "A capacitor keeps the swing at home",
+      "say": "The current to the coil uses nothing, but it still heats the long wires of the mains. Now a [capacitor](plate0) of the right size stands beside the coil. The two pass the energy to each other, and the current from the mains stops.",
       "set": {
-        "Vrms": 120,
-        "R": 30,
-        "L": 120,
-        "reveal": 1
+        "coil": 1,
+        "fit": 100
       },
-      "focus": [
-        "ac",
-        "coil",
-        "pL_arrow",
-        "pL_lbl",
-        "coil_frame",
-        "coil_fill",
-        "coil_lbl",
-        "charge"
-      ],
-      "show": [
-        "power",
-        "energy",
-        "active_reactive"
-      ],
-      "say": "A quarter of a cycle later the [coil arrow](pL_arrow) points down into the coil again ({pL:3}), rebuilding the magnetic field. The [stored energy](coil_fill) swells to {EL_max:3} twice per cycle and empties back to zero. Reactive power {Q:3} sets the peak slosh rate, with zero net work."
-    },
-    {
-      "id": "pure-coil",
-      "title": "A pure coil does zero net work",
       "at": 0,
-      "until": 17.5,
+      "until": 60,
+      "show": []
+    },
+    {
+      "id": "try",
+      "title": "Find out what a smaller one does",
+      "say": "With this capacitor the mains still has to send up to {Is:2}. Make it larger, and watch the charge near the [socket](srcC) calm down while the coil works on as before.",
       "set": {
-        "Vrms": 120,
-        "R": 0,
-        "L": 120,
-        "reveal": 1
+        "coil": 1,
+        "fit": 40
       },
+      "at": 0,
+      "until": 60,
       "show": [
-        "power",
-        "R",
-        "L"
-      ],
-      "say": "With resistance set to {R:2}, a large current of {Irms:3} still oscillates and reactive power is {Q:3}. Yet active power is {P:3}: energy only shuttles into and out of the [coil](coil). Try raising the resistance."
+        "fit"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "Instantaneous supply power equals resistor power plus coil power at every moment",
-      "expr": "p",
-      "equals": "pR + pL",
-      "scale": "S"
+      "about": "What went into the coil and the capacitor is in their fields",
+      "expr": "ES",
+      "equals": "EL + EC - C*Vp^2/2",
+      "scale": "kJ",
+      "tol": 0.002
     },
     {
-      "about": "Average supply power over one full period equals active power P = Vrms*Irms*cos(phi)",
-      "expr": "integral(s, 0, T, p_at(s))/T",
-      "equals": "P",
-      "scale": "S"
+      "about": "After whole swings the coil has used nothing",
+      "at": 60,
+      "expr": "ES",
+      "equals": 0,
+      "scale": "kJ",
+      "tol": 0.003
     },
     {
-      "about": "Average coil power over one full period is zero",
-      "expr": "integral(s, 0, T, pL_at(s))/T",
-      "equals": "0*P",
-      "scale": "S"
-    },
-    {
-      "about": "ODE heat over one cycle equals P*T",
+      "about": "The heating wire takes its mean power all the time",
+      "at": 60,
       "expr": "ER",
-      "equals": "P*T",
-      "at": 20,
-      "scale": "S*T",
-      "tol": 0.005
+      "equals": "Vp^2/(2*R)*3*T",
+      "tol": 0.001
     },
     {
-      "about": "ODE net coil energy matches magnetic energy change 0.5*L*(i^2 - i0^2) at every moment",
-      "expr": "EL_net",
-      "equals": "EL - EL0",
-      "scale": "EL_max",
-      "tol": 0.005
+      "about": "The coil draws the same highest current as the wire",
+      "at": 5,
+      "expr": "iL",
+      "equals": "Ip",
+      "tol": 0.001
     },
     {
-      "about": "For a pure coil (R = 0), active power is zero and reactive power equals Vrms^2/XL",
+      "about": "With the fitting capacitor the mains sends nothing",
       "with": {
-        "R": 0,
-        "L": 120,
-        "Vrms": 120
+        "fit": 100
       },
-      "expr": "P",
-      "equals": "0*S",
-      "scale": "S"
+      "expr": "iS",
+      "equals": 0,
+      "scale": "Ip",
+      "tol": 0.002
     },
     {
-      "about": "Power triangle holds: P^2 + Q^2 = S^2",
-      "expr": "hypot(P, Q)",
-      "equals": "S",
-      "scale": "S"
+      "about": "The current from the mains has the calculated height",
+      "at": 5,
+      "expr": "abs(iS)",
+      "equals": "Is",
+      "scale": "Ip",
+      "tol": 0.002
     }
   ]
 }

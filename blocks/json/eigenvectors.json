@@ -1,527 +1,442 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "eigenvectors",
-  "title": "Some arrows keep their direction as the grid stretches",
-  "about": "The matrix moves every point of the grid. The ordinary blue arrow turns. Each copper arrow stays on its dashed line and only changes length. Such an arrow is an eigenvector, and its stretch is the eigenvalue. Thin grey arrows mark the starts.",
+  "title": "People keep moving, and the two towns still settle on one split",
+  "about": "Each year some people of the city move to the village and some of the village move to the city. Chance decides for each person, so the numbers swing a little around the calculated ones. Nobody is born and nobody dies here.",
   "topics": [
     "linear algebra",
-    "eigenvectors"
+    "eigenvectors",
+    "Markov chains"
   ],
   "params": {
-    "a": {
-      "label": "Top left",
-      "value": 1,
-      "min": 0.9,
-      "max": 1.2,
-      "step": 0.05,
-      "unit": "1"
+    "away": {
+      "label": "Leave the city each year",
+      "unit": "%",
+      "value": 20,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "hidden": true
     },
-    "b": {
-      "label": "Both off-diagonal entries",
-      "value": 0.45,
-      "min": 0.25,
-      "max": 0.6,
-      "step": 0.05,
-      "unit": "1"
+    "back": {
+      "label": "Leave the village each year",
+      "unit": "%",
+      "value": 10,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "hidden": true
     },
-    "d": {
-      "label": "Bottom right",
-      "value": 1,
-      "min": 0.9,
-      "max": 1.2,
-      "step": 0.05,
-      "unit": "1"
+    "start": {
+      "label": "Where all live at first",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "In the city"
+        },
+        {
+          "value": 1,
+          "label": "In the village"
+        },
+        {
+          "value": 2,
+          "label": "In the lasting split"
+        }
+      ]
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "N": {
+      "value": 150,
+      "hidden": true,
+      "label": "People"
+    }
+  },
+  "lists": {
+    "home": {
+      "count": 1950,
+      "expr": "i < 150 ? (start < 0.5 ? 1 : start < 1.5 ? 0 : i < 150*back/(away + back)) : home[i - 150] ? rand(i, 11) >= away/pct : rand(i, 11) < back/pct",
+      "about": "1 when the person lives in the city. A row of all people for each year"
+    },
+    "city": {
+      "count": 13,
+      "expr": "sum(k, 0, 149, home[i*150 + k])",
+      "about": "People in the city in each year"
+    },
+    "went": {
+      "count": 13,
+      "expr": "i > 11 ? 0 : sum(k, 0, 149, home[i*150 + k] && !home[(i + 1)*150 + k])",
+      "about": "People who leave the city in each year"
+    },
+    "came": {
+      "count": 13,
+      "expr": "i > 11 ? 0 : sum(k, 0, 149, !home[i*150 + k] && home[(i + 1)*150 + k])",
+      "about": "People who leave the village in each year"
     }
   },
   "vars": {
-    "A": {
-      "expr": "1+t*(a-1)",
-      "label": "A",
-      "unit": "1"
+    "yr": {
+      "expr": "min(floor(t), 11)",
+      "about": "The year that runs"
     },
-    "B": {
-      "expr": "t*b",
-      "label": "B",
-      "unit": "1"
+    "f": {
+      "expr": "t - yr",
+      "about": "How much of it is over"
     },
-    "C": {
-      "expr": "1+t*(d-1)",
-      "label": "C",
-      "unit": "1"
+    "now": {
+      "expr": "yr + (f >= 0.5)",
+      "about": "The numbers change in the middle of the year"
     },
-    "angle": {
-      "expr": "gap==0 ? 0 : atan2(2*b,a-d)/2",
-      "label": "angle",
-      "unit": "1"
+    "keep": {
+      "expr": "back/(away + back)",
+      "label": "Share of the city in the lasting split"
     },
-    "gap": {
-      "expr": "sqrt((a-d)^2+4*b^2)",
-      "label": "gap",
-      "unit": "1"
+    "fade": {
+      "expr": "1 - (away + back)/pct",
+      "label": "What is left of a difference after each year",
+      "tex": "\\lambda_2"
     },
-    "large": {
-      "expr": "(a+d+gap)/2",
-      "label": "Greater eigenvalue",
-      "unit": "1"
+    "s0": {
+      "expr": "start < 0.5 ? 1 : start < 1.5 ? 0 : keep"
+    }
+  },
+  "fns": {
+    "share": {
+      "args": [
+        "s",
+        "n"
+      ],
+      "expr": "keep + (s - keep)*fade^n",
+      "about": "Calculated share of the city after n years, from the share s"
     },
-    "small": {
-      "expr": "(a+d-gap)/2",
-      "label": "Lesser eigenvalue",
-      "unit": "1"
+    "next": {
+      "args": [
+        "s"
+      ],
+      "expr": "s*(1 - away/pct) + (1 - s)*back/pct",
+      "about": "The share one year later"
     }
   },
   "time": {
-    "duration": 1,
-    "loop": false,
+    "duration": 12,
+    "rate": 1,
     "unit": "1",
-    "rate": 0.2,
-    "label": "Fraction of the transformation"
+    "loop": false,
+    "label": "Years"
   },
   "view": {
     "mode": "2d",
     "modes": [
       "2d"
     ],
-    "aspect": 1.35
+    "aspect": 1.7,
+    "phone": 1.3,
+    "center": [
+      0,
+      -0.1,
+      0
+    ],
+    "width": 10.8
+  },
+  "tones": {
+    "folk": {
+      "light": "#3f6f9f",
+      "dark": "#8fbbe6",
+      "about": "People"
+    }
   },
   "nodes": {
-    "grid0": {
-      "type": "line",
+    "town": {
+      "type": "cylinder",
+      "from": [
+        -2.8,
+        0,
+        -0.6
+      ],
+      "to": [
+        -2.8,
+        0,
+        -0.5
+      ],
+      "r": 2.3,
+      "tone": "muted",
+      "opacity": 0.2,
+      "about": "The city"
+    },
+    "land": {
+      "type": "cylinder",
+      "from": [
+        2.8,
+        0,
+        -0.6
+      ],
+      "to": [
+        2.8,
+        0,
+        -0.5
+      ],
+      "r": 2.3,
+      "tone": "muted",
+      "opacity": 0.2,
+      "about": "The village"
+    },
+    "folk": {
+      "type": "sphere",
       "repeat": {
-        "i": 9
+        "i": 150
       },
       "let": {
-        "u": "(i-4)/4"
-      },
-      "points": [
-        [
-          "A*(u)+B*(-1)",
-          "B*(u)+C*(-1)",
-          0
-        ],
-        [
-          "A*(u)+B*(1)",
-          "B*(u)+C*(1)",
-          0
-        ]
-      ],
-      "tone": "muted",
-      "show": 0.35
-    },
-    "grid1": {
-      "type": "line",
-      "repeat": {
-        "i": 9
-      },
-      "let": {
-        "u": "(i-4)/4"
-      },
-      "points": [
-        [
-          "A*(-1)+B*(u)",
-          "B*(-1)+C*(u)",
-          0
-        ],
-        [
-          "A*(1)+B*(u)",
-          "B*(1)+C*(u)",
-          0
-        ]
-      ],
-      "tone": "muted",
-      "show": 0.35
-    },
-    "before": {
-      "type": "arrow",
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "vec": [
-        1,
-        0
-      ],
-      "tone": "muted",
-      "r": 0.009,
-      "show": 1
-    },
-    "after": {
-      "type": "arrow",
-      "at": [
-        0,
-        0,
-        0.04
-      ],
-      "vec": [
-        "A",
-        "B"
-      ],
-      "tone": "velocity",
-      "r": 0.019,
-      "show": 1
-    },
-    "fixed": {
-      "type": "arrow",
-      "repeat": {
-        "i": 2
-      },
-      "let": {
-        "w": "angle+i*pi/2",
-        "x": "cos(w)",
-        "y": "sin(w)"
+        "a": "home[yr*150 + i]",
+        "b": "home[(yr + 1)*150 + i]",
+        "g": "a == b ? 0 : smooth(0.1 + 0.4*rand(i, yr + 40), 0.5 + 0.4*rand(i, yr + 40), f)",
+        "p": "(i*67 + 31) % 150",
+        "rr": "2.15*sqrt((p + 0.5)/150)",
+        "an": "p*2.399963",
+        "side": "mix(a ? -1 : 1, b ? -1 : 1, g)"
       },
       "at": [
+        "2.8*side + rr*cos(an)",
+        "rr*sin(an)*(1 - 0.6*sin(pi*g)) + (a ? 1 : -1)*sin(pi*g)",
+        "g > 0 && g < 1 ? 0.3 : 0"
+      ],
+      "r": 0.105,
+      "tone": "folk",
+      "finish": "matt",
+      "color": "g > 0 && g < 1 ? 1 : 0",
+      "map": "move",
+      "range": [
         0,
-        0,
-        0.08
+        1
       ],
-      "vec": [
-        "A*x+B*y",
-        "B*x+C*y"
-      ],
-      "tone": "accent",
-      "r": 0.019,
-      "show": "t>0"
+      "about": "One person. Copper while moving."
     },
-    "initial": {
-      "type": "arrow",
-      "repeat": {
-        "i": 2
-      },
-      "let": {
-        "w": "angle+i*pi/2",
-        "x": "cos(w)",
-        "y": "sin(w)"
-      },
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "vec": [
-        "x",
-        "y"
-      ],
-      "tone": "muted",
-      "r": 0.009,
-      "show": 1
-    },
-    "line1": {
-      "type": "line",
-      "points": [
-        [
-          "-(1.42*large+0.15)*cos(angle)",
-          "-(1.42*large+0.15)*sin(angle)",
-          0.02
-        ],
-        [
-          "(1.42*large+0.15)*cos(angle)",
-          "(1.42*large+0.15)*sin(angle)",
-          0.02
-        ]
-      ],
-      "tone": "accent",
-      "width": 1,
-      "dash": true,
-      "show": "t>0"
-    },
-    "line2": {
-      "type": "line",
-      "points": [
-        [
-          "0.95*sin(angle)",
-          "-0.95*cos(angle)",
-          0.02
-        ],
-        [
-          "-1.75*sin(angle)",
-          "1.75*cos(angle)",
-          0.02
-        ]
-      ],
-      "tone": "accent",
-      "width": 1,
-      "dash": true,
-      "show": "t>0"
-    },
-    "name1": {
+    "nCity": {
       "type": "label",
-      "text": "Eigenvector",
       "at": [
-        "(1.42*large+0.15)*cos(angle)",
-        "(1.42*large+0.15)*sin(angle)+0.45",
-        0.4
+        -2.8,
+        2.75,
+        0.5
       ],
-      "tone": "accent",
-      "show": "t>0"
-    },
-    "value1": {
-      "type": "label",
-      "text": "eigenvalue {large}",
-      "at": [
-        "(1.42*large+0.15)*cos(angle)",
-        "(1.42*large+0.15)*sin(angle)+0.2",
-        0.4
-      ],
-      "tone": "accent",
-      "show": "t>0"
-    },
-    "name2": {
-      "type": "label",
-      "text": "Eigenvector",
-      "at": [
-        "-1.75*sin(angle)-0.25",
-        "1.75*cos(angle)+0.45",
-        0.4
-      ],
-      "tone": "accent",
-      "show": "t>0"
-    },
-    "value2": {
-      "type": "label",
-      "text": "eigenvalue {small:2}",
-      "at": [
-        "-1.75*sin(angle)-0.25",
-        "1.75*cos(angle)+0.2",
-        0.4
-      ],
-      "tone": "accent",
-      "show": "t>0"
-    },
-    "start": {
-      "type": "label",
-      "text": "Start",
-      "at": [
-        1.08,
-        -0.14,
-        0.4
-      ],
-      "tone": "muted",
-      "side": "right"
-    },
-    "result": {
-      "type": "label",
-      "text": "Turned",
-      "at": [
-        "A+0.08",
-        "B+0.06",
-        0.4
-      ],
-      "tone": "velocity",
-      "side": "right",
-      "show": "t>0.4"
-    },
-    "matrixName": {
-      "type": "label",
-      "text": "Matrix",
-      "at": [
-        1.75,
-        -0.8300000000000001,
-        0.4
-      ],
-      "tone": "muted"
-    },
-    "ma": {
-      "type": "label",
-      "text": "{a}",
-      "at": [
-        1.45,
-        -1.18,
-        0.4
-      ],
-      "tone": "ink"
-    },
-    "mb": {
-      "type": "label",
-      "text": "{b:2}",
-      "at": [
-        2.05,
-        -1.18,
-        0.4
-      ],
-      "tone": "ink"
-    },
-    "mb2": {
-      "type": "label",
-      "text": "{b:2}",
-      "at": [
-        1.45,
-        -1.52,
-        0.4
-      ],
-      "tone": "ink"
-    },
-    "md": {
-      "type": "label",
-      "text": "{d}",
-      "at": [
-        2.05,
-        -1.52,
-        0.4
-      ],
-      "tone": "ink"
-    },
-    "bracketL": {
-      "type": "line",
-      "points": [
-        [
-          1.25,
-          -1.0,
-          0.3
-        ],
-        [
-          1.15,
-          -1.0,
-          0.3
-        ],
-        [
-          1.15,
-          -1.7000000000000002,
-          0.3
-        ],
-        [
-          1.25,
-          -1.7000000000000002,
-          0.3
-        ]
-      ],
+      "text": "City: {city[now]:1}",
+      "side": "center",
       "tone": "ink",
-      "width": 2
+      "labelSize": 1.35
     },
-    "bracketR": {
-      "type": "line",
-      "points": [
-        [
-          2.25,
-          -1.0,
-          0.3
-        ],
-        [
-          2.35,
-          -1.0,
-          0.3
-        ],
-        [
-          2.35,
-          -1.7000000000000002,
-          0.3
-        ],
-        [
-          2.25,
-          -1.7000000000000002,
-          0.3
-        ]
+    "nLand": {
+      "type": "label",
+      "at": [
+        2.8,
+        2.75,
+        0.5
       ],
+      "text": "Village: {N - city[now]:1}",
+      "side": "center",
       "tone": "ink",
-      "width": 2
+      "labelSize": 1.35
+    },
+    "nWent": {
+      "type": "label",
+      "at": [
+        0,
+        2.15,
+        0.5
+      ],
+      "text": "{went[yr]:1} →",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.15
+    },
+    "nCame": {
+      "type": "label",
+      "at": [
+        0,
+        -2.15,
+        0.5
+      ],
+      "text": "← {came[yr]:1}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.15
+    }
+  },
+  "maps": {
+    "move": [
+      "#4a7aa8",
+      "#c4491b"
+    ]
+  },
+  "plots": {
+    "both": {
+      "title": "Share of the city from both starts",
+      "over": {
+        "n": [
+          0,
+          12
+        ]
+      },
+      "now": "t",
+      "xLabel": "Years",
+      "yUnit": "%",
+      "range": [
+        0,
+        100
+      ],
+      "y": [
+        {
+          "expr": "100*share(1, n)",
+          "label": "All in the city",
+          "tone": "accent",
+          "unit": "%"
+        },
+        {
+          "expr": "100*share(0, n)",
+          "label": "All in the village",
+          "tone": "field",
+          "unit": "%"
+        },
+        {
+          "expr": "100*keep",
+          "label": "Lasting split",
+          "tone": "ink",
+          "unit": "%",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "fade",
+    "keep"
+  ],
+  "equations": {
+    "av": {
+      "tex": "A\\,v = v",
+      "about": "A is the table of the moves. The split v comes out as it went in: it is an eigenvector of A, with the eigenvalue 1."
+    },
+    "l2": {
+      "tex": "\\sym{fade} = 1 - \\sym{away} - \\sym{back}",
+      "about": "The second eigenvalue. Each year, what is off the lasting split shrinks by this factor."
     }
   },
   "story": [
     {
-      "id": "turn",
-      "title": "The diagonal keeps its direction",
-      "say": "Follow the arrow pointing right as its tip rises. The arrow halfway between right and up grows along its own line.",
+      "id": "city",
+      "title": "Everybody starts in the city",
+      "say": "Each year {away:2} of the people in the [city](town) move out, and {back:2} of those in the [village](land) move in. At first the city empties fast. Then the numbers hardly change any more, though people still move.",
+      "set": {
+        "start": 0,
+        "away": 20,
+        "back": 10
+      },
       "at": 0,
-      "show": [],
+      "until": 12,
+      "show": []
+    },
+    {
+      "id": "village",
+      "title": "The start is forgotten",
+      "say": "Again about a third live in the city. The first split made no difference. Only the two yearly shares, {away:2} and {back:2}, decide where it ends.",
+      "set": {
+        "start": 1,
+        "away": 20,
+        "back": 10
+      },
+      "at": 0,
+      "until": 12,
+      "show": [
+        "both"
+      ],
       "ask": {
-        "question": "Each point gains {b} times its height to the right and {b} times its horizontal position upwards. Which arrow keeps its direction?",
+        "question": "Now all 150 people start in the village. The yearly moves stay the same. Where do they live after twelve years?",
         "options": [
           {
-            "text": "The one pointing right",
-            "reply": "A point on the right gains height."
+            "text": "Most in the village, more than before",
+            "reply": "One would think that the start counts. Watch the numbers."
           },
           {
-            "text": "The one halfway between right and up",
+            "text": "Half in each",
+            "reply": "The two shares are not equal. Watch the numbers."
+          },
+          {
+            "text": "As before: a third in the city",
             "right": true,
-            "reply": "Equal coordinates get equal additions."
+            "reply": "Yes. Watch the numbers."
           }
         ]
-      },
-      "set": {
-        "a": 1,
-        "b": 0.45,
-        "d": 1
-      },
-      "until": 1
+      }
     },
     {
-      "id": "lines",
-      "title": "Look along the other diagonal",
-      "say": "The other copper arrow points up and left. Its tip moves closer to the centre. Any non-zero arrow on either copper line is an eigenvector of this matrix.",
+      "id": "stay",
+      "title": "The split that a year does not change",
+      "say": "We start with {100*keep:2} % in the city. Now {away:2} of few people is as much as {back:2} of many, so as many leave as come. This split is an eigenvector of the yearly move: a year gives it back unchanged.",
+      "set": {
+        "start": 2,
+        "away": 20,
+        "back": 10
+      },
       "at": 0,
-      "show": [],
-      "set": {
-        "a": 1,
-        "b": 0.45,
-        "d": 1
-      },
-      "until": 1
+      "until": 12,
+      "show": [
+        "av"
+      ]
     },
     {
-      "id": "factor",
-      "title": "The length factor is the eigenvalue",
-      "say": "The starting arrows have unit length. The longer copper arrow now measures {large} and the shorter one {small}. These factors are the eigenvalues.",
-      "at": 1,
-      "show": [
-        "large",
-        "small"
-      ],
+      "id": "fade",
+      "title": "How fast the start is forgotten",
+      "say": "Each year only {100*fade:2} % of the difference to the lasting split is left. This is the second eigenvalue. Change the two shares: the split moves, and with more moving it comes sooner.",
       "set": {
-        "a": 1,
-        "b": 0.45,
-        "d": 1
+        "start": 0,
+        "away": 35,
+        "back": 25
       },
-      "play": false
-    },
-    {
-      "id": "change",
-      "title": "The special lines can move",
-      "say": "The top row gives the weights for the new horizontal position. The bottom row gives the weights for the new height. The matching off-diagonal entries keep the matrix symmetric. Change the top left entry and follow the copper lines.",
-      "at": 1,
+      "at": 0,
+      "until": 12,
       "show": [
-        "a",
-        "b",
-        "d"
-      ],
-      "set": {
-        "a": 1.2,
-        "b": 0.45,
-        "d": 1
-      },
-      "play": false
+        "away",
+        "back",
+        "l2",
+        "both"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "The long direction scales without turning",
-      "expr": "A*cos(angle)+B*sin(angle)",
-      "equals": "large*cos(angle)",
-      "at": 1,
-      "with": {
-        "a": 1.2,
-        "d": 0.9
-      }
+      "about": "A year does not change the lasting split",
+      "expr": "next(keep)",
+      "equals": "keep"
     },
     {
-      "about": "The short direction scales without turning",
-      "expr": "C*cos(angle)-B*sin(angle)",
-      "equals": "small*cos(angle)",
-      "at": 1,
-      "with": {
-        "a": 0.9,
-        "d": 1.2
-      }
+      "about": "Five single years give the same as the formula",
+      "expr": "next(next(next(next(next(s0)))))",
+      "equals": "share(s0, 5)"
     },
     {
-      "about": "The identity preserves area",
-      "expr": "A*C-B^2",
-      "equals": 1,
-      "at": 0
+      "about": "In the lasting split as many leave as come",
+      "expr": "keep*away",
+      "equals": "(1 - keep)*back"
+    },
+    {
+      "about": "Where the counted people live fits the calculated share, within five times the usual scatter",
+      "expr": "abs(city[12]/N - share(s0, 12)) < 5*sqrt(0.25/N)"
+    },
+    {
+      "about": "With 20 % and 10 % both starts end within 2 % of a third",
+      "with": {
+        "away": 20,
+        "back": 10
+      },
+      "expr": "abs(share(1, 12) - 1/3) < 0.02 && abs(share(0, 12) - 1/3) < 0.02"
+    },
+    {
+      "about": "Those who leave and come explain the change of the city",
+      "expr": "city[1] - city[0]",
+      "equals": "came[0] - went[0]",
+      "scale": 1
     }
-  ],
-  "readouts": [
-    "large",
-    "small"
   ]
 }

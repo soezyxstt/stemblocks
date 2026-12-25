@@ -170,19 +170,13 @@
       "about": "Water particles at four depths moving in closed orbits as the wave travels past."
     },
     "boat": {
-      "type": "hull",
-      "on": "ocean",
-      "x": "boatX",
-      "width": 1.8,
-      "height": 0.85,
-      "draft": 0.42,
-      "heel": "boatHeel",
-      "cg": 0.48,
-      "cb": 0.21,
-      "shape": "ship",
-      "label": "Hull",
-      "about": "A floating hull riding the wave. It traces a closed loop with the surface water instead of travelling forward."
-    }
+      "type": "group",
+      "at": ["boatX", "A*cos(k*boatX - w*t)", 0],
+      "rot": [0, 0, "-boatHeel"],
+      "about": "A floating boat riding the wave. It traces a closed loop with the surface water instead of travelling forward."
+    },
+    "boatBody": { "type": "extrude", "in": "boat", "at": [0, 0, 0.1], "points": [[-0.72, -0.42], [0.72, -0.42], [0.98, 0.4], [-0.98, 0.4]], "depth": 0.3, "material": "steel" },
+    "boatName": { "type": "label", "at": ["boatX", 1.25, 0.3], "text": "Boat", "side": "center", "tone": "ink" }
   },
   "checks": [
     { "about": "The loop ends where it begins", "expr": "cos(w*tEnd)", "equals": 1 },
@@ -309,7 +303,7 @@
     {
       "id": "ride",
       "title": "The wave moves, the water orbits",
-      "say": "Watch the [floating hull](boat) and the [top row of particles](orbits) as crests move right at {c}. Each particle turns clockwise in a closed circle. Under a crest it moves forward, under a trough it moves back, and after one period ({T}) it returns to where it started.",
+      "say": "Watch the [floating boat](boat) and the [top row of particles](orbits) as crests move right at {c:2}. Each particle turns clockwise in a closed circle. Under a crest it moves forward, under a trough it moves back, and after one period ({T:2}) it returns to where it started.",
       "at": 0,
       "until": 2.4,
       "set": {
@@ -325,7 +319,7 @@
     {
       "id": "decay",
       "title": "Orbits shrink quickly with depth",
-      "say": "Compare the top [water particles](orbits) with the bottom row near the [seabed](seabed). In deep water the orbit radius shrinks exponentially with depth. At the surface the horizontal radius is {aSurfX}, while near the bottom it is only {aBedX}.",
+      "say": "Compare the top [water particles](orbits) with the bottom row near the [seabed](seabed). In deep water the orbit radius shrinks exponentially with depth. At the surface the horizontal radius is {100*aSurfX:2|cm}, while near the bottom it is only {100*aBedX:2|cm}.",
       "at": 0.6,
       "until": 3.0,
       "set": {
@@ -345,7 +339,7 @@
     {
       "id": "shallow",
       "title": "The seabed flattens deep orbits",
-      "say": "In shallow water ({H} deep for a {L} wave), the wave reaches the [sand seabed](seabed). Water cannot move down into the sand, so vertical motion drops to zero at the bottom while water still sways back and forth by {aBedX}. Look at the two curves splitting apart on the chart.",
+      "say": "In shallow water ({H} deep for a {L} wave), the wave reaches the [sand seabed](seabed). Water cannot move down into the sand, so vertical motion drops to zero at the bottom while water still sways back and forth by {100*aBedX:2|cm}. Look at the two curves splitting apart on the chart.",
       "at": 0.4,
       "until": 3.2,
       "set": {
@@ -384,7 +378,7 @@
     {
       "id": "slow",
       "title": "Shallow water slows the wave",
-      "say": "When depth falls below half a wavelength ({ratio} here), the [seabed](seabed) holds back the wave and lowers its phase speed to {c}. Slide the water depth and follow the curve to see where the wave begins to feel the bottom.",
+      "say": "When depth falls below half a wavelength ({ratio} here), the [seabed](seabed) holds back the wave and lowers its phase speed to {c:2}. Slide the water depth and follow the curve to see where the wave begins to feel the bottom.",
       "at": 0,
       "until": 3.0,
       "set": {
@@ -401,7 +395,7 @@
     {
       "id": "explore",
       "title": "Depth over wavelength decides",
-      "say": "What counts is the ratio of depth to wavelength, here {ratio}. A long swell feels a bottom that a short ripple never notices. Try changing both wavelength and water depth while watching the [orbits](orbits) and the [hull](boat).",
+      "say": "What counts is the ratio of depth to wavelength, here {ratio}. A long swell feels a bottom that a short ripple never notices. Try changing both wavelength and water depth while watching the [orbits](orbits) and the [boat](boat).",
       "at": 0,
       "until": 6,
       "set": {

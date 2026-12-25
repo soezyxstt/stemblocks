@@ -22,11 +22,9 @@
     },
     "side": {
       "value": 0,
-      "min": 0,
-      "max": 1,
-      "step": 1,
-      "label": "Kind: 0 look-alike, 1 side pocket",
-      "about": "0: the inhibitor looks like the substrate and takes its pocket (competitive). 1: it has a pocket of its own and switches the enzyme off (non-competitive)."
+      "options": [{ "value": 0, "label": "Look-alike" }, { "value": 1, "label": "Side pocket" }],
+      "label": "Kind of inhibitor",
+      "about": "The look-alike has the shape of the substrate and takes its pocket (competitive). The other has a pocket of its own and switches the enzyme off (non-competitive)."
     },
     "Km": {
       "value": 2,

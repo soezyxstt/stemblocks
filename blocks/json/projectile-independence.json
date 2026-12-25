@@ -44,7 +44,8 @@
         { "value": 1, "label": "Show vx and vy" },
         { "value": 0, "label": "Total speed only" }
       ],
-      "about": "Switch between the horizontal and vertical arrows and the total velocity arrow."
+      "about": "Switch between the horizontal and vertical arrows and the total velocity arrow.",
+      "hidden": true
     },
     "g": {
       "value": 9.81,

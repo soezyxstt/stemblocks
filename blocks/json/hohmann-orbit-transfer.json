@@ -568,7 +568,7 @@
       "id": "no-burn2",
       "title": "Without Burn 2, the craft falls back",
       "at": 1.2,
-      "until": 2.25,
+      "until": 1.85,
       "set": { "r1": 8000, "r2": 24000, "burn2On": 0, "clues": 1 },
       "view": { "mode": "2d" },
       "show": ["burn2On"],

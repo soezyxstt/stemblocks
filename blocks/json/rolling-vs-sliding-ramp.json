@@ -14,6 +14,7 @@
       "min": 1,
       "max": 5,
       "step": 1,
+      "hidden": true,
       "label": "Mass of each body"
     },
     "R": {
@@ -539,29 +540,18 @@
   ],
   "story": [
     {
-      "id": "start",
-      "title": "Line up the centres",
-      "say": "Each body has mass {mass}. The dashed marks are the same distance down each slope. The block slides freely. The drum is a solid cylinder. The others roll without slipping.",
-      "at": 0,
-      "show": [],
-      "set": {
-        "mass": 1,
-        "R": 0.36
-      }
-    },
-    {
       "id": "race",
       "title": "The ball beats the ring",
-      "say": "Watch the copper dots turn. When the [ball](ball) finishes, the ring has covered {sring} of {run}.",
+      "say": "The [ball](ball) needed {Tball}, the [ring](ring) {Tring}. The block came first, with {Tslide}. It only slides, without friction, so it wastes nothing on turning. Everything runs at about half speed here.",
       "at": 0,
       "show": [],
       "set": {
         "mass": 1,
         "R": 0.36
       },
-      "until": 1.195,
+      "until": 2.1,
       "ask": {
-        "question": "Compare the ball with the ring. How do they finish?",
+        "question": "Four bodies of the same mass start together and go {run} down the same slope. The block slides freely, the solid ball, the solid drum and the ring roll. Compare the ball with the ring. How do they finish?",
         "options": [
           {
             "text": "They tie",
@@ -579,7 +569,7 @@
       "id": "energy",
       "title": "Where the drop goes",
       "say": "The slider puts all the lost height energy into forward motion. The ring splits it equally between forward motion and spin. When the slider reaches its mark, each share of the ring is {Ering}.",
-      "at": 1.195,
+      "at": 0,
       "show": [
         "split"
       ],
@@ -603,7 +593,7 @@
         "mass": 2,
         "R": 0.36
       },
-      "until": 1.55
+      "until": 2.1
     }
   ],
   "checks": [
