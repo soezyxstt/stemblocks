@@ -352,7 +352,10 @@
   [data-slot="stem-sketch"] [data-drawn] { fill: none; stroke: var(--stem-text); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.5; }
   [data-slot="stem-sketch"][data-waits] [data-drawn] { opacity: 1; }
   [data-slot="stem-sketch-zone"] { position: absolute; display: grid; place-items: start center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; -webkit-tap-highlight-color: transparent; }
-  [data-slot="stem-sketch-zone"] > span:not([role]) { margin-top: 0.5rem; color: var(--stem-soft); font-size: 0.875rem; pointer-events: none; }
+  [data-slot="stem-sketch-zone"][data-all] { place-items: end center; }
+  [data-slot="stem-sketch"][data-whole] > svg + svg g:has(> [data-curve]) { animation: stem-draw 0.9s ease-in-out both; }
+  @keyframes stem-draw { from { clip-path: inset(-9px 100% -9px -9px); } to { clip-path: inset(-9px); } }
+  [data-slot="stem-sketch-zone"] > span:not([role]) { margin-block: 0.5rem 0.25rem; color: var(--stem-soft); font-size: 0.875rem; pointer-events: none; }
   [data-slot="stem-sketch-point"] { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; box-sizing: border-box; border-radius: 50%; background: var(--stem-page); border: 2px solid var(--stem-text); pointer-events: none; opacity: 0; outline: none; }
   /* The points are for the keyboard, and show when it is used */
   [data-slot="stem-sketch-zone"]:has(:focus-visible) > [data-slot="stem-sketch-point"] { opacity: 1; }

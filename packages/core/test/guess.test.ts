@@ -4,7 +4,7 @@ import { describe, moment, stemTools } from "../src/agent.ts";
 import { compileBlock, compiled, inLocale } from "../src/block.ts";
 import { cameraOf, poseOf, project } from "../src/camera.ts";
 import { check } from "../src/check.ts";
-import { askedOf, bend, carried, KNOTS, lift, markAt, replyTo, shutIn, STEPS, stroke, truthOf, valueOf, whole, type Drawn, type Span } from "../src/guess.ts";
+import { askedOf, bend, carried, coveredIn, knotsOf, lift, markAt, replyTo, shutIn, STEPS, stroke, truthOf, valueOf, whole, type Drawn, type Span } from "../src/guess.ts";
 import { applyPatch } from "../src/patch.ts";
 import { aim, draw } from "../src/render.ts";
 import { Stem } from "../src/stem.ts";
@@ -82,10 +82,10 @@ test("a hand draws from the curve to the edge, and may go back over it", () => {
 
 test("the keyboard draws with five points", () => {
   let g: Drawn | null = null;
-  KNOTS.forEach((_, k) => (g = bend(g, span, k, 2 + k)));
+  knotsOf(span).forEach((_, k) => (g = bend(g, span, k, 2 + k)));
   assert.ok(whole(g!, span));
   assert.equal(valueOf(g!, 3), 6);
-  const at = (k: number) => 1 + (2 * KNOTS[k]) / STEPS;
+  const at = (k: number) => 1 + (2 * knotsOf(span)[k]) / STEPS;
   const moved = bend(g, span, 2, 0);
   assert.ok(Math.abs(valueOf(moved, at(2))) < 1e-4);
   assert.ok(Math.abs(valueOf(moved, at(1)) - 3) < 1e-4 && Math.abs(valueOf(moved, at(3)) - 5) < 1e-4, "its neighbours stay");
@@ -197,4 +197,42 @@ test("the sheet of beats has the question with the blank chart", () => {
   aim(s, {});
   const sheet = draw(s, { beats: true, width: 300 });
   assert.equal(sheet.count, 5);
+});
+
+test("a curve over a place is all blank, and all of it is the reader's", async () => {
+  const more = { plots: { over: { range: [0, 90] }, lines: { over: { a: [0, 9] }, y: ["x", "40", "x/2"], range: [0, 90] } }, story: { start: { show: [] }, draw: { ask: {
+    sketch: { plot: "lines" }, replies: [{ when: "my_max_at < 4 && my_max > 9", text: "Less push, less way." }, { when: "miss < 0.2*true_end", right: true, text: "Straight up to {true_end:2} at {true_max_at:1}." }, { text: "Not as much." }],
+  } } } };
+  const b = made(more);
+  assert.deepEqual(check(b.doc).issues.filter((i) => i.level === "error").map((i) => `${i.path} ${i.message}`), []);
+  const s = new Stem(b.doc);
+  s.goto("draw");
+  const own = askedOf(s)!;
+  assert.deepEqual([own.span.from, own.span.to, own.span.start], [0, 9, NaN]);
+  assert.deepEqual(coveredIn(s, b.plots[3], [[0, 1, 2], [40, 40, 40], [0, 1, 1]]), [true, false, true], "a level line is a measure");
+  assert.equal(coveredIn(s, b.plots[0], [[0, 1, 2]]), null);
+  // The keyboard moves the first point as well
+  let g = null as Drawn | null;
+  knotsOf(own.span).forEach((_, k) => (g = bend(g, own.span, k, 10 * k)));
+  assert.deepEqual([valueOf(g!, 0), valueOf(g!, 9)], [0, 40]);
+  g = bend(g, own.span, 0, 5);
+  assert.equal(valueOf(g, 0), 5);
+  s.draw(g);
+  assert.ok(s.ready && s.answer(g));
+  assert.ok(replyOf(s)!.right);
+  assert.equal(coveredIn(s, b.plots[3], [[0, 1, 2]]), null);
+  assert.match(describe(b), /in the chart "lines" from a = 0 to 9 m\/s/);
+  assert.match(moment(s), /highest 40 at a = 9/);
+  assert.deepEqual(check(applyPatch(b.doc, { story: { start: { show: ["lines"] } } } as never)).issues.filter((i) => i.level === "error").map((i) => i.path), ["story.1.ask.sketch.plot"], "shown before");
+  assert.deepEqual(compileBlock(applyPatch(b.doc, { plots: { lines: { range: null } } } as never)).issues.filter((i) => i.level === "error").map((i) => i.path), ["story.1.ask.sketch.plot"], "a scale that follows the answer");
+});
+
+test("a pinned setting waits for the answer", () => {
+  const s = new Stem(applyPatch(doc, { story: { draw: { pin: { set: { a: 1 } } } } } as never));
+  s.goto("draw");
+  assert.ok(s.snap.pin && !s.pinned);
+  s.answer("skipped");
+  assert.ok(s.pinned);
+  s.again();
+  assert.equal(s.pinned, null);
 });

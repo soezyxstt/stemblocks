@@ -10,7 +10,7 @@ import { framesOf } from "./frame.ts";
 import { hold, pick, plain, sourceOf } from "./text.ts";
 import type { V3 } from "./math.ts";
 import { Sim, tryCompile, type Program } from "./model.ts";
-import type { CPlot, Curves } from "./plot.ts";
+import { samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { SceneRunner, type SceneProgram } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import type { Beat, Issue, StemDoc, Text } from "./types.ts";
@@ -26,9 +26,12 @@ export type CGuess = { env: number; slots: Map<string, number>; replies: { when?
 );
 export const isDrawn = (g: unknown): g is Drawn => typeof g === "object" && g !== null && "sketch" in g;
 
-/** A drawing is kept as so many steps, and the keyboard moves some of them. */
+/** A drawing is kept as so many steps, and the keyboard moves five of them. */
 export const STEPS = 48;
-export const KNOTS = [10, 19, 29, 38, 48] as const;
+const KNOTS = [10, 19, 29, 38, 48] as const;
+const FREE = [0, 12, 24, 36, 48] as const;
+/** Where those five stand. The first point of a curve over time is known, any other is the reader's too. */
+export const knotsOf = (s: Span): readonly number[] => (Number.isFinite(s.start) ? KNOTS : FREE);
 
 const SKETCH = ["start", "end", "max", "max_at", "min", "min_at", "mean", "slope"] as const;
 const PLACE = ["x", "y", "z"] as const;
@@ -37,7 +40,8 @@ const namesOf = (kind: CGuess["kind"]) => [...(kind === "sketch" ? SKETCH : PLAC
 export function guessUnits(g: CGuess, time: string): Map<string, string | undefined> {
   if (g.kind === "place") return new Map(namesOf("place").map((n) => [n, undefined]));
   const unit = g.plot.y[g.curve].unit;
-  return new Map(namesOf("sketch").map((n) => [n, n.endsWith("_at") ? time : n.endsWith("slope") ? unit && `${unit === "1" ? "1" : `(${unit})`}/(${time})` : unit]));
+  const along = g.plot.kind === "time" ? time : g.plot.xUnit;
+  return new Map(namesOf("sketch").map((n) => [n, n.endsWith("_at") ? along : n.endsWith("slope") ? unit && along && `${unit === "1" ? "1" : `(${unit})`}/(${along})` : unit]));
 }
 
 // ------------------------------------------------------------------ reading the document
@@ -73,13 +77,16 @@ export function compileGuess(beat: Beat, path: string, o: With): CGuess | undefi
       const near = nearest(id, plots.map((p) => p.id));
       return err("sketch.plot", `There is no plot "${id}"`, near ? `Did you mean "${near}"?` : `There is ${plots.map((p) => p.id).join(", ") || "no plot"}`);
     }
-    if (plot.kind !== "time" || plot.x === undefined || plot.raw.x !== undefined || plot.polar || plot.log.x) return err("sketch.plot", `"${id}" does not run over time from left to right, so there is no future to draw`, "Give a plot over t, without `x`, `polar` or a log axis along x");
+    const time = plot.kind === "time";
+    if (plot.raw.x !== undefined || plot.polar || plot.log.x || plot.whole) return err("sketch.plot", `"${id}" is not a chart that a line can be drawn in from left to right`, "Give a plot over t, a place or a parameter, without `x`, `polar`, a log axis along x or whole steps");
+    // Over a place the whole curve is blank, and a scale made for it would tell its height
+    if (!time && !plot.range) return err("sketch.plot", `The scale of "${id}" follows its curve, and so tells the answer`, `Give plots.${id} a \`range\` with room for the wrong ideas too`);
     if (plot.raw.future) return err("sketch.plot", `"${id}" shows the whole run from the start, and so the answer`, `Leave \`future\` out of plots.${id}`);
     const i = curve === undefined ? 0 : plot.y.findIndex((s) => s.src === String(curve));
     if (i < 0) return err("sketch.curve", `"${id}" has no curve "${curve}"`, `It has ${plot.y.map((s) => s.src).join(", ")}`);
     const s = plot.y[i];
     if (s.as !== "line" || s.band || s.x || s.between) return err("sketch.curve", `"${s.src}" is not a plain line over time`, "A reader can draw a curve without `as`, `to`, `x` and `between`");
-    if (o.still || beat.play === false) return err("", "Nothing plays after the drawing, so there is no real curve beside it", "Give the beat an `at` and a later `until`");
+    if (time && (o.still || beat.play === false)) return err("", "Nothing plays after the drawing, so there is no real curve beside it", "Give the beat an `at` and a later `until`");
     own = { kind, plot, curve: i };
   } else {
     const { of, start, over = "xy" } = ask.place!;
@@ -147,9 +154,19 @@ function real(b: Block, i: number): Real {
   const sim = new Sim(b.program);
   const set = settingsAt(b.doc, i);
   for (const n in set) sim.set(n, set[n]);
-  const [from, to] = [beat.at ?? 0, beat.until ?? sim.duration];
+  const flat = g.kind === "sketch" && g.plot.kind !== "time";
+  const [from, to] = [beat.at ?? 0, beat.until ?? (flat ? (beat.at ?? 0) : sim.duration)];
   const out: Real = { e: sim.e, ts: [], ys: [], at: [NaN, NaN, NaN] };
-  if (g.kind === "sketch") for (let k = 0; k <= STEPS; k++) {
+  if (g.kind === "sketch" && flat) {
+    const e = sim.at(to);
+    const [a, z] = [g.plot.from(e), g.plot.to(e)];
+    const { xss, ys } = samplePlot(g.plot, sim, copyEnv(e), STEPS);
+    const all: Drawn = { sketch: [...xss[g.curve]].map((x, k) => [x, ys[g.curve][k]] as const) };
+    for (let k = 0; k <= STEPS; k++) {
+      out.ts.push(a + ((z - a) * k) / STEPS);
+      out.ys.push(valueOf(all, out.ts[k]));
+    }
+  } else if (g.kind === "sketch") for (let k = 0; k <= STEPS; k++) {
     out.ts.push(from + ((to - from) * k) / STEPS);
     out.ys.push(g.plot.y[g.curve].f(sim.at(out.ts[k])));
   }
@@ -200,7 +217,7 @@ export function replyTo(b: Block, i: number, guess: Guess): Reply {
 
 // ------------------------------------------------------------------ drawing
 
-export type Span = { from: number; to: number; /** Where the curve is now. The drawing begins there */ start: number };
+export type Span = { from: number; to: number; /** Where the curve is now, and the drawing begins. NaN where all of it is to draw */ start: number };
 const stepOf = (s: Span, t: number) => Math.min(STEPS, Math.max(0, Math.round(((t - s.from) / (s.to - s.from)) * STEPS)));
 const spread = (g: Drawn | null, s: Span): number[] => (g ? Array.from({ length: stepOf(s, g.sketch[g.sketch.length - 1][0]) + 1 }, (_, i) => valueOf(g, s.from + ((s.to - s.from) * i) / STEPS)) : Number.isFinite(s.start) ? [s.start] : []);
 const packed = (ys: readonly number[], s: Span): Drawn => ({ sketch: ys.map((v, i) => [+(s.from + ((s.to - s.from) * i) / STEPS).toPrecision(7), +v.toPrecision(5)] as const) });
@@ -226,10 +243,11 @@ export function lift(g: Drawn, s: Span): Drawn {
 }
 /** Moves one of the KNOTS to a value. What is drawn on both sides of it bends along. */
 export function bend(g: Drawn | null, s: Span, knot: number, v: number): Drawn {
-  const at = KNOTS[knot];
+  const knots = knotsOf(s);
+  const at = knots[knot];
   const ys = spread(g, s);
   if (at >= ys.length) return stroke(g, s, [s.from + ((s.to - s.from) * at) / STEPS, v], [s.from + ((s.to - s.from) * at) / STEPS, v]);
-  const [lo, hi] = [KNOTS[knot - 1] ?? 0, KNOTS[knot + 1] ?? STEPS + 1];
+  const [lo, hi] = [knots[knot - 1] ?? (Number.isFinite(s.start) ? 0 : -1), knots[knot + 1] ?? STEPS + 1];
   const by = v - ys[at];
   return packed(ys.map((y, i) => (i <= lo || i >= hi ? y : y + by * (i <= at ? (i - lo) / (at - lo) : (hi - i) / (hi - at)))), s);
 }
@@ -263,8 +281,9 @@ export function askedOf(s: Stem): Asked | null {
     const waits = chosen === undefined;
     const from = beat.at ?? 0;
     // The drawing starts at the curve as it stands, whose settings may still glide to their place
-    const start = guess.kind === "sketch" ? guess.plot.y[guess.curve].f(startOf(s, index, from)) : NaN;
-    out = { index, guess, waits, span: { from, to: beat.until ?? s.duration, start }, shown: waits ? s.snap.draft : typeof chosen === "object" ? chosen : null };
+    const e = guess.kind === "sketch" ? startOf(s, index, from) : null;
+    const span = guess.kind === "sketch" && guess.plot.kind !== "time" ? { from: guess.plot.from(e!), to: guess.plot.to(e!), start: NaN } : { from, to: beat.until ?? s.duration, start: guess.kind === "sketch" ? guess.plot.y[guess.curve].f(e!) : NaN };
+    out = { index, guess, waits, span, shown: waits ? s.snap.draft : typeof chosen === "object" ? chosen : null };
   }
   last.set(s, { snap: s.snap, out });
   return out;
@@ -323,10 +342,17 @@ export const shutIn = (s: Stem, p: CPlot): boolean => {
   const g = askedOf(s)?.guess;
   return s.ahead || (g?.kind === "sketch" && g.plot.id === p.id);
 };
+/** The curves that a chart over a place keeps to itself while the reader draws in it. Only a level line stays, as a measure. */
+export function coveredIn(s: Stem, p: CPlot, ys: readonly ArrayLike<number>[]): boolean[] | null {
+  const q = askedOf(s);
+  if (!q?.waits || q.guess.kind !== "sketch" || q.guess.plot.id !== p.id || p.kind === "time") return null;
+  const { curve } = q.guess;
+  return ys.map((v, i) => i === curve || p.y[i].band || Array.from(v).some((x) => !(Math.abs(x - v[0]) <= 1e-9 * Math.abs(v[0]))));
+}
 /** The end of the part of a chart that the reader draws in, while time has not gone past it. The chart ends a little after it. */
 export function windowOf(s: Stem, plots: readonly CPlot[]): number | undefined {
   const q = askedOf(s);
-  return q?.guess.kind === "sketch" && plots.some((p) => p.id === (q.guess as { plot: CPlot }).plot.id) && s.t <= q.span.to * (1 + 1e-6) ? q.span.to : undefined;
+  return q?.guess.kind === "sketch" && q.guess.plot.kind === "time" && plots.some((p) => p.id === (q.guess as { plot: CPlot }).plot.id) && s.t <= q.span.to * (1 + 1e-6) ? q.span.to : undefined;
 }
 export function shownTo(s: Stem, p: CPlot, c: Omit<Curves, "now">, end: number | undefined): Omit<Curves, "now"> {
   const shut = shutIn(s, p);
@@ -356,14 +382,19 @@ export function wayOf(b: Block, i: number, locale: string): string {
   const g = ask!.guess!;
   if (g.kind === "place") return `The reader drags a mark along ${g.over.map((k) => "xyz"[k]).join(" and ")} to where ${g.node ?? "it"} will be at the end of the beat.`;
   const s = g.plot.y[g.curve];
-  return `The reader draws the curve "${pick(s.label, locale) || s.src}"${s.unit && s.unit !== "1" ? ` in ${s.unit}` : ""} in the chart "${g.plot.id}" from t = ${short(beat.at ?? 0)} to ${beat.until === undefined ? "the end" : short(beat.until)}.`;
+  const what = `The reader draws the curve "${pick(s.label, locale) || s.src}"${s.unit && s.unit !== "1" ? ` in ${s.unit}` : ""} in the chart "${g.plot.id}"`;
+  if (g.plot.kind === "time") return `${what} from t = ${short(beat.at ?? 0)} to ${beat.until === undefined ? "the end" : short(beat.until)}.`;
+  const e = real(b, i).e;
+  return `${what} from ${g.plot.name} = ${short(g.plot.from(e))} to ${short(g.plot.to(e))}${g.plot.xUnit ? ` ${g.plot.xUnit}` : ""}.`;
 }
 /** What the reader answered, with the numbers that the replies read. */
 export function guessLine(b: Block, i: number, guess: Guess, locale: string): string {
   const { numbers: n, words, right } = replyTo(b, i, guess);
   const said = words[""] ?? words[locale] ?? Object.values(words)[0] ?? [];
+  const g = b.say[i].ask!.guess!;
+  const x = g.kind === "sketch" ? g.plot.name : "";
   const what = isDrawn(guess)
-    ? `drew a line from ${short(n.my_start)} to ${short(n.my_end)}, highest ${short(n.my_max)} at t = ${short(n.my_max_at)}, lowest ${short(n.my_min)} at t = ${short(n.my_min_at)}. The real one goes from ${short(n.true_start)} to ${short(n.true_end)}, and the drawing is off by ${short(n.miss)} on average`
+    ? `drew a line from ${short(n.my_start)} to ${short(n.my_end)}, highest ${short(n.my_max)} at ${x} = ${short(n.my_max_at)}, lowest ${short(n.my_min)} at ${x} = ${short(n.my_min_at)}. The real one goes from ${short(n.true_start)} to ${short(n.true_end)}, and the drawing is off by ${short(n.miss)} on average`
     : `put the mark at (${guess.place.map(short).join(", ")}). It really ends at (${[n.true_x, n.true_y, n.true_z].map(short).join(", ")}), ${short(n.miss)} away`;
   return `The reader ${what}. The reply ${right ? "for a right answer " : ""}was: ${plain(said, new Float64Array(0), locale)}`;
 }
@@ -377,7 +408,7 @@ export function* checkGuesses(b: Block, out: Issue[]): Generator<void> {
     const path = `story.${i}.ask`;
     const r = real(b, i);
     if (g.kind === "sketch" ? r.ys.some((v) => !Number.isFinite(v)) : !r.at.every(Number.isFinite)) {
-      out.push({ level: "error", path: `${path}.${g.kind}`, message: "What really happens has no value there", hint: g.kind === "sketch" ? "Let the curve exist from `at` to `until`" : "Look at `of` at the end of the beat" });
+      out.push({ level: "error", path: `${path}.${g.kind}`, message: "What really happens has no value there", hint: g.kind === "sketch" ? (g.plot.kind === "time" ? "Let the curve exist from `at` to `until`" : "Let the curve exist over the whole axis") : "Look at `of` at the end of the beat" });
       continue;
     }
     const right = replyTo(b, i, truthOf(b, i));
@@ -397,6 +428,17 @@ export function* checkGuesses(b: Block, out: Issue[]): Generator<void> {
     }
     const mine = JSON.stringify(settingsAt(b.doc, i));
     const [from, to] = [r.ts[0], r.ts[STEPS]];
+    if (g.plot.kind !== "time") {
+      const e = new Sim(b.program);
+      const set = { ...settingsAt(b.doc, i), ...beat.ask!.set };
+      for (const n in set) e.set(n, set[n]);
+      const now = e.at(beat.at ?? 0);
+      if (Math.abs(g.plot.from(now) - from) + Math.abs(g.plot.to(now) - to) > 1e-6 * Math.abs(to - from)) out.push({ level: "error", path: `${path}.sketch.plot`, message: `The axis of "${g.plot.id}" has other ends after the answer, so the drawing would not fit`, hint: "Keep what `over` depends on the same in `ask.set` and `set`" });
+      const last = (x: Beat) => x.until ?? x.at ?? 0;
+      const seen = b.say.findIndex((x, k) => k < i && x.show.plots.includes(g.plot.id) && JSON.stringify(settingsAt(b.doc, k)) === mine && (!g.plot.lively || last(x.beat) === last(beat)));
+      if (seen >= 0) out.push({ level: "error", path: `${path}.sketch.plot`, message: `The beat "${b.say[seen].beat.id}" has shown "${g.plot.id}" already`, hint: "Take the chart out of its `show`, or ask with other settings" });
+      continue;
+    }
     const seen = b.say.findIndex((x, k) => k < i && x.show.plots.includes(g.plot.id) && JSON.stringify(settingsAt(b.doc, k)) === mine && (x.beat.at ?? 0) <= from + (to - from) / 2 && (x.beat.until ?? (x.beat.at === undefined ? Infinity : 0)) > from + (to - from) / 2);
     if (seen >= 0) out.push({ level: "error", path: `${path}.sketch.plot`, message: `The beat "${b.say[seen].beat.id}" has shown this part of "${g.plot.id}" already`, hint: "Take the chart out of its `show`, stop it earlier, or ask with other settings" });
   }

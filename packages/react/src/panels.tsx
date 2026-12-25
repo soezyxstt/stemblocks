@@ -1,5 +1,5 @@
 "use client";
-import { alike, askedOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
+import { alike, askedOf, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, withUnit, type Chart, type CPlot, type Param, type Side, type Stem } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -232,7 +232,10 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   // Before the answer the charts keep to themselves what comes
   const ahead = useSnap(stem, () => stem.ahead);
   // The chart that the reader draws in, while time is in the part to draw
-  const drawn = useSnap(stem, () => (askedOf(stem)?.guess.kind === "sketch" && plots.some((p) => shutIn(stem, p)) ? askedOf(stem) : null));
+  const drawn = useSnap(stem, () => {
+    const q = askedOf(stem);
+    return q?.guess.kind === "sketch" && plots.includes(q.guess.plot) ? q : null;
+  });
   const sketching = !!drawn;
   const end = drawn ? windowOf(stem, plots) : undefined;
   const box = useRef<HTMLDivElement>(null);
@@ -292,7 +295,8 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
         const [px, y] = was ? spot(c, was.xs[i], was.y[i], i) : [NaN, NaN];
         put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-99 -99"})`);
       });
-      put(at.mark, "visibility", m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
+      const covered = coveredIn(s, plot, c.curves.ys);
+      put(at.mark, "visibility", !covered && m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
       if (!m) return;
       const x = c.X(m.x);
       // A chart that has nothing to mark says so with a place that is no number
@@ -322,7 +326,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
       }
       if (!fresh) return;
       const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
-      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", withUnit(fmt(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
+      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : withUnit(fmt(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, s.locale, top), plot.y[i].unit)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);
@@ -413,13 +417,14 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
       stem.seek(v);
     } else stem.set({ [own!]: range ? range(v) : v });
   };
+  const covered = coveredIn(stem, plot, curves.ys);
   const zero = curves.y[0] < 0 && curves.y[1] > 0;
   const title = said(stem, plot.raw.title);
   const draw = (i: number) => {
     const s = plot.y[i];
     const size = sizeOf(s.as, s.width?.(env));
     const [xs, ys] = [curves.xss[i], curves.ys[i]];
-    if (s.band) return null;
+    if (s.band || covered?.[i]) return null;
     if (s.as === "boxes") return <g ref={(el) => void (at.singles[i] = time ? el : null)} data-single="">{around(c, i, env, time)}</g>;
     if (s.as === "bars") {
       const real = [...ys.keys()].filter((n) => Number.isFinite(ys[n]) && Number.isFinite(xs[n]));
@@ -468,7 +473,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
           {c.yName && <text x={0} y={11} {...only(false)}>{c.yName}</text>}
           {c.y2?.name && <text x={w} y={11} textAnchor="end" {...only(true)}>{c.y2.name}</text>}
         </g>
-        {plot.y.map((s, i) => isBand(c, i) && !(shut && roams(plot, i)) && (
+        {plot.y.map((s, i) => isBand(c, i) && !covered?.[i] && !(shut && roams(plot, i)) && (
           <g key={`b${i}`} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
             {time && !shut && <path d={bandPath(c, i)} data-band="ahead" />}
             <path d={bandPath(c, i)} data-band="" clipPath={time && !roams(plot, i) ? `url(#${clip})` : undefined} />
@@ -479,7 +484,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
         ))}
         {plot.y.map((s, i) => <g key={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
-        {c.points.map((q, i) => (
+        {!covered && c.points.map((q, i) => (
           <g key={q.id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
             <circle cx={q.x} cy={q.y} r={3.4} />
             <text x={q.tx} y={q.ty} textAnchor={q.anchor}>{q.s}</text>
@@ -496,7 +501,7 @@ function PlotView({ c, pale, shut, at }: { c: Chart; pale?: Chart; shut: boolean
     <div data-slot="stem-plot">
       <div data-slot="stem-plot-head">
         {title && <span data-slot="stem-plot-title">{title}</span>}
-        {plot.y.map((s, i) => (
+        {plot.y.map((s, i) => !(covered?.[i] && (asked!.guess as { curve: number }).curve !== i) && (
           <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>
             <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
             {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && said(stem, s.label) === title) && said(stem, s.label)} {(s.tex || !s.label) && <StemTex title={said(stem, s.label)}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}

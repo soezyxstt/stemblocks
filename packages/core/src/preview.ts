@@ -3,7 +3,7 @@
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
 import { inLocale, infoOf } from "./block.ts";
-import { askedOf, lineIn, markAt, shownTo, shutIn, windowOf, type Drawn } from "./guess.ts";
+import { askedOf, coveredIn, lineIn, markAt, shownTo, shutIn, windowOf, type Drawn } from "./guess.ts";
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
@@ -142,15 +142,18 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
     names.push(line(said, 14 * k, true));
   }
   const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
+  const own = askedOf(s);
+  const covered = coveredIn(s, plot, curves.ys);
   const keys = plot.y.map((y, i) => {
     const label = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && pick(y.label, locale) === title) ? pick(y.label, locale) : "";
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const words = typeset([{ t: "text", s: label ? `${label} ` : "" }, ...(tex ? [{ t: "tex", s: tex } as const, { t: "text", s: " " } as const] : [])], said(s), { size: 14 * k });
-    return { y, words, value: line(now && y.mark ? withUnit(fmt(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
+    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? withUnit(fmt(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, locale, top), y.unit) : "", 14 * k, true) };
   });
+  const seen = keys.filter((q) => !q.gone);
   const rows: { x: number; row: number }[] = [];
   let [x, row] = names.length ? [names.at(-1)!.w + 20 * k, names.length - 1] : [0, 0];
-  for (const q of keys) {
+  for (const q of seen) {
     const wide = 20 * k + q.words.w + q.value.w;
     if (x > 0 && x + wide > w * k) [x, row] = [0, row + 1];
     rows.push({ x, row });
@@ -159,7 +162,7 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
   const head = (row + 1) * 21 + 5;
   const cv = new Canvas(w * k, (head + h + (c.xName ? 18 : 0)) * k, background);
   names.forEach((n, i) => cv.words(n, 0, (15 + i * 21) * k, text));
-  keys.forEach((q, i) => {
+  seen.forEach((q, i) => {
     const [x, y] = [rows[i].x, (15 + rows[i].row * 21) * k];
     const [tone, m] = [ink(theme.tones[q.y.tone]), y - 5 * k];
     if (q.y.as === "bars" || q.y.as === "boxes" || q.y.band) cv.fill([[[x + 2 * k, m - 5 * k], [x + 12 * k, m - 5 * k], [x + 12 * k, m + 5 * k], [x + 2 * k, m + 5 * k]]], tone, q.y.band ? 0.35 : 0.75);
@@ -206,18 +209,17 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
   if (c.yName) small(c.yName, 0, 11, "start", only(false));
   if (c.y2?.name) small(c.y2.name, w, 11, "end", only(true));
   const time = plot.kind === "time";
-  const own = askedOf(s);
   if (own?.guess.kind === "sketch" && own.guess.plot === plot) {
     const [x0, x1] = [c.X(own.span.from), c.X(own.span.to)];
     if (own.waits) cv.fill([[at(x0, c.t), at(x1, c.t), at(x1, c.b), at(x0, c.b)]], text, 0.06);
     if (own.shown) cv.stroke(lineIn(c, own.guess.curve, own.shown as Drawn).map((p) => at(...p)), 2.5 * k, text, own.waits ? 1 : 0.5);
-    else if (own.waits) small("Draw here", (x0 + x1) / 2, c.t + 18, "middle");
+    else if (own.waits) small("Draw here", (x0 + x1) / 2, time ? c.t + 18 : c.b - 9, "middle");
   }
   const free = plot.raw.x !== undefined || !!round;
   const env = s.env;
   // Regions lie behind the curves
   plot.y.forEach((y, i) => {
-    if (!isBand(c, i)) return;
+    if (!isBand(c, i) || covered?.[i]) return;
     let most = Infinity;
     if (time) for (most = -1; most + 1 < curves.run.length && curves.run[most + 1] <= s.t + 1e-9 * curves.run.at(-1)!; ) most++;
     const tone = ink(theme.tones[y.tone]);
@@ -225,12 +227,14 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
     if (time && !shut) for (const p of bandOf(c, i)) cv.fill([p.map((q) => at(...q))], tone, 0.07);
   });
   // The pinned setting, dashed. Only lines and the tops of bars, stems and dots, and nothing before a question
-  if (was && !shut) {
+  if (was && (!shut || (time && !free))) {
     const pale: Chart = { ...c, curves: { ...was, x: curves.x, y: curves.y, y2: curves.y2 } };
     plot.y.forEach((y, i) => {
       if (y.band || y.as === "boxes" || alike(curves, was, i)) return;
       const tone = ink(theme.tones[y.tone]);
-      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(run.p.map(([x, z]) => at(x, z)), 1.75 * k, tone, 0.75, [3 * k, 4 * k]);
+      if (shut && (y.x || y.as !== "line")) return;
+      const all = (p: P2[]) => p.map(([x, z]) => at(x, z));
+      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(shut ? before(all(run.p), now ? c.X(now.x) * k : 0) : all(run.p), 1.75 * k, tone, 0.75, [3 * k, 4 * k]);
       else was.ys[i].forEach((v, n) => {
         const [x, z] = spot(pale, was.xss[i][n], v, i);
         if (Number.isFinite(x + z)) cv.stroke([at(x - 4, z), at(x + 4, z)], 1.75 * k, tone, 0.75);
@@ -238,7 +242,7 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
     });
   }
   plot.y.forEach((y, i) => {
-    if (y.band) return;
+    if (y.band || covered?.[i]) return;
     const tone = ink(theme.tones[y.tone]);
     const [xs, ys] = [curves.xss[i], curves.ys[i]];
     const size = sizeOf(y.as, y.width?.(env));
@@ -302,7 +306,7 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
     });
   });
   for (const q of round?.words ?? []) small(q.s, q.x, q.y, q.anchor, grey, page);
-  for (const q of c.points) {
+  if (!covered) for (const q of c.points) {
     // A point that lies ahead would tell where the run goes
     if (shut && now && !free && q.x > c.X(now.x) + 1) continue;
     const [x, y] = at(q.x, q.y);
@@ -312,7 +316,7 @@ function chartView(s: Stem, c: Chart, { shut, was, now }: { shut: boolean; was?:
     const [tx, ty] = at(q.tx, q.ty);
     cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text);
   }
-  if (now && now.xs.some(Number.isFinite)) {
+  if (!covered && now && now.xs.some(Number.isFinite)) {
     if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
     now.y.forEach((v, i) => {
       const [x, y] = at(...spot(c, now.xs[i], v, i));
