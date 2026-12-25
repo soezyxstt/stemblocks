@@ -2,543 +2,217 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "riemann-sum-signed-area",
-  "title": "What happens to a definite integral below the axis?",
-  "about": "Rectangles tile the region between a curve y = f(x) and the x-axis from 0 to b. Bars above the axis are blue and bars below are copper, while a running chart compares signed integral against geometric area.",
-  "topics": [
-    "calculus",
-    "Riemann sum",
-    "definite integral",
-    "signed area"
-  ],
+  "title": "Bars below the axis bring the engine home",
+  "about": "An engine rolls past its shed, slows down and comes back. Each bar of speed times time is a piece of track. Bars above the axis carry it out, bars below carry it back.",
+  "topics": [ "calculus", "Riemann sum", "definite integral", "signed area" ],
+  "time": { "duration": 11, "rate": 1, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.35, "yaw": -12, "pitch": 10 },
   "params": {
-    "fn": {
-      "label": "Function f(x)",
-      "value": 0,
-      "options": [
-        { "value": 0, "label": "sin(x) on [0, 2π]" },
-        { "value": 1, "label": "x^2 on [0, 2]" }
-      ],
-      "about": "Switch between a wave that crosses the axis and a positive parabola."
-    },
     "N": {
-      "label": "Number of rectangles",
+      "value": 10,
+      "min": 5,
+      "max": 40,
+      "step": 5,
+      "label": "Readings of the speed",
       "tex": "N",
-      "unit": "1",
-      "value": 16,
-      "min": 4,
-      "max": 32,
-      "step": 2,
-      "about": "How many equal slices divide the interval [0, b]."
+      "about": "Equal time intervals in the ten seconds."
     },
-    "bFrac": {
-      "label": "Upper bound (share of domain)",
-      "tex": "u",
-      "unit": "1",
-      "value": 1,
-      "min": 0.1,
-      "max": 1,
-      "step": 0.05,
-      "about": "Moves the right integration limit b across the interval."
-    },
-    "rule": {
-      "label": "Sample corner",
-      "value": 0,
-      "options": [
-        { "value": 0, "label": "Midpoint" },
-        { "value": 1, "label": "Left endpoint" },
-        { "value": 2, "label": "Right endpoint" }
-      ],
-      "about": "Where each rectangle touches the curve to pick its height."
-    },
-    "sweep": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 lets time sweep the upper bound b across the interval."
-    },
-    "showSign": {
-      "value": 1,
-      "hidden": true,
-      "about": "1 labels the signed areas of the positive and negative arches."
-    }
+    "V": { "value": 10, "unit": "m/s", "hidden": true, "label": "Speed at the shed" },
+    "T": { "value": 10, "unit": "s", "hidden": true, "label": "Time for the whole trip" },
+    "met": { "value": 1, "unit": "m", "hidden": true },
+    "sec": { "value": 1, "unit": "s", "hidden": true }
   },
-  "fns": {
-    "f": {
-      "args": ["x"],
-      "expr": "fn < 0.5 ? sin(x) : x^2",
-      "about": "Active integrand f(x)."
-    },
-    "Fexact": {
-      "args": ["u"],
-      "expr": "fn < 0.5 ? 1 - cos(u) : u^3/3",
-      "about": "Exact definite integral from 0 to u."
-    },
-    "Gexact": {
-      "args": ["u"],
-      "expr": "fn < 0.5 ? (u <= pi ? 1 - cos(u) : 3 + cos(u)) : u^3/3",
-      "about": "Total positive geometric area from 0 to u."
-    },
-    "sx": {
-      "args": ["x"],
-      "expr": "-2.8 + 5.6*(x/bMax)",
-      "about": "Scene x coordinate for domain value x."
-    },
-    "sy": {
-      "args": ["y"],
-      "expr": "y0 + yScale*y",
-      "about": "Scene y coordinate for function value y."
+  "states": {
+    "s": { "init": 0, "rate": "t < T ? v(t) : 0*V", "unit": "m", "label": "Distance of the engine from the shed" },
+    "path": { "init": 0, "rate": "t < T ? abs(v(t)) : 0*V", "unit": "m", "label": "All track driven" }
+  },
+  "fns": { "v": { "args": [ "u" ], "expr": "V*cos(pi*u/T)", "about": "Speed at time u. Below zero means backwards." } },
+  "lists": {
+    "at": {
+      "count": 41,
+      "unit": "m",
+      "expr": "i < 1 ? 0*met : at[i - 1] + (i <= N ? v((i - 1)*dt)*dt : 0*met)",
+      "about": "Where the robot is after i intervals: the sum of the first i bars."
     }
   },
   "vars": {
-    "bMax": {
-      "expr": "fn < 0.5 ? tau : 2",
-      "unit": "1",
-      "about": "Right end of the full domain."
-    },
-    "uNow": {
-      "expr": "sweep > 0.5 ? t : bFrac",
-      "unit": "1",
-      "about": "Active fraction of the domain covered by [0, b]."
-    },
-    "b": {
-      "expr": "bMax*uNow",
-      "unit": "1",
-      "label": "Upper bound",
-      "tex": "b"
-    },
-    "nInt": {
-      "expr": "max(1, round(N))",
-      "unit": "1"
-    },
-    "dx": {
-      "expr": "b/nInt",
-      "unit": "1",
-      "label": "Bar width",
-      "tex": "\\Delta x"
-    },
-    "sOff": {
-      "expr": "rule < 0.5 ? 0.5 : rule < 1.5 ? 0 : 1",
-      "unit": "1",
-      "about": "Sample offset inside each bar: 0 left, 0.5 midpoint, 1 right."
-    },
-    "y0": {
-      "expr": "fn < 0.5 ? 0 : -1.1",
-      "unit": "1"
-    },
-    "yScale": {
-      "expr": "fn < 0.5 ? 1.45 : 0.62",
-      "unit": "1"
-    },
-    "barW": {
-      "expr": "5.6*uNow/nInt",
-      "unit": "1"
-    },
-    "rSumRaw": {
-      "expr": "sum(i, 0, nInt - 1, f((i + sOff)*dx))*dx",
-      "unit": "1"
-    },
-    "rSum": {
-      "expr": "abs(rSumRaw) < 0.000000001 ? 0 : rSumRaw",
-      "unit": "1",
-      "label": "Riemann sum",
-      "tex": "S_N"
-    },
-    "leftRaw": {
-      "expr": "sum(i, 0, nInt - 1, f(i*dx))*dx",
-      "unit": "1"
-    },
-    "leftSum": {
-      "expr": "abs(leftRaw) < 0.000000001 ? 0 : leftRaw",
-      "unit": "1",
-      "label": "Left sum"
-    },
-    "rightRaw": {
-      "expr": "sum(i, 0, nInt - 1, f((i + 1)*dx))*dx",
-      "unit": "1"
-    },
-    "rightSum": {
-      "expr": "abs(rightRaw) < 0.000000001 ? 0 : rightRaw",
-      "unit": "1",
-      "label": "Right sum"
-    },
-    "posArea": {
-      "expr": "sum(i, 0, nInt - 1, max(0, f((i + sOff)*dx)))*dx",
-      "unit": "1",
-      "label": "Sum above axis"
-    },
-    "negArea": {
-      "expr": "sum(i, 0, nInt - 1, min(0, f((i + sOff)*dx)))*dx",
-      "unit": "1",
-      "label": "Sum below axis"
-    },
-    "exactI": {
-      "expr": "Fexact(b)",
-      "unit": "1",
-      "label": "Exact integral",
-      "tex": "I"
-    },
-    "geomArea": {
-      "expr": "Gexact(b)",
-      "unit": "1",
-      "label": "Geometric area",
-      "tex": "A_{\\text{geom}}"
-    }
-  },
-  "time": {
-    "duration": 1,
-    "rate": 0.25,
-    "loop": false,
-    "unit": "1",
-    "label": "Sweep b"
-  },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.65
+    "dt": { "expr": "T/N", "unit": "s", "label": "Length of an interval", "tex": "\\Delta t" },
+    "now": { "expr": "min(t, T)", "unit": "s" },
+    "j": { "expr": "min(floor(now/dt + 0.000001), N - 1)", "label": "Bars that are finished" },
+    "robot": { "expr": "at[j] + v(j*dt)*(now - j*dt)", "unit": "m", "label": "Distance of the robot from the shed" },
+    "home": { "expr": "abs(s) < 0.005*met ? 0*met : s", "unit": "m", "label": "Distance of the engine from the shed" },
+    "miss": { "expr": "robot - s", "unit": "m", "label": "Robot ahead by" }
   },
   "nodes": {
-    "axisX": {
-      "type": "line",
-      "points": [["sx(0) - 0.15", "y0", 0], ["sx(bMax) + 0.3", "y0", 0]],
-      "tone": "ink",
-      "width": 2,
-      "about": "The x-axis (y = 0). Bars above it are positive, bars below it are negative."
-    },
-    "axisY": {
-      "type": "line",
-      "points": [["sx(0)", -1.7, 0], ["sx(0)", 1.75, 0]],
-      "tone": "ink",
-      "width": 2
-    },
-    "lblX": {
-      "type": "label",
-      "at": ["sx(bMax) + 0.36", "y0", 0.04],
-      "side": "right",
-      "text": "$x$",
-      "tone": "ink"
-    },
-    "lblY": {
-      "type": "label",
-      "at": ["sx(0)", 1.82, 0.04],
-      "side": "top",
-      "text": "$f(x)$",
-      "tone": "ink"
-    },
-    "tick0": {
-      "type": "label",
-      "at": ["sx(0)", -1.82, 0.04],
-      "side": "bottom",
-      "text": "$0$",
-      "tone": "muted"
-    },
-    "tickMid": {
-      "type": "line",
-      "points": [["sx(bMax/2)", -1.7, -0.02], ["sx(bMax/2)", 1.65, -0.02]],
-      "tone": "muted",
-      "dash": true,
-      "opacity": 0.45,
-      "width": 1.2
-    },
-    "tickEnd": {
-      "type": "line",
-      "points": [["sx(bMax)", -1.7, -0.02], ["sx(bMax)", 1.65, -0.02]],
-      "tone": "muted",
-      "dash": true,
-      "opacity": 0.45,
-      "width": 1.2
-    },
-    "lblMidSin": {
-      "type": "label",
-      "at": ["sx(bMax/2)", -1.82, 0.04],
-      "side": "bottom",
-      "text": "$\\pi$",
-      "tone": "muted",
-      "show": "fn < 0.5"
-    },
-    "lblEndSin": {
-      "type": "label",
-      "at": ["sx(bMax)", -1.82, 0.04],
-      "side": "bottom",
-      "text": "$2\\pi$",
-      "tone": "muted",
-      "show": "fn < 0.5"
-    },
-    "lblMidQuad": {
-      "type": "label",
-      "at": ["sx(bMax/2)", -1.82, 0.04],
-      "side": "bottom",
-      "text": "$1$",
-      "tone": "muted",
-      "show": "fn >= 0.5"
-    },
-    "lblEndQuad": {
-      "type": "label",
-      "at": ["sx(bMax)", -1.82, 0.04],
-      "side": "bottom",
-      "text": "$2$",
-      "tone": "muted",
-      "show": "fn >= 0.5"
-    },
-    "posBars": {
+    "axisT": { "type": "line", "points": [ [ 0, 1.9, 0 ], [ 10.4, 1.9, 0 ] ], "width": 2, "tone": "ink" },
+    "axisV": { "type": "line", "points": [ [ 0, 0.3999999999999999, 0 ], [ 0, 3.5, 0 ] ], "width": 2, "tone": "ink" },
+    "nameV": { "type": "label", "at": [ 0, 3.55, 0 ], "side": "top", "text": "Speed" },
+    "nameT": { "type": "label", "at": [ 10.35, 1.9, 0 ], "side": "top", "text": "Time" },
+    "bars": {
       "type": "box",
-      "repeat": { "i": "N" },
-      "let": {
-        "xc": "(i + 0.5)*dx",
-        "xs": "(i + sOff)*dx",
-        "h": "f(xs)"
-      },
-      "at": ["sx(xc)", "y0 + yScale*h/2", -0.03],
-      "size": ["max(0.01, barW*0.92)", "max(0.005, yScale*abs(h))", 0.04],
-      "round": 0.004,
-      "tone": "cold",
-      "opacity": 0.72,
-      "show": "b > 0.02 && h > 0.002",
-      "about": "Positive Riemann rectangles where f(x) > 0. They add to the signed integral."
-    },
-    "negBars": {
-      "type": "box",
-      "repeat": { "i": "N" },
-      "let": {
-        "xc": "(i + 0.5)*dx",
-        "xs": "(i + sOff)*dx",
-        "h": "f(xs)"
-      },
-      "at": ["sx(xc)", "y0 + yScale*h/2", -0.03],
-      "size": ["max(0.01, barW*0.92)", "max(0.005, yScale*abs(h))", 0.04],
-      "round": 0.004,
-      "tone": "accent",
-      "opacity": 0.78,
-      "show": "b > 0.02 && h < -0.002",
-      "about": "Negative Riemann rectangles where f(x) < 0. They subtract from the signed integral."
-    },
-    "sampleDots": {
-      "type": "sphere",
-      "repeat": { "i": "N" },
-      "let": {
-        "xs": "(i + sOff)*dx",
-        "h": "f(xs)"
-      },
-      "at": ["sx(xs)", "sy(h)", 0.04],
-      "r": 0.045,
-      "tone": "ink",
-      "show": "b > 0.02 && N <= 20",
-      "about": "Sample points where each bar meets the curve to choose its height."
+      "repeat": { "i": 40 },
+      "let": { "u": "v(i*dt)/V", "b": "max(0.001, clamp((now - i*dt)/sec, 0, dt/sec))" },
+      "at": [ "i*dt/sec + b/2", "1.9 + 0.7*u", -0.05 ],
+      "size": [ "max(0.01, b - 0.05)", "max(0.01, 1.4*abs(u))", 0.04 ],
+      "round": 0.003,
+      "color": "u >= 0 ? 1 : 0",
+      "map": "way",
+      "range": [ 0, 1 ],
+      "opacity": 0.75,
+      "show": "i < N && now > i*dt + 0.001*sec",
+      "about": "One bar: the speed at its left edge times the length of the interval. It has the unit of a distance, metres."
     },
     "curve": {
       "type": "line",
-      "curve": {
-        "over": { "u": [0, 1, 160] },
-        "at": ["sx(u*bMax)", "sy(f(u*bMax))", 0.02]
-      },
-      "tone": "ink",
+      "curve": { "over": { "u": [ 0, 10, 80 ] }, "at": [ "u", "1.9 + 1.4*v(u*sec)/V", 0.05 ] },
       "width": 3,
-      "about": "Graph of the function y = f(x)."
-    },
-    "boundLine": {
-      "type": "line",
-      "points": [["sx(b)", -1.65, 0.03], ["sx(b)", 1.65, 0.03]],
-      "tone": "accent",
-      "width": 2.2,
-      "show": "b > 0.02",
-      "about": "Current upper bound x = b of the definite integral."
-    },
-    "boundLbl": {
-      "type": "label",
-      "at": ["sx(b)", 1.74, 0.05],
-      "side": "top",
-      "text": "$b$ = {b:3}",
-      "tone": "accent",
-      "show": "b > 0.02"
-    },
-    "posSign": {
-      "type": "label",
-      "at": ["sx(pi/2)", "sy(0.45)", 0.06],
-      "side": "center",
-      "text": "+{posArea:3}",
       "tone": "ink",
-      "show": "showSign && fn < 0.5 && b > 2.5"
+      "about": "Speed of the engine."
     },
-    "negSign": {
-      "type": "label",
-      "at": ["sx(3*pi/2)", "sy(-0.45)", 0.06],
-      "side": "center",
-      "text": "{negArea:3}",
-      "tone": "ink",
-      "show": "showSign && fn < 0.5 && b > 5.5"
-    }
-  },
-  "legend": [
-    {
-      "value": "posArea",
-      "label": "Above axis (+)",
-      "tone": "cold",
-      "sign": "area"
-    },
-    {
-      "value": "negArea",
-      "label": "Below axis (-)",
-      "tone": "accent",
-      "sign": "area"
-    },
-    {
-      "value": "rSum",
-      "label": "Riemann sum",
-      "tone": "ink",
-      "sign": "line"
-    },
-    {
-      "value": "exactI",
-      "label": "Exact integral",
+    "pen": { "type": "sphere", "at": [ "now/sec", "1.9 + 1.4*v(now)/V", 0.1 ], "r": 0.1, "tone": "ink" },
+    "shed": {
+      "type": "extrude",
+      "at": [ -1.75, 0, -0.5 ],
+      "points": [ [ -0.15, -3.35 ], [ 1.75, -3.35 ], [ 1.75, -0.3 ], [ 0.8, 0.05 ], [ -0.15, -0.3 ] ],
+      "depth": 0.1,
       "tone": "muted",
-      "sign": "line"
-    }
-  ],
-  "plots": {
-    "accum": {
-      "title": "Signed integral against geometric area",
-      "over": { "u": [0, 1] },
-      "x": "u*bMax",
-      "now": "uNow",
-      "xLabel": "Upper bound b",
-      "y": [
-        { "expr": "Fexact(u*bMax)", "label": "Signed integral", "tone": "accent", "fill": true },
-        { "expr": "Gexact(u*bMax)", "label": "Geometric area", "tone": "muted", "dash": true }
-      ]
+      "opacity": 0.3,
+      "about": "The shed. Here the trip starts."
     },
-    "converge": {
-      "title": "Left and right sums squeeze the exact integral",
-      "over": { "N": [4, 32] },
-      "xLabel": "Rectangles N",
-      "y": [
-        { "expr": "leftSum", "label": "Left sum", "tone": "cold" },
-        { "expr": "rightSum", "label": "Right sum", "tone": "accent" },
-        { "expr": "exactI", "label": "Exact integral", "tone": "ink", "dash": true }
-      ]
+    "rail1": { "type": "line", "points": [ [ -2, -1.35, 0 ], [ 10.4, -1.35, 0 ] ], "width": 3, "tone": "ink" },
+    "rail2": { "type": "line", "points": [ [ -2, -3.35, 0 ], [ 10.4, -3.35, 0 ] ], "width": 3, "tone": "ink" },
+    "realBody": {
+      "type": "box",
+      "at": [ "0.2*s/met - 0.8", -0.9300000000000002, 0 ],
+      "size": [ 1.6, 0.36, 0.5 ],
+      "round": 0.05,
+      "tone": "velocity",
+      "about": "The engine. It changes its speed smoothly."
+    },
+    "realCab": { "type": "box", "at": [ "0.2*s/met - 1.25", -0.6300000000000001, 0 ], "size": [ 0.55, 0.34, 0.5 ], "round": 0.05, "tone": "velocity" },
+    "realWheels": {
+      "type": "cylinder",
+      "repeat": { "i": 3 },
+      "at": [ "0.2*s/met - 1.3 + 0.5*i", -1.2000000000000002, 0.2 ],
+      "axis": "z",
+      "r": 0.15,
+      "h": 0.3,
+      "material": "iron"
+    },
+    "robotBody": {
+      "type": "box",
+      "at": [ "0.2*robot/met - 0.8", -2.93, 0 ],
+      "size": [ 1.6, 0.36, 0.5 ],
+      "round": 0.05,
+      "tone": "muted",
+      "about": "The robot engine. It reads the speed at the start of each interval and keeps it until the next one."
+    },
+    "robotCab": { "type": "box", "at": [ "0.2*robot/met - 1.25", -2.63, 0 ], "size": [ 0.55, 0.34, 0.5 ], "round": 0.05, "tone": "muted" },
+    "robotWheels": {
+      "type": "cylinder",
+      "repeat": { "i": 3 },
+      "at": [ "0.2*robot/met - 1.3 + 0.5*i", -3.2, 0.2 ],
+      "axis": "z",
+      "r": 0.15,
+      "h": 0.3,
+      "material": "iron"
+    },
+    "tiles": {
+      "type": "box",
+      "repeat": { "i": 40 },
+      "let": { "e": "i < j ? at[i + 1] : robot", "up": "v(i*dt) >= 0*V ? 1 : 0" },
+      "at": [ "0.2*(at[i] + e)/2/met", "up ? -3.52 : -3.72", 0 ],
+      "size": [ "max(0.01, 0.2*abs(e - at[i])/met - 0.05)", 0.12, 0.3 ],
+      "round": 0.003,
+      "color": "up",
+      "map": "way",
+      "range": [ 0, 1 ],
+      "show": "i <= j && i < N && now > i*dt + 0.001*sec",
+      "about": "The same bars, laid along the track. Each is as long as its bar is large."
+    },
+    "nameReal": { "type": "label", "at": [ 10.4, 0.02, 0 ], "side": "left", "text": "Engine {home:2}", "tone": "velocity" },
+    "nameRobot": { "type": "label", "at": [ 10.4, -1.98, 0 ], "side": "left", "text": "Robot {robot:2}" }
+  },
+  "maps": { "way": [ "#d2600a", "#2f6fd0" ] },
+  "plots": {
+    "gap": {
+      "title": "Distance from the shed",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "y": [ { "expr": "s", "label": "Engine", "tone": "velocity" }, { "expr": "robot", "label": "Robot, sum of the bars", "tone": "ink", "dash": true } ]
     }
   },
-  "readouts": [
-    "rSum",
-    "exactI",
-    "geomArea",
-    "dx"
-  ],
+  "readouts": [ "home", "path", "robot", "miss" ],
   "equations": {
-    "riemann": {
-      "tex": "S_{\\sym{N}} = \\sum_{i=1}^{\\sym{N}} f(x_i)\\,\\Delta x \\;\\longrightarrow\\; \\int_0^{\\sym{b}} f(x)\\,dx = F(\\sym{b}) - F(0)",
-      "about": "As N grows and Δx shrinks to zero, the signed sum of rectangle areas converges to the definite integral."
+    "sum": {
+      "tex": "\\sum_{i=1}^{\\sym{N}} v(t_i)\\,\\sym{dt} \\;\\longrightarrow\\; \\int_0^{T} v(t)\\,dt",
+      "about": "The sum of the bars goes to the integral when the bars get thin."
     }
   },
   "story": [
     {
-      "id": "bars",
-      "title": "Blue bars add positive area",
-      "at": 0.05,
-      "until": 0.5,
-      "set": { "fn": 0, "N": 12, "bFrac": 0.5, "rule": 0, "sweep": 1, "showSign": 0 },
-      "show": [],
-      "say": "Sweep the upper bound to $b = \\pi$ under $f(x) = \\sin(x)$. Twelve [blue bars](posBars) tile the first arch, each contributing width $\\Delta x$ times positive height $f(x_i)$. Their sum reaches {rSum:3}, matching the exact integral {exactI:3}."
+      "id": "out",
+      "title": "A bar of speed is a piece of track",
+      "at": 0,
+      "until": 5,
+      "set": { "N": 10 },
+      "show": [ "home" ],
+      "say": "The engine rolls out at 10 m/s and slows down. In each second the bar grows: speed times time, so metres. The same bars lie as [tiles](tiles) along the lower track. After {t:2} the engine is {home:2} from the shed and stands still."
     },
     {
-      "id": "signed",
-      "title": "Bars below the axis subtract",
-      "at": 0.5,
-      "until": 1,
+      "id": "back",
+      "title": "The area below counts backwards",
+      "at": 5,
+      "until": 10,
+      "set": { "N": 10 },
+      "show": [ "home", "path" ],
       "ask": {
-        "question": "From $x = 0$ to $\\pi$, the blue bars above the axis add up to +2. Now we sweep the upper bound all the way to $2\\pi$. Compared with +2, what is the definite integral $\\int_0^{2\\pi} \\sin(x)\\,dx$?",
-        "set": { "fn": 0, "N": 16, "bFrac": 0.5, "rule": 0, "sweep": 1, "showSign": 0 },
+        "question": "Now the curve goes below the axis. The area there is as large as the one above. Where is the engine after ten seconds?",
         "options": [
           {
-            "text": "+4, because the second arch has the same area as the first",
-            "reply": "The second arch really does have a geometric area of 2, making 4 in total. Because the curve sits below the axis there, each copper bar has negative height f(x) < 0 and subtracts 2 from the sum."
+            "text": "About 64 m out, because both areas add up",
+            "reply": "It has driven about 64 m of track by then. But half of it was the way back."
           },
           {
-            "text": "0, because the negative bars below the axis cancel the positive ones",
+            "text": "Back at the shed",
             "right": true,
-            "reply": "Every rectangle adds f(x) times Δx. Below the axis f(x) is negative, so the copper arch contributes -2 and cancels the +2 above."
+            "reply": "A speed below zero means backwards, so these bars take away what the first ones gave."
           },
-          {
-            "text": "+2, because values below the axis do not count",
-            "reply": "A definite integral counts every slice on the interval, not only the positive ones. Below the axis f(x) is negative, so the running integral drops back down to 0."
-          }
+          { "text": "Still 32 m out, because areas below do not count", "reply": "They do count. The engine is moving, only the other way." }
         ]
       },
-      "set": { "fn": 0, "N": 16, "bFrac": 1, "rule": 0, "sweep": 1, "showSign": 1 },
-      "show": ["accum"],
-      "say": "Past $\\pi$, the curve dips below the axis where $f(x) < 0$. The [copper bars](negBars) add {negArea:3}, cancelling the +{posArea:3} from the blue bars. On the chart, geometric area climbs to {geomArea:3} while the signed integral falls back to {exactI:3}."
+      "say": "The engine stands at the shed again: the integral of its speed is {home:1}. Yet it has driven {path:2} of track. That is the plain area, without the sign."
     },
     {
-      "id": "left",
-      "title": "Left corners undershoot a rising curve",
-      "at": 1,
-      "play": false,
-      "set": { "fn": 1, "N": 8, "bFrac": 1, "rule": 1, "sweep": 0, "showSign": 0 },
-      "show": ["rule", "rSum", "exactI"],
-      "say": "Switch to $f(x) = x^2$ on $[0, 2]$ with {N:1} left-endpoint bars. Because the curve climbs to the right, every [sample dot](sampleDots) sits at the lowest corner of its slice. The sum is {rSum:3}, below the exact integral {exactI:4}."
+      "id": "coarse",
+      "title": "The robot looks too seldom",
+      "at": 0,
+      "until": 10,
+      "set": { "N": 5 },
+      "show": [ "miss", "gap" ],
+      "say": "The [robot](robotBody) reads its speed only {N:1} times and holds it in between. The engine slows down all the time, so the robot always drives a little too fast. It stops {miss:2} short of the shed. This is the error of a sum with few bars."
     },
     {
-      "id": "right",
-      "title": "Right corners overshoot the curve",
-      "at": 1,
-      "play": false,
-      "set": { "fn": 1, "N": 8, "bFrac": 1, "rule": 2, "sweep": 0, "showSign": 0 },
-      "show": ["rule", "rSum", "exactI"],
-      "say": "Picking the right corner of each slice pushes every [blue bar](posBars) above $y = x^2$. The Riemann sum jumps to {rSum:4}. The exact value {exactI:4} stays trapped between the left and right sums."
-    },
-    {
-      "id": "limit",
-      "title": "Thinner bars close the gap",
-      "at": 1,
-      "play": false,
-      "set": { "fn": 1, "N": 32, "bFrac": 1, "rule": 0, "sweep": 0, "showSign": 0 },
-      "show": ["N", "converge", "riemann"],
-      "say": "Raise the count to {N:2} midpoint bars of width {dx:3}. The staircase hugs the parabola and the Riemann sum reaches {rSum:4}, right beside exact $8/3$ ({exactI:4}). Try changing the function, the count, the bound, or the corner rule."
+      "id": "fine",
+      "title": "Look more often",
+      "at": 0,
+      "until": 10,
+      "set": { "N": 40 },
+      "show": [ "N", "sum" ],
+      "say": "With {N:1} readings the robot misses by only {miss:2}. Double the readings and the miss halves. In the limit of endlessly many bars it drives exactly like the engine. That limit is the integral."
     }
   ],
   "checks": [
+    { "about": "The engine follows the known integral of its speed", "expr": "s", "equals": "V*T/pi*sin(pi*now/T)", "scale": "V*T/pi", "tol": 0.002 },
+    { "about": "After the trip it is home", "expr": "s", "equals": "0*met", "at": 10, "scale": "met", "tol": 0.01 },
+    { "about": "All track driven is the area without the sign", "expr": "path", "equals": "2*V*T/pi", "at": 10, "tol": 0.002 },
     {
-      "about": "Closed-form antiderivative matches numerical Gauss integration",
-      "expr": "exactI",
-      "equals": "integral(u, 0, b, f(u))",
-      "scale": 1,
-      "tol": 0.001
+      "about": "The robot misses by one bar of full speed, so twice the readings halve the miss",
+      "expr": "miss",
+      "equals": "V*T/N",
+      "at": 10,
+      "tol": 0.005
     },
-    {
-      "about": "Geometric area matches numerical integration of |f(x)|",
-      "expr": "geomArea",
-      "equals": "integral(u, 0, b, abs(f(u)))",
-      "scale": 1,
-      "tol": 0.002
-    },
-    {
-      "about": "Stewart Calculus benchmark: signed integral of sin(x) on [0, 2*pi] is 0",
-      "with": { "fn": 0, "N": 16, "bFrac": 1, "rule": 0, "sweep": 0 },
-      "expr": "exactI",
-      "equals": 0,
-      "scale": 1
-    },
-    {
-      "about": "Stewart Calculus benchmark: geometric area of sin(x) on [0, 2*pi] is 4",
-      "with": { "fn": 0, "N": 16, "bFrac": 1, "rule": 0, "sweep": 0 },
-      "expr": "geomArea",
-      "equals": 4
-    },
-    {
-      "about": "Stewart Calculus benchmark: integral of x^2 on [0, 2] is 8/3 and midpoint sum converges to it",
-      "with": { "fn": 1, "N": 32, "bFrac": 1, "rule": 0, "sweep": 0 },
-      "expr": "rSum",
-      "equals": "8/3",
-      "tol": 0.001
-    },
-    {
-      "about": "Left sum underestimates increasing x^2 on [0, 2]",
-      "with": { "fn": 1, "N": 8, "bFrac": 1, "rule": 1, "sweep": 0 },
-      "expr": "rSum < exactI"
-    },
-    {
-      "about": "Right sum overestimates increasing x^2 on [0, 2]",
-      "with": { "fn": 1, "N": 8, "bFrac": 1, "rule": 2, "sweep": 0 },
-      "expr": "rSum > exactI"
-    }
+    { "about": "Each tile is as long as its bar is large", "expr": "at[3] - at[2]", "equals": "v(2*dt)*dt" }
   ]
 }

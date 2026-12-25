@@ -47,7 +47,7 @@
     "bz": "sz(b1, b2, b3)",
     "yx": "sx(c, c + m, c + 3*m)",
     "yz": "sz(c, c + m, c + 3*m)",
-    "lean": { "expr": "eMag > 0.0001 ? asin(clamp(abs(by)/eMag, 0, 1))*180/pi : 90", "label": "Angle between the miss and the floor" },
+    "lean": { "expr": "eMag > 0.0001 ? asin(clamp(abs(by)/eMag, 0, 1))*180/pi : 90", "unit": "deg", "label": "Angle between the miss and the floor" },
     "cBest": { "expr": "(10*b1 + 6*b2 - 2*b3)/14", "label": "Best height" },
     "mBest": { "expr": "(-4*b1 - b2 + 5*b3)/14", "label": "Best slope" }
   },
