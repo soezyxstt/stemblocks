@@ -209,7 +209,7 @@
     },
     {
       "id": "slow",
-      "title": "When does the shape stop to matter?",
+      "title": "When does the shape stop mattering?",
       "at": 0,
       "until": 9,
       "set": { "k": 0.2, "Q": 25 },
