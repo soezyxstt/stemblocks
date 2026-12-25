@@ -6,6 +6,8 @@
   "type": "module",
   "engines": { "node": ">=22.18" },
   "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/mcp" },
+  "homepage": "https://github.com/soezyxstt/stemblocks/tree/main/packages/mcp#readme",
+  "bugs": "https://github.com/soezyxstt/stemblocks/issues",
   "keywords": ["mcp", "model-context-protocol", "mcp-server", "stem", "physics", "simulation", "education", "agents", "json"],
   "bin": { "stemblocks-mcp": "./src/cli.ts" },
   "exports": { ".": "./src/index.ts" },

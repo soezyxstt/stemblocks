@@ -2,6 +2,7 @@
  * What a reader sees, without a browser: the scene with its words, the plots with their markers below
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
+import { dayOf, overLight, PALE_EDGE } from "./behind.ts";
 import { outlines } from "./outline.ts";
 import { inLocale, infoOf } from "./block.ts";
 import { askedOf, coveredIn, lineIn, markAt, shownTo, shutIn, windowOf, type Drawn } from "./guess.ts";
@@ -30,8 +31,8 @@ const soft = (dark: boolean): Ink => ink(dark ? "#9ba7ab" : "#566066");
 const faint = (dark: boolean): Ink => ink(dark ? "#333b3e" : "#d3d8d6");
 const said = (s: Stem): Said => ({ env: s.env, locale: s.locale, tex: (n) => infoOf(s.block.doc, n)?.tex });
 /** Names carry the colour of what they name, a little closer to the text. */
-const toned = (s: Stem, tone: string): Ink => {
-  const [a, b] = [ink(s.theme.tones[tone as LabelItem["tone"]]), ink(s.theme.tones.ink)];
+const toned = (s: Stem, tone: string, theme = s.theme): Ink => {
+  const [a, b] = [ink(theme.tones[tone as LabelItem["tone"]]), ink(theme.tones.ink)];
   return a.map((v, i) => Math.round(v * 0.78 + b[i] * 0.22)) as Ink;
 };
 
@@ -58,7 +59,8 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const [x, y] = [at[0] * p.width, at[1] * p.height];
     const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : x - w.w / 2;
     const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : y + (w.up - w.down) / 2;
-    picture.words(w, left, base, toned(s, l.tone), { alpha, casing: ink(o.background), edge: 2 * k });
+    const day = s.theme.dark && overLight(items, cam, l, p.width / k, p.height / k, w.w / k);
+    picture.words(w, left, base, toned(s, l.tone, day ? dayOf(s.block.doc) : s.theme), { alpha, casing: ink(day ? PALE_EDGE : o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
   }
   // The mark that the reader moves, or has moved

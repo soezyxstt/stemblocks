@@ -2,43 +2,34 @@
 
 An MCP server for [StemBlocks](https://github.com/soezyxstt/stemblocks). With it, an assistant can write a physics model as a JSON document, check its physics, look at it, and change it. The assistant does not need the StemBlocks repository.
 
-**This package is not on npm yet.** `npx @stemblocks/mcp` will work after the first release. Until then, run it from a clone.
-
-## Run it from a clone
-
-You need Node 22.18 or later, and pnpm.
+You need Node 22.18 or later. Version 0.1.0 is the first one on npm. If `npx` cannot find the package, [run it from a clone](#run-it-from-a-clone).
 
 ```sh
-git clone https://github.com/soezyxstt/stemblocks.git
-cd stemblocks
-pnpm install
-node packages/mcp/src/cli.ts --help
+npx -y @stemblocks/mcp --help
 ```
 
-There is nothing to build. In the examples below, replace `/path/to/stemblocks` with the folder of your clone, and `/path/to/documents` with the folder that holds your documents. Use absolute paths.
-
-After the release, write `"command": "npx"` and `"args": ["-y", "@stemblocks/mcp", ...]` instead.
+In the examples below, replace `/path/to/documents` with the folder that holds your documents. Use an absolute path.
 
 ## Set it up
 
 ### Claude Code
 
 ```sh
-claude mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --root /path/to/documents
+claude mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
 ```
 
 ### Codex
 
 ```sh
-codex mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --root /path/to/documents
+codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
 ```
 
 Or write it in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.stemblocks]
-command = "node"
-args = ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "/path/to/documents"]
+command = "npx"
+args = ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"]
 ```
 
 ### Cursor
@@ -50,8 +41,8 @@ In `.cursor/mcp.json` of your project, or in `~/.cursor/mcp.json` for all projec
   "mcpServers": {
     "stemblocks": {
       "type": "stdio",
-      "command": "node",
-      "args": ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "${workspaceFolder}"]
+      "command": "npx",
+      "args": ["-y", "@stemblocks/mcp", "--root", "${workspaceFolder}"]
     }
   }
 }
@@ -66,8 +57,8 @@ In `.mcp.json` at the top of your workspace:
   "mcpServers": {
     "stemblocks": {
       "type": "stdio",
-      "command": "node",
-      "args": ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "/path/to/documents"],
+      "command": "npx",
+      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"],
       "tools": ["*"]
     }
   }
@@ -84,8 +75,8 @@ Open the file `claude_desktop_config.json`. On macOS it is in `~/Library/Applica
 {
   "mcpServers": {
     "stemblocks": {
-      "command": "node",
-      "args": ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "/path/to/documents", "--write"]
+      "command": "npx",
+      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents", "--write"]
     }
   }
 }
@@ -96,7 +87,7 @@ Open the file `claude_desktop_config.json`. On macOS it is in `~/Library/Applica
 ### HTTP
 
 ```sh
-node packages/mcp/src/cli.ts --http 3900 --root /path/to/documents
+npx -y @stemblocks/mcp --http 3900 --root /path/to/documents
 ```
 
 The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
@@ -116,6 +107,7 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 | --- | --- |
 | `stem_guide` | Explains the format: how to write a block, each section, each node type, formulas |
 | `stem_blocks` | Finds a bundled block by topic, and reads one |
+| `stem_data` | Finds constants and properties of materials, and converts units |
 | `stem_check` | Checks names, units, numbers, physics and layout |
 | `stem_render` | Draws a moment, a story beat, the whole story or several moments, as an image |
 | `stem_describe` | Tells in words what a document holds |
@@ -135,6 +127,19 @@ Resources: `stemblocks://skill`, `stemblocks://schema`, and `stemblocks://blocks
 - It writes only with `--write`, and only when a call has `save_to`. It makes a new file, or replaces the file that was read. It never replaces another file.
 - It opens no network connection. With `--http` it listens on 127.0.0.1 only, and refuses requests with a foreign `Host` or `Origin`, so a web page cannot reach it. There is no password: other programs on your machine can use it while it runs.
 - A document is data and holds no code. Each one is worked on in a separate thread, which is stopped when the time is over. Two documents are worked on at once, and the server answers other questions in the meantime.
+
+## Run it from a clone
+
+You need pnpm as well.
+
+```sh
+git clone https://github.com/soezyxstt/stemblocks.git
+cd stemblocks
+pnpm install
+node packages/mcp/src/cli.ts --help
+```
+
+There is nothing to build. In the examples above, write `node` for `npx`, and `/path/to/stemblocks/packages/mcp/src/cli.ts` for `-y` and `@stemblocks/mcp`.
 
 ## Work on it
 

@@ -13,6 +13,7 @@ import { mountMeasure, type MeasureWords } from "./measurehands.ts";
 import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
 import { Pace } from "./pace.ts";
+import { overLight } from "./behind.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
@@ -209,7 +210,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- words
 
-  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string };
+  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
   const pool = new Map<string, Word>();
   let round = 0;
   const put = (at: V3): [number, number] | null => {
@@ -239,8 +240,25 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     layer.append(el);
     return { el, src: l.text, live, seen: 0 };
   };
+  /** Over something light on a dark page a name takes the colours of a light page */
+  const ground = (l: LabelItem, q: Word) => {
+    q.asked = performance.now();
+    if (theme.dark && overLight(items, cam, l, w, h, (q.el.textContent?.length ?? 0) * 8 * (l.size ?? 1), !!q.el.dataset.ground)) q.el.dataset.ground = "light";
+    else delete q.el.dataset.ground;
+  };
+  /** A look behind a name takes time. So while the picture moves it is one name for each picture, and all of them when it rests */
+  let grounding: ReturnType<typeof setTimeout> | undefined;
+  const grounds = () => {
+    for (const l of items) if (l.t === "label") {
+      const q = pool.get(l.key);
+      if (q && q.el.style.opacity !== "0") ground(l, q);
+    }
+  };
   const words = () => {
     round++;
+    let looked = !theme.dark;
+    clearTimeout(grounding);
+    grounding = setTimeout(grounds, 120);
     for (const l of items) {
       if (l.t !== "label") continue;
       let q = pool.get(l.key);
@@ -269,6 +287,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       const p = put(l.at);
       const a = l.alpha * stem.fade(l.node);
+      if (p && a > 0.2 && theme.dark && (q.asked === undefined || (!looked && performance.now() - q.asked > 500))) {
+        looked = true;
+        ground(l, q);
+      }
       q.el.style.opacity = p && a > 0.2 ? String(Math.round(a * 100) / 100) : "0";
       if (p) {
         const side = SIDE[l.side] ?? SIDE.right;
@@ -550,6 +572,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     attrs.disconnect();
     media.removeEventListener("change", retheme);
     clearTimeout(sharpen);
+    clearTimeout(grounding);
     cancelAnimationFrame(watching);
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);

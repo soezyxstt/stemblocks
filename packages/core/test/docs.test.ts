@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
 import { NODES } from "../src/spec.ts";
@@ -55,4 +59,21 @@ test("a card shows its best moment, and the page of a block opens at the start",
     assert.equal(startOf(id), `start-${id}`, "the picture that waits for the model is not the one of the card");
   }
   assert.equal(startOf("curl"), "curl", "without a best moment one picture serves both");
+});
+test("a command in the docs prints what the page says", async () => {
+  const cli = fileURLToPath(new URL("packages/core/src/cli.ts", root)), here = fileURLToPath(root);
+  const lost = await Promise.all(pages.flatMap(({ file, src }) => {
+    const files = [...src.matchAll(/^```json title="([\w-]+\.json)"[^\n]*\n([\s\S]*?)^```/gm)];
+    // One command, a few words at most, and then its output. Pictures take long and have a test of their own
+    return [...src.matchAll(/^```sh[^\n]*\n(?:pnpm stem|npx stemblocks) ((?!render|patch)[^\n]*)\n```\n[^`]{0,400}?```txt[^\n]*\n([\s\S]*?)```/gm)].map(async (m) => {
+      const dir = mkdtempSync(join(tmpdir(), "stem-docs-"));
+      for (const f of files) if (f.index < m.index) writeFileSync(join(dir, f[1]), f[2]);
+      const args = [...m[1].matchAll(/"([^"]*)"|(\S+)/g)].map((a) => a[1] ?? a[2].replace(/^blocks\/json\//, `${here}blocks/json/`));
+      const out = await new Promise<string>((done) => execFile(process.execPath, [cli, ...args], { cwd: dir }, (_, a, b) => done((a + b).replaceAll(here, ""))));
+      rmSync(dir, { recursive: true });
+      return m[2].split("\n").map((l) => l.trim()).filter((l) => l && l !== "..." && !out.includes(l)).map((l) => `${file}: ${m[1]} does not print "${l}"`);
+    });
+  }));
+  assert.ok(lost.length > 6, `${lost.length} commands`);
+  assert.deepEqual(lost.flat(), []);
 });

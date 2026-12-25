@@ -84,12 +84,8 @@ const open = (): Stem => {
 switch (o.help ? "help" : cmd) {
   case "data": {
     try {
-      // Resolve the optional package only for this command. Source checkouts use the sibling workspace.
-      const moduleId = import.meta.url.endsWith(".ts") ? "../../data/src/index.ts" : "@stemblocks/data";
-      const { data } = await import(moduleId).catch((error) => {
-        if (error.code === "ERR_MODULE_NOT_FOUND") fail("Install @stemblocks/data alongside @stemblocks/core");
-        throw error;
-      });
+      // Loaded for this command only. The build puts the tables beside it, so nothing more has to be installed
+      const { data } = await import("../../data/src/index.ts");
       const words = positionals.slice(1).join(" ");
       const turned = conversion(words);
       if (turned) {
@@ -99,12 +95,13 @@ switch (o.help ? "help" : cmd) {
       }
       const result = await data(words, { kelvin: o.kelvin === undefined ? undefined : Number(o.kelvin), property: o.property, as: o.as, curve: o.curve });
       if (o.into) {
-        if (!result.params && !result.fns) fail("--into needs --property and --as, or symbols of constants such as g, R");
+        const piece = result as unknown as Pick<StemDoc, "params" | "fns">;
+        if (!piece.params && !piece.fns) fail("--into needs --property and --as, or symbols of constants such as g, R");
         const doc = read(o.into);
-        for (const name of Object.keys(result.params ?? result.fns))
+        for (const name of Object.keys({ ...piece.params, ...piece.fns }))
           if ([doc.params, doc.vars, doc.fns, doc.states, doc.lists, doc.fields].some((g) => Object.hasOwn(g ?? {}, name))) fail(`The document already has "${name}". Choose another name with --as`);
-        if (result.params) doc.params = { ...doc.params, ...result.params };
-        if (result.fns) doc.fns = { ...doc.fns, ...result.fns };
+        if (piece.params) doc.params = { ...doc.params, ...piece.params };
+        if (piece.fns) doc.fns = { ...doc.fns, ...piece.fns };
         const report = check(doc);
         if (!report.ok) fail(report.issues.map(show).join("\n"));
         if (o.write) writeFileSync(o.into, print(doc));

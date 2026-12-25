@@ -15,7 +15,6 @@ StemBlocks is a React library for interactive physics models. Each model is a si
 ## What it is
 
 A **block** is a model that runs in the browser. In the engine block, equations give the position and speed of the piston as the crank turns. A story can ask students to predict the motion before they see it.
-Use `stemblocks data "g, R, k_B"` for constants, `stemblocks data 100 psi in kPa` to convert, `stemblocks data copper` to find properties, and `--curve T` to use one as a function of temperature. See the [data guide](apps/site/content/docs/guides/data.mdx) for units, conditions and sources.
 
 
 - **For students.** Change the length of the connecting rod and watch the piston move.
@@ -27,8 +26,8 @@ The checker reports unknown names, inconsistent units and overlapping labels. It
 
 | | |
 | --- | --- |
-| ![A circuit on a wooden board: a battery, a switch, a resistor and a capacitor that charges](docs/rc-circuit.png) | ![A piston engine, cut open, with arrows for speed and acceleration](docs/slider-crank.png) |
-| ![A magnet that turns round a drum with copper bars, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that moves around a post](docs/gyroscope.png) |
+| ![A circuit on a wooden board: a battery, a switch, a resistor and a capacitor that charges](docs/rc-circuit.png) | ![A piston engine, cut open, with a coin that has lifted off the piston](docs/slider-crank.png) |
+| ![A magnet that turns round a drum with copper bars, with the current and the push on each bar](docs/induction-motor.png) | ![A spinning wheel that hangs on one end of its axle and moves around a post](docs/gyroscope.png) |
 
 ## Quick start
 
@@ -75,16 +74,22 @@ You can also place the parts yourself:
 
 ```tsx
 import { StemLink, StemPlayer, StemRoot, StemStage, StemValue } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/slider-crank.json";
 
-<StemRoot doc={doc}>
-  <div data-slot="stem">
-    <StemStage />
-    <StemPlayer />
-    <p>
-      The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, at <StemValue name="v" />.
-    </p>
-  </div>
-</StemRoot>;
+export default function Page() {
+  return (
+    <StemRoot doc={doc}>
+      <div data-slot="stem">
+        <StemStage />
+        <StemPlayer />
+        <p>
+          The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>, at <StemValue name="v" />.
+        </p>
+      </div>
+    </StemRoot>
+  );
+}
 ```
 
 ## A block is one JSON document
@@ -132,7 +137,10 @@ pnpm stem check my-block.json                       # names, units, physics, lay
 pnpm stem render my-block.json --beats -o out.png   # a picture of every step of the story
 pnpm stem compute my-block.json "m*v^2/2" --t 1.2   # values of the model
 pnpm stem patch my-block.json edit.json --write     # an edit, if the result passes
+pnpm stem data "g, R, k_B"                          # constants, properties of materials, units
 ```
+
+In a project of your own that has `@stemblocks/core`, write `npx stemblocks` for `pnpm stem`. The [data guide](apps/site/content/docs/guides/data.mdx) tells where the constants and properties come from.
 
 ### MCP server
 
@@ -306,6 +314,7 @@ Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/iss
 - `packages/core`: the formula language, units, solver, scene, renderer, checker, agent tools and the command line. It has one small dependency, for cutting outlines into triangles.
 - `packages/react`: the React components.
 - `packages/mcp`: the MCP server.
+- `packages/data`: constants, units and properties of materials, with their sources.
 - `blocks`: the documents.
 - `apps/site`: the site.
 

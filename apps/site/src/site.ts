@@ -3,8 +3,7 @@ import type { MetaDescriptor } from "react-router";
 
 export const REPO = "https://github.com/soezyxstt/stemblocks";
 export const SPONSOR = "https://github.com/sponsors/soezyxstt";
-/** Set this to true once the packages are on npm. All install commands on the site follow it. */
-export const ON_NPM = false;
+export { ON_NPM } from "./release.ts";
 
 /** An address on this site that a file or a plain link can use, with the base path in it. */
 export const url = (path: string) => site.base + path.replace(/^\//, "");
