@@ -82,7 +82,7 @@
     "meanLine": { "type": "line", "points": [["mu - 3", "yBot - 0.12", 0], ["mu - 3", "yTop + 1.62", 0]], "tone": "muted", "dash": true, "width": 1.6, "about": "True population mean mu, shared by both panels" },
     "meanTag": { "type": "label", "at": ["mu - 3 + 0.14", "yTop + 1.28", 0], "side": "right", "text": "Mean {mu:2}", "tone": "ink" },
 
-    "topTitle": { "type": "label", "at": [0, 2.38, 0], "text": "Individual raw data", "tone": "velocity" },
+    "topTitle": { "type": "label", "at": [0.8, 2.38, 0], "text": "Individual raw data", "tone": "velocity" },
     "topAxis": { "type": "line", "points": [[-3, "yTop", 0], [3, "yTop", 0]], "tone": "ink", "width": 1.5 },
     "rawBars": {
       "type": "box",
@@ -115,7 +115,7 @@
       "about": "The n individual values in the latest sample, averaged to make one copper dot below"
     },
 
-    "botTitle": { "type": "label", "at": [0, 0.06, 0], "text": "Sample averages (size {n:2})", "tone": "accent" },
+    "botTitle": { "type": "label", "at": [0.8, 0.06, 0], "text": "Sample averages (size {n:1})", "tone": "accent" },
     "botAxis": { "type": "line", "points": [[-3, "yBot", 0], [3, "yBot", 0]], "tone": "ink", "width": 1.5 },
     "meanBars": {
       "type": "box",
