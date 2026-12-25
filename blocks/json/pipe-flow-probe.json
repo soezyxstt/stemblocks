@@ -277,7 +277,7 @@
     {
       "id": "half",
       "title": "A little less flow, much more pressure",
-      "say": "Now the tap opens only {100*tap:2|%}. The water runs at {v:2}, and friction takes just {100*eaten:2|cm}. The loss grows nearly with the square of the speed. So when a neighbour on the same pipe opens a tap too, your pressure drops a lot. Change the tap and play again.",
+      "say": "Now the tap opens only {100*tap:2|%}. The water runs at {v:2}, and only {100*(H - level(18*m1)):2|cm} are lost before the last tube. The loss grows nearly with the square of the speed. So when a neighbour on the same pipe opens a tap too, your pressure drops a lot. Change the tap and play again.",
       "set": { "tap": 0.4, "D": 0.05, "H": 1 },
       "at": 0,
       "until": 16,
@@ -287,7 +287,7 @@
     {
       "id": "narrow",
       "title": "A narrow pipe takes more",
-      "say": "The tap stays at {100*tap:2|%}, but the pipe is now {1000*D:2|mm} wide, not 50 mm. Friction takes {100*eaten:2|cm} of the {100*H:3|cm}, although the water is slower: {v:2}. In a narrow pipe more of the water is close to the wall. If the tap at the end of a long pipe is weak, a wider pipe helps.",
+      "say": "The tap stays at {100*tap:2|%}, but the pipe is now {1000*D:2|mm} wide, not 50 mm. {100*(H - level(18*m1)):2|cm} of the {100*H:3|cm} are lost before the last tube, although the water is slower: {v:2}. In a narrow pipe more of the water is close to the wall. If the tap at the end of a long pipe is weak, a wider pipe helps.",
       "set": { "tap": 0.4, "D": 0.03, "H": 1 },
       "at": 0,
       "until": 16,
