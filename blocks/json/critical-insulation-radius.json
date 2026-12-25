@@ -45,7 +45,7 @@
     "lossJ": { "expr": "Tj[7]/(ln(b/ring(7))/(2*pi*k) + 1/(h*2*pi*b))", "unit": "W/m", "label": "Heat leaving, jacket" },
     "area": { "expr": "b/a", "label": "Surface with jacket, against bare" },
     "crit": { "expr": "k/h", "unit": "m", "label": "Critical radius" },
-    "size": { "expr": "1.55/(a + 0.02*m1)", "unit": "1/m", "about": "Scale of the picture. The thin cable is drawn larger" }
+    "size": { "expr": "1.55/(a + 0.012*m1)", "unit": "1/m", "about": "Scale of the picture. The thin cable is drawn larger" }
   },
   "fns": {
     "ring": { "args": ["i"], "expr": "a + (i + 0.5)*dr", "about": "Radius in the middle of ring i of the plastic" },
@@ -87,7 +87,7 @@
     "pitch": 11
   },
   "nodes": {
-    "bare": { "type": "group", "at": [-2.3, 0, 0] },
+    "bare": { "type": "group", "at": [-2.6, 0, 0] },
     "bareside": {
       "type": "cylinder",
       "in": "bare",
@@ -132,7 +132,7 @@
       "about": "Heat on its way out. The faster the beads, the more heat leaves each second."
     },
     "barename": { "type": "label", "in": "bare", "at": [0, 2.9, 0], "text": "Bare: {20 + Tb/K:2} °C", "labelSize": 1.15, "tone": "ink" },
-    "wrap": { "type": "group", "at": [2.3, 0, 0] },
+    "wrap": { "type": "group", "at": [2.6, 0, 0] },
     "wrapside": {
       "type": "cylinder",
       "in": "wrap",
