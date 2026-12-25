@@ -6,7 +6,7 @@ import { keep } from "./ui/keep.ts";
 const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
 
 /** In the order in which they are shown. New ones come last until they get a place here. */
-const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "rankine-cycle", "refrigerator", "diffusion", "bond-energy", "film-boiling", "truss", "static-friction", "uniform-load", "contours", "drug-compartments", "dijkstra", "sorting-work"];
+const FIRST = ["heat-exchanger", "gyroscope", "beam-deflection", "coupled-carts", "induction-motor", "slider-crank", "double-integral", "collision", "rc-circuit", "mohr-circle", "rotating-field", "complex-exponential", "double-slit", "tunnelling", "eigenvectors", "divergence", "curl", "otto-cycle", "rankine-cycle", "refrigerator", "diffusion", "bond-energy", "film-boiling", "truss", "static-friction", "uniform-load", "contours", "rectifier", "drug-compartments", "dijkstra", "sorting-work"];
 const rank = (id: string) => FIRST.indexOf(id) + 1 || 99;
 export const entries = list.toSorted((a, b) => rank(a.id) - rank(b.id));
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
@@ -68,6 +68,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   gyroscope: { say: "Let the wheel spin the other way and watch how the axle responds.", patch: { params: { spin: { value: -9 } } } },
   "induction-motor": { say: "Give the rotor bars five times the resistance and compare the starting torque and running speed.", patch: { params: { Rr: { value: 2 } } } },
   "rc-circuit": { say: "Halve the capacitance and see how quickly the capacitor fills.", patch: { params: { C: { value: 0.1 } } } },
+  rectifier: { say: "Take a smaller capacitor and compare the lamp voltage between two bursts.", patch: { params: { C: { value: 0.2 } } } },
   "slider-crank": { say: "Give the engine a longer rod and compare the piston motion at top and bottom.", patch: { params: { l: { value: 0.22 } } } },
   "drug-compartments": { say: "Slow the return from tissue and compare the early drop with the late tail.", patch: { params: { k21: { value: 0.15 } } } },
 };

@@ -109,17 +109,27 @@ const WORK: Fields = {
   energyLabel: text("Words of that arrow, instead of the usual \"Work out {value}\""),
 };
 const PORTS = "Its ports are in, out and side.";
+const CHIP: Fields = {
+  size: expr("1.5 by default. The body is a little smaller"),
+  dir: one(["right", "up", "left", "down"], "The way the signal goes through it, right by default. left mirrors it, so what is on top stays there. A flow layout sets it"),
+  side: one(["left", "right", "top", "bottom"], "Where its label stands"),
+  tone: one(TONES, "Of the label and of the symbol in the flat view"),
+  opacity: expr("0 to 1"),
+};
+const LINK: Fields = {
+  from: place('Where it starts, such as "amp.out"'), to: place('Where it ends, such as "load.from". It finds its own way at right angles, round the parts in the same group'),
+};
 const SHADE: Fields = { color: PAINT.color, map: PAINT.map, range: PAINT.range, key: PAINT.key };
 
 export const NODES: Record<string, { doc: string; fields: Fields }> = {
   group: {
-    doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines.",
+    doc: "Moves, turns and repeats what is `in` it. With `layout` it also places its machines, gates or blocks.",
     fields: {
       run: one(["bfs", "dfs", "dijkstra", "prim", "kruskal"], "Visit vertices in this group by named edges. Dijkstra needs nonnegative weights. Prim and Kruskal need undirected edges. For a group net use net_steps(), net_comparisons(s) and net_distance(i,s), with vertex index i from zero in document order"),
       start: f("string", "First vertex by default"),
       step: expr("Edge inspection number from zero, t by default. A fraction moves the token"),
-      layout: one(["loop", "tree", "layered", "circle"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. Leave out their `at` and `dir`"),
-      size: f("point", "Width and height of the loop, [9, 6] by default"),
+      layout: one(["loop", "flow", "tree", "layered", "circle"], "For vertex children, tree grows down, layered goes right and circle follows document order. Connect parents to children with edge. loop: the machines in it stand around a rectangle, clockwise from the left, in the order of the document. flow: gates, blocks and op-amps stand from left to right, as the wires and signals between them say, and feedback goes below. Leave out their `at` and `dir`"),
+      size: f("point", "Width and height of the loop, [9, 6] by default. For a flow: from the middle of the first part to that of the last. It follows from the parts by default"),
     },
   },
   box: { doc: "A block with softened edges.", fields: { size: req(vec("Width, height, depth")), round: expr("Edge radius"), ...PAINT } },
@@ -171,8 +181,8 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   spring: { doc: "A coil spring between two points.", fields: { ...ENDS, r: expr("Radius of the coil"), wire: expr("Radius of the wire"), turns: f("number", "8 by default"), ...PAINT } },
   damper: { doc: "A dashpot between two points: cylinder, piston and rod.", fields: { ...ENDS, r: expr("Radius of the cylinder"), ...PAINT } },
   wire: {
-    doc: "A wire of a circuit. It turns at right angles: between two points it goes along x first, then y, then z.",
-    fields: { points: req(list(place(), "Where it starts, passes and ends", { min: 2 })), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
+    doc: "A wire of a circuit. With `from` and `to` it finds its own way round the parts, and gets a dot where it leaves another wire. With `points` it goes along x first, then y, then z.",
+    fields: { ...LINK, points: list(place(), "Where it starts, passes and ends, instead of from and to", { min: 2 }), bit: expr("A logic value. Writes 0 or 1 at the wire and colours it when it is 1"), side: one(["left", "right", "top", "bottom"], "Where its label or its bit stands"), r: expr("Radius"), dots: one(["start", "end", "both"], "A dot where it meets another wire"), material: one(MATERIALS, "steel by default"), tone: one(TONES, "Of the line in the flat view, and of the wire itself"), opacity: expr("0 to 1") },
   },
   resistor: { doc: "A resistor. The circuit parts are real things in 3d and IEC symbols in 2d.", fields: { ...PART, size: expr("Its thickness"), value: expr("Resistance in ohms. Paints the colour bands for it"), ...SHADE } },
   capacitor: { doc: "A capacitor with two plates.", fields: { ...PART, size: expr("Width of the plates"), gap: expr("Between the plates"), charge: expr("How full the plates are, -1 to 1. Above 0 the plate at `from` is positive") } },
@@ -183,7 +193,7 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
   ground: { doc: "A connection to earth. `from` is on the circuit, `to` is in the ground.", fields: { ...PART, size: expr("Its width") } },
   flow: {
     doc: "Charge that moves along a path, as beads. Its speed follows the current, and it goes back when the current does. End the path at a gap that charge cannot cross.",
-    fields: { points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
+    fields: { along: list(place(), "The parts and wires it runs through, in this order: [\"source\", \"w1\", \"diode\", \"w2\"]. Through a part with ports name both: \"q.collector\", \"q.emitter\"", { min: 1 }), points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: one(TONES, "current by default"), opacity: expr("0 to 1") },
   },
   pump: { doc: `A pump: raises the pressure of a liquid. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
   compressor: { doc: `A compressor for gas: wide at the inlet, narrow at the outlet. ${PORTS}`, fields: { ...MACHINE, ...WORK } },
@@ -205,6 +215,19 @@ export const NODES: Record<string, { doc: string; fields: Fields }> = {
     doc: "A marked bit of fluid that goes round a loop. Give a chart the same place with passed(s), and both move together.",
     fields: { loop: req(f("string", "The group with `layout`")), s: req(expr("Its place. From k to k + 1 it passes machine number k, counted from 0; at whole numbers it is in the middle of a pipe")), r: expr("Radius"), tone: one(TONES, "accent by default"), opacity: expr("0 to 1") },
   },
+  diode: { doc: "A diode. Current goes from `from` to `to` only.", fields: { ...PART, size: expr("Its height"), on: expr("How strongly it conducts, 0 to 1. Fills the symbol and the body with the colour of current") } },
+  led: { doc: "A light emitting diode. Current goes from `from` to `to`.", fields: { ...PART, size: expr("Its height"), light: expr("How bright it is, 0 to 1"), glow: one(["red", "green", "blue", "yellow", "white"], "The colour of its light, red by default") } },
+  ammeter: { doc: "Measures the current through it, so it stands in the line. Give the reading in its label: \"{i:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") } },
+  voltmeter: { doc: "Measures the voltage between its two ends, so it stands beside a part. Give the reading in its label: \"{v:2}\".", fields: { ...PART, size: expr("Its diameter"), value: expr("The reading. Moves the needle in 3d"), max: expr("The reading at full scale, 1 by default"), both: f("bool", "Zero is in the middle, for a value that changes sign") } },
+  transistor: { doc: "A transistor at `at`. Ports of npn and pnp: base, collector, emitter. Ports of nmos and pmos: gate, drain, source. The control port is on the left and current runs downwards, so pnp and pmos have their emitter or source on top.", fields: { ...CHIP, kind: one(["npn", "pnp", "nmos", "pmos"], "npn by default"), on: expr("How strongly it conducts, 0 to 1. Colours the way of the current") } },
+  opamp: { doc: "An operational amplifier. Its ports are plus, minus and out.", fields: { ...CHIP, top: one(["minus", "plus"], "Which input is on top, minus by default") } },
+  transformer: { doc: "Two coils on one core. Its ports are p1 (top) and p2 of the primary coil on the left, s1 (top) and s2 of the secondary coil on the right.", fields: { ...CHIP, turns: f("point", "Turns of both coils as they are drawn, [6, 6] by default. [8, 4] halves the voltage") } },
+  gate: { doc: "A logic gate. Its inputs are the ports a, b, c and d from the top, its output is out. Work out its output in `vars`, such as \"a && b\", and show it with `bit` on the wires.", fields: { ...CHIP, kind: req(one(["and", "or", "not", "nand", "nor", "xor", "xnor", "buffer"])), inputs: f("number", "2 to 4, 2 by default. not and buffer have one, a") } },
+  transfer: { doc: "A block of a block diagram, with its transfer function in it. Its ports are in, out, top and bottom.", fields: { ...CHIP, text: req(text("What the block does to its signal, short: \"$K$\", \"$1/(s+1)$\"")) } },
+  sum: { doc: "A summing point of a block diagram. Its ports are in, out, top and bottom.", fields: { ...CHIP, signs: obj({ in: one(["+", "-"]), top: one(["+", "-"]), bottom: one(["+", "-"]) }, "The sign of each input. in is + and bottom is - by default") } },
+  takeoff: { doc: "A point where a signal splits. Its ports are in, out, top and bottom, all at the dot.", fields: { ...CHIP } },
+  terminal: { doc: "Where a signal or a wire comes in or goes out: an input, an output, a supply. Its label names it. Its ports are in, out, top and bottom.", fields: { ...CHIP } },
+  signal: { doc: "A line with an arrowhead between two blocks. It finds its own way round the parts of its group.", fields: { from: req(LINK.from), to: req(LINK.to), side: one(["left", "right", "top", "bottom"], "Where its label stands"), r: expr("Radius in 3d"), tone: one(TONES, "ink by default"), opacity: expr("0 to 1") } },
   line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: f("bool"), closed: f("bool"), tone: one(TONES), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() } },
   trail: { doc: "Where a point has been: the path of `at` over the last `last` seconds.", fields: { last: expr("Seconds, everything since the start by default"), width: f("number"), dash: f("bool"), tone: one(TONES), opacity: expr() } },
   stream: {
@@ -367,7 +390,7 @@ export const SCHEMA_URL = "https://raw.githubusercontent.com/soezyxstt/stemblock
 // ------------------------------------------------------------------ validation
 
 /** A node, or a port of one: pump, pump.out */
-export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.(?:[a-z]+|cell[0-9]+))?$/;
+export const PLACE = /^[A-Za-z_][A-Za-z0-9_-]*(\.(?:[a-z]+[0-9]?|cell[0-9]+))?$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const WANT: Record<Field["t"], string> = {
@@ -446,7 +469,7 @@ export function validateNode(v: unknown, path: string, out: Issue[]): void {
     if (has.length > 1) out.push({ level: "error", path: `${path}.${has[1]}`, message: `Has ${has.join(" and ")}, which say the same thing twice`, hint: `Keep one. In a patch, set the other to null` });
   }
 }
-const ONE_OF: Record<string, string[][]> = { extrude: [["points", "curve", "link", "rect", "disc"]], line: [["points", "curve"]], flow: [["points", "curve"]], tube: [["points", "curve"]], cylinder: [["h", "from"], ["axis", "from"]] };
+const ONE_OF: Record<string, string[][]> = { extrude: [["points", "curve", "link", "rect", "disc"]], line: [["points", "curve"]], flow: [["points", "curve", "along"]], wire: [["points", "from"]], tube: [["points", "curve"]], cylinder: [["h", "from"], ["axis", "from"]] };
 
 // ------------------------------------------------------------------ JSON Schema
 

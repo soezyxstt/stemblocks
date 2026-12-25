@@ -130,6 +130,51 @@ export const DEMOS: Record<string, Demo> = {
     main: "drop", say: "One marked bit of fluid. A chart that uses `passed(s)` moves its marker together with it.",
     doc: { view: both, params: { s: p(0.5, 0, 4, 0.05, "Place in the loop") }, nodes: { drop: { type: "tracer", loop: "plant", s: "s" }, plant: { type: "group", layout: "loop" }, pump: { type: "pump", in: "plant", run: 0 }, boiler: { type: "boiler", in: "plant", run: 0 }, turbine: { type: "turbine", in: "plant", run: 0 }, condenser: { type: "condenser", in: "plant", run: 0 }, a: { type: "pipe", in: "plant", from: "pump.out", to: "boiler.in", moved: 0 }, b: { type: "pipe", in: "plant", from: "boiler.out", to: "turbine.in", dry: 1, moved: 0 }, c: { type: "pipe", in: "plant", from: "turbine.out", to: "condenser.in", dry: 0.9, moved: 0 }, d: { type: "pipe", in: "plant", from: "condenser.out", to: "pump.in", moved: 0 } } },
   },
+  // Electronics, logic and control
+  diode: {
+    main: "diode", say: "Lets current through from `from` to `to` only. It fills with colour while it conducts.",
+    doc: { view: both, params: { i: p(0.8, 0, 1, 0.05, "Conducts") }, nodes: { diode: { type: "diode", from: [-0.7, 0, 0], to: [0.7, 0, 0], size: 0.6, on: "i" }, ...wires(0.7) } },
+  },
+  led: {
+    main: "led", pick: [{ field: "glow", label: "Light", values: ["red", "green", "blue", "yellow", "white"] }], say: "A diode that shines. The current sets how bright it is.",
+    doc: { view: both, params: { i: p(0.8, 0, 1, 0.05, "Brightness") }, nodes: { led: { type: "led", from: [-0.7, 0, 0], to: [0.7, 0, 0], size: 0.6, light: "i", glow: "red" }, ...wires(0.7) } },
+  },
+  ammeter: {
+    main: "meter", say: "Stands in the line, because it measures the current that runs through it.",
+    doc: { view: both, params: { i: p(0.6, 0, 1, 0.05, "Current") }, nodes: { meter: { type: "ammeter", from: [-0.7, 0, 0], to: [0.7, 0, 0], size: 0.9, value: "i", label: "{i:2} A" }, ...wires(0.7) } },
+  },
+  voltmeter: {
+    main: "meter", say: "Stands beside a part, because it measures the voltage between two places.",
+    doc: { view: both, params: { v: p(6, 0, 12, 0.5, "Voltage") }, nodes: { meter: { type: "voltmeter", from: [-0.7, 0.9, 0], to: [0.7, 0.9, 0], size: 0.8, value: "v", max: 12, label: "{v:2} V" }, part: { type: "resistor", from: [-0.7, 0, 0], to: [0.7, 0, 0], size: 0.4 }, a: { type: "wire", from: "part.from", to: "meter.from", dots: "start" }, b: { type: "wire", from: "part.to", to: "meter.to", dots: "start" }, ...wires(0.7) } },
+  },
+  transistor: {
+    main: "q", pick: [{ field: "kind", label: "Kind", values: ["npn", "pnp", "nmos", "pmos"] }], say: "A small signal on the left controls the current that runs down on the right. Its ports have names, such as `q.base` or `q.drain`.",
+    doc: { view: both, params: { i: p(0.8, 0, 1, 0.05, "Conducts") }, nodes: { q: { type: "transistor", kind: "npn", on: "i" } } },
+  },
+  opamp: {
+    main: "amp", pick: [{ field: "top", label: "Input on top", values: ["minus", "plus"] }], say: "The triangle of every amplifier circuit. Here the output goes back to the minus input.",
+    doc: { view: both, params: { z: p(1.5, 1, 2, 0.1, "Size") }, nodes: { amp: { type: "opamp", size: "z", top: "minus" }, back: { type: "wire", from: "amp.out", to: "amp.minus" }, in: { type: "terminal", at: [-1.7, -0.33, 0], label: "in", side: "left" }, out: { type: "terminal", at: [1.7, 0, 0], label: "out", side: "right" }, a: { type: "wire", from: "in.out", to: "amp.plus" }, b: { type: "wire", from: "amp.out", to: "out.in" } } },
+  },
+  transformer: {
+    main: "coils", say: "Two coils on one iron core. The numbers of turns set the ratio of the voltages.",
+    doc: { view: both, params: { a: p(8, 2, 12, 1, "Turns on the left"), b: p(4, 2, 12, 1, "Turns on the right") }, nodes: { coils: { type: "transformer", size: 2, turns: ["a", "b"] } } },
+  },
+  gate: {
+    main: "g", pick: [{ field: "kind", label: "Kind", values: ["and", "or", "nand", "nor", "xor", "xnor"] }], say: "Two inputs and an output. The block works out the output with a formula, and the wires show 0 or 1.",
+    doc: { view: both, params: { a: p(1, 0, 1, 1, "Input a"), b: p(0, 0, 1, 1, "Input b") }, nodes: { g: { type: "gate", kind: "and" }, a: { type: "wire", from: [-1.8, 0.27, 0], to: "g.a", bit: "a" }, b: { type: "wire", from: [-1.8, -0.27, 0], to: "g.b", bit: "b", side: "bottom" } } },
+  },
+  ...Object.fromEntries((
+    [
+      ["transfer", "motor", "Holds what a part of a system does to its signal."],
+      ["sum", "error", "Adds and subtracts signals. Here it compares what is wanted with what is there."],
+      ["takeoff", "split", "The signal goes on, and also back. Both ways carry the same value."],
+      ["terminal", "want", "Where a signal comes in or goes out."],
+      ["signal", "back", "An arrow between two blocks. It finds its own way, also back to the start."],
+    ] as const
+  ).map(([type, main, say]): [string, Demo] => [type, { main, say, doc: { view: both, nodes: {
+    loop: { type: "group", layout: "flow" }, want: { type: "terminal", in: "loop", label: "Wanted" }, error: { type: "sum", in: "loop" }, motor: { type: "transfer", in: "loop", text: "$G$", label: "Motor" }, split: { type: "takeoff", in: "loop" }, speed: { type: "terminal", in: "loop", label: "Speed" },
+    a: { type: "signal", in: "loop", from: "want.out", to: "error.in" }, b: { type: "signal", in: "loop", from: "error.out", to: "motor.in" }, c: { type: "signal", in: "loop", from: "motor.out", to: "split.in" }, d: { type: "signal", in: "loop", from: "split.out", to: "speed.in" }, back: { type: "signal", in: "loop", from: "split.bottom", to: "error.bottom" },
+  } } }])),
   arrow: {
     main: "push", pick: [{ field: "tone", label: "Meaning", values: ["force", "velocity", "acceleration", "field"] }], say: "Its components are in the unit of the quantity, and `len` turns them into a length. The colour says what kind of quantity it is.",
     doc: { params: { x: p(1.1, -1.4, 1.4, 0.05, "To the right"), y: p(0.7, -0.6, 1.2, 0.05, "Up") }, nodes: { push: { type: "arrow", at: [0, 0, 0], vec: ["x", "y", 0], tone: "force", r: 0.045, label: "$F$" }, ball: { type: "sphere", r: 0.22, material: "graphite" } } },
