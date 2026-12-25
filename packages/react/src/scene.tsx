@@ -7,6 +7,7 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { Icon } from "./icons.tsx";
 import { inLocale, near, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { Difference } from "./panels.tsx";
 import { light, Rich, StemTex, toned, unlight } from "./words.tsx";
 
 /** The scene. Drag to turn it, click a part to name it, take a handle to move it. */
@@ -73,7 +74,7 @@ function LegendRow({ row }: { row: CLegend }) {
   };
   const ref = useLive<HTMLDivElement>(stem, (el) => {
     const s = text();
-    const value = el.lastElementChild!;
+    const value = el.querySelector("dd:not([data-slot])")!;
     if (value.textContent !== s) value.textContent = s;
     // While a question lies ahead, a part that is not in the picture has no name yet. Its place stays free
     const { seen, away, last, gone } = stem.rowState(row);
@@ -87,6 +88,7 @@ function LegendRow({ row }: { row: CLegend }) {
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
       <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
       <dd suppressHydrationWarning>{text()}</dd>
+      {!row.most && <Difference f={row.f} digits={row.digits} top={top} />}
     </div>
   );
 }

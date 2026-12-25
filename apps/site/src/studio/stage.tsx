@@ -1,4 +1,4 @@
-import { StemControls, StemEquations, StemKeys, StemLegend, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
+import { StemControls, StemEquations, StemKeys, StemLegend, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem } from "@stemblocks/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -117,7 +117,7 @@ function Reader({ theme }: { theme: string }) {
   return (
     <div data-slot="stem" data-scheme={theme} className="st-reader">
       {has(doc.story) && <div><StemStory /></div>}
-      {controls && <div><StemControls /><StemReset /></div>}
+      {controls && <div><StemControls /><StemReset /><StemPin /><StemPinned /></div>}
       {has(doc.plots) && <div><StemPlots /></div>}
       {has(doc.readouts) && <div><StemReadouts /></div>}
       {has(doc.equations) && <div><StemEquations /></div>}

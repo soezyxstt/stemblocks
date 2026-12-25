@@ -27,7 +27,7 @@ export function StemBlock({ doc, locale, strings, onAsk, onDocChange, renderTex,
 }
 
 export { StemDock, StemPanel } from "./layout.tsx";
-export { StemControls, StemEquations, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
+export { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
 export { askOf, StemIssues, StemRoot, strings, useLive, useSnap, useStem, type Ask, type StemRootProps, type Strings } from "./root.tsx";
 export { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 export { StemLink, StemRef, StemStory, StemTex, StemValue } from "./words.tsx";
