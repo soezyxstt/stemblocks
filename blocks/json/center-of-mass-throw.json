@@ -12,8 +12,8 @@
     "theta": { "value": 55, "min": 30, "max": 75, "step": 5, "label": "Throw angle", "tex": "\\theta", "unit": "deg" },
     "omega": { "value": -10, "min": -16, "max": 16, "step": 2, "label": "Spin rate", "tex": "\\omega", "unit": "rad/s" },
     "mHead": { "value": 1.6, "min": 0.4, "max": 3.2, "step": 0.2, "label": "Head mass", "tex": "m_h", "unit": "kg" },
-    "showTip": { "value": 1, "label": "Handle loop", "options": [{ "value": 1, "label": "Show loop" }, { "value": 0, "label": "Hide loop" }] },
-    "showFbd": { "value": 0, "label": "Free-body diagram", "options": [{ "value": 0, "label": "Full scene" }, { "value": 1, "label": "FBD" }] },
+    "showTip": { "value": 1, "label": "Handle loop", "options": [{ "value": 1, "label": "Show loop" }, { "value": 0, "label": "Hide loop" }], "hidden": true },
+    "showFbd": { "value": 0, "label": "Free-body diagram", "options": [{ "value": 0, "label": "Full scene" }, { "value": 1, "label": "FBD" }], "hidden": true },
     "showComPath": { "value": 1, "hidden": true },
     "mHandle": { "value": 0.4, "hidden": true, "unit": "kg", "label": "Handle mass", "tex": "m_s" },
     "L": { "value": 1.1, "hidden": true, "unit": "m", "label": "Handle length" },
@@ -144,7 +144,7 @@
       "set": { "v0": 9.5, "theta": 55, "omega": -10, "mHead": 1.6, "showTip": 1, "showComPath": 1, "showFbd": 1 },
       "at": 0.85,
       "show": ["comLaw", "spinLaw"],
-      "say": "In FBD mode, only [gravity](gravity) acts on the hammer, straight down through the [centre of mass](com). With no lever arm about that point, gravity produces zero torque, so the spin rate stays at {omega:3|rad/s}."
+      "say": "Here the hammer is drawn alone. Only [gravity](gravity) acts on the hammer, straight down through the [centre of mass](com). With no lever arm about that point, gravity produces zero torque, so the spin rate stays at {omega:3|rad/s}."
     }
   ],
   "checks": [

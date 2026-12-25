@@ -259,7 +259,7 @@
       "id": "drop",
       "title": "A drop spreads without a current",
       "say": "Water molecules knock each particle in changing directions. Follow the copper particle. Its next step can take it back towards the centre.",
-      "at": 0,
+      "at": 0.3,
       "show": [],
       "ask": {
         "question": "The water is still. Which way does a particle near the edge tend to step?",
