@@ -371,6 +371,9 @@
   [data-slot="stem-ask"] { display: grid; gap: 0.75rem; }
   [data-slot="stem-question"] { font-size: 1.0625rem; line-height: 1.45; }
   [data-slot="stem-question"] > small { display: block; font-size: 0.875rem; color: var(--stem-soft); margin-bottom: 0.125rem; }
+  /* Where the options and the reply do not fit together, the reply says itself what was chosen */
+  [data-slot="stem-chosen"] { display: none; margin-bottom: 0.25rem; font-size: 0.875rem; color: var(--stem-soft); }
+  [data-slot="stem-ask"][data-apart] [data-slot="stem-chosen"] { display: block; }
   [data-slot="stem-options"] { display: grid; gap: 0.375rem; }
   [data-slot="stem-option"] {
     display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--stem-corner);

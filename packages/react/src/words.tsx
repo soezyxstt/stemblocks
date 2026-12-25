@@ -159,6 +159,23 @@ function bring(el: HTMLElement, story: HTMLElement, calm: boolean, alone: boolea
   (whole ? story : el).scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
 }
 
+/**
+ * After a choice: the option and its reply, together where they fit. If not, the reply comes, and says itself what was chosen.
+ * Where the two fit, the page has to move for one of them only.
+ */
+function answered(reply: HTMLElement): HTMLElement {
+  const ask = reply.closest<HTMLElement>("[data-slot=stem-ask]");
+  const option = ask?.querySelector<HTMLElement>("[data-slot=stem-option][aria-pressed=true]");
+  const on = above(reply);
+  if (!ask || !option || !on) return reply;
+  delete ask.dataset.apart;
+  if (!on.sticks) return reply;
+  const [from, to] = [option.getBoundingClientRect().top, reply.getBoundingClientRect().bottom];
+  const { clear, block } = roomOf({ height: to - from, window: innerHeight, bar: on.bar, scene: on.screen.offsetHeight, pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, alone: false });
+  if (block === "start") ask.dataset.apart = "";
+  return block === "nearest" && from < clear ? option : reply;
+}
+
 /** Whether a story that plays by itself stands in the window, below a scene that sticks above it. */
 function led(el: HTMLElement, touring: boolean): boolean {
   const on = touring ? above(el) : undefined;
@@ -222,7 +239,8 @@ export function StemStory(props: ComponentProps<"div">) {
     const goals = goalsOf({ asks: !!now?.ask, waits, sketch });
     const find = (x: Goal) => (x === "story" ? box.current : box.current?.querySelector<HTMLElement>(`[data-slot="stem-${x}"]`));
     const show = () => {
-      const el = goals.map(find).find((x) => x);
+      const found = goals.map(find).find((x) => x);
+      const el = found?.dataset.slot === "stem-reply" ? answered(found) : found;
       if (el) bring(el, box.current!, stem.calm, waits ? now?.ask?.guess?.kind !== "place" : sketch, waits);
     };
     show();
@@ -304,7 +322,7 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         ))}
       </div>
       {chosen === undefined && <Button data-kind="skip" onClick={skip}>{words.skip}</Button>}
-      {reply && <p key={String(chosen)} data-slot="stem-reply"><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
+      {reply && <p key={String(chosen)} data-slot="stem-reply"><small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
     </div>
   );
 }
