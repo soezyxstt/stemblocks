@@ -1,0 +1,393 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "derivative-secant-to-tangent",
+  "title": "Does a flat tangent always mean a peak or a valley?",
+  "about": "A secant line joins two points on a curve separated by step h. Shrinking h turns the secant into the tangent line, whose slope is the derivative f'(x). Watch what happens to f'(x) around every flat point.",
+  "topics": ["calculus", "derivatives", "secant and tangent", "critical points"],
+
+  "params": {
+    "fn": {
+      "value": 0,
+      "label": "Curve f(x)",
+      "options": [
+        { "value": 0, "label": "x^3 - 3x (peak and valley)" },
+        { "value": 1, "label": "x^3 (flat pause)" },
+        { "value": 2, "label": "2 - x^2 (single peak)" }
+      ],
+      "about": "Choose which curve to inspect."
+    },
+    "x0": {
+      "value": -1.3,
+      "min": -1.5,
+      "max": 1.5,
+      "step": 0.05,
+      "label": "Point x",
+      "tex": "x",
+      "unit": "1",
+      "about": "Horizontal coordinate of the copper point P."
+    },
+    "h": {
+      "value": 1.0,
+      "min": 0.01,
+      "max": 1.4,
+      "step": 0.01,
+      "label": "Step size h",
+      "tex": "h",
+      "unit": "1",
+      "about": "Horizontal gap from P to the second point Q."
+    },
+    "showTan": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the copper tangent line at P."
+    },
+    "maskRight": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 hides the right half of the curve while a prediction waits."
+    }
+  },
+
+  "fns": {
+    "f": {
+      "args": ["u"],
+      "expr": "fn < 0.5 ? u^3 - 3 * u : (fn < 1.5 ? u^3 : 2 - u^2)",
+      "about": "Height of the chosen curve at u."
+    },
+    "df": {
+      "args": ["u"],
+      "expr": "fn < 0.5 ? 3 * u^2 - 3 : (fn < 1.5 ? 3 * u^2 : -2 * u)",
+      "about": "Exact derivative (tangent slope) of the chosen curve at u."
+    }
+  },
+
+  "vars": {
+    "xMax": { "expr": "fn < 0.5 ? 2.05 : (fn < 1.5 ? 1.4 : 2.05)", "unit": "1" },
+    "x1": { "expr": "x0 + h", "unit": "1" },
+    "y0": { "expr": "f(x0)", "unit": "1", "label": "Value f(x)", "tex": "f(x)" },
+    "y1": { "expr": "f(x1)", "unit": "1" },
+    "dy": { "expr": "y1 - y0", "unit": "1", "label": "Rise", "tex": "\\Delta y" },
+    "mSec": { "expr": "dy / h", "unit": "1", "label": "Secant slope", "tex": "m_{\\text{sec}}" },
+    "mTan": { "expr": "df(x0)", "unit": "1", "label": "Tangent slope", "tex": "f'(x)" },
+    "x0Disp": { "expr": "abs(x0) < 0.005 ? 0 : x0", "unit": "1", "label": "Point P", "tex": "x" },
+    "mSecDisp": { "expr": "abs(mSec) < 0.005 ? 0 : mSec", "unit": "1", "label": "Secant slope", "tex": "m_{\\text{sec}}" },
+    "mTanDisp": { "expr": "abs(mTan) < 0.005 ? 0 : mTan", "unit": "1", "label": "Tangent slope", "tex": "f'(x)" },
+    "sLen": { "expr": "hypot(1, mSec)", "unit": "1" },
+    "sUx": { "expr": "1 / sLen", "unit": "1" },
+    "sUy": { "expr": "mSec / sLen", "unit": "1" },
+    "tLen": { "expr": "hypot(1, mTan)", "unit": "1" },
+    "tUx": { "expr": "1 / tLen", "unit": "1" },
+    "tUy": { "expr": "mTan / tLen", "unit": "1" },
+    "pOffX": { "expr": "mTan > 1.0 ? -0.32 : -0.22", "unit": "1" },
+    "pOffY": { "expr": "y0 < -0.5 ? -0.34 : (mTan > 1.0 ? -0.05 : 0.34)", "unit": "1" },
+    "runOffX": { "expr": "dy >= 0 ? 0.5 * h : 0.72 * h", "unit": "1" },
+    "runOffY": { "expr": "dy >= 0 ? -0.26 : 0.24", "unit": "1" },
+    "symDiff": { "expr": "(f(x0 + 0.001) - f(x0 - 0.001)) / 0.002", "unit": "1" }
+  },
+
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.35
+  },
+
+  "nodes": {
+    "xAxis": {
+      "type": "line",
+      "points": [[-2.25, 0, -0.05], [2.25, 0, -0.05]],
+      "width": 1.1,
+      "tone": "muted",
+      "opacity": 0.45,
+      "legend": "none",
+      "about": "Horizontal coordinate axis y = 0."
+    },
+    "yAxis": {
+      "type": "line",
+      "points": [[0, -2.75, -0.05], [0, 2.75, -0.05]],
+      "width": 1.1,
+      "tone": "muted",
+      "opacity": 0.45,
+      "legend": "none",
+      "about": "Vertical coordinate axis x = 0."
+    },
+    "xAxisLabel": {
+      "type": "label",
+      "at": [2.32, -0.1, 0],
+      "text": "$x$",
+      "side": "right",
+      "tone": "muted"
+    },
+    "yAxisLabel": {
+      "type": "label",
+      "at": [0.1, 2.8, 0],
+      "text": "$y$",
+      "side": "top",
+      "tone": "muted"
+    },
+    "curveLeft": {
+      "type": "line",
+      "curve": {
+        "over": { "s": ["-xMax", 0, 48] },
+        "at": ["s", "f(s)", 0]
+      },
+      "width": 2.8,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Left half of the curve y = f(x)."
+    },
+    "curveRight": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, "xMax", 48] },
+        "at": ["s", "f(s)", 0]
+      },
+      "width": 2.8,
+      "tone": "ink",
+      "show": "maskRight < 0.5",
+      "legend": "none",
+      "about": "Right half of the curve y = f(x)."
+    },
+    "runLine": {
+      "type": "line",
+      "points": [["x0", "y0", 0.01], ["x1", "y0", 0.01]],
+      "dash": true,
+      "width": 1.7,
+      "tone": "velocity",
+      "show": "h > 0.14 && maskRight < 0.5",
+      "legend": "none",
+      "about": "Horizontal step h from x to x + h."
+    },
+    "riseLine": {
+      "type": "line",
+      "points": [["x1", "y0", 0.01], ["x1", "y1", 0.01]],
+      "dash": true,
+      "width": 1.7,
+      "tone": "velocity",
+      "show": "h > 0.14 && abs(dy) > 0.1 && maskRight < 0.5",
+      "legend": "none",
+      "about": "Vertical rise f(x + h) - f(x)."
+    },
+    "runTag": {
+      "type": "label",
+      "at": ["x0 + runOffX", "y0 + runOffY", 0.02],
+      "text": "$h$",
+      "side": "center",
+      "tone": "velocity",
+      "show": "h > 0.22 && maskRight < 0.5"
+    },
+    "riseTag": {
+      "type": "label",
+      "at": ["x1 + 0.18", "0.5 * (y0 + y1)", 0.02],
+      "text": "$\\Delta y$",
+      "side": "right",
+      "tone": "velocity",
+      "show": "h > 0.2 && abs(dy) > 0.45 && maskRight < 0.5"
+    },
+    "secant": {
+      "type": "line",
+      "points": [
+        ["x0 - 0.85 * sUx", "y0 - 0.85 * sUy", 0.01],
+        ["x1 + 0.85 * sUx", "y1 + 0.85 * sUy", 0.01]
+      ],
+      "width": 2.3,
+      "tone": "velocity",
+      "show": "maskRight < 0.5",
+      "about": "Secant line through P and Q.",
+      "legend": { "value": "mSecDisp", "label": "Secant slope", "tex": "m_{\\text{sec}}", "sign": "line" }
+    },
+    "tangent": {
+      "type": "line",
+      "points": [
+        ["x0 - 1.3 * tUx", "y0 - 1.3 * tUy", 0.03],
+        ["x0 + 1.3 * tUx", "y0 + 1.3 * tUy", 0.03]
+      ],
+      "width": 3.0,
+      "tone": "accent",
+      "show": "showTan > 0.5",
+      "about": "Tangent line touching the curve at P with slope f'(x).",
+      "legend": { "value": "mTanDisp", "label": "Tangent slope", "tex": "f'(x)", "sign": "line" }
+    },
+    "ptQ": {
+      "type": "sphere",
+      "r": 0.085,
+      "at": ["x1", "y1", 0.04],
+      "tone": "velocity",
+      "show": "h > 0.05 && maskRight < 0.5",
+      "drag": { "param": "h", "along": "x", "gain": 1 },
+      "legend": "none",
+      "about": "Second point Q at (x + h, f(x + h)). Drag sideways to change h."
+    },
+    "qTag": {
+      "type": "label",
+      "at": ["x1 + 0.2", "y1 + (dy >= 0 ? 0.16 : -0.18)", 0.05],
+      "text": "$Q$",
+      "side": "right",
+      "tone": "velocity",
+      "show": "h > 0.25 && maskRight < 0.5"
+    },
+    "ptP": {
+      "type": "sphere",
+      "r": 0.095,
+      "at": ["x0", "y0", 0.05],
+      "tone": "accent",
+      "drag": { "param": "x0", "along": "x", "gain": 1 },
+      "about": "Anchor point P at (x, f(x)). Drag sideways to move along the curve.",
+      "legend": { "value": "x0Disp", "label": "Point P", "tex": "x", "sign": "dot" }
+    },
+    "pTag": {
+      "type": "label",
+      "at": ["x0 + pOffX", "y0 + pOffY", 0.06],
+      "text": "$P$",
+      "side": "left",
+      "tone": "accent"
+    }
+  },
+
+  "plots": {
+    "df": {
+      "title": "Derivative f'(x) across the curve",
+      "over": { "s": [-1.6, 1.6] },
+      "xLabel": "x",
+      "yLabel": "Slope f'(x)",
+      "now": "x0",
+      "high": 155,
+      "y": [
+        { "expr": "df(s)", "label": "Slope", "tex": "f'(x)", "tone": "accent", "fill": true }
+      ],
+      "about": "Shaded above zero where the curve rises and below zero where it falls."
+    }
+  },
+
+  "readouts": [
+    { "expr": "x0Disp", "label": "Point P", "tex": "x", "digits": 3 },
+    { "expr": "y0", "label": "Height f(x)", "tex": "f(x)", "digits": 3 },
+    { "expr": "mSecDisp", "label": "Secant slope", "tex": "m_{\\text{sec}}", "digits": 3 },
+    { "expr": "mTanDisp", "label": "Tangent slope", "tex": "f'(x)", "digits": 3 }
+  ],
+
+  "equations": {
+    "limit": {
+      "tex": "\\sym{mTan} = \\lim_{h \\to 0} \\frac{f(x + h) - f(x)}{h}",
+      "about": "The derivative is the limit of the secant slope as the step h shrinks to zero."
+    },
+    "sign": {
+      "tex": "f'(x_0) = 0 \\text{ is a peak or valley only if } f'(x) \\text{ changes sign across } x_0",
+      "about": "A zero slope alone is not enough for an extremum."
+    }
+  },
+
+  "story": [
+    {
+      "id": "secant",
+      "title": "A secant joins two separate points",
+      "set": { "fn": 0, "x0": -1.3, "h": 1.0, "showTan": 0, "maskRight": 0 },
+      "show": ["df"],
+      "say": "Start on $f(x) = x^3 - 3x$ at [point P](ptP) ($x$ = {x0:3}), where the curve climbs steeply uphill. A [blue secant line](secant) joins P to [point Q](ptQ) across the peak at step $h$ = {h:2}. Its average slope is {mSec:3}, pointing downhill even though the curve rises at P."
+    },
+    {
+      "id": "limit",
+      "title": "Shrink h and the secant snaps tight",
+      "set": { "fn": 0, "x0": -1.3, "h": 0.01, "showTan": 1, "maskRight": 0 },
+      "show": ["h", "df"],
+      "say": "Shrink the step to $h$ = {h:2}. Point Q slides right onto [point P](ptP), and the blue secant swings uphill to lock onto the [copper tangent](tangent). As both rise and run shrink, their ratio settles toward one finite slope: {mSec:3} nears $f'(x)$ = {mTan:3}."
+    },
+    {
+      "id": "peak",
+      "title": "At a peak, slope crosses through zero",
+      "set": { "fn": 0, "x0": -1.0, "h": 0.01, "showTan": 1, "maskRight": 0 },
+      "show": ["df"],
+      "say": "Move to $x$ = {x0:2}, the peak at height {y0:3}. The [copper tangent](tangent) lies completely flat ($f'(x)$ = {mTanDisp:2}). Look at the derivative chart below: $f'(x)$ crosses zero from positive on the left to negative on the right, so the curve turns around."
+    },
+    {
+      "id": "inflection",
+      "title": "Zero slope can also be a flat pause",
+      "ask": {
+        "set": { "fn": 1, "x0": 0, "h": 0.01, "showTan": 1, "maskRight": 1 },
+        "question": "Switch to $f(x) = x^3$. The curve climbs up to $x = 0$, where the [copper tangent](tangent) lies completely flat with slope zero. Does $x^3$ have a peak at $x = 0$?",
+        "options": [
+          {
+            "text": "Yes, every flat tangent where f'(x) = 0 marks a peak or valley",
+            "reply": "Peaks and valleys always have a flat tangent on smooth curves, so it is easy to assume the reverse. Watch the right side appear and check the f'(x) chart: f'(x) = 3x^2 stays positive on both sides, so the curve pauses flat and keeps climbing."
+          },
+          {
+            "text": "No, the curve pauses flat and keeps rising",
+            "right": true,
+            "reply": "A peak needs the slope to switch from positive to negative. For x^3, f'(x) = 3x^2 touches zero at x = 0 and bounces back up, so the curve flattens for an instant and keeps rising."
+          },
+          {
+            "text": "No, it turns down into a valley",
+            "reply": "A valley needs the curve to fall before x = 0 and rise after. Here the curve rises into x = 0 and keeps rising past it."
+          }
+        ]
+      },
+      "set": { "fn": 1, "x0": 0, "h": 0.01, "showTan": 1, "maskRight": 0 },
+      "show": ["df"],
+      "say": "For $f(x) = x^3$, the [copper tangent](tangent) at $x$ = {x0Disp:2} is just as flat ($f'(0)$ = {mTanDisp:2}). Yet the shaded chart below never goes below zero: $f'(x) = 3x^2$ stays positive on both sides, so $x = 0$ is a flat inflection point, not a peak or valley."
+    },
+    {
+      "id": "explore",
+      "title": "Compare critical points on any curve",
+      "set": { "fn": 0, "x0": 1.0, "h": 0.45, "showTan": 1, "maskRight": 0 },
+      "show": ["fn", "x0", "h"],
+      "say": "At $x$ = {x0:2} on $x^3 - 3x$, the curve hits a valley of {y0:3} where $f'(x)$ switches from negative to positive. Switch curves, drag [point P](ptP) across flat spots, and drag [point Q](ptQ) to shrink $h$ toward zero."
+    }
+  ],
+
+  "checks": [
+    {
+      "about": "Fundamental Theorem of Calculus: integral of f'(x) from -1 to 1 equals f(1) - f(-1) for x^3 - 3x",
+      "with": { "fn": 0 },
+      "expr": "integral(s, -1, 1, df(s))",
+      "equals": "f(1) - f(-1)",
+      "tol": 0.001
+    },
+    {
+      "about": "Fundamental Theorem of Calculus holds for x^3",
+      "with": { "fn": 1 },
+      "expr": "integral(s, -1, 1, df(s))",
+      "equals": "f(1) - f(-1)",
+      "tol": 0.001
+    },
+    {
+      "about": "Fundamental Theorem of Calculus holds for 2 - x^2",
+      "with": { "fn": 2 },
+      "expr": "integral(s, -1, 1, df(s))",
+      "equals": "f(1) - f(-1)",
+      "tol": 0.001
+    },
+    {
+      "about": "Symmetric difference quotient converges to analytic derivative f'(x) on x^3 - 3x",
+      "with": { "fn": 0, "x0": 0.6 },
+      "expr": "symDiff",
+      "equals": "mTan",
+      "tol": 0.001
+    },
+    {
+      "about": "Stewart benchmark: f(x) = x^3 - 3x has zero slope and local max +2 at x = -1",
+      "with": { "fn": 0, "x0": -1 },
+      "expr": "abs(mTan) < 0.0001 && abs(y0 - 2) < 0.0001 && f(-1.2) < y0 && f(-0.8) < y0",
+      "equals": 1
+    },
+    {
+      "about": "Stewart benchmark: f(x) = x^3 - 3x has zero slope and local min -2 at x = +1",
+      "with": { "fn": 0, "x0": 1 },
+      "expr": "abs(mTan) < 0.0001 && abs(y0 + 2) < 0.0001 && f(0.8) > y0 && f(1.2) > y0",
+      "equals": 1
+    },
+    {
+      "about": "Stewart benchmark: f(x) = x^3 has f'(0) = 0 with positive slope on both sides and no extremum",
+      "with": { "fn": 1, "x0": 0 },
+      "expr": "abs(mTan) < 0.0001 && df(-0.3) > 0 && df(0.3) > 0 && f(-0.3) < y0 && y0 < f(0.3)",
+      "equals": 1
+    },
+    {
+      "about": "Shrinking h to 0.01 brings secant slope within 0.04 of tangent slope at x = -1",
+      "with": { "fn": 0, "x0": -1, "h": 0.01 },
+      "expr": "mSec",
+      "equals": "mTan",
+      "scale": 1,
+      "tol": 0.04
+    }
+  ]
+}
