@@ -11,7 +11,7 @@ import { atLimit, endsOf, guides, nudge, pull, reachOf, shows, tipsOf, valuesOf,
 export type TipWords = { arrow: string; limit: string; right: string; left: string; up: string; down: string; near: string; away: string; and: string; above: string; below: string; long: string };
 export const TIP_WORDS: TipWords = { arrow: "Arrow", limit: "limit", right: "right", left: "left", up: "up", down: "down", near: "towards you", away: "away from you", and: "and", above: "above level", below: "below level", long: "length" };
 
-type Hand = { el: HTMLElement; tip: Tip; said: string };
+type Hand = { el: HTMLElement; tip: Tip; said: string; /** The setting that was said */ v?: number[] };
 type Held = { tip: Tip; el: HTMLElement; id: number; /** Where the pointer came down, and how far from the end */ x: number; y: number; dx: number; dy: number; moved: boolean; was: boolean };
 
 /** Which way an arrow points, in words: "right and up, 45° above level". */
@@ -57,6 +57,7 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
     const row = stem.block.legend.find((r) => r.node === tip.node.id && !r.most);
     const size = row ? withUnit(fmt(row.f(stem.env), row.digits, stem.locale), row.unit) : `${words.long} ${fmt(len(sub(end, tail)), 3, stem.locale)}`;
     const d = tip.node.raw.head ? sub(tail, end) : sub(end, tail);
+    hand.v = now(tip);
     const text = [size, wayOf(d, words, stem.locale), ...line(tip)].filter(Boolean).join(". ");
     if (text === hand.said) return;
     hand.said = text;
@@ -191,7 +192,8 @@ export function mountTips(stem: Stem, host: HTMLElement, own?: Partial<TipWords>
         hand.el.hidden = !on && held?.tip !== tip;
         if (!on) continue;
         hand.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
-        if (!stem.snap.playing || !hand.said) say(hand);
+        // While time runs, only a new setting is said. The motion alone would talk without end
+        if (!stem.snap.playing || tip.grips.some((g, i) => stem.snap.params[g.name] !== hand.v?.[i])) say(hand);
         const stop = active === tip && atLimit(tip, now(tip)).some(Boolean);
         hand.el.toggleAttribute("data-limit", stop);
         if (active !== tip) continue;

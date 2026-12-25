@@ -628,6 +628,12 @@
     [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) { grid-template-columns: repeat(3, auto) minmax(0, 1fr) auto; }
     [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="reset"] { grid-row: 2; grid-column: 1 / -2; justify-self: end; margin: 0; }
     [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="pin"] { grid-row: 2; grid-column: -2 / -1; justify-self: end; margin: 0; }
+    /* Three names fill the line of the smallest phones. Pin then has no column of its own */
+    @container stem (width < 340px) {
+      [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) { grid-template-columns: repeat(3, auto) minmax(0, 1fr) 0; }
+      [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="reset"] { grid-column: 1 / 3; }
+      [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="pin"] { grid-column: 3 / -1; }
+    }
     [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(1) [data-slot="collapsible-panel"] { grid-row: 3; }
     [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(2) [data-slot="collapsible-panel"] { grid-row: 4; }
     [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(3) [data-slot="collapsible-panel"] { grid-row: 5; }

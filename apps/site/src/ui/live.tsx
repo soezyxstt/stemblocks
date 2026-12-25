@@ -9,8 +9,8 @@ import { demoOf } from "../elements/demos.ts";
 import { behind } from "./still.tsx";
 
 /** One of the blocks of the library, with all its parts or without some of them. */
-export function LiveBlock({ id, doc, ...props }: { id?: string; doc?: StemDoc } & Omit<StemBlockProps, "doc" | "id">) {
-  return id ? <Named id={id} {...props} /> : <StemBlock doc={doc!} {...props} />;
+export function LiveBlock({ id, doc, still, ...props }: { id?: string; doc?: StemDoc; /** The picture of a document that is not in the library */ still?: string } & Omit<StemBlockProps, "doc" | "id">) {
+  return id ? <Named id={id} {...props} /> : <StemBlock doc={doc!} style={still ? behind(still) : undefined} {...props} />;
 }
 function Named({ id, style, ...props }: { id: string } & Omit<StemBlockProps, "doc" | "id">) {
   return <StemBlock doc={use(docOf(id))} style={{ ...behind(STILL[id] ? `start-${id}` : id), ...style }} {...props} />;
@@ -33,10 +33,10 @@ export function From({ t }: { t: number }) {
   return null;
 }
 /** A scene with its controls below, for a document that stands in the page. */
-export function LiveDoc({ doc }: { doc: StemDoc }) {
+export function LiveDoc({ doc, still }: { doc: StemDoc; still?: string }) {
   return (
     <StemRoot doc={doc}>
-      <figure data-slot="stem">
+      <figure data-slot="stem" data-stem={doc.id} style={still ? behind(still) : undefined}>
         <StemStage />
         {doc.time && <StemPlayer />}
         <StemViews />

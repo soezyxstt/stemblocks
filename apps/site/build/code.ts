@@ -4,6 +4,7 @@
  */
 import { bundledLanguages, createHighlighter, type BundledLanguage, type ThemeRegistration } from "shiki";
 import type { Plugin } from "vite";
+import { pictureOf } from "./live.ts";
 
 export type Snippet = { lang: string; code: string; /** HTML of each line */ lines: string[]; add?: number[]; del?: number[]; hl?: number[] };
 export const MANAGERS = ["pnpm", "npm", "yarn", "bun"] as const;
@@ -104,6 +105,7 @@ export const rehypeCode = () => async (tree: Node) => {
         const attr = (name: string, value: unknown) => ({ type: "mdxJsxAttribute", name, value });
         const attributes = [attr("data", JSON.stringify(m.pm ? { pm: await forManagers(src) } : await highlight(lang, src, m)))];
         if (m.file) attributes.push(attr("file", m.file));
+        if (m.live) attributes.push(attr("still", pictureOf(src)));
         if (m.wrap) attributes.push(attr("wrap", null));
         Object.assign(n, { type: "mdxJsxFlowElement", name: m.live ? "LiveCode" : "CodeBlock", attributes, children: [], tagName: undefined, properties: undefined });
       })());

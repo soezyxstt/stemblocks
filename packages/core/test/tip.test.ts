@@ -6,7 +6,7 @@ import { project } from "../src/camera.ts";
 import { check } from "../src/check.ts";
 import { applyPatch } from "../src/patch.ts";
 import { Stem } from "../src/stem.ts";
-import { TIP_WORDS, wayOf } from "../src/tiphands.ts";
+import { mountTips, TIP_WORDS, wayOf } from "../src/tiphands.ts";
 import { atLimit, endsOf, guides, nudge, pull, reachOf, tipsOf, valuesOf } from "../src/tip.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -173,4 +173,42 @@ test("while an arrow is held the camera stays, and the path ahead follows at onc
   assert.ok(path() > was * 1.5);
   s.grip(false);
   s.show(false);
+});
+
+test("while time runs, the hold of an arrow says a new setting, and nothing of the motion", () => {
+  type El = { attrs: Record<string, string>; kids: El[]; writes: number };
+  const made_: El[] = [];
+  const el = (): El => {
+    const e = { attrs: {} as Record<string, string>, kids: [] as El[], writes: 0, dataset: {}, style: {}, hidden: false, isConnected: true, offsetWidth: 0, offsetHeight: 0, textContent: "", addEventListener() {}, toggleAttribute() {}, remove() {}, append(...k: El[]) { e.kids.push(...k); }, setAttribute(k: string, v: string) { e.attrs[k] = v; if (k === "aria-valuetext") e.writes++; } };
+    made_.push(e);
+    return e;
+  };
+  const was = globalThis.document;
+  Object.assign(globalThis, { document: { createElement: el } });
+  try {
+    // The force has a setting, and turns with time by itself
+    const s = made({ time: { duration: 4 }, vars: { Fy: { expr: "F*sin(a*pi/180)*(1 + t)" } } });
+    const hands = mountTips(s, el() as unknown as HTMLElement);
+    const draw = () => (s.sim.at(s.t), hands.draw(s.camera(1.6), [400, 250], (p) => [100 + p[0], 100 - p[1]]));
+    draw();
+    const hold = made_.find((e) => e.attrs.role === "slider")!;
+    assert.match(hold.attrs["aria-valuetext"], /Pull 5.N/);
+    s.snap.playing = true;
+    s.seek(1);
+    s.snap.playing = true;
+    const before = hold.writes;
+    draw();
+    assert.equal(hold.writes, before, "the motion alone is not said");
+    s.set({ F: 8 }, 0);
+    s.snap.playing = true;
+    draw();
+    assert.match(hold.attrs["aria-valuetext"], /Pull 8.N/);
+    s.set({ a: 60 }, 0);
+    s.snap.playing = true;
+    draw();
+    assert.match(hold.attrs["aria-valuetext"], /Angle 60/);
+    assert.equal(hold.writes, before + 2);
+  } finally {
+    Object.assign(globalThis, { document: was });
+  }
 });

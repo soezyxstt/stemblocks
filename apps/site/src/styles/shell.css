@@ -110,4 +110,6 @@
     .foot-mark { grid-column: 1 / -1; }
     .foot li a { padding: 0.5rem 0; }
   }
+  /* The smallest phones: the name and all four tools still fit */
+  @media (width < 24rem) { .bar, .end { gap: 0; } }
 }
