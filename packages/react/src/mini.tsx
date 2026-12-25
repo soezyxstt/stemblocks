@@ -31,12 +31,12 @@ export function StemSides(props: ComponentProps<"div">) {
 
 /** The same moment from another side, small, with a mark where the large picture looks from. A press swaps the two. */
 export function StemMini({ style, ...props }: ComponentProps<"div">) {
-  const { stem, words } = useBlock();
+  const { stem, words, tex } = useBlock();
   const shows = useSnap(stem, () => stem.mini);
   const mode = useSnap(stem, (s) => s.mode);
   const host = useRef<HTMLSpanElement>(null);
   const on = shows !== null;
-  useEffect(() => (on ? mountMini(stem, host.current!) : undefined), [stem, on]);
+  useEffect(() => (on ? mountMini(stem, host.current!, { tex }) : undefined), [stem, on, tex]);
   if (!shows) return null;
   const name = shows === "own" ? (mode === "iso" ? words.iso : words.deep) : words[shows];
   const close = (el: HTMLElement) => {
