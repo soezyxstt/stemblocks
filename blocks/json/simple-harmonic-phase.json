@@ -1,0 +1,467 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "simple-harmonic-phase",
+  "title": "Is acceleration zero when a mass stops to turn around?",
+  "about": "A copper block slides on a smooth track while a steel spring pulls it back toward the middle. A reference dot orbits the circle below at the same horizontal position. Follow position, velocity, and acceleration through a full cycle.",
+  "topics": ["oscillations", "simple harmonic motion", "phase", "Hooke's law"],
+
+  "params": {
+    "m": {
+      "value": 1,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.25,
+      "label": "Mass",
+      "tex": "m",
+      "unit": "kg",
+      "about": "Mass of the copper block."
+    },
+    "k": {
+      "value": 16,
+      "min": 4,
+      "max": 36,
+      "step": 2,
+      "label": "Spring stiffness",
+      "tex": "k",
+      "unit": "N/m",
+      "about": "Force needed to stretch or squeeze the spring by one meter."
+    },
+    "A": {
+      "value": 1,
+      "min": 0.4,
+      "max": 1.3,
+      "step": 0.1,
+      "label": "Amplitude",
+      "tex": "A",
+      "unit": "m",
+      "about": "Starting distance from the middle equilibrium line."
+    },
+    "showArrows": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the live velocity and acceleration arrows above the block."
+    }
+  },
+
+  "vars": {
+    "omega": { "expr": "sqrt(k / m)", "unit": "rad/s", "label": "Angular frequency", "tex": "\\omega" },
+    "T": { "expr": "2 * pi * sqrt(m / k)", "unit": "s", "label": "Period", "tex": "T" },
+    "F": { "expr": "-k * x", "unit": "N", "label": "Spring force", "tex": "F" },
+    "a": { "expr": "-(k / m) * x", "unit": "m/s^2", "label": "Acceleration", "tex": "a" },
+    "xDisp": { "expr": "abs(x) < 0.005 ? 0 : x", "unit": "m", "label": "Displacement", "tex": "x" },
+    "vDisp": { "expr": "abs(v) < 0.02 ? 0 : v", "unit": "m/s", "label": "Velocity", "tex": "v" },
+    "aDisp": { "expr": "abs(a) < 0.05 ? 0 : a", "unit": "m/s^2", "label": "Acceleration", "tex": "a" },
+    "Ekin": { "expr": "0.5 * m * v^2", "unit": "J", "label": "Kinetic energy", "tex": "E_k" },
+    "Epot": { "expr": "0.5 * k * x^2", "unit": "J", "label": "Spring energy", "tex": "E_p" },
+    "Etot": { "expr": "Ekin + Epot", "unit": "J", "label": "Total energy", "tex": "E" },
+    "E0": { "expr": "0.5 * k * A^2", "unit": "J" },
+    "phi": { "expr": "omega * t", "unit": "rad", "label": "Phase angle", "tex": "\\phi" },
+    "phiMod": { "expr": "wrap(phi, tau)", "unit": "rad" },
+    "vMax": { "expr": "A * omega", "unit": "m/s" },
+    "aMax": { "expr": "A * omega^2", "unit": "m/s^2" },
+    "xNorm": { "expr": "x / A", "unit": "1", "label": "Position x/A", "tex": "x/A" },
+    "vNorm": { "expr": "v / vMax", "unit": "1", "label": "Velocity v/v_max", "tex": "v/v_{\\max}" },
+    "aNorm": { "expr": "a / aMax", "unit": "1", "label": "Acceleration a/a_max", "tex": "a/a_{\\max}" },
+    "vLen": { "expr": "min(0.24, 1.25 / max(0.1, vMax))" },
+    "aLen": { "expr": "min(0.06, 1.25 / max(0.1, aMax))" },
+    "xDot": { "expr": "A * cos(phi)", "unit": "m" },
+    "yDot": { "expr": "-1.52 + A * sin(phi)", "unit": "m" }
+  },
+
+  "states": {
+    "x": { "init": "A", "rate": "v", "unit": "m", "label": "Displacement", "tex": "x" },
+    "v": { "init": 0, "rate": "-(k / m) * x", "unit": "m/s", "label": "Velocity", "tex": "v" }
+  },
+
+  "time": { "duration": 3.1416, "rate": 0.45 },
+
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.25,
+    "yaw": -14,
+    "pitch": 20
+  },
+
+  "nodes": {
+    "wall": {
+      "type": "box",
+      "size": [0.24, 1.25, 0.9],
+      "at": [-2.18, 1.05, 0],
+      "material": "concrete",
+      "about": "Fixed wall holding the left end of the spring."
+    },
+    "track": {
+      "type": "box",
+      "size": [4.1, 0.14, 0.95],
+      "at": [-0.14, 0.56, 0],
+      "material": "steel",
+      "about": "Frictionless track supporting the sliding block."
+    },
+    "eqLine": {
+      "type": "line",
+      "points": [[0, -2.85, 0], [0, 2.9, 0]],
+      "dash": true,
+      "width": 1.4,
+      "tone": "muted",
+      "legend": "none",
+      "about": "Equilibrium center line where the spring is relaxed."
+    },
+    "eqLabel": {
+      "type": "label",
+      "at": [0, 3.04, 0],
+      "text": "Middle $x = 0$",
+      "side": "top",
+      "tone": "muted"
+    },
+    "leftTurn": {
+      "type": "line",
+      "points": [["-A", 0.63, 0], ["-A", 1.55, 0]],
+      "dash": true,
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.6,
+      "legend": "none",
+      "about": "Left turning point at x = -A."
+    },
+    "rightTurn": {
+      "type": "line",
+      "points": [["A", 0.63, 0], ["A", 1.55, 0]],
+      "dash": true,
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.6,
+      "legend": "none",
+      "about": "Right turning point at x = +A."
+    },
+    "leftTag": {
+      "type": "label",
+      "at": ["-A", 0.34, 0],
+      "text": "$-A$",
+      "side": "bottom",
+      "tone": "muted"
+    },
+    "rightTag": {
+      "type": "label",
+      "at": ["A", 0.34, 0],
+      "text": "$+A$",
+      "side": "bottom",
+      "tone": "muted"
+    },
+    "spring": {
+      "type": "spring",
+      "from": [-2.06, 1.0, 0],
+      "to": ["x - 0.32", 1.0, 0],
+      "r": 0.16,
+      "wire": 0.032,
+      "turns": 10,
+      "material": "steel",
+      "about": "Coil spring pulling or pushing the block back toward x = 0."
+    },
+    "block": {
+      "type": "box",
+      "size": [0.64, 0.72, 0.64],
+      "round": 0.04,
+      "at": ["x", 1.0, 0],
+      "material": "copper",
+      "about": "Copper block oscillating on the spring."
+    },
+    "vTick": {
+      "type": "line",
+      "points": [["x", 1.36, 0], ["x", 2.48, 0]],
+      "dash": true,
+      "width": 1.1,
+      "tone": "muted",
+      "opacity": 0.5,
+      "show": "showArrows > 0.5",
+      "legend": "none",
+      "about": "Guide line connecting the block to its velocity and acceleration arrows."
+    },
+    "vArrow": {
+      "type": "arrow",
+      "at": ["x", 1.68, 0],
+      "vec": ["v", 0, 0],
+      "len": "vLen",
+      "r": 0.045,
+      "tone": "velocity",
+      "show": "showArrows > 0.5 && abs(v) > 0.08",
+      "about": "Velocity of the block. Zero at both turning points and largest at the middle.",
+      "legend": { "value": "vDisp", "label": "Velocity", "tex": "v" }
+    },
+    "vTag": {
+      "type": "label",
+      "at": ["x + 0.55 * v * vLen", 1.82, 0],
+      "text": "$v$",
+      "side": "top",
+      "tone": "velocity",
+      "show": "showArrows > 0.5 && abs(v) > 0.25"
+    },
+    "aArrow": {
+      "type": "arrow",
+      "at": ["x", 2.42, 0],
+      "vec": ["a", 0, 0],
+      "len": "aLen",
+      "r": 0.045,
+      "tone": "acceleration",
+      "show": "showArrows > 0.5 && abs(a) > 0.25",
+      "about": "Acceleration of the block. Always points back toward the middle and peaks at the ends.",
+      "legend": { "value": "aDisp", "label": "Acceleration", "tex": "a" }
+    },
+    "aTag": {
+      "type": "label",
+      "at": ["x + 0.55 * a * aLen", 2.56, 0],
+      "text": "$a$",
+      "side": "top",
+      "tone": "acceleration",
+      "show": "showArrows > 0.5 && abs(a) > 0.8"
+    },
+    "circle": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, "tau", 72] },
+        "at": ["A * cos(s)", "-1.52 + A * sin(s)", 0]
+      },
+      "width": 1.8,
+      "tone": "muted",
+      "legend": "none",
+      "about": "Reference circle of radius A."
+    },
+    "circleH": {
+      "type": "line",
+      "points": [["-A - 0.16", -1.52, 0], ["A + 0.16", -1.52, 0]],
+      "width": 1.1,
+      "tone": "muted",
+      "opacity": 0.5,
+      "legend": "none",
+      "about": "Horizontal axis of the reference circle."
+    },
+    "radius": {
+      "type": "line",
+      "points": [[0, -1.52, 0], ["xDot", "yDot", 0]],
+      "width": 2.0,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Rotating radius pointing to the reference dot."
+    },
+    "phaseArc": {
+      "type": "angle",
+      "at": [0, -1.52, 0],
+      "from": 0,
+      "to": "phiMod",
+      "r": "min(0.38, 0.45 * A)",
+      "tone": "accent",
+      "show": "phiMod > 0.12 && phiMod < 6.18",
+      "legend": "none",
+      "about": "Phase angle swept around the reference circle."
+    },
+    "refDot": {
+      "type": "sphere",
+      "r": 0.1,
+      "at": ["xDot", "yDot", 0],
+      "tone": "accent",
+      "legend": "none",
+      "about": "Reference dot moving around the circle at steady angular speed."
+    },
+    "projLine": {
+      "type": "line",
+      "points": [["xDot", "yDot", 0], ["x", 0.64, 0]],
+      "dash": true,
+      "width": 1.6,
+      "tone": "accent",
+      "opacity": 0.7,
+      "legend": "none",
+      "about": "Vertical projection showing the block matches the horizontal shadow of the dot."
+    },
+    "circleLabel": {
+      "type": "label",
+      "at": ["A + 0.22", -2.32, 0],
+      "text": "Reference circle",
+      "side": "right",
+      "tone": "muted"
+    }
+  },
+
+  "legend": [
+    { "value": "xDisp", "label": "Displacement", "tex": "x", "tone": "accent", "sign": "dot" }
+  ],
+
+  "plots": {
+    "phase": {
+      "title": "Quarter-cycle phase shift (normalized to peak)",
+      "yLabel": "Share of peak",
+      "range": [-1.15, 1.15],
+      "high": 150,
+      "y": [
+        { "expr": "xNorm", "label": "Position", "tex": "x/A", "tone": "accent" },
+        { "expr": "vNorm", "label": "Velocity", "tex": "v/v_{\\max}", "tone": "velocity" },
+        { "expr": "aNorm", "label": "Acceleration", "tex": "a/a_{\\max}", "tone": "acceleration" }
+      ],
+      "about": "All three waves plotted on one scale so the quarter-cycle phase shift is aligned."
+    },
+    "vel": {
+      "title": "Velocity v(t)",
+      "yLabel": "v",
+      "yUnit": "m/s",
+      "high": 120,
+      "y": [
+        { "expr": "v", "label": "Velocity", "tex": "v", "tone": "velocity" }
+      ],
+      "about": "Velocity shifts a quarter cycle ahead of position."
+    },
+    "acc": {
+      "title": "Acceleration a(t)",
+      "yLabel": "a",
+      "yUnit": "m/s^2",
+      "high": 120,
+      "y": [
+        { "expr": "a", "label": "Acceleration", "tex": "a", "tone": "acceleration" }
+      ],
+      "about": "Acceleration mirrors position upside down and peaks where speed is zero."
+    }
+  },
+
+  "readouts": [
+    { "expr": "T", "label": "Period", "tex": "T", "unit": "s", "digits": 4 },
+    { "expr": "omega", "label": "Angular frequency", "tex": "\\omega", "unit": "rad/s", "digits": 3 },
+    { "expr": "F", "label": "Spring force", "tex": "F", "unit": "N", "digits": 3 },
+    { "expr": "Etot", "label": "Total energy", "tex": "E", "unit": "J", "digits": 3 }
+  ],
+
+  "equations": {
+    "eom": {
+      "tex": "\\sym{m}\\ddot{x} + \\sym{k}\\sym{x} = 0, \\quad \\sym{a} = -\\sym{omega}^2 \\sym{x}",
+      "about": "Restoring force grows in proportion to stretch and always points back to zero."
+    },
+    "period": {
+      "tex": "\\sym{T} = 2\\pi\\sqrt{\\frac{\\sym{m}}{\\sym{k}}}, \\quad \\sym{Etot} = \\tfrac{1}{2}\\sym{k}\\sym{A}^2",
+      "about": "Period depends only on mass and spring stiffness, not on how far you pull."
+    }
+  },
+
+  "story": [
+    {
+      "id": "start",
+      "title": "Pull the block and let go",
+      "set": { "m": 1, "k": 16, "A": 1, "showArrows": 1 },
+      "at": 0,
+      "until": 0.22,
+      "show": ["phase"],
+      "say": "The [copper block](block) starts stretched to +{A:3|m} and released from rest. As it speeds up toward the middle, the [reference dot](refDot) turns on the circle directly below. The dashed line stays straight up because the block tracks the dot's horizontal shadow."
+    },
+    {
+      "id": "turn",
+      "title": "Stopped at the end, peak pull",
+      "at": 0.45,
+      "until": 0.7854,
+      "ask": {
+        "set": { "m": 1, "k": 16, "A": 1, "showArrows": 0 },
+        "question": "The [copper block](block) is moving toward the left turning point at -A, where it will pause for an instant before bouncing back. At that instant, what is its acceleration?",
+        "options": [
+          {
+            "text": "Zero, because the block has stopped moving",
+            "reply": "Zero speed feels like nothing is happening, so zero acceleration sounds natural. Watch the squeezed spring at the left end: it pushes back hardest right when the block stops, so acceleration peaks there."
+          },
+          {
+            "text": "At its peak, pointing back toward the middle",
+            "right": true,
+            "reply": "At the far left end, the spring is squeezed the most and pushes hardest to the right. That peak restoring force gives peak acceleration right at the moment speed crosses zero."
+          },
+          {
+            "text": "At its peak, pointing farther left",
+            "reply": "The spring always pushes back toward the relaxed middle line. Squeezed to the left, it pushes the block back to the right, not farther left."
+          }
+        ]
+      },
+      "set": { "m": 1, "k": 16, "A": 1, "showArrows": 1 },
+      "show": ["vel", "acc"],
+      "say": "At the left turning point ({x:3|m}), the velocity arrow disappears ({vDisp:2|m/s}). Meanwhile the squeezed [spring](spring) pushes right with {F:3|N}, giving peak [acceleration](aArrow) of {a:3|m/s^2}. Look at the two charts: zero velocity lines up with the peak of acceleration."
+    },
+    {
+      "id": "middle",
+      "title": "Fastest at the middle, zero push",
+      "set": { "m": 1, "k": 16, "A": 1, "showArrows": 1 },
+      "at": 0.7854,
+      "until": 1.1781,
+      "show": ["vel", "acc"],
+      "say": "A quarter cycle later, the [block](block) flashes past the middle at x = 0. The [spring](spring) is relaxed, so force and acceleration both drop to {aDisp:2|m/s^2}, while [velocity](vArrow) peaks at {v:3|m/s}. Speed and acceleration are always a quarter cycle apart."
+    },
+    {
+      "id": "cycle",
+      "title": "One full turn, three shifted waves",
+      "set": { "m": 1, "k": 16, "A": 1, "showArrows": 1 },
+      "at": 1.1781,
+      "until": 1.5708,
+      "show": ["phase"],
+      "say": "After {T:4|s}, the [reference dot](refDot) completes one circle and the [block](block) returns to +{A:3|m}. On the aligned phase chart, acceleration is the exact upside-down mirror of position, while velocity sits a quarter cycle ahead."
+    },
+    {
+      "id": "period",
+      "title": "Wider swing, exact same period",
+      "set": { "m": 1, "k": 16, "A": 1.3, "showArrows": 1 },
+      "at": 0,
+      "until": 1.5708,
+      "show": ["A", "m", "k"],
+      "say": "Raise the amplitude to {A:3|m}. Total energy climbs to {Etot:3|J} and the block moves faster, yet one full round trip still takes {T:4|s}. Pulling farther makes the spring push proportionally harder, canceling the extra distance. Try changing mass or stiffness to shift the period."
+    }
+  ],
+
+  "checks": [
+    {
+      "about": "Total mechanical energy stays constant over the full run",
+      "with": { "m": 1, "k": 16, "A": 1 },
+      "expr": "Etot",
+      "constant": true,
+      "scale": "E0",
+      "tol": 0.002
+    },
+    {
+      "about": "Total energy matches initial spring potential energy 0.5*k*A^2",
+      "with": { "m": 1, "k": 16, "A": 1.2 },
+      "at": 0.9,
+      "expr": "Etot",
+      "equals": "0.5 * k * A^2",
+      "tol": 0.002
+    },
+    {
+      "about": "At T/4 (pi/8 s) for m=1, k=16, block passes x = 0 with peak speed A*sqrt(k/m) from energy conservation",
+      "with": { "m": 1, "k": 16, "A": 1 },
+      "at": 0.392699,
+      "expr": "abs(v)",
+      "equals": "sqrt(2 * E0 / m)",
+      "tol": 0.002
+    },
+    {
+      "about": "At T/2 (pi/4 s) for m=1, k=16, block stops at -A with peak acceleration +k*A/m",
+      "with": { "m": 1, "k": 16, "A": 1 },
+      "at": 0.785398,
+      "expr": "a",
+      "equals": "k * A / m",
+      "tol": 0.002
+    },
+    {
+      "about": "Period T = pi/2 = 1.5708 s for m=1 kg, k=16 N/m returns block to +A (Halliday & Resnick)",
+      "with": { "m": 1, "k": 16, "A": 1 },
+      "at": 1.570796,
+      "expr": "x",
+      "equals": "A",
+      "tol": 0.002
+    },
+    {
+      "about": "Period is independent of amplitude: at A = 1.3 m, block still returns to +A at T = 1.5708 s",
+      "with": { "m": 1, "k": 16, "A": 1.3 },
+      "at": 1.570796,
+      "expr": "x",
+      "equals": "A",
+      "tol": 0.002
+    },
+    {
+      "about": "Quartering stiffness to k = 4 N/m doubles period to pi s, so at t = pi/2 block is at -A",
+      "with": { "m": 1, "k": 4, "A": 1 },
+      "at": 1.570796,
+      "expr": "x",
+      "equals": "-A",
+      "tol": 0.002
+    }
+  ]
+}
