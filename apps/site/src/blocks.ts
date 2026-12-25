@@ -17,7 +17,7 @@ const FIELDS: [string, RegExp][] = [
   ["Civil and Earth", /civil engineering|structural|geomatics|ocean engineering|coastal|geotechnical|soil|petroleum/],
   ["Life sciences", /biomedical|physiology|pharmaco/],
   ["Computing", /informatics|algorithm|machine learning/],
-  ["Statistics", /probability|statistics|bayes|hypothesis|sampling|queueing/],
+  ["Statistics", /probability|statistics|bayes|hypothesis|sampling distribution|queueing/],
   ["Industry", /industrial|operations research/],
   ["Fluids", /^fluid|aerodynamics/],
   ["Mechanics", /\bdynamics|statics|mechanical vibration|vibrations\b|materials|kinematic|gyroscope|impact|bending|rotation|orbital|\bwaves/],
