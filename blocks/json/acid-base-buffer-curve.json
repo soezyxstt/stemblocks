@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "acid-base-buffer-curve",
-  "title": "The same lye drips into water and into a buffer. What happens?",
+  "title": "The same drops fall into two green liquids. Which one turns blue?",
   "about": "Two burettes drip the same strong solution into two beakers that both start at pH 7: plain water on the left, and a weak acid HA paired with A⁻ on the right. A shared pH scale stands between them, while pair bars below count HA, A⁻, and free OH⁻ or H⁺ before and after drops arrive.",
   "topics": [
     "chemistry",
@@ -24,6 +24,7 @@
       "unit": "mol/L",
       "about": "Drag the handle below the pair bars (or slide here) to change how much HA and A⁻ sit in the right beaker."
     },
+    "bars": {"value": 0, "hidden": true, "about": "1 shows the bars below the beakers, 2 the handle as well"},
     "kind": {
       "value": 1,
       "hidden": true,
@@ -406,14 +407,15 @@
       "type": "line",
       "points": [[-2.95, -2.55, 0], [-0.95, -2.55, 0]],
       "width": 2,
-      "tone": "ink"
+      "tone": "ink",
+      "show": "bars > 0.5"
     },
     "barFreeW": {
       "type": "box",
       "at": [-1.95, "-2.55 + hFreeW/2", 0.02],
       "size": [0.68, "max(0.02, hFreeW)", 0.04],
       "tone": "kind > 0 ? velocity : force",
-      "show": "freeW > 0.2",
+      "show": "bars > 0.5 && freeW > 0.2",
       "about": "Count of free strong ions in plain water."
     },
     "lblFreeW": {
@@ -421,20 +423,22 @@
       "at": [-1.95, -2.84, 0.1],
       "side": "bottom",
       "text": "Free ions: {round(freeW):0}",
-      "tone": "kind > 0 ? velocity : force"
+      "tone": "kind > 0 ? velocity : force",
+      "show": "bars > 0.5"
     },
     "barBaseR": {
       "type": "line",
       "points": [[0.55, -2.55, 0], [3.35, -2.55, 0]],
       "width": 2,
-      "tone": "ink"
+      "tone": "ink",
+      "show": "bars > 0.5"
     },
     "barHA": {
       "type": "box",
       "at": [1.1, "-2.55 + hHA/2", 0.02],
       "size": [0.56, "max(0.02, hHA)", 0.04],
       "tone": "accent",
-      "show": "cntHA > 0.1",
+      "show": "bars > 0.5 && cntHA > 0.1",
       "about": "Current count of weak acid HA (0.1 mmol units)."
     },
     "ghostHA": {
@@ -443,14 +447,15 @@
       "width": 2,
       "dash": true,
       "tone": "ink",
-      "about": "Starting HA level before any drops fell."
+      "about": "Starting HA level before any drops fell.",
+      "show": "bars > 0.5"
     },
     "barA": {
       "type": "box",
       "at": [1.95, "-2.55 + hA/2", 0.02],
       "size": [0.56, "max(0.02, hA)", 0.04],
       "tone": "reaction",
-      "show": "cntA > 0.1",
+      "show": "bars > 0.5 && cntA > 0.1",
       "about": "Current count of partner A⁻ (0.1 mmol units)."
     },
     "ghostA": {
@@ -459,14 +464,15 @@
       "width": 2,
       "dash": true,
       "tone": "ink",
-      "about": "Starting A⁻ level before any drops fell."
+      "about": "Starting A⁻ level before any drops fell.",
+      "show": "bars > 0.5"
     },
     "barFreeB": {
       "type": "box",
       "at": [2.8, "-2.55 + hFreeB/2", 0.02],
       "size": [0.56, "max(0.02, hFreeB)", 0.04],
       "tone": "kind > 0 ? velocity : force",
-      "show": "freeB > 0.2",
+      "show": "bars > 0.5 && freeB > 0.2",
       "about": "Free strong ions left uncaught in the buffer."
     },
     "lblPairs": {
@@ -474,13 +480,15 @@
       "at": [1.95, -2.84, 0.1],
       "side": "bottom",
       "text": "HA {round(cntHA):0} · A⁻ {round(cntA):0} · Free {round(freeB):0}",
-      "tone": "ink"
+      "tone": "ink",
+      "show": "bars > 0.5"
     },
     "trackC": {
       "type": "line",
       "points": [[0.85, -3.92, 0], [3.05, -3.92, 0]],
       "width": 2.6,
-      "tone": "muted"
+      "tone": "muted",
+      "show": "bars > 1.5"
     },
     "dragC": {
       "type": "box",
@@ -493,14 +501,16 @@
         "along": "x",
         "gain": 0.03636
       },
-      "about": "Drag left or right to weaken or strengthen the buffer supply."
+      "about": "Drag left or right to weaken or strengthen the buffer supply.",
+      "show": "bars > 1.5"
     },
     "lblDragC": {
       "type": "label",
       "at": [1.95, -4.34, 0.1],
       "side": "bottom",
       "text": "Buffer supply: {c:2}",
-      "tone": "accent"
+      "tone": "accent",
+      "show": "bars > 1.5"
     }
   },
   "legend": [
@@ -535,20 +545,8 @@
     {
       "id": "drip",
       "title": "The same drops into both beakers",
-      "ask": {
-        "question": "Both beakers start at pH 7 with green dye. Strong base (NaOH) now drips into both at the same rate, turning the dye blue above pH 7.6. What will the two beakers do?",
-        "set": { "kind": 1, "c": 0.1 },
-        "options": [
-          { "text": "Both turn blue at the same time", "reply": "Both get the exact same drops, yet in the buffer HA absorbs the OH⁻ before it stays free." },
-          {
-            "text": "Water turns blue at once; the buffer stays green far longer",
-            "right": true,
-            "reply": "In plain water nothing absorbs the OH⁻, so the first few drops already send the pH pointer above 10."
-          },
-          { "text": "The buffer turns blue first", "reply": "The buffer holds HA molecules that turn incoming OH⁻ into A⁻ and water, keeping free OH⁻ near zero." }
-        ]
-      },
-      "say": "After {added:2} of NaOH, water shoots to pH {pW:3} while the buffer nudges to pH {pB:2}. Watch the two pointers on the central pH scale split apart.",
+      "ask": {"question": "The left beaker holds water, the right one a buffer: a weak acid HA (copper dots) and its partner A⁻ (green dots). Both are at pH 7. Now the same strong base drips into both. The dye turns blue above pH 7.6. What happens?", "set": {"kind": 1, "c": 0.1}, "options": [{"text": "Both turn blue at the same time", "reply": "Both get the exact same drops, yet in the buffer HA absorbs the OH⁻ before it stays free."}, {"text": "The water turns blue at once, the buffer much later", "right": true, "reply": "In plain water nothing absorbs the OH⁻, so the first few drops already send the pH pointer above 10."}, {"text": "The buffer turns blue first", "reply": "The buffer holds HA molecules that turn incoming OH⁻ into A⁻ and water, keeping free OH⁻ near zero."}]},
+      "say": "After {added:2} the water is at pH {pW:3}, but the buffer only at {pB:2}. Watch the dots: each OH⁻ that falls in is caught by one HA, which becomes A⁻.",
       "set": { "kind": 1, "c": 0.1 },
       "at": 0,
       "until": 7,
@@ -559,7 +557,7 @@
       "id": "pairs",
       "title": "Compare the pairs before and after",
       "say": "Look below the beakers against the dashed start lines. Each dot stands for 0.1 mmol. Water gained {freeW:0} dots of free OH⁻. In the buffer, HA dropped from {cntHA0:0} to {cntHA:0} while A⁻ rose from {cntA0:0} to {cntA:0}: [A⁻]/[HA] shifted only from {ratio0:2} to {ratioAB:2}, so pH moved barely half a unit.",
-      "set": { "kind": 1, "c": 0.1 },
+      "set": { "kind": 1, "c": 0.1, "bars": 1 },
       "at": 0,
       "until": 7,
       "play": true,
@@ -569,7 +567,7 @@
       "id": "end",
       "title": "Until the HA bar runs dry",
       "say": "Let it drip to {added:2}. Once the [HA bar](barHA) empties near {10*(c/molL)*(start/mL1)*(1 - share(7)):2} mL, free OH⁻ builds up and the buffer pH pointer rockets up to join water. Drag the [buffer supply handle](dragC) left to see a weaker buffer fail sooner.",
-      "set": { "kind": 1, "c": 0.1 },
+      "set": { "kind": 1, "c": 0.1, "bars": 2 },
       "at": 0,
       "until": 20,
       "play": true,
@@ -579,7 +577,7 @@
       "id": "acid",
       "title": "The A⁻ bar catches strong acid too",
       "say": "Now strong acid drips into both. Water turns yellow at once, while the buffer turns A⁻ back into HA. Because A⁻ started shorter ({cntA0:0} vs {cntHA0:0}), the A⁻ bar empties sooner, near {10*(c/molL)*(start/mL1)*share(7):2} mL.",
-      "set": { "kind": -1, "c": 0.1 },
+      "set": { "kind": -1, "c": 0.1, "bars": 2 },
       "at": 0,
       "until": 20,
       "play": true,

@@ -80,21 +80,21 @@
     "ball": "r/pmu/50 - 4.2"
   },
   "nodes": {
-    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.5 },
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.9, "room": "run" },
     "meet": { "type": "group", "in": "both" },
     "well": { "type": "group", "in": "both" },
-    "room": { "type": "box", "in": "meet", "at": [ 0, 1.6, -0.6 ], "size": [ 9.4, 9.4, 0.02 ], "opacity": 0.06, "tone": "muted" },
+    "room": { "type": "box", "in": "meet", "at": [0, 1.6, -0.6], "size": [9.4, 9.4, 0.02], "opacity": 0.06, "tone": "muted", "show": "he > 0.5" },
     "cloudA": {
       "type": "sphere",
       "in": "meet",
       "at": [ "-X", "-Y", -0.2 ],
       "r": 1.06,
       "tone": "cold",
-      "opacity": 0.35,
+      "opacity": 0.6,
       "show": "r < 420*pmu",
       "about": "Electron cloud of a hydrogen atom, 53 pm in radius. In the drawing the clouds only move along. In truth they flow together."
     },
-    "cloudB": { "type": "sphere", "in": "meet", "at": [ "X", "Y", -0.2 ], "r": 1.06, "tone": "cold", "opacity": 0.35, "show": "r < 420*pmu" },
+    "cloudB": { "type": "sphere", "in": "meet", "at": [ "X", "Y", -0.2 ], "r": 1.06, "tone": "cold", "opacity": 0.6, "show": "r < 420*pmu" },
     "coreA": {
       "type": "sphere",
       "in": "meet",

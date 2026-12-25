@@ -34,7 +34,7 @@
       ]
     },
     "on": {
-      "value": 3,
+      "value": 1,
       "hidden": true,
       "about": "1: only house A has light. 3: all houses"
     },
@@ -984,19 +984,6 @@
   },
   "story": [
     {
-      "id": "one",
-      "title": "One house needs the way back",
-      "say": "Only [house A](houseA) has light. What flows to its [lamp](lampA) has to come back through the [return wire](ret1): {In:2}. The charge there swings just as far.",
-      "set": {
-        "on": 1,
-        "nC": 1,
-        "cut": 0
-      },
-      "at": 0,
-      "until": 60,
-      "show": []
-    },
-    {
       "id": "all",
       "title": "The return wire comes to rest",
       "say": "The three sources push one after the other. When charge comes out of one house, the other two take it in. So it goes to and fro between the houses, and the [return wire](ret1) stands still.",
@@ -1014,7 +1001,7 @@
         "set": {
           "on": 1
         },
-        "question": "Now houses B and C switch on a lamp as well. How much will flow in the return wire they share?",
+        "question": "House A burns one lamp. Its current comes back through the [return wire](ret1). Now houses B and C switch on a lamp as well. How much will flow in the return wire they share?",
         "options": [
           {
             "text": "Three times as much",
@@ -1076,10 +1063,8 @@
       "scale": "Vp/R"
     },
     {
-      "about": "With a cut wire the currents add up to nothing, however unequal the houses are",
-      "with": {
-        "cut": 1
-      },
+      "about": "With a cut wire the currents add up to nothing",
+      "with": {"on": 3, "cut": 1},
       "at": 4.1,
       "expr": "iA + iB + iC",
       "equals": 0,
@@ -1091,7 +1076,8 @@
       "expr": "sqrt(sq/T/3)",
       "equals": "In",
       "scale": "Vp/R",
-      "tol": 0.01
+      "tol": 0.01,
+      "with": {"on": 3, "nC": 3}
     },
     {
       "about": "One house alone sends back all it takes",

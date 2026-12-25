@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "simpsons-paradox",
   "title": "Better in both wards. Better in total?",
-  "about": "A fictional example with two clinics, whose patients lie in a mild and a severe ward. Clinic A heals the higher share in each ward. Watch the same people walk into the combined totals below while pale copies stay in each ward.",
+  "about": "A made-up example with two clinics. Their patients lie in a mild and a severe ward. The same people walk into the total on the right, and pale copies stay in the wards.",
   "topics": [
     "probability and statistics",
     "Simpson's paradox",
@@ -126,19 +126,19 @@
       "tex": "R_B"
     },
     "hSevA": {
-      "expr": "(nSevA/N)*2.24",
-      "about": "Height of the severe band in Clinic A total (exact 0.28 per row of 10)."
+      "expr": "(nSevA/N)*2.5",
+      "about": "Height of the severe band in Clinic A total (each row of 10 takes the same height)."
     },
     "hMildA": {
-      "expr": "((N - nSevA)/N)*2.24",
+      "expr": "((N - nSevA)/N)*2.5",
       "about": "Height of the mild band in Clinic A total."
     },
     "hSevB": {
-      "expr": "((N - nSevA)/N)*2.24",
+      "expr": "((N - nSevA)/N)*2.5",
       "about": "Height of the severe band in Clinic B total."
     },
     "hMildB": {
-      "expr": "(nSevA/N)*2.24",
+      "expr": "(nSevA/N)*2.5",
       "about": "Height of the mild band in Clinic B total."
     },
     "arrived": {
@@ -156,27 +156,27 @@
   "view": {
     "mode": "2d",
     "modes": ["2d"],
-    "aspect": 0.92,
-    "phone": 0.78
+    "aspect": 1.6,
+    "phone": 1.25
   },
   "nodes": {
     "folk": {
       "type": "crowd",
       "count": 160,
       "look": "people",
-      "r": 0.088,
+      "r": 0.115,
       "cols": 10,
       "trace": true,
       "tones": ["reaction", "muted"],
       "rooms": [
-        { "id": "mildA", "at": [-1.85, 3.55], "size": [2.85, 1.96], "tone": "ink", "label": "A mild: {rateMildA:2}" },
-        { "id": "sevA", "at": [-1.85, 0.85], "size": [2.85, 1.96], "tone": "accent", "label": "A severe: {rateSevA:2}" },
-        { "id": "mildB", "at": [1.85, 3.55], "size": [2.85, 1.96], "tone": "ink", "label": "B mild: {rateMildB:2}" },
-        { "id": "sevB", "at": [1.85, 0.85], "size": [2.85, 1.96], "tone": "accent", "label": "B severe: {rateSevB:2}" },
-        { "id": "allSevA", "at": [-1.85, "-3.24 + hSevA/2"], "size": [2.85, "hSevA"], "tone": "accent" },
-        { "id": "allMildA", "at": [-1.85, "-1.00 - hMildA/2"], "size": [2.85, "hMildA"], "tone": "ink" },
-        { "id": "allSevB", "at": [1.85, "-3.24 + hSevB/2"], "size": [2.85, "hSevB"], "tone": "accent" },
-        { "id": "allMildB", "at": [1.85, "-1.00 - hMildB/2"], "size": [2.85, "hMildB"], "tone": "ink" }
+        { "id": "mildA", "at": [-3.45, 1.75], "size": [3.1, 2.5], "tone": "ink", "label": "A mild: {rateMildA:2}" },
+        { "id": "sevA", "at": [0, 1.75], "size": [3.1, 2.5], "tone": "accent", "label": "A severe: {rateSevA:2}" },
+        { "id": "mildB", "at": [-3.45, -1.75], "size": [3.1, 2.5], "tone": "ink", "label": "B mild: {rateMildB:2}" },
+        { "id": "sevB", "at": [0, -1.75], "size": [3.1, 2.5], "tone": "accent", "label": "B severe: {rateSevB:2}" },
+        { "id": "allSevA", "at": [3.75, "0.5 + hSevA/2"], "size": [3.1, "hSevA"], "tone": "accent" },
+        { "id": "allMildA", "at": [3.75, "3.0 - hMildA/2"], "size": [3.1, "hMildA"], "tone": "ink" },
+        { "id": "allSevB", "at": [3.75, "-3.0 + hSevB/2"], "size": [3.1, "hSevB"], "tone": "accent" },
+        { "id": "allMildB", "at": [3.75, "-0.5 - hMildB/2"], "size": [3.1, "hMildB"], "tone": "ink" }
       ],
       "from": "ward[i]",
       "where": "ward[i] == 0 ? 5 : ward[i] == 1 ? 4 : ward[i] == 2 ? 7 : 6",
@@ -186,46 +186,46 @@
     },
     "splitA": {
       "type": "line",
-      "points": [[-3.32, "-3.24 + hSevA", 0.08], [-0.38, "-3.24 + hSevA", 0.08]],
+      "points": [[2.13, "0.5 + hSevA", 0.08], [5.37, "0.5 + hSevA", 0.08]],
       "width": 2.4,
       "tone": "accent",
       "show": "arrived"
     },
     "splitB": {
       "type": "line",
-      "points": [[0.38, "-3.24 + hSevB", 0.08], [3.32, "-3.24 + hSevB", 0.08]],
+      "points": [[2.13, "-3.0 + hSevB", 0.08], [5.37, "-3.0 + hSevB", 0.08]],
       "width": 2.4,
       "tone": "accent",
       "show": "arrived"
     },
     "poolA": {
       "type": "label",
-      "at": [-1.85, -3.62, 0.1],
-      "text": "Clinic A total",
+      "at": [3.75, 3.31, 0.1],
+      "text": "A in total: ?",
       "tone": "ink",
       "side": "center",
       "show": "1 - arrived"
     },
     "poolB": {
       "type": "label",
-      "at": [1.85, -3.62, 0.1],
-      "text": "Clinic B total",
+      "at": [3.75, -0.18999999999999995, 0.1],
+      "text": "B in total: ?",
       "tone": "ink",
       "side": "center",
       "show": "1 - arrived"
     },
     "totA": {
       "type": "label",
-      "at": [-1.85, -3.62, 0.1],
-      "text": "Clinic A: {rateAllA:2}",
+      "at": [3.75, 3.31, 0.1],
+      "text": "A in total: {rateAllA:2}",
       "tone": "reaction",
       "side": "center",
       "show": "arrived"
     },
     "totB": {
       "type": "label",
-      "at": [1.85, -3.62, 0.1],
-      "text": "Clinic B: {rateAllB:2}",
+      "at": [3.75, -0.18999999999999995, 0.1],
+      "text": "B in total: {rateAllB:2}",
       "tone": "reaction",
       "side": "center",
       "show": "arrived"
@@ -233,7 +233,7 @@
   },
   "plots": {
     "flip": {
-      "title": "Combined healed share flips as severe cases shift to A",
+      "title": "Share healed in total",
       "over": {
         "s": [10, 70]
       },
@@ -270,65 +270,34 @@
       "title": "The better clinic loses in total",
       "at": 1.2,
       "until": 8,
-      "ask": {
-        "question": "Solid teal people healed; hollow grey people did not. Clinic A heals a higher share in the mild ward and also in the severe ward. When both wards walk into the combined totals below, which clinic will have the higher total share?",
-        "set": {
-          "nSevA": 70
-        },
-        "options": [
-          {
-            "text": "Clinic A, because it is better in both wards",
-            "reply": "That sounds unavoidable when you look only at the percentages. Watch the crowd walk down: Clinic A's mild ward has only one row, while its severe ward is packed."
-          },
-          {
-            "text": "Both clinics end up tied",
-            "reply": "Each clinic treats the same total number of patients, yet they do not carry the same mix of mild and severe cases."
-          },
-          {
-            "text": "Clinic B ends up higher in total",
-            "right": true,
-            "reply": "Clinic A takes most of the severe cases, while Clinic B mostly treats mild cases."
-          }
-        ]
-      },
+      "ask": {"question": "Solid people were healed, hollow ones were not. Clinic A heals more in the mild ward and also in the severe ward. Now the people of both wards walk into one room on the right. Which clinic has the higher share healed there?", "set": {"nSevA": 70}, "options": [{"text": "Clinic A. It is better in both wards", "reply": "That sounds safe as long as you look only at the percentages. Watch how many people come from each ward of A."}, {"text": "Both are the same", "reply": "Both clinics have 80 patients, but not the same mix of mild and severe cases."}, {"text": "Clinic B", "right": true, "reply": "A has most of the severe cases, and B mostly mild ones."}]},
       "set": {
         "nSevA": 70
       },
-      "show": ["rateAllA", "rateAllB"],
-      "say": "Clinic A heals {rateMildA:2} of mild cases against {rateMildB:2} at B, and {rateSevA:2} of severe cases against {rateSevB:2} at B. Yet in total Clinic A heals {rateAllA:2} while Clinic B heals {rateAllB:2}."
+      "show": [],
+      "say": "In total A heals {rateAllA:2} and B heals {rateAllB:2}, though A is better in each ward. Most people of A come from the severe ward, where few get well. Most people of B come from the mild ward."
     },
     {
       "id": "why",
-      "title": "Who went to which ward decides the total",
+      "title": "The mix decides the total",
       "at": 8,
       "until": 8,
       "set": {
         "nSevA": 70
       },
-      "show": ["nSevA", "nMildA", "weighted"],
-      "say": "Look at the copper dividing line inside each total. Severe cases sit below the line and mild cases above. Clinic A has {nSevA:1} severe cases and only {nMildA:1} mild ones, while Clinic B has {nMildB:1} mild cases and only {nSevB:1} severe ones."
+      "show": ["weighted"],
+      "say": "Severe cases stand below the copper line and mild ones above it. A has {nSevA:1} severe cases and only {nMildA:1} mild ones. B has {nMildB:1} mild and only {nSevB:1} severe. The total of a clinic lies near the share of its fuller ward."
     },
     {
       "id": "fair",
-      "title": "Give both clinics the same mix and the paradox vanishes",
+      "title": "With the same mix, A wins",
       "at": 0,
       "until": 8,
       "set": {
         "nSevA": 40
       },
-      "show": ["rateAllA", "rateAllB"],
-      "say": "Not a single ward's healing rate changed. Both clinics now get the same mix: {nSevA:1} severe cases below the line and {nMildA:1} mild cases above. With the line at the same height in both boxes, Clinic A leads in total, {rateAllA:2} against {rateAllB:2}."
-    },
-    {
-      "id": "shift",
-      "title": "Move patients between wards and watch the total flip",
-      "at": 8,
-      "until": 8,
-      "set": {
-        "nSevA": 70
-      },
       "show": ["nSevA", "flip"],
-      "say": "Send fewer severe cases to Clinic A. Watch the copper line drop in Clinic A and rise in Clinic B. Every ward rate stays frozen, yet the combined winner flips cleanly across the crossing point."
+      "say": "No ward heals better or worse than before. But now both clinics get {nSevA:1} severe and {nMildA:1} mild cases, and A leads with {rateAllA:2} against {rateAllB:2}. Send more severe cases to A and watch the lead change hands."
     }
   ],
   "checks": [

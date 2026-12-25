@@ -29,7 +29,6 @@
     "C40": { "value": 40, "unit": "mg/L", "hidden": true },
     "Clow": { "value": 10, "unit": "mg/L", "hidden": true, "label": "Lowest level that works", "about": "Theophylline, a medicine for asthma" },
     "Chigh": { "value": 20, "unit": "mg/L", "hidden": true, "label": "Highest safe level", "about": "Theophylline, a medicine for asthma" },
-    "real": { "value": 0, "hidden": true, "about": "1 shows the bottle in place of the chart" },
     "shot": { "value": 0, "hidden": true, "about": "1 gives one dose straight into the blood, and no pills" }
   },
   "fns": {
@@ -76,7 +75,6 @@
   },
   "time": { "duration": "span", "rate": 8, "unit": "h", "label": "Time" },
   "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.75, "phone": 0.72 },
-  "tones": { "jar": {"light": "#b8742a", "dark": "#d08a3c"} },
   "nodes": {
     "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.6 },
     "body": { "type": "group", "in": "both" },
@@ -193,23 +191,6 @@
       "side": "right",
       "about": "What the liver breaks down and the kidneys wash out. The more is in the blood, the more goes out each hour."
     },
-    "jar": { "type": "cylinder", "at": [3.0, 1.6, 0], "h": 3.4, "r": 1.25, "tone": "jar", "about": "A bottle of pills.", "in": "map", "show": "real" },
-    "cap": { "type": "cylinder", "at": [3.0, 3.65, 0], "h": 0.7, "r": 1.35, "material": "white", "about": "Its cap.", "in": "map", "show": "real" },
-    "paper": { "type": "box", "at": [3.0, 1.5, 1.3], "size": [2.4, 1.9, 0.05], "material": "white", "in": "map", "show": "real" },
-    "pap1": { "type": "label", "at": [3.0, 1.85, 1.5], "side": "center", "text": "One pill", "show": "real", "labelSize": 1.1, "in": "map" },
-    "pap2": { "type": "label", "at": [3.0, 1.2, 1.5], "side": "center", "text": "every 8 hours", "show": "real", "labelSize": 0.9, "in": "map" },
-    "pills": {
-      "type": "extrude",
-      "in": "map",
-      "repeat": { "i": 3 },
-      "at": ["1.9 + 1.1*i", -0.6, 0.2],
-      "rot": [0, 0, "0.5*i"],
-      "rect": { "w": 0.75, "h": 0.34, "round": 0.17 },
-      "depth": 0.3,
-      "tone": "accent",
-      "show": "real",
-      "about": "Pills. Each holds {D:3} of medicine."
-    },
     "chart": {
       "type": "axes",
       "in": "map",
@@ -218,11 +199,10 @@
       "size": [6, 4.2],
       "names": ["", ""],
       "step": [24, "Cmax/4"],
-      "show": "1 - real",
       "about": "Medicine in the blood over three days."
     },
-    "nameX": { "type": "label", "at": [3.0, -0.85, 0.2], "side": "center", "text": "Hours", "show": "1 - real", "in": "map" },
-    "nameY": { "type": "label", "at": [0.05, 4.55, 0.2], "side": "right", "text": "In the blood, mg per litre", "show": "1 - real", "in": "map" },
+    "nameX": { "type": "label", "at": [3.0, -0.85, 0.2], "side": "center", "text": "Hours", "in": "map" },
+    "nameY": { "type": "label", "at": [0.05, 4.55, 0.2], "side": "right", "text": "In the blood, mg per litre", "in": "map" },
     "band": {
       "type": "box",
       "in": "map",
@@ -230,22 +210,20 @@
       "size": [6, "4.2*(Chigh - Clow)/Cmax", 0.05],
       "tone": "ok",
       "opacity": 0.25,
-      "show": "1 - real",
       "about": "Here the medicine works and does no harm."
     },
-    "hi": { "type": "label", "at": [6.15, "4.2*Chigh/Cmax + 0.9", 0.2], "side": "right", "text": "Too much", "tone": "warn", "show": "1 - real", "in": "map" },
-    "mid": { "type": "label", "at": [6.15, "4.2*(Clow + Chigh)/2/Cmax", 0.2], "side": "right", "text": "Works", "tone": "ok", "show": "1 - real", "in": "map" },
-    "lo": { "type": "label", "at": [6.15, "2*Clow/Cmax", 0.2], "side": "right", "text": "Too little", "tone": "muted", "show": "1 - real", "in": "map" },
+    "hi": { "type": "label", "at": [6.15, "4.2*Chigh/Cmax + 0.9", 0.2], "side": "right", "text": "Too much", "tone": "warn", "in": "map" },
+    "mid": { "type": "label", "at": [6.15, "4.2*(Clow + Chigh)/2/Cmax", 0.2], "side": "right", "text": "Works", "tone": "ok", "in": "map" },
+    "lo": { "type": "label", "at": [6.15, "2*Clow/Cmax", 0.2], "side": "right", "text": "Too little", "tone": "muted", "in": "map" },
     "pen": {
       "type": "sphere",
       "in": "map",
       "at": ["6*t/span", "4.2*C/Cmax", 0.1],
       "r": 0.09,
       "tone": "hot",
-      "show": "1 - real",
       "about": "The blood now."
     },
-    "line": { "type": "trail", "at": "pen", "tone": "hot", "width": 3, "show": "1 - real", "about": "Medicine in the blood so far." },
+    "line": { "type": "trail", "at": "pen", "tone": "hot", "width": 3, "about": "Medicine in the blood so far." },
     "taken": {
       "type": "extrude",
       "in": "map",
@@ -254,7 +232,7 @@
       "rect": { "w": 0.13, "h": 0.26, "round": 0.06 },
       "depth": 0.05,
       "tone": "accent",
-      "show": "real < 0.5 && shot < 0.5 && i < doses + 0.5 && i*tau_d <= span",
+      "show": "shot < 0.5 && i < doses + 0.5 && i*tau_d <= span",
       "about": "The pills taken so far."
     }
   },
@@ -282,48 +260,13 @@
   },
   "story": [
     {
-      "id": "what",
-      "title": "A pill is on its way out from the start",
-      "at": 0,
-      "until": 2,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 1, "shot": 0 },
-      "show": [],
-      "say": "A pill dissolves in the [stomach](stomach) and goes into the [blood](blood). Part of it moves on into the [muscles](tissue). All the time the liver and kidneys take it [out](out) again. So why one pill every 8 hours?"
-    },
-    {
-      "id": "one",
-      "title": "One pill is not enough",
-      "at": 0,
-      "until": 7.9,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
-      "show": [],
-      "say": "Follow the chart. In the green band this asthma medicine works. Below there is too little, above it harms. One pill of {D:3} does not even reach the band, and after 8 hours only {D*part(tau_d)/V1:2|mg/L} is left."
-    },
-    {
       "id": "next",
       "title": "The level climbs, then it settles",
-      "at": 23.9,
+      "at": 7.9,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "shot": 0 },
       "show": [],
-      "ask": {
-        "question": "After three pills in one day there is more medicine in the blood than after the first pill. The patient goes on with the same pill every 8 hours. What does the level do in the next two days?",
-        "options": [
-          {
-            "text": "It climbs on and on with each pill",
-            "reply": "Each pill does add the same amount. But the fuller the blood, the more goes out each hour. Soon a whole pill goes out between two pills."
-          },
-          {
-            "text": "It stops climbing and goes up and down in one band",
-            "right": true,
-            "reply": "The fuller the blood, the more goes out each hour. Soon a whole pill goes out between two pills, and the climb ends."
-          },
-          {
-            "text": "It falls back to the level of the first pill",
-            "reply": "For that, all of a pill would have to go out before the next one. After 8 hours half of it is still there, and the next pill comes on top."
-          }
-        ]
-      },
+      "ask": {"question": "In the green band this asthma medicine works. One pill hardly gets there, and after 8 hours half of it is gone again. The patient goes on with the same pill every 8 hours. What does the level do in the next days?", "options": [{"text": "It climbs on and on with each pill", "reply": "Each pill does add the same amount. But the fuller the blood, the more goes out each hour. Soon a whole pill goes out between two pills."}, {"text": "It stops climbing and goes up and down in one band", "right": true, "reply": "The fuller the blood, the more goes out each hour. Soon a whole pill goes out between two pills, and the climb ends."}, {"text": "It falls back to the level of the first pill", "reply": "For that, all of a pill would have to go out before the next one. After 8 hours half of it is still there, and the next pill comes on top."}]},
       "say": "After about two days every wave looks like the one before. The level swings around {mean:2}, inside the green band."
     },
     {
@@ -331,26 +274,17 @@
       "title": "Out becomes equal to in",
       "at": 72,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "shot": 0 },
       "show": ["budget"],
       "say": "Of the first {D:3} only {outBy(1):2|mg} goes out before the next pill, so the level climbs. More in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in: the steady state."
-    },
-    {
-      "id": "twice",
-      "title": "A double pill does not get there sooner",
-      "at": 0,
-      "until": 72,
-      "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
-      "show": ["D"],
-      "say": "With {D:3} in each pill everything doubles, and the steady level is too much. The time to get there stays the same: about five half-lives, here {5*th:2|h}."
     },
     {
       "id": "load",
       "title": "Two pills at the start save the wait",
       "at": 0,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 2, "real": 0, "shot": 0 },
-      "show": ["first", "th"],
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 2, "shot": 0 },
+      "show": ["first", "D", "th"],
       "say": "With two pills first, the level is in the band within hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: now the same pills are too much."
     },
     {
@@ -358,7 +292,7 @@
       "title": "One pill does not fit all",
       "at": 0,
       "until": 72,
-      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 0 },
+      "set": { "D": 350, "tau_d": 8, "th": 8, "first": 1, "shot": 0 },
       "show": [],
       "ensemble": { "runs": 12, "vary": { "th": "4.5 + 0.75*k" }, "nodes": ["line", "pen"], "label": "12 more patients" },
       "say": "The bold line is the patient from before. The pale ones are 12 more, with half-lives from {4.5:2|h} to {12.75:3|h}. The mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So doctors measure the blood and change the dose."
@@ -368,7 +302,7 @@
       "title": "One injection leaves in two stages",
       "at": 0,
       "until": 24,
-      "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "real": 0, "shot": 1 },
+      "set": { "D": 700, "tau_d": 8, "th": 8, "first": 1, "shot": 1 },
       "show": [],
       "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours, because much goes into the [muscles](tissue). Then they give it back, and the rest leaves slowly, by half in {th:1|h}."
     }

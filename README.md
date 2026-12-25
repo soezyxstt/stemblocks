@@ -207,17 +207,17 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
 | [One ball drops, one is thrown flat. Which lands first?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
-| [Does the same drop mean the same finish time?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
+| [Ball, drum or ring: which one rolls down first?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
-| [How does a capacitor fill up?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
+| [Does a capacitor fill up at a steady pace?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
 | [Would you sit in a metal ball at 200,000 volts?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
 | [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
 | [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
 | [Two lamps on one battery: in which circuit is it empty first?](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
 | [Which wire heats the water best?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
-| [Hot soup makes a simple scale lie](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
+| [How does a kitchen scale feel half a kilo?](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
 | [A magnet does not stick to copper. How does it fall through a copper pipe?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
-| [Where does pure lithium land?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
+| [Is every atom of lithium equally heavy?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [Twist a stick of chalk. How does it break?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [Which turns further, a solid bar or a tube?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
 | [Three coils stand still. Can they turn a magnet?](blocks/json/rotating-field.json) | electric machines, three-phase |
@@ -246,21 +246,21 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Does deeper water push a sunken block up harder?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
 | [A good test rings. Is the part really bad?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
-| [How much faster does a warmer gas react?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [Two glow sticks, one in cold water, one in warm. Which still glows in the morning?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Which cleans water better, a stirred tank or a tube?](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
 | [Does a drop of solder freeze all at once?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
 | [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
-| [The same lye drips into water and into a buffer. What happens?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
+| [The same drops fall into two green liquids. Which one turns blue?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
 | [Why does a building on clay go on sinking for years?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
 | [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
 | [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
 | [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
 | [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
-| [Average lopsided waits. What shape do the averages make?](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
+| [Most waits are short, a few are long. What do the averages look like?](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
 | [Where should the alarm limit stand?](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
-| [What does a narrow throat do to the pressure of water?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
+| [Water squeezes through a narrow pipe. Does its pressure rise?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
 | [What happens along a pipe when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
 | [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
 | [Can two atoms bond when they are alone?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
@@ -279,7 +279,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Can a controller flood the tank it should only fill?](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
 | [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
-| [Can more substrate beat an inhibitor?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
+| [A fake part blocks an enzyme. Can the real one win it back?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
 | [Why does a charger still glow after you unplug it?](blocks/json/rectifier.json) | electronics, rectifier |
 | [A battery twice as strong. Does the light get twice as bright?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
@@ -291,7 +291,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why divide by n - 1?](blocks/json/variance-bessel-correction.json) | statistics, variance |
 | [Where would you armour the plane?](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
 | [One net, 95 % sure. Sure of what?](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
-| [Shuffle the pot labels. How rare is the real gap?](blocks/json/p-value-shuffling.json) | statistics, p-value |
+| [Plants with compost grew taller. Could that be luck?](blocks/json/p-value-shuffling.json) | statistics, p-value |
 | [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 | [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 

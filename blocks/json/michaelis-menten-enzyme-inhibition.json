@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "michaelis-menten-enzyme-inhibition",
-  "title": "Can more substrate beat an inhibitor?",
+  "title": "A fake part blocks an enzyme. Can the real one win it back?",
   "about": "Twelve copies of an enzyme work on a substrate. One kind of inhibitor sits in the pocket of the substrate, another in a pocket of its own. Substrate is added as time runs.",
   "topics": [
     "biochemistry",

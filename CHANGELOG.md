@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- The cards of the gallery show the question and not the answer: about 50 pictures were taken at a better moment, and ten titles ask what a student would ask. Two blocks are rebuilt under their old ids: a ball, a drum and a ring race down one ramp, and two glow sticks show what warmth does to a reaction. Thirteen more blocks ask first and have fewer steps.
 - The distillation block is rebuilt under its old id. It shows what the real column makes: every tray is balanced, and with too little return flow both jars stop short of the goal, however many trays are added.
 - A truth check of the four newest blocks. Their numbers agree with separate calculations. Sentences in three of them were repaired: the steel ball that is thrown up is no longer called dropped, the lower alarm limit with 16 bottles is named, the ride through the town is named as speeded up, and the river now runs under the bridge road. Each gets a check for something that a reader can add up.
 - A truth check of the six blocks that were rebuilt or simplified last. Their numbers agree with separate calculations. Sentences in five of them were repaired: when the pushes in the motor shrink, which load it can start with, from which voltage the battery hardly matters to a transistor, and what the plug in the nerve stands for.

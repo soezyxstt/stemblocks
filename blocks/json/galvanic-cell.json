@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "galvanic-cell",
   "title": "What happens to a battery without its salt bridge?",
-  "about": "A zinc and copper cell lights a lamp. Above the cell, the height difference between the zinc and copper ledges shows why electrons flow downhill through the wire. Take the salt bridge out and see what happens to the height drop and the current. A round picture shows the atoms at a plate, drawn far too large.",
+  "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what the current does. A round picture shows the atoms at a plate, drawn far too large.",
   "topics": [
     "chemistry",
     "electrochemistry",
@@ -43,6 +43,7 @@
       "label": "Copper ions used up",
       "about": "Share of the copper ions that have become metal. As many zinc ions have come into the other beaker."
     },
+    "hill": {"value": 0, "hidden": true, "about": "1 shows the two ledges above the cell"},
     "where": {
       "value": 0,
       "label": "Lens at",
@@ -250,7 +251,8 @@
       "size": [1.85, 0.18, 0.14],
       "round": 0.03,
       "material": "aluminium",
-      "about": "Zinc stands higher in electron energy than copper, so electrons want to leave it and roll downhill."
+      "about": "Zinc stands higher in electron energy than copper, so electrons want to leave it and roll downhill.",
+      "show": "hill > 0.5"
     },
     "cuShelf": {
       "type": "box",
@@ -258,7 +260,8 @@
       "size": [1.85, 0.18, 0.14],
       "round": 0.03,
       "material": "copper",
-      "about": "Copper sits lower in electron energy. When the salt bridge is removed, piled-up charge lifts this side until both ledges are level."
+      "about": "Copper sits lower in electron energy. When the salt bridge is removed, piled-up charge lifts this side until both ledges are level.",
+      "show": "hill > 0.5"
     },
     "cuFloor": {
       "type": "line",
@@ -266,7 +269,8 @@
       "width": 1.6,
       "dash": true,
       "tone": "muted",
-      "about": "Base copper level when no opposing charge has piled up."
+      "about": "Base copper level when no opposing charge has piled up.",
+      "show": "hill > 0.5"
     },
     "znLevel": {
       "type": "line",
@@ -274,14 +278,16 @@
       "width": 1.6,
       "dash": true,
       "tone": "accent",
-      "about": "Level of the zinc ledge carried across so the vertical drop can be read directly."
+      "about": "Level of the zinc ledge carried across so the vertical drop can be read directly.",
+      "show": "hill > 0.5"
     },
     "ramp": {
       "type": "line",
       "points": [[-1.32, "yZn", 0.04], [1.32, "yCu", 0.04]],
       "width": 3,
       "tone": "ink",
-      "about": "Path of electrons falling from the higher zinc ledge down to the lower copper ledge."
+      "about": "Path of electrons falling from the higher zinc ledge down to the lower copper ledge.",
+      "show": "hill > 0.5"
     },
     "eRoll": {
       "type": "sphere",
@@ -290,7 +296,8 @@
       "at": ["mix(-1.25, 1.25, u)", "mix(yZn, yCu, u) + 0.13", 0.1],
       "r": 0.09,
       "tone": "cold",
-      "about": "Electrons rolling downhill from zinc to copper at the pace of the current."
+      "about": "Electrons rolling downhill from zinc to copper at the pace of the current.",
+      "show": "hill > 0.5"
     },
     "dropArrow": {
       "type": "arrow",
@@ -299,7 +306,7 @@
       "tip": "both",
       "r": 0.04,
       "tone": "accent",
-      "show": "yZn - yCu > 0.08",
+      "show": "hill > 0.5 && yZn - yCu > 0.08",
       "legend": "none",
       "about": "The height drop pushing electrons from zinc to copper: 1.10 V in a fresh cell."
     },
@@ -308,21 +315,8 @@
       "at": [1.3, "max((yZn + yCu)/2, yCu + 0.24)", 0.12],
       "side": "right",
       "text": "{bridge > 0.5 ? E : Enet:3|V}",
-      "tone": "accent"
-    },
-    "znShelfLbl": {
-      "type": "label",
-      "at": [-2.25, "yZn + 0.24", 0.1],
-      "side": "top",
-      "text": "Zinc ledge",
-      "tone": "ink"
-    },
-    "cuShelfLbl": {
-      "type": "label",
-      "at": [2.4, "yCu - 0.2", 0.1],
-      "side": "bottom",
-      "text": "Copper ledge",
-      "tone": "ink"
+      "tone": "accent",
+      "show": "hill > 0.5"
     },
     "lens": {
       "type": "group",
@@ -633,23 +627,6 @@
   },
   "story": [
     {
-      "id": "run",
-      "title": "Zinc pushes electrons round",
-      "at": 0,
-      "until": 5,
-      "set": {
-        "bridge": 1,
-        "used": 0,
-        "R": 10,
-        "where": 0
-      },
-      "show": [
-        "zinc",
-        "copper"
-      ],
-      "say": "Zinc gives its electrons away more easily than copper: above the cell, the [zinc ledge](znShelf) stands {E:3} higher than [copper](cuShelf), so electrons roll downhill through the wire and light the lamp. Watch the [zinc](zinc) in the round picture: an atom leaves as an [ion](left) with charge +2 and leaves two [electrons](stay) in the metal. One atom here stands for {many:2} real ones."
-    },
-    {
       "id": "out",
       "title": "Without the bridge the current stops",
       "at": 0,
@@ -663,31 +640,8 @@
       "show": [
         "current"
       ],
-      "ask": {
-        "set": {
-          "bridge": 1,
-          "used": 0,
-          "R": 10,
-          "where": 0
-        },
-        "question": "We take the salt bridge out and leave the wire and the lamp as they are. What do the electrons in the wire do?",
-        "options": [
-          {
-            "text": "They run on, because the wire is still whole",
-            "reply": "The wire is only half of the way round. Each electron that leaves makes the zinc side more positive, and soon that side holds the next electron back."
-          },
-          {
-            "text": "They stop almost at once",
-            "right": true,
-            "reply": "Charge piles up on both sides and pushes back. When the push is as strong as the cell, nothing moves."
-          },
-          {
-            "text": "They cross through the water instead",
-            "reply": "There are no free electrons in water. Look for a minus sign that leaves the copper plate: there is none."
-          }
-        ]
-      },
-      "say": "Zinc ions (+) pile up on the left and negative ions are left over on the right. Above the cell, that opposing charge lifts the [copper ledge](cuShelf) until both sides sit level (only {Enet:2} left). With no height drop, electrons stop rolling and the lamp goes out. Here the stop is slowed down; in a real beaker you cannot see it happen."
+      "ask": {"set": {"bridge": 1, "used": 0, "R": 10, "where": 0}, "question": "Zinc and copper light a lamp. The [salt bridge](names) joins the two beakers. We take it out and leave the wire and the lamp as they are. What do the electrons in the wire do?", "options": [{"text": "They run on, because the wire is still whole", "reply": "The wire is only half of the way round. Each electron that leaves makes the zinc side more positive, and soon that side holds the next electron back."}, {"text": "They stop almost at once", "right": true, "reply": "Charge piles up on both sides and pushes back. When the push is as strong as the cell, nothing moves."}, {"text": "They cross through the water instead", "reply": "There are no free electrons in water. Look for a minus sign that leaves the copper plate: there is none."}]},
+      "say": "Zinc ions (+) pile up on the left, and negative ions are left over on the right. This charge pushes back against the electrons until nothing moves, and the lamp goes out. Here the stop is slowed down. In a real beaker you cannot see it happen."
     },
     {
       "id": "bridge",
@@ -705,24 +659,7 @@
       ],
       "say": "Put the bridge back. Its negative ions go left, to the new zinc ions. Its positive ions go right, where copper ions went missing. Only a little charge stays piled up, so the lamp burns on with {I:3}."
     },
-    {
-      "id": "round",
-      "title": "Two carriers, one circuit",
-      "at": 6,
-      "until": 11,
-      "set": {
-        "bridge": 1,
-        "used": 0,
-        "R": 10,
-        "where": 1
-      },
-      "show": [
-        "q",
-        "qb",
-        "where"
-      ],
-      "say": "In the metal only electrons move, in the water and the [bridge](names) only ions. They change over at the plates. The round picture now shows the copper: an [ion](come) comes out of the water, takes two [electrons](take) and is [metal](new)."
-    },
+    {"id": "run", "title": "Why the electrons run", "at": 0, "until": 6, "set": {"bridge": 1, "used": 0, "R": 10, "where": 0, "hill": 1}, "show": ["zinc", "copper", "where"], "say": "Zinc gives its electrons away more easily than copper. The picture above shows it as a slope: the [zinc ledge](znShelf) stands {E:3} higher, and the electrons roll down. In the round picture an atom leaves the zinc as an [ion](left) and leaves two [electrons](stay) behind. Move the ring to the copper: there ions take two electrons and become metal."},
     {
       "id": "spent",
       "title": "The voltage holds until the end",
@@ -732,7 +669,8 @@
         "bridge": 1,
         "used": 0.9,
         "R": 10,
-        "where": 0
+        "where": 0,
+        "hill": 1
       },
       "show": [
         "used",

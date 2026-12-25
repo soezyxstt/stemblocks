@@ -599,26 +599,6 @@
   },
   "story": [
     {
-      "id": "grains",
-      "title": "A slope is a heap of grains",
-      "say": "The [soil](soil) here is {N} grains. The red lines show where they press on each other, and a wider line is a larger force. The weight goes down along such chains, and where grains press they also rub. This rubbing holds the slope. Real sand grains are about a thousand times smaller, so these few stand for a huge number.",
-      "set": {
-        "m": 0,
-        "phi": 36,
-        "n": 12,
-        "k": 8,
-        "view": 0,
-        "chains": 1,
-        "way": 0,
-        "one": 0
-      },
-      "at": 0,
-      "until": 0,
-      "show": [
-        "between"
-      ]
-    },
-    {
       "id": "rain",
       "title": "The slope runs down",
       "at": 0,
@@ -670,7 +650,7 @@
     {
       "id": "lift",
       "title": "Water carries, but it does not rub",
-      "say": "Here there is a little less water, and the slope just stands. Look at the chains: they are thinner than in the dry soil. The mean force between two grains fell from {before:2} to {between:2}, because the water now carries a part of the weight. Water gives no friction. Move the water slider up to find where the slope fails.",
+      "say": "Here there is a little less water, and the slope just stands. The red lines show where grains press on each other, and there they rub. Rubbing holds the slope. The mean force between two grains was {before:2} and is now {between:2}, because the water carries a part of the weight. Water gives no friction. Move the water slider up to find where the slope fails.",
       "set": {
         "m": 0.8,
         "phi": 36,
