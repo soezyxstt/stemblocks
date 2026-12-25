@@ -138,7 +138,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "angle-of-repose": { say: "Take rounder grains and see both heaps go flat", patch: { params: { roll: { value: 0.1 } } } },
   "hodgkin-huxley-action-potential": { say: "Block 80% of the sodium channels, as the poison of the puffer fish does, and see that even a strong push no longer fires.", patch: { params: { block: { value: 80 } } } },
   "limiting-reagent-stoichiometry": { say: "Take 32 g of oxygen for the 4 g of hydrogen. Now the amounts fit the recipe and nothing is left.", patch: { params: { mO: { value: 32 } } } },
-  "mccabe-thiele-distillation-stages": { say: "Raise the relative volatility to 3.5 and watch the steps get larger and the limit of the reflux fall.", patch: { params: { alpha: { value: 3.5 } } } },
+  "mccabe-thiele-distillation-stages": { say: "Raise the relative volatility to 3.5 and watch the column need far fewer trays for the same separation.", patch: { params: { alpha: { value: 3.5 } } } },
   "michaelis-menten-enzyme-inhibition": { say: "Choose the inhibitor with the side pocket and play again. The same flood of substrate no longer helps.", patch: { params: { side: { value: 1 } } } },
   "binary-eutectic-lever-rule": { say: "Take the mixture that electronics uses. It stays melt down to 183 °C and then freezes all in stripes.", patch: { params: { C0: { value: 62 } } } },
   "linear-programming-feasible-corner": { say: "Raise a table to 50 coins and lower a chair to 10. The workshop now stops as soon as wood runs dry, leaving paint on the shelf.", patch: { params: { c1: { value: 50 }, c2: { value: 10 } } } },

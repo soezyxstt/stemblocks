@@ -3,17 +3,22 @@
   "stem": 1,
   "id": "mccabe-thiele-distillation-stages",
   "title": "Can more trays replace the heat in a distillation?",
-  "about": "A distillation column parts benzene from toluene. Each step of the copper stairs is one tray. The reflux, the liquid that is sent back down, decides how large the steps are. The model takes each tray as perfect, and the flows of vapour and liquid as the same on all trays above the feed, and on all below it.",
-  "topics": [ "chemical engineering", "distillation", "separation processes", "McCabe-Thiele" ],
+  "about": "A distillation column separates a half-and-half mix of benzene and toluene. Benzene boils more easily than toluene. Inside the column, hot vapour rises through stacked trays while condensed liquid pours back down from the top. Watch how each tray shifts the mixture, and see what happens when less liquid is sent back down. The model treats each tray as ideal with equal molar flows above and below the feed.",
+  "topics": [
+    "chemical engineering",
+    "distillation",
+    "separation processes",
+    "McCabe-Thiele"
+  ],
   "params": {
     "R": {
       "value": 4,
       "min": 0.8,
       "max": 6,
       "step": 0.1,
-      "label": "Reflux ratio",
+      "label": "Reflux ratio (parts returned)",
       "tex": "R",
-      "about": "How much of the condensed liquid is sent back into the column for each part that is taken out as product."
+      "about": "How many parts of condensed top liquid are poured back down the column for each part taken out as product."
     },
     "alpha": {
       "value": 2.5,
@@ -24,73 +29,142 @@
       "tex": "\\alpha",
       "about": "How much more easily benzene boils off than toluene. With 1 no separation is possible."
     },
-    "xD": { "value": 0.95, "min": 0.85, "max": 0.97, "step": 0.01, "label": "Benzene in the top product", "tex": "x_D" },
-    "xB": { "value": 0.05, "hidden": true, "label": "Benzene in the bottom product", "tex": "x_B" },
-    "zF": { "value": 0.5, "hidden": true, "label": "Benzene in the feed", "tex": "z_F" }
+    "xD": {
+      "value": 0.95,
+      "min": 0.85,
+      "max": 0.97,
+      "step": 0.01,
+      "label": "Benzene in top product",
+      "tex": "x_D"
+    },
+    "xB": {
+      "value": 0.05,
+      "hidden": true,
+      "label": "Target benzene at bottom",
+      "tex": "x_B"
+    },
+    "zF": {
+      "value": 0.5,
+      "hidden": true,
+      "label": "Benzene in feed",
+      "tex": "z_F"
+    },
+    "showChart": {
+      "value": 0,
+      "hidden": true,
+      "about": "0 shows the column with its product cups; 1 brings in the McCabe-Thiele staircase beside the column."
+    }
   },
   "fns": {
-    "boil": { "args": [ "x" ], "expr": "alpha*x/(1 + (alpha - 1)*x)", "about": "Benzene in the vapour over a liquid with the share x, at equilibrium" },
-    "drip": { "args": [ "y" ], "expr": "y/(alpha - (alpha - 1)*y)", "about": "Benzene in the liquid under a vapour with the share y, at equilibrium" },
+    "boil": {
+      "args": ["x"],
+      "expr": "alpha*x/(1 + (alpha - 1)*x)",
+      "about": "Benzene in vapour over a liquid with share x at equilibrium"
+    },
+    "drip": {
+      "args": ["y"],
+      "expr": "y/(alpha - (alpha - 1)*y)",
+      "about": "Benzene in liquid under a vapour with share y at equilibrium"
+    },
     "line": {
-      "args": [ "x" ],
+      "args": ["x"],
       "expr": "x >= zF ? (R*x + xD)/(R + 1) : xB + (yF - xB)*(x - xB)/(zF - xB)",
-      "about": "Vapour that rises past a liquid with the share x between two trays"
+      "about": "Vapour rising past a liquid with share x between two trays"
     },
     "root": {
-      "args": [ "m", "b" ],
-      "expr": "(alpha - m - b*(alpha - 1) - sqrt((alpha - m - b*(alpha - 1))^2 + 4*m*(alpha - 1)*(-b)))/(2*m*(alpha - 1))",
+      "args": ["m", "b"],
+      "expr": "(alpha - m - b*(alpha - 1) - sqrt(max(0, (alpha - m - b*(alpha - 1))^2 + 4*m*(alpha - 1)*(-b))))/(2*m*(alpha - 1))",
       "about": "Where a line with slope m and height b meets the equilibrium curve"
     },
     "root2": {
-      "args": [ "m", "b" ],
-      "expr": "(alpha - m - b*(alpha - 1) + sqrt((alpha - m - b*(alpha - 1))^2 + 4*m*(alpha - 1)*(-b)))/(2*m*(alpha - 1))",
+      "args": ["m", "b"],
+      "expr": "(alpha - m - b*(alpha - 1) + sqrt(max(0, (alpha - m - b*(alpha - 1))^2 + 4*m*(alpha - 1)*(-b))))/(2*m*(alpha - 1))",
       "about": "The other meeting point"
     },
     "leg": {
-      "args": [ "m", "k", "x0", "x1" ],
+      "args": ["m", "k", "x0", "x1"],
       "expr": "ln((1/(x1 - k) - star(m, k))/(1/(x0 - k) - star(m, k)))/ln(alpha/(m*(1 + (alpha - 1)*k)^2))",
-      "about": "Smoker: steps from x0 to x1 along one line, without drawing them"
+      "about": "Smoker equation: steps from x0 to x1 along one operating line"
     },
-    "star": { "args": [ "m", "k" ], "expr": "(alpha - 1)/(1 + (alpha - 1)*k)/(alpha/(m*(1 + (alpha - 1)*k)^2) - 1)" },
-    "low": { "args": [ "r" ], "expr": "((r*zF + xD)/(r + 1) - xB)/(zF - xB)", "about": "Slope of the lower line" },
+    "star": {
+      "args": ["m", "k"],
+      "expr": "(alpha - 1)/(1 + (alpha - 1)*k)/(alpha/(m*(1 + (alpha - 1)*k)^2) - 1)"
+    },
+    "low": {
+      "args": ["r"],
+      "expr": "((r*zF + xD)/(r + 1) - xB)/(zF - xB)",
+      "about": "Slope of the lower operating line"
+    },
     "smoker": {
-      "args": [ "r" ],
+      "args": ["r"],
       "expr": "leg(r/(r + 1), root(r/(r + 1), xD/(r + 1)), xD, zF) + leg(low(r), root2(low(r), xB - low(r)*xB), zF, xB)",
-      "about": "Steps in all, from the equation of Smoker"
+      "about": "Total steps from the Smoker equation"
     }
   },
   "lists": {
-    "Y": { "count": 61, "expr": "i < 1 ? xD : max(line(drip(Y[i - 1])), 0.001)", "label": "Benzene in the vapour that leaves step i + 1, from the top" }
+    "Y": {
+      "count": 61,
+      "expr": "i < 1 ? xD : max(line(drip(Y[i - 1])), 0.001)",
+      "label": "Benzene in vapour leaving step i + 1, counted from the top"
+    }
   },
   "vars": {
     "yF": { "expr": "(R*zF + xD)/(R + 1)", "label": "Vapour at the feed" },
-    "Rmin": { "expr": "(xD - boil(zF))/(boil(zF) - zF)", "label": "Smallest reflux ratio", "tex": "R_{min}" },
+    "Rmin": { "expr": "(xD - boil(zF))/(boil(zF) - zF)", "label": "Minimum reflux ratio", "tex": "R_{\\min}" },
     "ok": { "expr": "R > Rmin + 0.02 ? 1 : 0" },
-    "steps": { "expr": "min(60, 1 + sum(k, 0, 59, drip(Y[k]) > xB ? 1 : 0))", "label": "Steps" },
-    "above": { "expr": "min(steps, 1 + sum(k, 0, 59, drip(Y[k]) >= zF ? 1 : 0))", "label": "Step where the feed comes in" },
+    "steps": { "expr": "min(60, 1 + sum(k, 0, 59, drip(Y[k]) > xB ? 1 : 0))", "label": "Total stages" },
+    "above": { "expr": "min(steps, 1 + sum(k, 0, 59, drip(Y[k]) >= zF ? 1 : 0))", "label": "Feed stage from top" },
     "trays": { "expr": "min(24, steps - 1)", "label": "Trays in the column" },
     "last": { "expr": "min(steps, 26)" },
-    "Nmin": { "expr": "ln(xD/(1 - xD)*(1 - xB)/xB)/ln(alpha)", "label": "Fewest steps, with all liquid sent back", "tex": "N_{min}" },
-    "boiled": { "expr": "R + 1", "label": "Vapour boiled for each part of product" },
+    "Nmin": { "expr": "ln(xD/(1 - xD)*(1 - xB)/xB)/ln(alpha)", "label": "Minimum stages at total reflux", "tex": "N_{\\min}" },
+    "boiled": { "expr": "R + 1", "label": "Vapour boiled per part of product" },
+    "xPinch": { "expr": "root(R/(R + 1), xD/(R + 1))", "label": "Pinch liquid benzene" },
+    "xBotActual": {
+      "expr": "ok > 0.5 ? xB : drip(Y[min(59, trays - 1)])",
+      "label": "Benzene leaving bottom"
+    },
     "j": { "expr": "min(floor(t + 1e-6), last - 1)" },
     "part": { "expr": "clamp(t - j, 0, 1)" },
     "xj": { "expr": "drip(Y[j])" },
     "xOld": { "expr": "j < 0.5 ? xD : drip(Y[max(j - 1, 0)])" },
-    "penX": { "expr": "mix(xOld, xj, min(1, 2*part))", "label": "Benzene in the liquid" },
-    "penY": { "expr": "mix(Y[j], max(line(xj), xj), max(0, 2*part - 1))", "label": "Benzene in the vapour" },
+    "penX": { "expr": "mix(xOld, xj, min(1, 2*part))", "label": "Benzene in liquid" },
+    "penY": { "expr": "mix(Y[j], max(line(xj), xj), max(0, 2*part - 1))", "label": "Benzene in vapour" },
     "S": { "expr": "2.75" },
     "tick": { "expr": "clamp(ceil(t - 1e-6) - 1, 0, trays - 1)" },
     "feedY": { "expr": "S*(mix(-0.62, 0.72, trays > 1.5 ? (max(1, trays - above + 1) - 1)/(trays - 1) : 0.5) + 0.05)" },
     "trayY": { "expr": "-0.2 + S*mix(0.72, -0.62, tick/max(1, trays - 1))" },
-    "needed": { "expr": "ok > 0.5 ? steps : none", "label": "Steps", "about": "Nothing below the smallest reflux: there the count has no end" }
+    "cupFill": { "expr": "clamp(0.18 + 0.68 * t / max(1, last), 0.18, 0.86)" },
+    "needed": {
+      "expr": "ok > 0.5 ? steps : none",
+      "label": "Stages needed",
+      "about": "No finite count exists below the minimum reflux ratio."
+    }
   },
-  "time": { "duration": "last", "rate": 2, "unit": "1", "label": "Steps from the top" },
-  "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.4, "phone": 1.25, "yaw": -16, "pitch": 10 },
-  "maps": { "purity": [ [ 0, "#c9a227" ], [ 0.5, "#8fb08c" ], [ 1, "#2f7fd0" ] ] },
+  "time": {
+    "duration": "last",
+    "rate": 2,
+    "unit": "1",
+    "label": "Trays counted from top"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.4,
+    "phone": 1.15,
+    "yaw": -16,
+    "pitch": 10
+  },
+  "maps": {
+    "purity": [
+      [0, "#c9a227"],
+      [0.5, "#8fb08c"],
+      [1, "#2f7fd0"]
+    ]
+  },
   "nodes": {
     "column": {
       "type": "distillation",
-      "at": [ -3.3, -0.2, 0 ],
+      "at": [-3.3, -0.2, 0],
       "size": "S",
       "trays": "trays",
       "feed": "max(1, trays - above + 1)",
@@ -98,168 +172,397 @@
       "run": "0.5*t",
       "color": "drip(Y[min(59, round((1 - px)*(trays - 1)))])",
       "map": "purity",
-      "range": [ 0, 1 ],
-      "key": [ "Toluene", "Benzene" ],
-      "about": "Distillation column. Vapour rises through the trays and liquid runs down. On each tray they meet, and benzene goes over into the vapour."
+      "range": [0, 1],
+      "key": ["Toluene (0%)", "Benzene (100%)"],
+      "about": "Distillation column with stacked trays. Rising vapour meets falling liquid on every tray, enriching the vapour in benzene."
+    },
+    "vapourUp": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [-3.04, -1.75, 0.22],
+      "to": [-3.04, 1.75, 0.22],
+      "width": 0.28,
+      "count": 36,
+      "speed": "0.65 + 0.15*R",
+      "r": 0.055,
+      "color": "Y[min(59, round((1 - px)*(trays - 1)))]",
+      "map": "purity",
+      "range": [0, 1],
+      "opacity": 0.85,
+      "fade": true,
+      "legend": "none",
+      "about": "Hot vapour rising through the trays, picking up more benzene on the way up."
+    },
+    "liquidDown": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [-3.56, 1.75, 0.22],
+      "to": [-3.56, -1.75, 0.22],
+      "width": 0.28,
+      "count": 34,
+      "speed": "0.5 + 0.15*R",
+      "r": 0.05,
+      "color": "drip(Y[min(59, round(px*(trays - 1)))])",
+      "map": "purity",
+      "range": [0, 1],
+      "opacity": 0.85,
+      "fade": true,
+      "legend": "none",
+      "about": "Condensed liquid pouring back down from tray to tray, shedding benzene and carrying toluene down."
     },
     "feed": {
       "type": "pipe",
-      "from": [ -4.95, "-0.2 + feedY", 0 ],
+      "from": [-5.0, "-0.2 + feedY", 0],
       "to": "column.feed",
       "look": "line",
-      "label": "Feed",
-      "about": "Half benzene, half toluene, just boiling.",
+      "label": "Feed 50%",
+      "about": "Half benzene, half toluene, entering at its boiling point.",
       "legend": "none"
     },
-    "topL": { "type": "label", "at": [ -1.6, 3.5, 0 ], "side": "center", "text": "Top {100*xD:2|%}" },
-    "botL": { "type": "label", "at": [ -1.6, -3.4, 0 ], "side": "center", "text": "Bottom {100*xB:1|%}", "show": "ok" },
-    "botN": { "type": "label", "at": [ -1.6, -3.4, 0 ], "side": "center", "text": "{100*xB:1|%} not reached", "tone": "warn", "show": "1 - ok" },
+    "heater": {
+      "type": "burner",
+      "at": [-1.88, -3.55, 0],
+      "size": 0.85,
+      "flame": "clamp(boiled / 4.5, 0.22, 1.35)",
+      "air": 0.85,
+      "run": "t",
+      "legend": "none",
+      "about": "Boiler flame under the column. Cutting reflux shrinks this flame."
+    },
+    "vapArrow": {
+      "type": "arrow",
+      "at": [-2.35, -0.75, 0.1],
+      "vec": [0, 1.5, 0],
+      "r": 0.055,
+      "tone": "velocity",
+      "show": "showChart < 0.5",
+      "label": "Vapour up",
+      "labelAt": "middle",
+      "side": "right",
+      "legend": "none",
+      "about": "Vapour rises from the heated pot up through every tray."
+    },
+    "liqArrow": {
+      "type": "arrow",
+      "at": [-4.22, 2.05, 0.1],
+      "vec": [0, -1.15, 0],
+      "r": 0.055,
+      "tone": "warn",
+      "show": "showChart < 0.5",
+      "label": "Liquid down",
+      "labelAt": "middle",
+      "side": "left",
+      "legend": "none",
+      "about": "Condensed liquid returned from the top flows down through every tray."
+    },
+    "topPipe": {
+      "type": "pipe",
+      "from": "column.top",
+      "to": "topCup.top",
+      "look": "line",
+      "show": "showChart < 0.5",
+      "legend": "none"
+    },
+    "topCup": {
+      "type": "bucket",
+      "at": [0.55, 1.05, 0],
+      "size": [1.15, 1.35],
+      "level": "cupFill",
+      "color": "xD",
+      "map": "purity",
+      "range": [0, 1],
+      "show": "showChart < 0.5",
+      "legend": "none",
+      "about": "Top product jar collecting benzene-rich liquid ({100*xD:2|%})."
+    },
+    "botPipe": {
+      "type": "pipe",
+      "from": "column.bottom",
+      "to": "botCup.left",
+      "look": "line",
+      "show": "showChart < 0.5",
+      "legend": "none"
+    },
+    "botCup": {
+      "type": "bucket",
+      "at": [0.55, -2.05, 0],
+      "size": [1.15, 1.35],
+      "level": "cupFill",
+      "color": "xBotActual",
+      "map": "purity",
+      "range": [0, 1],
+      "show": "showChart < 0.5",
+      "legend": "none",
+      "about": "Bottom jar collecting what leaves the foot of the column ({100*xBotActual:2|%} benzene)."
+    },
+    "lblReturn": {
+      "type": "label",
+      "at": [-2.25, 3.25, 0.3],
+      "side": "center",
+      "text": "Sent back: {R:2}x",
+      "tone": "ink",
+      "show": "showChart < 0.5"
+    },
+    "lblHeat": {
+      "type": "label",
+      "at": [-1.88, -4.35, 0.3],
+      "side": "center",
+      "text": "Boiler heat: {boiled:2}x",
+      "tone": "muted",
+      "show": "showChart < 0.5"
+    },
+    "lblTopCup": {
+      "type": "label",
+      "at": [0.55, 2.28, 0.3],
+      "side": "center",
+      "text": "Top {100*xD:2|%}",
+      "tone": "ink",
+      "show": "showChart < 0.5"
+    },
+    "lblBotCupOk": {
+      "type": "label",
+      "at": [0.55, -1.05, 0.3],
+      "side": "center",
+      "text": "Bottom {100*xB:1|%}",
+      "tone": "ink",
+      "show": "showChart < 0.5 && ok > 0.5"
+    },
+    "lblBotCupStuck": {
+      "type": "label",
+      "at": [0.55, -1.05, 0.3],
+      "side": "center",
+      "text": "Stuck at {100*xBotActual:2|%}",
+      "tone": "warn",
+      "show": "showChart < 0.5 && ok < 0.5"
+    },
+
+    "topL": {
+      "type": "label",
+      "at": [-1.8, 3.35, 0],
+      "side": "center",
+      "text": "Top {100*xD:2|%}",
+      "show": "showChart > 0.5"
+    },
+    "botL": {
+      "type": "label",
+      "at": [-3.35, -3.45, 0],
+      "side": "center",
+      "text": "Bottom {100*xB:1|%}",
+      "show": "showChart > 0.5 && ok > 0.5"
+    },
+    "botN": {
+      "type": "label",
+      "at": [-3.35, -3.45, 0],
+      "side": "center",
+      "text": "Stuck at {100*xBotActual:2|%}",
+      "tone": "warn",
+      "show": "showChart > 0.5 && ok < 0.5"
+    },
     "here": {
       "type": "arrow",
-      "at": [ -4.6, "trayY", 0 ],
-      "vec": [ 0.7, 0, 0 ],
+      "at": [-4.65, "trayY", 0.25],
+      "vec": [0.7, 0, 0],
       "tone": "accent",
       "legend": "none",
-      "show": "t > 0 && t < last",
-      "about": "The tray of the step that is being drawn."
+      "show": "showChart > 0.5 && t > 0 && t < last",
+      "about": "The tray currently highlighted ({100*penX:2|%} benzene in liquid)."
     },
+
     "chart": {
       "type": "axes",
-      "at": [ 0.2, -2.65, 0 ],
-      "x": [ 0, 1 ],
-      "y": [ 0, 1 ],
+      "at": [0.2, -2.65, 0],
+      "x": [0, 1],
+      "y": [0, 1],
       "size": 5,
-      "names": [ "", "" ],
+      "names": ["", ""],
       "step": 0.5,
-      "about": "Each point is a tray: what is in its liquid, and what is in its vapour."
+      "show": "showChart > 0.5",
+      "about": "Each step counts one tray: benzene in its liquid (across) and in its vapour (up)."
     },
-    "nameX": { "type": "label", "in": "plane", "at": [ 2.5, -1, 0 ], "text": "Benzene in the liquid" },
-    "nameY": { "type": "label", "in": "plane", "at": [ 0.2, 5.45, 0 ], "side": "right", "text": "Benzene in the vapour" },
-    "same": { "type": "line", "in": "plane", "points": [ [ 0, 0, 0 ], [ 5, 5, 0 ] ], "tone": "muted", "width": 1.25, "about": "Vapour and liquid alike" },
-    "plane": { "type": "group", "at": [ 0.2, -2.65, 0.01 ] },
+    "plane": {
+      "type": "group",
+      "at": [0.2, -2.65, 0.01],
+      "show": "showChart > 0.5"
+    },
+    "nameX": {
+      "type": "label",
+      "in": "plane",
+      "at": [2.5, -1, 0],
+      "text": "Benzene in liquid"
+    },
+    "nameY": {
+      "type": "label",
+      "in": "plane",
+      "at": [0.2, 5.45, 0],
+      "side": "right",
+      "text": "Benzene in vapour"
+    },
+    "same": {
+      "type": "line",
+      "in": "plane",
+      "points": [[0, 0, 0], [5, 5, 0]],
+      "tone": "muted",
+      "width": 1.25,
+      "legend": "none",
+      "about": "Vapour and liquid equal"
+    },
     "curve": {
       "type": "line",
       "in": "plane",
-      "curve": { "over": { "x": [ 0, 1, 80 ] }, "at": [ "5*x", "5*boil(x)", 0 ] },
+      "curve": { "over": { "x": [0, 1, 80] }, "at": ["5*x", "5*boil(x)", 0] },
       "tone": "ink",
       "width": 2.5,
-      "about": "Equilibrium curve. The vapour that leaves a tray holds this much benzene over the liquid of that tray."
+      "legend": "none",
+      "about": "Equilibrium curve: vapour benzene leaving a tray over liquid of share x."
     },
     "upper": {
       "type": "line",
       "in": "plane",
-      "points": [ [ "5*zF", "5*yF", 0 ], [ "5*xD", "5*xD", 0 ] ],
+      "points": [["5*zF", "5*yF", 0], ["5*xD", "5*xD", 0]],
       "tone": "field",
       "width": 2.5,
-      "about": "Operating line above the feed. It links the liquid that falls from a tray to the vapour that rises to it."
+      "legend": "none",
+      "about": "Operating line above the feed, set by the reflux ratio R."
     },
     "lower": {
       "type": "line",
       "in": "plane",
-      "points": [ [ "5*xB", "5*xB", 0 ], [ "5*zF", "5*yF", 0 ] ],
+      "points": [["5*xB", "5*xB", 0], ["5*zF", "5*yF", 0]],
       "tone": "field",
       "width": 2.5,
+      "legend": "none",
       "about": "Operating line below the feed."
     },
-    "stairs": { "type": "trail", "at": "pen", "tone": "accent", "width": 3, "about": "The stairs. One step is one tray." },
-    "pen": { "type": "sphere", "in": "plane", "at": [ "5*penX", "5*penY", 0.02 ], "r": 0.08, "tone": "accent", "about": "The tray that is worked out now." },
-    "goal": { "type": "line", "in": "plane", "points": [ [ "5*xB", 0, 0 ], [ "5*xB", "5*xB", 0 ] ], "dash": true, "tone": "muted" },
-    "goalL": { "type": "label", "in": "plane", "at": [ "5*xB + 0.15", 0.22, 0 ], "side": "right", "text": "Goal {100*xB:1|%}" },
+    "stairs": {
+      "type": "trail",
+      "at": "pen",
+      "tone": "accent",
+      "width": 3,
+      "show": "showChart > 0.5",
+      "legend": "none",
+      "about": "Copper staircase: one step across and down equals one tray in the column."
+    },
+    "pen": {
+      "type": "sphere",
+      "in": "plane",
+      "at": ["5*penX", "5*penY", 0.02],
+      "r": 0.08,
+      "tone": "accent",
+      "legend": "none",
+      "about": "The tray being counted now."
+    },
+    "goal": {
+      "type": "line",
+      "in": "plane",
+      "points": [["5*xB", 0, 0], ["5*xB", "5*xB", 0]],
+      "dash": true,
+      "tone": "muted",
+      "legend": "none"
+    },
+    "goalL": {
+      "type": "label",
+      "in": "plane",
+      "at": ["5*xB + 0.15", 0.22, 0],
+      "side": "right",
+      "text": "Goal {100*xB:1|%}"
+    },
     "stuck": {
       "type": "label",
       "in": "plane",
-      "at": [ "5*root(R/(R + 1), xD/(R + 1)) - 0.15", "5*boil(root(R/(R + 1), xD/(R + 1))) + 0.3", 0 ],
+      "at": ["5*xPinch - 0.15", "5*boil(xPinch) + 0.3", 0],
       "side": "left",
       "tone": "warn",
       "text": "Stuck here",
-      "show": "ok < 0.5 && t > 12"
+      "show": "ok < 0.5 && t > 10"
     }
   },
   "plots": {
     "bill": {
-      "title": "Trays against heat",
-      "over": { "r": [ "1.03*Rmin", 6 ] },
+      "title": "Trays against boiler heat",
+      "over": { "r": ["1.03*Rmin", 6] },
       "now": "none",
       "high": 210,
-      "xLabel": "Reflux ratio",
-      "yLabel": "Steps needed",
-      "range": [ 0, 30 ],
+      "xLabel": "Reflux ratio (parts returned)",
+      "yLabel": "Stages needed",
+      "range": [0, 30],
       "y": [
-        { "expr": "smoker(r)", "label": "Steps", "tone": "accent", "mark": false },
+        { "expr": "smoker(r)", "label": "Stages", "tone": "accent", "mark": false },
         { "expr": "r + 1", "label": "Vapour boiled", "tone": "reaction", "axis": "right", "mark": false }
       ],
-      "right": { "label": "Vapour boiled per product", "range": [ 0, 10 ] },
-      "points": { "now": { "x": "ok > 0.5 ? R : none", "y": "steps", "label": "Your choice" }, "limit": { "x": "Rmin", "y": 0, "label": "Limit" } }
+      "right": { "label": "Vapour boiled per product", "range": [0, 10] },
+      "points": {
+        "now": { "x": "ok > 0.5 ? R : none", "y": "steps", "label": "Your choice" },
+        "limit": { "x": "Rmin", "y": 0, "label": "Limit" }
+      }
     }
   },
-  "readouts": [ { "expr": "needed", "digits": 1 }, { "expr": "boiled", "digits": 2 }, { "expr": "Rmin", "digits": 3 } ],
+  "readouts": [
+    { "expr": "needed", "digits": 1 },
+    { "expr": "trays", "label": "Trays shown", "digits": 1 },
+    { "expr": "boiled", "digits": 2 },
+    { "expr": "Rmin", "digits": 3 }
+  ],
   "equations": {
-    "eq": { "tex": "y = \\frac{\\sym{alpha}\\,x}{1 + (\\sym{alpha} - 1)\\,x}", "about": "Vapour and liquid on one tray" },
+    "eq": {
+      "tex": "y = \\frac{\\sym{alpha}\\,x}{1 + (\\sym{alpha} - 1)\\,x}",
+      "about": "Vapour and liquid leaving one ideal tray"
+    },
     "up": {
       "tex": "y = \\frac{\\sym{R}}{\\sym{R} + 1}\\,x + \\frac{\\sym{xD}}{\\sym{R} + 1}",
-      "about": "Between two trays above the feed: benzene up is benzene down plus product"
+      "about": "Between two trays above the feed: benzene going up equals benzene coming down plus top product"
     }
   },
   "story": [
     {
-      "id": "step",
-      "title": "One step is one tray",
+      "id": "column",
+      "title": "Vapour climbs, liquid pours back, each tray shifts the mix",
       "at": 0,
-      "until": 2,
-      "set": { "alpha": 2.5, "xD": 0.95, "R": 4 },
-      "focus": [ "chart", "nameX", "nameY", "curve", "upper", "stairs", "pen", "column", "here", "plane", "same", "lower" ],
-      "show": [],
-      "say": "This column splits benzene from toluene. Benzene boils more easily, so it gathers at the top. On each [tray](column) rising vapour meets falling liquid. The [curve](curve) gives the benzene in that vapour, and the [blue line](upper) leads to the next tray. Across and down: one tray."
+      "until": 8.5,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 4, "showChart": 0 },
+      "show": ["trays", "boiled"],
+      "say": "A half-and-half feed enters the middle of the [column](column). Hot vapour bubbles rise through every tray while condensed liquid pours back down from the top. Sending {R:2} parts back for every part kept takes {trays:1} trays plus the heated pot to reach {100*xD:2|%} benzene at the top and {100*xB:1|%} at the bottom."
     },
     {
-      "id": "count",
-      "title": "Count the steps, and you know the column",
+      "id": "pinch",
+      "title": "Below the reflux limit, endless trays stall in the middle",
       "at": 0,
-      "until": 9,
-      "set": { "alpha": 2.5, "xD": 0.95, "R": 4 },
-      "show": [ "needed" ],
-      "say": "The [stairs](stairs) go from {100*xD:2|%} benzene down to {100*xB:1|%}. That takes {steps:1} steps: {trays:1} trays, and the heated pot at the foot does the last one."
-    },
-    {
-      "id": "less",
-      "title": "Less reflux, smaller steps",
-      "at": 0,
-      "until": 13,
-      "set": { "alpha": 2.5, "xD": 0.95, "R": 1.5 },
-      "show": [ "needed", "boiled" ],
-      "say": "Reflux is the liquid sent back down from the top. We cut it from 4 parts to {R:2} for each part of product. The [blue lines](upper) move towards the curve, so each step gets smaller. Now it takes {steps:1} steps. But only {boiled:2} parts of vapour must be boiled, not 5."
-    },
-    {
-      "id": "limit",
-      "title": "Below the limit the stairs never arrive",
-      "at": 0,
-      "until": 26,
-      "set": { "alpha": 2.5, "xD": 0.95, "R": 0.9 },
-      "show": [ "R" ],
+      "until": 18,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 0.9, "showChart": 0 },
       "ask": {
-        "question": "Now we cut the reflux ratio from 1.5 to 0.9. We may add as many trays as we like. Can the column still bring the benzene down from 95% to 5%?",
-        "set": { "R": 1.5 },
+        "set": { "alpha": 2.5, "xD": 0.95, "R": 1.5, "showChart": 0 },
+        "question": "Cutting the return flow from 4 parts to 1.5 cut the boiler flame in half, and adding 4 trays still kept the bottom at 5% benzene. Now we cut the return flow further to 0.9 and allow as many trays as we like. Can the column still reach 5% at the bottom?",
         "options": [
           {
-            "text": "Yes, with enough trays",
-            "reply": "More trays helped until now, so this sounds right. But the blue line now cuts the curve. The steps shrink to nothing in that corner."
+            "text": "Yes, enough extra trays will finish the job",
+            "reply": "More trays worked down to 1.5, so this feels natural. Yet at 0.9 the trays jam near {100*xPinch:2|%} benzene: rising vapour and falling liquid are already in balance there, so extra trays change nothing."
           },
           {
-            "text": "No, not even with endless trays",
+            "text": "No, not even endless trays can reach 5%",
             "right": true,
-            "reply": "The blue line now cuts the curve. The steps shrink to nothing in that corner, and no tray brings the liquid past it."
+            "reply": "Below {Rmin:2} parts returned per part of product, rising vapour and falling liquid lock into balance in the middle. Adding trays leaves every lower tray stuck near {100*xPinch:2|%}."
           }
         ]
       },
-      "say": "Where the [blue line](upper) meets the [curve](curve), the liquid and the vapour between two trays are already in balance. The next trays change nothing. For this mixture the reflux ratio must be above {Rmin:2}."
+      "show": ["R", "boiled", "Rmin"],
+      "say": "Watch the stacked trays turn the exact same shade near {100*xPinch:2|%} benzene, and the [bottom jar](botCup) fills at {100*xBotActual:2|%} instead of {100*xB:1|%}. More trays cannot replace the minimum return flow of {Rmin:2} parts."
     },
     {
-      "id": "choose",
-      "title": "Engineers choose a little above the limit",
-      "at": 13,
-      "set": { "alpha": 2.5, "xD": 0.95, "R": 1.5 },
-      "show": [ "bill", "R" ],
-      "say": "Near the limit the column gets endlessly tall. Far above it the heat bill grows, and few trays are saved. A common choice is 1.2 to 1.5 times the limit of {Rmin:2}. Move the reflux ratio and watch both."
+      "id": "stairs",
+      "title": "The staircase counts the trays",
+      "at": 0,
+      "until": 9,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 4, "showChart": 1 },
+      "show": ["needed"],
+      "say": "Now put the McCabe-Thiele diagram beside the [column](column). Each step of the [copper stairs](stairs) between the black equilibrium curve and the blue operating lines is one stage: across to the liquid leaving a tray, down to the vapour arriving from below. Counting {steps:1} steps gives the {trays:1} trays plus the heated pot."
+    },
+    {
+      "id": "tradeoff",
+      "title": "Why the trays jammed, and how to trade height against heat",
+      "at": 0,
+      "until": 20,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 0.9, "showChart": 1 },
+      "show": ["R", "alpha", "bill"],
+      "say": "At reflux {R:2} the blue line cuts across the black equilibrium curve, trapping the copper stairs in that corner near {100*xPinch:2|%}. Slide the reflux ratio above {Rmin:2} to lift the line off the curve and balance column height against the [boiler flame](heater) in the chart below."
     }
   ],
   "checks": [
@@ -271,20 +574,42 @@
       "tol": 0.000001
     },
     {
-      "about": "Benzene balance of the whole column: the feed parts into both products, and the vapour below the feed carries what the bottom needs",
+      "about": "Benzene balance of the whole column: feed splits into both products",
       "expr": "(R + 1)*yF - (R + (zF - xB)^(-1)*(xD - xB))*zF",
       "equals": "-((xD - xB)/(zF - xB) - 1)*xB"
     },
-    { "about": "Drawing the steps agrees with the equation of Smoker", "expr": "ok < 0.5 || smoker(R) > 50 || abs(steps - smoker(R)) < 1.2" },
-    { "about": "With endless reflux the count is that of Fenske", "expr": "smoker(1000000)", "equals": "Nmin", "tol": 0.001 },
-    { "about": "No column beats Fenske", "expr": "steps >= Nmin" },
-    { "about": "Just above the smallest reflux the count grows without end", "expr": "smoker(Rmin*1.000001) > 2.2*smoker(1.1*Rmin)" },
-    { "about": "Below the smallest reflux the steps never pass the feed", "expr": "R >= Rmin || drip(Y[59]) > zF" },
     {
-      "about": "Textbook case: relative volatility 2.5, equal feed, 95 % and 5 %: the smallest reflux ratio is 1.1",
+      "about": "Drawing the steps agrees with the Smoker equation",
+      "expr": "ok < 0.5 || smoker(R) > 50 || abs(steps - smoker(R)) < 1.2"
+    },
+    {
+      "about": "At total reflux the stage count equals Fenske minimum stages",
+      "expr": "smoker(1000000)",
+      "equals": "Nmin",
+      "tol": 0.001
+    },
+    {
+      "about": "No finite reflux beats the Fenske minimum",
+      "expr": "steps >= Nmin"
+    },
+    {
+      "about": "Just above minimum reflux the stage count grows steeply",
+      "expr": "smoker(Rmin*1.000001) > 2.2*smoker(1.1*Rmin)"
+    },
+    {
+      "about": "Below minimum reflux the liquid composition never passes the feed",
+      "expr": "R >= Rmin || drip(Y[59]) > zF"
+    },
+    {
+      "about": "Textbook case: alpha = 2.5, zF = 0.5, xD = 0.95, xB = 0.05 gives Rmin = 1.1",
       "expr": "Rmin",
       "equals": 1.1,
       "with": { "alpha": 2.5, "xD": 0.95 }
+    },
+    {
+      "about": "At R = 0.9 below Rmin, the bottom stream stays stuck above 50% benzene",
+      "with": { "alpha": 2.5, "xD": 0.95, "R": 0.9 },
+      "expr": "xBotActual > 0.55"
     }
   ]
 }
