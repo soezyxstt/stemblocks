@@ -80,7 +80,7 @@
       },
       "say": "[P](P) and [Q](Q) have the same three numbers. For P, $\\theta$ starts at the pole. For Q, $\\varphi$ starts at the pole. So look for the drawing or the formula for z before you use a formula from a book. The angle in $z = r\\cos\\theta$ is the one from the pole.",
       "set": { "th": 30, "ph": 75, "d": 60, "r": 1, "names": 0, "other": 1, "race": 0 },
-      "view": { "yaw": -15, "pitch": 22 },
+      "view": { "yaw": -5, "pitch": 27 },
       "show": ["place"]
     },
     {
