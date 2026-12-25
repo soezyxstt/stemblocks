@@ -2,7 +2,7 @@
   "stem": 1,
   "id": "diffusion",
   "title": "Random steps spread a drop through still water",
-  "about": "Follow the copper particle among the blue ones. Each bar counts particles directly above it. The smooth line predicts the average count in a narrow slice.",
+  "about": "Follow the copper particle among the blue ones. Each bar counts particles directly above it. The smooth line predicts the average count in a narrow slice. The drop is far smaller than a pinhead, and the particles are drawn much too large. Each stands for very many molecules.",
   "topics": [
     "chemistry",
     "diffusion",
@@ -11,11 +11,12 @@
   "params": {
     "D": {
       "label": "Diffusion coefficient",
-      "value": 0.1,
-      "min": 0.06,
-      "max": 0.14,
-      "step": 0.01,
-      "unit": "mm^2/s"
+      "value": 1000,
+      "min": 600,
+      "max": 1400,
+      "step": 100,
+      "unit": "µm^2/s",
+      "about": "Near 1000 for small molecules in water, such as an amino acid. Sugar has about 500, table salt about 1600."
     },
     "period": {
       "value": 8,
@@ -23,11 +24,11 @@
       "hidden": true,
       "label": "period"
     },
-    "mm": {
-      "value": 1,
-      "unit": "mm",
+    "cell": {
+      "value": 100,
+      "unit": "µm",
       "hidden": true,
-      "label": "mm"
+      "label": "Length of 1 in the picture"
     },
     "N": {
       "value": 240,
@@ -45,22 +46,22 @@
     "spread": {
       "expr": "sqrt(2*D*t)",
       "label": "Predicted horizontal width",
-      "unit": "mm"
+      "unit": "µm"
     },
     "scaleX": {
-      "expr": "sqrt(2*D*period)/mm",
+      "expr": "sqrt(2*D*period)/cell",
       "label": "scaleX",
       "unit": "1"
     },
     "w": {
-      "expr": "max(.001,spread/mm)",
+      "expr": "max(.001,spread/cell)",
       "label": "w",
       "unit": "1"
     },
     "sample": {
-      "expr": "mm*sqrt(sum(j,0,N-1,walk(j)^2)/N)",
+      "expr": "cell*sqrt(sum(j,0,N-1,walk(j)^2)/N)",
       "label": "Measured root mean square distance along the horizontal",
-      "unit": "mm"
+      "unit": "µm"
     }
   },
   "time": {
@@ -75,6 +76,34 @@
     "aspect": 1.35
   },
   "nodes": {
+    "rulerName": {
+      "type": "label",
+      "text": "{cell:3}",
+      "at": [
+        4.2,
+        5.6,
+        0.4
+      ],
+      "tone": "ink"
+    },
+    "ruler": {
+      "type": "line",
+      "points": [
+        [
+          3.7,
+          6.2,
+          0.3
+        ],
+        [
+          4.7,
+          6.2,
+          0.3
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "about": "Scale of the picture."
+    },
     "drop": {
       "type": "sphere",
       "repeat": {
@@ -277,6 +306,16 @@
     }
   ],
   "checks": [
+    {
+      "about": "A glycine molecule (1050 µm²/s in water, CRC Handbook) spreads about 0.13 mm in 8 seconds",
+      "expr": "spread",
+      "equals": 128,
+      "at": 8,
+      "with": {
+        "D": 1000
+      },
+      "tol": 0.03
+    },
     {
       "about": "The measured second moment follows diffusion",
       "expr": "sample^2",

@@ -257,11 +257,11 @@
   "vars": {
     "openNa": {
       "expr": "(1 - block/100)*m^3",
-      "label": "Sodium gates open"
+      "label": "Sodium channels with open gates"
     },
     "openK": {
-      "expr": "clamp((n - 0.33)/0.42, 0, 1)",
-      "label": "Potassium gates open"
+      "expr": "n^4",
+      "label": "Potassium channels open"
     },
     "condNa": {
       "expr": "gNa*(1 - block/100)*m^3*h",
@@ -274,8 +274,8 @@
       "label": "Way for potassium"
     },
     "plug": {
-      "expr": "clamp((h - 0.2)/0.38, 0, 1)",
-      "label": "Plug out of the pore"
+      "expr": "min(1, h*(aH(V0) + bH(V0))/aH(V0))",
+      "label": "Channels without a plug, against rest"
     },
     "given": {
       "expr": "I*(clamp(t - 1, 0, 0.5) + (twice > 0.5 ? clamp(t - 1 - gap, 0, 0.5) : 0))",
@@ -871,6 +871,8 @@
     }
   ],
   "checks": [
+    { "about": "Just after a spike most channels are plugged", "expr": "plug < 0.3", "at": 4, "with": { "I": 20, "twice": 0, "block": 0 } },
+    { "about": "The channels in the picture are as open as their currents say", "expr": "iNa(V, m, h) + iK(V, n)", "equals": "gNa*openNa*h*(V - ENa) + gK*openK*(V - EK)", "scale": 1000 },
     {
       "about": "At rest the currents cancel, so nothing moves before the push",
       "expr": "V",

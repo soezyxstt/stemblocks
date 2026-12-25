@@ -19,7 +19,6 @@
     },
     "T0": { "value": 300, "unit": "K", "hidden": true, "label": "Temperature of the left box" },
     "Rg": { "value": 0.008314, "unit": "kJ/mol/K", "hidden": true, "about": "Gas constant" },
-    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second stands for one collision of each molecule" },
     "pace": { "value": 0.5, "hidden": true, "about": "Speed in the picture that one direction has on average at 300 K" }
   },
   "lists": {
@@ -64,13 +63,14 @@
     "shareC": { "expr": "above(Ea/(Rg*T0))", "label": "Above the barrier, left" },
     "shareW": { "expr": "above(Ea/(Rg*T))", "label": "Above the barrier, right" },
     "more": { "expr": "shareW/shareC", "label": "Molecules above the barrier, right against left" },
-    "countC": { "expr": "sum(i, 0, 99, top[13*i + floor(min(t/sec + rand(i, 7), 11.999))] > limC ? 1 : 0)", "label": "Reacted, left box" },
-    "countW": { "expr": "sum(i, 0, 99, top[13*i + floor(min(t/sec + rand(i, 7), 11.999))] > limW ? 1 : 0)", "label": "Reacted, right box" },
+    "countC": { "expr": "sum(i, 0, 99, top[13*i + floor(min(t + rand(i, 7), 11.999))] > limC ? 1 : 0)", "label": "Reacted, left box" },
+    "countW": { "expr": "sum(i, 0, 99, top[13*i + floor(min(t + rand(i, 7), 11.999))] > limW ? 1 : 0)", "label": "Reacted, right box" },
     "need": { "expr": "sqrt(2*Ea*1000/m)", "label": "Speed that is enough" }
   },
   "time": {
     "duration": 11,
-    "label": "Collisions"
+    "label": "Collisions of each molecule",
+    "unit": "1"
   },
   "view": {
     "mode": "2d",
@@ -93,7 +93,7 @@
       "type": "sphere",
       "in": "cool",
       "repeat": { "i": 100 },
-      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "let": { "s": "min(t + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
       "at": ["fold(3*rand(i, 5) + gainC*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainC*(mix(cy[n], cy[n + 1], s - k)))", 0],
       "r": 0.075,
       "tone": "cold",
@@ -104,7 +104,7 @@
       "type": "sphere",
       "in": "cool",
       "repeat": { "i": 100 },
-      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "let": { "s": "min(t + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
       "at": ["fold(3*rand(i, 5) + gainC*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainC*(mix(cy[n], cy[n + 1], s - k)))", 0.02],
       "r": 0.1,
       "tone": "hot",
@@ -127,7 +127,7 @@
       "type": "sphere",
       "in": "warm",
       "repeat": { "i": 100 },
-      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "let": { "s": "min(t + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
       "at": ["fold(3*rand(i, 5) + gainW*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainW*(mix(cy[n], cy[n + 1], s - k)))", 0],
       "r": 0.075,
       "tone": "cold",
@@ -138,7 +138,7 @@
       "type": "sphere",
       "in": "warm",
       "repeat": { "i": 100 },
-      "let": { "s": "min(t/sec + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
+      "let": { "s": "min(t + rand(i, 7), 11.999)", "k": "floor(s)", "n": "13*i + k" },
       "at": ["fold(3*rand(i, 5) + gainW*(mix(cx[n], cx[n + 1], s - k)))", "fold(3*rand(i, 6) + gainW*(mix(cy[n], cy[n + 1], s - k)))", 0.02],
       "r": 0.1,
       "tone": "hot",
@@ -199,7 +199,7 @@
           }
         ]
       },
-      "say": "Each molecule that gets over the barrier turns [orange](warmnew) and stays orange. Count them: {countC:1} in the left box and {countW:1} in the right one. The motion is slowed down greatly, and one second stands for one collision of each molecule.",
+      "say": "Each molecule that gets over the barrier turns [orange](warmnew) and stays orange. Count them: {countC:1} in the left box and {countW:1} in the right one. The motion is slowed down greatly, and one second stands for one collision of each molecule. The new speed after a collision is drawn at random from Maxwell's law.",
       "set": { "T": 400, "Ea": 14 },
       "at": 0,
       "until": 11,

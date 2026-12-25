@@ -1,376 +1,287 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "critical-insulation-radius",
-  "title": "Which wire loses more heat?",
-  "about": "Compare equal lengths of hot wire in the same air. The metal stays at a fixed temperature as the jacket grows. The model keeps the air heat transfer coefficient the same for every radius.",
-  "topics": [
-    "heat transfer",
-    "cylindrical insulation",
-    "convection"
-  ],
+  "title": "Can a plastic jacket cool a hot cable?",
+  "about": "Two metal rods get the same steady heat, as from a current. One is bare, the other has a plastic jacket. Both start at room temperature and warm up. The heat that moves through the plastic is calculated ring by ring.",
+  "topics": ["heat transfer", "cylindrical insulation", "convection"],
   "params": {
-    "r": {
-      "value": 7,
-      "unit": "mm",
-      "min": 3,
-      "max": 20,
-      "step": 1,
-      "label": "Outer radius"
-    },
-    "k": {
-      "value": 0.15,
-      "unit": "W/m/K",
-      "min": 0.05,
-      "max": 0.2,
-      "step": 0.01,
-      "label": "Jacket conductivity"
-    },
-    "h": {
-      "value": 15,
-      "unit": "W/m^2/K",
-      "min": 10,
-      "max": 40,
-      "step": 1,
-      "label": "Air heat transfer coefficient"
-    },
     "a": {
-      "value": 3,
-      "unit": "mm",
-      "hidden": true
+      "value": 0.002,
+      "unit": "m",
+      "label": "What is wrapped",
+      "options": [{ "value": 0.002, "label": "Thin cable, 4 mm" }, { "value": 0.025, "label": "Hot pipe, 50 mm" }]
     },
-    "mm": {
-      "value": 0.001,
-      "unit": "m/mm",
-      "hidden": true
+    "d": { "value": 8, "unit": "mm", "label": "Thickness of the jacket", "tex": "d", "min": 4, "max": 20, "step": 2 },
+    "k": { "value": 0.17, "unit": "W/m/K", "hidden": true, "about": "Heat conductivity of soft PVC" },
+    "h": { "value": 10, "unit": "W/m^2/K", "hidden": true, "about": "How well still air takes up heat, with radiation. Kept the same for every size" },
+    "flux": {
+      "value": 400,
+      "unit": "W/m^2",
+      "hidden": true,
+      "about": "Heat for each square metre of metal surface. The bare metal settles 40 degrees above the room"
     },
-    "delta": {
-      "value": 60,
-      "unit": "K",
-      "hidden": true
-    }
+    "cm": { "value": 3450000, "unit": "J/m^3/K", "hidden": true, "about": "Heat that copper stores" },
+    "cj": { "value": 1600000, "unit": "J/m^3/K", "hidden": true, "about": "Heat that PVC stores" },
+    "wall": { "value": 0.002, "unit": "m", "hidden": true, "about": "Thickness of the metal. The thin cable is solid" },
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second" },
+    "mm": { "value": 0.001, "unit": "m/mm", "hidden": true },
+    "m1": { "value": 1, "unit": "m", "hidden": true, "about": "One metre" },
+    "K": { "value": 1, "unit": "K", "hidden": true, "about": "One degree" }
   },
   "vars": {
-    "bare": {
-      "expr": "2*pi*a*mm*h*delta",
-      "unit": "W/m",
-      "label": "Bare wire"
-    },
-    "heat": {
-      "expr": "loss(r)",
-      "unit": "W/m",
-      "label": "With jacket"
-    },
-    "peak": {
-      "expr": "k/(h*mm)",
-      "unit": "mm",
-      "label": "Critical radius"
-    },
-    "R": {
-      "expr": "0.3*r/a",
-      "unit": "1"
-    }
+    "b": { "expr": "a + dj", "unit": "m", "label": "Outer radius of the jacket" },
+    "q": { "expr": "flux*2*pi*a", "unit": "W/m", "label": "Heat put into each metre" },
+    "dj": { "expr": "d*mm", "unit": "m" },
+    "dr": { "expr": "dj/8", "unit": "m" },
+    "store": { "expr": "cm*pi*(a^2 - (a - wall)^2)", "unit": "J/m/K", "about": "Heat that a metre of the metal stores for each degree" },
+    "pace": { "expr": "50*ceil(2.8*settles(dj)/q*(store + cj*pi*(b^2 - a^2))/(16*sec)/50)", "label": "Speed-up", "about": "Long enough for both to settle" },
+    "lossB": { "expr": "h*2*pi*a*Tb", "unit": "W/m", "label": "Heat leaving, bare" },
+    "lossJ": { "expr": "Tj[7]/(ln(b/ring(7))/(2*pi*k) + 1/(h*2*pi*b))", "unit": "W/m", "label": "Heat leaving, jacket" },
+    "area": { "expr": "b/a", "label": "Surface with jacket, against bare" },
+    "crit": { "expr": "k/h", "unit": "m", "label": "Critical radius" },
+    "size": { "expr": "1.55/(a + 0.02*m1)", "unit": "1/m", "about": "Scale of the picture. The thin cable is drawn larger" }
   },
   "fns": {
-    "loss": {
-      "args": [
-        "s"
-      ],
-      "expr": "2*pi*delta/(ln(s/a)/k+1/(h*s*mm))"
+    "ring": { "args": ["i"], "expr": "a + (i + 0.5)*dr", "about": "Radius in the middle of ring i of the plastic" },
+    "pass": { "args": ["r1", "r2"], "expr": "2*pi*k/ln(r2/r1)", "about": "Heat that passes from one radius to another for each degree" },
+    "inJ": {
+      "args": ["r"],
+      "expr": "r <= ring(0) ? mix(Tm, Tj[0], (r - a)/(ring(0) - a)) : r >= ring(7) ? mix(Tj[7], lossJ/(h*2*pi*b), (r - ring(7))/(b - ring(7))) : Tj[(r - a)/dr - 0.5]",
+      "about": "Temperature in the jacket above the room"
+    },
+    "settles": {
+      "args": ["x"],
+      "expr": "q*(ln((a + x)/a)/(2*pi*k) + 1/(h*2*pi*(a + x)))",
+      "about": "Temperature above the room that the metal reaches with a jacket of thickness x"
     }
+  },
+  "states": {
+    "Tb": { "init": 0, "rate": "pace*(q - lossB)/store", "unit": "K", "label": "Bare metal above the room" },
+    "Tm": { "init": 0, "rate": "pace*(q - pass(a, ring(0))*(Tm - Tj[0]))/store", "unit": "K", "label": "Metal in the jacket above the room" },
+    "Tj": {
+      "count": 8,
+      "init": 0,
+      "unit": "K",
+      "rate": "pace*((i == 0 ? pass(a, ring(0))*(Tm - Tj[0]) : pass(ring(i - 1), ring(i))*(Tj[max(i - 1, 0)] - Tj[i])) - (i == 7 ? lossJ : pass(ring(i), ring(i + 1))*(Tj[i] - Tj[min(i + 1, 7)])))/(cj*2*pi*ring(i)*dr)",
+      "label": "Rings of the jacket above the room"
+    },
+    "outB": { "init": 0, "rate": "0.35*lossB/q/sec", "about": "Way of the heat beads" },
+    "outJ": { "init": 0, "rate": "0.35*lossJ/q/sec", "about": "Way of the heat beads" }
+  },
+  "time": {
+    "duration": 16
   },
   "view": {
-    "mode": "2d",
-    "aspect": 1.65
+    "mode": "3d",
+    "modes": ["3d", "2d"],
+    "aspect": 1.55,
+    "yaw": -15,
+    "pitch": 11
   },
   "nodes": {
-    "wireA": {
+    "bare": { "type": "group", "at": [-2.3, 0, 0] },
+    "bareside": {
       "type": "cylinder",
-      "at": [
-        -3,
-        0,
-        0.15
-      ],
-      "r": 0.3,
-      "h": 0.1,
-      "rot": [
-        "pi/2",
-        0,
-        0
-      ],
-      "tone": "hot"
+      "in": "bare",
+      "from": [0, 0, -2.6],
+      "to": [0, 0, 0],
+      "r": "size*a",
+      "color": "Tb",
+      "map": "thermal",
+      "range": [0, "65*K"],
+      "about": "Bare metal, seen from its end."
     },
-    "outA": {
-      "type": "arrow",
-      "at": [
-        "-3+(0.3+.06)*cos(phi)",
-        "(0.3+.06)*sin(phi)",
-        0.2
-      ],
-      "repeat": {
-        "j": 8
-      },
-      "let": {
-        "phi": "j*pi/4"
-      },
-      "vec": [
-        "bare*cos(phi)",
-        "bare*sin(phi)",
-        0
-      ],
-      "len": 0.018,
-      "tone": "hot",
+    "barecore": {
+      "type": "cylinder",
+      "in": "bare",
+      "from": [0, 0, 0],
+      "to": [0, 0, 0.05],
+      "r": "size*a",
+      "color": "Tb",
+      "map": "thermal",
+      "range": [0, "65*K"],
+      "about": "The metal. It is heated evenly."
+    },
+    "barerim": {
+      "type": "line",
+      "in": "bare",
+      "curve": { "over": { "u": [0, "tau", 40] }, "at": ["size*a*cos(u)", "size*a*sin(u)", 0.07] },
+      "closed": true,
+      "width": 2.5,
+      "tone": "ink",
+      "about": "Edge of the metal."
+    },
+    "bareheat": {
+      "type": "sphere",
+      "in": "bare",
+      "repeat": { "j": 10, "n": 4 },
+      "let": { "gone": "(n + 0.5*(j%2))/4 + outB", "u": "fract(gone)", "far": "size*(a + (a - a)) + 0.95", "rho": "size*a + (far - size*a)*u" },
+      "at": ["rho*cos(tau*j/10)", "rho*sin(tau*j/10)", 0.14],
+      "r": 0.06,
+      "tone": "accent",
+      "show": "gone >= 1 ? min(1, 6*(1 - u)) : 0",
       "legend": "none",
-      "about": "Heat leaving the surface. Arrow length shows total loss per metre."
+      "about": "Heat on its way out. The faster the beads, the more heat leaves each second."
     },
-    "nameA": {
-      "type": "label",
-      "at": [
-        -3,
-        3.05,
-        0.6
-      ],
-      "text": "Bare wire",
-      "tone": "ink"
-    },
-    "valA": {
-      "type": "label",
-      "at": [
-        -3,
-        -3.05,
-        0.6
-      ],
-      "text": "{bare:3}",
-      "tone": "hot"
-    },
-    "coat": {
+    "barename": { "type": "label", "in": "bare", "at": [0, 2.9, 0], "text": "Bare: {20 + Tb/K:2} °C", "labelSize": 1.15, "tone": "ink" },
+    "wrap": { "type": "group", "at": [2.3, 0, 0] },
+    "wrapside": {
       "type": "cylinder",
-      "at": [
-        3,
-        0,
-        0
-      ],
-      "r": "R",
-      "h": 0.1,
-      "rot": [
-        "pi/2",
-        0,
-        0
-      ],
-      "tone": "muted",
-      "about": "Insulation around the hot metal."
+      "in": "wrap",
+      "from": [0, 0, -2.6],
+      "to": [0, 0, 0],
+      "r": "size*b",
+      "color": "inJ(b)",
+      "map": "thermal",
+      "range": [0, "65*K"],
+      "about": "Plastic around the metal."
     },
-    "wireB": {
+    "wrapface": {
+      "type": "surface",
+      "in": "wrap",
+      "over": { "e": [0, 1, 10], "th": [0, "tau", 36] },
+      "point": ["size*(a + (b - a)*e)*cos(th)", "size*(a + (b - a)*e)*sin(th)", 0.02],
+      "color": "inJ(a + (b - a)*e)",
+      "map": "thermal",
+      "range": [0, "65*K"],
+      "key": ["Room, 20 °C", "85 °C"],
+      "about": "Cut through the plastic. The colour is its temperature."
+    },
+    "wrapcore": {
       "type": "cylinder",
-      "at": [
-        3,
-        0,
-        0.15
-      ],
-      "r": 0.3,
-      "h": 0.1,
-      "rot": [
-        "pi/2",
-        0,
-        0
-      ],
-      "tone": "hot"
+      "in": "wrap",
+      "from": [0, 0, 0],
+      "to": [0, 0, 0.05],
+      "r": "size*a",
+      "color": "Tm",
+      "map": "thermal",
+      "range": [0, "65*K"],
+      "about": "The metal. It is heated evenly."
     },
-    "outB": {
-      "type": "arrow",
-      "at": [
-        "3+(R+.06)*cos(phi)",
-        "(R+.06)*sin(phi)",
-        0.2
-      ],
-      "repeat": {
-        "j": 8
-      },
-      "let": {
-        "phi": "j*pi/4"
-      },
-      "vec": [
-        "heat*cos(phi)",
-        "heat*sin(phi)",
-        0
-      ],
-      "len": 0.018,
-      "tone": "hot",
+    "wraprim": {
+      "type": "line",
+      "in": "wrap",
+      "curve": { "over": { "u": [0, "tau", 40] }, "at": ["size*a*cos(u)", "size*a*sin(u)", 0.07] },
+      "closed": true,
+      "width": 2.5,
+      "tone": "ink",
+      "about": "Edge of the metal."
+    },
+    "wrapheat": {
+      "type": "sphere",
+      "in": "wrap",
+      "repeat": { "j": 10, "n": 4 },
+      "let": { "gone": "(n + 0.5*(j%2))/4 + outJ", "u": "fract(gone)", "far": "size*(a + (b - a)) + 0.95", "rho": "size*a + (far - size*a)*u" },
+      "at": ["rho*cos(tau*j/10)", "rho*sin(tau*j/10)", 0.14],
+      "r": 0.06,
+      "tone": "accent",
+      "show": "gone >= 1 ? min(1, 6*(1 - u)) : 0",
       "legend": "none",
-      "about": "Heat leaving the surface. Arrow length shows total loss per metre."
+      "about": "Heat on its way out. The faster the beads, the more heat leaves each second."
     },
-    "nameB": {
-      "type": "label",
-      "at": [
-        3,
-        3.05,
-        0.6
-      ],
-      "text": "Test wire",
-      "tone": "ink"
-    },
-    "valB": {
-      "type": "label",
-      "at": [
-        3,
-        -3.05,
-        0.6
-      ],
-      "text": "{heat:3}",
-      "tone": "hot"
-    },
-    "barA": {
-      "type": "box",
-      "at": [
-        -3,
-        -3.65,
-        0
-      ],
-      "size": [
-        "bare*.115",
-        0.25,
-        0.1
-      ],
-      "tone": "hot"
-    },
-    "barB": {
-      "type": "box",
-      "at": [
-        3,
-        -3.65,
-        0
-      ],
-      "size": [
-        "heat*.115",
-        0.25,
-        0.1
-      ],
-      "tone": "hot"
-    }
+    "wrapname": { "type": "label", "in": "wrap", "at": [0, 2.9, 0], "text": "In plastic: {20 + Tm/K:2} °C", "labelSize": 1.15, "tone": "ink" },
+    "clock": { "type": "label", "at": [0, -2.75, 0], "text": "after {t*pace/(60*sec):2} minutes", "tone": "muted" }
   },
+  "legend": [],
+  "readouts": ["area", "crit", "lossB", "lossJ"],
   "plots": {
-    "curve": {
-      "title": "Heat lost per metre",
+    "warm": {
+      "title": "Temperature above the room",
+      "yUnit": "K",
+      "y": [{ "expr": "Tb", "label": "Bare", "tone": "ink" }, { "expr": "Tm", "label": "In plastic", "tone": "accent" }]
+    },
+    "thick": {
+      "title": "Where the metal settles, above the room",
+      "over": { "x": [0, 30] },
+      "now": "d",
+      "xLabel": "Thickness of the jacket",
+      "xUnit": "mm",
+      "yUnit": "K",
+      "range": [0, 70],
       "y": [
-        {
-          "expr": "loss(s)",
-          "label": "Test wire",
-          "tone": "hot",
-          "unit": "W/m"
-        },
-        {
-          "expr": "bare",
-          "label": "Bare wire",
-          "tone": "muted",
-          "unit": "W/m"
-        }
-      ],
-      "over": {
-        "s": [
-          3,
-          20
-        ]
-      },
-      "now": "r",
-      "xLabel": "Outer radius",
-      "xUnit": "mm"
+        { "expr": "settles(x*0.001*m1)", "label": "In plastic", "tone": "accent", "unit": "K" },
+        { "expr": "settles(0*m1)", "label": "Bare", "tone": "ink", "dash": true, "unit": "K" }
+      ]
     }
   },
-  "readouts": [
-    "bare",
-    "heat",
-    "peak"
-  ],
+  "equations": {
+    "resist": {
+      "tex": "R = \\frac{\\ln(b/\\sym{a})}{2\\pi k} + \\frac{1}{2\\pi b h}",
+      "about": "What holds the heat back on each metre: the plastic, and the step into the air. A thicker jacket raises the first part and lowers the second."
+    }
+  },
   "story": [
     {
-      "id": "start",
-      "title": "Start with equal wires",
-      "say": "Both wires are {delta} warmer than the air. Each orange bar shows how much heat leaves a metre of wire each second.",
-      "show": [],
-      "set": {
-        "r": 3,
-        "k": 0.15,
-        "h": 15
-      }
-    },
-    {
-      "id": "wrap",
-      "title": "More surface meets the air",
-      "say": "The [jacket](coat) slows heat on its way out. But the air now touches {r/a:2} times as much surface. Here the extra area wins.",
-      "show": [],
-      "set": {
-        "r": 6,
-        "k": 0.15,
-        "h": 15
-      },
+      "id": "cable",
+      "title": "Two cables, the same heat",
       "ask": {
-        "question": "At the same metal temperature, how does heat loss from a wire with a thin jacket compare with the bare wire shown?",
+        "question": "The same current heats both cables. The right one has a plastic jacket. Which metal gets hotter?",
+        "set": { "a": 0.002, "d": 8 },
         "options": [
           {
-            "text": "Less heat escapes",
-            "reply": "The jacket does resist heat flow. Look at the longer orange bar. The larger surface more than offsets that resistance."
+            "text": "The one in plastic, because the plastic keeps the heat in",
+            "reply": "That is true for a thick pipe. But on a thin cable the jacket gives the heat a much larger surface to leave from."
           },
-          {
-            "text": "More heat escapes",
-            "reply": "The outer surface grows fast enough to more than offset the thin layer of insulation.",
-            "right": true
-          }
-        ],
-        "set": {
-          "r": 3,
-          "k": 0.15,
-          "h": 15
-        }
-      }
+          { "text": "The bare one", "right": true, "reply": "The bare cable has only a tiny surface to pass its heat to the air." },
+          { "text": "Both get equally hot", "reply": "They get the same heat. But it leaves through surfaces of very different size." }
+        ]
+      },
+      "say": "The [bare cable](barecore) climbs to {20 + Tb/K:2} °C. In [plastic](wrapface) it only reaches {20 + Tm/K:2} °C. The beads are heat on its way out. In the end as much leaves as comes in, for both. Time runs {pace:2} times faster than in reality.",
+      "set": { "a": 0.002, "d": 8 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["warm"]
     },
     {
-      "id": "crest",
-      "title": "The gain in area has a limit",
-      "say": "The curve peaks at the critical radius, {peak}. Here the extra resistance of a very thin layer just balances the drop in resistance at the air surface.",
-      "show": [
-        "curve"
-      ],
-      "set": {
-        "r": 10,
-        "k": 0.15,
-        "h": 15
-      }
+      "id": "why",
+      "title": "The jacket gives a larger surface",
+      "say": "Plastic does hold the heat back a little: look at the colours from the metal outwards. But the air now touches {area:2} times as much surface, and passing heat to the air was the hard part. A larger surface needs only a small step in temperature to let the same heat go.",
+      "set": { "a": 0.002, "d": 8 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["resist", "area"]
     },
     {
-      "id": "past",
-      "title": "Past the peak, heat loss falls",
-      "say": "Follow the falling curve. The wire still loses more than the bare wire. Lower the conductivity until the curve dips below the bare line.",
-      "show": [
-        "curve",
-        "k",
-        "r"
-      ],
-      "set": {
-        "r": 20,
-        "k": 0.15,
-        "h": 15
-      }
+      "id": "pipe",
+      "title": "A thick pipe gets hotter",
+      "say": "Now {d:2} of the same plastic sit on a pipe 50 mm wide, drawn smaller. The pipe already has a large surface, and the jacket makes it only {area:2} times larger. Now the plastic wins and keeps the heat in: {20 + Tm/K:2} °C, against {20 + Tb/K:2} °C bare.",
+      "set": { "a": 0.025, "d": 20 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["a"]
+    },
+    {
+      "id": "limit",
+      "title": "Where the jacket stops helping",
+      "say": "The curve shows where the metal settles for each thickness. It is lowest where the outer radius is {1000*k/h:2|mm}, the critical radius. The cable starts far below it, so a jacket cools it. The pipe starts above it, so a jacket keeps it warm. Try both. The model keeps the air the same for every size.",
+      "set": { "a": 0.002, "d": 14 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["thick", "d", "a"]
     }
   ],
   "checks": [
+    { "about": "The metal in the jacket settles where the textbook formula says.", "expr": "Tm", "at": 16, "equals": "settles(dj)", "tol": 0.03 },
+    { "about": "The bare metal settles at the heat flow divided by h.", "expr": "Tb", "at": 16, "equals": "flux/h", "tol": 0.01 },
     {
-      "about": "Bare limit gives convection from the metal",
-      "expr": "loss(a)",
-      "equals": "bare"
+      "about": "What went in is stored in the metal and the plastic, or has left.",
+      "expr": "store*Tm + sum(n, 0, 7, cj*2*pi*ring(n)*dr*Tj[n]) + outJ/0.35*q*pace*sec",
+      "equals": "q*pace*8*sec",
+      "at": 8,
+      "tol": 0.002
     },
     {
-      "about": "The critical radius is a local maximum",
-      "expr": "loss(peak)>loss(peak*0.99) && loss(peak)>loss(peak*1.01)"
+      "about": "The critical radius gives the coolest metal.",
+      "expr": "settles(k/h - a) < min(settles(1.1*k/h - a), settles(0.9*k/h - a))",
+      "equals": 1,
+      "with": { "a": 0.002 }
     },
-    {
-      "about": "Reference case at the peak",
-      "expr": "heat",
-      "equals": 25.657,
-      "tol": 0.001,
-      "with": {
-        "k": 0.15,
-        "h": 15,
-        "r": 10
-      }
-    }
+    { "about": "On a cable with a radius of 2 mm the jacket cools.", "expr": "Tm < 0.5*Tb", "equals": 1, "at": 16, "with": { "a": 0.002 } },
+    { "about": "On a pipe thicker than the critical radius the jacket warms.", "expr": "Tm > Tb", "equals": 1, "at": 16, "with": { "a": 0.025 } }
   ]
 }

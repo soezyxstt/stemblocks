@@ -3,7 +3,7 @@
   "stem": 1,
   "id": "projectile-independence",
   "title": "Does a thrown ball stop at the top of its arc?",
-  "about": "A copper ball launches into the air beside a steel ball that moves only straight up and down. Gravity pulls straight down on both. Follow their heights and velocity arrows from launch to landing.",
+  "about": "A copper ball launches into the air beside a steel ball that moves only straight up and down. Gravity pulls straight down on both. Follow their heights and velocity arrows from launch to landing. The balls are drawn large, and air drag is left out.",
   "topics": ["kinematics", "projectile motion", "gravity", "independence of motion"],
 
   "params": {
@@ -68,6 +68,7 @@
   },
 
   "vars": {
+    "tEnd": { "expr": "max(0*tFlight + 3.2, tFlight + 0.25)", "unit": "s", "about": "The run lasts until both balls have landed" },
     "rad": { "expr": "theta * pi / 180", "unit": "rad" },
     "vx0": { "expr": "v0 * cos(rad)", "unit": "m/s", "label": "Initial horizontal speed", "tex": "v_{0x}" },
     "vy0": { "expr": "v0 * sin(rad)", "unit": "m/s", "label": "Initial vertical speed", "tex": "v_{0y}" },
@@ -125,7 +126,7 @@
     }
   ],
 
-  "time": { "duration": 3.2, "rate": 0.65 },
+  "time": { "duration": "tEnd", "rate": 0.65 },
 
   "view": {
     "mode": "2d",
@@ -400,6 +401,8 @@
   ],
 
   "checks": [
+    { "about": "The run is long enough for every landing", "expr": "tEnd > tFlight" },
+    { "about": "The run ends after the fastest and steepest throw has landed", "with": { "v0": 24, "theta": 75, "h0": 16 }, "at": 5.4, "expr": "y", "equals": 0, "scale": 1 },
     {
       "about": "Mechanical energy stays constant while the ball is in flight",
       "with": { "v0": 16, "theta": 45, "h0": 8 },

@@ -2,567 +2,305 @@
   "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "blackbody-radiation-wien-stefan",
-  "title": "How fast does radiated heat grow as a surface gets hotter?",
-  "about": "Two ideal radiating surfaces sit side by side in vacuum: a steady reference blackbody and a heated test surface. Raise the kelvin temperature or change emissivity to compare total radiated heat flux and peak wavelength.",
-  "topics": [
-    "heat transfer",
-    "thermal physics",
-    "blackbody radiation",
-    "Stefan-Boltzmann law",
-    "Wien displacement law"
-  ],
+  "title": "How much of a bulb's energy is light?",
+  "about": "A dimmer slowly turns up a light bulb. The filament heats up until it gives off all the power it gets. Each ball that flies away is an equal portion of energy, with a wavelength drawn from Planck's law. Coloured balls are visible light, grey ones are infrared.",
+  "topics": ["heat transfer", "thermal physics", "blackbody radiation", "Stefan-Boltzmann law", "Wien displacement law"],
+  "maps": {
+    "sunny": ["#ffdf8a", "#ffe9ad"],
+    "light": ["#5a2bd0", "#2f5cff", "#12a5c4", "#1fa63a", "#e0c312", "#f07c12", "#d8261c"]
+  },
+  "tones": {
+    "uv": { "light": "#d63aa0", "dark": "#ff7cc8" }
+  },
   "params": {
-    "T": {
-      "value": 3000,
-      "min": 1500,
-      "max": 6000,
-      "step": 100,
-      "label": "Test surface temperature",
-      "tex": "T",
-      "unit": "K"
-    },
+    "power": { "value": 60, "unit": "W", "label": "Power of the bulb", "tex": "P", "min": 10, "max": 120, "step": 10 },
+    "sun": { "value": 0, "label": "What glows", "hidden": true, "options": [{ "value": 0, "label": "Light bulb" }, { "value": 1, "label": "The Sun" }] },
+    "area": { "value": 0.000049, "unit": "m^2", "hidden": true, "about": "Surface of the filament, a tungsten wire" },
     "eps": {
-      "value": 1,
-      "min": 0.2,
-      "max": 1,
-      "step": 0.05,
-      "label": "Test surface emissivity",
-      "tex": "\\varepsilon",
-      "unit": "1"
-    },
-    "T0": {
-      "value": 1500,
+      "value": 0.35,
       "hidden": true,
-      "label": "Reference blackbody temperature",
-      "tex": "T_0",
-      "unit": "K"
+      "about": "Tungsten gives off this share of what a perfectly black body would. The model takes it the same for all wavelengths"
     },
-    "h": {
-      "value": 6.62607015e-34,
-      "unit": "J*s",
-      "tex": "h",
-      "hidden": true,
-      "about": "Planck constant (CODATA 2022, exact). CODATA fundamental physical constants, NIST 2022"
-    },
-    "c": {
-      "value": 299792458,
-      "unit": "m/s",
-      "tex": "c",
-      "hidden": true,
-      "about": "Speed of light in vacuum (CODATA 2022, exact). CODATA fundamental physical constants, NIST 2022"
-    },
-    "k_B": {
-      "value": 1.380649e-23,
-      "unit": "J/K",
-      "tex": "k_B",
-      "hidden": true,
-      "about": "Boltzmann constant (CODATA 2022, exact). CODATA fundamental physical constants, NIST 2022"
-    },
-    "sigma": {
-      "value": 5.670374419e-8,
-      "unit": "W/(m^2*K^4)",
-      "tex": "\\sigma",
-      "hidden": true,
-      "about": "Stefan-Boltzmann constant (CODATA 2022, exact, cut after these digits). CODATA fundamental physical constants, NIST 2022"
-    },
-    "b_Wien": {
-      "value": 0.002897771955,
-      "unit": "m*K",
-      "tex": "b",
-      "hidden": true,
-      "about": "Wien wavelength displacement law constant (CODATA 2022, exact, cut after these digits). CODATA fundamental physical constants, NIST 2022"
-    },
-    "um": {
-      "value": 1e-6,
-      "unit": "m",
-      "hidden": true,
-      "about": "One micrometre expressed in metres for Planck wavelength scaling"
-    },
-    "reveal": {
-      "value": 1,
-      "hidden": true,
-      "about": "1 shows radiated heat flux arrows and ratio; 0 hides them before the question"
+    "sigma": { "value": 5.670374419e-8, "unit": "W/(m^2*K^4)", "tex": "\\sigma", "hidden": true, "about": "Stefan-Boltzmann constant" },
+    "c2": { "value": 14387769, "unit": "nm*K", "hidden": true, "about": "h*c/k_B, from Planck's law" },
+    "room": { "value": 293, "unit": "K", "hidden": true },
+    "nm": { "value": 1, "unit": "nm", "hidden": true },
+    "watt": { "value": 1, "unit": "W", "hidden": true },
+    "seen": { "value": 1, "hidden": true, "about": "0 hides the share before the question" },
+    "K": { "value": 1, "unit": "K", "hidden": true }
+  },
+  "lists": {
+    "draw": {
+      "count": 900,
+      "expr": "quantile(x, 0.05, 25, x^3/(exp(x) - 1), rand(i, 5))",
+      "about": "Planck's law, drawn at random: c2/(wavelength*T) for portions of equal energy"
     }
   },
   "vars": {
-    "j0": {
-      "expr": "sigma*T0^4/1e6",
-      "unit": "MW/m^2",
-      "tex": "j_0",
-      "label": "Reference blackbody flux"
+    "now": { "expr": "power*(sun > 0.5 ? 1 : smooth(0, 9, t))", "unit": "W", "label": "Power now" },
+    "T": {
+      "expr": "sun > 0.5 ? 5772*K : (now/(eps*sigma*area) + room^4)^0.25",
+      "unit": "K",
+      "label": "Temperature",
+      "about": "The filament is so thin that it follows the dimmer at once"
     },
-    "j": {
-      "expr": "eps*sigma*T^4/1e6",
-      "unit": "MW/m^2",
-      "tex": "j",
-      "label": "Test surface heat flux"
-    },
-    "j_lin": {
-      "expr": "j0*(T/T0)",
-      "unit": "MW/m^2",
-      "label": "Linear guess flux"
-    },
-    "ratio": {
-      "expr": "j/j0",
-      "unit": "1",
-      "label": "Flux ratio j / j_0"
-    },
-    "lin_ratio": {
-      "expr": "T/T0",
-      "unit": "1",
-      "label": "Temperature ratio T / T_0"
-    },
-    "lam0": {
-      "expr": "b_Wien/T0*1e9",
-      "unit": "nm",
-      "tex": "\\lambda_0",
-      "label": "Reference peak wavelength"
-    },
-    "lam_max": {
-      "expr": "b_Wien/T*1e9",
-      "unit": "nm",
-      "tex": "\\lambda_{\\max}",
-      "label": "Test peak wavelength"
-    },
-    "lam_max_um": {
-      "expr": "b_Wien/(T*um)",
-      "unit": "1",
-      "label": "Peak wavelength in micrometres"
-    },
-    "jRefScale": {
-      "expr": "sigma*(2*T0)^4/1e6",
-      "unit": "MW/m^2",
-      "about": "Fixed arrow scale matching a 3000 K blackbody so emissivity shrinks the arrow honestly"
-    },
-    "jScale": {
-      "expr": "max(j, jRefScale)",
-      "unit": "MW/m^2"
-    },
-    "h0": {
-      "expr": "2.75*(j0/jScale)",
-      "unit": "1"
-    },
-    "h1": {
-      "expr": "2.75*(j/jScale)",
-      "unit": "1"
-    },
-    "hLin": {
-      "expr": "2.75*(j_lin/jScale)",
-      "unit": "1"
-    },
-    "kWave": {
-      "expr": "T/T0",
-      "unit": "1"
-    },
-    "scaleRatio": {
-      "expr": "jScale/jRefScale",
-      "unit": "1"
-    }
+    "vis": { "expr": "part(700) - part(400)", "label": "Share that is visible light" },
+    "infra": { "expr": "1 - part(700)", "label": "Share that is infrared" },
+    "lit": { "expr": "now*vis", "unit": "W", "label": "Visible light" },
+    "peak": { "expr": "2897772/(T/K)", "label": "Strongest wavelength, nm" },
+    "sent": { "expr": "sun > 0.5 ? 1 : now/(120*watt)", "about": "Portions on their way, against a bulb of 120 W" }
   },
   "fns": {
-    "M_lam": {
-      "args": ["lam_um", "temp", "em"],
-      "expr": "(h*c/(lam_um*um*k_B*temp) > 60) ? 0 : em*(2*pi*h*c^2/(lam_um*um)^5)*um/(exp(h*c/(lam_um*um*k_B*temp)) - 1)/1e6",
-      "about": "Planck spectral exitance pi*em*B_lambda in MW/(m^2*um)"
-    },
-    "j_of": {
-      "args": ["temp"],
-      "expr": "eps*sigma*temp^4/1e6",
-      "about": "Stefan-Boltzmann total heat flux of the test surface in MW/m^2"
-    },
-    "waveRef": { "args": ["s", "q"], "expr": "sin(2*pi*(s/0.8 - q))", "about": "Wave of the reference surface at the height s and the moment q" },
-    "waveHot": { "args": ["s", "q"], "expr": "sin(2*pi*kWave*(s/0.8 - q))", "about": "Wave of the test surface. It is shorter and swings faster, so both move on at the same speed" }
+    "part": { "args": ["w"], "expr": "below(c2/(w*nm*T))", "about": "Share of the energy at wavelengths shorter than w, in nm" },
+    "full": { "args": ["p"], "expr": "p*(below(c2/(700*nm*hot(p))) - below(c2/(400*nm*hot(p))))", "about": "Visible light at the power p" },
+    "hot": { "args": ["p"], "expr": "(p/(eps*sigma*area) + room^4)^0.25" },
+    "below": { "args": ["x"], "expr": "15/pi^4*sum(n, 1, 20, exp(-n*x)*(x^3/n + 3*x^2/n^2 + 6*x/n^3 + 6/n^4))" },
+    "planck": { "args": ["w"], "expr": "15/pi^4*(z(w)^4/w)/(exp(min(z(w), 200)) - 1)*1000", "about": "Energy at each wavelength, share for each micrometre" },
+    "z": { "args": ["w"], "expr": "c2/(w*nm*T)" }
   },
   "time": {
-    "duration": 15,
-    "rate": 0.5,
-    "unit": "s",
-    "loop": true,
-    "label": "Wave phase"
+    "duration": 16,
+    "unit": "1",
+    "label": "Time"
   },
   "view": {
     "mode": "2d",
-    "modes": ["2d", "3d"],
-    "aspect": 1.62,
-    "yaw": -16,
-    "pitch": 20
+    "modes": ["2d"],
+    "aspect": 1.4,
+    "width": 8.5
   },
   "nodes": {
-    "bench": {
-      "type": "box",
-      "at": [0, -1.96, 0],
-      "size": [8.4, 0.16, 1.8],
-      "material": "graphite",
-      "about": "Vacuum chamber floor"
-    },
-    "ref_base": {
-      "type": "box",
-      "at": [-2.25, -1.72, 0],
-      "size": [1.85, 0.32, 1.1],
-      "material": "steel",
-      "about": "Mount holding the reference blackbody surface"
-    },
-    "ref_plate": {
-      "type": "box",
-      "at": [-2.25, -1.38, 0],
-      "size": [1.7, 0.36, 0.96],
-      "round": 0.04,
-      "material": "graphite",
-      "about": "Ideal reference blackbody surface held steady at 1500 K with emissivity 1"
-    },
-    "hot_base": {
-      "type": "box",
-      "at": [2.15, -1.72, 0],
-      "size": [1.85, 0.32, 1.1],
-      "material": "steel",
-      "about": "Mount holding the heated test surface"
-    },
-    "hot_plate": {
-      "type": "box",
-      "at": [2.15, -1.38, 0],
-      "size": [1.7, 0.36, 0.96],
-      "round": 0.04,
-      "material": "graphite",
-      "about": "Ideal test surface at temperature T and emissivity eps"
-    },
-    "ref_wave": {
+    "room": {
       "type": "line",
-      "curve": {
-        "over": { "s": [0, 1.55, 60] },
-        "at": ["-2.68 + 0.17*waveRef(s, t)", "-1.08 + s", 0.02]
-      },
-      "width": 2.5,
+      "points": [[-4.05, -2.85, 0], [4.05, -2.85, 0], [4.05, 2.85, 0], [-4.05, 2.85, 0]],
+      "closed": true,
+      "width": 3,
       "tone": "muted",
-      "legend": "none",
-      "about": "Infrared wave from the reference surface, at its peak wavelength. Hugely enlarged and slowed."
+      "opacity": "sun > 0.5 ? 0.25 : 1",
+      "about": "Walls of the room. In the end they take up all of the energy."
     },
-    "hot_wave": {
-      "type": "line",
-      "curve": {
-        "over": { "s": [0, 1.55, 90] },
-        "at": ["1.38 + 0.17*waveHot(s, t)", "-1.08 + s", 0.02]
-      },
-      "width": 2.5,
-      "tone": "accent",
-      "legend": "none",
-      "about": "Wave from the test surface at its peak wavelength, enlarged and slowed like the other one. Hotter means shorter waves that swing faster. Both move at the speed of light. The real surface sends out a mix of many wavelengths."
-    },
-    "ref_wave_lbl": {
-      "type": "label",
-      "at": [-2.68, 0.64, 0],
-      "side": "top",
+    "glass": {
+      "type": "sphere",
+      "at": [0, 0.1, -0.2],
+      "r": 1.05,
       "tone": "muted",
-      "text": "Peak {lam0:4}"
+      "opacity": 0.16,
+      "show": "sun < 0.5",
+      "about": "Glass of the bulb, with no air inside."
     },
-    "hot_wave_lbl": {
-      "type": "label",
-      "at": [1.15, 0.64, 0],
-      "side": "top",
-      "tone": "accent",
-      "text": "Peak {lam_max:3}"
-    },
-    "ref_flux_arrow": {
-      "type": "arrow",
-      "at": [-1.72, -1.08, 0],
-      "vec": [0, "h0", 0],
-      "len": 1,
-      "r": 0.055,
-      "tone": "hot",
-      "show": "reveal > 0.5 && h0 >= 0.08",
-      "about": "Reference radiated flux. Ideal blackbody heat emitted per square metre at T_0."
-    },
-    "ref_tiny_line": {
+    "neck": { "type": "cylinder", "at": [0, -1.25, -0.2], "r": 0.42, "h": 0.7, "material": "brass", "show": "sun < 0.5", "about": "Screw base." },
+    "leads": {
       "type": "line",
-      "points": [[-2.05, "-1.08 + h0", 0.02], [-1.4, "-1.08 + h0", 0.02]],
-      "width": 2.5,
-      "tone": "hot",
-      "show": "reveal > 0.5 && h0 < 0.08",
-      "legend": "none",
-      "about": "True height of the reference flux at this compressed scale: thinner than an arrowhead"
-    },
-    "ref_tiny_lbl": {
-      "type": "label",
-      "at": [-1.42, "-0.92 + h0", 0],
-      "side": "top",
-      "tone": "hot",
-      "text": "{j0:2}",
-      "show": "reveal > 0.5 && h0 < 0.08"
-    },
-    "hot_flux_arrow": {
-      "type": "arrow",
-      "at": [2.62, -1.08, 0],
-      "vec": [0, "h1", 0],
-      "len": 1,
-      "r": 0.055,
-      "tone": "hot",
-      "show": "reveal > 0.5",
-      "about": "Test radiated flux. Drawn on the exact same vertical scale as the reference surface."
-    },
-    "lin_mark": {
-      "type": "line",
-      "points": [[2.15, "-1.08 + hLin", 0.02], [3.12, "-1.08 + hLin", 0.02]],
-      "dash": true,
-      "width": 2,
+      "repeat": { "j": 2 },
+      "points": [["(2*j - 1)*0.2", -0.95, 0], ["(2*j - 1)*0.55", 0, 0]],
+      "width": 3,
       "tone": "ink",
-      "show": "reveal > 0.5 && T > 1800 && eps > 0.95",
-      "legend": "none",
-      "about": "Height the flux would reach if blackbody radiation grew linearly with kelvin temperature"
+      "show": "sun < 0.5",
+      "about": "Wires that hold the filament."
     },
-    "lin_lbl": {
-      "type": "label",
-      "at": [3.2, "-1.08 + hLin", 0],
-      "side": "right",
-      "tone": "ink",
-      "text": "Linear ({lin_ratio:2}x)",
-      "show": "reveal > 0.5 && T > 1800 && eps > 0.95"
+    "filament": {
+      "type": "tube",
+      "curve": { "over": { "u": [0, 1, 120] }, "at": ["-0.55 + 1.1*u", "0.12*sin(tau*9*u) + 0.12*sin(pi*u)", "0.1*cos(tau*9*u)"] },
+      "r": 0.035,
+      "color": "T/K",
+      "map": "incandescent",
+      "range": [800, 3000],
+      "finish": "glow",
+      "show": "sun < 0.5",
+      "about": "Filament, a thin tungsten coil. Its colour is that of a body at this temperature."
     },
-    "ref_flux_lbl": {
-      "type": "label",
-      "at": [-1.42, "-0.98 + h0", 0],
-      "side": "right",
-      "tone": "hot",
-      "text": "{j0:2}",
-      "show": "reveal > 0.5 && h0 >= 0.08"
+    "star": {
+      "type": "sphere",
+      "at": [0, 0, 0],
+      "r": 0.85,
+      "color": "T/K",
+      "map": "sunny",
+      "range": [800, 6000],
+      "finish": "glow",
+      "show": "sun > 0.5",
+      "about": "The Sun, far smaller than it should be drawn."
     },
-    "hot_flux_lbl": {
-      "type": "label",
-      "at": [2.62, "-0.92 + h1", 0],
-      "side": "top",
-      "tone": "hot",
-      "text": "{j:3} ({ratio:3}x)",
-      "show": "reveal > 0.5"
+    "portions": {
+      "type": "sphere",
+      "repeat": { "i": 110 },
+      "let": {
+        "s": "t/3 + rand(i, 1)",
+        "m": "floor(s)",
+        "w": "c2/(T*draw[(i + 110*m)%900])/nm",
+        "way": "0.35 + 0.75*sun + 3.6*(s - m)",
+        "dir": "tau*rand(i + 110*m, 2)"
+      },
+      "at": ["way*cos(dir)", "way*sin(dir)", 0.1],
+      "r": "w > 400 && w < 700 ? 0.1 : 0.065",
+      "color": "w",
+      "map": "light",
+      "range": [400, 700],
+      "show": "(w > 400 && w < 700 && rand(i + 110*m, 3) < sent && (sun > 0.5 || abs(way*sin(dir)) < 2.7) && abs(way*sin(dir)) < 2.9) ? min(1, 5*(1 - s + m)) : 0",
+      "about": "Visible light. Each ball is an equal portion of energy, in the colour of its wavelength."
     },
-    "ref_name": {
-      "type": "label",
-      "at": [-2.25, -2.2, 0],
-      "side": "bottom",
-      "tone": "ink",
-      "text": "Ref: {T0:4}"
+    "dark": {
+      "type": "sphere",
+      "repeat": { "i": 110 },
+      "let": {
+        "s": "t/3 + rand(i, 1)",
+        "m": "floor(s)",
+        "w": "c2/(T*draw[(i + 110*m)%900])/nm",
+        "way": "0.35 + 0.75*sun + 3.6*(s - m)",
+        "dir": "tau*rand(i + 110*m, 2)"
+      },
+      "at": ["way*cos(dir)", "way*sin(dir)", 0.05],
+      "r": 0.07,
+      "tone": "muted",
+      "show": "(w >= 700 && rand(i + 110*m, 3) < sent && (sun > 0.5 || abs(way*sin(dir)) < 2.7) && abs(way*sin(dir)) < 2.9) ? min(1, 5*(1 - s + m)) : 0",
+      "about": "Infrared. We cannot see it, but we feel it as heat. Each ball is an equal portion of energy."
     },
-    "hot_name": {
-      "type": "label",
-      "at": [2.15, -2.2, 0],
-      "side": "bottom",
-      "tone": "ink",
-      "text": "Test: {T:4}"
+    "ultra": {
+      "type": "sphere",
+      "repeat": { "i": 110 },
+      "let": {
+        "s": "t/3 + rand(i, 1)",
+        "m": "floor(s)",
+        "w": "c2/(T*draw[(i + 110*m)%900])/nm",
+        "way": "0.35 + 0.75*sun + 3.6*(s - m)",
+        "dir": "tau*rand(i + 110*m, 2)"
+      },
+      "at": ["way*cos(dir)", "way*sin(dir)", 0.05],
+      "r": 0.07,
+      "tone": "uv",
+      "show": "(w <= 400 && rand(i + 110*m, 3) < sent && (sun > 0.5 || abs(way*sin(dir)) < 2.7) && abs(way*sin(dir)) < 2.9) ? min(1, 5*(1 - s + m)) : 0",
+      "about": "Ultraviolet. We cannot see it either."
     },
-    "scaleNote": { "type": "label", "at": [0, 1.5, 0], "side": "top", "tone": "muted", "text": "both arrows {scaleRatio:3}x shorter", "show": "reveal > 0.5 && scaleRatio > 1.001" }
+    "temp": { "type": "label", "at": [-3.85, 2.5, 0.3], "side": "right", "text": "{100*round(T/(100*K)):3|K}", "labelSize": 1.2, "tone": "ink" },
+    "share": { "type": "label", "at": [3.85, 2.5, 0.3], "side": "left", "text": "{100*vis:2|%} visible", "labelSize": 1.2, "tone": "accent", "show": "seen" }
   },
+  "legend": [],
+  "readouts": ["now", "lit", "T", "peak"],
   "plots": {
-    "stefan": {
-      "title": "Radiated heat (T⁴) vs linear growth",
-      "over": { "temp": [1500, "max(3500, T)"] },
-      "now": "T",
-      "xLabel": "Kelvin temperature",
-      "xUnit": "K",
-      "yLabel": "Heat flux",
-      "yUnit": "MW/m^2",
-      "y": [
-        {
-          "expr": "j_of(temp)",
-          "label": "Radiation",
-          "tex": "T^4",
-          "unit": "MW/m^2",
-          "tone": "hot",
-          "fill": true
-        },
-        {
-          "expr": "j0*(temp/T0)",
-          "label": "Linear guess",
-          "tex": "T",
-          "unit": "MW/m^2",
-          "tone": "muted",
-          "dash": true,
-          "mark": false
-        }
-      ]
-    },
-    "planck": {
-      "title": "Planck spectrum on one scale",
-      "over": { "lam": [0.15, 3.6] },
-      "now": "lam_max_um",
+    "spectrum": {
+      "title": "Energy at each wavelength",
+      "over": { "w": [200, 3000] },
       "xLabel": "Wavelength",
-      "xUnit": "µm",
-      "yLabel": "Spectral exitance",
-      "yUnit": "MW/(m²·µm)",
+      "xUnit": "nm",
+      "yLabel": "Share for each µm",
       "y": [
-        {
-          "expr": "M_lam(lam, T, eps)",
-          "label": "Test surface",
-          "tex": "M_\\lambda",
-          "unit": "MW/(m²·µm)",
-          "tone": "hot",
-          "fill": true
-        },
-        {
-          "expr": "M_lam(lam, T0, 1)",
-          "label": "Reference (1500 K)",
-          "unit": "MW/(m²·µm)",
-          "tone": "muted",
-          "dash": true,
-          "mark": false
-        }
+        { "expr": "planck(w)", "label": "All", "tone": "ink" },
+        { "expr": "planck(w)", "to": 0, "between": [400, 700], "label": "Visible", "tone": "accent" }
       ],
-      "points": {
-        "vis": { "x": 0.55, "y": 0, "label": "Visible" },
-        "pk": { "x": "lam_max_um", "y": "M_lam(lam_max_um, T, eps)", "label": "Peak" }
-      }
+      "points": { "top": { "x": "peak", "y": "planck(peak)", "label": "Strongest" } }
+    },
+    "bright": {
+      "title": "Visible light against power",
+      "over": { "power": ["10*watt", "120*watt"] },
+      "xLabel": "Power",
+      "xUnit": "W",
+      "yUnit": "W",
+      "y": [{ "expr": "full(power)", "label": "Visible light", "tone": "accent", "unit": "W" }]
     }
   },
-  "readouts": [
-    "j",
-    "ratio",
-    "lam_max"
-  ],
   "equations": {
-    "laws": {
-      "tex": "\\sym{j} = \\sym{eps}\\,\\sym{sigma}\\,\\sym{T}^4, \\qquad \\sym{lam_max}\\,\\sym{T} = \\sym{b_Wien}",
-      "about": "Stefan-Boltzmann gives total radiated heat flux; Wien's law shifts the peak wavelength inversely with kelvin temperature."
+    "stefan": {
+      "tex": "\\sym{power} = \\varepsilon \\sigma A \\sym{T}^4",
+      "about": "Stefan and Boltzmann. Twice the temperature gives off 16 times the power."
     },
-    "planck_eq": {
-      "tex": "M_\\lambda(\\lambda, \\sym{T}) = \\sym{eps}\\,\\frac{2\\pi\\sym{h}\\sym{c}^2}{\\lambda^5}\\,\\frac{1}{e^{\\sym{h}\\sym{c}/(\\lambda\\sym{k_B}\\sym{T})} - 1}",
-      "about": "Planck's radiation law gives the emitted power per unit area and wavelength. Integrating over all wavelengths produces Stefan-Boltzmann's law."
-    }
+    "wien": { "tex": "\\lambda_{max} = \\frac{2.9\\,\\text{mm K}}{\\sym{T}}", "about": "Wien. The hotter the body, the shorter its strongest wavelength." }
   },
   "story": [
     {
-      "id": "glow",
-      "title": "Hotter surfaces emit shorter waves",
-      "at": 0,
-      "until": 1.2,
-      "set": {
-        "T": 3000,
-        "eps": 1,
-        "reveal": 0
-      },
-      "show": [],
-      "say": "Two ideal radiating surfaces sit in vacuum. Their waves are drawn hugely enlarged and slowed. The [reference surface](ref_plate) stays at {T0:4} and emits long infrared waves peaking at {lam0:4}. The [test surface](hot_plate) is twice as hot in kelvin at {T:4}, and its peak wavelength is half as long at {lam_max:3}."
-    },
-    {
-      "id": "ask-t4",
-      "title": "Double kelvin, sixteen times the heat",
-      "at": 0,
-      "until": 1.4,
+      "id": "on",
+      "title": "Turn up the bulb",
       "ask": {
-        "question": "The [test surface](hot_plate) is at twice the kelvin temperature of the [reference surface](ref_plate). Compared with the reference surface, how much total thermal radiation per square metre does the hotter surface emit?",
-        "set": {
-          "T": 3000,
-          "eps": 1,
-          "reveal": 0
-        },
+        "question": "A dimmer turns a 60 W bulb up until it shines at full power. How much of that energy leaves as light that we can see?",
+        "set": { "power": 60, "sun": 0, "seen": 0 },
         "options": [
-          {
-            "text": "Twice as much, growing linearly like conduction",
-            "reply": "Heat conduction through a solid wall grows linearly with temperature difference, so this is a natural guess. Thermal radiation climbs far steeper: total flux rises with kelvin temperature to the fourth power."
-          },
-          {
-            "text": "Four times as much",
-            "reply": "Quadrupling is steeper than conduction, yet thermal radiation rises faster still. Doubling kelvin temperature multiplies total heat flux by two to the fourth power, giving sixteen times as much."
-          },
-          {
-            "text": "Sixteen times as much",
-            "right": true,
-            "reply": "By the Stefan-Boltzmann law, radiated heat scales as kelvin temperature to the fourth power. Doubling T multiplies the radiated arrow to sixteen times the reference height."
-          }
+          { "text": "Nearly all of it", "reply": "It looks very bright. But our eyes cannot see most of what it gives off." },
+          { "text": "About half", "reply": "It is far less. Look at how many of the balls are grey." },
+          { "text": "Less than a tenth", "right": true, "reply": "A bulb is mostly a heater." }
         ]
       },
-      "set": {
-        "T": 3000,
-        "eps": 1,
-        "reveal": 1
-      },
-      "show": [
-        "stefan"
-      ],
-      "say": "The [test flux arrow](hot_flux_arrow) towers to {j:3}, which is {ratio:3} times the reference surface's {j0:2}, dwarfing the dashed linear guess. On the chart, the $T^4$ curve rockets above the straight line."
+      "say": "Every ball is the same amount of energy. The coloured ones are light. The [grey ones](dark) are infrared, which we only feel as heat. At {power:2} only {100*vis:2|%} of the energy is visible. The rest warms the room.",
+      "set": { "power": 60, "sun": 0, "seen": 1 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": []
     },
     {
       "id": "spectrum",
-      "title": "The spectrum swells and shifts left",
+      "title": "The hotter, the shorter the waves",
+      "say": "The filament first sends out only infrared, then it glows red, then yellow-white. As it heats up, the curve moves to shorter waves. But even at {100*round(T/(100*K)):4|K} its top lies at {10*round(peak/10):2} nm, outside the visible band.",
+      "set": { "power": 60, "sun": 0, "seen": 1 },
       "at": 0,
-      "until": 1.4,
-      "set": {
-        "T": 3000,
-        "eps": 1,
-        "reveal": 1
-      },
-      "show": [
-        "planck",
-        "laws"
-      ],
-      "say": "Planck's curve shows where that sixteen-fold jump comes from. Raising temperature lifts the spectrum at every wavelength and pulls the peak left to {lam_max:3}. The total area under the curve equals {j:3}."
+      "until": 16,
+      "play": true,
+      "show": ["spectrum", "wien"]
+    },
+    {
+      "id": "dim",
+      "title": "A dimmed bulb wastes even more",
+      "say": "Now the bulb gets a third of the power: {power:2}. It cools only to {100*round(T/(100*K)):4|K}. But the visible light drops from {full(60*watt):2|W} to {lit:2|W}. A little less heat in the wire costs most of the light. Change the power and compare.",
+      "set": { "power": 20, "sun": 0, "seen": 1 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["bright", "power"]
     },
     {
       "id": "sun",
-      "title": "Solar heat shifts the peak to visible",
+      "title": "The Sun is hot enough",
+      "say": "The surface of the Sun has {T:4}. Now the top of the curve lies in the visible band, and {100*vis:2|%} of the energy is light. The small pink balls are ultraviolet. No metal can stand such heat: tungsten melts at 3695 K. LEDs make their light in another way, without a hot body.",
+      "set": { "power": 60, "sun": 1, "seen": 1 },
       "at": 0,
-      "until": 1.4,
-      "set": {
-        "T": 5800,
-        "eps": 1,
-        "reveal": 1
-      },
-      "show": [
-        "planck",
-        "T"
-      ],
-      "say": "At the Sun's surface temperature of {T:4}, the wave crests pack tightly and the peak shifts left into the visible band at {lam_max:3}. Radiated heat leaps to {j:3}, or {ratio:3} times the reference surface: the arrow scale shrinks by {scaleRatio:3}x, making the reference flux thinner than an arrowhead."
-    },
-    {
-      "id": "emissivity",
-      "title": "Emissivity scales flux, not colour",
-      "at": 0,
-      "until": 1.4,
-      "set": {
-        "T": 3000,
-        "eps": 0.4,
-        "reveal": 1
-      },
-      "show": [
-        "planck",
-        "eps",
-        "T"
-      ],
-      "say": "Lowering the test surface emissivity to {eps:2} shrinks the [flux arrow](hot_flux_arrow) to {j:3} ({ratio:3} times the unchanged blackbody reference), while the peak wavelength stays locked at {lam_max:3}. Try changing temperature and emissivity."
+      "until": 16,
+      "play": true,
+      "show": ["spectrum"]
     }
   ],
   "checks": [
     {
-      "about": "Integrating Planck's spectral exitance over wavelength recovers Stefan-Boltzmann eps*sigma*T^4",
-      "expr": "integral(u, 0.12, 3.0, M_lam(u, T, eps)) + integral(u, 3.0, 25.0, M_lam(u, T, eps))",
-      "equals": "j",
-      "scale": "j",
-      "tol": 0.015
+      "about": "The curve of Planck holds all the energy.",
+      "expr": "integral(w, 100, 3000, planck(w))/1000 + integral(w, 3000, 100000, planck(w))/1000",
+      "equals": 1,
+      "at": 12,
+      "tol": 0.01
     },
     {
-      "about": "At solar temperature 5778 K, Wien's peak sits at 501.5 nm",
-      "with": { "T": 5778, "eps": 1 },
-      "expr": "lam_max",
-      "equals": 501.52,
-      "tol": 0.002
+      "about": "The area under the visible band is the visible share.",
+      "expr": "integral(w, 400, 700, planck(w))/1000",
+      "equals": "vis",
+      "at": 12,
+      "scale": "0.01",
+      "tol": 0.01
     },
     {
-      "about": "Planck's curve actually peaks at Wien's wavelength (higher than 5 percent to either side)",
-      "expr": "M_lam(lam_max_um, T, eps) > M_lam(0.95*lam_max_um, T, eps) && M_lam(lam_max_um, T, eps) > M_lam(1.05*lam_max_um, T, eps)"
+      "about": "A 60 W filament is near 2800 K, as measured.",
+      "expr": "T/K",
+      "equals": 2800,
+      "at": 12,
+      "with": { "power": 60, "sun": 0 },
+      "tol": 0.01
     },
     {
-      "about": "Doubling kelvin temperature from 1500 K to 3000 K at eps = 1 multiplies flux by 16",
-      "with": { "T": 3000, "eps": 1 },
-      "expr": "j/j0",
-      "equals": 16
+      "about": "The strongest wavelength is the top of the curve.",
+      "expr": "planck(peak) > planck(peak*1.03) && planck(peak) > planck(peak*0.97)",
+      "equals": 1,
+      "at": 12
+    },
+    { "about": "The Sun gives off 37 % of its energy between 400 and 700 nm.", "expr": "vis", "equals": 0.367, "with": { "sun": 1 }, "tol": 0.02 },
+    {
+      "about": "The balls are visible as often as the law says.",
+      "expr": "sum(i, 0, 899, c2/(T*draw[i])/nm > 400 && c2/(T*draw[i])/nm < 700 ? 1 : 0)/900",
+      "equals": "vis",
+      "at": 12,
+      "scale": "0.1",
+      "tol": 0.35
     },
     {
-      "about": "Emissivity acts on the test surface only: at T = 3000 K and eps = 0.4, ratio is 6.4",
-      "with": { "T": 3000, "eps": 0.4 },
-      "expr": "j/j0",
-      "equals": 6.4
-    },
-    {
-      "about": "Quadrupling kelvin temperature from 1500 K to 6000 K at eps = 1 multiplies flux by 256",
-      "with": { "T": 6000, "eps": 1 },
-      "expr": "j/j0",
-      "equals": 256
-    },
-    { "about": "Both waves move at the same speed, the speed of light: a moment later each has the same shape a little further up", "expr": "abs(waveHot(0.63, 0.1) - waveHot(0.63 - 0.08, 0)) + abs(waveRef(0.63, 0.1) - waveRef(0.63 - 0.08, 0))", "equals": 0, "scale": 1, "with": { "T": 4700 } }
+      "about": "Twice the power raises the temperature by the fourth root of two.",
+      "expr": "T/K",
+      "equals": "2800*2^0.25",
+      "at": 12,
+      "with": { "power": 120, "sun": 0 },
+      "tol": 0.01
+    }
   ]
 }

@@ -7,6 +7,7 @@
   "topics": ["electric circuits", "AC circuits", "resonance", "RLC circuit", "phasors"],
 
   "params": {
+    "show": { "value": 18, "unit": "ms", "hidden": true, "about": "About how long the run lasts" },
     "f": { "value": 159, "min": 60, "max": 320, "step": 1, "label": "Source frequency", "tex": "f", "unit": "Hz" },
     "R": { "value": 25, "min": 15, "max": 120, "step": 5, "label": "Resistance", "tex": "R", "unit": "ohm" },
     "L": { "value": 100, "min": 50, "max": 200, "step": 10, "label": "Inductance", "tex": "L", "unit": "mH" },
@@ -30,6 +31,7 @@
   },
 
   "vars": {
+    "tEnd": { "expr": "1000*max(1, round(0.001*f*show))/f", "unit": "ms", "about": "Whole periods, so that the run starts again where it ends" },
     "w": { "expr": "tau*f", "unit": "rad/s", "label": "Angular frequency", "tex": "\\omega" },
     "w0": { "expr": "1/sqrt(L*0.001*C*0.000001)", "unit": "rad/s", "label": "Resonant angular frequency", "tex": "\\omega_0" },
     "f0": { "expr": "w0/tau", "unit": "Hz", "label": "Resonant frequency", "tex": "f_0" },
@@ -54,7 +56,7 @@
     "U": { "expr": "0.5*L*0.001*i^2 + 0.5*C*0.000001*vC^2", "unit": "J", "label": "Stored energy", "tex": "U" }
   },
 
-  "time": { "duration": 18, "rate": 2.4, "unit": "ms", "loop": true },
+  "time": { "duration": "tEnd", "rate": 2.4, "unit": "ms", "loop": true },
   "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.85, "yaw": -18, "pitch": 22 },
 
   "nodes": {
@@ -65,7 +67,7 @@
     "acSource": { "type": "source", "in": "loop", "kind": "ac", "size": 0.72, "side": "left", "label": "$v_s$ {vs:2}", "about": "Alternating voltage source of 10 V peak" },
     "resistor": { "type": "resistor", "in": "loop", "size": 0.42, "value": "R", "tone": "current", "side": "top", "label": "$v_R$ {vR:2}", "about": "Resistor. Its voltage is always in phase with the current" },
     "inductor": { "type": "inductor", "in": "loop", "size": 0.46, "tone": "accent", "side": "right", "label": "$v_L$ {vL:2}", "about": "Coil (inductor). Its voltage leads the current by a quarter turn" },
-    "capacitor": { "type": "capacitor", "in": "loop", "size": 0.92, "gap": 0.4, "charge": "clamp(vC/50, -1, 1)", "tone": "field", "side": "bottom", "label": "$v_C$ {vC:2}", "about": "Capacitor. Its voltage lags the current by a quarter turn" },
+    "capacitor": { "type": "capacitor", "in": "loop", "size": 0.92, "gap": 0.4, "charge": "vC/max(42, VLamp, VCamp)", "tone": "field", "side": "bottom", "label": "$v_C$ {vC:2}", "about": "Capacitor. Its voltage lags the current by a quarter turn" },
     "w1": { "type": "wire", "in": "loop", "from": "acSource.to", "to": "resistor.from" },
     "w2": { "type": "wire", "in": "loop", "from": "resistor.to", "to": "inductor.from" },
     "w3": { "type": "wire", "in": "loop", "from": "inductor.to", "to": "capacitor.from" },
@@ -185,6 +187,7 @@
   ],
 
   "checks": [
+    { "about": "The loop ends where it begins", "expr": "cos(w*tEnd*0.001)", "equals": 1 },
     { "about": "Kirchhoff's voltage law holds at every instant", "expr": "vR + vL + vC", "equals": "vs", "scale": "Vs" },
     { "about": "The coil voltage integrates to L times the change in current (Faraday's law)", "expr": "integral(u, 0, t, vLAt(u))*0.001", "equals": "(L*0.001)*(iAt(t) - iAt(0))", "scale": "L*0.001*Im", "tol": 0.005 },
     { "about": "The current integrates to C times the change in capacitor voltage", "expr": "integral(u, 0, t, iAt(u))*0.001", "equals": "(C*0.000001)*(vCAt(t) - vCAt(0))", "scale": "C*0.000001*VCamp", "tol": 0.005 },

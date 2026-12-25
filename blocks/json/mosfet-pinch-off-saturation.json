@@ -34,12 +34,13 @@
     "vAt": { "args": ["s"], "expr": "VO - Vt*layer(s)", "about": "Voltage at the share s of the channel" },
     "where_": {
       "args": ["q"],
-      "expr": "q < all ? (1 - max(0, 1 - 1.5*bend*q/(max(VO, 0.001*Vt)/Vt*len))^(2/3))/bend : 1 + (q - all)/0.3/max(1 - len, 0.001)",
-      "about": "Where the electron is that has the charge q behind it. In the gap electrons are far apart"
+      "expr": "q < all ? (1 - max(0, 1 - 1.5*bend*q/(max(VO, 0.001*Vt)/Vt*len))^(2/3))/bend : 1 + (q - all)/max(thin*(1 - len), 0.0001)",
+      "about": "Where the electron is that has the charge q behind it. In the gap they are as far apart as the field there makes them"
     }
   },
   "states": { "gone": {"init": 0, "rate": "ID/(kn*Vt^2)", "live": true, "label": "Electrons that have passed"} },
   "vars": {
+    "thin": { "expr": "VO^2*lam/(2*Vt)", "about": "Electrons per length in the gap: just enough to carry the same current in the field there, (VD - VO)/(1 - len). It takes the same mobility as in the channel. In real silicon the speed has a limit, so a few more are there" },
     "VO": { "expr": "max(VG - Vt, 0)", "unit": "V", "label": "Gate voltage above the threshold", "tex": "V_{OV}" },
     "VC": { "expr": "min(VD, VO)", "unit": "V", "label": "Voltage along the channel" },
     "on": { "expr": "VO > 0.05 ? 1 : 0" },
@@ -358,6 +359,8 @@
     }
   ],
   "checks": [
+    { "about": "An electron leaves the gap when the charge of the gap has passed", "expr": "len < 0.99 && on > 0.5 ? where_(all + thin*(1 - len)) : 2", "equals": 2, "with": { "VG": 3, "VD": 5, "lam": 0.05 } },
+    { "about": "The electrons in the gap, driven by the field there, carry the same current", "expr": "len < 0.999 && on > 0.5 ? kn*thin*Vt*(VD - VO)/(1 - len) : ID", "equals": "ID", "scale": "kn*Vt^2", "tol": 0.0001 },
     {
       "about": "The same current passes every place of the channel: electrons there times the field that drives them",
       "expr": "on < 0.5 ? 0 : kn/len*layer(0.3)*Vt*(vAt(0.301) - vAt(0.299))/0.002",
