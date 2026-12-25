@@ -49,6 +49,15 @@ test("stems of whole numbers stand on whole numbers, and so do the ticks", () =>
   assert.deepEqual([...sheets[0].curves.xss[0]], Array.from({ length: 12 }, (_, i) => i + 1));
   assert.ok(c.xt.length > 1 && c.xt.every((q) => Number.isInteger(q.v)));
 });
+test("bars that stand beside their whole number still have whole ticks", () => {
+  const y = [{ expr: "k", x: "k - 0.2", as: "bars", width: 0.38 }, { expr: "2*k", x: "k + 0.2", as: "bars", width: 0.38 }];
+  for (const w of [300, 600]) {
+    const { charts: [c] } = make({ a: { over: { k: [1, 9] }, y } }, {}, w);
+    assert.ok(c.xt.length > 1 && c.xt.every((q) => Number.isInteger(q.v)), `${w}: ${c.xt.map((q) => q.v)}`);
+  }
+  const { charts: [c] } = make({ a: { over: { q: [0, 1] }, y: ["q"] } });
+  assert.ok(c.xt.some((q) => !Number.isInteger(q.v)), "a smooth axis keeps its parts");
+});
 test("a parameter with whole steps is sampled at its steps only", () => {
   const { sheets } = make({ a: { over: { n: [1, 9] }, y: ["n^2"] } });
   assert.deepEqual([...sheets[0].curves.xss[0]], [1, 3, 5, 7, 9]);

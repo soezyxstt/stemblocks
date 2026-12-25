@@ -5,7 +5,7 @@
  */
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
-import { tryCompile } from "./model.ts";
+import { tryCompile, type Program } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
 import { NODES } from "./spec.ts";
@@ -22,6 +22,8 @@ export type CLegend = {
   f: Fn;
   /** Whether what it names is in the picture now */
   on: (e: Env, flat: boolean) => boolean;
+  /** Settings, and time, that decide about that. None when it is always there */
+  needs?: ReadonlySet<number>;
   /** One row for many copies: `f` gives the largest, and writes here whether the others differ */
   most?: { now: boolean };
 };
@@ -82,7 +84,8 @@ function largest(node: CNode, f: Fn, most: { now: boolean }): Fn {
 const symbol = (t: Text | undefined) => (typeof t === "string" ? /^\$([^$]+)\$$/.exec(t.trim())?.[1] : undefined);
 const live = (t: Text) => Object.values(typeof t === "string" ? { t } : t).some((s) => /[{$[]/.test(s));
 
-export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, issues: Issue[]): CLegend[] {
+export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgram, issues: Issue[]): CLegend[] {
+  const { scope } = program;
   const unit = unitsOf(doc, scope);
   const many = (node: CNode) => node.chain.some((c) => c.loops.length);
   const shows = (node?: CNode) => {
@@ -90,6 +93,30 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     const side = (flat: boolean) => node.chain.every((c) => !c.only || (c.only === "2d") === flat);
     if (many(node)) return (e: Env, flat: boolean) => side(flat) && copies(node, e, () => true);
     return (e: Env, flat: boolean) => side(flat) && node.chain.every((c) => !c.p.show || (c.p.show as Fn)(e) > 0.05);
+  };
+  const slots = new Set([program.t, ...program.params.map((p) => p.slot)]);
+  const made = new Map(program.vars.map((v) => [v.slot, v]));
+  const states = new Set(program.states.map((s) => s.slot));
+  /** What stands behind the names in a formula: parameters, and time for all that moves */
+  const roots = (deps: Iterable<number>, out: Set<number>, seen = new Set<number>()): Set<number> => {
+    for (const d of deps) {
+      if (seen.has(d)) continue;
+      seen.add(d);
+      const v = made.get(d);
+      if (slots.has(d)) out.add(d);
+      else if (states.has(d)) out.add(program.t);
+      if (v) {
+        if (v.moves) out.add(program.t);
+        roots(v.deps, out, seen);
+      }
+    }
+    return out;
+  };
+  const needs = (node: CNode): ReadonlySet<number> | undefined => {
+    if (!node.chain.some((c) => c.raw.show !== undefined || c.loops.length || c.only)) return undefined;
+    const out = new Set<number>();
+    for (const c of node.chain) for (const x of [c.raw.show, ...Object.values(c.raw.repeat ?? {}), ...(c.raw.show === undefined ? [] : Object.values(c.raw.let ?? {}))]) if (x !== undefined) roots(tryCompile(x, c.scope, "", [])?.deps ?? [], out);
+    return out;
   };
   // Names of `let` are only right after they are worked out for this node
   const bound = (node: CNode) => node.chain.some((c) => c.loops.length || c.lets.length);
@@ -115,7 +142,7 @@ export function compileLegend(doc: StemDoc, scope: Scope, scene: SceneProgram, i
     const sign: Sign = kind.sign ?? (node.type === "arrow" || node.type === "angle" ? "arrow" : ["line", "trail", "stream"].includes(node.type) ? "line" : ["sphere", "flow"].includes(node.type) ? "dot" : "area");
     const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? "force" : "accent");
     // The row of an own part belongs to the part as a whole
-    const base = { node: node.id.replace(/\/@.*$/, ""), sign, tone, on: shows(node) };
+    const base = { node: node.id.replace(/\/@.*$/, ""), sign, tone, on: shows(node), needs: needs(node) };
     const plain = raw.label !== undefined && !live(raw.label) ? raw.label : undefined;
     const tex = symbol(raw.label);
     if (raw.legend !== undefined) {

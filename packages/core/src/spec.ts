@@ -333,7 +333,7 @@ export const DOC: Fields = {
     }, "Asks first. The scene waits at `at`, or at 0, and plays on once the reader has chosen or skipped"),
     show: list(f("string"), "Plots, equations, parameters and readouts to show during this beat, by name. A readout goes by its formula. Without `show`: the controls of the parameters that the beat changes"),
     set: map(f("number"), "Parameters move to these values"),
-    at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops"), play: f("bool"),
+    at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops. The same number as `at` keeps the scene still"), play: f("bool"),
     view: obj({ mode: one(["2d", "iso", "3d"]), at: f("string", "Node to look at, for this beat"), zoom: f("number", "How much closer than the full view, for this beat"), yaw: f("number"), pitch: f("number"), center: list(f("number"), undefined, { min: 3, max: 3 }), width: f("number") }),
     focus: list(f("string"), "Nodes that stay bright while the rest fades"),
     explode: f("number", "0 assembled, 1 apart"), hold: f("number", "Seconds before the next beat"),

@@ -37,36 +37,28 @@
     "sx": { "value": 0.016, "unit": "1/m", "hidden": true, "about": "Scene units for one metre along the ground" },
     "sy": { "value": 0.15, "unit": "1/m", "hidden": true, "about": "Scene units for one metre of height" },
     "flowOn": { "value": 0, "hidden": true, "about": "Shows the water that moves to the well" },
-    "t0": { "value": 1e-9, "unit": "h", "hidden": true, "about": "A very short time, so that the formula has a value at the start" },
     "t1": { "value": 1, "unit": "h", "hidden": true, "about": "One hour, to compare with" }
   },
   "vars": {
-    "te": { "expr": "max(t, t0)", "unit": "h" },
-    "sw": { "expr": "s(rw, te)", "unit": "m", "label": "Drop in the well", "tex": "s_w" },
-    "s1": { "expr": "s(r1, te)", "unit": "m", "label": "Drop at 60 m", "tex": "s_1" },
-    "s2": { "expr": "s(r2, te)", "unit": "m", "label": "Drop at 240 m", "tex": "s_2" },
+    "sw": { "expr": "s(rw, t)", "unit": "m", "label": "Drop in the well", "tex": "s_w" },
+    "s1": { "expr": "s(r1, t)", "unit": "m", "label": "Drop at 60 m", "tex": "s_1" },
+    "s2": { "expr": "s(r2, t)", "unit": "m", "label": "Drop at 240 m", "tex": "s_2" },
     "V": { "expr": "Q*t", "unit": "m^3", "label": "Water pumped", "tex": "V" },
     "give": { "expr": "S*sw", "unit": "m", "label": "Given per area beside the well" },
     "full": { "expr": "por*bs", "unit": "m", "label": "Water in the gaps per area" },
     "dec": { "expr": "ln(10)*Q/(4*pi*T)", "unit": "m", "label": "Drop for ten times the time" },
-    "Reach": { "expr": "1.5*sqrt(T*te/S)", "unit": "m", "label": "Reach of the cone", "tex": "R" },
+    "Reach": { "expr": "1.5*sqrt(T*t/S)", "unit": "m", "label": "Reach of the cone", "tex": "R" },
     "over": { "expr": "top - h0 - sw", "unit": "m", "label": "Water level above the sand" }
   },
   "fns": {
-    "W": {
-      "args": ["a"],
-      "expr": "a > 50 ? 0 : integral(y, ln(min(a, 50)), 4, exp(-exp(y)))",
-      "about": "Well function of Theis: the integral of exp(-x)/x from a to infinity, written with x = exp(y)"
-    },
     "uu": { "args": ["r", "q"], "expr": "r^2*S/(4*T*q)" },
-    "s": { "args": ["r", "q"], "expr": "Q/(4*pi*T)*W(uu(r, q))", "about": "Drop of the water level at the distance r after the time q, by Theis" },
+    "s": { "args": ["r", "q"], "expr": "q > 0 ? Q/(4*pi*T)*expint(uu(r, q)) : 0", "about": "Drop of the water level at the distance r after the time q, by Theis. expint is the well function" },
     "jacob": {
       "args": ["r", "q"],
       "expr": "Q/(4*pi*T)*(-0.5772156649 - ln(uu(r, q)))",
       "about": "Cooper and Jacob: the straight line that Theis comes to when u is small"
     },
-    "series": { "args": ["a"], "expr": "-0.5772156649 - ln(a) + a - a^2/4 + a^3/18 - a^4/96 + a^5/600 - a^6/4320" },
-    "Y": { "args": ["x"], "expr": "-sy*(h0 + s(max(abs(x)/sx, rw), te))", "about": "Water level in the scene" }
+    "Y": { "args": ["x"], "expr": "-sy*(h0 + s(max(abs(x)/sx, rw), t))", "about": "Water level in the scene" }
   },
   "time": { "duration": 24, "rate": 3, "unit": "h", "loop": false },
   "view": { "mode": "2d", "modes": ["2d"] },
@@ -106,36 +98,37 @@
       "moved": "0.25*t",
       "tone": "cold"
     },
-    "well": { "type": "well", "from": "clay", "to": "sand", "into": 0.9, "open": "0.8*sy*bs", "r": 0.13, "flow": "Q > 0 ? 0.3*t : 0", "label": "Well" },
-    "p1": {
-      "type": "cylinder",
-      "from": ["sx*r1", "-sy*(top + 4)", 1.1],
-      "to": ["sx*r1", 0.25, 1.1],
-      "r": 0.11,
-      "material": "white",
-      "about": "Pipe that is open at the bottom. The water in it stands as high as the pressure in the sand lifts it."
-    },
-    "w1": { "type": "cylinder", "from": ["sx*r1", "-sy*(top + 4)", 1.3], "to": ["sx*r1", "-sy*(h0 + s1)", 1.3], "r": 0.07, "tone": "cold" },
-    "n1": { "type": "label", "at": ["sx*r1 - 0.1", 0.45, 1.1], "side": "right", "text": "60 m" },
-    "p2": { "type": "cylinder", "from": ["sx*r2", "-sy*(top + 4)", 1.1], "to": ["sx*r2", 0.25, 1.1], "r": 0.11, "material": "white" },
-    "w2": { "type": "cylinder", "from": ["sx*r2", "-sy*(top + 4)", 1.3], "to": ["sx*r2", "-sy*(h0 + s2)", 1.3], "r": 0.07, "tone": "cold" },
-    "n2": { "type": "label", "at": ["sx*r2 + 0.45", 0.3, 1.1], "side": "top", "text": "Pipe at 240 m" },
     "before": {
-      "type": "line",
-      "points": [[-6, "-sy*h0", 1.4], [6, "-sy*h0", 1.4]],
+      "type": "water",
+      "kind": "pressure",
+      "across": "sand",
+      "level": "-sy*h0",
       "dash": true,
       "tone": "ink",
-      "width": 1.5,
+      "line": 1.5,
       "about": "Water level in the pipes before pumping."
     },
     "cone": {
-      "type": "line",
-      "curve": { "over": { "v": [-1, 1, 120] }, "at": ["6*v*abs(v)", "Y(6*v*abs(v))", 1.42] },
-      "tone": "accent",
-      "width": 3.5,
+      "type": "water",
+      "kind": "pressure",
+      "across": "sand",
+      "level": "Y(x)",
+      "label": "Pressure level",
+      "mark": -4.2,
+      "side": "bottom",
       "about": "Pressure level: how high the water would stand in a pipe at that place."
     },
-    "coneName": { "type": "label", "at": [-4.2, "Y(-4.2) - 0.1", 1.45], "side": "bottom", "tone": "accent", "text": "Pressure level" }
+    "well": { "type": "well", "from": "clay", "to": "sand", "into": 0.9, "open": "0.8*sy*bs", "r": 0.13, "reads": "cone", "flow": "0.3*t", "on": "Q", "side": "left", "label": "Well" },
+    "p1": {
+      "type": "piezometer",
+      "x": "sx*r1",
+      "to": "sand",
+      "into": 0.33,
+      "reads": "cone",
+      "label": "60 m",
+      "about": "Pipe that is open at the bottom. The water in it stands as high as the pressure in the sand lifts it."
+    },
+    "p2": { "type": "piezometer", "x": "sx*r2", "to": "sand", "into": 0.33, "reads": "cone", "label": "Pipe at 240 m" }
   },
   "maps": { "wet": ["#dfeaf5", "#8fbfe6"] },
   "plots": {
@@ -147,7 +140,7 @@
       "yLabel": "Drop",
       "yUnit": "m",
       "y": [
-        { "expr": "s(r, te)", "label": "Now", "tone": "accent" },
+        { "expr": "s(r, t)", "label": "Now", "tone": "accent" },
         { "expr": "s(r, t1)", "label": "After 1 h", "tone": "muted", "dash": true, "mark": false }
       ]
     },
@@ -155,7 +148,7 @@
       "title": "Drop at 60 m",
       "over": { "q": [0.01, 24] },
       "log": "x",
-      "now": "te",
+      "now": "t",
       "xLabel": "Time",
       "xUnit": "h",
       "yLabel": "Drop",
@@ -182,7 +175,7 @@
       "say": "The [sand](sand) lies between two tight layers. The water in it is squeezed, so it rises in every pipe to the same [level](before), {over:2} above the sand. This level shows the pressure. It is not the top of the water in the sand.",
       "set": { "Q": 0, "T": 12, "S": 0.001, "flowOn": 0 },
       "at": 0,
-      "until": 0.01,
+      "until": 0,
       "show": []
     },
     {
@@ -244,24 +237,23 @@
   "checks": [
     {
       "about": "Balance of water: what the pump took is what the whole cone gave",
-      "expr": "integral(y, 0, ln(sqrt(80*T*te/S)/rw), S*s(rw*exp(y), te)*2*pi*rw^2*exp(2*y))",
-      "equals": "Q*te",
+      "expr": "integral(y, 0, ln(sqrt(80*T*t/S)/rw), S*s(rw*exp(y), t)*2*pi*rw^2*exp(2*y))",
+      "equals": "Q*t",
       "tol": 0.002,
       "at": 12
     },
     {
       "about": "Darcy: all pumped water flows through a ring close to the well",
-      "expr": "-2*pi*T*(s(rw*1.01, te) - s(rw, te))/ln(1.01)",
+      "expr": "-2*pi*T*(s(rw*1.01, t) - s(rw, t))/ln(1.01)",
       "equals": "Q",
       "tol": 0.002,
       "at": 24
     },
-    { "about": "Theis agrees with the series of the well function", "expr": "W(uu(r1, te))", "equals": "series(uu(r1, te))", "tol": 0.0001, "at": 24 },
-    { "about": "A value of the published table: W(0.01) = 4.0379", "expr": "W(0.01)", "equals": 4.0379, "tol": 0.0001 },
+    { "about": "A value of the published table: W(0.01) = 4.0379", "expr": "expint(0.01)", "equals": 4.0379, "tol": 0.0001 },
     {
       "about": "Cooper-Jacob limit: after a day the drop in the well lies on the straight line",
       "expr": "sw",
-      "equals": "jacob(rw, te)",
+      "equals": "jacob(rw, t)",
       "tol": 0.0001,
       "at": 24
     },

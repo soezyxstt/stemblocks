@@ -3,7 +3,7 @@
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
 import { arrange, type Memory } from "./dodge.ts";
-import { compileBlock, compiled, inLocale, StemError, type Block } from "./block.ts";
+import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
@@ -207,6 +207,7 @@ export class Stem {
     this.reach = 0;
     this.late.clear();
     this.known.clear();
+    this.recast();
     const params: Record<string, number> = {};
     for (const [n, p] of Object.entries(doc.params ?? {})) {
       const v = values[n];
@@ -234,7 +235,7 @@ export class Stem {
     // Whoever presses play wants to see what happens
     if (this.asking) {
       this.answer("skipped");
-      if (until === undefined && this.snap.playing) return;
+      if (until === undefined && (this.snap.playing || isStill(this.beat))) return;
       if (until === undefined) {
         this.jump(this.point);
         until = this.beat?.until;
@@ -277,9 +278,9 @@ export class Stem {
    * there are no values (`told` is false), and a part that is not in the picture gives no row (`away`)
    * until the last question is answered. Its place stays free, at the end, so that nothing jumps.
    */
-  rows(): (CLegend & { value: number; seen: boolean; told: boolean; away: boolean })[] {
+  rows(): (CLegend & { value: number; seen: boolean; told: boolean; away: boolean; gone: boolean })[] {
     const told = !this.asking;
-    const all = this.block.legend.map((r) => ({ ...r, value: told ? r.f(this.env) : NaN, told, ...this.rowState(r) }));
+    const all = this.block.legend.map((r) => ({ ...r, value: told ? r.f(this.env) : NaN, told, ...this.rowState(r) })).filter((r) => !r.gone);
     return [...all.filter((r) => !r.last), ...all.filter((r) => r.last)];
   }
   /** Rows that were away at the start of a beat, and the beat in which each row was last looked at. */
@@ -288,9 +289,9 @@ export class Stem {
   /**
    * Whether a row of the legend is in the picture, and whether it stands behind the others. A row that
    * is away when a beat starts goes to the end, and the others stand in the order of the document. While
-   * the beat plays no row moves.
+   * the beat plays no row moves. A row that has nothing to say in this beat is `gone` and takes no place.
    */
-  rowState(r: CLegend): { seen: boolean; away: boolean; last: boolean } {
+  rowState(r: CLegend): { seen: boolean; away: boolean; last: boolean; gone: boolean } {
     const seen = r.on(this.env, this.snap.mode === "2d");
     const away = this.ahead && !seen;
     const { beat } = this.snap;
@@ -301,7 +302,48 @@ export class Stem {
       else if (settled) this.late.delete(r);
       if (settled) this.known.set(r, beat);
     }
-    return { seen, away, last: beat !== null && this.late.has(r) };
+    let here = this.cast.get(r);
+    if (here === undefined) this.cast.set(r, (here = this.comes(r)));
+    // What the reader brought in by hand has a row from then on
+    if (!here && seen && !this.tweens.size) this.cast.set(r, (here = true));
+    return { seen, away, last: beat !== null && this.late.has(r), gone: !here };
+  }
+  /** Whether a row belongs to this beat, or to the block while no beat is open. Decided once, so that the list stands still. */
+  private readonly cast = new Map<CLegend, boolean>();
+  /** The moments of this beat, for its rows: worked out when the first one asks, with the settings that it goes to */
+  private scout: { sim: Sim; times: number[] }[] | null = null;
+  /**
+   * What a row names is in the picture at some moment of the beat, or a control that stands beside the
+   * scene may bring it. Without a beat every control is there, and the run is not looked through.
+   */
+  private comes(r: CLegend): boolean {
+    if (!r.needs) return true;
+    const { beat } = this;
+    const { program, doc, say } = this.block;
+    const free = beat ? say.find((s) => s.beat === beat)!.show.params : Object.keys(doc.params ?? {}).filter((n) => !doc.params![n].hidden);
+    if (program.params.some((p) => r.needs!.has(p.slot) && free.includes(p.name))) return true;
+    const flat = this.snap.mode === "2d";
+    if (!beat) return r.needs.has(program.t) || r.on(this.env, flat);
+    if (!this.scout) {
+      const from = beat.at ?? 0;
+      const look = (values: Readonly<Record<string, number>>, to?: number) => {
+        const sim = new Sim(program);
+        for (const n in values) sim.set(n, values[n]);
+        const end = to ?? beat.until ?? sim.duration;
+        return { sim, times: end > from ? Array.from({ length: 25 }, (_, i) => from + ((end - from) * i) / 24) : [from] };
+      };
+      const after = this.settingsAt(this.beats.indexOf(beat));
+      this.scout = [look(after), ...(this.asking ? [look({ ...after, ...this.asking.set }, from)] : [])];
+    }
+    return this.scout.some(({ sim, times }) => times.some((t) => r.on(sim.at(t), flat)));
+  }
+  /** The settings that the story has brought up to a beat. */
+  private settingsAt(at: number): Record<string, number> {
+    return Object.assign(Object.fromEntries(Object.entries(this.block.doc.params ?? {}).map(([n, p]) => [n, p.value])), ...this.beats.slice(0, at + 1).map((b) => b.set));
+  }
+  private recast(): void {
+    this.cast.clear();
+    this.scout = null;
   }
   setSpeed(speed: number): void {
     this.emit({ speed });
@@ -349,6 +391,7 @@ export class Stem {
     this.seek(0);
     this.explode(0);
     this.look(this.view.mode ?? "3d");
+    this.recast();
     this.emit({ beat: null, answers: {}, touring: false, focus: [], selected: null, speed: 1 });
   }
 
@@ -360,6 +403,7 @@ export class Stem {
     this.seat = this.snap.params;
     this.fly(poseOf(this.view, mode, this.frame(mode)), ms);
     this.flatten(mode, ms);
+    if (mode !== this.snap.mode) this.recast();
     this.emit({ mode });
   }
   private frame(mode: Mode = this.snap.mode): Frame {
@@ -478,15 +522,15 @@ export class Stem {
   /** Goes to a beat. What it shows does not depend on how the reader got there. */
   goto(id: string | null, tour = false): void {
     const at = this.beats.findIndex((b) => b.id === id);
+    this.recast();
     if (at < 0) return this.emit({ beat: null, answers: {}, touring: false, focus: [] });
     this.start();
     const { doc } = this.block;
     const beat = this.beats[at];
     this.known.clear();
     let view: View & Beat["view"] = { ...doc.view };
-    const values = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
+    const values = this.settingsAt(at);
     for (const b of this.beats.slice(0, at + 1)) {
-      Object.assign(values, b.set);
       // A closer look belongs to its own beat; a direction or a mode stays
       const { at: _, zoom: __, center: ___, width: ____, ...rest } = view;
       view = { ...rest, center: doc.view?.center, width: doc.view?.width, ...b.view };
@@ -509,9 +553,9 @@ export class Stem {
     pose.center = (view.at && this.placeOf(view.at)) || pose.center;
     this.fly(pose, ms + 200);
     this.flatten(mode, ms + 200);
-    this.stop = beat.until ?? null;
+    this.stop = isStill(beat) ? null : (beat.until ?? null);
     this.spent = 0;
-    const moves = !!this.duration && !waits && !still && (beat.play ?? (!!beat.ask || beat.until !== undefined || this.snap.playing || tour));
+    const moves = !!this.duration && !waits && !still && !isStill(beat) && (beat.play ?? (!!beat.ask || beat.until !== undefined || this.snap.playing || tour));
     this.emit({ beat: beat.id, touring: tour, mode, focus: beat.focus ?? [], selected: null, playing: moves && !(this.calm && !tour) });
   }
   /** Plays the whole story, from this beat or from the start. */

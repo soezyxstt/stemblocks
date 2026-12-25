@@ -67,6 +67,9 @@ export class StemError extends Error {
   }
 }
 
+/** Nothing plays in such a beat: it ends where it starts */
+export const isStill = (b: Beat | undefined): boolean => b?.until !== undefined && b.until === (b.at ?? 0);
+
 export function validateDoc(doc: unknown): Issue[] {
   const out: Issue[] = [];
   if (typeof doc !== "object" || doc === null || Array.isArray(doc)) return [{ level: "error", path: "", message: "A document is a JSON object" }];
@@ -126,7 +129,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   if (doc.time?.tex) checkTex(doc.time.tex, "time.tex", issues);
   for (const [id, q] of Object.entries(doc.plots ?? {})) symbols(q.y, `plots.${id}.y`);
   const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []));
-  const legend = compileLegend(flat, scope, scene, issues);
+  const legend = compileLegend(flat, program, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own
   const run = new Sim(program);
@@ -160,8 +163,8 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
       const long = lasts(beat.set);
       for (const k of ["at", "until"] as const) if (beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > long * (1 + 1e-9))) err(`${path}.${k}`, `${beat[k]} is outside the run of ${+long.toPrecision(5)}${typeof doc.time.duration === "string" ? " with the settings of this beat" : ""}`);
     }
-    if (beat.until !== undefined && beat.at !== undefined && beat.until <= beat.at) err(`${path}.until`, "Must come after `at`");
-    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time, words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
+    if (beat.until !== undefined && beat.at !== undefined && beat.until < beat.at) err(`${path}.until`, "Cannot come before `at`", "The same moment as `at` makes a still beat");
+    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !!doc.time && !isStill(beat), words, issues), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
   // What a part is given is tested where it is given, also when nothing in the part reads it

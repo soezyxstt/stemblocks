@@ -76,14 +76,15 @@ function LegendRow({ row }: { row: CLegend }) {
     const value = el.lastElementChild!;
     if (value.textContent !== s) value.textContent = s;
     // While a question lies ahead, a part that is not in the picture has no name yet. Its place stays free
-    const { seen, away, last } = stem.rowState(row);
+    const { seen, away, last, gone } = stem.rowState(row);
     el.toggleAttribute("data-off", !seen);
     el.toggleAttribute("data-away", away);
     el.toggleAttribute("data-last", last);
+    el.toggleAttribute("data-gone", gone);
   }, 100);
-  const { seen, away, last } = stem.rowState(row);
+  const { seen, away, last, gone } = stem.rowState(row);
   return (
-    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
+    <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
       <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
       <dd suppressHydrationWarning>{text()}</dd>
     </div>

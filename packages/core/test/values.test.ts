@@ -88,7 +88,7 @@ test("arrows that repeat share one row: the value of all, or the largest", () =>
 test("the legend keeps its values and hidden parts to itself while a question waits", () => {
   const arrow = (show: string) => ({ type: "arrow", vec: ["F", 0, 0], show });
   const s = stem({ time: { duration: 2 }, params: { F: { value: 5, min: 1, max: 9, unit: "N" } }, nodes: { a: { ...arrow("1"), about: "Seen" }, b: { ...arrow("t > 1"), about: "Answer", tone: "velocity" } },
-    story: [{ id: "a", title: "A", at: 0, until: 0.5, say: "Go.", ask: { question: "Which?", options: [{ text: "Up", right: true, reply: "Yes." }, { text: "Down", reply: "No." }] } }] });
+    story: [{ id: "a", title: "A", at: 0, until: 2, say: "Go.", ask: { question: "Which?", options: [{ text: "Up", right: true, reply: "Yes." }, { text: "Down", reply: "No." }] } }] });
   assert.deepEqual(s.rows().map((r) => [r.told, r.away]), [[true, false], [true, false]]);
   s.goto("a");
   assert.deepEqual(s.rows().map((r) => [r.told, r.away, r.value]), [[false, false, NaN], [false, true, NaN]], "two places stay, so that nothing jumps");
@@ -103,13 +103,24 @@ test("an empty place in the legend stands at the end, and no row moves while a b
     story: [{ id: "one", title: "A", at: 0, until: 3, say: "Go." }, { id: "two", title: "B", at: 0, say: "Go.", set: { on: 1 } }, { id: "three", title: "C", say: "Go.", ask }] });
   const look = () => s.rows().map((r) => r.label + (r.away ? " away" : ""));
   s.goto("one");
-  assert.deepEqual(look(), ["Second", "Third", "First away"]);
+  assert.deepEqual(look(), ["Second", "Third"], "a part of another beat has no row here");
   s.t = 2;
   s.sim.at(2);
-  assert.deepEqual(look(), ["Second", "Third away", "First away"], "it leaves while the beat plays, and the others stand still");
+  assert.deepEqual(look(), ["Second", "Third away"], "it leaves while the beat plays, and the others stand still");
   s.goto("two");
   s.sim.at(s.t);
   assert.deepEqual(look(), ["First", "Second", "Third"], "the next beat has the order of the document again");
+});
+test("the legend of a beat has the rows of what is in it, and of what its controls bring", () => {
+  const arrow = (show: string, about: string, tone: string) => ({ type: "arrow", vec: ["F", 0, 0], show, about, tone });
+  const s = stem({ time: { duration: 4 }, params: { F: { value: 5, min: 1, max: 9, unit: "N" }, part: { value: 0, hidden: true }, on: { value: 0, min: 0, max: 1 } },
+    nodes: { a: arrow("part == 1", "First", "force"), b: arrow("part == 2", "Second", "velocity"), c: arrow("on", "Third", "moment"), d: arrow("t > 3", "Late", "ok") },
+    story: [{ id: "one", title: "A", at: 0, until: 1, say: "Go.", set: { part: 1 }, show: [] }, { id: "two", title: "B", at: 0, until: 4, say: "Go.", set: { part: 2 }, show: ["on"] }] });
+  const look = () => s.rows().map((r) => r.label);
+  s.goto("one");
+  assert.deepEqual(look(), ["First"]);
+  s.goto("two");
+  assert.deepEqual(look(), ["Second", "Third", "Late"]);
 });
 test("a part that shows for a short while is found by the checker", () => {
   const said = (show: string) => check({ ...base, time: { duration: 10 }, nodes: { a: { type: "sphere", r: 1 }, b: { type: "sphere", r: 0.5, show } } }).issues.filter((i) => /never drawn/i.test(i.message)).map((i) => i.path);
