@@ -291,7 +291,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why divide by n - 1?](blocks/json/variance-bessel-correction.json) | statistics, variance |
 | [Where would you armour the plane?](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
 | [One net, 95 % sure. Sure of what?](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
-| [Shuffle the pot labels. How rare is the real gap?](blocks/json/p-value-shuffling.json) | statistics, p-value |
+| [Plants with compost grew taller. Could that be luck?](blocks/json/p-value-shuffling.json) | statistics, p-value |
 | [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 | [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 
