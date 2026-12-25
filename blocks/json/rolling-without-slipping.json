@@ -1,392 +1,120 @@
 {
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rolling-without-slipping",
-  "title": "How fast does a mark on a wheel move?",
-  "about": "A wheel rolls to the right without slipping. Follow a copper mark from the road back to the road.",
-  "topics": [
-    "rotation",
-    "velocity"
-  ],
+  "title": "The bottom of a rolling wheel stands still",
+  "about": "A wheel rolls to the right without slipping. Follow a mark on the tyre from the road back to the road, and then look at a photo with a slow shutter.",
+  "topics": [ "rotation", "velocity" ],
   "params": {
-    "R": {
-      "value": 1,
-      "unit": "m",
-      "hidden": true
-    },
-    "period": {
-      "value": 4,
-      "unit": "s",
-      "min": 4,
-      "max": 8,
-      "step": 0.5,
-      "label": "Time per turn"
-    }
+    "R": { "value": 1, "unit": "m", "hidden": true },
+    "period": { "value": 4, "unit": "s", "min": 4, "max": 8, "step": 0.5, "label": "Time per turn" },
+    "shut": { "value": 0.25, "unit": "s", "hidden": true, "label": "Time the shutter is open" },
+    "photo": { "value": 0, "hidden": true, "about": "1 draws the smears." }
   },
   "vars": {
-    "omega": {
-      "expr": "2*pi/period",
-      "unit": "1/s"
-    },
-    "hub": {
-      "expr": "omega*R",
-      "unit": "m/s",
-      "label": "Hub speed"
-    },
+    "omega": { "expr": "2*pi/period", "unit": "1/s" },
+    "hub": { "expr": "omega*R", "unit": "m/s", "label": "Hub speed" },
     "theta": "omega*t",
-    "x": {
-      "expr": "hub*t",
-      "unit": "m"
-    },
-    "mx": {
-      "expr": "x-R*sin(theta)",
-      "unit": "m"
-    },
-    "my": {
-      "expr": "R*(1-cos(theta))",
-      "unit": "m"
-    },
-    "vx": {
-      "expr": "hub-omega*R*cos(theta)",
-      "unit": "m/s"
-    },
-    "vy": {
-      "expr": "omega*R*sin(theta)",
-      "unit": "m/s"
-    },
-    "speed": {
-      "expr": "hypot(vx,vy)",
-      "unit": "m/s",
-      "label": "Mark speed"
-    }
+    "x": { "expr": "hub*t", "unit": "m" },
+    "mx": { "expr": "x-R*sin(theta)", "unit": "m" },
+    "my": { "expr": "R*(1-cos(theta))", "unit": "m" },
+    "vx": { "expr": "hub-omega*R*cos(theta)", "unit": "m/s" },
+    "vy": { "expr": "omega*R*sin(theta)", "unit": "m/s" },
+    "speed": { "expr": "hypot(vx,vy)", "unit": "m/s", "label": "Mark speed" }
   },
-  "time": {
-    "duration": "period",
-    "rate": 0.45
-  },
-  "view": {
-    "mode": "2d",
-    "modes": [
-      "2d"
-    ],
-    "aspect": 1.95
-  },
+  "time": { "duration": "period", "rate": 0.45 },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.95 },
   "nodes": {
-    "road": {
-      "type": "line",
-      "points": [
-        [
-          -1.2,
-          0,
-          0
-        ],
-        [
-          7.65,
-          0,
-          0
-        ]
-      ],
-      "tone": "ink",
-      "width": 4
-    },
-    "wheel": {
-      "type": "cylinder",
-      "at": [
-        "x",
-        1,
-        0
-      ],
-      "axis": "z",
-      "r": 1,
-      "inner": 0.92,
-      "h": 0.1,
-      "material": "graphite"
-    },
-    "spokes": {
-      "type": "group",
-      "at": [
-        "x",
-        1,
-        0
-      ],
-      "rot": [
-        0,
-        0,
-        "-theta"
-      ]
-    },
+    "road": { "type": "line", "points": [ [ -1.2, 0, 0 ], [ 7.65, 0, 0 ] ], "tone": "ink", "width": 4 },
+    "wheel": { "type": "cylinder", "at": [ "x", 1, 0 ], "axis": "z", "r": 1, "inner": 0.92, "h": 0.1, "material": "graphite" },
+    "spokes": { "type": "group", "at": [ "x", 1, 0 ], "rot": [ 0, 0, "-theta" ] },
     "spoke": {
       "type": "line",
-      "points": [
-        [
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0.94,
-          0
-        ]
-      ],
+      "points": [ [ 0, 0, 0 ], [ 0, 0.94, 0 ] ],
       "tone": "muted",
-      "repeat": {
-        "i": 8
-      },
-      "rot": [
-        0,
-        0,
-        "i*pi/4"
-      ],
+      "repeat": { "i": 8 },
+      "rot": [ 0, 0, "i*pi/4" ],
       "width": 3,
       "in": "spokes"
     },
-    "trail": {
-      "type": "trail",
-      "at": [
-        "mx",
-        "my",
-        0.15
-      ],
-      "tone": "accent",
-      "width": 2.5
-    },
-    "centre": {
-      "type": "sphere",
-      "at": [
-        "x",
-        1,
-        0.2
-      ],
-      "r": 0.1,
-      "material": "steel"
-    },
-    "mark": {
-      "type": "sphere",
-      "at": [
-        "mx",
-        "my",
-        0.22
-      ],
-      "r": 0.1,
-      "tone": "accent"
-    },
-    "forward": {
-      "type": "arrow",
-      "at": [
-        "x",
-        1,
-        0.35
-      ],
-      "vec": [
-        "hub",
-        0,
-        0
-      ],
-      "len": 0.48,
-      "tone": "velocity",
-      "about": "Hub velocity.",
-      "r": 0.035
-    },
-    "total": {
-      "type": "arrow",
-      "at": [
-        "mx",
-        "my",
-        0.35
-      ],
-      "vec": [
-        "vx",
-        "vy",
-        0
-      ],
-      "len": 0.48,
-      "tone": "velocity",
-      "about": "Mark velocity.",
-      "r": 0.035
-    },
-    "carry": {
-      "type": "arrow",
-      "at": [
-        "x",
-        -0.23,
-        0.2
-      ],
-      "vec": [
-        "hub",
-        0,
-        0
-      ],
-      "len": 0.48,
-      "r": 0.028,
-      "tone": "velocity",
-      "about": "Forward motion.",
-      "legend": "none",
-      "show": "t < 0.001"
-    },
-    "spin": {
-      "type": "arrow",
-      "at": [
-        "x+.48*hub",
-        -0.52,
-        0.2
-      ],
-      "vec": [
-        "-hub",
-        0,
-        0
-      ],
-      "len": 0.48,
-      "r": 0.028,
-      "tone": "moment",
-      "about": "Motion from spin.",
-      "legend": { "value": "hub", "label": "Speed from the spin" },
-      "show": "t < 0.001"
-    },
-    "value": {
-      "type": "label",
-      "at": [
-        "x",
-        2.45,
-        0.6
-      ],
-      "text": "{speed:2}",
-      "tone": "accent"
+    "trail": { "type": "trail", "at": [ "mx", "my", 0.15 ], "tone": "accent", "width": 2.5 },
+    "centre": { "type": "sphere", "at": [ "x", 1, 0.2 ], "r": 0.1, "material": "steel" },
+    "mark": { "type": "sphere", "at": [ "mx", "my", 0.22 ], "r": 0.1, "tone": "accent" },
+    "forward": { "type": "arrow", "at": [ "x", 1, 0.35 ], "vec": [ "hub", 0, 0 ], "len": 0.48, "tone": "velocity", "about": "Hub velocity.", "r": 0.035 },
+    "total": { "type": "arrow", "at": [ "mx", "my", 0.35 ], "vec": [ "vx", "vy", 0 ], "len": 0.48, "tone": "accent", "about": "Mark velocity.", "r": 0.035 },
+    "value": { "type": "label", "at": [ "x", 2.45, 0.6 ], "text": "{speed:2}", "tone": "accent" },
+    "smear": {
+      "type": "line",
+      "repeat": { "i": 16 },
+      "let": { "a": "i*pi/8" },
+      "curve": {
+        "over": { "s": [ 0, 1, 10 ] },
+        "at": [ "(hub*(t - s*shut) - 0.96*R*sin(omega*(t - s*shut) + a))/R", "1 - 0.96*cos(omega*(t - s*shut) + a)", 0.3 ]
+      },
+      "width": 6,
+      "tone": "warn",
+      "show": "photo",
+      "about": "The path of a stud while the shutter is open."
     }
   },
   "plots": {
     "speeds": {
       "title": "Speed above the road",
-      "y": [
-        {
-          "expr": "hub",
-          "label": "Hub",
-          "tone": "velocity"
-        },
-        {
-          "expr": "speed",
-          "label": "Mark",
-          "tone": "accent"
-        }
-      ]
+      "y": [ { "expr": "hub", "label": "Hub", "tone": "velocity" }, { "expr": "speed", "label": "Mark", "tone": "accent" } ]
     }
   },
-  "readouts": [
-    "hub",
-    "speed"
-  ],
+  "readouts": [ "hub", "speed" ],
   "story": [
-    {
-      "id": "road",
-      "title": "Start at the road",
-      "say": "The [hub](centre) moves right at {hub}. Compare the arrows below the road. The turn carries the bottom backwards just as fast. The [mark](mark) is still for an instant.",
-      "at": 0,
-      "show": [],
-      "set": {
-        "period": 4
-      },
-      "view": {
-        "center": [
-          1.65,
-          0.96,
-          0
-        ],
-        "width": 6.9
-      }
-    },
     {
       "id": "top",
       "title": "At the top the speeds add",
       "say": "The hub carries the mark right. The turn also carries it right. The long arrow shows their sum, {speed}.",
       "at": 0,
-      "show": [
-        "speeds"
-      ],
-      "set": {
-        "period": 4
-      },
+      "show": [ "speeds" ],
+      "set": { "period": 4, "photo": 0 },
       "until": 2,
       "ask": {
         "question": "At the very top, how fast will the mark move?",
         "options": [
-          {
-            "text": "As fast as the hub",
-            "reply": "All points share the forward motion. The turn adds another forward motion here."
-          },
-          {
-            "text": "Twice as fast",
-            "reply": "At the top the rim moves forward relative to the hub at the full hub speed.",
-            "right": true
-          }
-        ]
-      },
-      "view": {
-        "center": [
-          1.65,
-          0.96,
-          0
+          { "text": "As fast as the hub", "reply": "All points share the forward motion. The turn adds another forward motion here." },
+          { "text": "Twice as fast", "reply": "At the top the rim moves forward relative to the hub at the full hub speed.", "right": true }
         ],
-        "width": 6.9
-      }
+        "set": { "period": 4, "photo": 0 }
+      },
+      "view": { "center": [ 1.65, 0.96, 0 ], "width": 6.9 }
     },
     {
       "id": "side",
       "title": "The mark dives towards the road",
       "say": "On the right the turn points down. The hub still moves right. Together these motions give the sloping arrow.",
       "at": 2,
-      "show": [
-        "speed",
-        "hub"
-      ],
-      "set": {
-        "period": 4
-      },
+      "show": [ "speed", "hub" ],
+      "set": { "period": 4, "photo": 0 },
       "until": 3
     },
     {
       "id": "return",
-      "title": "A new point touches down",
+      "title": "The mark stops at the road",
       "say": "The mark slows to a stop again. The hub has travelled one circumference, {x}. The arch traced by the mark is called a cycloid.",
       "at": 3,
-      "show": [
-        "speeds"
-      ],
-      "set": {
-        "period": 4
-      },
+      "show": [ "period" ],
+      "set": { "period": 4, "photo": 0 },
       "until": 4
+    },
+    {
+      "id": "road",
+      "title": "A photo with a slow shutter",
+      "say": "Sixteen studs sit on the tyre. Each [smear](smear) is the way of one stud while the shutter is open. On top the smears are long. At the road there is only a dot: down there the wheel stands still, although it rolls at {hub}.",
+      "at": 0,
+      "show": [],
+      "set": { "period": 4, "photo": 1 },
+      "until": 3
     }
   ],
   "checks": [
-    {
-      "about": "Contact has no slip",
-      "expr": "speed",
-      "equals": 0,
-      "at": 0,
-      "scale": "hub"
-    },
-    {
-      "about": "Top moves twice as fast as the hub",
-      "expr": "speed",
-      "equals": "2*hub",
-      "at": 2,
-      "with": {
-        "period": 4
-      }
-    },
-    {
-      "about": "Speed equals spin times distance from the contact",
-      "expr": "speed",
-      "equals": "omega*hypot(mx-x,my)",
-      "scale": "hub"
-    },
-    {
-      "about": "One turn covers one circumference",
-      "expr": "x",
-      "equals": "2*pi*R",
-      "at": 4,
-      "with": {
-        "period": 4
-      }
-    }
+    { "about": "Contact has no slip", "expr": "speed", "equals": 0, "at": 0, "scale": "hub" },
+    { "about": "Top moves twice as fast as the hub", "expr": "speed", "equals": "2*hub", "at": 2, "with": { "period": 4 } },
+    { "about": "Speed equals spin times distance from the contact", "expr": "speed", "equals": "omega*hypot(mx-x,my)", "scale": "hub" },
+    { "about": "One turn covers one circumference", "expr": "x", "equals": "2*pi*R", "at": 4, "with": { "period": 4 } }
   ]
 }
