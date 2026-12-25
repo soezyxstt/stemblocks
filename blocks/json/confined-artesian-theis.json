@@ -69,7 +69,7 @@
     "Y": { "args": ["x"], "expr": "-sy*(h0 + s(max(abs(x)/sx, rw), te))", "about": "Water level in the scene" }
   },
   "time": { "duration": 24, "rate": 3, "unit": "h", "loop": false },
-  "view": { "mode": "2d", "modes": ["2d", "iso"] },
+  "view": { "mode": "2d", "modes": ["2d"] },
   "nodes": {
     "clay": {
       "type": "stratum",
