@@ -17,6 +17,7 @@ const FIELDS: [string, RegExp][] = [
   ["Civil and Earth", /civil engineering|structural|geomatics|ocean engineering|coastal|geotechnical|soil|petroleum/],
   ["Life sciences", /biomedical|physiology|pharmaco/],
   ["Computing", /informatics|algorithm|machine learning/],
+  ["Statistics", /probability|statistics|bayes|hypothesis|sampling|queueing/],
   ["Industry", /industrial|operations research/],
   ["Fluids", /^fluid|aerodynamics/],
   ["Mechanics", /\bdynamics|statics|mechanical vibration|vibrations\b|materials|kinematic|gyroscope|impact|bending|rotation|orbital|\bwaves/],
@@ -25,7 +26,7 @@ const FIELDS: [string, RegExp][] = [
   ["Chemistry", /chemi|diffusion/],
   ["Optics", /optics|lenses|refraction|optical fibre/],
   ["Modern physics", /quantum|modern|wave-particle|tunnel/],
-  ["Mathematics", /calculus|complex|integral|euler|eigen|linear algebra|statistics|signals/],
+  ["Mathematics", /calculus|complex|integral|euler|eigen|linear algebra|signals/],
 ];
 export const fieldOf = (id: string) => {
   const words = entryOf(id)?.topics.join(" ").toLowerCase() ?? "";

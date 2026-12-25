@@ -1247,23 +1247,25 @@ const DEFAULT_TONES: readonly Tone[] = ["velocity", "accent", "reaction", "force
 type RoomBox = { cx: number; cy: number; cz: number; w: number; h: number; circle: boolean; hide: number };
 
 /** Local (x, y) of slot `slot` inside a room of capacity `cap`, written into `out[0..1]` (zero alloc). */
-function slotInRoom(rb: RoomBox, slot: number, cap: number, r: number, out: Float64Array): void {
+function slotInRoom(rb: RoomBox, slot: number, cap: number, r: number, out: Float64Array, tall = false): void {
   if (rb.circle) {
-    const R = Math.max(0.1, Math.min(rb.w, rb.h) * 0.5 - r * 1.25);
+    const R = Math.max(0.1, Math.min(rb.w, rb.h) * 0.5 - r * (tall ? 1.55 : 1.25));
     const rr = R * Math.sqrt((slot + 0.5) / Math.max(1, cap));
     const a = slot * GOLDEN;
     out[0] = rb.cx + rr * Math.cos(a);
     out[1] = rb.cy + rr * Math.sin(a);
     return;
   }
-  const pad = r * 1.25;
-  const usableW = Math.max(0.05, rb.w - 2 * pad);
-  const usableH = Math.max(0.05, rb.h - 2 * pad);
-  const pitch = r * 2.15;
-  const cols = Math.max(1, Math.floor(usableW / pitch) + 1);
+  const padX = r * 1.25;
+  const padY = r * (tall ? 1.55 : 1.25);
+  const usableW = Math.max(0.05, rb.w - 2 * padX);
+  const usableH = Math.max(0.05, rb.h - 2 * padY);
+  const pitchX = r * 2.25;
+  const pitchY = r * (tall ? 2.85 : 2.2);
+  const cols = Math.max(1, Math.floor(usableW / pitchX) + 1);
   const rows = Math.max(1, Math.ceil(cap / cols));
-  const stepX = cols > 1 ? Math.min(pitch, usableW / (cols - 1)) : 0;
-  const stepY = rows > 1 ? Math.min(pitch, usableH / (rows - 1)) : 0;
+  const stepX = cols > 1 ? Math.min(pitchX, usableW / (cols - 1)) : 0;
+  const stepY = rows > 1 ? Math.min(pitchY, usableH / (rows - 1)) : 0;
   const col = slot % cols;
   const row = Math.floor(slot / cols);
   out[0] = rb.cx - usableW / 2 + col * stepX;
@@ -1271,29 +1273,31 @@ function slotInRoom(rb: RoomBox, slot: number, cap: number, r: number, out: Floa
 }
 
 /** Sorted slot position: splits box rooms cleanly into side-by-side kind columns. */
-function sortedSlotInRoom(rb: RoomBox, slotInKind: number, kindCap: number, kind: number, kinds: number, r: number, out: Float64Array): void {
+function sortedSlotInRoom(rb: RoomBox, slotInKind: number, kindCap: number, kind: number, kinds: number, r: number, out: Float64Array, tall = false): void {
   if (rb.circle || kinds <= 1) {
-    slotInRoom(rb, slotInKind, Math.max(1, kindCap), r, out);
+    slotInRoom(rb, slotInKind, Math.max(1, kindCap), r, out, tall);
     return;
   }
-  const pad = r * 1.2;
-  const gap = Math.min(0.18, rb.w * 0.06);
-  const bandW = Math.max(0.1, (rb.w - 2 * pad - gap * (kinds - 1)) / kinds);
-  const usableH = Math.max(0.05, rb.h - 2 * pad);
-  const pitch = r * 2.15;
-  const cols = Math.max(1, Math.floor(bandW / pitch) + 1);
+  const padX = r * 1.25;
+  const padY = r * (tall ? 1.55 : 1.25);
+  const gap = Math.min(0.24, rb.w * 0.08);
+  const bandW = Math.max(0.1, (rb.w - 2 * padX - gap * (kinds - 1)) / kinds);
+  const usableH = Math.max(0.05, rb.h - 2 * padY);
+  const pitchX = r * 2.25;
+  const pitchY = r * (tall ? 2.85 : 2.2);
+  const cols = Math.max(1, Math.floor(bandW / pitchX) + 1);
   const rows = Math.max(1, Math.ceil(Math.max(1, kindCap) / cols));
-  const stepX = cols > 1 ? Math.min(pitch, bandW / (cols - 1)) : 0;
-  const stepY = rows > 1 ? Math.min(pitch, usableH / (rows - 1)) : 0;
+  const stepX = cols > 1 ? Math.min(pitchX, bandW / (cols - 1)) : 0;
+  const stepY = rows > 1 ? Math.min(pitchY, usableH / (rows - 1)) : 0;
   const col = slotInKind % cols;
   const row = Math.floor(slotInKind / cols);
-  const x0 = rb.cx - rb.w / 2 + pad + kind * (bandW + gap);
+  const x0 = rb.cx - rb.w / 2 + padX + kind * (bandW + gap);
   out[0] = x0 + (cols > 1 ? col * stepX : bandW * 0.5);
   out[1] = rb.cy - usableH / 2 + row * stepY;
 }
 
 const circleGeo = (seg: number) => G.shape(`crowd-disc${seg}`, () => G.extrude(G.circle(0, 0, 0.5, seg), [], 0.02));
-const personBodyGeo = (seg: number) => G.shape(`crowd-body${seg}`, () => G.extrude(G.link(0.32, 0.34, 0.34, seg).map(([u, v]): [number, number] => [v, u - 0.16]), [], 0.32));
+const personBodyGeo = (seg: number) => G.shape(`crowd-body2-${seg}`, () => G.extrude(G.link(0.28, 0.38, 0.28, seg).map(([u, v]): [number, number] => [v, u - 0.14]), [], 0.3));
 
 function drawCrowd(n: CNode, kit: Draw): void {
   const { p, raw } = n;
@@ -1405,12 +1409,12 @@ function drawCrowd(n: CNode, kit: Draw): void {
     const cap = Math.max(1, s.roomCounts[rm]);
 
     // Destination slot (interpolated between unsorted and sorted)
-    slotInRoom(rb, s.slotU[i], cap, r, p0);
+    slotInRoom(rb, s.slotU[i], cap, r, p0, isPeople);
     if (sort > 1e-4) {
       const kIdx = rm * MOST_KINDS + k;
       const kCap = Math.max(1, s.roomKindCounts[kIdx]);
       const inKind = s.slotS[i] - s.roomKindOffset[kIdx];
-      sortedSlotInRoom(rb, inKind, kCap, k, s.kinds, r, p1);
+      sortedSlotInRoom(rb, inKind, kCap, k, s.kinds, r, p1, isPeople);
       p0[0] = mix(p0[0], p1[0], sort);
       p0[1] = mix(p0[1], p1[1], sort);
     }
@@ -1424,7 +1428,7 @@ function drawCrowd(n: CNode, kit: Draw): void {
     if (s.hasFrom && s.prevRoom[i] !== rm) {
       const g = ease(clamp(s.progArr[i], 0, 1));
       const fr = rbs[s.prevRoom[i]];
-      slotInRoom(fr, s.fromSlotU[i], Math.max(1, s.fromCounts[s.prevRoom[i]]), r, p2);
+      slotInRoom(fr, s.fromSlotU[i], Math.max(1, s.fromCounts[s.prevRoom[i]]), r, p2, isPeople);
       const lift = Math.sin(Math.PI * g);
       x = mix(p2[0], x, g);
       y = mix(p2[1], y, g) + 0.45 * lift;
@@ -1435,8 +1439,8 @@ function drawCrowd(n: CNode, kit: Draw): void {
     const a = alpha * vis;
     if (a < 0.01) continue;
     if (isPeople) {
-      main.add(m, x, y - r * 0.32, z, d * 0.85, d * 0.9, d * (0.65 - 0.45 * flat), col, a);
-      head!.add(m, x, y + r * 0.42, z, d * 0.56, d * 0.56, d * 0.56, col, a);
+      main.add(m, x, y - r * 0.34, z, d * 0.92, d * 0.85, d * (0.6 - 0.42 * flat), col, a);
+      head!.add(m, x, y + r * 0.56, z, d * 0.52, d * 0.52, d * 0.52, col, a);
     } else {
       main.add(m, x, y, z, d, d, dz, col, a, isBox ? r * 0.16 : 0);
     }
