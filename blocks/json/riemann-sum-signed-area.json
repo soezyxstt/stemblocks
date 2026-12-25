@@ -436,7 +436,7 @@
       "at": 0.05,
       "until": 0.5,
       "set": { "fn": 0, "N": 12, "bFrac": 0.5, "rule": 0, "sweep": 1, "showSign": 0 },
-      "show": ["accum"],
+      "show": [],
       "say": "Sweep the upper bound to $b = \\pi$ under $f(x) = \\sin(x)$. Twelve [blue bars](posBars) tile the first arch, each contributing width $\\Delta x$ times positive height $f(x_i)$. Their sum reaches {rSum:3}, matching the exact integral {exactI:3}."
     },
     {
@@ -445,7 +445,7 @@
       "at": 0.5,
       "until": 1,
       "ask": {
-        "question": "From $x = 0$ to $\\pi$, the blue bars above the axis add up to $+2$. Now we sweep the upper bound all the way to $2\\pi$. Compared with $+2$, what is the definite integral $\\int_0^{2\\pi} \\sin(x)\\,dx$?",
+        "question": "From $x = 0$ to $\\pi$, the blue bars above the axis add up to +2. Now we sweep the upper bound all the way to $2\\pi$. Compared with +2, what is the definite integral $\\int_0^{2\\pi} \\sin(x)\\,dx$?",
         "set": { "fn": 0, "N": 16, "bFrac": 0.5, "rule": 0, "sweep": 1, "showSign": 0 },
         "options": [
           {

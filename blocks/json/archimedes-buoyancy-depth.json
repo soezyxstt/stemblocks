@@ -524,7 +524,7 @@
       "at": 0,
       "until": 0.12,
       "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 0 },
-      "show": ["forces"],
+      "show": [],
       "say": "Lower the [block](block) into the tank. Water pushes up on the bottom face, and displaced liquid spills into the [catch beaker](catchWater). The [buoyant force](arrowFb) climbs to {Fb:3} while the [scale reading](scaleRead) falls to {T:3}."
     },
     {
@@ -533,7 +533,7 @@
       "at": 0.12,
       "until": 0.28,
       "set": { "rhoO": 2400, "rhoF": 1000, "L": 0.2, "showTarget": 0 },
-      "show": ["forces"],
+      "show": [],
       "say": "Now the whole [block](block) sits under the surface. The catch beaker holds {Vsub*1000:2|L}, the full volume of the cube. Red arrows now press down on the top face as well."
     },
     {
