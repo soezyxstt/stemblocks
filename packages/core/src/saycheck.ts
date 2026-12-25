@@ -22,11 +22,11 @@ const parts = (s: string) => s.split(/(?<=[.!?])\s+/);
 /** Live numbers that stand as an end, with the sentence they are in. */
 export function endsIn(words: readonly Part[]): Extract<Part, { t: "value" }>[] {
   // One string with a mark for each value, so that a sentence can be cut out of it
-  const text = words.map((p, i) => (p.t === "value" ? `\u0001${i}\u0002` : p.t === "tex" ? "x" : p.s)).join("");
-  return parts(text).flatMap((s) => (NOW.test(s) ? [] : [...s.matchAll(/\u0001(\d+)\u0002/g)].flatMap((m) => {
+  const text = words.map((p, i) => (p.t === "value" ? `\ue000${i}\ue001` : p.t === "tex" ? "x" : p.s)).join("");
+  return parts(text).flatMap((s) => (NOW.test(s) ? [] : [...s.matchAll(/\ue000(\d+)\ue001/g)].flatMap((m) => {
     const p = words[+m[1]];
     // A number before it is part of the sentence: "falls from 3 to"
-    const before = s.slice(0, m.index).replace(/\u0001\d+\u0002/g, "0");
+    const before = s.slice(0, m.index).replace(/\ue000\d+\ue001/g, "0");
     return p.t === "value" && ENDS.test(before) ? [p] : [];
   })));
 }
