@@ -593,6 +593,7 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
 - `set` moves parameters, `at` and `until` play a stretch of time (the same moment for both makes a still beat), `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.
 - `show` names the plots, equations, parameters and readouts that stand beside the scene in this beat. A readout goes by its formula. Name only what the text sends the reader to, mostly one thing. Without `show` the reader gets the controls of the parameters that the beat changes; `[]` shows nothing.
+- `pin` holds another setting beside the one of the beat, at the same time: `"set": { "w": 0.8 }, "pin": { "set": { "w": 0.4 }, "label": "The thin wall" }`. It is pale in the scene, dashed in the charts and a difference beside the values. Use it when the beat is about a comparison, and let the two settings differ in one parameter. It is drawn only where it differs, without names. Where many parts move it stays out of the scene; `"scene": true` asks for it, so look at the picture. `pin` at the top of the document holds outside the story, but a reader can pin any setting without it. Look with `--beat <id>`, or try one with `--pin w=0.4`.
 - Set every parameter that the text relies on. The reader may have changed it.
 - Write for someone who reads English as a second language. Short sentences, common words, and the name of the thing instead of "it". 
 
@@ -645,7 +646,7 @@ Edits are JSON Merge Patches: send only what changes. `null` deletes.
 
 - Take every number from the model: `pnpm stem compute file.json "m*v^2/2" --t 1.2 --set k=300`, or `stem_compute` on a page. `--over k:100:500:8` gives a table.
 - Point at what you talk about: `[words](stem:block-id?t=2.4&k=300&sel=part&view=2d)`. `beat=<id>` opens a step of the story.
-- "What happens if" is a change of a parameter. Show it with `stem_control`, and do not only describe it.
+- "What happens if" is a change of a parameter. Show it with `stem_control`, and do not only describe it. `"pin": {}` in the same call keeps the setting of before beside it, and `stem_read` then gives the values of both.
 
 ## Properties, constants and units
 
