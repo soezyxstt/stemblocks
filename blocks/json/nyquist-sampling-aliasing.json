@@ -1,0 +1,202 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "nyquist-sampling-aliasing",
+  "title": "Sampling too slowly makes a fast wave look like a slow one",
+  "about": "A fast blue wave is sampled at fixed steps in time, leaving dark dots. On the left, a spinning wheel shows the true turn rate against the slower perceived turn rate. A smooth copper wave fits through the exact same dots, showing how frequencies above half the sampling rate fold down into slower aliases.",
+  "topics": ["signals and systems", "sampling", "aliasing", "Nyquist theorem", "digital signal processing"],
+
+  "params": {
+    "f0": { "value": 8, "min": 1, "max": 12, "step": 0.5, "label": "Signal frequency", "tex": "f_0", "unit": "Hz" },
+    "fs": { "value": 10, "min": 4, "max": 24, "step": 1, "label": "Sampling rate", "tex": "f_s", "unit": "Hz" },
+    "phase": { "value": 0, "min": 0, "max": 180, "step": 15, "label": "Phase offset", "tex": "\\varphi", "unit": "deg" },
+    "showTrue": { "value": 1, "hidden": true, "about": "Visibility of the true continuous blue wave" },
+    "showRec": { "value": 1, "hidden": true, "about": "1 shows the reconstructed copper wave and alias spoke" },
+    "T": { "value": 1, "hidden": true, "unit": "s", "about": "Width of the sampling window" }
+  },
+
+  "fns": {
+    "sinc": { "args": ["q"], "expr": "abs(q) < 0.0001 ? 1 : sin(q)/q", "about": "Unnormalised sinc function sin(q)/q" },
+    "xTrue": { "args": ["u"], "expr": "cos(tau*f0*u + phi)", "about": "True continuous signal at time u" },
+    "xRec": { "args": ["u"], "expr": "isHalf ? cos(phi)*cos(pi*fs*u) : cos(tau*fSigned*u + phi)", "about": "Ideal low-pass reconstructed baseband wave at time u" },
+    "xSinc": { "args": ["u"], "expr": "sum(k, -24, 24, xTrue(k/fs)*sinc(pi*(fs*u - k)))", "about": "Whittaker-Shannon sinc interpolation from 49 samples" },
+    "aliasOf": { "args": ["freq"], "expr": "abs(freq - fs*round(freq/fs))", "about": "Folded baseband frequency for any input frequency" },
+    "spike": { "args": ["freq", "centre"], "expr": "exp(-((freq - centre)/0.22)^2)", "about": "Narrow spectral line centred at centre" }
+  },
+
+  "vars": {
+    "phi": { "expr": "phase*pi/180", "unit": "rad", "label": "Phase offset", "tex": "\\varphi" },
+    "fNyq": { "expr": "fs/2", "unit": "Hz", "label": "Nyquist frequency", "tex": "f_N" },
+    "kFold": { "expr": "round(f0/fs)", "unit": "1", "about": "Nearest integer multiple of the sampling rate" },
+    "fSigned": { "expr": "f0 - fs*kFold", "unit": "Hz", "label": "Signed alias frequency", "tex": "f_{signed}" },
+    "fAlias": { "expr": "abs(fSigned)", "unit": "Hz", "label": "Seen frequency", "tex": "f_{alias}" },
+    "isHalf": { "expr": "abs(fract(f0/fs) - 0.5) < 0.0001 ? 1 : 0", "unit": "1" },
+    "aliased": { "expr": "f0 > fNyq + 0.0001 ? 1 : 0", "unit": "1" },
+    "nMax": { "expr": "floor(fs*T + 0.0001)", "unit": "1", "about": "Number of sample intervals in the 1 second window" },
+    "angT": { "expr": "tau*f0*t + phi", "unit": "rad" },
+    "angA": { "expr": "isHalf ? pi*fs*t : tau*fSigned*t + phi", "unit": "rad" },
+    "ampA": { "expr": "isHalf ? cos(phi) : 1", "unit": "1" },
+    "wx": { "expr": "-3.55", "unit": "1", "about": "Horizontal centre of the strobe wheel" },
+    "R": { "expr": "1.28", "unit": "1", "about": "Radius of the strobe wheel and amplitude of the wave" },
+    "x0": { "expr": "-1.55", "unit": "1", "about": "Left edge of the 1 second wave strip" },
+    "W": { "expr": "6.0", "unit": "1", "about": "Width of the 1 second wave strip" }
+  },
+
+  "time": { "duration": 1, "rate": 0.22, "unit": "s", "loop": true },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.85 },
+
+  "nodes": {
+    "wheelTitle": { "type": "label", "at": ["wx", 1.92, 0], "text": "Phase wheel", "tone": "ink" },
+    "wheelRing": { "type": "line", "curve": { "over": { "a": [0, "tau", 72] }, "at": ["wx + R*sin(a)", "R*cos(a)", 0] }, "tone": "muted", "width": 1.6, "about": "Unit circle showing the wave angle. Height gives the cosine value" },
+    "wheelH": { "type": "line", "points": [["wx - R - 0.12", 0, 0], ["wx + R + 0.12", 0, 0]], "tone": "muted", "opacity": 0.45 },
+    "wheelV": { "type": "line", "points": [["wx", "-R - 0.12", 0], ["wx", "R + 0.12", 0]], "tone": "muted", "opacity": 0.45 },
+    "trueSpoke": { "type": "arrow", "at": ["wx", 0, 0.02], "vec": ["R*sin(angT)", "R*cos(angT)", 0], "r": 0.04, "tone": "velocity", "opacity": "showTrue", "legend": { "value": "f0", "label": "True wave", "tex": "f_0", "unit": "Hz" }, "about": "True wave spoke turning at f_0 turns per second" },
+    "aliasSpoke": { "type": "arrow", "at": ["wx", 0, 0.05], "vec": ["R*ampA*sin(angA)", "R*ampA*cos(angA)", 0], "r": 0.036, "tone": "accent", "show": "showRec", "legend": { "value": "fAlias", "label": "Seen wave", "tex": "f_{alias}", "unit": "Hz" }, "about": "Reconstructed wave spoke turning at the folded baseband frequency" },
+    "flashDots": { "type": "sphere", "repeat": { "n": 25 }, "let": { "tn": "n/fs", "a": "tau*f0*tn + phi" }, "at": ["wx + R*sin(a)", "R*cos(a)", 0.06], "r": 0.055, "tone": "ink", "show": "tn <= min(1.0001, t + 0.0001) && n <= nMax", "about": "Angles caught on the wheel at the sampling instants" },
+    "wheelNote": { "type": "label", "at": ["wx", -1.85, 0], "text": "{f0:2} true", "tone": "velocity", "show": "showTrue > 0.5" },
+
+    "waveTitle": { "type": "label", "at": ["x0 + W/2", 1.92, 0], "text": "Signal and samples over 1 s", "tone": "ink" },
+    "zeroLine": { "type": "line", "points": [["x0", 0, 0], ["x0 + W", 0, 0]], "tone": "muted", "width": 1.4, "about": "Zero amplitude line across one second" },
+    "startTick": { "type": "line", "points": [["x0", "-R - 0.1", 0], ["x0", "R + 0.1", 0]], "tone": "muted", "opacity": 0.5 },
+    "endTick": { "type": "line", "points": [["x0 + W", "-R - 0.1", 0], ["x0 + W", "R + 0.1", 0]], "tone": "muted", "opacity": 0.5 },
+    "tZero": { "type": "label", "at": ["x0", -1.65, 0], "text": "0 s", "tone": "muted" },
+    "tOne": { "type": "label", "at": ["x0 + W", -1.65, 0], "text": "1 s", "tone": "muted" },
+    "tRate": { "type": "label", "at": ["x0 + W/2", -1.85, 0], "text": "Rate: {fs:2}", "tone": "ink" },
+
+    "trueWave": { "type": "line", "curve": { "over": { "u": [0, 1, 240] }, "at": ["x0 + W*u", "R*xTrue(u)", 0.01] }, "tone": "velocity", "width": 2.4, "opacity": "showTrue", "about": "True continuous cosine wave at frequency f_0" },
+    "recWave": { "type": "line", "curve": { "over": { "u": [0, 1, 200] }, "at": ["x0 + W*u", "R*xRec(u)", 0.03] }, "tone": "accent", "width": 3.4, "show": "showRec", "about": "Smooth lowest-frequency wave passing through every sample dot" },
+    "stems": { "type": "line", "repeat": { "n": 25 }, "let": { "tn": "n/fs" }, "points": [["x0 + W*tn", 0, 0.02], ["x0 + W*tn", "R*xTrue(tn)", 0.02]], "tone": "ink", "width": 1.6, "opacity": 0.55, "show": "tn <= min(1.0001, t + 0.0001) && n <= nMax", "about": "Sample stems taken every 1/f_s seconds" },
+    "dots": { "type": "sphere", "repeat": { "n": 25 }, "let": { "tn": "n/fs" }, "at": ["x0 + W*tn", "R*xTrue(tn)", 0.07], "r": 0.08, "tone": "ink", "show": "tn <= min(1.0001, t + 0.0001) && n <= nMax", "about": "Sample dots recorded every 1/f_s seconds. Both waves hit every dot" },
+    "cursor": { "type": "line", "points": [["x0 + W*t", "-R - 0.14", 0], ["x0 + W*t", "R + 0.14", 0]], "tone": "muted", "dash": true, "width": 1.4 },
+    "linkTrue": { "type": "line", "points": [["wx + R*sin(angT)", "R*cos(angT)", 0.02], ["x0 + W*t", "R*xTrue(t)", 0.02]], "tone": "velocity", "dash": true, "opacity": "0.45*showTrue", "width": 1.2 },
+    "linkAlias": { "type": "line", "points": [["wx + R*ampA*sin(angA)", "R*ampA*cos(angA)", 0.04], ["x0 + W*t", "R*xRec(t)", 0.04]], "tone": "accent", "dash": true, "opacity": 0.45, "width": 1.2, "show": "showRec" },
+    "dotNowT": { "type": "sphere", "at": ["x0 + W*t", "R*xTrue(t)", 0.06], "r": 0.065, "tone": "velocity", "opacity": "showTrue" },
+    "dotNowA": { "type": "sphere", "at": ["x0 + W*t", "R*xRec(t)", 0.08], "r": 0.065, "tone": "accent", "show": "showRec" }
+  },
+
+  "legend": [
+    { "value": "fs", "label": "Sampling rate", "tex": "f_s", "unit": "Hz", "tone": "ink", "sign": "dot" },
+    { "value": "fNyq", "label": "Nyquist limit", "tex": "f_s/2", "unit": "Hz", "tone": "muted", "sign": "line" }
+  ],
+
+  "plots": {
+    "spectrum": {
+      "title": "True frequency against seen frequency",
+      "over": { "freq": [0, 14] },
+      "now": "fNyq",
+      "xLabel": "Frequency",
+      "xUnit": "Hz",
+      "high": 165,
+      "range": [0, 1.2],
+      "y": [
+        { "expr": "spike(freq, f0)", "label": "True tone", "tone": "velocity", "fill": true, "mark": false },
+        { "expr": "spike(freq, fAlias)", "label": "Seen tone", "tone": "accent", "fill": true, "mark": false }
+      ],
+      "points": {
+        "nyq": { "x": "fNyq", "y": 1.05, "label": "Nyquist", "side": "top" }
+      },
+      "about": "Any true tone to the right of the Nyquist line folds back to the left as a lower alias"
+    },
+    "folding": {
+      "title": "How frequency folds above Nyquist",
+      "over": { "freq": [0, 14] },
+      "now": "f0",
+      "xLabel": "True frequency",
+      "xUnit": "Hz",
+      "yLabel": "Seen frequency",
+      "yUnit": "Hz",
+      "high": 170,
+      "y": [
+        { "expr": "aliasOf(freq)", "label": "Seen frequency", "tone": "accent", "unit": "Hz" },
+        { "expr": "fNyq", "label": "Nyquist limit", "tone": "muted", "dash": true, "mark": false, "unit": "Hz" }
+      ],
+      "about": "Above half the sampling rate, raising the true frequency makes the seen frequency drop back down"
+    }
+  },
+
+  "readouts": ["f0", "fs", "fNyq", "fAlias"],
+
+  "equations": {
+    "nyquist": { "tex": "\\sym{fs} > 2\\,\\sym{f0} \\iff \\sym{f0} < \\frac{\\sym{fs}}{2}", "about": "To capture a sine wave without aliasing, sample strictly more than twice per cycle." },
+    "aliasEq": { "tex": "\\sym{fAlias} = \\left|\\sym{f0} - \\sym{fs}\\,\\operatorname{round}\\!\\left(\\frac{\\sym{f0}}{\\sym{fs}}\\right)\\right|", "about": "Any frequency folds into the band from 0 to half the sampling rate." }
+  },
+
+  "story": [
+    {
+      "id": "safe",
+      "title": "Fast enough samples capture the true wave",
+      "at": 0,
+      "until": 1,
+      "set": { "f0": 2, "fs": 10, "phase": 0, "showTrue": 1, "showRec": 1 },
+      "show": [],
+      "say": "The [blue wave](trueWave) cycles at {f0:2}, and we sample at {fs:2}, five dots per cycle. That is well above twice the wave frequency, so the [copper wave](recWave) lies right on top of the blue one."
+    },
+    {
+      "id": "alias",
+      "title": "Too few samples turn a fast wave into a slow one",
+      "at": 0.9,
+      "until": 1,
+      "ask": {
+        "question": "Now the [blue wave](trueWave) speeds up to 8 Hz, while we still take 10 [samples](dots) per second. If a smooth wave is drawn through those dots alone, what will it look like?",
+        "set": { "f0": 8, "fs": 10, "phase": 0, "showTrue": 1, "showRec": 0 },
+        "options": [
+          {
+            "text": "An 8 Hz wave, just looking more jagged",
+            "reply": "Taking fewer samples sounds like losing sharpness only. Yet the dots do not trace a jagged 8 Hz wave; they line up on a smooth, much slower 2 Hz wave."
+          },
+          {
+            "text": "A smooth slow wave at 2 Hz",
+            "right": true,
+            "reply": "At 10 samples per second, an 8 Hz wave and a 2 Hz wave hit the exact same sample points. The smooth reconstruction picks the slow 2 Hz wave."
+          },
+          {
+            "text": "A flat line near zero",
+            "reply": "The dots still rise and fall between +1 and -1, so the wave is not flat. Look how slowly the dots climb and fall: only two full cycles in one second."
+          }
+        ]
+      },
+      "set": { "f0": 8, "fs": 10, "phase": 0, "showTrue": 1, "showRec": 1 },
+      "show": ["fAlias", "fNyq"],
+      "say": "The [copper wave](recWave) glides cleanly through every single dot, yet its frequency is only {fAlias:2} instead of {f0:2}. Both waves share the exact same samples."
+    },
+    {
+      "id": "hidden",
+      "title": "From the dots alone, the fast wave is gone",
+      "at": 0,
+      "until": 1,
+      "set": { "f0": 8, "fs": 10, "phase": 0, "showTrue": 0.14, "showRec": 1 },
+      "show": ["folding"],
+      "say": "Fade the original blue wave away. From the [dots](dots) alone, no device can tell that the signal was {f0:2} rather than {fAlias:2}. On the chart, frequencies above the Nyquist limit ({fNyq:2}) fold back down."
+    },
+    {
+      "id": "wheel",
+      "title": "Why 8 Hz turns backwards at 2 Hz",
+      "at": 0,
+      "until": 0.65,
+      "set": { "f0": 8, "fs": 10, "phase": 45, "showTrue": 1, "showRec": 1 },
+      "show": ["spectrum", "aliasEq"],
+      "say": "Watch the [phase wheel](wheelRing) on the left. Between two flashes, the [blue spoke](trueSpoke) turns 0.8 of a turn clockwise. That lands at the same spot as turning 0.2 of a turn the other way, so the [copper spoke](aliasSpoke) spins backwards at {fAlias:2}. With a {phase:2} shift, the aliased wave reverses its phase too."
+    },
+    {
+      "id": "nyquist",
+      "title": "Sample faster than twice the wave frequency",
+      "at": 0,
+      "until": 1,
+      "set": { "f0": 8, "fs": 20, "phase": 0, "showTrue": 1, "showRec": 1 },
+      "show": ["spectrum", "nyquist", "fs", "f0"],
+      "say": "Raise the sampling rate to {fs:2}, putting the Nyquist limit at {fNyq:2}, above the {f0:2} wave. Now the [copper wave](recWave) matches the [blue wave](trueWave) again. Try dragging the signal frequency past half the sampling rate."
+    }
+  ],
+
+  "checks": [
+    { "about": "The reconstructed wave matches the true wave at sample n = 0", "expr": "xRec(0/fs)", "equals": "xTrue(0/fs)", "scale": 1, "at": 0 },
+    { "about": "The reconstructed wave matches the true wave at sample n = 1", "expr": "xRec(1/fs)", "equals": "xTrue(1/fs)", "scale": 1, "at": 0 },
+    { "about": "The reconstructed wave matches the true wave at sample n = 3", "expr": "xRec(3/fs)", "equals": "xTrue(3/fs)", "scale": 1, "at": 0 },
+    { "about": "The reconstructed wave matches the true wave at sample n = 7", "expr": "xRec(7/fs)", "equals": "xTrue(7/fs)", "scale": 1, "at": 0 },
+    { "about": "When f0 = 0.8*fs, the reconstructed signal matches cos(2*pi*(0.2*fs)*t) everywhere (Oppenheim and Willsky)", "with": { "f0": 8, "fs": 10, "phase": 0 }, "expr": "xRec(t)", "equals": "cos(tau*0.2*fs*t)", "scale": 1 },
+    { "about": "Below Nyquist the reconstructed wave equals the true wave at all times", "with": { "f0": 3, "fs": 10 }, "expr": "xRec(t)", "equals": "xTrue(t)", "scale": 1 },
+    { "about": "Truncated Whittaker-Shannon sinc interpolation agrees with the analytic alias wave", "with": { "f0": 8, "fs": 10, "phase": 30 }, "at": 0.43, "expr": "xSinc(t)", "equals": "xRec(t)", "scale": 1, "tol": 0.04 },
+    { "about": "At exact Nyquist with 90 degree phase all samples are zero", "with": { "f0": 5, "fs": 10, "phase": 90 }, "expr": "xRec(t)", "equals": "0", "scale": 1 },
+    { "about": "The seen alias frequency always lies between 0 and fs/2", "expr": "fAlias >= -0.000001*fs && fAlias <= fs/2 + 0.000001*fs" }
+  ]
+}
