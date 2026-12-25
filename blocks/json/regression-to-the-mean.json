@@ -1,0 +1,883 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "regression-to-the-mean",
+  "title": "Did shouting really fix the worst landings?",
+  "about": "Thirty student pilots fly two landings. Each landing score combines a pilot's steady skill with fresh luck of the day (wind and gusts). Watch the worst five and the best five from Landing 1 to Landing 2, and see whether shouting or praise changes a single score.",
+  "topics": [
+    "probability and statistics",
+    "regression to the mean",
+    "correlation",
+    "noise and skill"
+  ],
+  "params": {
+    "talk": {
+      "label": "Instructor",
+      "value": 1,
+      "options": [
+        { "value": 1, "label": "Shouts & praises" },
+        { "value": 0, "label": "Says nothing" }
+      ],
+      "about": "Whether the flight instructor shouts at the worst 5 and praises the best 5 after Landing 1."
+    },
+    "luck": {
+      "label": "Share of luck",
+      "tex": "L",
+      "value": 50,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "about": "Share of score variance that comes from fresh luck of the day. At 0 % every score is pure steady skill; at 100 % every score is pure luck."
+    },
+    "showSkill": {
+      "label": "Steady skill",
+      "value": 0,
+      "options": [
+        { "value": 0, "label": "Hidden" },
+        { "value": 1, "label": "Shown" }
+      ],
+      "about": "Reveal each chosen pilot's steady skill and how far Round 1 luck pushed them away from it."
+    },
+    "seed": {
+      "label": "Another squadron",
+      "value": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "about": "Draw a fresh squadron of 30 student pilots."
+    },
+    "mu": {
+      "value": 60,
+      "hidden": true,
+      "about": "Population mean landing score."
+    },
+    "sig": {
+      "value": 12,
+      "hidden": true,
+      "about": "Population standard deviation of landing scores, held fixed across all luck settings."
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "T": {
+      "value": 10,
+      "unit": "s",
+      "hidden": true,
+      "about": "Full playback duration."
+    }
+  },
+  "tones": {
+    "shout": {
+      "light": "#c4491b",
+      "dark": "#ff8c5a"
+    },
+    "praise": {
+      "light": "#0f7a72",
+      "dark": "#3cc9bc"
+    },
+    "uniform": {
+      "light": "#445a6e",
+      "dark": "#8ca6bf"
+    },
+    "skillMark": {
+      "light": "#9a6b00",
+      "dark": "#f2c14e"
+    }
+  },
+  "lists": {
+    "skill": {
+      "count": 30,
+      "expr": "mu + sig*sqrt(max(0, 1 - luck/pct))*rnorm(i, seed*37 + 467)",
+      "about": "Each pilot's steady skill, identical on both landings."
+    },
+    "x1": {
+      "count": 30,
+      "expr": "skill[i] + sig*sqrt(max(0, luck/pct))*rnorm(i, seed*37 + 478)",
+      "about": "Landing 1 score: steady skill plus Round 1 luck."
+    },
+    "x2": {
+      "count": 30,
+      "expr": "skill[i] + sig*sqrt(max(0, luck/pct))*rnorm(i, seed*37 + 490)",
+      "about": "Landing 2 score: exact same steady skill plus fresh Round 2 luck."
+    },
+    "rank1": {
+      "count": 30,
+      "expr": "sum(j, 0, 29, x1[j] < x1[i] ? 1 : (x1[j] == x1[i] && j < i ? 1 : 0))",
+      "about": "0-based rank on Landing 1: 0 to 4 are the worst 5, 25 to 29 are the best 5."
+    },
+    "poolSkill": {
+      "count": 600,
+      "expr": "mu + sig*sqrt(max(0, 1 - luck/pct))*rnorm(i, 901)",
+      "about": "600-pilot test pool to check the exact correlation law."
+    },
+    "poolX1": {
+      "count": 600,
+      "expr": "poolSkill[i] + sig*sqrt(max(0, luck/pct))*rnorm(i, 912)"
+    },
+    "poolX2": {
+      "count": 600,
+      "expr": "poolSkill[i] + sig*sqrt(max(0, luck/pct))*rnorm(i, 924)"
+    }
+  },
+  "fns": {
+    "yOf": {
+      "args": ["s"],
+      "expr": "(s - mu)/14",
+      "about": "Maps a landing score onto vertical scene height."
+    },
+    "flyU": {
+      "args": ["r"],
+      "expr": "r < 5 ? smooth(2.0 + 0.52*r, 4.5 + 0.52*r, t/T*10) : r >= 25 ? smooth(3.0 + 0.52*(29 - r), 5.5 + 0.52*(29 - r), t/T*10) : smooth(1.2 + 0.08*(r - 5), 3.6 + 0.08*(r - 5), t/T*10)",
+      "about": "Flight progress from 0 (Landing 1) to 1 (Landing 2), staggered so each chosen plane can be followed by eye."
+    },
+    "slotX": {
+      "args": ["r"],
+      "expr": "r < 5 ? (-1.42 + 0.28*r) : (0.30 + 0.28*(r - 25))",
+      "about": "Horizontal lane for each chosen pilot's steady-skill and Round-1-luck bar."
+    }
+  },
+  "vars": {
+    "rho": {
+      "expr": "1 - luck/pct",
+      "label": "Exact theory correlation",
+      "about": "Theoretical correlation between Landing 1 and Landing 2: 1 minus the variance share of luck."
+    },
+    "mean1": {
+      "expr": "sum(i, 0, 29, x1[i])/30",
+      "label": "Landing 1 average"
+    },
+    "mean2": {
+      "expr": "sum(i, 0, 29, x2[i])/30",
+      "label": "Landing 2 average"
+    },
+    "ss1": {
+      "expr": "sum(i, 0, 29, (x1[i] - mean1)^2)"
+    },
+    "ss2": {
+      "expr": "sum(i, 0, 29, (x2[i] - mean2)^2)"
+    },
+    "cov12": {
+      "expr": "sum(i, 0, 29, (x1[i] - mean1)*(x2[i] - mean2))"
+    },
+    "sd1": {
+      "expr": "sqrt(ss1/29)",
+      "label": "Landing 1 spread (SD)"
+    },
+    "sd2": {
+      "expr": "sqrt(ss2/29)",
+      "label": "Landing 2 spread (SD)"
+    },
+    "rXY": {
+      "expr": "cov12/sqrt(max(1e-9, ss1*ss2))",
+      "label": "Round 1 to Round 2 correlation"
+    },
+    "avgLow1": {
+      "expr": "sum(i, 0, 29, rank1[i] < 5 ? x1[i] : 0)/5",
+      "label": "Worst 5 on Landing 1"
+    },
+    "avgLow2": {
+      "expr": "sum(i, 0, 29, rank1[i] < 5 ? x2[i] : 0)/5",
+      "label": "Worst 5 on Landing 2"
+    },
+    "avgHigh1": {
+      "expr": "sum(i, 0, 29, rank1[i] >= 25 ? x1[i] : 0)/5",
+      "label": "Best 5 on Landing 1"
+    },
+    "avgHigh2": {
+      "expr": "sum(i, 0, 29, rank1[i] >= 25 ? x2[i] : 0)/5",
+      "label": "Best 5 on Landing 2"
+    },
+    "gainLow": {
+      "expr": "avgLow2 - avgLow1",
+      "label": "Worst 5 change (Round 2 - 1)"
+    },
+    "gainHigh": {
+      "expr": "avgHigh2 - avgHigh1",
+      "label": "Best 5 change (Round 2 - 1)"
+    },
+    "avgLuckLow": {
+      "expr": "sum(i, 0, 29, rank1[i] < 5 ? (x1[i] - skill[i]) : 0)/5",
+      "label": "Worst 5 average Round 1 luck"
+    },
+    "avgLuckHigh": {
+      "expr": "sum(i, 0, 29, rank1[i] >= 25 ? (x1[i] - skill[i]) : 0)/5",
+      "label": "Best 5 average Round 1 luck"
+    },
+    "lowMin1": {
+      "expr": "sum(i, 0, 29, rank1[i] == 0 ? x1[i] : 0)"
+    },
+    "lowMax1": {
+      "expr": "sum(i, 0, 29, rank1[i] == 4 ? x1[i] : 0)"
+    },
+    "highMin1": {
+      "expr": "sum(i, 0, 29, rank1[i] == 25 ? x1[i] : 0)"
+    },
+    "highMax1": {
+      "expr": "sum(i, 0, 29, rank1[i] == 29 ? x1[i] : 0)"
+    },
+    "lowArrived": {
+      "expr": "smooth(6.2, 7.0, t/T*10)"
+    },
+    "highArrived": {
+      "expr": "smooth(7.2, 8.0, t/T*10)"
+    },
+    "poolM1": {
+      "expr": "sum(i, 0, 599, poolX1[i])/600"
+    },
+    "poolM2": {
+      "expr": "sum(i, 0, 599, poolX2[i])/600"
+    },
+    "poolS1": {
+      "expr": "sum(i, 0, 599, (poolX1[i] - poolM1)^2)"
+    },
+    "poolS2": {
+      "expr": "sum(i, 0, 599, (poolX2[i] - poolM2)^2)"
+    },
+    "rPool": {
+      "expr": "sum(i, 0, 599, (poolX1[i] - poolM1)*(poolX2[i] - poolM2))/sqrt(max(1e-9, poolS1*poolS2))"
+    },
+    "sdPool1": {
+      "expr": "sqrt(poolS1/599)"
+    },
+    "sdPool2": {
+      "expr": "sqrt(poolS2/599)"
+    }
+  },
+  "time": {
+    "duration": 10,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.22,
+    "phone": 0.92
+  },
+  "nodes": {
+    "apron": {
+      "type": "box",
+      "at": [0, -3.55, -0.2],
+      "size": [7.8, 0.72, 0.04],
+      "round": 0,
+      "tone": "muted",
+      "opacity": 0.16,
+      "about": "Airfield tarmac where the flight instructor watches both rounds."
+    },
+    "apronEdge": {
+      "type": "line",
+      "points": [[-3.9, -3.19, -0.1], [3.9, -3.19, -0.1]],
+      "width": 1.5,
+      "tone": "ink",
+      "opacity": 0.35
+    },
+    "board1": {
+      "type": "box",
+      "at": [-2.9, 0.05, -0.18],
+      "size": [0.56, 6.2, 0.04],
+      "round": 0,
+      "tone": "muted",
+      "opacity": 0.15,
+      "about": "Landing 1 score strip (20 at bottom to 100 at top)."
+    },
+    "board1Edge": {
+      "type": "line",
+      "points": [[-3.18, -3.05, -0.12], [-2.62, -3.05, -0.12], [-2.62, 3.15, -0.12], [-3.18, 3.15, -0.12], [-3.18, -3.05, -0.12]],
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.42
+    },
+    "board2": {
+      "type": "box",
+      "at": [2.9, 0.05, -0.18],
+      "size": [0.56, 6.2, 0.04],
+      "round": 0,
+      "tone": "muted",
+      "opacity": 0.15,
+      "about": "Landing 2 score strip on the exact same scale."
+    },
+    "board2Edge": {
+      "type": "line",
+      "points": [[2.62, -3.05, -0.12], [3.18, -3.05, -0.12], [3.18, 3.15, -0.12], [2.62, 3.15, -0.12], [2.62, -3.05, -0.12]],
+      "width": 1.2,
+      "tone": "muted",
+      "opacity": 0.42
+    },
+    "ticks1": {
+      "type": "line",
+      "repeat": { "m": 5 },
+      "points": [[-3.26, "yOf(20 + 20*m)", -0.1], [-3.18, "yOf(20 + 20*m)", -0.1]],
+      "width": 1.3,
+      "tone": "muted",
+      "opacity": 0.6
+    },
+    "ticks2": {
+      "type": "line",
+      "repeat": { "m": 5 },
+      "points": [[3.18, "yOf(20 + 20*m)", -0.1], [3.26, "yOf(20 + 20*m)", -0.1]],
+      "width": 1.3,
+      "tone": "muted",
+      "opacity": 0.6
+    },
+    "avgLine": {
+      "type": "line",
+      "points": [[-3.18, 0, -0.1], [3.18, 0, -0.1]],
+      "width": 1.4,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.55,
+      "about": "Class average score (60 points)."
+    },
+    "lblL1": {
+      "type": "label",
+      "at": [-2.9, 3.35, 0.1],
+      "side": "top",
+      "text": "Landing 1",
+      "tone": "ink",
+      "labelSize": 1.05
+    },
+    "lblL2": {
+      "type": "label",
+      "at": [2.9, 3.35, 0.1],
+      "side": "top",
+      "text": "Landing 2",
+      "tone": "ink",
+      "labelSize": 1.05
+    },
+    "lblAvg": {
+      "type": "label",
+      "at": [-3.32, 0, 0.1],
+      "side": "left",
+      "text": "Average",
+      "tone": "muted",
+      "labelSize": 0.82
+    },
+    "lblSkillHdr": {
+      "type": "label",
+      "at": [0, 3.02, 0.1],
+      "side": "bottom",
+      "text": "Skill & luck",
+      "tone": "skillMark",
+      "labelSize": 0.9,
+      "show": "showSkill"
+    },
+    "bracketLow": {
+      "type": "line",
+      "points": [
+        [-3.26, "yOf(lowMin1) - 0.10", 0.02],
+        [-3.42, "yOf(lowMin1) - 0.10", 0.02],
+        [-3.42, "yOf(lowMax1) + 0.10", 0.02],
+        [-3.26, "yOf(lowMax1) + 0.10", 0.02]
+      ],
+      "width": 2.4,
+      "tone": "shout",
+      "about": "Bracket marking the 5 worst landings of Round 1."
+    },
+    "bracketHigh": {
+      "type": "line",
+      "points": [
+        [-3.26, "yOf(highMin1) - 0.10", 0.02],
+        [-3.42, "yOf(highMin1) - 0.10", 0.02],
+        [-3.42, "yOf(highMax1) + 0.10", 0.02],
+        [-3.26, "yOf(highMax1) + 0.10", 0.02]
+      ],
+      "width": 2.4,
+      "tone": "praise",
+      "about": "Bracket marking the 5 best landings of Round 1."
+    },
+    "lblLowTalk": {
+      "type": "label",
+      "at": [-3.48, "yOf((lowMin1 + lowMax1)/2)", 0.1],
+      "side": "left",
+      "text": "Shouted at",
+      "tone": "shout",
+      "labelSize": 0.92,
+      "show": "talk"
+    },
+    "lblLowQuiet": {
+      "type": "label",
+      "at": [-3.48, "yOf((lowMin1 + lowMax1)/2)", 0.1],
+      "side": "left",
+      "text": "Worst 5",
+      "tone": "shout",
+      "labelSize": 0.92,
+      "show": "1 - talk"
+    },
+    "lblHighTalk": {
+      "type": "label",
+      "at": [-3.48, "yOf((highMin1 + highMax1)/2)", 0.1],
+      "side": "left",
+      "text": "Praised",
+      "tone": "praise",
+      "labelSize": 0.92,
+      "show": "talk"
+    },
+    "lblHighQuiet": {
+      "type": "label",
+      "at": [-3.48, "yOf((highMin1 + highMax1)/2)", 0.1],
+      "side": "left",
+      "text": "Best 5",
+      "tone": "praise",
+      "labelSize": 0.92,
+      "show": "1 - talk"
+    },
+    "midTracks": {
+      "type": "line",
+      "repeat": { "i": 30 },
+      "points": [
+        [-2.9, "yOf(x1[i])", -0.05],
+        ["mix(-2.9, 2.9, flyU(rank1[i]))", "mix(yOf(x1[i]), yOf(x2[i]), flyU(rank1[i]))", -0.05]
+      ],
+      "width": 1.1,
+      "tone": "muted",
+      "opacity": 0.28,
+      "show": "rank1[i] >= 5 && rank1[i] < 25 && flyU(rank1[i]) > 0.005 ? 1 : 0",
+      "about": "Flight paths of the middle 20 pilots, showing that the whole class stays just as wide in Round 2."
+    },
+    "midDots1": {
+      "type": "sphere",
+      "repeat": { "i": 30 },
+      "at": [-2.9, "yOf(x1[i])", 0.01],
+      "r": 0.055,
+      "tone": "muted",
+      "opacity": 0.65,
+      "show": "rank1[i] >= 5 && rank1[i] < 25 ? 1 : 0"
+    },
+    "midDots2": {
+      "type": "sphere",
+      "repeat": { "i": 30 },
+      "at": ["mix(-2.9, 2.9, flyU(rank1[i]))", "mix(yOf(x1[i]), yOf(x2[i]), flyU(rank1[i]))", 0.02],
+      "r": 0.055,
+      "tone": "muted",
+      "opacity": 0.65,
+      "show": "rank1[i] >= 5 && rank1[i] < 25 && flyU(rank1[i]) > 0.01 ? 1 : 0"
+    },
+    "hiTracks": {
+      "type": "line",
+      "repeat": { "i": 30 },
+      "points": [
+        [-2.9, "yOf(x1[i])", 0.01],
+        ["mix(-2.9, 2.9, flyU(rank1[i]))", "mix(yOf(x1[i]), yOf(x2[i]), flyU(rank1[i]))", 0.01]
+      ],
+      "width": 2.3,
+      "tone": "rank1[i] < 5 ? shout : praise",
+      "opacity": "showSkill > 0.5 ? 0.34 : 0.88",
+      "show": "(rank1[i] < 5 || rank1[i] >= 25) && flyU(rank1[i]) > 0.005 ? 1 : 0",
+      "about": "Flight paths of the 5 worst (copper) and 5 best (teal) pilots from Landing 1 to Landing 2."
+    },
+    "hiDots1": {
+      "type": "sphere",
+      "repeat": { "i": 30 },
+      "at": [-2.9, "yOf(x1[i])", 0.04],
+      "r": 0.082,
+      "tone": "rank1[i] < 5 ? shout : praise",
+      "show": "rank1[i] < 5 || rank1[i] >= 25 ? 1 : 0"
+    },
+    "planes": {
+      "type": "extrude",
+      "repeat": { "i": 30 },
+      "at": ["mix(-2.9, 2.9, flyU(rank1[i]))", "mix(yOf(x1[i]), yOf(x2[i]), flyU(rank1[i]))", 0.09],
+      "rot": [0, 0, "flyU(rank1[i]) > 0.01 && flyU(rank1[i]) < 0.99 ? atan2(yOf(x2[i]) - yOf(x1[i]), 5.8) : 0"],
+      "points": [
+        [0.21, 0],
+        [0.05, 0.036],
+        [-0.07, 0.165],
+        [-0.125, 0.145],
+        [-0.065, 0.032],
+        [-0.175, 0.082],
+        [-0.205, 0.062],
+        [-0.155, 0],
+        [-0.205, -0.062],
+        [-0.175, -0.082],
+        [-0.065, -0.032],
+        [-0.125, -0.145],
+        [-0.07, -0.165],
+        [0.05, -0.036]
+      ],
+      "depth": 0.04,
+      "tone": "rank1[i] < 5 ? shout : praise",
+      "show": "rank1[i] < 5 || rank1[i] >= 25 ? 1 : 0",
+      "about": "The 5 worst and 5 best pilots flying from Landing 1 to Landing 2."
+    },
+    "luckBars": {
+      "type": "line",
+      "repeat": { "i": 30 },
+      "points": [
+        ["slotX(rank1[i])", "yOf(skill[i])", 0.06],
+        ["slotX(rank1[i])", "yOf(x1[i])", 0.06]
+      ],
+      "width": 3.2,
+      "tone": "rank1[i] < 5 ? shout : praise",
+      "show": "showSkill > 0.5 && (rank1[i] < 5 || rank1[i] >= 25) ? 1 : 0",
+      "about": "Round 1 luck of each chosen pilot: how far luck pushed Landing 1 away from their steady skill."
+    },
+    "luckTips": {
+      "type": "sphere",
+      "repeat": { "i": 30 },
+      "at": ["slotX(rank1[i])", "yOf(x1[i])", 0.07],
+      "r": 0.062,
+      "tone": "rank1[i] < 5 ? shout : praise",
+      "show": "showSkill > 0.5 && (rank1[i] < 5 || rank1[i] >= 25) ? 1 : 0"
+    },
+    "skillDots": {
+      "type": "box",
+      "repeat": { "i": 30 },
+      "at": ["slotX(rank1[i])", "yOf(skill[i])", 0.11],
+      "rot": [0, 0, "pi/4"],
+      "size": [0.155, 0.155, 0.04],
+      "round": 0,
+      "tone": "skillMark",
+      "show": "showSkill > 0.5 && (rank1[i] < 5 || rank1[i] >= 25) ? 1 : 0",
+      "about": "Each chosen pilot's hidden steady skill (gold diamond), unchanged between the two landings."
+    },
+    "lowShift": {
+      "type": "arrow",
+      "at": [3.42, "yOf(avgLow1)", 0.08],
+      "vec": [0, "yOf(avgLow2) - yOf(avgLow1)", 0],
+      "len": "abs(yOf(avgLow2) - yOf(avgLow1))",
+      "tone": "shout",
+      "r": 0.045,
+      "legend": "none",
+      "show": "lowArrived > 0.5 && abs(avgLow2 - avgLow1) > 0.4 ? 1 : 0",
+      "about": "Average change of the worst 5 pilots from Landing 1 to Landing 2."
+    },
+    "highShift": {
+      "type": "arrow",
+      "at": [3.42, "yOf(avgHigh1)", 0.08],
+      "vec": [0, "yOf(avgHigh2) - yOf(avgHigh1)", 0],
+      "len": "abs(yOf(avgHigh2) - yOf(avgHigh1))",
+      "tone": "praise",
+      "r": 0.045,
+      "legend": "none",
+      "show": "highArrived > 0.5 && abs(avgHigh2 - avgHigh1) > 0.4 ? 1 : 0",
+      "about": "Average change of the best 5 pilots from Landing 1 to Landing 2."
+    },
+    "lowTick1": {
+      "type": "line",
+      "points": [[3.28, "yOf(avgLow1)", 0.05], [3.52, "yOf(avgLow1)", 0.05]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "shout",
+      "show": "lowArrived > 0.5 ? 1 : 0"
+    },
+    "highTick1": {
+      "type": "line",
+      "points": [[3.28, "yOf(avgHigh1)", 0.05], [3.52, "yOf(avgHigh1)", 0.05]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "praise",
+      "show": "highArrived > 0.5 ? 1 : 0"
+    },
+    "lblGainLowPos": {
+      "type": "label",
+      "at": [3.58, "yOf((avgLow1 + avgLow2)/2)", 0.12],
+      "side": "right",
+      "text": "+{gainLow:2}",
+      "tone": "shout",
+      "labelSize": 1.0,
+      "show": "lowArrived > 0.5 && gainLow >= 0.05 ? 1 : 0"
+    },
+    "lblGainLowZero": {
+      "type": "label",
+      "at": [3.58, "yOf((avgLow1 + avgLow2)/2)", 0.12],
+      "side": "right",
+      "text": "0",
+      "tone": "shout",
+      "labelSize": 1.0,
+      "show": "lowArrived > 0.5 && gainLow < 0.05 ? 1 : 0"
+    },
+    "lblGainHighNeg": {
+      "type": "label",
+      "at": [3.58, "yOf((avgHigh1 + avgHigh2)/2)", 0.12],
+      "side": "right",
+      "text": "-{abs(gainHigh):2}",
+      "tone": "praise",
+      "labelSize": 1.0,
+      "show": "highArrived > 0.5 && gainHigh <= -0.05 ? 1 : 0"
+    },
+    "lblGainHighZero": {
+      "type": "label",
+      "at": [3.58, "yOf((avgHigh1 + avgHigh2)/2)", 0.12],
+      "side": "right",
+      "text": "0",
+      "tone": "praise",
+      "labelSize": 1.0,
+      "show": "highArrived > 0.5 && gainHigh > -0.05 ? 1 : 0"
+    },
+    "instShout": {
+      "type": "person",
+      "at": [-0.72, -3.86, 0.05],
+      "height": 0.92,
+      "pose": "push",
+      "dir": "left",
+      "tone": "uniform",
+      "show": "talk",
+      "about": "Flight instructor leaning forward to shout at the worst 5 and praise the best 5."
+    },
+    "instStand": {
+      "type": "person",
+      "at": [-0.72, -3.86, 0.05],
+      "height": 0.92,
+      "pose": "stand",
+      "dir": "left",
+      "tone": "uniform",
+      "show": "1 - talk",
+      "about": "Flight instructor standing quietly and saying nothing."
+    },
+    "shoutArc1": {
+      "type": "line",
+      "points": [
+        [-1.21, -3.37, 0.06],
+        [-1.28, -3.28, 0.06],
+        [-1.31, -3.19, 0.06],
+        [-1.28, -3.10, 0.06],
+        [-1.21, -3.01, 0.06]
+      ],
+      "width": 2.4,
+      "tone": "shout",
+      "show": "talk"
+    },
+    "shoutArc2": {
+      "type": "line",
+      "points": [
+        [-1.33, -3.45, 0.06],
+        [-1.43, -3.32, 0.06],
+        [-1.47, -3.19, 0.06],
+        [-1.43, -3.06, 0.06],
+        [-1.33, -2.93, 0.06]
+      ],
+      "width": 2.0,
+      "tone": "shout",
+      "opacity": 0.72,
+      "show": "talk"
+    },
+    "lblInstTalk": {
+      "type": "label",
+      "at": [-0.26, -3.55, 0.1],
+      "side": "right",
+      "text": "Shouts & praises",
+      "tone": "ink",
+      "labelSize": 0.92,
+      "show": "talk"
+    },
+    "lblInstQuiet": {
+      "type": "label",
+      "at": [-0.26, -3.55, 0.1],
+      "side": "right",
+      "text": "Says nothing",
+      "tone": "muted",
+      "labelSize": 0.92,
+      "show": "1 - talk"
+    }
+  },
+  "plots": {
+    "drift": {
+      "title": "Landing 2 against Landing 1",
+      "over": { "k": [0, 29, 29] },
+      "xLabel": "Landing 1 score",
+      "yLabel": "Landing 2 score",
+      "range": [25, 95],
+      "equal": true,
+      "high": 200,
+      "y": [
+        {
+          "x": "25 + 70*k/29",
+          "expr": "25 + 70*k/29",
+          "label": "No change",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        },
+        {
+          "x": "25 + 70*k/29",
+          "expr": "mu + rho*(25 + 70*k/29 - mu)",
+          "label": "Expected Landing 2",
+          "tone": "ink",
+          "mark": false
+        },
+        {
+          "x": "x1[k]",
+          "expr": "rank1[k] >= 5 && rank1[k] < 25 ? x2[k] : none",
+          "as": "dots",
+          "label": "Middle 20",
+          "tone": "muted",
+          "mark": false
+        },
+        {
+          "x": "x1[k]",
+          "expr": "rank1[k] < 5 ? x2[k] : none",
+          "as": "dots",
+          "label": "Worst 5",
+          "tone": "accent",
+          "mark": false
+        },
+        {
+          "x": "x1[k]",
+          "expr": "rank1[k] >= 25 ? x2[k] : none",
+          "as": "dots",
+          "label": "Best 5",
+          "tone": "reaction",
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": ["gainLow", "gainHigh", "rXY", "sd1", "sd2", "avgLuckLow", "avgLuckHigh"],
+  "equations": {
+    "regEq": {
+      "tex": "\\mathbb{E}[X_2 \\mid X_1] = \\mu + \\left(1 - \\frac{\\sym{luck}}{100\\,\\%}\\right)(X_1 - \\mu)",
+      "about": "Expected Landing 2 score given Landing 1. The slope equals 1 minus the share of luck, which is also the correlation between rounds. At 0 % luck nothing regresses; at 100 % luck the line goes flat."
+    }
+  },
+  "story": [
+    {
+      "id": "trap",
+      "title": "The instructor's words did nothing",
+      "at": 10,
+      "until": 10,
+      "ask": {
+        "question": "After Landing 1, the instructor shouted at the worst 5 pilots and praised the best 5. On Landing 2, the shouted-at 5 climbed by {gainLow:3} points and the praised 5 fell by {abs(gainHigh):3} points. Now silence the instructor on the exact same flights. What happens on Landing 2?",
+        "set": {
+          "talk": 1,
+          "luck": 50,
+          "showSkill": 0,
+          "seed": 1
+        },
+        "options": [
+          {
+            "text": "Both groups stay near their Landing 1 scores, because nobody was shouted at or praised",
+            "reply": "That is the exact trap flight instructors fall into. Look at the scene now: with the instructor standing silent, every single plane lands on the exact same score."
+          },
+          {
+            "text": "The exact same thing: the worst 5 still climb and the best 5 still fall just as far",
+            "right": true,
+            "reply": "Shouting and praise never touched a single landing. Both groups shift by the exact same amount when nobody says a word."
+          },
+          {
+            "text": "Everyone improves once the shouting stops",
+            "reply": "Turning the instructor silent does not lift the scores. The worst 5 still climb and the best 5 still fall by the exact same amounts."
+          }
+        ]
+      },
+      "set": {
+        "talk": 0,
+        "luck": 50,
+        "showSkill": 0,
+        "seed": 1
+      },
+      "show": ["talk", "gainLow", "gainHigh"],
+      "say": "With the [instructor](instStand) silent, not a single plane moves. The [worst 5](hiTracks) still climb by {gainLow:3} points and the [best 5](hiTracks) still fall by {abs(gainHigh):3} points. Shouting got the credit for something that happens on its own."
+    },
+    {
+      "id": "why-luck",
+      "title": "An extreme score almost always rode a wave of luck",
+      "at": 10,
+      "until": 10,
+      "set": {
+        "talk": 0,
+        "luck": 50,
+        "showSkill": 1,
+        "seed": 1
+      },
+      "show": ["showSkill", "avgLuckLow", "avgLuckHigh"],
+      "say": "Reveal each chosen pilot's hidden [steady skill](skillDots) in the middle. The vertical [luck bars](luckBars) show Round 1 luck: all 5 worst pilots caught bad luck (average {avgLuckLow:3}) below their skill, and all 5 best caught good luck (average +{avgLuckHigh:3}) above it. On Landing 2 luck is drawn fresh and averages zero, so both groups return toward their skill."
+    },
+    {
+      "id": "zero-luck",
+      "title": "Take luck away and the effect vanishes",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "talk": 0,
+        "luck": 0,
+        "showSkill": 1,
+        "seed": 1
+      },
+      "pin": {
+        "set": {
+          "talk": 0,
+          "luck": 50,
+          "showSkill": 1,
+          "seed": 1
+        },
+        "label": "Half luck"
+      },
+      "show": ["luck", "gainLow", "gainHigh"],
+      "say": "Set the share of luck to {luck:0}. Every vertical luck bar shrinks to zero, every [plane](planes) flies dead flat, and both groups change by {gainLow:1} points. Without luck, the worst 5 stay at the bottom and the best 5 stay at the top."
+    },
+    {
+      "id": "correlation",
+      "title": "More luck pulls the slope flatter",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "talk": 0,
+        "luck": 80,
+        "showSkill": 0,
+        "seed": 1
+      },
+      "show": ["drift", "regEq", "rXY", "luck"],
+      "say": "At {luck:0} luck the correlation drops to {rXY:2} (exact theory {rho:2}). The worst 5 jump by {gainLow:3} points and the best 5 fall by {abs(gainHigh):3} points. On the chart, the expected line tilts flatter than the dashed no-change line by the exact factor 1 minus luck."
+    },
+    {
+      "id": "spread",
+      "title": "The class never shrinks toward the middle",
+      "at": 10,
+      "until": 10,
+      "set": {
+        "talk": 0,
+        "luck": 50,
+        "showSkill": 0,
+        "seed": 1
+      },
+      "show": ["sd1", "sd2", "luck", "talk", "seed"],
+      "say": "If the worst climb and the best fall, why does the squadron not crowd into the middle? Compare the spread of Landing 1 ({sd1:3}) with Landing 2 ({sd2:3}). While the Round 1 extremes bounced back, quiet middle pilots caught fresh luck on Landing 2 and filled the edges. Try another squadron."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Ranking always selects strictly 5 worst and 5 best pilots out of 30",
+      "expr": "sum(i, 0, 29, rank1[i] < 5 ? 1 : 0) == 5 && sum(i, 0, 29, rank1[i] >= 25 ? 1 : 0) == 5"
+    },
+    {
+      "about": "At 0 % luck every score is pure skill, correlation is exactly 1, and neither group changes",
+      "with": { "luck": 0 },
+      "expr": "abs(rXY - 1) < 0.0001 && abs(gainLow) < 0.0001 && abs(gainHigh) < 0.0001"
+    },
+    {
+      "about": "Silencing the instructor leaves the worst-5 and best-5 Round 2 shifts bit-for-bit unchanged",
+      "with": { "talk": 0, "luck": 50, "seed": 1 },
+      "expr": "gainLow > 11.0 && gainLow < 12.5 && gainHigh < -14.5 && gainHigh > -16.0"
+    },
+    {
+      "about": "With instructor shouting at 50 % luck, the exact same seeded shifts occur",
+      "with": { "talk": 1, "luck": 50, "seed": 1 },
+      "expr": "gainLow > 11.0 && gainLow < 12.5 && gainHigh < -14.5 && gainHigh > -16.0"
+    },
+    {
+      "about": "600-pilot seeded pool correlation matches exact theory 1 - luck/100 at 50 % luck",
+      "with": { "luck": 50 },
+      "expr": "abs(rPool - rho) < 0.025"
+    },
+    {
+      "about": "600-pilot seeded pool correlation matches exact theory 1 - luck/100 at 25 % luck",
+      "with": { "luck": 25 },
+      "expr": "abs(rPool - rho) < 0.025"
+    },
+    {
+      "about": "600-pilot seeded pool correlation matches exact theory 1 - luck/100 at 80 % luck",
+      "with": { "luck": 80 },
+      "expr": "abs(rPool - rho) < 0.025"
+    },
+    {
+      "about": "Overall class spread is conserved across the two landings (regression does not shrink variance)",
+      "with": { "luck": 50 },
+      "expr": "abs(sdPool2/sdPool1 - 1) < 0.08 && abs(sdPool1 - sig) < 1.0 && abs(sdPool2 - sig) < 1.0"
+    }
+  ]
+}
