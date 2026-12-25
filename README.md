@@ -186,7 +186,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
 | [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [Which steel column buckles first?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
-| [Every motion of two joined carts is a mix of two](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
+| [You pull only one cart. Which one swings two seconds later?](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [How do you weigh an astronaut who floats?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
 | [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |

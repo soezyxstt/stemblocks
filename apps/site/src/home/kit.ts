@@ -27,9 +27,9 @@ export const KITS: Kit[] = [
     block: "coupled-carts",
     name: "Two carts",
     base: {
-      title: "Two carts", story: null, equations: null, plots: { motion: null, parts: null },
+      title: "Two carts", story: null, equations: null, plots: { parts: null },
       params: { start: { hidden: true }, c: { hidden: true }, A: { hidden: true } },
-      nodes: { vel1: null, vel2: null, springC: { label: null } },
+      nodes: { paper: null, seconds: null, arm1: null, arm2: null, pen1: null, pen2: null, trace1: null, trace2: null, springC: { label: null } },
       view: { aspect: 1.45, modes: null, center: [0.03, 0.12, 0], width: 1.3 },
       ui: { title: "none", story: "none", views: "none", keys: "none", controls: "none", legend: "none", readouts: "none", plots: "none" },
     },
