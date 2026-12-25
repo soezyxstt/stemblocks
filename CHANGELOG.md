@@ -59,7 +59,7 @@ The first version. Not on npm yet.
 - Sand and soil as `grains`: a few hundred grains with calculated physics that press, rub, roll, slide and come to rest, with pore water, force chains and walls that move. A page solves such a run ahead in small steps. The slope block now starts with grains, and a new block asks whether a higher heap is steeper.
 - `@stemblocks/react`: components for React 19, with controls from UI SDK.
 - `@stemblocks/mcp`: a server with which an assistant writes, checks, looks at and edits blocks.
-- `@stemblocks/blocks`: one hundred and four blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
+- `@stemblocks/blocks`: one hundred and five blocks about civil engineering, geomatics, ocean engineering, mechanics, fluids, heat, circuits, electronics, electric machines, informatics, biomedical engineering, signals, mathematics, statistics, chemistry, optics and quantum physics. Each asks the reader to predict.
 - Limits on the size of a document and on the work it can ask for. [SECURITY.md](SECURITY.md) describes them.
 - Documentation for every subject, with a live example on each page, and for the data package. A test tells when a package, a command, a tool or an element is missing there.
 - A site with documentation, all blocks and elements, and a Studio. A skill for coding agents.
