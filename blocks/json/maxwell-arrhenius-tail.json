@@ -1,0 +1,534 @@
+{
+  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "maxwell-arrhenius-tail",
+  "title": "Why can a little heat speed up a reaction so much?",
+  "about": "Compare two equal gas samples: a reference at 298 K and a warmed or catalysed sample. Blue arrows show mean speed, and orange dots magnify the rare molecules with enough energy to clear the barrier.",
+  "topics": [
+    "chemistry",
+    "chemical kinetics",
+    "Maxwell distribution",
+    "Arrhenius law"
+  ],
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.45
+  },
+  "params": {
+    "T": {
+      "value": 308,
+      "unit": "K",
+      "label": "Sample temperature",
+      "tex": "T",
+      "min": 298,
+      "max": 310,
+      "step": 1
+    },
+    "base": {
+      "value": 298,
+      "unit": "K",
+      "hidden": true
+    },
+    "Ea": {
+      "value": 52,
+      "unit": "kJ/mol",
+      "label": "Uncatalysed barrier",
+      "tex": "E_a",
+      "min": 20,
+      "max": 56,
+      "step": 1
+    },
+    "cat": {
+      "value": 0,
+      "label": "Catalyst",
+      "options": [
+        {
+          "value": 0,
+          "label": "Off"
+        },
+        {
+          "value": 1,
+          "label": "On"
+        }
+      ]
+    },
+    "lower": {
+      "value": 3,
+      "unit": "kJ/mol",
+      "hidden": true
+    },
+    "R": {
+      "value": 0.008314,
+      "unit": "kJ/mol/K",
+      "hidden": true
+    },
+    "A": {
+      "value": 1000000000000,
+      "unit": "1/s",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "density": {
+      "args": [
+        "z"
+      ],
+      "expr": "2*sqrt(z/pi)*exp(-z)",
+      "about": "Maxwell-Boltzmann energy density in units of thermal energy R*T."
+    },
+    "fraction": {
+      "args": [
+        "a"
+      ],
+      "expr": "integral(u, 0, 25, density(a + u))",
+      "about": "Share of molecules with kinetic energy above a*R*T."
+    }
+  },
+  "vars": {
+    "barrier": {
+      "expr": "Ea - cat*lower",
+      "unit": "kJ/mol",
+      "label": "Active barrier"
+    },
+    "speedGain": {
+      "expr": "sqrt(T/base)",
+      "unit": "1",
+      "label": "Mean speed ratio"
+    },
+    "tailRef": {
+      "expr": "fraction(Ea/(R*base))",
+      "unit": "1"
+    },
+    "tail": {
+      "expr": "fraction(barrier/(R*T))",
+      "unit": "1",
+      "label": "Share above barrier"
+    },
+    "tailGain": {
+      "expr": "tail/tailRef",
+      "unit": "1",
+      "label": "Tail ratio vs 298 K"
+    },
+    "rateRef": {
+      "expr": "A*exp(-Ea/(R*base))",
+      "unit": "1/s"
+    },
+    "rate": {
+      "expr": "A*exp(-barrier/(R*T))",
+      "unit": "1/s",
+      "label": "Rate constant",
+      "tex": "k"
+    },
+    "gain": {
+      "expr": "rate/rateRef",
+      "unit": "1",
+      "label": "Rate ratio vs 298 K"
+    }
+  },
+  "nodes": {
+    "guideTop": {
+      "type": "line",
+      "points": [
+        [
+          0.2,
+          1.18,
+          -0.02
+        ],
+        [
+          0.2,
+          0.86,
+          -0.02
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5,
+      "about": "Reference mark at the tip of the 298 K mean speed arrow."
+    },
+    "guideBot": {
+      "type": "line",
+      "points": [
+        [
+          0.2,
+          -0.34,
+          -0.02
+        ],
+        [
+          0.2,
+          -0.68,
+          -0.02
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5,
+      "about": "Same 298 K reference line on the lower arrow, so you can see how little the mean speed grows."
+    },
+    "temp0": {
+      "type": "label",
+      "at": [
+        -1.9,
+        1.36,
+        0
+      ],
+      "side": "right",
+      "text": "Reference: {base}, {Ea}"
+    },
+    "speed0": {
+      "type": "arrow",
+      "at": [
+        -1.9,
+        1.02,
+        0
+      ],
+      "vec": [
+        2.1,
+        0,
+        0
+      ],
+      "tone": "velocity",
+      "r": 0.036,
+      "legend": "none",
+      "about": "Mean speed in the 298 K reference sample."
+    },
+    "gain0": {
+      "type": "label",
+      "at": [
+        0.38,
+        1.02,
+        0
+      ],
+      "side": "right",
+      "text": "Mean speed ×{base/base:4}",
+      "tone": "velocity"
+    },
+    "dots0": {
+      "type": "sphere",
+      "repeat": {
+        "j": 10
+      },
+      "at": [
+        "-1.82 + 0.19*j",
+        0.64,
+        0
+      ],
+      "r": 0.072,
+      "tone": "hot",
+      "about": "Reference group of molecules above the uncatalysed barrier at 298 K (10 dots = ×1.00)."
+    },
+    "count0": {
+      "type": "label",
+      "at": [
+        -1.9,
+        0.34,
+        0
+      ],
+      "side": "right",
+      "text": "Above barrier ×{base/base:3}",
+      "tone": "hot"
+    },
+    "divider": {
+      "type": "line",
+      "points": [
+        [
+          -1.95,
+          0.12,
+          0
+        ],
+        [
+          1.95,
+          0.12,
+          0
+        ]
+      ],
+      "tone": "muted"
+    },
+    "temp1": {
+      "type": "label",
+      "at": [
+        -1.9,
+        -0.16,
+        0
+      ],
+      "side": "right",
+      "text": "Sample: {T}, {barrier}"
+    },
+    "speed1": {
+      "type": "arrow",
+      "at": [
+        -1.9,
+        -0.5,
+        0
+      ],
+      "vec": [
+        "2.1*speedGain",
+        0,
+        0
+      ],
+      "tone": "velocity",
+      "r": 0.036,
+      "legend": "none",
+      "about": "Mean speed in the test sample."
+    },
+    "gain1": {
+      "type": "label",
+      "at": [
+        0.38,
+        -0.5,
+        0
+      ],
+      "side": "right",
+      "text": "Mean speed ×{speedGain:4}",
+      "tone": "velocity"
+    },
+    "dots1": {
+      "type": "sphere",
+      "repeat": {
+        "j": 80
+      },
+      "at": [
+        "-1.82 + 0.19*(j%20)",
+        "-0.88 - 0.19*floor(j/20)",
+        0
+      ],
+      "show": "j + 0.5 <= 10*tailGain",
+      "r": 0.072,
+      "tone": "hot",
+      "about": "Molecules above the active barrier, on the exact same scale as the 10 reference dots above."
+    },
+    "count1": {
+      "type": "label",
+      "at": [
+        -1.9,
+        "-1.18 - 0.19*floor((max(1, round(10*tailGain)) - 1)/20)",
+        0
+      ],
+      "side": "right",
+      "text": "Above barrier ×{tailGain:3}",
+      "tone": "hot"
+    }
+  },
+  "legend": [
+    {
+      "value": "speedGain",
+      "label": "Mean speed ratio",
+      "tone": "velocity",
+      "sign": "arrow"
+    },
+    {
+      "value": "tailGain",
+      "label": "Molecules above barrier",
+      "tone": "hot",
+      "sign": "dot"
+    }
+  ],
+  "readouts": [
+    "speedGain",
+    "tail",
+    "tailGain",
+    "rate",
+    "gain",
+    "barrier"
+  ],
+  "equations": {
+    "arrhenius": {
+      "tex": "\\sym{rate} = A\\,\\exp\\!\\left(-\\frac{E_a}{R\\,\\sym{T}}\\right)",
+      "about": "Because the barrier sits inside an exponential, a small rise in temperature or drop in barrier changes the rate strongly."
+    }
+  },
+  "plots": {
+    "energy": {
+      "title": "Energy distribution of the sample",
+      "over": {
+        "w": [
+          0,
+          60
+        ]
+      },
+      "xLabel": "Energy per mole",
+      "xUnit": "kJ/mol",
+      "yUnit": "mol/kJ",
+      "y": [
+        {
+          "expr": "density(w/(R*T))/(R*T)",
+          "label": "All molecules",
+          "tone": "velocity",
+          "unit": "mol/kJ"
+        },
+        {
+          "expr": "w >= barrier ? density(w/(R*T))/(R*T) : none",
+          "label": "Above barrier",
+          "tone": "hot",
+          "fill": true
+        }
+      ],
+      "points": {
+        "bar": {
+          "x": "barrier",
+          "y": 0,
+          "label": "Barrier",
+          "side": "top"
+        }
+      }
+    },
+    "tailPlot": {
+      "title": "Zoomed into the tail above the barrier",
+      "over": {
+        "u": [
+          0,
+          10
+        ]
+      },
+      "xLabel": "Energy past barrier",
+      "xUnit": "kJ/mol",
+      "yUnit": "1",
+      "y": [
+        {
+          "expr": "density((Ea + u)/(R*base))/density(Ea/(R*base))",
+          "label": "298 K reference",
+          "tone": "cold",
+          "dash": true,
+          "unit": "1",
+          "mark": false
+        },
+        {
+          "expr": "density((barrier + u)/(R*T))/density(Ea/(R*base))",
+          "label": "Current sample",
+          "tone": "hot",
+          "fill": true,
+          "unit": "1"
+        }
+      ]
+    }
+  },
+  "story": [
+    {
+      "id": "equal",
+      "title": "Start with equal samples",
+      "say": "The [blue arrow](speed0) shows mean speed. The [orange dots](dots0) count only molecules above the {Ea} barrier. Only a share of {tail:3} clears it, far out at the right edge of the distribution.",
+      "set": {
+        "T": 298,
+        "Ea": 52,
+        "cat": 0
+      },
+      "show": [
+        "energy",
+        "tail"
+      ]
+    },
+    {
+      "id": "warm",
+      "title": "The rare tail nearly doubles",
+      "say": "The [lower speed arrow](speed1) creeps past the dashed guide by just {100*(speedGain - 1):2|%}. Yet the [molecules above the barrier](dots1) nearly double to ×{tailGain:3}. Zooming into the tail shows the curve rising almost twice as high.",
+      "set": {
+        "T": 308,
+        "Ea": 52,
+        "cat": 0
+      },
+      "show": [
+        "tailPlot",
+        "T"
+      ],
+      "ask": {
+        "question": "Warm a gas from {base} to {base+10|K} with the energy barrier fixed at {Ea}. Which grows more in percentage terms?",
+        "set": {
+          "T": 298,
+          "Ea": 52,
+          "cat": 0
+        },
+        "options": [
+          {
+            "text": "The mean speed",
+            "reply": "Warmer molecules do move faster, so this sounds plausible. Look at the dashed guide line: the blue arrow barely moves."
+          },
+          {
+            "text": "The share of molecules above the barrier",
+            "reply": "Mean speed rises by less than two percent, yet many more molecules now clear the barrier.",
+            "right": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rate",
+      "title": "The reaction rate follows the tail",
+      "say": "With a fixed prefactor, the Arrhenius rate constant grows by ×{gain:3}, tracking the ×{tailGain:3} jump in energetic molecules. Faster collisions alone cannot explain a doubling; the exponential tail does.",
+      "set": {
+        "T": 308,
+        "Ea": 52,
+        "cat": 0
+      },
+      "show": [
+        "arrhenius",
+        "gain",
+        "tailGain",
+        "rate"
+      ]
+    },
+    {
+      "id": "lower",
+      "title": "A catalyst lowers the barrier",
+      "say": "Return to {T} and switch the catalyst on. The barrier drops from {Ea} to {barrier}. The [mean speed](speed1) stays completely unchanged, yet the [group above the barrier](dots1) jumps to ×{tailGain:3} and the rate reaches {rate:3}.",
+      "set": {
+        "T": 298,
+        "Ea": 52,
+        "cat": 1
+      },
+      "show": [
+        "cat",
+        "barrier",
+        "rate"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Mean speed scales with the square root of absolute temperature",
+      "expr": "speedGain",
+      "equals": 1.01664,
+      "with": {
+        "T": 308,
+        "Ea": 52,
+        "cat": 0
+      },
+      "tol": 0.0001
+    },
+    {
+      "about": "Room temperature Arrhenius benchmark (Chang Ch. 13: 52 kJ/mol nearly doubles from 298 K to 308 K)",
+      "expr": "gain",
+      "equals": 1.97672,
+      "with": {
+        "T": 308,
+        "Ea": 52,
+        "cat": 0
+      },
+      "tol": 0.0001
+    },
+    {
+      "about": "Maxwell density integrates to unity",
+      "expr": "integral(x, 0, 8, 2*x*density(x^2))",
+      "equals": 1,
+      "tol": 1e-05
+    },
+    {
+      "about": "Mean kinetic energy equals three halves of thermal energy",
+      "expr": "integral(z, 0, 20, z*density(z))",
+      "equals": 1.5,
+      "tol": 0.0001
+    },
+    {
+      "about": "Maxwell tail matches analytical complementary error function at 298 K and 52 kJ/mol",
+      "expr": "tail",
+      "equals": 4.0583e-09,
+      "with": {
+        "T": 298,
+        "Ea": 52,
+        "cat": 0
+      },
+      "tol": 0.001
+    }
+  ]
+}
