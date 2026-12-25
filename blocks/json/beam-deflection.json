@@ -82,11 +82,12 @@
     "th": { "count": 4, "init": 0, "unit": "rad", "rate": "th[i] < 1.3 ? om[i] : 0*om[i]" }
   },
   "events": [
-    { "when": "useP - 1", "dir": "up", "set": { "brokeP": "t" }, "about": "The upper plank breaks" },
-    { "when": "useS - 1", "dir": "up", "set": { "brokeS": "t" }, "about": "The lower plank breaks" }
+    { "when": "useP - 1", "dir": "up", "label": "Pile breaks", "set": { "brokeP": "t" }, "about": "The upper plank breaks" },
+    { "when": "useS - 1", "dir": "up", "label": "Spread breaks", "set": { "brokeS": "t" }, "about": "The lower plank breaks" }
   ],
   "time": {
-    "duration": 18
+    "duration": 18,
+    "slow": { "factor": 0.2, "before": 0.2, "after": 0.8 }
   },
   "view": {
     "mode": "2d",

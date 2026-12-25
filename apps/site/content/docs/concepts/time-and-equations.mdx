@@ -84,6 +84,27 @@ An event acts when a formula crosses zero. It gives states new values. This ball
 - `when` is the formula that crosses zero. The solver finds the exact moment.
 - `dir` is the direction of the crossing. It is `down` if you leave it out. Take `up` for something that starts, as in `"when": "t - t0"`.
 - `set` can change states only. To switch something on, make a state with the rate 0, as the [rc-circuit](/blocks/rc-circuit) block does.
+- `label` gives the event a short name on the time bar (without `label`, the first sentence of `about` is used). Readers can click a name, tap the step buttons or press `[` and `]` to jump from one moment to the next.
+
+### Slow motion and named moments
+
+When an impact, slip or snap happens in a fraction of a second, set `time.slow` so play slows down briefly around it and says so quietly beside the speed:
+
+```json
+{
+  "time": {
+    "duration": 1.4,
+    "rate": 0.4,
+    "slow": { "factor": 0.15, "before": 0.04, "after": 0.18 },
+    "moments": [{ "at": 0.7, "label": "Halfway", "slow": false }]
+  }
+}
+```
+
+- Without `time.slow`, named events still appear as marks on the time bar, and play keeps constant speed.
+- `time.slow` can be `true` (0.2× around each named event and moment), a number such as `0.15`, an object with `factor`, `span`, `before`, `after` and `events`, or `false` to switch slowing off.
+- An individual event or entry in `time.moments` can override it with `"slow": false` or its own factor.
+- Scrubbing by hand and reduced motion never slow down. Dense bursts of the same event (such as a bouncing ball) thin their marks and limit how often play slows.
 
 ## Fields
 

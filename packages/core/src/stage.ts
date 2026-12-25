@@ -376,7 +376,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (side && d) {
       stem.pause();
       stem.seek(stem.t + (side * d) / 80);
-    } else if (e.key === "Home" && d) stem.seek(0);
+    } else if ((e.key === "[" || e.key === "]") && d) stem.stepMoment(e.key === "]" ? 1 : -1);
+    else if (e.key === "Home" && d) stem.seek(0);
     else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
     else if (e.key === "-") stem.zoom(1.18);
     else if (e.key === "Escape") stem.select(null);

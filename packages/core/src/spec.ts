@@ -260,8 +260,35 @@ export const DOC: Fields = {
     index: f("string", "Name of the running number inside expr, i by default. It starts at 0"),
     expr: req(expr("One value. It may read parameters, formulas that do not change with time, other lists, and its own earlier values")), ...SYMBOL,
   }), "Numbers worked out once for each setting, such as 500 random draws: { \"draw\": { \"count\": 500, \"expr\": \"rand(i)\" } }. Read one as draw[i], add them up with sum(k, 0, 499, draw[k])"),
-  events: list(obj({ when: req(f("string", "Acts when this crosses zero")), dir: one(["up", "down", "any"], "Direction of the crossing, down by default"), set: req(map(expr(), "New values of states")), about: text() }), "Impacts, switches, stops"),
-  time: obj({ duration: req(expr("Length of the run, in the unit of t. It may be a formula of the parameters: \"3*T\"")), rate: f("number", "Units of t for one real second, 1 by default"), maxStep: f("number", "Longest step of the solver. Only for events that are over in less than a thousandth of the run"), tol: f("number", "Largest error of one step of the solver, for each state beside its size and 1. 1e-8 by default. 0.001 solves a run of many bodies several times faster, when it is only looked at. Not for a run whose numbers must be exact"), loop: f("bool", "true by default"), autoplay: f("bool", "true by default"), label: text(), tex: f("string"), unit: f("string", "s by default") }),
+  events: list(obj({
+    when: req(f("string", "Acts when this crosses zero")), dir: one(["up", "down", "any"], "Direction of the crossing, down by default"), set: req(map(expr(), "New values of states")),
+    label: text("Short name on the time bar, and beside the speed when play slows here"),
+    slow: { ...f("bool", "false keeps normal speed here; true or a speed factor slows here"), or: f("number", "Speed factor while slowed, between 0.05 and 1") },
+    about: text(),
+  }), "Impacts, switches, stops"),
+  time: obj({
+    duration: req(expr("Length of the run, in the unit of t. It may be a formula of the parameters: \"3*T\"")), rate: f("number", "Units of t for one real second, 1 by default"), maxStep: f("number", "Longest step of the solver. Only for events that are over in less than a thousandth of the run"), tol: f("number", "Largest error of one step of the solver, for each state beside its size and 1. 1e-8 by default. 0.001 solves a run of many bodies several times faster, when it is only looked at. Not for a run whose numbers must be exact"), loop: f("bool", "true by default"), autoplay: f("bool", "true by default"),
+    slow: {
+      ...obj({
+        factor: f("number", "Speed factor while slowed, between 0.05 and 1 (0.2 by default)"),
+        span: f("number", "Length of the slowed window, in the unit of t"),
+        before: f("number", "Time before the moment where slowing begins, in the unit of t"),
+        after: f("number", "Time after the moment before normal speed returns, in the unit of t"),
+        events: f("bool", "false slows only at `moments`, not at solver events"),
+      }, "Slows play briefly around events and named moments. Off by default"),
+      or: { ...f("bool", "true slows at events and moments; false switches slowing off"), or: f("number", "Speed factor while slowed, between 0.05 and 1") },
+    },
+    moments: list(obj({
+      at: req(expr("Time of the moment, in the unit of t. May use parameters")),
+      label: req(text("Short name on the time bar")),
+      slow: { ...f("bool", "false keeps normal speed here; true or a speed factor slows here"), or: f("number", "Speed factor while slowed, between 0.05 and 1") },
+      span: f("number", "Length of the slowed window here, in the unit of t"),
+      before: f("number", "Lead-in before this moment, in the unit of t"),
+      after: f("number", "Follow-through after this moment, in the unit of t"),
+      about: text(),
+    }), "Named moments on the time bar, in addition to solver events"),
+    label: text(), tex: f("string"), unit: f("string", "s by default"),
+  }),
   view: obj({
     mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
     modes: list(one(["2d", "iso", "3d"]), "Views on offer"),
