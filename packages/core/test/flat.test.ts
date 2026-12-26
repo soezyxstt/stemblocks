@@ -102,3 +102,20 @@ test("a stretched sphere has an edge of its own shape", () => {
   assert.ok(Math.abs(reach(0) - 1) < 0.02, `across ${reach(0)}`);
   assert.ok(Math.abs(reach(1) - 0.5) < 0.02, `up ${reach(1)}`);
 });
+test("half way there are two whole looks, which the browser paints one by one", () => {
+  // The mix of two pictures cannot leap, whatever hides or tints what in either of them
+  const { solid, drawn, run } = looks("jet");
+  const alphas = (items: Item[]) => items.flatMap((i) => (i.t === "mesh" ? Array.from({ length: i.n }, (_, k) => i.c[k * 4 + 3] / (i.turn?.by ?? 1)) : i.t === "line" ? [i.c[3] / (i.turn?.by ?? 1)] : [])).map((a) => +a.toFixed(4));
+  for (const f of [0.002, 0.3, 0.499, 0.501, 0.9]) {
+    const items = run(f).filter((i) => i.t === "mesh" || i.t === "line");
+    assert.ok(items.every((i) => i.turn?.flat === f), `every part belongs to a look at ${f}`);
+    assert.deepEqual(alphas(items.filter((i) => i.turn!.drawn)), alphas(drawn), `the drawing at ${f}`);
+    assert.deepEqual(alphas(items.filter((i) => !i.turn!.drawn)), alphas(solid), `the solid look at ${f}`);
+  }
+});
+test("a surface follows the view while a setting is being changed", () => {
+  const b = compileBlock(demoOf("surface")!) as Block;
+  const runner = new SceneRunner(b.scene, new Sim(b.program));
+  const paper = (flat: number) => meshes(runner.items({ theme: light, width: 4, flat, draft: true }))[0].look.paper ?? 0;
+  assert.deepEqual([paper(0), paper(1), paper(0)], [0, 1, 0]);
+});

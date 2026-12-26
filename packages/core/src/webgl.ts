@@ -235,6 +235,17 @@ export function painter(): Painter | null {
   return shared;
 }
 
+/** The items of one of the two looks, as they are when it is alone. */
+const lookOf = (items: readonly Item[], drawn: boolean): Item[] => items.flatMap((i): Item[] => {
+  if (i.t === "label" || i.t === "loupe" || !i.turn) return [i];
+  const { by } = i.turn;
+  if (i.turn.drawn !== drawn) return [];
+  if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] / by] }];
+  const c = i.c.slice(0, i.n * 4);
+  for (let q = 3; q < c.length; q += 4) c[q] /= by;
+  return [{ ...i, c }];
+});
+
 export class Painter {
   readonly canvas: HTMLCanvasElement;
   private gl: GL;
@@ -257,6 +268,8 @@ export class Painter {
   readonly changed = new Set<() => void>();
   private data = new Float32Array(STRIDE * 256);
   lost = false;
+  /** Where the solid scene and the drawing are mixed */
+  private readonly both = document.createElement("canvas").getContext("2d")!;
   constructor() {
     this.canvas = document.createElement("canvas");
     const gl = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, stencil: true });
@@ -374,7 +387,34 @@ export class Painter {
   }
 
   /** Draws a frame into a 2D canvas of w by h device pixels. Returns false if it could not. */
+  /**
+   * On the way from the solid scene to a drawing each of the two is painted whole, and the pictures are mixed. Their parts
+   * overlap in too many ways to be mixed one by one: one of them would hide the other, or shine through it, and then leap.
+   */
   paint(target: CanvasRenderingContext2D, w: number, h: number, f: Frame): boolean {
+    const share = f.items.find((i): i is MeshItem | LineItem => i.t !== "label" && i.t !== "loupe" && !!i.turn)?.turn?.flat;
+    const [x, y] = f.into ?? [0, 0];
+    if (share === undefined) {
+      if (!this.shoot(w, h, f)) return false;
+      if (!f.into) target.clearRect(0, 0, w, h);
+      target.drawImage(this.canvas, 0, this.canvas.height - h, w, h, x, y, w, h);
+      return true;
+    }
+    const { both } = this;
+    if (both.canvas.width < w || both.canvas.height < h) [both.canvas.width, both.canvas.height] = [Math.max(both.canvas.width, w), Math.max(both.canvas.height, h)];
+    both.clearRect(0, 0, w, h);
+    both.globalCompositeOperation = "lighter";
+    for (const drawn of [false, true]) {
+      if (!this.shoot(w, h, { ...f, items: lookOf(f.items, drawn) })) return false;
+      both.globalAlpha = drawn ? share : 1 - share;
+      both.drawImage(this.canvas, 0, this.canvas.height - h, w, h, 0, 0, w, h);
+    }
+    if (!f.into) target.clearRect(0, 0, w, h);
+    target.drawImage(both.canvas, 0, 0, w, h, x, y, w, h);
+    return true;
+  }
+  /** Paints one picture on the canvas of the GPU, in its lower left corner. */
+  private shoot(w: number, h: number, f: Frame): boolean {
     const { gl, canvas } = this;
     if (this.lost || gl.isContextLost()) return false;
     this.frame++;
@@ -497,33 +537,31 @@ export class Painter {
       common(this.mesh);
       // What only fades away still hides what is behind it; glass does not. Its depth comes first,
       // so that only its front is seen and not every wall inside it
-      const veil = (sheets: MeshItem[]) => {
-        if (!sheets.length) return;
-        gl.depthMask(true);
-        gl.clear(gl.STENCIL_BUFFER_BIT);
-        for (const it of sheets.sort((a, b) => far(a) - far(b))) {
-          gl.colorMask(false, false, false, false);
-          paint(it, fade(it.node), undefined, true);
-          gl.colorMask(true, true, true, true);
-          gl.depthFunc(gl.LEQUAL);
-          gl.enable(gl.STENCIL_TEST);
-          gl.stencilFunc(gl.ALWAYS, SHEET, 255);
-          gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-          paint(it, fade(it.node));
-          gl.disable(gl.STENCIL_TEST);
-          gl.depthFunc(gl.LESS);
-        }
-        gl.depthMask(false);
-        // Lines before a sheet that lets light through were painted first, and the sheet has covered them
+      gl.depthMask(true);
+      const sheets = see.filter((i) => !i.glass && !i.pale).sort((a, b) => far(a) - far(b));
+      gl.clear(gl.STENCIL_BUFFER_BIT);
+      for (const it of sheets) {
+        gl.colorMask(false, false, false, false);
+        paint(it, fade(it.node), undefined, true);
+        gl.colorMask(true, true, true, true);
+        gl.depthFunc(gl.LEQUAL);
+        gl.enable(gl.STENCIL_TEST);
+        gl.stencilFunc(gl.ALWAYS, SHEET, 255);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+        paint(it, fade(it.node));
+        gl.disable(gl.STENCIL_TEST);
+        gl.depthFunc(gl.LESS);
+      }
+      gl.depthMask(false);
+      // Lines before a sheet that lets light through were painted first, and the sheet has covered them
+      if (sheets.length) {
         gl.enable(gl.STENCIL_TEST);
         gl.stencilFunc(gl.EQUAL, SHEET, SHEET);
         gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
         this.strokes(f, w, h, vp, fade);
         gl.disable(gl.STENCIL_TEST);
         common(this.mesh);
-      };
-      veil(see.filter((i) => !i.glass && !i.pale && !i.passes));
-      gl.depthMask(false);
+      }
       // A liquid that rests on a solid shares a face with it. The solid shows there, and not a bit of each
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1, 2);
@@ -535,10 +573,6 @@ export class Painter {
         }
       }
       gl.disable(gl.CULL_FACE);
-      // What comes or goes on the way to a drawing is painted after all of that, glass too, and so hides nothing of it
-      gl.disable(gl.POLYGON_OFFSET_FILL);
-      veil(see.filter((i) => i.passes && !i.pale));
-      gl.enable(gl.POLYGON_OFFSET_FILL);
       const pale = see.filter((i) => i.pale);
       // Where the scene of now covers a pinned part, its edge shows through. Before the part itself, which would cover it too
       if (pale.length) {
@@ -565,8 +599,6 @@ export class Painter {
     gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
 
-    if (!f.into) target.clearRect(0, 0, w, h);
-    target.drawImage(canvas, 0, canvas.height - h, w, h, f.into?.[0] ?? 0, f.into?.[1] ?? 0, w, h);
     if (this.frame % 24 === 0) this.sweep();
     return true;
   }

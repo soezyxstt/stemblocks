@@ -30,8 +30,10 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 
 export type { CNode } from "./vocab.ts";
 
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Comes or goes while the scene turns into a drawing, and hides nothing of the look that is there */ passes?: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
+/** Of a node whose solid look fades into its drawing: which of the two it belongs to, how flat the scene is, and by how much its opacity was multiplied for that */
+export type Turn = { drawn: boolean; flat: number; by: number };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; turn?: Turn; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
@@ -396,16 +398,18 @@ export type SceneOptions = {
   sharp?: number;
 };
 
-/** Items at a part `k` of the way to being there. What is not glass is full from half way on, so that the page does not shine through two that change places. */
-function faded(items: Item[], k: number): Item[] {
-  const full = Math.min(1, 2 * k);
+/** One of the two looks of a node, on the way from the solid one to the drawing. What is not glass is full from half way on, so that the page does not shine through two that change places. */
+function faded(items: Item[], flat: number, drawn: boolean): Item[] {
+  const k = drawn ? flat : 1 - flat;
+  const [thin, thick]: Turn[] = [k, Math.min(1, 2 * k)].map((by) => ({ drawn, flat, by }));
   return items.flatMap((i): Item[] => {
     if (i.t === "label") return [];
-    if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] * k] }];
+    if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] * k], turn: thin }];
     if (i.t !== "mesh") return [i];
+    const turn = i.glass ? thin : thick;
     const c = i.c.slice(0, i.n * 4);
-    for (let q = 3; q < c.length; q += 4) c[q] *= i.glass ? k : full;
-    return [{ ...i, c, passes: !i.glass && k < 0.5 }];
+    for (let q = 3; q < c.length; q += 4) c[q] *= turn.by;
+    return [{ ...i, c, turn }];
   });
 }
 
@@ -464,7 +468,7 @@ export class SceneRunner {
     const one = (node: CNode, o: SceneOptions, out: Item[]) => {
       if (node.type === "group" || (this.only && !this.only.has(node)) || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) return;
       let m = this.memo.get(node.id);
-      const own = o.draft && node.type === "surface" ? `${sig}|draft` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
+      const own = o.draft && node.type === "surface" ? `${sig}|draft|${o.flat ?? 0}` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
       if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {
         m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.turned(node, e, o) };
         this.memo.set(node.id, m);
@@ -492,7 +496,7 @@ export class SceneRunner {
     try {
       const drawn = onPaper(this.draw(node, e, { ...o, flat: 1 }), 1);
       // The drawing comes first in the list, so that it is painted behind the solid thing that goes away
-      return [...faded(drawn, f), ...faded(solid, 1 - f), ...namesOf(solid, drawn, f)];
+      return [...faded(drawn, f, true), ...faded(solid, f, false), ...namesOf(solid, drawn, f)];
     } finally {
       this.homes = homes;
     }
