@@ -22,7 +22,7 @@ if (BASE !== "/") {
 }
 // The page for an unknown address has to work anywhere, so it runs no script of the router
 const lost = readFileSync(new URL("404/index.html", dist), "utf8");
-writeFileSync(new URL("404.html", dist), lost.replace(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi, (whole, code: string) => (code.startsWith("(function") ? whole : "")).replace(/<link rel="modulepreload"[^>]*>/g, "").replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex"/>'));
+writeFileSync(new URL("404.html", dist), lost.split(/(<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>)/i).filter((part) => !/^<script\b(?![^>]*>\(function)/i.test(part)).join("").replace(/<link rel="modulepreload"[^>]*>/g, "").replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex"/>'));
 rmSync(new URL("404/", dist), { recursive: true, force: true });
 rmSync(new URL("__spa-fallback.html", dist), { force: true });
 
