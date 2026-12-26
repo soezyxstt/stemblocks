@@ -33,8 +33,8 @@ test("each document that runs in the docs gets a picture to stand in for it", ()
   assert.deepEqual([...fences, ...steps, "doc-spanish"].filter((n) => !drawn.has(n)), []);
   assert.equal(pictureOf('{ "a": [1, 2] }\n'), pictureOf('{"a":[1,2]}'), "spaces do not count");
 });
-test("the docs name each package, tool, command and element", () => {
-  const packages = readdirSync(new URL("packages/", root)).map((d) => JSON.parse(read(`packages/${d}/package.json`)).name as string);
+test("the docs name each published package, tool, command and element", () => {
+  const packages = readdirSync(new URL("packages/", root)).map((d) => JSON.parse(read(`packages/${d}/package.json`)) as { name: string; private?: boolean }).filter((p) => !p.private).map((p) => p.name);
   assert.deepEqual(missing(packages, page("installation.mdx")), []);
   assert.deepEqual(missing([...read("packages/mcp/src/server.ts").matchAll(/"(stem_[a-z]+)"/g)].map((m) => m[1]), page("agents/mcp.mdx")), []);
   const help = read("packages/core/src/cli.ts").matchAll(/^ {2}([a-z]+)(?: [<[][^\n]*?)? {2,}[A-Z]/gm);
