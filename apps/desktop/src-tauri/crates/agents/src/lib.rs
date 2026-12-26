@@ -62,7 +62,10 @@ struct Handler {
 struct Pending<'a>(&'a Page, String);
 impl Drop for Pending<'_> {
     fn drop(&mut self) {
-        self.0.calls.lock().unwrap().remove(&self.1);
+        // Nobody waits any more, so the page must not do it late
+        if self.0.calls.lock().unwrap().remove(&self.1).is_some() {
+            (self.0.emit)(json!({"gone":self.1}))
+        }
     }
 }
 impl ServerHandler for Handler {
@@ -93,7 +96,7 @@ impl ServerHandler for Handler {
     async fn call_tool(
         &self,
         q: CallToolRequestParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, rmcp::ErrorData> {
         if self.stop.is_cancelled()
             || !self
@@ -110,9 +113,17 @@ impl ServerHandler for Handler {
         let (tx, rx) = oneshot::channel();
         self.page.calls.lock().unwrap().insert(id.clone(), tx);
         let _pending = Pending(&self.page, id.clone());
-        (self.page.emit)(
-            json!({"id":id,"run":self.run,"name":q.name,"input":q.arguments.unwrap_or_default()}),
-        );
+        // Two terminals at once are two assistants, and each knows only what it has read
+        let client = context
+            .extensions
+            .get::<axum::http::request::Parts>()
+            .and_then(|p| p.headers.get("mcp-session-id")?.to_str().ok());
+        let mut call =
+            json!({"id":id,"run":self.run,"name":q.name,"input":q.arguments.unwrap_or_default()});
+        if let Some(client) = client {
+            call["client"] = client.into()
+        }
+        (self.page.emit)(call);
         let reply = tokio::select! { _=self.stop.cancelled()=>None,r=tokio::time::timeout(Duration::from_secs(120),rx)=>r.ok().and_then(Result::ok)};
         let Some(reply) = reply else {
             return Ok(CallToolResult::error(vec![ContentBlock::text(
@@ -368,6 +379,7 @@ mod tests {
         let (r, _) = tokio::join!(call(), async {
             let c = rx.recv().await.unwrap();
             assert_eq!(c["run"], "lesson");
+            assert!(c["client"].is_string());
             s.reply(
                 c["id"].as_str().unwrap().into(),
                 serde_json::from_value(
@@ -378,8 +390,10 @@ mod tests {
         });
         assert_eq!(r.unwrap().content.len(), 2);
         let (r, _) = tokio::join!(call(), async {
-            rx.recv().await.unwrap();
-            s.stop("lesson")
+            let c = rx.recv().await.unwrap();
+            s.stop("lesson");
+            // The page hears that nobody waits for the call any more
+            assert_eq!(rx.recv().await.unwrap()["gone"], c["id"]);
         });
         assert!(r.is_err() || r.unwrap().is_error == Some(true));
         assert!(!a.matches(&a.token));

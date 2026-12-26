@@ -197,7 +197,8 @@ test("a copy of a project shares nothing with it, and a deleted one is gone", as
   ws.open(spring, { kind: "template" }, { trust: true });
   await ask("Make it red");
   const id = ws.view.project!;
-  const copy = (await ws.duplicate(id))!;
+  const { id: copy, missed } = (await ws.duplicate(id))!;
+  assert.equal(missed, 0);
   const [p, q] = [projects.get(id)!, projects.get(copy)!];
   assert.equal(q.title, `${p.title} (copy)`);
   assert.notEqual(p.block, q.block);
@@ -291,6 +292,72 @@ test("a terminal that thought for a long time does not change a block that it ha
   } finally {
     Date.now = now;
   }
+});
+
+test("two terminals: what one has read does not count for the other", async () => {
+  let send!: (c: AgentCall) => Promise<AgentReply>;
+  const hub = new Hub({ onCall: (f: typeof send) => { send = f; return () => {}; } } as unknown as AgentBridge);
+  const call = (client: string, name: string) => send({ id: "1", run: null, client, name, input: {} });
+  hub.line("a").onCall(async () => ({ text: "a" }));
+  hub.show("a", "block 1");
+  await call("one", "read_block");
+  assert.ok((await call("two", "write_block")).error);
+  await call("two", "read_block");
+  assert.equal((await call("two", "write_block")).text, "a");
+});
+
+test("a question that was not sent is still there after a look at another project", async () => {
+  const { ws, ask } = app();
+  ws.open(spring, { kind: "template" }, { trust: true });
+  await ask("One");
+  const first = ws.view.project!;
+  ws.newChat();
+  ws.talk.write("Half a question");
+  const half = ws.talk;
+  for (let i = 0; i < 12; i++) {
+    ws.open(spring, { kind: "template" }, { trust: true });
+    await ask("Other");
+  }
+  await ws.go(first);
+  assert.equal(ws.talk, half);
+  // Also after a look at an older conversation of the same project
+  await ws.go(first, { chat: ws.project!.chats[0].id });
+  assert.notEqual(ws.talk, half);
+  ws.newChat();
+  assert.equal(ws.talk.view.text, "Half a question");
+});
+
+test("a copy says how many conversations could not be read", async () => {
+  const { ws, ask, shelf } = app();
+  ws.open(spring, { kind: "template" }, { trust: true });
+  await ask("One");
+  shelf.get = async () => { throw new Error("broken"); };
+  assert.equal((await ws.duplicate(ws.view.project!))!.missed, 1);
+});
+
+test("a project that waited for room keeps what another tab has added meanwhile", () => {
+  const store = memory();
+  const { setItem } = store;
+  const [a, b] = [new Projects(store, new Drafts(store)), new Projects(store, new Drafts(store))];
+  const { id } = a.create({ id: "x", title: "A", at: 1 });
+  store.setItem = () => { throw new Error("full"); };
+  a.update(id, () => ({ title: "Mine", named: true }));
+  store.setItem = setItem;
+  b.update(id, (p) => ({ versions: [...p.versions, { id: "y", name: "Version 2" }] }));
+  a.create({ id: "z", title: "Z", at: 2 });
+  const p = new Projects(store, new Drafts(store)).get(id)!;
+  assert.deepEqual([p.title, p.versions.length, a.full], ["Mine", 2, false]);
+});
+
+test("a closed Studio does not listen any more", () => {
+  const { ws, projects } = app();
+  let on = 0;
+  const { subscribe } = projects;
+  projects.subscribe = (f) => { on++; const off = subscribe(f); return () => (on--, off()); };
+  const off = ws.subscribe(() => {});
+  assert.equal(on, 1);
+  off();
+  assert.equal(on, 0);
 });
 
 test("a copy of a conversation does not let an older window write over a newer answer", async () => {

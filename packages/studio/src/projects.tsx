@@ -67,10 +67,10 @@ export function useProjectWays() {
   const { ws, tell, home, enter, view } = useStudio();
   return (p: Project) => ({
     rename: (s: string) => ws.rename(p.id, s),
-    duplicate: () => void ws.duplicate(p.id).then((id) => {
-      tell(id ? `Made a copy of ${p.title}` : "The block of this project is not here any more");
+    duplicate: () => void ws.duplicate(p.id).then((made) => {
+      tell(made?.missed ? `Made a copy of ${p.title}, without ${made.missed === 1 ? "one conversation" : `${made.missed} conversations`} that could not be read` : made ? `Made a copy of ${p.title}` : "The block of this project is not here any more");
       // Who copies what they work on wants to go on with the copy
-      if (id && view === "edit" && ws.view.project === p.id) void enter(id);
+      if (made && view === "edit" && ws.view.project === p.id) void enter(made.id);
     }),
     remove: () => {
       if (view === "edit" && ws.view.project === p.id) home();

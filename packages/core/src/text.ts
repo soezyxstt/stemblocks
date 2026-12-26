@@ -214,7 +214,13 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     } else if (m[2]) {
       const v = value(m[2]);
       if (v) out.push(v);
-    } else if (m[5]) out.push(...bare(m[5]));
+    } else if (m[5]) {
+      // `x_{time}` with a quantity of the model shows its value, as it always did. Any other name is a subscript
+      const at = m[5].indexOf("{");
+      const c = tryCompile(slot(m[5].slice(at + 1, -1)).body, scope, path, []);
+      const v = c?.deps.size ? value(m[5].slice(at + 1, -1)) : null;
+      out.push(...(v ? [...bare(m[5].slice(0, at)), v] : bare(m[5])));
+    }
     else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
   }
   if (last < src.length) out.push(...bare(dollars(src.slice(last))));

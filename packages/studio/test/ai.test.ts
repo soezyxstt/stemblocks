@@ -62,7 +62,7 @@ after(() => (server.closeAllConnections(), server.close()));
 function bench(start: StemDoc): Bench & { doc: StemDoc } {
   const b = {
     doc: start,
-    read: () => ({ doc: b.doc }),
+    read: () => ({ doc: b.doc, rev: b.doc }),
     apply: async (doc: StemDoc) => {
       const r = check(doc);
       if (r.ok) b.doc = doc;
@@ -85,7 +85,7 @@ function start(o: Partial<Parameters<typeof run>[0]> & { answers?: Answer[]; doc
   const history: Message[] = o.history ?? [];
   const b = bench(o.doc ?? spring);
   const stop = new AbortController();
-  const end = run({ provider: openai({ base, model: "fake", key: o.key, sees: o.sees ?? true }), system: "S", tools: tools(b), text: "Do it", signal: stop.signal, wait: 1, ...o, history, on: (e) => (events.push(e), o.on?.(e)) });
+  const end = run({ provider: openai({ base, model: "fake", key: o.key, sees: o.sees ?? true }), system: "S", tools: tools(b, nothingOpen(b.doc)), text: "Do it", signal: stop.signal, wait: 1, ...o, history, on: (e) => (events.push(e), o.on?.(e)) });
   return { end, events, history, b, stop };
 }
 const second = { nodes: { spring2: { type: "spring", from: [-0.47, 0.13, 0], to: ["-0.08 + x", 0.13, 0], r: 0.02, material: "copper" } } };
@@ -241,6 +241,24 @@ test("a part of a document can be read, and a finished block is found by words",
   assert.equal((await get("example", { find: "zebra" })).split("\n").length, 2);
   assert.deepEqual(Object.keys(JSON.parse(await get("example", { id: "gyroscope", only: ["params"] })) as object), ["params"]);
 });
+test("a whole document does not go over what the person did while the model was thinking", async () => {
+  const open = nothingOpen(spring);
+  const b = bench(spring);
+  const use = (name: string, a: object) => tools(b, open).find((t) => t.name === name)!.run(a as Record<string, unknown>, new AbortController().signal);
+  const whole = { document: { ...spring, title: "Mine" }, why: "x" };
+  const theirs = (b.doc = { ...spring, title: "Theirs" });
+  await assert.rejects(use("write_block", whole), /changed the block since/);
+  assert.equal(b.doc, theirs);
+  // A patch goes on top of what they did, but the model still has not seen it
+  await use("patch_block", { patch: { about: "New." }, why: "x" });
+  assert.deepEqual([b.doc.title, b.doc.about], ["Theirs", "New."]);
+  await use("read_block", { only: ["title"] });
+  await assert.rejects(use("write_block", whole), /read_block/);
+  await use("read_block", {});
+  await use("write_block", whole);
+  await use("write_block", { ...whole, document: { ...spring, title: "Again" } });
+  assert.equal(b.doc.title, "Again");
+});
 test("a change can bring its picture, and a scene that nobody looked at is asked for once", async () => {
   const run1 = (answers: Answer[]) => {
     const open = nothingOpen();
@@ -390,8 +408,8 @@ test("the document is sent again when an old version comes back after a change o
 test("a refused document stays when nobody has changed the block since", async () => {
   const { desk, talk, setup } = talking();
   await desk.rest();
-  // The person edits first, then a patch goes on top of that, and only then a document is refused
-  answers = [{ calls: [["format_guide", { topics: ["spring"] }]] }, { calls: [["patch_block", { patch: second, why: "x" }]] }, { calls: [["write_block", { document: broken, why: "A pendulum" }]] }, { text: "", why: "length" }];
+  // The person edits first, then a patch goes on top of that, the assistant reads it all, and only then a document is refused
+  answers = [{ calls: [["format_guide", { topics: ["spring"] }]] }, { calls: [["patch_block", { patch: second, why: "x" }], ["read_block", {}]] }, { calls: [["write_block", { document: broken, why: "A pendulum" }]] }, { text: "", why: "length" }];
   let edited = false;
   talk.subscribe(() => {
     if (edited || !asked.length) return;

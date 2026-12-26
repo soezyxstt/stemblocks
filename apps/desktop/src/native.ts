@@ -29,10 +29,17 @@ const agents: AgentBridge = {
     return invoke<AgentEnd>("agents_ask", { q, on: channel }).catch((e: unknown) => ({ why: "error", message: String(e) }));
   },
   stop: (run) => invoke("agents_stop", { run }),
-  onCall: (f) => hear<AgentCall>("agents-call", async (c) => {
-    const reply = await f(c).catch((e: unknown) => ({ text: e instanceof Error ? e.message : String(e), error: true }));
-    await invoke("agents_reply", { id: c.id, reply });
-  }),
+  onCall: (f) => {
+    const waiting = new Map<string, AbortController>();
+    return hear<AgentCall | { gone: string }>("agents-call", async (c) => {
+      if ("gone" in c) return waiting.get(c.gone)?.abort();
+      const gone = new AbortController();
+      waiting.set(c.id, gone);
+      const reply = await f(c, gone.signal).catch((e: unknown) => ({ text: e instanceof Error ? e.message : String(e), error: true }));
+      waiting.delete(c.id);
+      await invoke("agents_reply", { id: c.id, reply });
+    });
+  },
   setup: (q, on) => {
     const channel = new Channel<SetupPage>();
     channel.onmessage = on;

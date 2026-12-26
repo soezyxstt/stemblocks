@@ -11,7 +11,7 @@ export type Question = { exprs: string[]; set?: Record<string, number>; t?: numb
 /** The part of the Studio that the tools use. */
 export type Bench = {
   /** The document, or why there is none at this moment */
-  read(): { doc: StemDoc; slip?: string };
+  read(): { doc: StemDoc; /** The same as long as the person changes nothing */ rev: unknown; slip?: string };
   /** Puts a document in place when it has no new errors */
   apply(doc: StemDoc, signal: AbortSignal): Promise<{ ok: boolean; issues: Issue[] }>;
   check(doc: StemDoc, signal: AbortSignal): Promise<{ ok: boolean; issues: Issue[]; laws: Law[] }>;
@@ -30,10 +30,12 @@ export type Open = {
   refused: StemDoc | null;
   /** The document of the person when it was refused. With another one the draft is out of date */
   over: StemDoc | null;
+  /** The state of the block that the assistant knows. It may not replace another one as a whole */
+  seen?: unknown;
   /** The scene has changed since the assistant last looked at it */
   unseen: boolean;
 };
-export const nothingOpen = (): Open => ({ refused: null, over: null, unseen: false });
+export const nothingOpen = (seen?: unknown): Open => ({ refused: null, over: null, unseen: false, seen });
 /** What the assistant should still do before it ends, or null. */
 export const leftOver = (o: Open): string | null =>
   o.refused ? "<studio>\nNot finished: your last document was refused, so the person still sees the old block. Fix the errors with patch_block. If you cannot, say so plainly.\n</studio>"
@@ -80,8 +82,12 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
   const now = (): StemDoc => {
     fresh();
     if (open.refused) return open.refused;
-    const { doc, slip } = b.read();
-    if (slip) throw new Error(`The person is editing the JSON, and it has a mistake at the moment: ${slip}. Tell them, or replace the whole document with write_block`);
+    const { doc, slip, rev } = b.read();
+    // It hears of the mistake here, and may put a whole document in its place
+    if (slip) {
+      open.seen = rev;
+      throw new Error(`The person is editing the JSON, and it has a mistake at the moment: ${slip}. Tell them, or replace the whole document with write_block`);
+    }
     return doc;
   };
   const draw = async (shot: Shot, signal: AbortSignal) => {
@@ -93,7 +99,8 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
     const large = tooLarge(doc);
     if (large) throw new Error(large);
     fresh();
-    const over = b.read().doc;
+    const { doc: over, rev } = b.read();
+    if (whole && open.seen !== rev) throw new Error("The person has changed the block since you read it, or you have not read it. Nothing was changed. Call read_block without only, then work on top of that document, best with patch_block");
     const before = picture(over);
     const { ok, issues } = await b.apply(doc, signal);
     if (!ok) {
@@ -101,6 +108,8 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
       return `The block on the screen has not changed. Fix these first:\n${lines(issues.filter((i) => i.level === "error"))}${open.refused ? "\nYour document is kept aside. Send the fixes with patch_block: they go on top of it" : ""}`;
     }
     open.refused = open.over = null;
+    // After a patch it knows the block only if it knew the one before
+    if (open.seen === rev) open.seen = b.read().rev;
     if (before !== picture(doc)) open.unseen = true;
     const said = `Done. The person sees the change.${issues.length ? `\n${lines(issues)}` : " No errors and no warnings"}`;
     if (!shot) return said;
@@ -119,6 +128,7 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
       schema: obj({ what: { type: "string", enum: ["document", "words"], description: "document by default" }, only: ONLY }),
       run: async (a, signal) => {
         const doc = now();
+        if (a.what !== "words" && !a.only) open.seen = b.read().rev;
         return `${open.refused ? "This is your refused document, not the one on the screen.\n" : ""}${a.what === "words" ? await b.describe(doc, signal) : a.only ? partOf(doc, a.only as string[]) : print(doc)}`;
       },
     },

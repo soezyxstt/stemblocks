@@ -138,6 +138,11 @@ export default function Studio({ host }: { host: Host }) {
   const setView = useCallback((v: ViewName) => {
     // Own work stands at the top of the first screen, so an old search must not hide it
     if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", field: "", scroll: 0, focus: null };
+    if (v !== "edit") {
+      // A project that is still being read must not take the person back
+      now.current.turn++;
+      ws.away();
+    }
     now.current.view = v;
     setViewNow(v);
   }, [ws]);

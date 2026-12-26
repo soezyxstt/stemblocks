@@ -88,3 +88,10 @@ test("a line breaks between equations, and never inside a short formula", () => 
   assert.doesNotMatch(math("d_1 = L/6 - x_G"), /<wbr>/);
   assert.match(math("a_{11} = 3k + 2m,\\ K_{12} = kd_1 + 2kd_2"), /<\/span><wbr><span data-t="part">/);
 });
+
+test("a subscript that names a quantity of the model still shows its value", () => {
+  const doc = { stem: 1, id: "x", title: "T", params: { h: { value: 2, min: 1, max: 3 } }, about: "Here x_{h} and T_{hot}", nodes: {} } as unknown as StemDoc;
+  const about = Object.values(new Stem(doc).block.about)[0];
+  assert.equal(about.filter((p) => p.t === "value").length, 1);
+  assert.equal(about.filter((p) => p.t === "tex").length, 1);
+});

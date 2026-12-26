@@ -222,6 +222,7 @@ export class Desk {
     if (early.length) return { ok: false, issues: early };
     const base = this.view.text;
     const r = await this.engine.run("check", doc, undefined, signal);
+    signal.throwIfAborted();
     const old = new Set(errors(this.view.issues).map(key));
     if (errors(r.issues).some((i) => !old.has(key(i)) && !this.known.has(key(i)))) return { ok: false, issues: r.issues };
     if (this.view.text !== base) throw new Error("The person changed the block at the same moment. Read it again, then send the change once more");

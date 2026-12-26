@@ -48,7 +48,7 @@ export type AgentEvent =
   | { t: "usage"; in: number; cached: number; out: number };
 export type AgentEnd = { why: "done" | "stopped" | "error"; /** In plain words, with what to do */ message?: string };
 /** A tool call that came in over MCP. `run` is null for an agent that the person started in their own terminal */
-export type AgentCall = { id: string; run: string | null; name: string; input: unknown };
+export type AgentCall = { id: string; run: string | null; /** Which of the agents in terminals it is, when the program says it */ client?: string; name: string; input: unknown };
 export type AgentReply = Pick<Result, "text" | "image" | "error">;
 
 /** One thing that is done to the program of an agent, so that nobody needs a terminal */
@@ -82,8 +82,8 @@ export type AgentBridge = {
   /** Resolves when the program has ended. Never rejects for a failure of the program: that is an `error` end */
   ask(q: AgentAsk, on: (e: AgentEvent) => void): Promise<AgentEnd>;
   stop(run: string): Promise<void>;
-  /** Tool calls of all agents come here, and the answer goes back to the one that called */
-  onCall(f: (c: AgentCall) => Promise<AgentReply>): () => void;
+  /** Tool calls of all agents come here, and the answer goes back to the one that called. `gone` ends when nobody waits for it any more */
+  onCall(f: (c: AgentCall, gone?: AbortSignal) => Promise<AgentReply>): () => void;
   /** Resolves when it is done, was cancelled or went wrong. One at a time for each agent */
   setup(q: AgentSetup, on: (e: SetupPage) => void): Promise<AgentEnd>;
   /** A code from the sign-in page, for the running sign-in */

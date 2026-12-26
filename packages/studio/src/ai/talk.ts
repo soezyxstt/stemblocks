@@ -12,7 +12,7 @@ import { prefs } from "../model/prefs.ts";
 import type { Skill } from "./guides.ts";
 import { question, systemPrompt, type Past } from "./prompt.ts";
 import type { Tool } from "./loop.ts";
-import { leftOver, nothingOpen, tools, type Bench } from "./tools.ts";
+import { leftOver, nothingOpen, tools, type Bench, type Open } from "./tools.ts";
 import type { Call, Message, Provider, Result, Usage } from "./types.ts";
 
 export type Step = { call: Call; result?: Result; /** The document around a change */ before?: string; after?: string };
@@ -53,6 +53,8 @@ export class Talk {
   private cold = false;
   private offered?: Promise<void>;
   private terminal?: { queue: ReturnType<typeof calls>; timer?: ReturnType<typeof setTimeout>; pending: number };
+  /** What each assistant in a terminal knows of the block */
+  private readonly terminals = new Map<string | undefined, Open>();
   private shown = 0;
   private late?: ReturnType<typeof setTimeout>;
   private readonly listeners = new Set<() => void>();
@@ -120,7 +122,7 @@ export class Talk {
       if (this.agent !== agent) return;
       await bridge.offer(toolSpecs(tools(this.bench("", "", [], new Set()))));
     }).catch((e) => { if (this.agent === agent) this.set({ bridgeError: reason(e) }); });
-    const off = bridge.onCall((c) => c.run === null ? this.fromTerminal(c) : agent.accept(c));
+    const off = bridge.onCall((c, gone) => c.run === null ? this.fromTerminal(c, gone) : agent.accept(c, gone));
     return () => {
       off();
       this.stop();
@@ -129,7 +131,7 @@ export class Talk {
     };
   }
 
-  private async fromTerminal(c: AgentCall): Promise<AgentReply> {
+  private async fromTerminal(c: AgentCall, gone?: AbortSignal): Promise<AgentReply> {
     if (!this.terminal && this.view.busy) return refused("The assistant is working. Wait for the answer, then try again.");
     if (!this.terminal) {
       const id = crypto.randomUUID();
@@ -138,7 +140,13 @@ export class Talk {
       const { signal } = this.stopper;
       const bench = this.bench(id, "From your terminal", [], new Set());
       const ready = this.skill().then((skill) => { bench.guides = skill.guides; }, () => {});
-      const queue = calls({ tools: tools(bench), signal, on: this.events(id) }, ready);
+      const own = new Map<string | undefined, Tool[]>();
+      const toolsOf = ({ client }: AgentCall) => {
+        if (!this.terminals.has(client)) this.terminals.set(client, nothingOpen());
+        if (!own.has(client)) own.set(client, tools({ ...bench, guides: bench.guides, told: new Set() }, this.terminals.get(client)));
+        return own.get(client)!;
+      };
+      const queue = calls({ tools: toolsOf, signal, on: this.events(id) }, ready);
       this.terminal = { queue, pending: 0 };
       this.set({ busy: true, terminal: true, items: [...this.view.items, { who: "assistant", terminal: true, id, pieces: [], before, after: before }] });
     }
@@ -146,7 +154,7 @@ export class Talk {
     clearTimeout(group.timer);
     group.pending++;
     try {
-      return await group.queue.call(c);
+      return await group.queue.call(c, gone);
     } finally {
       group.pending--;
       if (!group.pending && this.terminal === group) group.timer = setTimeout(() => (this.endTerminal(), this.next()), 20_000);
@@ -166,7 +174,10 @@ export class Talk {
       ...this.blocks,
       guides,
       told,
-      read: () => ({ doc: desk.view.doc, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined }),
+      read: () => {
+        if (desk.opened !== opened) throw new Error("The person has opened another block. Stop here");
+        return { doc: desk.view.doc, rev: desk.view.text, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined };
+      },
       apply: async (doc, s) => {
         if (desk.opened !== opened) throw new Error("The person has opened another block. Stop here");
         const before = desk.view.text;
@@ -302,6 +313,8 @@ export class Talk {
     if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
+    // The question has the block, or says that it is still the one of before
+    this.open.seen = view.text;
     const mark = `[person ${crypto.randomUUID().slice(0, 8)}]`;
     const began = Date.now();
     // A mistake in the JSON does not mean that a part is gone
@@ -326,6 +339,7 @@ export class Talk {
         const reminder = leftOver(open);
         if (!reminder || !agent || this.agent?.session) return reminder;
         // A program without sessions needs the task and the latest document again.
+        open.seen = desk.view.text;
         return reminder + "\n" + question(text.trim(), { about, document: desk.view.text });
       };
       if (agent) {
@@ -339,7 +353,7 @@ export class Talk {
         if (this.cold && goesOn && end.why === "error" && mine?.who === "assistant" && !mine.pieces.length) {
           // The program does not have this conversation any more. It gets the last questions in short, and the block
           program.session = undefined;
-          this.known = desk.view.text;
+          this.known = open.seen = desk.view.text;
           end = await program.answer({ ...q, prompt: question(text.trim(), { mark, about, past, document: desk.view.text }) + enclosed(files) }, work, review);
         }
       } else {

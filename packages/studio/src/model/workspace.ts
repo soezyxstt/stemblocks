@@ -43,6 +43,7 @@ export class Workspace {
   private readonly listeners = new Set<() => void>();
   private readonly desks = new Map<Desk, { off: () => void; project: string | null; file: OnDisk | null }>();
   private readonly talks = new Map<Talk, { off: () => void; cut?: () => void; timer?: ReturnType<typeof setTimeout>; saving: Promise<unknown> }>();
+  private deaf?: () => void;
   private hub: Hub | null = null;
   /** Goes up with each thing that is opened, so that a slow one does not come over a newer one */
   private turn = 0;
@@ -52,11 +53,15 @@ export class Workspace {
     this.projects = parts.projects;
     const desk = this.addDesk(null);
     this.view = { desk, talk: this.addTalk(desk), project: null, file: null, busy: new Set(), news: new Set(), full: false };
-    this.projects.subscribe(() => this.room());
   }
   subscribe = (f: () => void) => {
+    // Heard only while somebody looks, so that nothing of a closed Studio stays behind
+    if (!this.listeners.size) this.deaf = this.projects.subscribe(() => this.room());
     this.listeners.add(f);
-    return () => void this.listeners.delete(f);
+    this.room();
+    return () => {
+      if (this.listeners.delete(f) && !this.listeners.size) this.deaf?.();
+    };
   };
   private set(next: Partial<Front>) {
     this.view = { ...this.view, ...next };
@@ -218,13 +223,21 @@ export class Workspace {
       t.cut?.();
     });
   }
+  /** Something was written and not sent. It is in no list, so nothing else would bring it back */
+  private unsent(t: Talk): boolean {
+    return (!!t.view.text.trim() || !!t.files.length || !!t.view.marks.length) && !!this.desks.get(t.on)?.project;
+  }
+  /** The new conversation of a project that still waits for its first message. */
+  private begun(project: string | null, block?: string | null): Talk | undefined {
+    return [...this.talks.keys()].reverse().find((t) => !t.view.items.length && this.unsent(t) && this.desks.get(t.on)!.project === project && t.on.view.draft === block);
+  }
   /** Lets go of what was not on the screen for the longest time. */
   private trim() {
     const { talk, desk } = this.view;
-    const idle = [...this.talks.keys()].filter((t) => t !== talk && !t.view.busy && !t.view.waiting.length);
+    const idle = [...this.talks.keys()].filter((t) => t !== talk && !t.view.busy && !t.view.waiting.length && !this.unsent(t));
     // An empty conversation is nothing to come back to
     idle.filter((t, i) => (!t.view.items.length && !t.view.text && !t.files.length) || i < idle.length - ALIVE).forEach((t) => this.end(t));
-    const used = new Set([...this.talks.keys()].filter((t) => t.view.busy).map((t) => t.on));
+    const used = new Set([...this.talks.keys()].filter((t) => t.view.busy || this.unsent(t)).map((t) => t.on));
     const rest = [...this.desks.keys()].filter((d) => d !== desk && !used.has(d));
     rest.filter((d, i) => d.view.draft === null || i < rest.length - ALIVE).forEach((d) => {
       d.flush();
@@ -288,7 +301,7 @@ export class Workspace {
     // A version comes with the conversation that was held about it last
     const last = block === undefined || p.block === block ? p.chat : (p.chats.filter((c) => c.block === block).sort((a, b) => b.at - a.at)[0]?.id ?? null);
     const row = p.chats.find((c) => c.id === (chat === undefined ? last : chat));
-    let talk = row && [...this.talks.keys()].find((t) => t.id === row.id);
+    let talk = row ? [...this.talks.keys()].find((t) => t.id === row.id) : this.begun(project, block ?? p.block);
     const saved = row && !talk ? await this.parts.chats.get(row.id) : null;
     if (turn !== this.turn) return true;
     const desk = (talk?.view.busy ? talk.on : null) ?? this.deskOf(project, block ?? row?.block ?? p.block) ?? this.deskOf(project, p.versions[0].id);
@@ -325,13 +338,17 @@ export class Workspace {
   newChat(): void {
     if (!this.talk.view.items.length) return;
     this.turn++;
-    this.show(this.desk, this.addTalk(this.desk));
+    this.show(this.desk, this.begun(this.view.project, this.desk.view.draft) ?? this.addTalk(this.desk));
+  }
+  /** The person has gone elsewhere. What is still being read does not come to the screen any more. */
+  away(): void {
+    this.turn++;
   }
 
   // ---------------------------------------------------------------- change
 
-  /** A copy of a project with its versions and conversations. Gives its name. */
-  async duplicate(id: string): Promise<string | null> {
+  /** A copy of a project with its versions and conversations. Gives its name, and how many conversations could not be read. */
+  async duplicate(id: string): Promise<{ id: string; missed: number } | null> {
     await this.flush();
     const { drafts, chats } = this.parts;
     const copies = new Map<string, string>();
@@ -364,7 +381,7 @@ export class Workspace {
       chat: chatsOf.find((c) => c.from === p.chat)?.row.id ?? null,
     });
     versions.forEach(({ draft, to }) => drafts.save(to, 0, draft.title, draft.text));
-    return made;
+    return { id: made, missed: p.chats.length - chatsOf.length };
   }
   rename(id: string, title: string): void {
     const s = title.trim().slice(0, 120);

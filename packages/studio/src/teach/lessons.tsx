@@ -43,7 +43,8 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     if (late.current === undefined) return;
     clearTimeout(late.current);
     late.current = undefined;
-    const now = lessons.stored(id) ?? lessons.get(id);
+    // Only on what the browser has. What this page holds has the changes already
+    const now = lessons.stored(id);
     if (now) setLesson((latest.current = clean(waiting.current.reduce<Lesson>((l, f) => f(l), now))));
     if (!latest.current) return;
     const kept = lessons.save(latest.current);

@@ -144,12 +144,13 @@ function Field({ name, p, step: steps, digits: few, label }: { name: string; p: 
 export function StemReadouts({ only, ...props }: { only?: readonly string[] } & ComponentProps<"dl">) {
   const { stem } = useBlock();
   useSnap(stem, (s) => s.version);
+  const places = useMemo(() => new Map((stem.block.doc.readouts ?? []).map((x, i) => [String(typeof x === "string" ? x : x.expr), i])), [stem.block]);
   const readouts = stem.block.readouts.filter((r) => !only || only.includes(r.id));
   if (!readouts.length) return null;
   return (
     <dl data-slot="stem-readouts" {...props}>
       {readouts.map((r) => (
-        <div key={r.id} data-path={`readouts.${(stem.block.doc.readouts ?? []).findIndex((x) => String(typeof x === "string" ? x : x.expr) === r.id)}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
+        <div key={r.id} data-path={`readouts.${places.get(r.id) ?? -1}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
           <dt><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
           <Readout f={r.f} digits={r.digits} unit={r.unit} gap={r.gap} />
         </div>

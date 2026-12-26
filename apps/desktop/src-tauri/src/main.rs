@@ -131,22 +131,24 @@ impl Files {
         if text.len() > LIMIT {
             return Err("The file is larger than 20 MB.".into());
         }
-        let mut new = tempfile::Builder::new();
         // A new file gets the rights that the person's umask leaves, an old one keeps its own
-        // Until then its text is private.
+        // Until then its text is private, so the rights are read from an empty file.
+        let folder = p.parent().unwrap();
         #[cfg(unix)]
-        if !p.exists() {
-            new.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
-        }
-        let mut tmp = new.tempfile_in(p.parent().unwrap()).map_err(err)?;
+        let rights = match std::fs::metadata(&p) {
+            Ok(old) => old.permissions(),
+            Err(_) => tempfile::Builder::new()
+                .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666))
+                .tempfile_in(folder)
+                .and_then(|f| f.as_file().metadata())
+                .map_err(err)?
+                .permissions(),
+        };
+        let mut tmp = tempfile::NamedTempFile::new_in(folder).map_err(err)?;
         tmp.write_all(text.as_bytes()).map_err(err)?;
         tmp.as_file().sync_all().map_err(err)?;
         #[cfg(unix)]
-        if let Ok(old) = std::fs::metadata(&p) {
-            tmp.as_file()
-                .set_permissions(old.permissions())
-                .map_err(err)?;
-        }
+        tmp.as_file().set_permissions(rights).map_err(err)?;
         tmp.persist(&p).map_err(err)?;
         let v = info(&p);
         self.paths.lock().unwrap().insert(p);

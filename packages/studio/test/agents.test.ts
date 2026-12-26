@@ -20,7 +20,7 @@ function fake() {
   const desk = new Desk(engine, new Drafts(null));
   desk.open(spring, { kind: "template" }, { trust: true });
   const talk = new Talk(desk, engine, async () => ({ core: "", guides: [] }), { blocks: [], block: async () => spring });
-  let send!: (c: AgentCall) => Promise<AgentReply>;
+  let send!: (c: AgentCall, gone?: AbortSignal) => Promise<AgentReply>;
   const asked: AgentAsk[] = [];
   const stopped: string[] = [];
   const offered: string[][] = [];
@@ -39,7 +39,7 @@ function fake() {
     assert.ok(item?.who === "assistant");
     return item;
   };
-  return { bridge, talk, desk, engine, asked, stopped, offered, call, last, close };
+  return { bridge, talk, desk, engine, asked, stopped, offered, call, last, close, late: (c: AgentCall, gone: AbortSignal) => send(c, gone) };
 }
 
 test("agent settings are desktop only and keep a separate model per assistant", () => {
@@ -197,6 +197,17 @@ test("parallel edits run in order, and bridge errors keep their wording", async 
   assert.ok(a.t === "step" && b.t === "step" && text.t === "text");
   assert.ok(a.step.after && a.step.after === b.step.before);
   assert.equal(b.step.after, desk.view.text);
+});
+
+test("a call that nobody waits for any more changes nothing", async () => {
+  const { talk, desk, late } = fake();
+  const before = desk.view.text;
+  const gone = new AbortController();
+  gone.abort();
+  const r = await late({ id: "late", run: null, name: "patch_block", input: { patch: { about: "Late." }, why: "x" } }, gone.signal);
+  assert.ok(r.error);
+  assert.equal(desk.view.text, before);
+  talk.stop();
 });
 
 test("an answer about one block cannot change the next one", async () => {

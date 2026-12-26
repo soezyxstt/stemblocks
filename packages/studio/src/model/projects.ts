@@ -23,6 +23,7 @@ export type Project = {
   chat: string | null;
 };
 const KEY = "stemblocks-studio:project:";
+type Way = (p: Project) => Partial<Project>;
 const str = (v: unknown): v is string => typeof v === "string";
 export const newId = (): string => crypto.randomUUID().slice(0, 8);
 
@@ -36,11 +37,19 @@ function clean(id: string, v: unknown): Project | null {
   return { id, title: str(p.title) ? p.title : "Untitled", named: p.named === true, ...(p.called === true && { called: true }), at: Number(p.at) || 0, versions, chats, block: has(p.block) ? p.block : versions[0].id, chat: chats.some((c) => c.id === p.chat) ? p.chat! : null };
 }
 
+const parse = (id: string, raw: string | null): Project | null => {
+  try {
+    return clean(id, JSON.parse(raw ?? "null"));
+  } catch {
+    return null;
+  }
+};
+
 export class Projects {
   private readonly store: Store | null;
   private readonly drafts: Drafts;
-  /** What the browser had no room for. It lives as long as the page */
-  private readonly held = new Map<string, Project>();
+  /** What the browser had no room for. It lives as long as the page. `on` is what the browser had then, and `ways` are the changes since, to make them again when another tab has written */
+  private readonly held = new Map<string, { p: Project; on: string | null; ways: Way[] }>();
   /** Something is gone when the page closes, because there was no room for it */
   get full(): boolean {
     return this.held.size > 0;
@@ -52,9 +61,19 @@ export class Projects {
     this.drafts = drafts;
   }
   get(id: string): Project | null {
-    if (this.held.has(id)) return this.held.get(id)!;
+    const raw = this.raw(id);
+    const h = this.held.get(id);
+    if (!h) return parse(id, raw);
+    if (raw !== h.on) {
+      const theirs = parse(id, raw);
+      if (theirs) h.p = h.ways.reduce((p, f) => ({ ...p, ...f(p) }), theirs);
+      h.on = raw;
+    }
+    return h.p;
+  }
+  private raw(id: string): string | null {
     try {
-      return clean(id, JSON.parse(this.store?.getItem(KEY + id) ?? "null"));
+      return this.store?.getItem(KEY + id) ?? null;
     } catch {
       return null;
     }
@@ -88,19 +107,19 @@ export class Projects {
     return p;
   }
   /** Reads, changes and writes in one go, so that two tabs do not undo each other. */
-  update(id: string, f: (p: Project) => Partial<Project>): Project | null {
+  update(id: string, f: Way): Project | null {
     const p = this.get(id);
     if (!p) return null;
     const next = { ...p, ...f(p) };
-    this.save(next);
+    this.save(next, f);
     return next;
   }
-  save(p: Project): void {
+  save(p: Project, way: Way = () => p): void {
+    const h = this.held.get(p.id);
+    if (this.write(p)) this.held.delete(p.id);
+    else this.held.set(p.id, { p, on: this.raw(p.id), ways: this.store ? [...(h?.ways ?? []), way] : [] });
     // There may be room now for one that waits
-    for (const x of [p, ...[...this.held.values()].filter((x) => x.id !== p.id)]) {
-      this.held.delete(x.id);
-      if (!this.write(x)) this.held.set(x.id, x);
-    }
+    for (const id of [...this.held.keys()]) if (id !== p.id && this.write(this.get(id)!)) this.held.delete(id);
     this.tell();
   }
   private write({ id, ...rest }: Project): boolean {

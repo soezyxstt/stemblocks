@@ -338,7 +338,9 @@
   @media (width < 40rem) {
     .st-bar h1 { flex: 1; }
     .st-help { display: none; }
-    .st-state { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .st-state:not([data-bad]) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    /* Work that is not saved has to be seen, so it gets a line of its own */
+    .st-state[data-bad] { order: 6; flex: 1 0 100%; white-space: normal; text-wrap: pretty; }
     .st-keys > div { grid-template-columns: 1fr; gap: 0.125rem; }
   }
 }
