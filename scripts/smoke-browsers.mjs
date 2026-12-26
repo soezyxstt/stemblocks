@@ -87,7 +87,8 @@ async function run(name) {
   await Promise.all([
     open("", 390),
     open("elements/flow", 1280),
-    open("studio", 1280),
+    // Without a block the Studio starts with its list, which has no scene
+    open("studio?block=gyroscope", 1280),
     open("blocks/projectile-independence", 390, null, async ({ page, need }) => {
       const input = page.locator("[data-slot=stem-control] input[type=range]").first();
       const rail = page.locator("[data-slot=stem-control] [data-slot=slider-control]").first();
