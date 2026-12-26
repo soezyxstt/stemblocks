@@ -380,6 +380,11 @@ export class Painter {
       canvas.width = Math.max(canvas.width, w);
       canvas.height = Math.max(canvas.height, h);
     }
+    // Some graphics cards hand over the picture before this one when a frame is cleared and nothing is drawn in it
+    if (!f.items.length) {
+      if (!f.into) target.clearRect(0, 0, w, h);
+      return true;
+    }
     const all = f.items.filter((i): i is MeshItem => i.t === "mesh" && i.n > 0);
     // One upload for all instances of the frame
     const total = all.reduce((n, i) => n + i.n, 0);
@@ -425,8 +430,8 @@ export class Painter {
       }
       gl.disable(gl.CULL_FACE);
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, w, h);

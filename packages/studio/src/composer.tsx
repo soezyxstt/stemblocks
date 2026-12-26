@@ -8,7 +8,8 @@ import { nameOf, SECTION } from "./actions.ts";
 import { partMark, still, type Mark } from "./ai/marks.ts";
 import { ACCEPT, attach, MOST_FILES, type Attached } from "./ai/attach.ts";
 import { reason } from "./ai/agent.ts";
-import { agentId, agentLevels, baseOf, choosing, CLAUDE, FIRST, HOSTED, keyFor, keyLevels, levelOf, missing, modelOf, presetOf, savedSetup, saveSetup, type Choice, type Level } from "./ai/keys.ts";
+import { agentId, agentLevels, baseOf, choosing, CLAUDE, FIRST, HOSTED, keyFor, keyLevels, levelOf, missing, modelOf, presetOf, savedSetup, saveSetup, type Choice, type Level, type Setup } from "./ai/keys.ts";
+import { logoOf, modelLogo, modelName, sorted } from "./ai/names.ts";
 import { fetchModels, modelCache } from "./ai/providers.ts";
 import { setupsOf } from "./ai/setups.ts";
 import { canHear, LANGUAGES, listen, savedLanguage, saveLanguage, speak, type Hearing } from "./ai/voice.ts";
@@ -18,6 +19,7 @@ import { isObj } from "./model/paths.ts";
 import { prefs, watchPrefs } from "./model/prefs.ts";
 import type { Host } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
+import { Logo } from "./ui/logo.tsx";
 import { AUTO, levelOptions, nameOfChoice, useSetup } from "./settings.tsx";
 import { Picture, srcOf } from "./ui/picture.tsx";
 import { SelectField } from "./ui/select.tsx";
@@ -205,25 +207,38 @@ export function Files({ files }: { files: readonly Attached[] }) {
 
 // ------------------------------------------------------------------ who answers
 
-type Entry = { model: string; label: string };
-type Who = { provider: Choice; name: string; entries: Entry[]; levels: (model: string) => readonly Level[] };
+export type Entry = { model: string; label: string };
+type Who = { provider: Choice; name: string; /** What the person wants in the list */ entries: Entry[]; /** All that there are */ every: Entry[]; levels: (model: string) => readonly Level[] };
 const LONG = 60;
 
+/** Gets the list of a provider with a key, once. Gives a way to stop */
+export function loadModels(setup: Setup, done: () => void): (() => void) | undefined {
+  const base = baseOf(setup);
+  if (agentId(setup.provider) || setup.provider === "claude" || setup.provider === "hosted" || missing({ ...setup, models: { ...setup.models, [setup.provider]: "any" } }) || modelCache.has(base)) return undefined;
+  const stop = new AbortController();
+  void fetchModels({ base, providerId: setup.provider, key: keyFor(setup) || undefined, signal: stop.signal }).then((list) => (modelCache.set(base, list), done()), () => {});
+  return () => stop.abort();
+}
 /** The assistants that are ready, and what they have. The programs are asked only when somebody opens a list */
 export function useWho() {
   const { host } = useStudio();
   const setup = useSetup() ?? FIRST;
   const setups = useMemo(() => host.agents && setupsOf(host.agents, (url) => host.visit?.(url)), [host]);
   const agents = useSyncExternalStore(setups?.subscribe ?? never, () => setups?.view ?? null);
-  const all: Who[] = [
-    ...(agents?.list ?? []).filter((a) => a.found && a.signedIn !== "no").map((a): Who => ({ provider: `agent:${a.id}`, name: a.name, entries: [{ model: "", label: AUTO }, ...a.models.map((m) => ({ model: m.id, label: m.name }))], levels: (m) => agentLevels(a, m) })),
-    ...(HOSTED ? [{ provider: "hosted" as const, name: nameOfChoice("hosted"), entries: [], levels: () => [] }] : []),
-    ...(setup.added ?? []).filter((provider) => !missing({ ...setup, provider, models: { ...setup.models, [provider]: "any" } })).map((provider): Who => {
+  const { models: shown } = useSyncExternalStore(watchPrefs, prefs);
+  const given: Omit<Who, "entries">[] = [
+    ...(agents?.list ?? []).filter((a) => a.found && a.signedIn !== "no").map((a): Omit<Who, "entries"> => ({ provider: `agent:${a.id}`, name: a.name, every: [{ model: "", label: AUTO }, ...a.models.map((m) => ({ model: m.id, label: modelName(m.id, m.name) }))], levels: (m) => agentLevels(a, m) })),
+    ...(HOSTED ? [{ provider: "hosted" as const, name: nameOfChoice("hosted"), every: [], levels: () => [] }] : []),
+    ...(setup.added ?? []).filter((provider) => !missing({ ...setup, provider, models: { ...setup.models, [provider]: "any" } })).map((provider): Omit<Who, "entries"> => {
       const own = modelOf({ ...setup, provider });
       const list = provider === "claude" ? CLAUDE : modelCache.get(baseOf({ ...setup, provider })) ?? [];
-      return { provider, name: nameOfChoice(provider), entries: [...(own && !list.some((m) => m.id === own) ? [{ model: own, label: own }] : []), ...list.map((m) => ({ model: m.id, label: m.name ?? m.id }))], levels: (model) => keyLevels({ ...setup, provider, models: { ...setup.models, [provider]: model } }) };
+      return { provider, name: nameOfChoice(provider), every: [...(own && !list.some((m) => m.id === own) ? [{ model: own, label: modelName(own) }] : []), ...list.map((m) => ({ model: m.id, label: modelName(m.id, m.name) }))], levels: (model) => keyLevels({ ...setup, provider, models: { ...setup.models, [provider]: model } }) };
     }),
   ];
+  const all = given.map((w): Who => {
+    const { stars, rest } = sorted(w.every.filter((e) => e.model), shown[w.provider]);
+    return { ...w, entries: [...w.every.filter((e) => !e.model), ...stars, ...rest] };
+  });
   const look = () => void (setups && !setups.view.list.length && !setups.view.loading && setups.look());
   // Before the programs were asked, the usual levels
   const levels = all.find((w) => w.provider === setup.provider)?.levels(modelOf(setup)) ?? (agentId(setup.provider) ? agentLevels(undefined, "") : keyLevels(setup));
@@ -241,17 +256,12 @@ function ModelPicker({ lack }: { lack: string | null }) {
   useEffect(() => {
     if (!open) return;
     look();
-    // The list of a provider with a key, once
-    const base = baseOf(setup);
-    if (agentId(setup.provider) || setup.provider === "claude" || setup.provider === "hosted" || missing({ ...setup, models: { ...setup.models, [setup.provider]: "any" } }) || modelCache.has(base)) return;
-    const stop = new AbortController();
-    void fetchModels({ base, providerId: setup.provider, key: keyFor(setup) || undefined, signal: stop.signal }).then((list) => (modelCache.set(base, list), loaded((n) => n + 1)), () => {});
-    return () => stop.abort();
+    return loadModels(setup, () => loaded((n) => n + 1));
   }, [open, setup.provider]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = (who?.entries ?? []).filter((e) => words.every((w) => `${e.label} ${e.model}`.toLowerCase().includes(w)));
-  const model = now && (who?.entries.find((e) => e.model === now)?.label ?? CLAUDE.find((c) => c.id === now)?.name ?? now);
+  const model = now && (who?.every.find((e) => e.model === now)?.label ?? modelName(now, CLAUDE.find((c) => c.id === now)?.name));
   const first = presetOf(setup, setup.provider).model;
   const fresh = () => savedSetup(!!host.agents) ?? FIRST;
   const choose = (value: string) => {
@@ -269,17 +279,17 @@ function ModelPicker({ lack }: { lack: string | null }) {
   return (
     <Popover open={open} onOpenChange={(o) => (setOpen(o), setQ(""))}>
       <PopoverTrigger className="st-picker" aria-label={lack ? "Choose the assistant and AI model" : `AI model: ${nameOfChoice(setup.provider)}${model ? `, ${model}` : ""}`} title="Assistant and AI model">
-        <span>{lack ? "Choose an assistant" : model || nameOfChoice(setup.provider)}</span><Icon name="down" />
+        {!lack && <Logo name={modelLogo(setup.provider, now, model)} />}<span>{lack ? "Choose an assistant" : model || nameOfChoice(setup.provider)}</span><Icon name="down" />
       </PopoverTrigger>
       <PopoverContent className="ui-popup st-models" side="top" align="end" sideOffset={6} collisionPadding={8} aria-label="Assistant and AI model">
         {all.length > 0 && <div className="st-models-who" role="group" aria-label="Assistant">
-          {all.map((w) => <button key={w.provider} type="button" aria-pressed={w === who} onClick={() => (saveSetup(choosing(fresh(), w.provider)), setQ(""))}>{w.name}</button>)}
+          {all.map((w) => <button key={w.provider} type="button" aria-pressed={w === who} onClick={() => (saveSetup(choosing(fresh(), w.provider)), setQ(""))}><Logo name={logoOf(w.provider)} />{w.name}</button>)}
         </div>}
         {who && who.entries.length > 0 && <Command filter={false} query={q} onQueryChange={setQ} onAction={(v) => choose(String(v))}>
           {who.entries.length > 8 && <CommandInput placeholder="Find an AI model" aria-label="Find an AI model" />}
           <CommandList aria-label={`AI models of ${who.name}`}>
             <CommandEmpty>No AI model has this name.</CommandEmpty>
-            {found.slice(0, LONG).map((e) => <CommandItem key={e.model} value={`m ${e.model}`} label={e.label} data-now={e.model === now ? "" : undefined}><span>{e.label}{e.model === first && <small>Default</small>}{e.model === now && <span className="said"> (in use)</span>}</span>{e.model === now && <Icon name="tick" />}</CommandItem>)}
+            {found.slice(0, LONG).map((e) => <CommandItem key={e.model} value={`m ${e.model}`} label={e.label} data-now={e.model === now ? "" : undefined}><Logo name={modelLogo(who.provider, e.model, e.label)} /><span>{e.label}{e.model === first && <small>Default</small>}{e.model === now && <span className="said"> (in use)</span>}</span>{e.model === now && <Icon name="tick" />}</CommandItem>)}
             {found.length > LONG && <p className="ui-more">Showing {LONG} of {found.length}. Type to narrow.</p>}
           </CommandList>
         </Command>}
@@ -300,7 +310,7 @@ function LevelPicker() {
     const s = savedSetup(!!host.agents) ?? FIRST;
     saveSetup({ ...s, levels: { ...s.levels, [s.provider]: v === "auto" ? undefined : (v as Level) } });
   };
-  return <SelectField bare side="top" className="st-picker st-level-picker" aria-label="Thinking level" value={now ?? "auto"} options={levelOptions(levels, now, setup.provider)} onOpen={look} onValueChange={set} />;
+  return <SelectField bare side="top" className="st-picker st-level-picker" aria-label="Thinking level" value={now ?? "auto"} options={levelOptions(levels, now, setup.provider).map((o) => (o.value === "auto" ? { ...o, label: "Auto" } : o))} onOpen={look} onValueChange={set} />;
 }
 const never = () => () => {};
 

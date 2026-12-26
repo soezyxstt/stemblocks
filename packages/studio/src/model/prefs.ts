@@ -1,4 +1,6 @@
 /** What a person likes: sizes, teaching, voice and files. One small entry in the browser. Who helps is in `ai/keys.ts`. */
+import { readShown, type Shown } from "../ai/names.ts";
+
 export type Prefs = {
   /** Letters of the Studio */
   size: "small" | "normal" | "large";
@@ -18,6 +20,8 @@ export type Prefs = {
   meanwhile: "steer" | "queue";
   /** The AI model that gives titles: "" is the one that answers, "off" none, otherwise `provider|model` */
   titles: string;
+  /** Which AI models stand in the list, by provider */
+  models: Record<string, Shown>;
   /** A voice conversation reads the answers aloud */
   aloud: boolean;
   speed: number;
@@ -27,7 +31,7 @@ export type Prefs = {
   follow: boolean;
 };
 export type Place = "below" | "above" | "left" | "right";
-export const PLAIN: Prefs = { size: "normal", projects: "left", panel: "right", below: "below", room: "normal", full: false, ink: 0, steps: true, meanwhile: "steer", titles: "", aloud: true, speed: 1, folder: null, follow: false };
+export const PLAIN: Prefs = { size: "normal", projects: "left", panel: "right", below: "below", room: "normal", full: false, ink: 0, steps: true, meanwhile: "steer", titles: "", models: {}, aloud: true, speed: 1, folder: null, follow: false };
 export const SPEEDS = [0.8, 1, 1.25, 1.5];
 /** How much larger the letters on the projector are */
 export const ROOM: Record<Prefs["room"], number> = { normal: 1, large: 1.15, largest: 1.3 };
@@ -50,6 +54,7 @@ export function readPrefs(s: string | null): Prefs {
     room: v.room === "large" || v.room === "largest" ? v.room : PLAIN.room,
     meanwhile: v.meanwhile === "queue" ? "queue" : PLAIN.meanwhile,
     titles: typeof v.titles === "string" ? v.titles : "",
+    models: readShown(v.models),
     ink: [0, 1, 2].includes(v.ink as number) ? (v.ink as number) : PLAIN.ink,
     speed: SPEEDS.includes(v.speed as number) ? (v.speed as number) : PLAIN.speed,
     folder: typeof v.folder === "string" && v.folder ? v.folder : null,

@@ -3,6 +3,7 @@ import "./styles/assistant.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { reason } from "./ai/agent.ts";
 import { agentId, agentLevels, baseOf, byKey, choosing, CLAUDE, FIRST, HOSTED, keyFor, keyIsKept, keyLevels, LEVELS, missing, modelOf, owner, presetOf, presetting, savedSetup, saveKey, saveSetup, seesOf, setupStamp, watchSetup, type Choice, type Level, type Preset, type Setup } from "./ai/keys.ts";
+import { logoOf, modelName, type LogoName } from "./ai/names.ts";
 import { fetchModels, modelCache, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
 import { canHear, LANGUAGES, savedLanguage, saveLanguage } from "./ai/voice.ts";
 import { setupsOf, type Job, type Setups } from "./ai/setups.ts";
@@ -14,6 +15,8 @@ import { REPO } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
 import { newer, prefs, setPrefs, SPEEDS, watchPrefs, type Prefs } from "./model/prefs.ts";
 import { INKS } from "./teach/ink.ts";
+import { Models } from "./models.tsx";
+import { Logo } from "./ui/logo.tsx";
 import { Copy } from "./ui/copy.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
@@ -40,13 +43,13 @@ export const levelOptions = (levels: readonly Level[], now?: Level, provider?: C
 /** The provider and its default AI model in one line */
 const who = (s: Setup): string => {
   const model = s.provider === "hosted" ? "" : presetOf(s, s.provider).model;
-  return [nameOfChoice(s.provider), CLAUDE.find((c) => c.id === model)?.name ?? model].filter(Boolean).join(" · ");
+  return [nameOfChoice(s.provider), model && modelName(model, CLAUDE.find((c) => c.id === model)?.name)].filter(Boolean).join(" · ");
 };
 
 export function SettingsWindow({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return <Window title="Settings" open={open} onOpenChange={onOpenChange} wide><Settings /></Window>;
 }
-const SECTIONS = { assistant: "Assistant", appearance: "Appearance", teaching: "Teaching", voice: "Voice", files: "Files", about: "About" };
+const SECTIONS = { assistant: "Assistant", models: "AI models", appearance: "Appearance", teaching: "Teaching", voice: "Voice", files: "Files", about: "About" };
 type Section = keyof typeof SECTIONS;
 function Settings() {
   const { host } = useStudio();
@@ -61,6 +64,7 @@ function Settings() {
         <Choose label="A message while it works" say="Steer: the assistant reads it at its next step and changes course. Queue: it waits until the answer is finished. Ctrl Enter does the other one." value={meanwhile} options={[{ value: "steer", label: "Steer" }, { value: "queue", label: "Queue" }]} onChange={(v) => setPrefs({ meanwhile: v as Prefs["meanwhile"] })} />
         <TitlesBy />
       </div>
+      {at === "models" && <Models />}
       {at === "appearance" && <Appearance />}
       {at === "teaching" && <Teaching />}
       {at === "voice" && <Voice />}
@@ -89,7 +93,7 @@ function TitlesBy() {
   const options = [{ value: "same", label: "The AI model in use" }, { value: "off", label: "Off, use my words" }, ...models];
   const now = titles || "same";
   // It may be signed out at the moment
-  if (!options.some((o) => o.value === now)) options.push({ value: now, label: now.slice(now.indexOf("|") + 1) || nameOfChoice(now.slice(0, now.indexOf("|")) as Choice) });
+  if (!options.some((o) => o.value === now)) options.push({ value: now, label: modelName(now.slice(now.indexOf("|") + 1)) || nameOfChoice(now.slice(0, now.indexOf("|")) as Choice) });
   return <Choose label="Titles of projects and conversations" say="One small request after the first answer in a conversation. A name that you give yourself stays." value={now} options={options} onChange={(v) => setPrefs({ titles: v === "same" ? "" : v })} />;
 }
 
@@ -221,7 +225,7 @@ function Helpers() {
         {HOSTED && <Row name="Assistant of this site" say="No key needed" group={group} on={setup.provider === "hosted"} ready busy={busy} use={() => use("hosted")} />}
         {added.map((c) => {
           const lack = missing({ ...setup, provider: c });
-          return <Row key={c} name={nameOfChoice(c)} say={lack ? `${lack}.` : who({ ...setup, provider: c }).split(" · ").slice(1).join(" · ")} group={group} on={setup.provider === c} ready={!lack} busy={busy} use={() => use(c)}
+          return <Row key={c} logo={logoOf(c)} name={nameOfChoice(c)} say={lack ? `${lack}.` : who({ ...setup, provider: c }).split(" · ").slice(1).join(" · ")} group={group} on={setup.provider === c} ready={!lack} busy={busy} use={() => use(c)}
             action={<button type="button" className="st-swap" aria-expanded={edit === c} onClick={() => setEdit(edit === c ? null : c)}>{lack ? "Add the key" : "Change"}<span className="said"> {nameOfChoice(c)}</span></button>}>
             {edit === c && <KeyForm edit setup={{ ...setup, provider: c }} busy={busy} back={() => setEdit(null)} remove={() => void remove(c)} done={(s) => {
               // Changing one that is not in use does not choose it
@@ -248,12 +252,13 @@ function Helpers() {
 }
 
 /** One assistant: a click chooses it. What it still needs stands to the right, and the rest opens below */
-function Row({ name, say, group, on, ready, busy, use, action, children }: { name: string; say: ReactNode; group: string; on: boolean; ready: boolean; busy: boolean; use: () => void; action?: ReactNode; children?: ReactNode }) {
+function Row({ name, logo, say, group, on, ready, busy, use, action, children }: { name: string; logo?: LogoName; say: ReactNode; group: string; on: boolean; ready: boolean; busy: boolean; use: () => void; action?: ReactNode; children?: ReactNode }) {
   return (
     <li>
       <div className="st-who">
         <label data-off={!ready || undefined}>
           <input type="radio" name={group} checked={on && ready} disabled={!ready || busy} onChange={use} />
+          <Logo name={logo} />
           <span><b>{name}</b><small>{say}</small></span>
         </label>
         {action}
@@ -290,7 +295,7 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
           const news = said[a.id];
           const more = open === a.id;
           return (
-            <Row key={a.id} name={a.name} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
+            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={a.name} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
               say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? (a.account ? `Ready. Signed in as ${a.account}` : "Ready") : "Installed. Sign in if it does not answer"}
               action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {a.name}</span></button>
                 : <span className="st-tools">
@@ -370,9 +375,9 @@ function Options({ a, setups, setup, saved, busy, signIn, bridge }: { a: AgentIn
       <div className="st-defaults">
         <div className="st-setup-field">
           <label htmlFor={field}>Default AI model</label>
-          {a.models.length > 40 ? <ComboField id={field} value={preset.model} placeholder={AUTO} disabled={busy} empty="No AI model has this name" options={a.models.map((m) => ({ value: m.id }))} onValueChange={(model) => change({ model })} />
+          {a.models.length > 40 ? <ComboField id={field} value={preset.model} placeholder={AUTO} disabled={busy} empty="No AI model has this name" options={a.models.map((m) => ({ value: m.id, name: modelName(m.id, m.name) }))} onValueChange={(model) => change({ model })} />
             : <SelectField id={field} value={preset.model || "auto"} disabled={busy} onValueChange={(v) => change({ model: v === "auto" ? "" : v })}
-              options={[{ value: "auto", label: AUTO, note: `${a.name} decides` }, ...a.models.map((m) => ({ value: m.id, label: m.name })), ...(preset.model && !a.models.some((m) => m.id === preset.model) ? [{ value: preset.model, label: preset.model }] : [])]} />}
+              options={[{ value: "auto", label: AUTO, note: `${a.name} decides` }, ...a.models.map((m) => ({ value: m.id, label: modelName(m.id, m.name) })), ...(preset.model && !a.models.some((m) => m.id === preset.model) ? [{ value: preset.model, label: modelName(preset.model) }] : [])]} />}
         </div>
         {levels.length > 0 && <div className="st-setup-field">
           <label htmlFor={`${field}-level`}>Default thinking level</label>
@@ -469,7 +474,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   const currentSees = seesOf(s);
   const levels = keyLevels(s);
   const matchedModel = useMemo(() => models.find((m) => m.id === currentModel.trim()), [models, currentModel]);
-  const modelOptions = useMemo<ComboOption[]>(() => models.map((m) => ({ value: m.id, ...(m.name ? { name: m.name } : {}), ...(m.sees ? { badge: "Vision" } : {}) })), [models]);
+  const modelOptions = useMemo<ComboOption[]>(() => models.map((m) => ({ value: m.id, name: modelName(m.id, m.name), ...(m.sees ? { badge: "Vision" } : {}) })), [models]);
   const listId = useId();
   const provId = useId();
   const claudeId = useId();

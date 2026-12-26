@@ -4,6 +4,7 @@ import { check } from "../../core/src/check.ts";
 import { Hub } from "../src/ai/hub.ts";
 import { FIRST, type Setup } from "../src/ai/keys.ts";
 import { partMark, pointed, quote, still } from "../src/ai/marks.ts";
+import { ALL_SHOWN, modelLogo, modelName, moved, readShown, sorted } from "../src/ai/names.ts";
 import { readTitles, titler, type Titles, type Words } from "../src/ai/titles.ts";
 import { Talk, type Item } from "../src/ai/talk.ts";
 import type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentReply } from "../src/host/agents.ts";
@@ -467,4 +468,22 @@ test("what a person points at goes with the question, is kept with it, and leave
   const kept = unpack(pack(talk.saved(), 1))!.items[0];
   assert.ok(kept.who === "person" && kept.about!.some((m) => m.text === words.text));
   a.ends[1]({ why: "done" });
+});
+
+test("AI models have names and marks, and stand in the order of the person", () => {
+  const names: [string, string | undefined, string][] = [
+    ["gemini-4-neon", "gemini-4-neon", "Gemini 4 Neon"], ["claude-opus-5-6", undefined, "Claude Opus 5.6"], ["gpt-6.3-astra", undefined, "GPT-6.3 Astra"], ["opus", "Opus", "Opus"],
+    ["opencode/qwen3-coder:free", undefined, "Qwen3 Coder (free)"], ["claude-sonnet-4-5-20250929", undefined, "Claude Sonnet 4.5"], ["gpt-oss-120b", undefined, "GPT OSS 120B"], ["o3", undefined, "o3"],
+  ];
+  for (const [id, given, name] of names) assert.equal(modelName(id, given), name);
+  assert.deepEqual([modelLogo("agent:codex", "gpt-6.3-astra"), modelLogo("groq", "llama-3.3-70b"), modelLogo("agent:opencode", "openai/x"), modelLogo("agent:antigravity", ""), modelLogo("custom", "own")], ["openai", "meta", "openai", "antigravity", undefined]);
+  const all = ["a", "b", "c", "d"].map((model) => ({ model }));
+  const at = (s = ALL_SHOWN) => Object.values(sorted(all, s)).map((g) => g.map((e) => e.model).join(""));
+  assert.deepEqual(at(), ["", "abcd", ""]);
+  const s = { stars: ["c", "b"], hidden: ["a"], order: [] };
+  assert.deepEqual(at(s), ["bc", "d", "a"]);
+  assert.deepEqual(at(moved(all, s, "c", -1)), ["cb", "d", "a"]);
+  assert.equal(moved(all, s, "d", 1), s);
+  assert.deepEqual(readShown({ x: { stars: ["a", 1, "a"], hidden: null }, y: null }), { x: { stars: ["a"], hidden: [], order: [] }, y: ALL_SHOWN });
+  assert.deepEqual(readPrefs("{}").models, {});
 });
