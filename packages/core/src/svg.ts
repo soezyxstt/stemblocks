@@ -17,7 +17,7 @@ import { esc, partText } from "./text.ts";
 export type SvgOptions = { width?: number; theme?: Theme; env: Env; locale?: string; fade?: (n: string) => number; title?: string; background?: string; labels?: boolean };
 
 export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): string {
-  const W = o.width ?? 800;
+  const W = Number(o.width ?? 800);
   const H = Math.round(W / cam.aspect);
   const theme = o.theme ?? light;
   const defs = new Map<string, string>();
@@ -73,7 +73,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const day = theme.dark && l.tone in light.tones && overLight(items, cam, l, W, H, s.length * 8 * (l.size ?? 1));
     return `<text${l.size ? ` font-size="${n1(15*l.size)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex((day ? light : theme).tones[l.tone])}"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
   }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${o.background}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${esc(o.background)}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
 }
 const SIDES: Record<string, readonly [number, string, number]> = { left: [-9, "end", 5], right: [9, "start", 5], top: [0, "middle", -9], bottom: [0, "middle", 20], center: [0, "middle", 5] };
 const op = (a: number) => (a < 0.985 ? ` opacity="${Math.max(0, Math.round(a * 100) / 100)}"` : "");

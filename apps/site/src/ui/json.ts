@@ -21,8 +21,8 @@ export function json(src: unknown, width?: number): Snippet {
     for (const m of l.matchAll(PART)) {
       out += esc(l.slice(at, m.index));
       at = m.index + m[0].length;
-      if (m[1]) out += `<i class="${m[2] ? "p" : "s"}">${esc(m[1])}</i>${m[2] ? `<i class="u">${m[2]}</i>` : ""}`;
-      else out += `<i class="${m[3] ? "n" : "u"}">${m[0]}</i>`;
+      if (m[1]) out += `<i class="${m[2] ? "p" : "s"}">${esc(m[1])}</i>${m[2] ? `<i class="u">${esc(m[2])}</i>` : ""}`;
+      else out += `<i class="${m[3] ? "n" : "u"}">${esc(m[0])}</i>`;
     }
     return out + esc(l.slice(at));
   });

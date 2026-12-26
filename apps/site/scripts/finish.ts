@@ -5,6 +5,7 @@ import { readdirSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, write
 import { docs, elements, blocks, paths } from "../build/content.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "../build/site.ts";
 import { vocabulariesIn } from "../build/vocabularies.ts";
+import { literal } from "../src/literal.ts";
 import { today } from "../src/release.ts";
 
 const from = new URL(".react-router/build/client/", ROOT);
@@ -21,7 +22,7 @@ if (BASE !== "/") {
 }
 // The page for an unknown address has to work anywhere, so it runs no script of the router
 const lost = readFileSync(new URL("404/index.html", dist), "utf8");
-writeFileSync(new URL("404.html", dist), lost.replace(/<script(?![^>]*>\(function)[\s\S]*?<\/script>/g, "").replace(/<link rel="modulepreload"[^>]*>/g, "").replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex"/>'));
+writeFileSync(new URL("404.html", dist), lost.replace(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi, (whole, code: string) => (code.startsWith("(function") ? whole : "")).replace(/<link rel="modulepreload"[^>]*>/g, "").replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex"/>'));
 rmSync(new URL("404/", dist), { recursive: true, force: true });
 rmSync(new URL("__spa-fallback.html", dist), { force: true });
 
@@ -68,7 +69,7 @@ const styled = (html: string) =>
 /** The files of the model come once half of the page's own are there. All at once they share the network, and the page can be used later. */
 const after = (html: string, files: string[]) => {
   const half = html.split('rel="modulepreload"').length >> 1;
-  const wait = `<script>(function(n,files){addEventListener("load",function(e){if(e.target.rel==="modulepreload"&&!--n)files.forEach(function(f){var l=document.createElement("link");l.rel="modulepreload";l.href=f;document.head.append(l)})},true)})(${half},${JSON.stringify(files)})</script>`;
+  const wait = `<script>(function(n,files){addEventListener("load",function(e){if(e.target.rel==="modulepreload"&&!--n)files.forEach(function(f){var l=document.createElement("link");l.rel="modulepreload";l.href=f;document.head.append(l)})},true)})(${half},${literal(files)})</script>`;
   return html.replace('<link rel="modulepreload"', (link) => wait + link);
 };
 
