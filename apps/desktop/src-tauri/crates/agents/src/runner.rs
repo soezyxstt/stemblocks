@@ -59,12 +59,37 @@ impl Agent {
         }
     }
 }
+/// How long an AI model thinks. In the order from short to long.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+enum Effort {
+    Low,
+    Medium,
+    High,
+    Xhigh,
+    Max,
+}
+impl Effort {
+    const ALL: [Self; 5] = [Self::Low, Self::Medium, Self::High, Self::Xhigh, Self::Max];
+    fn id(self) -> &'static str {
+        ["low", "medium", "high", "xhigh", "max"][self as usize]
+    }
+    /// The nearest level that a program offers, the lower one of two.
+    fn nearest(self, offered: &[&str]) -> Option<&'static str> {
+        Self::ALL
+            .into_iter()
+            .filter(|e| offered.contains(&e.id()))
+            .min_by_key(|e| (*e as i32 - self as i32).abs())
+            .map(Self::id)
+    }
+}
 #[derive(Deserialize)]
 pub struct Ask {
     pub run: String,
     agent: Agent,
     model: Option<String>,
     session: Option<String>,
+    effort: Option<Effort>,
     system: String,
     prompt: String,
     #[serde(default)]
@@ -171,59 +196,72 @@ pub async fn list(again: bool) -> Vec<Value> {
     if !again && let Some(v) = cache.as_ref() {
         return v.clone();
     }
-    let mut result = vec![];
     let Ok(dir) = tempfile::tempdir() else {
-        return result;
+        return vec![];
     };
-    for a in [Claude, Codex, Antigravity, Opencode] {
-        let (id, name, _, install) = a.info();
-        let file = find(a).await;
-        let mut row = json!({"id":id,"name":name,"found":file.is_some(),"signedIn":"unknown","install":install,"models":[]});
-        if let Some(f) = file {
-            let output = |args: &'static [&'static str]| {
-                let p = dir.path();
-                let f = &f;
-                async move {
-                    timeout(
-                        Duration::from_secs(6),
-                        command(f, p).await.args(args).output(),
-                    )
-                    .await
-                    .ok()?
-                    .ok()
-                }
-            };
-            if let Some(out) = output(&["--version"]).await {
-                // Only the number: "codex-cli 0.179.0" and "2.1.358 (Claude Code)" say the name again
-                row["version"] = json!(
-                    String::from_utf8_lossy(&out.stdout)
-                        .split_whitespace()
-                        .map(|s| s.trim_start_matches('v'))
-                        .find(|s| s.starts_with(|c: char| c.is_ascii_digit()))
-                        .unwrap_or("")
-                )
-            }
-            if a == Claude
-                && let Some(out) = output(&["auth", "status"]).await
+    let dir = dir.path();
+    // At the same time: a program can need many seconds for its first start
+    let (a, b, c, d) = tokio::join!(
+        look(Claude, dir),
+        look(Codex, dir),
+        look(Antigravity, dir),
+        look(Opencode, dir)
+    );
+    let result = vec![a, b, c, d];
+    *cache = Some(result.clone());
+    result
+}
+/// How long a program gets to say what it has. A virus scanner can hold up its first start
+const PATIENCE: Duration = Duration::from_secs(25);
+async fn look(a: Agent, dir: &Path) -> Value {
+    let (id, name, _, install) = a.info();
+    let file = find(a).await;
+    let mut row = json!({"id":id,"name":name,"found":file.is_some(),"signedIn":"unknown","install":install,"models":[]});
+    let Some(f) = file else {
+        return row;
+    };
+    let output = |args: &'static [&'static str]| {
+        let f = &f;
+        async move {
+            timeout(PATIENCE, command(f, dir).await.args(args).output())
+                .await
+                .ok()?
+                .ok()
+        }
+    };
+    if let Some(out) = output(&["--version"]).await {
+        // Only the number: "codex-cli 0.179.0" and "2.1.358 (Claude Code)" say the name again
+        row["version"] = json!(
+            String::from_utf8_lossy(&out.stdout)
+                .split_whitespace()
+                .map(|s| s.trim_start_matches('v'))
+                .find(|s| s.starts_with(|c: char| c.is_ascii_digit()))
+                .unwrap_or("")
+        )
+    }
+    // What is known without the list of AI models. That list can fail alone
+    match a {
+        Claude => {
+            if let Some(out) = output(&["auth", "status"]).await
                 && let Ok(v) = serde_json::from_slice::<Value>(&out.stdout)
             {
                 row["signedIn"] = json!(if v["loggedIn"] == true { "yes" } else { "no" });
-                // The program has no list. These short names always mean the newest one of each
-                row["models"] = json!([{"id":"opus","name":"Opus"},{"id":"sonnet","name":"Sonnet"},{"id":"haiku","name":"Haiku"}])
+                row["account"] = v["email"].clone()
             }
-            if a == Codex
-                && let Ok(Ok((signed, models))) = timeout(
-                    Duration::from_secs(8),
-                    codex::discover(command(&f, dir.path()).await),
-                )
-                .await
-            {
-                row["signedIn"] = signed;
-                row["models"] = models
+        }
+        Codex => {
+            if let Some(out) = output(&["login", "status"]).await {
+                let said = [out.stdout, out.stderr].concat();
+                let said = String::from_utf8_lossy(&said).to_lowercase();
+                if said.contains("not logged in") {
+                    row["signedIn"] = json!("no")
+                } else if out.status.success() && said.contains("logged in") {
+                    row["signedIn"] = json!("yes")
+                }
             }
-            if a == Antigravity
-                && let Some(out) = output(&["login", "--status"]).await
-            {
+        }
+        Antigravity => {
+            if let Some(out) = output(&["login", "--status"]).await {
                 // An older version does not know the question and answers with its help
                 let said = String::from_utf8_lossy(&out.stderr);
                 if out.status.success() {
@@ -232,25 +270,60 @@ pub async fn list(again: bool) -> Vec<Value> {
                     row["signedIn"] = json!("no")
                 }
             }
-            if a == Opencode
-                && let Some(out) = output(&["models", "--standalone"]).await
-            {
-                row["models"] = Value::Array(
-                    String::from_utf8_lossy(&out.stdout)
-                        .lines()
-                        .filter(|s| s.contains('/') && !s.contains(' '))
-                        .map(|s| json!({"id":s,"name":s}))
-                        .collect(),
-                );
-                // Some of its AI models need no account, so it is ready when it has any
-                let any = row["models"].as_array().is_some_and(|m| !m.is_empty());
-                row["signedIn"] = json!(if any { "yes" } else { "no" })
+        }
+        Opencode => {}
+    }
+    if row["signedIn"] == "no" {
+        return row;
+    }
+    let ask = async {
+        let c = command(&f, dir).await;
+        match a {
+            Claude => claude::discover(c).await,
+            Codex => codex::discover(c, &mut row).await,
+            Antigravity => antigravity::discover(c, dir).await,
+            Opencode => {
+                let out = output(&["models", "--standalone"])
+                    .await
+                    .ok_or("It did not answer in time.")?;
+                Ok(String::from_utf8_lossy(&out.stdout)
+                    .lines()
+                    .filter(|s| s.contains('/') && !s.contains(' '))
+                    .map(|s| json!({"id":s,"name":s}))
+                    .collect())
             }
         }
-        result.push(row)
+    };
+    let models = timeout(PATIENCE, ask)
+        .await
+        .unwrap_or_else(|_| Err("It did not answer in time.".into()));
+    match models {
+        Ok(models) => row["models"] = Value::Array(models),
+        Err(why) => row["problem"] = json!(why.chars().take(200).collect::<String>()),
     }
-    *cache = Some(result.clone());
-    result
+    // An older Antigravity cannot say who is signed in, but it opens a conversation only for them
+    if a == Antigravity && row["signedIn"] == "unknown" {
+        let refused = row["problem"].as_str().map(str::to_lowercase);
+        match refused {
+            None => row["signedIn"] = json!("yes"),
+            Some(why) if why.contains("auth") || why.contains("sign") => {
+                row["signedIn"] = json!("no");
+                row["problem"] = Value::Null
+            }
+            _ => {}
+        }
+    }
+    let any = row["models"].as_array().is_some_and(|m| !m.is_empty());
+    match a {
+        // These short names always mean the newest one of each
+        Claude if !any => {
+            row["models"] = json!([{"id":"opus","name":"Opus"},{"id":"sonnet","name":"Sonnet"},{"id":"haiku","name":"Haiku"}])
+        }
+        // Some of its AI models need no account, so it is ready when it has any
+        Opencode => row["signedIn"] = json!(if any { "yes" } else { "no" }),
+        _ => {}
+    }
+    row
 }
 #[derive(Default)]
 pub(super) struct Process(std::sync::Mutex<Option<u32>>);
@@ -355,8 +428,11 @@ impl Pipe {
         let params = &v["params"];
         let result = match v["method"].as_str().unwrap_or("") {
             "session/request_permission" => {
-                let studio = params["toolCall"]["_meta"]["mcp"]["serverName"] == "stemblocks";
-                let kind = if studio { "allow_once" } else { "reject_once" };
+                let kind = if ours(&params["toolCall"]) {
+                    "allow_once"
+                } else {
+                    "reject_once"
+                };
                 let selected = params["options"]
                     .as_array()
                     .and_then(|options| options.iter().find(|o| o["kind"] == kind));
@@ -385,6 +461,27 @@ impl Pipe {
         };
         self.send(json!({"jsonrpc":"2.0","id":id,"result":result}))
             .await
+    }
+}
+/// Whether a request for permission is about a tool of the Studio. Some versions of Antigravity
+/// name the server, others only the tool. The title is not read: words of the AI model can be in it
+fn ours(call: &Value) -> bool {
+    let server = &call["_meta"]["mcp"]["serverName"];
+    if !server.is_null() {
+        return server == "stemblocks";
+    }
+    // The program makes this name, and it is given no other server
+    call["name"]
+        .as_str()
+        .is_some_and(|name| name.starts_with("mcp_stemblocks_"))
+}
+/// Why a turn that ended by itself is still not an answer
+fn cut_short(reason: &Value) -> Option<&'static str> {
+    match reason.as_str()? {
+        "refusal" => Some("The AI model declined to answer this. Ask in another way."),
+        "max_tokens" => Some("The answer became too long and was cut off. Ask for less at once."),
+        "max_turn_requests" => Some("The assistant stopped after too many steps. Ask it to go on."),
+        _ => None,
     }
 }
 fn response(v: Value) -> Result<Value> {
@@ -551,7 +648,7 @@ async fn acp(
     } else {
         "session/new"
     };
-    let session = p.rpc(2, method, params).await?;
+    let mut session = p.rpc(2, method, params).await?;
     let id = q
         .session
         .clone()
@@ -563,8 +660,16 @@ async fn acp(
         if let Some(option) = options.and_then(|rows| rows.iter().find(|row| row["id"] == "model"))
         {
             if option["currentValue"] != *model {
+                let offered = acp_models(&session);
+                if !offered.is_empty() && !offered.iter().any(|m| m["id"] == *model) {
+                    return Err("This AI model is no longer offered. Choose another one.".into());
+                }
                 let setting = json!({"sessionId":id,"configId":"model","value":model});
-                p.rpc(3, "session/set_config_option", setting).await?;
+                let now = p.rpc(3, "session/set_config_option", setting).await?;
+                // Another model has other thinking levels
+                if now["configOptions"].is_array() {
+                    session["configOptions"] = now["configOptions"].clone()
+                }
             }
         } else {
             p.rpc(
@@ -574,6 +679,13 @@ async fn acp(
             )
             .await?;
         }
+    }
+    if let Some((option, level)) = q
+        .effort
+        .and_then(|e| thinking(&session["configOptions"], e))
+    {
+        let setting = json!({"sessionId":id,"configId":option,"value":level});
+        p.rpc(5, "session/set_config_option", setting).await?;
     }
     let mut prompt = vec![json!({"type":"text","text":format!("{}\n\n{}",q.system,q.prompt)})];
     if !q.images.is_empty() {
@@ -610,9 +722,76 @@ async fn acp(
                     n(&u["outputTokens"]),
                 )
             }
-            return Ok(());
+            return match cut_short(&result["stopReason"]) {
+                Some(why) => Err(why.into()),
+                None => Ok(()),
+            };
         }
     }
+}
+/// The AI models that a new conversation offers. The levels are those of the one in use
+fn acp_models(session: &Value) -> Vec<Value> {
+    let options = &session["configOptions"];
+    let older = session["models"]["availableModels"].as_array();
+    let (now, models) = match acp_option(options, "model") {
+        Some((row, models)) => (row["currentValue"].clone(), models),
+        None => (
+            session["models"]["currentModelId"].clone(),
+            older.cloned().unwrap_or_default(),
+        ),
+    };
+    let levels = acp_option(options, "thought_level").map(|(_, all)| {
+        let ids = Effort::ALL.iter().map(|e| e.id());
+        ids.filter(|id| all.iter().any(|o| o["value"] == *id))
+            .collect::<Vec<_>>()
+    });
+    models
+        .iter()
+        .map(|m| {
+            let id = if m["value"].is_string() {
+                &m["value"]
+            } else {
+                &m["modelId"]
+            };
+            let mut row = json!({"id":id,"name":m["name"]});
+            // The level option is about the model in use. Antigravity also names each pair: "model-high"
+            let pairs: Vec<_> = Effort::ALL
+                .iter()
+                .map(|e| e.id())
+                .filter(|level| {
+                    let pair = format!("{}-{level}", id.as_str().unwrap_or(""));
+                    older.is_some_and(|all| all.iter().any(|o| o["modelId"] == *pair))
+                })
+                .collect();
+            if !pairs.is_empty() {
+                row["levels"] = json!(pairs)
+            } else if let Some(levels) = levels.as_ref().filter(|_| *id == now) {
+                row["levels"] = json!(levels)
+            }
+            row
+        })
+        .collect()
+}
+/// One setting of a conversation, and its values. They can stand in groups.
+fn acp_option<'a>(options: &'a Value, category: &str) -> Option<(&'a Value, Vec<Value>)> {
+    let row = options
+        .as_array()?
+        .iter()
+        .find(|r| r["category"] == category || r["id"] == category)?;
+    let flat = row["options"].as_array()?.iter().flat_map(|o| {
+        o["options"]
+            .as_array()
+            .cloned()
+            .unwrap_or_else(|| vec![o.clone()])
+    });
+    Some((row, flat.collect()))
+}
+/// The setting of a program for the thinking level, and the value to give it.
+fn thinking(options: &Value, want: Effort) -> Option<(Value, &'static str)> {
+    let (row, all) = acp_option(options, "thought_level")?;
+    let offered: Vec<_> = all.iter().filter_map(|o| o["value"].as_str()).collect();
+    let level = want.nearest(&offered)?;
+    (row["currentValue"] != level).then(|| (row["id"].clone(), level))
 }
 fn acp_update(u: &Value, e: &mut Events<'_>) {
     match u["sessionUpdate"].as_str() {
@@ -624,6 +803,73 @@ fn acp_update(u: &Value, e: &mut Events<'_>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn thinking_levels() {
+        let q: Ask = serde_json::from_value(
+            json!({"run":"a","agent":"claude","system":"","prompt":"","effort":"xhigh"}),
+        )
+        .unwrap();
+        assert_eq!(q.effort, Some(Effort::Xhigh));
+        let options = json!([{"id":"model","category":"model","options":[]},{"id":"effort","category":"thought_level","currentValue":"default","options":[{"value":"low"},{"value":"high"},{"value":"default"}]}]);
+        assert_eq!(
+            thinking(&options, Effort::Max),
+            Some((json!("effort"), "high"))
+        );
+        assert_eq!(thinking(&options, Effort::Medium).unwrap().1, "low");
+        assert_eq!(thinking(&json!([]), Effort::Low), None);
+        let models = acp_models(&json!({"configOptions":[
+            {"id":"model","category":"model","currentValue":"a","options":[{"group":"g","name":"G","options":[{"value":"a","name":"A"}]},{"value":"b","name":"B"}]},
+            {"id":"effort","category":"thought_level","options":[{"value":"low"},{"value":"none"}]}
+        ]}));
+        assert_eq!(
+            models,
+            [
+                json!({"id":"a","name":"A","levels":["low"]}),
+                json!({"id":"b","name":"B"})
+            ]
+        );
+        // The older list of Antigravity has each model with each of its levels
+        let models = acp_models(&json!({
+            "models":{"availableModels":[{"modelId":"a-low"},{"modelId":"a-xhigh"},{"modelId":"b-high"}]},
+            "configOptions":[
+                {"id":"model","currentValue":"a","options":[{"value":"a","name":"A"},{"value":"b","name":"B"}]},
+                {"id":"thought_level","options":[{"options":[{"value":"low"},{"value":"xhigh"}]}]}
+            ]
+        }));
+        assert_eq!(models[0]["levels"], json!(["low", "xhigh"]));
+        assert_eq!(models[1]["levels"], json!(["high"]));
+        let grouped = json!([{"id":"thought_level","options":[{"options":[{"value":"low"}]}]}]);
+        assert_eq!(thinking(&grouped, Effort::High).unwrap().1, "low");
+        let models = claude::models(
+            &json!([{"value":"default","displayName":"Default"},{"value":"opus","displayName":"Opus 5.6","supportedEffortLevels":["low","max"]},{"value":"old","displayName":"Old","overflow":true},{"value":"small","displayName":"Small"}]),
+        );
+        assert_eq!(
+            models,
+            [
+                json!({"id":"opus","name":"Opus 5.6","levels":["low","max"]}),
+                json!({"id":"small","name":"Small","levels":[]})
+            ]
+        );
+    }
+    #[test]
+    fn permission_and_end() {
+        // As Antigravity 1.6.4 asks, and as versions that name the server do
+        assert!(ours(
+            &json!({"name":"mcp_stemblocks_read_block","title":"Run mcp_stemblocks_read_block"})
+        ));
+        assert!(ours(&json!({"_meta":{"mcp":{"serverName":"stemblocks"}}})));
+        assert!(!ours(
+            &json!({"name":"write_to_file","title":"mcp_stemblocks_read_block"})
+        ));
+        assert!(!ours(&json!({"name":"mcp_other_read_block"})));
+        assert!(!ours(
+            &json!({"name":"mcp_stemblocks_read_block","_meta":{"mcp":{"serverName":"other"}}})
+        ));
+        assert!(!ours(&json!({})));
+        assert!(cut_short(&json!("max_tokens")).is_some());
+        assert_eq!(cut_short(&json!("end_turn")), None);
+        assert_eq!(cut_short(&Value::Null), None);
+    }
     #[test]
     fn streams() {
         let output = std::sync::Mutex::new(String::new());

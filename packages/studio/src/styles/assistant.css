@@ -88,4 +88,5 @@
   @media (prefers-reduced-motion: reduce) {
     .st-wait, .st-total, .st-step, .st-step .st-diff, .st-step[data-state="busy"] > button { animation: none; }
   }
+  .st-defaults { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
 }

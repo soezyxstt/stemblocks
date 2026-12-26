@@ -131,8 +131,8 @@ async fn act(q: &Setup, desk: &mut Desk, on: &(dyn Fn(Value) + Send + Sync)) -> 
             && q.act == Act::SignIn
         {
             *shown = true;
-            // These programs open the browser themselves. Codex hears from the page directly, so it takes no code
-            on(json!({"t":"page","url":url,"opened":true,"paste":q.agent != Codex}))
+            // These programs open the browser themselves, and hear from the page. Only Claude can also take a code
+            on(json!({"t":"page","url":url,"opened":true,"paste":q.agent == Claude}))
         }
     };
     let mut c = command(&file, &work().map_err(|e| e.to_string())?).await;

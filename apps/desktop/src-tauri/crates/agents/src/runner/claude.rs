@@ -43,10 +43,50 @@ pub(super) fn start(c: &mut Command, q: &Ask, dir: &Path, url: &str, token: &str
     if let Some(model) = &q.model {
         c.arg("--model").arg(model);
     }
+    if let Some(effort) = q.effort {
+        c.arg("--effort").arg(effort.id());
+    }
     if let Some(id) = &q.session {
         c.arg("--resume").arg(id);
     }
     Pipe::start(c)
+}
+/// The AI models that the program offers, with their thinking levels. It asks nothing of the plan.
+pub(super) async fn discover(mut c: Command) -> Result<Vec<Value>> {
+    c.args([
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--setting-sources",
+        "",
+    ]);
+    let mut p = Pipe::start(&mut c)?;
+    p.send(json!({"type":"control_request","request_id":"1","request":{"subtype":"initialize"}}))
+        .await?;
+    loop {
+        let v = p.next().await?;
+        if v["type"] == "control_response" {
+            return Ok(models(&v["response"]["response"]["models"]));
+        }
+    }
+}
+pub(super) fn models(list: &Value) -> Vec<Value> {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        // The first is "whatever is best now", which the Studio has itself. The last ones are older
+        .filter(|m| m["value"] != "default" && m["overflow"] != true)
+        .map(|m| {
+            let levels = m["supportedEffortLevels"].as_array().cloned();
+            json!({"id":m["value"],"name":m["displayName"],"levels":levels.unwrap_or_default()})
+        })
+        .collect()
 }
 pub(super) async fn chat(
     p: &mut Pipe,

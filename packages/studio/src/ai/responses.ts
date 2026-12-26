@@ -2,7 +2,7 @@
 import { badAddress, briefError, events, unseen, wordsFor } from "./openai.ts";
 import { Cut, Plain, stopped, type Call, type Message, type Provider, type Request, type Turn } from "./types.ts";
 
-export type ResponsesOptions = { base: string; model: string; key?: string; sees: boolean; fetch?: typeof fetch };
+export type ResponsesOptions = { base: string; model: string; key?: string; sees: boolean; /** How long it thinks */ level?: string; fetch?: typeof fetch };
 
 export const responsesEndpoint = (base: string): string => {
   const u = new URL(base);
@@ -27,7 +27,7 @@ function wire(messages: readonly Message[], sees: boolean): unknown[] {
 
 type StreamItem = { type?: string; id?: string; call_id?: string; name?: string; arguments?: string; content?: { type?: string; text?: string }[]; [k: string]: unknown };
 
-export function responses({ base, model, key, sees, fetch: get = fetch }: ResponsesOptions): Provider {
+export function responses({ base, model, key, sees, level, fetch: get = fetch }: ResponsesOptions): Provider {
   return {
     async send({ system, tools, messages, signal, onText }: Request): Promise<Turn> {
       const bad = badAddress(base);
@@ -44,6 +44,7 @@ export function responses({ base, model, key, sees, fetch: get = fetch }: Respon
             prompt_cache_key: "stemblocks-studio",
             // Models that do not reason refuse this with an error 400
             ...(!/^(ft:)?(gpt-[34]|chatgpt)/.test(model) && { include: ["reasoning.encrypted_content"] }),
+            ...(level && { reasoning: { effort: level } }),
             input: wire(messages, sees),
             // Without strict: false this API makes every optional field of a tool required
             tools: tools.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.schema, strict: false })),

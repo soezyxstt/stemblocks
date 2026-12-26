@@ -42,12 +42,16 @@ export type SelectFieldProps = {
   "aria-labelledby"?: string;
   "data-path"?: string;
   className?: string;
+  /** Shown without the box of a field, for a toolbar */
+  bare?: boolean;
+  side?: "top" | "bottom";
+  onOpen?: () => void;
   /** Action menu mode: keeps showing placeholder and invokes onValueChange when an option is chosen. */
   action?: boolean;
 };
 
 export function SelectField({
-  value, onValueChange, options, placeholder, disabled, invalid, id, className, action,
+  value, onValueChange, options, placeholder, disabled, invalid, id, className, action, bare, side = "bottom", onOpen,
   "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, "data-path": dataPath,
 }: SelectFieldProps) {
   const byValue = useMemo(() => new Map(options.map((o) => [o.value, o.label])), [options]);
@@ -59,10 +63,11 @@ export function SelectField({
       disabled={disabled}
       modal={false}
       presentation="popover"
+      onOpenChange={(o) => o && onOpen?.()}
     >
       <SelectTrigger
         id={id}
-        className={className ? `ui-select-trigger ${className}` : "ui-select-trigger"}
+        className={bare ? className : className ? `ui-select-trigger ${className}` : "ui-select-trigger"}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-invalid={invalid || undefined}
@@ -73,9 +78,9 @@ export function SelectField({
         <Chevron />
       </SelectTrigger>
       <SelectContent
-        className="ui-popup"
-        side="bottom"
-        align="start"
+        className={bare ? "ui-popup ui-popup-free" : "ui-popup"}
+        side={side}
+        align={bare ? "end" : "start"}
         sideOffset={4}
         collisionPadding={8}
         alignItemWithTrigger={false}

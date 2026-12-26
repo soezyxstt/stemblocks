@@ -204,6 +204,7 @@
   .ui-combo-btn { display: inline-grid; place-items: center; width: 1.75rem; min-height: 1.75rem; padding: 0; border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; flex: none; }
   .ui-combo-btn:hover { color: var(--foreground); }
   .ui-popup { z-index: 60; width: var(--anchor-width); max-width: calc(100vw - 1rem); max-height: min(18rem, var(--available-height, 18rem)); overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--foreground); font-family: "B612", "B612 wait", system-ui, sans-serif; font-size: 0.875rem; line-height: 1.4; outline: none; transform-origin: var(--transform-origin); transition: opacity var(--quick) var(--out), scale var(--quick) var(--out); }
+  .ui-popup-free { width: max-content; min-width: 13rem; }
   .ui-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.96; }
   .ui-combo-list { display: grid; }
   .ui-opt { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; padding: 0.3125rem 0.5rem; border-radius: 4px; color: var(--foreground); cursor: default; outline: none; scroll-margin: 0.25rem; }

@@ -28,4 +28,4 @@ Settings installs the programs and signs in to them, so a teacher needs no termi
 
 The server listens on `127.0.0.1` only, and each answer has a token of its own that ends with it. The agent gets no shell, no files, no web and none of the person's other MCP servers.
 
-To try an agent without a window: `cargo run -p agents --example probe -- list`, or `probe -- claude haiku`. `probe -- setup '{"agent":"codex","act":"signIn"}' 20` signs in, and gives up after 20 seconds. With `PROBE_PICTURE=sketch.jpg` it asks what is in that picture.
+To try an agent without a window: `cargo run -p agents --example probe -- list`, or `probe -- claude haiku`. `probe -- setup '{"agent":"codex","act":"signIn"}' 20` signs in, and gives up after 20 seconds. With `PROBE_PICTURE=sketch.jpg` it asks what is in that picture, and `PROBE_EFFORT=low` sets the thinking level.

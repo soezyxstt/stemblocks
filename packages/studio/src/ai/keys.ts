@@ -2,13 +2,25 @@
 import { badAddress } from "./openai.ts";
 import { providerByBase, providerById, type ProviderId } from "./providers.ts";
 import type { Provider } from "./types.ts";
-import type { AgentId } from "../host/agents.ts";
+import type { AgentId, AgentInfo } from "../host/agents.ts";
 import type { Host } from "../host/host.ts";
 
 export const agentId = (choice: unknown): AgentId | undefined => {
   if (typeof choice === "string" && /^agent:(claude|codex|antigravity|opencode)$/.test(choice)) return choice.slice(6) as AgentId;
 };
 export type Choice = `agent:${AgentId}` | ProviderId | "custom" | "hosted";
+/** How long an AI model thinks before it answers. The names are those of the programs and the providers */
+export const LEVELS = [
+  { id: "low", name: "Low", say: "Quick answers" },
+  { id: "medium", name: "Medium", say: "Good for most blocks" },
+  { id: "high", name: "High", say: "For harder blocks" },
+  { id: "xhigh", name: "Extra high", say: "Slow, for the hardest" },
+  { id: "max", name: "Max", say: "Slowest, uses the most" },
+] as const;
+export type Level = (typeof LEVELS)[number]["id"];
+const isLevel = (x: unknown): x is Level => LEVELS.some((l) => l.id === x);
+/** What an assistant starts with each time a person chooses it. An empty model leaves the choice to the assistant */
+export type Preset = { model: string; level?: Level; /** The model can look at pictures */ sees?: boolean };
 export type Setup = {
   provider: Choice;
   /** Saved model id per provider, so switching keeps each provider's model */
@@ -19,6 +31,9 @@ export type Setup = {
   sees: boolean;
   /** Per-provider picture preference */
   seesBy?: Partial<Record<Choice, boolean>>;
+  /** The thinking level in use, per provider. None leaves it to the model */
+  levels?: Partial<Record<Choice, Level>>;
+  defaults?: Partial<Record<Choice, Preset>>;
   /** The providers with a key that the person has set up, in that order */
   added?: Choice[];
 };
@@ -50,6 +65,32 @@ export const modelOf = (s: Setup): string => {
   return s.provider === "claude" ? CLAUDE[0].id : "";
 };
 export const seesOf = (s: Setup): boolean => s.seesBy?.[s.provider] ?? s.sees;
+
+export const levelOf = (s: Setup): Level | undefined => s.levels?.[s.provider];
+export const presetOf = (s: Setup, c: Choice): Preset => s.defaults?.[c] ?? { model: c === "claude" ? CLAUDE[0].id : "" };
+/** Chooses an assistant, with its own default model and thinking level */
+export function choosing(s: Setup, c: Choice): Setup {
+  const { model, level, sees } = presetOf(s, c);
+  return { ...s, provider: c, models: c === "hosted" ? s.models : { ...s.models, [c]: model }, levels: { ...s.levels, [c]: level }, seesBy: { ...s.seesBy, [c]: sees ?? s.seesBy?.[c] } };
+}
+/** Changes the default. The assistant in use takes it at once */
+export function presetting(s: Setup, c: Choice, p: Preset): Setup {
+  const next = { ...s, defaults: { ...s.defaults, [c]: p } };
+  return s.provider === c ? choosing(next, c) : next;
+}
+const SOME: readonly Level[] = ["low", "medium", "high"];
+/** The levels that a provider with a key takes for this model. Others refuse the question when they get one */
+export function keyLevels(s: Setup): readonly Level[] {
+  if (s.provider === "claude") return LEVELS.map((l) => l.id);
+  if (s.provider === "openai") return /^(ft:)?(gpt-[34]|chatgpt)/.test(modelOf(s)) ? [] : SOME;
+  return s.provider === "google" || s.provider === "openrouter" ? SOME : [];
+}
+/** The levels of an assistant on this computer. Not every program names them */
+export function agentLevels(a: AgentInfo | undefined, model: string): readonly Level[] {
+  // The program picks the model of "Automatic", so only what all of them take
+  const known = (a?.models ?? []).filter((m) => m.levels && (!model || m.id === model));
+  return known.length ? LEVELS.map((l) => l.id).filter((l) => known.every((m) => m.levels!.includes(l))) : SOME;
+}
 
 /** Where a key belongs to. A key for one provider origin is never sent to another. */
 export const owner = (s: Setup): string => {
@@ -100,7 +141,11 @@ export function parseSetup(raw: string | null, desktop = false): Setup {
     const added = (Array.isArray(s.added) ? s.added : []).filter((x, i, a) => byKey(x) && a.indexOf(x) === i);
     // What was set up before there was a list
     if (!Array.isArray(s.added) && (s.provider || s.kind) && byKey(provider) && !added.includes(provider)) added.push(provider);
-    return { provider, models, base, sees, seesBy, added };
+    const levels: Setup["levels"] = Object.fromEntries(Object.entries(s.levels ?? {}).filter(([, l]) => isLevel(l)));
+    // Before there were defaults, the model in use was the one that a person had set
+    const from = s.defaults ?? Object.fromEntries(Object.entries(models).map(([c, model]) => [c, { model, sees: seesBy[c as Choice] }]));
+    const defaults: Setup["defaults"] = Object.fromEntries(Object.entries(from).filter(([, p]) => typeof p?.model === "string").map(([c, p]) => [c, { model: p!.model, ...(isLevel(p!.level) && { level: p!.level }), ...(typeof p!.sees === "boolean" && { sees: p!.sees }) }]));
+    return { provider, models, base, sees, seesBy, added, levels, defaults };
   } catch {
     return FIRST;
   }
@@ -186,12 +231,14 @@ export const lacking = (s: Setup | null, desktop: boolean): string | null =>
 export const voice = (s: Setup): string => `${s.provider} ${baseOf(s)} ${modelOf(s).trim()}`;
 
 export async function providerFor(s: Setup): Promise<Provider> {
-  if (s.provider === "claude") return (await import("./anthropic.ts")).anthropic({ key: keyFor(s), model: modelOf(s) });
+  if (s.provider === "claude") return (await import("./anthropic.ts")).anthropic({ key: keyFor(s), model: modelOf(s), level: levelOf(s) });
   if (s.provider === "hosted") return (await import("./openai.ts")).openai({ ...HOSTED!, sees: true });
   const spec = providerById(s.provider);
   const model = modelOf(s).trim();
   const key = keyFor(s) || undefined;
   const sees = seesOf(s);
-  if (spec?.protocol === "responses") return (await import("./responses.ts")).responses({ base: spec.base, model, key, sees });
-  return (await import("./openai.ts")).openai({ base: baseOf(s), model, key, sees, dialect: spec?.dialect ?? "standard", counts: !!spec && spec.id !== "mistral" });
+  const wanted = levelOf(s);
+  const level = wanted && keyLevels(s).includes(wanted) ? wanted : undefined;
+  if (spec?.protocol === "responses") return (await import("./responses.ts")).responses({ base: spec.base, model, key, sees, level });
+  return (await import("./openai.ts")).openai({ base: baseOf(s), model, key, sees, level, dialect: spec?.dialect ?? "standard", counts: !!spec && spec.id !== "mistral" });
 }

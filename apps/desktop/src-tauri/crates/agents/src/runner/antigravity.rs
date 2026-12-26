@@ -8,3 +8,13 @@ pub(super) fn start(c: &mut Command) -> Result<Pipe> {
     ]);
     Pipe::start(c)
 }
+/// A new conversation names the AI models. Nothing is asked in it.
+pub(super) async fn discover(mut c: Command, dir: &Path) -> Result<Vec<Value>> {
+    let mut p = start(&mut c)?;
+    let hello = json!({"protocolVersion":1,"clientCapabilities":{},"clientInfo":{"name":"stemblocks","version":"1"}});
+    p.rpc(1, "initialize", hello).await?;
+    let session = p
+        .rpc(2, "session/new", json!({"cwd":dir,"mcpServers":[]}))
+        .await?;
+    Ok(acp_models(&session))
+}

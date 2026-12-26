@@ -2,7 +2,7 @@
 import type { Dialect } from "./providers.ts";
 import { Cut, Plain, stopped, type Call, type Message, type Provider, type Request, type Turn } from "./types.ts";
 
-export type Options = { base: string; model: string; key?: string; /** The model can look at pictures */ sees: boolean; dialect?: Dialect; /** Ask for the number of tokens. Not every server knows this field */ counts?: boolean; fetch?: typeof fetch };
+export type Options = { base: string; model: string; key?: string; /** The model can look at pictures */ sees: boolean; /** How long it thinks */ level?: string; dialect?: Dialect; /** Ask for the number of tokens. Not every server knows this field */ counts?: boolean; fetch?: typeof fetch };
 
 /** Why an address cannot be used, or null. A key must not travel in the open. */
 export function badAddress(base: string): string | null {
@@ -139,7 +139,7 @@ export const wordsFor = (status: number, model: string): string =>
   : status >= 500 ? "The provider has a problem at the moment. Ask again in a minute"
   : "The provider did not accept the request. Check in the settings that the model can use tools";
 
-export function openai({ base, model, key, sees, dialect = "standard", counts = false, fetch: get = fetch }: Options): Provider {
+export function openai({ base, model, key, sees, level, dialect = "standard", counts = false, fetch: get = fetch }: Options): Provider {
   return {
     async send({ system, tools, messages, signal, onText }: Request): Promise<Turn> {
       const bad = badAddress(base);
@@ -150,6 +150,7 @@ export function openai({ base, model, key, sees, dialect = "standard", counts = 
           method: "POST", signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", cache: "no-store",
           headers: { "content-type": "application/json", ...(key && { authorization: `Bearer ${key}` }) },
           body: JSON.stringify({ model, stream: true, ...(counts && { stream_options: { include_usage: true } }),
+            ...(level && (dialect === "openrouter" ? { reasoning: { effort: level } } : { reasoning_effort: level })),
             // Claude keeps nothing in its cache unless it is asked to. Other models do so by themselves
             ...(dialect === "openrouter" && /^~?anthropic\//.test(model) && { cache_control: { type: "ephemeral" } }), messages: [{ role: "system", content: system }, ...wire(messages, sees, dialect)], tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.schema } })) }),
         });

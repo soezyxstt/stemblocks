@@ -239,7 +239,7 @@ export function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const KEYS: [string, string][] = [["Ctrl Z", "Undo"], ["Ctrl Shift Z", "Redo"], ["Ctrl S", "Save"], ["Space", "Play or pause, in the scene"], ["← →", "Step through time, in the scene"], ["Shift with an arrow", "Turn the scene"], ["Escape", "Select nothing"], ["?", "This list"]];
+const KEYS: [string, string][] = [["Ctrl Z", "Undo"], ["Ctrl Shift Z", "Redo"], ["Ctrl S", "Save"], ["Ctrl B", "Hide or show the side panel"], ["Space", "Play or pause, in the scene"], ["← →", "Step through time, in the scene"], ["Shift with an arrow", "Turn the scene"], ["Escape", "Select nothing"], ["?", "This list"]];
 const FILE_KEYS: [string, string][] = [["Ctrl O", "Open a file"], ["Ctrl Shift S", "Save as another file"]];
 const TOOL_KEYS: [string, string][] = [["Ctrl I", "Add a part"], ["Ctrl D", "Duplicate what is selected"], ["Delete", "Delete what is selected"], ["F2", "Rename it"], ["Alt ↑  Alt ↓", "Move it up or down"], ["Alt 1 to Alt 7", "Parts, Model, Inspector, Assistant, JSON, Problems, Reader"], ["Escape", "Leave the JSON editor"]];
 export function Help({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {

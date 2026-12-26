@@ -1,5 +1,6 @@
 use super::*;
 fn base(c: &mut Command) {
+    // Codex takes a value that is no TOML as text. Without quotes no script of Windows can break them
     c.args([
         "app-server",
         "-c",
@@ -29,13 +30,13 @@ fn base(c: &mut Command) {
         "-c",
         "features.multi_agent=false",
         "-c",
-        "web_search=\"disabled\"",
+        "web_search=disabled",
         "-c",
         "project_doc_max_bytes=0",
         "-c",
-        "sandbox_mode=\"read-only\"",
+        "sandbox_mode=read-only",
         "-c",
-        "approval_policy=\"on-request\"",
+        "approval_policy=on-request",
     ]);
 }
 pub(super) fn start(c: &mut Command, url: &str, token: &str) -> Result<Pipe> {
@@ -52,29 +53,31 @@ async fn init(p: &mut Pipe) -> Result<()> {
     .await?;
     p.send(json!({"method":"initialized"})).await
 }
-pub(super) async fn discover(mut c: Command) -> Result<(Value, Value)> {
+pub(super) async fn discover(mut c: Command, row: &mut Value) -> Result<Vec<Value>> {
     base(&mut c);
     let mut p = Pipe::start(&mut c)?;
     init(&mut p).await?;
     let account = p
         .rpc(2, "account/read", json!({"refreshToken":false}))
         .await?;
+    let account = &account["account"];
+    row["signedIn"] = json!(if account.is_null() { "no" } else { "yes" });
+    row["account"] = account["email"].clone();
     let models = p.rpc(3, "model/list", json!({})).await?;
-    Ok((
-        json!(if account["account"].is_null() {
-            "no"
-        } else {
-            "yes"
-        }),
-        Value::Array(
-            models["data"]
+    Ok(models["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|m| {
+            let levels: Vec<_> = m["supportedReasoningEfforts"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|m| json!({"id":m["id"],"name":m["displayName"]}))
-                .collect(),
-        ),
-    ))
+                .map(|l| &l["reasoningEffort"])
+                .collect();
+            json!({"id":m["id"],"name":m["displayName"],"levels":levels})
+        })
+        .collect())
 }
 // Machine settings can add servers even when the user table is empty.
 async fn inventory(p: &mut Pipe, thread: &Value) -> Result<Vec<Value>> {
@@ -145,9 +148,29 @@ pub(super) async fn chat(
             .iter()
             .map(|i| json!({"type":"image","url":format!("data:{};base64,{}",i.mime,i.base64)})),
     );
-    let turn = p
-        .rpc(4, "turn/start", json!({"threadId":id,"input":input}))
-        .await?;
+    let mut start = json!({"threadId":id,"input":input});
+    if let Some(effort) = q.effort {
+        // The account or the program can have changed since the level was chosen
+        let known = p.rpc(7, "model/list", json!({})).await?;
+        let used = known["data"]
+            .as_array()
+            .and_then(|all| all.iter().find(|m| m["id"] == thread["model"]));
+        let offered: Option<Vec<_>> = used
+            .and_then(|m| m["supportedReasoningEfforts"].as_array())
+            .map(|all| {
+                all.iter()
+                    .filter_map(|l| l["reasoningEffort"].as_str())
+                    .collect()
+            });
+        let level = match &offered {
+            Some(offered) => effort.nearest(offered),
+            None => Some(effort.id()),
+        };
+        if let Some(level) = level {
+            start["effort"] = json!(level)
+        }
+    }
+    let turn = p.rpc(4, "turn/start", start).await?;
     loop {
         let v = tokio::select! {v=p.next()=>v?,_=stop.cancelled()=>return p.send(json!({"id":5,"method":"turn/interrupt","params":{"threadId":id,"turnId":turn["turn"]["id"]}})).await};
         if v["id"].is_number() || v["id"].is_string() {
@@ -206,8 +229,8 @@ fn no_shell_or_user_hooks() {
         "features.hooks=false",
         "features.shell_tool=false",
         "features.unified_exec=false",
-        "web_search=\"disabled\"",
-        "sandbox_mode=\"read-only\"",
+        "web_search=disabled",
+        "sandbox_mode=read-only",
     ] {
         assert!(args.contains(&flag))
     }

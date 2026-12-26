@@ -20,6 +20,8 @@ export class Setups {
   view: SetupsView = { list: [], loading: false, error: "", jobs: {}, said: {} };
   private readonly heard = new Set<() => void>();
   private asked = 0;
+  /** Signed in here. A program that cannot say so is believed */
+  private readonly signed = new Set<AgentId>();
   private readonly bridge: AgentBridge;
   /** Opens a page in the browser */
   private readonly visit: (url: string) => void;
@@ -41,7 +43,7 @@ export class Setups {
     this.set({ loading: true, error: "" });
     try {
       const list = await this.bridge.list(again);
-      if (mine === this.asked) this.set({ list, loading: false });
+      if (mine === this.asked) this.set({ list: list.map((a) => (a.signedIn === "unknown" && this.signed.has(a.id) ? { ...a, signedIn: "yes" } : a)), loading: false });
     } catch (e) {
       if (mine === this.asked) this.set({ loading: false, error: reason(e) });
     }
@@ -62,6 +64,8 @@ export class Setups {
       if (!page.opened) this.visit(page.url);
     }).catch((e: unknown) => ({ why: "error" as const, message: reason(e) }));
     const good = end.why === "done";
+    if (good && q.act === "signIn") this.signed.add(id);
+    if (good && q.act === "signOut") this.signed.delete(id);
     // The new state has to be there before the job is gone, or the old button comes back for a moment
     if (good) await this.look(true);
     this.job(id, undefined, end.why === "error" ? { s: end.message ?? "This did not work. Try again.", bad: true }

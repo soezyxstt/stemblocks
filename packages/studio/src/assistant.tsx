@@ -107,7 +107,7 @@ function StepLine({ step }: { step: Step }) {
           <pre tabIndex={0}>{step.call.name === "read_block" ? "It got the document as it was at that moment." : result.text.slice(0, 6000)}</pre>
         </Fold>
       ) : (
-        <button type="button" disabled><Icon name="right" /><span>{words}</span></button>
+        <button type="button" disabled><Icon name="next" /><span>{words}</span></button>
       )}
       {result?.image && <img src={`data:${result.image.mime};base64,${result.image.base64}`} alt="What the assistant saw" />}
       {c && (simple ? <Fold summary="Show what changed"><Diff lines={c.lines} /></Fold> : <Diff lines={c.lines} />)}

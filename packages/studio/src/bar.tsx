@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import type { OnDisk } from "./index.tsx";
+import { PaneButtons, type Panes, type Side } from "./panes.tsx";
 import { titleOf } from "./model/desk.ts";
 import { setTitle, titleWords } from "./model/simple.ts";
 import { ThemeSwitch } from "./ui/theme.tsx";
@@ -45,8 +46,8 @@ function Title() {
   return <h1><button ref={button} type="button" className="st-bar-title" title={`${title}. Click to change the title`} disabled={!!v.slip} onClick={() => setText(words)}>{title}</button></h1>;
 }
 
-type BarProps = { said: string | null; file: OnDisk | null; onHelp: () => void; onShare: () => void; onSave: (as: boolean) => void; onOpen: () => void };
-export function Bar({ said, file, onHelp, onShare, onSave, onOpen }: BarProps) {
+type BarProps = { panes: Panes; sides: readonly Side[]; said: string | null; file: OnDisk | null; onHelp: () => void; onShare: () => void; onSave: (as: boolean) => void; onOpen: () => void };
+export function Bar({ panes, sides, said, file, onHelp, onShare, onSave, onOpen }: BarProps) {
   const v = useDesk();
   const { desk, host, home, teachThis, simple, setSimple } = useStudio();
   const { origin } = v;
@@ -67,6 +68,7 @@ export function Bar({ said, file, onHelp, onShare, onSave, onOpen }: BarProps) {
       <p className="st-state" role="status" data-bad={v.saving === "failed" || undefined} title={file?.path ?? said ?? state}><span key={said ?? state}>{said ?? state}</span></p>
       <span className="st-bar-more">
         <Corner onHelp={onHelp} />
+        <PaneButtons panes={panes} sides={sides} />
         <button type="button" className="st-swap" onClick={() => setSimple(!simple)}>{simple ? "All tools" : "Simple view"}</button>
         {host.files && (
           <>

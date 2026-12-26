@@ -1,5 +1,6 @@
 /** The plain editor: a large scene, and one panel with what a teacher changes. The whole editor is one click away. */
 import "./styles/simple.css";
+import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { remove, step } from "./actions.ts";
@@ -10,20 +11,33 @@ import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { addBeat, badParam, beatRows, insertValue, namePart, paramRows, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
 import { split } from "./model/paths.ts";
+import { Grip, type Panes } from "./panes.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, SelectField } from "./ui/select.tsx";
 
-type SimpleProps = { big: boolean; stage: ReactNode; /** The place for what stands beside the scene */ slot: (el: HTMLElement | null) => void; chat: boolean; onChat: (on: boolean) => void };
-export function Simple({ big, stage, slot, chat, onChat }: SimpleProps) {
+const beside46 = () => matchMedia("(width >= 46rem)");
+const useBeside = () => useSyncExternalStore((f) => {
+  const m = beside46();
+  m.addEventListener("change", f);
+  return () => m.removeEventListener("change", f);
+}, () => beside46().matches);
+
+type SimpleProps = { panes: Panes; big: boolean; stage: ReactNode; /** The place for what stands beside the scene */ slot: (el: HTMLElement | null) => void; chat: boolean; onChat: (on: boolean) => void };
+export function Simple({ panes, big, stage, slot, chat, onChat }: SimpleProps) {
+  const row = useBeside();
   const [beside, setBeside] = useState(false);
   const tab = chat ? "assistant" : beside && !big ? "reader" : "edit";
   const reader = <div ref={slot} className="st-slot" />;
   return (
-    <div className="st-simple">
-      <div className="st-simple-scene">
-        {stage}
-        {big && <section className="st-simple-beside" aria-label="What students have below the scene">{reader}</section>}
-      </div>
+    <Resizable className={`st-simple ${row ? "st-cols" : "st-rows"}`} orientation={row ? "horizontal" : "vertical"} autoSaveId={`stemblocks-studio:simple-${row ? "columns" : "rows"}`} controller={panes.cols} onLayoutChange={panes.read}>
+      <ResizablePanel id="scene" minSize={30}>
+        <div className="st-simple-scene">
+          {stage}
+          {big && <section className="st-simple-beside" aria-label="What students have below the scene">{reader}</section>}
+        </div>
+      </ResizablePanel>
+      <Grip label={row ? "Width of the side panel" : "Height of the scene"} />
+      <ResizablePanel id="right" defaultSize={row ? 30 : 58} minSize={row ? "18rem" : 20} collapsible>
       <Tabs className="st-tabs st-simple-panel" value={tab} onValueChange={(t) => t && (onChat(t === "assistant"), setBeside(t === "reader"))}>
         <TabsList aria-label="Edit the block"><TabsTab value="edit">Edit</TabsTab>{!big && <TabsTab value="reader">Students see</TabsTab>}<TabsTab value="assistant">Assistant</TabsTab><TabsIndicator /></TabsList>
         <TabsPanel value="edit" keepMounted><Edit /></TabsPanel>
@@ -31,7 +45,8 @@ export function Simple({ big, stage, slot, chat, onChat }: SimpleProps) {
         {/* The chat goes on while the other panel is in front */}
         <TabsPanel value="assistant" keepMounted><Assistant /></TabsPanel>
       </Tabs>
-    </div>
+      </ResizablePanel>
+    </Resizable>
   );
 }
 
@@ -89,7 +104,7 @@ function Edit() {
 
 /** What is wrong, and the two ways out. */
 function Mistake() {
-  const { desk, setSimple } = useStudio();
+  const { desk, show } = useStudio();
   const v = useDesk();
   const wrong = v.issues.filter((i) => i.level === "error");
   const s = v.slip ? `The text of this block has a mistake in line ${v.slip.line}, so it cannot be changed here.` : v.state === "held" && wrong.length ? plainIssue(v.doc, wrong[0]) : null;
@@ -100,7 +115,7 @@ function Mistake() {
           <p><Icon name="alert" /><span><b>{v.partial ? "This block has a mistake." : "The scene still shows the version before this change."}</b> {s}</span></p>
           <div>
             {v.undo !== null && <button type="button" className="st-button" onClick={() => desk.undo()}><Icon name="undo" />Undo the last change</button>}
-            <button type="button" className="st-button" onClick={() => setSimple(false)}>Open all tools</button>
+            <button type="button" className="st-button" onClick={() => show("problems")}>Open all tools</button>
           </div>
         </>
       )}
@@ -184,7 +199,7 @@ function Number_({ label, value, unit, step: by, check, onChange }: { label: str
 }
 
 function Param({ p, onShown }: { p: ParamRow; onShown: (on: boolean) => void }) {
-  const { desk, setSimple } = useStudio();
+  const { desk, show } = useStudio();
   const off = useDesk((v) => !!v.slip);
   const number = (k: "value" | "min" | "max", label: string, value: number) => (
     <Number_ label={label} value={value} unit={k === "value" ? p.unit : undefined} step={p.step} check={(n) => badParam(desk.view.doc, p.id, { [k]: n })}
@@ -193,7 +208,7 @@ function Param({ p, onShown }: { p: ParamRow; onShown: (on: boolean) => void }) 
   return (
     <div className="st-param" data-param={p.id} role="group" aria-label={p.label}>
       {p.shown ? <Words one label="Name of the setting" value={p.words || p.label} onChange={(s) => desk.edit(setParam(desk.view.doc, p.id, { label: s }), `Rename ${p.label}`, { key: `params.${p.id}.label` })} /> : <p>{p.label}</p>}
-      {p.value === null ? <p className="st-note">This value follows a formula. <button type="button" className="st-link st-plain-link" onClick={() => setSimple(false)}>Open all tools to change it</button></p>
+      {p.value === null ? <p className="st-note">This value follows a formula. <button type="button" className="st-link st-plain-link" onClick={() => show("inspector")}>Open all tools to change it</button></p>
         : p.options ? (
           <div className="st-param-row"><span className="st-num st-num-wide"><span>Starts with</span>
             <SelectField aria-label={`${p.label}: starts with`} disabled={off} value={String(p.value)} options={p.options.map((o) => ({ value: String(o.value), label: o.label }))} onValueChange={(s) => desk.edit(setParam(desk.view.doc, p.id, { value: Number(s) }), `Change ${p.label}`)} />
@@ -258,7 +273,7 @@ function Steps() {
 }
 const never = () => () => {};
 function Beat({ b, last, onGone }: { b: BeatRow; last: boolean; onGone: () => void }) {
-  const { desk, tell, stem, setSimple } = useStudio();
+  const { desk, tell, stem, show } = useStudio();
   const asking = useSyncExternalStore(stem?.subscribe ?? never, () => !!stem?.asking);
   const doc = useDesk((v) => v.doc);
   const off = useDesk((v) => !!v.slip);
@@ -284,7 +299,7 @@ function Beat({ b, last, onGone }: { b: BeatRow; last: boolean; onGone: () => vo
       <Words key={turn} id={`${id}-s`} field={field} value={b.say} onChange={(s) => put(setBeat(desk.view.doc, b.index, { say: s }), "say")} />
       {values.length > 0 && <SelectField action value="" disabled={off} aria-label="Put a value of the block into the text" placeholder="Put in a value" options={values.map((v) => ({ value: v.name, label: v.label, note: v.unit || undefined }))} onValueChange={insert} />}
       <p className="st-note">A value in {"{ }"} is a number that follows the scene.{/\]\(/.test(b.say) && " Words in [ ] point at a part of the scene. Leave the ( ) behind them as it is."}</p>
-      {b.asks && <p className="st-note">This step asks the students a question first. The text comes with the answer. <button type="button" className="st-plain-link" onClick={() => setSimple(false)}>Open all tools to change the question</button></p>}
+      {b.asks && <p className="st-note">This step asks the students a question first. The text comes with the answer. <button type="button" className="st-plain-link" onClick={() => show("inspector")}>Open all tools to change the question</button></p>}
       {b.asks && asking && <p><button type="button" className="st-button" onClick={() => stem?.answer("skipped")}>Show the answer</button></p>}
       <div className="st-beat-ways">
         <button type="button" className="st-swap" disabled={b.index === 0} onClick={() => step(desk, at, -1)}><Icon name="up" />Earlier</button>
@@ -304,7 +319,7 @@ function Beat({ b, last, onGone }: { b: BeatRow; last: boolean; onGone: () => vo
 // ------------------------------------------------------------------ the part
 
 function Part() {
-  const { desk, setSimple, add } = useStudio();
+  const { desk, show, add } = useStudio();
   const v = useDesk();
   const [section, id] = split(v.selected ?? "");
   const p = section === "nodes" ? partRow(v.doc, id) : null;
@@ -322,7 +337,7 @@ function Part() {
           <PartName id={p.id} name={p.name} />
           {p.look && <span className="st-num st-num-wide"><span>Material or colour</span><SelectField aria-label="Material or colour" disabled={!!v.slip} value={p.look.value} placeholder="As the scene gives it" options={p.look.options} onValueChange={(to) => desk.edit(setLook(v.doc, p.id, to), `Change the colour of ${p.name}`)} /></span>}
           {p.sizes.length > 0 && <div className="st-param-row">{p.sizes.map((s) => <Number_ key={s.path} label={s.label} value={s.value} check={(n) => (n > 0 ? null : "Choose more than 0")} onChange={(n) => desk.edit(setSize(desk.view.doc, p.id, s.path, n), `Change the size of ${p.name}`, { key: `nodes.${p.id}.${s.path}` })} />)}</div>}
-          {(p.formula || (!p.look && !p.sizes.length)) && <p className="st-note">{p.formula ? "This part follows a formula." : "This part has more settings."} <button type="button" className="st-plain-link" onClick={() => setSimple(false)}>Open all tools to change it</button></p>}
+          {(p.formula || (!p.look && !p.sizes.length)) && <p className="st-note">{p.formula ? "This part follows a formula." : "This part has more settings."} <button type="button" className="st-plain-link" onClick={() => show("inspector")}>Open all tools to change it</button></p>}
         </div>
       )}
       <p><button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a part</button></p>

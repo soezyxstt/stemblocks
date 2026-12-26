@@ -19,7 +19,7 @@ function wire(messages: readonly Message[]): Anthropic.Beta.BetaMessageParam[] {
   });
 }
 
-export function anthropic({ key, model, fetch }: { key: string; model: string; fetch?: typeof globalThis.fetch }): Provider {
+export function anthropic({ key, model, level = "medium", fetch }: { key: string; model: string; level?: "low" | "medium" | "high" | "xhigh" | "max"; fetch?: typeof globalThis.fetch }): Provider {
   const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, logLevel: "off", maxRetries: 2, ...(fetch && { fetch }) });
   return {
     async send({ system, tools, messages, signal, onText }: Request): Promise<Turn> {
@@ -30,7 +30,7 @@ export function anthropic({ key, model, fetch }: { key: string; model: string; f
             system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
             tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema, eager_input_streaming: true })),
             messages: wire(messages),
-            output_config: { effort: "medium" },
+            output_config: { effort: level },
             cache_control: { type: "ephemeral" },
             // When the safety check of the model declines, another Claude model may answer. Haiku has no such way
             ...(!model.includes("haiku") && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),

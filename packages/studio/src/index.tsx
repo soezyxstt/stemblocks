@@ -1,7 +1,7 @@
 /** The Studio: one document, and every way to change it. The site and the desktop app give it a host. It runs in a browser only. */
 import "@stemblocks/react/styles.css";
 import "./styles/studio.css";
-import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
+import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { Stem } from "@stemblocks/core";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -27,6 +27,7 @@ import { EMPTY, TEMPLATES } from "./model/templates.ts";
 import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
 import { SettingsWindow } from "./settings.tsx";
+import { Grip, usePanes } from "./panes.tsx";
 import { Simple } from "./simple.tsx";
 import { Stage } from "./stage.tsx";
 import type { TeachItem } from "./teach/teach.tsx";
@@ -95,6 +96,8 @@ export default function Studio({ host }: { host: Host }) {
   const [reader, setReader] = useState<HTMLElement | null>(null);
   const memory = useRef<Memory>({ query: "", field: "", scroll: 0, focus: null });
   const big = useWide();
+  const panes = usePanes(`${view} ${simple} ${big}`);
+  const { open: reveal, later: revealLater } = panes;
   /** What callbacks need to know now, not when they were made */
   const now = useRef({ view: null as ViewName | null, simple, teaching: null as Teaching | null, /** Counts the documents that were opened */ turn: 0, /** The link that is on the desk */ packed: null as string | null, quiet: false, place: "" });
   now.current.simple = simple;
@@ -123,15 +126,21 @@ export default function Studio({ host }: { host: Host }) {
   }, [desk]);
   const show = useCallback((p: Panel) => {
     if (now.current.simple) {
-      if (p === "assistant") return setChat(true);
+      if (p === "assistant") return (setChat(true), void reveal("right"));
       setSimple(false);
-    }
+      revealLater(placeOf(p));
+    } else reveal(placeOf(p));
     setOne(p);
     setOpen((o) => ({ ...o, [placeOf(p)]: p }));
-  }, [setSimple]);
+  }, [setSimple, reveal, revealLater]);
   const go = useCallback((path: string) => {
-    if (now.current.simple) setSimple(false);
-    if (!path.startsWith("@")) {
+    // A place in the JSON is below, and `show` has opened that
+    const field = !path.startsWith("@");
+    if (now.current.simple) {
+      setSimple(false);
+      if (field) revealLater("right");
+    } else if (field) reveal("right");
+    if (field) {
       const entry = entryOf(path);
       desk.select(entry);
       setOpen((o) => ({ ...o, right: "inspector" }));
@@ -140,7 +149,7 @@ export default function Studio({ host }: { host: Host }) {
       if (path === entry) return;
     }
     setGoal((g) => ({ path, n: (g?.n ?? 0) + 1 }));
-  }, [desk, setSimple]);
+  }, [desk, setSimple, reveal, revealLater]);
   const oneRef = useRef(one);
   oneRef.current = one;
   const settings = useCallback(() => setDialog("settings"), []);
@@ -421,6 +430,7 @@ export default function Studio({ host }: { host: Host }) {
       if (view !== "edit") return;
       if (mod && !e.altKey && k === "z") return el.closest(".st-composer, .st-setup") ? undefined : done(() => (e.shiftKey ? desk.redo() : desk.undo()));
       if (mod && k === "y") return done(() => desk.redo());
+      if (mod && k === "b" && !e.shiftKey && !e.altKey && (simple || big)) return done(() => panes.toggle("right"));
       if (mod && k === "s") return done(() => void save(e.shiftKey));
       if (e.key === "Escape" && !writes) return el.closest?.('[role="listbox"], [role="menu"], [role="combobox"], .ui-popup') || document.querySelector(".ui-popup:not([hidden])") ? undefined : done(() => desk.select(null));
       // The rest is for the tree and the inspector
@@ -434,7 +444,7 @@ export default function Studio({ host }: { host: Host }) {
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [desk, dialog, view, simple, host, add, show, tell, save, choose]);
+  }, [desk, dialog, view, simple, big, panes, host, add, show, tell, save, choose]);
 
   const body: Record<Panel, ReactNode> = {
     parts: <Parts />, model: <Model />, inspector: <Inspector />, assistant: <Assistant />, problems: <Problems />,
@@ -465,20 +475,20 @@ export default function Studio({ host }: { host: Host }) {
         )}
         {view === "lesson" && lesson !== null && <Suspense fallback={wait}><LessonEditor key={lesson} id={lesson} lessons={lessons} host={host} onTeach={teach} onClose={home} /></Suspense>}
         {view === "teach" && teaching && <Suspense fallback={wait}><Teach items={teaching.items} start={teaching.start} host={host} onClose={endTeach} /></Suspense>}
-        {view === "edit" && <Bar said={note?.s ?? null} file={file} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
-        {view !== "edit" ? null : simple ? <Simple big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
-          <Resizable className="st-cols" autoSaveId="stemblocks-studio:columns">
-            <ResizablePanel id="left" defaultSize={18} minSize={12}>{tabs(PLACES.left, open.left, show, "Contents of the block")}</ResizablePanel>
-            <ResizableHandle className="st-handle" aria-label="Width of the lists" />
+        {view === "edit" && <Bar panes={panes} sides={simple ? ["right"] : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
+        {view !== "edit" ? null : simple ? <Simple panes={panes} big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
+          <Resizable className="st-cols" autoSaveId="stemblocks-studio:columns" controller={panes.cols} onLayoutChange={panes.read}>
+            <ResizablePanel id="left" defaultSize={18} minSize={12} collapsible>{tabs(PLACES.left, open.left, show, "Contents of the block")}</ResizablePanel>
+            <Grip label="Width of the lists" />
             <ResizablePanel id="middle" defaultSize={54} minSize={30}>
-              <Resizable orientation="vertical" className="st-rows" autoSaveId="stemblocks-studio:rows">
+              <Resizable orientation="vertical" className="st-rows" autoSaveId="stemblocks-studio:rows" controller={panes.rows} onLayoutChange={panes.read}>
                 <ResizablePanel id="scene" defaultSize={62} minSize={25}>{stage}</ResizablePanel>
-                <ResizableHandle className="st-handle" aria-label="Height of the scene" />
-                <ResizablePanel id="below" defaultSize={38} minSize={10}>{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</ResizablePanel>
+                <Grip label="Height of the scene" />
+                <ResizablePanel id="below" defaultSize={38} minSize={15} collapsible>{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</ResizablePanel>
               </Resizable>
             </ResizablePanel>
-            <ResizableHandle className="st-handle" aria-label="Width of the inspector" />
-            <ResizablePanel id="right" defaultSize={28} minSize={18}>{tabs(PLACES.right, open.right, show, "Inspector and assistant")}</ResizablePanel>
+            <Grip label="Width of the inspector" />
+            <ResizablePanel id="right" defaultSize={28} minSize={20} collapsible>{tabs(PLACES.right, open.right, show, "Inspector and assistant")}</ResizablePanel>
           </Resizable>
         ) : (
           <div className="st-small">{stage}{tabs(PANELS.map(([p]) => p), one, show, "Panels")}</div>

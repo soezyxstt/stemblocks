@@ -2,7 +2,7 @@
 import "./styles/assistant.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { reason } from "./ai/agent.ts";
-import { agentId, baseOf, byKey, CLAUDE, FIRST, HOSTED, keyFor, keyIsKept, missing, modelOf, owner, savedSetup, saveKey, saveSetup, seesOf, setupStamp, watchSetup, type Choice, type Setup } from "./ai/keys.ts";
+import { agentId, agentLevels, baseOf, byKey, choosing, CLAUDE, FIRST, HOSTED, keyFor, keyIsKept, keyLevels, LEVELS, missing, modelOf, owner, presetOf, presetting, savedSetup, saveKey, saveSetup, seesOf, setupStamp, watchSetup, type Choice, type Level, type Preset, type Setup } from "./ai/keys.ts";
 import { fetchModels, modelCache, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
 import { setupsOf, type Job, type Setups } from "./ai/setups.ts";
 import { useStudio } from "./context.tsx";
@@ -29,9 +29,12 @@ export const nameOfChoice = (c: Choice): string => {
   const agent = agentId(c);
   return agent ? names[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
 };
-/** The provider and its AI model in one line */
+/** The choice is left to the assistant */
+export const AUTO = "Automatic";
+export const levelOptions = (levels: readonly Level[], now?: Level, provider?: Choice): SelectOption[] => [{ value: "auto", label: AUTO, note: provider === "claude" ? "Medium" : "The assistant decides" }, ...LEVELS.filter((l) => levels.includes(l.id) || l.id === now).map((l) => ({ value: l.id, label: l.name, note: l.say }))];
+/** The provider and its default AI model in one line */
 const who = (s: Setup): string => {
-  const model = s.provider === "hosted" ? "" : modelOf(s);
+  const model = s.provider === "hosted" ? "" : presetOf(s, s.provider).model;
   return [nameOfChoice(s.provider), CLAUDE.find((c) => c.id === model)?.name ?? model].filter(Boolean).join(" · ");
 };
 
@@ -47,7 +50,7 @@ function Settings() {
   const added = setup.added ?? [];
   const [edit, setEdit] = useState<Choice | "new" | null>(!host.agents && !HOSTED && !added.length ? "new" : null);
   const group = useId();
-  const use = (provider: Choice) => saveSetup({ ...(savedSetup(!!host.agents) ?? FIRST), provider });
+  const use = (provider: Choice) => saveSetup(choosing(savedSetup(!!host.agents) ?? FIRST, provider));
   const remove = async (c: Choice) => {
     const of = { ...setup, provider: c };
     const o = owner(of);
@@ -58,7 +61,8 @@ function Settings() {
     }
     saveKey(of, "", false);
     const left = added.filter((x) => x !== c);
-    saveSetup({ ...setup, added: left, provider: setup.provider === c ? left[0] ?? FIRST.provider : setup.provider });
+    const rest = { ...setup, added: left };
+    saveSetup(setup.provider !== c ? rest : left[0] ? choosing(rest, left[0]) : { ...rest, provider: FIRST.provider });
     setEdit(null);
   };
   const free = PROVIDER_OPTIONS.find((o) => !added.includes(o.value as Choice))?.value as Choice | undefined;
@@ -76,7 +80,7 @@ function Settings() {
             action={<button type="button" className="st-swap" aria-expanded={edit === c} onClick={() => setEdit(edit === c ? null : c)}>{lack ? "Add the key" : "Change"}<span className="said"> {nameOfChoice(c)}</span></button>}>
             {edit === c && <KeyForm edit setup={{ ...setup, provider: c }} busy={busy} back={() => setEdit(null)} remove={() => void remove(c)} done={(s) => {
               // Changing one that is not in use does not choose it
-              saveSetup({ ...s, provider: setup.provider });
+              saveSetup(s);
               setEdit(null);
             }} />}
           </Row>;
@@ -142,7 +146,7 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
           const more = open === a.id;
           return (
             <Row key={a.id} name={a.name} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
-              say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? "Ready" : "Installed. Sign in if it does not answer"}
+              say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? (a.account ? `Ready. Signed in as ${a.account}` : "Ready") : "Installed. Sign in if it does not answer"}
               action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {a.name}</span></button>
                 : <span className="st-tools">
                   {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {a.name}</span></button>}
@@ -165,6 +169,7 @@ function Working({ job, name, id, setups }: { job: Job; name: string; id: AgentI
   const { host } = useStudio();
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
+  const [typing, setTyping] = useState(false);
   const field = useId();
   const { page } = job;
   const send = () => {
@@ -180,13 +185,14 @@ function Working({ job, name, id, setups }: { job: Job; name: string; id: AgentI
         : !page ? "Starting the sign-in."
         : "Sign in on the page in your browser. Then come back here."}</p>
       {page?.say && <p className="st-code">{page.say}</p>}
-      {page?.paste && <form onSubmit={(e) => (e.preventDefault(), send())}>
-        <label htmlFor={field}>If the page shows a code to copy, paste it here</label>
-        <span><input id={field} value={code} autoComplete="off" spellCheck={false} onChange={(e) => (setCode(e.target.value), setSent(false))} /><button type="submit" className="st-button" disabled={!code.trim()}>Continue</button></span>
+      {page?.paste && typing && <form onSubmit={(e) => (e.preventDefault(), send())}>
+        <label htmlFor={field}>Paste the code from the page</label>
+        <span><input id={field} autoFocus value={code} autoComplete="off" spellCheck={false} onChange={(e) => (setCode(e.target.value), setSent(false))} /><button type="submit" className="st-button" disabled={!code.trim()}>Continue</button></span>
         {sent && <small role="status">Checking the code.</small>}
       </form>}
       <div className="st-agent-actions">
         {page && <button type="button" className="st-button" onClick={() => host.visit?.(page.url)}>Open the page again</button>}
+        {page?.paste && !typing && <button type="button" className="st-swap" onClick={() => setTyping(true)}>The page shows a code</button>}
         {job.act !== "signOut" && <button type="button" className="st-swap" onClick={() => setups.cancel(id)}>Cancel</button>}
       </div>
     </div>
@@ -196,29 +202,50 @@ function Working({ job, name, id, setups }: { job: Job; name: string; id: AgentI
 function Options({ a, setups, setup, saved, busy, signIn, bridge }: { a: AgentInfo; setups: Setups; setup: Setup; saved: boolean; busy: boolean; signIn: (id: AgentId, more?: { service?: string; key?: string }) => Promise<boolean>; bridge: AgentBridge }) {
   const field = useId();
   const of: Choice = `agent:${a.id}`;
-  const model = modelOf({ ...setup, provider: of });
-  const change = (value: string) => saveSetup({ ...setup, models: { ...setup.models, [of]: value }, provider: saved ? setup.provider : of });
-  const first = `The one set in ${a.name}`;
+  const preset = presetOf(setup, of);
+  const levels = agentLevels(a, preset.model);
+  const change = (to: Partial<Preset>) => {
+    const next = { ...preset, ...to };
+    if (next.level && !agentLevels(a, next.model).includes(next.level)) next.level = undefined;
+    saveSetup(presetting(saved ? setup : { ...setup, provider: of }, of, next));
+  };
   const signOut = async () => {
     if (!(await setups.start({ agent: a.id, act: "signOut" }))) return;
     // Nobody is chosen then, so the next question leads back here
     const now = savedSetup(true);
-    if (now?.provider === of) saveSetup({ ...now, provider: now.added?.[0] ?? FIRST.provider });
+    if (now?.provider === of) saveSetup(now.added?.[0] ? choosing(now, now.added[0]) : { ...now, provider: FIRST.provider });
+  };
+  /** Another account takes the place of this one. Antigravity first has to forget the old one */
+  const swap = async () => {
+    if (a.id === "antigravity" && !(await setups.start({ agent: a.id, act: "signOut" }))) return;
+    await signIn(a.id);
   };
   return (
     <div className="st-options">
-      <div className="st-setup-field">
-        <label htmlFor={field}>AI model</label>
-        {a.models.length ? <SelectField id={field} value={model} placeholder={first} disabled={busy} onValueChange={change} options={[{ value: "", label: first }, ...a.models.map((m) => ({ value: m.id, label: m.name }))]} />
-          : <input id={field} placeholder={first} value={model} disabled={busy} spellCheck={false} onChange={(e) => change(e.target.value)} />}
+      <div className="st-defaults">
+        <div className="st-setup-field">
+          <label htmlFor={field}>Default AI model</label>
+          {a.models.length > 40 ? <ComboField id={field} value={preset.model} placeholder={AUTO} disabled={busy} empty="No AI model has this name" options={a.models.map((m) => ({ value: m.id }))} onValueChange={(model) => change({ model })} />
+            : <SelectField id={field} value={preset.model || "auto"} disabled={busy} onValueChange={(v) => change({ model: v === "auto" ? "" : v })}
+              options={[{ value: "auto", label: AUTO, note: `${a.name} decides` }, ...a.models.map((m) => ({ value: m.id, label: m.name })), ...(preset.model && !a.models.some((m) => m.id === preset.model) ? [{ value: preset.model, label: preset.model }] : [])]} />}
+        </div>
+        {levels.length > 0 && <div className="st-setup-field">
+          <label htmlFor={`${field}-level`}>Default thinking level</label>
+          <SelectField id={`${field}-level`} value={preset.level ?? "auto"} disabled={busy} options={levelOptions(levels, preset.level)} onValueChange={(v) => change({ level: v === "auto" ? undefined : (v as Level) })} />
+        </div>}
       </div>
+      {!a.models.length && <p className="st-note">{a.name} did not give its list of AI models.{a.problem ? ` ${a.problem}` : ""} <button type="button" className="st-swap" disabled={busy} onClick={() => void setups.look(true)}>Try again</button></p>}
+      <small>Used each time you choose {a.name}. You can change both beside the message.</small>
       {a.id === "opencode" && <Services bridge={bridge} busy={busy} signIn={signIn} signOut={(service) => setups.start({ agent: a.id, act: "signOut", service })} />}
       <div className="st-agent-actions">
         <button type="button" className="st-button" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "install" })}>Update</button>
-        {a.id !== "opencode" && a.signedIn !== "no" && <button type="button" className="st-swap" disabled={busy} onClick={() => void signOut()}>Sign out</button>}
+        {a.id !== "opencode" && a.signedIn !== "no" && <>
+          <button type="button" className="st-button" disabled={busy} onClick={() => void swap()}>Switch account</button>
+          <button type="button" className="st-swap" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+        </>}
         {a.version && <small>Version {a.version}</small>}
       </div>
-      {a.id !== "opencode" && a.signedIn !== "no" && <small>Signing out also signs {a.name} out in other apps on this computer.</small>}
+      {a.id !== "opencode" && a.signedIn !== "no" && <small>Another account, or signing out, also changes {a.name} in other apps on this computer.</small>}
     </div>
   );
 }
@@ -282,7 +309,8 @@ const CLAUDE_OPTIONS: SelectOption[] = CLAUDE.map((c) => ({ value: c.id, label: 
 /** One provider with a key. `edit` keeps to the provider of the setup. */
 function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit?: boolean; done: (s: Setup) => void; back?: () => void; remove?: () => void; busy: boolean }) {
   const { host, tell } = useStudio();
-  const [s, setS] = useState(setup);
+  const [s, setS] = useState(() => (edit ? choosing(setup, setup.provider) : setup));
+  const [level, setLevel] = useState<Level | undefined>(() => presetOf(setup, setup.provider).level);
   const [key, setKey] = useState(() => keyFor(setup));
   const [keep, setKeep] = useState(() => !!host.keys || keyIsKept(setup));
   const [said, setSaid] = useState<string | null>(null);
@@ -294,6 +322,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   const spec = providerById(s.provider);
   const currentModel = modelOf(s);
   const currentSees = seesOf(s);
+  const levels = keyLevels(s);
   const matchedModel = useMemo(() => models.find((m) => m.id === currentModel.trim()), [models, currentModel]);
   const modelOptions = useMemo<ComboOption[]>(() => models.map((m) => ({ value: m.id, ...(m.name ? { name: m.name } : {}), ...(m.sees ? { badge: "Vision" } : {}) })), [models]);
   const listId = useId();
@@ -351,6 +380,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
     typed.current.set(s.provider, key);
     const next: Setup = { ...s, provider: nextProvider };
     setS(next);
+    setLevel(undefined);
     setKey(typed.current.get(nextProvider) ?? keyFor(next));
     setKeep(!!host.keys || keyIsKept(next));
     setSaid(null);
@@ -385,10 +415,8 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
     // Only what this form holds. The rest may have changed while it was open
     const now = savedSetup(!!host.agents) ?? FIRST;
     const list = now.added ?? [];
-    done({
-      ...now, provider: s.provider, models: { ...now.models, [s.provider]: currentModel }, seesBy: { ...now.seesBy, [s.provider]: currentSees },
-      ...(s.provider === "custom" ? { base: s.base } : {}), added: list.includes(s.provider) ? list : [...list, s.provider],
-    });
+    const next = { ...now, ...(s.provider === "custom" ? { base: s.base } : {}), added: list.includes(s.provider) ? list : [...list, s.provider] };
+    done(presetting(edit ? next : { ...next, provider: s.provider }, s.provider, { model: currentModel, sees: currentSees, ...(level && levels.includes(level) && { level }) }));
   };
 
   const where = owner(s).replace(/^https?:\/\//, "") || "the address above";
@@ -443,7 +471,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
 
       {s.provider === "claude" && (
         <div className="st-setup-field">
-          <label htmlFor={claudeId}>AI model</label>
+          <label htmlFor={claudeId}>Default AI model</label>
           <SelectField
             id={claudeId}
             aria-label="AI model"
@@ -458,7 +486,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
       {s.provider !== "claude" && (
         <div className="st-setup-field">
           <div className="st-model-row">
-            <label htmlFor={`${listId}-in`}>AI model</label>
+            <label htmlFor={`${listId}-in`}>Default AI model</label>
             <button
               type="button" className="st-swap"
               disabled={loadingModels || (!!spec && !spec.publicModels && !key.trim()) || (s.provider === "custom" && !s.base.trim())}
@@ -495,6 +523,10 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
         </div>
       )}
 
+      {levels.length > 0 && <div className="st-setup-field">
+        <label htmlFor={`${listId}-level`}>Default thinking level</label>
+        <SelectField id={`${listId}-level`} value={level ?? "auto"} disabled={busy} options={levelOptions(levels, level, s.provider)} onValueChange={(v) => setLevel(v === "auto" ? undefined : (v as Level))} />
+      </div>}
       {said && <p className="st-bad" role="alert">{said}.</p>}
       <div className="st-agent-actions">
         <button type="submit" disabled={busy} className="st-button st-main">{edit ? "Save" : "Add"}</button>

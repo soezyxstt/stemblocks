@@ -59,7 +59,7 @@ export function Parts() {
         draggable={!v.slip} onDragStart={(e) => (e.dataTransfer.setData("text/plain", b.id), (e.dataTransfer.effectAllowed = "move"), setDrag(b.id))} onDragEnd={end}
         onDragOver={(e) => over(e, b.id, group)} onDrop={(e) => (e.preventDefault(), drag !== null && drop && move(desk, drag, spotOf(v.doc, drop)), end())}
         onDoubleClick={() => setNaming(b.id)}>
-        {group ? <TreeItemIndicator className="st-turn"><Icon name="right" /></TreeItemIndicator> : <span className="st-turn" />}
+        {group ? <TreeItemIndicator className="st-turn"><Icon name="next" /></TreeItemIndicator> : <span className="st-turn" />}
         <span className="st-name">{b.id}</span>
         <span className="st-type">{b.type}</span>
       </TreeItemLabel>

@@ -9,11 +9,12 @@
   .st-bar-more .st-help { margin-right: 0.25rem; }
   .st-bar .theme-switch { min-height: 2rem; }
 
-  .st-simple { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(21rem, 27vw, 27rem); }
-  .st-simple-scene { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(8rem, 34%); }
+  .st-simple { flex: 1; min-height: 0; }
+  .st-simple-scene { height: 100%; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(8rem, 34%); }
   .st-simple-beside { min-height: 0; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--border); }
   .st-simple-scene:has(> .st-simple-beside .st-quiet) { grid-template-rows: minmax(0, 1fr) auto; }
-  .st-simple-panel { min-width: 0; border-left: 1px solid var(--border); }
+  .st-simple-panel { min-width: 0; }
+  .st-pane[aria-expanded="false"] { color: var(--muted-foreground); }
 
   .st-plain { padding-bottom: 3rem; }
   .st-plain > fieldset { min-width: 0; padding: 0; border: 0; }
@@ -68,17 +69,10 @@
     .st-bar > h1 { max-width: 26ch; }
   }
   @media (width < 64rem) {
-    .st-simple { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(12rem, 42%) minmax(0, 1fr); }
     .st-simple-scene { grid-template-rows: minmax(0, 1fr); }
-    .st-simple-panel { border-left: 0; border-top: 1px solid var(--border); }
     .st-simple-panel > [role="tablist"] { height: 2.75rem; }
     .st-swap { min-height: 2.5rem; }
     .st .st-plain textarea { padding-block: 0.5rem; }
-  }
-  /* A small window of a computer still has room for both */
-  @media (46rem <= width < 64rem) {
-    .st-simple { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: minmax(0, 1fr); }
-    .st-simple-panel { border-left: 1px solid var(--border); border-top: 0; }
   }
   @media (width < 46rem) {
     /* The title has a line for itself, and the way to the class stays in the corner */

@@ -41,10 +41,11 @@ export class Agent {
     const { signal, on } = work;
     const queue = calls(work);
     const stopped: AgentEnd = { why: "stopped" };
+    let answered = false;
     for (let pass = 0; ; pass++) {
       if (signal.aborted) return stopped;
       const run = crypto.randomUUID();
-      this.active = { run, call: queue.call };
+      this.active = { run, call: (c) => { answered = true; return queue.call(c); } };
       let finish!: (end: AgentEnd) => void;
       const cancelled = new Promise<AgentEnd>((resolve) => { finish = resolve; });
       const stop = () => {
@@ -59,7 +60,10 @@ export class Agent {
           if (this.active?.run !== run) return;
           if (e.t === "session") this.session = e.id;
           else if (e.t === "usage") on({ t: "usage", usage: e });
-          else on(e);
+          else {
+            if (e.t === "text" && e.s.trim()) answered = true;
+            on(e);
+          }
         })]);
       } finally {
         this.active = undefined;
@@ -67,6 +71,8 @@ export class Agent {
         await queue.finished();
       }
       if (signal.aborted) return stopped;
+      // Some programs give up without a word. A reader must not be left with an empty answer
+      if (end.why === "done" && !answered) return { why: "error", message: "The assistant ended without an answer. Ask again, or choose another AI model." };
       const prompt = !pass && end.why === "done" ? review() : null;
       if (!prompt) return end;
       on({ t: "again" });

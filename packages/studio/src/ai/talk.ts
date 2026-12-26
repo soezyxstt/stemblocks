@@ -3,7 +3,7 @@ import type { Desk } from "../model/desk.ts";
 import type { Engine } from "../model/engine.ts";
 import { Agent, calls, reason, refused } from "./agent.ts";
 import type { AgentBridge, AgentCall, AgentReply } from "../host/agents.ts";
-import { agentId, modelOf, missing, providerFor, voice, type Setup } from "./keys.ts";
+import { agentId, levelOf, modelOf, missing, providerFor, voice, type Setup } from "./keys.ts";
 import { run, toolSpecs, type Event, type End } from "./loop.ts";
 import { enclosed, type Attached } from "./attach.ts";
 import type { Skill } from "./guides.ts";
@@ -209,7 +209,7 @@ export class Talk {
         await this.offered;
         if (this.view.bridgeError) throw new Error(this.view.bridgeError);
         if (!this.agent) throw new Error("Open the desktop app to use this assistant.");
-        end = await this.agent.answer({ agent, model: modelOf(setup).trim() || undefined, system, prompt: said, ...(images.length ? { images } : {}) }, work, review);
+        end = await this.agent.answer({ agent, model: modelOf(setup).trim() || undefined, effort: levelOf(setup), system, prompt: said, ...(images.length ? { images } : {}) }, work, review);
       } else {
         const provider = await this.make(setup);
         end = await run({ ...work, provider, system, history, text: said, images, review });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../../core/src/check.ts";
-import { FIRST, keyFor, lacking, loadKeys, missing, modelOf, parseSetup, saveKey, saveSetup, savedSetup, setupStamp, watchSetup, type Setup } from "../src/ai/keys.ts";
+import { agentLevels, choosing, FIRST, keyFor, keyLevels, lacking, levelOf, loadKeys, missing, modelOf, parseSetup, presetOf, presetting, saveKey, saveSetup, savedSetup, setupStamp, watchSetup, type Setup } from "../src/ai/keys.ts";
 import { Setups } from "../src/ai/setups.ts";
 import { Talk } from "../src/ai/talk.ts";
 import type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentInfo, AgentReply, SetupPage } from "../src/host/agents.ts";
@@ -80,6 +80,7 @@ test("only a matching session remembers the block and the conversation", async (
   bridge.ask = async (q, on) => {
     asked.push(q);
     on({ t: "session", id: "remember" });
+    on({ t: "text", s: "Here." });
     return { why: "done" };
   };
   await talk.ask("Start", setup);
@@ -290,4 +291,57 @@ test("attached files reach the assistant as text and pictures, and stay on the m
   assert.ok(said.who === "person" && said.files?.length === 2 && said.text === "Build this");
   await talk.ask("Now heavier", setup);
   assert.equal(asked.at(-1)!.images, undefined);
+});
+
+test("choosing an assistant starts with its own default model and thinking level", () => {
+  let s = parseSetup(JSON.stringify({ provider: "agent:codex", models: { "agent:codex": "one" } }), true);
+  assert.deepEqual(presetOf(s, "agent:codex"), { model: "one" }, "what was set before there were defaults is the default");
+  s = presetting(s, "agent:claude", { model: "opus", level: "high" });
+  assert.equal(s.provider, "agent:codex");
+  assert.equal(levelOf(s), undefined);
+  s = choosing(s, "agent:claude");
+  assert.deepEqual([modelOf(s), levelOf(s)], ["opus", "high"]);
+  // Changed beside the message for now
+  s = parseSetup(JSON.stringify({ ...s, models: { ...s.models, "agent:claude": "haiku" }, levels: { "agent:claude": "low" } }), true);
+  assert.deepEqual([modelOf(s), levelOf(s)], ["haiku", "low"]);
+  s = choosing(choosing(s, "agent:codex"), "agent:claude");
+  assert.deepEqual([modelOf(s), levelOf(s)], ["opus", "high"]);
+  s = presetting(s, "agent:claude", { model: "sonnet", level: "medium" });
+  assert.deepEqual([modelOf(s), levelOf(s)], ["sonnet", "medium"], "the one in use takes a new default at once");
+  assert.equal(levelOf(parseSetup('{"provider":"agent:claude","levels":{"agent:claude":"huge"}}', true)), undefined);
+});
+test("only levels that a model takes are offered", () => {
+  const a = { id: "codex", name: "Codex", found: true, signedIn: "yes", install: "", models: [{ id: "a", name: "A", levels: ["low", "max", "ultra"] }, { id: "b", name: "B", levels: [] }, { id: "c", name: "C" }] } satisfies AgentInfo;
+  assert.deepEqual([agentLevels(a, "a"), agentLevels(a, ""), agentLevels(a, "b"), agentLevels(a, "c")], [["low", "max"], [], [], ["low", "medium", "high"]]);
+  assert.deepEqual(keyLevels({ ...FIRST, provider: "openai", models: { openai: "gpt-4.1" } }), []);
+  assert.equal(keyLevels({ ...FIRST, provider: "openai", models: { openai: "gpt-6.3-astra" } }).length, 3);
+  assert.deepEqual(keyLevels({ ...FIRST, provider: "mistral" }), []);
+});
+test("the thinking level goes to the program", async () => {
+  const { bridge, talk, asked } = fake();
+  bridge.ask = async (q) => { asked.push(q); return { why: "done" }; };
+  await talk.ask("Hello", { ...setup, levels: { "agent:codex": "high" } });
+  assert.equal(asked[0].effort, "high");
+});
+test("a program that cannot say who is signed in is believed after a sign-in", async () => {
+  const { bridge } = fake();
+  bridge.list = async () => [{ id: "codex", name: "Codex", found: true, signedIn: "unknown", install: "", models: [] }];
+  const setups = new Setups(bridge, () => {});
+  await setups.look();
+  assert.equal(setups.view.list[0].signedIn, "unknown");
+  await setups.start({ agent: "codex", act: "signIn" });
+  assert.equal(setups.view.list[0].signedIn, "yes");
+  await setups.start({ agent: "codex", act: "signOut" });
+  assert.equal(setups.view.list[0].signedIn, "unknown");
+});
+
+test("an answer without a word or a step says so", async () => {
+  const { bridge, talk, last, close } = fake();
+  bridge.ask = async (_, on) => { on({ t: "usage", in: 41100, cached: 0, out: 489 }); return { why: "done" }; };
+  await talk.ask("Build it", setup);
+  assert.deepEqual(last().end, { why: "error", message: "The assistant ended without an answer. Ask again, or choose another AI model." });
+  bridge.ask = async (_, on) => { on({ t: "text", s: "Here." }); return { why: "done" }; };
+  await talk.ask("Again", setup);
+  assert.equal(last().end?.why, "done");
+  close?.();
 });

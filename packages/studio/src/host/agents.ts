@@ -14,10 +14,14 @@ export type AgentInfo = {
   version?: string;
   /** "yes" also when the program can answer without an account. "unknown" when it has no cheap way to ask */
   signedIn: "yes" | "no" | "unknown";
+  /** Who is signed in, when the program says it */
+  account?: string | null;
+  /** Why the program did not give its AI models */
+  problem?: string;
   /** The official page that explains how to install it */
   install: string;
-  /** Empty when the program does not list them. Then the person can type one, or leave the choice to the program */
-  models: { id: string; name: string }[];
+  /** Empty when the program does not list them. Then the program chooses */
+  models: { id: string; name: string; /** The thinking levels it takes, when the program says so */ levels?: string[] }[];
 };
 export type AgentAsk = {
   /** Made by the page. Stop and all events use it */
@@ -25,6 +29,8 @@ export type AgentAsk = {
   agent: AgentId;
   /** Without one the program takes the model that the person has set in it */
   model?: string;
+  /** How long it thinks. Without one the program decides. It takes the nearest that the model has */
+  effort?: "low" | "medium" | "high" | "xhigh" | "max";
   /** The conversation of the program to go on with, from an earlier `session` event */
   session?: string;
   /** Instructions of the Studio. Sent in every ask, the bridge decides how the program takes them */

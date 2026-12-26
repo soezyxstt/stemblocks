@@ -74,7 +74,7 @@ async fn main() {
         } else {
             "What is in the picture? Answer in five words.".into()
         };
-        let q = serde_json::from_value(json!({"images":images,"run":run,"agent":agent,"model":model,"session":known,"system":"Use only the Studio MCP tools.","prompt":prompt})).unwrap();
+        let q = serde_json::from_value(json!({"images":images,"run":run,"agent":agent,"model":model,"effort":std::env::var("PROBE_EFFORT").ok(),"session":known,"system":"Use only the Studio MCP tools.","prompt":prompt})).unwrap();
         let end = studio.ask(q, |e| {
             if e["t"] == "session" {
                 *session.lock().unwrap() = e["id"].as_str().map(Into::into);
