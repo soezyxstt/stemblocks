@@ -10,7 +10,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "pnpm --filter @stemblocks/site dev",
-    "test": "node --test \"packages/*/test/*.test.ts\" \"apps/site/src/studio/test/*.test.ts\"",
+    "test": "node --test \"packages/*/test/*.test.ts\"",
     "check": "node packages/core/src/cli.ts check blocks/json/*.json",
     "stem": "node packages/core/src/cli.ts",
     "typecheck": "tsc --noEmit",
@@ -21,7 +21,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "smoke": "node scripts/smoke-browsers.mjs",
     "check:weight": "node scripts/check-weight.mjs",
-    "pack:all": "pnpm --filter \"./packages/*\" --filter ./blocks exec pnpm pack --pack-destination",
+    "pack:all": "pnpm --filter \"./packages/*\" --filter \"!@stemblocks/studio\" --filter ./blocks exec pnpm pack --pack-destination",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only"
   },

@@ -1,0 +1,62 @@
+/* The first screen. The pictures carry the colour, everything else is grey and small. */
+@layer site {
+  .st-home { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 4rem) 5rem; }
+  .st-home > * { max-width: 104rem; margin-inline: auto; }
+  .st-home-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .st-home h1 { font-size: clamp(1.75rem, 1.2rem + 1.7vw, 2.75rem); }
+  .st-home-corner { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .st-home-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 1.25rem; }
+  .st .st-home-ask input:not(#_) { flex: 1 1 22rem; width: auto; max-width: 44rem; min-height: 3rem; padding: 0 0.875rem; font-size: 1.0625rem; }
+  .st-home-ways { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .st-home-fields { display: flex; flex-wrap: wrap; gap: 0 0.125rem; margin: 0.75rem -0.4375rem 0; }
+  .st-home-fields button { position: relative; min-height: 2.25rem; padding: 0 0.4375rem; border: 0; background: none; color: var(--muted-foreground); white-space: nowrap; cursor: pointer; }
+  .st-home-fields button:is(:hover, [aria-pressed="true"]) { color: var(--foreground); }
+  .st-home-fields button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0.4375rem; right: 0.4375rem; bottom: 0.25rem; height: 2px; background: var(--foreground); }
+  /* It stands over the page, so that nothing moves when it comes */
+  .st-home-said { position: fixed; z-index: 3; left: clamp(1rem, 4vw, 4rem); bottom: 1rem; }
+  .st-home-said:not(:empty) { padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); animation: st-in var(--step) var(--out); }
+  .st-home section { margin-top: 1.75rem; }
+  .st-home-line { display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; margin-bottom: 0.5rem; }
+  .st-home-line h2 { font-size: 1.125rem; letter-spacing: -0.01em; }
+
+  .st-mine-all { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 0 3rem; }
+  .st-mine-all .st-drafts li:last-child { border-bottom: 1px solid var(--border); }
+  .st-mine-all .st-drafts b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .st-shelf { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 2rem 1.5rem; }
+  .st-shelf li { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 18rem; }
+  .st-shelf-art { padding: 0; border: 0; border-bottom: 1px solid var(--border); background: none; cursor: pointer; overflow: hidden; }
+  .st-shelf-art img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; transition: scale var(--step) var(--out); }
+  .st-shelf-art:hover { border-color: var(--foreground); }
+  .st-shelf-art:hover img { scale: 1.03; }
+  .st-shelf-art:focus-visible { outline-offset: -2px; }
+  .st .st-shelf h3 { margin-top: 0.625rem; font-size: 0.9375rem; font-weight: 400; }
+  .st-shelf p { color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-shelf-ways { display: flex; gap: 0.25rem; margin: 0.25rem 0 0 -0.375rem; }
+  .st-shelf-ways button { min-height: 1.875rem; padding: 0 0.375rem; border: 0; border-radius: 4px; background: none; font-size: 0.875rem; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--line); text-underline-offset: 0.25em; cursor: pointer; }
+  .st-shelf-ways button:hover { background: var(--muted); }
+  .st-home-none { display: grid; gap: 1rem; padding: 1.5rem 0 4rem; }
+  .st-home-none p { max-width: 52ch; font-size: 1rem; }
+  .st-home-none span { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  .st-look { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(14rem, 1fr); gap: 1.5rem; }
+  .st-look > img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; object-position: top; }
+  .st-look > div { display: grid; align-content: start; gap: 0.75rem; }
+  .st-look-about { font-size: 1rem; min-height: 4.5rem; }
+  .st-look-ways { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+  .st-home-starters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block: 0 1rem; }
+
+  @media (width < 46rem) {
+    .st-home { padding-top: 1rem; }
+    .st-home-ask { margin-top: 0.75rem; }
+    .st .st-home-ask input:not(#_) { flex-basis: 100%; }
+    /* One row that a thumb moves. The cut at the edge says that there is more */
+    .st-home-fields { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 0.5rem; }
+    .st-home-fields button { min-height: 2.75rem; }
+    .st-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+    .st-shelf-ways { flex-wrap: wrap; }
+    .st-shelf-ways button { min-height: 2.5rem; }
+    .st-look { grid-template-columns: minmax(0, 1fr); }
+  }
+}

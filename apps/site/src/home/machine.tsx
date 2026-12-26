@@ -4,8 +4,8 @@ import { use, useCallback, useEffect, useRef, useState, type RefObject } from "r
 import { Link } from "react-router";
 import { engineDoc } from "../blocks.ts";
 import { ON_NPM, REPO, SPONSOR } from "../site.ts";
-import { Copy } from "../ui/code.tsx";
-import { useCalm } from "../ui/hooks.ts";
+import { Copy } from "@stemblocks/studio/ui/copy";
+import { useCalm } from "@stemblocks/studio/ui/hooks";
 import { GitHub, Heart } from "../ui/icons.tsx";
 import { json, pretty } from "../ui/json.ts";
 import { behind } from "../ui/still.tsx";

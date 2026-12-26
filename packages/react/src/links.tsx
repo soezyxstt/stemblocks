@@ -380,7 +380,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
         </div>
       )}
       {rendered.map(({ q, html }) => (
-        <div key={q.id} data-slot="stem-equation" data-eq-id={q.id}>
+        <div key={q.id} data-slot="stem-equation" data-eq-id={q.id} data-path={`equations.${q.id}`}>
           <span data-slot="stem-tex" dangerouslySetInnerHTML={{ __html: html }} />
           {q.raw.about && <p><Rich parts={inLocale(q.words, stem.locale)} /></p>}
         </div>

@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { REPO, SPONSOR } from "../site.ts";
 import { Mark } from "../mark.tsx";
 import { Bars, Cross, GitHub, Search } from "./icons.tsx";
-import { ThemeSwitch } from "./theme.tsx";
+import { ThemeSwitch } from "@stemblocks/studio/ui/theme";
 
 const NAV = [["/docs", "Docs"], ["/blocks", "Blocks"], ["/elements", "Elements"], ["/studio", "Studio"], ["/changelog", "Changelog"]] as const;
 const Palette = lazy(() => import("./search.tsx"));

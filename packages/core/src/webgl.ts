@@ -394,6 +394,12 @@ export class Painter {
   paint(target: CanvasRenderingContext2D, w: number, h: number, f: Frame): boolean {
     const share = f.items.find((i): i is MeshItem | LineItem => i.t !== "label" && i.t !== "loupe" && !!i.turn)?.turn?.flat;
     const [x, y] = f.into ?? [0, 0];
+    // Some graphics cards hand over the picture before this one when a frame is cleared and nothing is drawn in it
+    if (!f.items.length) {
+      if (this.lost || this.gl.isContextLost()) return false;
+      if (!f.into) target.clearRect(0, 0, w, h);
+      return true;
+    }
     if (share === undefined) {
       if (!this.shoot(w, h, f)) return false;
       if (!f.into) target.clearRect(0, 0, w, h);
@@ -405,7 +411,9 @@ export class Painter {
     both.clearRect(0, 0, w, h);
     both.globalCompositeOperation = "lighter";
     for (const drawn of [false, true]) {
-      if (!this.shoot(w, h, { ...f, items: lookOf(f.items, drawn) })) return false;
+      const items = lookOf(f.items, drawn);
+      if (!items.length) continue;
+      if (!this.shoot(w, h, { ...f, items })) return false;
       both.globalAlpha = drawn ? share : 1 - share;
       both.drawImage(this.canvas, 0, this.canvas.height - h, w, h, 0, 0, w, h);
     }
@@ -470,8 +478,8 @@ export class Painter {
       }
       gl.disable(gl.CULL_FACE);
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, w, h);

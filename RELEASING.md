@@ -14,6 +14,12 @@ For maintainers. All packages have the same version. [Changesets](https://change
 
 The job that may publish does not build anything. It only takes the packed files from the job before. There is no npm token in this repository.
 
+## The desktop app
+
+The app has a version of its own, in `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`. Raise both, merge, and push the tag `desktop-v` with that version. The workflow [desktop.yml](.github/workflows/desktop.yml) builds the installers for Windows, macOS and Linux and puts them in a draft release with their checksums. Try them, then publish the draft.
+
+The installers are not signed yet, so Windows and macOS warn before the first start. Signing needs a certificate for Windows and an Apple developer account.
+
 ## Set up once
 
 A package must exist on npm before it can have a trusted publisher. So the first version goes out by hand.

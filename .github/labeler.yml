@@ -17,6 +17,9 @@
 "area: site":
   - changed-files:
       - any-glob-to-any-file: ["apps/site/**"]
+"area: studio":
+  - changed-files:
+      - any-glob-to-any-file: ["packages/studio/**", "apps/desktop/**"]
 "area: docs":
   - changed-files:
       - any-glob-to-any-file: ["**/*.md", "docs/**", "skills/**"]

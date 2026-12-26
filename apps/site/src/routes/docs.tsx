@@ -8,7 +8,7 @@ import { use, useEffect, useState } from "react";
 import { Link, useParams, type MetaArgs } from "react-router";
 import type { DocMeta, Heading } from "../../build/content.ts";
 import { head, REPO } from "../site.ts";
-import { Copy } from "../ui/code.tsx";
+import { Copy } from "@stemblocks/studio/ui/copy";
 import { Bars, Cross } from "../ui/icons.tsx";
 import { mdx } from "../ui/mdx.tsx";
 import Lost from "./lost.tsx";

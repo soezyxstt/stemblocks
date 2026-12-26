@@ -5,7 +5,7 @@
   "title": "You pull only one cart. Which one swings two seconds later?",
   "about": "Two carts slide on rods. Each hangs on its own spring, and a soft spring joins them. Pens on the carts draw on moving paper, so you can see how far each one has swung.",
   "topics": [
-    "mechanical vibration",
+    "mechanical vibration", "springs",
     "two degrees of freedom",
     "modes",
     "beats"

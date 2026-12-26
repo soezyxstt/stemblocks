@@ -38,6 +38,7 @@ Makes a block and gives it to the parts inside. It renders no element itself. Us
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `doc` | `AnyDoc` | The document. If it changes, the old scene turns into the new one |
+| `stem` | `Stem` | A block that already runs, to go on with its time, camera and settings. Read once, at the first render |
 | `locale` | `string` | Language of the texts and numbers. `"en"` by default |
 | `strings` | `Partial<Strings>` | [Words of the interface](/docs/guides/translate#words-of-the-interface) |
 | `onAsk` | `(ask: Ask) => void` | Shows the [ask buttons](/docs/agents#give-a-moment-to-an-assistant) |
@@ -53,7 +54,7 @@ They must stand inside `StemRoot` or `StemBlock`.
 
 | Component | What it shows | Own props |
 | --- | --- | --- |
-| `StemStage` | The scene | |
+| `StemStage` | The scene | `eager` draws it at once. Otherwise it waits until the reader comes near |
 | `StemViews` | Buttons for 2D, 2.5D, 3D, the sides and "Take apart" | |
 | `StemMini` | The small second picture of `view.mini`, for a layout of your own | |
 | `StemKeys` | What the colours mean | |

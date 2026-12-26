@@ -143,6 +143,8 @@ export class Stem {
   private readonly changes = new Set<() => void>();
   private readonly frames = new Set<(t: number) => void>();
   private readonly linkListeners = new Set<() => void>();
+  /** The part under the last press of the right button. Whoever shows a menu there reads it */
+  pointed: string | null = null;
   private hovered: LinkTarget | null = null;
   private keptLink: LinkTarget | null = null;
   private beatLook: LinkTarget | null = null;

@@ -14,6 +14,7 @@ import { miniOf } from "./mini.ts";
 import { outlines } from "./outline.ts";
 import { Pace } from "./pace.ts";
 import { overLight } from "./behind.ts";
+import { ownerOf } from "./parts.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
@@ -342,7 +343,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   let hoverAt = 0;
   let hoverNode: string | null = null;
-  const spot = (e: PointerEvent): [number, number] => {
+  const spot = (e: MouseEvent): [number, number] => {
     const r = host.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   };
@@ -445,6 +446,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.set({ [drag.param]: drag.value + by * drag.gain });
     if (drag.hold) stem.seek(0);
   };
+  const menu = (e: MouseEvent) => {
+    const hit = pickAt(items, cam, ...spot(e), w, h)?.node;
+    stem.pointed = hit ? ownerOf(hit) : null;
+  };
   const leave = () => {
     if (hoverNode === null) return;
     hoverNode = null;
@@ -500,6 +505,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     e.preventDefault();
   };
   host.addEventListener("pointerdown", down);
+  host.addEventListener("contextmenu", menu);
   host.addEventListener("pointermove", move);
   host.addEventListener("pointerleave", leave);
   host.addEventListener("pointerup", up);
@@ -576,7 +582,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     cancelAnimationFrame(watching);
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);
-    for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
+    for (const [n, f] of [["pointerdown", down], ["contextmenu", menu], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     tips.off();
     cuts.off();
     rings.off();

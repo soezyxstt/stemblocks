@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { check } from "../src/check.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
-import { DRAWN, fmt, math, pick, plain, undrawn } from "../src/text.ts";
+import { DRAWN, fmt, math, mathSpans, pick, plain, plainMaths, undrawn } from "../src/text.ts";
 import { BOLD, REGULAR } from "../src/glyphs.ts";
 
 test("fmt formats zero cleanly without trailing zeroes when scale is unknown", () => {
@@ -65,4 +65,33 @@ test("every --set counts", () => {
   const run = (...set: string[]) => spawnSync(process.execPath, ["packages/core/src/cli.ts", "compute", "-", "10*a + b", ...set], { cwd: new URL("../../..", import.meta.url), input: JSON.stringify(doc("x", { params: { a: { value: 1, hidden: true }, b: { value: 1, hidden: true } } })), encoding: "utf8" }).stdout;
   assert.match(run("--set", "a=2", "--set", "b=3"), /\b23\b/);
   assert.match(run("--set", "a=2,b=3", "--set", "a=4"), /\b43\b/);
+});
+
+test("symbols without dollar signs are maths, names of files and of code are not", () => {
+  const spans = (s: string) => mathSpans(s).map((p) => (p.t === "tex" ? `[${p.s}]` : p.s)).join("");
+  assert.equal(spans("It tilts because K_12 is nonzero"), "It tilts because [K_{12}] is nonzero");
+  assert.equal(spans("omega_1, x_{node,1} and $v_0$"), "[\\omega_{1}], [x_{node,1}] and [v_0]");
+  assert.equal(spans("my_file.x_1 a_b_c f_1(x)"), "my_file.x_1 a_b_c f_1(x)");
+  assert.equal(spans("coordinates q = [y_G, theta]^T about G"), "coordinates [q = [y_{G}, \\theta]^{T}] about G");
+  assert.equal(spans("spring k at x = L/6 (d_1 = L/6 - x_G) and 2k at x = L (d_2 = L - x_G)."), "spring k at [x = L/6] ([d_{1} = L/6 - x_{G}]) and 2k at [x = L] ([d_{2} = L - x_{G}]).");
+  assert.equal(spans("K_12 = kd_1 + 2kd_2"), "[K_{12} = kd_{1} + 2kd_{2}]");
+  for (const s of ["917 kg/m^3 of ice", "speed = distance/time", "9.8 m/s^2", "W(0.01) and/or x-y", "a 3-4 week stay", "the C=O bond", "https://example.org/?x=1&y=2"]) assert.equal(spans(s), s);
+  assert.equal(math("a = 1, \\quad b = 2").match(/data-t="part"/g)?.length, 2);
+  assert.ok(!math("f(x, y) = 1, 2, 3").includes('data-t="part"'));
+  assert.equal(spans("Open x_1.json"), "Open x_1.json");
+  const doc = { id: "x", title: "T", about: "The node x_{node,1} moves", nodes: {} } as unknown as StemDoc;
+  assert.ok(!check(doc).issues.some((i) => i.path === "about" && i.level === "error"));
+  assert.equal(plainMaths("Mode x_1"), "Mode x₁");
+});
+
+test("a line breaks between equations, and never inside a short formula", () => {
+  assert.doesNotMatch(math("d_1 = L/6 - x_G"), /<wbr>/);
+  assert.match(math("a_{11} = 3k + 2m,\\ K_{12} = kd_1 + 2kd_2"), /<\/span><wbr><span data-t="part">/);
+});
+
+test("a subscript that names a quantity of the model still shows its value", () => {
+  const doc = { stem: 1, id: "x", title: "T", params: { h: { value: 2, min: 1, max: 3 } }, about: "Here x_{h} and T_{hot}", nodes: {} } as unknown as StemDoc;
+  const about = Object.values(new Stem(doc).block.about)[0];
+  assert.equal(about.filter((p) => p.t === "value").length, 1);
+  assert.equal(about.filter((p) => p.t === "tex").length, 1);
 });

@@ -4,7 +4,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { needs } from "../needs.ts";
 import { ON_NPM } from "../site.ts";
-import { Copy } from "../ui/code.tsx";
+import { Copy } from "@stemblocks/studio/ui/copy";
 
 const STARTER_DOC: StemDoc = {
   stem: 1,

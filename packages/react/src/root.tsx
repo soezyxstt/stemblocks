@@ -1,5 +1,5 @@
 "use client";
-import { inLocale, register, Stem, StemError, stemById, stems, onStems, pick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
+import { inLocale, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
 import { moment } from "@stemblocks/core/agent";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -34,6 +34,8 @@ const StemContext = createContext<Context | null>(null);
 export type StemRootProps = {
   /** The document, or what you import from its JSON file */
   doc: AnyDoc;
+  /** A block that already runs, to go on with its time, camera and settings. Without it the document makes a new one. Read once, at the first render */
+  stem?: Stem;
   locale?: string;
   strings?: Partial<Strings>;
   /** Shows the ask buttons. Send `context` to your assistant with the question */
@@ -48,9 +50,10 @@ export type StemRootProps = {
 };
 
 /** Makes a block out of a document and gives it to the parts inside. A new document morphs into place. */
-export function StemRoot({ doc: any, locale = "en", strings: own, onAsk, onDocChange, renderTex, fallback, children }: StemRootProps) {
+export function StemRoot({ doc: any, stem: running, locale = "en", strings: own, onAsk, onDocChange, renderTex, fallback, children }: StemRootProps) {
   const doc = any as StemDoc;
   const [made] = useState(() => {
+    if (running) return { stem: running, issues: [] as Issue[] };
     try {
       return { stem: new Stem(doc, { locale, lazy: true }), issues: [] as Issue[] };
     } catch (e) {
@@ -59,7 +62,8 @@ export function StemRoot({ doc: any, locale = "en", strings: own, onAsk, onDocCh
     }
   });
   const { stem } = made;
-  const given = useRef(doc);
+  // One that ran before may still have an older document
+  const given = useRef(stem?.block.doc ?? doc);
   const save = useRef(onDocChange);
   save.current = onDocChange;
   useEffect(() => {
@@ -217,6 +221,6 @@ export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, st
 export function askOf(stem: Stem): Ask {
   return { stem, cite: stem.cite(), context: moment(stem), selected: stem.snap.selected };
 }
-/** A text in the language of the block. */
-export const said = (stem: Stem, t: Text | undefined) => pick(t, stem.locale);
+/** Plain words, for a name that is read aloud or stands where no maths can be drawn. `Named` draws it. */
+export const said = (stem: Stem, t: Text | undefined) => plainMaths(rawPick(t, stem.locale));
 export { inLocale };

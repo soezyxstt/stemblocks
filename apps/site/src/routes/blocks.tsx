@@ -2,7 +2,7 @@ import "@stemblocks/react/styles.css";
 import "../styles/live.css";
 import "../styles/pages.css";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useHydrated } from "../ui/hooks.ts";
+import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { Link, useSearchParams } from "react-router";
 import { entries, fieldOf, fields } from "../blocks.ts";
 import { head } from "../site.ts";

@@ -17,23 +17,61 @@ export const rawPick = (x: Text | undefined, locale = "en"): string => (x === un
 /** The words of a text in one language, as plain words. */
 export const pick = (x: Text | undefined, locale = "en"): string => dollars(rawPick(x, locale));
 
+const LETTER_NAMES = "alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega";
+const LETTER = String.raw`(?<![\w\\$.])(?:\\?(?:${LETTER_NAMES})|[A-Za-zα-ωΑ-Ω])`;
+const SYMBOL = String.raw`${LETTER}_(?:\{[^{}]+\}|[A-Za-z0-9]+)(?![\w(]|\.\w)`;
+// A short formula in words: q = [y_G, theta]^T, d_1 = L/6 - x_G. A letter may have a number or one more letter before it, as in 2k and kd_1
+const FORMULA = (() => {
+  const up = String.raw`(?:\^(?:\{[^{}]+\}|-?\d+|[A-Za-z]))?`;
+  const name = String.raw`(?:\\?(?:${LETTER_NAMES})|[A-Za-z](?=[A-Za-z]_)[A-Za-z]|[A-Za-zα-ωΑ-Ω])(?:_(?:\{[^{}]+\}|[A-Za-z0-9]+))?(?![A-Za-z_])${up}`;
+  const one = String.raw`-?(?:\d+(?:\.\d+)?${name}|${name}|\d+(?:\.\d+)?(?![\w.]*\w)${up})`;
+  const sign = String.raw`\s*(?:[-+*/=<>≤≥≈·−×]|<=|>=)\s*`;
+  const group = String.raw`(?:(?:sin|cos|tan|exp|ln|log|sqrt)\s*)?[([]\s*${one}(?:(?:${sign}|,\s*)${one})*\s*[)\]]${up}`;
+  const part = `(?:${group}|${one}(?:${group})?)`;
+  return String.raw`(?<![\w\\$.^/*?&#])${part}(?:${sign}${part})+(?![\w(]|\.\w)`;
+})();
+const PLAIN = new RegExp(`(${FORMULA})|(${SYMBOL})`, "g");
+/** What an author wrote in plain letters, as TeX */
+const texOf = (s: string): string => s
+  .replace(/_([A-Za-z0-9]+)/g, "_{$1}").replace(/\^(-?\d+|[A-Za-z])/g, "^{$1}")
+  .replace(/sqrt\s*\(([^()]*)\)/g, "\\sqrt{$1}")
+  .replace(new RegExp(String.raw`(?<![\\A-Za-z{])(${LETTER_NAMES}|sin|cos|tan|exp|ln|log)(?![A-Za-z])`, "g"), "\\$1")
+  .replace(/\s*\*\s*/g, " \\cdot ").replace(/<=/g, "\\le ").replace(/>=/g, "\\ge ");
+/** Plain words in which an author forgot the dollar signs: x_G, K_12 and x = L/6 are maths, wherever they stand. */
+export function bare(s: string): ({ t: "text"; s: string } | { t: "tex"; s: string })[] {
+  if (!/[_=≈^]/.test(s)) return s ? [{ t: "text", s }] : [];
+  const out: ({ t: "text"; s: string } | { t: "tex"; s: string })[] = [];
+  let last = 0;
+  for (const m of s.matchAll(PLAIN)) {
+    // C=O is a molecule
+    if (/^[A-Z]=[A-Z]$/.test(m[0])) continue;
+    // Without an equals sign it may be a unit, a date or a path
+    if (m[1] && !/[=≈]/.test(m[1]) && !/_|[)\]]\^/.test(m[1])) continue;
+    if (m.index > last) out.push({ t: "text", s: s.slice(last, m.index) });
+    out.push({ t: "tex", s: texOf(m[0]).trim() });
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push({ t: "text", s: s.slice(last) });
+  return out;
+}
+
 /** Splits plain text into plain words and `$...$` maths spans. */
 export function mathSpans(src: string): ({ t: "text"; s: string } | { t: "tex"; s: string })[] {
-  if (!src.includes("$")) return src ? [{ t: "text", s: src }] : [];
+  if (!src.includes("$")) return bare(src);
   const out: ({ t: "text"; s: string } | { t: "tex"; s: string })[] = [];
   const re = new RegExp(MATHS, "g");
   let last = 0;
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
+    if (m.index > last) out.push(...bare(dollars(src.slice(last, m.index))));
     out.push({ t: "tex", s: m[1] });
     last = re.lastIndex;
   }
-  if (last < src.length) out.push({ t: "text", s: dollars(src.slice(last)) });
+  if (last < src.length) out.push(...bare(dollars(src.slice(last))));
   return out;
 }
 /** Turns `$...$` in plain text into maths characters, for SVG labels, measurement and speech. */
 export function plainMaths(src: string, symTex?: (n: string) => string | undefined): string {
-  if (!src.includes("$")) return src;
+  if (!/[$_=≈^]/.test(src)) return src;
   return mathSpans(src).map((p) => (p.t === "tex" ? texText(p.s, symTex) : p.s)).join("");
 }
 
@@ -152,7 +190,7 @@ export function liveIn(src: string, put: (body: string) => string): string {
 
 export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
   const out: Part[] = [];
-  const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)`, "g");
+  const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)|(${LETTER}_\\{[^{}]+\\})`, "g");
   let last = 0;
   const value = (s: string): ValuePart | null => {
     const { body, digits, unit } = slot(s);
@@ -163,7 +201,7 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     return { t: "value", f: tidy(c, scope), src: body, unit: of, ...(isTemperature(of) && { gap: isGap(body, of, known) }), digits: digits ?? about?.digits ?? 3, deps: c.deps };
   };
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
+    if (m.index > last) out.push(...bare(dollars(src.slice(last, m.index))));
     last = re.lastIndex;
     if (m[1]) {
       checkTex(m[1], path, issues);
@@ -176,9 +214,16 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     } else if (m[2]) {
       const v = value(m[2]);
       if (v) out.push(v);
-    } else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
+    } else if (m[5]) {
+      // `x_{time}` with a quantity of the model shows its value, as it always did. Any other name is a subscript
+      const at = m[5].indexOf("{");
+      const c = tryCompile(slot(m[5].slice(at + 1, -1)).body, scope, path, []);
+      const v = c?.deps.size ? value(m[5].slice(at + 1, -1)) : null;
+      out.push(...(v ? [...bare(m[5].slice(0, at)), v] : bare(m[5])));
+    }
+    else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
   }
-  if (last < src.length) out.push({ t: "text", s: dollars(src.slice(last)) });
+  if (last < src.length) out.push(...bare(dollars(src.slice(last))));
   return out;
 }
 /** All live values of a text, also those inside its maths. */
@@ -347,6 +392,20 @@ const joint = (c: readonly Tex[], i: number): "r" | "b" | null => {
   const lone = !before || (before.t === "o" && !/^[)\]|]$/.test(before.v)) || before.t === "gap";
   return RELATION.test(x.v) ? "r" : BINARY.test(x.v) && !lone ? "b" : null;
 };
+/** The equations of a row, "a = 1, b = 2". A comma in a list or in brackets does not part them. */
+function statements(c: readonly Tex[]): Tex[][] {
+  const out: Tex[][] = [[]];
+  let depth = 0;
+  for (const x of c) {
+    out.at(-1)!.push(x);
+    const o = x.t === "o" ? x.v : x.t === "script" && x.a.t === "o" ? x.a.v : "";
+    if (/^[([]$/.test(o)) depth++;
+    else if (/^[)\]]$/.test(o)) depth--;
+    else if (!depth && (o === "," || o === ";" || (x.t === "gap" && x.w >= 1))) out.push([]);
+  }
+  const whole = (p: Tex[]) => p.some((x) => x.t === "o" && RELATION.test(x.v));
+  return out.reduce<Tex[][]>((all, p) => (all.length && (!whole(p) || !whole(all.at(-1)!)) ? [...all.slice(0, -1), [...all.at(-1)!, ...p]] : [...all, p]), []);
+}
 /** Maths in the parts between which a line may break. */
 export function pieces(x: Tex): Tex[] {
   if (x.t !== "row") return [x];
@@ -382,6 +441,11 @@ export function math(src: string, symTex?: (n: string) => string | undefined, op
   const inter = !!opts?.interactive;
   const wrapRuns = inter && !!opts?.numbers?.size;
   const row = (c: readonly Tex[], top: boolean, inTerm: boolean, afterExpr = false): string => {
+    if (top && !wrapRuns) {
+      // A line breaks between two equations before it breaks inside one
+      const all = statements(c);
+      if (all.length > 1) return all.map((x) => `<span data-t="part">${row(x, true, inTerm)}</span>`).join("<wbr>");
+    }
     const tall = c.map(() => false);
     const open: number[] = [];
     c.forEach((x, i) => {
@@ -461,7 +525,10 @@ export function math(src: string, symTex?: (n: string) => string | undefined, op
   };
   const tree = parseTex(src, symTex);
   if (inter) return `<span data-slot="stem-math" role="group" aria-label="${esc(texText(src, symTex))}">${go(tree, true)}</span>`;
-  return `<span data-slot="stem-math" role="math" aria-label="${esc(texText(src, symTex))}"><span aria-hidden="true">${go(tree, true)}</span></span>`;
+  const said = texText(src, symTex);
+  const html = go(tree, true);
+  // A short formula in a text stays in one line
+  return `<span data-slot="stem-math" role="math" aria-label="${esc(said)}"><span aria-hidden="true">${said.length <= 18 ? html.replaceAll("<wbr>", "") : html}</span></span>`;
 }
 /** Maths as characters, for names, search and plain pictures. */
 export function texText(src: string, symTex?: (n: string) => string | undefined): string {

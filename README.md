@@ -314,6 +314,7 @@ Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/iss
 - `packages/core`: the formula language, units, solver, scene, renderer, checker, agent tools and the command line. It has one small dependency, for cutting outlines into triangles.
 - `packages/react`: the React components.
 - `packages/mcp`: the MCP server.
+- `packages/studio` (`@stemblocks/studio`): the Studio, one editor and classroom view for the site and the desktop app. It is not published.
 - `packages/data`: constants, units and properties of materials, with their sources.
 - `blocks`: the documents.
 - `apps/site`: the site.

@@ -5,7 +5,8 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react
 import { lazy, Suspense } from "react";
 import { Link } from "react-router";
 import { head, ON_NPM, REPO } from "../site.ts";
-import { CodeBlock, Copy, snippet } from "../ui/code.tsx";
+import { Copy } from "@stemblocks/studio/ui/copy";
+import { CodeBlock, snippet } from "../ui/code.tsx";
 
 const SkillDemo = lazy(() => import("../ui/skill-demo.tsx").then((m) => ({ default: m.SkillDemo })));
 

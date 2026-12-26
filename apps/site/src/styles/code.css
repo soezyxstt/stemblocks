@@ -33,18 +33,7 @@
   .rest:hover { background: var(--border); }
   .rest[data-open] .fold-chevron { rotate: 90deg; }
 
-  .copy { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 2.125rem; height: 2.125rem; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted-foreground); cursor: pointer; transition: background var(--quick), color var(--quick), scale var(--quick) var(--out); }
-  .copy:hover { background: var(--border); color: var(--foreground); }
-  .copy:active { scale: 0.94; }
-  .copy[data-words] { padding: 0 0.625rem; font-size: 0.875rem; }
-  .copy svg { width: 1rem; height: 1rem; overflow: visible; }
-  .copy .sheets { transition: opacity var(--quick), translate var(--step) var(--out); }
-  .copy .sheets rect { fill: var(--muted); }
-  .copy .tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--step) var(--out), opacity 0.05s; }
-  .copy[data-state="done"] { color: var(--foreground); }
-  .copy[data-state="done"] .sheets { opacity: 0; translate: 0 -3px; }
-  .copy[data-state="done"] .tick { stroke-dashoffset: 0; opacity: 1; stroke-width: 1.75; }
-  @media (pointer: coarse) { .copy { min-width: 2.75rem; height: 2.75rem; } .code > .copy { top: 0; right: 0; } }
+  @media (pointer: coarse) { .code > .copy { top: 0; right: 0; } }
 
   /* Tabs: the line slides to the open one */
   .tabs { position: relative; display: flex; align-self: stretch; margin-left: -0.625rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }

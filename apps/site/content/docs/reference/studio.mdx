@@ -1,32 +1,149 @@
 ---
 title: Studio
-description: Write and edit a block in the browser.
+description: Prepare a block for a lesson, change it by hand or with an assistant, and show it to a class.
 order: 65
 group: Reference
 ---
 
-The [studio](/studio) is an editor for documents in the browser, without an installation. It is new and still changing.
+The [studio](/studio) is for teachers, lecturers and authors. You choose a finished block or make your own, change it, and show it to a class. It runs in the browser, and as an app for Windows, macOS and Linux. Both are the same program. It is new and still changing.
 
-- **Start** from an empty document, a small complete model, or a [bundled block](/blocks).
-- **Edit** the parts in a list, or the JSON itself. The scene follows.
-- **Reuse** what you make: under Model you can define [parts, styles and colours of your own](/docs/guides/own-parts). A part of the document then stands first in the list of parts to add. A new name for it reaches every place that uses it.
-- **Check** as you work: the studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check).
+## Find a block
+
+The first page asks what you teach today. Search by a word, or choose a field. Each [finished block](/blocks) has two ways on: **Teach** shows it at once, and **Edit a copy** opens it for changes. Your own work stands above them.
+
+## Change it
+
+The panel beside the scene has what most lessons need:
+
+- **What students can change**: names, values and limits of the controls.
+- **Steps of the explanation**: the text of each step, their order, and new ones. A value of the block is chosen from a list, so the number in the text is always the one in the scene.
+- **What is on the screen**: charts, values, what the colours mean and the equations.
+- **The selected part**: its name, colour and size, where they are plain values.
+
+**All tools** opens the whole editor: every part, [parts and styles of your own](/docs/guides/own-parts), the JSON, and the list of problems. The studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check) while you work.
+
+Drag the line between two panels to change their size. The buttons in the top bar hide a panel and bring it back, **Ctrl B** does this for the side panel, and **Ctrl J** for the panel at the scene. The studio remembers both. Settings, under Appearance, has the side at which each panel stands.
+
+## Projects
+
+Your first change to a block makes a **project**. It holds what belongs together:
+
+- **Versions** of the block. The plus beside Versions copies the version on the screen, so you can try something and still have the old one.
+- **Conversations** with the assistant. The plus beside Conversations starts a new one. An old one is still there after you close the app, and you can go on with it on another day.
+
+The projects stand in the list on the left. Press one, and its block and its conversation come to the screen. An assistant that is at work goes on when you open another project, and a mark in the list shows that it has finished. **More**, at the end of a line, has Rename, Duplicate and Delete. A duplicate has all versions and conversations of the first one, and neither changes the other after that.
+
+An assistant may forget a conversation after some time. Then it gets the last eight questions in short, and the block as it is now.
+
+## Teach
+
+You can teach with every block at once, also with one that you have just made. Steps make it a lesson. The assistant adds four to six of them to each new block, unless you turn that off in Settings. If you work by hand, press **Draft the steps**: the studio makes a step for the main values of the block, and you change the words.
+
+**Teach** fills the screen with the block, in sizes that can be read from the back of a room. Next goes through the steps. When a step has a question, the class sees only the question. Next shows the answer, and Next again goes on.
+
+| Key | What it does |
+| --- | --- |
+| Page Down, → | The answer to a question, then the next step. Most clickers send this |
+| Page Up, ← | Previous step |
+| Space | Play or pause |
+| F | Full screen |
+| B or a full stop, W | Black or white screen |
+| P, L | Pen, pointer |
+| E | Clear the drawing |
+| C, G | Controls, charts |
+| N | Your notes. If the projector shows your screen, the class sees them too |
+| Escape | Close what is open, then leave |
+
+A **lesson** is a list of blocks in an order, with a note for each. Next goes from the last step of one block to the next block. Save a lesson as a file to keep it or to give it to a colleague.
 
 ## Where your work is
 
-Your browser keeps the drafts. They are not on a server, and another browser or computer does not have them. Clearing the data of the site deletes them, so save the JSON of work that matters.
+Your browser keeps your projects and lessons, and the app keeps them on your computer. They are not on a server. Clearing the data of the site deletes them, so save a file of work that matters.
 
-A link that you share holds the whole document, after the `#`. A browser does not send that part to a server. Long links can be cut by mail and chat programs: send the file then.
+A link that you share holds the whole block, after the `#`. A browser does not send that part to a server. Long links can be cut by mail and chat programs: send the file then.
 
-## The assistant
+## Settings
 
-The assistant in the studio connects straight from your browser to Claude, OpenAI (the models used by Codex), Google Gemini (the models used by Antigravity), OpenRouter, xAI, DeepSeek, Mistral, Groq, Moonshot Kimi, Qwen, or another OpenAI-compatible address such as Ollama.
+| Section | What it has |
+| --- | --- |
+| Assistant | Who helps you, and the default AI model and thinking level of each. What a message does while it works, and who gives titles |
+| Appearance | Theme, text size, and whether a block opens in the simple view or with all tools. Where the panels stand |
+| Teaching | Steps with each new block, whole screen at the start, text size in class, colour of the pen |
+| Voice | The language you speak, whether answers are read aloud, and how fast |
+| Files | In the app: the folder for your files, and saving to the opened file while you work |
+| About | The version, and in the app a check for a newer one |
 
-It needs an API key for the provider you pick. A ChatGPT or Google AI subscription cannot be used on a web page. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
+## Write, attach or speak
 
-If the provider counts the tokens, the number stands below the answer, with the part that came from the cache, where they cost less. After a finished answer, the next question starts from the document as it is and a short memory of the last eight questions, so a long conversation does not make it much dearer. An answer that was stopped or cut off goes on with everything it had read, and that costs more. Small, clear questions cost the least.
+The message box works the same way in the app and in the browser.
 
-To use your Claude Code, Codex or Antigravity sign-in instead, connect the [MCP server](/docs/agents/mcp) in your editor or terminal. The setup tabs in the Studio show the config for each client.
+- **AI model.** The name beside the send button is the AI model that answers. Press it to pick another one from any assistant you have set up. An assistant that you pick starts with its own default. In Settings, under **AI models**, you choose which ones stand in this list: the star puts one first, the arrows move it, and the box hides it.
+- **Thinking level.** The word beside it says how long the AI model thinks before it answers. A low level is quick, a high one helps with a hard block. An AI model without levels shows none.
+- **Point at something.** Type `@` and choose a part, a value, a chart, an equation or a story step. Or right-click it in the scene, in the list of parts or beside the scene, and choose **Ask about**. You can also mark words, in the block or in an answer, and right-click them. What you point at stands above your message, and the assistant keeps its change to it. The cross takes it out again. The part that is selected goes along too.
+- **Files.** Press the paper clip, paste a picture, or drop a file on the message box. A picture, a PDF or a text file works, up to five files of 25 MB each. The assistant gets the text of a PDF, up to 30 pages or 60,000 characters, and pictures of the first four pages. An AI model that cannot see gets only the text. Save a Word or PowerPoint file as a PDF first.
+- **Dictation.** Press the microphone and speak. The text goes into the box, so you can correct it before you send it.
+- **Voice conversation.** Press the sound wave and speak. The message goes off when you pause, and the answer is read aloud. Then it listens again, until you press **End**.
+
+The app turns speech into text on your computer, after one download of 80 MB. In a browser, the browser does it, and it may send your voice to its maker. A browser without speech recognition, such as Firefox, does not show the two buttons.
+
+An attached file goes to the company of the AI model, like your message. Do not attach a sheet with names or marks of students.
+
+### While the assistant works
+
+The line below its last step says what it does at this moment, and for how long: what it thinks, when the program tells that, or the part of the block that it writes. A new block takes one to five minutes. The first version, with the main parts, comes after about a minute, and the rest follows. A lower thinking level is faster.
+
+You can write on while it works. There are two ways, and Settings has the usual one:
+
+- **Steer.** The assistant reads your message at its next step and changes course.
+- **Queue.** Your message waits until the answer is finished, and is asked then.
+
+**Ctrl Enter** does the other one. A message with a file always waits. The cross takes a message back that was not read yet. After you press Stop, what waits is not sent until you press **Send now**.
+
+The short lines at the left edge of a conversation are your questions. Point at one to read it, and press it to go there. Press a picture in the conversation to see it large. The small button beside your message copies it.
+
+After the first answer the AI model gives the conversation and the project a short title, with one small request. In Settings you can choose another AI model for this, or turn it off. A name that you give yourself stays.
+
+## The assistant in the app
+
+The app works with a subscription that you already have. It starts the program of the assistant on your computer. Open **Settings** to choose one. If it is not there yet, press **Install**, then **Sign in**. Your browser opens the page of the company, and you come back when you have signed in. You need no terminal.
+
+| You have | Choose |
+| --- | --- |
+| A Claude plan | [Claude Code](https://code.claude.com/docs/en/setup) |
+| A ChatGPT plan | [Codex](https://developers.openai.com/codex/cli/) |
+| A Google account | [Antigravity](https://antigravity.google/docs/cli/) |
+| Another service, or none | [OpenCode](https://opencode.ai/docs/), which also has free AI models |
+
+**Install** runs the installer of the company itself. If you use the program already, the app finds it with its sign-in. **Options** has the default AI model and thinking level, updates, **Switch account** and **Sign out**. Another account and signing out count for the whole computer.
+
+The app needs no key, and it does not read your password or token. The limits of your subscription hold. What you write, and the block, go to the company of that assistant.
+
+The assistant gets the tools of the studio over MCP, from a server that only your own computer can reach. It has no shell and no files here. Your other MCP servers, hooks and project instructions stay out of it. You see each step, and one click undoes a whole answer.
+
+If you pay a provider for each use, open **Use a key instead** in Settings. The password store of your computer keeps the key, unless you turn that off.
+
+An assistant in your own terminal can use the same tools. With **All tools** on, Settings shows the command.
+
+## The assistant in the browser
+
+A web page cannot use a subscription. There the assistant connects straight from your browser to Claude, OpenAI, Google Gemini, OpenRouter, xAI, DeepSeek, Mistral, Groq, Moonshot Kimi, Qwen, or another OpenAI-compatible address such as Ollama.
+
+It needs an API key for the provider you pick. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
+
+If the provider counts the tokens, the number stands below the answer, with the part that came from the cache, where they cost less. After a finished answer, the next question starts from the block as it is now and a short memory of the last eight questions. So a long conversation costs little more. An answer that was stopped or cut off goes on with everything it had read, and that costs more. Small, clear questions cost the least.
+
+To work on files of a project with Claude Code, Codex or Antigravity, connect the [MCP server](/docs/agents/mcp) there.
+
+## Get the app
+
+There is no release yet. To build it from a clone you need Node, pnpm, [Rust and the libraries of Tauri](https://tauri.app/start/prerequisites/):
+
+```sh
+pnpm install
+pnpm --filter @stemblocks/desktop build
+```
+
+The installers are then in `apps/desktop/src-tauri/target/release/bundle`.
 
 ## Use the document
 

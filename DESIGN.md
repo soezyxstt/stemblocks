@@ -65,7 +65,7 @@ What moves on the site is the subject itself: a machine, its text, or the place 
 
 ## Code on the site
 
-Colours of code come from metals, not from an editor: steel for names of fields, patina for texts, brass for numbers, a quiet violet for words of the language. All of them are at least 4.5 to 1 on a filled box. They are the `--code-*` names in `apps/site/src/styles/base.css`. A line that belongs to a part on the screen gets a bar in ink and one step of grey, never copper. Shiki colours code when the site is built. JSON that changes while the page runs uses the same classes (`apps/site/src/ui/json.ts`).
+Colours of code come from metals, not from an editor: steel for names of fields, patina for texts, brass for numbers, a quiet violet for words of the language. All of them are at least 4.5 to 1 on a filled box. They are the `--code-*` names in `packages/studio/src/styles/base.css`. A line that belongs to a part on the screen gets a bar in ink and one step of grey, never copper. Shiki colours code when the site is built. JSON that changes while the page runs uses the same classes (`apps/site/src/ui/json.ts`).
 
 The largest type of the site is the first line of a page, up to 160 px. It is regular weight, like every heading.
 
