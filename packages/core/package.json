@@ -35,6 +35,6 @@
   },
   "files": ["dist", "schema.json", "THIRD-PARTY.md"],
   "scripts": { "build": "tsdown src/index.ts src/webgl.ts src/svg.ts src/still.ts src/still.browser.ts src/agent.ts src/node.ts src/cli.ts --format esm --dts" },
-  "dependencies": { "earcut": "^3.0.2" },
-  "devDependencies": { "@types/earcut": "^3.0.0", "tsdown": "^0.23.12" }
+  "dependencies": { "earcut": "^3.2.4" },
+  "devDependencies": { "tsdown": "^0.23.12" }
 }
