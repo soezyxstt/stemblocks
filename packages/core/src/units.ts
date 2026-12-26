@@ -116,7 +116,7 @@ const fail = (message: string): never => {
 
 /** Reads "100 psi in kPa" and gives the value in the second unit, or null when the text asks for something else. */
 export function conversion(text: string): { value: number; unit: string; from: string } | null {
-  const m = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(\S.*?)\s+(?:in|to)\s+(\S.*?)\s*$/i.exec(text);
+  const m = /^\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?)\s*(\S.*?)\s+(?:in|to)\s+(\S.*?)\s*$/i.exec(text);
   return m && { value: convert(Number(m[1]), m[2], m[3]), unit: m[3], from: `${m[1]} ${m[2]}` };
 }
 
