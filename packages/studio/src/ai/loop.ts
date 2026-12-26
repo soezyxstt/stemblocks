@@ -47,11 +47,13 @@ export function misfit(s: Record<string, unknown>, v: unknown, at = "input"): st
   return null;
 }
 
+export const toolSpecs = (tools: readonly Tool[]): ToolSpec[] => tools.map(({ name, description, schema }) => ({ name, description, schema }));
+
 export type Run = { provider: Provider; system: string; tools: readonly Tool[]; history: Message[]; text: string; signal: AbortSignal; on: (e: Event) => void; steps?: number; /** Wait before a second try, in milliseconds */ wait?: number; /** What is still to do when the model wants to end. Asked once */ review?: () => string | null };
 
 export async function run({ provider, system, tools, history, text, signal, on, steps = 40, wait = 800, review }: Run): Promise<End> {
   history.push({ role: "user", text });
-  const specs = tools.map(({ name, description, schema }) => ({ name, description, schema }));
+  const specs = toolSpecs(tools);
   let reviewed = false;
   try {
     for (let step = 0; step < steps; step++) {
@@ -104,7 +106,7 @@ export async function run({ provider, system, tools, history, text, signal, on, 
     return { why: "error", message: e instanceof Plain ? e.message : "Something went wrong in the page while the assistant worked. Ask again, or reload the page. Your block is saved" };
   }
 }
-async function once(call: Call, tools: readonly Tool[], signal: AbortSignal): Promise<Result> {
+export async function once(call: Call, tools: readonly Tool[], signal: AbortSignal): Promise<Result> {
   const { id, name } = call;
   const no = (text: string): Result => ({ id, name, text, error: true });
   const tool = tools.find((t) => t.name === name);

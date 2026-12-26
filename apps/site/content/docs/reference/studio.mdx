@@ -1,32 +1,89 @@
 ---
 title: Studio
-description: Write and edit a block in the browser.
+description: Prepare a model for a lesson, change it by hand or with an assistant, and show it to a class.
 order: 65
 group: Reference
 ---
 
-The [studio](/studio) is an editor for documents in the browser, without an installation. It is new and still changing.
+The [studio](/studio) is for teachers, lecturers and authors. You choose a finished model or make your own, change it, and show it to a class. It runs in the browser, and as an app for Windows, macOS and Linux. Both are the same program. It is new and still changing.
 
-- **Start** from an empty document, a small complete model, or a [bundled block](/blocks).
-- **Edit** the parts in a list, or the JSON itself. The scene follows.
-- **Reuse** what you make: under Model you can define [parts, styles and colours of your own](/docs/guides/own-parts). A part of the document then stands first in the list of parts to add. A new name for it reaches every place that uses it.
-- **Check** as you work: the studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check).
+## Find a model
+
+The first page asks what you teach today. Search by a word, or choose a field. Each [finished block](/blocks) has two ways on: **Teach** shows it at once, and **Edit a copy** opens it for changes. Your own work stands above them.
+
+## Change it
+
+The panel beside the scene has what most lessons need:
+
+- **What students can change**: names, values and limits of the controls.
+- **Steps of the explanation**: the text of each step, their order, and new ones. A value from the model is chosen from a list, so the number in the text is always the one in the scene.
+- **What is on the screen**: charts, values, the key and the equations.
+- **The selected part**: its name, colour and size, where they are plain values.
+
+**All tools** opens the whole editor: every part, [parts and styles of your own](/docs/guides/own-parts), the JSON, and the list of problems. The studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check) while you work.
+
+## Teach
+
+**Teach** fills the screen with the model, in sizes that can be read from the back of a room. Next goes through the steps. When a step has a question, the class sees only the question until you show the answer.
+
+| Key | What it does |
+| --- | --- |
+| Page Down, → | Next step. Most clickers send this |
+| Page Up, ← | Step before |
+| Space | Play or pause |
+| F | Whole screen |
+| B, W | Black or white screen |
+| P, L | Pen, pointer |
+| E | Clear the ink |
+| C, G | Controls, charts |
+| N | Your notes. A mirrored screen shows them too |
+| Escape | Close what is open, then leave |
+
+A **lesson** is a list of models in an order, with a note for each. Next goes from the last step of one model to the next model. Save a lesson as a file to keep it or to give it to a colleague.
 
 ## Where your work is
 
-Your browser keeps the drafts. They are not on a server, and another browser or computer does not have them. Clearing the data of the site deletes them, so save the JSON of work that matters.
+Your browser keeps the drafts and lessons, and the app keeps them on your computer. They are not on a server. Clearing the data of the site deletes them, so save a file of work that matters.
 
 A link that you share holds the whole document, after the `#`. A browser does not send that part to a server. Long links can be cut by mail and chat programs: send the file then.
 
-## The assistant
+## The assistant in the app
 
-The assistant in the studio connects straight from your browser to Claude, OpenAI (the models used by Codex), Google Gemini (the models used by Antigravity), OpenRouter, xAI, DeepSeek, Mistral, Groq, Moonshot Kimi, Qwen, or another OpenAI-compatible address such as Ollama.
+The app works with a subscription that you already have. It starts the program of the assistant on your computer, and you are signed in there as always:
 
-It needs an API key for the provider you pick. A ChatGPT or Google AI subscription cannot be used on a web page. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
+| Assistant | Program | Sign in |
+| --- | --- | --- |
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup) | `claude auth login` |
+| ChatGPT | [Codex](https://developers.openai.com/codex/cli/) | `codex login` |
+| Google | [Antigravity CLI](https://antigravity.google/docs/cli/) | `agy acp --login` |
+| Others | [OpenCode](https://opencode.ai/docs/) | `opencode auth login` |
+
+The app asks for no key, and it does not read your password or token. The limits of your subscription hold. What you write, and the block, go to the company of that assistant.
+
+The assistant gets the tools of the studio over MCP, from a server that only your own computer can reach. It has no shell and no files here. Your other MCP servers, hooks and project instructions stay out of it. You see each step, and one click undoes a whole answer.
+
+An assistant in your own terminal can use the same tools: the settings of the assistant show the command.
+
+## The assistant in the browser
+
+A web page cannot use a subscription. There the assistant connects straight from your browser to Claude, OpenAI, Google Gemini, OpenRouter, xAI, DeepSeek, Mistral, Groq, Moonshot Kimi, Qwen, or another OpenAI-compatible address such as Ollama.
+
+It needs an API key for the provider you pick. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
 
 If the provider counts the tokens, the number stands below the answer, with the part that came from the cache, where they cost less. After a finished answer, the next question starts from the document as it is and a short memory of the last eight questions, so a long conversation does not make it much dearer. An answer that was stopped or cut off goes on with everything it had read, and that costs more. Small, clear questions cost the least.
 
-To use your Claude Code, Codex or Antigravity sign-in instead, connect the [MCP server](/docs/agents/mcp) in your editor or terminal. The setup tabs in the Studio show the config for each client.
+To work on files of a project with Claude Code, Codex or Antigravity, connect the [MCP server](/docs/agents/mcp) there.
+
+## Get the app
+
+There is no release yet. To build it from a clone you need Node, pnpm, [Rust and the libraries of Tauri](https://tauri.app/start/prerequisites/):
+
+```sh
+pnpm install
+pnpm --filter @stemblocks/desktop build
+```
+
+The installers are then in `apps/desktop/src-tauri/target/release/bundle`.
 
 ## Use the document
 

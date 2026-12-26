@@ -2,8 +2,12 @@
 import { badAddress } from "./openai.ts";
 import { providerByBase, providerById, type ProviderId } from "./providers.ts";
 import type { Provider } from "./types.ts";
+import type { AgentId } from "../host/agents.ts";
 
-export type Choice = ProviderId | "custom" | "hosted";
+export const agentId = (choice: unknown): AgentId | undefined => {
+  if (typeof choice === "string" && /^agent:(claude|codex|antigravity|opencode)$/.test(choice)) return choice.slice(6) as AgentId;
+};
+export type Choice = `agent:${AgentId}` | ProviderId | "custom" | "hosted";
 export type Setup = {
   provider: Choice;
   /** Saved model id per provider, so switching keeps each provider's model */
@@ -61,15 +65,16 @@ const store = (of: () => Storage): Storage | null => {
 const tab = () => store(() => sessionStorage);
 
 /** Loads saved settings, migrating older { kind, claude, base, model } records cleanly. */
-export function parseSetup(raw: string | null): Setup {
+export function parseSetup(raw: string | null, desktop = false): Setup {
   try {
     const s = JSON.parse(raw ?? "{}") as Partial<Setup> & { kind?: string; claude?: string; model?: string };
-    const models: Partial<Record<Choice, string>> = { ...s.models };
+    const models: Setup["models"] = Object.fromEntries(Object.entries(s.models ?? {}).filter(([, m]) => typeof m === "string"));
     const seesBy: Partial<Record<Choice, boolean>> = { ...s.seesBy };
     const sees = s.sees !== false;
     let provider: Choice = FIRST.provider;
     let base = String(s.base ?? "");
-    if (s.provider === "hosted" && HOSTED) provider = "hosted";
+    if (agentId(s.provider)) provider = desktop ? s.provider! : FIRST.provider;
+    else if (s.provider === "hosted" && HOSTED) provider = "hosted";
     else if (s.provider === "custom" || (typeof s.provider === "string" && providerById(s.provider))) provider = s.provider as Choice;
     else if (s.kind === "hosted" && HOSTED) provider = "hosted";
     else if (s.kind === "anthropic") {
@@ -91,8 +96,12 @@ export function parseSetup(raw: string | null): Setup {
     return FIRST;
   }
 }
+export function savedSetup(desktop = false): Setup | null {
+  const raw = store(() => localStorage)?.getItem(SETUP);
+  return raw ? parseSetup(raw, desktop) : null;
+}
 export function loadSetup(): Setup {
-  return parseSetup(store(() => localStorage)?.getItem(SETUP) ?? null);
+  return savedSetup() ?? FIRST;
 }
 export function saveSetup(s: Setup): void {
   try {
@@ -124,6 +133,7 @@ export function saveKey(s: Setup, key: string, keep: boolean): void {
 }
 /** What is still missing before a question can be sent, or null. */
 export function missing(s: Setup): string | null {
+  if (agentId(s.provider)) return null;
   if (s.provider === "hosted") return HOSTED ? null : "This site has no assistant of its own";
   if (s.provider === "claude") return keyFor(s) ? null : "Add a key from the Claude Console";
   const b = baseOf(s);

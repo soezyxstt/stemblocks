@@ -1,0 +1,28 @@
+# StemBlocks Studio, the desktop app
+
+The window shows `packages/studio`, the same Studio as on the site. This folder only adds what a computer has:
+
+| Where | What |
+| --- | --- |
+| `src/host.ts`, `src/native.ts` | What the Studio gets from the app: blocks, files, agents, the whole screen |
+| `src-tauri/src/main.rs` | The window, files on the disk, links |
+| `src-tauri/crates/agents` | The MCP server (`rmcp`) and one runner for each agent. No Tauri in it, so it can be tested alone |
+
+```sh
+pnpm --filter @stemblocks/desktop stills    # pictures of the blocks, once
+pnpm --filter @stemblocks/desktop dev       # the app
+pnpm --filter @stemblocks/desktop dev:web   # only the page, in a browser, without files and agents
+pnpm --filter @stemblocks/desktop build     # installers
+```
+
+You need [Rust and the libraries of Tauri](https://tauri.app/start/prerequisites/).
+
+## How an assistant works here
+
+1. The page tells the MCP server which tools there are. They are in `packages/studio/src/ai/tools.ts`, and the assistant with a key uses the same ones.
+2. A question starts the program of the agent, with the sign-in the person has in it. The app never reads that sign-in.
+3. The agent calls a tool. The server hands the call to the page, and the page changes the open block.
+
+The server listens on `127.0.0.1` only, and each answer has a token of its own that ends with it. The agent gets no shell, no files, no web and none of the person's other MCP servers.
+
+To try an agent without a window: `cargo run -p agents --example probe -- list`, or `probe -- claude haiku`.

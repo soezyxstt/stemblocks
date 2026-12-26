@@ -1,19 +1,21 @@
 import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMini, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem } from "@stemblocks/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "./ui/theme.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import { rangeOf } from "./model/json.ts";
 import { entryOf, get, split } from "./model/paths.ts";
+import { hiddenUi } from "./model/simple.ts";
 
 /** The live block. It shows the last version without new errors, and turns into the next one. */
 export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; reader: HTMLElement | null }) {
-  const { desk, show, go, add } = useStudio();
+  const { desk, show, go, add, simple } = useStudio();
   const v = useDesk();
   const empty = !Object.keys(v.shown.nodes ?? {}).length;
   const theme = useTheme();
+  const off = useMemo(() => hiddenUi(v.shown), [v.shown]);
   const errorIssues = v.issues.filter((i) => i.level === "error");
   const errors = errorIssues.length + +!!v.slip;
   const firstError = errorIssues[0] ?? null;
@@ -42,11 +44,11 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
         <div data-slot="stem" data-scheme={theme} className="st-scene">
           <div className="st-views"><StemViews /><StemMeasure /></div>
           <StemStage><StemMini className="st-mini" /></StemStage>
-          <StemKeys />
-          <StemLegend />
+          {!off.has("keys") && <StemKeys />}
+          {!off.has("legend") && <StemLegend />}
           {v.shown.time && <StemPlayer />}
         </div>
-        {reader && createPortal(<Reader theme={theme} />, reader)}
+        {reader && createPortal(<Reader theme={theme} off={off} simple={simple} />, reader)}
       </StemRoot>
       {empty && v.state !== "checking" && !errors && (
         <div className="st-empty">
@@ -54,7 +56,8 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
           <div><button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a part</button><button type="button" className="st-button" onClick={() => show("assistant")}>Ask the assistant</button></div>
         </div>
       )}
-      <div className="st-held" role="status" data-on={v.state === "held" || undefined}>
+      {/* The plain editor says it in its own words */}
+      {!simple && <div className="st-held" role="status" data-on={v.state === "held" || undefined}>
         {v.state === "held" && (
           <>
             <Icon name="alert" />
@@ -63,7 +66,7 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
             {errors > 1 && <button type="button" onClick={() => show("problems")}>See all {errors}</button>}
           </>
         )}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -108,19 +111,20 @@ function Sync({ onStem }: { onStem: (s: Stem | null) => void }) {
 }
 
 /** What a reader has beside the scene. */
-function Reader({ theme }: { theme: string }) {
+function Reader({ theme, off, simple }: { theme: string; off: ReadonlySet<string>; simple: boolean }) {
   const stem = useStem();
   const doc = useSnap(stem, (s) => s.doc);
   const has = (o: object | undefined) => !!o && Object.keys(o).length > 0;
   const controls = Object.values(doc.params ?? {}).some((p) => !p.hidden);
-  if (!controls && !has(doc.story) && !has(doc.plots) && !has(doc.equations) && !has(doc.readouts)) return <p className="st-quiet">Readers get controls, plots, values and a story here. Add parameters, plots or a story in the Model panel.</p>;
+  const [plots, readouts, equations] = [has(doc.plots) && !off.has("plots"), has(doc.readouts) && !off.has("readouts"), has(doc.equations) && !off.has("equations")];
+  if (!controls && !has(doc.story) && !plots && !equations && !readouts) return <p className="st-quiet">{simple ? "Students get settings, charts, values and the explanation here." : "Readers get controls, plots, values and a story here. Add parameters, plots or a story in the Model panel."}</p>;
   return (
     <div data-slot="stem" data-scheme={theme} className="st-reader">
       {has(doc.story) && <div><StemStory /></div>}
       {controls && <div><StemControls /><StemReset /><StemPin /><StemPinned /></div>}
-      {has(doc.plots) && <div><StemPlots /></div>}
-      {has(doc.readouts) && <div><StemReadouts /></div>}
-      {has(doc.equations) && <div><StemEquations /></div>}
+      {plots && <div><StemPlots /></div>}
+      {readouts && <div><StemReadouts /></div>}
+      {equations && <div><StemEquations /></div>}
     </div>
   );
 }

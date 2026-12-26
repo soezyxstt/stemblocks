@@ -269,7 +269,16 @@ impl Studio {
         Some(a)
     }
     pub async fn ask(&self, q: Ask, on: impl Fn(Value) + Send + Sync) -> Value {
-        let Some(a) = self.begin(q.run.clone()) else {
+        let mut access = self.begin(q.run.clone());
+        // An answer that was just stopped needs a moment to end
+        for _ in 0..20 {
+            if access.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            access = self.begin(q.run.clone());
+        }
+        let Some(a) = access else {
             return json!({"why":"error","message":"Stop the current answer first."});
         };
         let result = runner::run(

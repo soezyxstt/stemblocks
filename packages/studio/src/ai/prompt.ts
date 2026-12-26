@@ -4,8 +4,8 @@ import { contents, type Skill } from "./guides.ts";
 const FRAME = `You work inside the StemBlocks Studio, a web page where a person builds an interactive physics model. A model is one JSON document. The person sees it as a live scene and edits the same document by hand, so it can change between your turns.
 
 How to work here:
-- You have no shell and no files. Where the skill below names a command, use the tool: \`pnpm stem format\` is format_guide, \`check\` is check_block, \`render\` is look, \`compute\` is compute, \`patch\` is patch_block, and the files in \`blocks/json\` are read with example. \`stem_read\`, \`stem_control\` and \`stem_patch\` belong to other pages.
-- A message starts with the document as it is now, so do not read it again. Keep what you were not asked to change, and use the names that are there.
+- You have no shell and no files. Use only the stemblocks tools. Where the skill below names a command, use the tool: \`pnpm stem format\` is format_guide, \`check\` is check_block, \`render\` is look, \`compute\` is compute, \`patch\` is patch_block, and the files in \`blocks/json\` are read with example. \`stem_read\`, \`stem_control\` and \`stem_patch\` belong to other pages.
+- The first message and later changes include the current document, so do not read it again. Keep what you were not asked to change, and use the names that are there.
 - Each step costs the person time and money. Put calls that do not wait for each other in one answer: all topics of the format at once, or pictures of three moments together. Give patch_block a \`look\`, and it draws the result in the same step.
 - For a small change: patch with a look, answer. A question about numbers needs compute only.
 - For a new block, in this order:

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import "./styles/assistant.css";
+import { Agents, names } from "./agents.tsx";
 import { REPO } from "./host/host.ts";
 import { Copy } from "./ui/copy.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
-import { baseOf, CLAUDE, HOSTED, keyFor, keyIsKept, loadSetup, missing, modelOf, owner, saveKey, saveSetup, seesOf, type Choice, type Setup } from "./ai/keys.ts";
+import { agentId, baseOf, FIRST, CLAUDE, HOSTED, keyFor, keyIsKept, savedSetup, missing, modelOf, owner, saveKey, saveSetup, seesOf, type Choice, type Setup } from "./ai/keys.ts";
 import { fetchModels, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
 import { sayStep, type Item, type Step } from "./ai/talk.ts";
 import { useDesk, useStudio } from "./context.tsx";
@@ -11,14 +13,17 @@ import { Icon } from "./icons.tsx";
 import { nameOf } from "./actions.ts";
 import { compare } from "./model/lines.ts";
 
-const IDEAS = ["Add a second spring below the first", "Make a pendulum with a damper", "Explain what happens when the mass doubles"];
+const IDEAS = ["Make a question before the answer is shown", "Use numbers from our textbook: mass 2 kg, spring 50 N/m", "Explain this in three short steps for grade 10"];
+const ADVANCED = ["Add a second spring below the first", "Make a pendulum with a damper", "Explain what happens when the mass doubles"];
 
 export function Assistant() {
-  const { talk } = useStudio();
+  const { talk, host, simple } = useStudio();
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
-  const [setup, setSetup] = useState(loadSetup);
-  const lack = missing(setup);
-  const [settings, setSettings] = useState(!!lack);
+  const [saved, setSetup] = useState(() => savedSetup(!!host.agents));
+  const setup = saved ?? FIRST;
+  const agent = agentId(setup.provider);
+  const lack = !saved && host.agents ? "Choose an assistant" : missing(setup);
+  const [settings, setSettings] = useState(!!lack && !chat.items.length);
   const [text, setText] = useState("");
   const selected = useDesk((v) => (v.selected && v.selected !== "block" ? nameOf(v.doc, v.selected) : null));
   const list = useRef<HTMLDivElement>(null);
@@ -27,13 +32,16 @@ export function Assistant() {
   // New lines stay in view, unless the person has scrolled up to read
   useEffect(() => {
     if (stick.current) list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [chat]);
+  }, [chat, settings]);
   useEffect(() => {
     const el = field.current;
     if (!el) return;
     el.style.height = "0";
     el.style.height = `${Math.min(el.scrollHeight + 2, 160)}px`;
   }, [text, settings]);
+  useEffect(() => {
+    if (chat.terminal) setSettings(false);
+  }, [chat.terminal]);
   const send = (s = text) => {
     if (!s.trim() || chat.busy) return;
     if (lack) return setSettings(true);
@@ -42,12 +50,22 @@ export function Assistant() {
     void talk.ask(s, setup);
   };
   const last = chat.items.at(-1);
-  if (settings) return <Settings setup={setup} busy={chat.busy} done={(s) => (setSetup(s), setSettings(false), setTimeout(() => field.current?.focus(), 30))} back={lack ? null : () => setSettings(false)} />;
+  const configure = () => setSettings(true);
+  const close = () => {
+    setSettings(false);
+    requestAnimationFrame(() => field.current?.focus());
+  };
+  if (settings) {
+    const props = { busy: chat.busy, done: (s: Setup) => { setSetup(s); close(); }, back: lack && !chat.items.length ? null : close };
+    return host.agents ? <Agents setup={setup} {...props}>
+      <Settings setup={agent ? { ...setup, provider: FIRST.provider } : setup} {...props} />
+    </Agents> : <Settings setup={setup} {...props} />;
+  }
   return (
     <div className="st-talk">
       <div className="st-head">
         <span className="st-with">
-          {setup.provider === "claude"
+          {lack ? "Assistant" : agent ? [names[agent], modelOf(setup)].filter(Boolean).join(" · ") : setup.provider === "claude"
             ? CLAUDE.find((c) => c.id === modelOf(setup))?.name ?? modelOf(setup)
             : setup.provider === "hosted"
               ? "Assistant of this site"
@@ -55,7 +73,7 @@ export function Assistant() {
         </span>
         <span className="st-tools">
           {chat.items.length > 0 && <button type="button" className="st-swap" onClick={() => talk.clear()}>New conversation</button>}
-          <button type="button" className="st-tool" aria-label="Settings of the assistant" title="Model and key" onClick={() => setSettings(true)}><Icon name="gear" /></button>
+          <button type="button" className="st-tool" aria-label="Settings of the assistant" title="Assistant settings" onClick={configure}><Icon name="gear" /></button>
         </span>
       </div>
       <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={(e) => {
@@ -65,13 +83,14 @@ export function Assistant() {
         {!chat.items.length && (
           <div className="st-ideas">
             <p>Write what you want to build or change. The assistant works on the block in the scene. You see each step, and you can undo its answer in one go.</p>
-            <ul>{IDEAS.map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>
+            <ul>{(simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>
           </div>
         )}
-        {chat.items.map((item, i) => <Entry key={i} item={item} live={chat.busy && item === last} />)}
+        {chat.items.map((item, i) => <Entry key={i} item={item} choose={configure} live={chat.busy && item === last} />)}
         {chat.fresh && !chat.busy && <p className="st-quiet">You changed the model, so it does not know what was said before your last question.</p>}
       </div>
       <form className="st-ask" onSubmit={(e) => (e.preventDefault(), send())}>
+        {chat.terminal && <small className="st-terminal-note" role="status">Your terminal is using the block. Wait for it to finish or press Stop to send a message.</small>}
         {selected && <small>Selected: {selected}</small>}
         <div>
           <textarea ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={chat.items.length ? "Ask for the next change" : "What should this block show?"} onChange={(e) => setText(e.target.value)}
@@ -84,19 +103,21 @@ export function Assistant() {
   );
 }
 
-function Entry({ item, live }: { item: Item; live: boolean }) {
+function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () => void }) {
   const { desk } = useStudio();
   const v = useDesk();
   if (item.who === "person") return <div className="st-you"><span className="said">You: </span>{item.text}</div>;
   const changed = item.before !== item.after;
   const now = v.text === item.after;
   const mine = changed && now && desk.isLast(item.id);
-  const waiting = live && item.pieces.at(-1)?.t !== "text";
+  const waiting = live && !item.terminal && item.pieces.at(-1)?.t !== "text";
   return (
     <div className="st-it">
+      {item.terminal && <b>From your terminal</b>}
       {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : <StepLine key={i} step={p.step} />))}
       {waiting && <p className="st-wait">{item.pieces.length ? "Thinking about the next step" : "Thinking"}</p>}
-      {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "")}{item.end.message ? "." : ""}</p>}
+      {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "The assistant could not finish. Try again.")}{item.end.message && !item.desktop ? "." : ""}</p>}
+      {item.desktop && item.end?.why === "error" && <button type="button" className="st-swap" onClick={choose}>Choose another assistant</button>}
       {item.cost && !live && <p className="st-cost">{sayCost(item.cost)}</p>}
       {changed && !live && <Total item={item} mine={mine} undo={() => desk.undo()} />}
     </div>
@@ -107,31 +128,34 @@ const sayCost = ({ requests, in: read, cached, out }: NonNullable<Extract<Item, 
   `${requests} ${requests === 1 ? "request" : "requests"}, ${COUNT.format(read)} tokens read${cached ? ` (${COUNT.format(cached)} from the cache)` : ""}, ${COUNT.format(out)} written`;
 function Total({ item, mine, undo }: { item: Extract<Item, { who: "assistant" }>; mine: boolean; undo: () => void }) {
   const { redo } = useDesk();
-  const { desk } = useStudio();
+  const { desk, simple } = useStudio();
   const c = useMemo(() => compare(item.before, item.after), [item.before, item.after]);
   const gone = !mine && desk.view.text === item.before && !!redo;
   return (
     <div className="st-total">
-      <span>{gone ? "Undone" : `${c.added} ${c.added === 1 ? "line" : "lines"} in, ${c.removed} out`}</span>
+      <span>{gone ? "Undone" : simple ? "Block changed" : `${c.added} ${c.added === 1 ? "line" : "lines"} in, ${c.removed} out`}</span>
       {mine ? <button type="button" className="st-swap" onClick={undo}><Icon name="undo" />Undo this answer</button> : gone ? <button type="button" className="st-swap" onClick={() => desk.redo()}><Icon name="redo" />Do it again</button> : null}
     </div>
   );
 }
 function StepLine({ step }: { step: Step }) {
+  const { simple } = useStudio();
   const { result, before, after } = step;
+  const words = simple && result?.error ? "This step failed" : simple && step.call.name === "format_guide" ? (result ? "Read the instructions" : "Reading the instructions")
+    : simple && step.call.name === "compute" ? (result ? "Calculated the values" : "Calculating the values") : sayStep(step);
   const c = useMemo(() => (before !== undefined && after !== undefined ? compare(before, after) : null), [before, after]);
   const state = !result ? "busy" : result.error || (/^(patch|write)_block$/.test(step.call.name) && !c && !result.text.startsWith("Done")) ? "bad" : "good";
   return (
     <div className="st-step" data-state={state} data-change={c ? "" : undefined}>
       {result ? (
-        <Fold summary={sayStep(step)}>
+        <Fold summary={words}>
           <pre tabIndex={0}>{step.call.name === "read_block" ? "It got the document as it was at that moment." : result.text.slice(0, 6000)}</pre>
         </Fold>
       ) : (
-        <button type="button" disabled><Icon name="right" /><span>{sayStep(step)}</span></button>
+        <button type="button" disabled><Icon name="right" /><span>{words}</span></button>
       )}
       {result?.image && <img src={`data:${result.image.mime};base64,${result.image.base64}`} alt="What the assistant saw" />}
-      {c && <Diff lines={c.lines} />}
+      {c && (simple ? <Fold summary="Show what changed"><Diff lines={c.lines} /></Fold> : <Diff lines={c.lines} />)}
     </div>
   );
 }
@@ -341,12 +365,13 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
   const mcp = tabs.find((t) => t.id === mcpTab)!;
 
   return (
-    <form className="st-panel st-setup" onSubmit={(e) => (e.preventDefault(), save())}>
-      <div className="st-title"><h2>Assistant setup</h2>{back && <button type="button" className="st-tool" aria-label="Back to the conversation" onClick={back}><Icon name="cross" /></button>}</div>
+    <form className={host.agents ? "st-setup st-key-settings" : "st-panel st-setup"} onSubmit={(e) => (e.preventDefault(), save())}>
+      {!host.agents && <div className="st-title"><h2>Assistant setup</h2>{back && <button type="button" autoFocus className="st-tool" aria-label="Back to the conversation" onClick={back}><Icon name="cross" /></button>}</div>}
       <ul className="st-intro">
-        <li>Pick a provider and enter its API key. ChatGPT and Google AI subscriptions cannot be used on a web page.</li>
+        <li>Pick a provider and enter its API key.{!host.agents && " ChatGPT and Google AI subscriptions cannot be used on a web page."}</li>
         <li>Your key stays in memory or this tab only, and goes straight to <b>{where}</b>.</li>
-        <li>To use your Claude Code, Codex or Antigravity sign-in instead, set up the MCP server below.</li>
+        {!host.agents && <li>To use your Claude Code, Codex or Antigravity sign-in instead, set up the MCP server below.</li>}
+        {!host.agents && <li>With the <a href={REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT, Google or OpenCode subscription.</li>}
       </ul>
 
       <div className="st-setup-field">
@@ -364,7 +389,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
       {spec && (
         <p className="st-prov-say">
           {spec.say}{" "}
-          <a href={spec.keysUrl} target="_blank" rel="noopener noreferrer">Get a key</a>
+          <a onClick={(e) => { if (host.visit) { e.preventDefault(); host.visit(spec.keysUrl); } }} href={spec.keysUrl} target="_blank" rel="noopener noreferrer">Get a key</a>
         </p>
       )}
       {s.provider === "custom" && (
@@ -454,9 +479,9 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
       )}
 
       {said && <p className="st-bad" role="alert">{said}.</p>}
-      <p><button type="submit" className="st-button st-ink">Use this</button></p>
+      <p><button type="submit" disabled={busy} className="st-button st-ink">Use this</button></p>
 
-      <section className="st-mcp">
+      {!host.agents && <section className="st-mcp">
         <h3>Or use your existing sign-in via MCP</h3>
         <div className="st-mcp-tabs" role="tablist" aria-label="MCP client">
           {tabs.map((t) => (
@@ -466,7 +491,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
         <p>{mcp.say}</p>
         <pre tabIndex={0}>{mcp.code}</pre>
         <Copy text={mcp.code}>Copy setup</Copy>
-      </section>
+      </section>}
     </form>
   );
 }

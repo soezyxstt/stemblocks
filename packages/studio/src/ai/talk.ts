@@ -1,8 +1,10 @@
 /** The conversation on the screen, and behind it the one that the model sees. */
 import type { Desk } from "../model/desk.ts";
 import type { Engine } from "../model/engine.ts";
-import { missing, providerFor, voice, type Setup } from "./keys.ts";
-import { run, type End } from "./loop.ts";
+import { Agent, calls, reason, refused } from "./agent.ts";
+import type { AgentBridge, AgentCall, AgentReply } from "../host/agents.ts";
+import { agentId, modelOf, missing, providerFor, voice, type Setup } from "./keys.ts";
+import { run, toolSpecs, type Event, type End } from "./loop.ts";
 import type { Skill } from "./guides.ts";
 import { question, systemPrompt, type Past } from "./prompt.ts";
 import { leftOver, nothingOpen, tools, type Bench } from "./tools.ts";
@@ -10,8 +12,8 @@ import type { Call, Message, Provider, Result, Usage } from "./types.ts";
 
 export type Step = { call: Call; result?: Result; /** The document around a change */ before?: string; after?: string };
 export type Piece = { t: "text"; s: string } | { t: "step"; step: Step };
-export type Item = { who: "person"; text: string } | { who: "assistant"; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; before: string; after: string };
-export type Chat = { items: Item[]; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean };
+export type Item = { who: "person"; text: string } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; before: string; after: string };
+export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean };
 
 type Blocks = Pick<Bench, "blocks" | "block">;
 export class Talk {
@@ -31,6 +33,9 @@ export class Talk {
   private known: string | null = null;
   private open = nothingOpen();
   private stopper: AbortController | null = null;
+  private agent?: Agent;
+  private offered?: Promise<void>;
+  private terminal?: { queue: ReturnType<typeof calls>; timer?: ReturnType<typeof setTimeout>; pending: number };
   private readonly listeners = new Set<() => void>();
   constructor(desk: Desk, engine: Engine, skill: () => Promise<Skill>, blocks: Blocks, make = providerFor) {
     this.desk = desk;
@@ -38,6 +43,92 @@ export class Talk {
     this.skill = skill;
     this.blocks = blocks;
     this.make = make;
+  }
+
+  connect(bridge?: AgentBridge) {
+    if (!bridge) return;
+    const agent = new Agent(bridge);
+    this.agent = agent;
+    this.set({ bridgeError: undefined });
+    // Defer until React has finished its development mount and cleanup.
+    this.offered = Promise.resolve().then(async () => {
+      if (this.agent !== agent) return;
+      await bridge.offer(toolSpecs(tools(this.bench("", "", [], new Set()))));
+    }).catch((e) => { if (this.agent === agent) this.set({ bridgeError: reason(e) }); });
+    const off = bridge.onCall((c) => c.run === null ? this.fromTerminal(c) : agent.accept(c));
+    return () => {
+      off();
+      this.stop();
+      this.agent = undefined;
+    };
+  }
+
+  private async fromTerminal(c: AgentCall): Promise<AgentReply> {
+    if (!this.terminal && this.view.busy) return refused("The assistant is working. Wait for the answer, then try again.");
+    if (!this.terminal) {
+      const id = crypto.randomUUID();
+      const before = this.desk.view.text;
+      this.stopper = new AbortController();
+      const { signal } = this.stopper;
+      const bench = this.bench(id, "From your terminal", [], new Set());
+      const ready = this.skill().then((skill) => { bench.guides = skill.guides; }, () => {});
+      const queue = calls({ tools: tools(bench), signal, on: this.events(id) }, ready);
+      this.terminal = { queue, pending: 0 };
+      this.set({ busy: true, terminal: true, items: [...this.view.items, { who: "assistant", terminal: true, id, pieces: [], before, after: before }] });
+    }
+    const group = this.terminal;
+    clearTimeout(group.timer);
+    group.pending++;
+    try {
+      return await group.queue.call(c);
+    } finally {
+      group.pending--;
+      if (!group.pending && this.terminal === group) group.timer = setTimeout(() => this.endTerminal(), 20_000);
+    }
+  }
+  private endTerminal() {
+    if (!this.terminal) return;
+    clearTimeout(this.terminal.timer);
+    this.terminal = undefined;
+    this.stopper = null;
+    this.set({ busy: false, terminal: false });
+  }
+  private bench(id: string, label: string, guides: Skill["guides"], told: Set<string>): Bench {
+    const { desk } = this;
+    return {
+      ...this.blocks,
+      guides,
+      told,
+      read: () => ({ doc: desk.view.doc, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined }),
+      apply: async (doc, s) => {
+        const before = desk.view.text;
+        const r = await desk.apply(doc, label, id, s);
+        if (r.ok) this.known = !this.terminal && before === this.known ? desk.view.text : null;
+        if (r.ok && desk.view.text !== before) this.changed(id, before, desk.view.text);
+        return r;
+      },
+      check: (doc, s) => this.engine.run("check", doc, undefined, s),
+      describe: (doc, s) => this.engine.run("describe", doc, undefined, s),
+      compute: (doc, q, s) => this.engine.run("compute", doc, q, s),
+      look: async (doc, shot, s) => {
+        const { notes, ...image } = await this.engine.run("look", doc, shot, s);
+        return { image, notes };
+      },
+    };
+  }
+  private events(id: string) {
+    return (e: Event) => {
+      if (e.t === "text") this.answer(id, ({ pieces }) => {
+        const last = pieces.at(-1);
+        return { pieces: last?.t === "text" ? [...pieces.slice(0, -1), { t: "text", s: last.s + e.s }] : [...pieces, { t: "text", s: e.s }] };
+      });
+      else if (e.t === "usage") {
+        const u = e.usage;
+        this.answer(id, ({ cost: c }) => ({ cost: { requests: (c?.requests ?? 0) + 1, in: (c?.in ?? 0) + u.in, cached: (c?.cached ?? 0) + u.cached, out: (c?.out ?? 0) + u.out } }));
+      } else if (e.t === "again") this.answer(id, ({ pieces }) => ({ pieces: pieces.at(-1)?.t === "text" ? pieces.slice(0, -1) : pieces }));
+      else if (e.t === "call") this.answer(id, ({ pieces }) => ({ pieces: [...pieces, { t: "step", step: { call: e.call } }] }));
+      else if (e.t === "result") this.answer(id, ({ pieces }) => ({ pieces: pieces.map((p) => (p.t === "step" && p.step.call.id === e.result.id && !p.step.result ? { t: "step", step: { ...p.step, result: e.result } } : p)) }));
+    };
   }
   subscribe = (f: () => void) => {
     this.listeners.add(f);
@@ -54,12 +145,14 @@ export class Talk {
     this.set({ items: [], fresh: false });
   }
   private forget(): void {
+    if (this.agent) this.agent.session = undefined;
     this.history = [];
     this.told = new Set();
     this.open = nothingOpen();
   }
   stop(): void {
     this.stopper?.abort();
+    this.endTerminal();
   }
   private answer(id: string, f: (a: Extract<Item, { who: "assistant" }>) => Partial<Extract<Item, { who: "assistant" }>>) {
     this.set({ items: this.view.items.map((i) => (i.who === "assistant" && i.id === id ? { ...i, ...f(i) } : i)) });
@@ -75,11 +168,12 @@ export class Talk {
       this.forget();
       this.past = [];
     }
-    // An answer that was cut off goes on with all it knew. Otherwise the short version is enough
-    const goesOn = !!this.history.length;
+    // A desktop session keeps its history. A key provider only keeps a cut-off answer.
+    const agent = agentId(setup.provider);
+    const goesOn = agent ? !!this.agent?.session : !!this.history.length;
     const { past, history } = this;
     const { view } = desk;
-    const changed = (goesOn || !!past.length) && view.text !== this.known;
+    const changed = (goesOn || (!agent && !!past.length)) && view.text !== this.known;
     const document = !view.slip && (!goesOn || changed) ? view.text : undefined;
     // A draft that was kept aside does not hold what the person has changed since
     const kept = !!this.open.refused && !view.slip && view.doc === this.open.over;
@@ -87,56 +181,37 @@ export class Talk {
     if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
-    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
+    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || agent ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
     this.voice = now;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
-    this.set({ busy: true, fresh, items: [...this.view.items, { who: "person", text: text.trim() }, { who: "assistant", id, pieces: [], before: view.text, after: view.text }] });
+    this.set({ busy: true, fresh, items: [...this.view.items, { who: "person", text: text.trim() }, { who: "assistant", desktop: !!agent, id, pieces: [], before: view.text, after: view.text }] });
     const title = text.trim().replace(/\s+/g, " ");
     const label = `Assistant: ${title.length > 48 ? `${title.slice(0, 46).trimEnd()}…` : title}`;
     const skill = await this.skill().catch(() => null);
     const { open } = this;
-    const bench: Bench = {
-      ...this.blocks,
-      guides: skill?.guides ?? [],
-      told: this.told,
-      read: () => ({ doc: desk.view.doc, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined }),
-      apply: async (doc, s) => {
-        const before = desk.view.text;
-        const r = await desk.apply(doc, label, id, s);
-        if (r.ok) this.known = before === this.known ? desk.view.text : null;
-        if (r.ok && desk.view.text !== before) this.changed(id, before, desk.view.text);
-        return r;
-      },
-      check: (doc, s) => this.engine.run("check", doc, undefined, s),
-      describe: (doc, s) => this.engine.run("describe", doc, undefined, s),
-      compute: (doc, q, s) => this.engine.run("compute", doc, q, s),
-      look: async (doc, shot, s) => {
-        const { notes, ...image } = await this.engine.run("look", doc, shot, s);
-        return { image, notes };
-      },
-    };
     let end: End;
     try {
       if (!skill) throw new Error("The instructions did not load");
-      const provider = await this.make(setup);
-      end = await run({
-        provider, system: systemPrompt(skill), tools: tools(bench, open), history, text: said, signal, review: () => leftOver(open),
-        on: (e) => {
-          if (e.t === "text") this.answer(id, ({ pieces }) => {
-            const last = pieces.at(-1);
-            return { pieces: last?.t === "text" ? [...pieces.slice(0, -1), { t: "text", s: last.s + e.s }] : [...pieces, { t: "text", s: e.s }] };
-          });
-          else if (e.t === "usage") {
-            const u = e.usage;
-            this.answer(id, ({ cost: c }) => ({ cost: { requests: (c?.requests ?? 0) + 1, in: (c?.in ?? 0) + u.in, cached: (c?.cached ?? 0) + u.cached, out: (c?.out ?? 0) + u.out } }));
-          } else if (e.t === "again") this.answer(id, ({ pieces }) => ({ pieces: pieces.at(-1)?.t === "text" ? pieces.slice(0, -1) : pieces }));
-          else if (e.t === "call") this.answer(id, ({ pieces }) => ({ pieces: [...pieces, { t: "step", step: { call: e.call } }] }));
-          else if (e.t === "result") this.answer(id, ({ pieces }) => ({ pieces: pieces.map((p) => (p.t === "step" && p.step.call.id === e.result.id && !p.step.result ? { t: "step", step: { ...p.step, result: e.result } } : p)) }));
-        },
-      });
-    } catch {
-      end = { why: "error", message: "The assistant could not start. Reload the page and ask again" };
+      const work = { tools: tools(this.bench(id, label, skill.guides, this.told), open), signal, on: this.events(id) };
+      const system = systemPrompt(skill);
+      const review = () => {
+        const reminder = leftOver(open);
+        if (!reminder || !agent || this.agent?.session) return reminder;
+        // A program without sessions needs the task and the latest document again.
+        return reminder + "\n" + question(text.trim(), { document: desk.view.text });
+      };
+      if (agent) {
+        await this.offered;
+        if (this.view.bridgeError) throw new Error(this.view.bridgeError);
+        if (!this.agent) throw new Error("Open the desktop app to use this assistant.");
+        end = await this.agent.answer({ agent, model: modelOf(setup).trim() || undefined, system, prompt: said }, work, review);
+      } else {
+        const provider = await this.make(setup);
+        end = await run({ ...work, provider, system, history, text: said, review });
+      }
+    } catch (e) {
+      end = signal.aborted ? { why: "stopped" } : { why: "error", message: agent ? reason(e) : "The assistant could not start. Reload the page and ask again" };
     }
     this.answer(id, () => ({ end }));
     // "New conversation" may have been pressed while this one ended
@@ -144,14 +219,15 @@ export class Talk {
       const mine = this.view.items.find((i) => i.who === "assistant" && i.id === id) as Extract<Item, { who: "assistant" }> | undefined;
       const last = mine?.pieces.at(-1);
       this.past = [...this.past, { asked: text.trim(), did: mine?.pieces.flatMap((p) => (p.t === "step" && p.step.after !== undefined ? sayStep(p.step) : [])) ?? [], said: last?.t === "text" ? last.s.trim() : "" }].slice(-8);
-      if (end.why === "done") this.forget();
+      if (agent && end.why !== "done") this.known = null;
+      if (agent ? !this.agent?.session : end.why === "done") this.forget();
     }
     this.stopper = null;
     this.set({ busy: false });
   }
   private changed(id: string, before: string, after: string) {
     this.answer(id, ({ pieces }) => {
-      const at = pieces.findLastIndex((p) => p.t === "step");
+      const at = pieces.findIndex((p) => p.t === "step" && !p.step.result);
       return { after, pieces: pieces.map((p, i) => (i === at && p.t === "step" ? { t: "step", step: { ...p.step, before, after } } : p)) };
     });
   }

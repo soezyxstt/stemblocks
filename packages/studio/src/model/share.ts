@@ -50,13 +50,13 @@ export async function pack(doc: object): Promise<string> {
 }
 export async function unpack(s: string): Promise<object> {
   if (s.length > MAX_LINK) throw new Error("The document in this link is too large");
-  if (!/^1\.[A-Za-z0-9_-]+$/.test(s)) throw new Error("This link is not complete. Ask for it again, or for the JSON file");
+  if (!/^1\.[A-Za-z0-9_-]+$/.test(s)) throw new Error("This link is not complete. Ask for it again, or for the file");
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(await drain(pass(fromUrl(s.slice(2)), new DecompressionStream("deflate-raw")), MAX_TEXT));
   } catch (e) {
     if (/too large/.test((e as Error).message)) throw e;
-    throw new Error("This link is damaged. A part of it may be missing. Ask for it again, or for the JSON file");
+    throw new Error("This link is damaged. A part of it may be missing. Ask for it again, or for the file");
   }
   const { value, slip } = readJson(text);
   if (slip || !isObj(value)) throw new Error("There is no StemBlocks document in this link");

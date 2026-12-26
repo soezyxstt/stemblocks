@@ -175,7 +175,8 @@ export class Desk {
     try {
       r = await this.engine.run("check", doc, undefined);
     } catch (e) {
-      r = { ok: false, issues: [{ level: "error", path: "", message: (e as Error).message }], laws: [] };
+      // A checker that gives up, on a slow computer, says nothing against a block that is on the screen already
+      r = { ok: false, issues: [{ level: this.view.shown === doc ? "warning" : "error", path: "", message: (e as Error).message }], laws: [] };
       first = false;
     }
     this.busy = false;

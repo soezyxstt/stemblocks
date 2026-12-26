@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { check } from "../../core/src/check.ts";
+import { FIRST, missing, modelOf, parseSetup, type Setup } from "../src/ai/keys.ts";
+import { Talk } from "../src/ai/talk.ts";
+import type { AgentAsk, AgentBridge, AgentCall, AgentReply } from "../src/host/agents.ts";
+import type { StemDoc } from "../src/model/core.ts";
+import { Desk } from "../src/model/desk.ts";
+import { Drafts } from "../src/model/drafts.ts";
+import type { Engine } from "../src/model/engine.ts";
+import { TEMPLATES } from "../src/model/templates.ts";
+
+const setup: Setup = { ...FIRST, provider: "agent:codex" };
+const spring = TEMPLATES[1].doc;
+function fake() {
+  const engine: Engine = {
+    run: (async (job: string, doc: StemDoc) => job === "check" ? check(doc) : { mime: "image/png", base64: "AAAA", notes: [] }) as Engine["run"],
+  };
+  const desk = new Desk(engine, new Drafts(null));
+  desk.open(spring, { kind: "template" }, { trust: true });
+  const talk = new Talk(desk, engine, async () => ({ core: "", guides: [] }), { blocks: [], block: async () => spring });
+  let send!: (c: AgentCall) => Promise<AgentReply>;
+  const asked: AgentAsk[] = [];
+  const stopped: string[] = [];
+  const offered: string[][] = [];
+  const bridge: AgentBridge = {
+    offer: async (specs) => { offered.push(specs.map((t) => t.name)); },
+    list: async () => [], address: async () => ({ url: "", token: "" }),
+    ask: async () => ({ why: "done" }),
+    stop: async (run) => { stopped.push(run); },
+    onCall: (f) => { send = f; return () => {}; },
+  };
+  const close = talk.connect(bridge);
+  const call = (run: string | null, name = "read_block", input: unknown = {}) => send({ id: crypto.randomUUID(), run, name, input });
+  const last = () => {
+    const item = talk.view.items.at(-1);
+    assert.ok(item?.who === "assistant");
+    return item;
+  };
+  return { bridge, talk, desk, engine, asked, stopped, offered, call, last, close };
+}
+
+test("agent settings are desktop only and keep a separate model per assistant", () => {
+  const raw = JSON.stringify({ ...setup, models: { "agent:codex": "one", "agent:claude": "two", "agent:opencode": {} } });
+  assert.equal(parseSetup(raw).provider, FIRST.provider);
+  const s = parseSetup(raw, true);
+  assert.equal(missing(s), null);
+  assert.equal(modelOf(s), "one");
+  assert.equal(modelOf({ ...s, provider: "agent:claude" }), "two");
+  assert.equal(modelOf({ ...s, provider: "agent:opencode" }), "");
+  assert.equal(parseSetup('{"provider":"agent:bad"}', true).provider, FIRST.provider);
+  assert.equal(parseSetup('{"kind":"anthropic"}', true).provider, "claude");
+});
+
+test("desktop calls are checked and appear between text, with usage and a picture", async () => {
+  const { bridge, talk, call, last, offered } = fake();
+  let run = "";
+  bridge.ask = async (q, on) => {
+    run = q.run;
+    assert.equal(offered.length, 1);
+    assert.ok(offered[0].includes("look"));
+    on({ t: "text", s: "Looking" });
+    assert.equal((await call(run, "read_block", { only: false })).error, true);
+    assert.ok((await call(run, "look")).image);
+    on({ t: "usage", in: 20, out: 5, cached: 3 });
+    on({ t: "text", s: "Done" });
+    return { why: "done" };
+  };
+  await talk.ask("Check", setup);
+  assert.deepEqual(last().pieces.map((p) => p.t === "text" ? p.s : p.step.call.name), ["Looking", "read_block", "look", "Done"]);
+  assert.equal(last().cost?.out, 5);
+  assert.equal((await call(run)).error, true);
+  assert.equal((await call("wrong")).error, true);
+});
+
+test("only a matching session remembers the block and the conversation", async () => {
+  const { bridge, talk, asked, desk } = fake();
+  bridge.ask = async (q, on) => {
+    asked.push(q);
+    on({ t: "session", id: "remember" });
+    return { why: "done" };
+  };
+  await talk.ask("Start", setup);
+  await talk.ask("Continue", setup);
+  assert.equal(asked[1].session, "remember");
+  assert.doesNotMatch(asked[1].prompt, /document now/);
+  desk.open(TEMPLATES[0].doc, { kind: "template" }, { trust: true });
+  await talk.ask("Changed", setup);
+  assert.match(asked[2].prompt, /document now/);
+  await talk.ask("Model", { ...setup, models: { "agent:codex": "new" } });
+  const other: Setup = { ...setup, provider: "agent:claude" };
+  await talk.ask("Switch", other);
+  talk.clear();
+  await talk.ask("New", other);
+  for (const i of [0, 3, 4, 5]) {
+    assert.equal(asked[i].session, undefined);
+    assert.match(asked[i].prompt, /document now/);
+  }
+});
+
+test("an unseen edit gets one review in the same session and one undo", async () => {
+  const { bridge, talk, desk, call, asked, last } = fake();
+  const before = desk.view.text;
+  bridge.ask = async (q, on) => {
+    asked.push(q);
+    on({ t: "session", id: "same" });
+    await call(q.run, "patch_block", { patch: { params: { k: { value: 90 + asked.length } } }, why: "Change stiffness" });
+    on({ t: "text", s: asked.length === 1 ? "Early" : "Final" });
+    return { why: "done" };
+  };
+  await talk.ask("Change", setup);
+  assert.equal(asked.length, 2);
+  assert.equal(asked[1].session, "same");
+  assert.match(asked[1].prompt, /Not finished/);
+  assert.deepEqual(last().pieces.map((p) => p.t === "text" ? p.s : "step"), ["step", "step", "Final"]);
+  assert.notEqual(desk.view.text, before);
+  desk.undo();
+  assert.equal(desk.view.text, before);
+});
+
+test("stop aborts the tool, refuses overlap and ignores late replies", async () => {
+  const { bridge, engine, talk, stopped, last, call } = fake();
+  let start!: () => void;
+  const started = new Promise<void>((resolve) => { start = resolve; });
+  let aborted = false;
+  engine.run = (_job, _doc, _arg, signal) => new Promise((_resolve, reject) => {
+    signal?.addEventListener("abort", () => { aborted = true; reject(signal.reason); });
+    start();
+  });
+  bridge.ask = async (q, on) => {
+    await call(q.run, "look");
+    on({ t: "text", s: "Late" });
+    return { why: "done" };
+  };
+  const done = talk.ask("Look", setup);
+  await started;
+  assert.equal((await call(null)).error, true);
+  talk.stop();
+  await done;
+  assert.ok(aborted);
+  assert.equal(stopped.length, 1);
+  assert.equal(last().pieces.length, 1);
+  assert.equal(last().end?.why, "stopped");
+});
+
+test("terminal calls share a group until 20 seconds of quiet", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { talk, call, last, desk, close } = fake();
+  const before = desk.view.text;
+  const change = (about: string) => call(null, "patch_block", { patch: { about }, why: "Change words" });
+  await change("First.");
+  t.mock.timers.tick(19_000);
+  await change("Second.");
+  await talk.ask("Overlap", setup);
+  assert.equal(talk.view.items.length, 1);
+  assert.equal(last().terminal, true);
+  assert.equal(last().pieces.length, 2);
+  t.mock.timers.tick(20_000);
+  assert.equal(talk.view.busy, false);
+  assert.equal(desk.view.undo, "From your terminal");
+  desk.undo();
+  assert.equal(desk.view.text, before);
+  await call(null);
+  assert.equal(talk.view.items.length, 2);
+  close?.();
+});
+
+test("without a session the next question starts from the block alone", async () => {
+  const { bridge, talk, asked } = fake();
+  bridge.ask = async (q) => {
+    asked.push(q);
+    return { why: "done" };
+  };
+  await talk.ask("Earlier request", setup);
+  await talk.ask("New request", setup);
+  assert.equal(asked[1].session, undefined);
+  assert.doesNotMatch(asked[1].prompt, /Earlier request/);
+  assert.match(asked[1].prompt, /document now/);
+});
+
+test("parallel edits run in order, and bridge errors keep their wording", async () => {
+  const { bridge, talk, desk, call, last } = fake();
+  bridge.ask = async (q, on) => {
+    const first = call(q.run, "patch_block", { patch: { about: "First." }, why: "First edit" });
+    const second = call(q.run, "patch_block", { patch: { about: "Second." }, why: "Second edit" });
+    on({ t: "text", s: "Checking" });
+    await Promise.all([first, second]);
+    return { why: "error", message: "Sign in again." };
+  };
+  await talk.ask("Change", setup);
+  assert.equal(last().end?.message, "Sign in again.");
+  assert.equal(desk.view.doc.about, "Second.");
+  const [a, b, text] = last().pieces;
+  assert.ok(a.t === "step" && b.t === "step" && text.t === "text");
+  assert.ok(a.step.after && a.step.after === b.step.before);
+  assert.equal(b.step.after, desk.view.text);
+});
