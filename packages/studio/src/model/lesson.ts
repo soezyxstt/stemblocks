@@ -22,10 +22,10 @@ function wrong(v: unknown): string | null {
   if (v.version !== 1) return "This lesson was made with a newer version of the Studio. Update the Studio and open it again";
   if (typeof v.id !== "string" || !NAME.test(v.id) || typeof v.title !== "string" || !Array.isArray(v.items)) return "This lesson is damaged. Ask for the file again";
   if (v.title.length > MOST.title) return `The title of this lesson is too long. It can have ${MOST.title} characters`;
-  if (v.items.length > MOST.items) return `This lesson has ${v.items.length} models. A lesson can have ${MOST.items}`;
+  if (v.items.length > MOST.items) return `This lesson has ${v.items.length} blocks. A lesson can have ${MOST.items}`;
   const keys = new Set<unknown>();
   for (const [i, x] of v.items.entries()) {
-    const at = `Model ${i + 1} of this lesson`;
+    const at = `Block ${i + 1} of this lesson`;
     if (!isObj(x) || typeof x.key !== "string" || !NAME.test(x.key) || keys.has(x.key) || typeof x.title !== "string") return `${at} is damaged. Ask for the file again`;
     keys.add(x.key);
     if (x.title.length > MOST.title) return `${at} has a title that is too long. It can have ${MOST.title} characters`;
@@ -33,17 +33,17 @@ function wrong(v: unknown): string | null {
     if (typeof x.note === "string" && x.note.length > MOST.note) return `${at} has a note that is too long. It can have ${MOST.note} characters`;
     const [own, named] = [Object.hasOwn(x, "doc"), Object.hasOwn(x, "block")];
     if (own === named) return `${at} is damaged. Ask for the file again`;
-    if (named && (typeof x.block !== "string" || !NAME.test(x.block))) return `${at} has a name that cannot be read`;
+    if (named && (typeof x.block !== "string" || !NAME.test(x.block))) return `${at} has a name that cannot be read. Ask for the file again`;
     if (!own) continue;
-    if (tooLarge(x.doc)) return `${at} is too large to open`;
-    if (!isObj(x.doc) || !isObj(x.doc.nodes) || typeof x.doc.id !== "string") return `${at} is not a model that can be shown`;
+    if (tooLarge(x.doc)) return `${at} is too large to open. Ask for a smaller one`;
+    if (!isObj(x.doc) || !isObj(x.doc.nodes) || typeof x.doc.id !== "string") return `${at} cannot be shown. Ask for the file again`;
   }
   return null;
 }
 export const isLesson = (v: unknown): v is Lesson => wrong(v) === null;
 
 /** Only the fields that a lesson has. */
-const clean = (l: Lesson): Lesson => ({
+export const clean = (l: Lesson): Lesson => ({
   format: "stemblocks-lesson", version: 1, id: l.id, title: l.title,
   items: l.items.map((x) => ({ key: x.key, title: x.title, ...(x.note ? { note: x.note } : {}), ...("block" in x ? { block: x.block } : { doc: x.doc }) })),
 });
@@ -85,9 +85,14 @@ export class Lessons {
   constructor(store: Store | null) {
     this.store = store;
   }
+  isHeld(id: string): boolean {
+    return this.held.has(id);
+  }
   private read(id: string): (Lesson & { at: number }) | null {
-    const held = this.held.get(id);
-    if (held) return held;
+    return this.held.get(id) ?? this.stored(id);
+  }
+  /** What the browser has, also when this page holds something newer. */
+  stored(id: string): (Lesson & { at: number }) | null {
     try {
       const v = JSON.parse(this.store?.getItem(KEY + id) ?? "null") as (Lesson & { at?: unknown }) | null;
       return isLesson(v) ? { ...clean(v), id, at: Number((v as { at?: unknown }).at) || 0 } : null;

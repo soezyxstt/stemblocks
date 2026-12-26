@@ -8,7 +8,7 @@ import { Icon } from "../icons.tsx";
 import { ago } from "../dialogs.tsx";
 import { compileBlock, tooLarge, type StemDoc } from "../model/core.ts";
 import { Drafts, type Draft } from "../model/drafts.ts";
-import { fileOf, itemsOf, MOST, newKey, writeLesson, type Lesson, type LessonItem, type Lessons } from "../model/lesson.ts";
+import { clean, fileOf, itemsOf, MOST, newKey, writeLesson, type Lesson, type LessonItem, type Lessons } from "../model/lesson.ts";
 import { isObj } from "../model/paths.ts";
 import { useTheme } from "../ui/theme.tsx";
 import type { TeachItem } from "./teach.tsx";
@@ -43,11 +43,12 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     if (late.current === undefined) return;
     clearTimeout(late.current);
     late.current = undefined;
-    const now = lessons.get(id);
-    if (now) setLesson((latest.current = waiting.current.reduce((l, f) => f(l), now)));
-    waiting.current = [];
+    const now = lessons.stored(id) ?? lessons.get(id);
+    if (now) setLesson((latest.current = clean(waiting.current.reduce<Lesson>((l, f) => f(l), now))));
     if (!latest.current) return;
     const kept = lessons.save(latest.current);
+    // Without room they wait on, and are made again with the next try
+    if (kept) waiting.current = [];
     setBad(!kept);
     const app = host.kind === "desktop";
     say(kept ? (app ? "Saved in the app" : "Saved in this browser") : `${app ? "There is no room to keep this lesson" : "The browser could not save this lesson"}. Save it to a file to keep it`);
@@ -61,8 +62,10 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     late.current = setTimeout(flush, 400);
   };
   useEffect(() => {
-    latest.current = lessons.get(id);
-    setLesson(latest.current);
+    const own = lessons.get(id);
+    latest.current = own;
+    waiting.current = own && lessons.isHeld(id) ? [() => own] : [];
+    setLesson(own);
     setGone(null);
     // What another tab has changed comes in, unless something here still waits to be saved
     const off = lessons.subscribe(() => {
@@ -103,7 +106,7 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     say(`${title} is now number ${to + 1} of ${items.length}`);
   };
   const add = (x: { title: string } & ({ block: string } | { doc: StemDoc })) => {
-    if (items.length >= MOST.items) return say(`A lesson can have ${MOST.items} models`);
+    if (items.length >= MOST.items) return say(`A lesson can have ${MOST.items} blocks`);
     const key = newKey();
     put((all) => (all.length >= MOST.items ? all : [...all, { ...x, key, title: x.title.slice(0, MOST.title) } as LessonItem]));
     setGone(null);
@@ -123,16 +126,15 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     focusNext(`[data-key="${gone.item.key}"] [data-do=remove]`);
   };
   const teach = (start: number) => {
-    if (!lesson) return;
     flush();
-    onTeach(itemsOf(lesson, host), start);
+    if (latest.current) onTeach(itemsOf(latest.current, host), start);
   };
   const save = async () => {
-    if (!lesson) return;
     flush();
-    const text = writeLesson(lesson);
-    const name = fileOf(lesson);
-    if (text.length > MOST.file) return say("This lesson is too large for a file. Remove a draft and try again");
+    if (!latest.current) return;
+    const text = writeLesson(latest.current);
+    const name = fileOf(latest.current);
+    if (text.length > MOST.file) return say("This lesson is too large for a file, which can have 8 MB. Remove one of your own blocks and try again");
     if (host.files) {
       try {
         const r = await host.files.save(null, name, text);
@@ -194,7 +196,7 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     </section>
   );
   const undone = gone && (
-    <li key="gone" className="st-lesson-gone"><span>{gone.item.title || "The model"} was removed.</span><button type="button" className="st-button" data-do="undo" onClick={undo}>Undo</button></li>
+    <li key="gone" className="st-lesson-gone"><span>{gone.item.title || "The block"} was removed.</span><button type="button" className="st-button" data-do="undo" onClick={undo}>Undo</button></li>
   );
   return (
     <section className="st-lesson" aria-label="Lesson" onKeyDown={stop}>
@@ -209,8 +211,8 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
         <div className="st-lesson-list">
           {!items.length && !gone && (
             <div className="st-lesson-none">
-              <h2>Start with one model</h2>
-              <p>Choose a model from the list. Add more in the order in which you want to show them. Then press Teach.</p>
+              <h2>Start with one block</h2>
+              <p>Choose a block from the list. Add more in the order in which you want to show them. Then press Teach.</p>
             </div>
           )}
           <ol ref={list} data-drag={drag ? "" : undefined}>
@@ -220,9 +222,9 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
                 <span className="st-lesson-grip" title="Drag to move" aria-hidden="true" onPointerDown={(e) => grab(e, i)} onPointerMove={pull} onPointerUp={drop} onPointerCancel={drop}><i /><b>{i + 1}</b></span>
                 {"block" in x ? <Still id={x.block} host={host} /> : <Copied doc={x.doc} />}
                 <div className="st-lesson-words">
-                  <input aria-label={`Title of model ${i + 1}`} placeholder="Title" maxLength={MOST.title} value={x.title} onChange={(e) => set(x.key, { title: e.target.value })} />
-                  <textarea aria-label={`Your note for model ${i + 1}`} aria-describedby="st-lesson-mirror" placeholder="Your note" rows={2} maxLength={MOST.note} value={x.note ?? ""} onChange={(e) => set(x.key, { note: e.target.value })} />
-                  {!("block" in x) && <small>A copy of your draft</small>}
+                  <input aria-label={`Title of block ${i + 1}`} placeholder="Title" maxLength={MOST.title} value={x.title} onChange={(e) => set(x.key, { title: e.target.value })} />
+                  <textarea aria-label={`Your note for block ${i + 1}`} aria-describedby="st-lesson-mirror" placeholder="Your note" rows={2} maxLength={MOST.note} value={x.note ?? ""} onChange={(e) => set(x.key, { note: e.target.value })} />
+                  {!("block" in x) && <small>A copy of your block</small>}
                 </div>
                 <div className="st-lesson-do">
                   <button type="button" className="st-tool" data-do="up" disabled={i === 0} aria-label={`Move ${x.title} up`} title="Move up" onClick={() => move(i, i - 1, "up")}><Icon name="up" /></button>
@@ -302,22 +304,22 @@ function Shelf({ host, items, onAdd, onSay }: { host: Host; items: readonly Less
     }
   };
   return (
-    <div className="st-lesson-shelf" role="region" aria-label="Models to add">
-      <div className="st-lesson-find"><input type="search" value={query} aria-label="Find a model" placeholder="Find a model" onChange={(e) => setQuery(e.target.value)} /></div>
+    <div className="st-lesson-shelf" role="region" aria-label="Blocks to add">
+      <div className="st-lesson-find"><input type="search" value={query} aria-label="Find a block" placeholder="Find a block" onChange={(e) => setQuery(e.target.value)} /></div>
       {own.length > 0 && (
         <section>
-          <h3>Your drafts</h3>
-          <p className="st-note">The lesson gets a copy. If you change the draft later, add it again.</p>
+          <h3>Your blocks</h3>
+          <p className="st-note">The lesson gets a copy. If you change the block later, add it again.</p>
           <ul>{own.map((d) => <li key={d.id}><button type="button" data-plain="" onClick={() => take(d)}><span>{d.title}<small>Changed {ago(d.at)}</small></span><Icon name="plus" /></button></li>)}</ul>
         </section>
       )}
       {blocks.length > 0 && (
         <section>
-          {own.length > 0 && <h3>Models</h3>}
+          {own.length > 0 && <h3>Finished blocks</h3>}
           <ul>{blocks.map((b) => <li key={b.id}><button type="button" onClick={() => onAdd({ title: b.title, block: b.id })}><Still id={b.id} host={host} /><span>{b.title}{has.has(b.id) && <small>In this lesson</small>}</span><Icon name="plus" /></button></li>)}</ul>
         </section>
       )}
-      {!blocks.length && !own.length && <p className="st-note">There is no model for "{query.trim()}". Try one word, such as "wave" or "force".</p>}
+      {!blocks.length && !own.length && <p className="st-note">There is no block for "{query.trim()}". Try one word, such as "wave" or "force".</p>}
     </div>
   );
 }

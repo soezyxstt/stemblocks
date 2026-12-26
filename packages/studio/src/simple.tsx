@@ -79,8 +79,8 @@ function Edit() {
         <Part />
         <section aria-labelledby="st-into">
           <h2 id="st-into">Use it in a lesson</h2>
-          <p className="st-note">A lesson shows several models in an order, with your notes. It gets a copy of the block as it is now.</p>
-          <AddToLesson item={() => copyOf(desk.view)} />
+          <p className="st-note">A lesson shows several blocks in an order, with your notes. It gets a copy of the block as it is now.</p>
+          <AddToLesson item={() => copyOf(desk)} />
         </section>
       </fieldset>
     </div>
@@ -282,8 +282,8 @@ function Beat({ b, last, onGone }: { b: BeatRow; last: boolean; onGone: () => vo
       <Words id={`${id}-t`} one value={b.title} onChange={(s) => put(setBeat(desk.view.doc, b.index, { title: s }), "title")} />
       <label htmlFor={`${id}-s`}>Text</label>
       <Words key={turn} id={`${id}-s`} field={field} value={b.say} onChange={(s) => put(setBeat(desk.view.doc, b.index, { say: s }), "say")} />
-      {values.length > 0 && <SelectField action value="" disabled={off} aria-label="Put a value of the model into the text" placeholder="Put in a value" options={values.map((v) => ({ value: v.name, label: v.label, note: v.unit || undefined }))} onValueChange={insert} />}
-      <p className="st-note">A value in {"{ }"} is a number that follows the model.{/\]\(/.test(b.say) && " Words in [ ] point at a part of the scene. Leave the ( ) behind them as it is."}</p>
+      {values.length > 0 && <SelectField action value="" disabled={off} aria-label="Put a value of the block into the text" placeholder="Put in a value" options={values.map((v) => ({ value: v.name, label: v.label, note: v.unit || undefined }))} onValueChange={insert} />}
+      <p className="st-note">A value in {"{ }"} is a number that follows the scene.{/\]\(/.test(b.say) && " Words in [ ] point at a part of the scene. Leave the ( ) behind them as it is."}</p>
       {b.asks && <p className="st-note">This step asks the students a question first. The text comes with the answer. <button type="button" className="st-plain-link" onClick={() => setSimple(false)}>Open all tools to change the question</button></p>}
       {b.asks && asking && <p><button type="button" className="st-button" onClick={() => stem?.answer("skipped")}>Show the answer</button></p>}
       <div className="st-beat-ways">

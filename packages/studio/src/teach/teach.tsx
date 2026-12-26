@@ -20,8 +20,8 @@ type Loaded = { doc: StemDoc } | "bad";
 /** How long the bar stays after the last movement, in milliseconds */
 const REST = 3500;
 const KEYS: [string, string][] = [
-  ["→  Page Down", "The answer to a question, then the next step"], ["←  Page Up", "Step before"], ["Home  End", "First and last step"], ["↑  ↓", "Move the words up or down"], ["Space", "Play or pause"], ["1 to 9", "Choose an answer"], ["A", "Show the answer"], ["C", "Controls"], ["G", "Charts"], ["R", "Repeat this step"],
-  ["P", "Pen"], ["E", "Clear the pen"], ["L", "Pointer"], ["N", "Your notes"], ["B  .  W", "Black or white screen"], ["F", "Full screen"], ["?", "This list"], ["Escape", "Close what is open, then the pen, then full screen, then teaching"],
+  ["→  Page Down", "The answer to a question, then the next step"], ["←  Page Up", "Previous step"], ["Home  End", "First and last step"], ["↑  ↓", "Move the words up or down"], ["Space", "Play or pause"], ["1 to 9", "Choose an answer"], ["A", "Show the answer"], ["C", "Controls"], ["G", "Charts"], ["R", "Repeat this step"],
+  ["P", "Pen"], ["E", "Clear the drawing"], ["L", "Pointer"], ["N", "Your notes"], ["B  .  W", "Black or white screen"], ["F", "Full screen"], ["?", "This list"], ["Escape", "Close what is open, then the pen, then full screen, then teaching"],
 ];
 
 export function Teach({ items, start, host, onClose }: { items: TeachItem[]; start?: number; host: Host; onClose: (at: number) => void }): ReactNode {
@@ -272,8 +272,8 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
         <div className="st-teach-end" role="status"><p>Loading {item?.title}</p></div>
       ) : loaded === "bad" ? (
         <div className="st-teach-end" role="alert">
-          <h2>{item?.title || "This model"} could not be shown.</h2>
-          <p>You can try again, or go on with the next step of the lesson.</p>
+          <h2>{item?.title || "This block"} could not be shown.</h2>
+          <p>Try again, or go on with what comes next.</p>
           <div>
             <button type="button" className="st-button" onClick={again}>Try again</button>
             <button type="button" className="st-button st-main" onClick={() => go(next(at, counts))}>Next</button>
@@ -286,13 +286,13 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
       )}
       {notes && (
         <div className="st-teach-notes" role="note" aria-label="Your notes">
-          <p>{item?.note || "There is no note for this model."}</p>
+          <p>{item?.note || "There is no note for this block."}</p>
           <small>If the projector shows your screen, the class sees this too.</small>
         </div>
       )}
       <div ref={bar} className="st-teach-bar" role="toolbar" aria-label="Teaching">
         <span className="st-pair">
-          <button type="button" className="st-tool" aria-label="Step before" title="Step before" disabled={at.item === 0 && step === 0} onClick={() => go(previous(at, counts))}><Go back /></button>
+          <button type="button" className="st-tool" aria-label="Previous step" title="Previous step" disabled={at.item === 0 && step === 0} onClick={() => go(previous(at, counts))}><Go back /></button>
           <button type="button" className="st-tool" aria-label={waits ? "Show the answer" : "Next step"} title={waits ? "Show the answer" : "Next step"} disabled={end} onClick={forward}><Go /></button>
         </span>
         {!end && loaded !== "bad" && <span className="st-teach-count" role="status">Step {step + 1} of {counts[at.item] ?? "…"}</span>}

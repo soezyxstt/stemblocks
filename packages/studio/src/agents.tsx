@@ -59,7 +59,7 @@ export function Agents({ setup, done, back, busy, children }: {
         : selected.signedIn === "no"
           ? <div>Run this in your terminal to sign in.<pre tabIndex={0}>{selected.login}</pre><Copy text={selected.login}>Copy command</Copy></div>
           : <div className="st-setup-field">
-            <label htmlFor={field}>Model</label>
+            <label htmlFor={field}>AI model</label>
             {selected.models.length ? <SelectField id={field} value={model} placeholder={first} onValueChange={change}
               options={[{ value: "", label: first }, ...selected.models.map((m) => ({ value: m.id, label: m.name }))]} />
               : <input id={field} placeholder={first} value={model} spellCheck={false} onChange={(e) => change(e.target.value)} />}

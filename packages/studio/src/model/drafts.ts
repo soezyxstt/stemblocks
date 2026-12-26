@@ -7,12 +7,15 @@ const LAST = "stemblocks-studio:last";
 export class Drafts {
   private readonly store: Store | null;
   private readonly held = new Map<string, Draft>();
+  /** What the store had when a text was held first, to notice another tab later */
+  private readonly base = new Map<string, number | undefined>();
   constructor(store: Store | null) {
     this.store = store;
   }
   get(id: string): Draft | null {
-    const held = this.held.get(id);
-    if (held) return held;
+    return this.held.get(id) ?? this.stored(id);
+  }
+  private stored(id: string): Draft | null {
     try {
       const d = JSON.parse(this.store?.getItem(KEY + id) ?? "null") as Draft | null;
       return d && typeof d.text === "string" ? { id, title: String(d.title ?? "Untitled"), text: d.text, at: Number(d.at) || 0, rev: Number(d.rev) || 0 } : null;
@@ -43,26 +46,34 @@ export class Drafts {
   }
   /** Keeps a text. Gives the entry, which is a new one when another tab has changed the old one. */
   save(id: string | null, rev: number, title: string, text: string, at = Date.now()): Draft {
-    const old = id === null ? null : this.get(id);
-    const own = id !== null && (!old || old.rev === rev);
+    const held = id === null ? undefined : this.held.get(id);
+    const old = id === null ? null : this.stored(id);
+    const own = id !== null && (held ? held.rev === rev && old?.rev === this.base.get(id) : !old || old.rev === rev);
+    // This text gets a new entry, so the one that waited under the old name is not needed twice
+    if (held && !own && held.rev === rev) this.drop(held.id);
     const d: Draft = { id: own ? id : crypto.randomUUID().slice(0, 8), title, text, at, rev: own ? rev + 1 : 1 };
     try {
       if (this.store) {
         const { id: name, ...rest } = d;
         this.store.setItem(KEY + name, JSON.stringify(rest));
-        this.held.delete(name);
+        this.drop(name);
         this.store.setItem(LAST, name);
         return d;
       }
     } catch {
       // No room
     }
-    const held: Draft = { ...d, held: true };
-    this.held.set(d.id, held);
-    return held;
+    const kept: Draft = { ...d, held: true };
+    if (!this.held.has(d.id)) this.base.set(d.id, own ? old?.rev : undefined);
+    this.held.set(d.id, kept);
+    return kept;
+  }
+  private drop(id: string): void {
+    this.held.delete(id);
+    this.base.delete(id);
   }
   remove(id: string): void {
-    this.held.delete(id);
+    this.drop(id);
     try {
       this.store?.removeItem(KEY + id);
     } catch {

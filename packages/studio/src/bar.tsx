@@ -61,7 +61,7 @@ export function Bar({ said, file, onHelp, onShare, onSave, onOpen }: BarProps) {
       <Title />
       <span className="st-pair" data-pulse={v.motion ? `${v.motion.kind}-${v.motion.n % 2}` : undefined}>
         <button type="button" className="st-tool" disabled={v.undo === null} aria-label={v.undo === null ? "Undo" : `Undo: ${v.undo}`} title={v.undo === null ? "Nothing to undo" : `Undo: ${v.undo}`} onClick={() => desk.undo()}><Icon name="undo" /></button>
-        <button type="button" className="st-tool" disabled={v.redo === null} aria-label={v.redo === null ? "Do again" : `Do again: ${v.redo}`} title={v.redo === null ? "Nothing to do again" : `Do again: ${v.redo}`} onClick={() => desk.redo()}><Icon name="redo" /></button>
+        <button type="button" className="st-tool" disabled={v.redo === null} aria-label={v.redo === null ? "Redo" : `Redo: ${v.redo}`} title={v.redo === null ? "Nothing to redo" : `Redo: ${v.redo}`} onClick={() => desk.redo()}><Icon name="redo" /></button>
       </span>
       <p className="st-state" role="status" data-bad={v.saving === "failed" || undefined} title={file?.path ?? said ?? state}><span key={said ?? state}>{said ?? state}</span></p>
       <span className="st-bar-more">

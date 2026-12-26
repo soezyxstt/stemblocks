@@ -148,7 +148,7 @@ export class Desk {
     this.set({ motion: { kind: "redo", n: (this.view.motion?.n ?? 0) + 1 } });
     this.take(text);
     this.save();
-    this.told?.(`Done again: ${this.history.undoLabel}`);
+    this.told?.(`Redone: ${this.history.undoLabel}`);
   }
   /** Hears what undo and redo did, for a message to the person. */
   told: ((s: string) => void) | null = null;

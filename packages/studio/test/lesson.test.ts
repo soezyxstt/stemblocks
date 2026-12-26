@@ -34,11 +34,11 @@ test("a file from a stranger is refused in plain words", () => {
   const cases: [string, RegExp][] = [
     ["", /cannot be read/], ["{", /cannot be read/], ["[]", /not a StemBlocks lesson/], [JSON.stringify(doc), /not a StemBlocks lesson/],
     [bad((l) => (l.version = 2)), /newer version/], [bad((l) => (l.items = {})), /damaged/], [bad((l) => (l.title = 4)), /damaged/],
-    [bad((l) => (l.items[1].key = "a")), /Model 2 .*damaged/], [bad((l) => (l.items[0].doc = doc)), /Model 1 .*damaged/], [bad((l) => delete l.items[0].block), /Model 1 .*damaged/],
-    [bad((l) => (l.items[0].block = "../secret")), /name that cannot be read/], [bad((l) => (l.items[1].doc = { id: "x" })), /not a model/],
+    [bad((l) => (l.items[1].key = "a")), /Block 2 .*damaged/], [bad((l) => (l.items[0].doc = doc)), /Block 1 .*damaged/], [bad((l) => delete l.items[0].block), /Block 1 .*damaged/],
+    [bad((l) => (l.items[0].block = "../secret")), /name that cannot be read/], [bad((l) => (l.items[1].doc = { id: "x" })), /cannot be shown/],
     [bad((l) => (l.items[0].note = "x".repeat(MOST.note + 1))), /note that is too long/], [bad((l) => (l.title = "x".repeat(MOST.title + 1))), /title .* too long/],
-    [bad((l) => (l.items = Array.from({ length: MOST.items + 1 }, (_, i) => ({ key: `k${i}`, title: "", block: "a" })))), /61 models/],
-    [bad((l) => (l.items[1].doc.about = "x".repeat(600_000))), /Model 2 .*too large/], [" ".repeat(MOST.file + 1), /8 MB/],
+    [bad((l) => (l.items = Array.from({ length: MOST.items + 1 }, (_, i) => ({ key: `k${i}`, title: "", block: "a" })))), /61 blocks/],
+    [bad((l) => (l.items[1].doc.about = "x".repeat(600_000))), /Block 2 .*too large/], [" ".repeat(MOST.file + 1), /8 MB/],
   ];
   for (const [text, why] of cases) assert.throws(() => readLesson(text), why, text.slice(0, 80));
 });

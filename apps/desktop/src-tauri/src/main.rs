@@ -85,8 +85,11 @@ impl Files {
         }
         let mut new = tempfile::Builder::new();
         // A new file gets the rights that the person's umask leaves, an old one keeps its own
+        // Until then its text is private.
         #[cfg(unix)]
-        new.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+        if !p.exists() {
+            new.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+        }
         let mut tmp = new.tempfile_in(p.parent().unwrap()).map_err(err)?;
         tmp.write_all(text.as_bytes()).map_err(err)?;
         tmp.as_file().sync_all().map_err(err)?;

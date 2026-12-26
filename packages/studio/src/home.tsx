@@ -60,7 +60,7 @@ export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onStart
           <input id="st-search" type="search" value={query} placeholder="Search, for example: spring, lens, probability" autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
           <span className="st-home-ways">
             <button type="button" className="st-button" data-key="new" onClick={onNew}><Icon name="plus" />New block</button>
-            <button type="button" className="st-button" data-key="describe" onClick={onDescribe}>Describe it to the assistant</button>
+            <button type="button" className="st-button" data-key="describe" onClick={onDescribe}>Make one with the assistant</button>
             <button type="button" className="st-button" data-key="file" onClick={onFile}>Open a file</button>
             {host.files && <button type="button" className="st-swap" data-key="paste" onClick={onPaste}>Paste a block</button>}
           </span>
@@ -93,7 +93,7 @@ export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onStart
             <p>No block fits "{search.trim()}"{field && ` in ${field}`}. Try one word for the topic, or describe to the assistant what you want to show.</p>
             <span>
               {elsewhere > 0 && <button type="button" className="st-button" onClick={() => setField("")}>Show {elsewhere} in all fields</button>}
-              <button type="button" className="st-button" onClick={onDescribe}>Describe it to the assistant</button>
+              <button type="button" className="st-button" onClick={onDescribe}>Make one with the assistant</button>
             </span>
           </div>
         )}
@@ -155,12 +155,12 @@ function Mine({ drafts, onDraft, onLesson }: { drafts: Drafts; onDraft: (d: Draf
     <div className="st-mine-all" ref={box}>
       {mine.length > 0 && (
         <section aria-labelledby="st-continue">
-          <div className="st-home-line"><h2 id="st-continue">Continue</h2>{mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
+          <div className="st-home-line"><h2 id="st-continue">Your blocks</h2>{mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
           <ul className="st-drafts">
             {(all ? mine : mine.slice(0, FEW)).map((d) => (
               <li key={d.id}>
                 <button type="button" data-key={`draft ${d.id}`} onClick={() => onDraft(d)}><b>{d.title}</b><small>Changed {ago(d.at)}</small></button>
-                {sure === d.id ? <span className="st-tools"><button type="button" className="st-swap st-bad" autoFocus onClick={() => drop(d.id)}>Delete for good</button><button type="button" className="st-swap" onClick={() => (setSure(null), focus(`bin ${d.id}`))}>Keep</button></span>
+                {sure === d.id ? <span className="st-tools"><button type="button" className="st-swap st-bad" autoFocus onClick={() => drop(d.id)}>Delete permanently</button><button type="button" className="st-swap" onClick={() => (setSure(null), focus(`bin ${d.id}`))}>Keep</button></span>
                   : <button type="button" className="st-tool" data-key={`bin ${d.id}`} aria-label={`Delete ${d.title}`} title="Delete" onClick={() => setSure(d.id)}><Icon name="bin" /></button>}
               </li>
             ))}
@@ -178,7 +178,7 @@ function Mine({ drafts, onDraft, onLesson }: { drafts: Drafts; onDraft: (d: Draf
               </li>
             ))}
           </ul>
-        ) : <p className="st-note">A lesson shows several models in an order, with your notes.</p>}
+        ) : <p className="st-note">A lesson shows several blocks in an order, with your notes.</p>}
       </section>
     </div>
   );

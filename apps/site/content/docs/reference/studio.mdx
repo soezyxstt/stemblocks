@@ -1,13 +1,13 @@
 ---
 title: Studio
-description: Prepare a model for a lesson, change it by hand or with an assistant, and show it to a class.
+description: Prepare a block for a lesson, change it by hand or with an assistant, and show it to a class.
 order: 65
 group: Reference
 ---
 
-The [studio](/studio) is for teachers, lecturers and authors. You choose a finished model or make your own, change it, and show it to a class. It runs in the browser, and as an app for Windows, macOS and Linux. Both are the same program. It is new and still changing.
+The [studio](/studio) is for teachers, lecturers and authors. You choose a finished block or make your own, change it, and show it to a class. It runs in the browser, and as an app for Windows, macOS and Linux. Both are the same program. It is new and still changing.
 
-## Find a model
+## Find a block
 
 The first page asks what you teach today. Search by a word, or choose a field. Each [finished block](/blocks) has two ways on: **Teach** shows it at once, and **Edit a copy** opens it for changes. Your own work stands above them.
 
@@ -16,7 +16,7 @@ The first page asks what you teach today. Search by a word, or choose a field. E
 The panel beside the scene has what most lessons need:
 
 - **What students can change**: names, values and limits of the controls.
-- **Steps of the explanation**: the text of each step, their order, and new ones. A value from the model is chosen from a list, so the number in the text is always the one in the scene.
+- **Steps of the explanation**: the text of each step, their order, and new ones. A value of the block is chosen from a list, so the number in the text is always the one in the scene.
 - **What is on the screen**: charts, values, what the colours mean and the equations.
 - **The selected part**: its name, colour and size, where they are plain values.
 
@@ -24,28 +24,28 @@ The panel beside the scene has what most lessons need:
 
 ## Teach
 
-**Teach** fills the screen with the model, in sizes that can be read from the back of a room. Next goes through the steps. When a step has a question, the class sees only the question. Next shows the answer, and Next again goes on.
+**Teach** fills the screen with the block, in sizes that can be read from the back of a room. Next goes through the steps. When a step has a question, the class sees only the question. Next shows the answer, and Next again goes on.
 
 | Key | What it does |
 | --- | --- |
 | Page Down, → | The answer to a question, then the next step. Most clickers send this |
-| Page Up, ← | Step before |
+| Page Up, ← | Previous step |
 | Space | Play or pause |
-| F | Whole screen |
+| F | Full screen |
 | B or a full stop, W | Black or white screen |
 | P, L | Pen, pointer |
-| E | Clear the ink |
+| E | Clear the drawing |
 | C, G | Controls, charts |
 | N | Your notes. If the projector shows your screen, the class sees them too |
 | Escape | Close what is open, then leave |
 
-A **lesson** is a list of models in an order, with a note for each. Next goes from the last step of one model to the next model. Save a lesson as a file to keep it or to give it to a colleague.
+A **lesson** is a list of blocks in an order, with a note for each. Next goes from the last step of one block to the next block. Save a lesson as a file to keep it or to give it to a colleague.
 
 ## Where your work is
 
-Your browser keeps the drafts and lessons, and the app keeps them on your computer. They are not on a server. Clearing the data of the site deletes them, so save a file of work that matters.
+Your browser keeps your blocks and lessons, and the app keeps them on your computer. They are not on a server. Clearing the data of the site deletes them, so save a file of work that matters.
 
-A link that you share holds the whole document, after the `#`. A browser does not send that part to a server. Long links can be cut by mail and chat programs: send the file then.
+A link that you share holds the whole block, after the `#`. A browser does not send that part to a server. Long links can be cut by mail and chat programs: send the file then.
 
 ## The assistant in the app
 
@@ -70,7 +70,7 @@ A web page cannot use a subscription. There the assistant connects straight from
 
 It needs an API key for the provider you pick. The key stays in memory by default, or in `sessionStorage` for the current tab if you ask, and goes only to the provider you chose.
 
-If the provider counts the tokens, the number stands below the answer, with the part that came from the cache, where they cost less. After a finished answer, the next question starts from the document as it is and a short memory of the last eight questions, so a long conversation does not make it much dearer. An answer that was stopped or cut off goes on with everything it had read, and that costs more. Small, clear questions cost the least.
+If the provider counts the tokens, the number stands below the answer, with the part that came from the cache, where they cost less. After a finished answer, the next question starts from the block as it is now and a short memory of the last eight questions. So a long conversation costs little more. An answer that was stopped or cut off goes on with everything it had read, and that costs more. Small, clear questions cost the least.
 
 To work on files of a project with Claude Code, Codex or Antigravity, connect the [MCP server](/docs/agents/mcp) there.
 

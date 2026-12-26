@@ -144,6 +144,21 @@ test("a new block with a checker error still shows the scene as far as it compil
   assert.equal(desk.view.partial, false);
   assert.equal(desk.view.shown.states!.v.rate, "-k*x/m");
 });
+test("a text that waited for room does not write over what another tab saved meanwhile", () => {
+  let full = false;
+  const inner = memory();
+  const store: Store = { ...inner, get length() { return inner.map.size; }, setItem: (k, v) => { if (full) throw new Error("full"); inner.setItem(k, v); } };
+  const [a, b] = [new Drafts(store), new Drafts(store)];
+  const d = a.save(null, 0, "One", "1");
+  full = true;
+  const waits = a.save(d.id, d.rev, "Mine", "2");
+  assert.ok(waits.held);
+  full = false;
+  assert.equal(b.save(d.id, d.rev, "Theirs", "3").id, d.id);
+  const mine = a.save(d.id, waits.rev, "Mine", "4");
+  assert.notEqual(mine.id, d.id);
+  assert.deepEqual(a.all().map((x) => x.text).sort(), ["3", "4"]);
+});
 test("without room a block stays in the page when another one is opened", () => {
   const drafts = new Drafts(memory(10));
   const desk = new Desk(engine, drafts);

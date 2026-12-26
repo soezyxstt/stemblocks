@@ -11,7 +11,7 @@ import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { MOST, newKey, type Lessons } from "./model/lesson.ts";
 import { linkTo, LONG } from "./model/share.ts";
-import type { View } from "./model/desk.ts";
+import type { Desk } from "./model/desk.ts";
 import { titleWords } from "./model/simple.ts";
 import { TEMPLATES } from "./model/templates.ts";
 
@@ -64,13 +64,13 @@ export const ago = (t: number) => {
   const f = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
   return m < 1 ? "just now" : m < 60 ? f.format(-m, "minute") : m < 1440 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day");
 };
-/** A new block: an empty one, or a small model that works already. */
+/** A new block: an empty one, or a small block that works already. */
 export function NewBlock({ open, onOpenChange, onStart }: { open: boolean; onOpenChange: (o: boolean) => void; onStart: (id: string) => void }) {
   return (
     <Window title="New block" open={open} onOpenChange={onOpenChange} wide>
       <div className="st-open">
         <div className="st-open-head">
-          <p className="st-note">Start with a small model that works, and change it. Or start with an empty scene.</p>
+          <p className="st-note">Start with a small block that works, and change it. Or start with an empty scene.</p>
           <button type="button" className="st-button" onClick={() => onStart("empty")}><Icon name="plus" />Empty block</button>
         </div>
         <div className="st-starters">
@@ -115,7 +115,7 @@ export function OpenFile({ open, onOpenChange, take, choose }: { open: boolean; 
         </div>
         <Fold summary="Paste the text of a block">
           <label className="st-paste">Text of the block<textarea rows={4} spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} /></label>
-          <p><button type="button" className="st-button" disabled={!pasted.trim()} onClick={() => put(pasted, "the pasted text")}>Open this text</button></p>
+          <p><button type="button" className="st-button" disabled={!pasted.trim()} onClick={() => put(pasted, "the pasted text")}>Open the block</button></p>
         </Fold>
       </div>
     </Window>
@@ -123,17 +123,20 @@ export function OpenFile({ open, onOpenChange, take, choose }: { open: boolean; 
 }
 
 /** Puts one model into a lesson, or into a new one. */
-export function AddToLesson({ item }: { item: () => { title: string } & ({ block: string } | { doc: StemDoc }) }) {
+type Item = { title: string } & ({ block: string } | { doc: StemDoc });
+export function AddToLesson({ item }: { item: () => Item | Promise<Item | null> }) {
   const { lessons, tell, openLesson } = useStudio();
   const all = useLessons(lessons);
   const [said, setSaid] = useState("");
   const [into, setInto] = useState<string | null>(null);
-  const add = (to: string) => {
+  const add = async (to: string) => {
+    const x = await item();
+    if (!x) return setSaid("This block does not work yet. Repair the mistake first, then add it");
     // A new lesson has the name of its first model until it gets a better one
-    const l = to === "+" ? lessons.create(item().title) : lessons.get(to);
+    const l = to === "+" ? lessons.create(x.title) : lessons.get(to);
     if (!l) return;
-    if (l.items.length >= MOST.items) return setSaid(`"${l.title}" is full. A lesson can have ${MOST.items} models`);
-    const kept = lessons.save({ ...l, items: [...l.items, { key: newKey(), ...item() }] });
+    if (l.items.length >= MOST.items) return setSaid(`"${l.title}" is full. A lesson can have ${MOST.items} blocks`);
+    const kept = lessons.save({ ...l, items: [...l.items, { key: newKey(), ...x }] });
     const s = kept ? `Added to "${l.title}"` : `Added to "${l.title}", but the browser has no room to keep it`;
     setSaid(s);
     setInto(l.id);
@@ -141,19 +144,22 @@ export function AddToLesson({ item }: { item: () => { title: string } & ({ block
   };
   return (
     <span className="st-add">
-      <SelectField action value="" aria-label="Add to a lesson" placeholder="Add to a lesson" onValueChange={add}
+      <SelectField action value="" aria-label="Add to a lesson" placeholder="Add to a lesson" onValueChange={(to) => void add(to)}
         options={[...all.map((l) => ({ value: l.id, label: l.title, note: count(l.items.length) })), { value: "+", label: "New lesson", separate: all.length > 0 }]} />
       <span className="st-note" role="status">{said}</span>
       {into && <button type="button" className="st-button" onClick={() => openLesson(into)}>Open the lesson</button>}
     </span>
   );
 }
-/** The block for a lesson. With a mistake in it, the class gets the last version that works, as with Teach. */
-export const copyOf = (v: View) => {
+/** The block for a lesson. With a mistake in it, the class gets the last version that works, as with Teach. Null when none has worked yet. */
+export const copyOf = async (desk: Desk) => {
+  await desk.rest();
+  const v = desk.view;
+  if (v.partial || !Object.keys(v.shown.nodes ?? {}).length) return null;
   const doc = v.state === "held" ? v.shown : v.doc;
   return { title: (titleWords(doc) || "Untitled block").slice(0, MOST.title), doc };
 };
-export const count = (n: number) => `${n} ${n === 1 ? "model" : "models"}`;
+export const count = (n: number) => `${n} ${n === 1 ? "block" : "blocks"}`;
 export function useLessons(lessons: Lessons) {
   const [all, set] = useState(() => lessons.all());
   useEffect(() => {
@@ -173,7 +179,7 @@ export function ${(/^[a-z][\w-]*$/i.test(doc.id) ? doc.id : "block").replace(/(^
 }
 `;
 export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpenChange: (o: boolean) => void; onSaveFile: () => void }) {
-  const { host } = useStudio();
+  const { host, desk } = useStudio();
   const v = useDesk();
   const [link, setLink] = useState<string | null>(null);
   useEffect(() => {
@@ -186,9 +192,9 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
   const errors = v.issues.some((i) => i.level === "error");
   return (
     <Window title="Share" open={open} onOpenChange={onOpenChange}>
-      {v.slip ? <p className="st-bad">The text of this block has a mistake in line {v.slip.line}. Repair it first, and then share the block.</p> : (
+      {v.slip ? <p className="st-bad">The text of this block has a mistake in line {v.slip.line}. Undo the last change, or open all tools to repair it. Then share the block.</p> : (
         <div className="st-share">
-          {errors && <p className="st-bad">This version has a mistake, so nobody can run it yet. Repair it before you share it.</p>}
+          {errors && <p className="st-bad">This version has a mistake, so nobody can run it yet. Undo the last change, or repair it before you share it.</p>}
           <section>
             <h3>Link</h3>
             <p>Send it to students or put it in your course page. Whoever opens it gets a copy of the block as it is now. After a change, send a new link.</p>
@@ -202,9 +208,9 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
           </section>
           <section>
             <h3>Lesson</h3>
-            <p>A lesson shows several models in an order, with your notes. It gets a copy of the block as it is now.</p>
+            <p>A lesson shows several blocks in an order, with your notes. It gets a copy of the block as it is now.</p>
             {/* The window starts fresh each time, so what was said last time is gone */}
-            {open && <AddToLesson item={() => copyOf(v)} />}
+            {open && <AddToLesson item={() => copyOf(desk)} />}
           </section>
           <Fold summary="For websites and developers">
             <div className="st-share">
@@ -233,7 +239,7 @@ export function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const KEYS: [string, string][] = [["Ctrl Z", "Undo"], ["Ctrl Shift Z", "Do again"], ["Ctrl S", "Save"], ["Space", "Play or pause, in the scene"], ["← →", "Step through time, in the scene"], ["Shift with an arrow", "Turn the scene"], ["Escape", "Select nothing"], ["?", "This list"]];
+const KEYS: [string, string][] = [["Ctrl Z", "Undo"], ["Ctrl Shift Z", "Redo"], ["Ctrl S", "Save"], ["Space", "Play or pause, in the scene"], ["← →", "Step through time, in the scene"], ["Shift with an arrow", "Turn the scene"], ["Escape", "Select nothing"], ["?", "This list"]];
 const FILE_KEYS: [string, string][] = [["Ctrl O", "Open a file"], ["Ctrl Shift S", "Save as another file"]];
 const TOOL_KEYS: [string, string][] = [["Ctrl I", "Add a part"], ["Ctrl D", "Duplicate what is selected"], ["Delete", "Delete what is selected"], ["F2", "Rename it"], ["Alt ↑  Alt ↓", "Move it up or down"], ["Alt 1 to Alt 7", "Parts, Model, Inspector, Assistant, JSON, Problems, Reader"], ["Escape", "Leave the JSON editor"]];
 export function Help({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {

@@ -161,7 +161,7 @@ export default function Studio({ host }: { host: Host }) {
     now.current.quiet = true;
     desk.flush();
     now.current.quiet = false;
-    if (desk.view.saving === "failed") tell("There was no room to save your last block. Find it under Your blocks and save it as a file before you close this page");
+    if (desk.view.saving === "failed") tell("There was no room to save your last block. Go to Home, open it under Your blocks, and save it as a file before you close this page");
     // A conversation is about one block
     talk.clear();
     if (o.query !== null) mark(o.query);
@@ -201,6 +201,7 @@ export default function Studio({ host }: { host: Host }) {
   const openLesson = useCallback((id: string) => {
     desk.flush();
     mark(`?lesson=${id}`);
+    setDialog(null);
     setLesson(id);
     setView("lesson");
   }, [desk, mark, setView]);
@@ -211,7 +212,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [setView]);
   const teach = useCallback((items: TeachItem[], from = 0) => {
     const { view } = now.current;
-    if (!items.length) return tell("There is no model in this lesson yet");
+    if (!items.length) return tell("There is no block in this lesson yet. Add one first");
     desk.flush();
     const web = host.kind === "web";
     if (web) mark(view === "home" && items.length === 1 && host.blocks.some((b) => b.id === items[0].id) ? `?teach=${items[0].id}` : location.search + location.hash, { st: "teach" });
@@ -336,7 +337,7 @@ export default function Studio({ host }: { host: Host }) {
       if (draft === mine) return same();
       const d = drafts.get(mine);
       if (d) openDraft(d, null);
-      else lost("This draft is not in this browser any more");
+      else lost("This block is not saved here any more. Open its file, or choose another block");
     } else if (fresh !== null) {
       if ((origin.kind === "empty" ? fresh === "empty" : origin.kind === "template" && origin.name === fresh) && now.current.turn) return same();
       openNew(fresh, null);

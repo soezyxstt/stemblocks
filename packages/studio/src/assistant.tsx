@@ -87,7 +87,7 @@ export function Assistant() {
           </div>
         )}
         {chat.items.map((item, i) => <Entry key={i} item={item} choose={configure} live={chat.busy && item === last} />)}
-        {chat.fresh && !chat.busy && <p className="st-quiet">You changed the model, so it does not know what was said before your last question.</p>}
+        {chat.fresh && !chat.busy && <p className="st-quiet">You chose another AI model. It does not know what was said before your last question.</p>}
       </div>
       <form className="st-ask" onSubmit={(e) => (e.preventDefault(), send())}>
         {chat.terminal && <small className="st-terminal-note" role="status">Your terminal is using the block. Wait for it to finish or press Stop to send a message.</small>}
@@ -134,7 +134,7 @@ function Total({ item, mine, undo }: { item: Extract<Item, { who: "assistant" }>
   return (
     <div className="st-total">
       <span>{gone ? "Undone" : simple ? "Block changed" : `${c.added} ${c.added === 1 ? "line" : "lines"} in, ${c.removed} out`}</span>
-      {mine ? <button type="button" className="st-swap" onClick={undo}><Icon name="undo" />Undo this answer</button> : gone ? <button type="button" className="st-swap" onClick={() => desk.redo()}><Icon name="redo" />Do it again</button> : null}
+      {mine ? <button type="button" className="st-swap" onClick={undo}><Icon name="undo" />Undo this answer</button> : gone ? <button type="button" className="st-swap" onClick={() => desk.redo()}><Icon name="redo" />Redo this answer</button> : null}
     </div>
   );
 }
@@ -254,7 +254,7 @@ const PROVIDER_NOTE: Partial<Record<string, string>> = {
 const PROVIDER_OPTIONS: SelectOption[] = [
   ...(HOSTED ? [{ value: "hosted", label: "The assistant of this site", note: "No key needed" }] : []),
   ...PROVIDERS.map((p) => ({ value: p.id, label: p.name, ...(PROVIDER_NOTE[p.id] ? { note: PROVIDER_NOTE[p.id] } : {}) })),
-  { value: "custom", label: "Another address, or a model on this computer", separate: true },
+  { value: "custom", label: "Another address, or an AI model on this computer", separate: true },
 ];
 const CLAUDE_OPTIONS: SelectOption[] = CLAUDE.map((c) => ({ value: c.id, label: c.name, note: c.say }));
 
@@ -426,10 +426,10 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
 
       {s.provider === "claude" && (
         <div className="st-setup-field">
-          <label htmlFor={claudeId}>Model</label>
+          <label htmlFor={claudeId}>AI model</label>
           <SelectField
             id={claudeId}
-            aria-label="Model"
+            aria-label="AI model"
             value={currentModel}
             options={CLAUDE_OPTIONS}
             onValueChange={setModel}
@@ -441,7 +441,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
       {s.provider !== "claude" && s.provider !== "hosted" && (
         <div className="st-setup-field">
           <div className="st-model-row">
-            <label htmlFor={`${listId}-in`}>Model</label>
+            <label htmlFor={`${listId}-in`}>AI model</label>
             <button
               type="button" className="st-swap"
               disabled={loadingModels || (!!spec && !spec.publicModels && !key.trim()) || (s.provider === "custom" && !s.base.trim())}
@@ -452,7 +452,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
           </div>
           <ComboField
             id={`${listId}-in`}
-            aria-label="Model"
+            aria-label="AI model"
             value={currentModel}
             options={modelOptions}
             placeholder={models.length ? "Search or choose a model" : "Type a model id, or load the list"}
@@ -479,7 +479,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
       )}
 
       {said && <p className="st-bad" role="alert">{said}.</p>}
-      <p><button type="submit" disabled={busy} className="st-button st-ink">Use this</button></p>
+      <p><button type="submit" disabled={busy} className="st-button st-ink">Use this assistant</button></p>
 
       {!host.agents && <section className="st-mcp">
         <h3>Or use your existing sign-in via MCP</h3>
