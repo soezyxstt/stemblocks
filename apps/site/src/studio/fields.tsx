@@ -22,7 +22,7 @@ type Form = {
 export const FormContext = createContext<Form | null>(null);
 const useForm = () => use(FormContext)!;
 
-const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 /** What was typed: a number when it is one, and else a formula. */
 export const typed = (s: string): number | string => (NUMBER.test(s.trim()) ? Number(s) : s);
 const shown = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));

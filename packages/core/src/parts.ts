@@ -22,7 +22,7 @@ import { given, inside, plus, renameIn, runs, slotOf, visit, type Visit } from "
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const WORD = /^[A-Za-z_]\w*$/;
-const NUMBER = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i;
+const NUMBER = /^\s*[-+]?(\d+(?:\.\d*)?|\.\d+)(e[-+]?\d+)?\s*$/i;
 /** Characters and nodes that the parts of a document may grow to */
 const CHARS = 512_000;
 const NODES_MOST = 512;

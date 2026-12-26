@@ -5,13 +5,14 @@ import "./styles/code.css";
 import regular from "@fontsource/b612/files/b612-latin-400-normal.woff2?url";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigate } from "react-router";
+import { literal } from "./literal.ts";
 import { url } from "./site.ts";
 import { glide } from "./ui/glide.ts";
 import { Footer, Header } from "./ui/shell.tsx";
 import { FIRST_PAINT } from "./ui/theme.tsx";
 
 /** Old addresses had the block in the query: /?b=gyroscope */
-const OLD_LINKS = `(function(){var b=new URLSearchParams(location.search).get("b");if(b&&/^[a-z0-9-]+$/.test(b))location.replace(${JSON.stringify(url("/blocks/"))}+b+"/"+location.hash)})()`;
+const OLD_LINKS = `(function(){var b=new URLSearchParams(location.search).get("b");if(b&&/^[a-z0-9-]+$/.test(b))location.replace(${literal(url("/blocks/"))}+b+"/"+location.hash)})()`;
 
 export function Layout({ children }: { children: ReactNode }) {
   return (

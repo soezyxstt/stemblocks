@@ -26,7 +26,7 @@ test("a value in maths is live, and the braces of a command are not a value", ()
 test("maths knows more signs, and an unknown command is reported with the nearest one", () => {
   for (const [src, sign] of [["a \\mid b", "∣|"], ["\\neg a", "¬"], ["90^\\circ", "°"], ["\\hat{\\imath}", "ı"], ["\\hat{\\jmath}", "ȷ"]]) {
     const out = math(src);
-    assert.ok([...sign].some((c) => out.includes(c)) && !/mid|neg|circ|math\b.*imath/.test(out.replace(/<[^>]*>/g, "")), `${src}: ${out}`);
+    assert.ok([...sign].some((c) => out.includes(c)) && !/mid|neg|circ|math\b.*imath/.test(out.split(/<[^>]*>/).join("")), `${src}: ${out}`);
   }
   const issues = check({ ...base, equations: { a: { tex: "a \\nge b" } } }).issues;
   assert.ok(issues.some((i) => i.path === "equations.a.tex" && /\\nge/.test(i.message)), JSON.stringify(issues));

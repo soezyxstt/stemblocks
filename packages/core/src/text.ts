@@ -40,7 +40,7 @@ export function plainMaths(src: string, symTex?: (n: string) => string | undefin
 /** The signs beside ASCII that glyphs.ts has outlines for. They stand here so that a page can check words without the font. */
 export const DRAWN = "°²³·×±µßæøåéèêëáàäãâíïóöôõúüçñÆØÅÄÖÜÉ–—‘’“”…′″αβγδεζηθϑικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩℏℓ∞∂∇≈≤≥≠∓→←⇒⇐⇔↔↑↓⇌∝≡∼≃≅¬∧∨∀∃∉⊂⊆∪∩∅∘•⊕⊗∠⌊⌋⌈⌉∴ıȷ∫∑∏√∬∮⊥∥‖∣∗÷≪≫∈⋯⟨⟩−⁰¹⁴⁵⁶⁷⁸⁹⁺⁻ⁿ₀₁₂₃₄₅₆₇₈₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ";
 /** The signs of a text that a PNG would draw as a box, or without their accent. */
-export const undrawn = (s: string): string[] => [...new Set(s.normalize("NFC").match(/[^\s -~]/gu) ?? [])].filter((c) => !DRAWN.includes(c));
+export const undrawn = (s: string): string[] => [...new Set(s.normalize("NFC").match(/[^\s!-~]/gu) ?? [])].filter((c) => !DRAWN.includes(c));
 
 const formats = new Map<string, Intl.NumberFormat>();
 /**

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import * as real from "../../../packages/core/src/vocabularies.ts";
+import { literal } from "../src/literal.ts";
 import { numbers, type Numbers } from "../src/numbers.ts";
 
 const FILE = fileURLToPath(new URL("../../../packages/core/src/vocabularies.ts", import.meta.url));
@@ -28,7 +29,7 @@ real.VOCABS.forEach((v, i) => {
 });
 /** Files of the vocabularies that a document needs, without their ending. */
 export const vocabulariesIn = (doc: unknown): string[] => numbers(doc, of).map((i) => from.get(names[i])!.replace(".ts", ""));
-const path = (n: string) => JSON.stringify(FILE.replace("vocabularies.ts", from.get(n)!));
+const path = (n: string) => literal(FILE.replace("vocabularies.ts", from.get(n)!));
 const code = `${ALWAYS.map((n) => `import { ${n} } from ${path(n)};`).join("\n")}
 const all = [${names.map((n) => (ALWAYS.includes(n) ? n : "null")).join(", ")}];
 const files = [${names.map((n) => (ALWAYS.includes(n) ? "null" : `() => import(${path(n)}).then((m) => m.${n})`)).join(", ")}];
