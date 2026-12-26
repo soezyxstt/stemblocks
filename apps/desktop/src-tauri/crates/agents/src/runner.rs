@@ -57,7 +57,7 @@ impl Agent {
                 "antigravity",
                 "Antigravity",
                 "agy",
-                "agy acp --login",
+                "agy login",
                 "https://antigravity.google/docs/cli/",
             ),
             Opencode => (
@@ -94,6 +94,8 @@ async fn path() -> &'static OsString {
                 ".volta/bin",
                 ".bun/bin",
                 "AppData/Roaming/npm",
+                "AppData/Local/agy/bin",
+                "AppData/Local/Programs/OpenAI/Codex/bin",
             ] {
                 paths.push(home.join(p))
             }
@@ -222,6 +224,17 @@ pub async fn list(again: bool) -> Vec<Value> {
             {
                 row["signedIn"] = signed;
                 row["models"] = models
+            }
+            if a == Antigravity
+                && let Some(out) = output(&["login", "--status"]).await
+            {
+                // An older version does not know the question and answers with its help
+                let said = String::from_utf8_lossy(&out.stderr);
+                if out.status.success() {
+                    row["signedIn"] = json!("yes")
+                } else if said.contains("not signed in") {
+                    row["signedIn"] = json!("no")
+                }
             }
             if a == Opencode
                 && let Some(out) = output(&["models"]).await
