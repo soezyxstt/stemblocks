@@ -116,8 +116,15 @@ const fail = (message: string): never => {
 
 /** Reads "100 psi in kPa" and gives the value in the second unit, or null when the text asks for something else. */
 export function conversion(text: string): { value: number; unit: string; from: string } | null {
-  const m = /^\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?)\s*(\S.*?)\s+(?:in|to)\s+(\S.*?)\s*$/i.exec(text);
-  return m && { value: convert(Number(m[1]), m[2], m[3]), unit: m[3], from: `${m[1]} ${m[2]}` };
+  const all = text.trim();
+  const n = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?/i.exec(all)?.[0];
+  if (n === undefined) return null;
+  // Word by word, because one pattern for the whole text becomes slow with many spaces
+  const words = all.slice(n.length).trim().split(/\s+/);
+  const at = words.findIndex((w, i) => i > 0 && i < words.length - 1 && /^(?:in|to)$/i.test(w));
+  if (at < 0) return null;
+  const [from, unit] = [words.slice(0, at).join(" "), words.slice(at + 1).join(" ")];
+  return { value: convert(Number(n), from, unit), unit, from: `${n} ${from}` };
 }
 
 export const sameDim = (a: Dim, b: Dim) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
