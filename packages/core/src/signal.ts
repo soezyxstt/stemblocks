@@ -472,7 +472,7 @@ export function drawLink(type: string, way: V3[], dots: readonly V3[], spot: Spo
     const d = unit(sub(way.at(-1)!, way.at(-2)!));
     kit.put(G.cone(sides(10, 28)), mul(kit.m, along(way.at(-1)!.map((v, i) => v - d[i] * head) as V3, d, 1, [head * 0.8, head, head * (0.8 - 0.75 * kit.flat)])), kit.alpha, 0, { ...painted, glow: 0.3 + 0.7 * kit.flat }, c);
   }
-  for (const q of dots) kit.put(G.ball(sides(10, 20)), scaled(mul(kit.m, at(q)), u * 1.5, u * 1.5, u * 1.5), kit.alpha, 0, { ...painted, glow: 0.3 + 0.7 * kit.flat }, kit.flat > 0.5 ? theme.tones[tone] : c);
+  for (const q of dots) kit.put(G.ball(sides(10, 20)), scaled(mul(kit.m, at(q)), u * 1.5, u * 1.5, u * 1.5), kit.alpha, 0, { ...painted, glow: 0.3 + 0.7 * kit.flat }, c.map((v, i) => mix(v, theme.tones[tone][i], kit.flat)) as RGB);
   if (!spot) return;
   const side = (raw.side as string) ?? spot.side!;
   const o = OFF[side] ?? [0, 0];
@@ -878,6 +878,7 @@ const LINK: Fields = {
 
 export const signals: Vocab = {
   name: "Logic and control",
+  turns: ["wire", "signal"],
   types: {
     wire: {
       doc: "A wire of a circuit. With `from` and `to` it finds its own way round the parts, and gets a dot where it leaves another wire. With `points` it goes along x first, then y, then z.",

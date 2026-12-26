@@ -114,6 +114,14 @@ test("converts between units", () => {
   near(conversion("72 km/h in m/s")!.value, 20);
   near(conversion("1.5e3 lbf*ft to N*m")!.value, 2033.7269224970);
   assert.equal(conversion("water in steel"), null);
+  near(conversion(" 5 in to cm ")!.value, 12.7);
+  assert.deepEqual(conversion("1. N m IN J"), { value: 1, unit: "J", from: "1. N m" });
+  for (const text of ["5 in cm", "50 in cm", "5 m in", ""]) assert.equal(conversion(text), null, text);
+  // Long input takes no longer than its length
+  const start = performance.now();
+  assert.equal(conversion("9".repeat(1e5) + "!"), null);
+  assert.equal(conversion(".9!" + " ".repeat(1e5) + "!"), null);
+  assert.ok(performance.now() - start < 1000);
   assert.throws(() => convert(1, "psi", "m"), /measure different things/);
   assert.throws(() => convert(1, "psi", "blorp"), /"blorp" is not a unit/);
   // New names do not change old ones

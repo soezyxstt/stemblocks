@@ -19,6 +19,8 @@ export type Frame = {
   ground?: number;
   /** How much of the shadow on the floor there is, 0 to 1. A flat drawing throws none */
   floor?: number;
+  /** How much of a space the scene is, 1 by default. Shadows go in the first half of the way to a drawing */
+  deep?: number;
   /** Drawn over what the canvas holds, with its corner here, instead of alone */
   into?: readonly [number, number];
   /** How much of a node is there, 0 to 1; for focus */
@@ -60,18 +62,18 @@ bool gone(vec3 p) {
 const SHADE = `
 uniform highp sampler2DShadow uShadow; uniform mat4 uLight; uniform vec3 uSun; uniform float uSoft; uniform float uShade;
 float lit(vec3 p, vec3 n) {
-  if (uShade < .5) return 1.;
+  if (uShade < .004) return 1.;
   vec4 q = uLight * vec4(p + n * uSoft * 6., 1.);
   vec3 s = q.xyz * .5 + .5;
   if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
   float t = 0., px = 1. / float(textureSize(uShadow, 0).x);
   for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++)
     t += texture(uShadow, vec3(s.xy + (vec2(i, j) - 1.5) * px * 1.35, s.z - .0012));
-  return t / 16.;
+  return mix(1., t / 16., uShade);
 }`;
 const MESH_F = `${HEAD}
 in vec3 vP; in vec3 vN; in vec4 vK; out vec4 o;
-uniform vec3 uEye; uniform vec3 uLook; uniform float uFade; uniform float uDark; uniform float uGlass; uniform vec4 uMark; uniform vec2 uTurn;
+uniform vec3 uEye; uniform vec3 uLook; uniform float uPaper; uniform float uFade; uniform float uDark; uniform float uGlass; uniform vec4 uMark; uniform vec2 uTurn;
 ${GONE}
 ${SHADE}
 // From the world into the studio, whose lamps stand with the reader
@@ -121,9 +123,9 @@ void main() {
   // The floor and the parts around it hide some of the studio
   float hide = mix(.72, 1., smoothstep(-.5, .35, reflect(-V, N).y + (sh - .5) * .5));
   vec3 spec = studio(home(reflect(-V, N)), rough) * (f0 * ab.x + ab.y) * hide + min(D * G, 14.) * F * key * .55;
-  vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55);
+  vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55) * (1. - uPaper);
   // Dark metal on a dark page needs an edge
-  c += uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
+  c += (1. - uPaper) * uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
   c = mix(c, uMark.rgb, uMark.a * (.22 + .78 * pow(1. - nv, 2.)));
   // Light has no surface: most of it in the middle, nothing at the rim
   if (uGlass > 1.5) { float g = min(a * 1.7 * nv * nv, .9); o = vec4(gamma(neutral(base)) * g, g); return; }
@@ -132,7 +134,8 @@ void main() {
     float s = clamp(dot(spec, vec3(.33)) * .75, 0., .85);
     float g = clamp(a * (1. + fr * 3.2) + s * a * 2.4 * uFade, 0., .9);
     vec3 t = mix(base, uDark > .5 ? vec3(.62, .72, .78) : vec3(.40, .50, .55), fr * .65);
-    o = vec4(gamma(neutral(mix(t * .95, spec + .25, clamp(s, 0., 1.)))) * g, g); return;
+    // On paper it is an even tint
+    o = mix(vec4(gamma(neutral(mix(t * .95, spec + .25, clamp(s, 0., 1.)))) * g, g), vec4(gamma(neutral(c)) * a, a), uPaper); return;
   }
   o = vec4(gamma(neutral(c)) * a, a);
 }`;
@@ -232,6 +235,17 @@ export function painter(): Painter | null {
   return shared;
 }
 
+/** The items of one of the two looks, as they are when it is alone. */
+const lookOf = (items: readonly Item[], drawn: boolean): Item[] => items.flatMap((i): Item[] => {
+  if (i.t === "label" || i.t === "loupe" || !i.turn) return [i];
+  const { by } = i.turn;
+  if (i.turn.drawn !== drawn) return [];
+  if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] / by] }];
+  const c = i.c.slice(0, i.n * 4);
+  for (let q = 3; q < c.length; q += 4) c[q] /= by;
+  return [{ ...i, c }];
+});
+
 export class Painter {
   readonly canvas: HTMLCanvasElement;
   private gl: GL;
@@ -254,6 +268,8 @@ export class Painter {
   readonly changed = new Set<() => void>();
   private data = new Float32Array(STRIDE * 256);
   lost = false;
+  /** Where the solid scene and the drawing are mixed */
+  private readonly both = document.createElement("canvas").getContext("2d")!;
   constructor() {
     this.canvas = document.createElement("canvas");
     const gl = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, stencil: true });
@@ -371,7 +387,42 @@ export class Painter {
   }
 
   /** Draws a frame into a 2D canvas of w by h device pixels. Returns false if it could not. */
+  /**
+   * On the way from the solid scene to a drawing each of the two is painted whole, and the pictures are mixed. Their parts
+   * overlap in too many ways to be mixed one by one: one of them would hide the other, or shine through it, and then leap.
+   */
   paint(target: CanvasRenderingContext2D, w: number, h: number, f: Frame): boolean {
+    const share = f.items.find((i): i is MeshItem | LineItem => i.t !== "label" && i.t !== "loupe" && !!i.turn)?.turn?.flat;
+    const [x, y] = f.into ?? [0, 0];
+    // Some graphics cards hand over the picture before this one when a frame is cleared and nothing is drawn in it
+    if (!f.items.length) {
+      if (this.lost || this.gl.isContextLost()) return false;
+      if (!f.into) target.clearRect(0, 0, w, h);
+      return true;
+    }
+    if (share === undefined) {
+      if (!this.shoot(w, h, f)) return false;
+      if (!f.into) target.clearRect(0, 0, w, h);
+      target.drawImage(this.canvas, 0, this.canvas.height - h, w, h, x, y, w, h);
+      return true;
+    }
+    const { both } = this;
+    if (both.canvas.width < w || both.canvas.height < h) [both.canvas.width, both.canvas.height] = [Math.max(both.canvas.width, w), Math.max(both.canvas.height, h)];
+    both.clearRect(0, 0, w, h);
+    both.globalCompositeOperation = "lighter";
+    for (const drawn of [false, true]) {
+      const items = lookOf(f.items, drawn);
+      if (!items.length) continue;
+      if (!this.shoot(w, h, { ...f, items })) return false;
+      both.globalAlpha = drawn ? share : 1 - share;
+      both.drawImage(this.canvas, 0, this.canvas.height - h, w, h, 0, 0, w, h);
+    }
+    if (!f.into) target.clearRect(0, 0, w, h);
+    target.drawImage(both.canvas, 0, 0, w, h, x, y, w, h);
+    return true;
+  }
+  /** Paints one picture on the canvas of the GPU, in its lower left corner. */
+  private shoot(w: number, h: number, f: Frame): boolean {
     const { gl, canvas } = this;
     if (this.lost || gl.isContextLost()) return false;
     this.frame++;
@@ -379,11 +430,6 @@ export class Painter {
     if (canvas.width < w || canvas.height < h) {
       canvas.width = Math.max(canvas.width, w);
       canvas.height = Math.max(canvas.height, h);
-    }
-    // Some graphics cards hand over the picture before this one when a frame is cleared and nothing is drawn in it
-    if (!f.items.length) {
-      if (!f.into) target.clearRect(0, 0, w, h);
-      return true;
     }
     const all = f.items.filter((i): i is MeshItem => i.t === "mesh" && i.n > 0);
     // One upload for all instances of the frame
@@ -411,7 +457,9 @@ export class Painter {
     const ball = boundsOf(all);
     const sun = turned(SUN, f.cam.light);
     const light = this.lightOf(sun, ball.c, ball.r);
-    const shade = f.shadows !== false && all.length > 0;
+    // Half way to a drawing the solid parts stop throwing shadows, so these are gone by then
+    const round = Math.max(0, Math.min(1, 2 * (f.deep ?? 1) - 1));
+    const shade = f.shadows !== false && all.length > 0 && round > 0;
 
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.DEPTH_TEST);
@@ -448,7 +496,7 @@ export class Painter {
       if (q.u.uTurn) gl.uniform2f(q.u.uTurn, Math.cos(f.cam.light), Math.sin(f.cam.light));
       gl.uniform1i(q.u.uShadow, 0);
       gl.uniform1f(q.u.uSoft, (ball.r * 2) / SHADOW);
-      gl.uniform1f(q.u.uShade, shade ? 1 : 0);
+      gl.uniform1f(q.u.uShade, shade ? round : 0);
       gl.uniform1f(q.u.uDark, f.theme.dark ? 1 : 0);
     };
     common(this.mesh);
@@ -559,8 +607,6 @@ export class Painter {
     gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
 
-    if (!f.into) target.clearRect(0, 0, w, h);
-    target.drawImage(canvas, 0, canvas.height - h, w, h, f.into?.[0] ?? 0, f.into?.[1] ?? 0, w, h);
     if (this.frame % 24 === 0) this.sweep();
     return true;
   }
@@ -588,6 +634,7 @@ export class Painter {
     if (cut?.b) gl.uniform4f(q.u.uCut2, ...cut.b);
     if (fade !== undefined) {
       if (q.u.uLook) gl.uniform3f(q.u.uLook, it.look.rough, it.look.metal, it.look.glow);
+      if (q.u.uPaper) gl.uniform1f(q.u.uPaper, it.look.paper ?? 0);
       gl.uniform1f(q.u.uFade, fade);
       gl.uniform1f(q.u.uGlass, it.glass ? (it.look.halo ? 2 : 1) : 0);
     }

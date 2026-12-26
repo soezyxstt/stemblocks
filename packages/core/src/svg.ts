@@ -17,7 +17,7 @@ import { esc, partText } from "./text.ts";
 export type SvgOptions = { width?: number; theme?: Theme; env: Env; locale?: string; fade?: (n: string) => number; title?: string; background?: string; labels?: boolean };
 
 export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): string {
-  const W = o.width ?? 800;
+  const W = Number(o.width ?? 800);
   const H = Math.round(W / cam.aspect);
   const theme = o.theme ?? light;
   const defs = new Map<string, string>();
@@ -36,12 +36,13 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const c = hex(s.c);
     if (s.k === "line") return `<path d="${path(s.p[0])}" fill="none" stroke="${c}" stroke-width="${n1(s.r)}" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${n1(7 * +s.dash)} ${n1(5 * +s.dash)}"` : ""}${op(s.alpha)}/>`;
     if (s.k === "ball") {
-      const id = `b${hex(s.base!).slice(1)}`;
+      const paper = s.look!.paper ?? 0;
+      const id = `b${hex(s.base!).slice(1)}${paper ? `p${Math.round(paper * 100)}` : ""}`;
       if (s.r > 2.5 && !defs.has(id)) {
         const at = (x: number, y: number) => hex(neutral(shade(s.base!, 0, s.look!, unit([0, 1, 2].map((i) => cam.right[i] * x + cam.up[i] * y + cam.dir[i] * Math.sqrt(Math.max(0, 1 - x * x - y * y))) as [number, number, number]), cam.dir, cam.light)));
         defs.set(id, `<radialGradient id="${id}" cx=".37" cy=".3" r=".78"><stop offset="0" stop-color="${at(-0.26, 0.4)}"/><stop offset=".45" stop-color="${at(0.1, 0)}"/><stop offset="1" stop-color="${at(0.55, -0.75)}"/></radialGradient>`);
       }
-      return `<circle cx="${n1(s.p[0][0][0])}" cy="${n1(s.p[0][0][1])}" r="${n1(Math.max(s.r, 0.6))}" fill="${s.r > 2.5 ? `url(#${id})` : c}"${s.glass ? ' stroke="#8a9296" stroke-width="3"' : ""}${op(s.glass ? s.alpha * 1.6 : s.alpha)}/>`;
+      return `<circle cx="${n1(s.p[0][0][0])}" cy="${n1(s.p[0][0][1])}" r="${n1(Math.max(s.r, 0.6))}" fill="${s.r > 2.5 ? `url(#${id})` : c}"${s.glass && paper < 1 ? ` stroke="#8a9296" stroke-width="${n1(3 * (1 - paper))}"` : ""}${op(s.glass ? s.alpha * (1.6 - 0.6 * paper) : s.alpha)}/>`;
     }
     return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 && !s.thin ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
   };
@@ -73,7 +74,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const day = theme.dark && l.tone in light.tones && overLight(items, cam, l, W, H, s.length * 8 * (l.size ?? 1));
     return `<text${l.size ? ` font-size="${n1(15*l.size)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex((day ? light : theme).tones[l.tone])}"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
   }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${o.background}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${esc(o.background)}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family="inherit" font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
 }
 const SIDES: Record<string, readonly [number, string, number]> = { left: [-9, "end", 5], right: [9, "start", 5], top: [0, "middle", -9], bottom: [0, "middle", 20], center: [0, "middle", 5] };
 const op = (a: number) => (a < 0.985 ? ` opacity="${Math.max(0, Math.round(a * 100) / 100)}"` : "");

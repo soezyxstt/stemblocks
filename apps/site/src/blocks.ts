@@ -5,7 +5,7 @@ import { heroDoc } from "./home/engine.ts";
 import { keep } from "./ui/keep.ts";
 import { needs } from "./needs.ts";
 
-const files = import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" });
+const files = new Map(Object.entries(import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" })));
 
 export const entries = inOrder(list);
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
@@ -16,7 +16,8 @@ export const fields = fieldsOf(entries);
 const got = new Map<string, Promise<StemDoc>>();
 /** The same promise each time, so that React can wait for it. */
 export function docOf(id: string): Promise<StemDoc> {
-  const p = got.get(id) ?? files[`../../../blocks/json/${id}.json`]?.().then((doc) => needs(doc).then(() => doc)) ?? Promise.reject(new Error(`There is no block "${id}"`));
+  const load = files.get(`../../../blocks/json/${id}.json`);
+  const p = got.get(id) ?? (typeof load === "function" ? load() : undefined)?.then((doc) => needs(doc).then(() => doc)) ?? Promise.reject(new Error(`There is no block "${id}"`));
   got.set(id, p);
   return keep(p);
 }

@@ -184,7 +184,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, deep: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
       paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
       painted = performance.now();
       if (stem.snap.playing) pace.drawn(painted, true);

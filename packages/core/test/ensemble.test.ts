@@ -38,7 +38,7 @@ test("each run follows the same model with its own settings, at the same time", 
     assert.ok(Math.abs(b.m[12] - 0.4) < 1e-6 && Math.abs(b.m[13] - (1.6 + 0.2 * k - (9.81 * 0.16) / 2)) < 1e-5, `run ${k}`);
   });
   assert.ok(runs(s).every((i) => i.t !== "label" && "pale" in i && i.pale), "pale, and without words");
-  assert.equal(runs(s).filter((i): i is LineItem => i.t === "line").length, 5, "each has a trail");
+  assert.equal(runs(s).filter((i): i is LineItem => i.t === "line" && i.node !== "ball").length, 5, "each has a trail");
   const live = s.items().find((i): i is MeshItem => i.t === "mesh" && i.node === "ball")!;
   assert.ok(live.c[3] > 2 * balls[0].c[3], "the run of now keeps its colour");
   s.seek(1.9);

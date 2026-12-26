@@ -2,5 +2,9 @@
 export const ON_NPM: boolean = false;
 
 /** The source of a page with only the words that hold today, for "Copy page" and the text files for assistants. */
-export const today = (src: string) =>
-  src.replace(ON_NPM ? /<BeforeNpm>[\s\S]*?<\/BeforeNpm>\n*/g : /<OnNpm>[\s\S]*?<\/OnNpm>\n*/g, "").replace(/<(?:BeforeNpm|OnNpm)>\n*|<\/(?:BeforeNpm|OnNpm)>/g, "").replace(/\n{3,}/g, "\n\n");
+export const today = (src: string) => {
+  // Text, then for each tag its name, what is in it and the lines after it, then text again
+  const parts = src.split(/<(BeforeNpm|OnNpm)>\n*([\s\S]*?)<\/\1>(\n*)/);
+  const holds = (i: number) => (parts[i - (i % 4) + 1] === "OnNpm") === ON_NPM;
+  return parts.filter((_, i) => i % 4 === 0 || (i % 4 > 1 && holds(i))).join("").replace(/\n{3,}/g, "\n\n");
+};

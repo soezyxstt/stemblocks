@@ -405,6 +405,7 @@ const HAS = "Its ports are in, out and side.";
 
 export const plants: Vocab = {
   name: "Plant",
+  turns: ["pipe", "tracer"],
   types: {
     pump: { doc: `A pump: raises the pressure of a liquid. ${HAS}`, fields: { ...MACHINE, ...WORK }, sign: "arrow", tone: "accent", role: "machine", start: { size: 0.4 } },
     compressor: { doc: `A compressor for gas: wide at the inlet, narrow at the outlet. ${HAS}`, fields: { ...MACHINE, ...WORK }, tone: "accent", role: "machine", sign: "arrow", start: { size: 0.4 } },

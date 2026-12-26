@@ -109,11 +109,13 @@ export function outlines(pale: readonly Item[], cam: Camera, theme: Theme): Line
   const least = cam.width * 0.03;
   for (const it of pale) {
     if (it.t !== "mesh") continue;
+    const { turn } = it;
+    const by = turn?.by ?? 1;
     for (let k = 0; k < it.n; k++) for (const way of outline(it.geo, Float64Array.from((it as MeshItem).m.subarray(k * 16, k * 16 + 16)), cam.eye)) {
       const p = Float32Array.from(way);
       if (!wider(p, least)) continue;
-      const more = { t: "line", node: it.node, p, pale: true, behind: true } as const;
-      out.push({ ...more, c: [page[0], page[1], page[2], 0.5], width: 3.5, dash: false }, { ...more, c: [ink[0], ink[1], ink[2], 0.9], width: 1.5, dash: 0.7 });
+      const more = { t: "line", node: it.node, p, pale: true, behind: true, turn } as const;
+      out.push({ ...more, c: [page[0], page[1], page[2], 0.5 * by], width: 3.5, dash: false }, { ...more, c: [ink[0], ink[1], ink[2], 0.9 * by], width: 1.5, dash: 0.7 });
     }
   }
   return out;

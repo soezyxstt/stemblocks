@@ -105,7 +105,8 @@ export class Pin {
     const next = new Map<string, number>();
     const { drifts } = this;
     const out: Item[] = [];
-    let parts = 0;
+    // On the way from 3D to 2D both looks are there. Each is counted by itself, as when it is alone
+    const parts = { solid: 0, drawn: 0 };
     for (const it of all) {
       if (it.t === "label" || it.t === "loupe") continue;
       const key = it.t + it.node;
@@ -117,10 +118,17 @@ export class Pin {
       const pale = it.t === "line" ? paleLine(it, was as LineItem | undefined, near) : paleMesh(it, was as MeshItem | undefined, near, alone);
       if (!pale) continue;
       if (pale.t === "mesh" && pale.geo.round === "sphere" && pale.n > DOTS) continue;
-      parts += pale.t === "mesh" ? pale.n : 1;
+      const n = pale.t === "mesh" ? pale.n : 1;
+      if (!pale.turn?.drawn) parts.solid += n;
+      if (!pale.turn || pale.turn.drawn) parts.drawn += n;
       out.push(pale);
     }
-    if (this.of.scene !== true && parts > (o.flat && o.flat > 0.5 ? FLAT : DEEP)) {
+    if (this.of.scene === true) return out;
+    const flat = o.flat ?? 0;
+    const full = { solid: parts.solid > DEEP, drawn: parts.drawn > FLAT };
+    // Only a view that stands still settles it. Until then a look with too many parts does not come in
+    if (flat > 0 && flat < 1) return out.filter((i) => i.t !== "label" && i.t !== "loupe" && (i.turn ? !full[i.turn.drawn ? "drawn" : "solid"] : !full.solid || !full.drawn));
+    if (flat ? full.drawn : full.solid) {
       this.crowded = true;
       return [];
     }
@@ -223,16 +231,18 @@ const apart = (a: ArrayLike<number>, b: ArrayLike<number>, near: number): boolea
   return false;
 };
 function paleLine(it: LineItem, was: LineItem | undefined, near: number): LineItem | null {
-  if (it.c[3] < 0.05 || (was && !apart(it.p, was.p, near))) return null;
+  if (it.c[3] < 0.05 * (it.turn?.by ?? 1) || (was && !apart(it.p, was.p, near))) return null;
   return { ...it, c: [it.c[0], it.c[1], it.c[2], it.c[3] * PALE_LINE], pale: true };
 }
 /** The copies that are at another place, or have another shape. One that only has another colour stays out: it would hide the live one. */
 function paleMesh(it: MeshItem, was: MeshItem | undefined, near: number, alone: readonly unknown[] | null): MeshItem | null {
   const own = !was || (it.geo !== was.geo && apart(it.geo.c, was.geo.c, near / size(it.m, 0)));
+  // What fades between the two looks is as faint as it is by itself, times this
+  const by = it.turn?.by ?? 1;
   const moved: number[] = [];
   for (let k = 0; k < it.n; k++) {
-    if (it.c[k * 4 + 3] < 0.02 || alone?.[k]) continue;
-    let far = own || k >= was!.n || was!.c[k * 4 + 3] < 0.02;
+    if (it.c[k * 4 + 3] < 0.02 * by || alone?.[k]) continue;
+    let far = own || k >= was!.n || was!.c[k * 4 + 3] < 0.02 * (was!.turn?.by ?? 1);
     for (let i = 0; i < 15 && !far; i++) far = Math.abs(it.m[k * 16 + i] - was!.m[k * 16 + i]) * (i < 12 ? it.geo.r : 1) > near;
     if (far) moved.push(k);
   }
@@ -243,7 +253,7 @@ function paleMesh(it: MeshItem, was: MeshItem | undefined, near: number, alone: 
     m.set(it.m.subarray(k * 16, k * 16 + 16), i * 16);
     c.set(it.c.subarray(k * 4, k * 4 + 4), i * 4);
     // Water and glass are faint to begin with
-    c[i * 4 + 3] = it.glass ? Math.max(PALE * 0.6, c[i * 4 + 3] * PALE) : c[i * 4 + 3] * PALE;
+    c[i * 4 + 3] = it.glass ? Math.max(PALE * 0.6 * by, c[i * 4 + 3] * PALE) : c[i * 4 + 3] * PALE;
     b[i] = it.b[k];
   });
   return { ...it, n, m, c, b, glass: false, pale: true };

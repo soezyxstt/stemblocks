@@ -33,7 +33,7 @@ test("what is in a lens is drawn only there", () => {
   const s = made();
   const items = s.items();
   assert.ok(!items.some((i) => i.t === "mesh" && i.node === "dot"));
-  assert.deepEqual(lens(s).items.map((i) => i.node), ["dot"]);
+  assert.deepEqual(lens(s).items.map((i) => [i.t, i.node]), [["mesh", "dot"], ["line", "dot"]], "the dot and its edge");
   assert.equal(made({ nodes: { lens: null, dot: null } }).items().filter((i) => i.t === "loupe").length, 0);
 });
 

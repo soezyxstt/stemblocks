@@ -45,6 +45,7 @@ export const COMMON: Fields = {
   legend: { ...expr('The value it stands for, in the legend under the picture: a name such as "v". "none" leaves it out. Arrows with a unit and machines with `energy` have a row by themselves'), or: ROW },
   show: expr("0 hides, 1 shows, values between fade"),
   only: one(["2d", "3d"], "Drawn only in the flat view (2d), or only in the others (3d). For a bench under a circuit, or a name that one view needs"),
+  outline: f("bool", "false leaves out the edge that a basic shape has in the 2d view. For shapes of one colour that together make one thing, such as the bones of a hand. A group passes it on"),
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
   let: map(expr(), "Helper values for each copy, in order"),
   explode: vec("How far it moves when the reader takes the model apart"),

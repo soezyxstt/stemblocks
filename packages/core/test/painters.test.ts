@@ -86,6 +86,8 @@ test("SVG: words are escaped, placed at their point, and can be left out", () =>
   assert.match(svg, />Wall 3\.0\u202fm<\/text>/);
   assert.match(svg, /aria-label="A &quot;b&quot; &lt;c&gt;"/);
   assert.ok(!toSvg(s.items(true), front, { env: s.env, labels: false }).includes("<text"));
+  // The colour behind the scene comes from the page around it, and cannot leave its attribute
+  assert.ok(toSvg(s.items(true), front, { env: s.env, background: '"/><script>' }).includes('fill="&quot;/&gt;&lt;script&gt;"'));
   assert.match(toSvg(s.items(true), front, { env: s.env, fade: (n) => (n === "name" ? 0.13 : 1) }), /opacity="0\.13">v₀/);
 });
 

@@ -388,6 +388,7 @@
     },
     "cushion": {
       "type": "tube",
+      "outline": false,
       "points": [
         [
           "-X - 0.012*m1u",
