@@ -1,0 +1,576 @@
+/** Who helps: the assistants on this computer, the providers with a key, and which one answers. No step needs a terminal. */
+import "./styles/assistant.css";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { reason } from "./ai/agent.ts";
+import { agentId, baseOf, byKey, CLAUDE, FIRST, HOSTED, keyFor, keyIsKept, missing, modelOf, owner, savedSetup, saveKey, saveSetup, seesOf, setupStamp, watchSetup, type Choice, type Setup } from "./ai/keys.ts";
+import { fetchModels, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
+import { setupsOf, type Job, type Setups } from "./ai/setups.ts";
+import { useStudio } from "./context.tsx";
+import { Window } from "./dialogs.tsx";
+import type { AgentBridge, AgentId, AgentInfo, AgentService } from "./host/agents.ts";
+import { REPO } from "./host/host.ts";
+import { Icon } from "./icons.tsx";
+import { Copy } from "./ui/copy.tsx";
+import { Fold } from "./ui/fold.tsx";
+import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
+
+const names: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", opencode: "OpenCode" };
+const choices = Object.entries(names).map(([value, label]) => ({ value, label }));
+/** What a person needs for each, in their own words */
+const NEEDS: Record<AgentId, string> = { claude: "Uses your Claude plan", codex: "Uses your ChatGPT plan", antigravity: "Uses your Google account", opencode: "Uses free AI models or a service you have" };
+
+/** The saved choice. The same everywhere, and new after each change */
+export function useSetup(): Setup | null {
+  const { host } = useStudio();
+  const n = useSyncExternalStore(watchSetup, setupStamp);
+  return useMemo(() => savedSetup(!!host.agents), [host, n]);
+}
+const nameOfChoice = (c: Choice): string => {
+  const agent = agentId(c);
+  return agent ? names[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
+};
+/** Who answers, for the line above the conversation */
+export const who = (s: Setup): string => {
+  const model = s.provider === "hosted" ? "" : modelOf(s);
+  return [nameOfChoice(s.provider), CLAUDE.find((c) => c.id === model)?.name ?? model].filter(Boolean).join(" · ");
+};
+
+export function SettingsWindow({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  return <Window title="Settings" open={open} onOpenChange={onOpenChange} wide><Settings /></Window>;
+}
+
+function Settings() {
+  const { host, talk, simple } = useStudio();
+  const busy = useSyncExternalStore(talk.subscribe, () => talk.view.busy);
+  const saved = useSetup();
+  const setup = saved ?? FIRST;
+  const added = setup.added ?? [];
+  const [edit, setEdit] = useState<Choice | "new" | null>(!host.agents && !HOSTED && !added.length ? "new" : null);
+  const group = useId();
+  const use = (provider: Choice) => saveSetup({ ...(savedSetup(!!host.agents) ?? FIRST), provider });
+  const remove = (c: Choice) => {
+    const of = { ...setup, provider: c };
+    saveKey(of, "", false);
+    const o = owner(of);
+    if (o) void host.keys?.set(o, null).catch(() => {});
+    const left = added.filter((x) => x !== c);
+    saveSetup({ ...setup, added: left, provider: setup.provider === c ? left[0] ?? FIRST.provider : setup.provider });
+    setEdit(null);
+  };
+  const free = PROVIDER_OPTIONS.find((o) => !added.includes(o.value as Choice))?.value as Choice | undefined;
+  // A plan comes first. The keys stay folded away in the app, unless one of them answers
+  const keyed = !!saved && added.includes(saved.provider);
+  const keys = (
+    <>
+      <p className="st-note">{host.agents ? "For people who pay a provider for each use. The assistants above need no key."
+        : <>Use a key of a provider. With the <a href={REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT or Google plan instead.</>}</p>
+      <ul className="st-who-list">
+        {HOSTED && <Row name="Assistant of this site" say="No key needed" group={group} on={setup.provider === "hosted"} ready busy={busy} use={() => use("hosted")} />}
+        {added.map((c) => {
+          const lack = missing({ ...setup, provider: c });
+          return <Row key={c} name={nameOfChoice(c)} say={lack ? `${lack}.` : who({ ...setup, provider: c }).split(" · ").slice(1).join(" · ")} group={group} on={setup.provider === c} ready={!lack} busy={busy} use={() => use(c)}
+            action={<button type="button" className="st-swap" aria-expanded={edit === c} onClick={() => setEdit(edit === c ? null : c)}>{lack ? "Add the key" : "Change"}<span className="said"> {nameOfChoice(c)}</span></button>}>
+            {edit === c && <KeyForm edit setup={{ ...setup, provider: c }} busy={busy} back={() => setEdit(null)} remove={() => remove(c)} done={(s) => {
+              // Changing one that is not in use does not choose it
+              saveSetup({ ...s, added, provider: setup.provider });
+              setEdit(null);
+            }} />}
+          </Row>;
+        })}
+      </ul>
+      {edit === "new" && free ? <KeyForm setup={{ ...setup, provider: free }} busy={busy} back={host.agents || added.length ? () => setEdit(null) : undefined} done={(s) => (saveSetup(s), setEdit(null))} />
+        : free && <button type="button" className="st-button st-add-key" onClick={() => setEdit("new")}><Icon name="plus" />Add a provider</button>}
+    </>
+  );
+  return (
+    <div className="st-settings">
+      {busy && <p className="st-note" role="status">The assistant is working. You can choose another one when it has finished.</p>}
+      {host.agents && <Programs bridge={host.agents} saved={saved} group={group} use={use} busy={busy} />}
+      {host.agents ? <Fold summary="Use a key instead" defaultOpen={keyed}><section aria-label="Providers with a key">{keys}</section></Fold>
+        : <section aria-labelledby={`${group}-keys`}><h3 id={`${group}-keys`}>Assistant</h3>{keys}</section>}
+      {host.agents ? !simple && <Fold summary="Use an assistant from your own terminal"><Terminal bridge={host.agents} initial={agentId(setup.provider) ?? "claude"} /></Fold>
+        : <Fold summary="Use Claude Code, Codex or Antigravity in your own project"><Mcp /></Fold>}
+    </div>
+  );
+}
+
+/** One assistant: a click chooses it. What it still needs stands to the right, and the rest opens below */
+function Row({ name, say, group, on, ready, busy, use, action, children }: { name: string; say: ReactNode; group: string; on: boolean; ready: boolean; busy: boolean; use: () => void; action?: ReactNode; children?: ReactNode }) {
+  return (
+    <li>
+      <div className="st-who">
+        <label data-off={!ready || undefined}>
+          <input type="radio" name={group} checked={on && ready} disabled={!ready || busy} onChange={use} />
+          <span><b>{name}</b><small>{say}</small></span>
+        </label>
+        {action}
+      </div>
+      {children}
+    </li>
+  );
+}
+
+function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; saved: Setup | null; group: string; use: (c: Choice) => void; busy: boolean }) {
+  const { host } = useStudio();
+  const setups = setupsOf(bridge, (url) => host.visit?.(url));
+  const { list, loading, error, jobs, said } = useSyncExternalStore(setups.subscribe, () => setups.view);
+  const [open, setOpen] = useState<AgentId | null>(null);
+  const setup = saved ?? FIRST;
+  useEffect(() => void setups.look(), [setups]);
+  const signIn = async (id: AgentId, more: { service?: string; key?: string } = {}) => {
+    if (!(await setups.start({ agent: id, act: "signIn", ...more }))) return false;
+    // The first one that is ready is the one to use
+    const now = savedSetup(true);
+    if (!now || (byKey(now.provider) && !now.added?.includes(now.provider))) use(`agent:${id}`);
+    return true;
+  };
+  return (
+    <section aria-labelledby={`${group}-own`}>
+      <h3 id={`${group}-own`}>Your assistant</h3>
+      <p className="st-note">Choose who helps you. The assistant you choose receives your message and block, and the limits of your plan apply. StemBlocks never sees your password.</p>
+      {error && <p className="st-bad" role="alert">{error}</p>}
+      {!list.length && loading && <p className="st-note" role="status">Looking for assistants on this computer.</p>}
+      <ul className="st-who-list">
+        {list.map((a) => {
+          const job = jobs[a.id];
+          const ready = a.found && a.signedIn !== "no";
+          const news = said[a.id];
+          const more = open === a.id;
+          return (
+            <Row key={a.id} name={a.name} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
+              say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? "Ready" : "Installed. Sign in if it does not answer"}
+              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {a.name}</span></button>
+                : <span className="st-tools">
+                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {a.name}</span></button>}
+                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>Options<span className="said"> of {a.name}</span></button>
+                </span>}>
+              {job && <Working job={job} name={a.name} id={a.id} setups={setups} />}
+              {!job && news && <p className={news.bad ? "st-bad" : "st-note"} role={news.bad ? "alert" : "status"}>{news.s}</p>}
+              {more && a.found && <Options a={a} setups={setups} setup={setup} saved={!!saved} busy={busy || !!job} signIn={signIn} bridge={bridge} />}
+            </Row>
+          );
+        })}
+      </ul>
+      <button type="button" className="st-swap" disabled={loading} onClick={() => void setups.look(true)}>{loading ? "Checking" : "Check again"}</button>
+    </section>
+  );
+}
+
+/** What is being done, and what the person has to do meanwhile */
+function Working({ job, name, id, setups }: { job: Job; name: string; id: AgentId; setups: Setups }) {
+  const { host } = useStudio();
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const field = useId();
+  const { page } = job;
+  const send = () => {
+    if (!code.trim()) return;
+    setups.enter(id, code);
+    setCode("");
+    setSent(true);
+  };
+  return (
+    <div className="st-working">
+      <p role="status">{job.act === "install" ? `Installing ${name} from its maker. This can take a few minutes. You can go on working.`
+        : job.act === "signOut" ? "Signing out."
+        : !page ? "Starting the sign-in."
+        : "Sign in on the page in your browser. Then come back here."}</p>
+      {page?.say && <p className="st-code">{page.say}</p>}
+      {page?.paste && <form onSubmit={(e) => (e.preventDefault(), send())}>
+        <label htmlFor={field}>If the page shows a code to copy, paste it here</label>
+        <span><input id={field} value={code} autoComplete="off" spellCheck={false} onChange={(e) => (setCode(e.target.value), setSent(false))} /><button type="submit" className="st-button" disabled={!code.trim()}>Continue</button></span>
+        {sent && <small role="status">Checking the code.</small>}
+      </form>}
+      <div className="st-agent-actions">
+        {page && <button type="button" className="st-button" onClick={() => host.visit?.(page.url)}>Open the page again</button>}
+        {job.act !== "signOut" && <button type="button" className="st-swap" onClick={() => setups.cancel(id)}>Cancel</button>}
+      </div>
+    </div>
+  );
+}
+
+function Options({ a, setups, setup, saved, busy, signIn, bridge }: { a: AgentInfo; setups: Setups; setup: Setup; saved: boolean; busy: boolean; signIn: (id: AgentId, more?: { service?: string; key?: string }) => Promise<boolean>; bridge: AgentBridge }) {
+  const field = useId();
+  const of: Choice = `agent:${a.id}`;
+  const model = modelOf({ ...setup, provider: of });
+  const change = (value: string) => saveSetup({ ...setup, models: { ...setup.models, [of]: value }, provider: saved ? setup.provider : of });
+  const first = `The one set in ${a.name}`;
+  return (
+    <div className="st-options">
+      <div className="st-setup-field">
+        <label htmlFor={field}>AI model</label>
+        {a.models.length ? <SelectField id={field} value={model} placeholder={first} disabled={busy} onValueChange={change} options={[{ value: "", label: first }, ...a.models.map((m) => ({ value: m.id, label: m.name }))]} />
+          : <input id={field} placeholder={first} value={model} disabled={busy} spellCheck={false} onChange={(e) => change(e.target.value)} />}
+      </div>
+      {a.id === "opencode" && <Services bridge={bridge} busy={busy} signIn={signIn} signOut={(service) => setups.start({ agent: a.id, act: "signOut", service })} />}
+      <div className="st-agent-actions">
+        <button type="button" className="st-button" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "install" })}>Update</button>
+        {a.id !== "opencode" && a.signedIn !== "no" && <button type="button" className="st-swap" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "signOut" })}>Sign out</button>}
+        {a.version && <small>Version {a.version}</small>}
+      </div>
+      {a.id !== "opencode" && a.signedIn !== "no" && <small>Signing out also signs {a.name} out in other apps on this computer.</small>}
+    </div>
+  );
+}
+
+/** The services behind OpenCode: a page to sign in on, or a key */
+function Services({ bridge, busy, signIn, signOut }: { bridge: AgentBridge; busy: boolean; signIn: (id: AgentId, more: { service: string; key?: string }) => Promise<boolean>; signOut: (service: string) => Promise<boolean> }) {
+  const [list, setList] = useState<AgentService[] | null>(null);
+  const [error, fail] = useState("");
+  const [name, setName] = useState("");
+  const [key, setKey] = useState("");
+  const [attempt, again] = useState(0);
+  const field = useId();
+  useEffect(() => {
+    let current = true;
+    fail("");
+    bridge.services().then((s) => current && setList(s), (e) => current && fail(reason(e)));
+    return () => void (current = false);
+  }, [bridge, attempt]);
+  if (error) return <p className="st-bad" role="alert">{error} <button type="button" className="st-swap" onClick={() => again(attempt + 1)}>Try again</button></p>;
+  if (!list) return <p className="st-note" role="status">Asking OpenCode for its services.</p>;
+  const has = list.filter((s) => s.connected);
+  const chosen = list.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
+  const add = async (withKey: boolean) => {
+    if (!chosen) return;
+    const good = await signIn("opencode", { service: chosen.id, ...(withKey ? { key: key.trim() } : {}) });
+    if (!good) return;
+    setKey("");
+    setName("");
+    again((n) => n + 1);
+  };
+  return (
+    <div className="st-services">
+      {has.length > 0 && <ul>{has.map((s) => <li key={s.id}><span>{s.name}</span><button type="button" className="st-swap" disabled={busy} onClick={() => void signOut(s.id).then(() => again((n) => n + 1))}>Remove<span className="said"> {s.name}</span></button></li>)}</ul>}
+      <div className="st-setup-field">
+        <label htmlFor={field}>Add a service you have</label>
+        <ComboField id={field} value={name} disabled={busy} placeholder="For example OpenAI or GitHub Copilot" empty="OpenCode does not know this service" options={list.filter((s) => !s.connected).map((s) => ({ value: s.name }))} onValueChange={(v) => (setName(v), setKey(""))} />
+      </div>
+      {chosen?.page && <div className="st-agent-actions"><button type="button" className="st-button st-main" disabled={busy} onClick={() => void add(false)}>Sign in to {chosen.name}</button></div>}
+      {chosen?.key && <form className="st-setup-field" onSubmit={(e) => (e.preventDefault(), key.trim() && void add(true))}>
+        <label htmlFor={`${field}-key`}>{chosen.page ? "Or use a key" : "Key"}</label>
+        <span className="st-with-button"><input id={`${field}-key`} type="password" value={key} disabled={busy} autoComplete="off" spellCheck={false} data-1p-ignore="" data-lpignore="true" onChange={(e) => setKey(e.target.value)} /><button type="submit" className="st-button" disabled={busy || !key.trim()}>Add</button></span>
+        <small>OpenCode keeps the key on this computer.</small>
+      </form>}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ a key
+
+const PROVIDER_NOTE: Partial<Record<string, string>> = {
+  openai: "Models used by Codex",
+  google: "Models used by Antigravity",
+  openrouter: "Many providers, one key",
+};
+const PROVIDER_OPTIONS: SelectOption[] = [
+  ...PROVIDERS.map((p) => ({ value: p.id, label: p.name, ...(PROVIDER_NOTE[p.id] ? { note: PROVIDER_NOTE[p.id] } : {}) })),
+  { value: "custom", label: "Another address, or an AI model on this computer", separate: true },
+];
+const CLAUDE_OPTIONS: SelectOption[] = CLAUDE.map((c) => ({ value: c.id, label: c.name, note: c.say }));
+
+const modelCache = new Map<string, ModelEntry[]>();
+
+/** One provider with a key. `edit` keeps to the provider of the setup. */
+function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit?: boolean; done: (s: Setup) => void; back?: () => void; remove?: () => void; busy: boolean }) {
+  const { host, tell } = useStudio();
+  const [s, setS] = useState(setup);
+  const [key, setKey] = useState(() => keyFor(setup));
+  const [keep, setKeep] = useState(() => !!host.keys || keyIsKept(setup));
+  const [said, setSaid] = useState<string | null>(null);
+  const [models, setModels] = useState<ModelEntry[]>(() => modelCache.get(setup.provider) ?? []);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelNote, setModelNote] = useState<string | null>(null);
+  const loadCtrl = useRef<AbortController | null>(null);
+  const spec = providerById(s.provider);
+  const currentModel = modelOf(s);
+  const currentSees = seesOf(s);
+  const matchedModel = useMemo(() => models.find((m) => m.id === currentModel.trim()), [models, currentModel]);
+  const modelOptions = useMemo<ComboOption[]>(() => models.map((m) => ({ value: m.id, ...(m.name ? { name: m.name } : {}), ...(m.sees ? { badge: "Vision" } : {}) })), [models]);
+  const listId = useId();
+  const provId = useId();
+  const claudeId = useId();
+
+  const loadList = useCallback(async (target: Setup, apiKey: string) => {
+    const targetSpec = providerById(target.provider);
+    if (target.provider === "claude" || target.provider === "hosted") return;
+    const base = baseOf(target);
+    if (!base) return;
+    if (targetSpec && !targetSpec.publicModels && !apiKey.trim()) return;
+    loadCtrl.current?.abort();
+    const ctrl = new AbortController();
+    loadCtrl.current = ctrl;
+    setLoadingModels(true);
+    setModelNote(null);
+    try {
+      const list = await fetchModels({ base, providerId: target.provider, key: apiKey.trim() || undefined, signal: ctrl.signal });
+      if (ctrl.signal.aborted) return;
+      modelCache.set(target.provider, list);
+      setModels(list);
+      setModelNote(list.length ? `${list.length} models loaded.` : "No compatible tool models found. Type a model name by hand.");
+      if (list.length && !modelOf(target).trim()) {
+        const picked = pickDefaultModel(list, targetSpec?.prefer);
+        if (picked) {
+          const entry = list.find((m) => m.id === picked);
+          setS((cur) => cur.provider !== target.provider || modelOf(cur).trim() ? cur : {
+            ...cur,
+            models: { ...cur.models, [cur.provider]: picked },
+            ...(entry?.sees !== undefined ? { seesBy: { ...cur.seesBy, [cur.provider]: entry.sees } } : {}),
+          });
+        }
+      }
+    } catch (e) {
+      if (ctrl.signal.aborted) return;
+      setModelNote(`${(e as Error).message}. You can still type a model name by hand.`);
+    } finally {
+      if (!ctrl.signal.aborted) setLoadingModels(false);
+    }
+  }, []);
+
+  // OpenRouter publishes its model list without a key; other providers wait for a key + blur/button
+  useEffect(() => {
+    if (spec?.publicModels) {
+      const cached = modelCache.get(s.provider);
+      if (cached) setModels(cached);
+      else void loadList(s, key);
+    }
+    return () => loadCtrl.current?.abort();
+  }, [s.provider]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const switchProvider = (nextProvider: Choice) => {
+    // Keep the current key in memory before switching away
+    if (key.trim()) saveKey(s, key.trim(), keep && !host.keys);
+    const next: Setup = { ...s, provider: nextProvider };
+    setS(next);
+    setKey(keyFor(next));
+    setKeep(!!host.keys || keyIsKept(next));
+    setSaid(null);
+    setModelNote(null);
+    setModels(modelCache.get(nextProvider) ?? []);
+  };
+
+  const setModel = (value: string) => {
+    const entry = models.find((m) => m.id === value.trim());
+    setSaid(null);
+    setS((cur) => ({
+      ...cur,
+      models: { ...cur.models, [cur.provider]: value },
+      ...(entry?.sees !== undefined ? { seesBy: { ...cur.seesBy, [cur.provider]: entry.sees } } : {}),
+    }));
+  };
+
+  const setSees = (checked: boolean) => {
+    setS((cur) => ({ ...cur, sees: checked, seesBy: { ...cur.seesBy, [cur.provider]: checked } }));
+  };
+
+  const save = () => {
+    saveKey(s, key.trim(), keep && !host.keys);
+    const lack = missing(s);
+    if (lack) return setSaid(lack);
+    // Without a password store the key works until the app closes
+    if (host.keys) void host.keys.set(owner(s), keep && key.trim() ? key.trim() : null).catch(() => tell("This computer could not keep the key. You will need it again next time"));
+    done({ ...s, added: [...(s.added ?? []).filter((x) => x !== s.provider), s.provider] });
+  };
+
+  const where = owner(s).replace(/^https?:\/\//, "") || "the address above";
+  const taken = (setup.added ?? []).filter((x) => x !== setup.provider);
+  return (
+    <form className="st-setup st-key-settings" onSubmit={(e) => (e.preventDefault(), save())}>
+      <p>Your key goes straight to <b>{where}</b>, together with your message and block. StemBlocks never receives it.</p>
+      {!edit && <div className="st-setup-field">
+        <label htmlFor={provId}>Provider</label>
+        <SelectField id={provId} aria-label="Provider" value={s.provider} disabled={busy} options={PROVIDER_OPTIONS.filter((o) => !taken.includes(o.value as Choice))} onValueChange={(v) => switchProvider(v as Choice)} />
+      </div>}
+
+      {spec && (
+        <p className="st-prov-say">
+          {spec.say}{" "}
+          <a onClick={(e) => { if (host.visit) { e.preventDefault(); host.visit(spec.keysUrl); } }} href={spec.keysUrl} target="_blank" rel="noopener noreferrer">Get a key</a>
+        </p>
+      )}
+      {s.provider === "custom" && (
+        <label>
+          Address
+          <input type="url" value={s.base} placeholder="https://openrouter.ai/api/v1" spellCheck={false} autoCapitalize="off" onChange={(e) => {
+            const next = { ...s, base: e.target.value.trim() };
+            if (owner(next) !== owner(s)) (setKey(keyFor(next)), setKeep(!!host.keys || keyIsKept(next)));
+            setSaid(null);
+            setS(next);
+          }} />
+          <small>Any OpenAI-compatible address: Ollama, LM Studio, vLLM or another provider.</small>
+        </label>
+      )}
+
+      <>
+          <label>
+            Key{s.provider === "custom" ? ", if the address needs one" : ""}
+            <input
+              type="password" value={key} autoComplete="off" spellCheck={false} data-1p-ignore="" data-lpignore="true"
+              onChange={(e) => (setKey(e.target.value), setSaid(null))}
+              onBlur={() => {
+                if (s.provider !== "claude" && key.trim() && !spec?.publicModels && !models.length) {
+                  void loadList(s, key);
+                }
+              }}
+            />
+          </label>
+          <CheckField checked={keep} onCheckedChange={setKeep} label={host.keys ? "Keep the key on this computer" : "Keep the key in this tab until I close it"} />
+          <p className="st-where">{host.keys ? (keep ? "Kept in the password store of this computer." : "Forgotten when you close the app.") : keep ? "Kept in this tab until you close it." : "Forgotten when you reload or close this page."} Use a key with a spending limit.</p>
+      </>
+
+      {s.provider === "claude" && (
+        <div className="st-setup-field">
+          <label htmlFor={claudeId}>AI model</label>
+          <SelectField
+            id={claudeId}
+            aria-label="AI model"
+            value={currentModel}
+            options={CLAUDE_OPTIONS}
+            onValueChange={setModel}
+          />
+          <small>{CLAUDE.find((c) => c.id === currentModel)?.say}.{currentModel === CLAUDE[0].id ? " Your account must allow requests to be kept for 30 days." : ""}</small>
+        </div>
+      )}
+
+      {s.provider !== "claude" && (
+        <div className="st-setup-field">
+          <div className="st-model-row">
+            <label htmlFor={`${listId}-in`}>AI model</label>
+            <button
+              type="button" className="st-swap"
+              disabled={loadingModels || (!!spec && !spec.publicModels && !key.trim()) || (s.provider === "custom" && !s.base.trim())}
+              onClick={() => void loadList(s, key)}
+            >
+              {loadingModels ? "Loading..." : models.length ? "Refresh models" : "Load models"}
+            </button>
+          </div>
+          <ComboField
+            id={`${listId}-in`}
+            aria-label="AI model"
+            value={currentModel}
+            options={modelOptions}
+            placeholder={models.length ? "Search or choose a model" : "Type a model id, or load the list"}
+            empty="No model with this name. Press Enter to use it as typed"
+            onValueChange={setModel}
+          />
+          <small className="st-model-note">{modelNote ?? (loadingModels ? "Loading models..." : "\u00a0")}</small>
+          <div className="st-vision-slot">
+            <CheckField
+              checked={matchedModel?.sees ?? currentSees}
+              disabled={matchedModel?.sees !== undefined}
+              onCheckedChange={setSees}
+              label="The AI model can look at pictures"
+            />
+            <small className="st-vision-note">
+              {matchedModel?.sees === true
+                ? "Picture support reported by the provider."
+                : matchedModel?.sees === false
+                  ? "Text only. The assistant will use words instead of pictures."
+                  : "Turn off if this model rejects pictures."}
+            </small>
+          </div>
+        </div>
+      )}
+
+      {said && <p className="st-bad" role="alert">{said}.</p>}
+      <div className="st-agent-actions">
+        <button type="submit" disabled={busy} className="st-button st-main">{edit ? "Save" : "Add"}</button>
+        {back && <button type="button" className="st-swap" onClick={back}>Cancel</button>}
+        {remove && <button type="button" className="st-swap" disabled={busy} onClick={remove}>Remove</button>}
+      </div>
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ for people who use a terminal
+
+type McpTab = "claude" | "codex" | "antigravity";
+const mcpTabs = (onNpm: boolean): { id: McpTab; name: string; say: string; code: string }[] => onNpm
+  ? [
+      {
+        id: "claude", name: "Claude Code",
+        say: "Run once in your project folder.",
+        code: "claude mcp add stemblocks -- npx -y @stemblocks/mcp --root . --write",
+      },
+      {
+        id: "codex", name: "Codex",
+        say: "Run in your terminal, or add to ~/.codex/config.toml.",
+        code: `codex mcp add stemblocks -- npx -y @stemblocks/mcp --root . --write\n\n# ~/.codex/config.toml\n[mcp_servers.stemblocks]\ncommand = "npx"\nargs = ["-y", "@stemblocks/mcp", "--root", ".", "--write"]`,
+      },
+      {
+        id: "antigravity", name: "Antigravity",
+        say: "Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers).",
+        code: JSON.stringify({ mcpServers: { stemblocks: { command: "npx", args: ["-y", "@stemblocks/mcp", "--root", ".", "--write"] } } }, null, 2),
+      },
+    ]
+  : [
+      {
+        id: "claude", name: "Claude Code",
+        say: "Clone the repository first, then add the local server.",
+        code: `git clone ${REPO}\ncd stemblocks && pnpm install\nclaude mcp add stemblocks -- node "$PWD/packages/mcp/src/cli.ts" --root "$PWD" --write`,
+      },
+      {
+        id: "codex", name: "Codex",
+        say: "Clone the repository, then run codex mcp add or add to ~/.codex/config.toml.",
+        code: `codex mcp add stemblocks -- node "/path/to/stemblocks/packages/mcp/src/cli.ts" --root . --write\n\n# ~/.codex/config.toml\n[mcp_servers.stemblocks]\ncommand = "node"\nargs = ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", ".", "--write"]`,
+      },
+      {
+        id: "antigravity", name: "Antigravity",
+        say: "Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers).",
+        code: JSON.stringify({ mcpServers: { stemblocks: { command: "node", args: ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", ".", "--write"] } } }, null, 2),
+      },
+    ];
+function Mcp() {
+  const { host } = useStudio();
+  const [tab, setTab] = useState<McpTab>("claude");
+  const tabs = mcpTabs(host.onNpm);
+  const now = tabs.find((t) => t.id === tab)!;
+  return (
+    <div className="st-mcp">
+      <div className="st-mcp-tabs" role="tablist" aria-label="Assistant">
+        {tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.name}</button>)}
+      </div>
+      <p>{now.say}</p>
+      <pre tabIndex={0}>{now.code}</pre>
+      <Copy text={now.code}>Copy setup</Copy>
+    </div>
+  );
+}
+
+type Address = Awaited<ReturnType<AgentBridge["address"]>>;
+const windows = () => /Windows/i.test(navigator.userAgent);
+const quote = (s: string) => windows() ? "'" + s.replaceAll("'", "''") + "'" : "'" + s.replaceAll("'", "'\\''") + "'";
+function command(id: AgentId, { url, token }: Address) {
+  const bearer = `Bearer ${token}`;
+  switch (id) {
+    case "claude": return `claude mcp remove stemblocks\nclaude mcp add --transport http stemblocks ${quote(url)} --header ${quote("Authorization: " + bearer)}`;
+    case "codex": return `${windows() ? "$env:" : "export "}STEMBLOCKS_TOKEN=${quote(token)}\ncodex mcp add stemblocks --url ${quote(url)} --bearer-token-env-var STEMBLOCKS_TOKEN\ncodex`;
+    case "opencode": return `${windows() ? "$env:" : "export "}STEMBLOCKS_TOKEN=${quote(token)}\nopencode mcp add stemblocks --global --url ${quote(url)} --header ${quote("Authorization=Bearer {env:STEMBLOCKS_TOKEN}")}\nopencode`;
+    case "antigravity": return `agy mcp add --type http -H ${quote("Authorization: " + bearer)} stemblocks ${quote(url)}`;
+  }
+}
+
+function Terminal({ bridge, initial }: { bridge: AgentBridge; initial: AgentId }) {
+  const [id, choose] = useState(initial);
+  const [shown, show] = useState(false);
+  const [address, set] = useState<Address>();
+  const [error, fail] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let current = true;
+    fail("");
+    void bridge.address().then((a) => { if (current) set(a); }, (e) => { if (current) fail(reason(e)); });
+    return () => { current = false; };
+  }, [bridge, attempt]);
+  return <div className="st-mcp">
+    <p>Run this in {windows() ? "PowerShell" : "your terminal"}. Keep the command private. It lets the assistant change this block until you close the app.</p>
+    <SelectField aria-label="Terminal assistant" value={id} options={choices} onValueChange={(v) => { choose(v as AgentId); show(false); }} />
+    {error && <><p role="alert">{error}</p><button className="st-swap" type="button" onClick={() => retry(attempt + 1)}>Check again</button></>}
+    {address && <>
+      <pre tabIndex={0}>{command(id, shown ? address : { ...address, token: "••••••" })}</pre>
+      <div className="st-agent-actions"><Copy text={() => command(id, address)}>Copy command</Copy>
+        <button type="button" className="st-swap" aria-pressed={shown} onClick={() => show(!shown)}>{shown ? "Hide" : "Show"}</button>
+      </div>
+    </>}
+  </div>;
+}

@@ -7,8 +7,8 @@
   .st-ideas { display: grid; gap: 0.75rem; max-width: 46ch; }
   .st-ideas > p { color: var(--muted-foreground); }
   .st-ideas ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; justify-items: start; }
-  .st-ideas button { padding: 0.375rem 0.625rem; border: 0; border-radius: var(--radius); background: var(--muted); font-size: 0.875rem; text-align: left; cursor: pointer; }
-  .st-ideas button:hover { background: var(--border); }
+  .st-ideas ul button { padding: 0.375rem 0.625rem; border: 0; border-radius: var(--radius); background: var(--muted); font-size: 0.875rem; text-align: left; cursor: pointer; }
+  .st-ideas ul button:hover { background: var(--border); }
   .st-you { margin: 1rem 0 0.75rem 2rem; margin-left: auto; width: fit-content; max-width: 88%; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
   .st-it { display: grid; gap: 0.5rem; }
   .st-said { display: grid; gap: 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -26,7 +26,7 @@
   .st-step > button .st-icon { margin-top: 0.125rem; width: 0.875rem; height: 0.875rem; transition: rotate var(--quick); }
   .st-step > button[aria-expanded="true"] .st-icon { rotate: 90deg; }
   .st-step img { width: min(100%, 15rem); margin: 0.375rem 0 0.25rem 1.125rem; border-radius: 4px; border: 1px solid var(--border); }
-  :is(.st-step, .st-setup) pre { max-height: 16rem; overflow: auto; margin: 0.25rem 0; padding: 0.5rem 0.625rem; border-radius: 4px; background: var(--muted); font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  :is(.st-step, .st-mcp) pre { max-height: 16rem; overflow: auto; margin: 0.25rem 0; padding: 0.5rem 0.625rem; border-radius: 4px; background: var(--muted); font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .st-step .st-diff { animation: st-diff-in var(--step) var(--out); }
   .st-step .st-diff pre { padding: 0.25rem 0; }
   .st-diff pre > span { display: block; padding: 0 0.5rem; }
@@ -41,12 +41,8 @@
   .st .st-ask textarea { min-height: 2.25rem; padding: 0.4375rem 0.625rem; overflow-y: auto; }
   .st-send { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; padding: 0 0.75rem 0 0.5rem; border: 0; border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); font-size: 0.875rem; cursor: pointer; }
   .st-send:disabled { opacity: 0.45; cursor: default; }
-  .st-setup { display: grid; gap: 0.75rem; padding: 0 0.75rem 1.5rem; max-width: 34rem; }
-  .st-setup .st-title { padding: 0.375rem 0; }
-  .st-setup .st-title .st-tool { margin-left: auto; }
-  .st-setup > p, .st-setup section > p { color: var(--muted-foreground); }
-  .st-intro { list-style: none; padding: 0; display: grid; gap: 0.375rem; color: var(--muted-foreground); border-left: 2px solid var(--border); padding-left: 0.75rem; }
-  .st-intro b { color: var(--foreground); overflow-wrap: anywhere; }
+  .st-setup { display: grid; gap: 0.75rem; max-width: 34rem; }
+  .st-setup > p { color: var(--muted-foreground); }
   .st-setup-field { display: grid; gap: 0.25rem; }
   .st-prov-say { font-size: 0.8125rem; color: var(--muted-foreground); }
   .st-prov-say a { color: var(--foreground); white-space: nowrap; }
@@ -60,32 +56,40 @@
   .st-mcp-tabs [role="tab"]:is(:hover, [aria-selected="true"]) { color: var(--foreground); }
   .st-mcp-tabs [role="tab"][aria-selected="true"] { box-shadow: inset 0 -2px var(--foreground); font-weight: 700; }
   .st-setup fieldset { display: grid; gap: 0.25rem; padding: 0; border: 0; min-width: 0; }
-  .st-setup label:not(.st-radio, .ui-check) { display: grid; gap: 0.25rem; }
+  .st-setup label:not(.ui-check) { display: grid; gap: 0.25rem; }
   .st-setup small { color: var(--muted-foreground); font-size: 0.8125rem; }
-  .st-radio { display: flex; gap: 0.625rem; padding: 0.375rem 0; cursor: pointer; }
-  .st-radio input { margin-top: 0.125rem !important; }
-  .st-radio > span { display: grid; }
-  .st-radio b { font-weight: 400; }
   .st-where b { color: var(--foreground); overflow-wrap: anywhere; }
-  .st-setup section { margin-top: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+  .st-first { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+
+  /* ---------------------------------------------------------------- settings */
+  .st-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-bottom: 0.5rem; }
+  .st-settings section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: start; }
+  .st-settings section > :is(ul, form) { width: 100%; }
+  .st-settings .st-note { max-width: 62ch; }
+  .st-settings small { color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-settings .fold section { padding: 0.5rem 0 0 1.375rem; }
+  .st-who-list { list-style: none; padding: 0; }
+  .st-who-list > li { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--border); }
+  .st-who-list > li:last-child { border-bottom: 1px solid var(--border); }
+  .st-who-list:empty { display: none; }
+  .st-who { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; min-height: 3.25rem; }
+  .st-who > label { flex: 1 1 14rem; display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.375rem 0; cursor: pointer; }
+  .st-who > label[data-off] { cursor: default; }
+  .st-who label > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+  .st-who .st-tools { display: flex; align-items: center; gap: 0.5rem; }
+  .st-who-list > li > :not(.st-who) { margin: 0 0 1rem 1.75rem; }
+  .st-working, .st-options, .st-services, .st-settings .st-setup-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; max-width: 34rem; }
+  .st-settings .st-setup-field { gap: 0.25rem; }
+  .st-working form { display: grid; gap: 0.25rem; }
+  .st-working form > span, .st-with-button { display: flex; gap: 0.5rem; }
+  .st-working form input, .st-with-button input { flex: 1; min-width: 0; }
+  .st-code { font-weight: 700; user-select: all; }
+  .st-services ul { list-style: none; padding: 0; }
+  .st-services li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 
   .st-ask .st-terminal-note { white-space: normal; }
-  .st-agents { align-content: start; grid-template-columns: minmax(0, 1fr); }
-  .st-agents .st-radio { align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-block: 0.5rem; gap: 0.25rem 0.5rem; }
-  .st-agents .st-radio small { margin-left: auto; overflow-wrap: anywhere; }
-  .st-agents .st-radio small span { font-size: 0.75rem; }
-  .st-agent-choice { display: grid; align-content: start; gap: 0.75rem; min-width: 0; }
-  [role="tabpanel"]:has(> .st-agents) { container-type: inline-size; }
-  @container (min-width: 43rem) {
-    .st-agents { max-width: 64rem; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem; }
-    .st-agents > :is(.st-title, p) { grid-column: 1 / -1; }
-    .st-agents .st-agent-choice { padding-top: 0.5rem; }
-    .st-agents .st-radio { padding-block: 0.375rem; }
-  }
   .st-agent-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-  .st-agents .st-key-settings { padding: 0.5rem 0; }
-  .st-agents > .fold { border-top: 1px solid var(--border); padding-top: 0.5rem; }
-  .st-agents .st-mcp { padding-top: 0.5rem; grid-template-columns: minmax(0, 1fr); }
   .st-with { min-width: 0; overflow-wrap: anywhere; }
   .st-it > .st-swap { justify-self: start; }
   .st-it { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }

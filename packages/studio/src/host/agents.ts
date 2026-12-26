@@ -12,10 +12,8 @@ export type AgentInfo = {
   /** The program is on this computer */
   found: boolean;
   version?: string;
-  /** "unknown" when the program has no cheap way to ask */
+  /** "yes" also when the program can answer without an account. "unknown" when it has no cheap way to ask */
   signedIn: "yes" | "no" | "unknown";
-  /** What a person runs in a terminal to sign in */
-  login: string;
   /** The official page that explains how to install it */
   install: string;
   /** Empty when the program does not list them. Then the person can type one, or leave the choice to the program */
@@ -42,6 +40,29 @@ export type AgentEnd = { why: "done" | "stopped" | "error"; /** In plain words, 
 export type AgentCall = { id: string; run: string | null; name: string; input: unknown };
 export type AgentReply = Pick<Result, "text" | "image" | "error">;
 
+/** One thing that is done to the program of an agent, so that nobody needs a terminal */
+export type AgentSetup = {
+  agent: AgentId;
+  /** Installing again brings the newest version */
+  act: "install" | "signIn" | "signOut";
+  /** For OpenCode: the id of the service, from `services` */
+  service?: string;
+  /** For OpenCode: a key for the service. Without one the sign-in page of the service is used */
+  key?: string;
+};
+/** The page a person signs in on */
+export type SetupPage = {
+  t: "page";
+  url: string;
+  /** The program has opened it already */
+  opened: boolean;
+  /** The page can give a code that has to be typed in the Studio */
+  paste: boolean;
+  /** What the service says about it, for example a code to type on the page */
+  say?: string;
+};
+export type AgentService = { id: string; name: string; /** Takes a key */ key: boolean; /** Has a sign-in page */ page: boolean; connected: boolean };
+
 export type AgentBridge = {
   /** `again` looks for the programs anew */
   list(again?: boolean): Promise<AgentInfo[]>;
@@ -52,6 +73,13 @@ export type AgentBridge = {
   stop(run: string): Promise<void>;
   /** Tool calls of all agents come here, and the answer goes back to the one that called */
   onCall(f: (c: AgentCall) => Promise<AgentReply>): () => void;
+  /** Resolves when it is done, was cancelled or went wrong. One at a time for each agent */
+  setup(q: AgentSetup, on: (e: SetupPage) => void): Promise<AgentEnd>;
+  /** A code from the sign-in page, for the running sign-in */
+  enter(agent: AgentId, text: string): Promise<void>;
+  cancel(agent: AgentId): Promise<void>;
+  /** The services that OpenCode can use. Takes some seconds. Rejects with plain words */
+  services(): Promise<AgentService[]>;
   /** Address and token for an agent in the terminal of the person. The token lasts as long as the app runs */
   address(): Promise<{ url: string; token: string }>;
 };

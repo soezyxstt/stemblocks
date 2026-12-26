@@ -1,5 +1,5 @@
 /** The commands of apps/desktop/src-tauri, as the parts of a host. */
-import type { AgentBridge, AgentCall, AgentEnd, AgentEvent, Files, Host, OpenFile } from "@stemblocks/studio/host";
+import type { AgentBridge, AgentCall, AgentEnd, AgentEvent, Files, Host, OpenFile, SetupPage } from "@stemblocks/studio/host";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -31,10 +31,19 @@ const agents: AgentBridge = {
     const reply = await f(c).catch((e: unknown) => ({ text: e instanceof Error ? e.message : String(e), error: true }));
     await invoke("agents_reply", { id: c.id, reply });
   }),
+  setup: (q, on) => {
+    const channel = new Channel<SetupPage>();
+    channel.onmessage = on;
+    return invoke<AgentEnd>("agents_setup", { q, on: channel });
+  },
+  enter: (agent, text) => invoke("agents_enter", { agent, text }),
+  cancel: (agent) => invoke("agents_cancel", { agent }),
+  services: () => invoke("agents_services"),
   address: () => invoke("agents_address"),
 };
 export const native = (): Partial<Host> => ({
   files, agents,
+  keys: { get: (owner) => invoke("key_get", { owner }), set: (owner, value) => invoke("key_set", { owner, value }) },
   visit: (url) => void invoke("open_url", { url }),
   fullscreen: (on) => invoke("set_fullscreen", { on }),
 });

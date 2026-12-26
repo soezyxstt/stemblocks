@@ -13,7 +13,11 @@ use rmcp::{
         StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
     },
 };
-pub use runner::{Ask, list};
+pub use runner::{
+    Agent, Ask,
+    connect::{Setup, cancel, enter, services, setup},
+    list,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -248,6 +252,7 @@ impl Studio {
         self.token(run).cancel()
     }
     pub fn shutdown(&self) {
+        runner::connect::cancel_all();
         self.0.outside.handler.stop.cancel();
         for stop in self.0.stops.lock().unwrap().values() {
             stop.cancel()

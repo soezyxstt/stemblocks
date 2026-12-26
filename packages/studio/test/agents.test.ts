@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../../core/src/check.ts";
-import { FIRST, missing, modelOf, parseSetup, type Setup } from "../src/ai/keys.ts";
+import { FIRST, keyFor, lacking, loadKeys, missing, modelOf, parseSetup, saveKey, saveSetup, savedSetup, setupStamp, watchSetup, type Setup } from "../src/ai/keys.ts";
+import { Setups } from "../src/ai/setups.ts";
 import { Talk } from "../src/ai/talk.ts";
-import type { AgentAsk, AgentBridge, AgentCall, AgentReply } from "../src/host/agents.ts";
+import type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentInfo, AgentReply, SetupPage } from "../src/host/agents.ts";
 import type { StemDoc } from "../src/model/core.ts";
 import { Desk } from "../src/model/desk.ts";
 import { Drafts } from "../src/model/drafts.ts";
@@ -27,6 +28,7 @@ function fake() {
     offer: async (specs) => { offered.push(specs.map((t) => t.name)); },
     list: async () => [], address: async () => ({ url: "", token: "" }),
     ask: async () => ({ why: "done" }),
+    setup: async () => ({ why: "done" }), enter: async () => {}, cancel: async () => {}, services: async () => [],
     stop: async (run) => { stopped.push(run); },
     onCall: (f) => { send = f; return () => {}; },
   };
@@ -208,4 +210,71 @@ test("an answer about one block cannot change the next one", async () => {
   assert.ok(reply.error);
   assert.match(reply.text, /opened another block/);
   assert.equal(desk.view.undo, null);
+});
+
+test("providers with a key: the list, what is missing, and keys of the computer", async () => {
+  // Before there was a list, the provider that was in use counts as one that was set up
+  assert.deepEqual(parseSetup('{"provider":"openai"}').added, ["openai"]);
+  assert.deepEqual(parseSetup('{"provider":"claude","added":[]}').added, []);
+  assert.deepEqual(parseSetup('{"provider":"claude","added":["groq","agent:codex","bad","groq",3]}').added, ["groq"]);
+  assert.equal(lacking(null, true), "Choose an assistant");
+  assert.equal(lacking({ ...FIRST, added: [] }, true), "Choose an assistant");
+  assert.equal(lacking(setup, true), null);
+  assert.equal(lacking(null, false), missing(FIRST));
+  const groq: Setup = { ...FIRST, provider: "groq", models: { groq: "one" }, added: ["groq", "mistral"] };
+  const asked: string[] = [];
+  let told = 0;
+  const off = watchSetup(() => told++);
+  const before = setupStamp();
+  await loadKeys({ get: async (o) => { asked.push(o); if (o.includes("mistral")) throw new Error("locked"); return "test-key"; }, set: async () => {} }, groq);
+  assert.deepEqual(asked.sort(), ["https://api.groq.com", "https://api.mistral.ai"]);
+  assert.equal(keyFor(groq), "test-key");
+  assert.equal(lacking(groq, true), null);
+  assert.ok(told > 0 && setupStamp() > before);
+  saveKey(groq, "", false);
+  assert.match(lacking(groq, true)!, /key/);
+  // Without a storage the choice lasts as long as the page
+  saveSetup(groq);
+  assert.equal(savedSetup(true)?.provider, "groq");
+  off();
+});
+
+test("a sign-in opens the page once, takes a code, and the list is new before it ends", async () => {
+  const { bridge } = fake();
+  const row = (signedIn: AgentInfo["signedIn"]): AgentInfo => ({ id: "claude", name: "Claude Code", found: true, signedIn, install: "", models: [] });
+  let state: AgentInfo["signedIn"] = "no";
+  let end!: (e: AgentEnd) => void;
+  let page!: (p: SetupPage) => void;
+  const typed: string[] = [];
+  const visited: string[] = [];
+  bridge.list = async () => [row(state)];
+  bridge.setup = (_, on) => { page = on; return new Promise((r) => (end = r)); };
+  bridge.enter = async (_, s) => { typed.push(s); };
+  bridge.cancel = async () => end({ why: "stopped" });
+  const s = new Setups(bridge, (url) => visited.push(url));
+  await s.look();
+  const first = s.start({ agent: "claude", act: "signIn" });
+  assert.equal(await s.start({ agent: "claude", act: "install" }), false, "one at a time");
+  page({ t: "page", url: "https://a.example", opened: true, paste: true });
+  page({ t: "page", url: "https://b.example", opened: false, paste: true });
+  assert.deepEqual(visited, ["https://b.example"]);
+  s.enter("claude", " ");
+  s.enter("claude", " code\n");
+  assert.deepEqual(typed, ["code"]);
+  let early = "";
+  const off = s.subscribe(() => { if (!s.view.jobs.claude && !early) early = s.view.list[0].signedIn; });
+  state = "yes";
+  end({ why: "done" });
+  assert.equal(await first, true);
+  off();
+  assert.equal(early, "yes");
+  assert.deepEqual(s.view.said.claude, { s: "Signed in.", bad: false });
+  const second = s.start({ agent: "claude", act: "signOut" });
+  s.cancel("claude");
+  assert.equal(await second, false);
+  assert.equal(s.view.said.claude, undefined);
+  const third = s.start({ agent: "claude", act: "install" });
+  end({ why: "error", message: "No space." });
+  await third;
+  assert.deepEqual(s.view.said.claude, { s: "No space.", bad: true });
 });

@@ -10,9 +10,10 @@ import { ThemeSwitch } from "./ui/theme.tsx";
 
 /** The app on a computer has no header of a site, so these stand in the bar. */
 export function Corner({ onHelp }: { onHelp: () => void }) {
-  const { host } = useStudio();
+  const { host, settings } = useStudio();
   return (
     <>
+      <button type="button" className="st-tool" aria-label="Settings" title="Settings" onClick={settings}><Icon name="gear" /></button>
       {host.kind === "desktop" && <ThemeSwitch />}
       <button type="button" className="st-tool st-help" aria-label="Keyboard keys" title="Keyboard keys" onClick={onHelp}>?</button>
     </>

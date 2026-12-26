@@ -8,6 +8,21 @@ async fn main() {
         println!("{}", json!(list(true).await));
         return;
     }
+    if agent == "services" {
+        println!("{}", json!(services().await));
+        return;
+    }
+    // probe setup '{"agent":"codex","act":"signIn"}' [seconds until it is cancelled]
+    if agent == "setup" {
+        let q: serde_json::Value = serde_json::from_str(&args.next().unwrap()).unwrap();
+        let who = serde_json::from_value(q["agent"].clone()).unwrap();
+        let end = setup(serde_json::from_value(q).unwrap(), |e| println!("{e}"));
+        let wait = args.next().and_then(|s| s.parse().ok()).unwrap_or(600);
+        tokio::pin!(end);
+        let end = tokio::select! {v=&mut end=>v,_=tokio::time::sleep(std::time::Duration::from_secs(wait))=>{cancel(who);end.await}};
+        println!("{end}");
+        return;
+    }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let studio = Studio::start(move |call| {
         let _ = tx.send(call);

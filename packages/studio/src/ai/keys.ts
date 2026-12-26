@@ -3,6 +3,7 @@ import { badAddress } from "./openai.ts";
 import { providerByBase, providerById, type ProviderId } from "./providers.ts";
 import type { Provider } from "./types.ts";
 import type { AgentId } from "../host/agents.ts";
+import type { Host } from "../host/host.ts";
 
 export const agentId = (choice: unknown): AgentId | undefined => {
   if (typeof choice === "string" && /^agent:(claude|codex|antigravity|opencode)$/.test(choice)) return choice.slice(6) as AgentId;
@@ -18,6 +19,8 @@ export type Setup = {
   sees: boolean;
   /** Per-provider picture preference */
   seesBy?: Partial<Record<Choice, boolean>>;
+  /** The providers with a key that the person has set up, in that order */
+  added?: Choice[];
 };
 
 export const CLAUDE = [
@@ -64,6 +67,9 @@ const store = (of: () => Storage): Storage | null => {
 };
 const tab = () => store(() => sessionStorage);
 
+/** A provider that a person sets up with a key or an address */
+export const byKey = (c: unknown): c is Choice => c === "custom" || (typeof c === "string" && !!providerById(c));
+
 /** Loads saved settings, migrating older { kind, claude, base, model } records cleanly. */
 export function parseSetup(raw: string | null, desktop = false): Setup {
   try {
@@ -91,24 +97,43 @@ export function parseSetup(raw: string | null, desktop = false): Setup {
       }
     }
     if (!models.claude || !CLAUDE.some((c) => c.id === models.claude)) models.claude = CLAUDE[0].id;
-    return { provider, models, base, sees, seesBy };
+    const added = (Array.isArray(s.added) ? s.added : []).filter((x, i, a) => byKey(x) && a.indexOf(x) === i);
+    // What was set up before there was a list
+    if (!Array.isArray(s.added) && (s.provider || s.kind) && byKey(provider) && !added.includes(provider)) added.push(provider);
+    return { provider, models, base, sees, seesBy, added };
   } catch {
     return FIRST;
   }
 }
+// Settings and the assistant show the same choice, so a change is told to both
+let stamp = 0;
+let last: string | null = null;
+const heard = new Set<() => void>();
+const tell = () => {
+  stamp++;
+  for (const f of heard) f();
+};
+export const watchSetup = (f: () => void) => {
+  heard.add(f);
+  return () => void heard.delete(f);
+};
+/** Another number after each change of the choice or of a key */
+export const setupStamp = () => stamp;
 export function savedSetup(desktop = false): Setup | null {
-  const raw = store(() => localStorage)?.getItem(SETUP);
+  const raw = store(() => localStorage)?.getItem(SETUP) ?? last;
   return raw ? parseSetup(raw, desktop) : null;
 }
 export function loadSetup(): Setup {
   return savedSetup() ?? FIRST;
 }
 export function saveSetup(s: Setup): void {
+  last = JSON.stringify(s);
   try {
-    localStorage.setItem(SETUP, JSON.stringify(s));
+    localStorage.setItem(SETUP, last);
   } catch {
     // The choice then lasts as long as the page
   }
+  tell();
 }
 export function keyFor(s: Setup): string {
   const o = owner(s);
@@ -130,6 +155,17 @@ export function saveKey(s: Setup, key: string, keep: boolean): void {
   } catch {
     // Then it stays in memory only
   }
+  tell();
+}
+/** Brings the keys that the computer keeps into memory, once at the start */
+export async function loadKeys(from: NonNullable<Host["keys"]>, s: Setup): Promise<void> {
+  await Promise.all((s.added ?? []).map(async (provider) => {
+    const o = owner({ ...s, provider });
+    if (!o || keys.has(o)) return;
+    const key = await from.get(o).catch(() => null);
+    if (key && !keys.has(o)) keys.set(o, key);
+  }));
+  tell();
 }
 /** What is still missing before a question can be sent, or null. */
 export function missing(s: Setup): string | null {
@@ -143,6 +179,9 @@ export function missing(s: Setup): string | null {
   if (spec && !keyFor(s)) return `Add an API key for ${spec.name}`;
   return modelOf(s).trim() ? null : "Choose or type the name of a model";
 }
+/** Like `missing`, also when nobody has been chosen. The app has no provider that everyone starts with */
+export const lacking = (s: Setup | null, desktop: boolean): string | null =>
+  desktop && (!s || (byKey(s.provider) && !s.added?.includes(s.provider))) ? "Choose an assistant" : missing(s ?? FIRST);
 /** Another one of these means another conversation: a model cannot go on from the notes of another. */
 export const voice = (s: Setup): string => `${s.provider} ${baseOf(s)} ${modelOf(s).trim()}`;
 

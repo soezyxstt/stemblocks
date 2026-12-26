@@ -1,6 +1,7 @@
 mod antigravity;
 mod claude;
 mod codex;
+pub mod connect;
 mod opencode;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,7 +22,7 @@ use tokio_util::sync::CancellationToken;
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
 #[serde(rename_all = "lowercase")]
-enum Agent {
+pub enum Agent {
     Claude,
     Codex,
     Antigravity,
@@ -29,42 +30,30 @@ enum Agent {
 }
 use Agent::*;
 impl Agent {
-    fn info(
-        self,
-    ) -> (
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-    ) {
+    fn info(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
             Claude => (
                 "claude",
                 "Claude Code",
                 "claude",
-                "claude auth login",
                 "https://code.claude.com/docs/en/setup",
             ),
             Codex => (
                 "codex",
                 "Codex",
                 "codex",
-                "codex login",
                 "https://developers.openai.com/codex/cli/",
             ),
             Antigravity => (
                 "antigravity",
                 "Antigravity",
                 "agy",
-                "agy login",
                 "https://antigravity.google/docs/cli/",
             ),
             Opencode => (
                 "opencode",
                 "OpenCode",
                 "opencode",
-                "opencode auth login",
                 "https://opencode.ai/docs/",
             ),
         }
@@ -180,9 +169,9 @@ pub async fn list(again: bool) -> Vec<Value> {
         return result;
     };
     for a in [Claude, Codex, Antigravity, Opencode] {
-        let (id, name, _, login, install) = a.info();
+        let (id, name, _, install) = a.info();
         let file = find(a).await;
-        let mut row = json!({"id":id,"name":name,"found":file.is_some(),"signedIn":"unknown","login":login,"install":install,"models":[]});
+        let mut row = json!({"id":id,"name":name,"found":file.is_some(),"signedIn":"unknown","install":install,"models":[]});
         if let Some(f) = file {
             let output = |args: &'static [&'static str]| {
                 let p = dir.path();
@@ -237,7 +226,7 @@ pub async fn list(again: bool) -> Vec<Value> {
                 }
             }
             if a == Opencode
-                && let Some(out) = output(&["models"]).await
+                && let Some(out) = output(&["models", "--standalone"]).await
             {
                 row["models"] = Value::Array(
                     String::from_utf8_lossy(&out.stdout)
@@ -245,7 +234,10 @@ pub async fn list(again: bool) -> Vec<Value> {
                         .filter(|s| s.contains('/') && !s.contains(' '))
                         .map(|s| json!({"id":s,"name":s}))
                         .collect(),
-                )
+                );
+                // Some of its AI models need no account, so it is ready when it has any
+                let any = row["models"].as_array().is_some_and(|m| !m.is_empty());
+                row["signedIn"] = json!(if any { "yes" } else { "no" })
             }
         }
         result.push(row)
@@ -450,7 +442,7 @@ pub(super) async fn run(
     process: std::sync::Arc<Process>,
     on: impl Fn(Value) + Sync,
 ) -> Result<()> {
-    let (_, name, _, login, install) = q.agent.info();
+    let name = q.agent.info().1;
     for option in [&q.model, &q.session].into_iter().flatten() {
         if option.starts_with('-') || option.chars().any(char::is_control) {
             return Err("Choose a valid model or session.".into());
@@ -458,7 +450,7 @@ pub(super) async fn run(
     }
     let f = find(q.agent)
         .await
-        .ok_or_else(|| format!("Install {name} from {install} and restart Studio."))?;
+        .ok_or_else(|| format!("{name} is not installed. Install it in Settings."))?;
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
     let work = work().map_err(|e| e.to_string())?;
     let mut c = command(&f, &work).await;
@@ -507,7 +499,7 @@ pub(super) async fn run(
         .iter()
         .any(|k| lower.contains(k))
         {
-            format!("Sign in with `{login}`, then try again.")
+            format!("{name} is not signed in. Sign in under Settings, then try again.")
         } else if ["quota", "usage limit", "usagelimit", "rate limit", "429"]
             .iter()
             .any(|k| lower.contains(k))
@@ -517,7 +509,7 @@ pub(super) async fn run(
             || s.contains(&q.prompt)
             || (!q.system.is_empty() && s.contains(&q.system))
         {
-            format!("{name} could not answer. Check your sign-in with `{login}`.")
+            format!("{name} could not answer. Check it in Settings.")
         } else {
             s.chars().take(300).collect()
         }
@@ -541,7 +533,7 @@ async fn acp(
     let mut params = json!({"cwd":dir,"mcpServers":[]});
     if q.agent == Antigravity {
         if init["agentCapabilities"]["mcpCapabilities"]["http"] != true {
-            return Err("Update agy for HTTP MCP support.".into());
+            return Err("This version of Antigravity is too old. Update it in Settings.".into());
         }
         params["mcpServers"] = json!([{"type":"http","name":"stemblocks","url":url,"headers":[{"name":"Authorization","value":format!("Bearer {token}")}]}]);
         params["_meta"] = json!({"antigravity":{"eagerMcpServers":["stemblocks"]}});

@@ -32,10 +32,12 @@ export type Host = {
   files?: Files;
   /** Agents on the computer of the person, with their own subscription */
   agents?: AgentBridge;
+  /** The password store of the computer, for keys of providers. `owner` is the address a key belongs to. Without it keys are gone with the page */
+  keys?: { get(owner: string): Promise<string | null>; set(owner: string, key: string | null): Promise<void> };
   /** Opens a page outside the app. Without it links are ordinary links */
   visit?(url: string): void;
   /** The whole screen. Without it the Studio uses the way of the browser */
   fullscreen?(on: boolean): Promise<void>;
 };
 export const REPO = "https://github.com/soezyxstt/stemblocks";
-export type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentEvent, AgentId, AgentInfo, AgentReply } from "./agents.ts";
+export type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentEvent, AgentId, AgentInfo, AgentReply, AgentService, AgentSetup, SetupPage } from "./agents.ts";

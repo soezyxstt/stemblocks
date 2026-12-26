@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use agents::{Ask, Reply, Spec, Studio};
+use agents::{Agent, Ask, Reply, Setup, Spec, Studio};
 use serde_json::{Value, json};
 use std::{
     collections::HashSet,
@@ -35,6 +35,54 @@ fn agents_reply(s: State<Studio>, id: String, reply: Reply) {
 #[tauri::command]
 fn agents_address(s: State<Studio>) -> Value {
     s.address()
+}
+
+#[tauri::command]
+async fn agents_setup(q: Setup, on: Channel<Value>) -> Value {
+    agents::setup(q, move |v| {
+        let _ = on.send(v);
+    })
+    .await
+}
+#[tauri::command]
+fn agents_enter(agent: Agent, text: String) {
+    agents::enter(agent, text)
+}
+#[tauri::command]
+async fn agents_cancel(agent: Agent) {
+    agents::cancel(agent)
+}
+#[tauri::command]
+async fn agents_services() -> Result<Vec<Value>, String> {
+    agents::services().await
+}
+
+/// The key of a provider, in the password store of the computer. `owner` is the address it belongs to
+async fn key(
+    owner: String,
+    f: impl FnOnce(keyring::Entry) -> keyring::Result<Option<String>> + Send + 'static,
+) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        match keyring::Entry::new("com.stemblocks.studio", &owner).and_then(f) {
+            Err(keyring::Error::NoEntry) => Ok(None),
+            r => r.map_err(err),
+        }
+    })
+    .await
+    .map_err(err)?
+}
+#[tauri::command]
+async fn key_get(owner: String) -> Result<Option<String>, String> {
+    key(owner, |e| e.get_password().map(Some)).await
+}
+#[tauri::command]
+async fn key_set(owner: String, value: Option<String>) -> Result<(), String> {
+    key(owner, |e| match value {
+        Some(v) => e.set_password(&v).map(|_| None),
+        None => e.delete_credential().map(|_| None),
+    })
+    .await
+    .map(|_| ())
 }
 
 const LIMIT: usize = 20 * 1024 * 1024;
@@ -211,6 +259,12 @@ fn main() {
             agents_stop,
             agents_reply,
             agents_address,
+            agents_setup,
+            agents_enter,
+            agents_cancel,
+            agents_services,
+            key_get,
+            key_set,
             file_open,
             file_save,
             file_pending,

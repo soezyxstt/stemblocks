@@ -23,6 +23,8 @@ You need [Rust and the libraries of Tauri](https://tauri.app/start/prerequisites
 2. A question starts the program of the agent, with the sign-in the person has in it. The app never reads that sign-in.
 3. The agent calls a tool. The server hands the call to the page, and the page changes the open block.
 
+Settings installs the programs and signs in to them, so a teacher needs no terminal. `runner/connect.rs` runs the installer of each maker, and passes on the sign-in page and the code that a person types. OpenCode asks its questions only in a terminal, so there the app starts its local server for a moment and uses that. Keys of providers are in the password store of the computer (`keyring`).
+
 The server listens on `127.0.0.1` only, and each answer has a token of its own that ends with it. The agent gets no shell, no files, no web and none of the person's other MCP servers.
 
-To try an agent without a window: `cargo run -p agents --example probe -- list`, or `probe -- claude haiku`.
+To try an agent without a window: `cargo run -p agents --example probe -- list`, or `probe -- claude haiku`. `probe -- setup '{"agent":"codex","act":"signIn"}' 20` signs in, and gives up after 20 seconds.

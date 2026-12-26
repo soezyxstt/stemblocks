@@ -36,6 +36,8 @@ export type Studio = {
   goal: { path: string; n: number } | null;
   /** Opens the list of parts */
   add: () => void;
+  /** Opens the settings: who helps, and how */
+  settings: () => void;
   /** Says something for a few seconds */
   tell: (s: string) => void;
 };

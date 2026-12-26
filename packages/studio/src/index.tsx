@@ -6,6 +6,7 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react
 import type { Stem } from "@stemblocks/core";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { duplicate, remove, step } from "./actions.ts";
+import { loadKeys, savedSetup } from "./ai/keys.ts";
 import { Talk } from "./ai/talk.ts";
 import { Assistant } from "./assistant.tsx";
 import { StudioContext, useDesk, type Panel, type Studio as Context, type ViewName } from "./context.tsx";
@@ -25,6 +26,7 @@ import { fromHash, unpack } from "./model/share.ts";
 import { EMPTY, TEMPLATES } from "./model/templates.ts";
 import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
+import { SettingsWindow } from "./settings.tsx";
 import { Simple } from "./simple.tsx";
 import { Stage } from "./stage.tsx";
 import type { TeachItem } from "./teach/teach.tsx";
@@ -55,7 +57,7 @@ const LARGEST = 1_000_000;
 const SIMPLE = "stemblocks-studio:simple";
 /** The file on the disk that belongs to the block, with the text it has there. */
 export type OnDisk = { path: string; name: string; text: string };
-type Dialog = "share" | "add" | "help" | "new" | "file";
+type Dialog = "settings" | "share" | "add" | "help" | "new" | "file";
 type Teaching = { items: TeachItem[]; start: number; from: ViewName; /** The way back is a step in the history of the browser */ pushed: boolean };
 
 function make(host: Host) {
@@ -141,6 +143,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [desk, setSimple]);
   const oneRef = useRef(one);
   oneRef.current = one;
+  const settings = useCallback(() => setDialog("settings"), []);
   const add = useCallback(() => !desk.view.slip && setDialog("add"), [desk]);
 
   // ---------------------------------------------------------------- where we are
@@ -396,7 +399,13 @@ export default function Studio({ host }: { host: Host }) {
   // Agents in the terminal of the person work also when the assistant is not on the screen
   useEffect(() => talk.connect(host.agents), [talk, host.agents]);
 
-  const context = useMemo<Context>(() => ({ host, desk, engine, talk, lessons, stem, view: view ?? "home", home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, tell }), [host, desk, engine, talk, lessons, stem, view, home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, tell]);
+  // The computer keeps the keys. The page needs them before the first question
+  useEffect(() => {
+    const s = savedSetup(!!host.agents);
+    if (host.keys && s) void loadKeys(host.keys, s);
+  }, [host]);
+
+  const context = useMemo<Context>(() => ({ host, desk, engine, talk, lessons, stem, view: view ?? "home", home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, desk, engine, talk, lessons, stem, view, home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -479,6 +488,7 @@ export default function Studio({ host }: { host: Host }) {
         <OpenFile {...over("file")} take={take} choose={host.files && (() => void choose())} />
         <Share {...over("share")} onSaveFile={() => (host.files ? void save(true) : download(fileName(desk.view.doc), desk.view.text))} />
         <Help {...over("help")} />
+        <SettingsWindow {...over("settings")} />
       </main>
     </StudioContext>
   );
