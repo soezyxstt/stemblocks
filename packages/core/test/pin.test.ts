@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { moment, stemTools } from "../src/agent.ts";
-import { compileBlock } from "../src/block.ts";
+import { compileBlock, type Block } from "../src/block.ts";
+import { light } from "../src/look.ts";
+import { Sim } from "../src/model.ts";
 import { applyPatch } from "../src/patch.ts";
 import { momentsOf } from "../src/moments.ts";
 import { outline, outlines } from "../src/outline.ts";
 import { alike, around, Pin, wide } from "../src/pin.ts";
 import { samplePlot } from "../src/plot.ts";
 import { aim, draw } from "../src/render.ts";
-import type { MeshItem } from "../src/scene.ts";
+import { SceneRunner, type LineItem, type MeshItem } from "../src/scene.ts";
 import { parseCite, Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -286,4 +288,48 @@ test("the outline of a pinned part goes around it once", () => {
   const lines = outlines(p, cam, s.theme);
   assert.ok(lines.length >= 2 && lines.every((l) => l.behind && l.pale && l.node === "cart"));
   assert.equal(outlines([], cam, s.theme).length, 0);
+});
+
+/** A part that moves with `x`, pinned where it was, and what is pale of it at a part `flat` of the way to a drawing */
+const moved = (node: object) => {
+  const b = compileBlock({ stem: 1, id: "moved", title: "Moved", about: "A part that moves", params: { x: { label: "Place", value: 1, min: 0, max: 2 } }, nodes: { part: { at: ["x", 0, 0], ...node } } } as unknown as StemDoc) as Block;
+  assert.deepEqual(b.issues.filter((i) => i.level === "error"), []);
+  const pin = new Pin(b, { params: { x: 1 } } as never);
+  const sim = new Sim(b.program);
+  sim.set("x", 1.1);
+  const runner = new SceneRunner(b.scene, sim);
+  const at = (flat: number) => {
+    const o = { theme: light, width: 6, flat };
+    return pin.items(0, runner.items(o), o) as (MeshItem | LineItem)[];
+  };
+  return { pin, at };
+};
+const own = (i: MeshItem | LineItem, k = 0) => i.c[k * 4 + 3] / (i.turn?.by ?? 1);
+
+test("a pinned part stays on the way from one look to the other and back", () => {
+  const { pin, at } = moved({ type: "wheel", kind: "spokes", count: 6, r: 0.5 });
+  const solid = at(0).length;
+  assert.ok(solid);
+  for (const f of [0.03, 0.3, 0.7, 0.97]) {
+    const items = at(f);
+    assert.equal(items.filter((i) => !i.turn?.drawn).length, solid, `the solid look at ${f}`);
+    assert.ok(items.some((i) => i.turn?.drawn), `the drawing at ${f}`);
+  }
+  assert.ok(at(1).length);
+  assert.equal(at(0).length, solid);
+  assert.equal(pin.crowded, false);
+});
+test("pinned glass is as faint half way as it is by itself, and so are the outlines", () => {
+  const { at } = moved({ type: "bucket" });
+  const alphas = (items: (MeshItem | LineItem)[]) => items.flatMap((i) => (i.t === "mesh" ? Array.from({ length: i.n }, (_, k) => own(i, k)) : [own(i)])).map((a) => +a.toFixed(4));
+  const cam = made().camera();
+  const [solid, drawn] = [at(0), at(1)];
+  assert.ok(solid.length && drawn.length);
+  for (const f of [0.1, 0.5, 0.8, 0.9]) for (const [look, whole] of [[false, solid], [true, drawn]] as const) {
+    const items = at(f).filter((i) => i.turn!.drawn === look);
+    assert.deepEqual(alphas(items), alphas(whole), `parts at ${f}`);
+    const [edges, all] = [outlines(items, cam, light), outlines(whole, cam, light)];
+    assert.ok(edges.every((i) => i.turn?.drawn === look), `each outline belongs to a look at ${f}`);
+    assert.deepEqual(alphas(edges), alphas(all), `outlines at ${f}`);
+  }
 });
