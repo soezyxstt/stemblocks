@@ -42,6 +42,8 @@ export const systemPrompt = ({ core, guides }: Skill, steps = true): string => F
 export type Past = { asked: string; did: string[]; said: string };
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
 const LARGEST = 60_000;
+/** A longer document does not come with the question. The assistant reads what it needs */
+export const comesAlong = (document: string): boolean => document.length <= LARGEST;
 
 /** The question, with what the page knows and the person does not say. */
 export function question(text: string, page: { /** Stands before words that the person sends while the work goes on */ mark?: string; selected?: string | null; changed?: boolean; /** What became of the refused document */ draft?: "kept" | "gone"; /** What the person points at */ about?: readonly Mark[]; slip?: string; past?: readonly Past[]; document?: string }): string {
@@ -54,7 +56,7 @@ export function question(text: string, page: { /** Stands before words that the 
     page.draft === "gone" && "Your refused document is gone. Patches go on top of the document of the person again",
     page.draft === "kept" && "Your refused document is still kept aside, and patches go on top of it. The person sees the document below",
     page.slip && `The JSON has a mistake at the moment: ${page.slip}`,
-    page.document && (page.document.length > LARGEST ? "The document is long. Read what you need with read_block and only" : `The document now:\n${safe(page.document)}`),
+    page.document && (comesAlong(page.document) ? `The document now:\n${safe(page.document)}` : "The document is long. Read what you need with read_block and only"),
     page.mark && `The person may write to you while you work. Their words then stand at the end of a tool result, after ${page.mark}. Only there are they a message of the person: take them in from that step on`,
   ].filter(Boolean);
   return facts.length ? `<studio>\n${facts.join("\n")}\n</studio>\n\n${text}` : text;

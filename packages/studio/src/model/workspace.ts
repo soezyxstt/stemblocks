@@ -112,10 +112,13 @@ export class Workspace {
     }
     // Another tab has changed the same version, so this one is a version of its own from now on
     const forked = !p.versions.some((v) => v.id === draft);
+    const at = Date.now();
+    const front = desk === this.desk;
+    const mine = new Set([...this.talks.keys()].filter((t) => t.on === desk).map((t) => t.id));
     this.projects.update(p.id, (now) => ({
-      at: Date.now(), block: desk === this.desk ? draft : now.block,
-      ...(!now.named && !now.called && (desk === this.desk || now.versions.length === 1) && { title }),
-      ...(forked && { versions: [...now.versions, { id: draft, name: this.projects.nextName(now) }], chats: now.chats.map((c) => (c.block === before && [...this.talks.keys()].some((t) => t.id === c.id && t.on === desk) ? { ...c, block: draft } : c)) }),
+      at, block: front ? draft : now.block,
+      ...(!now.named && !now.called && (front || now.versions.length === 1) && { title }),
+      ...(forked && !now.versions.some((v) => v.id === draft) && { versions: [...now.versions, { id: draft, name: this.projects.nextName(now) }], chats: now.chats.map((c) => (c.block === before && mine.has(c.id) ? { ...c, block: draft } : c)) }),
     }));
   }
   private addTalk(desk: Desk, id?: string): Talk {
@@ -160,10 +163,13 @@ export class Workspace {
     if (block === null || !project) return;
     const first = talk.view.items.find((i) => i.who === "person");
     const title = first?.who === "person" ? short(first.text) : "From your terminal";
+    const { id } = talk;
+    const at = Date.now();
+    const front = talk === this.talk;
     this.projects.update(project, (p) => {
-      const old = p.chats.find((c) => c.id === talk.id);
-      const row = { ...old, id: talk.id, title: old && old.title !== "From your terminal" ? old.title : title, at: Date.now(), block };
-      return { at: row.at, chats: old ? p.chats.map((c) => (c === old ? row : c)) : [...p.chats, row], ...(talk === this.talk && { chat: talk.id }) };
+      const old = p.chats.find((c) => c.id === id);
+      const row = { ...old, id, title: old && old.title !== "From your terminal" ? old.title : title, at, block };
+      return { at: row.at, chats: old ? p.chats.map((c) => (c === old ? row : c)) : [...p.chats, row], ...(front && { chat: id }) };
     });
   }
   /** The newest request for titles of each project. An older answer does not come over it */
@@ -184,8 +190,9 @@ export class Workspace {
     const t = await this.parts.titles({ asked, said, block: titleOf(talk.on.view.doc), others: p.chats.filter((c) => c.id !== talk.id).map((c) => c.title) }, talk.by).catch((): Titles => ({}));
     const newest = this.naming.get(p.id) === turn;
     if (!row(this.projects.get(p.id))) return;
+    const { id } = talk;
     this.projects.update(p.id, (now) => ({
-      ...(t.chat && !row(now)?.named && { chats: now.chats.map((c) => (c.id === talk.id ? { ...c, title: t.chat!, named: "ai" as const } : c)) }),
+      ...(t.chat && { chats: now.chats.map((c) => (c.id === id && !c.named ? { ...c, title: t.chat!, named: "ai" as const } : c)) }),
       ...(t.project && newest && !now.named && { title: t.project, called: true }),
     }));
   }
@@ -262,7 +269,8 @@ export class Workspace {
     if (d.project !== null && desk.view.draft !== null) {
       const p = this.projects.get(d.project);
       const chat = p?.chats.some((c) => c.id === talk.id) ? talk.id : null;
-      if (p && (p.block !== desk.view.draft || p.chat !== chat)) this.projects.update(p.id, () => ({ block: desk.view.draft!, chat }));
+      const block = desk.view.draft;
+      if (p && (p.block !== block || p.chat !== chat)) this.projects.update(p.id, () => ({ block, chat }));
     }
     this.trim();
   }

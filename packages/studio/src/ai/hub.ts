@@ -34,6 +34,8 @@ export class Hub {
     if (!f) return Promise.resolve(refused("No block is open. Open one in the Studio."));
     // It may have thought for minutes, and the person has gone on. Only what it has read is what it means
     if (/^(patch|write)_block$/.test(c.name) && this.read.get(c.client) !== block) return Promise.resolve(refused("Call read_block first. This is not the block that you have read."));
+    // Two programs without a name look like one, and what one has read says nothing about the other. A patch leaves the rest as it is
+    if (c.client === undefined && c.name === "write_block") return Promise.resolve(refused("This program does not say which session it is, so it cannot replace a whole block. Use patch_block."));
     const now = (this.terminal = { block, at: Date.now() });
     return f(c, gone).then((r) => {
       if (c.name === "read_block" && !r.error) this.read.set(c.client, block);

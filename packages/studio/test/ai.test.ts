@@ -259,6 +259,31 @@ test("a whole document does not go over what the person did while the model was 
   await use("write_block", { ...whole, document: { ...spring, title: "Again" } });
   assert.equal(b.doc.title, "Again");
 });
+test("a text with a mistake is replaced only by an assistant that has read it", async () => {
+  const open = nothingOpen("old");
+  const b = bench(spring);
+  let raw = '{ "title": "Half';
+  const own: Bench = { ...b, read: () => ({ doc: spring, rev: raw, raw, slip: "line 1" }), apply: async () => ({ ok: true, issues: [] }) };
+  const use = (name: string, a: object) => tools(own, open).find((t) => t.name === name)!.run(a as Record<string, unknown>, new AbortController().signal);
+  const whole = { document: spring, why: "x" };
+  await assert.rejects(use("check_block", {}), /has a mistake/);
+  await assert.rejects(use("write_block", whole), /Nothing was changed/);
+  assert.match(String(await use("read_block", {})), /"Half/);
+  await use("write_block", whole);
+  raw += " done";
+  await assert.rejects(use("write_block", whole), /Nothing was changed/);
+});
+test("a long document that did not come with the question is read before it is replaced", async () => {
+  const { desk, talk, setup } = talking();
+  await desk.rest();
+  desk.edit({ ...desk.view.doc, about: "A long story. ".repeat(5000) }, "Write");
+  await desk.rest();
+  const before = desk.view.text;
+  answers = [{ calls: [["write_block", { document: TEMPLATES[0].doc, why: "x" }]] }, { text: "No." }];
+  await talk.ask("Change it", setup);
+  assert.equal(desk.view.text, before);
+  assert.match(JSON.stringify(last()), /you have not read it/);
+});
 test("a change can bring its picture, and a scene that nobody looked at is asked for once", async () => {
   const run1 = (answers: Answer[]) => {
     const open = nothingOpen();

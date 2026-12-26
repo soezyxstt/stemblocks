@@ -11,7 +11,7 @@ export type Question = { exprs: string[]; set?: Record<string, number>; t?: numb
 /** The part of the Studio that the tools use. */
 export type Bench = {
   /** The document, or why there is none at this moment */
-  read(): { doc: StemDoc; /** The same as long as the person changes nothing */ rev: unknown; slip?: string };
+  read(): { doc: StemDoc; /** The same as long as the person changes nothing */ rev: unknown; slip?: string; /** The text with its mistake */ raw?: string };
   /** Puts a document in place when it has no new errors */
   apply(doc: StemDoc, signal: AbortSignal): Promise<{ ok: boolean; issues: Issue[] }>;
   check(doc: StemDoc, signal: AbortSignal): Promise<{ ok: boolean; issues: Issue[]; laws: Law[] }>;
@@ -82,12 +82,8 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
   const now = (): StemDoc => {
     fresh();
     if (open.refused) return open.refused;
-    const { doc, slip, rev } = b.read();
-    // It hears of the mistake here, and may put a whole document in its place
-    if (slip) {
-      open.seen = rev;
-      throw new Error(`The person is editing the JSON, and it has a mistake at the moment: ${slip}. Tell them, or replace the whole document with write_block`);
-    }
+    const { doc, slip } = b.read();
+    if (slip) throw new Error(`The person is editing the JSON, and it has a mistake at the moment: ${slip}. Tell them, or read their text with read_block and then repair it with write_block`);
     return doc;
   };
   const draw = async (shot: Shot, signal: AbortSignal) => {
@@ -127,8 +123,14 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
       description: "Reads the block that the person has open. document: its JSON. words: parameters, equations, parts and story in words, which is shorter. The question already holds the document, so read it only when you no longer know a part of it, and then with only.",
       schema: obj({ what: { type: "string", enum: ["document", "words"], description: "document by default" }, only: ONLY }),
       run: async (a, signal) => {
+        const { slip, raw, rev } = b.read();
+        if (slip && raw !== undefined && a.what !== "words" && !a.only) {
+          open.refused = open.over = null;
+          open.seen = rev;
+          return `The person is editing this text, and it has a mistake: ${slip}. Only write_block can change it now. Keep what they have written.\n${raw}`;
+        }
         const doc = now();
-        if (a.what !== "words" && !a.only) open.seen = b.read().rev;
+        if (a.what !== "words" && !a.only) open.seen = rev;
         return `${open.refused ? "This is your refused document, not the one on the screen.\n" : ""}${a.what === "words" ? await b.describe(doc, signal) : a.only ? partOf(doc, a.only as string[]) : print(doc)}`;
       },
     },

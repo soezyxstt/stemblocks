@@ -10,7 +10,7 @@ import { enclosed, type Attached } from "./attach.ts";
 import type { SavedChat } from "../model/chats.ts";
 import { prefs } from "../model/prefs.ts";
 import type { Skill } from "./guides.ts";
-import { question, systemPrompt, type Past } from "./prompt.ts";
+import { comesAlong, question, systemPrompt, type Past } from "./prompt.ts";
 import type { Tool } from "./loop.ts";
 import { leftOver, nothingOpen, tools, type Bench, type Open } from "./tools.ts";
 import type { Call, Message, Provider, Result, Usage } from "./types.ts";
@@ -160,6 +160,10 @@ export class Talk {
       if (!group.pending && this.terminal === group) group.timer = setTimeout(() => (this.endTerminal(), this.next()), 20_000);
     }
   }
+  /** The assistant knows a block that came whole with a question. Otherwise it knows what it knew before. */
+  private shows(open: Open, document?: string) {
+    if (document !== undefined && comesAlong(document)) open.seen = document;
+  }
   private endTerminal() {
     if (!this.terminal) return;
     clearTimeout(this.terminal.timer);
@@ -176,7 +180,7 @@ export class Talk {
       told,
       read: () => {
         if (desk.opened !== opened) throw new Error("The person has opened another block. Stop here");
-        return { doc: desk.view.doc, rev: desk.view.text, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined };
+        return { doc: desk.view.doc, rev: desk.view.text, raw: desk.view.text, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined };
       },
       apply: async (doc, s) => {
         if (desk.opened !== opened) throw new Error("The person has opened another block. Stop here");
@@ -313,8 +317,7 @@ export class Talk {
     if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
-    // The question has the block, or says that it is still the one of before
-    this.open.seen = view.text;
+    this.shows(this.open, document);
     const mark = `[person ${crypto.randomUUID().slice(0, 8)}]`;
     const began = Date.now();
     // A mistake in the JSON does not mean that a part is gone
@@ -339,7 +342,7 @@ export class Talk {
         const reminder = leftOver(open);
         if (!reminder || !agent || this.agent?.session) return reminder;
         // A program without sessions needs the task and the latest document again.
-        open.seen = desk.view.text;
+        this.shows(open, desk.view.text);
         return reminder + "\n" + question(text.trim(), { about, document: desk.view.text });
       };
       if (agent) {
@@ -353,7 +356,8 @@ export class Talk {
         if (this.cold && goesOn && end.why === "error" && mine?.who === "assistant" && !mine.pieces.length) {
           // The program does not have this conversation any more. It gets the last questions in short, and the block
           program.session = undefined;
-          this.known = open.seen = desk.view.text;
+          this.known = desk.view.text;
+          this.shows(open, desk.view.text);
           end = await program.answer({ ...q, prompt: question(text.trim(), { mark, about, past, document: desk.view.text }) + enclosed(files) }, work, review);
         }
       } else {

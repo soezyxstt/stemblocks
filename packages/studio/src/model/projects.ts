@@ -64,6 +64,11 @@ export class Projects {
     const raw = this.raw(id);
     const h = this.held.get(id);
     if (!h) return parse(id, raw);
+    if (raw === null && h.on !== null) {
+      // Another tab has deleted it, with its blocks
+      this.held.delete(id);
+      return null;
+    }
     if (raw !== h.on) {
       const theirs = parse(id, raw);
       if (theirs) h.p = h.ways.reduce((p, f) => ({ ...p, ...f(p) }), theirs);
@@ -106,7 +111,7 @@ export class Projects {
     this.save(p);
     return p;
   }
-  /** Reads, changes and writes in one go, so that two tabs do not undo each other. */
+  /** Reads, changes and writes in one go, so that two tabs do not undo each other. Without room `f` runs again later, so it must not ask what is on the screen. */
   update(id: string, f: Way): Project | null {
     const p = this.get(id);
     if (!p) return null;
@@ -119,7 +124,10 @@ export class Projects {
     if (this.write(p)) this.held.delete(p.id);
     else this.held.set(p.id, { p, on: this.raw(p.id), ways: this.store ? [...(h?.ways ?? []), way] : [] });
     // There may be room now for one that waits
-    for (const id of [...this.held.keys()]) if (id !== p.id && this.write(this.get(id)!)) this.held.delete(id);
+    for (const id of [...this.held.keys()]) {
+      const x = id === p.id ? null : this.get(id);
+      if (x && this.write(x)) this.held.delete(id);
+    }
     this.tell();
   }
   private write({ id, ...rest }: Project): boolean {

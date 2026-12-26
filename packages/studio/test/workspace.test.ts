@@ -349,6 +349,49 @@ test("a project that waited for room keeps what another tab has added meanwhile"
   assert.deepEqual([p.title, p.versions.length, a.full], ["Mine", 2, false]);
 });
 
+test("a project that another tab has deleted does not come back when there is room", () => {
+  const store = memory();
+  const { setItem } = store;
+  const [a, b] = [new Projects(store, new Drafts(store)), new Projects(store, new Drafts(store))];
+  const { id } = a.create({ id: "x", title: "A", at: 1 });
+  store.setItem = () => { throw new Error("full"); };
+  a.update(id, () => ({ title: "Mine" }));
+  store.setItem = setItem;
+  b.remove(id);
+  a.create({ id: "z", title: "Z", at: 2 });
+  assert.deepEqual([a.get(id), a.full, a.all().length], [null, false, 1]);
+});
+
+test("a change that waited for room does not depend on what is on the screen later", () => {
+  const { ws, projects, store } = app();
+  ws.open(spring, { kind: "template" }, { trust: true });
+  ws.desk.edit(setTitle(ws.desk.view.doc, "Mine"), "Title");
+  void ws.flush();
+  const { id } = ws.project!;
+  ws.newVersion();
+  const { block } = projects.get(id)!;
+  const { setItem } = store;
+  store.setItem = () => { throw new Error("full"); };
+  ws.desk.edit(setTitle(ws.desk.view.doc, "Second"), "Title");
+  void ws.flush();
+  ws.open(spring, { kind: "template" }, { trust: true });
+  store.setItem = setItem;
+  new Projects(store, new Drafts(store)).update(id, (p) => ({ block: p.versions[0].id }));
+  assert.equal(projects.get(id)!.block, block);
+  assert.equal(projects.get(id)!.title, "Second");
+});
+
+test("a program without a name may patch a block, not replace it", async () => {
+  let send!: (c: AgentCall) => Promise<AgentReply>;
+  const hub = new Hub({ onCall: (f: typeof send) => { send = f; return () => {}; } } as unknown as AgentBridge);
+  hub.line("a").onCall(async () => ({ text: "a" }));
+  hub.show("a");
+  const call = (name: string) => send({ id: "1", run: null, name, input: {} });
+  await call("read_block");
+  assert.ok((await call("write_block")).error);
+  assert.equal((await call("patch_block")).text, "a");
+});
+
 test("a closed Studio does not listen any more", () => {
   const { ws, projects } = app();
   let on = 0;
