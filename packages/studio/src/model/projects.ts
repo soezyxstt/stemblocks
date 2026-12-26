@@ -7,12 +7,14 @@ import type { Draft, Drafts, Store } from "./drafts.ts";
 /** A version of the block. `id` is the name of its draft */
 export type Version = { id: string; name: string };
 /** `block` is the version that the conversation works on */
-export type ChatRow = { id: string; title: string; at: number; block: string };
+export type ChatRow = { id: string; title: string; at: number; block: string; /** The person chose the title, or an AI model did. Otherwise it is what was asked first */ named?: "person" | "ai" };
 export type Project = {
   id: string;
   title: string;
   /** The person chose the title. Otherwise it follows the title of the block */
   named: boolean;
+  /** An AI model made the title from the conversations */
+  called?: boolean;
   at: number;
   versions: Version[];
   chats: ChatRow[];
@@ -30,8 +32,8 @@ function clean(id: string, v: unknown): Project | null {
   const versions = p.versions.filter((x) => x && str(x.id)).map((x, i) => ({ id: x.id, name: str(x.name) ? x.name : `Version ${i + 1}` }));
   if (!versions.length) return null;
   const has = (b: unknown): b is string => versions.some((x) => x.id === b);
-  const chats = (Array.isArray(p.chats) ? p.chats : []).filter((c) => c && str(c.id)).map((c) => ({ id: c.id, title: str(c.title) ? c.title : "Conversation", at: Number(c.at) || 0, block: has(c.block) ? c.block : versions[0].id }));
-  return { id, title: str(p.title) ? p.title : "Untitled", named: p.named === true, at: Number(p.at) || 0, versions, chats, block: has(p.block) ? p.block : versions[0].id, chat: chats.some((c) => c.id === p.chat) ? p.chat! : null };
+  const chats = (Array.isArray(p.chats) ? p.chats : []).filter((c) => c && str(c.id)).map((c) => ({ id: c.id, title: str(c.title) ? c.title : "Conversation", at: Number(c.at) || 0, block: has(c.block) ? c.block : versions[0].id, ...((c.named === "person" || c.named === "ai") && { named: c.named }) }));
+  return { id, title: str(p.title) ? p.title : "Untitled", named: p.named === true, ...(p.called === true && { called: true }), at: Number(p.at) || 0, versions, chats, block: has(p.block) ? p.block : versions[0].id, chat: chats.some((c) => c.id === p.chat) ? p.chat! : null };
 }
 
 export class Projects {

@@ -6,6 +6,8 @@ import { Hub } from "../ai/hub.ts";
 import type { Talk } from "../ai/talk.ts";
 import type { AgentBridge } from "../host/agents.ts";
 import type { Chats } from "./chats.ts";
+import type { Setup } from "../ai/keys.ts";
+import type { Titles, Words } from "../ai/titles.ts";
 import { titleOf, type Desk, type Origin } from "./desk.ts";
 import type { Drafts } from "./drafts.ts";
 import { newId, type Project, type Projects } from "./projects.ts";
@@ -32,7 +34,7 @@ const short = (s: string) => {
   const line = s.trim().replace(/\s+/g, " ");
   return line.length > 60 ? `${line.slice(0, 58).trimEnd()}…` : line;
 };
-type Parts = { drafts: Drafts; projects: Projects; chats: Chats; desk: () => Desk; talk: (desk: Desk, id?: string) => Talk };
+type Parts = { drafts: Drafts; projects: Projects; chats: Chats; desk: () => Desk; talk: (desk: Desk, id?: string) => Talk; /** Asks an AI model for short titles */ titles?: (w: Words, setup: Setup) => Promise<Titles> };
 
 export class Workspace {
   view: Front;
@@ -107,7 +109,7 @@ export class Workspace {
     const forked = !p.versions.some((v) => v.id === draft);
     this.projects.update(p.id, (now) => ({
       at: Date.now(), block: desk === this.desk ? draft : now.block,
-      ...(!now.named && (desk === this.desk || now.versions.length === 1) && { title }),
+      ...(!now.named && !now.called && (desk === this.desk || now.versions.length === 1) && { title }),
       ...(forked && { versions: [...now.versions, { id: draft, name: this.projects.nextName(now) }], chats: now.chats.map((c) => (c.block === before && [...this.talks.keys()].some((t) => t.id === c.id && t.on === desk) ? { ...c, block: draft } : c)) }),
     }));
   }
@@ -127,6 +129,7 @@ export class Workspace {
         busy.delete(talk.id);
         if (talk !== this.talk) news.add(talk.id);
         this.keep(talk);
+        void this.title(talk);
       }
       this.set({ busy, news });
     });
@@ -154,9 +157,32 @@ export class Workspace {
     const title = first?.who === "person" ? short(first.text) : "From your terminal";
     this.projects.update(project, (p) => {
       const old = p.chats.find((c) => c.id === talk.id);
-      const row = { id: talk.id, title: old && old.title !== "From your terminal" ? old.title : title, at: Date.now(), block };
+      const row = { ...old, id: talk.id, title: old && old.title !== "From your terminal" ? old.title : title, at: Date.now(), block };
       return { at: row.at, chats: old ? p.chats.map((c) => (c === old ? row : c)) : [...p.chats, row], ...(talk === this.talk && { chat: talk.id }) };
     });
+  }
+  /** The newest request for titles of each project. An older answer does not come over it */
+  private readonly naming = new Map<string, symbol>();
+  /** After the first whole answer the conversation and its project get short titles. A name that the person gave stays. */
+  private async title(talk: Talk) {
+    const last = talk.view.items.at(-1);
+    const project = this.desks.get(talk.on)?.project;
+    const row = (p: Project | null) => p?.chats.find((c) => c.id === talk.id);
+    const p = project ? this.projects.get(project) : null;
+    if (!this.parts.titles || !talk.by || !p || !row(p) || row(p)!.named || last?.who !== "assistant" || last.end?.why !== "done") return;
+    const asked = talk.view.items.flatMap((i) => (i.who === "person" ? i.text : []));
+    // From before it was noted who chose a title
+    if (row(p)!.title !== short(asked[0] ?? "")) return;
+    const turn = Symbol();
+    this.naming.set(p.id, turn);
+    const said = last.pieces.flatMap((x) => (x.t === "text" ? x.s : [])).at(-1) ?? "";
+    const t = await this.parts.titles({ asked, said, block: titleOf(talk.on.view.doc), others: p.chats.filter((c) => c.id !== talk.id).map((c) => c.title) }, talk.by).catch((): Titles => ({}));
+    const newest = this.naming.get(p.id) === turn;
+    if (!row(this.projects.get(p.id))) return;
+    this.projects.update(p.id, (now) => ({
+      ...(t.chat && !row(now)?.named && { chats: now.chats.map((c) => (c.id === talk.id ? { ...c, title: t.chat!, named: "ai" as const } : c)) }),
+      ...(t.project && newest && !now.named && { title: t.project, called: true }),
+    }));
   }
   /** One write after the other, so that an older one never comes last. */
   private keep(talk: Talk) {
@@ -195,7 +221,7 @@ export class Workspace {
   /** Lets go of what was not on the screen for the longest time. */
   private trim() {
     const { talk, desk } = this.view;
-    const idle = [...this.talks.keys()].filter((t) => t !== talk && !t.view.busy);
+    const idle = [...this.talks.keys()].filter((t) => t !== talk && !t.view.busy && !t.view.waiting.length);
     // An empty conversation is nothing to come back to
     idle.filter((t, i) => (!t.view.items.length && !t.view.text && !t.files.length) || i < idle.length - ALIVE).forEach((t) => this.end(t));
     const used = new Set([...this.talks.keys()].filter((t) => t.view.busy).map((t) => t.on));
@@ -343,11 +369,11 @@ export class Workspace {
   rename(id: string, title: string): void {
     const s = title.trim().slice(0, 120);
     // Without a name of its own it has that of the block again
-    this.projects.update(id, (p) => (s ? { title: s, named: true } : { named: false, title: this.parts.drafts.get(p.block)?.title ?? p.title }));
+    this.projects.update(id, (p) => (s ? { title: s, named: true } : { named: false, called: undefined, title: this.parts.drafts.get(p.block)?.title ?? p.title }));
   }
   renameChat(project: string, id: string, title: string): void {
     const s = title.trim().slice(0, 120);
-    if (s) this.projects.update(project, (p) => ({ chats: p.chats.map((c) => (c.id === id ? { ...c, title: s } : c)) }));
+    if (s) this.projects.update(project, (p) => ({ chats: p.chats.map((c) => (c.id === id ? { ...c, title: s, named: "person" as const } : c)) }));
   }
   renameVersion(project: string, id: string, name: string): void {
     const s = name.trim().slice(0, 60);

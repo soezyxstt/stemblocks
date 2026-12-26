@@ -37,6 +37,8 @@ fn base(c: &mut Command) {
         "sandbox_mode=read-only",
         "-c",
         "approval_policy=on-request",
+        "-c",
+        "model_reasoning_summary=auto",
     ]);
 }
 pub(super) fn start(c: &mut Command, url: &str, token: &str) -> Result<Pipe> {
@@ -186,6 +188,8 @@ pub(super) fn parse(v: &Value, e: &mut Events<'_>) -> Result<bool> {
     let p = &v["params"];
     match v["method"].as_str() {
         Some("item/agentMessage/delta") => e.text(&p["delta"]),
+        Some("item/reasoning/summaryTextDelta") => e.thought(&p["delta"]),
+        Some("item/reasoning/summaryPartAdded") => e.thought(&json!("\n")),
         Some("item/completed") if p["item"]["type"] == "agentMessage" => {
             if !e.partial {
                 e.text(&p["item"]["text"])

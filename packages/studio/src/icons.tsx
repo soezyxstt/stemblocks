@@ -12,6 +12,7 @@ const PATHS = {
   list: "M2.5 4.5h3l1.25 1.5h6.75v6.5h-11z",
   left: "M2.5 3h11v10h-11zM6.25 3v10",
   below: "M2.5 3h11v10h-11zM2.5 9.5h11",
+  above: "M2.5 3h11v10h-11zM2.5 6.5h11",
   right: "M2.5 3h11v10h-11zM9.75 3v10",
   pen: "m3 13 .75-3L10.5 3.25l2.25 2.25L6 12.25 3 13Z",
   more: "M3.5 8h.01M8 8h.01M12.5 8h.01",

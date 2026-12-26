@@ -69,7 +69,7 @@ test("desktop calls are checked and appear between text, with usage and a pictur
     return { why: "done" };
   };
   await talk.ask("Check", setup);
-  assert.deepEqual(last().pieces.map((p) => p.t === "text" ? p.s : p.step.call.name), ["Looking", "read_block", "look", "Done"]);
+  assert.deepEqual(last().pieces.map((p) => p.t === "step" ? p.step.call.name : p.s), ["Looking", "read_block", "look", "Done"]);
   assert.equal(last().cost?.out, 5);
   assert.equal((await call(run)).error, true);
   assert.equal((await call("wrong")).error, true);

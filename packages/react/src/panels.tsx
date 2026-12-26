@@ -9,7 +9,7 @@ import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
-import { light, Maths, StemTex, symbolOf, toned, unlight } from "./words.tsx";
+import { light, Maths, Named, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
@@ -72,10 +72,10 @@ function Control({ name, p }: { name: string; p: Param }) {
   if (p.options) {
     return (
       <div data-slot="stem-control">
-        <span data-slot="stem-control-label" id={id}>{label}</span>
+        <span data-slot="stem-control-label" id={id}><Named text={p.label ?? name} /></span>
         <SegmentedControl aria-labelledby={id} value={String(value)} onValueChange={(v) => { if (v === null) return; stem.set({ [name]: +v }); if (stem.shapesStart(name)) { stem.seek(0); stem.play(); } }}>
           <SegmentedControlIndicator />
-          {p.options.map((o) => <SegmentedControlItem key={o.value} value={String(o.value)}>{said(stem, o.label)}</SegmentedControlItem>)}
+          {p.options.map((o) => <SegmentedControlItem key={o.value} value={String(o.value)}><Named text={o.label} /></SegmentedControlItem>)}
         </SegmentedControl>
       </div>
     );
@@ -85,7 +85,7 @@ function Control({ name, p }: { name: string; p: Param }) {
   const text = (v: number) => valueOf(stem, p, v);
   return (
     <div data-slot="stem-control" onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
-      <span data-slot="stem-control-label" id={id}>{label} {p.tex && <StemTex>{p.tex}</StemTex>}</span>
+      <span data-slot="stem-control-label" id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
       {p.control === "slider"
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
@@ -150,7 +150,7 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
     <dl data-slot="stem-readouts" {...props}>
       {readouts.map((r) => (
         <div key={r.id} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
-          <dt>{said(stem, r.label)} {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
+          <dt><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
           <Readout f={r.f} digits={r.digits} unit={r.unit} gap={r.gap} />
         </div>
       ))}

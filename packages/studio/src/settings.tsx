@@ -6,6 +6,7 @@ import { agentId, agentLevels, baseOf, byKey, choosing, CLAUDE, FIRST, HOSTED, k
 import { fetchModels, modelCache, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
 import { canHear, LANGUAGES, savedLanguage, saveLanguage } from "./ai/voice.ts";
 import { setupsOf, type Job, type Setups } from "./ai/setups.ts";
+import { useWho } from "./composer.tsx";
 import { useStudio } from "./context.tsx";
 import { Window } from "./dialogs.tsx";
 import type { AgentBridge, AgentId, AgentInfo, AgentService } from "./host/agents.ts";
@@ -50,12 +51,16 @@ type Section = keyof typeof SECTIONS;
 function Settings() {
   const { host } = useStudio();
   const [at, setAt] = useState<Section>("assistant");
+  const { meanwhile } = useSyncExternalStore(watchPrefs, prefs);
   const all = (Object.keys(SECTIONS) as Section[]).filter((s) => s !== "files" || host.files);
   return (
     <div className="st-choices">
       <nav aria-label="Settings">{all.map((s) => <button key={s} type="button" aria-current={at === s || undefined} onClick={() => setAt(s)}>{SECTIONS[s]}</button>)}</nav>
       {/* A sign-in goes on while another section is read */}
-      <div hidden={at !== "assistant"}><Helpers /></div>
+      <div hidden={at !== "assistant"}><Helpers />
+        <Choose label="A message while it works" say="Steer: the assistant reads it at its next step and changes course. Queue: it waits until the answer is finished. Ctrl Enter does the other one." value={meanwhile} options={[{ value: "steer", label: "Steer" }, { value: "queue", label: "Queue" }]} onChange={(v) => setPrefs({ meanwhile: v as Prefs["meanwhile"] })} />
+        <TitlesBy />
+      </div>
       {at === "appearance" && <Appearance />}
       {at === "teaching" && <Teaching />}
       {at === "voice" && <Voice />}
@@ -75,6 +80,20 @@ function Choose({ label, say, value, options, onChange }: { label: string; say?:
 }
 const Flag = ({ label, say, on, set }: { label: string; say?: ReactNode; on: boolean; set: (on: boolean) => void }) => <div className="st-choice"><CheckField checked={on} label={<><b>{label}</b>{say && <small>{say}</small>}</>} onCheckedChange={set} /></div>;
 
+/** Who gives projects and conversations their titles */
+function TitlesBy() {
+  const { all, look } = useWho();
+  const { titles } = usePrefs();
+  useEffect(look, []);
+  const models = all.flatMap((w) => (w.entries.length ? w.entries : [{ model: "", label: AUTO }]).map((e) => ({ value: `${w.provider}|${e.model}`, label: `${w.name}: ${e.label}` })));
+  const options = [{ value: "same", label: "The AI model in use" }, { value: "off", label: "Off, use my words" }, ...models];
+  const now = titles || "same";
+  // It may be signed out at the moment
+  if (!options.some((o) => o.value === now)) options.push({ value: now, label: now.slice(now.indexOf("|") + 1) || nameOfChoice(now.slice(0, now.indexOf("|")) as Choice) });
+  return <Choose label="Titles of projects and conversations" say="One small request after the first answer in a conversation. A name that you give yourself stays." value={now} options={options} onChange={(v) => setPrefs({ titles: v === "same" ? "" : v })} />;
+}
+
+const SIDES: SelectOption[] = [{ value: "left", label: "Left" }, { value: "right", label: "Right" }];
 function Appearance() {
   const { simple, setSimple } = useStudio();
   const theme = useChoice();
@@ -84,6 +103,11 @@ function Appearance() {
       <Choose label="Theme" value={theme} options={[{ value: "system", label: "Like the computer" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} onChange={(v) => setTheme(v as Theme)} />
       <Choose label="Text size" value={p.size} options={[{ value: "small", label: "Small" }, { value: "normal", label: "Normal" }, { value: "large", label: "Large" }]} onChange={(v) => setPrefs({ size: v as Prefs["size"] })} />
       <Choose label="Editor" say="How a block opens. The button in the bar changes it too." value={simple ? "simple" : "all"} options={[{ value: "simple", label: "Simple view" }, { value: "all", label: "All tools" }]} onChange={(v) => setSimple(v === "simple")} />
+      <h3 className="st-set-head">Where the panels stand</h3>
+      <Choose label="Projects" value={p.projects} options={SIDES} onChange={(v) => setPrefs({ projects: v as Prefs["projects"] })} />
+      <Choose label="Editing and assistant" say="In All tools, the lists take the other side." value={p.panel} options={SIDES} onChange={(v) => setPrefs({ panel: v as Prefs["panel"] })} />
+      <Choose label="What students get" say="Settings, charts, values and the explanation." value={p.below} options={[{ value: "below", label: "Below the scene" }, { value: "above", label: "Above the scene" }, { value: "left", label: "Left of the scene" }, { value: "right", label: "Right of the scene" }]} onChange={(v) => setPrefs({ below: v as Prefs["below"] })} />
+      <p className="st-note">Drag the line between two panels to change their size. The buttons in the bar hide and show them. On a small screen the panels keep their own order.</p>
     </section>
   );
 }

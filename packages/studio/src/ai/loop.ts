@@ -7,6 +7,8 @@ import { Cut, Plain, stopped, type Call, type Message, type Picture, type Provid
 export type Tool = ToolSpec & { run: (input: Record<string, unknown>, signal: AbortSignal) => Promise<string | { text: string; image?: Result["image"] }> };
 export type Event =
   | { t: "text"; s: string }
+  | { t: "thought"; s: string }
+  | { t: "writing"; name: string | null; s: string }
   /** The text of this step is gone: the connection was lost, or work was still open, and another answer follows */
   | { t: "again" }
   | { t: "turn"; turn: Turn }

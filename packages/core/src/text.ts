@@ -17,23 +17,40 @@ export const rawPick = (x: Text | undefined, locale = "en"): string => (x === un
 /** The words of a text in one language, as plain words. */
 export const pick = (x: Text | undefined, locale = "en"): string => dollars(rawPick(x, locale));
 
+const LETTER_NAMES = "alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega";
+const LETTER = String.raw`(?<![\w\\$.])(?:\\?(?:${LETTER_NAMES})|[A-Za-zα-ωΑ-Ω])`;
+const SYMBOL = new RegExp(String.raw`(${LETTER})_(\{[^{}]+\}|[A-Za-z0-9]+)(?![\w(]|\.\w)`, "g");
+/** Plain words in which an author forgot the dollar signs: x_G and K_12 are maths, wherever they stand. */
+export function bare(s: string): ({ t: "text"; s: string } | { t: "tex"; s: string })[] {
+  if (!s.includes("_")) return s ? [{ t: "text", s }] : [];
+  const out: ({ t: "text"; s: string } | { t: "tex"; s: string })[] = [];
+  let last = 0;
+  for (const m of s.matchAll(SYMBOL)) {
+    if (m.index > last) out.push({ t: "text", s: s.slice(last, m.index) });
+    out.push({ t: "tex", s: `${m[1].length > 1 && m[1][0] !== "\\" ? "\\" : ""}${m[1]}_{${m[2].replace(/^\{|\}$/g, "")}}` });
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push({ t: "text", s: s.slice(last) });
+  return out;
+}
+
 /** Splits plain text into plain words and `$...$` maths spans. */
 export function mathSpans(src: string): ({ t: "text"; s: string } | { t: "tex"; s: string })[] {
-  if (!src.includes("$")) return src ? [{ t: "text", s: src }] : [];
+  if (!src.includes("$")) return bare(src);
   const out: ({ t: "text"; s: string } | { t: "tex"; s: string })[] = [];
   const re = new RegExp(MATHS, "g");
   let last = 0;
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
+    if (m.index > last) out.push(...bare(dollars(src.slice(last, m.index))));
     out.push({ t: "tex", s: m[1] });
     last = re.lastIndex;
   }
-  if (last < src.length) out.push({ t: "text", s: dollars(src.slice(last)) });
+  if (last < src.length) out.push(...bare(dollars(src.slice(last))));
   return out;
 }
 /** Turns `$...$` in plain text into maths characters, for SVG labels, measurement and speech. */
 export function plainMaths(src: string, symTex?: (n: string) => string | undefined): string {
-  if (!src.includes("$")) return src;
+  if (!/[$_]/.test(src)) return src;
   return mathSpans(src).map((p) => (p.t === "tex" ? texText(p.s, symTex) : p.s)).join("");
 }
 
@@ -152,7 +169,7 @@ export function liveIn(src: string, put: (body: string) => string): string {
 
 export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
   const out: Part[] = [];
-  const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)`, "g");
+  const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)|(${LETTER}_\\{[^{}]+\\})`, "g");
   let last = 0;
   const value = (s: string): ValuePart | null => {
     const { body, digits, unit } = slot(s);
@@ -163,7 +180,7 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     return { t: "value", f: tidy(c, scope), src: body, unit: of, ...(isTemperature(of) && { gap: isGap(body, of, known) }), digits: digits ?? about?.digits ?? 3, deps: c.deps };
   };
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m.index > last) out.push({ t: "text", s: dollars(src.slice(last, m.index)) });
+    if (m.index > last) out.push(...bare(dollars(src.slice(last, m.index))));
     last = re.lastIndex;
     if (m[1]) {
       checkTex(m[1], path, issues);
@@ -176,9 +193,10 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     } else if (m[2]) {
       const v = value(m[2]);
       if (v) out.push(v);
-    } else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
+    } else if (m[5]) out.push(...bare(m[5]));
+    else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
   }
-  if (last < src.length) out.push({ t: "text", s: dollars(src.slice(last)) });
+  if (last < src.length) out.push(...bare(dollars(src.slice(last))));
   return out;
 }
 /** All live values of a text, also those inside its maths. */

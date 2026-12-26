@@ -1,6 +1,5 @@
 /** The plain editor: a large scene, and one panel with what a teacher changes. The whole editor is one click away. */
 import "./styles/simple.css";
-import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { remove, step } from "./actions.ts";
@@ -11,7 +10,7 @@ import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { addBeat, badParam, beatRows, draftSteps, insertValue, namePart, paramRows, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
 import { split } from "./model/paths.ts";
-import { Grip, type Panes } from "./panes.tsx";
+import { Group, Scene, usePlaces, type Pane, type Panes } from "./panes.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, SelectField } from "./ui/select.tsx";
 
@@ -28,26 +27,20 @@ export function Simple({ panes, big, stage, slot, chat, onChat }: SimpleProps) {
   const row = useBeside();
   const [beside, setBeside] = useState(false);
   const tab = chat ? "assistant" : beside && !big ? "reader" : "edit";
+  const { panel } = usePlaces();
   const reader = <div ref={slot} className="st-slot" />;
+  const scene: Pane = { id: "scene", min: 30, children: big ? <Scene panes={panes} stage={stage} size={32} grip="Size of what students have at the scene"><section className="st-simple-beside" aria-label="What students have at the scene">{reader}</section></Scene> : stage };
+  const side: Pane = { id: "right", size: row ? 30 : 58, min: row ? "18rem" : 20, grip: row ? "Width of the side panel" : "Height of the scene", children: (
+    <Tabs className="st-tabs st-simple-panel" value={tab} onValueChange={(t) => t && (onChat(t === "assistant"), setBeside(t === "reader"))}>
+      <TabsList aria-label="Edit the block"><TabsTab value="edit">Edit</TabsTab>{!big && <TabsTab value="reader">Students see</TabsTab>}<TabsTab value="assistant">Assistant</TabsTab><TabsIndicator /></TabsList>
+      <TabsPanel value="edit" keepMounted><Edit /></TabsPanel>
+      {!big && <TabsPanel value="reader" keepMounted>{reader}</TabsPanel>}
+      {/* The chat goes on while the other panel is in front */}
+      <TabsPanel value="assistant" keepMounted><Assistant key={talk.id} /></TabsPanel>
+    </Tabs>
+  ) };
   return (
-    <Resizable className={`st-simple ${row ? "st-cols" : "st-rows"}`} orientation={row ? "horizontal" : "vertical"} autoSaveId={`stemblocks-studio:simple-${row ? "columns" : "rows"}`} controller={panes.cols} onLayoutChange={panes.read}>
-      <ResizablePanel id="scene" minSize={30}>
-        <div className="st-simple-scene">
-          {stage}
-          {big && <section className="st-simple-beside" aria-label="What students have below the scene">{reader}</section>}
-        </div>
-      </ResizablePanel>
-      <Grip label={row ? "Width of the side panel" : "Height of the scene"} />
-      <ResizablePanel id="right" defaultSize={row ? 30 : 58} minSize={row ? "18rem" : 20} collapsible>
-      <Tabs className="st-tabs st-simple-panel" value={tab} onValueChange={(t) => t && (onChat(t === "assistant"), setBeside(t === "reader"))}>
-        <TabsList aria-label="Edit the block"><TabsTab value="edit">Edit</TabsTab>{!big && <TabsTab value="reader">Students see</TabsTab>}<TabsTab value="assistant">Assistant</TabsTab><TabsIndicator /></TabsList>
-        <TabsPanel value="edit" keepMounted><Edit /></TabsPanel>
-        {!big && <TabsPanel value="reader" keepMounted>{reader}</TabsPanel>}
-        {/* The chat goes on while the other panel is in front */}
-        <TabsPanel value="assistant" keepMounted><Assistant key={talk.id} /></TabsPanel>
-      </Tabs>
-      </ResizablePanel>
-    </Resizable>
+    <Group name={row ? "simple" : "simple-small"} by="cols" panes={panes} column={!row} className="st-simple" all={row && panel === "left" ? [side, scene] : [scene, side]} />
   );
 }
 

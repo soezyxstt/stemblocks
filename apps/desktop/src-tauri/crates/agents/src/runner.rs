@@ -514,6 +514,19 @@ impl Events<'_> {
             self.partial = true;
         }
     }
+    /// What it thinks, as far as the program tells. It is shown while it works, and not kept
+    fn thought(&self, v: &Value) {
+        if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
+            (self.on)(json!({"t":"thought","s":s}))
+        }
+    }
+    /// A tool call that is being written. A whole block takes minutes, and a person wants to see that it grows
+    fn writing(&self, name: &Value, s: &Value) {
+        let name = name
+            .as_str()
+            .map(|n| n.trim_start_matches("mcp__stemblocks__"));
+        (self.on)(json!({"t":"writing","name":name,"s":s.as_str().unwrap_or("")}))
+    }
     fn end(&mut self) {
         self.paragraph = true;
         self.partial = false
@@ -796,6 +809,7 @@ fn thinking(options: &Value, want: Effort) -> Option<(Value, &'static str)> {
 fn acp_update(u: &Value, e: &mut Events<'_>) {
     match u["sessionUpdate"].as_str() {
         Some("agent_message_chunk") => e.text(&u["content"]["text"]),
+        Some("agent_thought_chunk") => e.thought(&u["content"]["text"]),
         Some("tool_call") => e.end(),
         _ => {}
     }
@@ -901,5 +915,42 @@ mod tests {
             &mut e,
         );
         assert_eq!(*output.lock().unwrap(), "one\n\ntwo\n\nthree");
+    }
+    #[test]
+    fn thoughts_and_tool_calls_that_grow() {
+        let output = std::sync::Mutex::new(vec![]);
+        let on = |v: Value| output.lock().unwrap().push(v);
+        let mut e = Events {
+            on: &on,
+            wrote: false,
+            partial: false,
+            paragraph: false,
+        };
+        for event in [
+            json!({"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"a"}}),
+            json!({"type":"content_block_start","content_block":{"type":"tool_use","name":"mcp__stemblocks__write_block","input":{}}}),
+            json!({"type":"content_block_delta","delta":{"type":"input_json_delta","partial_json":"{"}}),
+        ] {
+            claude::parse(&json!({"type":"stream_event","event":event}), &mut e).unwrap();
+        }
+        codex::parse(
+            &json!({"method":"item/reasoning/summaryTextDelta","params":{"delta":"b"}}),
+            &mut e,
+        )
+        .unwrap();
+        acp_update(
+            &json!({"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"c"}}),
+            &mut e,
+        );
+        assert_eq!(
+            *output.lock().unwrap(),
+            [
+                json!({"t":"thought","s":"a"}),
+                json!({"t":"writing","name":"write_block","s":""}),
+                json!({"t":"writing","name":null,"s":"{"}),
+                json!({"t":"thought","s":"b"}),
+                json!({"t":"thought","s":"c"}),
+            ]
+        );
     }
 }

@@ -2,6 +2,10 @@
 export type Prefs = {
   /** Letters of the Studio */
   size: "small" | "normal" | "large";
+  /** At which side of the scene the panels of the editor stand. `panel` has the editing and the assistant, `below` what students get */
+  projects: "left" | "right";
+  panel: "left" | "right";
+  below: Place;
   /** Letters on the projector */
   room: "normal" | "large" | "largest";
   /** Teaching starts on the whole screen */
@@ -10,6 +14,10 @@ export type Prefs = {
   ink: number;
   /** The assistant makes steps for teaching with each new block */
   steps: boolean;
+  /** What becomes of a message that is sent while the assistant works: it joins the work, or it waits for its turn */
+  meanwhile: "steer" | "queue";
+  /** The AI model that gives titles: "" is the one that answers, "off" none, otherwise `provider|model` */
+  titles: string;
   /** A voice conversation reads the answers aloud */
   aloud: boolean;
   speed: number;
@@ -18,7 +26,8 @@ export type Prefs = {
   /** A block that came from a file is written back to it while it changes */
   follow: boolean;
 };
-export const PLAIN: Prefs = { size: "normal", room: "normal", full: false, ink: 0, steps: true, aloud: true, speed: 1, folder: null, follow: false };
+export type Place = "below" | "above" | "left" | "right";
+export const PLAIN: Prefs = { size: "normal", projects: "left", panel: "right", below: "below", room: "normal", full: false, ink: 0, steps: true, meanwhile: "steer", titles: "", aloud: true, speed: 1, folder: null, follow: false };
 export const SPEEDS = [0.8, 1, 1.25, 1.5];
 /** How much larger the letters on the projector are */
 export const ROOM: Record<Prefs["room"], number> = { normal: 1, large: 1.15, largest: 1.3 };
@@ -35,7 +44,12 @@ export function readPrefs(s: string | null): Prefs {
   const flag = (k: "full" | "steps" | "aloud" | "follow") => (typeof v[k] === "boolean" ? v[k] : PLAIN[k]);
   return {
     size: v.size === "small" || v.size === "large" ? v.size : PLAIN.size,
+    projects: v.projects === "right" ? "right" : "left",
+    panel: v.panel === "left" ? "left" : "right",
+    below: v.below === "above" || v.below === "left" || v.below === "right" ? v.below : "below",
     room: v.room === "large" || v.room === "largest" ? v.room : PLAIN.room,
+    meanwhile: v.meanwhile === "queue" ? "queue" : PLAIN.meanwhile,
+    titles: typeof v.titles === "string" ? v.titles : "",
     ink: [0, 1, 2].includes(v.ink as number) ? (v.ink as number) : PLAIN.ink,
     speed: SPEEDS.includes(v.speed as number) ? (v.speed as number) : PLAIN.speed,
     folder: typeof v.folder === "string" && v.folder ? v.folder : null,

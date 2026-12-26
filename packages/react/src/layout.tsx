@@ -8,11 +8,11 @@ import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadou
 import { StemMini } from "./mini.tsx";
 import { StemMeasure } from "./measure.tsx";
 import { StemTrials } from "./trials.tsx";
-import { near, said, useBlock, useSnap } from "./root.tsx";
+import { near, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { Tools, useSeat } from "./seat.tsx";
 import { StemUnits } from "./units.tsx";
-import { StemStory } from "./words.tsx";
+import { Named, StemStory } from "./words.tsx";
 
 /** Parts with a name and a button that folds them. The others are only what they are. */
 const FOLDS = ["controls", "legend", "trials", "readouts", "plots", "equations", "units"] as const;
@@ -154,7 +154,7 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
       return <StemPanel key={p} part={p} only={only[p]} {...box} />;
     }
     const part = {
-      title: <Title id={title} data-slot="stem-title">{said(stem, doc.title)}</Title>,
+      title: <Title id={title} data-slot="stem-title"><Named text={doc.title} /></Title>,
       views: <StemViews />, mini: <StemMini />, keys: <StemKeys />, player: <StemPlayer />, story: <StemStory />,
     }[p];
     const { place, size, ...box } = at[p];

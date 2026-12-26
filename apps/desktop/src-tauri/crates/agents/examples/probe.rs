@@ -23,6 +23,9 @@ async fn main() {
         println!("{end}");
         return;
     }
+    if agent == "serve" {
+        return serve().await;
+    }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let studio = Studio::start(move |call| {
         let _ = tx.send(call);
@@ -83,6 +86,33 @@ async fn main() {
         });
         tokio::pin!(end);
         tokio::select! {v=&mut end=>println!("{v}"),_=tokio::time::sleep(std::time::Duration::from_secs(65))=>{studio.stop(&run);println!("{}",end.await)}}
+    }
+    studio.shutdown()
+}
+
+/// The whole bridge over lines of JSON, so that a script can stand in for the page: {"offer":[..]}, {"ask":{..}},
+/// {"reply":{..},"id":".."} come in, {"call":..}, {"event":..} and {"end":..} go out.
+async fn serve() {
+    use tokio::io::AsyncBufReadExt;
+    let studio = Studio::start(|call| println!("{}", json!({"call":call})))
+        .await
+        .unwrap();
+    let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        let mut v: serde_json::Value = serde_json::from_str(&line).unwrap();
+        if v["offer"].is_array() {
+            studio.offer(serde_json::from_value(v["offer"].take()).unwrap())
+        } else if v["reply"].is_object() {
+            let id = v["id"].as_str().unwrap().into();
+            studio.reply(id, serde_json::from_value(v["reply"].take()).unwrap())
+        } else if v["ask"].is_object() {
+            let s = studio.clone();
+            tokio::spawn(async move {
+                let q = serde_json::from_value(v["ask"].take()).unwrap();
+                let end = s.ask(q, |e| println!("{}", json!({"event":e}))).await;
+                println!("{}", json!({"end":end}))
+            });
+        }
     }
     studio.shutdown()
 }

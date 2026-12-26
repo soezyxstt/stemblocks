@@ -1,12 +1,12 @@
 /** The Studio: one document, and every way to change it. The site and the desktop app give it a host. It runs in a browser only. */
 import "@stemblocks/react/styles.css";
 import "./styles/studio.css";
-import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { Stem } from "@stemblocks/core";
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { duplicate, remove, step } from "./actions.ts";
-import { loadKeys, savedSetup } from "./ai/keys.ts";
+import { loadKeys, providerFor, savedSetup } from "./ai/keys.ts";
+import { makeTitles, titler } from "./ai/titles.ts";
 import { Talk } from "./ai/talk.ts";
 import { Assistant } from "./assistant.tsx";
 import { StudioContext, useDesk, type Panel, type Studio as Context, type ViewName } from "./context.tsx";
@@ -32,7 +32,7 @@ import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
 import { ProjectList } from "./projects.tsx";
 import { SettingsWindow } from "./settings.tsx";
-import { Grip, usePanes } from "./panes.tsx";
+import { Group, Scene, usePanes, usePlaces } from "./panes.tsx";
 import { Simple } from "./simple.tsx";
 import { Stage } from "./stage.tsx";
 import type { TeachItem } from "./teach/teach.tsx";
@@ -78,7 +78,11 @@ function make(host: Host) {
     return readSkill(text);
   };
   const blocks = { blocks: host.blocks.map(({ id, title }) => ({ id, title })), block: host.block };
-  const ws = new Workspace({ drafts, projects, chats: new Chats(browserShelf()), desk: () => new Desk(engine, drafts), talk: (desk, id) => new Talk(desk, helper, skill, blocks, undefined, id) });
+  const ws = new Workspace({ drafts, projects, chats: new Chats(browserShelf()), desk: () => new Desk(engine, drafts), talk: (desk, id) => new Talk(desk, helper, skill, blocks, undefined, id),
+    titles: async (w, setup) => {
+      const by = titler(prefs().titles, setup);
+      return by ? makeTitles(w, by, { bridge: host.agents, make: providerFor }) : {};
+    } });
   return { lessons, engine, helper, ws };
 }
 /** The address and the note that this app left in the history. */
@@ -117,7 +121,8 @@ export default function Studio({ host }: { host: Host }) {
   const [reader, setReader] = useState<HTMLElement | null>(null);
   const memory = useRef<Memory>({ query: "", field: "", scroll: 0, focus: null });
   const big = useWide();
-  const panes = usePanes(`${view} ${simple} ${big}`);
+  const places = usePlaces();
+  const panes = usePanes(`${view} ${simple} ${big} ${places.projects} ${places.panel} ${places.below}`);
   const { open: reveal, later: revealLater } = panes;
   /** What callbacks need to know now, not when they were made */
   const now = useRef({ view: null as ViewName | null, simple, teaching: null as Teaching | null, /** Counts the documents that were opened */ turn: 0, /** The link that is on the desk */ packed: null as string | null, quiet: false, place: "", /** What the address says about the block */ known: { desk, draft: null as string | null } });
@@ -499,6 +504,7 @@ export default function Studio({ host }: { host: Host }) {
       if (mod && !e.altKey && k === "z") return el.closest(".st-composer, .st-setup") ? undefined : done(() => (e.shiftKey ? desk.redo() : desk.undo()));
       if (mod && k === "y") return done(() => desk.redo());
       if (mod && k === "b" && !e.shiftKey && !e.altKey && (simple || big)) return done(() => panes.toggle("right"));
+      if (mod && k === "j" && !e.shiftKey && !e.altKey && big) return done(() => panes.toggle("below"));
       if (mod && k === "s") return done(() => void save(e.shiftKey));
       if (e.key === "Escape" && !writes) return el.closest?.('[role="listbox"], [role="menu"], [role="combobox"], .ui-popup') || document.querySelector(".ui-popup:not([hidden])") ? undefined : done(() => desk.select(null));
       // The rest is for the tree and the inspector
@@ -530,19 +536,11 @@ export default function Studio({ host }: { host: Host }) {
   const over = (d: Dialog) => ({ open: dialog === d, onOpenChange: (o: boolean) => setDialog(o ? d : null) });
   const wait = <p className="st-quiet" role="status">Loading.</p>;
   const work = simple ? <Simple panes={panes} big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
-        <Resizable className="st-cols" autoSaveId="stemblocks-studio:columns" controller={panes.cols} onLayoutChange={panes.read}>
-          <ResizablePanel id="left" defaultSize={18} minSize={12} collapsible>{tabs(PLACES.left, open.left, show, "Contents of the block")}</ResizablePanel>
-          <Grip label="Width of the lists" />
-          <ResizablePanel id="middle" defaultSize={54} minSize={30}>
-            <Resizable orientation="vertical" className="st-rows" autoSaveId="stemblocks-studio:rows" controller={panes.rows} onLayoutChange={panes.read}>
-              <ResizablePanel id="scene" defaultSize={62} minSize={25}>{stage}</ResizablePanel>
-              <Grip label="Height of the scene" />
-              <ResizablePanel id="below" defaultSize={38} minSize={15} collapsible>{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</ResizablePanel>
-            </Resizable>
-          </ResizablePanel>
-          <Grip label="Width of the inspector" />
-          <ResizablePanel id="right" defaultSize={28} minSize={20} collapsible>{tabs(PLACES.right, open.right, show, "Inspector and assistant")}</ResizablePanel>
-        </Resizable>
+        <Group name="tools" by="cols" panes={panes} all={flip(places.panel === "left", [
+          { id: "left", size: 18, min: 12, grip: "Width of the lists", children: tabs(PLACES.left, open.left, show, "Contents of the block") },
+          { id: "middle", size: 54, min: 30, children: <Scene panes={panes} stage={stage} size={38} grip="Size of the panel at the scene">{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</Scene> },
+          { id: "right", size: 28, min: 20, grip: "Width of the inspector", children: tabs(PLACES.right, open.right, show, "Inspector and assistant") },
+        ])} />
       ) : (
         <div className="st-small">{stage}{tabs(PANELS.map(([p]) => p), one, show, "Panels")}</div>
   );
@@ -560,13 +558,12 @@ export default function Studio({ host }: { host: Host }) {
         )}
         {view === "lesson" && lesson !== null && <Suspense fallback={wait}><LessonEditor key={lesson} id={lesson} lessons={lessons} host={host} onTeach={teach} onClose={home} /></Suspense>}
         {view === "teach" && teaching && <Suspense fallback={wait}><Teach items={teaching.items} start={teaching.start} host={host} onClose={endTeach} /></Suspense>}
-        {view === "edit" && <Bar panes={panes} sides={simple ? ["right"] : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} full={full} onProjects={big ? undefined : () => setDialog("projects")} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
+        {view === "edit" && <Bar panes={panes} sides={simple ? (big ? ["below", "right"] : ["right"]) : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} full={full} onProjects={big ? undefined : () => setDialog("projects")} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
         {view === "edit" && (big ? (
-          <Resizable className="st-cols" autoSaveId="stemblocks-studio:projects" controller={panes.outer} onLayoutChange={panes.read}>
-            <ResizablePanel id="projects" defaultSize={15} minSize="12rem" maxSize={30} collapsible><nav className="st-aside" aria-label="Projects"><ProjectList onNew={() => setDialog("new")} /></nav></ResizablePanel>
-            <Grip label="Width of the projects" />
-            <ResizablePanel id="work" minSize={60}>{work}</ResizablePanel>
-          </Resizable>
+          <Group name="projects" by="outer" panes={panes} all={flip(places.projects === "right", [
+            { id: "projects", size: 15, min: "12rem", max: 30, grip: "Width of the projects", children: <nav className="st-aside" aria-label="Projects"><ProjectList onNew={() => setDialog("new")} /></nav> },
+            { id: "work", min: 40, children: work },
+          ])} />
         ) : work)}
         <Window title="Projects" {...over("projects")}><ProjectList onNew={() => setDialog("new")} onOpen={() => setDialog(null)} /></Window>
         <Palette {...over("add")} />
@@ -580,6 +577,7 @@ export default function Studio({ host }: { host: Host }) {
   );
 }
 
+const flip = <T,>(on: boolean, all: T[]): T[] => (on ? all.reverse() : all);
 function Count() {
   const n = useDesk((v) => (v.slip ? 1 : v.issues.length));
   const bad = useDesk((v) => !!v.slip || v.issues.some((i) => i.level === "error"));

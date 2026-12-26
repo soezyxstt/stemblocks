@@ -32,7 +32,7 @@ export function pack(c: SavedChat, rev: number): Kept {
       return { ...i, ...(files && { files }) };
     }
     const pieces = i.pieces.toReversed().map((p) => {
-      if (p.t === "text") return p;
+      if (p.t !== "step") return p;
       const { before, after, result, ...step } = p.step;
       const image = result?.image && room-- > 0 ? result.image : undefined;
       return { t: "step", step: { ...step, ...(result && { result: { ...result, image } }), before: ref(before), after: ref(after) } };
@@ -49,7 +49,7 @@ export function unpack(v: unknown): (SavedChat & { rev: number }) | null {
     ...i, before: text(i.before) ?? "", after: text(i.after) ?? "",
     // The app was closed while it worked
     end: i.end ?? { why: "stopped" },
-    pieces: i.pieces.map((p): Piece => p.t === "text" ? p : { t: "step", step: { ...p.step, before: text(p.step.before), after: text(p.step.after), result: p.step.result ?? { id: p.step.call.id, name: p.step.call.name, text: "Stopped", error: true } } }),
+    pieces: i.pieces.map((p): Piece => p.t !== "step" ? p : { t: "step", step: { ...p.step, before: text(p.step.before), after: text(p.step.after), result: p.step.result ?? { id: p.step.call.id, name: p.step.call.name, text: "Stopped", error: true } } }),
   });
   return { items, past: k.past ?? [], voice: k.voice ?? "", session: k.session, rev: k.rev };
 }

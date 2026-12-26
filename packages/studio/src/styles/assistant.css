@@ -9,12 +9,26 @@
   .st-ideas ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; justify-items: start; }
   .st-ideas ul button { padding: 0.375rem 0.625rem; border: 0; border-radius: var(--radius); background: var(--muted); font-size: 0.875rem; text-align: left; cursor: pointer; }
   .st-ideas ul button:hover { background: var(--border); }
-  .st-you { margin: 1rem 0 0.75rem 2rem; margin-left: auto; width: fit-content; max-width: 88%; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .st-mine { display: flex; align-items: flex-end; justify-content: flex-end; gap: 0.125rem; margin: 1rem 0 0.75rem; }
+  .st-mine .copy { flex: none; min-width: 1.75rem; height: 1.75rem; margin-bottom: 0.25rem; }
+  .st-mine .copy svg { width: 0.875rem; height: 0.875rem; }
+  .st-you { min-width: 0; max-width: 88%; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
   .st-it { display: grid; gap: 0.5rem; }
   .st-said { display: grid; gap: 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .st-said ul { padding-left: 1.125rem; }
   .st-said code { font-size: 0.8125rem; padding: 0.0625rem 0.25rem; border-radius: 3px; background: var(--muted); }
   .st-wait { color: var(--muted-foreground); animation: st-breathe 1.8s ease-in-out infinite alternate; }
+  /* What happens between two steps: it can take minutes */
+  .st-now { display: grid; gap: 0.25rem; }
+  .st-now > p:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+  .st-now time { color: var(--muted-foreground); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .st-now .st-note { font-size: 0.8125rem; }
+  /* The last lines of its thoughts. New words push the old ones out at the top */
+  .st-thought { display: flex; flex-direction: column; justify-content: flex-end; max-height: 4lh; overflow: hidden; color: var(--muted-foreground); font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .st-waits { display: grid; gap: 0.5rem; margin-top: 1rem; padding: 0; list-style: none; }
+  .st-waits li { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0.25rem; }
+  .st-waits li > div { max-width: 88%; padding: 0.5rem 0.75rem; border: 1px dashed var(--border); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .st-waits small { color: var(--muted-foreground); font-size: 0.8125rem; }
   @keyframes st-breathe { to { opacity: 0.55; } }
   .st-step { min-width: 0; font-size: 0.8125rem; animation: st-in var(--step) var(--out); }
   .st-step > button { display: flex; align-items: flex-start; gap: 0.25rem; width: 100%; padding: 0.125rem 0; border: 0; background: none; color: var(--muted-foreground); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -25,7 +39,13 @@
   .st-step[data-state="busy"] > button { animation: st-breathe 1.2s ease-in-out infinite alternate; }
   .st-step > button .st-icon { margin-top: 0.125rem; width: 0.875rem; height: 0.875rem; transition: rotate var(--quick); }
   .st-step > button[aria-expanded="true"] .st-icon { rotate: 90deg; }
-  .st-step img { width: min(100%, 15rem); margin: 0.375rem 0 0.25rem 1.125rem; border-radius: 4px; border: 1px solid var(--border); }
+  .st-step > .st-seen { width: min(100% - 1.125rem, 15rem); margin: 0.375rem 0 0.25rem 1.125rem; padding: 0; border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; transition: border-color var(--quick); }
+  .st-step > .st-seen:hover { border-color: var(--foreground); }
+  .st-seen img { width: 100%; border-radius: 3px; }
+  .st-large { display: grid; gap: 0.75rem; }
+  .st-large img { justify-self: center; max-width: 100%; border: 1px solid var(--border); border-radius: 4px; }
+  /* One picture is seen whole */
+  .st-large img:only-child { max-height: calc(84vh - 6rem); }
   :is(.st-step, .st-mcp) pre { max-height: 16rem; overflow: auto; margin: 0.25rem 0; padding: 0.5rem 0.625rem; border-radius: 4px; background: var(--muted); font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .st-step .st-diff { animation: st-diff-in var(--step) var(--out); }
   .st-step .st-diff pre { padding: 0.25rem 0; }
@@ -94,6 +114,7 @@
   .st-choices > nav button { min-height: 2rem; padding: 0 0.625rem; border: 0; border-radius: 4px; background: none; color: var(--muted-foreground); font-size: 0.875rem; text-align: left; cursor: pointer; transition: color var(--quick), background var(--quick); }
   .st-choices > nav button:hover { color: var(--foreground); }
   .st-choices > nav button[aria-current] { background: var(--muted); color: var(--foreground); }
+  .st-set-head { margin: 1.5rem 0 0.25rem; }
   .st-choices > section { display: grid; }
   .st-choice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.375rem 1.5rem; min-height: 3.25rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
   .st-choice > span:first-child { flex: 1 1 14rem; min-width: 0; }

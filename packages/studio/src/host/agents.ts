@@ -41,6 +41,10 @@ export type AgentAsk = {
 export type AgentEvent =
   | { t: "session"; id: string }
   | { t: "text"; s: string }
+  /** What it thinks. Not every program tells */
+  | { t: "thought"; s: string }
+  /** A piece of a tool call that is being written. The first one has its name */
+  | { t: "writing"; name: string | null; s: string }
   | { t: "usage"; in: number; cached: number; out: number };
 export type AgentEnd = { why: "done" | "stopped" | "error"; /** In plain words, with what to do */ message?: string };
 /** A tool call that came in over MCP. `run` is null for an agent that the person started in their own terminal */

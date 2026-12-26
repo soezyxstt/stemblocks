@@ -1,5 +1,5 @@
 "use client";
-import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, rawPick, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc, type Text } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -128,6 +128,17 @@ export function Maths({ text }: { text: string }): ReactNode {
   const spans = mathSpans(text);
   if (spans.length === 1 && spans[0].t === "text") return spans[0].s;
   return spans.map((p, i) => <Fragment key={i}>{p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.s}</Fragment>);
+}
+
+const bareTex = (s: string) => s.replace(/[\s{}]|\\(?:mathrm|text)/g, "");
+/** A name with its maths. The symbol that stands beside it is not said twice: "Centre of mass x_G" with x_G. */
+export function Named({ text, tex }: { text: Text | undefined; tex?: string }): ReactNode {
+  const { stem } = useBlock();
+  const raw = rawPick(text, stem.locale);
+  const spans = tex ? mathSpans(raw) : [];
+  const last = spans.at(-1);
+  if (!last || last.t !== "tex" || bareTex(last.s) !== bareTex(tex!)) return <Maths text={raw} />;
+  return spans.slice(0, -1).map((p, i) => <Fragment key={i}>{p.t === "tex" ? <StemTex>{p.s}</StemTex> : i === spans.length - 2 ? p.s.trimEnd() : p.s}</Fragment>);
 }
 
 /**
@@ -351,7 +362,7 @@ export function StemStory(props: ComponentProps<"div">) {
             <>
               {now.ask?.guess ? <Guessing ask={now.ask} guess={now.ask.guess} keep={keep} /> : now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
               {/* The title says what the reader will understand, so it comes after the choice */}
-              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title">{said(stem, now.beat.title)}</p><Telling parts={inLocale(now.words, stem.locale)} /></div>}
+              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title"><Named text={now.beat.title} /></p><Telling parts={inLocale(now.words, stem.locale)} /></div>}
               {/* On a phone the question and the reply have pushed the steps out of sight */}
               {!waits && now.ask && at < beats.length - 1 && <Button data-kind="main" data-of="on" onClick={() => stem.next()}>{words.next}</Button>}
             </>

@@ -1,5 +1,5 @@
 "use client";
-import { inLocale, register, Stem, StemError, stemById, stems, onStems, pick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
+import { inLocale, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
 import { moment } from "@stemblocks/core/agent";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -221,6 +221,6 @@ export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, st
 export function askOf(stem: Stem): Ask {
   return { stem, cite: stem.cite(), context: moment(stem), selected: stem.snap.selected };
 }
-/** A text in the language of the block. */
-export const said = (stem: Stem, t: Text | undefined) => pick(t, stem.locale);
+/** Plain words, for a name that is read aloud or stands where no maths can be drawn. `Named` draws it. */
+export const said = (stem: Stem, t: Text | undefined) => plainMaths(rawPick(t, stem.locale));
 export { inLocale };

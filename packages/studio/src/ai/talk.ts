@@ -10,17 +10,22 @@ import type { SavedChat } from "../model/chats.ts";
 import { prefs } from "../model/prefs.ts";
 import type { Skill } from "./guides.ts";
 import { question, systemPrompt, type Past } from "./prompt.ts";
+import type { Tool } from "./loop.ts";
 import { leftOver, nothingOpen, tools, type Bench } from "./tools.ts";
 import type { Call, Message, Provider, Result, Usage } from "./types.ts";
 
 export type Step = { call: Call; result?: Result; /** The document around a change */ before?: string; after?: string };
-export type Piece = { t: "text"; s: string } | { t: "step"; step: Step };
-export type Item = { who: "person"; text: string; files?: readonly Attached[] } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; before: string; after: string };
-export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean; /** What stands in the message box */ text: string };
+export type Piece = { t: "text"; s: string } | /** What the person said while it worked */ { t: "person"; s: string } | { t: "step"; step: Step };
+export type Item = { who: "person"; text: string; files?: readonly Attached[] } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; /** In milliseconds */ took?: number; before: string; after: string };
+export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean; /** What stands in the message box */ text: string; /** What it does at this moment. Null when it does nothing */ doing: Doing | null; waiting: readonly Waiting[] };
+/** What can be told about the time between two steps, which can be minutes */
+export type Doing = { since: number; /** The end of what it thinks */ thought: string; /** The tool call that is being written */ name: string | null; json: string };
+/** A message that was sent while the assistant worked. `steer`: it goes into the work at the next step */
+export type Waiting = { id: string; text: string; files: readonly Attached[]; steer: boolean; setup: Setup };
 
 type Blocks = Pick<Bench, "blocks" | "block">;
 export class Talk {
-  view: Chat = { items: [], busy: false, fresh: false, text: "" };
+  view: Chat = { items: [], busy: false, fresh: false, text: "", doing: null, waiting: [] };
   /** The name it is kept under */
   id: string;
   /** Files that wait in the message box */
@@ -40,11 +45,15 @@ export class Talk {
   private known: string | null = null;
   private open = nothingOpen();
   private stopper: AbortController | null = null;
+  /** Who answered the last question */
+  by?: Setup;
   private agent?: Agent;
   /** It comes from another day. The program of the assistant may have forgotten it by now */
   private cold = false;
   private offered?: Promise<void>;
   private terminal?: { queue: ReturnType<typeof calls>; timer?: ReturnType<typeof setTimeout>; pending: number };
+  private shown = 0;
+  private late?: ReturnType<typeof setTimeout>;
   private readonly listeners = new Set<() => void>();
   constructor(desk: Desk, engine: Engine, skill: () => Promise<Skill>, blocks: Blocks, make = providerFor, id = crypto.randomUUID().slice(0, 8)) {
     this.id = id;
@@ -132,7 +141,7 @@ export class Talk {
       return await group.queue.call(c);
     } finally {
       group.pending--;
-      if (!group.pending && this.terminal === group) group.timer = setTimeout(() => this.endTerminal(), 20_000);
+      if (!group.pending && this.terminal === group) group.timer = setTimeout(() => (this.endTerminal(), this.next()), 20_000);
     }
   }
   private endTerminal() {
@@ -169,6 +178,24 @@ export class Talk {
   }
   private events(id: string) {
     return (e: Event) => {
+      const { doing } = this.view;
+      if (e.t === "thought" || e.t === "writing") {
+        if (!doing || !this.stopper) return;
+        if (e.t === "thought") doing.thought = (doing.thought + e.s).slice(-1500);
+        else if (e.name) [doing.name, doing.json] = [e.name, ""];
+        else doing.json += e.s;
+        // They come many times a second
+        const wait = this.shown + 250 - Date.now();
+        const show = () => {
+          this.late = undefined;
+          this.shown = Date.now();
+          if (this.view.doing) this.set({ doing: { ...this.view.doing } });
+        };
+        if (wait <= 0) show();
+        else this.late ??= setTimeout(show, wait);
+        return;
+      }
+      if (doing && (e.t === "call" || e.t === "result" || e.t === "text")) this.view = { ...this.view, doing: idle() };
       if (e.t === "text") this.answer(id, ({ pieces }) => {
         const last = pieces.at(-1);
         return { pieces: last?.t === "text" ? [...pieces.slice(0, -1), { t: "text", s: last.s + e.s }] : [...pieces, { t: "text", s: e.s }] };
@@ -201,6 +228,39 @@ export class Talk {
     this.told = new Set();
     this.open = nothingOpen();
   }
+  /** Sends a message, or keeps it when the assistant is at work. */
+  async say(text: string, setup: Setup, files: readonly Attached[] = [], how: "steer" | "queue" = "steer"): Promise<void> {
+    if (!this.view.busy) return this.ask(text, setup, files);
+    // Files can only go with a question
+    const steer = how === "steer" && !files.length && !this.terminal;
+    this.set({ waiting: [...this.view.waiting, { id: crypto.randomUUID(), text: text.trim(), files, steer, setup }] });
+  }
+  unsay(id: string): Waiting | undefined {
+    const w = this.view.waiting.find((x) => x.id === id);
+    this.set({ waiting: this.view.waiting.filter((x) => x.id !== id) });
+    return w;
+  }
+  /** The next message that waits becomes a question. What came too late for the last step goes first. */
+  next(): void {
+    const all = this.view.waiting;
+    const w = all.find((x) => x.steer) ?? all[0];
+    if (!w || this.view.busy) return;
+    const mine = w.steer ? all.filter((x) => x.steer) : [w];
+    this.set({ waiting: all.filter((x) => !mine.includes(x)) });
+    void this.ask(mine.map((x) => x.text).join("\n\n"), w.setup, w.files);
+  }
+  /** Puts what the person has said meanwhile behind the result of a step. Every assistant reads that, and at once. */
+  private steered(all: Tool[], id: string, mark: string): Tool[] {
+    return all.map((tool) => ({ ...tool, run: async (input, signal) => {
+      const r = await tool.run(input, signal);
+      const words = this.view.waiting.filter((w) => w.steer);
+      if (!words.length || signal.aborted) return r;
+      this.set({ waiting: this.view.waiting.filter((w) => !w.steer) });
+      for (const w of words) this.answer(id, ({ pieces }) => ({ pieces: [...pieces, { t: "person", s: w.text }] }));
+      const { text, image } = typeof r === "string" ? { text: r, image: undefined } : r;
+      return { text: `${text}\n\n${mark}\n${words.map((w) => w.text).join("\n\n")}`, image };
+    } }));
+  }
   stop(): void {
     this.stopper?.abort();
     this.endTerminal();
@@ -232,12 +292,15 @@ export class Talk {
     if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
-    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || (agent && !this.cold) ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
+    const mark = `[person ${crypto.randomUUID().slice(0, 8)}]`;
+    const began = Date.now();
+    const said = question(text.trim(), { mark, selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || (agent && !this.cold) ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
     const images = files.flatMap((f) => f.pictures);
     this.voice = now;
+    this.by = setup;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
-    this.set({ busy: true, fresh, items: [...this.view.items, { who: "person", text: text.trim(), ...(files.length ? { files } : {}) }, { who: "assistant", desktop: !!agent, id, pieces: [], before: view.text, after: view.text }] });
+    this.set({ busy: true, fresh, doing: idle(), items: [...this.view.items, { who: "person", text: text.trim(), ...(files.length ? { files } : {}) }, { who: "assistant", desktop: !!agent, id, pieces: [], before: view.text, after: view.text }] });
     const title = text.trim().replace(/\s+/g, " ");
     const label = `Assistant: ${title.length > 48 ? `${title.slice(0, 46).trimEnd()}…` : title}`;
     const skill = await this.skill().catch(() => null);
@@ -245,7 +308,7 @@ export class Talk {
     let end: End;
     try {
       if (!skill) throw new Error("The instructions did not load");
-      const work = { tools: tools(this.bench(id, label, skill.guides, this.told), open), signal, on: this.events(id) };
+      const work = { tools: this.steered(tools(this.bench(id, label, skill.guides, this.told), open), id, mark), signal, on: this.events(id) };
       const system = systemPrompt(skill, prefs().steps);
       const review = () => {
         const reminder = leftOver(open);
@@ -265,7 +328,7 @@ export class Talk {
           // The program does not have this conversation any more. It gets the last questions in short, and the block
           program.session = undefined;
           this.known = desk.view.text;
-          end = await program.answer({ ...q, prompt: question(text.trim(), { past, document: desk.view.text }) + enclosed(files) }, work, review);
+          end = await program.answer({ ...q, prompt: question(text.trim(), { mark, past, document: desk.view.text }) + enclosed(files) }, work, review);
         }
       } else {
         const provider = await this.make(setup);
@@ -274,19 +337,25 @@ export class Talk {
     } catch (e) {
       end = signal.aborted ? { why: "stopped" } : { why: "error", message: agent ? reason(e) : "The assistant could not start. Reload the page and ask again" };
     }
-    this.answer(id, () => ({ end }));
+    this.answer(id, () => ({ end, took: Date.now() - began }));
     // "New conversation" may have been pressed while this one ended
     if (history === this.history) {
       const mine = this.view.items.find((i) => i.who === "assistant" && i.id === id) as Extract<Item, { who: "assistant" }> | undefined;
       const last = mine?.pieces.at(-1);
-      this.past = [...this.past, { asked: text.trim() + (files.length ? ` (with ${files.map((f) => f.name).join(", ")}, which you no longer have)` : ""), did: mine?.pieces.flatMap((p) => (p.t === "step" && p.step.after !== undefined ? sayStep(p.step) : [])) ?? [], said: last?.t === "text" ? last.s.trim() : "" }].slice(-8);
+      this.past = [...this.past, { asked: [text.trim(), ...(mine?.pieces.flatMap((p) => (p.t === "person" ? p.s : [])) ?? [])].join("\n") + (files.length ? ` (with ${files.map((f) => f.name).join(", ")}, which you no longer have)` : ""), did: mine?.pieces.flatMap((p) => (p.t === "step" && p.step.after !== undefined ? sayStep(p.step) : [])) ?? [], said: last?.t === "text" ? last.s.trim() : "" }].slice(-8);
       if (agent && end.why !== "done") this.known = null;
       if (end.why === "done" && !this.agent?.parted) this.cold = false;
       if (agent ? !this.agent?.session : end.why === "done") this.forget();
     }
     if (this.agent) this.agent.parted = false;
     this.stopper = null;
-    this.set({ busy: false });
+    clearTimeout(this.late);
+    this.late = undefined;
+    const done = end.why === "done";
+    // What was meant for this answer does not slip into another one
+    this.set({ busy: false, doing: null, ...(!done && { waiting: this.view.waiting.map((w) => ({ ...w, steer: false })) }) });
+    // After a stop or a mistake the person decides
+    if (done) this.next();
   }
   private changed(id: string, before: string, after: string) {
     this.answer(id, ({ pieces }) => {
@@ -296,6 +365,7 @@ export class Talk {
   }
 }
 
+const idle = (): Doing => ({ since: Date.now(), thought: "", name: null, json: "" });
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String).join(", ") : "");
 /** A step in the words of the person. What a model wrote is shown as text and nothing else. */
 export function sayStep({ call, result, after }: Step): string {

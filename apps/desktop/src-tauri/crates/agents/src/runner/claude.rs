@@ -115,6 +115,15 @@ pub(super) fn parse(v: &Value, e: &mut Events<'_>) -> Result<bool> {
         Some("stream_event") if v["event"]["delta"]["type"] == "text_delta" => {
             e.text(&v["event"]["delta"]["text"])
         }
+        Some("stream_event") if v["event"]["delta"]["type"] == "thinking_delta" => {
+            e.thought(&v["event"]["delta"]["thinking"])
+        }
+        Some("stream_event") if v["event"]["content_block"]["type"] == "tool_use" => {
+            e.writing(&v["event"]["content_block"]["name"], &Value::Null)
+        }
+        Some("stream_event") if v["event"]["delta"]["type"] == "input_json_delta" => {
+            e.writing(&Value::Null, &v["event"]["delta"]["partial_json"])
+        }
         Some("assistant") => {
             if !e.partial
                 && let Some(parts) = v["message"]["content"].as_array()

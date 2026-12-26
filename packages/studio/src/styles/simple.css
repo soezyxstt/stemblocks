@@ -10,9 +10,7 @@
   .st-bar .theme-switch { min-height: 2rem; }
 
   .st-simple { flex: 1; min-height: 0; }
-  .st-simple-scene { height: 100%; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(8rem, 34%); }
-  .st-simple-beside { min-height: 0; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--border); }
-  .st-simple-scene:has(> .st-simple-beside .st-quiet) { grid-template-rows: minmax(0, 1fr) auto; }
+  .st-simple-beside { height: 100%; overflow: auto; overscroll-behavior: contain; }
   .st-simple-panel { min-width: 0; }
   .st-pane[aria-expanded="false"] { color: var(--muted-foreground); }
 
@@ -70,7 +68,6 @@
     .st-bar > h1 { max-width: 26ch; }
   }
   @media (width < 64rem) {
-    .st-simple-scene { grid-template-rows: minmax(0, 1fr); }
     .st-simple-panel > [role="tablist"] { height: 2.75rem; }
     .st-swap { min-height: 2.5rem; }
     .st .st-plain textarea { padding-block: 0.5rem; }

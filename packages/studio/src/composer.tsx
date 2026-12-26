@@ -11,13 +11,14 @@ import { fetchModels, modelCache } from "./ai/providers.ts";
 import { setupsOf } from "./ai/setups.ts";
 import { canHear, LANGUAGES, listen, savedLanguage, saveLanguage, speak, type Hearing } from "./ai/voice.ts";
 import { useDesk, useStudio } from "./context.tsx";
-import { prefs } from "./model/prefs.ts";
+import { prefs, watchPrefs } from "./model/prefs.ts";
 import type { Host } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
 import { AUTO, levelOptions, nameOfChoice, useSetup } from "./settings.tsx";
+import { Picture, srcOf } from "./ui/picture.tsx";
 import { SelectField } from "./ui/select.tsx";
 
-type ComposerProps = { text: string; setText: (s: string) => void; field: RefObject<HTMLTextAreaElement | null>; /** What is missing before a question can be sent */ lack: string | null; /** Resolves when the answer has ended */ onSend: (s: string, files: Attached[]) => Promise<Sent> };
+type ComposerProps = { text: string; setText: (s: string) => void; field: RefObject<HTMLTextAreaElement | null>; /** What is missing before a question can be sent */ lack: string | null; /** Resolves when the answer has ended */ onSend: (s: string, files: Attached[], how?: "steer" | "queue") => Promise<Sent> };
 /** The last words of the answer, and whether it failed before anything happened */
 export type Sent = { said: string; failed: boolean };
 
@@ -92,14 +93,17 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
     }
   };
   const ready = !!(text.trim() || files.length) && !reading;
-  const send = () => {
-    if (!ready || chat.busy) return;
+  const { meanwhile } = useSyncExternalStore(watchPrefs, prefs);
+  /** `other`: the way that is not the usual one */
+  const send = (other = false) => {
+    if (!ready) return;
     if (lack) return settings();
     const s = text.trim() || "Use what I attached for this block.";
     setText("");
     setFiles([]);
     setBad("");
-    void submit(s, files, s);
+    if (chat.busy) void onSend(s, files, (meanwhile === "steer") !== other ? "steer" : "queue");
+    else void submit(s, files, s);
   };
   return (
     <form ref={form} className="st-composer" data-over={over || undefined} onSubmit={(e) => (e.preventDefault(), send())}
@@ -125,29 +129,29 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
           </ul>
         )}
         {speaks ? <Speaking voice={voice} host={host} /> : (
-          <textarea ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.items.length ? "Ask for the next change" : "What should this block show?"} onChange={(e) => setText(e.target.value)}
+          <textarea ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.busy ? "Add something while it works" : chat.items.length ? "Ask for the next change" : "What should this block show?"} onChange={(e) => setText(e.target.value)}
             onPaste={(e) => e.clipboardData.files.length && (e.preventDefault(), void add(e.clipboardData.files))}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send())} />
+            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send(e.ctrlKey || e.metaKey))} />
         )}
         <div className="st-composer-tools">
           <input ref={input} type="file" multiple hidden accept={ACCEPT} onChange={(e) => (void add(e.target.files ?? []), (e.target.value = ""))} />
           <button type="button" className="st-tool" aria-label="Attach a file" title="Attach a picture, a PDF or a text file" onClick={() => input.current?.click()}><Icon name="clip" /></button>
           {voice.can && <>
-            <button type="button" className="st-tool" disabled={speaks || chat.busy} aria-label="Dictate" title="Dictate: speak, then check the text" onClick={() => void voice.start(false)}><Icon name="mic" /></button>
+            <button type="button" className="st-tool" disabled={speaks} aria-label="Dictate" title="Dictate: speak, then check the text" onClick={() => void voice.start(false)}><Icon name="mic" /></button>
             <button type="button" className="st-tool" disabled={(speaks && !voice.hands) || (chat.busy && !speaks)} aria-pressed={speaks && voice.hands} aria-label="Voice conversation" title="Voice conversation: speak, without the keyboard" onClick={() => (speaks ? voice.end() : lack ? settings() : void voice.start(true))}><Icon name="wave" /></button>
           </>}
           <span className="st-pickers"><ModelPicker lack={lack} />{!lack && <LevelPicker />}</span>
-          {chat.busy ? <button type="button" className="st-send" aria-label="Stop" title="Stop" onClick={() => (voice.end(), talk.stop())}><Icon name="stop" /></button>
-            : <button type="submit" className="st-send" aria-label="Send" title="Send (Enter)" disabled={!ready || speaks}><Icon name="send" /></button>}
+          {chat.busy && <button type="button" className="st-send" aria-label="Stop" title="Stop" onClick={() => (voice.end(), talk.stop())}><Icon name="stop" /></button>}
+          {(!chat.busy || ready) && <button type="submit" className="st-send" aria-label="Send" title={!chat.busy ? "Send (Enter)" : meanwhile === "steer" ? "Steer (Enter). Ctrl Enter puts it in the queue" : "Queue (Enter). Ctrl Enter steers"} disabled={!ready || speaks}><Icon name="send" /></button>}
         </div>
       </div>
     </form>
   );
 }
-const FileMark = ({ file }: { file: Attached }) => file.kind !== "text" && file.pictures[0] ? <img src={`data:${file.pictures[0].mime};base64,${file.pictures[0].base64}`} alt="" /> : <Icon name="page" />;
+const FileMark = ({ file }: { file: Attached }) => file.kind !== "text" && file.pictures[0] ? <img src={srcOf(file.pictures[0])} alt="" /> : <Icon name="page" />;
 /** The files of a message that was sent */
 export function Files({ files }: { files: readonly Attached[] }) {
-  return <ul className="st-chips" aria-label="Attached">{files.map((f) => <li key={f.id}><FileMark file={f} /><span title={f.name}>{f.name}</span></li>)}</ul>;
+  return <ul className="st-chips" aria-label="Attached">{files.map((f) => <li key={f.id}>{f.pictures.length ? <Picture className="st-chip" pictures={f.pictures} title={f.name} label={`Show ${f.name}`}><FileMark file={f} /><span>{f.name}</span></Picture> : <><FileMark file={f} /><span title={f.name}>{f.name}</span></>}</li>)}</ul>;
 }
 
 // ------------------------------------------------------------------ who answers
@@ -157,7 +161,7 @@ type Who = { provider: Choice; name: string; entries: Entry[]; levels: (model: s
 const LONG = 60;
 
 /** The assistants that are ready, and what they have. The programs are asked only when somebody opens a list */
-function useWho() {
+export function useWho() {
   const { host } = useStudio();
   const setup = useSetup() ?? FIRST;
   const setups = useMemo(() => host.agents && setupsOf(host.agents, (url) => host.visit?.(url)), [host]);

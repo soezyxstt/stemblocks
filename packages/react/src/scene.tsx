@@ -11,7 +11,7 @@ import { StemSides } from "./mini.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
 import { inLocale, near, orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
-import { light, Rich, StemTex, toned, unlight } from "./words.tsx";
+import { light, Named, Rich, StemTex, toned, unlight } from "./words.tsx";
 
 /** The scene. Drag to turn it, click a part to name it, take a handle to move it. */
 export function StemStage({ eager = false, children, style, ...props }: ComponentProps<"div"> & { /** Draws at once, for a scene that is always in sight. Otherwise it waits until the reader comes near */ eager?: boolean }) {
@@ -95,7 +95,7 @@ function LegendRow({ row }: { row: CLegend }) {
   const { seen, away, last, gone } = stem.rowState(row);
   return (
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
-      <dt><i aria-hidden="true" data-sign={row.sign} />{said(stem, row.label)}{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
+      <dt><i aria-hidden="true" data-sign={row.sign} /><Named text={row.label} tex={row.tex} />{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
       <dd suppressHydrationWarning>{text()}</dd>
       {!row.most && <Difference f={row.f} digits={row.digits} unit={row.unit} top={top} />}
     </div>

@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { check } from "../src/check.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
-import { DRAWN, fmt, math, pick, plain, undrawn } from "../src/text.ts";
+import { DRAWN, fmt, math, mathSpans, pick, plain, plainMaths, undrawn } from "../src/text.ts";
 import { BOLD, REGULAR } from "../src/glyphs.ts";
 
 test("fmt formats zero cleanly without trailing zeroes when scale is unknown", () => {
@@ -65,4 +65,15 @@ test("every --set counts", () => {
   const run = (...set: string[]) => spawnSync(process.execPath, ["packages/core/src/cli.ts", "compute", "-", "10*a + b", ...set], { cwd: new URL("../../..", import.meta.url), input: JSON.stringify(doc("x", { params: { a: { value: 1, hidden: true }, b: { value: 1, hidden: true } } })), encoding: "utf8" }).stdout;
   assert.match(run("--set", "a=2", "--set", "b=3"), /\b23\b/);
   assert.match(run("--set", "a=2,b=3", "--set", "a=4"), /\b43\b/);
+});
+
+test("symbols without dollar signs are maths, names of files and of code are not", () => {
+  const spans = (s: string) => mathSpans(s).map((p) => (p.t === "tex" ? `[${p.s}]` : p.s)).join("");
+  assert.equal(spans("It tilts because K_12 is nonzero"), "It tilts because [K_{12}] is nonzero");
+  assert.equal(spans("omega_1, x_{node,1} and $v_0$"), "[\\omega_{1}], [x_{node,1}] and [v_0]");
+  assert.equal(spans("my_file.x_1 a_b_c f_1(x)"), "my_file.x_1 a_b_c f_1(x)");
+  assert.equal(spans("Open x_1.json"), "Open x_1.json");
+  const doc = { id: "x", title: "T", about: "The node x_{node,1} moves", nodes: {} } as unknown as StemDoc;
+  assert.ok(!check(doc).issues.some((i) => i.path === "about" && i.level === "error"));
+  assert.equal(plainMaths("Mode x_1"), "Mode x₁");
 });

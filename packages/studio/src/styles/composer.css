@@ -29,6 +29,8 @@
   .st-chips .st-icon { width: 0.875rem; height: 0.875rem; }
   .st-chips button { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: -0.375rem; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; }
   .st-chips button:hover { background: var(--muted); }
+  .st-chips .st-chip { display: flex; align-items: center; gap: 0.375rem; width: auto; min-width: 0; height: auto; margin: 0; cursor: zoom-in; }
+  .st-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-you .st-chips { margin-top: 0.375rem; }
 
   .st-models { width: min(20rem, calc(100vw - 1rem)); max-height: min(26rem, var(--available-height, 26rem)); display: flex; flex-direction: column; overflow: hidden; }

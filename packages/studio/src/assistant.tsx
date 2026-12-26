@@ -1,8 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import "./styles/assistant.css";
+import { Copy } from "./ui/copy.tsx";
 import { Fold } from "./ui/fold.tsx";
+import { Picture, srcOf } from "./ui/picture.tsx";
 import { FIRST, lacking } from "./ai/keys.ts";
-import { sayStep, type Item, type Step } from "./ai/talk.ts";
+import { sayStep, type Item, type Step, type Waiting } from "./ai/talk.ts";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import type { Attached } from "./ai/attach.ts";
@@ -32,9 +34,13 @@ export function Assistant() {
   // New lines stay in view, unless the person has scrolled up to read
   useEffect(() => {
     if (stick.current) list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [chat.items]);
-  const send = async (s: string, files: Attached[]): Promise<Sent> => {
+  }, [chat.items, chat.waiting, chat.doing]);
+  const send = async (s: string, files: Attached[], how?: "steer" | "queue"): Promise<Sent> => {
     stick.current = true;
+    if (talk.view.busy) {
+      await talk.say(s, setup, files, how);
+      return { said: "", failed: false };
+    }
     await talk.ask(s, setup, files);
     const end = talk.view.items.at(-1);
     const words = end?.who === "assistant" && end.end?.why === "done" ? end.pieces.at(-1) : undefined;
@@ -58,6 +64,7 @@ export function Assistant() {
         )}
         {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>Show {from} earlier</button></p>}
         {chat.items.slice(from).map((item, i) => <Entry key={from + i} item={item} choose={settings} live={chat.busy && item === last} />)}
+        {chat.waiting.length > 0 && <Waits all={chat.waiting} busy={chat.busy} />}
         {chat.fresh && !chat.busy && <p className="st-quiet">You chose another AI model. It does not know what was said before your last question.</p>}
       </div>
       <Composer text={text} setText={setText} field={field} lack={lack} onSend={send} />
@@ -70,22 +77,74 @@ export function Assistant() {
 const Entry = memo(function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () => void }) {
   const { desk } = useStudio();
   const now = useDesk((v) => item.who === "assistant" && v.text === item.after);
-  if (item.who === "person") return <div className="st-you"><span className="said">You: </span>{item.text}{item.files && <Files files={item.files} />}</div>;
+  if (item.who === "person") return <Mine text={item.text} who="You">{item.files && <Files files={item.files} />}</Mine>;
   const changed = item.before !== item.after;
   const mine = changed && now && desk.isLast(item.id);
-  const waiting = live && !item.terminal && item.pieces.at(-1)?.t !== "text";
+  const waiting = live && !item.terminal;
   return (
     <div className="st-it">
       {item.terminal && <b>From your terminal</b>}
-      {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : <StepLine key={i} step={p.step} />))}
-      {waiting && <p className="st-wait">{item.pieces.length ? "Thinking about the next step" : "Thinking"}</p>}
+      {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : p.t === "person" ? <Mine key={i} text={p.s} who="You, while it worked" /> : <StepLine key={i} step={p.step} />))}
+      {waiting && item.pieces.every((p) => p.t !== "step" || p.step.result) && <Now item={item} />}
       {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "The assistant could not finish. Try again.")}{item.end.message && !item.desktop ? "." : ""}</p>}
       {item.desktop && item.end?.why === "error" && <button type="button" className="st-swap" onClick={choose}>Open Settings</button>}
-      {item.cost && !live && <p className="st-cost">{sayCost(item.cost)}</p>}
+      {!live && (item.cost || item.took !== undefined) && <p className="st-cost">{[item.took !== undefined && sayTime(item.took), item.cost && sayCost(item.cost)].filter(Boolean).join(", ")}</p>}
       {changed && !live && <Total item={item} mine={mine} undo={() => desk.undo()} />}
     </div>
   );
 });
+/** What the person wrote, with a button that copies it */
+const Mine = ({ text, who, children }: { text: string; who: string; children?: ReactNode }) => (
+  <div className="st-mine">
+    {text && <Copy text={text} label="Copy your message" />}
+    <div className="st-you"><span className="said">{who}: </span>{text}{children}</div>
+  </div>
+);
+const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const sayTime = (ms: number) => (ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`);
+/** What happens between two steps. That can take minutes, so it says as much as the program tells, and how long it has been. */
+function Now({ item }: { item: Extract<Item, { who: "assistant" }> }) {
+  const { talk } = useStudio();
+  const doing = useSyncExternalStore(talk.subscribe, () => talk.view.doing);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  // Its words are news enough, until it thinks or writes again
+  if (!doing || (item.pieces.at(-1)?.t === "text" && !doing.thought && doing.name === null)) return null;
+  // A new step begins between two ticks
+  const passed = Math.max(0, now - doing.since);
+  const writes = doing.name !== null && /^(write|patch)_block$/.test(doing.name);
+  // The part that it writes at the moment
+  const part = writes ? [...doing.json.matchAll(/"([\w-]{1,40})"\s*:\s*\{\s*"type"\s*:/g)].at(-1)?.[1] : undefined;
+  const steps = item.pieces.flatMap((p) => (p.t === "step" ? p.step : []));
+  const first = item.before === item.after && steps.length > 0;
+  const what = writes ? (doing.name === "write_block" ? "Writing the block" : "Writing a change") : first ? "Working out the block" : steps.length ? "Thinking about the next step" : "Thinking";
+  const thought = doing.thought.replace(/[*#`]/g, "").trim();
+  return (
+    <div className="st-now">
+      <p><span className="st-wait">{what}{part && <>: <code>{part}</code></>}</span><time aria-hidden="true">{clock(passed)}</time></p>
+      {thought && !writes ? <p className="st-thought" aria-hidden="true"><span>{thought}</span></p>
+        : first && passed > 8000 && <p className="st-note">The first version takes the longest. It appears in the scene when it is ready.</p>}
+    </div>
+  );
+}
+/** Messages that were sent while the assistant works. */
+function Waits({ all, busy }: { all: readonly Waiting[]; busy: boolean }) {
+  const { talk } = useStudio();
+  return (
+    <ul className="st-waits" aria-label="Messages that wait">
+      {all.map((w) => (
+        <li key={w.id}>
+          <div><p>{w.text}</p>{w.files.length > 0 && <Files files={w.files} />}<small>{!busy ? "Not sent" : w.steer ? "It reads this at its next step" : "Waits for its turn"}</small></div>
+          <button type="button" className="st-tool" aria-label="Take back" title="Take back" onClick={() => talk.unsay(w.id)}><Icon name="cross" /></button>
+        </li>
+      ))}
+      {!busy && <li><button type="button" className="st-button" onClick={() => talk.next()}>Send now</button></li>}
+    </ul>
+  );
+}
 const COUNT = new Intl.NumberFormat("en-GB", { notation: "compact", maximumSignificantDigits: 3 });
 const sayCost = ({ requests, in: read, cached, out }: NonNullable<Extract<Item, { who: "assistant" }>["cost"]>) =>
   `${requests} ${requests === 1 ? "request" : "requests"}, ${COUNT.format(read)} tokens read${cached ? ` (${COUNT.format(cached)} from the cache)` : ""}, ${COUNT.format(out)} written`;
@@ -118,7 +177,7 @@ function StepLine({ step }: { step: Step }) {
       ) : (
         <button type="button" disabled><Icon name="next" /><span>{words}</span></button>
       )}
-      {result?.image && <img src={`data:${result.image.mime};base64,${result.image.base64}`} alt="What the assistant saw" />}
+      {result?.image && <Picture className="st-seen" pictures={[result.image]} title="What the assistant saw" label="Show the picture larger"><img src={srcOf(result.image)} alt="" /></Picture>}
       {c && (simple ? <Fold summary="Show what changed"><Diff lines={c.lines} /></Fold> : <Diff lines={c.lines} />)}
     </div>
   );

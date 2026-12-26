@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { check } from "../../core/src/check.ts";
 import { Hub } from "../src/ai/hub.ts";
 import { FIRST, type Setup } from "../src/ai/keys.ts";
+import { readTitles, titler, type Titles, type Words } from "../src/ai/titles.ts";
 import { Talk, type Item } from "../src/ai/talk.ts";
 import type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentReply } from "../src/host/agents.ts";
 import { Chats, memoryShelf, pack, unpack } from "../src/model/chats.ts";
@@ -26,7 +27,8 @@ function memory(): Store {
   return { get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null, getItem: (k) => map.get(k) ?? null, removeItem: (k) => void map.delete(k), setItem: (k, v) => void map.set(k, v) };
 }
 /** One start of the app. The next one gets the same store and shelf */
-function app(store = memory(), shelf = memoryShelf()) {
+function app(store = memory(), shelf = memoryShelf(), titles?: Titles) {
+  const words: Words[] = [];
   const engine: Engine = { run: (async (_: string, doc: StemDoc) => check(doc)) as Engine["run"] };
   const drafts = new Drafts(store);
   const projects = new Projects(store, drafts);
@@ -34,6 +36,7 @@ function app(store = memory(), shelf = memoryShelf()) {
   const ws = new Workspace({
     drafts, projects, chats, desk: () => new Desk(engine, drafts),
     talk: (desk, id) => new Talk(desk, engine, async () => ({ core: "", guides: [] }), { blocks: [], block: async () => spring }, undefined, id),
+    titles: titles && (async (w) => (words.push(w), titles)),
   });
   let send!: (c: AgentCall) => Promise<AgentReply>;
   const asked: AgentAsk[] = [];
@@ -62,7 +65,7 @@ function app(store = memory(), shelf = memoryShelf()) {
     await all;
     await settle();
   };
-  return { ws, drafts, projects, chats, bridge, asked, ends, patch, ask, cut, store, shelf };
+  return { ws, drafts, projects, chats, bridge, asked, ends, patch, ask, cut, store, shelf, words };
 }
 
 test("a block becomes a project with its first change, and a look leaves nothing", async () => {
@@ -351,4 +354,71 @@ test("choices that make no sense fall back, and a version is compared by its num
   assert.deepEqual(readPrefs('{"size":"huge","ink":7,"speed":"1","folder":"","full":1}'), PLAIN);
   assert.deepEqual(readPrefs('{"size":"large","ink":2,"speed":1.25,"folder":"/a","steps":false}'), { ...PLAIN, size: "large", ink: 2, speed: 1.25, folder: "/a", steps: false });
   assert.deepEqual([newer("0.10.0", "0.9.2"), newer("0.1.0", "0.1.0"), newer("1.0.0", "1.0.1"), newer("0.2.0", "0.1.9")], [true, false, false, true]);
+});
+
+test("a message in the middle of the work goes to the assistant with its next step", async () => {
+  const { ws, ends, asked, patch } = app();
+  ws.open(spring, { kind: "template" }, { trust: true });
+  const work = ws.talk.ask("Build it", setup);
+  while (!ends.length) await settle();
+  await ws.talk.say("Make it red", setup);
+  await ws.talk.say("And then explain it", setup, [], "queue");
+  assert.deepEqual(ws.talk.view.waiting.map((w) => w.steer), [true, false]);
+  const { run } = asked[0];
+  const mark = /\[person \w+\]/.exec(asked[0].prompt)![0];
+  const r = await patch(run, "One");
+  assert.ok(r.text!.endsWith(`${mark}\nMake it red`));
+  assert.ok(!(await patch(run, "Two")).text!.includes(mark));
+  assert.equal(ws.talk.view.waiting.length, 1);
+  ends[0]({ why: "done" });
+  await work;
+  while (ends.length < 2) await settle();
+  assert.match(asked[1].prompt, /And then explain it/);
+  const said = ws.talk.view.items.flatMap((i) => (i.who === "person" ? i.text : i.pieces.flatMap((p) => (p.t === "person" ? p.s : []))));
+  assert.deepEqual(said, ["Build it", "Make it red", "And then explain it"]);
+  ends[1]({ why: "done" });
+});
+
+test("words that came too late for a step become the next question, and after a stop they wait", async () => {
+  const { ws, ends, asked } = app();
+  ws.open(spring, { kind: "template" }, { trust: true });
+  const work = ws.talk.ask("Build it", setup);
+  while (!ends.length) await settle();
+  await ws.talk.say("Late", setup);
+  ends[0]({ why: "done" });
+  await work;
+  while (ends.length < 2) await settle();
+  assert.match(asked[1].prompt, /Late/);
+  await ws.talk.say("Not now", setup, [], "queue");
+  ws.talk.stop();
+  await settle();
+  assert.deepEqual([ws.talk.view.busy, ws.talk.view.waiting.length, asked.length], [false, 1, 2]);
+  assert.equal(ws.talk.unsay(ws.talk.view.waiting[0].id)!.text, "Not now");
+});
+
+test("an AI model gives titles after the first answer, and never over a name of the person", async () => {
+  const { ws, ask, words } = app(memory(), memoryShelf(), { chat: "Two masses on springs", project: "Vibration" });
+  ws.open(spring, { kind: "block", name: "x" }, { trust: true });
+  await ask("Please show me two masses on springs", { why: "stopped" });
+  assert.equal(words.length, 0);
+  await ask("Go on");
+  assert.deepEqual([ws.project!.title, ws.project!.chats[0].title], ["Vibration", "Two masses on springs"]);
+  assert.deepEqual(words[0].asked, ["Please show me two masses on springs", "Go on"]);
+  // It is not asked twice, and the title of the block does not come back
+  ws.desk.edit(setTitle(ws.desk.view.doc, "Other"), "Title");
+  ws.flush();
+  await ask("And more");
+  assert.deepEqual([words.length, ws.project!.title], [1, "Vibration"]);
+  ws.rename(ws.view.project!, "Lesson 3");
+  ws.newChat();
+  await ask("Next");
+  assert.deepEqual([ws.project!.title, words[1].others], ["Lesson 3", ["Two masses on springs"]]);
+});
+test("titles are read from two lines, and the model for them can be chosen", () => {
+  assert.deepEqual(readTitles('**Conversation:** "Springs in a row".\nProject: Getaran'), { chat: "Springs in a row", project: "Getaran" });
+  assert.deepEqual(readTitles("I cannot do that"), { chat: undefined, project: undefined });
+  assert.equal(titler("off", setup), null);
+  assert.deepEqual([titler("", setup)!.provider, titler("", setup)!.levels?.["agent:codex"]], ["agent:codex", "low"]);
+  const other = titler("agent:claude|haiku", setup)!;
+  assert.deepEqual([other.provider, other.models["agent:claude"]], ["agent:claude", "haiku"]);
 });
