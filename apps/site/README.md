@@ -18,7 +18,7 @@ Static pages, made with React Router in framework mode, Vite and MDX. Every addr
 | `/docs`, `/docs/*` | `src/routes/docs.tsx`, with the pages from `content/docs/**/*.mdx` |
 | `/blocks`, `/blocks/:id` | `src/routes/blocks.tsx`, `block.tsx`, with the documents from `/blocks/json` |
 | `/elements`, `/elements/:type` | `src/routes/elements.tsx`, `element.tsx`, from `packages/core/src/spec.ts` |
-| `/studio` | `src/routes/studio.tsx` loads the default export of `src/studio/index.tsx`, only in the browser |
+| `/studio` | `src/routes/studio.tsx` loads `src/studio.tsx`, only in the browser. That file gives `@stemblocks/studio` what the site has |
 | `/changelog` | `CHANGELOG.md` in the root, or those of the packages |
 | `/skills` | `skills/stemblocks/SKILL.md` |
 
@@ -96,7 +96,7 @@ import { CodeBlock, packages, snippet } from "../ui/code.tsx";
 
 ## For the studio
 
-`src/studio/index.tsx` has the studio as its default export. The header stays (3.5rem, `--bar`), the footer goes away on `/studio`. `/studio?block=id` asks for a block: `docOf(id)` in `src/blocks.ts` gives its document. `useTheme()` in `src/ui/theme.tsx` tells the theme. The colours are the variables in `src/styles/base.css`, and `.button`, `.tool`, `.menu`, `.sheet` and `.shade` are ready to use.
+The Studio is the package `packages/studio`, and the desktop app uses it too. `src/studio.tsx` gives it a `Host`: the blocks, their pictures and the address for links. The header stays (3.5rem, `--bar`), the footer goes away on `/studio`. `/studio?block=id` asks for a block: `docOf(id)` in `src/blocks.ts` gives its document. `useTheme()` in `@stemblocks/studio/ui/theme` tells the theme. The colours are the variables in `packages/studio/src/styles/base.css`, and `.button`, `.tool`, `.menu`, `.sheet` and `.shade` are ready to use.
 
 ## Pictures
 

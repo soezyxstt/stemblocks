@@ -71,6 +71,10 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.
 
+`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`) and the desktop app (`apps/desktop`) both show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there.
+
+`apps/desktop/src-tauri` is the Rust side of the app: files, windows, and the MCP server (`rmcp`) through which Claude Code, Codex, Antigravity and OpenCode use the tools in `packages/studio/src/ai/tools.ts`. `packages/studio/src/host/agents.ts` is the contract between the two.
+
 ## How to add a vocabulary
 
 A vocabulary is the node types of one field of study. It takes one new file and one line:

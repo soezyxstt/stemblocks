@@ -17,7 +17,7 @@
 - { name: "area: cli", color: "c4491b", description: "The command line" }
 - { name: "area: blocks", color: "c4491b", description: "The documents in blocks/json" }
 - { name: "area: site", color: "c4491b", description: "The website" }
-- { name: "area: studio", color: "c4491b", description: "Writing and editing blocks on the site" }
+- { name: "area: studio", color: "c4491b", description: "The Studio, on the site and as a desktop app" }
 - { name: "area: docs", color: "c4491b", description: "Guides, skills and README files" }
 - { name: "area: repository", color: "c4491b", description: "Workflows, scripts and settings" }
 
