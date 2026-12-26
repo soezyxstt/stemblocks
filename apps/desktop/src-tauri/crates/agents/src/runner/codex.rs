@@ -139,12 +139,14 @@ pub(super) async fn chat(
         }
     }
     e.session(id);
+    let mut input = vec![json!({"type":"text","text":q.prompt})];
+    input.extend(
+        q.images
+            .iter()
+            .map(|i| json!({"type":"image","url":format!("data:{};base64,{}",i.mime,i.base64)})),
+    );
     let turn = p
-        .rpc(
-            4,
-            "turn/start",
-            json!({"threadId":id,"input":[{"type":"text","text":q.prompt}]}),
-        )
+        .rpc(4, "turn/start", json!({"threadId":id,"input":input}))
         .await?;
     loop {
         let v = tokio::select! {v=p.next()=>v?,_=stop.cancelled()=>return p.send(json!({"id":5,"method":"turn/interrupt","params":{"threadId":id,"turnId":turn["turn"]["id"]}})).await};

@@ -6,7 +6,7 @@ import { Cut, Plain, stopped, type Message, type Provider, type Request, type Tu
 type Block = Anthropic.Beta.BetaContentBlockParam;
 function wire(messages: readonly Message[]): Anthropic.Beta.BetaMessageParam[] {
   return messages.map((m) => {
-    if (m.role === "user") return { role: "user", content: m.text };
+    if (m.role === "user") return { role: "user", content: m.images ? [...m.images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mime, data: i.base64 } })), { type: "text" as const, text: m.text }] : m.text };
     // Unchanged, with its thinking blocks: they are only valid in the conversation they come from
     if (m.role === "assistant") return { role: "assistant", content: m.turn.raw as Block[] };
     return {

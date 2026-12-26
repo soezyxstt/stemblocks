@@ -2,7 +2,7 @@
  * The loop: ask the model, run the tools it calls, give the results back, until it has answered.
  * `history` only grows, and is always left in a state that the next question can follow.
  */
-import { Cut, Plain, stopped, type Call, type Message, type Provider, type Result, type Schema, type ToolSpec, type Turn, type Usage } from "./types.ts";
+import { Cut, Plain, stopped, type Call, type Message, type Picture, type Provider, type Result, type Schema, type ToolSpec, type Turn, type Usage } from "./types.ts";
 
 export type Tool = ToolSpec & { run: (input: Record<string, unknown>, signal: AbortSignal) => Promise<string | { text: string; image?: Result["image"] }> };
 export type Event =
@@ -49,10 +49,10 @@ export function misfit(s: Record<string, unknown>, v: unknown, at = "input"): st
 
 export const toolSpecs = (tools: readonly Tool[]): ToolSpec[] => tools.map(({ name, description, schema }) => ({ name, description, schema }));
 
-export type Run = { provider: Provider; system: string; tools: readonly Tool[]; history: Message[]; text: string; signal: AbortSignal; on: (e: Event) => void; steps?: number; /** Wait before a second try, in milliseconds */ wait?: number; /** What is still to do when the model wants to end. Asked once */ review?: () => string | null };
+export type Run = { provider: Provider; system: string; tools: readonly Tool[]; history: Message[]; text: string; images?: readonly Picture[]; signal: AbortSignal; on: (e: Event) => void; steps?: number; /** Wait before a second try, in milliseconds */ wait?: number; /** What is still to do when the model wants to end. Asked once */ review?: () => string | null };
 
-export async function run({ provider, system, tools, history, text, signal, on, steps = 40, wait = 800, review }: Run): Promise<End> {
-  history.push({ role: "user", text });
+export async function run({ provider, system, tools, history, text, images, signal, on, steps = 40, wait = 800, review }: Run): Promise<End> {
+  history.push({ role: "user", text, ...(images?.length ? { images } : {}) });
   const specs = toolSpecs(tools);
   let reviewed = false;
   try {

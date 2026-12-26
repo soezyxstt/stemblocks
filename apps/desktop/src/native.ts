@@ -2,6 +2,7 @@
 import type { AgentBridge, AgentCall, AgentEnd, AgentEvent, Files, Host, OpenFile, SetupPage } from "@stemblocks/studio/host";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { speech } from "./voice.ts";
 
 /** An event of the app as a subscription that can be ended before it has begun. */
 const hear = <T>(name: string, f: (x: T) => void) => {
@@ -42,7 +43,7 @@ const agents: AgentBridge = {
   address: () => invoke("agents_address"),
 };
 export const native = (): Partial<Host> => ({
-  files, agents,
+  files, agents, speech,
   keys: { get: (owner) => invoke("key_get", { owner }), set: (owner, value) => invoke("key_set", { owner, value }) },
   visit: (url) => void invoke("open_url", { url }),
   fullscreen: (on) => invoke("set_fullscreen", { on }),

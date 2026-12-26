@@ -5,6 +5,7 @@ import { Agent, calls, reason, refused } from "./agent.ts";
 import type { AgentBridge, AgentCall, AgentReply } from "../host/agents.ts";
 import { agentId, modelOf, missing, providerFor, voice, type Setup } from "./keys.ts";
 import { run, toolSpecs, type Event, type End } from "./loop.ts";
+import { enclosed, type Attached } from "./attach.ts";
 import type { Skill } from "./guides.ts";
 import { question, systemPrompt, type Past } from "./prompt.ts";
 import { leftOver, nothingOpen, tools, type Bench } from "./tools.ts";
@@ -12,7 +13,7 @@ import type { Call, Message, Provider, Result, Usage } from "./types.ts";
 
 export type Step = { call: Call; result?: Result; /** The document around a change */ before?: string; after?: string };
 export type Piece = { t: "text"; s: string } | { t: "step"; step: Step };
-export type Item = { who: "person"; text: string } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; before: string; after: string };
+export type Item = { who: "person"; text: string; files?: readonly Attached[] } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; before: string; after: string };
 export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean };
 
 type Blocks = Pick<Bench, "blocks" | "block">;
@@ -160,7 +161,7 @@ export class Talk {
     this.set({ items: this.view.items.map((i) => (i.who === "assistant" && i.id === id ? { ...i, ...f(i) } : i)) });
   }
 
-  async ask(text: string, setup: Setup): Promise<void> {
+  async ask(text: string, setup: Setup, files: readonly Attached[] = []): Promise<void> {
     if (this.view.busy || !text.trim() || missing(setup)) return;
     const { desk } = this;
     const id = `ai:${crypto.randomUUID().slice(0, 8)}`;
@@ -183,11 +184,12 @@ export class Talk {
     if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
-    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || agent ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined });
+    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || agent ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
+    const images = files.flatMap((f) => f.pictures);
     this.voice = now;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
-    this.set({ busy: true, fresh, items: [...this.view.items, { who: "person", text: text.trim() }, { who: "assistant", desktop: !!agent, id, pieces: [], before: view.text, after: view.text }] });
+    this.set({ busy: true, fresh, items: [...this.view.items, { who: "person", text: text.trim(), ...(files.length ? { files } : {}) }, { who: "assistant", desktop: !!agent, id, pieces: [], before: view.text, after: view.text }] });
     const title = text.trim().replace(/\s+/g, " ");
     const label = `Assistant: ${title.length > 48 ? `${title.slice(0, 46).trimEnd()}…` : title}`;
     const skill = await this.skill().catch(() => null);
@@ -207,10 +209,10 @@ export class Talk {
         await this.offered;
         if (this.view.bridgeError) throw new Error(this.view.bridgeError);
         if (!this.agent) throw new Error("Open the desktop app to use this assistant.");
-        end = await this.agent.answer({ agent, model: modelOf(setup).trim() || undefined, system, prompt: said }, work, review);
+        end = await this.agent.answer({ agent, model: modelOf(setup).trim() || undefined, system, prompt: said, ...(images.length ? { images } : {}) }, work, review);
       } else {
         const provider = await this.make(setup);
-        end = await run({ ...work, provider, system, history, text: said, review });
+        end = await run({ ...work, provider, system, history, text: said, images, review });
       }
     } catch (e) {
       end = signal.aborted ? { why: "stopped" } : { why: "error", message: agent ? reason(e) : "The assistant could not start. Reload the page and ask again" };
@@ -220,7 +222,7 @@ export class Talk {
     if (history === this.history) {
       const mine = this.view.items.find((i) => i.who === "assistant" && i.id === id) as Extract<Item, { who: "assistant" }> | undefined;
       const last = mine?.pieces.at(-1);
-      this.past = [...this.past, { asked: text.trim(), did: mine?.pieces.flatMap((p) => (p.t === "step" && p.step.after !== undefined ? sayStep(p.step) : [])) ?? [], said: last?.t === "text" ? last.s.trim() : "" }].slice(-8);
+      this.past = [...this.past, { asked: text.trim() + (files.length ? ` (with ${files.map((f) => f.name).join(", ")}, which you no longer have)` : ""), did: mine?.pieces.flatMap((p) => (p.t === "step" && p.step.after !== undefined ? sayStep(p.step) : [])) ?? [], said: last?.t === "text" ? last.s.trim() : "" }].slice(-8);
       if (agent && end.why !== "done") this.known = null;
       if (agent ? !this.agent?.session : end.why === "done") this.forget();
     }

@@ -61,6 +61,9 @@ export function briefError(bodyText: string, key?: string): string | null {
   return cut.length > 220 ? `${cut.slice(0, 217).trimEnd()}...` : cut;
 }
 
+/** The words of a message whose pictures the model cannot see */
+export const unseen = (m: { text: string; images?: readonly unknown[] }) => (m.images ? `${m.text}\n\nYou cannot see the attached pictures. Say so, and ask for their content in words if you need it` : m.text);
+
 function wire(messages: readonly Message[], sees: boolean, dialect: Dialect): unknown[] {
   const mistral = dialect === "mistral";
   const ids = new Map<string, string>();
@@ -70,7 +73,7 @@ function wire(messages: readonly Message[], sees: boolean, dialect: Dialect): un
       // Mistral forbids a user message directly after a tool message
       const last = out.at(-1) as { role?: string } | undefined;
       if (mistral && last?.role === "tool") out.push({ role: "assistant", content: "Understood." });
-      out.push({ role: "user", content: m.text });
+      out.push({ role: "user", content: m.images && sees ? [{ type: "text", text: m.text }, ...m.images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mime};base64,${i.base64}` } }))] : unseen(m) });
       continue;
     }
     if (m.role === "assistant") {

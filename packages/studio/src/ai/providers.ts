@@ -163,6 +163,8 @@ export function pickDefaultModel(models: readonly ModelEntry[], prefer?: readonl
   return null;
 }
 
+/** The lists that were loaded, by the address of the provider */
+export const modelCache = new Map<string, ModelEntry[]>();
 export async function fetchModels({ base, providerId, key, signal, fetch: get = fetch }: { base: string; providerId: string; key?: string; signal?: AbortSignal; fetch?: typeof fetch }): Promise<ModelEntry[]> {
   const bad = badAddress(base);
   if (bad) throw new Error(bad);

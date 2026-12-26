@@ -1,0 +1,55 @@
+@layer site {
+  .st-composer { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; }
+  .st-composer > p { font-size: 0.8125rem; }
+  /* One field holds the words, what goes with them and the tools */
+  .st-composer-box { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--radius); background: var(--muted); box-shadow: inset 0 -1px var(--muted-foreground); }
+  .st-composer-box:has(textarea:focus-visible) { outline: 2px solid var(--foreground); outline-offset: 0; }
+  .st-composer[data-over] .st-composer-box { outline: 2px dashed var(--foreground); }
+  .st .st-composer textarea { display: block; width: 100%; min-height: 2.75rem; max-height: 12.5rem; padding: 0.75rem 0.75rem 0.25rem; border: 0; background: none; box-shadow: none; outline: none; resize: none; overflow-y: auto; line-height: 1.45; }
+  .st .st-composer textarea:not(#_):focus-visible { outline: none; }
+  .st-composer-tools { display: flex; align-items: center; gap: 0.125rem; min-width: 0; padding: 0.25rem; }
+  .st-composer-tools .st-tool { flex: none; width: 2rem; height: 2rem; }
+  .st-composer-tools .st-tool:hover:not(:disabled) { background: var(--border); }
+  .st .st-composer-tools .st-tool[aria-pressed="true"]:not(#_) { background: var(--foreground); color: var(--background); }
+  .st-picker { display: flex; align-items: center; gap: 0.25rem; min-width: 0; min-height: 2rem; margin-left: auto; margin-right: 0.25rem; padding: 0 0.375rem 0 0.5rem; border: 0; border-radius: var(--radius); background: none; color: var(--muted-foreground); font-size: 0.8125rem; cursor: pointer; }
+  .st-picker:is(:hover, [aria-expanded="true"]) { background: var(--border); color: var(--foreground); }
+  .st-picker > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-send { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); cursor: pointer; }
+  .st-send:disabled { background: var(--border); color: var(--muted-foreground); cursor: default; }
+
+  .st-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; padding: 0; }
+  .st-composer .st-chips { padding: 0.5rem 0.5rem 0; }
+  .st-chips li { display: flex; align-items: center; gap: 0.375rem; max-width: 100%; min-height: 1.875rem; padding: 0.125rem 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--background); font-size: 0.8125rem; }
+  .st-chips li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-chips small { margin-left: 0.375rem; color: var(--muted-foreground); }
+  .st-chips img { width: 1.5rem; height: 1.5rem; margin-left: -0.25rem; border-radius: 2px; object-fit: cover; }
+  .st-chips .st-icon { width: 0.875rem; height: 0.875rem; }
+  .st-chips button { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: -0.375rem; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; }
+  .st-chips button:hover { background: var(--muted); }
+  .st-you .st-chips { margin-top: 0.375rem; }
+
+  .st-models { width: min(20rem, calc(100vw - 1rem)); max-height: min(26rem, var(--available-height, 26rem)); display: flex; flex-direction: column; overflow: hidden; }
+  .st-models > [data-slot="command"] { display: flex; flex-direction: column; min-height: 0; }
+  .st-models input:not(#_) { flex: none; width: 100%; min-height: 2.25rem; padding: 0 0.5rem; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; box-shadow: none; outline: none; font-size: 0.875rem; }
+  .st-models [data-slot="command-list"] { min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 0; }
+  .st-models [data-slot="command-group-label"] { padding: 0.5rem 0.5rem 0.125rem; color: var(--muted-foreground); font-size: 0.75rem; }
+  .st-models [data-slot="command-item"] { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.875rem; cursor: pointer; }
+  .st-models [data-slot="command-item"] > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .st-models > .st-swap { flex: none; justify-content: flex-start; width: 100%; min-height: 2.25rem; border-top: 1px solid var(--border); border-radius: 0; }
+  .st-models [data-slot="command-empty"]:empty:not(#_) { display: none; }
+  .st-models :is(p, [data-slot="command-empty"]) { padding: 0.5rem; font-size: 0.8125rem; }
+
+  .st-speaking { display: grid; gap: 0.5rem; padding: 0.75rem 0.75rem 0.25rem; outline: none; }
+  .st-speaking > p { display: flex; align-items: center; gap: 0.625rem; min-height: 1.5rem; }
+  .st-speaking > span { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .st-speaking > span .ui-select-trigger { width: auto; min-width: 8rem; margin-left: auto; background: var(--background); }
+  .st-speaking > span > .st-swap:first-child { margin-left: -0.375rem; }
+  .st-speaking small { color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-speaking progress { width: 100%; height: 4px; accent-color: var(--foreground); }
+  /* The bars follow the voice, so a person sees that the microphone works */
+  .st-level { --level: 0; display: flex; align-items: center; gap: 2px; height: 1.25rem; }
+  .st-level i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(calc(0.15 + 0.85 * min(1, var(--level) * var(--k)))); transition: transform 80ms linear; }
+  .st-level i:is(:nth-child(1), :nth-child(5)) { --k: 0.5; } .st-level i:is(:nth-child(2), :nth-child(4)) { --k: 0.8; } .st-level i:nth-child(3) { --k: 1.1; }
+  .st-level[data-s="speaking"] { --level: 0.5; }
+  @media (pointer: coarse) { .st-composer-tools :is(.st-tool, .st-send) { width: 2.5rem; height: 2.5rem; } .st-picker { min-height: 2.5rem; } }
+}

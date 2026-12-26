@@ -5,3 +5,10 @@ packages:
 minimumReleaseAgeExclude:
   - tsdown@0.23.12
   - vite@8.4.6
+# Its script does nothing the app needs
+allowBuilds:
+  protobufjs: false
+# Only for programs in Node. The app runs speech recognition in the WebView, so these large parts stay out
+overrides:
+  "@huggingface/transformers>onnxruntime-node": "-"
+  "@huggingface/transformers>sharp": "-"

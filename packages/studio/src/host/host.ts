@@ -16,6 +16,17 @@ export type Files = {
   /** A file that the person opened from outside: at the start, or while the app runs */
   onOpen(f: (file: OpenFile) => void): () => void;
 };
+/** Speech to text on the computer itself. */
+export type Speech = {
+  /** What has to be loaded once, in MB */
+  megabytes: number;
+  /** It has been loaded before */
+  ready(): Promise<boolean>;
+  /** Tells how far it is, from 0 to 1 */
+  load(part: (p: number) => void): Promise<void>;
+  /** `sound` has one channel with 16 000 samples a second. `language` has two letters */
+  text(sound: Float32Array, language: string): Promise<string>;
+};
 export type Host = {
   kind: "web" | "desktop";
   /** The finished blocks, in the order in which they are shown */
@@ -34,6 +45,8 @@ export type Host = {
   agents?: AgentBridge;
   /** The password store of the computer, for keys of providers. `owner` is the address a key belongs to. Without it keys are gone with the page */
   keys?: { get(owner: string): Promise<string | null>; set(owner: string, key: string | null): Promise<void> };
+  /** Without this the Studio uses the speech recognition of the browser, if it has one */
+  speech?: Speech;
   /** Opens a page outside the app. Without it links are ordinary links */
   visit?(url: string): void;
   /** The whole screen. Without it the Studio uses the way of the browser */

@@ -3,7 +3,7 @@
  * The page never sees a key or a token: the desktop app starts the program of the agent, and gives it the tools of the Studio over MCP.
  * apps/desktop/src-tauri holds the other side of this contract. Both sides use exactly these names.
  */
-import type { Result, ToolSpec } from "../ai/types.ts";
+import type { Picture, Result, ToolSpec } from "../ai/types.ts";
 
 export type AgentId = "claude" | "codex" | "antigravity" | "opencode";
 export type AgentInfo = {
@@ -30,6 +30,7 @@ export type AgentAsk = {
   /** Instructions of the Studio. Sent in every ask, the bridge decides how the program takes them */
   system: string;
   prompt: string;
+  images?: Picture[];
 };
 export type AgentEvent =
   | { t: "session"; id: string }

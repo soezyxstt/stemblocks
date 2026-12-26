@@ -419,7 +419,7 @@ export default function Studio({ host }: { host: Host }) {
       if (mod && k === "o" && !e.shiftKey && host.files) return done(() => void choose());
       if (!mod && !writes && e.key === "?") return done(() => setDialog("help"));
       if (view !== "edit") return;
-      if (mod && !e.altKey && k === "z") return el.closest(".st-ask, .st-setup") ? undefined : done(() => (e.shiftKey ? desk.redo() : desk.undo()));
+      if (mod && !e.altKey && k === "z") return el.closest(".st-composer, .st-setup") ? undefined : done(() => (e.shiftKey ? desk.redo() : desk.undo()));
       if (mod && k === "y") return done(() => desk.redo());
       if (mod && k === "s") return done(() => void save(e.shiftKey));
       if (e.key === "Escape" && !writes) return el.closest?.('[role="listbox"], [role="menu"], [role="combobox"], .ui-popup') || document.querySelector(".ui-popup:not([hidden])") ? undefined : done(() => desk.select(null));

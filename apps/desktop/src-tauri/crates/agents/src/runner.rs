@@ -67,6 +67,13 @@ pub struct Ask {
     session: Option<String>,
     system: String,
     prompt: String,
+    #[serde(default)]
+    images: Vec<Picture>,
+}
+#[derive(Deserialize)]
+struct Picture {
+    mime: String,
+    base64: String,
 }
 
 static PATH: OnceCell<OsString> = OnceCell::const_new();
@@ -568,7 +575,20 @@ async fn acp(
             .await?;
         }
     }
-    let prompt = json!([{"type":"text","text":format!("{}\n\n{}",q.system,q.prompt)}]);
+    let mut prompt = vec![json!({"type":"text","text":format!("{}\n\n{}",q.system,q.prompt)})];
+    if !q.images.is_empty() {
+        if init["agentCapabilities"]["promptCapabilities"]["image"] != true {
+            return Err(
+                "This assistant cannot see pictures here. Remove them, or choose another one."
+                    .into(),
+            );
+        }
+        prompt.extend(
+            q.images
+                .iter()
+                .map(|i| json!({"type":"image","mimeType":i.mime,"data":i.base64})),
+        )
+    }
     p.send(json!({
         "jsonrpc":"2.0","id":4,"method":"session/prompt",
         "params":{"sessionId":id,"prompt":prompt}

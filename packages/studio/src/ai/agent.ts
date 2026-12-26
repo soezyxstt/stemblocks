@@ -70,7 +70,8 @@ export class Agent {
       const prompt = !pass && end.why === "done" ? review() : null;
       if (!prompt) return end;
       on({ t: "again" });
-      q = { ...q, prompt };
+      // The conversation has the pictures already
+      q = { ...q, prompt, ...(this.session ? { images: undefined } : {}) };
     }
   }
 }

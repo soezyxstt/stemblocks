@@ -54,7 +54,13 @@ pub(super) async fn chat(
     e: &mut Events<'_>,
     stop: &CancellationToken,
 ) -> Result<()> {
-    p.send(json!({"type":"user","message":{"role":"user","content":q.prompt}}))
+    let mut content: Vec<_> = q
+        .images
+        .iter()
+        .map(|i| json!({"type":"image","source":{"type":"base64","media_type":i.mime,"data":i.base64}}))
+        .collect();
+    content.push(json!({"type":"text","text":q.prompt}));
+    p.send(json!({"type":"user","message":{"role":"user","content":content}}))
         .await?;
     loop {
         let v = tokio::select! {v=p.next()=>v?,_=stop.cancelled()=>return Ok(())};

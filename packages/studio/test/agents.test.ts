@@ -278,3 +278,16 @@ test("a sign-in opens the page once, takes a code, and the list is new before it
   await third;
   assert.deepEqual(s.view.said.claude, { s: "No space.", bad: true });
 });
+
+test("attached files reach the assistant as text and pictures, and stay on the message", async () => {
+  const { bridge, talk, asked } = fake();
+  bridge.ask = async (q, on) => { asked.push(q); on({ t: "text", s: "I see it." }); return { why: "done" }; };
+  const picture = { mime: "image/jpeg" as const, base64: "AAAA" };
+  await talk.ask("Build this", setup, [{ id: "1", name: "sketch.png", kind: "picture", pictures: [picture] }, { id: "2", name: "task.txt", kind: "text", text: "A mass of 2 kg", pictures: [] }]);
+  assert.deepEqual(asked[0].images, [picture]);
+  assert.match(asked[0].prompt, /A mass of 2 kg/);
+  const said = talk.view.items[0];
+  assert.ok(said.who === "person" && said.files?.length === 2 && said.text === "Build this");
+  await talk.ask("Now heavier", setup);
+  assert.equal(asked.at(-1)!.images, undefined);
+});

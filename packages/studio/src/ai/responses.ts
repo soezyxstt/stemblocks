@@ -1,5 +1,5 @@
 /** OpenAI Responses API (/v1/responses), streaming with stateless reasoning preservation. */
-import { badAddress, briefError, events, wordsFor } from "./openai.ts";
+import { badAddress, briefError, events, unseen, wordsFor } from "./openai.ts";
 import { Cut, Plain, stopped, type Call, type Message, type Provider, type Request, type Turn } from "./types.ts";
 
 export type ResponsesOptions = { base: string; model: string; key?: string; sees: boolean; fetch?: typeof fetch };
@@ -13,7 +13,7 @@ export const responsesEndpoint = (base: string): string => {
 
 function wire(messages: readonly Message[], sees: boolean): unknown[] {
   return messages.flatMap((m): unknown[] => {
-    if (m.role === "user") return [{ role: "user", content: m.text }];
+    if (m.role === "user") return [{ role: "user", content: m.images && sees ? [{ type: "input_text", text: m.text }, ...m.images.map((i) => ({ type: "input_image", image_url: `data:${i.mime};base64,${i.base64}` }))] : unseen(m) }];
     if (m.role === "assistant") return Array.isArray(m.turn.raw) ? m.turn.raw : [];
     return m.results.map((r) => ({
       type: "function_call_output",

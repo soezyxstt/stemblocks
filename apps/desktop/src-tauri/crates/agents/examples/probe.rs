@@ -57,7 +57,24 @@ async fn main() {
     {
         let run = format!("probe{i}");
         let known = session.lock().unwrap().clone();
-        let q = serde_json::from_value(json!({"run":run,"agent":agent,"model":model,"session":known,"system":"Use only the Studio MCP tools.","prompt":prompt})).unwrap();
+        // PROBE_PICTURE: a JPEG that the first question asks about
+        let picture = std::env::var("PROBE_PICTURE").ok().filter(|_| i == 0);
+        let images: Vec<_> = picture
+            .iter()
+            .map(|p| {
+                let out = std::process::Command::new("base64")
+                    .args(["-w0", p])
+                    .output()
+                    .unwrap();
+                json!({"mime":"image/jpeg","base64":String::from_utf8(out.stdout).unwrap()})
+            })
+            .collect();
+        let prompt = if images.is_empty() {
+            prompt.to_string()
+        } else {
+            "What is in the picture? Answer in five words.".into()
+        };
+        let q = serde_json::from_value(json!({"images":images,"run":run,"agent":agent,"model":model,"session":known,"system":"Use only the Studio MCP tools.","prompt":prompt})).unwrap();
         let end = studio.ask(q, |e| {
             if e["t"] == "session" {
                 *session.lock().unwrap() = e["id"].as_str().map(Into::into);

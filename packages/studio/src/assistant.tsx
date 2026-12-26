@@ -5,8 +5,9 @@ import { FIRST, lacking } from "./ai/keys.ts";
 import { sayStep, type Item, type Step } from "./ai/talk.ts";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
-import { nameOf } from "./actions.ts";
-import { useSetup, who } from "./settings.tsx";
+import type { Attached } from "./ai/attach.ts";
+import { Composer, Files, type Sent } from "./composer.tsx";
+import { useSetup } from "./settings.tsx";
 import { compare } from "./model/lines.ts";
 
 const IDEAS = ["Make a question before the answer is shown", "Use numbers from our textbook: mass 2 kg, spring 50 N/m", "Explain this in three short steps for grade 10"];
@@ -19,7 +20,6 @@ export function Assistant() {
   const setup = saved ?? FIRST;
   const lack = lacking(saved, !!host.agents);
   const [text, setText] = useState("");
-  const selected = useDesk((v) => (v.selected && v.selected !== "block" ? nameOf(v.doc, v.selected) : null));
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -27,31 +27,17 @@ export function Assistant() {
   useEffect(() => {
     if (stick.current) list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [chat]);
-  useEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = "0";
-    el.style.height = `${Math.min(el.scrollHeight + 2, 160)}px`;
-  }, [text]);
-  const send = (s = text) => {
-    if (!s.trim() || chat.busy) return;
-    if (lack) return settings();
-    setText("");
+  const send = async (s: string, files: Attached[]): Promise<Sent> => {
     stick.current = true;
-    void talk.ask(s, setup);
+    await talk.ask(s, setup, files);
+    const end = talk.view.items.at(-1);
+    const words = end?.who === "assistant" && end.end?.why === "done" ? end.pieces.at(-1) : undefined;
+    return { said: words?.t === "text" ? words.s : "", failed: end?.who === "assistant" && end.end?.why === "error" && !end.pieces.length };
   };
   const last = chat.items.at(-1);
   return (
     <div className="st-talk">
-      <div className="st-head">
-        <span className="st-with">
-          {lack ? "Assistant" : who(setup)}
-        </span>
-        <span className="st-tools">
-          {chat.items.length > 0 && <button type="button" className="st-swap" onClick={() => talk.clear()}>New conversation</button>}
-          <button type="button" className="st-tool" aria-label="Choose or set up the assistant" title="Choose or set up the assistant" onClick={settings}><Icon name="gear" /></button>
-        </span>
-      </div>
+      {chat.items.length > 0 && <div className="st-talk-top"><button type="button" className="st-swap" onClick={() => talk.clear()}><Icon name="plus" />New conversation</button></div>}
       <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={(e) => {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -66,15 +52,7 @@ export function Assistant() {
         {chat.items.map((item, i) => <Entry key={i} item={item} choose={settings} live={chat.busy && item === last} />)}
         {chat.fresh && !chat.busy && <p className="st-quiet">You chose another AI model. It does not know what was said before your last question.</p>}
       </div>
-      <form className="st-ask" onSubmit={(e) => (e.preventDefault(), send())}>
-        {chat.terminal && <small className="st-terminal-note" role="status">Your terminal is using the block. Wait for it to finish or press Stop to send a message.</small>}
-        {selected && <small>Selected: {selected}</small>}
-        <div>
-          <textarea ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={chat.items.length ? "Ask for the next change" : "What should this block show?"} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send())} />
-          {chat.busy ? <button type="button" className="st-send" onClick={() => talk.stop()}><Icon name="stop" />Stop</button> : <button type="submit" className="st-send" disabled={!text.trim()}><Icon name="send" />Send</button>}
-        </div>
-      </form>
+      <Composer text={text} setText={setText} field={field} lack={lack} onSend={send} />
       <span className="said" role="status">{chat.busy ? "The assistant is working" : last?.who === "assistant" ? "The assistant has finished" : ""}</span>
     </div>
   );
@@ -83,7 +61,7 @@ export function Assistant() {
 function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () => void }) {
   const { desk } = useStudio();
   const v = useDesk();
-  if (item.who === "person") return <div className="st-you"><span className="said">You: </span>{item.text}</div>;
+  if (item.who === "person") return <div className="st-you"><span className="said">You: </span>{item.text}{item.files && <Files files={item.files} />}</div>;
   const changed = item.before !== item.after;
   const now = v.text === item.after;
   const mine = changed && now && desk.isLast(item.id);

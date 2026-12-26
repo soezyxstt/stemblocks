@@ -3,7 +3,7 @@ import "./styles/assistant.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { reason } from "./ai/agent.ts";
 import { agentId, baseOf, byKey, CLAUDE, FIRST, HOSTED, keyFor, keyIsKept, missing, modelOf, owner, savedSetup, saveKey, saveSetup, seesOf, setupStamp, watchSetup, type Choice, type Setup } from "./ai/keys.ts";
-import { fetchModels, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
+import { fetchModels, modelCache, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
 import { setupsOf, type Job, type Setups } from "./ai/setups.ts";
 import { useStudio } from "./context.tsx";
 import { Window } from "./dialogs.tsx";
@@ -25,12 +25,12 @@ export function useSetup(): Setup | null {
   const n = useSyncExternalStore(watchSetup, setupStamp);
   return useMemo(() => savedSetup(!!host.agents), [host, n]);
 }
-const nameOfChoice = (c: Choice): string => {
+export const nameOfChoice = (c: Choice): string => {
   const agent = agentId(c);
   return agent ? names[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
 };
-/** Who answers, for the line above the conversation */
-export const who = (s: Setup): string => {
+/** The provider and its AI model in one line */
+const who = (s: Setup): string => {
   const model = s.provider === "hosted" ? "" : modelOf(s);
   return [nameOfChoice(s.provider), CLAUDE.find((c) => c.id === model)?.name ?? model].filter(Boolean).join(" · ");
 };
@@ -278,8 +278,6 @@ const PROVIDER_OPTIONS: SelectOption[] = [
   { value: "custom", label: "Another address, or an AI model on this computer", separate: true },
 ];
 const CLAUDE_OPTIONS: SelectOption[] = CLAUDE.map((c) => ({ value: c.id, label: c.name, note: c.say }));
-
-const modelCache = new Map<string, ModelEntry[]>();
 
 /** One provider with a key. `edit` keeps to the provider of the setup. */
 function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit?: boolean; done: (s: Setup) => void; back?: () => void; remove?: () => void; busy: boolean }) {

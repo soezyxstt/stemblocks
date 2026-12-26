@@ -14,7 +14,9 @@ export type Turn = {
   raw: unknown;
   usage?: Usage;
 };
-export type Message = { role: "user"; text: string } | { role: "assistant"; turn: Turn } | { role: "tools"; results: Result[] };
+/** A picture that the person attached */
+export type Picture = { mime: "image/jpeg" | "image/png"; base64: string };
+export type Message = { role: "user"; text: string; images?: readonly Picture[] } | { role: "assistant"; turn: Turn } | { role: "tools"; results: Result[] };
 export type Request = { system: string; tools: readonly ToolSpec[]; messages: readonly Message[]; signal: AbortSignal; onText: (s: string) => void };
 export interface Provider {
   send(r: Request): Promise<Turn>;

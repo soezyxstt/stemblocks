@@ -29,7 +29,8 @@
     "@stemblocks/core": "workspace:*",
     "@stemblocks/react": "workspace:*",
     "@ui-sdk/core": "0.1.0-beta.26",
-    "@ui-sdk/react": "0.1.0-beta.26"
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "pdfjs-dist": "^6.5.438"
   },
   "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
   "devDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" }
