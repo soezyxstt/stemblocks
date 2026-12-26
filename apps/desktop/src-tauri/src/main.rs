@@ -153,12 +153,25 @@ impl Files {
         Ok(v)
     }
 }
-fn dialog() -> rfd::AsyncFileDialog {
-    rfd::AsyncFileDialog::new().add_filter("StemBlocks", &["json", "stemlesson"])
+/// A folder that is gone leaves the choice to the computer
+fn dialog(folder: Option<String>) -> rfd::AsyncFileDialog {
+    let d = rfd::AsyncFileDialog::new();
+    match folder.map(PathBuf::from).filter(|p| p.is_dir()) {
+        Some(p) => d.set_directory(p),
+        None => d,
+    }
+}
+fn blocks(folder: Option<String>) -> rfd::AsyncFileDialog {
+    dialog(folder).add_filter("StemBlocks", &["json", "stemlesson"])
 }
 #[tauri::command]
-async fn file_open(f: State<'_, Files>) -> Result<Option<Value>, String> {
-    dialog()
+async fn folder_pick(folder: Option<String>) -> Option<String> {
+    let p = dialog(folder).pick_folder().await?;
+    p.path().to_str().map(String::from)
+}
+#[tauri::command]
+async fn file_open(f: State<'_, Files>, folder: Option<String>) -> Result<Option<Value>, String> {
+    blocks(folder)
         .pick_file()
         .await
         .map(|p| f.read(p.path().into()))
@@ -170,6 +183,7 @@ async fn file_save(
     path: Option<String>,
     name: String,
     text: String,
+    folder: Option<String>,
 ) -> Result<Option<Value>, String> {
     if let Some(p) = path {
         return f.save(p.into(), text, false).map(Some);
@@ -178,7 +192,7 @@ async fn file_save(
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("block.stem.json");
-    dialog()
+    blocks(folder)
         .set_file_name(name)
         .save_file()
         .await
@@ -233,8 +247,26 @@ fn open_url(url: String) -> Result<(), String> {
 fn set_fullscreen(window: tauri::Window, on: bool) -> Result<(), String> {
     window.set_fullscreen(on).map_err(err)
 }
+/// The page has written all that was waiting
+#[tauri::command]
+fn close(w: tauri::WebviewWindow) {
+    let _ = w.destroy();
+}
+
 fn main() {
     tauri::Builder::default()
+        .on_window_event(|w, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // The page may still have to write the last words of a conversation. One that hangs does not keep the window open
+                api.prevent_close();
+                let _ = w.emit("closing", ());
+                let w = w.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    let _ = w.destroy();
+                });
+            }
+        })
         .manage(Files::default())
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             if let Some(w) = app.get_webview_window("main") {
@@ -265,10 +297,12 @@ fn main() {
             agents_services,
             key_get,
             key_set,
+            folder_pick,
             file_open,
             file_save,
             file_pending,
             open_url,
+            close,
             set_fullscreen
         ])
         .build(tauri::generate_context!())

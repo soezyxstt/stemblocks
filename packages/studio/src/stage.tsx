@@ -5,9 +5,24 @@ import { createPortal } from "react-dom";
 import { useTheme } from "./ui/theme.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
+import type { Desk, View } from "./model/desk.ts";
 import { rangeOf } from "./model/json.ts";
 import { entryOf, get, split } from "./model/paths.ts";
 import { hiddenUi } from "./model/simple.ts";
+
+/** The blocks that ran last. Who comes back finds the time, the camera and the settings as they were, and nothing is solved again. */
+const running = new Map<Desk, { session: number; stem: Stem }>();
+const RUNNING = 6;
+function run(desk: Desk, session: number, stem: Stem) {
+  running.delete(desk);
+  running.set(desk, { session, stem });
+  if (running.size > RUNNING) running.delete(running.keys().next().value!);
+}
+/** Not when an assistant has changed the block in the meantime */
+const runs = (desk: Desk, { session, shown }: View) => {
+  const r = running.get(desk);
+  return r?.session === session && r.stem.block.doc === shown ? r.stem : undefined;
+};
 
 /** The live block. It shows the last version without new errors, and turns into the next one. */
 export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; reader: HTMLElement | null }) {
@@ -39,11 +54,11 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
     : empty ? "This version cannot be shown yet." : "Showing the last version without errors.";
   return (
     <section className="st-stage" aria-label="Scene" data-state={v.state} data-turn={turn % 2} data-undo={v.motion ? `${v.motion.kind}-${v.motion.n % 2}` : undefined}>
-      <StemRoot key={v.session} doc={v.shown} onDocChange={(d) => desk.edit(d, "Edit from an agent of the browser")}>
+      <StemRoot key={v.session} stem={runs(desk, v)} doc={v.shown} onDocChange={(d) => desk.edit(d, "Edit from an agent of the browser")}>
         <Sync onStem={onStem} />
         <div data-slot="stem" data-scheme={theme} className="st-scene">
           <div className="st-views"><StemViews /><StemMeasure /></div>
-          <StemStage><StemMini className="st-mini" /></StemStage>
+          <StemStage eager><StemMini className="st-mini" /></StemStage>
           {!off.has("keys") && <StemKeys />}
           {!off.has("legend") && <StemLegend />}
           {v.shown.time && <StemPlayer />}
@@ -76,14 +91,16 @@ function Sync({ onStem }: { onStem: (s: Stem | null) => void }) {
   const stem = useStem();
   const { desk } = useStudio();
   const selected = useDesk((v) => v.selected);
+  const session = useDesk((v) => v.session);
   const inScene = useSnap(stem, (s) => s.selected);
   const version = useSnap(stem, (s) => s.version);
   const own = useRef<string | null>(null);
   const lastScene = useRef(inScene);
   useEffect(() => {
+    run(desk, session, stem);
     onStem(stem);
     return () => onStem(null);
-  }, [stem, onStem]);
+  }, [stem, onStem, desk, session]);
   useEffect(() => {
     const [section, key] = split(selected ?? "");
     const node = section === "nodes" ? stem.block.doc.nodes[key] : undefined;

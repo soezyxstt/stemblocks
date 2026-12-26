@@ -1,9 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
+import { INKS } from "./ink.ts";
 import type { InkBook, Point, Stroke } from "./ink.ts";
 
 export type Tool = "pen" | "rubber";
 /** Each ink has a tone for a light and for a dark ground */
-export const INKS = [{ name: "Copper", light: "#c4491b", dark: "#ff8a5c" }, { name: "Blue", light: "#1f63c9", dark: "#6aa8ff" }, { name: "Ink", light: "#1c1c1e", dark: "#f1f1f1" }] as const;
 const GROUND = { light: "#f6f6f6", dark: "#1b1b1c" };
 type Theme = "light" | "dark";
 

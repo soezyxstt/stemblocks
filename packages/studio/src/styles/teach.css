@@ -3,8 +3,8 @@
  * 24 px at 1920 by 1080 and 16 px at 1280 by 720, so a room sees the same picture on both.
  */
 @layer site {
-  :root[data-teach] { font-size: clamp(13px, min(1.25vw, 2.2223vh), 60px); overflow: hidden; }
-  @media (width < 40rem) { :root[data-teach] { font-size: 16px; } }
+  :root[data-teach] { font-size: calc(clamp(13px, min(1.25vw, 2.2223vh), 60px) * var(--teach-size, 1)); overflow: hidden; }
+  @media (width < 40rem) { :root[data-teach] { font-size: calc(16px * var(--teach-size, 1)); } }
   .st-teach { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--background); color: var(--foreground); font-size: 1rem; line-height: 1.45; outline: none; overflow: hidden; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
   .st-teach[data-rest], .st-teach[data-rest] *, .st-teach[data-laser], .st-teach[data-laser] * { cursor: none !important; }
 

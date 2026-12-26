@@ -9,7 +9,7 @@ import { useDesk, useStudio } from "./context.tsx";
 import { AddToLesson, copyOf } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
-import { addBeat, badParam, beatRows, insertValue, namePart, paramRows, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
+import { addBeat, badParam, beatRows, draftSteps, insertValue, namePart, paramRows, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
 import { split } from "./model/paths.ts";
 import { Grip, type Panes } from "./panes.tsx";
 import { Fold } from "./ui/fold.tsx";
@@ -24,6 +24,7 @@ const useBeside = () => useSyncExternalStore((f) => {
 
 type SimpleProps = { panes: Panes; big: boolean; stage: ReactNode; /** The place for what stands beside the scene */ slot: (el: HTMLElement | null) => void; chat: boolean; onChat: (on: boolean) => void };
 export function Simple({ panes, big, stage, slot, chat, onChat }: SimpleProps) {
+  const { talk } = useStudio();
   const row = useBeside();
   const [beside, setBeside] = useState(false);
   const tab = chat ? "assistant" : beside && !big ? "reader" : "edit";
@@ -43,7 +44,7 @@ export function Simple({ panes, big, stage, slot, chat, onChat }: SimpleProps) {
         <TabsPanel value="edit" keepMounted><Edit /></TabsPanel>
         {!big && <TabsPanel value="reader" keepMounted>{reader}</TabsPanel>}
         {/* The chat goes on while the other panel is in front */}
-        <TabsPanel value="assistant" keepMounted><Assistant /></TabsPanel>
+        <TabsPanel value="assistant" keepMounted><Assistant key={talk.id} /></TabsPanel>
       </Tabs>
       </ResizablePanel>
     </Resizable>
@@ -228,7 +229,7 @@ function Param({ p, onShown }: { p: ParamRow; onShown: (on: boolean) => void }) 
 // ------------------------------------------------------------------ steps
 
 function Steps() {
-  const { desk, stem } = useStudio();
+  const { desk, stem, talk, show } = useStudio();
   const v = useDesk();
   const rows = useMemo(() => beatRows(v.doc), [v.doc]);
   const [section, key] = split(v.selected ?? "");
@@ -266,8 +267,14 @@ function Steps() {
             </li>
           ))}
         </ol>
-      ) : <p className="st-note">There are no steps yet. A step says what to look at, one idea at a time.</p>}
-      <p><button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a step</button></p>
+      ) : <p className="st-note">You can teach with this block already. Steps lead the class through it, one idea at a time. Start with a draft of them, and change its words.</p>}
+      <p className="st-steps-ways">
+        {!rows.length && Object.keys(v.doc.nodes ?? {}).length > 0 && <>
+          <button type="button" className="st-button" onClick={() => desk.edit(draftSteps(desk.view.doc), "Draft the steps")}>Draft the steps</button>
+          <button type="button" className="st-button" onClick={() => (talk.write("Make steps for teaching with this block, with one question that my students answer first."), show("assistant"))}>Ask the assistant</button>
+        </>}
+        <button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a step</button>
+      </p>
     </section>
   );
 }

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { compileBlock } from "../../core/src/block.ts";
+import { check } from "../../core/src/check.ts";
 import type { StemDoc } from "../src/model/core.ts";
 import { find } from "../src/model/find.ts";
 import { get, put } from "../src/model/paths.ts";
-import { addBeat, badParam, beatRows, hiddenUi, insertValue, namePart, paramRows, partRow, plainIssue, removeBeat, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows } from "../src/model/simple.ts";
+import { addBeat, badParam, beatRows, draftSteps, hiddenUi, insertValue, namePart, paramRows, partRow, plainIssue, removeBeat, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows } from "../src/model/simple.ts";
 import { EMPTY, TEMPLATES } from "../src/model/templates.ts";
 
 const dir = new URL("../../../blocks/json/", import.meta.url);
@@ -118,4 +119,18 @@ test("search takes words in any order, parts of words and small slips", () => {
   assert.ok(ids("circuits").includes("rc-circuit"));
   assert.ok(ids("optics").includes("thin-lens-image"));
   assert.deepEqual(ids("zebra crossing"), []);
+});
+
+test("steps that are drafted for a block without any pass the checker and start from the opening settings", () => {
+  for (const { doc, id } of TEMPLATES) {
+    const { story: _, ...bare } = doc;
+    const made = draftSteps(bare as StemDoc);
+    if (!Object.keys(doc.nodes).length) continue;
+    const old = new Set(check(bare as StemDoc).issues.map((i) => i.path + i.message));
+    assert.deepEqual(check(made).issues.filter((i) => (i.level === "error" || i.path.startsWith("story")) && !old.has(i.path + i.message)), [], id);
+    const beats = made.story!;
+    assert.ok(beats.length >= 2 && beats.length <= 5, id);
+    assert.equal(new Set(beats.map((b) => b.id)).size, beats.length);
+    for (const b of beats) for (const [k, v] of Object.entries(b.set ?? {})) assert.notEqual(v, doc.params![k].value, `${id} ${k}`);
+  }
 });

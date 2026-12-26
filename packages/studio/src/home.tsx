@@ -1,15 +1,15 @@
 /** The first screen: what a teacher looks for, what they were working on, and all the finished blocks. */
 import "./styles/home.css";
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { fieldOf, fieldsOf, type Entry } from "./catalog.ts";
 import { Corner } from "./bar.tsx";
 import { useStudio } from "./context.tsx";
 import { AddToLesson, ago, count, useLessons, Window } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
-import type { Draft, Drafts } from "./model/drafts.ts";
 import { find } from "./model/find.ts";
 import { itemsOf } from "./model/lesson.ts";
 import { wordsOf } from "./model/simple.ts";
+import { Line, useProjects, useProjectWays } from "./projects.tsx";
 import { TEMPLATES } from "./model/templates.ts";
 import { plainMaths } from "@stemblocks/core";
 import { useTheme } from "./ui/theme.tsx";
@@ -17,13 +17,13 @@ import { useTheme } from "./ui/theme.tsx";
 /** What the page keeps while another view is open, so that coming back is coming back. */
 export type Memory = { query: string; field: string; scroll: number; /** The control that led away */ focus: string | null };
 type HomeProps = {
-  memory: Memory; said: string | null; drafts: Drafts;
-  onDraft: (d: Draft) => void; onBlock: (id: string) => void; onLesson: (id: string) => void; onStarter: (id: string) => void;
+  memory: Memory; said: string | null;
+  onBlock: (id: string) => void; onLesson: (id: string) => void; onStarter: (id: string) => void;
   onNew: () => void; onFile: () => void; onPaste: () => void; onDescribe: () => void; onHelp: () => void;
 };
 const FEW = 3;
 
-export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onStarter, onNew, onFile, onPaste, onDescribe, onHelp }: HomeProps) {
+export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile, onPaste, onDescribe, onHelp }: HomeProps) {
   const { host, teach } = useStudio();
   const theme = useTheme();
   const [query, setQuery] = useState(memory.query);
@@ -70,7 +70,7 @@ export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onStart
         </div>
       </header>
       <p className="st-home-said" role="status">{said}</p>
-      {!search.trim() && !field && <Mine drafts={drafts} onDraft={onDraft} onLesson={onLesson} />}
+      {!search.trim() && !field && <Mine onLesson={onLesson} />}
       <section aria-labelledby="st-blocks">
         <div className="st-home-line"><h2 id="st-blocks">{field || "Finished blocks"}</h2><span className="st-note" role="status">{found.length} {found.length === 1 ? "block" : "blocks"}</span></div>
         {starters.length > 0 && <p className="st-home-starters"><span className="st-note">Start your own from</span>{starters.map((t) => <button key={t.id} type="button" className="st-button" data-key={`start ${t.id}`} onClick={() => onStarter(t.id)}>{t.title}</button>)}</p>}
@@ -134,34 +134,26 @@ function About({ id }: { id: string }) {
   return <p className="st-look-about">{s}</p>;
 }
 
-/** What the person made: the last blocks, and the lessons. */
-function Mine({ drafts, onDraft, onLesson }: { drafts: Drafts; onDraft: (d: Draft) => void; onLesson: (id: string) => void }) {
-  const { host, lessons, teach } = useStudio();
-  const [mine, setMine] = useState(() => drafts.all());
-  const [sure, setSure] = useState<string | null>(null);
+/** What the person made: the last projects, and the lessons. */
+function Mine({ onLesson }: { onLesson: (id: string) => void }) {
+  const { host, lessons, teach, ws, enter } = useStudio();
+  const mine = useProjects();
+  const { busy, news } = useSyncExternalStore(ws.subscribe, () => ws.view);
+  const ways = useProjectWays();
   const [all, setAll] = useState(false);
   const own = useLessons(lessons);
-  const box = useRef<HTMLDivElement>(null);
   if (!mine.length && !own.length) return null;
-  const focus = (key: string) => setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus(), 0);
-  const drop = (id: string) => {
-    drafts.remove(id);
-    const left = drafts.all();
-    setMine(left);
-    setSure(null);
-    if (left[0]) focus(`draft ${left[0].id}`);
-  };
+  const say = (n: number, one: string) => (n > 1 ? `, ${n} ${one}s` : "");
   return (
-    <div className="st-mine-all" ref={box}>
+    <div className="st-mine-all">
       {mine.length > 0 && (
         <section aria-labelledby="st-continue">
-          <div className="st-home-line"><h2 id="st-continue">Your blocks</h2>{mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
+          <div className="st-home-line"><h2 id="st-continue">Your projects</h2>{mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
           <ul className="st-drafts">
-            {(all ? mine : mine.slice(0, FEW)).map((d) => (
-              <li key={d.id}>
-                <button type="button" data-key={`draft ${d.id}`} onClick={() => onDraft(d)}><b>{d.title}</b><small>Changed {ago(d.at)}</small></button>
-                {sure === d.id ? <span className="st-tools"><button type="button" className="st-swap st-bad" autoFocus onClick={() => drop(d.id)}>Delete permanently</button><button type="button" className="st-swap" onClick={() => (setSure(null), focus(`bin ${d.id}`))}>Keep</button></span>
-                  : <button type="button" className="st-tool" data-key={`bin ${d.id}`} aria-label={`Delete ${d.title}`} title="Delete" onClick={() => setSure(d.id)}><Icon name="bin" /></button>}
+            {(all ? mine : mine.slice(0, FEW)).map((p) => (
+              <li key={p.id}>
+                <Line title={p.title} note={`Changed ${ago(p.at)}${say(p.versions.length, "version")}${say(p.chats.length, "conversation")}`} focus={`project ${p.id}`} open={() => void enter(p.id)}
+                  mark={p.chats.some((c) => busy.has(c.id)) ? "busy" : p.chats.some((c) => news.has(c.id)) ? "news" : null} {...ways(p)} />
               </li>
             ))}
           </ul>

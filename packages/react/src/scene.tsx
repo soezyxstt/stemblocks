@@ -14,7 +14,7 @@ import { Difference } from "./panels.tsx";
 import { light, Rich, StemTex, toned, unlight } from "./words.tsx";
 
 /** The scene. Drag to turn it, click a part to name it, take a handle to move it. */
-export function StemStage({ children, style, ...props }: ComponentProps<"div">) {
+export function StemStage({ eager = false, children, style, ...props }: ComponentProps<"div"> & { /** Draws at once, for a scene that is always in sight. Otherwise it waits until the reader comes near */ eager?: boolean }) {
   const { stem, tex, words } = useBlock();
   const host = useRef<HTMLDivElement>(null);
   const help = useId();
@@ -23,7 +23,7 @@ export function StemStage({ children, style, ...props }: ComponentProps<"div">) 
   // The server sends a picture; the browser only makes one when it has to
   const [first] = useState(() => (typeof window === "undefined" ? still(stem) : ""));
   // A block far down the page is solved and drawn when the reader comes near it
-  const [due, setDue] = useState(false);
+  const [due, setDue] = useState(eager);
   useEffect(() => (due ? undefined : near(host.current!, (on) => on && setDue(true))), [due]);
   useEffect(() => (due ? mountStage(stem, host.current!, { tex, handleLabel: () => words.drag, tipWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long }, cutWords: { cut: words.cut, open: words.cutOpen, limit: words.limit }, loupeWords: { lens: words.lens, limit: words.limit }, measureWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long, ruler: words.ruler, protractor: words.protractor, rulerStart: words.rulerStart, rulerEnd: words.rulerEnd, protractorVertex: words.protractorVertex, protractorArmA: words.protractorArmA, protractorArmB: words.protractorArmB, planeXY: words.planeXY, planeXZ: words.planeXZ, planeYZ: words.planeYZ, snappedTo: words.snappedTo }, markLabel: () => ({ name: words.mark, help: words.markHow, at: words.markAt }) }) : undefined), [due, stem, tex, words]);
   return (

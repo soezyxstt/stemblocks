@@ -50,6 +50,18 @@ function Thumb({ type, doc }: { type: string; doc: StemDoc }) {
 }
 
 export function Palette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogBackdrop className="shade" />
+      <DialogContent className="palette st-palette">
+        <DialogTitle className="said">Add a part</DialogTitle>
+        <Parts close={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+/** The list itself. It is only there while the dialog is open, so that it costs nothing when another block opens. */
+function Parts({ close }: { close: () => void }) {
   const { desk, go } = useStudio();
   const selected = useDesk((v) => v.selected);
   const doc = useDesk((v) => v.doc);
@@ -61,30 +73,23 @@ export function Palette({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const named = (g: { types: string[] }) => g.types.some((t) => words.some((w) => `${t} ${ALSO[t] ?? typeIn(doc, t)?.words ?? ""}`.includes(w)));
   if (words.length) groups.sort((a, b) => +named(b) - +named(a));
   const add = (type: string) => {
-    onOpenChange(false);
-    setQ("");
+    close();
     const r = addNode(desk.view.doc, type, near);
     desk.edit(r.doc, `Add a ${type}`);
     go(r.at);
   };
   return (
-    <Dialog open={open} onOpenChange={(o) => (setQ(""), onOpenChange(o))}>
-      <DialogBackdrop className="shade" />
-      <DialogContent className="palette st-palette">
-        <DialogTitle className="said">Add a part</DialogTitle>
-        <Command filter={false} query={q} onQueryChange={(v) => setQ(v)} onAction={(v) => add(String(v))}>
-          <div className="palette-in"><CommandInput placeholder="Find a part: spring, arrow, beam" aria-label="Find a part" /><kbd>Esc</kbd></div>
-          <CommandList aria-label="Parts">
-            <CommandEmpty>No part has this in its name. Try a simpler word, or build it from boxes, cylinders and tubes.</CommandEmpty>
-            {groups.map((g) => (
-              <CommandGroup key={g.group}>
-                <CommandGroupLabel>{g.group}</CommandGroupLabel>
-                {g.types.map((t) => <CommandItem key={t} value={t} label={t}><Thumb type={t} doc={doc} /><span><b>{t}</b><small><Note text={typeIn(doc, t)?.doc} /></small></span></CommandItem>)}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
-      </DialogContent>
-    </Dialog>
+    <Command filter={false} query={q} onQueryChange={(v) => setQ(v)} onAction={(v) => add(String(v))}>
+      <div className="palette-in"><CommandInput placeholder="Find a part: spring, arrow, beam" aria-label="Find a part" /><kbd>Esc</kbd></div>
+      <CommandList aria-label="Parts">
+        <CommandEmpty>No part has this in its name. Try a simpler word, or build it from boxes, cylinders and tubes.</CommandEmpty>
+        {groups.map((g) => (
+          <CommandGroup key={g.group}>
+            <CommandGroupLabel>{g.group}</CommandGroupLabel>
+            {g.types.map((t) => <CommandItem key={t} value={t} label={t}><Thumb type={t} doc={doc} /><span><b>{t}</b><small><Note text={typeIn(doc, t)?.doc} /></small></span></CommandItem>)}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </Command>
   );
 }

@@ -1,4 +1,5 @@
 /** What the teacher draws: strokes that stay with their step, and every change can be taken back. */
+export const INKS = [{ name: "Copper", light: "#c4491b", dark: "#ff8a5c" }, { name: "Blue", light: "#1f63c9", dark: "#6aa8ff" }, { name: "Ink", light: "#1c1c1e", dark: "#f1f1f1" }] as const;
 /** Places are shares of the width and the height, so a stroke keeps its place when the window changes. */
 export type Point = { x: number; y: number; /** 0 to 1 */ press: number };
 export type Stroke = { ink: number; /** A pen that feels how hard it is pressed */ soft: boolean; points: Point[] };

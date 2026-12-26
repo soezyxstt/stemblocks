@@ -9,6 +9,7 @@ const PATHS = {
   up: "m4 9.75 4-4 4 4",
   down: "m4 6.25 4 4 4-4",
   next: "m6.25 4 4 4-4 4",
+  list: "M2.5 4.5h3l1.25 1.5h6.75v6.5h-11z",
   left: "M2.5 3h11v10h-11zM6.25 3v10",
   below: "M2.5 3h11v10h-11zM2.5 9.5h11",
   right: "M2.5 3h11v10h-11zM9.75 3v10",

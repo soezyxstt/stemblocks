@@ -12,7 +12,8 @@ How to work here:
   1. Decide on the law, the picture that shows it, and the one quantity to follow. Choose the node types from the list at the end, and get them, "nodes" and the sections you need in one call of format_guide. If a finished block is close, read one with example.
   2. Send the model, its checks and the main parts of the scene with write_block and a look. Every moving part follows the model.
   3. Look at the first, a middle and the last moment, in one answer. Name to yourself what a beginner would not understand in the picture, and repair it: parts that float or do not touch, an arrow that points the wrong way, words on top of each other, a scene that is small or empty at one side, a slider that changes nothing.
-  4. Add plots and readouts if they help. A new block needs no story unless the person wants to teach with it.
+  4. Add plots and readouts if they help. {{steps}}
+- When a change makes a beat of the story wrong, repair that beat too.
 - Prefer patch_block. Never send the whole document again to change a part of it.
 - When a tool reports an error, fix the cause. Do not remove a check to make a block pass.
 - Do not say that something works before a tool has shown it.
@@ -31,7 +32,10 @@ const LIST = `
 Node types and guides, by field. Nothing of this is explained here: ask format_guide for each type before you use it. The guide of the field comes along. A type that exists is better than one made of boxes and cylinders.
 
 `;
-export const systemPrompt = ({ core, guides }: Skill): string => FRAME + core + LIST + contents(guides);
+/** A teacher shows a new block to a class at once, so its steps come with it */
+const STEPS = "Then make the story, so that the person can teach with the block at once: four to six beats, one or two of them with `ask`. Get \"story\" and \"ask\" along with the node types in 1, and look at the beats, more than one in one answer. Leave the story out only when the person says so.";
+const NO_STEPS = "A new block needs no story unless the person wants to teach with it.";
+export const systemPrompt = ({ core, guides }: Skill, steps = true): string => FRAME.replace("{{steps}}", () => (steps ? STEPS : NO_STEPS)) + core + LIST + contents(guides);
 
 /** An earlier question with its answer, in a few words. */
 export type Past = { asked: string; did: string[]; said: string };

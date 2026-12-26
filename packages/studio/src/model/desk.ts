@@ -48,6 +48,9 @@ const errors = (all: readonly Issue[]) => all.filter((i) => i.level === "error")
 const titleOf = (d: StemDoc) => (typeof d.title === "string" ? d.title : isObj(d.title) ? String(Object.values(d.title)[0]) : "") || "Untitled block";
 const start = (doc: StemDoc) => ({ text: print(doc), doc });
 
+/** Counted over all desks, so that a scene or an editor that goes from one to another notices it */
+let counted = 0;
+
 export class Desk {
   view: View;
   private readonly engine: Engine;
@@ -98,7 +101,7 @@ export class Desk {
     this.known = new Set();
     this.hasGood = !!(o.trust && !slip && hasNodes(doc));
     this.round++;
-    this.set({ text, doc, places, slip, issues: [], laws: [], state: slip ? "held" : "checking", partial: false, shown: o.trust && !slip ? doc : EMPTY, selected: slip ? null : firstSelection(doc), undo: null, redo: null, motion: null, turn: this.view.turn + 1, session: this.view.session + 1, draft: o.draft ?? null, saving: !o.draft ? "not yet" : this.drafts.get(o.draft)?.held ? "failed" : "saved", forked: false, origin });
+    this.set({ text, doc, places, slip, issues: [], laws: [], state: slip ? "held" : "checking", partial: false, shown: o.trust && !slip ? doc : EMPTY, selected: slip ? null : firstSelection(doc), undo: null, redo: null, motion: null, turn: ++counted, session: ++counted, draft: o.draft ?? null, saving: !o.draft ? "not yet" : this.drafts.get(o.draft)?.held ? "failed" : "saved", forked: false, origin });
     if (!slip) this.settle(true);
   }
 
@@ -128,7 +131,7 @@ export class Desk {
     const { selected } = this.view;
     this.round++;
     this.set({
-      text, slip: wrong, undo: this.history.undoLabel, redo: this.history.redoLabel, turn: this.view.turn + +!typed,
+      text, slip: wrong, undo: this.history.undoLabel, redo: this.history.redoLabel, turn: typed ? this.view.turn : ++counted,
       ...(doc ? { doc, places, state: "checking" as const, selected: selected && selected !== "block" && get(doc, selected) === undefined ? null : selected } : { places, state: "held" as const }),
     });
     if (doc) this.settle();
@@ -196,7 +199,7 @@ export class Desk {
     if (good) {
       this.known = new Set(errs.map(key));
       if (!errs.length && hasNodes(doc)) this.hasGood = true;
-      this.set({ issues: r.issues, laws: r.laws, state: "good", partial: false, shown: doc, session: this.view.session + +(this.view.shown === EMPTY && always && !this.history.undoLabel) });
+      this.set({ issues: r.issues, laws: r.laws, state: "good", partial: false, shown: doc, session: this.view.shown === EMPTY && always && !this.history.undoLabel ? ++counted : this.view.session });
       return;
     }
     // No earlier good scene yet: show this version as far as it compiles, while keeping the error notice
@@ -227,7 +230,7 @@ export class Desk {
       const { places } = readJson(text);
       this.round++;
       const { selected } = this.view;
-      this.set({ text, doc, places, slip: null, undo: this.history.undoLabel, redo: null, turn: this.view.turn + 1, selected: selected && selected !== "block" && get(doc, selected) === undefined ? null : selected });
+      this.set({ text, doc, places, slip: null, undo: this.history.undoLabel, redo: null, turn: ++counted, selected: selected && selected !== "block" && get(doc, selected) === undefined ? null : selected });
       this.accept(doc, r, true);
       this.save();
     }
@@ -240,7 +243,9 @@ export class Desk {
 
   // ---------------------------------------------------------------- keep
 
+  private dropped = false;
   private save() {
+    if (this.dropped) return;
     clearTimeout(this.timer);
     this.set({ saving: "soon" });
     this.timer = setTimeout(() => this.keep(), 400);
@@ -257,6 +262,18 @@ export class Desk {
     if (this.timer === undefined) return;
     clearTimeout(this.timer);
     this.keep();
+  }
+  /** Another tab has a newer text, and nothing here waits to be kept. */
+  get stale(): boolean {
+    const { draft } = this.view;
+    const d = draft === null || this.timer !== undefined ? null : this.drafts.get(draft);
+    return !!d && d.rev !== this.rev;
+  }
+  /** The block was deleted. Nothing is written any more */
+  drop(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.dropped = true;
   }
   /** Keeps a block that was only looked at. */
   hold(): void {

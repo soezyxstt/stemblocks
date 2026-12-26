@@ -4,28 +4,33 @@ import "./styles/studio.css";
 import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { Stem } from "@stemblocks/core";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { duplicate, remove, step } from "./actions.ts";
 import { loadKeys, savedSetup } from "./ai/keys.ts";
 import { Talk } from "./ai/talk.ts";
 import { Assistant } from "./assistant.tsx";
 import { StudioContext, useDesk, type Panel, type Studio as Context, type ViewName } from "./context.tsx";
 import { Bar } from "./bar.tsx";
-import { download, fileName, Help, NewBlock, OpenFile, Share } from "./dialogs.tsx";
+import { download, fileName, Help, NewBlock, OpenFile, Share, Window } from "./dialogs.tsx";
 import { Home, type Memory } from "./home.tsx";
 import { Inspector } from "./inspector.tsx";
 import type { Host } from "./host/host.ts";
+import { browserShelf, Chats } from "./model/chats.ts";
 import { Desk, titleOf, type Origin } from "./model/desk.ts";
-import { Drafts, type Draft } from "./model/drafts.ts";
+import { Drafts } from "./model/drafts.ts";
 import { WorkerEngine } from "./model/engine.ts";
 import { readJson } from "./model/json.ts";
 import { Lessons, readLesson, saysLesson } from "./model/lesson.ts";
 import { firstSelection } from "./model/ops.ts";
 import { entryOf, isObj } from "./model/paths.ts";
+import { prefs, watchPrefs } from "./model/prefs.ts";
+import { Projects } from "./model/projects.ts";
 import { fromHash, unpack } from "./model/share.ts";
 import { EMPTY, TEMPLATES } from "./model/templates.ts";
+import { Workspace, type OnDisk } from "./model/workspace.ts";
 import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
+import { ProjectList } from "./projects.tsx";
 import { SettingsWindow } from "./settings.tsx";
 import { Grip, usePanes } from "./panes.tsx";
 import { Simple } from "./simple.tsx";
@@ -56,23 +61,25 @@ const useWide = () => useSyncExternalStore((f) => {
 
 const LARGEST = 1_000_000;
 const SIMPLE = "stemblocks-studio:simple";
-/** The file on the disk that belongs to the block, with the text it has there. */
-export type OnDisk = { path: string; name: string; text: string };
-type Dialog = "settings" | "share" | "add" | "help" | "new" | "file";
+type Dialog = "settings" | "share" | "add" | "help" | "new" | "file" | "projects";
 type Teaching = { items: TeachItem[]; start: number; from: ViewName; /** The way back is a step in the history of the browser */ pushed: boolean };
 
 function make(host: Host) {
   const drafts = new Drafts(storage());
   const lessons = new Lessons(storage());
-  const engine = new WorkerEngine(() => new Worker(new URL("./model/worker.ts", import.meta.url), { type: "module" }));
-  const desk = new Desk(engine, drafts);
+  const worker = () => new WorkerEngine(() => new Worker(new URL("./model/worker.ts", import.meta.url), { type: "module" }));
+  // The assistants have one of their own, so that a person who types never waits for them
+  const [engine, helper] = [worker(), worker()];
+  const projects = new Projects(storage(), drafts);
+  projects.adopt();
   // The instructions are made of the same skill that other agents get, and load with the first question
   const skill = async () => {
     const [{ readSkill }, text] = await Promise.all([import("./ai/guides.ts"), host.skill()]);
     return readSkill(text);
   };
-  const talk = new Talk(desk, engine, skill, { blocks: host.blocks.map(({ id, title }) => ({ id, title })), block: host.block });
-  return { drafts, lessons, engine, desk, talk };
+  const blocks = { blocks: host.blocks.map(({ id, title }) => ({ id, title })), block: host.block };
+  const ws = new Workspace({ drafts, projects, chats: new Chats(browserShelf()), desk: () => new Desk(engine, drafts), talk: (desk, id) => new Talk(desk, helper, skill, blocks, undefined, id) });
+  return { lessons, engine, helper, ws };
 }
 /** The address and the note that this app left in the history. */
 const place = () => `${location.pathname}${location.search}${location.hash}|${(history.state as { st?: string } | null)?.st ?? ""}`;
@@ -80,14 +87,28 @@ const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export type { Host } from "./host/host.ts";
 export default function Studio({ host }: { host: Host }) {
-  const [{ drafts, lessons, engine, desk, talk }] = useState(() => make(host));
+  const [{ lessons, engine, helper, ws }] = useState(() => make(host));
+  // Callbacks read `ws.desk` when they run, so that they stay the same while projects come and go
+  const [{ desk, talk, file, full }, setFront] = useState(ws.view);
+  /** The block that the person sees. For a moment after a click it is still the one before `ws.desk` */
+  const seen = useRef(desk);
+  useLayoutEffect(() => void (seen.current = desk), [desk]);
+  useEffect(() => {
+    const follow = () => {
+      const next = ws.view;
+      // The list answers the click at once. The scene and the conversation follow without holding the page
+      if (now.current.view === "edit") startTransition(() => setFront(next));
+      else setFront(next);
+    };
+    follow();
+    return ws.subscribe(follow);
+  }, [ws]);
   const [stem, setStem] = useState<Stem | null>(null);
   const [view, setViewNow] = useState<ViewName | null>(null);
   const [lesson, setLesson] = useState<string | null>(null);
   const [teaching, setTeaching] = useState<Teaching | null>(null);
   const [simple, setSimpleNow] = useState(() => storage()?.getItem(SIMPLE) !== "no");
   const [chat, setChat] = useState(false);
-  const [file, setFile] = useState<OnDisk | null>(null);
   const [open, setOpen] = useState({ left: "parts" as Panel, right: "inspector" as Panel, below: "json" as Panel });
   const [one, setOne] = useState<Panel>("parts");
   const [goal, setGoal] = useState<Context["goal"]>(null);
@@ -99,7 +120,7 @@ export default function Studio({ host }: { host: Host }) {
   const panes = usePanes(`${view} ${simple} ${big}`);
   const { open: reveal, later: revealLater } = panes;
   /** What callbacks need to know now, not when they were made */
-  const now = useRef({ view: null as ViewName | null, simple, teaching: null as Teaching | null, /** Counts the documents that were opened */ turn: 0, /** The link that is on the desk */ packed: null as string | null, quiet: false, place: "" });
+  const now = useRef({ view: null as ViewName | null, simple, teaching: null as Teaching | null, /** Counts the documents that were opened */ turn: 0, /** The link that is on the desk */ packed: null as string | null, quiet: false, place: "", /** What the address says about the block */ known: { desk, draft: null as string | null } });
   now.current.simple = simple;
 
   const tell = useCallback((s: string) => setNote((x) => (s ? { s, n: (x?.n ?? 0) + 1 } : x)), []);
@@ -110,20 +131,21 @@ export default function Studio({ host }: { host: Host }) {
   }, [note]);
   const setView = useCallback((v: ViewName) => {
     // Own work stands at the top of the first screen, so an old search must not hide it
-    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && desk.view.draft !== null))) memory.current = { query: "", field: "", scroll: 0, focus: null };
+    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", field: "", scroll: 0, focus: null };
     now.current.view = v;
     setViewNow(v);
-  }, [desk]);
+  }, [ws]);
   const setSimple = useCallback((on: boolean) => {
     setSimpleNow(on);
     // The inspector starts with a part, the plain editor with the whole scene
+    const { desk } = ws;
     if (!on && desk.view.selected === null) desk.select(firstSelection(desk.view.doc));
     try {
       storage()?.setItem(SIMPLE, on ? "yes" : "no");
     } catch {
       // Without room the choice lasts as long as the page
     }
-  }, [desk]);
+  }, [ws]);
   const show = useCallback((p: Panel) => {
     if (now.current.simple) {
       if (p === "assistant") return (setChat(true), void reveal("right"));
@@ -142,18 +164,18 @@ export default function Studio({ host }: { host: Host }) {
     } else if (field) reveal("right");
     if (field) {
       const entry = entryOf(path);
-      desk.select(entry);
+      ws.desk.select(entry);
       setOpen((o) => ({ ...o, right: "inspector" }));
       // On a phone the lists stay open, unless a field is wanted
       if (path !== entry || !["parts", "model"].includes(oneRef.current)) setOne("inspector");
       if (path === entry) return;
     }
     setGoal((g) => ({ path, n: (g?.n ?? 0) + 1 }));
-  }, [desk, setSimple, reveal, revealLater]);
+  }, [ws, setSimple, reveal, revealLater]);
   const oneRef = useRef(one);
   oneRef.current = one;
   const settings = useCallback(() => setDialog("settings"), []);
-  const add = useCallback(() => !desk.view.slip && setDialog("add"), [desk]);
+  const add = useCallback(() => !ws.desk.view.slip && setDialog("add"), [ws]);
 
   // ---------------------------------------------------------------- where we are
 
@@ -168,27 +190,42 @@ export default function Studio({ host }: { host: Host }) {
     now.current.quiet = false;
     now.current.place = place();
   }, [host]);
-  /** Puts a document on the desk and shows it. What was there is kept in its draft. */
+  /** Before another block comes: what is here is kept. */
+  const leave = useCallback(() => {
+    ws.desk.flush();
+    if (ws.desk.view.saving === "failed") tell("There was no room to save your last block. Open its project and save it as a file before you close this page");
+  }, [tell, ws]);
+  /** Puts a document on a desk of its own and shows it. */
   const put = useCallback((what: Parameters<Desk["open"]>[0], origin: Origin, o: Parameters<Desk["open"]>[2] & { /** Null leaves the address as it is */ query: string | null; file?: OnDisk }) => {
-    now.current.quiet = true;
-    desk.flush();
-    now.current.quiet = false;
-    if (desk.view.saving === "failed") tell("There was no room to save your last block. Go to Home, open it under Your blocks, and save it as a file before you close this page");
-    // A conversation is about one block
-    talk.clear();
+    leave();
     if (o.query !== null) mark(o.query);
     now.current.turn++;
     now.current.packed = null;
-    now.current.quiet = true;
-    desk.open(what, origin, o);
-    now.current.quiet = false;
+    const desk = ws.open(what, origin, o);
+    now.current.known = { desk, draft: null };
     // A plain editor starts with the whole scene, not with a part of it
     if (now.current.simple) desk.select(null);
-    setFile(o.file ?? null);
     setChat(false);
     setView("edit");
-  }, [desk, mark, setView, talk, tell]);
-  const openDraft = useCallback((d: Draft, query: string | null = `?draft=${d.id}`) => put(d.text, { kind: "draft" }, { draft: d.id, rev: d.rev, trust: true, query }), [put]);
+  }, [leave, mark, setView, ws]);
+  useEffect(() => {
+    ws.fresh = (desk) => now.current.simple && desk.select(null);
+    return () => void (ws.fresh = null);
+  }, [ws]);
+  const enter = useCallback(async (project: string, { address = true, ...at }: { chat?: string | null; block?: string; /** Writes it as a new step in the history */ address?: boolean } = {}) => {
+    leave();
+    now.current.turn++;
+    const { turn } = now.current;
+    const there = await ws.go(project, at);
+    if (turn !== now.current.turn) return;
+    if (!there) return tell("The block of this project is not here any more");
+    const { desk } = ws;
+    const { draft } = desk.view;
+    now.current.packed = null;
+    now.current.known = { desk, draft };
+    if (address && (now.current.view !== "edit" || new URLSearchParams(location.search).get("draft") !== draft)) mark(`?draft=${draft}`);
+    setView("edit");
+  }, [leave, mark, setView, tell, ws]);
   const openNew = useCallback((id: string, query: string | null = `?new=${id}`) => {
     const t = TEMPLATES.find((x) => x.id === id);
     put(t?.doc ?? EMPTY, t ? { kind: "template", name: t.id } : { kind: "empty" }, { trust: true, query });
@@ -206,17 +243,17 @@ export default function Studio({ host }: { host: Host }) {
     }
   }, [host, put, tell]);
   const home = useCallback(() => {
-    desk.flush();
+    ws.desk.flush();
     if (now.current.view !== "home") mark("");
     setView("home");
-  }, [desk, mark, setView]);
+  }, [ws, mark, setView]);
   const openLesson = useCallback((id: string) => {
-    desk.flush();
+    ws.desk.flush();
     mark(`?lesson=${id}`);
     setDialog(null);
     setLesson(id);
     setView("lesson");
-  }, [desk, mark, setView]);
+  }, [ws, mark, setView]);
   const start = useCallback((t: Teaching) => {
     now.current.teaching = t;
     setTeaching(t);
@@ -225,18 +262,18 @@ export default function Studio({ host }: { host: Host }) {
   const teach = useCallback((items: TeachItem[], from = 0) => {
     const { view } = now.current;
     if (!items.length) return tell("There is no block in this lesson yet. Add one first");
-    desk.flush();
+    ws.desk.flush();
     const web = host.kind === "web";
     if (web) mark(view === "home" && items.length === 1 && host.blocks.some((b) => b.id === items[0].id) ? `?teach=${items[0].id}` : location.search + location.hash, { st: "teach" });
     start({ items, start: from, from: view ?? "home", pushed: web });
-  }, [desk, host, mark, start, tell]);
+  }, [ws, host, mark, start, tell]);
   const teachThis = useCallback(() => {
-    const v = desk.view;
+    const v = seen.current.view;
     if (v.state === "held") tell("The last change has a mistake, so the class sees the version before it");
     const doc = v.state === "held" ? v.shown : v.doc;
     if (!Object.keys(doc.nodes ?? {}).length) return tell("The scene is empty. Add a part first");
     teach([{ id: String(doc.id ?? "block"), title: titleOf(doc), doc }]);
-  }, [desk, teach, tell]);
+  }, [teach, tell]);
   const endTeach = useCallback(() => {
     const t = now.current.teaching;
     if (t?.pushed) return history.back();
@@ -265,14 +302,15 @@ export default function Studio({ host }: { host: Host }) {
     if (!isObj(value) || !isObj(value.nodes)) return "This is not a StemBlocks file. Choose a file that you saved in the Studio";
     put(value as unknown as Parameters<Desk["open"]>[0], { kind: "file", name }, { query: "", file: path === undefined ? undefined : { path, name, text: "" } });
     // The file and the desk write the same document in another way, so what is on the desk now counts as saved
-    if (path !== undefined) setFile({ path, name, text: desk.view.text });
+    const { desk } = ws;
+    if (path !== undefined) ws.setFile(desk, { path, name, text: desk.view.text });
     desk.hold();
     if (desk.view.saving !== "failed") tell(`Opened ${name}`);
     return null;
-  }, [desk, lessons, openLesson, put, tell]);
+  }, [ws, lessons, openLesson, put, tell]);
   const choose = useCallback(async () => {
     try {
-      const f = await host.files!.open();
+      const f = await host.files!.open(prefs().folder ?? undefined);
       const bad = f && take(f.text, f.name, f.path);
       if (bad) tell(bad);
     } catch (e) {
@@ -283,29 +321,45 @@ export default function Studio({ host }: { host: Host }) {
     const bad = take(f.text, f.name, f.path);
     if (bad) tell(bad);
   }), [host, take, tell]);
-  const fileRef = useRef(file);
-  fileRef.current = file;
   const save = useCallback(async (as = false) => {
+    const desk = seen.current;
+    const old = ws.fileOf(desk);
     desk.hold();
     const { text, doc } = desk.view;
     if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser");
-    const { turn } = now.current;
-    const old = fileRef.current;
     try {
-      const r = await host.files.save(as ? null : (old?.path ?? null), old?.name ?? fileName(doc), text);
+      const r = await host.files.save(as ? null : (old?.path ?? null), old?.name ?? fileName(doc), text, prefs().folder ?? undefined);
       if (!r) return;
-      if (turn === now.current.turn) setFile({ ...r, text });
+      ws.setFile(desk, { ...r, text });
       tell(`Saved in ${r.name}`);
     } catch (e) {
       tell(why(e));
     }
-  }, [desk, host, tell]);
+  }, [ws, host, tell]);
+  // A block of a file goes back to it by itself, when the person wants that
+  const follows = useSyncExternalStore(watchPrefs, () => prefs().follow);
+  useEffect(() => {
+    if (!follows || !file || !host.files) return;
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const write = () => {
+      clearTimeout(late);
+      if (desk.view.slip || desk.view.text === file.text) return;
+      late = setTimeout(() => {
+        const { text } = desk.view;
+        host.files!.save(file.path, file.name, text).then((r) => r && ws.setFile(desk, { ...r, text }), (e) => tell(why(e)));
+      }, 1500);
+    };
+    write();
+    const off = desk.subscribe(write);
+    return () => (clearTimeout(late), off());
+  }, [follows, file, desk, host, ws, tell]);
 
   // What the address asks for. Nothing that comes in by a link is saved before it is changed
   const route = useCallback(async (first: boolean) => {
     const at = place();
     if (now.current.quiet || (!first && at === now.current.place)) return;
     now.current.place = at;
+    const { desk } = ws;
     now.current.quiet = true;
     desk.flush();
     now.current.quiet = false;
@@ -347,14 +401,16 @@ export default function Studio({ host }: { host: Host }) {
       if (!(await openBlock(id, null))) lost();
     } else if (mine !== null) {
       if (draft === mine) return same();
-      const d = drafts.get(mine);
-      if (d) openDraft(d, null);
+      // Another tab may have made it
+      ws.projects.adopt();
+      const p = ws.projects.of(mine);
+      if (p) await enter(p.id, { block: mine, address: false });
       else lost("This block is not saved here any more. Open its file, or choose another block");
     } else if (fresh !== null) {
       if ((origin.kind === "empty" ? fresh === "empty" : origin.kind === "template" && origin.name === fresh) && now.current.turn) return same();
       openNew(fresh, null);
     } else setView("home");
-  }, [desk, drafts, host, lessons, mark, openBlock, openDraft, openNew, put, setView, start, tell]);
+  }, [ws, host, lessons, mark, openBlock, enter, openNew, put, setView, start, tell]);
   useEffect(() => {
     void route(true);
     if (host.kind !== "web") return;
@@ -372,13 +428,15 @@ export default function Studio({ host }: { host: Host }) {
   }, [host, route]);
   // The address leads back to the work, also after a reload
   useEffect(() => {
-    let was = desk.view.draft;
-    return desk.subscribe(() => {
+    const follow = () => {
+      const { known } = now.current;
       const { draft } = desk.view;
-      if (draft === was) return;
-      was = draft;
+      if (known.desk === desk && known.draft === draft) return;
+      now.current.known = { desk, draft };
       if (draft !== null && now.current.view === "edit" && !now.current.quiet) mark(`?draft=${draft}`, { replace: true });
-    });
+    };
+    follow();
+    return desk.subscribe(follow);
   }, [desk, mark]);
   // The keyboard goes on in the new view. Home finds its own place
   const before = useRef<ViewName | null>(null);
@@ -389,24 +447,34 @@ export default function Studio({ host }: { host: Host }) {
 
   useEffect(() => {
     desk.told = tell;
-    const keep = () => desk.flush();
+    return () => void (desk.told = null);
+  }, [desk, tell]);
+  useEffect(() => {
+    const keep = () => void ws.flush();
+    const off = host.onClose?.(() => ws.flush());
     addEventListener("pagehide", keep);
     document.addEventListener("visibilitychange", keep);
     return () => {
-      desk.told = null;
-      desk.flush();
+      off?.();
+      void ws.flush();
       removeEventListener("pagehide", keep);
       document.removeEventListener("visibilitychange", keep);
     };
-  }, [desk, tell]);
+  }, [ws, host]);
   // React mounts twice while developing. Only a page that is really gone ends its worker
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     clearTimeout(leaving.current);
-    return () => void (leaving.current = setTimeout(() => (talk.stop(), engine.close()), 0));
-  }, [talk, engine]);
+    return () => void (leaving.current = setTimeout(() => (ws.stop(), engine.close(), helper.close()), 0));
+  }, [ws, engine, helper]);
   // Agents in the terminal of the person work also when the assistant is not on the screen
-  useEffect(() => talk.connect(host.agents), [talk, host.agents]);
+  useEffect(() => ws.connect(host.agents), [ws, host.agents]);
+  // The letters of the page are as large as the person wants them, as long as the Studio is open
+  const size = useSyncExternalStore(watchPrefs, () => prefs().size);
+  useEffect(() => {
+    document.documentElement.dataset.size = size;
+    return () => void delete document.documentElement.dataset.size;
+  }, [size]);
 
   // The computer keeps the keys. The page needs them before the first question
   useEffect(() => {
@@ -414,7 +482,7 @@ export default function Studio({ host }: { host: Host }) {
     if (host.keys && s) void loadKeys(host.keys, s);
   }, [host]);
 
-  const context = useMemo<Context>(() => ({ host, desk, engine, talk, lessons, stem, view: view ?? "home", home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, desk, engine, talk, lessons, stem, view, home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
+  const context = useMemo<Context>(() => ({ host, ws, desk, engine, talk, lessons, stem, view: view ?? "home", home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, ws, desk, engine, talk, lessons, stem, view, home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -447,7 +515,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [desk, dialog, view, simple, big, panes, host, add, show, tell, save, choose]);
 
   const body: Record<Panel, ReactNode> = {
-    parts: <Parts />, model: <Model />, inspector: <Inspector />, assistant: <Assistant />, problems: <Problems />,
+    parts: <Parts />, model: <Model />, inspector: <Inspector />, assistant: <Assistant key={talk.id} />, problems: <Problems />,
     json: <Suspense fallback={<p className="st-quiet">Loading the editor.</p>}><JsonEditor /></Suspense>,
     reader: <div ref={setReader} className="st-slot" />,
   };
@@ -461,6 +529,23 @@ export default function Studio({ host }: { host: Host }) {
   const stage = <Stage onStem={setStem} reader={reader} />;
   const over = (d: Dialog) => ({ open: dialog === d, onOpenChange: (o: boolean) => setDialog(o ? d : null) });
   const wait = <p className="st-quiet" role="status">Loading.</p>;
+  const work = simple ? <Simple panes={panes} big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
+        <Resizable className="st-cols" autoSaveId="stemblocks-studio:columns" controller={panes.cols} onLayoutChange={panes.read}>
+          <ResizablePanel id="left" defaultSize={18} minSize={12} collapsible>{tabs(PLACES.left, open.left, show, "Contents of the block")}</ResizablePanel>
+          <Grip label="Width of the lists" />
+          <ResizablePanel id="middle" defaultSize={54} minSize={30}>
+            <Resizable orientation="vertical" className="st-rows" autoSaveId="stemblocks-studio:rows" controller={panes.rows} onLayoutChange={panes.read}>
+              <ResizablePanel id="scene" defaultSize={62} minSize={25}>{stage}</ResizablePanel>
+              <Grip label="Height of the scene" />
+              <ResizablePanel id="below" defaultSize={38} minSize={15} collapsible>{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</ResizablePanel>
+            </Resizable>
+          </ResizablePanel>
+          <Grip label="Width of the inspector" />
+          <ResizablePanel id="right" defaultSize={28} minSize={20} collapsible>{tabs(PLACES.right, open.right, show, "Inspector and assistant")}</ResizablePanel>
+        </Resizable>
+      ) : (
+        <div className="st-small">{stage}{tabs(PANELS.map(([p]) => p), one, show, "Panels")}</div>
+  );
   return (
     <StudioContext value={context}>
       <main id="main" className="st" data-view={view ?? undefined} tabIndex={-1} onDragOver={(e) => view !== "teach" && e.dataTransfer.types.includes("Files") && e.preventDefault()} onDrop={(e) => {
@@ -470,29 +555,20 @@ export default function Studio({ host }: { host: Host }) {
         void f.text().then((text) => { const bad = take(text, f.name); if (bad) tell(bad); });
       }}>
         {view === "home" && (
-          <Home memory={memory.current} said={note?.s ?? null} drafts={drafts} onDraft={openDraft} onBlock={(id) => void openBlock(id)} onLesson={openLesson} onStarter={openNew} onNew={() => setDialog("new")} onHelp={() => setDialog("help")}
+          <Home memory={memory.current} said={note?.s ?? null} onBlock={(id) => void openBlock(id)} onLesson={openLesson} onStarter={openNew} onNew={() => setDialog("new")} onHelp={() => setDialog("help")}
             onFile={() => (host.files ? void choose() : setDialog("file"))} onPaste={() => setDialog("file")} onDescribe={() => (openNew("empty"), show("assistant"))} />
         )}
         {view === "lesson" && lesson !== null && <Suspense fallback={wait}><LessonEditor key={lesson} id={lesson} lessons={lessons} host={host} onTeach={teach} onClose={home} /></Suspense>}
         {view === "teach" && teaching && <Suspense fallback={wait}><Teach items={teaching.items} start={teaching.start} host={host} onClose={endTeach} /></Suspense>}
-        {view === "edit" && <Bar panes={panes} sides={simple ? ["right"] : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
-        {view !== "edit" ? null : simple ? <Simple panes={panes} big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
-          <Resizable className="st-cols" autoSaveId="stemblocks-studio:columns" controller={panes.cols} onLayoutChange={panes.read}>
-            <ResizablePanel id="left" defaultSize={18} minSize={12} collapsible>{tabs(PLACES.left, open.left, show, "Contents of the block")}</ResizablePanel>
-            <Grip label="Width of the lists" />
-            <ResizablePanel id="middle" defaultSize={54} minSize={30}>
-              <Resizable orientation="vertical" className="st-rows" autoSaveId="stemblocks-studio:rows" controller={panes.rows} onLayoutChange={panes.read}>
-                <ResizablePanel id="scene" defaultSize={62} minSize={25}>{stage}</ResizablePanel>
-                <Grip label="Height of the scene" />
-                <ResizablePanel id="below" defaultSize={38} minSize={15} collapsible>{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</ResizablePanel>
-              </Resizable>
-            </ResizablePanel>
-            <Grip label="Width of the inspector" />
-            <ResizablePanel id="right" defaultSize={28} minSize={20} collapsible>{tabs(PLACES.right, open.right, show, "Inspector and assistant")}</ResizablePanel>
+        {view === "edit" && <Bar panes={panes} sides={simple ? ["right"] : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} full={full} onProjects={big ? undefined : () => setDialog("projects")} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
+        {view === "edit" && (big ? (
+          <Resizable className="st-cols" autoSaveId="stemblocks-studio:projects" controller={panes.outer} onLayoutChange={panes.read}>
+            <ResizablePanel id="projects" defaultSize={15} minSize="12rem" maxSize={30} collapsible><nav className="st-aside" aria-label="Projects"><ProjectList onNew={() => setDialog("new")} /></nav></ResizablePanel>
+            <Grip label="Width of the projects" />
+            <ResizablePanel id="work" minSize={60}>{work}</ResizablePanel>
           </Resizable>
-        ) : (
-          <div className="st-small">{stage}{tabs(PANELS.map(([p]) => p), one, show, "Panels")}</div>
-        )}
+        ) : work)}
+        <Window title="Projects" {...over("projects")}><ProjectList onNew={() => setDialog("new")} onOpen={() => setDialog(null)} /></Window>
         <Palette {...over("add")} />
         <NewBlock {...over("new")} onStart={(id) => (setDialog(null), openNew(id))} />
         <OpenFile {...over("file")} take={take} choose={host.files && (() => void choose())} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import "./styles/assistant.css";
 import { Fold } from "./ui/fold.tsx";
 import { FIRST, lacking } from "./ai/keys.ts";
@@ -8,25 +8,31 @@ import { Icon } from "./icons.tsx";
 import type { Attached } from "./ai/attach.ts";
 import { Composer, Files, type Sent } from "./composer.tsx";
 import { useSetup } from "./settings.tsx";
-import { compare } from "./model/lines.ts";
+import { changes } from "./model/lines.ts";
 
 const IDEAS = ["Make a question before the answer is shown", "Use numbers from our textbook: mass 2 kg, spring 50 N/m", "Explain this in three short steps for grade 10"];
 const ADVANCED = ["Add a second spring below the first", "Make a pendulum with a damper", "Explain what happens when the mass doubles"];
 
+/** So many of the last questions and answers are drawn. The others come when they are wanted */
+const LAST = 12;
+
+/** One conversation. Each has its own, so its place and its message box never mix with those of another */
 export function Assistant() {
-  const { talk, host, simple, settings } = useStudio();
+  const { ws, talk, host, simple, settings } = useStudio();
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
   const saved = useSetup();
   const setup = saved ?? FIRST;
   const lack = lacking(saved, !!host.agents);
-  const [text, setText] = useState("");
+  const { text } = chat;
+  const setText = (s: string) => talk.write(s);
+  const [all, setAll] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const field = useRef<HTMLTextAreaElement>(null);
   // New lines stay in view, unless the person has scrolled up to read
   useEffect(() => {
     if (stick.current) list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [chat]);
+  }, [chat.items]);
   const send = async (s: string, files: Attached[]): Promise<Sent> => {
     stick.current = true;
     await talk.ask(s, setup, files);
@@ -35,9 +41,10 @@ export function Assistant() {
     return { said: words?.t === "text" ? words.s : "", failed: end?.who === "assistant" && end.end?.why === "error" && !end.pieces.length };
   };
   const last = chat.items.at(-1);
+  const from = all ? 0 : Math.max(0, chat.items.length - LAST);
   return (
     <div className="st-talk">
-      {chat.items.length > 0 && <div className="st-talk-top"><button type="button" className="st-swap" onClick={() => talk.clear()}><Icon name="plus" />New conversation</button></div>}
+      {chat.items.length > 0 && <div className="st-talk-top"><button type="button" className="st-swap" onClick={() => ws.newChat()}><Icon name="plus" />New conversation</button></div>}
       <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={(e) => {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -49,7 +56,8 @@ export function Assistant() {
             <ul>{(simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>
           </div>
         )}
-        {chat.items.map((item, i) => <Entry key={i} item={item} choose={settings} live={chat.busy && item === last} />)}
+        {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>Show {from} earlier</button></p>}
+        {chat.items.slice(from).map((item, i) => <Entry key={from + i} item={item} choose={settings} live={chat.busy && item === last} />)}
         {chat.fresh && !chat.busy && <p className="st-quiet">You chose another AI model. It does not know what was said before your last question.</p>}
       </div>
       <Composer text={text} setText={setText} field={field} lack={lack} onSend={send} />
@@ -58,12 +66,12 @@ export function Assistant() {
   );
 }
 
-function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () => void }) {
+/** Nothing here changes while another answer is written, or while the person types */
+const Entry = memo(function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () => void }) {
   const { desk } = useStudio();
-  const v = useDesk();
+  const now = useDesk((v) => item.who === "assistant" && v.text === item.after);
   if (item.who === "person") return <div className="st-you"><span className="said">You: </span>{item.text}{item.files && <Files files={item.files} />}</div>;
   const changed = item.before !== item.after;
-  const now = v.text === item.after;
   const mine = changed && now && desk.isLast(item.id);
   const waiting = live && !item.terminal && item.pieces.at(-1)?.t !== "text";
   return (
@@ -77,15 +85,16 @@ function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () =
       {changed && !live && <Total item={item} mine={mine} undo={() => desk.undo()} />}
     </div>
   );
-}
+});
 const COUNT = new Intl.NumberFormat("en-GB", { notation: "compact", maximumSignificantDigits: 3 });
 const sayCost = ({ requests, in: read, cached, out }: NonNullable<Extract<Item, { who: "assistant" }>["cost"]>) =>
   `${requests} ${requests === 1 ? "request" : "requests"}, ${COUNT.format(read)} tokens read${cached ? ` (${COUNT.format(cached)} from the cache)` : ""}, ${COUNT.format(out)} written`;
 function Total({ item, mine, undo }: { item: Extract<Item, { who: "assistant" }>; mine: boolean; undo: () => void }) {
-  const { redo } = useDesk();
+  const redo = useDesk((v) => v.redo);
+  const before = useDesk((v) => v.text === item.before);
   const { desk, simple } = useStudio();
-  const c = useMemo(() => compare(item.before, item.after), [item.before, item.after]);
-  const gone = !mine && desk.view.text === item.before && !!redo;
+  const c = useMemo(() => changes(item.before, item.after), [item.before, item.after]);
+  const gone = !mine && before && !!redo;
   return (
     <div className="st-total">
       <span>{gone ? "Undone" : simple ? "Block changed" : `${c.added} ${c.added === 1 ? "line" : "lines"} in, ${c.removed} out`}</span>
@@ -98,7 +107,7 @@ function StepLine({ step }: { step: Step }) {
   const { result, before, after } = step;
   const words = simple && result?.error ? "This step failed" : simple && step.call.name === "format_guide" ? (result ? "Read the instructions" : "Reading the instructions")
     : simple && step.call.name === "compute" ? (result ? "Calculated the values" : "Calculating the values") : sayStep(step);
-  const c = useMemo(() => (before !== undefined && after !== undefined ? compare(before, after) : null), [before, after]);
+  const c = useMemo(() => (before !== undefined && after !== undefined ? changes(before, after) : null), [before, after]);
   const state = !result ? "busy" : result.error || (/^(patch|write)_block$/.test(step.call.name) && !c && !result.text.startsWith("Done")) ? "bad" : "good";
   return (
     <div className="st-step" data-state={state} data-change={c ? "" : undefined}>
@@ -115,7 +124,7 @@ function StepLine({ step }: { step: Step }) {
   );
 }
 /** Lines out and in, with the part that differs marked. */
-export function Diff({ lines }: { lines: ReturnType<typeof compare>["lines"] }) {
+export function Diff({ lines }: { lines: ReturnType<typeof changes>["lines"] }) {
   const [all, setAll] = useState(false);
   const cut = all ? lines : lines.slice(0, 8);
   return (

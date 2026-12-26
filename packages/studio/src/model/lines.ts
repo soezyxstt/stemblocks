@@ -15,6 +15,16 @@ function halves(a: string, b: string): [Bit[], Bit[]] {
   const cut = (s: string) => [{ s: s.slice(0, i), on: false }, { s: s.slice(i, s.length - j), on: true }, { s: s.slice(s.length - j), on: false }].filter((x) => x.s);
   return i + j < Math.max(a.length, b.length) * 0.25 ? [whole(a), whole(b)] : [cut(a), cut(b)];
 }
+const kept = new Map<string, ReturnType<typeof compare>>();
+/** The same as `compare`, but the last ones are kept: a conversation asks again each time it comes back on the screen. */
+export function changes(before: string, after: string): ReturnType<typeof compare> {
+  const key = `${before.length}:${before}${after}`;
+  const c = kept.get(key) ?? compare(before, after);
+  kept.delete(key);
+  kept.set(key, c);
+  if (kept.size > 40) kept.delete(kept.keys().next().value!);
+  return c;
+}
 export function compare(before: string, after: string, around = 0): { lines: Line[]; added: number; removed: number } {
   // A comma that only appears because another line follows is not a change
   const bare = (s: string) => s.split("\n").map((l) => l.replace(/,$/, ""));

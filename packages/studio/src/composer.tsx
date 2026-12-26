@@ -11,6 +11,7 @@ import { fetchModels, modelCache } from "./ai/providers.ts";
 import { setupsOf } from "./ai/setups.ts";
 import { canHear, LANGUAGES, listen, savedLanguage, saveLanguage, speak, type Hearing } from "./ai/voice.ts";
 import { useDesk, useStudio } from "./context.tsx";
+import { prefs } from "./model/prefs.ts";
 import type { Host } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
 import { AUTO, levelOptions, nameOfChoice, useSetup } from "./settings.tsx";
@@ -24,7 +25,9 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
   const { talk, host, settings } = useStudio();
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
   const selected = useDesk((v) => (v.selected && v.selected !== "block" ? nameOf(v.doc, v.selected) : null));
-  const [files, setFiles] = useState<Attached[]>([]);
+  const [files, showFiles] = useState<Attached[]>(talk.files);
+  // They wait with the conversation, also while another one is on the screen
+  const setFiles = (f: Attached[] | ((now: Attached[]) => Attached[])) => showFiles((talk.files = typeof f === "function" ? f(talk.files) : f));
   const [reading, setReading] = useState(0);
   const [bad, setBad] = useState("");
   const [over, setOver] = useState(false);
@@ -131,7 +134,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
           <button type="button" className="st-tool" aria-label="Attach a file" title="Attach a picture, a PDF or a text file" onClick={() => input.current?.click()}><Icon name="clip" /></button>
           {voice.can && <>
             <button type="button" className="st-tool" disabled={speaks || chat.busy} aria-label="Dictate" title="Dictate: speak, then check the text" onClick={() => void voice.start(false)}><Icon name="mic" /></button>
-            <button type="button" className="st-tool" disabled={(speaks && !voice.hands) || (chat.busy && !speaks)} aria-pressed={speaks && voice.hands} aria-label="Voice conversation" title="Voice conversation: speak, and hear the answer" onClick={() => (speaks ? voice.end() : lack ? settings() : void voice.start(true))}><Icon name="wave" /></button>
+            <button type="button" className="st-tool" disabled={(speaks && !voice.hands) || (chat.busy && !speaks)} aria-pressed={speaks && voice.hands} aria-label="Voice conversation" title="Voice conversation: speak, without the keyboard" onClick={() => (speaks ? voice.end() : lack ? settings() : void voice.start(true))}><Icon name="wave" /></button>
           </>}
           <span className="st-pickers"><ModelPicker lack={lack} />{!lack && <LevelPicker />}</span>
           {chat.busy ? <button type="button" className="st-send" aria-label="Stop" title="Stop" onClick={() => (voice.end(), talk.stop())}><Icon name="stop" /></button>
@@ -316,7 +319,9 @@ function useVoice({ speech }: Host, onText: (s: string) => void, onSend: (s: str
         const answer = await l.onSend(s, mine);
         if (!mine()) return;
         if (!answer) return setState({ s: "off" });
-        const voice = speak(answer, l.language);
+        const { aloud, speed } = prefs();
+        if (!aloud) continue;
+        const voice = speak(answer, l.language, speed);
         l.quiet = voice.stop;
         set({ s: "speaking" });
         await voice.done;

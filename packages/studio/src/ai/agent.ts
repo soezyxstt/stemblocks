@@ -26,6 +26,10 @@ export function calls({ tools, signal, on }: Work, ready = Promise.resolve()) {
 
 export class Agent {
   session?: string;
+  /** The conversation has split while an answer was on its way. The session belongs to the other half */
+  parted = false;
+  /** The connection to the computer has ended */
+  off = false;
   private active?: { run: string; call: (c: AgentCall) => Promise<AgentReply> };
   private readonly bridge: AgentBridge;
 
@@ -58,7 +62,7 @@ export class Agent {
       try {
         end = await Promise.race([cancelled, this.bridge.ask({ ...q, run, session: this.session }, (e) => {
           if (this.active?.run !== run) return;
-          if (e.t === "session") this.session = e.id;
+          if (e.t === "session") this.session = this.parted ? undefined : e.id;
           else if (e.t === "usage") on({ t: "usage", usage: e });
           else {
             if (e.t === "text" && e.s.trim()) answered = true;

@@ -175,8 +175,9 @@ pub struct Studio(Arc<Inner>);
 struct Inner {
     host: String,
     outside: Access,
-    active: Mutex<Option<Arc<Access>>>,
-    /// How to stop each run, also one that still waits for its turn
+    /// The answers that are on their way. Each has a door of its own
+    active: Mutex<HashMap<String, Arc<Access>>>,
+    /// How to stop each run, also one that has not begun
     stops: Mutex<HashMap<String, CancellationToken>>,
 }
 async fn route(State(s): State<Studio>, req: Request) -> Response {
@@ -191,10 +192,13 @@ async fn route(State(s): State<Studio>, req: Request) -> Response {
     else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
-    let active = s.0.active.lock().unwrap().clone();
+    let active = {
+        let all = s.0.active.lock().unwrap();
+        all.values().find(|a| a.matches(token)).cloned()
+    };
     let service = if s.0.outside.matches(token) {
         &s.0.outside.service
-    } else if let Some(a) = active.as_ref().filter(|a| a.matches(token)) {
+    } else if let Some(a) = &active {
         &a.service
     } else {
         return StatusCode::UNAUTHORIZED.into_response();
@@ -257,19 +261,19 @@ impl Studio {
         for stop in self.0.stops.lock().unwrap().values() {
             stop.cancel()
         }
-        if let Some(a) = self.0.active.lock().unwrap().as_ref() {
+        for a in self.0.active.lock().unwrap().values() {
             a.handler.stop.cancel();
             a.process.kill()
         }
     }
     fn begin(&self, run: String) -> Option<Arc<Access>> {
         let mut active = self.0.active.lock().unwrap();
-        if active.is_some() {
+        if active.contains_key(&run) {
             return None;
         }
         let stop = self.token(&run);
-        let a = Arc::new(Access::new(self.page().clone(), Some(run), stop));
-        *active = Some(a.clone());
+        let a = Arc::new(Access::new(self.page().clone(), Some(run.clone()), stop));
+        active.insert(run, a.clone());
         Some(a)
     }
     pub async fn ask(&self, q: Ask, on: impl Fn(Value) + Send + Sync) -> Value {
@@ -280,22 +284,11 @@ impl Studio {
     }
     async fn answer(&self, q: Ask, on: impl Fn(Value) + Send + Sync) -> Value {
         let stop = self.token(&q.run);
-        let mut access = self.begin(q.run.clone());
-        // An answer that was just stopped needs a moment to end
-        for _ in 0..20 {
-            if access.is_some() || stop.is_cancelled() {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            access = self.begin(q.run.clone());
-        }
         if stop.is_cancelled() {
-            if access.is_some() {
-                self.0.active.lock().unwrap().take();
-            }
             return json!({"why":"stopped"});
         }
-        let Some(a) = access else {
+        let run = q.run.clone();
+        let Some(a) = self.begin(run.clone()) else {
             return json!({"why":"error","message":"Stop the current answer first."});
         };
         let result = runner::run(
@@ -309,7 +302,7 @@ impl Studio {
         .await;
         let stopped = a.handler.stop.is_cancelled();
         a.handler.stop.cancel();
-        self.0.active.lock().unwrap().take();
+        self.0.active.lock().unwrap().remove(&run);
         if stopped {
             json!({"why":"stopped"})
         } else {
@@ -390,22 +383,38 @@ mod tests {
         });
         assert!(r.is_err() || r.unwrap().is_error == Some(true));
         assert!(!a.matches(&a.token));
-        // Stopped while it waits for its turn, and before it was even asked
-        for early in [false, true] {
+        // Two answers at once: each door leads to its own, and one ends without the other
+        let (b, c) = (
+            s.begin("second".into()).unwrap(),
+            s.begin("third".into()).unwrap(),
+        );
+        assert!(!b.matches(&c.token));
+        let door = |a: &Access| {
+            StreamableHttpClientTransport::from_config(
+                StreamableHttpClientTransportConfig::with_uri(s.url()).auth_header(a.token.clone()),
+            )
+        };
+        s.stop("second");
+        assert!(!b.matches(&b.token) && c.matches(&c.token));
+        let client = ().serve(door(&c)).await.unwrap();
+        let (r, _) = tokio::join!(
+            client.call_tool(CallToolRequestParams::new("read_block")),
+            async {
+                let call = rx.recv().await.unwrap();
+                assert_eq!(call["run"], "third");
+                let id = call["id"].as_str().unwrap().into();
+                s.reply(id, serde_json::from_value(json!({"text":"ok"})).unwrap());
+            }
+        );
+        assert_ne!(r.unwrap().is_error, Some(true));
+        // Stopped before it was even asked
+        {
             let q = serde_json::from_value(
                 json!({"agent":"claude","run":"next","system":"","prompt":""}),
             )
             .unwrap();
-            if early {
-                s.stop("next")
-            }
-            let (end, _) = tokio::join!(s.ask(q, |_| {}), async {
-                tokio::time::sleep(Duration::from_millis(50)).await;
-                if !early {
-                    s.stop("next")
-                }
-            });
-            assert_eq!(end["why"], "stopped");
+            s.stop("next");
+            assert_eq!(s.ask(q, |_| {}).await["why"], "stopped");
             assert!(s.0.stops.lock().unwrap().get("next").is_none());
         }
         s.shutdown();

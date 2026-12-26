@@ -6,6 +6,8 @@ import type { AgentBridge, AgentCall, AgentReply } from "../host/agents.ts";
 import { agentId, levelOf, modelOf, missing, providerFor, voice, type Setup } from "./keys.ts";
 import { run, toolSpecs, type Event, type End } from "./loop.ts";
 import { enclosed, type Attached } from "./attach.ts";
+import type { SavedChat } from "../model/chats.ts";
+import { prefs } from "../model/prefs.ts";
 import type { Skill } from "./guides.ts";
 import { question, systemPrompt, type Past } from "./prompt.ts";
 import { leftOver, nothingOpen, tools, type Bench } from "./tools.ts";
@@ -14,12 +16,16 @@ import type { Call, Message, Provider, Result, Usage } from "./types.ts";
 export type Step = { call: Call; result?: Result; /** The document around a change */ before?: string; after?: string };
 export type Piece = { t: "text"; s: string } | { t: "step"; step: Step };
 export type Item = { who: "person"; text: string; files?: readonly Attached[] } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; before: string; after: string };
-export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean };
+export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean; /** What stands in the message box */ text: string };
 
 type Blocks = Pick<Bench, "blocks" | "block">;
 export class Talk {
-  view: Chat = { items: [], busy: false, fresh: false };
-  private readonly desk: Desk;
+  view: Chat = { items: [], busy: false, fresh: false, text: "" };
+  /** The name it is kept under */
+  id: string;
+  /** Files that wait in the message box */
+  files: Attached[] = [];
+  private desk: Desk;
   private readonly engine: Engine;
   private readonly skill: () => Promise<Skill>;
   private readonly blocks: Blocks;
@@ -35,10 +41,13 @@ export class Talk {
   private open = nothingOpen();
   private stopper: AbortController | null = null;
   private agent?: Agent;
+  /** It comes from another day. The program of the assistant may have forgotten it by now */
+  private cold = false;
   private offered?: Promise<void>;
   private terminal?: { queue: ReturnType<typeof calls>; timer?: ReturnType<typeof setTimeout>; pending: number };
   private readonly listeners = new Set<() => void>();
-  constructor(desk: Desk, engine: Engine, skill: () => Promise<Skill>, blocks: Blocks, make = providerFor) {
+  constructor(desk: Desk, engine: Engine, skill: () => Promise<Skill>, blocks: Blocks, make = providerFor, id = crypto.randomUUID().slice(0, 8)) {
+    this.id = id;
     this.desk = desk;
     this.engine = engine;
     this.skill = skill;
@@ -46,9 +55,47 @@ export class Talk {
     this.make = make;
   }
 
+  /** The block that it works on. */
+  get on(): Desk {
+    return this.desk;
+  }
+  /** Goes on with another version of the block. Not while it works. */
+  move(desk: Desk): void {
+    if (desk === this.desk || this.view.busy) return;
+    this.desk = desk;
+    this.known = null;
+    this.open = nothingOpen();
+  }
+  write(text: string): void {
+    if (text !== this.view.text) this.set({ text });
+  }
+  /** What has to be kept, so that it can go on another day. */
+  saved(): SavedChat {
+    return { items: this.view.items, past: this.past, voice: this.voice, session: this.agent?.session };
+  }
+  /** Another window goes on with the same conversation in the program of the assistant. This one starts anew there, with the last questions in short. */
+  part(): void {
+    if (!this.agent) return;
+    this.agent.session = undefined;
+    this.agent.parted = this.view.busy && !this.terminal;
+    this.cold = true;
+  }
+  /** True while an old conversation is put back, which is nothing new to keep */
+  restoring = false;
+  restore(c: SavedChat): void {
+    this.past = c.past;
+    this.voice = c.voice;
+    this.cold = true;
+    if (this.agent) this.agent.session = c.session;
+    this.restoring = true;
+    this.set({ items: c.items });
+    this.restoring = false;
+  }
+
   connect(bridge?: AgentBridge) {
     if (!bridge) return;
     const agent = new Agent(bridge);
+    agent.session = this.agent?.session;
     this.agent = agent;
     this.set({ bridgeError: undefined });
     // Defer until React has finished its development mount and cleanup.
@@ -60,7 +107,8 @@ export class Talk {
     return () => {
       off();
       this.stop();
-      this.agent = undefined;
+      // It is there again when the page only came back
+      if (this.agent === agent) agent.off = true;
     };
   }
 
@@ -166,13 +214,13 @@ export class Talk {
     const { desk } = this;
     const id = `ai:${crypto.randomUUID().slice(0, 8)}`;
     const now = voice(setup);
-    const fresh = (!!this.history.length || !!this.past.length) && this.voice !== now;
+    const agent = agentId(setup.provider);
+    const fresh = (!!this.history.length || !!this.past.length || (!!agent && !!this.agent?.session)) && this.voice !== now;
     if (fresh) {
       this.forget();
       this.past = [];
     }
     // A desktop session keeps its history. A key provider only keeps a cut-off answer.
-    const agent = agentId(setup.provider);
     const goesOn = agent ? !!this.agent?.session : !!this.history.length;
     const { past, history } = this;
     const { view } = desk;
@@ -184,7 +232,7 @@ export class Talk {
     if (dropped) this.open.refused = this.open.over = null;
     if (document !== undefined) this.known = document;
     else if (view.slip) this.known = null;
-    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || agent ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
+    const said = question(text.trim(), { selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || (agent && !this.cold) ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
     const images = files.flatMap((f) => f.pictures);
     this.voice = now;
     this.stopper = new AbortController();
@@ -198,7 +246,7 @@ export class Talk {
     try {
       if (!skill) throw new Error("The instructions did not load");
       const work = { tools: tools(this.bench(id, label, skill.guides, this.told), open), signal, on: this.events(id) };
-      const system = systemPrompt(skill);
+      const system = systemPrompt(skill, prefs().steps);
       const review = () => {
         const reminder = leftOver(open);
         if (!reminder || !agent || this.agent?.session) return reminder;
@@ -208,8 +256,17 @@ export class Talk {
       if (agent) {
         await this.offered;
         if (this.view.bridgeError) throw new Error(this.view.bridgeError);
-        if (!this.agent) throw new Error("Open the desktop app to use this assistant.");
-        end = await this.agent.answer({ agent, model: modelOf(setup).trim() || undefined, effort: levelOf(setup), system, prompt: said, ...(images.length ? { images } : {}) }, work, review);
+        const program = this.agent;
+        if (!program || program.off) throw new Error("Open the desktop app to use this assistant.");
+        const q = { agent, model: modelOf(setup).trim() || undefined, effort: levelOf(setup), system, ...(images.length ? { images } : {}) };
+        end = await program.answer({ ...q, prompt: said }, work, review);
+        const mine = this.view.items.at(-1);
+        if (this.cold && goesOn && end.why === "error" && mine?.who === "assistant" && !mine.pieces.length) {
+          // The program does not have this conversation any more. It gets the last questions in short, and the block
+          program.session = undefined;
+          this.known = desk.view.text;
+          end = await program.answer({ ...q, prompt: question(text.trim(), { past, document: desk.view.text }) + enclosed(files) }, work, review);
+        }
       } else {
         const provider = await this.make(setup);
         end = await run({ ...work, provider, system, history, text: said, images, review });
@@ -224,8 +281,10 @@ export class Talk {
       const last = mine?.pieces.at(-1);
       this.past = [...this.past, { asked: text.trim() + (files.length ? ` (with ${files.map((f) => f.name).join(", ")}, which you no longer have)` : ""), did: mine?.pieces.flatMap((p) => (p.t === "step" && p.step.after !== undefined ? sayStep(p.step) : [])) ?? [], said: last?.t === "text" ? last.s.trim() : "" }].slice(-8);
       if (agent && end.why !== "done") this.known = null;
+      if (end.why === "done" && !this.agent?.parted) this.cold = false;
       if (agent ? !this.agent?.session : end.why === "done") this.forget();
     }
+    if (this.agent) this.agent.parted = false;
     this.stopper = null;
     this.set({ busy: false });
   }

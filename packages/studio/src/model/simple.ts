@@ -143,6 +143,33 @@ export function addBeat(doc: StemDoc): { doc: StemDoc; at: string } {
   const made = addEntry(doc, "story");
   return { ...made, doc: put(put(made.doc, `${made.at}.title`, "New step"), `${made.at}.say`, "Say what happens here, and why.") };
 }
+/** Steps for a block that has none, made of what it can do: what there is, one step for each of the first controls, and a try. A person puts them into better words. */
+export function draftSteps(doc: StemDoc): StemDoc {
+  const shown = paramRows(doc).filter((p) => p.shown && p.value !== null);
+  const beats: Obj[] = [{ id: "look", title: "What you see", say: wordsOf(doc.about).trim() || "Look at the parts first. What does each of them do?" }];
+  for (const p of shown) {
+    const to = p.options ? p.options.find((o) => o.value !== p.value)?.value : far(p);
+    if (to === undefined || to === null || beats.length > 3) continue;
+    const name = plainMaths(p.label);
+    const up = to > p.value!;
+    beats.push({
+      id: freeBeat(beats, p.id), title: p.options ? `Another choice: ${name}` : `${name}: ${up ? "more" : "less"} of it`,
+      say: p.options ? `Now "${p.options.find((o) => o.value === to)!.label}" is chosen. What is different, and why?` : `${name} is now {${p.id}}. The pale picture shows how it was before. What is different, and why?`,
+      set: { [p.id]: to }, pin: { set: { [p.id]: p.value }, label: "Before" },
+    });
+  }
+  if (shown.length) beats.push({ id: freeBeat(beats, "try"), title: "Now you", say: "Change one value at a time. Which of them matters most?", show: shown.slice(0, 3).map((p) => p.id) });
+  return ordered(put(doc, "story", beats));
+}
+const freeBeat = (all: readonly Obj[], id: string) => (all.some((b) => b.id === id) ? `${id}_${all.length}` : id);
+/** Halfway to the limit that is further away, on a step of the slider. */
+function far({ value, min, max, step }: ParamRow): number | null {
+  if (value === null || min === null || max === null) return null;
+  const to = max - value >= value - min ? (value + max) / 2 : (value + min) / 2;
+  const on = step ? min + Math.round((to - min) / step) * step : +to.toPrecision(2);
+  const n = Math.min(max, Math.max(min, +on.toPrecision(10)));
+  return n === value ? null : n;
+}
 export const removeBeat = (doc: StemDoc, index: number): StemDoc => removeEntry(doc, `story.${index}`);
 
 export type ValueRow = { name: string; label: string; unit: string };

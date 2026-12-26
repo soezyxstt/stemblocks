@@ -9,10 +9,12 @@ import type { AgentBridge } from "./agents.ts";
 export type OpenFile = { /** Where it is on the disk */ path: string; name: string; text: string };
 /** Files on the disk of the person. Without this the Studio uses the file field and the downloads of the browser. */
 export type Files = {
-  /** Null when the person closes the dialog */
-  open(): Promise<OpenFile | null>;
+  /** `folder` is where the dialog starts. Null when the person closes it */
+  open(folder?: string): Promise<OpenFile | null>;
   /** Without a path it asks where. Null when the person closes the dialog. Rejects with plain words when it could not write */
-  save(path: string | null, name: string, text: string): Promise<{ path: string; name: string } | null>;
+  save(path: string | null, name: string, text: string, folder?: string): Promise<{ path: string; name: string } | null>;
+  /** Asks for a folder. Null when the person closes the dialog */
+  folder(now?: string): Promise<string | null>;
   /** A file that the person opened from outside: at the start, or while the app runs */
   onOpen(f: (file: OpenFile) => void): () => void;
 };
@@ -29,6 +31,8 @@ export type Speech = {
 };
 export type Host = {
   kind: "web" | "desktop";
+  /** The version of the app. The site has none, since it is always the newest */
+  version?: string;
   /** The finished blocks, in the order in which they are shown */
   blocks: readonly Entry[];
   block(id: string): Promise<StemDoc>;
@@ -49,6 +53,8 @@ export type Host = {
   speech?: Speech;
   /** Opens a page outside the app. Without it links are ordinary links */
   visit?(url: string): void;
+  /** Runs before the window closes, which waits a moment for it. A page of the browser has no such time */
+  onClose?(f: () => Promise<unknown>): () => void;
   /** The whole screen. Without it the Studio uses the way of the browser */
   fullscreen?(on: boolean): Promise<void>;
 };

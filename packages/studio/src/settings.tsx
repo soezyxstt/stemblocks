@@ -1,18 +1,22 @@
-/** Who helps: the assistants on this computer, the providers with a key, and which one answers. No step needs a terminal. */
+/** All that a person can choose. Who helps comes first: the assistants on this computer, the providers with a key, and which one answers. No step needs a terminal. */
 import "./styles/assistant.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { reason } from "./ai/agent.ts";
 import { agentId, agentLevels, baseOf, byKey, choosing, CLAUDE, FIRST, HOSTED, keyFor, keyIsKept, keyLevels, LEVELS, missing, modelOf, owner, presetOf, presetting, savedSetup, saveKey, saveSetup, seesOf, setupStamp, watchSetup, type Choice, type Level, type Preset, type Setup } from "./ai/keys.ts";
 import { fetchModels, modelCache, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
+import { canHear, LANGUAGES, savedLanguage, saveLanguage } from "./ai/voice.ts";
 import { setupsOf, type Job, type Setups } from "./ai/setups.ts";
 import { useStudio } from "./context.tsx";
 import { Window } from "./dialogs.tsx";
 import type { AgentBridge, AgentId, AgentInfo, AgentService } from "./host/agents.ts";
 import { REPO } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
+import { newer, prefs, setPrefs, SPEEDS, watchPrefs, type Prefs } from "./model/prefs.ts";
+import { INKS } from "./teach/ink.ts";
 import { Copy } from "./ui/copy.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
+import { setTheme, useChoice, type Choice as Theme } from "./ui/theme.tsx";
 
 const names: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", opencode: "OpenCode" };
 const choices = Object.entries(names).map(([value, label]) => ({ value, label }));
@@ -41,8 +45,125 @@ const who = (s: Setup): string => {
 export function SettingsWindow({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return <Window title="Settings" open={open} onOpenChange={onOpenChange} wide><Settings /></Window>;
 }
-
+const SECTIONS = { assistant: "Assistant", appearance: "Appearance", teaching: "Teaching", voice: "Voice", files: "Files", about: "About" };
+type Section = keyof typeof SECTIONS;
 function Settings() {
+  const { host } = useStudio();
+  const [at, setAt] = useState<Section>("assistant");
+  const all = (Object.keys(SECTIONS) as Section[]).filter((s) => s !== "files" || host.files);
+  return (
+    <div className="st-choices">
+      <nav aria-label="Settings">{all.map((s) => <button key={s} type="button" aria-current={at === s || undefined} onClick={() => setAt(s)}>{SECTIONS[s]}</button>)}</nav>
+      {/* A sign-in goes on while another section is read */}
+      <div hidden={at !== "assistant"}><Helpers /></div>
+      {at === "appearance" && <Appearance />}
+      {at === "teaching" && <Teaching />}
+      {at === "voice" && <Voice />}
+      {at === "files" && <FilesSection />}
+      {at === "about" && <About />}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ choices of one line
+
+const usePrefs = () => useSyncExternalStore(watchPrefs, prefs);
+/** A name and what it does on the left, the choice on the right. */
+function Choose({ label, say, value, options, onChange }: { label: string; say?: ReactNode; value: string; options: SelectOption[]; onChange: (v: string) => void }) {
+  const id = useId();
+  return <div className="st-choice"><span><b id={id}>{label}</b>{say && <small>{say}</small>}</span><SelectField aria-labelledby={id} value={value} options={options} onValueChange={onChange} /></div>;
+}
+const Flag = ({ label, say, on, set }: { label: string; say?: ReactNode; on: boolean; set: (on: boolean) => void }) => <div className="st-choice"><CheckField checked={on} label={<><b>{label}</b>{say && <small>{say}</small>}</>} onCheckedChange={set} /></div>;
+
+function Appearance() {
+  const { simple, setSimple } = useStudio();
+  const theme = useChoice();
+  const p = usePrefs();
+  return (
+    <section aria-label="Appearance">
+      <Choose label="Theme" value={theme} options={[{ value: "system", label: "Like the computer" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} onChange={(v) => setTheme(v as Theme)} />
+      <Choose label="Text size" value={p.size} options={[{ value: "small", label: "Small" }, { value: "normal", label: "Normal" }, { value: "large", label: "Large" }]} onChange={(v) => setPrefs({ size: v as Prefs["size"] })} />
+      <Choose label="Editor" say="How a block opens. The button in the bar changes it too." value={simple ? "simple" : "all"} options={[{ value: "simple", label: "Simple view" }, { value: "all", label: "All tools" }]} onChange={(v) => setSimple(v === "simple")} />
+    </section>
+  );
+}
+function Teaching() {
+  const p = usePrefs();
+  return (
+    <section aria-label="Teaching">
+      <Flag label="Make steps with each new block" say="The assistant adds four to six steps, so that you can teach at once. This takes it a little longer." on={p.steps} set={(steps) => setPrefs({ steps })} />
+      <Flag label="Start on the whole screen" on={p.full} set={(full) => setPrefs({ full })} />
+      <Choose label="Text size in class" say="Larger letters leave less room for the scene." value={p.room} options={[{ value: "normal", label: "Normal" }, { value: "large", label: "Large" }, { value: "largest", label: "Largest" }]} onChange={(v) => setPrefs({ room: v as Prefs["room"] })} />
+      <Choose label="Colour of the pen" value={String(p.ink)} options={INKS.map((x, i) => ({ value: String(i), label: x.name }))} onChange={(v) => setPrefs({ ink: Number(v) })} />
+    </section>
+  );
+}
+function Voice() {
+  const { host } = useStudio();
+  const p = usePrefs();
+  const [language, setLanguage] = useState(savedLanguage);
+  return (
+    <section aria-label="Voice">
+      <Choose label="Language you speak" value={language} options={LANGUAGES} onChange={(v) => (saveLanguage(v), setLanguage(v))} />
+      <Flag label="Read the answers aloud" say="In a voice conversation. Your computer needs a voice for the language." on={p.aloud} set={(aloud) => setPrefs({ aloud })} />
+      <Choose label="Speed of the voice" value={String(p.speed)} options={SPEEDS.map((s) => ({ value: String(s), label: s === 1 ? "Normal" : `${s} times` }))} onChange={(v) => setPrefs({ speed: Number(v) })} />
+      <p className="st-note">{!canHear(host.speech) ? "This program cannot hear you, because it gives no access to a microphone. You can still write." : host.speech ? "Your voice stays on this computer." : "Your browser may send your voice to its maker."}</p>
+    </section>
+  );
+}
+function FilesSection() {
+  const { host, tell } = useStudio();
+  const p = usePrefs();
+  return (
+    <section aria-label="Files">
+      <div className="st-choice">
+        <span><b>Folder for your files</b><small className="st-path">{p.folder ?? "The one that was used last"}</small></span>
+        <span className="st-tools">
+          {p.folder && <button type="button" className="st-swap" onClick={() => setPrefs({ folder: null })}>Forget</button>}
+          <button type="button" className="st-button" onClick={() => void host.files!.folder(p.folder ?? undefined).then((folder) => folder && setPrefs({ folder }), (e) => tell(reason(e)))}>Choose</button>
+        </span>
+      </div>
+      <Flag label="Save to the opened file while you work" say="Only for a block that you opened from a file or saved as one." on={p.follow} set={(follow) => setPrefs({ follow })} />
+      <p className="st-note">Projects are always kept in the app. A file is for sharing, or for a copy in another place.</p>
+    </section>
+  );
+}
+type Newest = "asking" | "same" | "none" | "failed" | { version: string; url: string };
+function About() {
+  const { host } = useStudio();
+  const [newest, setNewest] = useState<Newest | null>(null);
+  const page = (url: string, words: string) => host.visit ? <button type="button" className="st-swap" onClick={() => host.visit!(url)}>{words}<Icon name="out" /></button> : <a className="st-swap" href={url} target="_blank" rel="noopener noreferrer">{words}<Icon name="out" /></a>;
+  const look = async () => {
+    setNewest("asking");
+    try {
+      const r = await fetch(`https://api.github.com/repos/${new URL(REPO).pathname.slice(1)}/releases/latest`, { headers: { accept: "application/vnd.github+json" } });
+      if (r.status === 404) return setNewest("none");
+      if (!r.ok) throw new Error(String(r.status));
+      const { tag_name: tag } = (await r.json()) as { tag_name?: unknown };
+      const version = typeof tag === "string" ? /\d+\.\d+\.\d+/.exec(tag)?.[0] : undefined;
+      if (!version) return setNewest("none");
+      setNewest(newer(version, host.version!) ? { version, url: `${REPO}/releases/latest` } : "same");
+    } catch {
+      setNewest("failed");
+    }
+  };
+  return (
+    <section aria-label="About">
+      <div className="st-choice">
+        <span><b>StemBlocks Studio</b><small>{host.version ? `Version ${host.version}` : "On the site you always have the newest version"}</small></span>
+        {host.version && <button type="button" className="st-button" disabled={newest === "asking"} onClick={() => void look()}>Check for updates</button>}
+      </div>
+      <p role="status" className="st-note">{newest === "asking" ? "Looking for a newer version." : newest === "same" ? "You have the newest version." : newest === "none" ? "There is no version to download yet." : newest === "failed" ? "The check did not work. Look at your connection and try again." : newest ? `Version ${newest.version} is there.` : ""}</p>
+      {typeof newest === "object" && newest && <p>{page(newest.url, "Go to the download")}</p>}
+      <p className="st-note">Free and open source, with the MIT licence.</p>
+      <p>{page(REPO, "Source code")}{page("https://stemblocks.pages.dev/docs", "Documentation")}</p>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ who helps
+
+function Helpers() {
   const { host, talk, simple, tell } = useStudio();
   const busy = useSyncExternalStore(talk.subscribe, () => talk.view.busy);
   const saved = useSetup();

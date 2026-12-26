@@ -88,5 +88,27 @@
   @media (prefers-reduced-motion: reduce) {
     .st-wait, .st-total, .st-step, .st-step .st-diff, .st-step[data-state="busy"] > button { animation: none; }
   }
+  /* The sections stand beside what they open, and the window keeps its height */
+  .st-choices { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 2rem; min-height: min(30rem, 60vh); align-items: start; }
+  .st-choices > nav { position: sticky; top: 3.25rem; display: grid; margin-left: -0.625rem; }
+  .st-choices > nav button { min-height: 2rem; padding: 0 0.625rem; border: 0; border-radius: 4px; background: none; color: var(--muted-foreground); font-size: 0.875rem; text-align: left; cursor: pointer; transition: color var(--quick), background var(--quick); }
+  .st-choices > nav button:hover { color: var(--foreground); }
+  .st-choices > nav button[aria-current] { background: var(--muted); color: var(--foreground); }
+  .st-choices > section { display: grid; }
+  .st-choice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.375rem 1.5rem; min-height: 3.25rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+  .st-choice > span:first-child { flex: 1 1 14rem; min-width: 0; }
+  .st-choice :is(b, small) { display: block; }
+  .st-choice b { font-weight: 400; }
+  .st-choice .ui-check { align-items: start; }
+  .st-choice small { max-width: 52ch; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-choice .ui-select-trigger { width: 12rem; }
+  .st-path { overflow-wrap: anywhere; }
+  .st-choices > section > :is(p) { margin-top: 0.75rem; }
+  .st-choices a.st-swap { text-decoration: none; }
+  @media (width < 46rem) {
+    .st-choices { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+    .st-choices > nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; }
+    .st-choices > nav button { flex: none; min-height: 2.5rem; }
+  }
   .st-defaults { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
 }

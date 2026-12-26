@@ -34,6 +34,8 @@ const StemContext = createContext<Context | null>(null);
 export type StemRootProps = {
   /** The document, or what you import from its JSON file */
   doc: AnyDoc;
+  /** A block that already runs, to go on with its time, camera and settings. Without it the document makes a new one. Read once, at the first render */
+  stem?: Stem;
   locale?: string;
   strings?: Partial<Strings>;
   /** Shows the ask buttons. Send `context` to your assistant with the question */
@@ -48,9 +50,10 @@ export type StemRootProps = {
 };
 
 /** Makes a block out of a document and gives it to the parts inside. A new document morphs into place. */
-export function StemRoot({ doc: any, locale = "en", strings: own, onAsk, onDocChange, renderTex, fallback, children }: StemRootProps) {
+export function StemRoot({ doc: any, stem: running, locale = "en", strings: own, onAsk, onDocChange, renderTex, fallback, children }: StemRootProps) {
   const doc = any as StemDoc;
   const [made] = useState(() => {
+    if (running) return { stem: running, issues: [] as Issue[] };
     try {
       return { stem: new Stem(doc, { locale, lazy: true }), issues: [] as Issue[] };
     } catch (e) {
@@ -59,7 +62,8 @@ export function StemRoot({ doc: any, locale = "en", strings: own, onAsk, onDocCh
     }
   });
   const { stem } = made;
-  const given = useRef(doc);
+  // One that ran before may still have an older document
+  const given = useRef(stem?.block.doc ?? doc);
   const save = useRef(onDocChange);
   save.current = onDocChange;
   useEffect(() => {

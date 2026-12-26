@@ -10,8 +10,9 @@ const hear = <T>(name: string, f: (x: T) => void) => {
   return () => void off.then((end) => end());
 };
 const files: Files = {
-  open: () => invoke("file_open"),
-  save: (path, name, text) => invoke("file_save", { path, name, text }),
+  open: (folder) => invoke("file_open", { folder }),
+  save: (path, name, text, folder) => invoke("file_save", { path, name, text, folder }),
+  folder: (now) => invoke("folder_pick", { folder: now }),
   onOpen: (f) => {
     const off = listen<OpenFile>("file-opened", (e) => f(e.payload));
     // Asked for only once the page listens, so that no file falls between the two
@@ -45,6 +46,7 @@ const agents: AgentBridge = {
 export const native = (): Partial<Host> => ({
   files, agents, speech,
   keys: { get: (owner) => invoke("key_get", { owner }), set: (owner, value) => invoke("key_set", { owner, value }) },
+  onClose: (f) => hear<null>("closing", () => void f().catch(() => {}).then(() => invoke("close"))),
   visit: (url) => void invoke("open_url", { url }),
   fullscreen: (on) => invoke("set_fullscreen", { on }),
 });

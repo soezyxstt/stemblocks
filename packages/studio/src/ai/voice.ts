@@ -134,7 +134,7 @@ export const listen = async (speech: Speech | undefined, how: How): Promise<Hear
 /** What is read aloud: words, without marks, code and links */
 export const spoken = (s: string): string[] =>
   s.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, "$1").replace(/[`*#]/g, "").split(/(?<=[.!?。])\s+|\n+/).map((x) => x.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
-export function speak(s: string, language: string): { done: Promise<void>; stop: () => void } {
+export function speak(s: string, language: string, speed = 1): { done: Promise<void>; stop: () => void } {
   const synth = globalThis.speechSynthesis;
   const all = spoken(s);
   if (!synth || !all.length) return { done: Promise.resolve(), stop: () => {} };
@@ -147,6 +147,7 @@ export function speak(s: string, language: string): { done: Promise<void>; stop:
   all.forEach((x, i) => {
     const u = new SpeechSynthesisUtterance(x);
     u.lang = voice?.lang ?? language;
+    u.rate = speed;
     if (voice) u.voice = voice;
     if (i === all.length - 1) u.onend = finish;
     u.onerror = finish;
@@ -154,7 +155,7 @@ export function speak(s: string, language: string): { done: Promise<void>; stop:
   });
   // A computer without any voice says nothing, and never says that it has ended
   const quiet = setTimeout(() => !synth.speaking && !synth.pending && finish(), 3000);
-  const longest = setTimeout(finish, 15_000 + s.length * 120);
+  const longest = setTimeout(finish, 15_000 + (s.length * 120) / speed);
   void done.then(() => (clearTimeout(quiet), clearTimeout(longest)));
   return { done, stop: finish };
 }

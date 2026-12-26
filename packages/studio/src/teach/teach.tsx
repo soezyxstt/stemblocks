@@ -6,12 +6,13 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/r
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Host } from "../host/host.ts";
 import { Icon } from "../icons.tsx";
+import { prefs, ROOM } from "../model/prefs.ts";
 import { hiddenUi } from "../model/simple.ts";
 import { useCalm } from "../ui/hooks.tsx";
 import { ThemeSwitch, useTheme } from "../ui/theme.tsx";
-import { InkBook } from "./ink.ts";
+import { InkBook, INKS } from "./ink.ts";
 import { Live, type Turn } from "./live.tsx";
-import { Ink, INKS, Laser, type Tool } from "./pen.tsx";
+import { Ink, Laser, type Tool } from "./pen.tsx";
 import { atEnd, first, last, LAST, next, previous, settle, start as startAt, stepsOf, type Place } from "./steps.ts";
 import { useFullscreen, useWake } from "./window.ts";
 
@@ -48,12 +49,17 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
   const [held, setTool] = useState<Tool | null>(null);
   // Nothing to draw on at the end or while a model loads
   const tool = stem ? held : null;
-  const [ink, setInk] = useState(0);
+  const [ink, setInk] = useState(() => prefs().ink);
   const [laser, setLaser] = useState(false);
   const [player, setPlayer] = useState<HTMLElement | null>(null);
   const [views, setViews] = useState<HTMLElement | null>(null);
   const [book] = useState(() => new InkBook());
   const screen = useFullscreen(host);
+  const { set: fill } = screen;
+  // A browser allows it only right after a click. Otherwise the button in the bar is still there
+  useEffect(() => {
+    if (prefs().full) fill(true);
+  }, [fill]);
   useWake();
 
   // ---------------------------------------------------------------- the models
@@ -158,9 +164,12 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
     const was = document.activeElement as HTMLElement | null;
     root.current?.focus({ preventScroll: true });
     // Everything in the page is sized by its root, so the whole view grows with the window
-    document.documentElement.dataset.teach = "";
+    const page = document.documentElement;
+    page.dataset.teach = "";
+    page.style.setProperty("--teach-size", String(ROOM[prefs().room]));
     return () => {
-      delete document.documentElement.dataset.teach;
+      delete page.dataset.teach;
+      page.style.removeProperty("--teach-size");
       if (was?.isConnected) was.focus({ preventScroll: true });
     };
   }, []);
