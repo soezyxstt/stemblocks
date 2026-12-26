@@ -1,5 +1,5 @@
 import type { FieldRow } from "../../build/content.ts";
-import { Fold } from "./fold.tsx";
+import { Fold } from "@stemblocks/studio/ui/fold";
 
 /** The fields of a part of the format, as spec.ts has them. */
 export function FieldTable({ rows }: { rows: readonly FieldRow[] }) {

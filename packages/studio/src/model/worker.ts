@@ -1,10 +1,10 @@
-import { check } from "../../../../../packages/core/src/check.ts";
-import { compute, describe } from "../../../../../packages/core/src/agent.ts";
-import { compileBlock, compiled, StemError } from "../../../../../packages/core/src/block.ts";
-import { pageView } from "../../../../../packages/core/src/preview.ts";
-import { ownerOf } from "../../../../../packages/core/src/parts.ts";
-import { marksOf } from "../../../../../packages/core/src/raster.ts";
-import { Stem } from "../../../../../packages/core/src/stem.ts";
+import { check } from "../../../core/src/check.ts";
+import { compute, describe } from "../../../core/src/agent.ts";
+import { compileBlock, compiled, StemError } from "../../../core/src/block.ts";
+import { pageView } from "../../../core/src/preview.ts";
+import { ownerOf } from "../../../core/src/parts.ts";
+import { marksOf } from "../../../core/src/raster.ts";
+import { Stem } from "../../../core/src/stem.ts";
 import type { Shot } from "../ai/tools.ts";
 import type { StemDoc } from "./core.ts";
 import type { Drawing, Job } from "./engine.ts";

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { check } from "../../../../../packages/core/src/check.ts";
-import { Desk } from "../model/desk.ts";
-import { Drafts, type Store } from "../model/drafts.ts";
-import type { Engine } from "../model/engine.ts";
-import { rename } from "../model/names.ts";
-import { addNode, firstSelection } from "../model/ops.ts";
-import { put } from "../model/paths.ts";
-import { EMPTY, TEMPLATES } from "../model/templates.ts";
+import { check } from "../../core/src/check.ts";
+import { Desk } from "../src/model/desk.ts";
+import { Drafts, type Store } from "../src/model/drafts.ts";
+import type { Engine } from "../src/model/engine.ts";
+import { rename } from "../src/model/names.ts";
+import { addNode, firstSelection } from "../src/model/ops.ts";
+import { put } from "../src/model/paths.ts";
+import { EMPTY, TEMPLATES } from "../src/model/templates.ts";
 
 const engine = { run: async (_job: string, doc: unknown) => (await new Promise((f) => setTimeout(f, 5)), check(doc)) } as unknown as Engine;
 function memory(room = Infinity): Store & { map: Map<string, string> } {

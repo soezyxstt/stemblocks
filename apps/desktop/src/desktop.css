@@ -1,0 +1,5 @@
+/* The app has no header of a site above the Studio */
+@layer site {
+  :root { --bar: 0rem; }
+  body { overflow: hidden; }
+}

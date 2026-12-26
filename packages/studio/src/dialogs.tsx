@@ -2,10 +2,8 @@ import { dark, light, Stem } from "@stemblocks/core";
 import { toSvg } from "@stemblocks/core/svg";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { docOf, entries } from "../blocks.ts";
-import { Copy } from "../ui/code.tsx";
-import { Still } from "../ui/still.tsx";
-import { useTheme } from "../ui/theme.tsx";
+import { Copy } from "./ui/copy.tsx";
+import { useTheme } from "./ui/theme.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
@@ -65,7 +63,8 @@ const ago = (t: number) => {
 const LARGEST = 1_000_000;
 
 export function Open({ open, onOpenChange, drafts, onDraft }: { open: boolean; onOpenChange: (o: boolean) => void; drafts: Drafts; onDraft: (d: Draft) => void }) {
-  const { desk, tell } = useStudio();
+  const { desk, tell, host } = useStudio();
+  const theme = useTheme();
   const now = useDesk((v) => v.draft);
   const [mine, setMine] = useState<Draft[]>([]);
   const [sure, setSure] = useState<string | null>(null);
@@ -86,7 +85,7 @@ export function Open({ open, onOpenChange, drafts, onDraft }: { open: boolean; o
   const start = (doc: StemDoc, kind: "empty" | "template", name?: string) => (desk.open(doc, { kind, name }, { trust: true }), close());
   const block = async (id: string) => {
     try {
-      desk.open(await docOf(id), { kind: "block", name: id }, { trust: true });
+      desk.open(await host.block(id), { kind: "block", name: id }, { trust: true });
       close();
     } catch {
       setBad("This block could not be loaded. Check your connection and try again");
@@ -94,12 +93,12 @@ export function Open({ open, onOpenChange, drafts, onDraft }: { open: boolean; o
   };
   const shownExamples = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return entries;
-    return entries.filter((e) => {
+    if (!words.length) return host.blocks;
+    return host.blocks.filter((e) => {
       const hay = `${e.title} ${e.id} ${(e.topics ?? []).join(" ")}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
-  }, [query]);
+  }, [query, host]);
   /** A file from anywhere is data from a stranger: read, checked, and never put over saved work. */
   const take = (text: string, name: string) => {
     if (text.length > LARGEST) return setBad("This is larger than a block can be, which is 1 MB");
@@ -159,7 +158,7 @@ export function Open({ open, onOpenChange, drafts, onDraft }: { open: boolean; o
               {shownExamples.map((e) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => void block(e.id)}>
-                    <Still name={e.id} aspect={16 / 10} className="st-ex-art" />
+                    <img className="st-ex-art" src={host.still(e.id, theme)} alt="" loading="lazy" decoding="async" />
                     <span><b>{e.title}</b><small>{e.id}</small></span>
                   </button>
                 </li>
@@ -192,15 +191,16 @@ export function ${(/^[a-z][\w-]*$/i.test(doc.id) ? doc.id : "block").replace(/(^
 }
 `;
 export function Share({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { host } = useStudio();
   const v = useDesk();
   const [link, setLink] = useState<string | null>(null);
   useEffect(() => {
     if (!open || v.slip) return;
     let on = true;
     setLink(null);
-    linkTo(v.doc, location.href).then((l) => on && setLink(l), () => on && setLink(""));
+    linkTo(v.doc, host.page()).then((l) => on && setLink(l), () => on && setLink(""));
     return () => void (on = false);
-  }, [open, v.doc, v.slip]);
+  }, [open, v.doc, v.slip, host]);
   const save = () => {
     const url = URL.createObjectURL(new Blob([v.text], { type: "application/json" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `${/^[\w-]+$/.test(v.doc.id) ? v.doc.id : "block"}.json` });

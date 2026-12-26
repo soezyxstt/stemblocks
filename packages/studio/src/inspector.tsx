@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SelectField } from "../ui/select.tsx";
+import { SelectField } from "./ui/select.tsx";
 import { duplicate, name as rename, nameOf, ONE, remove, step } from "./actions.ts";
 import { useDesk, useStudio } from "./context.tsx";
 import { FormContext, Inside, Note, Row, shapeOf } from "./fields.tsx";

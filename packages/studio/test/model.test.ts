@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { check } from "../../../../../packages/core/src/check.ts";
-import { compileBlock } from "../../../../../packages/core/src/block.ts";
-import { DOC, NODES, print, type StemDoc } from "../model/core.ts";
-import { History } from "../model/history.ts";
-import { pathAt, rangeOf, readJson } from "../model/json.ts";
-import { compare } from "../model/lines.ts";
-import { badName, rename, renameIn, renameInner } from "../model/names.ts";
-import { addEntry, addNode, duplicateEntry, duplicateNode, moveNode, removeEntry, removeNode, retype, stepNode, treeOf } from "../model/ops.ts";
-import { blank, PALETTE, paletteOf } from "../model/parts.ts";
-import { get, put } from "../model/paths.ts";
-import { fromHash, linkTo, pack, unpack } from "../model/share.ts";
-import { EMPTY, TEMPLATES } from "../model/templates.ts";
+import { check } from "../../core/src/check.ts";
+import { compileBlock } from "../../core/src/block.ts";
+import { DOC, NODES, print, type StemDoc } from "../src/model/core.ts";
+import { History } from "../src/model/history.ts";
+import { pathAt, rangeOf, readJson } from "../src/model/json.ts";
+import { compare } from "../src/model/lines.ts";
+import { badName, rename, renameIn, renameInner } from "../src/model/names.ts";
+import { addEntry, addNode, duplicateEntry, duplicateNode, moveNode, removeEntry, removeNode, retype, stepNode, treeOf } from "../src/model/ops.ts";
+import { blank, PALETTE, paletteOf } from "../src/model/parts.ts";
+import { get, put } from "../src/model/paths.ts";
+import { fromHash, linkTo, pack, unpack } from "../src/model/share.ts";
+import { EMPTY, TEMPLATES } from "../src/model/templates.ts";
 
-const dir = new URL("../../../../../blocks/json/", import.meta.url);
+const dir = new URL("../../../blocks/json/", import.meta.url);
 const blocks: StemDoc[] = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
 const errors = (d: StemDoc) => {
   const b = compileBlock(d);

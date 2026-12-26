@@ -1,7 +1,7 @@
 import { StemLink, StemPlayer, StemRoot, StemStage, StemValue, useSnap, useStem } from "@stemblocks/react";
 import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import { docOf } from "../blocks.ts";
-import { useHydrated } from "../ui/hooks.ts";
+import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { json } from "../ui/json.ts";
 import { behind } from "../ui/still.tsx";
 import { toolOf } from "./edit.tsx";

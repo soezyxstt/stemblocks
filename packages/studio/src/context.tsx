@@ -1,11 +1,14 @@
 import type { Stem } from "@stemblocks/core";
 import { createContext, use, useSyncExternalStore } from "react";
 import type { Talk } from "./ai/talk.ts";
+import type { Host } from "./host/host.ts";
 import type { Desk, View } from "./model/desk.ts";
 import type { Engine } from "./model/engine.ts";
 
 export type Panel = "parts" | "model" | "inspector" | "assistant" | "json" | "problems" | "reader";
 export type Studio = {
+  /** The place it runs in: the site or the desktop app */
+  host: Host;
   desk: Desk; engine: Engine; talk: Talk;
   /** The running block in the scene */
   stem: Stem | null;

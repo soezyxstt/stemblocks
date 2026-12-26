@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ON_NPM, REPO } from "../site.ts";
-import { Copy } from "../ui/code.tsx";
-import { Fold } from "../ui/fold.tsx";
-import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "../ui/select.tsx";
+import { REPO } from "./host/host.ts";
+import { Copy } from "./ui/copy.tsx";
+import { Fold } from "./ui/fold.tsx";
+import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
 import { baseOf, CLAUDE, HOSTED, keyFor, keyIsKept, loadSetup, missing, modelOf, owner, saveKey, saveSetup, seesOf, type Choice, type Setup } from "./ai/keys.ts";
 import { fetchModels, pickDefaultModel, providerById, PROVIDERS, type ModelEntry } from "./ai/providers.ts";
 import { sayStep, type Item, type Step } from "./ai/talk.ts";
@@ -186,7 +186,7 @@ function PartLink({ to, children }: { to: string; children: ReactNode }) {
 // ------------------------------------------------------------------ who answers
 
 type McpTab = "claude" | "codex" | "antigravity";
-const MCP_TABS: { id: McpTab; name: string; say: string; code: string }[] = ON_NPM
+const mcpTabs = (onNpm: boolean): { id: McpTab; name: string; say: string; code: string }[] => onNpm
   ? [
       {
         id: "claude", name: "Claude Code",
@@ -237,6 +237,7 @@ const CLAUDE_OPTIONS: SelectOption[] = CLAUDE.map((c) => ({ value: c.id, label: 
 const modelCache = new Map<string, ModelEntry[]>();
 
 function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) => void; back: (() => void) | null; busy: boolean }) {
+  const { host } = useStudio();
   const [s, setS] = useState(setup);
   const [key, setKey] = useState(() => keyFor(setup));
   const [keep, setKeep] = useState(() => keyIsKept(setup));
@@ -336,7 +337,8 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
   };
 
   const where = owner(s).replace(/^https?:\/\//, "") || "the address above";
-  const mcp = MCP_TABS.find((t) => t.id === mcpTab)!;
+  const tabs = mcpTabs(host.onNpm);
+  const mcp = tabs.find((t) => t.id === mcpTab)!;
 
   return (
     <form className="st-panel st-setup" onSubmit={(e) => (e.preventDefault(), save())}>
@@ -457,7 +459,7 @@ function Settings({ setup, done, back, busy }: { setup: Setup; done: (s: Setup) 
       <section className="st-mcp">
         <h3>Or use your existing sign-in via MCP</h3>
         <div className="st-mcp-tabs" role="tablist" aria-label="MCP client">
-          {MCP_TABS.map((t) => (
+          {tabs.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={mcpTab === t.id} onClick={() => setMcpTab(t.id)}>{t.name}</button>
           ))}
         </div>

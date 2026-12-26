@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import { useHydrated } from "./hooks.ts";
+import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { url } from "../site.ts";
-import { DARK, useChoice } from "./theme.tsx";
+import { DARK, useChoice } from "@stemblocks/studio/ui/theme";
 
 const file = (name: string, theme: string) => url(`/stills/${name}-${theme}.webp`);
 /**

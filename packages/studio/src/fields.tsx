@@ -1,8 +1,8 @@
 /** Inputs for one value, made from its entry in the format table. No type of part is known here. */
 import { useLive } from "@stemblocks/react";
 import { createContext, use, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Fold } from "../ui/fold.tsx";
-import { CheckField, SelectField } from "../ui/select.tsx";
+import { Fold } from "./ui/fold.tsx";
+import { CheckField, SelectField } from "./ui/select.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import { choices, COMMON, compile, inputKind, KINDS, MATERIALS, NODES, Scope, TONES, typeIn, type Field, type Fields, type Issue, type SceneNode } from "./model/core.ts";

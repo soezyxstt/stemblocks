@@ -2,7 +2,7 @@ import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMin
 import type { Stem } from "@stemblocks/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTheme } from "../ui/theme.tsx";
+import { useTheme } from "./ui/theme.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import { rangeOf } from "./model/json.ts";

@@ -3,7 +3,7 @@ import { useSnap, useStem } from "@stemblocks/react";
 import { useRef, useState } from "react";
 import { TRY } from "../blocks.ts";
 import { Outcome, useEdit } from "../home/edit.tsx";
-import { useHydrated } from "./hooks.ts";
+import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { pretty } from "./json.ts";
 
 /** A place to edit a block that is on this page, with the tool that an agent has. */

@@ -1,7 +1,7 @@
 import type { Stem } from "@stemblocks/core";
 import { useState } from "react";
 import { needs } from "../needs.ts";
-import { Fold } from "../ui/fold.tsx";
+import { Fold } from "@stemblocks/studio/ui/fold";
 
 export type Answer = { ok: boolean; text: string };
 /** An edit may bring in elements of a field that is not loaded yet. */

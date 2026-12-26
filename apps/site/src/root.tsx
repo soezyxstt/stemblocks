@@ -1,5 +1,6 @@
 import "@ui-sdk/core/layer.css";
-import "./styles/base.css";
+import "@stemblocks/studio/base.css";
+import "@stemblocks/studio/controls.css";
 import "./styles/shell.css";
 import "./styles/code.css";
 import regular from "@fontsource/b612/files/b612-latin-400-normal.woff2?url";
@@ -8,7 +9,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNaviga
 import { url } from "./site.ts";
 import { glide } from "./ui/glide.ts";
 import { Footer, Header } from "./ui/shell.tsx";
-import { FIRST_PAINT } from "./ui/theme.tsx";
+import { FIRST_PAINT } from "@stemblocks/studio/ui/theme";
 
 /** Old addresses had the block in the query: /?b=gyroscope */
 const OLD_LINKS = `(function(){var b=new URLSearchParams(location.search).get("b");if(b&&/^[a-z0-9-]+$/.test(b))location.replace(${JSON.stringify(url("/blocks/"))}+b+"/"+location.hash)})()`;

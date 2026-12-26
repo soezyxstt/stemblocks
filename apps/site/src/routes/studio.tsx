@@ -1,17 +1,16 @@
-import { Component, lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { head } from "../site.ts";
 import { all } from "../needs.ts";
-import { useHydrated } from "../ui/hooks.ts";
+import { useHydrated } from "@stemblocks/studio/ui/hooks";
 
-/** src/studio/index.tsx has the studio as its default export. It runs only in the browser. */
-const found = Object.values(import.meta.glob<{ default: ComponentType }>("../studio/index.tsx")).at(0);
-const Studio = found && lazy(() => all().then(found));
+/** It needs a browser, so the server only says that it is coming. */
+const Studio = lazy(() => all().then(() => import("../studio.tsx")));
 
 export const meta = () => head("/studio", "Studio", "Build and edit a StemBlocks model in the browser, by hand or by writing what you want.");
 export default function StudioPage() {
   const here = useHydrated();
-  const wait = <main id="main" className="page"><h1>Studio</h1><p>{Studio ? "Loading the studio." : "The studio is not here yet."}</p></main>;
-  if (!Studio || !here) return wait;
+  const wait = <main id="main" className="page"><h1>Studio</h1><p>Loading the studio.</p></main>;
+  if (!here) return wait;
   return <Broken><Suspense fallback={wait}><Studio /></Suspense></Broken>;
 }
 class Broken extends Component<{ children: ReactNode }, { error: Error | null }> {

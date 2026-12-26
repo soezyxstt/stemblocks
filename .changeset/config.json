@@ -3,7 +3,7 @@
   "changelog": ["@changesets/changelog-github", { "repo": "soezyxstt/stemblocks" }],
   "access": "public",
   "baseBranch": "main",
-  "fixed": [["@stemblocks/!(site)"]],
+  "fixed": [["@stemblocks/!(site|studio|desktop)"]],
   "updateInternalDependencies": "patch",
   "privatePackages": false,
   "format": false

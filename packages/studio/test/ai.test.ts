@@ -2,27 +2,27 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
-import { check } from "../../../../../packages/core/src/check.ts";
-import { compute, describe } from "../../../../../packages/core/src/agent.ts";
-import { Stem } from "../../../../../packages/core/src/stem.ts";
-import { anthropic } from "../ai/anthropic.ts";
-import { parseSetup, owner, saveKey, keyFor } from "../ai/keys.ts";
-import { misfit, run, type Event, type Tool } from "../ai/loop.ts";
-import { badAddress, briefError, endpoint, mistralId, openai } from "../ai/openai.ts";
-import { filterModels, pickDefaultModel, PROVIDERS } from "../ai/providers.ts";
-import { question, systemPrompt } from "../ai/prompt.ts";
-import { responses } from "../ai/responses.ts";
-import { contents, guideFor, readSkill } from "../ai/guides.ts";
-import { Talk } from "../ai/talk.ts";
-import { leftOver, nothingOpen, tools, type Bench } from "../ai/tools.ts";
-import type { Message, Provider, Turn } from "../ai/types.ts";
-import { NODES, VOCABS, type StemDoc } from "../model/core.ts";
-import { Desk } from "../model/desk.ts";
-import { Drafts } from "../model/drafts.ts";
-import type { Engine } from "../model/engine.ts";
-import { TEMPLATES } from "../model/templates.ts";
+import { check } from "../../core/src/check.ts";
+import { compute, describe } from "../../core/src/agent.ts";
+import { Stem } from "../../core/src/stem.ts";
+import { anthropic } from "../src/ai/anthropic.ts";
+import { parseSetup, owner, saveKey, keyFor } from "../src/ai/keys.ts";
+import { misfit, run, type Event, type Tool } from "../src/ai/loop.ts";
+import { badAddress, briefError, endpoint, mistralId, openai } from "../src/ai/openai.ts";
+import { filterModels, pickDefaultModel, PROVIDERS } from "../src/ai/providers.ts";
+import { question, systemPrompt } from "../src/ai/prompt.ts";
+import { responses } from "../src/ai/responses.ts";
+import { contents, guideFor, readSkill } from "../src/ai/guides.ts";
+import { Talk } from "../src/ai/talk.ts";
+import { leftOver, nothingOpen, tools, type Bench } from "../src/ai/tools.ts";
+import type { Message, Provider, Turn } from "../src/ai/types.ts";
+import { NODES, VOCABS, type StemDoc } from "../src/model/core.ts";
+import { Desk } from "../src/model/desk.ts";
+import { Drafts } from "../src/model/drafts.ts";
+import type { Engine } from "../src/model/engine.ts";
+import { TEMPLATES } from "../src/model/templates.ts";
 
-const skill = readSkill(readFileSync(new URL("../../../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8"));
+const skill = readSkill(readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8"));
 
 // ------------------------------------------------------------------ a small provider on this computer
 

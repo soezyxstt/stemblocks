@@ -4,7 +4,7 @@ import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, C
 import { Note } from "./fields.tsx";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useEffect, useState } from "react";
-import { useTheme } from "../ui/theme.tsx";
+import { useTheme } from "./ui/theme.tsx";
 import { useDesk, useStudio } from "./context.tsx";
 import { NODES, typeIn, type StemDoc } from "./model/core.ts";
 import { addNode } from "./model/ops.ts";

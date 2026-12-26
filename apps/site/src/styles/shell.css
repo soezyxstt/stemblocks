@@ -23,31 +23,8 @@
   .find span { margin-right: auto; }
   .find .icon { width: 1rem; height: 1rem; }
   kbd { padding: 0.125rem 0.375rem; border-radius: 3px; background: var(--background); color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.4; }
-  .theme-switch { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0 0.25rem; border: 0; border-radius: var(--radius); background: transparent; color: var(--foreground); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .theme-track { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; width: 3.25rem; height: 1.75rem; padding: 2px; border-radius: 999px; background: var(--muted); box-shadow: inset 0 0 0 1px var(--border); transition: box-shadow var(--quick); }
-  .theme-switch:hover .theme-track { box-shadow: inset 0 0 0 1px var(--muted-foreground); }
-  .theme-thumb { position: absolute; top: 2px; left: 2px; width: calc(1.75rem - 4px); height: calc(1.75rem - 4px); border-radius: 999px; background: var(--raised); box-shadow: 0 0 0 1px var(--border); pointer-events: none; translate: 0 0; }
-  :root[data-theme="dark"] .theme-thumb { translate: 1.5rem 0; }
-  .theme-switch:active .theme-thumb { scale: 0.92; }
-  .theme-icon { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; pointer-events: none; }
-  .theme-icon svg { width: 0.875rem; height: 0.875rem; }
-  .theme-sun { color: var(--foreground); scale: 1; rotate: 0deg; opacity: 1; }
-  .theme-moon { color: var(--muted-foreground); scale: 0.84; rotate: -24deg; opacity: 0.72; }
-  :root[data-theme="dark"] .theme-sun { color: var(--muted-foreground); scale: 0.84; rotate: 36deg; opacity: 0.72; }
-  :root[data-theme="dark"] .theme-moon { color: var(--foreground); scale: 1; rotate: 0deg; opacity: 1; }
-  :root[data-ready] .theme-thumb { transition: translate var(--step) var(--both), scale var(--quick) var(--out), background var(--quick); }
-  :root[data-ready] .theme-icon { transition: color var(--quick), scale var(--step) var(--both), rotate var(--step) var(--both), opacity var(--quick); }
   .small { display: none; }
 
-  /* Reusable smooth fold (apps/site/src/ui/fold.tsx) */
-  .fold { display: grid; }
-  .fold-trigger { display: inline-flex; align-items: center; gap: 0.375rem; width: fit-content; min-height: 2.25rem; padding: 0.25rem 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: color var(--quick); }
-  .fold-trigger:hover { color: var(--foreground); }
-  .fold-chevron { width: 0.875rem; height: 0.875rem; flex: none; transition: rotate var(--quick) var(--out); }
-  .fold-trigger[data-open] .fold-chevron { rotate: 90deg; }
-  .fold-panel { height: var(--collapsible-panel-height); overflow: hidden; opacity: 1; transition: height var(--step) var(--both), opacity var(--quick) var(--out); }
-  .fold-panel:is([data-starting-style], [data-ending-style]) { height: 0; opacity: 0; }
-  .fold-inner { padding-top: 0.25rem; }
 
   .menu { min-width: 11.5rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--foreground); transform-origin: var(--transform-origin); transition: opacity var(--quick), scale var(--quick) var(--out); outline: none; }
   .menu:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.96; }
@@ -56,8 +33,6 @@
   .menu svg { width: 1rem; height: 1rem; }
   @media (pointer: coarse) { .menu :is([role="menuitem"], [role="menuitemradio"]) { min-height: 2.75rem; } }
 
-  .shade { background: light-dark(#1c1c1e52, #000000a6); transition: opacity var(--step); }
-  .shade:is([data-starting-style], [data-ending-style]) { opacity: 0; }
   .sheet { width: min(20rem, 86vw); height: 100%; padding: 0.5rem 1rem 2rem; background: var(--background); color: var(--foreground); overflow-y: auto; overscroll-behavior: contain; outline: none; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
   .sheet-head > h2 { font-size: 1rem; font-weight: 700; letter-spacing: 0; }

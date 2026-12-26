@@ -1,0 +1,36 @@
+{
+  "name": "@stemblocks/studio",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The StemBlocks Studio: one editor and classroom view, used by the site and by the desktop app.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "exports": {
+    ".": "./src/index.tsx",
+    "./host": "./src/host/host.ts",
+    "./catalog": "./src/catalog.ts",
+    "./ui/*": "./src/ui/*.tsx",
+    "./base.css": "./src/styles/base.css",
+    "./controls.css": "./src/styles/controls.css"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@fontsource/b612": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@lezer/highlight": "^1.2.5",
+    "@stemblocks/core": "workspace:*",
+    "@stemblocks/react": "workspace:*",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26"
+  },
+  "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "devDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" }
+}

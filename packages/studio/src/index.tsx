@@ -1,11 +1,10 @@
-/** The Studio: one document, and every way to change it. The route loads this in the browser only. */
+/** The Studio: one document, and every way to change it. The site and the desktop app give it a host. It runs in a browser only. */
 import "@stemblocks/react/styles.css";
-import "./studio.css";
+import "./styles/studio.css";
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { Stem } from "@stemblocks/core";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { docOf, entries } from "../blocks.ts";
 import { duplicate, remove, step } from "./actions.ts";
 import { Talk } from "./ai/talk.ts";
 import { Assistant } from "./assistant.tsx";
@@ -13,6 +12,7 @@ import { StudioContext, useDesk, useStudio, type Panel, type Studio as Context }
 import { Help, Open, Share } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import { Inspector } from "./inspector.tsx";
+import type { Host } from "./host/host.ts";
 import { Desk, titleOf as nameOfDoc } from "./model/desk.ts";
 import { Drafts, type Draft } from "./model/drafts.ts";
 import { WorkerEngine } from "./model/engine.ts";
@@ -43,21 +43,22 @@ const useWide = () => useSyncExternalStore((f) => {
   return () => m.removeEventListener("change", f);
 }, () => wide().matches);
 
-function make() {
+function make(host: Host) {
   const drafts = new Drafts(storage());
   const engine = new WorkerEngine(() => new Worker(new URL("./model/worker.ts", import.meta.url), { type: "module" }));
   const desk = new Desk(engine, drafts);
   // The instructions are made of the same skill that other agents get, and load with the first question
   const skill = async () => {
-    const [{ readSkill }, text] = await Promise.all([import("./ai/guides.ts"), import("../../../../skills/stemblocks/SKILL.md?raw")]);
-    return readSkill(text.default);
+    const [{ readSkill }, text] = await Promise.all([import("./ai/guides.ts"), host.skill()]);
+    return readSkill(text);
   };
-  const talk = new Talk(desk, engine, skill, { blocks: entries.map(({ id, title }) => ({ id, title })), block: docOf });
+  const talk = new Talk(desk, engine, skill, { blocks: host.blocks.map(({ id, title }) => ({ id, title })), block: host.block });
   return { drafts, engine, desk, talk };
 }
 
-export default function Studio() {
-  const [{ drafts, engine, desk, talk }] = useState(make);
+export type { Host } from "./host/host.ts";
+export default function Studio({ host }: { host: Host }) {
+  const [{ drafts, engine, desk, talk }] = useState(() => make(host));
   const [stem, setStem] = useState<Stem | null>(null);
   const [open, setOpen] = useState({ left: "parts" as Panel, right: "inspector" as Panel, below: "json" as Panel });
   const [one, setOne] = useState<Panel>("parts");
@@ -83,7 +84,7 @@ export default function Studio() {
   const oneRef = useRef(one);
   oneRef.current = one;
   const add = useCallback(() => !desk.view.slip && setDialog("add"), [desk]);
-  const context = useMemo<Context>(() => ({ desk, engine, talk, stem, show, go, goal, add, tell }), [desk, engine, talk, stem, show, go, goal, add, tell]);
+  const context = useMemo<Context>(() => ({ host, desk, engine, talk, stem, show, go, goal, add, tell }), [host, desk, engine, talk, stem, show, go, goal, add, tell]);
   const onDraft = useCallback((d: Draft) => desk.open(d.text, { kind: "draft" }, { draft: d.id, rev: d.rev, trust: true }), [desk]);
 
   // What the address asks for. Nothing that comes in by a link is saved before it is changed
@@ -103,7 +104,7 @@ export default function Studio() {
         }
       } else if (id !== null) {
         try {
-          desk.open(await docOf(id), { kind: "block", name: id }, { trust: true });
+          desk.open(await host.block(id), { kind: "block", name: id }, { trust: true });
         } catch {
           tell(`There is no block "${id.slice(0, 40)}"`);
           setDialog("open");
@@ -121,7 +122,7 @@ export default function Studio() {
     const again = () => fromHash(location.hash) !== null && void load();
     addEventListener("hashchange", again);
     return () => removeEventListener("hashchange", again);
-  }, [desk, drafts, onDraft, tell]);
+  }, [host, desk, drafts, onDraft, tell]);
   // The address leads back to the work, also after a reload
   useEffect(() => {
     let was = desk.view.draft;

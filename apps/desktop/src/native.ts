@@ -1,0 +1,38 @@
+/** The commands of apps/desktop/src-tauri, as the parts of a host. */
+import type { AgentBridge, AgentCall, AgentEnd, AgentEvent, Files, Host, OpenFile } from "@stemblocks/studio/host";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+/** An event of the app as a subscription that can be ended before it has begun. */
+const hear = <T>(name: string, f: (x: T) => void) => {
+  const off = listen<T>(name, (e) => f(e.payload));
+  return () => void off.then((end) => end());
+};
+const files: Files = {
+  open: () => invoke("file_open"),
+  save: (path, name, text) => invoke("file_save", { path, name, text }),
+  onOpen: (f) => {
+    void invoke<OpenFile | null>("file_pending").then((x) => x && f(x));
+    return hear("file-opened", f);
+  },
+};
+const agents: AgentBridge = {
+  list: (again = false) => invoke("agents_list", { again }),
+  offer: (tools) => invoke("agents_offer", { tools }),
+  ask: (q, on) => {
+    const channel = new Channel<AgentEvent>();
+    channel.onmessage = on;
+    return invoke<AgentEnd>("agents_ask", { q, on: channel }).catch((e: unknown) => ({ why: "error", message: String(e) }));
+  },
+  stop: (run) => invoke("agents_stop", { run }),
+  onCall: (f) => hear<AgentCall>("agents-call", async (c) => {
+    const reply = await f(c).catch((e: unknown) => ({ text: e instanceof Error ? e.message : String(e), error: true }));
+    await invoke("agents_reply", { id: c.id, reply });
+  }),
+  address: () => invoke("agents_address"),
+};
+export const native = (): Partial<Host> => ({
+  files, agents,
+  visit: (url) => void invoke("open_url", { url }),
+  fullscreen: (on) => invoke("set_fullscreen", { on }),
+});
