@@ -25,6 +25,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `fluids.ts` | Properties of water, steam and R134a, for formulas |
 | `model.ts`, `field.ts` | Time: the solver with events, and fields along a line |
 | `scene.ts`, `geo.ts` | From nodes to shapes. Draws the basic shapes and marks itself |
+| `drawn.ts` | The 2D look of solid shapes: even colours, edges, and the symbols of a spring and a damper |
 | `vocab.ts`, `vocabularies.ts` | The interface of a vocabulary, and the table of all of them |
 | `parts.ts`, `walk.ts` | Own parts of a document: written out once before anything is compiled. `walk.ts` goes through its formulas, texts and names |
 | `style.ts`, `look.ts` | Own styles, tones and colour maps; the themes, materials, finishes and maps of the format |
@@ -84,7 +85,18 @@ A vocabulary is the node types of one field of study. It takes one new file and 
 - Give `ports` and `place` when lines can join it, and `legend` when it shows a quantity. A row needs a name and a unit.
 - Import no values from `spec.ts`, `scene.ts`, `model.ts` or `vocabularies.ts`. They import you.
 - `draw` runs for every frame. Keep buffers with `home` or `stay`.
-- Then write the schema again, add tests in `packages/core/test`, a section in the skill, and a block. A demo in `apps/site/src/elements` is optional.
+- Draw both looks (see below), and give each type a demo in `apps/site/src/elements/demos.ts`. The tests ask for it.
+- Then write the schema again, add tests in `packages/core/test`, a section in the skill, and a block.
+
+## Every element has a 2D look
+
+The 2D view is a drawing, not the solid seen from the front. This holds for every new node type, in a new vocabulary or an old one. `flat` in the kit goes from 0 (3D) to 1 (2D). Take the first of these that fits:
+
+1. **A standard symbol,** when the field has one: a zigzag for a spring, two lines for a capacitor, a triangle for a valve. Draw it with `kit.stroke`, and fade the solid out with `1 - flat`. `circuit.ts` is a good example.
+2. **A flat section or outline,** when the inside matters: a tank with its level, a cell with its parts. `compartment.ts` is a good example.
+3. **The outline that comes by itself.** `scene.ts` gives each solid shape an even colour and an edge in 2D. This is enough for a thing without a symbol, such as a wheel or a car.
+
+`packages/core/test/flat.test.ts` draws the demo of every type. It fails when a type has no demo, shows nothing in 2D, or still has light and shade there. A type that relies on way 3 must be in the list `BY_ITSELF` of that test. Add it only after you made sure that no standard symbol exists. Then look at it: `pnpm stem render <file> --view 2d`.
 
 ## Rules
 

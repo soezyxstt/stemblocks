@@ -173,6 +173,7 @@ export type Vocab = {
 
   /** Its size follows the screen and not the scene, so the picture is measured until it settles */
   screen?: (n: CNode) => boolean;
+  /** Draws both looks. At `kit.flat` 1 it is a drawing: the standard symbol of the field, if there is one. See "Every element has a 2D look" in AGENTS.md */
   draw: (n: CNode, kit: Draw) => void;
   /** Optional post-pass over all drawn items of a frame */
   post?: (nodes: readonly CNode[], items: Item[], e: Env, o: { width: number; flat: number }) => Item[];

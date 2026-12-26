@@ -392,7 +392,7 @@ test("a bulb grows its halo and its rays with the power, and an off one has none
     const [off, dim, full] = [0, 0.2, 1].map((p) => at(p, theme));
     near(wide(off), 1);
     assert.ok(wide(dim) > 1.2 && wide(full) > wide(dim) + 0.3);
-    assert.equal(lines(off), 1, "only its wire");
+    assert.equal(lines(off), 2, "only its wire and the edge of the glass");
     assert.ok(lines(full) > 8, "rays, which can be read without colour");
   }
   const at2 = placed(make({ nodes: { b: { type: "bulb", at: [1, 2, 0], r: 0.5, socket: "up" } } }));

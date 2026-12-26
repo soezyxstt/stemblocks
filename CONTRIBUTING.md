@@ -73,9 +73,10 @@ First check whether existing nodes in a `group` can do it. A new type stays in t
 1. Find the vocabulary it belongs to, such as `circuit.ts` or `structure.ts` in `packages/core/src`, and describe it in `types` there. The validation, the schema, the help of the command line and the Studio come from that. For a new field of study, see [how to add a vocabulary](AGENTS.md#how-to-add-a-vocabulary).
 2. Turn it into shapes in `draw` of the same vocabulary. New solid forms go to `geo.ts`. Only basic shapes and marks are in `spec.ts` and `scene.ts`.
 3. Use the shapes that exist: meshes, lines, areas and labels. Then all three painters can already draw it. A new kind of shape needs work in `webgl.ts`, `svg.ts` and `raster.ts`.
-4. Test it in `packages/core/test`: that it has a size and finite numbers, and that it is drawn in 2D and 3D. `circuit.test.ts` is a good example.
-5. Write the schema again: `node packages/core/src/cli.ts schema > packages/core/schema.json`.
-6. Use it in a block, and mention it in the skill if an author would not find it alone.
+4. Give it a 2D look: the standard symbol if there is one. See [every element has a 2D look](AGENTS.md#every-element-has-a-2d-look). Add a demo in `apps/site/src/elements/demos.ts`, because a test draws each type from there.
+5. Test it in `packages/core/test`: that it has a size and finite numbers, and that it is drawn in 2D and 3D. `circuit.test.ts` is a good example.
+6. Write the schema again: `node packages/core/src/cli.ts schema > packages/core/schema.json`.
+7. Use it in a block, and mention it in the skill if an author would not find it alone.
 
 A document is data. No node may carry code, HTML or a URL that is loaded. Give every new loop a limit, because a document can come from anyone.
 

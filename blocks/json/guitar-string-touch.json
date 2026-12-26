@@ -348,6 +348,7 @@
     },
     "tip": {
       "type": "sphere",
+      "outline": false,
       "in": "hand",
       "r": 0.2,
       "color": 1,
@@ -361,6 +362,7 @@
     },
     "bone": {
       "type": "cylinder",
+      "outline": false,
       "in": "hand",
       "from": [
         0,
@@ -384,6 +386,7 @@
     },
     "palm": {
       "type": "box",
+      "outline": false,
       "in": "hand",
       "at": [
         -0.47,
@@ -407,6 +410,7 @@
     },
     "curled": {
       "type": "sphere",
+      "outline": false,
       "in": "hand",
       "repeat": {
         "k": 3

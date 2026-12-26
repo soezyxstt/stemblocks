@@ -64,6 +64,7 @@ A close example saves time. `blocks/json` has machines (`slider-crank`, `heat-ex
 - The same few nodes twice? Make a part of your own (see "Parts and styles of your own"). For equal copies in a row or a ring use `repeat`.
 - A place (`at`, `from`, `to`, a point of a line) can be another node or its port: `"pump.out"`, `"beam.from"`. It then follows that node, and you calculate no coordinates.
 - `"only": "2d"` or `"only": "3d"` keeps a node to one of the two looks, such as a board that a drawing does not need.
+- The 2D view is a drawing, not the solid seen from the front. Every element has a look for it: the usual symbol where there is one, else an even colour and an edge. A `spring` is a zigzag and a `damper` a pot with a plate. Lengths and places stay those of the model. More than 20 copies of a box or an extrude count as tiles and get no edge. `"outline": false` leaves the edge out where several shapes of one colour make one thing.
 - An outline carried along a path is a `sweep`: beams that bend, ducts, rails.
 - A label that names a part belongs beside it, with a thin `line` to it. Words that cover each other are reported.
 - Say in `about` what a part is and what it does here. Readers see it when they click the part, and assistants read it.
