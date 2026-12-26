@@ -40,7 +40,7 @@ export function SettingsWindow({ open, onOpenChange }: { open: boolean; onOpenCh
 }
 
 function Settings() {
-  const { host, talk, simple } = useStudio();
+  const { host, talk, simple, tell } = useStudio();
   const busy = useSyncExternalStore(talk.subscribe, () => talk.view.busy);
   const saved = useSetup();
   const setup = saved ?? FIRST;
@@ -48,11 +48,15 @@ function Settings() {
   const [edit, setEdit] = useState<Choice | "new" | null>(!host.agents && !HOSTED && !added.length ? "new" : null);
   const group = useId();
   const use = (provider: Choice) => saveSetup({ ...(savedSetup(!!host.agents) ?? FIRST), provider });
-  const remove = (c: Choice) => {
+  const remove = async (c: Choice) => {
     const of = { ...setup, provider: c };
-    saveKey(of, "", false);
     const o = owner(of);
-    if (o) void host.keys?.set(o, null).catch(() => {});
+    try {
+      if (o) await host.keys?.set(o, null);
+    } catch {
+      return tell("The computer did not delete the key. Try again");
+    }
+    saveKey(of, "", false);
     const left = added.filter((x) => x !== c);
     saveSetup({ ...setup, added: left, provider: setup.provider === c ? left[0] ?? FIRST.provider : setup.provider });
     setEdit(null);
@@ -70,9 +74,9 @@ function Settings() {
           const lack = missing({ ...setup, provider: c });
           return <Row key={c} name={nameOfChoice(c)} say={lack ? `${lack}.` : who({ ...setup, provider: c }).split(" · ").slice(1).join(" · ")} group={group} on={setup.provider === c} ready={!lack} busy={busy} use={() => use(c)}
             action={<button type="button" className="st-swap" aria-expanded={edit === c} onClick={() => setEdit(edit === c ? null : c)}>{lack ? "Add the key" : "Change"}<span className="said"> {nameOfChoice(c)}</span></button>}>
-            {edit === c && <KeyForm edit setup={{ ...setup, provider: c }} busy={busy} back={() => setEdit(null)} remove={() => remove(c)} done={(s) => {
+            {edit === c && <KeyForm edit setup={{ ...setup, provider: c }} busy={busy} back={() => setEdit(null)} remove={() => void remove(c)} done={(s) => {
               // Changing one that is not in use does not choose it
-              saveSetup({ ...s, added, provider: setup.provider });
+              saveSetup({ ...s, provider: setup.provider });
               setEdit(null);
             }} />}
           </Row>;
@@ -195,6 +199,12 @@ function Options({ a, setups, setup, saved, busy, signIn, bridge }: { a: AgentIn
   const model = modelOf({ ...setup, provider: of });
   const change = (value: string) => saveSetup({ ...setup, models: { ...setup.models, [of]: value }, provider: saved ? setup.provider : of });
   const first = `The one set in ${a.name}`;
+  const signOut = async () => {
+    if (!(await setups.start({ agent: a.id, act: "signOut" }))) return;
+    // Nobody is chosen then, so the next question leads back here
+    const now = savedSetup(true);
+    if (now?.provider === of) saveSetup({ ...now, provider: now.added?.[0] ?? FIRST.provider });
+  };
   return (
     <div className="st-options">
       <div className="st-setup-field">
@@ -205,7 +215,7 @@ function Options({ a, setups, setup, saved, busy, signIn, bridge }: { a: AgentIn
       {a.id === "opencode" && <Services bridge={bridge} busy={busy} signIn={signIn} signOut={(service) => setups.start({ agent: a.id, act: "signOut", service })} />}
       <div className="st-agent-actions">
         <button type="button" className="st-button" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "install" })}>Update</button>
-        {a.id !== "opencode" && a.signedIn !== "no" && <button type="button" className="st-swap" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "signOut" })}>Sign out</button>}
+        {a.id !== "opencode" && a.signedIn !== "no" && <button type="button" className="st-swap" disabled={busy} onClick={() => void signOut()}>Sign out</button>}
         {a.version && <small>Version {a.version}</small>}
       </div>
       {a.id !== "opencode" && a.signedIn !== "no" && <small>Signing out also signs {a.name} out in other apps on this computer.</small>}
@@ -278,9 +288,10 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   const [key, setKey] = useState(() => keyFor(setup));
   const [keep, setKeep] = useState(() => !!host.keys || keyIsKept(setup));
   const [said, setSaid] = useState<string | null>(null);
-  const [models, setModels] = useState<ModelEntry[]>(() => modelCache.get(setup.provider) ?? []);
+  const [models, setModels] = useState<ModelEntry[]>(() => modelCache.get(baseOf(setup)) ?? []);
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelNote, setModelNote] = useState<string | null>(null);
+  const typed = useRef(new Map<Choice, string>());
   const loadCtrl = useRef<AbortController | null>(null);
   const spec = providerById(s.provider);
   const currentModel = modelOf(s);
@@ -305,7 +316,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
     try {
       const list = await fetchModels({ base, providerId: target.provider, key: apiKey.trim() || undefined, signal: ctrl.signal });
       if (ctrl.signal.aborted) return;
-      modelCache.set(target.provider, list);
+      modelCache.set(base, list);
       setModels(list);
       setModelNote(list.length ? `${list.length} models loaded.` : "No compatible tool models found. Type a model name by hand.");
       if (list.length && !modelOf(target).trim()) {
@@ -330,7 +341,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   // OpenRouter publishes its model list without a key; other providers wait for a key + blur/button
   useEffect(() => {
     if (spec?.publicModels) {
-      const cached = modelCache.get(s.provider);
+      const cached = modelCache.get(baseOf(s));
       if (cached) setModels(cached);
       else void loadList(s, key);
     }
@@ -338,15 +349,15 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   }, [s.provider]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchProvider = (nextProvider: Choice) => {
-    // Keep the current key in memory before switching away
-    if (key.trim()) saveKey(s, key.trim(), keep && !host.keys);
+    // What was typed comes back with its provider, and is kept only by the button
+    typed.current.set(s.provider, key);
     const next: Setup = { ...s, provider: nextProvider };
     setS(next);
-    setKey(keyFor(next));
+    setKey(typed.current.get(nextProvider) ?? keyFor(next));
     setKeep(!!host.keys || keyIsKept(next));
     setSaid(null);
     setModelNote(null);
-    setModels(modelCache.get(nextProvider) ?? []);
+    setModels(modelCache.get(baseOf(next)) ?? []);
   };
 
   const setModel = (value: string) => {
@@ -364,12 +375,22 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   };
 
   const save = () => {
+    const before = [keyFor(s), keyIsKept(s)] as const;
     saveKey(s, key.trim(), keep && !host.keys);
     const lack = missing(s);
-    if (lack) return setSaid(lack);
+    if (lack) {
+      saveKey(s, ...before);
+      return setSaid(lack);
+    }
     // Without a password store the key works until the app closes
     if (host.keys) void host.keys.set(owner(s), keep && key.trim() ? key.trim() : null).catch(() => tell("This computer could not keep the key. You will need it again next time"));
-    done({ ...s, added: [...(s.added ?? []).filter((x) => x !== s.provider), s.provider] });
+    // Only what this form holds. The rest may have changed while it was open
+    const now = savedSetup(!!host.agents) ?? FIRST;
+    const list = now.added ?? [];
+    done({
+      ...now, provider: s.provider, models: { ...now.models, [s.provider]: currentModel }, seesBy: { ...now.seesBy, [s.provider]: currentSees },
+      ...(s.provider === "custom" ? { base: s.base } : {}), added: list.includes(s.provider) ? list : [...list, s.provider],
+    });
   };
 
   const where = owner(s).replace(/^https?:\/\//, "") || "the address above";
@@ -395,6 +416,10 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
             const next = { ...s, base: e.target.value.trim() };
             if (owner(next) !== owner(s)) (setKey(keyFor(next)), setKeep(!!host.keys || keyIsKept(next)));
             setSaid(null);
+            loadCtrl.current?.abort();
+            setLoadingModels(false);
+            setModelNote(null);
+            setModels(modelCache.get(baseOf(next)) ?? []);
             setS(next);
           }} />
           <small>Any OpenAI-compatible address: Ollama, LM Studio, vLLM or another provider.</small>
@@ -527,8 +552,8 @@ function Mcp() {
   const now = tabs.find((t) => t.id === tab)!;
   return (
     <div className="st-mcp">
-      <div className="st-mcp-tabs" role="tablist" aria-label="Assistant">
-        {tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.name}</button>)}
+      <div className="st-mcp-tabs" role="group" aria-label="Assistant">
+        {tabs.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.name}</button>)}
       </div>
       <p>{now.say}</p>
       <pre tabIndex={0}>{now.code}</pre>

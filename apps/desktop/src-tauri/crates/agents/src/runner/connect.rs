@@ -137,11 +137,12 @@ async fn act(q: &Setup, desk: &mut Desk, on: &(dyn Fn(Value) + Send + Sync)) -> 
     };
     let mut c = command(&file, &work().map_err(|e| e.to_string())?).await;
     c.args(args);
-    let (good, last) = talk(&mut c, desk, &page).await?;
+    // What it says can hold a code, so none of it is shown
+    let (good, _) = talk(&mut c, desk, &page).await?;
     match (good, q.act) {
         (true, _) => Ok(()),
-        (_, Act::SignIn) => Err(format!("The sign-in to {name} did not finish. {last}")),
-        _ => Err(format!("{name} could not sign out. {last}")),
+        (_, Act::SignIn) => Err(format!("The sign-in to {name} did not finish. Try again.")),
+        _ => Err(format!("{name} could not sign out. Try again.")),
     }
 }
 
@@ -307,8 +308,11 @@ impl Server {
         let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
         let url = timeout(Duration::from_secs(20), async {
             while let Ok(Some(line)) = lines.next_line().await {
-                if let Some(i) = line.find("http://127.0.0.1:") {
-                    return Some(line[i..].trim().to_string());
+                // Only the port is taken, so a key can never go to another address
+                if let Some((_, rest)) = line.split_once("http://127.0.0.1:") {
+                    let end = rest.find(|c: char| !c.is_ascii_digit());
+                    let port: u16 = rest[..end.unwrap_or(rest.len())].parse().ok()?;
+                    return Some(format!("http://127.0.0.1:{port}"));
                 }
             }
             None
@@ -324,6 +328,7 @@ impl Server {
             password,
             http: reqwest::Client::builder()
                 .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(20))
                 .build()
                 .map_err(|e| e.to_string())?,
