@@ -32,7 +32,7 @@ export function studio(d: V3, r: number): C3 {
 export const turned = (d: V3, a: number): V3 => [d[0] * Math.cos(a) + d[2] * Math.sin(a), d[1], d[2] * Math.cos(a) - d[0] * Math.sin(a)];
 /** The colour of a point, linear, with a normal towards the reader and the direction to the eye. */
 export function shade(base: ArrayLike<number>, at: number, look: Surface, normal: V3, eye: V3, light = 0): C3 {
-  const { rough, metal, glow } = look;
+  const { rough, metal, glow, paper = 0 } = look;
   const [n, v] = light ? [turned(normal, -light), turned(eye, -light)] : [normal, eye];
   const nl = Math.max(dot(n, SUN), 0);
   const nv = Math.max(dot(n, v), 0.001);
@@ -47,7 +47,7 @@ export function shade(base: ArrayLike<number>, at: number, look: Surface, normal
     const b = base[at + i];
     const f0 = mix(0.04, b, metal);
     const dif = b * (1 - metal) * (mix(0.5, 1, up) * 0.62 + fill + 0.72 * nl);
-    return mix(dif, b * 0.92, glow) + s[i] * (f0 * bx + by) * (1 - glow * 0.55);
+    return mix(dif, b * 0.92, glow) + s[i] * (f0 * bx + by) * (1 - glow * 0.55) * (1 - paper);
   }) as C3;
 }
 const FILL = unit([0.8, 0.25, 0.55]);

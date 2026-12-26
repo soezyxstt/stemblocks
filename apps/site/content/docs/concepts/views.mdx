@@ -9,7 +9,7 @@ A block can offer up to three views of the same scene.
 
 | View | On the button | Good for |
 | --- | --- | --- |
-| `2d` | 2D | A drawing from the front. Lengths and angles are true |
+| `2d` | 2D | A drawing from the front, with the usual symbols. Lengths and angles are true |
 | `iso` | 2.5D | A view from a corner, without perspective |
 | `3d` | 3D | The real thing, with perspective. The reader can turn it |
 
@@ -22,6 +22,8 @@ A block can offer up to three views of the same scene.
 Try the buttons on this circuit. In 3D it is a board with real parts, and in 2D it is a circuit diagram.
 
 <Block id="rc-circuit" hide={["story", "controls"]} />
+
+The 2D view is a drawing, not the 3D model seen from the front. An element that has a standard symbol shows it: a zigzag for a spring, two lines for a capacitor. All others get an even colour and an edge. `"outline": false` on a node leaves its edge out.
 
 ## Look straight from one side
 

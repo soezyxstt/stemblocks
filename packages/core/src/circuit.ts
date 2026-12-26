@@ -102,7 +102,7 @@ export function drawPart(type: string, p: Props, raw: Props, kit: Kit): void {
     kit.line(way.flat(), drawn, 2, tone);
     for (const [q, end] of [[way[0], "start"], [way.at(-1)!, "end"]] as const) if (raw.dots === end || raw.dots === "both") {
       const s = 2 * u * 0.75;
-      kit.put(G.ball(sides(10, 20)), scaled(mul(kit.m, at(q)), s, s, s), kit.alpha, 0, painted, theme.tones[tone]);
+      kit.put(G.ball(sides(10, 20)), scaled(mul(kit.m, at(q)), s, s, s), kit.alpha, 0, { ...painted, glow: 0.3 + 0.7 * kit.flat }, theme.tones[tone]);
     }
     return kit.words(way[way.length >> 1], "right");
   }
@@ -279,7 +279,7 @@ export function drawPart(type: string, p: Props, raw: Props, kit: Kit): void {
       draw([[h, 0], [h + w * 0.1, 0]]);
       const a = turn * 0.62;
       draw([[-h, 0], [-h + Math.cos(a) * 2 * h, Math.sin(a) * 2 * h]], 2.5);
-      for (const s of [-1, 1]) ball([s * h, 0, 0], u * 0.6, { ...painted, color: WARM }, theme.tones[tone], drawn);
+      for (const s of [-1, 1]) ball([s * h, 0, 0], u * 0.6, { ...painted, glow: 1, color: WARM }, theme.tones[tone], drawn);
       return name(w * 0.62);
     }
     case "lamp": {
@@ -456,6 +456,7 @@ export const PART: Fields = {
 
 export const circuits: Vocab = {
   name: "Circuit",
+  turns: true,
   types: {
     resistor: { doc: "A resistor. The circuit parts are real things in 3d and IEC symbols in 2d.", fields: { ...PART, size: expr("Its thickness"), value: expr("Resistance in ohms. Paints the colour bands for it"), ...SHADE }, start: HERE },
     capacitor: { doc: "A capacitor with two plates.", fields: { ...PART, size: expr("Width of the plates"), gap: expr("Between the plates"), charge: expr("How full the plates are, -1 to 1. Above 0 the plate at `from` is positive") }, start: HERE },

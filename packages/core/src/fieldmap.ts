@@ -538,7 +538,7 @@ function drawMap(n: FieldNode, r: Region, kit: FieldKit): void {
   const unit = unitNow({ unit: raw.unit as string | undefined }, e);
   if (s.in !== unit) [s.title, s.in] = [undefined, unit];
   const title = !n.label && !raw.unit ? undefined : (s.title ??= Object.fromEntries(Object.entries(n.label ?? { "": [] }).map(([l, ps]) => [l, raw.unit ? [...ps, { t: "text" as const, s: ps.length ? ` (${unitText(unit)})` : unitText(unit) }] : ps])));
-  const place = (raw.scale as string | undefined) ?? (kit.small || rise ? "bottom" : "right");
+  const place = (raw.scale as string | undefined) ?? (kit.small || p.height ? "bottom" : "right");
   if (place === "none") {
     if (title) kit.words([r.x1, above(r, kit), 0], "left", title, own);
     return;
@@ -578,8 +578,8 @@ function drawMap(n: FieldNode, r: Region, kit: FieldKit): void {
     const inner = levelsOf(low, high, kit.small ? 1 : 3);
     inner.at.filter((z) => Math.abs((z - lo) / span - 0.5) < 0.38).forEach((z, k) => say(z, saidIn(z, inner.step, top, raw.unit, kit), `m${k}`));
   }
-  // A raised map hides what stands behind it, so there the title goes below a scale that lies in front
-  if (title && lies && rise) kit.words([q.cx, oy - wide / 2 - u * (kit.small ? 5 : 3.4), 0], "bottom", title, own);
+  // A map that rises hides what stands behind it, so there the title goes below a scale that lies in front
+  if (title && lies && p.height) kit.words([q.cx, oy - wide / 2 - u * (kit.small ? 5 : 3.4), 0], "bottom", title, own);
   else if (title) kit.words([place === "right" ? ox + wide : r.x1, above(r, kit), 0], "left", title, own);
 }
 const bars = new Map<MapName, G.Geo>();
@@ -1065,6 +1065,7 @@ const ON = node(["fieldmap"], "The `fieldmap` it lies on. It takes the region, t
 
 export const maps: Vocab = {
   name: "Maps of fields",
+  turns: true,
   types: {
     fieldmap: {
       doc: "A map of a quantity over a plane region: colours with a scale, and contour lines with their values. Temperature, stress, potential, pressure, height of land. Flat in 2d; with `height` it rises as a surface in 3d.",

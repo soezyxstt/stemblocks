@@ -548,6 +548,7 @@ const CRANK_FIELDS: Fields = {
 
 export const basics: Vocab = {
   name: "Everyday parts",
+  turns: ["particles"],
   types: {
     bucket: {
       doc: "An open container that fills from the bottom, with optional stacked layers, surface wave, target mark and side spout. Ports: top, bottom, left, right, surface, mark, spout.",

@@ -1369,7 +1369,7 @@ export function drawMatter(type: string, p: Props, raw: Props, kit: MatterKit): 
       const r = s.species ? r1 : r0;
       const depth = zSpan > 1e-4 ? (s.at[2] - zMin) / zSpan : 1;
       const col = s.onPlane && planeTone ? mixColor(atomColor(el, kit, tone), theme.tones[planeTone], 0.45) : atomColor(el, kit, tone);
-      const aAtom = alpha * (flat > 0.5 ? 0.55 + 0.45 * depth : 1);
+      const aAtom = alpha * (1 - 0.45 * (1 - depth) * flat);
       if (solid > 0.004) {
         kit.put(G.ball(sides(10, 20)), scaled(mul(kit.m, atM(s.at)), 2 * r, 2 * r, 2 * r), alpha * (1 - flat), 0, atomSurface(el), col);
       }

@@ -10,10 +10,11 @@ import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
 import { colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
-import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
+import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mix, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
+import { besideOf, dashpot, edgeOf, EDGED, Edges, flatDir, LINES, paperOf, TILES, zigzag } from "./drawn.ts";
 import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
@@ -29,8 +30,10 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 
 export type { CNode } from "./vocab.ts";
 
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
-export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
+/** Of a node whose solid look fades into its drawing: which of the two it belongs to, how flat the scene is, and by how much its opacity was multiplied for that */
+export type Turn = { drawn: boolean; flat: number; by: number };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
+export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; turn?: Turn; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
@@ -298,7 +301,7 @@ export function compileScene(p: Program): SceneProgram {
     local.forEach((s) => deps.delete(s));
     parent?.deps.forEach((d) => deps.add(d));
     node.deps = [...deps];
-    node.twofold = !!vocab || !!node.only || !!raw.along || raw.layout === "table" || !!parent?.twofold;
+    node.twofold = !!vocab || !LINES.has(type) || !!node.only || !!raw.along || raw.layout === "table" || !!parent?.twofold;
     node.chain = [...(parent?.chain ?? []), node];
     byId.set(id, node);
     busy.delete(id);
@@ -363,12 +366,22 @@ type Drawn = Batch & { look: Surface; glass: boolean };
 const SIZED = ident();
 /** The width of a scene on a page, in pixels, as far as small things ask for it */
 const PAGE = 700;
+/** How wide a box, a rod or a ball of one unit is in the picture, where it is narrowest. */
+const seen = (m: M4, dir: V3): number => {
+  const w = [0, 4, 8].map((i) => {
+    const l = Math.hypot(m[i], m[i + 1], m[i + 2]) || 1e-9;
+    return [l, Math.abs(m[i] * dir[0] + m[i + 1] * dir[1] + m[i + 2] * dir[2]) / l];
+  });
+  // The side that points at the eye does not count
+  const deep = w.reduce((a, b) => (b[1] > a[1] ? b : a));
+  return Math.min(...w.filter((q) => q !== deep).map((q) => q[0]));
+};
 
 export type SceneOptions = {
   theme: Theme;
   /** 0 assembled, 1 apart */
   explode?: number;
-  /** 1 shows circuits as symbols, as the flat view does. Between 0 and 1 on the way there */
+  /** 1 shows a drawing with symbols, as the flat view does. Between 0 and 1 on the way there */
   flat?: number;
   /** Fewer sides, for the vector painter */
   coarse?: boolean;
@@ -384,6 +397,41 @@ export type SceneOptions = {
   /** Share of the pixels along each side that this picture gets, 1 by default. Round things need no more sides than it can show */
   sharp?: number;
 };
+
+/** One of the two looks of a node, on the way from the solid one to the drawing. What is not glass is full from half way on, so that the page does not shine through two that change places. */
+function faded(items: Item[], flat: number, drawn: boolean): Item[] {
+  const k = drawn ? flat : 1 - flat;
+  const [thin, thick]: Turn[] = [k, Math.min(1, 2 * k)].map((by) => ({ drawn, flat, by }));
+  return items.flatMap((i): Item[] => {
+    if (i.t === "label") return [];
+    if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] * k], turn: thin }];
+    if (i.t !== "mesh") return [i];
+    const turn = i.glass ? thin : thick;
+    const c = i.c.slice(0, i.n * 4);
+    for (let q = 3; q < c.length; q += 4) c[q] *= turn.by;
+    return [{ ...i, c, turn }];
+  });
+}
+
+/** Solid shapes, wherever they come from, lose what mirrors in them as they become a drawing. */
+function onPaper(items: Item[], flat: number): Item[] {
+  if (flat) for (const i of items) if (i.t === "mesh" && !i.look.halo) i.look = { ...i.look, paper: flat };
+  return items;
+}
+/** The words of both looks, at a part `f` of the way to the drawing. One that is in both goes from the one place to the other. */
+function namesOf(solid: Item[], drawn: Item[], f: number): Item[] {
+  const words = (items: Item[]) => items.filter((i): i is LabelItem => i.t === "label");
+  const left = words(drawn);
+  const between = (a: V3, b: V3) => a.map((v, i) => mix(v, b[i], f)) as V3;
+  const out = words(solid).map((a): Item => {
+    const k = left.findIndex((b) => b.key === a.key);
+    if (k < 0) return { ...a, alpha: a.alpha * (1 - f) };
+    const [b] = left.splice(k, 1);
+    const most = f > 0.5 ? b : a;
+    return { ...most, at: between(a.at, b.at), alpha: mix(a.alpha, b.alpha, f), free: a.free && b.free ? { side: most.free!.side, from: between(a.free.from, b.free.from), to: between(a.free.to, b.free.to) } : most.free };
+  });
+  return [...out, ...left.map((b) => ({ ...b, alpha: b.alpha * f }))];
+}
 
 export class SceneRunner {
   readonly s: SceneProgram;
@@ -420,9 +468,9 @@ export class SceneRunner {
     const one = (node: CNode, o: SceneOptions, out: Item[]) => {
       if (node.type === "group" || (this.only && !this.only.has(node)) || (node.only && !(node.only === "2d" ? o.flat : 1 - (o.flat ?? 0)))) return;
       let m = this.memo.get(node.id);
-      const own = o.draft && node.type === "surface" ? `${sig}|draft` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
+      const own = o.draft && node.type === "surface" ? `${sig}|draft|${o.flat ?? 0}` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
       if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {
-        m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.draw(node, e, o) };
+        m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.turned(node, e, o) };
         this.memo.set(node.id, m);
       }
       for (const it of m.items) out.push(it);
@@ -434,6 +482,24 @@ export class SceneRunner {
     let cur: Item[] = out;
     for (const v of this.postVocabs) cur = v.post!(this.s.nodes, cur, e, { width: o.width, flat: o.flat ?? 0 });
     return cur;
+  }
+
+  /** A node on its way from the solid thing to the drawing. Unless it can do that by itself, the one fades into the other. */
+  private turned(node: CNode, e: Env, o: SceneOptions): Item[] {
+    const f = o.flat ?? 0;
+    const turns = node.vocab ? node.vocab.turns : true;
+    if (!(f > 0 && f < 1) || turns === true || turns?.includes(node.type)) return onPaper(this.draw(node, e, o), f);
+    const solid = this.draw(node, e, { ...o, flat: 0 });
+    // The buffers that a node keeps hold only one of the two
+    const { homes } = this;
+    this.homes = this.others;
+    try {
+      const drawn = onPaper(this.draw(node, e, { ...o, flat: 1 }), 1);
+      // The drawing comes first in the list, so that it is painted behind the solid thing that goes away
+      return [...faded(drawn, f, true), ...faded(solid, f, false), ...namesOf(solid, drawn, f)];
+    } finally {
+      this.homes = homes;
+    }
   }
 
   /** The zoom lenses, each with its small world. Their words go to the others, which one layer shows. */
@@ -478,7 +544,20 @@ export class SceneRunner {
     const own = !matName && (staticTone || node.tone || p.color || vector);
     const mat = materials[matName ?? (type === "spring" ? "steel" : "aluminium")];
     const finish = raw.finish === undefined ? undefined : finishOf(raw.finish);
-    const look: Surface = finish ?? (own ? painted : mat);
+    /** How far it has become a drawing */
+    const flat = o.flat ?? 0;
+    const plain: Surface = finish ?? (own ? painted : mat);
+    const look: Surface = paperOf(plain, flat);
+    const papers = new Map<Surface, Surface>();
+    const paper = (s: Surface): Surface => {
+      let q = papers.get(s);
+      // One that glows as far as this has a flat look of its own
+      if (!q) papers.set(s, (q = s.glow >= 0.9 ? { ...s, glow: mix(s.glow, 1, flat) } : paperOf(s, flat)));
+      return q;
+    };
+    const dir = flat ? flatDir(this.sim.p.doc.view) : undefined;
+    // What glows has no edge, and a cut shows its own
+    const edges = dir && (EDGED.has(type) || node.vocab) && !(finish && finish.glow >= 1) && !node.chain.some((c) => c.raw.cut || c.raw.outline === false) ? new Edges(dir, o.width / PAGE, theme) : undefined;
     const plainTone = staticTone ?? (vector ? "force" : "ink");
     const base: RGB = own && !node.tone ? theme.tones[plainTone] : theme.dark ? onDark(mat.color) : mat.color;
     const baseAlpha = own ? 1 : mat.alpha;
@@ -503,13 +582,18 @@ export class SceneRunner {
       return [8, 12, 16, 20, 24, 32, 40].find((q) => q >= want) ?? 48;
     };
     let copies = 0;
+    /** Opacity of this copy as a whole. A part that fades has lost its edge half way */
+    let whole = 1;
     const big = raw.labelSize as number | undefined;
     const dash = (raw.dash as boolean | number | undefined) ?? false;
     const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
 
     const put = (geo: G.Geo, m: M4, alpha: number, edge = 0, s: Surface = look, color?: RGB, see = false) => {
       if (alpha < 0.004) return;
+      /** How much of an edge it gets. A flat look of its own is a surface that glows as the drawing comes. Any other part becomes a drawing here */
+      const drawn = !edges || s.halo ? 0 : node.vocab ? flat * clamp((0.9 * flat - (s === look ? plain : s).glow) * 10, 0, 1) * Math.max(clamp((2 * alpha) / whole - 1, 0, 1), clamp(2 * flat - 1, 0, 1)) : flat;
       if (finish) s = look;
+      else if (flat && s !== look) s = paper(s);
       if (geo.soft) {
         const px = (edge / o.width) * page;
         geo = geo.soft(px);
@@ -534,6 +618,20 @@ export class SceneRunner {
       let c: RGB = color ?? (own && node.tone ? theme.tones[toneNow() ?? (vector ? "force" : "ink")] : base);
       if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
       b.add(m, c[0], c[1], c[2], alpha, edge);
+      if (!edges || !drawn || see) return;
+      const [sx, sy, sz] = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
+      const upright = type === "cylinder" || type === "lathe" ? Math.abs((m[4] * dir![0] + m[5] * dir![1] + m[6] * dir![2]) / sy) < 0.9 : false;
+      const unitary = type === "box" || type === "sphere" || (type === "cylinder" && !p.inner && !p.arc);
+      if (node.vocab) {
+        const ball = geo.round === "sphere";
+        if (ball && sx * PAGE < 10 * o.width) return;
+        edges.add(geo, m, edge, geo.col && !color ? base : c, alpha * drawn, ball ? sx : geo.r * Math.min(sx, sy, sz), ball ? sx / 2 : 0);
+        return;
+      }
+      // Small grains in a crowd would be more edge than grain
+      if (type === "sphere" && copies > TILES && sx * PAGE < 10 * o.width) return;
+      const thick = unitary ? seen(m, dir!) : type === "tube" ? 2 * (p.r as Fn)(e) : geo.r * Math.min(sx, sy, sz);
+      edges.add(geo, m, edge, geo.col && !color ? base : c, (alpha / Math.max(baseAlpha, 0.5)) * flat, thick, type === "sphere" ? sx / 2 : type === "tube" ? (p.r as Fn)(e) : upright ? (unitary ? sx / 2 : geo.r) : 0);
     };
     const line = (pts: number[], alpha: number, w: number, dash: boolean | number, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
       if (pts.length < 6 || alpha < 0.004) return;
@@ -598,7 +696,18 @@ export class SceneRunner {
     const path3 = (): V3[] => (p.points ? (p.points as Fn[][]).map(v3) : (curve(p.curve as Curve, 3) as V3[]));
     const span = (f: Fn[] | undefined, d: [number, number]): [number, number] => (f ? [f[0](e), f[1](e)] : d);
 
+    /** Which way the symbol of a part between two ends is wide, in the space of the node. None when it is seen from its end. */
+    const symbol = (m: M4, d: V3): V3 | null => {
+      if (!dir) return null;
+      const back = invert(m);
+      return besideOf(d, unit([0, 1, 2].map((r) => back[r] * dir[0] + back[4 + r] * dir[1] + back[8 + r] * dir[2]) as V3));
+    };
+    const stroke = (m: M4, way: V3[], alpha: number, w: number) => {
+      const c = toneNow() || p.color ? (p.color ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : theme.tones[toneNow()!]) : edgeOf(base, theme);
+      line(way.flatMap((q) => apply(m, ...q)), alpha, w, false, "ink", undefined, c);
+    };
     const one = (m: M4, alpha: number) => {
+      whole = alpha || 1;
       if (p.range) [lo, hi] = span(p.range as Fn[], [0, 1]);
       const a = alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
       switch (type) {
@@ -771,7 +880,10 @@ export class SceneRunner {
           const r = p.r ? (p.r as Fn)(e) : u * 2.6;
           if (!(L > 1e-6)) return;
           const mid = from.map((x, i) => (x + to[i]) / 2) as V3;
-          put(G.coil((raw.turns as number) ?? 8, sides(4, 9), sides(10, 26)), mul(m, along(mid, d, 1, [2 * r, L, 2 * r])), a, p.wire ? (p.wire as Fn)(e) : r * 0.17);
+          const wire = p.wire ? (p.wire as Fn)(e) : r * 0.17;
+          const side = symbol(m, d);
+          put(G.coil((raw.turns as number) ?? 8, sides(4, 9), sides(10, 26)), mul(m, along(mid, d, 1, [2 * r, L, 2 * r])), side ? a * (1 - flat) : a, wire);
+          if (side) stroke(m, zigzag(from, d, side, r, (raw.turns as number) ?? 8), a * flat, clamp((wire / o.width) * PAGE * 1.4, 1.4, 4));
           return words(m, [mid[0], mid[1] + (Math.abs(d[1]) > L * 0.7 ? 0 : r * 1.5), mid[2]], a, Math.abs(d[1]) > L * 0.7 ? "right" : "top");
         }
         case "damper": {
@@ -781,9 +893,10 @@ export class SceneRunner {
           const r = p.r ? (p.r as Fn)(e) : u * 2.2;
           if (!(L > r)) return;
           const at = (s: number) => from.map((x, i) => x + (d[i] / L) * s) as V3;
+          const side = symbol(m, d);
           const piece = (s0: number, s1: number, w: number, name: MaterialName) => {
             const q = materials[name];
-            if (s1 - s0 > 1e-6) put(G.rod(sides(14, 40)), mul(m, along(at((s0 + s1) / 2), d, 1, [2 * w, s1 - s0, 2 * w])), alpha * q.alpha, Math.min(w, s1 - s0) * 0.12, q, q.color, q.alpha < 0.5);
+            if (s1 - s0 > 1e-6) put(G.rod(sides(14, 40)), mul(m, along(at((s0 + s1) / 2), d, 1, [2 * w, s1 - s0, 2 * w])), alpha * q.alpha * (side ? 1 - flat : 1), Math.min(w, s1 - s0) * 0.12, q, q.color, q.alpha < 0.5);
           };
           const body = Math.min(4.5 * r, L * 0.8);
           const head = clamp(L - 4.2 * r, r * 0.35, body - r * 0.3);
@@ -792,6 +905,7 @@ export class SceneRunner {
           piece(body, body + r * 0.14, r, "aluminium");
           piece(head - r * 0.16, head + r * 0.16, r * 0.9, "graphite");
           piece(head, L, r * 0.24, "steel");
+          if (side) for (const way of dashpot(from, d, side, r, body, head)) stroke(m, way, a * flat, 2);
           return words(m, [at(L / 2)[0], at(L / 2)[1] + (Math.abs(d[1]) > L * 0.7 ? 0 : r * 1.5), at(L / 2)[2]], a, Math.abs(d[1]) > L * 0.7 ? "right" : "top");
         }
         case "line": {
@@ -1018,6 +1132,9 @@ export class SceneRunner {
     }
     const cut = batches.size ? cutOf(node, e, o) : undefined;
     for (const b of batches.values()) out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass });
+    // Shapes that a vocabulary puts out without the kit become a drawing too
+    if (flat && node.vocab) for (const i of out) if (i.t === "mesh" && i.look.glow < 1) i.look = paper(i.look);
+    if (edges && !((type === "box" || type === "extrude") && copies > TILES)) out.push(...edges.items(node.id));
     return out;
   }
 
@@ -1169,7 +1286,9 @@ export class SceneRunner {
     }
     if (node.label && label && labelAt && Number.isFinite(labelAt[0])) label(labelAt, alpha);
   }
-  private readonly homes = new Map<string, object>();
+  private homes = new Map<string, object>();
+  /** The same for the second picture of a node that turns into a drawing */
+  private readonly others = new Map<string, object>();
   /** Slots of the places that the layout found, x and y */
   private get spots(): number[] {
     return (this.spotted ??= [...(this.s.arranger?.slots.values() ?? [])].flatMap((k) => [k, k + 1]));

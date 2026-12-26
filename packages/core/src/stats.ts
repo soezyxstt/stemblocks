@@ -6,6 +6,7 @@
  * per-frame allocations.
  */
 import { compile as compileExpr, Scope, spend, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
+import { zigzag } from "./drawn.ts";
 import { expr, f, list, obj, one, req, text, TONES, vec } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
@@ -1014,11 +1015,15 @@ function drawSpringFit(n: CNode, kit: Draw): void {
   const springTone = (raw.springTone as Tone | undefined) ?? "accent";
   const ptTone = (raw.pointTone as Tone | undefined) ?? "ink";
   const rodCol = theme.tones[rodTone];
-  const sprCol = theme.tones[springTone];
   const ptCol = theme.tones[ptTone];
   const accCol = theme.tones.accent;
   const turns = clamp(Math.round((raw.turns as number | undefined) ?? 7), 3, 16);
   const coilGeo = G.coil(turns, sides(4, 8), sides(8, 18));
+  /** A spring: a coil in the round, a zigzag in the drawing */
+  const spring = (from: V3, d: V3, r: number, a: number, wire: number, tone: Tone) => {
+    if (flat < 1) put(coilGeo, mul(m, along(from.map((v, i) => v + d[i] / 2) as V3, d, 1, [2 * r, Math.hypot(...d), 2 * r])), a * (1 - flat), wire, look, theme.tones[tone]);
+    if (flat) kit.stroke(zigzag(from, d, d[0] ? [0, 1, 0] : [1, 0, 0], r, turns).flat(), a * flat, 1.8, tone);
+  };
   const rodGeo = G.rod(sides(10, 20));
   const ballGeo = G.ball(sides(10, 18));
 
@@ -1069,7 +1074,7 @@ function drawSpringFit(n: CNode, kit: Draw): void {
           const dir = dy >= 0 ? -1 : 1;
           weights!.add(m, px, py + dir * 0.14, 0.04, 0.13, 0.13, 0.12 - 0.08 * flat, marked ? accCol : brass, alpha, 0.015);
         } else {
-          put(coilGeo, mul(m, along([px, (py + ry) / 2, 0.02], [0, dy, 0], 1, [2 * sprR, L, 2 * sprR])), alpha * (marked ? 1 : 0.85), sprR * 0.22, look, marked ? accCol : sprCol);
+          spring([px, py, 0.02], [0, dy, 0], sprR, alpha * (marked ? 1 : 0.85), sprR * 0.22, marked ? "accent" : springTone);
         }
       }
       const sr = marked ? 0.135 : 0.095;
@@ -1123,7 +1128,7 @@ function drawSpringFit(n: CNode, kit: Draw): void {
     put(G.box(), mul(m, compose([cx, diffY, 0.02], [0, 0, 0], [0.09, 0.18, 0.14 - 0.08 * flat])), alpha, 0.01, materials.brass, brass);
     const dx = cx - ax;
     if (Math.abs(dx) > 0.05) {
-      put(coilGeo, mul(m, along([(ax + cx) / 2, diffY, 0.05], [dx, 0, 0], 1, [2 * 0.062, Math.abs(dx), 2 * 0.062])), alpha, 0.018, look, accCol);
+      spring([ax, diffY, 0.05], [dx, 0, 0], 0.062, alpha, 0.018, "accent");
     }
   }
 
@@ -1146,7 +1151,7 @@ function drawSpringFit(n: CNode, kit: Draw): void {
     const marked = i === s.mark;
     if (Math.abs(dx) > 0.04) {
       if (s.isL1) kit.stroke([px, py, 0.05, cx, py, 0.05], alpha * 0.9, 2, marked ? "accent" : springTone);
-      else put(coilGeo, mul(m, along([(px + cx) / 2, py, 0.04], [dx, 0, 0], 1, [2 * sprR, Math.abs(dx), 2 * sprR])), alpha * 0.9, sprR * 0.22, look, marked ? accCol : sprCol);
+      else spring([px, py, 0.04], [dx, 0, 0], sprR, alpha * 0.9, sprR * 0.22, marked ? "accent" : springTone);
     }
     const mr = marked ? baseR * 1.2 : baseR;
     studs.add(m, px, py, 0.07, 2 * mr, 2 * mr, 2 * mr, marked ? accCol : ptCol, alpha);
@@ -1589,6 +1594,7 @@ const SERIES = (what: string) => ({ ...expr(what), or: list(expr(), what, { min:
 
 export const stats: Vocab = {
   name: "Chance and statistics",
+  turns: true,
   types: {
     springFit: {
       doc: "A rigid rod on posts (rod mode) or a sliding trolley on a rail (trolley mode), tethered by springs to measured points. Vertical Hooke springs rest at the exact least-squares line; constant-tension cords (loss: l1) rest at the median line. Readouts: <id>_intercept(), <id>_slope(), <id>_sse(), <id>_energy(), <id>_r2(), <id>_center(), <id>_ghostSlope(), <id>_ghostIntercept(), <id>_leverage(i), <id>_resid(i). Ports: centroid, left, right, trolley.",

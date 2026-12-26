@@ -41,7 +41,10 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
         const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
         col = neutral(shade(s.base!, 0, s.look!, unit([0, 1, 2].map((q) => cam.right[q] * nx + cam.up[q] * ny + cam.dir[q] * nz) as V3), cam.dir, cam.light));
         // Glass is seen at its rim
-        if (s.glass) [col, a] = [col.map((v) => v * (0.35 + 0.65 * nz)) as typeof col, Math.min(0.75, a + 0.7 * (1 - nz) ** 2)];
+        if (s.glass) {
+          const rim = (1 - nz) * (1 - (s.look!.paper ?? 0));
+          [col, a] = [col.map((v) => v * (1 - 0.65 * rim)) as typeof col, rim ? Math.min(0.75, a + 0.7 * rim * (1 - nz)) : a];
+        }
       }
       if (last) near[i] = iw;
       put(i, col, a);

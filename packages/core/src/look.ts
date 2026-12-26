@@ -5,7 +5,7 @@ export type RGB = [number, number, number];
 export type Tone = (typeof TONES)[number];
 export type MaterialName = (typeof MATERIALS)[number];
 export type MapName = (typeof MAPS)[number];
-export type Surface = { rough: number; metal: number; /** Shows its colour in any light */ glow: number; /** Light around a lamp and not a thing: it fades to nothing at its edge */ halo?: boolean };
+export type Surface = { rough: number; metal: number; /** Shows its colour in any light */ glow: number; /** Light around a lamp and not a thing: it fades to nothing at its edge */ halo?: boolean; /** How far it is on its way to a drawing, 0 to 1. At 1 nothing mirrors in it. The scene sets it */ paper?: number };
 export type Theme = { id: string; dark: boolean; tones: Record<Tone, RGB> };
 
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);

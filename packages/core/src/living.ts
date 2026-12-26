@@ -490,6 +490,7 @@ function drawBlood(n: CNode, kit: Draw): void {
 const PLACES = ORGANELLES.filter((k) => !["membrane", "cytoplasm", "wall", "flagellum"].includes(k));
 export const living: Vocab = {
   name: "Living cells",
+  turns: true,
   types: {
     livingCell: {
       doc: "A whole cell, cut open so that its organelles show. Ports: left, right, top, bottom, and the name of an organelle, such as cell.nucleus.",
