@@ -1594,6 +1594,7 @@ const SERIES = (what: string) => ({ ...expr(what), or: list(expr(), what, { min:
 
 export const stats: Vocab = {
   name: "Chance and statistics",
+  turns: true,
   types: {
     springFit: {
       doc: "A rigid rod on posts (rod mode) or a sliding trolley on a rail (trolley mode), tethered by springs to measured points. Vertical Hooke springs rest at the exact least-squares line; constant-tension cords (loss: l1) rest at the median line. Readouts: <id>_intercept(), <id>_slope(), <id>_sse(), <id>_energy(), <id>_r2(), <id>_center(), <id>_ghostSlope(), <id>_ghostIntercept(), <id>_leverage(i), <id>_resid(i). Ports: centroid, left, right, trolley.",

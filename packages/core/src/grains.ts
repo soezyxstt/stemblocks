@@ -530,6 +530,7 @@ function spot(g: Grains, port: string, t: number, e: Env, mark = -1): [number, n
 const PORTS = ["centre", "peak", "mark"];
 export const soils: Vocab = {
   name: "Sand and soil as grains",
+  turns: true,
   types: {
     grains: {
       doc: "Sand or soil as single grains, with calculated physics: they press, slip, roll, slide down and come to rest. Every grain is a disc, one unit deep, so forces are per unit of depth. `fill` and `top` say where they lie at first, settled before t = 0; `pour` lets them fall one by one. For a node named soil use soil_moved(t), how many have moved by more than their size, soil_shift(t), how far those went on average, soil_count(t), soil_speed(t) (mean), soil_energy(t) (kinetic) and soil_total(t) (with height and springs), soil_contacts(t), soil_force(t) (mean between two grains), soil_slip(t) (share of contacts that slip), soil_angle(t) (slant of the surface in radians), soil_peak(t), soil_broken(t) (bonds), soil_weight(t), soil_size(t), soil_press(x, y, t) (pressure from grain to grain at a place, the effective stress), soil_x(i, t) and soil_y(i, t) of one grain, and soil_wall_x(k, t) and soil_wall_y(k, t), the force on a wall: 0 is the ground, then come `sides` and `walls`. Ports: centre, peak, mark.",

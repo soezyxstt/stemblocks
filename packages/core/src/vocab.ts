@@ -175,6 +175,11 @@ export type Vocab = {
   screen?: (n: CNode) => boolean;
   /** Draws both looks. At `kit.flat` 1 it is a drawing: the standard symbol of the field, if there is one. See "Every element has a 2D look" in AGENTS.md */
   draw: (n: CNode, kit: Draw) => void;
+  /**
+   * Types that turn from the solid thing into the drawing by themselves, bit by bit with `flat`, or all of them. For the
+   * others the scene fades from the look at 0 into the look at 1, and does not ask for anything between.
+   */
+  turns?: true | readonly string[];
   /** Optional post-pass over all drawn items of a frame */
   post?: (nodes: readonly CNode[], items: Item[], e: Env, o: { width: number; flat: number }) => Item[];
 

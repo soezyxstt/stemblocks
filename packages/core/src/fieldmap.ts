@@ -1065,6 +1065,7 @@ const ON = node(["fieldmap"], "The `fieldmap` it lies on. It takes the region, t
 
 export const maps: Vocab = {
   name: "Maps of fields",
+  turns: true,
   types: {
     fieldmap: {
       doc: "A map of a quantity over a plane region: colours with a scale, and contour lines with their values. Temperature, stress, potential, pressure, height of land. Flat in 2d; with `height` it rises as a surface in 3d.",

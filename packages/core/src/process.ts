@@ -175,7 +175,7 @@ function drawTube(h: Hand) {
   pen.dots(n.p.mix, clamp(Math.round(num(n.p.dots, (L / r) * 6)), 0, 400), Math.min(r * 0.11, S * 0.03), (u, v, w) => {
     const x = frac(u + run / L);
     const a = (w - 0.5) * 2.2;
-    return [(x - 0.5) * L, (v * 2 - 1) * spread, (flat > 0.5 ? Math.cos(a) : 1) * Math.sqrt(Math.max(0, r * r * 0.98 - ((v * 2 - 1) * spread) ** 2))];
+    return [(x - 0.5) * L, (v * 2 - 1) * spread, (1 + (Math.cos(a) - 1) * flat) * Math.sqrt(Math.max(0, r * r * 0.98 - ((v * 2 - 1) * spread) ** 2))];
   }, e, (u) => {
     if (h.slot !== undefined) e[h.slot] = frac(u + run / L);
   });

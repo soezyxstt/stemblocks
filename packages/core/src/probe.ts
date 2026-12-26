@@ -489,6 +489,7 @@ const calledBy = (doc: StemDoc, raw: Record<string, unknown>): Text | undefined 
 
 export const probes: Vocab = {
   name: "Probes and sensors",
+  turns: true,
   types: {
     probe: {
       doc: "An instrument that reads one place: `value` at `at`, the map it is `on`, or what the node `of` shows. Every formula can use its reading as <probe>_value(), with _ for each - in its name: in a plot, a readout, the story or a check.",

@@ -357,6 +357,7 @@ const SHOWN: Record<string, [key: string, name: string, tone: Tone][]> = {
 
 export const structures: Vocab = {
   name: "Statics",
+  turns: true,
   types: {
     joint: { doc: "A named hinge. Use its name as an end of a member or cable.", fields: { r: expr("Pin radius") }, start: { r: 0.02 } },
     support: { doc: "Support at a joint. Rotate about z to change the bearing face.", sign: "arrow", fields: { kind: req(one(["pin", "roller", "fixed"], "Fixed wall faces right")), size: expr("Symbol height"), rx: expr("Horizontal force, positive right"), ry: expr("Vertical force, positive up"), moment: expr("Reaction moment, positive anticlockwise"), ...named("rx", "ry", "moment") }, start: { kind: "roller", ry: 0.16 } },

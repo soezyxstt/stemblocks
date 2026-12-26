@@ -30,7 +30,7 @@ import { VOCABS, vocabOf } from "./vocabularies.ts";
 
 export type { CNode } from "./vocab.ts";
 
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; /** Comes or goes while the scene turns into a drawing, and hides nothing of the look that is there */ passes?: boolean; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
@@ -396,6 +396,19 @@ export type SceneOptions = {
   sharp?: number;
 };
 
+/** Items at a part `k` of the way to being there. What is not glass is full from half way on, so that the page does not shine through two that change places. */
+function faded(items: Item[], k: number, names: boolean): Item[] {
+  const full = Math.min(1, 2 * k);
+  return items.flatMap((i): Item[] => {
+    if (i.t === "label") return names ? [i] : [];
+    if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] * k] }];
+    if (i.t !== "mesh") return [i];
+    const c = i.c.slice(0, i.n * 4);
+    for (let q = 3; q < c.length; q += 4) c[q] *= i.glass ? k : full;
+    return [{ ...i, c, passes: !i.glass && k < 0.5 }];
+  });
+}
+
 export class SceneRunner {
   readonly s: SceneProgram;
   readonly sim: Sim;
@@ -433,7 +446,7 @@ export class SceneRunner {
       let m = this.memo.get(node.id);
       const own = o.draft && node.type === "surface" ? `${sig}|draft` : node.twofold ? `${sig}|${o.flat ?? 0}` : sig;
       if (!m || m.sig !== own || !node.deps.every((d, i) => m!.vals[i] === e[d])) {
-        m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.draw(node, e, o) };
+        m = { sig: own, vals: Float64Array.from(node.deps, (d) => e[d]), items: this.turned(node, e, o) };
         this.memo.set(node.id, m);
       }
       for (const it of m.items) out.push(it);
@@ -445,6 +458,24 @@ export class SceneRunner {
     let cur: Item[] = out;
     for (const v of this.postVocabs) cur = v.post!(this.s.nodes, cur, e, { width: o.width, flat: o.flat ?? 0 });
     return cur;
+  }
+
+  /** A node on its way from the solid thing to the drawing. Unless it can do that by itself, the one fades into the other. */
+  private turned(node: CNode, e: Env, o: SceneOptions): Item[] {
+    const f = o.flat ?? 0;
+    const turns = node.vocab ? node.vocab.turns : true;
+    if (!(f > 0 && f < 1) || turns === true || turns?.includes(node.type)) return this.draw(node, e, o);
+    const solid = this.draw(node, e, { ...o, flat: 0 });
+    // The buffers that a node keeps hold only one of the two
+    const { homes } = this;
+    this.homes = this.others;
+    try {
+      const drawn = this.draw(node, e, { ...o, flat: 1 });
+      // The drawing comes first in the list, so that it is painted behind the solid thing that goes away
+      return [...faded(drawn, f, f > 0.5), ...faded(solid, 1 - f, f <= 0.5)];
+    } finally {
+      this.homes = homes;
+    }
   }
 
   /** The zoom lenses, each with its small world. Their words go to the others, which one layer shows. */
@@ -527,6 +558,8 @@ export class SceneRunner {
       return [8, 12, 16, 20, 24, 32, 40].find((q) => q >= want) ?? 48;
     };
     let copies = 0;
+    /** Opacity of this copy as a whole. A part that fades has lost its edge half way */
+    let whole = 1;
     const big = raw.labelSize as number | undefined;
     const dash = (raw.dash as boolean | number | undefined) ?? false;
     const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
@@ -534,7 +567,7 @@ export class SceneRunner {
     const put = (geo: G.Geo, m: M4, alpha: number, edge = 0, s: Surface = look, color?: RGB, see = false) => {
       if (alpha < 0.004) return;
       /** How much of an edge it gets. A flat look of its own is a surface that glows as the drawing comes. Any other part becomes a drawing here */
-      const drawn = !edges || s.halo ? 0 : node.vocab ? flat * clamp((0.9 * flat - (s === look ? plain : s).glow) * 10, 0, 1) : flat;
+      const drawn = !edges || s.halo ? 0 : node.vocab ? flat * clamp((0.9 * flat - (s === look ? plain : s).glow) * 10, 0, 1) * Math.max(clamp((2 * alpha) / whole - 1, 0, 1), clamp(2 * flat - 1, 0, 1)) : flat;
       if (finish) s = look;
       else if (flat && s !== look) s = paper(s);
       if (geo.soft) {
@@ -650,6 +683,7 @@ export class SceneRunner {
       line(way.flatMap((q) => apply(m, ...q)), alpha, w, false, "ink", undefined, c);
     };
     const one = (m: M4, alpha: number) => {
+      whole = alpha || 1;
       if (p.range) [lo, hi] = span(p.range as Fn[], [0, 1]);
       const a = alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
       switch (type) {
@@ -1228,7 +1262,9 @@ export class SceneRunner {
     }
     if (node.label && label && labelAt && Number.isFinite(labelAt[0])) label(labelAt, alpha);
   }
-  private readonly homes = new Map<string, object>();
+  private homes = new Map<string, object>();
+  /** The same for the second picture of a node that turns into a drawing */
+  private readonly others = new Map<string, object>();
   /** Slots of the places that the layout found, x and y */
   private get spots(): number[] {
     return (this.spotted ??= [...(this.s.arranger?.slots.values() ?? [])].flatMap((k) => [k, k + 1]));

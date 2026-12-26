@@ -248,6 +248,7 @@ function drawSchedule(n: CNode, kit: Draw): void {
 const COME = "Rate at which customers come, such as 4 per hour: written in the unit of t. Or a list with the time at which each one comes";
 export const lines: Vocab = {
   name: "Queues and schedules",
+  turns: true,
   types: {
     queue: {
       doc: "A waiting line and its servers. Customers come at random, wait, are served and leave. The run is worked out from event to event, with the same luck each time. For a queue named desk use desk_waiting(t), desk_busy(t), desk_inside(t), desk_arrived(t), desk_served(t) and desk_lost(t) for counts, desk_mean_wait(t) and desk_mean_stay(t) for those who have left, desk_mean_waiting(t), desk_mean_inside(t) and desk_use(t) for means over time, and desk_wait(i), desk_arrive(i), desk_start(i) and desk_leave(i) for one customer, counted from 0. Ports: in, out, line, server1, server2, ...",

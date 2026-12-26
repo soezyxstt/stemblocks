@@ -456,6 +456,7 @@ export const PART: Fields = {
 
 export const circuits: Vocab = {
   name: "Circuit",
+  turns: true,
   types: {
     resistor: { doc: "A resistor. The circuit parts are real things in 3d and IEC symbols in 2d.", fields: { ...PART, size: expr("Its thickness"), value: expr("Resistance in ohms. Paints the colour bands for it"), ...SHADE }, start: HERE },
     capacitor: { doc: "A capacitor with two plates.", fields: { ...PART, size: expr("Width of the plates"), gap: expr("Between the plates"), charge: expr("How full the plates are, -1 to 1. Above 0 the plate at `from` is positive") }, start: HERE },

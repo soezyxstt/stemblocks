@@ -878,6 +878,7 @@ const LINK: Fields = {
 
 export const signals: Vocab = {
   name: "Logic and control",
+  turns: ["wire", "signal"],
   types: {
     wire: {
       doc: "A wire of a circuit. With `from` and `to` it finds its own way round the parts, and gets a dot where it leaves another wire. With `points` it goes along x first, then y, then z.",

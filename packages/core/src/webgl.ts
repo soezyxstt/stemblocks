@@ -19,6 +19,8 @@ export type Frame = {
   ground?: number;
   /** How much of the shadow on the floor there is, 0 to 1. A flat drawing throws none */
   floor?: number;
+  /** How much of a space the scene is, 1 by default. Shadows go in the first half of the way to a drawing */
+  deep?: number;
   /** Drawn over what the canvas holds, with its corner here, instead of alone */
   into?: readonly [number, number];
   /** How much of a node is there, 0 to 1; for focus */
@@ -60,14 +62,14 @@ bool gone(vec3 p) {
 const SHADE = `
 uniform highp sampler2DShadow uShadow; uniform mat4 uLight; uniform vec3 uSun; uniform float uSoft; uniform float uShade;
 float lit(vec3 p, vec3 n) {
-  if (uShade < .5) return 1.;
+  if (uShade < .004) return 1.;
   vec4 q = uLight * vec4(p + n * uSoft * 6., 1.);
   vec3 s = q.xyz * .5 + .5;
   if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
   float t = 0., px = 1. / float(textureSize(uShadow, 0).x);
   for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++)
     t += texture(uShadow, vec3(s.xy + (vec2(i, j) - 1.5) * px * 1.35, s.z - .0012));
-  return t / 16.;
+  return mix(1., t / 16., uShade);
 }`;
 const MESH_F = `${HEAD}
 in vec3 vP; in vec3 vN; in vec4 vK; out vec4 o;
@@ -406,7 +408,9 @@ export class Painter {
     const ball = boundsOf(all);
     const sun = turned(SUN, f.cam.light);
     const light = this.lightOf(sun, ball.c, ball.r);
-    const shade = f.shadows !== false && all.length > 0;
+    // Half way to a drawing the solid parts stop throwing shadows, so these are gone by then
+    const round = Math.max(0, Math.min(1, 2 * (f.deep ?? 1) - 1));
+    const shade = f.shadows !== false && all.length > 0 && round > 0;
 
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.DEPTH_TEST);
@@ -443,7 +447,7 @@ export class Painter {
       if (q.u.uTurn) gl.uniform2f(q.u.uTurn, Math.cos(f.cam.light), Math.sin(f.cam.light));
       gl.uniform1i(q.u.uShadow, 0);
       gl.uniform1f(q.u.uSoft, (ball.r * 2) / SHADOW);
-      gl.uniform1f(q.u.uShade, shade ? 1 : 0);
+      gl.uniform1f(q.u.uShade, shade ? round : 0);
       gl.uniform1f(q.u.uDark, f.theme.dark ? 1 : 0);
     };
     common(this.mesh);
@@ -492,31 +496,33 @@ export class Painter {
       common(this.mesh);
       // What only fades away still hides what is behind it; glass does not. Its depth comes first,
       // so that only its front is seen and not every wall inside it
-      gl.depthMask(true);
-      const sheets = see.filter((i) => !i.glass && !i.pale).sort((a, b) => far(a) - far(b));
-      gl.clear(gl.STENCIL_BUFFER_BIT);
-      for (const it of sheets) {
-        gl.colorMask(false, false, false, false);
-        paint(it, fade(it.node), undefined, true);
-        gl.colorMask(true, true, true, true);
-        gl.depthFunc(gl.LEQUAL);
-        gl.enable(gl.STENCIL_TEST);
-        gl.stencilFunc(gl.ALWAYS, SHEET, 255);
-        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-        paint(it, fade(it.node));
-        gl.disable(gl.STENCIL_TEST);
-        gl.depthFunc(gl.LESS);
-      }
-      gl.depthMask(false);
-      // Lines before a sheet that lets light through were painted first, and the sheet has covered them
-      if (sheets.length) {
+      const veil = (sheets: MeshItem[]) => {
+        if (!sheets.length) return;
+        gl.depthMask(true);
+        gl.clear(gl.STENCIL_BUFFER_BIT);
+        for (const it of sheets.sort((a, b) => far(a) - far(b))) {
+          gl.colorMask(false, false, false, false);
+          paint(it, fade(it.node), undefined, true);
+          gl.colorMask(true, true, true, true);
+          gl.depthFunc(gl.LEQUAL);
+          gl.enable(gl.STENCIL_TEST);
+          gl.stencilFunc(gl.ALWAYS, SHEET, 255);
+          gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+          paint(it, fade(it.node));
+          gl.disable(gl.STENCIL_TEST);
+          gl.depthFunc(gl.LESS);
+        }
+        gl.depthMask(false);
+        // Lines before a sheet that lets light through were painted first, and the sheet has covered them
         gl.enable(gl.STENCIL_TEST);
         gl.stencilFunc(gl.EQUAL, SHEET, SHEET);
         gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
         this.strokes(f, w, h, vp, fade);
         gl.disable(gl.STENCIL_TEST);
         common(this.mesh);
-      }
+      };
+      veil(see.filter((i) => !i.glass && !i.pale && !i.passes));
+      gl.depthMask(false);
       // A liquid that rests on a solid shares a face with it. The solid shows there, and not a bit of each
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1, 2);
@@ -528,6 +534,10 @@ export class Painter {
         }
       }
       gl.disable(gl.CULL_FACE);
+      // What comes or goes on the way to a drawing is painted after all of that, glass too, and so hides nothing of it
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      veil(see.filter((i) => i.passes && !i.pale));
+      gl.enable(gl.POLYGON_OFFSET_FILL);
       const pale = see.filter((i) => i.pale);
       // Where the scene of now covers a pinned part, its edge shows through. Before the part itself, which would cover it too
       if (pale.length) {

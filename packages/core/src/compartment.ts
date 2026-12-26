@@ -1022,6 +1022,7 @@ function drawReactor(p: Props, raw: Props, kit: CompKit): void {
 
 export const compartments: Vocab = {
   name: "Compartments",
+  turns: ["exchange"],
   types: {
     compartment: {
       doc: "A named pool or volume whose amount or concentration shows as liquid fill, countable particles, or both. Ports: left, right, top, bottom, in, out, side.",

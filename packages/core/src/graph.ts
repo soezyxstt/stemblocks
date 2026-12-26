@@ -256,6 +256,7 @@ const PAIR: Record<string, SceneNode> = { A: { type: "vertex", at: [-1.3, 0] }, 
 
 export const graphs: Vocab = {
   name: "Graphs and memory",
+  turns: true,
   types: {
     vertex: { doc: "A graph node. Put it in a group with layout tree, layered or circle. Leave out at. Its name is the default label.", fields: {
       visited: expr("Nonzero marks a settled node"), current: expr("Nonzero highlights this node"), distance: expr("Value beside the name. A custom label replaces both"), tone: one(TONES),
