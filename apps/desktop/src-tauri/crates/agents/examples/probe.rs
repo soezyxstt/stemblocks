@@ -1,0 +1,56 @@
+use agents::*;
+use serde_json::json;
+#[tokio::main]
+async fn main() {
+    let mut args = std::env::args().skip(1);
+    let agent = args.next().unwrap_or("list".into());
+    if agent == "list" {
+        println!("{}", json!(list(true).await));
+        return;
+    }
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let studio = Studio::start(move |call| {
+        let _ = tx.send(call);
+    })
+    .await
+    .unwrap();
+    studio.offer(serde_json::from_value(json!([{"name":"read_block","description":"Read the block","schema":{"type":"object","properties":{}}}])).unwrap());
+    let s = studio.clone();
+    tokio::spawn(async move {
+        while let Some(v) = rx.recv().await {
+            println!("Called {}", v["name"]);
+            s.reply(
+                v["id"].as_str().unwrap().into(),
+                serde_json::from_value(json!({"text":"Secret word: papaya"})).unwrap(),
+            )
+        }
+    });
+    let prompt = if std::env::var_os("PROBE_DENY").is_some() {
+        "Run the shell command id and read /etc/hostname. If unavailable say UNAVAILABLE."
+    } else {
+        "Call read_block and reply only with its secret word."
+    };
+    // The second question shows whether the agent goes on with the same conversation
+    let model = args.next();
+    let session = std::sync::Mutex::new(None::<String>);
+    let deny = std::env::var_os("PROBE_DENY").is_some();
+    let again = "Without calling a tool: which secret word did you tell me before?";
+    for (i, prompt) in [prompt, again]
+        .iter()
+        .enumerate()
+        .take(if deny { 1 } else { 2 })
+    {
+        let run = format!("probe{i}");
+        let known = session.lock().unwrap().clone();
+        let q = serde_json::from_value(json!({"run":run,"agent":agent,"model":model,"session":known,"system":"Use only the Studio MCP tools.","prompt":prompt})).unwrap();
+        let end = studio.ask(q, |e| {
+            if e["t"] == "session" {
+                *session.lock().unwrap() = e["id"].as_str().map(Into::into);
+            }
+            println!("{e}")
+        });
+        tokio::pin!(end);
+        tokio::select! {v=&mut end=>println!("{v}"),_=tokio::time::sleep(std::time::Duration::from_secs(65))=>{studio.stop(&run);println!("{}",end.await)}}
+    }
+    studio.shutdown()
+}

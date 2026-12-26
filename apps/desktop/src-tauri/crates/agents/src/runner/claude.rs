@@ -1,0 +1,105 @@
+use super::*;
+pub(super) fn start(c: &mut Command, q: &Ask, dir: &Path, url: &str, token: &str) -> Result<Pipe> {
+    let write = |name: &str, data: &str| -> Result<PathBuf> {
+        use std::io::Write;
+        let path = dir.join(name);
+        let mut options = std::fs::OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        options
+            .open(&path)
+            .and_then(|mut f| f.write_all(data.as_bytes()))
+            .map_err(|e| e.to_string())?;
+        Ok(path)
+    };
+    let cfg = json!({"mcpServers":{"stemblocks":{"type":"http","url":url,"headers":{"Authorization":format!("Bearer {token}")}}}});
+    c.args([
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--include-partial-messages",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--allowedTools",
+        "mcp__stemblocks__*",
+        "--setting-sources",
+        "",
+        "--permission-mode",
+        "dontAsk",
+        "--disable-slash-commands",
+        "--mcp-config",
+    ])
+    .arg(write("mcp.json", &cfg.to_string())?)
+    .arg("--system-prompt-file")
+    .arg(write("instructions", &q.system)?);
+    if let Some(model) = &q.model {
+        c.arg("--model").arg(model);
+    }
+    if let Some(id) = &q.session {
+        c.arg("--resume").arg(id);
+    }
+    Pipe::start(c)
+}
+pub(super) async fn chat(
+    p: &mut Pipe,
+    q: &Ask,
+    e: &mut Events<'_>,
+    stop: &CancellationToken,
+) -> Result<()> {
+    p.send(json!({"type":"user","message":{"role":"user","content":q.prompt}}))
+        .await?;
+    loop {
+        let v = tokio::select! {v=p.next()=>v?,_=stop.cancelled()=>return Ok(())};
+        if parse(&v, e)? {
+            return Ok(());
+        }
+    }
+}
+pub(super) fn parse(v: &Value, e: &mut Events<'_>) -> Result<bool> {
+    match v["type"].as_str() {
+        Some("system") if v["subtype"] == "init" => e.session(&v["session_id"]),
+        Some("stream_event") if v["event"]["delta"]["type"] == "text_delta" => {
+            e.text(&v["event"]["delta"]["text"])
+        }
+        Some("assistant") => {
+            if !e.partial
+                && let Some(parts) = v["message"]["content"].as_array()
+            {
+                for part in parts {
+                    e.text(&part["text"])
+                }
+            }
+            e.end()
+        }
+        Some("result") => {
+            if v["is_error"] == true {
+                return Err(v["result"]
+                    .as_str()
+                    .or_else(|| v["errors"][0].as_str())
+                    .unwrap_or("Claude could not answer.")
+                    .into());
+            }
+            if !e.wrote {
+                e.text(&v["result"])
+            }
+            let u = &v["usage"];
+            let cached = n(&u["cache_read_input_tokens"]);
+            e.usage(
+                n(&u["input_tokens"]) + cached + n(&u["cache_creation_input_tokens"]),
+                cached,
+                n(&u["output_tokens"]),
+            );
+            return Ok(true);
+        }
+        _ => {}
+    }
+    Ok(false)
+}
