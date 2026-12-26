@@ -57,7 +57,7 @@ export type Hearing = { stop: () => void; cancel: () => void; text: Promise<stri
 type How = { language: () => string; /** Ends by itself after a pause */ hands: boolean; onLevel: (level: number) => void; /** The microphone is off, and the text is made */ onWriting: () => void };
 const words = (e: unknown): Error => {
   const name = (e as Error)?.name ?? String(e);
-  return new Error(/NotAllowed|Security|not-allowed|service-not/.test(name) ? "The microphone is not allowed. Allow it in the settings of your computer or browser" : /NotFound|audio-capture/.test(name) ? "There is no microphone" : /network/.test(name) ? "Speech recognition needs a connection" : "The microphone did not work. Try again");
+  return new Error(/NotAllowed|Security|not-allowed|service-not/.test(name) ? "The microphone is not allowed. Allow it in the settings of your computer or browser" : /NotFound|Overconstrained|audio-capture/.test(name) ? "There is no microphone" : /network/.test(name) ? "Speech recognition needs a connection" : "The microphone did not work. Try again");
 };
 const LONGEST = 120_000;
 
