@@ -1,6 +1,6 @@
 {
   "name": "@stemblocks/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The engine behind StemBlocks. It solves, checks and draws interactive physics models that are written in JSON.",
   "license": "MIT",
   "type": "module",
