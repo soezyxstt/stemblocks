@@ -98,7 +98,7 @@ The 2D view is a drawing, not the solid seen from the front. This holds for ever
 
 The reader sees the way from the one look to the other. By default the scene does it for you: it fades from the look at `flat` 0 into the look at 1. Name a type in `turns` of its vocabulary only when it can do better by itself, such as a relief that sinks into a map. Then let `flat` change things bit by bit, with `mix(a, b, flat)` and never `flat > 0.5 ? a : b`.
 
-`packages/core/test/flat.test.ts` draws the demo of every type. It fails when a type has no demo, shows nothing in 2D, still has light and shade there, or leaps half way. A type that relies on way 3 must be in the list `BY_ITSELF` of that test. Add it only after you made sure that no standard symbol exists. Then look at it: `pnpm stem render <file> --view 2d`.
+`packages/core/test/flat.test.ts` draws the demo of every type. It fails when a type has no demo, shows nothing in 2D, still has light and shade there, or leaps anywhere on the way: shapes, colours, lines and words are compared at nine places. A type that relies on way 3 must be in the list `BY_ITSELF` of that test. Add it only after you made sure that no standard symbol exists. Then look at it: `pnpm stem render <file> --view 2d`.
 
 ## Rules
 

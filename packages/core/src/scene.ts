@@ -397,16 +397,36 @@ export type SceneOptions = {
 };
 
 /** Items at a part `k` of the way to being there. What is not glass is full from half way on, so that the page does not shine through two that change places. */
-function faded(items: Item[], k: number, names: boolean): Item[] {
+function faded(items: Item[], k: number): Item[] {
   const full = Math.min(1, 2 * k);
   return items.flatMap((i): Item[] => {
-    if (i.t === "label") return names ? [i] : [];
+    if (i.t === "label") return [];
     if (i.t === "line") return [{ ...i, c: [i.c[0], i.c[1], i.c[2], i.c[3] * k] }];
     if (i.t !== "mesh") return [i];
     const c = i.c.slice(0, i.n * 4);
     for (let q = 3; q < c.length; q += 4) c[q] *= i.glass ? k : full;
     return [{ ...i, c, passes: !i.glass && k < 0.5 }];
   });
+}
+
+/** Solid shapes, wherever they come from, lose what mirrors in them as they become a drawing. */
+function onPaper(items: Item[], flat: number): Item[] {
+  if (flat) for (const i of items) if (i.t === "mesh" && !i.look.halo) i.look = { ...i.look, paper: flat };
+  return items;
+}
+/** The words of both looks, at a part `f` of the way to the drawing. One that is in both goes from the one place to the other. */
+function namesOf(solid: Item[], drawn: Item[], f: number): Item[] {
+  const words = (items: Item[]) => items.filter((i): i is LabelItem => i.t === "label");
+  const left = words(drawn);
+  const between = (a: V3, b: V3) => a.map((v, i) => mix(v, b[i], f)) as V3;
+  const out = words(solid).map((a): Item => {
+    const k = left.findIndex((b) => b.key === a.key);
+    if (k < 0) return { ...a, alpha: a.alpha * (1 - f) };
+    const [b] = left.splice(k, 1);
+    const most = f > 0.5 ? b : a;
+    return { ...most, at: between(a.at, b.at), alpha: mix(a.alpha, b.alpha, f), free: a.free && b.free ? { side: most.free!.side, from: between(a.free.from, b.free.from), to: between(a.free.to, b.free.to) } : most.free };
+  });
+  return [...out, ...left.map((b) => ({ ...b, alpha: b.alpha * f }))];
 }
 
 export class SceneRunner {
@@ -464,15 +484,15 @@ export class SceneRunner {
   private turned(node: CNode, e: Env, o: SceneOptions): Item[] {
     const f = o.flat ?? 0;
     const turns = node.vocab ? node.vocab.turns : true;
-    if (!(f > 0 && f < 1) || turns === true || turns?.includes(node.type)) return this.draw(node, e, o);
+    if (!(f > 0 && f < 1) || turns === true || turns?.includes(node.type)) return onPaper(this.draw(node, e, o), f);
     const solid = this.draw(node, e, { ...o, flat: 0 });
     // The buffers that a node keeps hold only one of the two
     const { homes } = this;
     this.homes = this.others;
     try {
-      const drawn = this.draw(node, e, { ...o, flat: 1 });
+      const drawn = onPaper(this.draw(node, e, { ...o, flat: 1 }), 1);
       // The drawing comes first in the list, so that it is painted behind the solid thing that goes away
-      return [...faded(drawn, f, f > 0.5), ...faded(solid, 1 - f, f <= 0.5)];
+      return [...faded(drawn, f), ...faded(solid, 1 - f), ...namesOf(solid, drawn, f)];
     } finally {
       this.homes = homes;
     }

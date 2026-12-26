@@ -73,7 +73,7 @@ float lit(vec3 p, vec3 n) {
 }`;
 const MESH_F = `${HEAD}
 in vec3 vP; in vec3 vN; in vec4 vK; out vec4 o;
-uniform vec3 uEye; uniform vec3 uLook; uniform float uFade; uniform float uDark; uniform float uGlass; uniform vec4 uMark; uniform vec2 uTurn;
+uniform vec3 uEye; uniform vec3 uLook; uniform float uPaper; uniform float uFade; uniform float uDark; uniform float uGlass; uniform vec4 uMark; uniform vec2 uTurn;
 ${GONE}
 ${SHADE}
 // From the world into the studio, whose lamps stand with the reader
@@ -123,9 +123,9 @@ void main() {
   // The floor and the parts around it hide some of the studio
   float hide = mix(.72, 1., smoothstep(-.5, .35, reflect(-V, N).y + (sh - .5) * .5));
   vec3 spec = studio(home(reflect(-V, N)), rough) * (f0 * ab.x + ab.y) * hide + min(D * G, 14.) * F * key * .55;
-  vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55);
+  vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55) * (1. - uPaper);
   // Dark metal on a dark page needs an edge
-  c += uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
+  c += (1. - uPaper) * uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
   c = mix(c, uMark.rgb, uMark.a * (.22 + .78 * pow(1. - nv, 2.)));
   // Light has no surface: most of it in the middle, nothing at the rim
   if (uGlass > 1.5) { float g = min(a * 1.7 * nv * nv, .9); o = vec4(gamma(neutral(base)) * g, g); return; }
@@ -134,7 +134,8 @@ void main() {
     float s = clamp(dot(spec, vec3(.33)) * .75, 0., .85);
     float g = clamp(a * (1. + fr * 3.2) + s * a * 2.4 * uFade, 0., .9);
     vec3 t = mix(base, uDark > .5 ? vec3(.62, .72, .78) : vec3(.40, .50, .55), fr * .65);
-    o = vec4(gamma(neutral(mix(t * .95, spec + .25, clamp(s, 0., 1.)))) * g, g); return;
+    // On paper it is an even tint
+    o = mix(vec4(gamma(neutral(mix(t * .95, spec + .25, clamp(s, 0., 1.)))) * g, g), vec4(gamma(neutral(c)) * a, a), uPaper); return;
   }
   o = vec4(gamma(neutral(c)) * a, a);
 }`;
@@ -593,6 +594,7 @@ export class Painter {
     if (cut?.b) gl.uniform4f(q.u.uCut2, ...cut.b);
     if (fade !== undefined) {
       if (q.u.uLook) gl.uniform3f(q.u.uLook, it.look.rough, it.look.metal, it.look.glow);
+      if (q.u.uPaper) gl.uniform1f(q.u.uPaper, it.look.paper ?? 0);
       gl.uniform1f(q.u.uFade, fade);
       gl.uniform1f(q.u.uGlass, it.glass ? (it.look.halo ? 2 : 1) : 0);
     }

@@ -33,7 +33,7 @@ const draw = (type: string) => {
     // A runner of its own each time, because one keeps its buffers
     return new SceneRunner(b.scene, sim).items({ theme: light, width: 4, flat }).filter((i) => b.scene.byId.get(i.node)?.type === type);
   };
-  return { solid: run(0), drawn: run(1), before: run(0.499), after: run(0.501) };
+  return { solid: run(0), drawn: run(1), run };
 };
 const types = Object.keys(NODES).filter((t) => t !== "group");
 const meshes = (items: Item[]) => items.filter((i): i is MeshItem => i.t === "mesh");
@@ -46,28 +46,59 @@ test("every element is a drawing in 2D, without light and shade, and the ones wi
   for (const type of types.filter((t) => DEMOS[t])) {
     const { solid, drawn } = looks(type);
     assert.ok(drawn.length, `${type} shows nothing in 2D`);
-    for (const { look } of meshes(drawn)) assert.ok(look.halo || (look.glow === 1 && look.metal === 0), `${type} has light and shade in 2D`);
+    for (const { look } of meshes(drawn)) assert.ok(look.halo || (look.glow === 1 && look.metal === 0 && look.paper === 1), `${type} has light and shade in 2D`);
     if (meshes(solid).length) assert.notDeepEqual(drawn, solid, `${type} looks the same in 2D and 3D`);
     // Only the scene makes a surface as rough as paper
     if (vocabOf(type) && meshes(drawn).some((i) => i.look.rough === 1)) byItself.push(type);
   }
   assert.deepEqual(byItself.sort(), [...BY_ITSELF].sort(), "draw the standard symbol of a new element, or add it to BY_ITSELF when there is none");
 });
+/** The two ends of the way, the middle, and some places between. A step at any of them is far too small to be seen. */
+const STEPS = [0, 0.1, 0.25, 0.4, 0.499, 0.6, 0.75, 0.9, 0.998].map((f) => [f, f + 0.002]);
+const middleOf = (v: ArrayLike<number>) => [0, 1, 2].map((k) => {
+  let [low, high] = [Infinity, -Infinity];
+  for (let i = k; i < v.length; i += 3) [low, high] = [Math.min(low, v[i]), Math.max(high, v[i])];
+  return [low, high];
+}).flat();
+type Row = { key: string; alpha: number; v: number[] };
+/** Every single thing in a picture as a row of numbers: shapes with their size, place, colour and surface, lines, and words */
+const rows = (items: Item[]) => items.flatMap((i): Row[] => {
+  if (i.t === "line") return [{ key: `line ${i.dash} ${i.p.length}`, alpha: i.c[3], v: [...i.p, ...i.c, ...(i.col ?? []), i.width / 10] }];
+  if (i.t === "label") return [{ key: `label ${i.key}`, alpha: i.alpha, v: [...i.at, i.alpha, i.size ?? 1] }];
+  if (i.t !== "mesh") return [];
+  const size = middleOf(i.geo.c);
+  const col = i.geo.col ? middleOf(i.geo.col) : [];
+  const { rough, metal, glow, paper = 0 } = i.look;
+  return Array.from({ length: i.n }, (_, k) => ({ key: `mesh ${i.glass} ${col.length}`, alpha: i.c[k * 4 + 3], v: [...i.m.subarray(k * 16, k * 16 + 16), ...i.c.subarray(k * 4, k * 4 + 4), ...size, ...col, rough, metal, glow, paper] }));
+});
+const apart = (a: Row, b: Row) => (a.key === b.key && a.v.length === b.v.length ? a.v.reduce((most, v, i) => Math.max(most, Math.abs(v - b.v[i])), 0) : Infinity);
+/** How far the picture is from the other one. What can hardly be seen may come and go. */
+const leapOf = (a: Row[], b: Row[]) => {
+  const one = (from: Row[], to: Row[]) => from.reduce((most, x, i) => {
+    if (x.alpha < 0.05 || (to[i] && apart(x, to[i]) < 0.05)) return most;
+    return Math.max(most, Math.min(...to.map((y) => apart(x, y))));
+  }, 0);
+  return Math.max(one(a, b), one(b, a));
+};
 test("on the way from 3D to 2D nothing changes at once", () => {
-  /** Every single thing in a picture as a row of numbers: the shapes with their place, colour and how much light they keep back, and the lines */
-  const rows = (items: Item[]) => items.flatMap((i): number[][] => {
-    if (i.t === "line") return [[...i.p, ...i.c]];
-    if (i.t !== "mesh") return [];
-    return Array.from({ length: i.n }, (_, k) => [...i.m.subarray(k * 16, k * 16 + 16), ...i.c.subarray(k * 4, k * 4 + 4)]);
-  });
-  const apart = (a: number[], b: number[]) => (a.length === b.length ? a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0) : Infinity);
   const leaps: string[] = [];
-  for (const type of types.filter((t) => DEMOS[t])) {
-    const { before, after } = looks(type);
-    const [a, b] = [rows(before), rows(after)];
-    // A part may have moved to another place in the list
-    const far = a.length === b.length ? Math.max(0, ...a.map((x, i) => (apart(x, b[i]) < 0.05 ? 0 : Math.min(...b.map((y) => apart(x, y)))))) : Infinity;
-    if (far > 0.05) leaps.push(`${type} ${far.toFixed(2)}`);
+  for (const type of types.filter((t) => DEMOS[t])) for (const [f, g] of STEPS) {
+    const { run } = looks(type);
+    const far = leapOf(rows(run(f)), rows(run(g)));
+    if (far > 0.05) leaps.push(`${type} at ${f}: ${far.toFixed(2)}`);
   }
   assert.deepEqual(leaps, [], "let these turn bit by bit with `flat`, or take them out of `turns` of their vocabulary");
+});
+test("a dot where wires part goes from the colour of the wire to ink", () => {
+  const b = compileBlock({ stem: 1, id: "wires", title: "Wires", about: "Two dots", nodes: { w: { type: "wire", from: [-1, 0, 0], to: [1, 0.5, 0], dots: "both" } } }) as Block;
+  const run = (flat: number) => rows(new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 4, flat }));
+  assert.ok(run(1).some((r) => r.key.startsWith("mesh")), "the dots are there");
+  assert.ok(leapOf(run(0.499), run(0.501)) < 0.05);
+});
+test("a stretched sphere has an edge of its own shape", () => {
+  const b = compileBlock({ stem: 1, id: "egg", title: "Egg", about: "A stretched sphere", nodes: { egg: { type: "sphere", r: 0.5, scale: [2, 1, 1] } } }) as Block;
+  const lines = new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 4, flat: 1 }).filter((i) => i.t === "line");
+  const reach = (k: number) => Math.max(...lines.flatMap((l) => [...l.p].filter((_, i) => i % 3 === k)));
+  assert.ok(Math.abs(reach(0) - 1) < 0.02, `across ${reach(0)}`);
+  assert.ok(Math.abs(reach(1) - 0.5) < 0.02, `up ${reach(1)}`);
 });

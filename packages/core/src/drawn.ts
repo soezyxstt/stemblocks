@@ -108,8 +108,10 @@ export class Edges {
       s.p.push(x + dir[0] * lift, y + dir[1] * lift, z + dir[2] * lift);
       s.c.push(c[0], c[1], c[2]);
     };
-    if (g.round === "sphere") {
-      const r = Math.hypot(m[0], m[1], m[2]) / 2;
+    const size = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]) || 1e-9);
+    // A sphere that is stretched has the edge of any other shape
+    if (g.round === "sphere" && Math.abs(size[1] / size[0] - 1) < 0.01 && Math.abs(size[2] / size[0] - 1) < 0.01) {
+      const r = size[0] / 2;
       const [a, b] = across(dir);
       const n = Math.max(16, Math.min(64, Math.round(Math.sqrt(r / this.unit) * 6)));
       for (let k = 0; k < n; k++) for (const q of [k, k + 1]) {
@@ -118,7 +120,6 @@ export class Edges {
       }
       return;
     }
-    const size = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]) || 1e-9);
     const back = invert(m);
     const local = unit([0, 1, 2].map((r) => back[r] * dir[0] + back[4 + r] * dir[1] + back[8 + r] * dir[2]) as V3);
     const p = rimOf(g, local, size.map((q) => (g.inset ? 0 : edge / q)) as V3);
