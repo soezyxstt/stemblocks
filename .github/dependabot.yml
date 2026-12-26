@@ -8,6 +8,10 @@ updates:
     cooldown:
       default-days: 7
     labels: ["type: dependencies"]
+    ignore:
+      # The types follow the oldest Node that the packages run on, so that nothing newer slips in
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
