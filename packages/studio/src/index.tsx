@@ -18,7 +18,7 @@ import { Desk, titleOf, type Origin } from "./model/desk.ts";
 import { Drafts, type Draft } from "./model/drafts.ts";
 import { WorkerEngine } from "./model/engine.ts";
 import { readJson } from "./model/json.ts";
-import { Lessons, readLesson } from "./model/lesson.ts";
+import { Lessons, readLesson, saysLesson } from "./model/lesson.ts";
 import { firstSelection } from "./model/ops.ts";
 import { entryOf, isObj } from "./model/paths.ts";
 import { fromHash, unpack } from "./model/share.ts";
@@ -104,9 +104,11 @@ export default function Studio({ host }: { host: Host }) {
     return () => clearTimeout(t);
   }, [note]);
   const setView = useCallback((v: ViewName) => {
+    // Own work stands at the top of the first screen, so an old search must not hide it
+    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && desk.view.draft !== null))) memory.current = { query: "", field: "", scroll: 0, focus: null };
     now.current.view = v;
     setViewNow(v);
-  }, []);
+  }, [desk]);
   const setSimple = useCallback((on: boolean) => {
     setSimpleNow(on);
     // The inspector starts with a part, the plain editor with the whole scene
@@ -159,6 +161,9 @@ export default function Studio({ host }: { host: Host }) {
     now.current.quiet = true;
     desk.flush();
     now.current.quiet = false;
+    if (desk.view.saving === "failed") tell("There was no room to save your last block. Find it under Your blocks and save it as a file before you close this page");
+    // A conversation is about one block
+    talk.clear();
     if (o.query !== null) mark(o.query);
     now.current.turn++;
     now.current.packed = null;
@@ -170,7 +175,7 @@ export default function Studio({ host }: { host: Host }) {
     setFile(o.file ?? null);
     setChat(false);
     setView("edit");
-  }, [desk, mark, setView]);
+  }, [desk, mark, setView, talk, tell]);
   const openDraft = useCallback((d: Draft, query: string | null = `?draft=${d.id}`) => put(d.text, { kind: "draft" }, { draft: d.id, rev: d.rev, trust: true, query }), [put]);
   const openNew = useCallback((id: string, query: string | null = `?new=${id}`) => {
     const t = TEMPLATES.find((x) => x.id === id);
@@ -231,8 +236,7 @@ export default function Studio({ host }: { host: Host }) {
 
   /** A file from anywhere is data from a stranger: read, checked, and never put over saved work. Gives the reason when it cannot be opened. */
   const take = useCallback((text: string, name: string, path?: string): string | null => {
-    const lessonFile = /"stemblocks-lesson"/.test(text.slice(0, 2000)) || /\.stemlesson$/i.test(name);
-    if (lessonFile) {
+    if (/\.stemlesson$/i.test(name) || saysLesson(text)) {
       try {
         const l = readLesson(text);
         lessons.save(l);
@@ -250,7 +254,7 @@ export default function Studio({ host }: { host: Host }) {
     // The file and the desk write the same document in another way, so what is on the desk now counts as saved
     if (path !== undefined) setFile({ path, name, text: desk.view.text });
     desk.hold();
-    tell(`Opened ${name}`);
+    if (desk.view.saving !== "failed") tell(`Opened ${name}`);
     return null;
   }, [desk, lessons, openLesson, put, tell]);
   const choose = useCallback(async () => {
@@ -271,7 +275,7 @@ export default function Studio({ host }: { host: Host }) {
   const save = useCallback(async (as = false) => {
     desk.hold();
     const { text, doc } = desk.view;
-    if (!host.files) return tell("Saved in this browser");
+    if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser");
     const { turn } = now.current;
     const old = fileRef.current;
     try {
@@ -391,7 +395,7 @@ export default function Studio({ host }: { host: Host }) {
   // Agents in the terminal of the person work also when the assistant is not on the screen
   useEffect(() => talk.connect(host.agents), [talk, host.agents]);
 
-  const context = useMemo<Context>(() => ({ host, desk, engine, talk, lessons, stem, view: view ?? "home", home, teach, teachThis, simple, setSimple, show, go, goal, add, tell }), [host, desk, engine, talk, lessons, stem, view, home, teach, teachThis, simple, setSimple, show, go, goal, add, tell]);
+  const context = useMemo<Context>(() => ({ host, desk, engine, talk, lessons, stem, view: view ?? "home", home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, tell }), [host, desk, engine, talk, lessons, stem, view, home, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, tell]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -446,7 +450,7 @@ export default function Studio({ host }: { host: Host }) {
         void f.text().then((text) => { const bad = take(text, f.name); if (bad) tell(bad); });
       }}>
         {view === "home" && (
-          <Home memory={memory.current} said={note?.s ?? null} drafts={drafts} onDraft={openDraft} onBlock={(id) => void openBlock(id)} onLesson={openLesson} onNew={() => setDialog("new")} onHelp={() => setDialog("help")}
+          <Home memory={memory.current} said={note?.s ?? null} drafts={drafts} onDraft={openDraft} onBlock={(id) => void openBlock(id)} onLesson={openLesson} onStarter={openNew} onNew={() => setDialog("new")} onHelp={() => setDialog("help")}
             onFile={() => (host.files ? void choose() : setDialog("file"))} onPaste={() => setDialog("file")} onDescribe={() => (openNew("empty"), show("assistant"))} />
         )}
         {view === "lesson" && lesson !== null && <Suspense fallback={wait}><LessonEditor key={lesson} id={lesson} lessons={lessons} host={host} onTeach={teach} onClose={home} /></Suspense>}

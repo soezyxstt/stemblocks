@@ -196,12 +196,13 @@ pub async fn list(again: bool) -> Vec<Value> {
                 }
             };
             if let Some(out) = output(&["--version"]).await {
+                // Only the number: "codex-cli 0.179.0" and "2.1.358 (Claude Code)" say the name again
                 row["version"] = json!(
                     String::from_utf8_lossy(&out.stdout)
-                        .lines()
-                        .next()
+                        .split_whitespace()
+                        .map(|s| s.trim_start_matches('v'))
+                        .find(|s| s.starts_with(|c: char| c.is_ascii_digit()))
                         .unwrap_or("")
-                        .trim()
                 )
             }
             if a == Claude

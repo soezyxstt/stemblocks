@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { StemDoc } from "@stemblocks/core";
 import type { Host } from "../src/host/host.ts";
 import type { Store } from "../src/model/drafts.ts";
-import { fileOf, isLesson, itemsOf, Lessons, MOST, readLesson, writeLesson, type Lesson } from "../src/model/lesson.ts";
+import { fileOf, isLesson, itemsOf, Lessons, MOST, readLesson, saysLesson, writeLesson, type Lesson } from "../src/model/lesson.ts";
 import { TEMPLATES } from "../src/model/templates.ts";
 import { atEnd, first, keyParams, last, next, previous, start, stepsOf, type Place } from "../src/teach/steps.ts";
 
@@ -41,6 +41,11 @@ test("a file from a stranger is refused in plain words", () => {
     [bad((l) => (l.items[1].doc.about = "x".repeat(600_000))), /Model 2 .*too large/], [" ".repeat(MOST.file + 1), /8 MB/],
   ];
   for (const [text, why] of cases) assert.throws(() => readLesson(text), why, text.slice(0, 80));
+});
+test("a block that only talks about lessons is not a lesson", () => {
+  assert.ok(saysLesson(writeLesson(lesson())));
+  assert.ok(!saysLesson(JSON.stringify({ ...doc, title: "stemblocks-lesson" })));
+  assert.ok(!saysLesson('{"format": "stemblocks-lesson"'));
 });
 test("only known fields come out of a file", () => {
   const l = readLesson(bad((x) => { x.script = "x"; x.items[0].onclick = "y"; }));

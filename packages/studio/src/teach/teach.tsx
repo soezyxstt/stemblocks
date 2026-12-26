@@ -20,8 +20,8 @@ type Loaded = { doc: StemDoc } | "bad";
 /** How long the bar stays after the last movement, in milliseconds */
 const REST = 3500;
 const KEYS: [string, string][] = [
-  ["→  Page Down", "Next step"], ["←  Page Up", "Step before"], ["Home  End", "First and last step"], ["↑  ↓", "Move the words up or down"], ["Space", "Play or pause"], ["1 to 9", "Choose an answer"], ["A", "Show the answer"], ["C", "Controls"], ["G", "Plots"], ["R", "Reset this step"],
-  ["P", "Pen"], ["E", "Clear the pen"], ["L", "Pointer"], ["N", "Your notes"], ["B  W", "Black or white screen"], ["F", "Full screen"], ["?", "This list"], ["Escape", "Close what is open, then the pen, then full screen, then teaching"],
+  ["→  Page Down", "The answer to a question, then the next step"], ["←  Page Up", "Step before"], ["Home  End", "First and last step"], ["↑  ↓", "Move the words up or down"], ["Space", "Play or pause"], ["1 to 9", "Choose an answer"], ["A", "Show the answer"], ["C", "Controls"], ["G", "Charts"], ["R", "Repeat this step"],
+  ["P", "Pen"], ["E", "Clear the pen"], ["L", "Pointer"], ["N", "Your notes"], ["B  .  W", "Black or white screen"], ["F", "Full screen"], ["?", "This list"], ["Escape", "Close what is open, then the pen, then full screen, then teaching"],
 ];
 
 export function Teach({ items, start, host, onClose }: { items: TeachItem[]; start?: number; host: Host; onClose: (at: number) => void }): ReactNode {
@@ -176,6 +176,8 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
     else stem.goto(beat);
   };
   const answer = () => stem?.asking && stem.answer((stem.ready && stem.snap.draft) || "skipped");
+  /** A question gives its answer first. Without this the class would never see it when only Next is pressed */
+  const forward = () => (stem?.asking ? answer() : go(next(at, counts)));
   const toggle = (t: Turn, shown: boolean): Turn => (t === "auto" ? !shown : !t);
   const body = useRef({ controls: false, plots: false });
   const escape = () => {
@@ -206,14 +208,21 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
       f();
     };
     if (k === "Escape") return done(() => (busyWith(el) ? root.current?.focus() : escape()));
-    if (busyWith(el)) return;
+    // A clicker sends only these two, so they work wherever the cursor was left
+    const clicker = k === "PageDown" || k === "PageUp";
+    if (busyWith(el)) {
+      // The field reads its number first
+      if (k === "Enter") setTimeout(() => root.current?.focus({ preventScroll: true }));
+      if (!clicker) return;
+      root.current?.focus({ preventScroll: true });
+    }
     const next_ = ["ArrowRight", "PageDown"].includes(k);
     const back = ["ArrowLeft", "PageUp"].includes(k);
-    if (blank && (next_ || back || k === " " || k === "b" || k === "w")) return done(() => setBlank(k === "b" && blank === "white" ? "black" : k === "w" && blank === "black" ? "white" : null));
+    if (blank && (next_ || back || k === " " || k === "b" || k === "." || k === "w")) return done(() => setBlank(k === "b" && blank === "white" ? "black" : k === "w" && blank === "black" ? "white" : null));
     if (next_ || back || k === " " || k === "Home" || k === "End") {
-      if (e.shiftKey || el.closest?.('[role="slider"], [role="radio"], input')) return;
+      if (!clicker && (e.shiftKey || el.closest?.('[role="slider"], [role="radio"], input'))) return;
       if (k === " ") return el.closest?.("button, a") ? undefined : done(() => !waits && stem?.duration && stem.toggle());
-      return done(() => go(next_ ? next(at, counts) : back ? previous(at, counts) : k === "Home" ? first() : last(counts)));
+      return done(() => next_ ? forward() : go(back ? previous(at, counts) : k === "Home" ? first() : last(counts)));
     }
     if (k === "ArrowUp" || k === "ArrowDown") {
       if (e.shiftKey || el.closest?.('[role="slider"], [role="radio"], input')) return;
@@ -225,7 +234,7 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
       f: () => screen.set(!screen.on),
       // Many clickers send this for "start the show"
       F5: () => screen.set(true),
-      b: () => setBlank("black"), w: () => setBlank("white"),
+      b: () => setBlank("black"), ".": () => setBlank("black"), w: () => setBlank("white"),
       p: () => (setLaser(false), setTool(tool ? null : "pen")),
       l: () => (setTool(null), setLaser(!laser)),
       e: () => book.clear(page),
@@ -278,13 +287,13 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
       {notes && (
         <div className="st-teach-notes" role="note" aria-label="Your notes">
           <p>{item?.note || "There is no note for this model."}</p>
-          <small>On a mirrored screen the class sees this too.</small>
+          <small>If the projector shows your screen, the class sees this too.</small>
         </div>
       )}
       <div ref={bar} className="st-teach-bar" role="toolbar" aria-label="Teaching">
         <span className="st-pair">
           <button type="button" className="st-tool" aria-label="Step before" title="Step before" disabled={at.item === 0 && step === 0} onClick={() => go(previous(at, counts))}><Go back /></button>
-          <button type="button" className="st-tool" aria-label="Next step" title="Next step" disabled={end} onClick={() => go(next(at, counts))}><Go /></button>
+          <button type="button" className="st-tool" aria-label={waits ? "Show the answer" : "Next step"} title={waits ? "Show the answer" : "Next step"} disabled={end} onClick={forward}><Go /></button>
         </span>
         {!end && loaded !== "bad" && <span className="st-teach-count" role="status">Step {step + 1} of {counts[at.item] ?? "…"}</span>}
         {tool ? (
@@ -302,9 +311,9 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
             <div ref={setPlayer} className="st-teach-player" inert={waits} data-waits={waits || undefined} />
             {stem && (
               <>
-                <button type="button" className="st-button" onClick={reset}>Reset</button>
+                <button type="button" className="st-button" onClick={reset}>Repeat step</button>
                 {params && Object.values(params).some((p) => !p.hidden) && <button type="button" className="st-button" disabled={waits} onClick={() => setControls((t) => toggle(t, body.current.controls))}>Controls</button>}
-                {!off?.has("plots") && Object.keys(stem.block.doc.plots ?? {}).length > 0 && <button type="button" className="st-button" disabled={waits} onClick={() => setPlots((t) => toggle(t, body.current.plots))}>Plots</button>}
+                {!off?.has("plots") && Object.keys(stem.block.doc.plots ?? {}).length > 0 && <button type="button" className="st-button" disabled={waits} onClick={() => setPlots((t) => toggle(t, body.current.plots))}>Charts</button>}
               </>
             )}
           </>
@@ -319,7 +328,7 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
             <Row k="N" on={notes} onClick={pick(() => setNotes(!notes))}>Your notes</Row>
             <Row k="B" onClick={pick(() => setBlank("black"))}>Black screen</Row>
             <Row k="W" onClick={pick(() => setBlank("white"))}>White screen</Row>
-            <Row k="?" onClick={pick(() => setKeys(true))}>Keys</Row>
+            <Row k="?" onClick={pick(() => setKeys(true))}>Keyboard keys</Row>
             <div className="st-teach-look"><span>Light or dark</span><ThemeSwitch /></div>
             <div ref={setViews} className="st-teach-views" />
           </PopoverContent>

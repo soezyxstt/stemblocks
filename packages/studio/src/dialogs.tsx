@@ -11,6 +11,7 @@ import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { MOST, newKey, type Lessons } from "./model/lesson.ts";
 import { linkTo, LONG } from "./model/share.ts";
+import type { View } from "./model/desk.ts";
 import { titleWords } from "./model/simple.ts";
 import { TEMPLATES } from "./model/templates.ts";
 
@@ -123,16 +124,19 @@ export function OpenFile({ open, onOpenChange, take, choose }: { open: boolean; 
 
 /** Puts one model into a lesson, or into a new one. */
 export function AddToLesson({ item }: { item: () => { title: string } & ({ block: string } | { doc: StemDoc }) }) {
-  const { lessons, tell } = useStudio();
+  const { lessons, tell, openLesson } = useStudio();
   const all = useLessons(lessons);
   const [said, setSaid] = useState("");
+  const [into, setInto] = useState<string | null>(null);
   const add = (to: string) => {
-    const l = to === "+" ? lessons.create() : lessons.get(to);
+    // A new lesson has the name of its first model until it gets a better one
+    const l = to === "+" ? lessons.create(item().title) : lessons.get(to);
     if (!l) return;
     if (l.items.length >= MOST.items) return setSaid(`"${l.title}" is full. A lesson can have ${MOST.items} models`);
     const kept = lessons.save({ ...l, items: [...l.items, { key: newKey(), ...item() }] });
     const s = kept ? `Added to "${l.title}"` : `Added to "${l.title}", but the browser has no room to keep it`;
     setSaid(s);
+    setInto(l.id);
     tell(s);
   };
   return (
@@ -140,9 +144,15 @@ export function AddToLesson({ item }: { item: () => { title: string } & ({ block
       <SelectField action value="" aria-label="Add to a lesson" placeholder="Add to a lesson" onValueChange={add}
         options={[...all.map((l) => ({ value: l.id, label: l.title, note: count(l.items.length) })), { value: "+", label: "New lesson", separate: all.length > 0 }]} />
       <span className="st-note" role="status">{said}</span>
+      {into && <button type="button" className="st-button" onClick={() => openLesson(into)}>Open the lesson</button>}
     </span>
   );
 }
+/** The block for a lesson. With a mistake in it, the class gets the last version that works, as with Teach. */
+export const copyOf = (v: View) => {
+  const doc = v.state === "held" ? v.shown : v.doc;
+  return { title: (titleWords(doc) || "Untitled block").slice(0, MOST.title), doc };
+};
 export const count = (n: number) => `${n} ${n === 1 ? "model" : "models"}`;
 export function useLessons(lessons: Lessons) {
   const [all, set] = useState(() => lessons.all());
@@ -194,7 +204,7 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
             <h3>Lesson</h3>
             <p>A lesson shows several models in an order, with your notes. It gets a copy of the block as it is now.</p>
             {/* The window starts fresh each time, so what was said last time is gone */}
-            {open && <AddToLesson item={() => ({ title: (titleWords(v.doc) || "Untitled block").slice(0, MOST.title), doc: v.doc })} />}
+            {open && <AddToLesson item={() => copyOf(v)} />}
           </section>
           <Fold summary="For websites and developers">
             <div className="st-share">
@@ -231,7 +241,7 @@ export function Help({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
   const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
   const list = (keys: [string, string][]) => <dl className="st-keys">{keys.map(([k, s]) => <div key={k}><dt><kbd>{mac ? k.replaceAll("Ctrl", "⌘").replaceAll("Alt", "⌥") : k}</kbd></dt><dd>{s}</dd></div>)}</dl>;
   return (
-    <Window title="Keys" open={open} onOpenChange={onOpenChange}>
+    <Window title="Keyboard keys" open={open} onOpenChange={onOpenChange}>
       {list([...KEYS, ...(host.files ? FILE_KEYS : [])])}
       {view === "edit" && !simple && <><h3 className="st-keys-more">With all tools</h3>{list(TOOL_KEYS)}</>}
     </Window>

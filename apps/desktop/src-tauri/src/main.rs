@@ -41,7 +41,8 @@ const LIMIT: usize = 20 * 1024 * 1024;
 #[derive(Default)]
 struct Files {
     paths: Mutex<HashSet<PathBuf>>,
-    pending: Mutex<(bool, Option<Value>)>,
+    /// True once the page listens, and what was opened before that
+    pending: Mutex<(bool, Vec<Value>)>,
 }
 fn valid(p: &Path) -> bool {
     p.is_absolute()
@@ -82,15 +83,17 @@ impl Files {
         if text.len() > LIMIT {
             return Err("The file is larger than 20 MB.".into());
         }
-        let mut tmp = tempfile::NamedTempFile::new_in(p.parent().unwrap()).map_err(err)?;
+        let mut new = tempfile::Builder::new();
+        // A new file gets the rights that the person's umask leaves, an old one keeps its own
+        #[cfg(unix)]
+        new.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+        let mut tmp = new.tempfile_in(p.parent().unwrap()).map_err(err)?;
         tmp.write_all(text.as_bytes()).map_err(err)?;
         tmp.as_file().sync_all().map_err(err)?;
-        // A new file gets the usual rights of a document, an old one keeps its own
         #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(&p).map_or(0o644, |m| m.permissions().mode() & 0o777);
-            std::fs::set_permissions(tmp.path(), std::fs::Permissions::from_mode(mode))
+        if let Ok(old) = std::fs::metadata(&p) {
+            tmp.as_file()
+                .set_permissions(old.permissions())
                 .map_err(err)?;
         }
         tmp.persist(&p).map_err(err)?;
@@ -146,10 +149,10 @@ async fn file_save(
         .transpose()
 }
 #[tauri::command]
-fn file_pending(f: State<Files>) -> Option<Value> {
+fn file_pending(f: State<Files>) -> Vec<Value> {
     let mut state = f.pending.lock().unwrap();
     state.0 = true;
-    state.1.take()
+    std::mem::take(&mut state.1)
 }
 fn opened(app: &AppHandle, path: PathBuf) {
     let f = app.state::<Files>();
@@ -158,7 +161,7 @@ fn opened(app: &AppHandle, path: PathBuf) {
         if pending.0 {
             let _ = app.emit_to("main", "file-opened", v);
         } else {
-            pending.1 = Some(v)
+            pending.1.push(v)
         }
     }
 }

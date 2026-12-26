@@ -80,9 +80,9 @@ const quote = (s: string) => windows() ? "'" + s.replaceAll("'", "''") + "'" : "
 function command(id: AgentId, { url, token }: Address) {
   const bearer = `Bearer ${token}`;
   switch (id) {
-    case "claude": return `claude mcp add --transport http stemblocks ${quote(url)} --header ${quote("Authorization: " + bearer)}`;
+    case "claude": return `claude mcp remove stemblocks\nclaude mcp add --transport http stemblocks ${quote(url)} --header ${quote("Authorization: " + bearer)}`;
     case "codex": return `${windows() ? "$env:" : "export "}STEMBLOCKS_TOKEN=${quote(token)}\ncodex mcp add stemblocks --url ${quote(url)} --bearer-token-env-var STEMBLOCKS_TOKEN\ncodex`;
-    case "opencode": return `opencode mcp add stemblocks --url ${quote(url)} --header ${quote("Authorization=" + bearer)}`;
+    case "opencode": return `${windows() ? "$env:" : "export "}STEMBLOCKS_TOKEN=${quote(token)}\nopencode mcp add stemblocks --global --url ${quote(url)} --header ${quote("Authorization=Bearer {env:STEMBLOCKS_TOKEN}")}\nopencode`;
     case "antigravity": return `agy mcp add --type http -H ${quote("Authorization: " + bearer)} stemblocks ${quote(url)}`;
   }
 }

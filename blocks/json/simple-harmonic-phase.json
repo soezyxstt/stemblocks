@@ -5,7 +5,7 @@
   "title": "How do you weigh an astronaut who floats?",
   "about": "Two people in a space station, each strapped to a chair on a spring. The chairs and the springs are the same. Someone pulls both chairs back and lets them go. Friction on the rails is left out, and the station does not move. Space stations have carried chairs like these since the 1970s.",
   "topics": [
-    "oscillations",
+    "oscillations", "spring", "spring constant",
     "simple harmonic motion",
     "Hooke's law",
     "period",

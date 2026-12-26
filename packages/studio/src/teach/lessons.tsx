@@ -5,7 +5,8 @@ import { toSvg } from "@stemblocks/core/svg";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { Host } from "../host/host.ts";
 import { Icon } from "../icons.tsx";
-import { tooLarge, type StemDoc } from "../model/core.ts";
+import { ago } from "../dialogs.tsx";
+import { compileBlock, tooLarge, type StemDoc } from "../model/core.ts";
 import { Drafts, type Draft } from "../model/drafts.ts";
 import { fileOf, itemsOf, MOST, newKey, writeLesson, type Lesson, type LessonItem, type Lessons } from "../model/lesson.ts";
 import { isObj } from "../model/paths.ts";
@@ -19,8 +20,6 @@ const storage = () => {
     return null;
   }
 };
-const SAVED = "Saved in this browser";
-const FULL = "The browser could not save this lesson. Save it to a file to keep it";
 const moved = <T,>(list: readonly T[], from: number, to: number): T[] => {
   const out = [...list];
   out.splice(to, 0, ...out.splice(from, 1));
@@ -37,19 +36,26 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
 
   // ---------------------------------------------------------------- keeping it
   const latest = useRef(lesson);
+  /** Changes that wait to be saved. They are made again on what another tab has saved, so that both stay */
+  const waiting = useRef<((l: Lesson) => Lesson)[]>([]);
   const late = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flush = useCallback(() => {
     if (late.current === undefined) return;
     clearTimeout(late.current);
     late.current = undefined;
+    const now = lessons.get(id);
+    if (now) setLesson((latest.current = waiting.current.reduce((l, f) => f(l), now)));
+    waiting.current = [];
     if (!latest.current) return;
     const kept = lessons.save(latest.current);
     setBad(!kept);
-    say(kept ? SAVED : FULL);
-  }, [lessons]);
+    const app = host.kind === "desktop";
+    say(kept ? (app ? "Saved in the app" : "Saved in this browser") : `${app ? "There is no room to keep this lesson" : "The browser could not save this lesson"}. Save it to a file to keep it`);
+  }, [id, lessons, host]);
   const change = (f: (l: Lesson) => Lesson) => {
     if (!latest.current) return;
     latest.current = f(latest.current);
+    waiting.current.push(f);
     setLesson(latest.current);
     clearTimeout(late.current);
     late.current = setTimeout(flush, 400);
@@ -87,7 +93,10 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
   const move = (from: number, to: number, focus?: string) => {
     if (to < 0 || to >= items.length || from === to) return;
     const { key, title } = items[from];
-    put((all) => moved(all, from, to));
+    put((all) => {
+      const at = all.findIndex((x) => x.key === key);
+      return at < 0 ? all : moved(all, at, Math.min(to, all.length - 1));
+    });
     setGone(null);
     // At an end one of the two buttons rests, so the other one takes the focus
     if (focus) focusNext(`[data-key="${key}"] [data-do="${to === 0 ? "down" : to === items.length - 1 ? "up" : focus}"]`);
@@ -96,19 +105,20 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
   const add = (x: { title: string } & ({ block: string } | { doc: StemDoc })) => {
     if (items.length >= MOST.items) return say(`A lesson can have ${MOST.items} models`);
     const key = newKey();
-    put((all) => [...all, { ...x, key, title: x.title.slice(0, MOST.title) } as LessonItem]);
+    put((all) => (all.length >= MOST.items ? all : [...all, { ...x, key, title: x.title.slice(0, MOST.title) } as LessonItem]));
     setGone(null);
     say(`${x.title} is now number ${items.length + 1}`);
     requestAnimationFrame(() => list.current?.lastElementChild?.scrollIntoView({ block: "nearest" }));
   };
   const remove = (at: number) => {
-    setGone({ item: items[at], at });
-    put((all) => all.filter((_, i) => i !== at));
+    const item = items[at];
+    setGone({ item, at });
+    put((all) => all.filter((x) => x.key !== item.key));
     focusNext("[data-do=undo]");
   };
   const undo = () => {
     if (!gone) return;
-    put((all) => all.toSpliced(gone.at, 0, gone.item));
+    put((all) => (all.length >= MOST.items ? all : all.toSpliced(gone.at, 0, gone.item)));
     setGone(null);
     focusNext(`[data-key="${gone.item.key}"] [data-do=remove]`);
   };
@@ -122,7 +132,7 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     flush();
     const text = writeLesson(lesson);
     const name = fileOf(lesson);
-    if (text.length > MOST.file) return say("This lesson is too large for a file. Take out a draft and try again");
+    if (text.length > MOST.file) return say("This lesson is too large for a file. Remove a draft and try again");
     if (host.files) {
       try {
         const r = await host.files.save(null, name, text);
@@ -184,7 +194,7 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     </section>
   );
   const undone = gone && (
-    <li key="gone" className="st-lesson-gone"><span>{gone.item.title || "The model"} was taken out.</span><button type="button" className="st-button" data-do="undo" onClick={undo}>Undo</button></li>
+    <li key="gone" className="st-lesson-gone"><span>{gone.item.title || "The model"} was removed.</span><button type="button" className="st-button" data-do="undo" onClick={undo}>Undo</button></li>
   );
   return (
     <section className="st-lesson" aria-label="Lesson" onKeyDown={stop}>
@@ -217,14 +227,14 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
                 <div className="st-lesson-do">
                   <button type="button" className="st-tool" data-do="up" disabled={i === 0} aria-label={`Move ${x.title} up`} title="Move up" onClick={() => move(i, i - 1, "up")}><Icon name="up" /></button>
                   <button type="button" className="st-tool" data-do="down" disabled={i === items.length - 1} aria-label={`Move ${x.title} down`} title="Move down" onClick={() => move(i, i + 1, "down")}><Icon name="down" /></button>
-                  <button type="button" className="st-tool" data-do="remove" aria-label={`Take ${x.title} out`} title="Take out" onClick={() => remove(i)}><Icon name="bin" /></button>
+                  <button type="button" className="st-tool" data-do="remove" aria-label={`Remove ${x.title}`} title="Remove" onClick={() => remove(i)}><Icon name="bin" /></button>
                   <button type="button" className="st-swap" aria-label={`Teach from ${x.title}`} onClick={() => teach(i)}>Teach from here</button>
                 </div>
               </li>,
             ])}
             {gone && gone.at >= items.length && undone}
           </ol>
-          {items.length > 0 && <p id="st-lesson-mirror" className="st-note">Notes stay hidden while you teach. Press N to see them. On a mirrored screen the class sees them too.</p>}
+          {items.length > 0 && <p id="st-lesson-mirror" className="st-note">Notes stay hidden while you teach. Press N to see them. If the projector shows your screen, the class sees them too.</p>}
         </div>
         <Shelf host={host} items={items} onAdd={add} onSay={say} />
       </div>
@@ -285,6 +295,7 @@ function Shelf({ host, items, onAdd, onSay }: { host: Host; items: readonly Less
     try {
       const doc = JSON.parse(d.text) as unknown;
       if (tooLarge(doc) || !isObj(doc) || !isObj(doc.nodes) || typeof doc.id !== "string") throw new Error();
+      if (compileBlock(doc as unknown as StemDoc).issues.some((i) => i.level === "error")) throw new Error();
       onAdd({ title: d.title, doc: doc as unknown as StemDoc });
     } catch {
       onSay(`${d.title} has a mistake in it. Open it in the editor and repair it first`);
@@ -297,7 +308,7 @@ function Shelf({ host, items, onAdd, onSay }: { host: Host; items: readonly Less
         <section>
           <h3>Your drafts</h3>
           <p className="st-note">The lesson gets a copy. If you change the draft later, add it again.</p>
-          <ul>{own.map((d) => <li key={d.id}><button type="button" data-plain="" onClick={() => take(d)}><span>{d.title}</span><Icon name="plus" /></button></li>)}</ul>
+          <ul>{own.map((d) => <li key={d.id}><button type="button" data-plain="" onClick={() => take(d)}><span>{d.title}<small>Changed {ago(d.at)}</small></span><Icon name="plus" /></button></li>)}</ul>
         </section>
       )}
       {blocks.length > 0 && (

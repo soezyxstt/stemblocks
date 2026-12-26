@@ -138,12 +138,8 @@ struct Access {
     service: StreamableHttpService<Handler, LocalSessionManager>,
 }
 impl Access {
-    fn new(page: Arc<Page>, run: Option<String>) -> Self {
-        let handler = Handler {
-            page,
-            run,
-            stop: CancellationToken::new(),
-        };
+    fn new(page: Arc<Page>, run: Option<String>, stop: CancellationToken) -> Self {
+        let handler = Handler { page, run, stop };
         let h = handler.clone();
         // Let pending HTTP calls return the cancellation before closing their sessions.
         let transport = CancellationToken::new();
@@ -176,6 +172,8 @@ struct Inner {
     host: String,
     outside: Access,
     active: Mutex<Option<Arc<Access>>>,
+    /// How to stop each run, also one that still waits for its turn
+    stops: Mutex<HashMap<String, CancellationToken>>,
 }
 async fn route(State(s): State<Studio>, req: Request) -> Response {
     let h = req.headers();
@@ -209,8 +207,9 @@ impl Studio {
         });
         let s = Self(Arc::new(Inner {
             host: socket.local_addr()?.to_string(),
-            outside: Access::new(page, None),
+            outside: Access::new(page, None, CancellationToken::new()),
             active: Mutex::default(),
+            stops: Mutex::default(),
         }));
         let router = Router::new()
             .route("/mcp", axum::routing::any(route))
@@ -240,20 +239,19 @@ impl Studio {
             let _ = tx.send(reply);
         }
     }
+    /// Made by whichever comes first, so a stop that overtakes its question still counts
+    fn token(&self, run: &str) -> CancellationToken {
+        let mut stops = self.0.stops.lock().unwrap();
+        stops.entry(run.into()).or_default().clone()
+    }
     pub fn stop(&self, run: &str) {
-        if let Some(a) = self
-            .0
-            .active
-            .lock()
-            .unwrap()
-            .as_ref()
-            .filter(|a| a.handler.run.as_deref() == Some(run))
-        {
-            a.handler.stop.cancel()
-        }
+        self.token(run).cancel()
     }
     pub fn shutdown(&self) {
         self.0.outside.handler.stop.cancel();
+        for stop in self.0.stops.lock().unwrap().values() {
+            stop.cancel()
+        }
         if let Some(a) = self.0.active.lock().unwrap().as_ref() {
             a.handler.stop.cancel();
             a.process.kill()
@@ -264,19 +262,33 @@ impl Studio {
         if active.is_some() {
             return None;
         }
-        let a = Arc::new(Access::new(self.page().clone(), Some(run)));
+        let stop = self.token(&run);
+        let a = Arc::new(Access::new(self.page().clone(), Some(run), stop));
         *active = Some(a.clone());
         Some(a)
     }
     pub async fn ask(&self, q: Ask, on: impl Fn(Value) + Send + Sync) -> Value {
+        let run = q.run.clone();
+        let end = self.answer(q, on).await;
+        self.0.stops.lock().unwrap().remove(&run);
+        end
+    }
+    async fn answer(&self, q: Ask, on: impl Fn(Value) + Send + Sync) -> Value {
+        let stop = self.token(&q.run);
         let mut access = self.begin(q.run.clone());
         // An answer that was just stopped needs a moment to end
         for _ in 0..20 {
-            if access.is_some() {
+            if access.is_some() || stop.is_cancelled() {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
             access = self.begin(q.run.clone());
+        }
+        if stop.is_cancelled() {
+            if access.is_some() {
+                self.0.active.lock().unwrap().take();
+            }
+            return json!({"why":"stopped"});
         }
         let Some(a) = access else {
             return json!({"why":"error","message":"Stop the current answer first."});
@@ -373,6 +385,24 @@ mod tests {
         });
         assert!(r.is_err() || r.unwrap().is_error == Some(true));
         assert!(!a.matches(&a.token));
+        // Stopped while it waits for its turn, and before it was even asked
+        for early in [false, true] {
+            let q = serde_json::from_value(
+                json!({"agent":"claude","run":"next","system":"","prompt":""}),
+            )
+            .unwrap();
+            if early {
+                s.stop("next")
+            }
+            let (end, _) = tokio::join!(s.ask(q, |_| {}), async {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                if !early {
+                    s.stop("next")
+                }
+            });
+            assert_eq!(end["why"], "stopped");
+            assert!(s.0.stops.lock().unwrap().get("next").is_none());
+        }
         s.shutdown();
     }
 }

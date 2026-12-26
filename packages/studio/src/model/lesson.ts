@@ -48,6 +48,16 @@ const clean = (l: Lesson): Lesson => ({
   items: l.items.map((x) => ({ key: x.key, title: x.title, ...(x.note ? { note: x.note } : {}), ...("block" in x ? { block: x.block } : { doc: x.doc }) })),
 });
 
+/** Whether a file says that it is a lesson. A block may have the same words in a text. */
+export function saysLesson(text: string): boolean {
+  if (text.length > MOST.file || !text.includes("stemblocks-lesson")) return false;
+  try {
+    const v: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
+    return isObj(v) && v.format === "stemblocks-lesson";
+  } catch {
+    return false;
+  }
+}
 /** Reads the text of a file. The lesson gets a new id, so that it never takes the place of a saved one. */
 export function readLesson(text: string): Lesson {
   if (text.length > MOST.file) throw new Error("This file is larger than a lesson can be, which is 8 MB");

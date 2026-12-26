@@ -62,6 +62,8 @@ export class Desk {
   private busy = false;
   private again = false;
   private rev = 0;
+  /** Goes up with each document that is opened */
+  opened = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private waiting: (() => void)[] = [];
 
@@ -86,6 +88,7 @@ export class Desk {
   /** Puts another document on the desk. Work that was there is kept in its draft. */
   open(what: StemDoc | string, origin: Origin, o: { draft?: string; rev?: number; /** Show it before it is checked: only for our own blocks */ trust?: boolean } = {}): void {
     this.flush();
+    this.opened++;
     const text = typeof what === "string" ? what : print(what);
     const { value, slip: broken, places } = readJson(text);
     const slip = broken ?? (isObj(value) ? null : NO_OBJECT);
@@ -95,7 +98,7 @@ export class Desk {
     this.known = new Set();
     this.hasGood = !!(o.trust && !slip && hasNodes(doc));
     this.round++;
-    this.set({ text, doc, places, slip, issues: [], laws: [], state: slip ? "held" : "checking", partial: false, shown: o.trust && !slip ? doc : EMPTY, selected: slip ? null : firstSelection(doc), undo: null, redo: null, motion: null, turn: this.view.turn + 1, session: this.view.session + 1, draft: o.draft ?? null, saving: o.draft ? "saved" : "not yet", forked: false, origin });
+    this.set({ text, doc, places, slip, issues: [], laws: [], state: slip ? "held" : "checking", partial: false, shown: o.trust && !slip ? doc : EMPTY, selected: slip ? null : firstSelection(doc), undo: null, redo: null, motion: null, turn: this.view.turn + 1, session: this.view.session + 1, draft: o.draft ?? null, saving: !o.draft ? "not yet" : this.drafts.get(o.draft)?.held ? "failed" : "saved", forked: false, origin });
     if (!slip) this.settle(true);
   }
 
@@ -246,9 +249,8 @@ export class Desk {
     this.timer = undefined;
     const { draft, text, doc } = this.view;
     const d = this.drafts.save(draft, this.rev, titleOf(doc), text);
-    if (!d) return this.set({ saving: "failed" });
     this.rev = d.rev;
-    this.set({ saving: "saved", draft: d.id, forked: this.view.forked || (draft !== null && d.id !== draft) });
+    this.set({ saving: d.held ? "failed" : "saved", draft: d.id, forked: this.view.forked || (draft !== null && d.id !== draft) });
   }
   /** Writes what is waiting, before the page goes away. */
   flush(): void {

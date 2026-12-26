@@ -12,8 +12,10 @@ const files: Files = {
   open: () => invoke("file_open"),
   save: (path, name, text) => invoke("file_save", { path, name, text }),
   onOpen: (f) => {
-    void invoke<OpenFile | null>("file_pending").then((x) => x && f(x));
-    return hear("file-opened", f);
+    const off = listen<OpenFile>("file-opened", (e) => f(e.payload));
+    // Asked for only once the page listens, so that no file falls between the two
+    void off.then(() => invoke<OpenFile[]>("file_pending")).then((all) => all.forEach(f));
+    return () => void off.then((end) => end());
   },
 };
 const agents: AgentBridge = {

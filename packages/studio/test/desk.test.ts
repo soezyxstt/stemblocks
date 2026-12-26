@@ -144,3 +144,18 @@ test("a new block with a checker error still shows the scene as far as it compil
   assert.equal(desk.view.partial, false);
   assert.equal(desk.view.shown.states!.v.rate, "-k*x/m");
 });
+test("without room a block stays in the page when another one is opened", () => {
+  const drafts = new Drafts(memory(10));
+  const desk = new Desk(engine, drafts);
+  desk.edit(put(desk.view.doc, "title", "Mine"), "Edit title");
+  desk.flush();
+  const id = desk.view.draft!;
+  desk.edit(put(desk.view.doc, "title", "Mine too"), "Edit title");
+  desk.open(TEMPLATES[0].doc, { kind: "template" });
+  assert.deepEqual(drafts.all().map((d) => [d.id, d.title, d.held]), [[id, "Mine too", true]]);
+  const d = drafts.get(id)!;
+  desk.open(d.text, { kind: "draft" }, { draft: d.id, rev: d.rev });
+  assert.equal(desk.view.saving, "failed");
+  drafts.remove(id);
+  assert.equal(drafts.all().length, 0);
+});

@@ -22,6 +22,7 @@ export type Studio = {
   home: () => void;
   /** Shows models to a class. Closing leads back to where it was started */
   teach: (items: TeachItem[], start?: number) => void;
+  openLesson: (id: string) => void;
   /** The block on the desk, as it is now, for a class */
   teachThis: () => void;
   /** The plain editor for teachers, or all tools */

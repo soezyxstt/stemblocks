@@ -195,3 +195,17 @@ test("parallel edits run in order, and bridge errors keep their wording", async 
   assert.ok(a.step.after && a.step.after === b.step.before);
   assert.equal(b.step.after, desk.view.text);
 });
+
+test("an answer about one block cannot change the next one", async () => {
+  const { bridge, talk, desk, call } = fake();
+  let reply!: AgentReply;
+  bridge.ask = async (q) => {
+    desk.open(TEMPLATES[0].doc, { kind: "template" }, { trust: true });
+    reply = await call(q.run, "write_block", { document: { ...spring, title: "Wrong" }, why: "Change" });
+    return { why: "done" };
+  };
+  await talk.ask("Change it", setup);
+  assert.ok(reply.error);
+  assert.match(reply.text, /opened another block/);
+  assert.equal(desk.view.undo, null);
+});

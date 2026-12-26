@@ -167,7 +167,7 @@ export function insertValue(text: string, name: string, from: number, to = from)
 const SCREEN: { id: string; label: string; parts: UiPart[] }[] = [
   { id: "plots", label: "Charts", parts: ["plots"] },
   { id: "readouts", label: "Values", parts: ["readouts"] },
-  { id: "legend", label: "Key", parts: ["legend", "keys"] },
+  { id: "legend", label: "What the colours mean", parts: ["legend", "keys"] },
   { id: "equations", label: "Equations", parts: ["equations"] },
 ];
 export type ScreenRow = { id: string; label: string; on: boolean };
@@ -283,6 +283,8 @@ const KINDS: Record<string, string> = { params: "The setting", nodes: "The part"
 export function plainIssue(doc: StemDoc, i: Pick<Issue, "path" | "message">): string {
   const [section, key] = split(i.path);
   const message = `${i.message.replace(/[.\s]+$/, "")}.`;
+  const name = /^Unknown name "([^"]+)"/.exec(i.message)?.[1];
+  if (section === "story" && key !== undefined && name) return `Step ${+key + 1} of the explanation: there is no value called "${name}". Choose one from "Put in a value".`;
   if (section === "story" && key !== undefined) return `Step ${+key + 1} of the explanation: ${message}`;
   if (!KINDS[section] || key === undefined) return message;
   const x = get(doc, `${section}.${key}`);

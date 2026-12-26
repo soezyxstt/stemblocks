@@ -14,7 +14,7 @@ export function Corner({ onHelp }: { onHelp: () => void }) {
   return (
     <>
       {host.kind === "desktop" && <ThemeSwitch />}
-      <button type="button" className="st-tool st-help" aria-label="Keys" title="Keys" onClick={onHelp}>?</button>
+      <button type="button" className="st-tool st-help" aria-label="Keyboard keys" title="Keyboard keys" onClick={onHelp}>?</button>
     </>
   );
 }
@@ -53,8 +53,8 @@ export function Bar({ said, file, onHelp, onShare, onSave, onOpen }: BarProps) {
   const state = v.saving === "failed" ? (app ? "There is no room to keep this. Save it as a file" : "The browser could not save this. Use Share to save a file")
     : file ? (file.text === v.text ? `Saved in ${file.name}` : "Changed since the last save")
     : v.forked && v.saving === "saved" ? "Saved as a copy, because another tab changed this block"
-    : v.saving === "saved" ? (host.files ? "Kept in the app, not in a file yet" : app ? "Saved in the app" : "Saved in this browser") : v.saving === "soon" ? "Saving"
-    : origin.kind === "link" ? "From a link. It is saved when you change it" : origin.kind === "block" ? "Your copy of this block. It is saved when you change it" : "It is saved when you change it";
+    : v.saving === "saved" ? (app ? "Saved in the app" : "Saved in this browser") : v.saving === "soon" ? "Saving"
+    : origin.kind === "link" ? "From a link, not changed yet" : origin.kind === "block" ? "Your copy, not changed yet" : "Not changed yet";
   return (
     <div className="st-bar">
       <button type="button" className="st-swap st-bar-home" onClick={home}><svg className="st-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9.75 3.5 5.25 8l4.5 4.5" /></svg>Home</button>
@@ -63,7 +63,7 @@ export function Bar({ said, file, onHelp, onShare, onSave, onOpen }: BarProps) {
         <button type="button" className="st-tool" disabled={v.undo === null} aria-label={v.undo === null ? "Undo" : `Undo: ${v.undo}`} title={v.undo === null ? "Nothing to undo" : `Undo: ${v.undo}`} onClick={() => desk.undo()}><Icon name="undo" /></button>
         <button type="button" className="st-tool" disabled={v.redo === null} aria-label={v.redo === null ? "Do again" : `Do again: ${v.redo}`} title={v.redo === null ? "Nothing to do again" : `Do again: ${v.redo}`} onClick={() => desk.redo()}><Icon name="redo" /></button>
       </span>
-      <p className="st-state" role="status" data-bad={v.saving === "failed" || undefined} title={file?.path}><span key={said ?? state}>{said ?? state}</span></p>
+      <p className="st-state" role="status" data-bad={v.saving === "failed" || undefined} title={file?.path ?? said ?? state}><span key={said ?? state}>{said ?? state}</span></p>
       <span className="st-bar-more">
         <Corner onHelp={onHelp} />
         <button type="button" className="st-swap" onClick={() => setSimple(!simple)}>{simple ? "All tools" : "Simple view"}</button>

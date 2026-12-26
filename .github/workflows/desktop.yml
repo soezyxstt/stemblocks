@@ -109,6 +109,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          find . -type f -exec mv -n {} . \;
+          find . -mindepth 2 -type f -exec mv -n {} . \;
+          # Stops here when a folder is not empty, because two installers have one name
+          find . -mindepth 1 -type d -delete
           sha256sum ./*.* > SHA256SUMS.txt
           gh release create "$TAG" --draft --verify-tag --title "StemBlocks Studio ${TAG#desktop-v}" --generate-notes ./*

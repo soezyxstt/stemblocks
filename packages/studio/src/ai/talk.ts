@@ -95,12 +95,14 @@ export class Talk {
   }
   private bench(id: string, label: string, guides: Skill["guides"], told: Set<string>): Bench {
     const { desk } = this;
+    const { opened } = desk;
     return {
       ...this.blocks,
       guides,
       told,
       read: () => ({ doc: desk.view.doc, slip: desk.view.slip ? `line ${desk.view.slip.line}: ${desk.view.slip.message}` : undefined }),
       apply: async (doc, s) => {
+        if (desk.opened !== opened) throw new Error("The person has opened another block. Stop here");
         const before = desk.view.text;
         const r = await desk.apply(doc, label, id, s);
         if (r.ok) this.known = !this.terminal && before === this.known ? desk.view.text : null;

@@ -321,11 +321,11 @@
     .ui-opt { min-height: 2.5rem; }
     .st-axis > i { line-height: 2.5rem; }
     .st-bar { gap: 0.5rem; padding: 0 0.5rem 0 0.75rem; }
-    .st-help { display: none; }
     .st-held { max-width: calc(100% - 1.5rem); top: auto; bottom: 4rem; }
   }
   @media (width < 40rem) {
     .st-bar h1 { flex: 1; }
+    .st-help { display: none; }
     .st-state { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
     .st-keys > div { grid-template-columns: 1fr; gap: 0.125rem; }
   }

@@ -45,6 +45,8 @@
   .st-look-about { font-size: 1rem; min-height: 4.5rem; }
   .st-look-ways { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 
+  .st-home-starters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block: 0 1rem; }
+
   @media (width < 46rem) {
     .st-home { padding-top: 1rem; }
     .st-home-ask { margin-top: 0.75rem; }

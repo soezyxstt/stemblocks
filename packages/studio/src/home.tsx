@@ -10,6 +10,7 @@ import type { Draft, Drafts } from "./model/drafts.ts";
 import { find } from "./model/find.ts";
 import { itemsOf } from "./model/lesson.ts";
 import { wordsOf } from "./model/simple.ts";
+import { TEMPLATES } from "./model/templates.ts";
 import { plainMaths } from "@stemblocks/core";
 import { useTheme } from "./ui/theme.tsx";
 
@@ -17,12 +18,12 @@ import { useTheme } from "./ui/theme.tsx";
 export type Memory = { query: string; field: string; scroll: number; /** The control that led away */ focus: string | null };
 type HomeProps = {
   memory: Memory; said: string | null; drafts: Drafts;
-  onDraft: (d: Draft) => void; onBlock: (id: string) => void; onLesson: (id: string) => void;
+  onDraft: (d: Draft) => void; onBlock: (id: string) => void; onLesson: (id: string) => void; onStarter: (id: string) => void;
   onNew: () => void; onFile: () => void; onPaste: () => void; onDescribe: () => void; onHelp: () => void;
 };
 const FEW = 3;
 
-export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onNew, onFile, onPaste, onDescribe, onHelp }: HomeProps) {
+export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onStarter, onNew, onFile, onPaste, onDescribe, onHelp }: HomeProps) {
   const { host, teach } = useStudio();
   const theme = useTheme();
   const [query, setQuery] = useState(memory.query);
@@ -34,6 +35,7 @@ export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onNew, 
   const fields = useMemo(() => fieldsOf(host.blocks), [host]);
   const found = useMemo(() => find(host.blocks.filter((e) => !field || fieldOf(e) === field), search), [host, field, search]);
   const elsewhere = useMemo(() => (field && !found.length ? find(host.blocks, search).length : 0), [host, field, found, search]);
+  const starters = useMemo(() => (search.trim() ? find(TEMPLATES.map((t) => ({ id: t.id, title: t.name, topics: [] })), search) : []), [search]);
   Object.assign(memory, { query, field });
 
   useLayoutEffect(() => {
@@ -71,6 +73,7 @@ export function Home({ memory, said, drafts, onDraft, onBlock, onLesson, onNew, 
       {!search.trim() && !field && <Mine drafts={drafts} onDraft={onDraft} onLesson={onLesson} />}
       <section aria-labelledby="st-blocks">
         <div className="st-home-line"><h2 id="st-blocks">{field || "Finished blocks"}</h2><span className="st-note" role="status">{found.length} {found.length === 1 ? "block" : "blocks"}</span></div>
+        {starters.length > 0 && <p className="st-home-starters"><span className="st-note">Start your own from</span>{starters.map((t) => <button key={t.id} type="button" className="st-button" data-key={`start ${t.id}`} onClick={() => onStarter(t.id)}>{t.title}</button>)}</p>}
         {found.length ? (
           <ul className="st-shelf">
             {found.map((e) => (

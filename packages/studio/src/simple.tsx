@@ -1,10 +1,11 @@
 /** The plain editor: a large scene, and one panel with what a teacher changes. The whole editor is one click away. */
 import "./styles/simple.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { remove, step } from "./actions.ts";
 import { Assistant } from "./assistant.tsx";
 import { useDesk, useStudio } from "./context.tsx";
+import { AddToLesson, copyOf } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { addBeat, badParam, beatRows, insertValue, namePart, paramRows, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
@@ -76,6 +77,11 @@ function Edit() {
           </section>
         )}
         <Part />
+        <section aria-labelledby="st-into">
+          <h2 id="st-into">Use it in a lesson</h2>
+          <p className="st-note">A lesson shows several models in an order, with your notes. It gets a copy of the block as it is now.</p>
+          <AddToLesson item={() => copyOf(desk.view)} />
+        </section>
       </fieldset>
     </div>
   );
@@ -108,6 +114,7 @@ function Mistake() {
 function Words({ id, value, label, one, onChange, field }: { id?: string; value: string; label?: string; one?: boolean; onChange: (s: string) => void; field?: { current: HTMLTextAreaElement | null } }) {
   const [text, setText] = useState<string | null>(null);
   const own = useRef<HTMLTextAreaElement>(null);
+  const mine = useOutside(value, () => setText(null));
   const now = text ?? value;
   useEffect(() => {
     const el = own.current!;
@@ -122,15 +129,29 @@ function Words({ id, value, label, one, onChange, field }: { id?: string; value:
     eye.observe(el);
     return () => eye.disconnect();
   }, [now]);
-  return <textarea ref={(el) => { own.current = el; if (field) field.current = el; }} id={id} rows={1} aria-label={label} value={now} onKeyDown={(e) => one && e.key === "Enter" && e.preventDefault()} onChange={(e) => { const s = one ? e.target.value.replace(/\n/g, " ") : e.target.value; setText(s); onChange(s); }} onBlur={() => setText(null)} />;
+  return <textarea ref={(el) => { own.current = el; if (field) field.current = el; }} id={id} rows={1} aria-label={label} value={now} onKeyDown={(e) => one && e.key === "Enter" && e.preventDefault()} onChange={(e) => { const s = one ? e.target.value.replace(/\n/g, " ") : e.target.value; setText(s); mine(); onChange(s); }} onBlur={() => setText(null)} />;
 }
 
+/** Runs when the value changes by something else than this field, such as undo. Gives the function that says "this change is mine". */
+function useOutside(value: unknown, f: () => void) {
+  const mine = useRef(false);
+  const was = useRef(value);
+  useEffect(() => {
+    if (was.current !== value && !mine.current) f();
+    was.current = value;
+    mine.current = false;
+  });
+  return () => void (mine.current = true);
+}
 const NUMBER = /^-?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?$/;
 const read = (s: string) => (NUMBER.test(s.trim()) ? Number(s.trim().replace(",", ".")) : Number.NaN);
 /** A plain number. One that does not fit is said, and never reaches the document. */
 function Number_({ label, value, unit, step: by, check, onChange }: { label: string; value: number; unit?: string; step?: number | null; check: (n: number) => string | null; onChange: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
   const [bad, setBad] = useState<string | null>(null);
+  /** What was not taken, said after the field was left */
+  const [left, setLeft] = useState<string | null>(null);
+  const mine = useOutside(value, () => (setText(null), setBad(null), setLeft(null)));
   const id = useId();
   const now = text ?? String(value);
   const set = (s: string) => {
@@ -138,7 +159,11 @@ function Number_({ label, value, unit, step: by, check, onChange }: { label: str
     const n = read(s);
     const why = Number.isNaN(n) ? "Write a number" : check(n);
     setBad(why);
-    if (!why && n !== value) onChange(n);
+    setLeft(null);
+    if (!why && n !== value) {
+      mine();
+      onChange(n);
+    }
   };
   const nudge = (e: KeyboardEvent) => {
     const n = read(now);
@@ -151,8 +176,9 @@ function Number_({ label, value, unit, step: by, check, onChange }: { label: str
   return (
     <span className="st-num">
       <label htmlFor={id}>{label}</label>
-      <span><input id={id} inputMode="decimal" autoComplete="off" value={now} aria-invalid={!!bad || undefined} aria-describedby={bad ? `${id}-e` : undefined} onChange={(e) => set(e.target.value)} onKeyDown={nudge} onBlur={() => (setText(null), setBad(null))} />{unit && <i>{unit}</i>}</span>
+      <span><input id={id} inputMode="decimal" autoComplete="off" value={now} aria-invalid={!!bad || undefined} aria-describedby={bad ? `${id}-e` : undefined} onChange={(e) => set(e.target.value)} onKeyDown={nudge} onBlur={() => (setText(null), setBad(null), bad && setLeft(`Not changed. ${bad}`))} />{unit && <i>{unit}</i>}</span>
       {bad && <span className="st-bad" id={`${id}-e`} role="alert">{bad}</span>}
+      {!bad && left && <span className="st-bad" role="status">{left}</span>}
     </span>
   );
 }
@@ -230,8 +256,10 @@ function Steps() {
     </section>
   );
 }
+const never = () => () => {};
 function Beat({ b, last, onGone }: { b: BeatRow; last: boolean; onGone: () => void }) {
-  const { desk, tell, stem } = useStudio();
+  const { desk, tell, stem, setSimple } = useStudio();
+  const asking = useSyncExternalStore(stem?.subscribe ?? never, () => !!stem?.asking);
   const doc = useDesk((v) => v.doc);
   const off = useDesk((v) => !!v.slip);
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -255,7 +283,9 @@ function Beat({ b, last, onGone }: { b: BeatRow; last: boolean; onGone: () => vo
       <label htmlFor={`${id}-s`}>Text</label>
       <Words key={turn} id={`${id}-s`} field={field} value={b.say} onChange={(s) => put(setBeat(desk.view.doc, b.index, { say: s }), "say")} />
       {values.length > 0 && <SelectField action value="" disabled={off} aria-label="Put a value of the model into the text" placeholder="Put in a value" options={values.map((v) => ({ value: v.name, label: v.label, note: v.unit || undefined }))} onValueChange={insert} />}
-      <p className="st-note">A value in {"{ }"} is a number that follows the model.{b.asks && " This step asks the students a question first. The question is in all tools."}</p>
+      <p className="st-note">A value in {"{ }"} is a number that follows the model.{/\]\(/.test(b.say) && " Words in [ ] point at a part of the scene. Leave the ( ) behind them as it is."}</p>
+      {b.asks && <p className="st-note">This step asks the students a question first. The text comes with the answer. <button type="button" className="st-plain-link" onClick={() => setSimple(false)}>Open all tools to change the question</button></p>}
+      {b.asks && asking && <p><button type="button" className="st-button" onClick={() => stem?.answer("skipped")}>Show the answer</button></p>}
       <div className="st-beat-ways">
         <button type="button" className="st-swap" disabled={b.index === 0} onClick={() => step(desk, at, -1)}><Icon name="up" />Earlier</button>
         <button type="button" className="st-swap" disabled={last} onClick={() => step(desk, at, 1)}><Icon name="down" />Later</button>
