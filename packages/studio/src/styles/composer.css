@@ -6,7 +6,7 @@
   .st-composer-box:has(textarea:focus-visible) { outline: 2px solid var(--foreground); outline-offset: 0; }
   .st-composer[data-over] .st-composer-box { outline: 2px dashed var(--foreground); }
   .st .st-composer textarea { display: block; width: 100%; min-height: 2.75rem; max-height: 12.5rem; padding: 0.75rem 0.75rem 0.25rem; border: 0; background: none; box-shadow: none; outline: none; resize: none; overflow-y: auto; line-height: 1.45; }
-  .st .st-composer textarea:not(#_):focus-visible { outline: none; }
+  .st .st-composer textarea:not(#_):is(:hover, :focus-visible) { outline: none; box-shadow: none; }
   .st-composer-tools { display: flex; align-items: center; gap: 0.125rem; min-width: 0; padding: 0.25rem; }
   .st-composer-tools .st-tool { flex: none; width: 2rem; height: 2rem; }
   .st-composer-tools .st-tool:hover:not(:disabled) { background: var(--border); }
@@ -32,6 +32,12 @@
   .st-chips .st-chip { display: flex; align-items: center; gap: 0.375rem; width: auto; min-width: 0; height: auto; margin: 0; cursor: zoom-in; }
   .st-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-you .st-chips { margin-top: 0.375rem; }
+
+  .st-mentions { width: min(20rem, calc(100vw - 1rem)); max-height: min(18rem, var(--available-height, 18rem)); overflow-y: auto; overscroll-behavior: contain; }
+  .st-mentions [data-slot="trigger-menu-group-label"] { padding: 0.375rem 0.5rem 0.125rem; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-mentions [role="option"] { display: flex; align-items: baseline; gap: 0.5rem; min-height: 1.875rem; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.875rem; cursor: pointer; }
+  .st-mentions [role="option"] > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-mentions [role="option"] > small { flex: 1 9 auto; color: var(--muted-foreground); font-size: 0.8125rem; text-align: right; }
 
   .st-models { width: min(20rem, calc(100vw - 1rem)); max-height: min(26rem, var(--available-height, 26rem)); display: flex; flex-direction: column; overflow: hidden; }
   .st-models-who { flex: none; display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }

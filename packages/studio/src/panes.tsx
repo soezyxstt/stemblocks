@@ -8,6 +8,38 @@ export type Side = "projects" | "left" | "below" | "right";
 const WHERE: Record<Place, string> = { below: "below", above: "above", left: "left of", right: "right of" };
 const NAMES: Record<Side, (place: Place) => string> = { projects: () => "projects", left: () => "lists", below: (p) => `panel ${WHERE[p]} the scene`, right: () => "side panel" };
 export const usePlaces = () => useSyncExternalStore(watchPrefs, prefs);
+/** How large each panel was when it was last open */
+const sizes = new Map<string, number>();
+const GLIDE = 320;
+/** Folds or opens a panel in one movement. What is in it keeps its size on the way, so no line of text breaks anew. */
+function glide(id: string, act: () => void): void {
+  const pane = document.querySelector<HTMLElement>(`[data-pane="${id}"]`);
+  const group = pane?.parentElement;
+  if (!pane || !group || matchMedia("(prefers-reduced-motion: reduce)").matches) return act();
+  const tall = group.classList.contains("st-rows");
+  const key = `${id} ${tall}`;
+  const now = tall ? pane.offsetHeight : pane.offsetWidth;
+  if (now > 1 && !group.dataset.glide) sizes.set(key, now);
+  const size = sizes.get(key);
+  if (size) {
+    pane.style.setProperty("--kept", `${size}px`);
+    pane.dataset.kept = group.firstElementChild === pane ? "end" : "start";
+  }
+  const run = String(+(group.dataset.glide ?? 0) + 1);
+  group.dataset.glide = run;
+  // The first frame has the old sizes, or there is nothing to move from
+  void pane.offsetWidth;
+  act();
+  setTimeout(() => {
+    if (group.dataset.glide !== run) return;
+    delete group.dataset.glide;
+    // Also of another panel that moved a moment before
+    for (const p of group.querySelectorAll<HTMLElement>(":scope > [data-kept]")) {
+      delete p.dataset.kept;
+      p.style.removeProperty("--kept");
+    }
+  }, GLIDE);
+}
 export type Panes = ReturnType<typeof usePanes>;
 
 /** `kind` names the layout that is on the screen, because each has its own panels */
@@ -25,7 +57,7 @@ export function usePanes(kind: string) {
   /** The sides that must be open in the layout that comes next */
   const wanted = useRef(new Set<Side>());
   const later = useCallback((side: Side) => void wanted.current.add(side), []);
-  const open = useCallback((side: Side) => void (of(side).isCollapsed(side) && of(side).expand(side)), [of]);
+  const open = useCallback((side: Side) => void (of(side).isCollapsed(side) && glide(side, () => of(side).expand(side))), [of]);
   // A layout from the last visit comes back without an event
   useEffect(() => {
     read();
@@ -36,7 +68,7 @@ export function usePanes(kind: string) {
     });
     return () => cancelAnimationFrame(t);
   }, [read, open, kind]);
-  const toggle = useCallback((side: Side) => (of(side).isCollapsed(side) ? of(side).expand(side) : of(side).collapse(side)), [of]);
+  const toggle = useCallback((side: Side) => glide(side, () => void (of(side).isCollapsed(side) ? of(side).expand(side) : of(side).collapse(side))), [of]);
   return useMemo(() => ({ cols, rows, outer, folded, read, open, later, toggle }), [cols, rows, outer, folded, read, open, later, toggle]);
 }
 export const Grip = ({ label }: { label: string }) => <ResizableHandle className="st-handle" aria-label={label} title="Drag to resize. Double-click to hide or show" />;
@@ -50,7 +82,7 @@ export function Group({ name, by, panes, column = false, className = "", all }: 
       {all.map((p, i) => (
         <Fragment key={p.id}>
           {i > 0 && <Grip label={p.grip ?? all[i - 1].grip ?? "Size of the panel"} />}
-          <ResizablePanel id={p.id} defaultSize={p.size} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
+          <ResizablePanel id={p.id} data-pane={p.id} defaultSize={p.size} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
         </Fragment>
       ))}
     </Resizable>

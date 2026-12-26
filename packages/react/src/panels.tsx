@@ -71,7 +71,7 @@ function Control({ name, p }: { name: string; p: Param }) {
   const label = said(stem, p.label) || name;
   if (p.options) {
     return (
-      <div data-slot="stem-control">
+      <div data-slot="stem-control" data-path={`params.${name}`}>
         <span data-slot="stem-control-label" id={id}><Named text={p.label ?? name} /></span>
         <SegmentedControl aria-labelledby={id} value={String(value)} onValueChange={(v) => { if (v === null) return; stem.set({ [name]: +v }); if (stem.shapesStart(name)) { stem.seek(0); stem.play(); } }}>
           <SegmentedControlIndicator />
@@ -84,7 +84,7 @@ function Control({ name, p }: { name: string; p: Param }) {
   const digits = digitsOf(step);
   const text = (v: number) => valueOf(stem, p, v);
   return (
-    <div data-slot="stem-control" onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
+    <div data-slot="stem-control" data-path={`params.${name}`} onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
       <span data-slot="stem-control-label" id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
       {p.control === "slider"
         ? <output data-slot="stem-control-value">{text(value)}</output>
@@ -149,7 +149,7 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
   return (
     <dl data-slot="stem-readouts" {...props}>
       {readouts.map((r) => (
-        <div key={r.id} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
+        <div key={r.id} data-path={`readouts.${(stem.block.doc.readouts ?? []).findIndex((x) => String(typeof x === "string" ? x : x.expr) === r.id)}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
           <dt><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
           <Readout f={r.f} digits={r.digits} unit={r.unit} gap={r.gap} />
         </div>
@@ -523,7 +523,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       </svg>
   );
   return (
-    <div data-slot="stem-plot" ref={plotRoot}>
+    <div data-slot="stem-plot" data-path={`plots.${plot.id}`} ref={plotRoot}>
       <div data-slot="stem-plot-head">
         {titleRaw && <span data-slot="stem-plot-title"><Maths text={titleRaw} /></span>}
         {plot.y.map((s, i) => {

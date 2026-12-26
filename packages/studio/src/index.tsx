@@ -32,6 +32,7 @@ import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
 import { ProjectList } from "./projects.tsx";
 import { SettingsWindow } from "./settings.tsx";
+import { Pointing } from "./pointing.tsx";
 import { Group, Scene, usePanes, usePlaces } from "./panes.tsx";
 import { Simple } from "./simple.tsx";
 import { Stage } from "./stage.tsx";
@@ -546,7 +547,7 @@ export default function Studio({ host }: { host: Host }) {
   );
   return (
     <StudioContext value={context}>
-      <main id="main" className="st" data-view={view ?? undefined} tabIndex={-1} onDragOver={(e) => view !== "teach" && e.dataTransfer.types.includes("Files") && e.preventDefault()} onDrop={(e) => {
+      <Pointing on={view === "edit"} id="main" className="st" data-view={view ?? undefined} tabIndex={-1} onDragOver={(e) => view !== "teach" && e.dataTransfer.types.includes("Files") && e.preventDefault()} onDrop={(e) => {
         const f = view === "teach" ? undefined : e.dataTransfer.files[0];
         if (!f || e.defaultPrevented) return;
         e.preventDefault();
@@ -572,7 +573,7 @@ export default function Studio({ host }: { host: Host }) {
         <Share {...over("share")} onSaveFile={() => (host.files ? void save(true) : download(fileName(desk.view.doc), desk.view.text))} />
         <Help {...over("help")} />
         <SettingsWindow {...over("settings")} />
-      </main>
+      </Pointing>
     </StudioContext>
   );
 }

@@ -1,4 +1,5 @@
 /** The instructions of the assistant: a short frame for the Studio, the first half of the skill that all agents get, and a list of the rest. */
+import { pointed, safe, type Mark } from "./marks.ts";
 import { contents, type Skill } from "./guides.ts";
 
 const FRAME = `You work inside the StemBlocks Studio, a web page where a person builds an interactive physics model. A model is one JSON document. The person sees it as a live scene and edits the same document by hand, so it can change between your turns.
@@ -40,15 +41,14 @@ export const systemPrompt = ({ core, guides }: Skill, steps = true): string => F
 /** An earlier question with its answer, in a few words. */
 export type Past = { asked: string; did: string[]; said: string };
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
-/** A document as part of a message. Its texts cannot end the block that the page writes. */
 const LARGEST = 60_000;
-const safe = (s: string) => s.replace(/<(\/?studio)/gi, "\\u003c$1");
 
 /** The question, with what the page knows and the person does not say. */
-export function question(text: string, page: { /** Stands before words that the person sends while the work goes on */ mark?: string; selected?: string | null; changed?: boolean; /** What became of the refused document */ draft?: "kept" | "gone"; slip?: string; past?: readonly Past[]; document?: string }): string {
+export function question(text: string, page: { /** Stands before words that the person sends while the work goes on */ mark?: string; selected?: string | null; changed?: boolean; /** What became of the refused document */ draft?: "kept" | "gone"; /** What the person points at */ about?: readonly Mark[]; slip?: string; past?: readonly Past[]; document?: string }): string {
   const past = (page.past ?? []).slice(-8).map((p) => safe(`Person: ${short(p.asked, 600)}${p.did.length ? `\nYou did: ${short(p.did.join("; "), 600)}` : ""}${p.said ? `\nYou said: ${short(p.said, 600)}` : ""}`));
   const facts = [
     past.length && `Earlier in this conversation, in short:\n${past.join("\n")}\n`,
+    page.about?.length && pointed(page.about),
     page.selected && `Selected: ${page.selected}`,
     page.changed && "The person has changed the document since you last saw it",
     page.draft === "gone" && "Your refused document is gone. Patches go on top of the document of the person again",

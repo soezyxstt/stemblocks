@@ -19,15 +19,36 @@ export const pick = (x: Text | undefined, locale = "en"): string => dollars(rawP
 
 const LETTER_NAMES = "alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega";
 const LETTER = String.raw`(?<![\w\\$.])(?:\\?(?:${LETTER_NAMES})|[A-Za-zα-ωΑ-Ω])`;
-const SYMBOL = new RegExp(String.raw`(${LETTER})_(\{[^{}]+\}|[A-Za-z0-9]+)(?![\w(]|\.\w)`, "g");
-/** Plain words in which an author forgot the dollar signs: x_G and K_12 are maths, wherever they stand. */
+const SYMBOL = String.raw`${LETTER}_(?:\{[^{}]+\}|[A-Za-z0-9]+)(?![\w(]|\.\w)`;
+// A short formula in words: q = [y_G, theta]^T, d_1 = L/6 - x_G. A letter may have a number or one more letter before it, as in 2k and kd_1
+const FORMULA = (() => {
+  const up = String.raw`(?:\^(?:\{[^{}]+\}|-?\d+|[A-Za-z]))?`;
+  const name = String.raw`(?:\\?(?:${LETTER_NAMES})|[A-Za-z](?=[A-Za-z]_)[A-Za-z]|[A-Za-zα-ωΑ-Ω])(?:_(?:\{[^{}]+\}|[A-Za-z0-9]+))?(?![A-Za-z_])${up}`;
+  const one = String.raw`-?(?:\d+(?:\.\d+)?${name}|${name}|\d+(?:\.\d+)?(?![\w.]*\w)${up})`;
+  const sign = String.raw`\s*(?:[-+*/=<>≤≥≈·−×]|<=|>=)\s*`;
+  const group = String.raw`(?:(?:sin|cos|tan|exp|ln|log|sqrt)\s*)?[([]\s*${one}(?:(?:${sign}|,\s*)${one})*\s*[)\]]${up}`;
+  const part = `(?:${group}|${one}(?:${group})?)`;
+  return String.raw`(?<![\w\\$.^/*?&#])${part}(?:${sign}${part})+(?![\w(]|\.\w)`;
+})();
+const PLAIN = new RegExp(`(${FORMULA})|(${SYMBOL})`, "g");
+/** What an author wrote in plain letters, as TeX */
+const texOf = (s: string): string => s
+  .replace(/_([A-Za-z0-9]+)/g, "_{$1}").replace(/\^(-?\d+|[A-Za-z])/g, "^{$1}")
+  .replace(/sqrt\s*\(([^()]*)\)/g, "\\sqrt{$1}")
+  .replace(new RegExp(String.raw`(?<![\\A-Za-z{])(${LETTER_NAMES}|sin|cos|tan|exp|ln|log)(?![A-Za-z])`, "g"), "\\$1")
+  .replace(/\s*\*\s*/g, " \\cdot ").replace(/<=/g, "\\le ").replace(/>=/g, "\\ge ");
+/** Plain words in which an author forgot the dollar signs: x_G, K_12 and x = L/6 are maths, wherever they stand. */
 export function bare(s: string): ({ t: "text"; s: string } | { t: "tex"; s: string })[] {
-  if (!s.includes("_")) return s ? [{ t: "text", s }] : [];
+  if (!/[_=≈^]/.test(s)) return s ? [{ t: "text", s }] : [];
   const out: ({ t: "text"; s: string } | { t: "tex"; s: string })[] = [];
   let last = 0;
-  for (const m of s.matchAll(SYMBOL)) {
+  for (const m of s.matchAll(PLAIN)) {
+    // C=O is a molecule
+    if (/^[A-Z]=[A-Z]$/.test(m[0])) continue;
+    // Without an equals sign it may be a unit, a date or a path
+    if (m[1] && !/[=≈]/.test(m[1]) && !/_|[)\]]\^/.test(m[1])) continue;
     if (m.index > last) out.push({ t: "text", s: s.slice(last, m.index) });
-    out.push({ t: "tex", s: `${m[1].length > 1 && m[1][0] !== "\\" ? "\\" : ""}${m[1]}_{${m[2].replace(/^\{|\}$/g, "")}}` });
+    out.push({ t: "tex", s: texOf(m[0]).trim() });
     last = m.index + m[0].length;
   }
   if (last < s.length) out.push({ t: "text", s: s.slice(last) });
@@ -50,7 +71,7 @@ export function mathSpans(src: string): ({ t: "text"; s: string } | { t: "tex"; 
 }
 /** Turns `$...$` in plain text into maths characters, for SVG labels, measurement and speech. */
 export function plainMaths(src: string, symTex?: (n: string) => string | undefined): string {
-  if (!/[$_]/.test(src)) return src;
+  if (!/[$_=≈^]/.test(src)) return src;
   return mathSpans(src).map((p) => (p.t === "tex" ? texText(p.s, symTex) : p.s)).join("");
 }
 
@@ -365,6 +386,20 @@ const joint = (c: readonly Tex[], i: number): "r" | "b" | null => {
   const lone = !before || (before.t === "o" && !/^[)\]|]$/.test(before.v)) || before.t === "gap";
   return RELATION.test(x.v) ? "r" : BINARY.test(x.v) && !lone ? "b" : null;
 };
+/** The equations of a row, "a = 1, b = 2". A comma in a list or in brackets does not part them. */
+function statements(c: readonly Tex[]): Tex[][] {
+  const out: Tex[][] = [[]];
+  let depth = 0;
+  for (const x of c) {
+    out.at(-1)!.push(x);
+    const o = x.t === "o" ? x.v : x.t === "script" && x.a.t === "o" ? x.a.v : "";
+    if (/^[([]$/.test(o)) depth++;
+    else if (/^[)\]]$/.test(o)) depth--;
+    else if (!depth && (o === "," || o === ";" || (x.t === "gap" && x.w >= 1))) out.push([]);
+  }
+  const whole = (p: Tex[]) => p.some((x) => x.t === "o" && RELATION.test(x.v));
+  return out.reduce<Tex[][]>((all, p) => (all.length && (!whole(p) || !whole(all.at(-1)!)) ? [...all.slice(0, -1), [...all.at(-1)!, ...p]] : [...all, p]), []);
+}
 /** Maths in the parts between which a line may break. */
 export function pieces(x: Tex): Tex[] {
   if (x.t !== "row") return [x];
@@ -400,6 +435,11 @@ export function math(src: string, symTex?: (n: string) => string | undefined, op
   const inter = !!opts?.interactive;
   const wrapRuns = inter && !!opts?.numbers?.size;
   const row = (c: readonly Tex[], top: boolean, inTerm: boolean, afterExpr = false): string => {
+    if (top && !wrapRuns) {
+      // A line breaks between two equations before it breaks inside one
+      const all = statements(c);
+      if (all.length > 1) return all.map((x) => `<span data-t="part">${row(x, true, inTerm)}</span>`).join("<wbr>");
+    }
     const tall = c.map(() => false);
     const open: number[] = [];
     c.forEach((x, i) => {
@@ -479,7 +519,10 @@ export function math(src: string, symTex?: (n: string) => string | undefined, op
   };
   const tree = parseTex(src, symTex);
   if (inter) return `<span data-slot="stem-math" role="group" aria-label="${esc(texText(src, symTex))}">${go(tree, true)}</span>`;
-  return `<span data-slot="stem-math" role="math" aria-label="${esc(texText(src, symTex))}"><span aria-hidden="true">${go(tree, true)}</span></span>`;
+  const said = texText(src, symTex);
+  const html = go(tree, true);
+  // A short formula in a text stays in one line
+  return `<span data-slot="stem-math" role="math" aria-label="${esc(said)}"><span aria-hidden="true">${said.length <= 18 ? html.replaceAll("<wbr>", "") : html}</span></span>`;
 }
 /** Maths as characters, for names, search and plain pictures. */
 export function texText(src: string, symTex?: (n: string) => string | undefined): string {

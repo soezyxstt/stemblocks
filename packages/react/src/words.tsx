@@ -355,7 +355,7 @@ export function StemStory(props: ComponentProps<"div">) {
       {/* In the story the steps stand above the words, so that they stay in place whatever the length of a text */}
       {(part || now) && bar}
       <div data-slot="stem-story-stage" ref={stage}>
-      <div key={part ? "part" : (beat ?? "")} data-slot="stem-panel">
+      <div key={part ? "part" : (beat ?? "")} data-slot="stem-panel" data-path={part ? `nodes.${picked}` : now ? `story.${at}` : undefined}>
         {part ? <><p data-slot="stem-panel-title">{partName(stem, picked!)}</p><p>{about}</p></>
           : !now ? <p><Rich parts={inLocale(block.about, stem.locale)} /></p>
           : (

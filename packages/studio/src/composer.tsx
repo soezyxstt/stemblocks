@@ -1,9 +1,11 @@
 /** Where a person writes to the assistant: words, files or speech, and the choice of who answers. */
 import "./styles/composer.css";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@ui-sdk/react/command";
+import { TriggerMenu, TriggerMenuContent, TriggerMenuGroup, TriggerMenuGroupLabel, TriggerMenuInput, TriggerMenuItem, TriggerMenuList } from "@ui-sdk/react/trigger-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { nameOf } from "./actions.ts";
+import { nameOf, SECTION } from "./actions.ts";
+import { partMark, still, type Mark } from "./ai/marks.ts";
 import { ACCEPT, attach, MOST_FILES, type Attached } from "./ai/attach.ts";
 import { reason } from "./ai/agent.ts";
 import { agentId, agentLevels, baseOf, choosing, CLAUDE, FIRST, HOSTED, keyFor, keyLevels, levelOf, missing, modelOf, presetOf, savedSetup, saveSetup, type Choice, type Level } from "./ai/keys.ts";
@@ -11,6 +13,8 @@ import { fetchModels, modelCache } from "./ai/providers.ts";
 import { setupsOf } from "./ai/setups.ts";
 import { canHear, LANGUAGES, listen, savedLanguage, saveLanguage, speak, type Hearing } from "./ai/voice.ts";
 import { useDesk, useStudio } from "./context.tsx";
+import type { StemDoc } from "./model/core.ts";
+import { isObj } from "./model/paths.ts";
 import { prefs, watchPrefs } from "./model/prefs.ts";
 import type { Host } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
@@ -18,14 +22,20 @@ import { AUTO, levelOptions, nameOfChoice, useSetup } from "./settings.tsx";
 import { Picture, srcOf } from "./ui/picture.tsx";
 import { SelectField } from "./ui/select.tsx";
 
-type ComposerProps = { text: string; setText: (s: string) => void; field: RefObject<HTMLTextAreaElement | null>; /** What is missing before a question can be sent */ lack: string | null; /** Resolves when the answer has ended */ onSend: (s: string, files: Attached[], how?: "steer" | "queue") => Promise<Sent> };
+type ComposerProps = { text: string; setText: (s: string) => void; field: RefObject<HTMLTextAreaElement | null>; /** What is missing before a question can be sent */ lack: string | null; /** Resolves when the answer has ended */ onSend: (s: string, files: Attached[], about: readonly Mark[], how?: "steer" | "queue") => Promise<Sent> };
 /** The last words of the answer, and whether it failed before anything happened */
 export type Sent = { said: string; failed: boolean };
 
 export function Composer({ text, setText, field, lack, onSend }: ComposerProps) {
-  const { talk, host, settings } = useStudio();
+  const { desk, talk, host, settings } = useStudio();
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
-  const selected = useDesk((v) => (v.selected && v.selected !== "block" ? nameOf(v.doc, v.selected) : null));
+  const doc = useDesk((v) => v.doc);
+  const marks = useMemo(() => still(chat.marks, doc), [chat.marks, doc]);
+  const selected = useDesk((v) => (v.selected && v.selected !== "block" ? v.selected : null));
+  // What is marked and selected stands there once
+  const picked = selected && !marks.some((m) => m.path === selected && !m.text) ? nameOf(doc, selected) : null;
+  /** The list after @ takes Enter while it is open */
+  const choosesPart = useRef(false);
   const [files, showFiles] = useState<Attached[]>(talk.files);
   // They wait with the conversation, also while another one is on the screen
   const setFiles = (f: Attached[] | ((now: Attached[]) => Attached[])) => showFiles((talk.files = typeof f === "function" ? f(talk.files) : f));
@@ -35,8 +45,8 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   // What is in the box now, for work that ends later
-  const box = useRef({ text, files, reading });
-  box.current = { text, files, reading };
+  const box = useRef({ text, files, marks, reading });
+  box.current = { text, files, marks, reading };
   const voice = useVoice(host, (s) => {
     setText(text.trim() ? `${text.trim()} ${s}` : s);
     requestAnimationFrame(() => field.current?.focus());
@@ -45,16 +55,18 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
       await new Promise((r) => setTimeout(r, 100));
       if (!mine()) return "";
     }
-    const { files } = box.current;
+    const { files, marks } = box.current;
     setFiles([]);
-    return (await submit(s, files, "")).said;
+    talk.unpoint();
+    return (await submit(s, files, marks, "")).said;
   });
   /** A question that failed at once comes back to the box, unless something new is there */
-  const submit = async (s: string, files: Attached[], typed: string) => {
-    const sent = await onSend(s, files);
-    if (sent.failed && !box.current.text && !box.current.files.length && !box.current.reading) {
+  const submit = async (s: string, files: Attached[], about: readonly Mark[], typed: string) => {
+    const sent = await onSend(s, files, about);
+    if (sent.failed && !box.current.text && !box.current.files.length && !talk.view.marks.length && !box.current.reading) {
       setText(typed || (files.length ? s : ""));
       setFiles(files);
+      about.forEach((m) => talk.point(m));
     }
     return sent;
   };
@@ -102,8 +114,9 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
     setText("");
     setFiles([]);
     setBad("");
-    if (chat.busy) void onSend(s, files, (meanwhile === "steer") !== other ? "steer" : "queue");
-    else void submit(s, files, s);
+    talk.unpoint();
+    if (chat.busy) void onSend(s, files, marks, (meanwhile === "steer") !== other ? "steer" : "queue");
+    else void submit(s, files, marks, s);
   };
   return (
     <form ref={form} className="st-composer" data-over={over || undefined} onSubmit={(e) => (e.preventDefault(), send())}
@@ -120,18 +133,30 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
       {chat.terminal && <p className="st-note" role="status">Your terminal is using the block. Wait for it to finish, or press Stop.</p>}
       {(bad || voice.bad) && <p className="st-bad" role="alert">{bad || voice.bad}</p>}
       <div className="st-composer-box">
-        {(selected || files.length > 0 || reading > 0) && (
+        {(picked || marks.length > 0 || files.length > 0 || reading > 0) && (
           <ul className="st-chips" aria-label="Goes with your message">
-            {selected && <li><Icon name="pen" /><span title={`Selected: ${selected}`}>{selected}</span></li>}
+            {picked && <li data-of="selected"><Icon name="pen" /><span title={`Selected: ${picked}`}>{picked}</span>
+              <button type="button" aria-label={`Remove ${picked}`} onClick={() => (desk.select(null), field.current?.focus())}><Icon name="cross" /></button></li>}
+            {marks.map((m) => <li key={`${m.path} ${m.text ?? ""}`}><MarkSign mark={m} />
+              <button type="button" aria-label={`Remove ${m.name}`} onClick={() => {
+                talk.unpoint(chat.marks.find((x) => x.text === m.text && x.name === m.name && still([x], doc)[0]?.path === m.path));
+                setText(text.replaceAll(`@${m.name} `, `${m.name} `));
+                field.current?.focus();
+              }}><Icon name="cross" /></button></li>)}
             {files.map((f) => <li key={f.id}><FileMark file={f} /><span title={f.note ? `${f.name}. ${f.note}` : f.name}>{f.name}{f.note && <small>{f.note}</small>}</span>
               <button type="button" aria-label={`Remove ${f.name}`} onClick={() => (setFiles(files.filter((x) => x !== f)), field.current?.focus())}><Icon name="cross" /></button></li>)}
             {reading > 0 && <li role="status">Reading the file</li>}
           </ul>
         )}
         {speaks ? <Speaking voice={voice} host={host} /> : (
-          <textarea ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.busy ? "Add something while it works" : chat.items.length ? "Ask for the next change" : "What should this block show?"} onChange={(e) => setText(e.target.value)}
+          <TriggerMenu triggers={AT} loop onOpenChange={(open) => void (choosesPart.current = open)} onSelect={(path) => talk.point(partMark(doc, path, nameOf(doc, path)))}>
+          <TriggerMenuInput ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.busy ? "Add something while it works" : chat.items.length ? "Ask for the next change" : "What should this block show?"} title="Type @ to point at a part of the block" onChange={(e) => setText(e.target.value)}
             onPaste={(e) => e.clipboardData.files.length && (e.preventDefault(), void add(e.clipboardData.files))}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send(e.ctrlKey || e.metaKey))} />
+            onKeyDown={(e) => e.key === "Enter" && !choosesPart.current && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send(e.ctrlKey || e.metaKey))} />
+            <TriggerMenuContent className="menu st-mentions" side="top" align="start" sideOffset={14} aria-label="Parts of the block">
+              <TriggerMenuList><Mentions doc={doc} /></TriggerMenuList>
+            </TriggerMenuContent>
+          </TriggerMenu>
         )}
         <div className="st-composer-tools">
           <input ref={input} type="file" multiple hidden accept={ACCEPT} onChange={(e) => (void add(e.target.files ?? []), (e.target.value = ""))} />
@@ -149,6 +174,30 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
   );
 }
 const FileMark = ({ file }: { file: Attached }) => file.kind !== "text" && file.pictures[0] ? <img src={srcOf(file.pictures[0])} alt="" /> : <Icon name="page" />;
+const MarkSign = ({ mark: m }: { mark: Mark }) => <><Icon name={m.text ? "page" : "pen"} /><span title={m.text ?? m.path}>{m.name}</span></>;
+/** What a message that was sent is about */
+export const Marks = ({ marks }: { marks: readonly Mark[] }) => <ul className="st-chips" aria-label="About">{marks.map((m, i) => <li key={i}><MarkSign mark={m} /></li>)}</ul>;
+const AT = [{ char: "@", type: "part" }];
+/** What can stand after @, in the order in which people look for it */
+const POINTED = ["nodes", "params", "plots", "readouts", "equations", "story", "vars", "states", "fields", "events"] as const;
+function Mentions({ doc }: { doc: StemDoc }) {
+  return <>{POINTED.map((section) => {
+    const all = (doc as unknown as Record<string, unknown>)[section];
+    const keys = all && typeof all === "object" ? Object.keys(all) : [];
+    return keys.length > 0 && (
+      <TriggerMenuGroup key={section}>
+        <TriggerMenuGroupLabel>{SECTION[section] ?? "Parts"}</TriggerMenuGroupLabel>
+        {keys.map((k) => {
+          const path = `${section}.${k}`;
+          const name = nameOf(doc, path);
+          const more = (all as Record<string, unknown>)[k];
+          const say = isObj(more) ? [more.label, more.title, more.type].find((x) => typeof x === "string" && x !== name && !/[${]/.test(x)) as string | undefined : undefined;
+          return <TriggerMenuItem key={path} value={path} label={name} keywords={say ? [say] : undefined}><span>{name}</span>{say && <small>{say}</small>}</TriggerMenuItem>;
+        })}
+      </TriggerMenuGroup>
+    );
+  })}</>;
+}
 /** The files of a message that was sent */
 export function Files({ files }: { files: readonly Attached[] }) {
   return <ul className="st-chips" aria-label="Attached">{files.map((f) => <li key={f.id}>{f.pictures.length ? <Picture className="st-chip" pictures={f.pictures} title={f.name} label={`Show ${f.name}`}><FileMark file={f} /><span>{f.name}</span></Picture> : <><FileMark file={f} /><span title={f.name}>{f.name}</span></>}</li>)}</ul>;

@@ -676,7 +676,7 @@ A series circuit: `vR` with `polar: ["I*R", 0]`, `vL` with `["I*w*L", "pi/2"]` a
 - `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
 - A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.
 - It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
-- Every symbol in a text is maths, also in a question and its options: `$K_{12}$` and `$x_G$`, not K_12 and x_G. A `label` is words only, "Centre of mass", because its `tex` stands beside it.
+- Every symbol in a text is maths, also in a question and its options: `$K_{12}$` and `$x_G$`, not K_12 and x_G. So is a formula: `$d_1 = L/6 - x_G$`. A `label` is words only, "Centre of mass", because its `tex` stands beside it.
 - A dollar sign starts maths (in labels, stories, plot titles, axis labels and series keys). Write `\$` for the sign itself, which is `"\\$"` in JSON: `"It costs \\$5"`.
 - `[words](node)` points at a part. A value inside those square brackets is not filled in, so keep it outside.
 - `set` moves parameters, `at` and `until` play a stretch of time (the same moment for both makes a still beat), `view` turns the scene or comes closer (`"at": "node", "zoom": 1.8`), and `focus` lets the rest fade.

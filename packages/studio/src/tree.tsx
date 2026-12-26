@@ -55,7 +55,7 @@ export function Parts() {
     const line = naming === b.id ? (
       <Naming key="n" value={b.id} label={`New name for ${b.id}`} done={() => setNaming(null)} save={(to) => name(desk, `nodes.${b.id}`, to)} />
     ) : (
-      <TreeItemLabel className="st-row" data-id={b.id} data-selected={picked === b.id || undefined} data-drop={drop?.id === b.id ? drop.at : undefined} data-drag={drag === b.id || undefined} data-wrong={broken.has(b.id) || undefined}
+      <TreeItemLabel className="st-row" data-id={b.id} data-path={`nodes.${b.id}`} data-selected={picked === b.id || undefined} data-drop={drop?.id === b.id ? drop.at : undefined} data-drag={drag === b.id || undefined} data-wrong={broken.has(b.id) || undefined}
         draggable={!v.slip} onDragStart={(e) => (e.dataTransfer.setData("text/plain", b.id), (e.dataTransfer.effectAllowed = "move"), setDrag(b.id))} onDragEnd={end}
         onDragOver={(e) => over(e, b.id, group)} onDrop={(e) => (e.preventDefault(), drag !== null && drop && move(desk, drag, spotOf(v.doc, drop)), end())}
         onDoubleClick={() => setNaming(b.id)}>
@@ -180,7 +180,7 @@ export function Model() {
             </header>
             {rows.map(([k, x]) => {
               const at = `${section}.${k}`;
-              return <button key={k} type="button" className="st-row" data-selected={v.selected === at || undefined} aria-current={v.selected === at || undefined} data-wrong={wrong.has(at) || undefined} onClick={() => go(at)}><span className="st-name" data-words={/^\d+$/.test(k) || undefined}>{nameOf(v.doc, at)}</span><span className="st-type">{sum(section, x)}</span></button>;
+              return <button key={k} type="button" className="st-row" data-path={at} data-selected={v.selected === at || undefined} aria-current={v.selected === at || undefined} data-wrong={wrong.has(at) || undefined} onClick={() => go(at)}><span className="st-name" data-words={/^\d+$/.test(k) || undefined}>{nameOf(v.doc, at)}</span><span className="st-type">{sum(section, x)}</span></button>;
             })}
           </section>
         );

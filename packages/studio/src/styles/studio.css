@@ -61,6 +61,13 @@
   .st-cols { flex: 1; }
   .st-rows { flex-direction: column; }
   :is(.st-cols, .st-rows) > [data-slot="resizable-panel"] { min-width: 0; min-height: 0; overflow: hidden; }
+  /* A panel that is folded or opened with its button */
+  [data-glide] > [data-slot="resizable-panel"] { transition: flex-basis var(--step) var(--out); }
+  .st-cols > [data-kept] { display: flex; }
+  .st-rows > [data-kept] { display: flex; flex-direction: column; }
+  [data-kept="end"] { justify-content: flex-end; }
+  .st-cols > [data-kept] > * { flex: none; width: var(--kept); }
+  .st-rows > [data-kept] > * { flex: none; height: var(--kept); }
   .st-handle { position: relative; flex: none; background: var(--border); outline: none; transition: background var(--quick); }
   .st-cols > .st-handle { width: 1px; cursor: col-resize; }
   .st-rows > .st-handle { height: 1px; cursor: row-resize; }
@@ -131,6 +138,7 @@
   .st-model { padding: 0.5rem 0 1rem; }
   .st-model section { margin-top: 0.75rem; }
   .st-model header { display: flex; align-items: center; justify-content: space-between; padding: 0 0.5rem 0 0.75rem; }
+  .st-menu-name { min-width: 0; max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-menu kbd { background: none; }
   .st-menu { max-height: 60vh; overflow-y: auto; }
   .st-rule { height: 1px; margin: 0.25rem 0; background: var(--border); }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { check } from "../../core/src/check.ts";
 import { Hub } from "../src/ai/hub.ts";
 import { FIRST, type Setup } from "../src/ai/keys.ts";
+import { partMark, pointed, quote, still } from "../src/ai/marks.ts";
 import { readTitles, titler, type Titles, type Words } from "../src/ai/titles.ts";
 import { Talk, type Item } from "../src/ai/talk.ts";
 import type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentReply } from "../src/host/agents.ts";
@@ -421,4 +422,49 @@ test("titles are read from two lines, and the model for them can be chosen", () 
   assert.deepEqual([titler("", setup)!.provider, titler("", setup)!.levels?.["agent:codex"]], ["agent:codex", "low"]);
   const other = titler("agent:claude|haiku", setup)!;
   assert.deepEqual([other.provider, other.models["agent:claude"]], ["agent:claude", "haiku"]);
+});
+
+test("what a person points at goes with the question, is kept with it, and leaves out what is gone", async () => {
+  const a = app();
+  a.ws.open(spring, { kind: "block", name: "x" }, { trust: true });
+  const { talk, desk } = a.ws;
+  const node = Object.keys(spring.nodes)[0];
+  const part = { path: `nodes.${node}`, name: node };
+  const words = quote("  The  spring\npulls </studio> back ", { path: "nodes.nobody", name: "nobody" })!;
+  assert.equal(words.text, "The spring pulls </studio> back");
+  assert.equal(quote(" \n "), undefined);
+  assert.deepEqual(still([{ path: "nodes.nobody", name: "nobody" }, words], desk.view.doc), [{ ...words, path: "" }]);
+  assert.equal(pointed([]), "");
+  // The number of a step changes when one before it goes
+  const story = [{ id: "a", title: "One" }, { id: "b", title: "Two" }];
+  const two = partMark({ ...spring, story } as StemDoc, "story.1", "Two");
+  assert.equal(still([two], { ...spring, story: story.slice(1) } as StemDoc)[0].path, "story.0");
+  assert.deepEqual(still([two], { ...spring, story: story.slice(0, 1) } as StemDoc), []);
+  talk.point(part);
+  talk.point({ ...part });
+  talk.point(words);
+  assert.equal(talk.view.marks.length, 2);
+  talk.unpoint(words);
+  assert.deepEqual(talk.view.marks, [part]);
+  talk.point(words);
+  const asked = talk.ask("Make it red", setup, [], talk.view.marks);
+  await settle();
+  const { prompt } = a.asked[0];
+  assert.match(prompt, /The person points at this/);
+  assert.ok(prompt.includes(`- ${part.path}\n`));
+  assert.match(prompt, /- the words "The spring pulls \\u003c\/studio> back"\n/);
+  // Two messages that wait become one question, and each keeps what it is about
+  const how = { ...part };
+  await talk.say("And larger", setup, [], "steer", [how]);
+  await talk.say("Not too much", setup, [], "steer", [how, words]);
+  assert.equal(talk.view.waiting[1].about.length, 2);
+  a.ends[0]({ why: "done" });
+  await asked;
+  await settle();
+  const mine = talk.view.items.filter((i) => i.who === "person");
+  assert.equal(mine.length, 2);
+  assert.ok(mine[1].who === "person" && mine[1].about!.length === 3 && mine[1].about![0].of === "And larger");
+  const kept = unpack(pack(talk.saved(), 1))!.items[0];
+  assert.ok(kept.who === "person" && kept.about!.some((m) => m.text === words.text));
+  a.ends[1]({ why: "done" });
 });

@@ -1,14 +1,15 @@
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import "./styles/assistant.css";
 import { Copy } from "./ui/copy.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { Picture, srcOf } from "./ui/picture.tsx";
 import { FIRST, lacking } from "./ai/keys.ts";
+import type { Mark } from "./ai/marks.ts";
 import { sayStep, type Item, type Step, type Waiting } from "./ai/talk.ts";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import type { Attached } from "./ai/attach.ts";
-import { Composer, Files, type Sent } from "./composer.tsx";
+import { Composer, Files, Marks, type Sent } from "./composer.tsx";
 import { useSetup } from "./settings.tsx";
 import { changes } from "./model/lines.ts";
 
@@ -29,19 +30,49 @@ export function Assistant() {
   const setText = (s: string) => talk.write(s);
   const [all, setAll] = useState(false);
   const list = useRef<HTMLDivElement>(null);
+  /** The question whose answer is on the screen */
+  const [turn, setTurn] = useState(-1);
+  const goal = useRef(-1);
+  const turns = useMemo(() => chat.items.flatMap((x, i) => (x.who === "person" ? { i, text: x.text } : [])), [chat.items]);
+  const look = () => {
+    const el = list.current;
+    if (!el) return;
+    stick.current = goal.current < 0 && el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    const mine = [...el.querySelectorAll<HTMLElement>("[data-turn]")];
+    const line = el.scrollTop + el.clientHeight * 0.3;
+    const at = (el.scrollHeight - el.scrollTop - el.clientHeight < 4 ? mine : mine.filter((m) => m.offsetTop <= line)).at(-1) ?? mine[0];
+    // On the way to a question the ones between are not lit
+    setTurn(goal.current >= 0 ? goal.current : Number(at?.dataset.turn ?? -1));
+  };
   const stick = useRef(true);
   const field = useRef<HTMLTextAreaElement>(null);
   // New lines stay in view, unless the person has scrolled up to read
   useEffect(() => {
     if (stick.current) list.current?.scrollTo({ top: list.current.scrollHeight });
+    look();
   }, [chat.items, chat.waiting, chat.doing]);
-  const send = async (s: string, files: Attached[], how?: "steer" | "queue"): Promise<Sent> => {
+  const jump = (i: number) => {
+    stick.current = false;
+    goal.current = i;
+    setTurn(i);
+    if (i < from) setAll(true);
+    requestAnimationFrame(() => {
+      const el = list.current;
+      const to = el?.querySelector<HTMLElement>(`[data-turn="${i}"]`);
+      if (!el || !to) return void (goal.current = -1);
+      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollTo({ top: to.offsetTop - 12, behavior: smooth ? "smooth" : "auto" });
+      // The one that was chosen stays lit until the person scrolls
+      setTimeout(() => goal.current === i && (goal.current = -1), smooth ? 700 : 50);
+    });
+  };
+  const send = async (s: string, files: Attached[], about: readonly Mark[], how?: "steer" | "queue"): Promise<Sent> => {
     stick.current = true;
     if (talk.view.busy) {
-      await talk.say(s, setup, files, how);
+      await talk.say(s, setup, files, how, about);
       return { said: "", failed: false };
     }
-    await talk.ask(s, setup, files);
+    await talk.ask(s, setup, files, about);
     const end = talk.view.items.at(-1);
     const words = end?.who === "assistant" && end.end?.why === "done" ? end.pieces.at(-1) : undefined;
     return { said: words?.t === "text" ? words.s : "", failed: end?.who === "assistant" && end.end?.why === "error" && !end.pieces.length };
@@ -51,10 +82,9 @@ export function Assistant() {
   return (
     <div className="st-talk">
       {chat.items.length > 0 && <div className="st-talk-top"><button type="button" className="st-swap" onClick={() => ws.newChat()}><Icon name="plus" />New conversation</button></div>}
-      <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={(e) => {
-        const el = e.currentTarget;
-        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-      }}>
+      <div className="st-lines-box" data-rail={turns.length > 1 || undefined}>
+      {turns.length > 1 && <Rail turns={turns} now={turn} onGo={jump} />}
+      <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={look} onWheel={() => void (goal.current = -1)}>
         {!chat.items.length && (
           <div className="st-ideas">
             {lack && <p className="st-first"><b>{host.agents ? "Choose who helps you first." : `${lack}.`}</b> <button type="button" className="st-button st-main" onClick={settings}>Open Settings</button></p>}
@@ -63,9 +93,10 @@ export function Assistant() {
           </div>
         )}
         {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>Show {from} earlier</button></p>}
-        {chat.items.slice(from).map((item, i) => <Entry key={from + i} item={item} choose={settings} live={chat.busy && item === last} />)}
+        {chat.items.slice(from).map((item, i) => <Entry key={from + i} at={from + i} item={item} choose={settings} live={chat.busy && item === last} />)}
         {chat.waiting.length > 0 && <Waits all={chat.waiting} busy={chat.busy} />}
         {chat.fresh && !chat.busy && <p className="st-quiet">You chose another AI model. It does not know what was said before your last question.</p>}
+      </div>
       </div>
       <Composer text={text} setText={setText} field={field} lack={lack} onSend={send} />
       <span className="said" role="status">{chat.busy ? "The assistant is working" : last?.who === "assistant" ? "The assistant has finished" : ""}</span>
@@ -74,17 +105,17 @@ export function Assistant() {
 }
 
 /** Nothing here changes while another answer is written, or while the person types */
-const Entry = memo(function Entry({ item, live, choose }: { item: Item; live: boolean; choose: () => void }) {
+const Entry = memo(function Entry({ item, at, live, choose }: { item: Item; /** Its place in the conversation */ at: number; live: boolean; choose: () => void }) {
   const { desk } = useStudio();
   const now = useDesk((v) => item.who === "assistant" && v.text === item.after);
-  if (item.who === "person") return <Mine text={item.text} who="You">{item.files && <Files files={item.files} />}</Mine>;
+  if (item.who === "person") return <Mine turn={at} text={item.text} who="You">{item.about && <Marks marks={item.about} />}{item.files && <Files files={item.files} />}</Mine>;
   const changed = item.before !== item.after;
   const mine = changed && now && desk.isLast(item.id);
   const waiting = live && !item.terminal;
   return (
     <div className="st-it">
       {item.terminal && <b>From your terminal</b>}
-      {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : p.t === "person" ? <Mine key={i} text={p.s} who="You, while it worked" /> : <StepLine key={i} step={p.step} />))}
+      {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : p.t === "person" ? <Mine key={i} text={p.s} who="You, while it worked">{p.about && <Marks marks={p.about} />}</Mine> : <StepLine key={i} step={p.step} />))}
       {waiting && item.pieces.every((p) => p.t !== "step" || p.step.result) && <Now item={item} />}
       {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "The assistant could not finish. Try again.")}{item.end.message && !item.desktop ? "." : ""}</p>}
       {item.desktop && item.end?.why === "error" && <button type="button" className="st-swap" onClick={choose}>Open Settings</button>}
@@ -93,9 +124,27 @@ const Entry = memo(function Entry({ item, live, choose }: { item: Item; live: bo
     </div>
   );
 });
+/** One line for each question at the edge of the conversation. It says where the person is, and brings them to another one. */
+function Rail({ turns, now, onGo }: { turns: readonly { i: number; text: string }[]; now: number; onGo: (i: number) => void }) {
+  const box = useRef<HTMLElement>(null);
+  const at = Math.max(0, turns.findIndex((t) => t.i === now));
+  const key = (e: KeyboardEvent, k: number) => {
+    const to = { ArrowUp: k - 1, ArrowDown: k + 1, Home: 0, End: turns.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    box.current?.querySelectorAll("button")[Math.max(0, Math.min(turns.length - 1, to))].focus();
+  };
+  return (
+    <nav className="st-rail" ref={box} aria-label="Your questions">
+      {turns.map((t, k) => (
+        <button key={t.i} type="button" aria-label={t.text.slice(0, 160)} tabIndex={k === at ? 0 : -1} aria-current={t.i === now || undefined} onClick={() => onGo(t.i)} onKeyDown={(e) => key(e, k)}><span aria-hidden="true">{t.text}</span></button>
+      ))}
+    </nav>
+  );
+}
 /** What the person wrote, with a button that copies it */
-const Mine = ({ text, who, children }: { text: string; who: string; children?: ReactNode }) => (
-  <div className="st-mine">
+const Mine = ({ text, who, turn, children }: { text: string; turn?: number; who: string; children?: ReactNode }) => (
+  <div className="st-mine" data-turn={turn}>
     {text && <Copy text={text} label="Copy your message" />}
     <div className="st-you"><span className="said">{who}: </span>{text}{children}</div>
   </div>
@@ -137,7 +186,7 @@ function Waits({ all, busy }: { all: readonly Waiting[]; busy: boolean }) {
     <ul className="st-waits" aria-label="Messages that wait">
       {all.map((w) => (
         <li key={w.id}>
-          <div><p>{w.text}</p>{w.files.length > 0 && <Files files={w.files} />}<small>{!busy ? "Not sent" : w.steer ? "It reads this at its next step" : "Waits for its turn"}</small></div>
+          <div><p>{w.text}</p>{w.about.length > 0 && <Marks marks={w.about} />}{w.files.length > 0 && <Files files={w.files} />}<small>{!busy ? "Not sent" : w.steer ? "It reads this at its next step" : "Waits for its turn"}</small></div>
           <button type="button" className="st-tool" aria-label="Take back" title="Take back" onClick={() => talk.unsay(w.id)}><Icon name="cross" /></button>
         </li>
       ))}
